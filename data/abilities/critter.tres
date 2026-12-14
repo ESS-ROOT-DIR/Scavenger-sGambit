@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/abilities.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+can_climb = false
+can_attack = false
+can_collect = false
+sight_range = 30.0
+serpentine = 0.8
+blood_color = Color(0.3, 0.6, 0.2, 1)
+knockback_scale = 1.5
+weapons = Array[Resource]([])
+armor = 0.0
+armor_gain = 0.0

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/abilities.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/fists.tres" id="fists"]
+
+[resource]
+script = ExtResource("s")
+can_collect = false
+dash_chance = 0.4
+serpentine = 0.35
+weapons = Array[Resource]([ExtResource("fists")])
+armor = 0.0
+armor_gain = 0.0
+predicts_shots = true

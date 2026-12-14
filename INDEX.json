@@ -1,0 +1,4679 @@
+{
+ "root": "/home/hatch/workspace/scavengers-gambit",
+ "file_count": 136,
+ "files": [
+  {
+   "path": "INDEX.json",
+   "kind": "json",
+   "lines": 4673,
+   "bytes": 147044
+  },
+  {
+   "path": "README.md",
+   "kind": "md",
+   "lines": 78,
+   "bytes": 3857,
+   "headings": [
+    "Scavenger's Gambit",
+    "Core invariants",
+    "Status",
+    "Build order"
+   ],
+   "doc": "A symmetric 3D survival roguelite where every humanoid drops in unarmed and races to mine, craft, and gear up before rival AI strips the map first."
+  },
+  {
+   "path": "VENDORED.md",
+   "kind": "md",
+   "lines": 39,
+   "bytes": 2194,
+   "headings": [
+    "Vendored modules"
+   ],
+   "doc": "Copied from the Hero3D plug-and-play toolbox on 2026-12-14, only the modules this game uses so far. Vendoring is the plug-and-play proof: each module stands alone, dependencies declared, nothing welded shut."
+  },
+  {
+   "path": "export_presets.cfg",
+   "kind": "cfg",
+   "lines": 52,
+   "bytes": 1139
+  },
+  {
+   "path": "docs/SCHEMA.md",
+   "kind": "md",
+   "lines": 108,
+   "bytes": 4579,
+   "headings": [
+    "Scavenger's Gambit schema",
+    "Terrain and nav",
+    "Time and acts",
+    "Symmetric eco-race",
+    "Classes and shrines",
+    "Progression and rivalry",
+    "Build order"
+   ],
+   "doc": "Design contract for the vertical slice, reconciled against the Hero3D toolbox it is built from. Where the first draft of this schema and the toolbox disagreed, the toolbox measurement wins and the difference is noted."
+  },
+  {
+   "path": "game/creature.gd",
+   "kind": "gd",
+   "lines": 100,
+   "bytes": 3427,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 37,
+     "args": "creature_kind: String"
+    },
+    {
+     "name": "refresh_label",
+     "line": 92,
+     "args": ""
+    },
+    {
+     "name": "bite_damage",
+     "line": 96,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Attacker",
+    "Health",
+    "Brain",
+    "LimbAnim",
+    "BodySkin",
+    "SPECS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ai/brain.gd",
+    "res://addons/anim/limb_anim.gd",
+    "res://addons/combat/attacker.gd",
+    "res://addons/combat/health.gd",
+    "res://addons/hero_controller/hero_feel.gd",
+    "res://addons/skins/skin.gd",
+    "res://data/abilities/%s.tres",
+    "res://data/weapons/claws.tres"
+   ],
+   "doc": "Wildlife and defenses on the full stack: motor, Health, Attacker, Brain, limb animation, toolbox skins. Bat hunts at dusk/night, rat flees and bites triple cornered, beast charges, turret shoots rivals and beasts, never player."
+  },
+  {
+   "path": "game/main.gd",
+   "kind": "gd",
+   "lines": 1343,
+   "bytes": 48944,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 117,
+     "args": ""
+    },
+    {
+     "name": "_load_catalogs",
+     "line": 226,
+     "args": ""
+    },
+    {
+     "name": "_on_attack",
+     "line": 234,
+     "args": ""
+    },
+    {
+     "name": "_show_toast",
+     "line": 237,
+     "args": "text: String"
+    },
+    {
+     "name": "_parse_args",
+     "line": 241,
+     "args": ""
+    },
+    {
+     "name": "_ensure_input_actions",
+     "line": 252,
+     "args": ""
+    },
+    {
+     "name": "build_act",
+     "line": 270,
+     "args": "new_act: int",
+     "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
+    },
+    {
+     "name": "_build_structures",
+     "line": 327,
+     "args": "act_seed: int, biome: String",
+     "doc": "Toolbox structures on flattened pads: tower, ruin, hut, camp, watchtower, gate, ring, pillars, fort, keep, temple, arena, barn, lighthouse, market, shrine. Seeded pick, six per act, climbable walls join the climbable group for motor and Brain."
+    },
+    {
+     "name": "_build_shrine",
+     "line": 353,
+     "args": ""
+    },
+    {
+     "name": "_place_rivals",
+     "line": 372,
+     "args": "spawns: Array[Vector2]"
+    },
+    {
+     "name": "_scatter",
+     "line": 403,
+     "args": "act_seed: int"
+    },
+    {
+     "name": "_make_node",
+     "line": 428,
+     "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
+    },
+    {
+     "name": "_on_node_damaged",
+     "line": 497,
+     "args": "_amount: float, hit: Dictionary, node: Node3D"
+    },
+    {
+     "name": "_on_node_died",
+     "line": 510,
+     "args": "node: Node3D"
+    },
+    {
+     "name": "_spires",
+     "line": 521,
+     "args": "act_seed: int",
+     "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
+    },
+    {
+     "name": "_ground_material",
+     "line": 549,
+     "args": "biome: String",
+     "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
+    },
+    {
+     "name": "_update_phase",
+     "line": 556,
+     "args": "force: bool = false"
+    },
+    {
+     "name": "_process",
+     "line": 596,
+     "args": "delta: float"
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 652,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_build_panel",
+     "line": 664,
+     "args": "layer: CanvasLayer",
+     "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
+    },
+    {
+     "name": "_open_panel",
+     "line": 697,
+     "args": "title: String"
+    },
+    {
+     "name": "_panel_button",
+     "line": 706,
+     "args": "text: String, enabled: bool, action: Callable"
+    },
+    {
+     "name": "_panel_close",
+     "line": 715,
+     "args": ""
+    },
+    {
+     "name": "_show_class_select",
+     "line": 718,
+     "args": ""
+    },
+    {
+     "name": "_start_run",
+     "line": 726,
+     "args": "class_id: String"
+    },
+    {
+     "name": "_toggle_craft_panel",
+     "line": 742,
+     "args": ""
+    },
+    {
+     "name": "_craft_recipe",
+     "line": 759,
+     "args": "recipe: Resource"
+    },
+    {
+     "name": "_toggle_skill_panel",
+     "line": 773,
+     "args": ""
+    },
+    {
+     "name": "_unlock_skill",
+     "line": 783,
+     "args": "skill: Resource"
+    },
+    {
+     "name": "_toggle_use_panel",
+     "line": 790,
+     "args": ""
+    },
+    {
+     "name": "_grant_relic",
+     "line": 823,
+     "args": "relic: Resource"
+    },
+    {
+     "name": "_buy_unlock",
+     "line": 829,
+     "args": "id: String"
+    },
+    {
+     "name": "_use_bandage",
+     "line": 836,
+     "args": ""
+    },
+    {
+     "name": "_effect",
+     "line": 845,
+     "args": "name: String"
+    },
+    {
+     "name": "_recompute_stats",
+     "line": 848,
+     "args": "full_heal: bool"
+    },
+    {
+     "name": "_gain_xp",
+     "line": 867,
+     "args": "amount: int"
+    },
+    {
+     "name": "_nearest_node",
+     "line": 877,
+     "args": "from: Vector3, kinds: Array = []",
+     "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
+    },
+    {
+     "name": "_farm_swing_seconds",
+     "line": 889,
+     "args": "abilities: Resource, node_kind: String"
+    },
+    {
+     "name": "_best_weapon",
+     "line": 896,
+     "args": ""
+    },
+    {
+     "name": "_has_title",
+     "line": 905,
+     "args": "abilities: Resource, title: String"
+    },
+    {
+     "name": "_cycle_weapon",
+     "line": 911,
+     "args": ""
+    },
+    {
+     "name": "_auto_farm",
+     "line": 917,
+     "args": "",
+     "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
+    },
+    {
+     "name": "_try_attack",
+     "line": 931,
+     "args": "",
+     "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
+    },
+    {
+     "name": "_on_body_damaged",
+     "line": 943,
+     "args": "amount: float, _hit: Dictionary, body: Node3D"
+    },
+    {
+     "name": "_on_rival_died",
+     "line": 952,
+     "args": "rival: Node3D"
+    },
+    {
+     "name": "_on_creature_died",
+     "line": 965,
+     "args": "creature: Node3D"
+    },
+    {
+     "name": "_on_player_damaged",
+     "line": 974,
+     "args": "amount: float, _hit: Dictionary"
+    },
+    {
+     "name": "_earn_shards",
+     "line": 980,
+     "args": "amount: int"
+    },
+    {
+     "name": "_damage_player",
+     "line": 984,
+     "args": "amount: float"
+    },
+    {
+     "name": "_wire_brain",
+     "line": 992,
+     "args": "body: Node3D",
+     "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
+    },
+    {
+     "name": "_nearest_resource_for",
+     "line": 1024,
+     "args": "body: Node3D, type_id: String"
+    },
+    {
+     "name": "_resource_candidates",
+     "line": 1039,
+     "args": "body: Node3D, type_id: String"
+    },
+    {
+     "name": "_foe_candidates",
+     "line": 1051,
+     "args": "body: Node3D"
+    },
+    {
+     "name": "_nearest_foe_for",
+     "line": 1074,
+     "args": "body: Node3D"
+    },
+    {
+     "name": "_tick_rivals",
+     "line": 1084,
+     "args": "delta: float"
+    },
+    {
+     "name": "_tick_run_loop",
+     "line": 1098,
+     "args": "_delta: float"
+    },
+    {
+     "name": "_complete_act",
+     "line": 1111,
+     "args": ""
+    },
+    {
+     "name": "_draft_and_advance",
+     "line": 1136,
+     "args": "relic: Resource"
+    },
+    {
+     "name": "_advance_act",
+     "line": 1142,
+     "args": ""
+    },
+    {
+     "name": "_end_run",
+     "line": 1146,
+     "args": "victory: bool"
+    },
+    {
+     "name": "_reset_run",
+     "line": 1162,
+     "args": "new_seed: bool"
+    },
+    {
+     "name": "_popup",
+     "line": 1201,
+     "args": "at: Vector3, text: String, color: Color",
+     "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
+    },
+    {
+     "name": "_tick_popups",
+     "line": 1215,
+     "args": "delta: float"
+    },
+    {
+     "name": "_beep",
+     "line": 1226,
+     "args": "freq: float, seconds: float"
+    },
+    {
+     "name": "_build_hotbar",
+     "line": 1250,
+     "args": "layer: CanvasLayer",
+     "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
+    },
+    {
+     "name": "_refresh_hotbar",
+     "line": 1265,
+     "args": ""
+    },
+    {
+     "name": "_equip_weapon",
+     "line": 1279,
+     "args": "weapon: Resource"
+    },
+    {
+     "name": "_refresh_player_weapon",
+     "line": 1285,
+     "args": ""
+    },
+    {
+     "name": "_spawn_creatures",
+     "line": 1302,
+     "args": "act_seed: int",
+     "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
+    },
+    {
+     "name": "_tick_creatures",
+     "line": 1333,
+     "args": "_delta: float"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Heightmap",
+    "Textures",
+    "Player",
+    "TouchControls",
+    "Inventory",
+    "Crafting",
+    "SkillTree",
+    "Draft",
+    "Meta",
+    "ResourceNode",
+    "Rival",
+    "Health",
+    "Attacker",
+    "LimbAnim",
+    "Platform",
+    "SoundBank",
+    "AudioManager",
+    "Creature",
+    "WeaponVisual",
+    "MAP_SIZE",
+    "SPAWN_RING_RADIUS",
+    "RIVAL_COUNT",
+    "CLASSES",
+    "RIVAL_NAMES",
+    "PHASE_LIGHT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://addons/audio/audio_manager.gd",
+    "res://addons/audio/sound_bank.gd",
+    "res://addons/combat/attacker.gd",
+    "res://addons/combat/health.gd",
+    "res://addons/crafting/crafting.gd",
+    "res://addons/draft/draft.gd",
+    "res://addons/heightmap/heightmap.gd",
+    "res://addons/inventory/inventory.gd",
+    "res://addons/procgen/platform.gd",
+    "res://addons/skills/skill_tree.gd",
+    "res://addons/skins/textures.gd",
+    "res://addons/skins/weapon_visual.gd",
+    "res://data/abilities/player.tres",
+    "res://data/items/%s.tres",
+    "res://data/recipes/%s.tres",
+    "res://data/relics/%s.tres",
+    "res://data/skills/%s.tres",
+    "res://data/weapons/fists.tres",
+    "res://data/weapons/sword.tres",
+    "res://game/creature.gd",
+    "res://game/meta.gd",
+    "res://game/player.gd",
+    "res://game/resource_node.gd",
+    "res://game/rival.gd",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "Node3D",
+   "doc": "Scavenger's Gambit composition root. One script wires the modules into a run: heightmap terrain, act clock and lighting, spawn ring, shrine pad, resource scatter, player body, camera, HUD.  Scaffold scope, stated plainly: terrain, movement, act clock, and phase lighting are real. Rivals are colored capsules on their spawn pads, resources are markers, and there is no Brain, crafting, or combat yet. Keys 1-4 jump acts for inspection; WASD moves, Space jumps, Shift dashes, right-drag orbits, wheel zooms.  Run seed: --seed=ABC234 (code) or --seed=12345 (number) after --. Same seed, same terrain, spawns, and scatter on every device."
+  },
+  {
+   "path": "game/main.tscn",
+   "kind": "tscn",
+   "lines": 6,
+   "bytes": 189,
+   "refs": [
+    "res://game/main.gd"
+   ]
+  },
+  {
+   "path": "game/meta.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 1797,
+   "functions": [
+    {
+     "name": "load_meta",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "save_meta",
+     "line": 37,
+     "args": ""
+    },
+    {
+     "name": "earn",
+     "line": 44,
+     "args": "amount: int"
+    },
+    {
+     "name": "has_unlock",
+     "line": 48,
+     "args": "id: String"
+    },
+    {
+     "name": "buy_unlock",
+     "line": 51,
+     "args": "id: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PATH",
+    "UNLOCKS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins."
+  },
+  {
+   "path": "game/player.gd",
+   "kind": "gd",
+   "lines": 111,
+   "bytes": 3477,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 34,
+     "args": ""
+    },
+    {
+     "name": "press_jump",
+     "line": 52,
+     "args": ""
+    },
+    {
+     "name": "press_dash",
+     "line": 59,
+     "args": "",
+     "doc": "Dash in the current move direction, or facing when standing. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
+    },
+    {
+     "name": "is_dashing",
+     "line": 69,
+     "args": ""
+    },
+    {
+     "name": "_wish_dir",
+     "line": 72,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 77,
+     "args": "delta: float"
+    },
+    {
+     "name": "press_attack",
+     "line": 102,
+     "args": "",
+     "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BodySkin",
+    "SPEED",
+    "JUMP_SPEED",
+    "GRAVITY",
+    "DASH_SPEED",
+    "DASH_TIME",
+    "DASH_COOLDOWN"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/skin.gd"
+   ],
+   "extends": "CharacterBody3D",
+   "doc": "Scaffold player body: walk, jump, dash on heightmap terrain. Everyone starts with fists; weapons, crafting, and classes land on top of this body, they do not replace it.  Slope contract: floor_max_angle sits just past the walkable gradient (0.45, about 24 degrees), so climbable slopes block until the climb system exists. A slope the Brain may not path over is a slope the player may not stroll up either."
+  },
+  {
+   "path": "game/resource_node.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 1753,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 18,
+     "args": "node_kind: String, item_resource: Resource, hits: int"
+    },
+    {
+     "name": "depleted",
+     "line": 42,
+     "args": ""
+    },
+    {
+     "name": "_ready",
+     "line": 45,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 48,
+     "args": "delta: float"
+    },
+    {
+     "name": "shake",
+     "line": 59,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Health",
+    "RESPAWN_SECONDS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/health.gd"
+   ],
+   "extends": "StaticBody3D",
+   "doc": "One farmable node: tree, rock, iron vein, herb patch. A Health target with kind multipliers, so the real Attacker and Brain farm it: axe chop and pickaxe mine bite harder. Walk up and it auto-farms; hits yield into the attacker's bag."
+  },
+  {
+   "path": "game/rival.gd",
+   "kind": "gd",
+   "lines": 126,
+   "bytes": 4115,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 41,
+     "args": "display_name: String, color: Color, skin_index: int = 0"
+    },
+    {
+     "name": "best_weapon",
+     "line": 97,
+     "args": ""
+    },
+    {
+     "name": "refresh_label",
+     "line": 104,
+     "args": ""
+    },
+    {
+     "name": "refresh_weapon_visual",
+     "line": 109,
+     "args": ""
+    },
+    {
+     "name": "respawn",
+     "line": 121,
+     "args": "at: Vector3"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Inventory",
+    "Crafting",
+    "Attacker",
+    "Health",
+    "Brain",
+    "LimbAnim",
+    "BodySkin",
+    "WeaponVisual",
+    "SKIN_IDS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ai/brain.gd",
+    "res://addons/anim/limb_anim.gd",
+    "res://addons/combat/attacker.gd",
+    "res://addons/combat/health.gd",
+    "res://addons/crafting/crafting.gd",
+    "res://addons/hero_controller/hero_feel.gd",
+    "res://addons/inventory/inventory.gd",
+    "res://addons/skins/skin.gd",
+    "res://addons/skins/weapon_visual.gd",
+    "res://data/abilities/%s.tres",
+    "res://data/weapons/fists.tres"
+   ],
+   "doc": "One rival scavenger on the full Hero3D stack: motor body, Health, Inventory, Crafting, Attacker, Brain, limb animation. Same rules as the player: fists at spawn, farms, crafts from its own bag, fights with what it built."
+  },
+  {
+   "path": "game/run_config.gd",
+   "kind": "gd",
+   "lines": 104,
+   "bytes": 4051,
+   "functions": [
+    {
+     "name": "phase_at",
+     "line": 47,
+     "args": "act: int, t: float",
+     "doc": "Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase holds."
+    },
+    {
+     "name": "act_length",
+     "line": 57,
+     "args": "act: int",
+     "doc": "Total scheduled seconds before the last phase holds forever."
+    },
+    {
+     "name": "mult",
+     "line": 64,
+     "args": "phase: String, key: String",
+     "doc": "Multiplier `key` for `phase`; 1.0 for an unknown phase or key."
+    },
+    {
+     "name": "slope_class",
+     "line": 68,
+     "args": "gradient: float",
+     "doc": "\"walk\", \"climb\" (needs can_climb), or \"blocked\", from gradient."
+    },
+    {
+     "name": "derive_seed",
+     "line": 77,
+     "args": "run_seed: int, act: int",
+     "doc": "Deterministic per-act seed from the run seed. Integer mixing only, no RNG stream, so the same code builds the same run everywhere."
+    },
+    {
+     "name": "seed_code",
+     "line": 84,
+     "args": "run_seed: int",
+     "doc": "Run seed as a shareable 6-character code."
+    },
+    {
+     "name": "parse_seed_code",
+     "line": 94,
+     "args": "code: String",
+     "doc": "Code back to a run seed, or -1 when the code is not a valid code. Case-insensitive; surrounding whitespace is ignored."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "WALK_GRADIENT",
+    "CLIMB_GRADIENT",
+    "FALL_DAMAGE_M",
+    "SHRINE_CHOICES",
+    "SEED_CODE_LENGTH",
+    "SEED_ALPHABET",
+    "PHASES",
+    "ACTS"
+   ],
+   "exports": [],
+   "refs": [],
+   "class_name": "RunConfig",
+   "extends": "RefCounted",
+   "doc": "Immutable rules for a Scavenger's Gambit run: the act clock, phase bias, slope contract, and seed codes. All const, so nothing drifts at runtime. Content (classes, skills, relics) stays in data/*.tres.  Slope contract: gradient magnitude (rise over run), the same numbers addons/heightmap owns. Walkable at or under WALK_GRADIENT, climbable at or under CLIMB_GRADIENT, blocked above. Nav and the controller read these, so they cannot disagree about the ground. Crockford base32: 32 characters, no I, L, O, or U, so a code read aloud or typed from a screenshot cannot be misread into another. Utility multipliers the Brain applies per phase, plus sight range. Craft is pressure on the must-have craft policy, not a third score. One clock per act: [phase, seconds] in order. The last phase holds. Biome names are design targets; ruin, wastes, and sanctum are not in procgen yet, so the scaffold maps them to shipped biomes and says so on the HUD instead of silently falling back. Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase holds."
+  },
+  {
+   "path": "game/touch_controls.gd",
+   "kind": "gd",
+   "lines": 150,
+   "bytes": 4948,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 40,
+     "args": ""
+    },
+    {
+     "name": "_scale",
+     "line": 46,
+     "args": "",
+     "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
+    },
+    {
+     "name": "buttons",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 59,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 81,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "press_at",
+     "line": 93,
+     "args": "index: int, at: Vector2",
+     "doc": "Public so tests can drive the controls without a touchscreen."
+    },
+    {
+     "name": "drag_at",
+     "line": 122,
+     "args": "index: int, at: Vector2, relative: Vector2"
+    },
+    {
+     "name": "lift",
+     "line": 142,
+     "args": "index: int"
+    }
+   ],
+   "signals": [
+    "jump_pressed",
+    "dash_pressed",
+    "attack_pressed",
+    "craft_pressed",
+    "interact_pressed",
+    "skill_pressed",
+    "look_dragged",
+    "zoom_changed"
+   ],
+   "consts": [
+    "STICK_RADIUS",
+    "BUTTONS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "Touch controls: left floating move stick, right drag to look, two-finger pinch to zoom, and a thumb cluster bottom-right. Attack is the largest button, justified right under the thumb; jump next, then dash, craft, and interact. Mouse works too: the project emulates touch from mouse, so PC testing clicks the same controls the phone touches.  The game owns what buttons do. This node only reports: stick vector, held attack, and press signals. Craft and interact are hooks until those systems land, not dead controls."
+  },
+  {
+   "path": "addons/heightmap/README.md",
+   "kind": "md",
+   "lines": 44,
+   "bytes": 2320,
+   "headings": [
+    "Heightmap"
+   ],
+   "doc": "Traversable procedural heightmap addon, standalone. No `class_name`, no autoload, no gym coupling: preload `res://addons/heightmap/heightmap.gd` and instance it."
+  },
+  {
+   "path": "addons/heightmap/heightmap.gd",
+   "kind": "gd",
+   "lines": 323,
+   "bytes": 11834,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 60,
+     "args": "p_seed: int = 1, p_size: float = 120.0, p_biome: String = \"meadow\", p_cell: float = 1.0"
+    },
+    {
+     "name": "set_shaping",
+     "line": 77,
+     "args": "p_amp: float, p_wave: float, p_octaves: int = 4",
+     "doc": "Override biome shaping for another game without forking."
+    },
+    {
+     "name": "set_features",
+     "line": 87,
+     "args": "p_ridge: float, p_valley: float, p_warp: float, p_steepness: float = 1.0",
+     "doc": "Feature mix: ridge 0..1 ridged-noise weight (sharp crests), valley 0..1 channel carve depth as a fraction of amp, warp in metres of domain displacement, steepness multiplier (1 shipped country, 2+ tight steep hills with blocked faces). Call before add_pad() so pad heights sample the final terrain."
+    },
+    {
+     "name": "add_pad",
+     "line": 97,
+     "args": "center: Vector2, radius: float, feather: float = 8.0, height: float = NAN",
+     "doc": "Flatten pad: terrain is exactly pad height inside radius, then feathers back to hills over feather metres. Height defaults to the unpadded terrain height at the centre, sampled now, so a pad added later never moves. Returns the pad height used."
+    },
+    {
+     "name": "clear_pads",
+     "line": 105,
+     "args": ""
+    },
+    {
+     "name": "pad_count",
+     "line": 108,
+     "args": ""
+    },
+    {
+     "name": "height_at",
+     "line": 114,
+     "args": "x: float, z: float",
+     "doc": "The one height query everything shares: spawns, nav, dressing, and the built mesh/collision all sample this function, so they can never disagree about where the ground is."
+    },
+    {
+     "name": "ground_position",
+     "line": 128,
+     "args": "x: float, z: float, y_offset: float = 0.0"
+    },
+    {
+     "name": "gradient_at",
+     "line": 132,
+     "args": "x: float, z: float",
+     "doc": "Gradient by central difference, rise over run per axis."
+    },
+    {
+     "name": "slope_at",
+     "line": 138,
+     "args": "x: float, z: float"
+    },
+    {
+     "name": "class_at",
+     "line": 141,
+     "args": "x: float, z: float"
+    },
+    {
+     "name": "is_walkable",
+     "line": 149,
+     "args": "x: float, z: float"
+    },
+    {
+     "name": "placeable",
+     "line": 155,
+     "args": "x: float, z: float, max_slope: float = WALK_SLOPE, margin: float = 4.0",
+     "doc": "Spawn/resource placement gate: inside the map with margin and slope at or under the caller's limit. Retry elsewhere on false; a pad at the accepted point then guarantees flat standing."
+    },
+    {
+     "name": "has_walkable_path",
+     "line": 165,
+     "args": "step: float = 2.0",
+     "doc": "Grid BFS over walkable cells, corner to corner (inset by one cell). Games can call this at generation time and reroll or flatten a road when a seed ever fails; the test suite proves shipped biome tunings pass across many seeds."
+    },
+    {
+     "name": "build",
+     "line": 195,
+     "args": "parent: Node, material: Material = null",
+     "doc": "Build visual ground + collision under parent. One ArrayMesh and one HeightMapShape3D over identical samples, so collision matches the visual by construction. Vertex colours shade by height and slope over the biome tint; pass a material to use textured ground instead. Returns the StaticBody3D root."
+    },
+    {
+     "name": "_base_height",
+     "line": 261,
+     "args": "x: float, z: float"
+    },
+    {
+     "name": "_noise",
+     "line": 306,
+     "args": "x: float, z: float, octave: int",
+     "doc": "Tileable-free value noise: smoothstep-interpolated lattice hashes in [-1, 1]. Integer hash only, seed folded in per octave."
+    },
+    {
+     "name": "_lattice",
+     "line": 319,
+     "args": "ix: int, iz: int, octave: int"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BIOMES",
+    "WALKABLE",
+    "CLIMBABLE",
+    "BLOCKED",
+    "WALK_SLOPE",
+    "CLIMB_SLOPE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Traversable procedural heightmap, plug-and-play.  No class_name, no autoload, no gym coupling: preload this script, make an instance with a seed, query heights for spawns/nav, add flatten pads where structures or spawns must sit flat, then build(parent) for the visual ground plus matching collision.  Deterministic: integer lattice hash value noise, no RNG stream, no String.hash(). Same seed + biome + pads = same heights on every device, so a seed is a test case.  Shaping features, all plug-and-play parameters: ridged noise (sharp crests), valley carving (channels where a low-frequency field crosses zero), domain warp (bent, non-grid landforms), and steepness (>1 = tighter wavelength and taller, so tight hills turn climbable then blocked; <1 = rolling). Per-biome mixes ship traversable; set_features() pushes wilder country, and has_walkable_path() is the generation-time gate there.  Traversability contract: slope classes are gradient magnitude (rise over run). walkable <= 0.45 (about 24 degrees, normal movement), climbable <= 0.90 (about 42 degrees, climb/step-up systems), blocked above that. Biome amplitudes and wavelengths are tuned so walkable paths cross the map corner to corner"
+  },
+  {
+   "path": "addons/skills/README.md",
+   "kind": "md",
+   "lines": 19,
+   "bytes": 855,
+   "headings": [
+    "Skills"
+   ],
+   "doc": "A skill tree: data is one `.tres` per node, logic lives in `skill_tree.gd`, and the game decides how points are earned and how effects are applied."
+  },
+  {
+   "path": "addons/skills/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 139
+  },
+  {
+   "path": "addons/skills/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/skills/skill.gd",
+   "kind": "gd",
+   "lines": 22,
+   "bytes": 1067,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "title",
+    "description",
+    "cost",
+    "prereqs",
+    "exclusive_group",
+    "effects",
+    "pool"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One node in a skill tree. A new skill is a new file in data/skills/. Effects are stat -> amount, e.g. {\"max_health\": 10.0, \"damage\": 0.1}. Stats the gym knows: max_health, damage, secondary_damage, move_speed, shield, dash_chance, crit_chance, crit_mult, dash_cooldown, crouch_crit, ambush, thorns, projectile_speed. An unknown stat is silently ignored when the skill is applied. Effects may be negative: a cursed relic trades a cost for an upside. Mutually exclusive group: unlocking one locks the rest of the group. Who may buy this: \"tree\" skills are bought with points (players and Brains alike). \"shrine\" and \"cursed_shrine\" relics are only ever granted by a shrine draft, so an auto-spending Brain cannot brick its build on a trade-off relic."
+  },
+  {
+   "path": "addons/skills/skill_tree.gd",
+   "kind": "gd",
+   "lines": 87,
+   "bytes": 2175,
+   "functions": [
+    {
+     "name": "load_skills",
+     "line": 16,
+     "args": "list: Array"
+    },
+    {
+     "name": "skill",
+     "line": 20,
+     "args": "id: String"
+    },
+    {
+     "name": "all_skills",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "skill_count",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "is_unlocked",
+     "line": 29,
+     "args": "id: String"
+    },
+    {
+     "name": "can_unlock",
+     "line": 32,
+     "args": "s: Resource"
+    },
+    {
+     "name": "unlock",
+     "line": 48,
+     "args": "s: Resource"
+    },
+    {
+     "name": "grant",
+     "line": 59,
+     "args": "s: Resource",
+     "doc": "Shrine path: take a loaded relic for free. Ignores cost and prereqs, but never an id that is already unlocked or was not loaded."
+    },
+    {
+     "name": "add_points",
+     "line": 66,
+     "args": "n: int"
+    },
+    {
+     "name": "effect_total",
+     "line": 70,
+     "args": "stat: String"
+    },
+    {
+     "name": "available",
+     "line": 76,
+     "args": ""
+    },
+    {
+     "name": "unlocked_skills",
+     "line": 83,
+     "args": ""
+    }
+   ],
+   "signals": [
+    "unlocked",
+    "points_changed"
+   ],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Skill points, prerequisites, and effect totals. The game decides how points are earned (here: one per level-up) and applies the effects. load_skills() accumulates: loading again keeps old skills, and a duplicate id replaces the earlier skill. An unlocked id that is no longer loaded crashes can_unlock(), effect_total(), and unlocked_skills()."
+  },
+  {
+   "path": "addons/draft/README.md",
+   "kind": "md",
+   "lines": 5,
+   "bytes": 354,
+   "headings": [
+    "Draft"
+   ],
+   "doc": "Seeded weighted picks without repeats. `Draft.roll(pool, count, rng, rarity_mult, filter)` for upgrade cards, shop rolls, and offers; `Draft.roll_affixes(pool, prefixes, suffixes, rng)` for stat modifiers (one per stat). Pool entries are Dictionaries with `item`, optional `weight`, `rarity`. Pure static, same seed same result. No dependencies."
+  },
+  {
+   "path": "addons/draft/draft.gd",
+   "kind": "gd",
+   "lines": 73,
+   "bytes": 2709,
+   "functions": [
+    {
+     "name": "_weight",
+     "line": 68,
+     "args": "e: Dictionary, rarity_mult: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DEFAULT_RARITY"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Weighted picks without repeats: roguelite upgrade cards, shop rolls, loot-pool offers, and affix rolling. Static, pure, seeded: hand it a RandomNumberGenerator and the same seed gives the same offers.  An entry is a Dictionary: {\"item\": anything, \"weight\": 1.0, \"rarity\": \"common\", \"tags\": []}. Only \"item\" is required. Pick up to `count` distinct entries. `rarity_mult` scales weight by rarity name (pass luck-adjusted values to favour rare). `filter` is an optional Callable(entry) -> bool, e.g. skip skills the hero owns. Roll stat modifiers for a drop. Pool rows: {\"id\", \"slot\": \"prefix\"|\"suffix\", \"stat\", \"min\", \"max\", \"weight\"}. At most `prefixes` + `suffixes` rows, one per stat, value rolled in [min, max]. Returns [{id, slot, stat, value}]; the game stamps them onto a base Weapon or Item copy."
+  },
+  {
+   "path": "addons/draft/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 152
+  },
+  {
+   "path": "addons/draft/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/skins/README.md",
+   "kind": "md",
+   "lines": 24,
+   "bytes": 982,
+   "headings": [
+    "Skins: procedural textures",
+    "each frame: Textures.poll_async()"
+   ],
+   "doc": "`textures.gd` is the Hero3D procedural texture generator, vendored whole: 17 greyscale kinds (grass, sand, snow, dirt, bark, leaf, stone, cobble, plank, brick, block, cloth, fur, metal, ground, thatch, scale), deterministic tileable value noise, normal maps for structural kinds, and four quality tiers from 128px normal to 1024px maximum."
+  },
+  {
+   "path": "addons/skins/skin.gd",
+   "kind": "gd",
+   "lines": 827,
+   "bytes": 53217,
+   "functions": [
+    {
+     "name": "set_quality",
+     "line": 15,
+     "args": "q: String"
+    },
+    {
+     "name": "parts_best",
+     "line": 313,
+     "args": "id: String",
+     "doc": "The best-tier figure: the frozen normal parts plus the detail layer. Unknown ids get the plain human detail, same as normal."
+    },
+    {
+     "name": "parts_ultra",
+     "line": 470,
+     "args": "id: String",
+     "doc": "The ultra-tier figure: the best parts plus the ultra detail layer. Unknown ids get the plain human detail, same as best."
+    },
+    {
+     "name": "parts_maximum",
+     "line": 615,
+     "args": "id: String"
+    },
+    {
+     "name": "parts",
+     "line": 625,
+     "args": "id: String",
+     "doc": "Unknown ids wear the plain human, so a new type is never invisible."
+    },
+    {
+     "name": "apply",
+     "line": 716,
+     "args": "visual: Node3D, id: String, color: Color, variant: int = -1",
+     "doc": "Returns the Rig node holding every part, for the animators. Calling apply() twice on one visual stacks two rigs; clear the old one first. Variant picks the skin tone, hair colour and trim shade: the same variant always looks the same. Variant -1 derives from the visual node, so a crowd varies body t"
+    },
+    {
+     "name": "_look",
+     "line": 756,
+     "args": "variant: int",
+     "doc": "[skin, hair, trim jitter] for one variant. Steps are coprime with the palette sizes, so neighbouring variants never share a tone."
+    },
+    {
+     "name": "_tint",
+     "line": 765,
+     "args": "slot: Variant, color: Color, look: Array"
+    },
+    {
+     "name": "_glow_material",
+     "line": 784,
+     "args": "kind: String, tint: Color",
+     "doc": "Emissive copy of a shared material. The shared one is never mutated, so a glowing lens cannot light up every metal part in the scene."
+    },
+    {
+     "name": "_mesh",
+     "line": 795,
+     "args": "shape: String, size: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "JOINTS",
+    "DARK",
+    "LEATHER",
+    "STEEL",
+    "ROPE",
+    "CREAM",
+    "PINK",
+    "SKIN_TONES",
+    "HAIR_COLOURS",
+    "CORE",
+    "CORE_HEAVY",
+    "HEAD",
+    "HAIR",
+    "BODIES",
+    "BEST_HUMAN",
+    "BEST_EXTRA",
+    "ULTRA_HUMAN",
+    "ULTRA_EXTRA",
+    "MAXIMUM_HUMAN",
+    "MAXIMUM_EXTRA"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Body skins from primitive shapes, chosen by abilities id. Visual only: collision is untouched. The body colour is passed in, so team colours carry through. Feet at y -0.8, front is -z.  Three quality tiers. \"normal\" and \"best\" are frozen: parts(id) and parts_best(id) always return them, byte for byte. \"ultra\" layers a third detail pass on top of best (parts_ultra(id)), for devices that can afford it. The tier is a module static, read at apply() time; flipping it does not rebuild bodies that already exist, new spawns pick it up."
+  },
+  {
+   "path": "addons/skins/textures.gd",
+   "kind": "gd",
+   "lines": 1283,
+   "bytes": 44763,
+   "functions": [
+    {
+     "name": "set_quality",
+     "line": 76,
+     "args": "q: String",
+     "doc": "Settings toggle seam. Anything unrecognised means normal, so a stale settings value can never break material creation."
+    },
+    {
+     "name": "_make_image",
+     "line": 82,
+     "args": "name: String, q: String",
+     "doc": "One dispatch for every generation site, so a tier can never be wired in one place and forgotten in another."
+    },
+    {
+     "name": "warm",
+     "line": 97,
+     "args": "kinds: Array = KINDS",
+     "doc": "Build textures (and normals) for the current tier ahead of use. Best-tier generation is hundreds of milliseconds per kind in GDScript, so a toggle flip or world load should warm the kinds it needs behind a load screen rather than hitch on first sight."
+    },
+    {
+     "name": "release_stale",
+     "line": 112,
+     "args": "",
+     "doc": "Queue every kind for parallel generation on worker threads. Best warm is seconds of pixel work single-threaded; spread over cores it lands during the menu/countdown instead of the opening frames (Micheal, 2026-12-13: opening lag on best). Demand for a kind still generating waits for that kind only. "
+    },
+    {
+     "name": "warm_async",
+     "line": 129,
+     "args": "kinds: Array = KINDS"
+    },
+    {
+     "name": "_cached_image",
+     "line": 152,
+     "args": "name: String, q: String, normal: bool"
+    },
+    {
+     "name": "_store_image",
+     "line": 162,
+     "args": "name: String, q: String, normal: bool, img: Image"
+    },
+    {
+     "name": "_generate_async",
+     "line": 167,
+     "args": "name: String, q: String"
+    },
+    {
+     "name": "poll_async",
+     "line": 196,
+     "args": "",
+     "doc": "Convert finished async images to textures on the main thread. Returns how many kinds are still generating."
+    },
+    {
+     "name": "_take_async",
+     "line": 244,
+     "args": "key: String",
+     "doc": "Take a finished async image for key, waiting for its task if it is still running. Null when nothing was queued."
+    },
+    {
+     "name": "material",
+     "line": 266,
+     "args": "kind: String, color: Color, scale: float = 0.5, world: bool = true"
+    },
+    {
+     "name": "_maximum_ready",
+     "line": 301,
+     "args": "name: String",
+     "doc": "Hot load: maximum never blocks demand. Until a maximum texture is generated and cached, ultra stands in and the warm runs behind the game; the next world build picks maximum up. Boot hung on the splash without this (2026-12-14)."
+    },
+    {
+     "name": "texture",
+     "line": 312,
+     "args": "kind: String"
+    },
+    {
+     "name": "_make_normal_image",
+     "line": 337,
+     "args": "name: String",
+     "doc": "The frozen normal tier. This body is the shipped generator; best work must not edit it, only sit beside it."
+    },
+    {
+     "name": "normal_texture",
+     "line": 371,
+     "args": "kind: String",
+     "doc": "Normal map from the pattern's own height (its luminance), Sobel derivative with wrapped edges so the normal tiles with the albedo. Returns null for soft kinds, which deliberately have none."
+    },
+    {
+     "name": "_normal_image",
+     "line": 395,
+     "args": "src_img: Image, q: String"
+    },
+    {
+     "name": "_make_best_image",
+     "line": 437,
+     "args": "name: String",
+     "doc": "The best tier: the normal pattern at 256px, bilinearly refined so features keep their world scale, plus a micro-detail pass per kind. Building on the normal pixels (instead of a second pattern generator) is what guarantees best reads as the same material, only finer, and normal stays frozen."
+    },
+    {
+     "name": "_make_ultra_image",
+     "line": 510,
+     "args": "name: String",
+     "doc": "The ultra tier: the best pattern at 512px, bilinearly refined so features keep their world scale, plus a finer detail pass per kind. Same construction as best over normal, one rung up, which is what guarantees ultra reads as the same material, only finer, and both lower tiers stay frozen."
+    },
+    {
+     "name": "_make_maximum_image",
+     "line": 579,
+     "args": "name: String",
+     "doc": "The maximum tier: the ultra pattern at 1024px, bilinearly refined so features keep their world scale, plus a finer detail pass per kind. Same construction as ultra over best, one rung up, which is what guarantees maximum reads as the same material, only finer, and every lower tier stays frozen."
+    },
+    {
+     "name": "_canonical",
+     "line": 945,
+     "args": "kind: String"
+    },
+    {
+     "name": "_seed",
+     "line": 951,
+     "args": "kind: String",
+     "doc": "Own string hash, not String.hash(), so the seed is pinned to this file and cannot drift with engine internals."
+    },
+    {
+     "name": "_hash2",
+     "line": 961,
+     "args": "ix: int, iy: int, seed: int",
+     "doc": "Integer lattice hash to 0..1. Inputs are small (wrapped cell ids), and every multiply is masked back to 32 bits, so the result is identical on every platform and run."
+    },
+    {
+     "name": "_layer",
+     "line": 973,
+     "args": "cells_x: int, cells_y: int, seed: int, octaves: int, size: int = SIZE",
+     "doc": "One tileable value-noise layer over the whole image. Lattice indices wrap modulo the cell count, which is what makes the layer seamless; each octave doubles the cells. Stretched cell counts (32x4, 4x32) give the directional streaks fur, bark and brushed metal need."
+    },
+    {
+     "name": "_stone",
+     "line": 1220,
+     "args": "x: int, y: int, seed: int, coarse: float, fine: float",
+     "doc": "Irregular ashlar: each course splits into uneven widths from a fixed template (every row sums to SIZE, so it tiles), shifted per row so joints never line up into a grid."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SIZE",
+    "SIZE_BEST",
+    "SIZE_ULTRA",
+    "SIZE_MAXIMUM",
+    "KINDS",
+    "NORMAL_KINDS",
+    "ROUGHNESS",
+    "NORMAL_STRENGTH",
+    "NORMAL_SCALE",
+    "NORMAL_SCALE_BEST",
+    "NORMAL_STRENGTH_BEST",
+    "NORMAL_SCALE_ULTRA",
+    "NORMAL_STRENGTH_ULTRA",
+    "NORMAL_SCALE_MAXIMUM",
+    "NORMAL_STRENGTH_MAXIMUM",
+    "CACHE_DIR"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Greyscale patterns made in code, tinted by albedo. No image files. Same kind, same pixels, every run: grain is deterministic tileable value noise (wrapped hash lattice), never a shared RNG stream, so call order cannot change a pattern and mipmaps settle instead of shimmering the way per-pixel white noise did. Every pattern is built from modulo coordinates and periodic noise, so it tiles seamlessly in both axes. Unknown kinds fall back to ground rather than crashing a caller with a typo.  Four quality tiers. \"normal\" is the shipped 128px set and is frozen: its pixels do not change when higher work lands. \"best\" is 256px, the same patterns refined with micro-detail, and is frozen too. \"ultra\" is 512px, the best pattern refined once more. \"maximum\" is 1024px, the ultra pattern refined once more, behind set_quality() for a settings toggle. Caches are keyed by quality, so flipping back returns the exact objects from before; the cost is holding every built tier (about 1.7 MB normal, about 6.8 MB best, about 27 MB ultra, about 108 MB maximum, all kinds and normals, mipmaps included). Structural kinds get a normal map; soft kinds would just look embossed, so they stay flat and cheaper. Bas"
+  },
+  {
+   "path": "addons/skins/weapon_visual.gd",
+   "kind": "gd",
+   "lines": 339,
+   "bytes": 17463,
+   "functions": [
+    {
+     "name": "set_quality",
+     "line": 16,
+     "args": "q: String"
+    },
+    {
+     "name": "parts_ultra",
+     "line": 203,
+     "args": "id: String"
+    },
+    {
+     "name": "parts_maximum",
+     "line": 253,
+     "args": "id: String"
+    },
+    {
+     "name": "parts",
+     "line": 259,
+     "args": "id: String"
+    },
+    {
+     "name": "parts_best",
+     "line": 262,
+     "args": "id: String"
+    },
+    {
+     "name": "build",
+     "line": 268,
+     "args": "id: String, accent: Color = STEEL",
+     "doc": "Build the weapon at the origin, grip at zero. Unknown ids build an empty node, never a crash. Accent colour tints the null slots, so a team's spear wraps match the team."
+    },
+    {
+     "name": "attach",
+     "line": 290,
+     "args": "joint: Node3D, id: String, accent: Color = STEEL",
+     "doc": "Hang a weapon under an arm joint at hand height. The joint turns at the shoulder; the hand sits about 0.62 below it on a human rig, slightly forward."
+    },
+    {
+     "name": "_glow_material",
+     "line": 296,
+     "args": "kind: String, tint: Color"
+    },
+    {
+     "name": "_mesh",
+     "line": 307,
+     "args": "shape: String, size: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "IDS",
+    "DARK",
+    "LEATHER",
+    "STEEL",
+    "WOOD",
+    "ROPE",
+    "PARTS",
+    "BEST_EXTRA",
+    "ULTRA_EXTRA",
+    "MAXIMUM_EXTRA"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Held-weapon visuals from primitive shapes. Visual only: no damage, no collision, no gameplay. Origin is the grip, forward is -z, up is +y, so a weapon hangs correctly from an arm joint or floats in a menu. Plug-and-play: build(id) returns a Node3D any game can parent anywhere; attach(parent, id) drops it at a hand offset under an arm joint.  Three quality tiers like the skins: \"normal\" and \"best\" are frozen, \"ultra\" layers a third detail pass on top. The tier is a module static read at build() time; Quality.apply keeps it in step with the rest."
+  },
+  {
+   "path": "addons/inventory/README.md",
+   "kind": "md",
+   "lines": 5,
+   "bytes": 173,
+   "headings": [
+    "Inventory"
+   ],
+   "doc": "Vendored from the Hero3D toolbox: `item.gd` (one .tres per item) and `inventory.gd` (bag counts by id, stack slots, sell signal, save dict). See `VENDORED.md`."
+  },
+  {
+   "path": "addons/inventory/inventory.gd",
+   "kind": "gd",
+   "lines": 95,
+   "bytes": 3029,
+   "functions": [
+    {
+     "name": "sell",
+     "line": 20,
+     "args": "id: String, amount: int",
+     "doc": "Sell (or delete) items: removes them from the bag and emits sold with the id, the amount, and the total value. A game that has currency connects to sold and grants the value; a game without one just treats it as delete, which is what it is until a currency system exists. Returns false when the bag d"
+    },
+    {
+     "name": "space_left",
+     "line": 32,
+     "args": "",
+     "doc": "How many more stacks fit before the cap is hit. -1 means unlimited."
+    },
+    {
+     "name": "can_fit",
+     "line": 39,
+     "args": "item: Resource, amount: int = 1",
+     "doc": "Returns how many did not fit. A negative amount takes nothing and returns 0, as if it all fit."
+    },
+    {
+     "name": "add",
+     "line": 48,
+     "args": "item: Resource, amount: int"
+    },
+    {
+     "name": "remove",
+     "line": 60,
+     "args": "id: String, amount: int"
+    },
+    {
+     "name": "count",
+     "line": 72,
+     "args": "id: String"
+    },
+    {
+     "name": "slots_used",
+     "line": 75,
+     "args": ""
+    },
+    {
+     "name": "to_dict",
+     "line": 85,
+     "args": "",
+     "doc": "For your save file. `catalog` maps id -> item resource when loading; unknown ids are dropped, and zero or negative counts are accepted as stored. counts and items must stay in step: a count with no item entry crashes slots_used()."
+    },
+    {
+     "name": "from_dict",
+     "line": 88,
+     "args": "data: Dictionary, catalog: Dictionary"
+    }
+   ],
+   "signals": [
+    "changed",
+    "sold"
+   ],
+   "consts": [],
+   "exports": [
+    "max_slots"
+   ],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Add as a child named \"Inventory\". Counts by item id; slots are stacks. The bag cap: the most stacks the bag holds. 0 means unlimited. When the bag is full, add() only takes what fits and returns the rest, so a full bag never silently eats an item. Sell (or delete) items: removes them from the bag and emits sold with the id, the amount, and the total value. A game that has currency connects to sold and grants the value; a game without one just treats it as delete, which is what it is until a currency system exists. Returns false when the bag does not hold that many. Selling zero or a negative amount returns true and still emits sold."
+  },
+  {
+   "path": "addons/inventory/item.gd",
+   "kind": "gd",
+   "lines": 13,
+   "bytes": 770,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "title",
+    "max_stack",
+    "color",
+    "heal",
+    "heal_percent",
+    "heal_on_pickup",
+    "damage_mult",
+    "damage_seconds",
+    "value"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One .tres per item type. Add as many as you like."
+  },
+  {
+   "path": "addons/inventory/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 120
+  },
+  {
+   "path": "addons/inventory/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/crafting/README.md",
+   "kind": "md",
+   "lines": 6,
+   "bytes": 280,
+   "headings": [
+    "Crafting"
+   ],
+   "doc": "Vendored from the Hero3D toolbox: `recipe.gd` (inputs, requires, skill gate, item or weapon output) and `crafting.gd` (atomic craft from a bag; a weapon is crafted once per body). Local recipe tuning: rope and bandage take herbs until animals land. See `VENDORED.md`."
+  },
+  {
+   "path": "addons/crafting/crafting.gd",
+   "kind": "gd",
+   "lines": 114,
+   "bytes": 4608,
+   "functions": [
+    {
+     "name": "can_craft",
+     "line": 13,
+     "args": "recipe: Resource, bag: Node, body: Node = null"
+    },
+    {
+     "name": "craft",
+     "line": 53,
+     "args": "recipe: Resource, bag: Node, body: Node = null",
+     "doc": "True when the output was made. False spends nothing."
+    },
+    {
+     "name": "craftable",
+     "line": 99,
+     "args": "recipes: Array, bag: Node, body: Node = null",
+     "doc": "Every recipe in the list the bag can afford right now."
+    },
+    {
+     "name": "_fits",
+     "line": 107,
+     "args": "recipe: Resource, bag: Node",
+     "doc": "The output fits if a dry run on a copy of the bag takes it all."
+    }
+   ],
+   "signals": [
+    "crafted"
+   ],
+   "consts": [
+    "InventoryScript"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/inventory/inventory.gd",
+    "res://data/items/rope.tres"
+   ],
+   "extends": "Node",
+   "doc": "Craft from a bag. Atomic: nothing is spent when the craft cannot finish, including when the output has nowhere to go in a full bag; a partial output is rolled back before the inputs are refunded. Two data shapes to avoid: a recipe with both outputs crafts the weapon and ignores the item, and a requires entry that overlaps inputs is still consumed with the inputs."
+  },
+  {
+   "path": "addons/crafting/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 136
+  },
+  {
+   "path": "addons/crafting/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/crafting/recipe.gd",
+   "kind": "gd",
+   "lines": 22,
+   "bytes": 1049,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "title",
+    "inputs",
+    "requires",
+    "requires_skill",
+    "output",
+    "output_weapon",
+    "output_amount"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One .tres per recipe. inputs is item id -> amount. Set one output: an item (output, into the bag) or a weapon (output_weapon, onto the body's weapons list, or the secondary slot). If both are set, the weapon wins and the item is ignored, and output_amount is shown by the UI but ignored for a weapon. A weapon is crafted once: a body that already has it cannot craft another, but can_craft with no body cannot check that and returns true. A tool the body must carry to use this recipe, but is not consumed: a torch to cook with, a workbench to build at. Item id -> amount. Skill id the body must have unlocked to craft this, or \"\" for no gate. Read against the body abilities flag of the same name, set when the skill applies (crossbow). No body, no craft."
+  },
+  {
+   "path": "addons/combat/README.md",
+   "kind": "md",
+   "lines": 6,
+   "bytes": 260,
+   "headings": [
+    "Combat data"
+   ],
+   "doc": "`weapon.gd` vendored from the Hero3D toolbox: one .tres per weapon, melee or projectile, kind, damage variance, back-attack multiplier, ammo, cooldown, reach. The attacker/health simulation is game-owned in this repo for now. See `VENDORED.md`."
+  },
+  {
+   "path": "addons/combat/attacker.gd",
+   "kind": "gd",
+   "lines": 159,
+   "bytes": 6013,
+   "functions": [
+    {
+     "name": "_physics_process",
+     "line": 17,
+     "args": "delta: float"
+    },
+    {
+     "name": "ready_to_attack",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "ready_to_attack_secondary",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "secondary_cooldown_fraction",
+     "line": 30,
+     "args": "",
+     "doc": "How ready the secondary is, 0 just used to 1 ready. No secondary weapon means always ready. The touch button draws this as a ring that fills as the cooldown finishes."
+    },
+    {
+     "name": "_spend_ammo",
+     "line": 37,
+     "args": "w: Resource",
+     "doc": "Spend a weapon's ammo (a stone for the sling). False when the bag has none, so the shot is saved instead of fired dry."
+    },
+    {
+     "name": "attack",
+     "line": 49,
+     "args": "direction: Vector3"
+    },
+    {
+     "name": "attack_secondary",
+     "line": 58,
+     "args": "direction: Vector3"
+    },
+    {
+     "name": "_fire",
+     "line": 67,
+     "args": "w: Resource, direction: Vector3, scale: float"
+    },
+    {
+     "name": "team",
+     "line": 78,
+     "args": ""
+    },
+    {
+     "name": "lead",
+     "line": 83,
+     "args": "point: Vector3, w: Resource = null",
+     "doc": "Direction to a point, lifted to cancel projectile drop."
+    },
+    {
+     "name": "_sees",
+     "line": 94,
+     "args": "target: Node3D",
+     "doc": "True when nothing solid stands between the attacker and the target. A target behind a wall is not a target at all: the shot would die on the wall, so the aim never picks it in the first place."
+    },
+    {
+     "name": "aim",
+     "line": 111,
+     "args": "direction: Vector3, w: Resource = null",
+     "doc": "Auto-aim: enemies before resources, closest first within each class, in any direction. Enemy priority is absolute: a resource at arm's length loses to an enemy at the edge of reach. Distance is horizontal (x,z) only. Same-team targets are skipped here even though Health.take_hit has no same-team blo"
+    },
+    {
+     "name": "_melee",
+     "line": 142,
+     "args": "direction: Vector3, w: Resource, scale: float"
+    }
+   ],
+   "signals": [
+    "attacked"
+   ],
+   "consts": [
+    "Projectile"
+   ],
+   "exports": [
+    "weapon",
+    "secondary_weapon"
+   ],
+   "refs": [
+    "projectile.gd"
+   ],
+   "extends": "Node3D",
+   "doc": "Child of whoever attacks (player, enemy, turret). Call attack(direction). A secondary weapon slot fires on its own cooldown, and the skill tree can scale both weapons' damage."
+  },
+  {
+   "path": "addons/combat/health.gd",
+   "kind": "gd",
+   "lines": 202,
+   "bytes": 9245,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 43,
+     "args": ""
+    },
+    {
+     "name": "add_shield",
+     "line": 48,
+     "args": "amount: float",
+     "doc": "Grant a shield (a bubble) of this much extra health. It stacks with any shield already there, up to the body's max health."
+    },
+    {
+     "name": "add_overheal",
+     "line": 52,
+     "args": "amount: float"
+    },
+    {
+     "name": "_physics_process",
+     "line": 55,
+     "args": "delta: float"
+    },
+    {
+     "name": "take_hit",
+     "line": 69,
+     "args": "hit: Dictionary",
+     "doc": "hit = { damage, kind, mode, direction, knockback } The resist cycle is mode against mode only, with no distance check: a hit whose mode differs from this body's primary weapon mode (melee against projectile, or projectile against melee) deals 1.5x, at any range. Same mode against same mode is normal"
+    },
+    {
+     "name": "restore",
+     "line": 191,
+     "args": ""
+    },
+    {
+     "name": "_my_weapon_mode",
+     "line": 198,
+     "args": "",
+     "doc": "The mode of this body's primary weapon (melee or projectile), or \"\" when it has no Attacker or no weapon. The resist cycle uses it to decide whether an incoming hit counters this body."
+    }
+   ],
+   "signals": [
+    "damaged",
+    "died"
+   ],
+   "consts": [],
+   "exports": [
+    "max_health",
+    "team",
+    "multipliers",
+    "default_multiplier",
+    "armor"
+   ],
+   "refs": [
+    "res://addons/status_effects/status_effects.gd"
+   ],
+   "extends": "Node",
+   "doc": "Add as a child named \"Health\" to anything that can be hit. Damage variance and crit rolls. Shared and seedable: the game seeds it from the world seed, so a seeded fight replays exactly. The global RNG is never touched here, because visual code (camera shake) rolling on it per rendered frame would shift every fight. Damage multiplier per kind, e.g. {\"chop\": 1.0}. Unlisted kinds use `default_multiplier`. Armor is a flat reduction: every hit loses this much damage, down to a minimum of 0. It scales with max health (the Abilities file sets a base armor and an armor gain per level), so a tougher body is both harder to hurt and harder to kill. A shield is a bubble of extra health that soaks damage before health does. It is granted by a skill, an item, or a level-up. A hit takes from the shield first, then from health. After 10 seconds without a hit that got past armor, the bubble refills gradually at 10 per second up to its granted size, so the skill is a renewable buffer, not a one-time coupon. A hit fully eaten by armor returns before the damage timer resets, so it does not delay the refill. Overheal: temporary health from hearts, decays over time, capped at half max health, soaks afte"
+  },
+  {
+   "path": "addons/combat/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 132
+  },
+  {
+   "path": "addons/combat/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/combat/projectile.gd",
+   "kind": "gd",
+   "lines": 80,
+   "bytes": 3121,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 16,
+     "args": "weapon: Resource, direction: Vector3, shooter: Node, team := \"\", damage_scale := 1.0"
+    },
+    {
+     "name": "_ready",
+     "line": 31,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 64,
+     "args": "delta: float"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node3D",
+   "doc": "Sweeps a ray each tick, so a fast bullet cannot tunnel through a solid body it crosses. Limits: areas are ignored (the ray hits bodies only), the mask is all layers so any body frees the shot (a same-team body blocks it too; Health has no same-team block), and a shot spawned already inside a body can pass its surface."
+  },
+  {
+   "path": "addons/combat/weapon.gd",
+   "kind": "gd",
+   "lines": 34,
+   "bytes": 1742,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "title",
+    "mode",
+    "kind",
+    "damage",
+    "damage_variance",
+    "back_attack_mult",
+    "ammo_item",
+    "ammo_per_shot",
+    "secondary",
+    "natural",
+    "preferred",
+    "cooldown",
+    "reach",
+    "arc_degrees",
+    "speed",
+    "drop",
+    "knockback"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One file per weapon or tool. A bullet is just a fast projectile with no gravity. Damage rolls between damage * (1 - variance) and damage * (1 + variance), so every weapon has a min and a max instead of one flat number. Damage multiplier when the attacker hits the target from behind. Health applies it only when the hit's team is \"player\" and the defender has a Brain, so a player-team NPC peer can back-attack and a Brain-free defender is immune. The dagger is the back-attack weapon (6x), the blaster barely benefits (1.5x). Ammo: an item id this weapon spends per shot, empty for none. The sling spends a stone per shot; the bow needs no arrows. A secondary weapon lives in the secondary slot, not the primary weapons list. The sling is the secondary: it is crafted into the slot, and a body that already has it cannot craft another. A natural weapon is the body's own (fists, claws, a bite), not a crafted tool. A body holding only natural weapons counts as unarmed."
+  },
+  {
+   "path": "addons/ai/brain.gd",
+   "kind": "gd",
+   "lines": 2578,
+   "bytes": 126617,
+   "functions": [
+    {
+     "name": "trace",
+     "line": 264,
+     "args": "event: String"
+    },
+    {
+     "name": "_trace_decision",
+     "line": 278,
+     "args": "state: String, detail: String",
+     "doc": "Record a decision state change with the context that caused it."
+    },
+    {
+     "name": "_trace_name",
+     "line": 290,
+     "args": "node: Node3D",
+     "doc": "A readable name for a trace target: foe type, drop item, or node name. Pickup nodes auto-rename to @Node3D@..., which reads as noise in a trace."
+    },
+    {
+     "name": "_ready",
+     "line": 449,
+     "args": ""
+    },
+    {
+     "name": "_on_own_death",
+     "line": 473,
+     "args": "",
+     "doc": "Death clears part of the combat memory: target, prior and cached foe, farm target, last-seen, damage records, aggression rolls, reaction clocks, shot tracking, progress, unstick time, and commitment deadline. It does not clear _commit_fight, the blacklist, neighbors, chase tracking, idle watchdog, h"
+    },
+    {
+     "name": "_on_damaged",
+     "line": 504,
+     "args": "amount: float, hit: Dictionary"
+    },
+    {
+     "name": "_rel_hp",
+     "line": 553,
+     "args": "body: Node",
+     "doc": "Dead helper: no caller anywhere in the game. A body's health as a fraction of its max (0-1); a body with no Health counts as full. Candidate scoring reads rel_hp from the finder instead."
+    },
+    {
+     "name": "_retaliation_target",
+     "line": 562,
+     "args": "body: Node3D",
+     "doc": "The living attacker that hit this body hardest inside the damage window and inside engage range, or null. This is the retaliation target: whoever hit hardest, not whoever is near."
+    },
+    {
+     "name": "_damage_from_attacker",
+     "line": 581,
+     "args": "attacker: Node",
+     "doc": "How much damage this body took from `attacker` in the recent window."
+    },
+    {
+     "name": "_execute",
+     "line": 600,
+     "args": "body: CharacterBody3D, intent: Dictionary",
+     "doc": "Execute one intent: the shared steps every goal needs, in one place, so a decision block returning early cannot skip crouch, hop, dash, or craft again. Intent fields: goal, flat, move, plus optional delta, bare, order, unstick_check, dash_far and dash_far_dir, attacker, tool_target, swing and swing_"
+    },
+    {
+     "name": "_execute_inner",
+     "line": 611,
+     "args": "body: CharacterBody3D, intent: Dictionary"
+    },
+    {
+     "name": "_execute_crouch",
+     "line": 678,
+     "args": "body: CharacterBody3D, flat: Vector3, move: bool",
+     "doc": "Stand up when clear: the top check only ever crouches, so without this the Brain stays crouched at half speed all the way to its goal."
+    },
+    {
+     "name": "_ambush_crouch",
+     "line": 684,
+     "args": "body: CharacterBody3D",
+     "doc": "Feasible ambush only: target turned away, close enough to reach before it turns. Radius grows dusk/night, never constant creep."
+    },
+    {
+     "name": "_execute_hop",
+     "line": 699,
+     "args": "body: CharacterBody3D, flat: Vector3, move: bool"
+    },
+    {
+     "name": "_execute_stuck",
+     "line": 709,
+     "args": "body: CharacterBody3D, flat: Vector3, move: bool, intent: Dictionary",
+     "doc": "Stuck check, for goals that ask for it: barely moved in a second while trying to move means jump if jumpable, then back up when the head ray hits or sidestep otherwise. The farm variant skips climbable walls and never resets on idle; the main variant resets when not moving. Both preserved as-is."
+    },
+    {
+     "name": "reseed",
+     "line": 755,
+     "args": "world_seed: int, salt: int",
+     "doc": "Determinism seam: the game reseeds actor Brains from the world seed, salted by sorted actor order, after building a procedural world. Handbuilt worlds (negative seed) are not reseeded; their staged checks were tuned to the unreseeded stream. Without this the hero Brain stream carries across worlds, "
+    },
+    {
+     "name": "_physics_process",
+     "line": 771,
+     "args": "delta: float"
+    },
+    {
+     "name": "_blacklisted",
+     "line": 1725,
+     "args": "node: Node3D",
+     "doc": "True while a goal is blacklisted: no progress was made on it, so the Brain ignores it until the entry expires. Fleeing bodies and foes actively hurting this body are exempt at the call sites, not here."
+    },
+    {
+     "name": "_blacklist_for",
+     "line": 1730,
+     "args": "node: Node3D, seconds: float"
+    },
+    {
+     "name": "_finish_lock",
+     "line": 1739,
+     "args": "node: Node",
+     "doc": "Feed the monitor one frame of chasing a goal. Returns true when the window ran out with no distance improvement: the caller blacklists the goal and moves on. `kind` names what the distance measures (direct, route); a slot recorded under another kind resets instead of comparing incomparable metres."
+    },
+    {
+     "name": "_progress_tick",
+     "line": 1745,
+     "args": "goal: Node3D, dist: float, delta: float, window: float, kind := \"\""
+    },
+    {
+     "name": "_pick_candidate",
+     "line": 1766,
+     "args": "candidates: Array",
+     "doc": "Score foe candidates with this Brain's weights and return the best. Blacklisted candidates are skipped unless they are actively hurting this body. The current target gets a bonus, so near-equal candidates do not flip-flop every frame."
+    },
+    {
+     "name": "_target_is_dead",
+     "line": 1795,
+     "args": ""
+    },
+    {
+     "name": "_nearest_resource",
+     "line": 1817,
+     "args": ""
+    },
+    {
+     "name": "_nearest_resource_scan",
+     "line": 1836,
+     "args": ""
+    },
+    {
+     "name": "_tool_penalty",
+     "line": 1910,
+     "args": "node: Node3D, body: Node",
+     "doc": "Tool gate penalty: a node weak to chop or mine needs the matching tool kind owned. Barefist or wrong tool pays 10000: exhaust everything else first (Micheal 2026-12-13). Nothing else to farm still punches, must-have emergency still punches."
+    },
+    {
+     "name": "_must_have_missing",
+     "line": 1934,
+     "args": "body: Node",
+     "doc": "True when the must-have item is set and the bag holds none."
+    },
+    {
+     "name": "_resource_pick",
+     "line": 1951,
+     "args": "type_id: String, skip_gated := false",
+     "doc": "The nearest resource of one type that is not blacklisted. With a candidate list wired, a blacklisted nearest entry is skipped for the next one; without it, the single pick stands or falls on the blacklist alone. With skip_gated, entries this body cannot damage at all (INF tool penalty: elder/ore wit"
+    },
+    {
+     "name": "_try_craft",
+     "line": 1973,
+     "args": "",
+     "doc": "Craft one recipe: the first affordable one, in craft_priority order then recipes order, whose output the body lacks. Stacking a consumable waits until the body has every listed output and weapon. The body needs a Crafting child and an Inventory child, and the game sets `recipes`. must_have is not re"
+    },
+    {
+     "name": "_use_heal_if_hurt",
+     "line": 2031,
+     "args": "",
+     "doc": "Heal when hurt, by the heal policy the game supplied. The body needs an Inventory child carrying a policy item. Called every enabled frame; it only acts when health is low enough for a carried heal. The policy is strongest first, so the strongest fitting heal wins: at 40% health the 40% cooked meat "
+    },
+    {
+     "name": "_pick_weapon",
+     "line": 2067,
+     "args": "target: Node3D, distance: float, attacker: Node3D",
+     "doc": "Pick the best weapon for a fight target: kind multiplier times DPS, plus range bonuses (projectile favored past 3 m and 6 m, cut to a fifth inside 3 m; melee favored inside its reach), a fleeing-target penalty for slow projectiles, and a small reach tiebreak. A challenger must beat the weapon in han"
+    },
+    {
+     "name": "_dash_low_hp",
+     "line": 2140,
+     "args": "body: CharacterBody3D",
+     "doc": "Low on health (below 35%): dash toward a heal pickup if there is one to run to, else away from the target or the foe finder's pick. Called through _execute on the farm, pickup, search, escape, and main intents; a bare unstick intent returns before it, so that frame skips the dash. The Motor enforces"
+    },
+    {
+     "name": "_pickup_collectable",
+     "line": 2168,
+     "args": "body: CharacterBody3D, pickup: Node3D",
+     "doc": "The nearest pickup that heals on pickup (a heart), strictly inside 30 m and not blacklisted. Low on health, this is what the Brain retargets for: a heal it can walk to, instead of a fight it cannot win hurt."
+    },
+    {
+     "name": "_nearest_heal_pickup",
+     "line": 2181,
+     "args": "body: CharacterBody3D"
+    },
+    {
+     "name": "_is_hero",
+     "line": 2202,
+     "args": "body: CharacterBody3D",
+     "doc": "True when this body's team is in `chase_dash_teams` (the game sets the player team). It gates both the hunt chase dash and the farm dash-close on fleeing prey; the name is historical, the check is team membership, not hero identity."
+    },
+    {
+     "name": "_is_immobile",
+     "line": 2209,
+     "args": "node: Node",
+     "doc": "True when the node carries the game's \"immobile\" meta: it cannot chase, so a body with no ranged weapon farms first instead of rushing it. The game sets the meta; the Brain names no foe type."
+    },
+    {
+     "name": "_guarded_by_immobile",
+     "line": 2218,
+     "args": "node: Node3D, body: CharacterBody3D",
+     "doc": "True when a farm node sits inside a visible, living, other-team immobile enemy's range (a turret guarding the trees) and this body cannot answer at range. Farming there is walking into a one-shot. The range is the guard's weapon reach plus 1 m, or 14 m with no weapon. It only deprioritizes or re-pic"
+    },
+    {
+     "name": "_is_prey",
+     "line": 2243,
+     "args": "node: Node",
+     "doc": "True when the node has a Brain in flee behaviour: farm prey for the dash-close and tool-penalty exemptions."
+    },
+    {
+     "name": "_has_ranged_weapon",
+     "line": 2250,
+     "args": "body: CharacterBody3D",
+     "doc": "True when the body carries any projectile-mode weapon: the thing that lets it fight a turret at range instead of rushing it."
+    },
+    {
+     "name": "_is_unarmed",
+     "line": 2262,
+     "args": "body: CharacterBody3D",
+     "doc": "Whether the body has only fists: no crafted weapon yet. An unarmed body farms for a weapon before it engages, the same as the player does, instead of rushing a fight with bare hands while wood and stone are right there."
+    },
+    {
+     "name": "_pick_tool",
+     "line": 2276,
+     "args": "target: Node3D, attacker: Node3D",
+     "doc": "Pick the best tool for a resource: kind multiplier times DPS, no range term, so a bow never out-ranges the axe for a tree. The axe wins wood and the pickaxe stone at any distance; the body walks to the resource and swings in reach. A node weak to chop or mine with no matching tool owned excludes pro"
+    },
+    {
+     "name": "_use_secondary",
+     "line": 2325,
+     "args": "target: Node3D, distance: float, attacker: Node3D",
+     "doc": "Use the secondary weapon. It fires when the primary is on cooldown and the secondary is ready, at any distance the caller allowed (inside primary reach, or inside secondary reach on the at-range call), or when the target is inside 40% of secondary reach. secondary_cooldown_scale stretches the wait b"
+    },
+    {
+     "name": "_on_target_attacked",
+     "line": 2352,
+     "args": "_weapon: Resource",
+     "doc": "The target attacked. Inside 6 m, sidestep when the stacked dash chance roll passes; when dash() refuses, jump if can_jump allows. Disabled Brains and a dead or freed target skip it."
+    },
+    {
+     "name": "_escape_vector",
+     "line": 2384,
+     "args": "body: CharacterBody3D, away_full: Vector3",
+     "doc": "An escape direction that tries not to run into a wall: straight away when clear, else the first clear rotation among 50, -50, 100, -100, 150, and -150 degrees, with no check that it still gains distance. When every rotation is blocked it returns straight away, into the wall. Fleeing, kiting, and bre"
+    },
+    {
+     "name": "_blocked",
+     "line": 2401,
+     "args": "body: CharacterBody3D, direction: Vector3",
+     "doc": "Something solid 0.5 m below the body origin, 1 m ahead, that we should hop. Climbable walls are left to the motor when the body can climb."
+    },
+    {
+     "name": "_climbable_ahead",
+     "line": 2416,
+     "args": "body: CharacterBody3D, direction: Vector3",
+     "doc": "True when the wall straight ahead is climbable and has no overhang lip above, so the body should push into it and climb instead of jumping at it or stepping away. The ray starts 0.5 m below the body origin and reaches 1 m; the Motor's own wall check starts at the origin and reaches 0.75 m, so the tw"
+    },
+    {
+     "name": "_jumpable",
+     "line": 2436,
+     "args": "body: CharacterBody3D, direction: Vector3",
+     "doc": "True when a ray 1.8 m above the body origin, 1 m ahead, hits nothing: the obstacle ahead is below that line and the jump is assumed to clear it. A hit means the wall runs past the line and no jump clears it, so the Brain lets nav route around instead of jumping at it forever."
+    },
+    {
+     "name": "_low_ceiling",
+     "line": 2445,
+     "args": "body: CharacterBody3D",
+     "doc": "True when a ray from 0.5 m above the body origin straight up 1.2 m hits something. The Brain crouches under it, including while disabled, not only when the way ahead is low."
+    },
+    {
+     "name": "_needs_crouch",
+     "line": 2456,
+     "args": "body: CharacterBody3D, direction: Vector3",
+     "doc": "True when the way ahead is low: a ray 1.5 m above the body origin hits 1 m ahead, but a ray at 0.9 m is clear. The body crouches to go under it while moving. When the high ray is clear, or the body stops, it stands back up unless a ceiling holds it down."
+    },
+    {
+     "name": "_to_move_input",
+     "line": 2478,
+     "args": "body: CharacterBody3D, world_dir: Vector3, pace: float",
+     "doc": "A world-space direction as the move_input the motor expects. The motor rotates move_input by view_yaw, so the Brain has to un-rotate its world direction first, or the body walks the wrong way whenever the player looks around with the right finger."
+    },
+    {
+     "name": "_intercept_point",
+     "line": 2489,
+     "args": "body: CharacterBody3D, target: Node3D",
+     "doc": "Where to steer to catch a moving target: its position plus its smoothed velocity scaled by the time it takes this body to reach it, capped at one second of lead. Pure pursuit trails a fleeing critter in circles; intercepting cuts the corner. Speeds are not equal: fleeing bodies get a speed scale abo"
+    },
+    {
+     "name": "_aim_point",
+     "line": 2522,
+     "args": "attacker: Node3D, target: Node3D, weapon: Resource",
+     "doc": "Where a predicting body aims a projectile: where the target will be when the shot arrives, not where it is now. Who predicts is an ability flag (predicts_shots), not a team check: foe ability files carry it, the player file does not, so Auto aims at the current position and a game can hand the flag "
+    },
+    {
+     "name": "_sight_range_for",
+     "line": 2542,
+     "args": "target: Node3D",
+     "doc": "How far this body can see a target. A crouched target drops the range to a quarter of sight; a crouched target with the ambush ability is capped at min(quarter sight, 8 m), which only binds when sight exceeds 32 m. A target without a crouching flag counts as standing. This is range only; line of sig"
+    },
+    {
+     "name": "_can_see",
+     "line": 2562,
+     "args": "target: Variant",
+     "doc": "True when this body can see the target. When the game wired a line-of-sight callable, that decides; when it did not, this returns true unconditionally, with no range or wall check."
+    },
+    {
+     "name": "_dash_projectile",
+     "line": 2571,
+     "args": "body: CharacterBody3D",
+     "doc": "Ballistics L17: dash-dodge incoming projectiles."
+    }
+   ],
+   "signals": [
+    "collected"
+   ],
+   "consts": [
+    "BrainTrace"
+   ],
+   "exports": [
+    "behaviour",
+    "sight"
+   ],
+   "refs": [
+    "brain_trace.gd"
+   ],
+   "extends": "Node",
+   "doc": "Child of a hero_motor_3d body with an optional \"Attacker\" child. It mostly presses the same controls a player does, so abilities apply to it too, but it also sets facing and the Attacker's weapon, removes heal items from the bag, crafts, and writes Health directly when healing. Steering follows the child Navigator's steer point when one is wired and use_nav is on; direct steering is the fallback, and it jumps or climbs what is in the way. Defense is per-character (abilities): serpentine weaves whenever a target is in sight range and behaviour is not idle, and a chance roll (abilities dash chance plus auto_dash_chance plus dash_bonus, capped at 1) sidesteps with a dash when the target attacks within 6 m. When dash() refuses (cannot dash, or still cooling down) it jumps instead if can_jump allows. How far the body can see its current target: inside this range the target counts as seen, last-seen is recorded, and the hunt, flee, and gather movement blocks run. It does not gate the finders, which use their own engage caps, and it does not gate resources. Default 25 m; the game sets the hero and peers to INF and foes from their abilities file (critter 30 m). A crouched target quarters i"
+  },
+  {
+   "path": "addons/ai/brain_trace.gd",
+   "kind": "gd",
+   "lines": 65,
+   "bytes": 2383,
+   "functions": [
+    {
+     "name": "note",
+     "line": 22,
+     "args": "goal: String, reason: String, facts := {}"
+    },
+    {
+     "name": "size",
+     "line": 36,
+     "args": ""
+    },
+    {
+     "name": "to_array",
+     "line": 42,
+     "args": "",
+     "doc": "A deep copy of the lines. Plain data only when the facts the caller passed are plain; node references in facts would ride along as-is."
+    },
+    {
+     "name": "last_goal",
+     "line": 45,
+     "args": ""
+    },
+    {
+     "name": "text",
+     "line": 50,
+     "args": "n := 8",
+     "doc": "The newest n lines, oldest first, fact keys sorted: \"[12.4s] flee: HP low, no heal (ammo=0, hp=0.22) x3 until 13.1s\""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "\"Why did it do that?\" for one Brain: a bounded list of decision lines. The Brain calls note() on state changes and discrete events, not every frame, e.g. trace.note(\"flee\", \"HP low, no heal\", {\"hp\": 0.22, \"ammo\": 0}) Same goal and reason in a row collapses into one line with a count, which matters for direct callers that note repeatedly. Feed `clock` from the Brain's own delta (sim time, not wall time) so it stays correct under pause and replays. Nothing outside the Brain currently reads this buffer back. Line cap. Enforced by dropping one oldest line per append, so shrinking it below the current size does not trim at once. When false, note() records nothing. Sim clock the caller feeds; stamps new and repeated lines."
+  },
+  {
+   "path": "addons/ai/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 137
+  },
+  {
+   "path": "addons/ai/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/anim/capsule_anim.gd",
+   "kind": "gd",
+   "lines": 49,
+   "bytes": 1428,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 14,
+     "args": ""
+    },
+    {
+     "name": "play_attack",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "on_landed",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "set_crouch",
+     "line": 30,
+     "args": "on: bool"
+    },
+    {
+     "name": "_process",
+     "line": 33,
+     "args": "delta: float"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Procedural life for a capsule placeholder: lean into the run, bob on the floor, squash on landing, a swing on attack. No rig needed."
+  },
+  {
+   "path": "addons/anim/limb_anim.gd",
+   "kind": "gd",
+   "lines": 125,
+   "bytes": 4968,
+   "functions": [
+    {
+     "name": "play",
+     "line": 37,
+     "args": "weapon: Resource"
+    },
+    {
+     "name": "_process",
+     "line": 42,
+     "args": "delta: float"
+    },
+    {
+     "name": "pose",
+     "line": 54,
+     "args": "speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false",
+     "doc": "Set every joint for one instant. p runs 0 to 1 through an attack."
+    },
+    {
+     "name": "show_weapon",
+     "line": 106,
+     "args": "title: String",
+     "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "ATTACK_TIME",
+    "METAL",
+    "WOOD",
+    "STYLES",
+    "HELD"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "Node",
+   "doc": "Procedural walk and attacks for jointed skins. Cosmetic only: hit timing stays with the Attacker. Front is -z; a positive x rotation swings a hanging limb forward. Weapon title to attack style. Anything else punches. Held item boxes [size, offset from the hand, colour], by title."
+  },
+  {
+   "path": "addons/anim/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 157
+  },
+  {
+   "path": "addons/anim/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/hero_controller/abilities.gd",
+   "kind": "gd",
+   "lines": 78,
+   "bytes": 4405,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "can_move",
+    "can_jump",
+    "can_climb",
+    "can_attack",
+    "can_collect",
+    "can_dash",
+    "can_crouch",
+    "can_stack",
+    "predicts_shots",
+    "dash_chance",
+    "dash_cooldown",
+    "serpentine",
+    "blood_color",
+    "splatter",
+    "knockback_scale",
+    "hit_flash",
+    "damage_numbers",
+    "accuracy",
+    "toughness",
+    "crit_chance",
+    "crit_mult",
+    "crouch_crit",
+    "ambush",
+    "back_attack_bonus",
+    "crossbow",
+    "thorns",
+    "projectile_speed_scale",
+    "armor",
+    "armor_gain",
+    "kite",
+    "sight_range",
+    "weapons"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "What a character may do. Any mix, for players and AI alike. Defense is per-character too: dash and serpentine are the AI's way of not standing still to be shot, and crouch is the low profile. Whether bodies can stack: stand on this body's head, and this body stand on theirs. True is plain capsule physics, and it happens: the hero rides an enemy's head, an enemy rides the hero's, and two foes box the hero in. False makes heads slippery: a body that lands on another slides off instead of resting there, so nobody gets ridden or boxed in. Per character, so a game can make the turret unstandable and the rabbit a stepping stone, or turn stacking off for everyone by setting it false in every file. Whether this body's Brain leads projectile targets by their velocity, aiming where they will be when the shot arrives. Enemies predict, so kiting and dashing are real counterplay; the player AI does not, so Auto never gets the advantage. An ability, not a team check, so a game can hand prediction to anyone. Chance (0-1) the AI dashes when its target attacks within 6 m. For the hero this stacks with the Auto dash bonus and skill bonus. Dead knob: read nowhere. The motor owns both dash cooldowns ("
+  },
+  {
+   "path": "addons/hero_controller/hero_feel.gd",
+   "kind": "gd",
+   "lines": 32,
+   "bytes": 1148,
+   "functions": [
+    {
+     "name": "gravity",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "jump_speed",
+     "line": 22,
+     "args": ""
+    },
+    {
+     "name": "max_gap",
+     "line": 26,
+     "args": "",
+     "doc": "Flat-ground reach of a full jump. Level generators should stay under this."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "run_speed",
+    "acceleration",
+    "air_acceleration",
+    "jump_height",
+    "time_to_apex",
+    "fall_gravity_scale",
+    "jump_cut",
+    "coyote_time",
+    "jump_buffer",
+    "max_fall_speed",
+    "max_slope_degrees",
+    "climb_speed",
+    "mantle_speed"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "Movement tuning. Distances and speeds are metres and metres per second; times are seconds, jump_cut and fall_gravity_scale are ratios, and max_slope_degrees is degrees. Dash and crouch tuning live on the motor, not here."
+  },
+  {
+   "path": "addons/hero_controller/hero_motor_3d.gd",
+   "kind": "gd",
+   "lines": 329,
+   "bytes": 13477,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 42,
+     "args": ""
+    },
+    {
+     "name": "press_jump",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "release_jump",
+     "line": 68,
+     "args": ""
+    },
+    {
+     "name": "dash_cooldown_fraction",
+     "line": 73,
+     "args": "",
+     "doc": "How ready the dash is, 0 just used to 1 ready. The status ring draws this as a ring that fills as the cooldown finishes."
+    },
+    {
+     "name": "dash",
+     "line": 83,
+     "args": "direction: Vector3",
+     "doc": "A dash in the given (horizontal) direction. True when it starts, false when still on cooldown or dashing is not allowed. Invulnerable while it lasts. The cooldown is 1 s by hand and 5 s when this body's Brain is enabled, scaled by dash_cooldown_scale; that Brain check, not the caller, picks the pric"
+    },
+    {
+     "name": "_has_headroom",
+     "line": 108,
+     "args": "",
+     "doc": "True when the full-height capsule fits where the body stands. Standing up under a slope or a low ceiling would wedge the body, so the stand-up is refused and the body stays crouched until it moves out from under the cover."
+    },
+    {
+     "name": "set_crouch",
+     "line": 122,
+     "args": "on: bool"
+    },
+    {
+     "name": "apply_knockback",
+     "line": 141,
+     "args": "direction: Vector3, force: float",
+     "doc": "A shove in the given direction, as a one-time impulse to the velocity. The motor's normal acceleration bleeds it off, so a heavy hit throws the body and a light one just nudges it. It is an impulse, not a held push, but repeated calls do stack: each one adds to velocity. A dash overrides the horizon"
+    },
+    {
+     "name": "_set_invulnerable",
+     "line": 147,
+     "args": "on: bool"
+    },
+    {
+     "name": "_physics_process",
+     "line": 152,
+     "args": "delta: float"
+    },
+    {
+     "name": "_can",
+     "line": 251,
+     "args": "what: String"
+    },
+    {
+     "name": "_climb",
+     "line": 254,
+     "args": "wish: Vector3"
+    },
+    {
+     "name": "_slope_above",
+     "line": 285,
+     "args": "",
+     "doc": "Roof lip overhanging the wall: climbing hits its underside and loops. Only an underside, or a face protruding past the wall plane toward the climber, is a lip. The wall face itself is neither: this ray crosses it on every tall wall (the face is 0.4 m ahead, the ray runs 0.8 m forward), so counting a"
+    },
+    {
+     "name": "_auto_climb_ok",
+     "line": 301,
+     "args": "direction: Vector3"
+    },
+    {
+     "name": "_overhang",
+     "line": 313,
+     "args": "direction: Vector3"
+    },
+    {
+     "name": "_wall",
+     "line": 319,
+     "args": "direction: Vector3"
+    },
+    {
+     "name": "_set_climbing",
+     "line": 326,
+     "args": "on: bool"
+    }
+   ],
+   "signals": [
+    "jumped",
+    "landed",
+    "climb_changed",
+    "dashed",
+    "crouch_changed"
+   ],
+   "consts": [
+    "JumpLogic"
+   ],
+   "exports": [
+    "feel",
+    "abilities",
+    "dash_cooldown",
+    "auto_dash_cooldown",
+    "dash_time",
+    "dash_speed",
+    "crouch_speed_scale"
+   ],
+   "refs": [
+    "jump_logic.gd"
+   ],
+   "extends": "CharacterBody3D",
+   "doc": "Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. Walls in the \"climbable\" group can be climbed by pushing into them. dash(direction) is a quick dash with brief invulnerability; set_crouch lowers the body and halves speed, so it can pass under low cover."
+  },
+  {
+   "path": "addons/hero_controller/jump_logic.gd",
+   "kind": "gd",
+   "lines": 43,
+   "bytes": 1059,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 13,
+     "args": "p_feel: Resource"
+    },
+    {
+     "name": "press",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "release",
+     "line": 19,
+     "args": "up_speed: float"
+    },
+    {
+     "name": "step",
+     "line": 25,
+     "args": "up_speed: float, on_floor: bool, delta: float"
+    }
+   ],
+   "signals": [
+    "jumped",
+    "landed"
+   ],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Jump rules shared by the 2D and 3D motors. \"Up\" is positive here."
+  },
+  {
+   "path": "addons/hero_controller/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 144
+  },
+  {
+   "path": "addons/hero_controller/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/procgen/platform.gd",
+   "kind": "gd",
+   "lines": 2178,
+   "bytes": 110241,
+   "functions": [
+    {
+     "name": "set_quality",
+     "line": 47,
+     "args": "q: String"
+    },
+    {
+     "name": "_at_least_best",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "_at_least_ultra",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "generate",
+     "line": 77,
+     "args": "seed: int, size: float = DEFAULT_SIZE",
+     "doc": "Generate a platform from a seed. Returns a Dictionary with: seed, size, floor (a Rect2), ramps, platforms, cover, walls, clusters, enemy_spawns, enemy_types, animal_spawns, biomes, biome, hero_spawn, placed_kinds. Pieces are plain Dictionaries whose keys vary by kind (at, angle, length, height, size"
+    },
+    {
+     "name": "terrain_for",
+     "line": 203,
+     "args": "data: Dictionary, extra_points: Array = []",
+     "doc": "Heightmap terrain for a generated world, pads included. The pad contract is the whole integration: every structure piece, the hero spawn, every foe/animal spawn, and every resource point gets a flatten pad authored at height 0, feathering back to hills. Authored piece heights (deck heights, ramp end"
+    },
+    {
+     "name": "_spawn_point",
+     "line": 241,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float, data: Dictionary",
+     "doc": "A spawn point inside a zone, clear of every structure in `data`. Retries up to 20 times; if no clear spot is found, returns the last try rather than failing the whole world."
+    },
+    {
+     "name": "_clear_of_structures",
+     "line": 253,
+     "args": "p: Vector3, data: Dictionary",
+     "doc": "True when `p` is not inside any wall, platform, cover, or ramp in `data`. Tested in 2D (x, z) against each structure's footprint, with a 1 m margin so a body does not spawn touching a wall."
+    },
+    {
+     "name": "_inside_rotated",
+     "line": 274,
+     "args": "px: float, pz: float, at: Vector3, angle: float, hl: float, hw: float",
+     "doc": "True when (px, pz) is inside a rectangle centred at `at`, rotated by `angle`, with half-length `hl` along its direction and half-width `hw` across it."
+    },
+    {
+     "name": "_rot",
+     "line": 293,
+     "args": "offset: Vector2, angle: float"
+    },
+    {
+     "name": "_piece_at",
+     "line": 298,
+     "args": "anchor: Vector2, offset: Vector2, angle: float"
+    },
+    {
+     "name": "_facing",
+     "line": 303,
+     "args": "rng: RandomNumberGenerator, facing: float",
+     "doc": "Always draws from rng, so a fixed facing does not shift later rolls."
+    },
+    {
+     "name": "structure",
+     "line": 308,
+     "args": "kind: String, rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "Build one structure by name."
+    },
+    {
+     "name": "_pick",
+     "line": 344,
+     "args": "rng: RandomNumberGenerator, biome: String, data: Dictionary = {}",
+     "doc": "Weighted structure pick for a biome."
+    },
+    {
+     "name": "_tag",
+     "line": 369,
+     "args": "data: Dictionary, biome: String",
+     "doc": "Mark pieces that have no biome yet, so build() picks their material."
+    },
+    {
+     "name": "_tower",
+     "line": 375,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_ruin",
+     "line": 390,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_bridge",
+     "line": 406,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_stairs",
+     "line": 420,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_ring",
+     "line": 430,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_pillars",
+     "line": 443,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN"
+    },
+    {
+     "name": "_top_cover",
+     "line": 453,
+     "args": "data: Dictionary, anchor: Vector2, offset: Vector2, angle: float, top: float, length: float, turn: float = 0.0",
+     "doc": "Cover standing on a deck: `offset` is in structure space, `top` is the deck height the cover sits on."
+    },
+    {
+     "name": "_hut",
+     "line": 463,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A hut: walls and a roof deck you can walk under and stand on. The roof is a platform piece with \"deck\" set, so build() makes a thin slab instead of a solid block. Its footprint still blocks spawns underneath, which is safe. A ramp up the back reaches the roof; the walls are climbable, the second way"
+    },
+    {
+     "name": "_fort",
+     "line": 488,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A fort: a walled compound with a gate gap, corner towers whose ramps run inside, cover and a raised slab in the yard. The walls are climbable, so the gate is the easy way in, not the only way."
+    },
+    {
+     "name": "_gate",
+     "line": 517,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A gate: two pillars and a lintel deck across the top, passable underneath. Buttress walls and the pillars themselves are climbable, so the top is reachable and worth holding."
+    },
+    {
+     "name": "_shrine",
+     "line": 536,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A shrine: stepped platforms up to a centre pillar, ringed by low cover with two gaps. Symmetrical on purpose; it is the landmark kind. Each step rise is 0.7, walkable."
+    },
+    {
+     "name": "_camp",
+     "line": 560,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A camp: a cover arc at its back, crates and sleeping slabs inside, a fire pit base at the centre. No fire here; effects are another lane, the base is just a place to put one."
+    },
+    {
+     "name": "_watchtower",
+     "line": 585,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A watchtower: a tall deck reached by a two-stage switchback ramp, cover on two sides of the top, a climbable back wall as the second way up. Stage one climbs to a landing, stage two turns and climbs to the deck."
+    },
+    {
+     "name": "_keep",
+     "line": 622,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A keep: a castle tower you can walk into and stand on. Walls and a roof deck like a hut scaled up, corner turrets rising past the roof, battlement cover around the roof edge, a ramp up the back and climbable walls as the second way."
+    },
+    {
+     "name": "_temple",
+     "line": 651,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A temple: a stepped pyramid with a column at each corner of the top deck and an altar slab in the middle. The steps are walkable rises on every side, so the top is a stage anyone can reach and hold."
+    },
+    {
+     "name": "_arena",
+     "line": 673,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "An arena: a walled ring bigger than the ring kind, two gate gaps, tiered seating arcs inside, and a fighting slab in the middle. The tiers are solid platforms with gaps at the gates, so the floor is reachable and the seats are high ground."
+    },
+    {
+     "name": "_barn",
+     "line": 699,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A barn: a long hut with a big door at one end, a loft inside the far end reached by an interior ramp, and a roof deck over the whole footprint reached from outside or by climbing."
+    },
+    {
+     "name": "_lighthouse",
+     "line": 725,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A lighthouse: a tall narrow tower on a base slab, a top deck with cover around it, a switchback ramp and a climbable back wall. At best quality the top grows a lamp room."
+    },
+    {
+     "name": "_market",
+     "line": 754,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A market: two rows of stall platforms with cover counters facing the aisle, a well slab in the middle, crates at the corners. No roof; at best quality the stalls grow awnings. Reads as a place to trade in any game that drops it in."
+    },
+    {
+     "name": "_windmill",
+     "line": 782,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A windmill: tapered stacked tower, door gap at the front, a switchback ramp to the top deck, blade cross on the front face at best and up."
+    },
+    {
+     "name": "_forge",
+     "line": 809,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A forge: open-front shed under a roof deck, chimney stack at the back corner, anvil block and a coal bed inside."
+    },
+    {
+     "name": "_graveyard",
+     "line": 832,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A graveyard: low wall ring with a gate gap, rows of headstone cover, a crypt slab, and a dead tree in the corner."
+    },
+    {
+     "name": "_mine",
+     "line": 856,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A mine: hillside block with a deck over the tunnel mouth, support timbers at the entrance, rails and a cart out front."
+    },
+    {
+     "name": "_treehouse",
+     "line": 876,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A treehouse: trunk column, high deck with hut walls on it, a switchback ramp, and a rope bridge stub off the far edge."
+    },
+    {
+     "name": "_observatory",
+     "line": 904,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "An observatory: stacked round-ish tower tiers, a top deck, dome and telescope at best and up, switchback ramp."
+    },
+    {
+     "name": "_pyramid",
+     "line": 932,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A pyramid: three stepped tiers, ramp up the front face to a summit slab with cover. Desert monument."
+    },
+    {
+     "name": "_igloo",
+     "line": 954,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "An igloo: stacked snow tiers under a deck cap, entry tunnel walls, cover blocks around. Snow shelter."
+    },
+    {
+     "name": "_dock",
+     "line": 976,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A dock: long deck on posts over open ground, crates and barrels at the end, ramp up. Reads as a pier anywhere."
+    },
+    {
+     "name": "_silo",
+     "line": 996,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A silo: tall stacked cylinder-ish tower beside a low shed, switchback ramp to the cap deck. Farm landmark."
+    },
+    {
+     "name": "_chapel",
+     "line": 1022,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "A chapel: nave walls under a roof deck, bell tower at the front corner, pew cover rows inside, ramp to the roof."
+    },
+    {
+     "name": "_aqueduct",
+     "line": 1046,
+     "args": "rng: RandomNumberGenerator, data: Dictionary, anchor: Vector2, facing: float = NAN",
+     "doc": "An aqueduct: elevated channel deck on three arch piers, walkable top, ramp at one end, cover along the channel."
+    },
+    {
+     "name": "_cluster",
+     "line": 1066,
+     "args": "rng: RandomNumberGenerator, at: Vector2, type: String, count: int",
+     "doc": "A cluster of resources: a type (wood or stone) and a list of positions."
+    },
+    {
+     "name": "_point_in_zone",
+     "line": 1073,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float",
+     "doc": "A point inside a zone, on the floor."
+    },
+    {
+     "name": "_ramp",
+     "line": 1078,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float",
+     "doc": "A standalone ramp piece. Dead maker: nothing calls _ramp(), _platform(), or _wall(); structures append their pieces directly."
+    },
+    {
+     "name": "_platform",
+     "line": 1086,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float",
+     "doc": "A jump platform: a raised flat area to jump onto. It has a position and a size, and a height."
+    },
+    {
+     "name": "_cover",
+     "line": 1092,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float",
+     "doc": "Cover: a low wall to hide behind. It has a position, a length, and a height."
+    },
+    {
+     "name": "_wall",
+     "line": 1102,
+     "args": "rng: RandomNumberGenerator, origin: Vector2, zone: float, climbable: bool",
+     "doc": "A wall: tall and climbable. A wall is a structure, and unless it is stairs, a ramp, or jump-over-able, it is climbable, so a body with can_climb can scale it instead of getting stuck behind it. The climbable flag stays in the data so the builder knows to join the \"climbable\" group."
+    },
+    {
+     "name": "build",
+     "line": 1120,
+     "args": "parent: Node, data: Dictionary, terrain: RefCounted = null",
+     "doc": "Build the nodes for a platform dictionary, as children of `parent`. The floor is a big flat box with a tinted quad per zone. Ramps are sloped boxes. Platforms are raised flat boxes and every one joins the \"climbable\" group. Cover and walls are upright boxes; a climbable wall joins the group. Cluster"
+    },
+    {
+     "name": "_ramp_node",
+     "line": 1200,
+     "args": "parent: Node, ramp: Dictionary",
+     "doc": "A ramp as a sloped box, rotated around the Y axis by its angle and tilted up by its height over its length."
+    },
+    {
+     "name": "_wall_node",
+     "line": 1232,
+     "args": "parent: Node, at: Vector3, angle: float, length: float, height: float, climbable: bool, color: Color, surface: String",
+     "doc": "An upright wall (or cover) as a box, rotated around Y by its angle."
+    },
+    {
+     "name": "_box",
+     "line": 1253,
+     "args": "parent: Node, at: Vector3, size: Vector3, color: Color, surface: String = \"ground\", tex_scale: float = 0.5",
+     "doc": "A plain box (floor or platform) with a collision shape."
+    },
+    {
+     "name": "_tone",
+     "line": 1270,
+     "args": "piece: Dictionary, fallback: Color, shade: float"
+    },
+    {
+     "name": "_surface",
+     "line": 1278,
+     "args": "piece: Dictionary",
+     "doc": "Structure surface per biome. The mix is picked by a hash of the piece itself, so the same piece always builds the same surface and the piece data never changes to carry the choice."
+    },
+    {
+     "name": "_ground_kind",
+     "line": 1291,
+     "args": "biome: String",
+     "doc": "Ground texture per biome, for the zone tint quads."
+    },
+    {
+     "name": "_piece_hash",
+     "line": 1301,
+     "args": "piece: Dictionary",
+     "doc": "A stable hash of a piece's placement. Dressing and surface choices key off this, never off rng or instance ids, so the same data builds the same world every time."
+    },
+    {
+     "name": "_cached_box",
+     "line": 1313,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "_cached_ball",
+     "line": 1321,
+     "args": "radius: float"
+    },
+    {
+     "name": "_cached_cone",
+     "line": 1332,
+     "args": "radius: float, height: float"
+    },
+    {
+     "name": "_cached_barrel",
+     "line": 1343,
+     "args": ""
+    },
+    {
+     "name": "_trim",
+     "line": 1354,
+     "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color, surface: String",
+     "doc": "One piece of trim as a child of `parent`, in parent-local space."
+    },
+    {
+     "name": "_dress_wall",
+     "line": 1368,
+     "args": "node: Node3D, piece: Dictionary",
+     "doc": "Capstone strip along the top of a wall or cover, and end posts (plus a post every few metres on long walls). The capstone tone is lighter or darker by piece hash, so a run of cover does not read as one stamped part. Ring segments get this for free, they are cover pieces."
+    },
+    {
+     "name": "_dress_platform",
+     "line": 1391,
+     "args": "node: Node3D, plat: Dictionary",
+     "doc": "Edge trim band near the top of a platform, corner posts on larger solid decks. The band sits below the deck surface, so feet on the deck never clip it; on a deck slab it is the fascia."
+    },
+    {
+     "name": "_dress_ramp",
+     "line": 1416,
+     "args": "node: Node3D, ramp: Dictionary",
+     "doc": "Edge beams along both sides of a ramp, following the slope, and support posts under the high end reaching the ground."
+    },
+    {
+     "name": "_glow_material",
+     "line": 1451,
+     "args": "color: Color"
+    },
+    {
+     "name": "_glow_trim",
+     "line": 1461,
+     "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color"
+    },
+    {
+     "name": "_banner",
+     "line": 1472,
+     "args": "parent: Node, at: Vector3, ground_y: float, top_y: float, h: int",
+     "doc": "A banner on a post: the cloth hangs beside the post top. `ground_y` is parent-local ground, `top_y` the post top."
+    },
+    {
+     "name": "_sparkle",
+     "line": 1486,
+     "args": "parent: Node, at: Vector3"
+    },
+    {
+     "name": "_night_light",
+     "line": 1520,
+     "args": "parent: Node, at: Vector3"
+    },
+    {
+     "name": "_torch",
+     "line": 1537,
+     "args": "parent: Node, at: Vector3, ground_y: float",
+     "doc": "A torch post with a glowing tip."
+    },
+    {
+     "name": "_best_wall",
+     "line": 1548,
+     "args": "node: Node3D, piece: Dictionary, base: Color, surface: String",
+     "doc": "Best layer on a wall or cover: battlement teeth on long tall walls (fort, keep), a banner on some tall walls, a torch at the end of some pieces. Hash picks which, so a street of cover does not sprout a torch on every segment."
+    },
+    {
+     "name": "_best_platform",
+     "line": 1568,
+     "args": "node: Node3D, plat: Dictionary, base: Color, surface: String",
+     "doc": "Best layer on a platform: awning for market stalls, lamp room on a lighthouse tower, ridge beam on big roof decks, banner on tall decks, crates and a barrel beside solid platforms big enough to have a beside."
+    },
+    {
+     "name": "_ghost_material",
+     "line": 1676,
+     "args": "color: Color, alpha: float, additive: bool"
+    },
+    {
+     "name": "_ghost_trim",
+     "line": 1687,
+     "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color, alpha: float, additive: bool = false"
+    },
+    {
+     "name": "_lantern",
+     "line": 1696,
+     "args": "parent: Node, at: Vector3"
+    },
+    {
+     "name": "_smoke",
+     "line": 1705,
+     "args": "parent: Node, at: Vector3, h: int"
+    },
+    {
+     "name": "_ultra_wall",
+     "line": 1742,
+     "args": "node: Node3D, piece: Dictionary",
+     "doc": "Ultra layer on a wall or cover: glowing windows and ivy on tall walls, hanging lanterns, arena banner cloth on the ring."
+    },
+    {
+     "name": "_ultra_platform",
+     "line": 1767,
+     "args": "node: Node3D, plat: Dictionary",
+     "doc": "Ultra layer on a platform, keyed by dress hint where a kind has a signature, else by geometry (lighthouse beam, bunting)."
+    },
+    {
+     "name": "_maximum_wall",
+     "line": 1851,
+     "args": "node: Node3D, piece: Dictionary",
+     "doc": "Maximum layer: one more modest pass over ultra. Extra lanterns and ivy on walls, banner and lantern on platforms, hash-gated so it accents rather than carpets. Visual only."
+    },
+    {
+     "name": "_maximum_platform",
+     "line": 1864,
+     "args": "node: Node3D, plat: Dictionary"
+    },
+    {
+     "name": "_scatter",
+     "line": 1884,
+     "args": "parent: Node, data: Dictionary, terrain: RefCounted = null"
+    },
+    {
+     "name": "_mix",
+     "line": 1943,
+     "args": "n: int",
+     "doc": "Splitmix64 finalizer: decorrelates nearby inputs so scatter x and z land independently. Deterministic, no RNG stream."
+    },
+    {
+     "name": "node_name",
+     "line": 1969,
+     "args": "at: Vector3",
+     "doc": "Which ore a stone point carries, or \"\" for a plain stone rock. Plain rocks stay plain: they are their own asset, stone only. About 40% of stone points are ore nodes; of those, iron 55, gold 30, mithril 15. Deterministic from seed and position, so build() dressing and the game's loot choice agree wit"
+    },
+    {
+     "name": "ore_kind",
+     "line": 1972,
+     "args": "seed_v: int, at: Vector3"
+    },
+    {
+     "name": "tree_kind",
+     "line": 1983,
+     "args": "seed_v: int, at: Vector3",
+     "doc": "Which tree a wood point carries: \"\" plain pine, \"elder\" the rare heartwood tree. Plain trees stay plain and common; elders run about 15%. Deterministic from seed and position, so the dressing and the game's loot choice agree, same as ore_kind."
+    },
+    {
+     "name": "_trees",
+     "line": 1996,
+     "args": "parent: Node, data: Dictionary, terrain: RefCounted = null",
+     "doc": "Trees on wood cluster points. Plain pine: trunk and stacked canopy cones. Elder: half again as tall, thick trunk with root flares, amber canopy balls, glowing sap motes at best and up. Visual only; the target body and loot are the game's."
+    },
+    {
+     "name": "_ore_veins",
+     "line": 2065,
+     "args": "parent: Node, data: Dictionary, terrain: RefCounted = null"
+    },
+    {
+     "name": "_scatter_cone",
+     "line": 2127,
+     "args": "parent: Node, p: Vector3, radius: float, height: float, grow: float, color: Color, surface: String"
+    },
+    {
+     "name": "_scatter_ball",
+     "line": 2132,
+     "args": "parent: Node, p: Vector3, radius: float, flat: float, grow: float, color: Color, surface: String"
+    },
+    {
+     "name": "_scatter_flower",
+     "line": 2141,
+     "args": "parent: Node, p: Vector3, grow: float, h: int",
+     "doc": "A flower must read as scenery, never as a drop: drops are bright bobbing cubes, so the head is a flat muted petal disc on a taller stem with a grass tuft at its base (Micheal, 2026-12-13: the bright ball heads looked like little drops)."
+    },
+    {
+     "name": "_foe_type",
+     "line": 2168,
+     "args": "rng: RandomNumberGenerator, biome: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DEFAULT_SIZE",
+    "Textures",
+    "Heightmap",
+    "BIOMES",
+    "BIOME_NAMES",
+    "BANNER_COLORS",
+    "SCATTER_COUNT",
+    "ORES",
+    "ALL_FOES",
+    "HOME_CHANCE",
+    "ANIMAL_HOURS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/heightmap/heightmap.gd",
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Procedurally generates a platform a few times larger than the gym's hand-built arena, from a seed. The same seed and size always return the same Dictionary, so a seed is a test case. Different seeds usually differ; that is not guaranteed.  What it generates: - a floor, a few times larger than the gym (120 m across by default) - structures (towers, ruins, huts, forts, and more) built from ramps, platforms, cover, and walls; every generated wall is climbable, there are no solid non-climbable walls - four zones with shuffled roles (resources, foes, open, walls), all sharing one stage biome chosen by seed - resource clusters: groups of trees (wood) and rocks (stone) in every zone, biggest in the resources zone - enemy spawns in every zone, 14 to 29 total, most in the foes zone, with a foe type per spawn - animal spawns in every zone, 7 to 17 total, most in the open zone - a fixed hero spawn at (0, 1, size/4), on the southern zone boundary; which zone kind it lands in depends on the shuffle, and nothing guarantees it is open or clear of structures  generate() only produces data. build() in this same file turns floor, ramps, platforms, cover, and walls into nodes (clusters and spawns are"
+  },
+  {
+   "path": "addons/audio/audio_manager.gd",
+   "kind": "gd",
+   "lines": 128,
+   "bytes": 3697,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "play",
+     "line": 29,
+     "args": "id: String"
+    },
+    {
+     "name": "play_at",
+     "line": 41,
+     "args": "id: String, position: Vector3"
+    },
+    {
+     "name": "play_music",
+     "line": 55,
+     "args": "stream: AudioStream"
+    },
+    {
+     "name": "play_playlist",
+     "line": 75,
+     "args": "streams: Array",
+     "doc": "Play a fixed-order playlist on loop: track one, track two, back to track one. Death and respawn never restart it."
+    },
+    {
+     "name": "_on_music_finished",
+     "line": 90,
+     "args": ""
+    },
+    {
+     "name": "stop_music",
+     "line": 98,
+     "args": ""
+    },
+    {
+     "name": "set_sfx_volume",
+     "line": 101,
+     "args": "v: float"
+    },
+    {
+     "name": "set_music_volume",
+     "line": 107,
+     "args": "v: float"
+    },
+    {
+     "name": "set_volume",
+     "line": 110,
+     "args": "v: float"
+    },
+    {
+     "name": "set_muted",
+     "line": 114,
+     "args": "muted: bool"
+    },
+    {
+     "name": "is_muted",
+     "line": 117,
+     "args": ""
+    },
+    {
+     "name": "active_players",
+     "line": 120,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "bank",
+    "sfx_count",
+    "spatial_count"
+   ],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Pool of players so sounds overlap instead of cutting each other off, up to the pool size (8 SFX, 4 spatial by default): when every player is busy, player 0 is stolen and its sound is cut off. Unknown ids are ignored, so a missing sound is silence, not a crash."
+  },
+  {
+   "path": "addons/audio/sound_bank.gd",
+   "kind": "gd",
+   "lines": 85,
+   "bytes": 3007,
+   "functions": [
+    {
+     "name": "tone",
+     "line": 15,
+     "args": "freq: float, duration: float, volume := 0.5"
+    },
+    {
+     "name": "load_file",
+     "line": 34,
+     "args": "id: String, path: String",
+     "doc": "Load one real file. Returns true when it loaded; a missing or unreadable file leaves the existing sound (or nothing) in place."
+    },
+    {
+     "name": "load_from_folder",
+     "line": 48,
+     "args": "folder: String",
+     "doc": "Load every .wav and .ogg in a folder, keyed by file name without the extension. A .json file holding sfxr parameters (with wave_type) is also loaded, through Synth.from_sfxr(). Returns how many loaded. Files that fail to load are skipped, so a bad file never breaks the rest."
+    },
+    {
+     "name": "make_placeholders",
+     "line": 71,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Synth"
+   ],
+   "exports": [
+    "sounds"
+   ],
+   "refs": [
+    "synth.gd"
+   ],
+   "extends": "Resource",
+   "doc": "id -> AudioStream. There is no built-in source order or default folder here; the caller decides the order (the gym calls make_placeholders() first, then load_from_folder(), so real files overwrite the synth placeholders). tone() is a plain-tone helper with no caller in the game. make_placeholders() replaces the whole sounds dictionary, so call it before loading files, not after. To design a sound by ear, use jsfxr (https://sfxr.me/) and export a .wav into the folder the caller loads from."
+  },
+  {
+   "path": "addons/audio/synth.gd",
+   "kind": "gd",
+   "lines": 227,
+   "bytes": 8701,
+   "functions": [
+    {
+     "name": "make",
+     "line": 15,
+     "args": "params: Dictionary"
+    },
+    {
+     "name": "preset",
+     "line": 66,
+     "args": "id: String",
+     "doc": "A small preset set, tuned by ear. Returns a finished stream, not the parameter set, so a variant means calling make() with its own numbers. An unknown id returns a plain 440 Hz sine."
+    },
+    {
+     "name": "from_sfxr",
+     "line": 99,
+     "args": "p: Dictionary",
+     "doc": "Build a stream from the JSON that sfxr.me shows. A port of jsfxr's engine (public domain, github.com/chr15m/jsfxr), output as 16-bit."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Procedural sounds, sfxr-style. make() builds an AudioStreamWAV from a small parameter set, so the game has real, designed sounds with no binary assets. The parameters are plain numbers, so a game can tune them in data or generate variations at runtime (a higher pitch for a bigger hit, a lower one for a heavier one). For sounds designed by ear, jsfxr (https://sfxr.me/) exports .wav files; drop those in the sounds folder and the SoundBank loads them instead of these. Params: wave (\"sine\", \"square\", \"saw\", \"noise\"; an unknown wave falls back to sine), freq (start Hz), slide (end Hz, 0 keeps it flat), duration (seconds), volume, attack (seconds to full volume), decay (seconds to fade out), seed (noise seed, default 12345)."
+  },
+  {
+   "path": "data/feel_3d.tres",
+   "kind": "tres",
+   "lines": 11,
+   "bytes": 292,
+   "refs": [
+    "res://addons/hero_controller/hero_feel.gd"
+   ],
+   "props": {
+    "run_speed": "6.0",
+    "acceleration": "40.0",
+    "air_acceleration": "20.0",
+    "jump_height": "2.0",
+    "max_fall_speed": "25.0"
+   }
+  },
+  {
+   "path": "data/skills/ballistics.tres",
+   "kind": "tres",
+   "lines": 13,
+   "bytes": 420,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"ballistics\"",
+    "title": "\"Ballistics\"",
+    "description": "\"Marksman path. Projectiles fly 35% faster, so weaving enemies cannot sidestep y",
+    "cost": "2",
+    "prereqs": "[\"offhand\"]",
+    "exclusive_group": "\"specialization\"",
+    "effects": "{\"projectile_speed\": 0.35}"
+   }
+  },
+  {
+   "path": "data/skills/bulwark.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 362,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"bulwark\"",
+    "title": "\"Bulwark\"",
+    "description": "\"Gain a 30 HP shield bubble. It soaks damage before health and refills after 15 ",
+    "cost": "1",
+    "prereqs": "[\"vitality\"]",
+    "effects": "{\"shield\": 30.0}"
+   }
+  },
+  {
+   "path": "data/skills/crossbow.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 314,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"crossbow\"",
+    "title": "\"Crossbow\"",
+    "description": "\"Unlock crossbow crafting.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"offhand\"])",
+    "effects": "{\"crossbow\": 1.0}"
+   }
+  },
+  {
+   "path": "data/skills/deadly_eye.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 339,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"deadly_eye\"",
+    "title": "\"Deadly Eye\"",
+    "description": "\"+10% crit chance. Every hit from a crouch crits.\"",
+    "cost": "1",
+    "prereqs": "[\"sharpness\"]",
+    "effects": "{\"crit_chance\": 0.10, \"crouch_crit\": 1.0}"
+   }
+  },
+  {
+   "path": "data/skills/deadly_eye2.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 308,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"deadly_eye2\"",
+    "title": "\"Deadly Eye II\"",
+    "description": "\"+15% crit chance.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"deadly_eye\"])",
+    "effects": "{\"crit_chance\": 0.15}"
+   }
+  },
+  {
+   "path": "data/skills/fan_of_knives.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 361,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"fan_of_knives\"",
+    "title": "\"Fan of Knives\"",
+    "description": "\"Unlock Fan of Knives. Late tree, after sling mastery.\"",
+    "cost": "2",
+    "prereqs": "Array[String]([\"killer_blow\"])",
+    "effects": "{\"fan_of_knives\": 1.0}"
+   }
+  },
+  {
+   "path": "data/skills/killer_blow.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 288,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"killer_blow\"",
+    "title": "\"Killer Blow\"",
+    "description": "\"+0.5x crit damage.\"",
+    "cost": "1",
+    "prereqs": "[\"sharpness\"]",
+    "effects": "{\"crit_mult\": 0.5}"
+   }
+  },
+  {
+   "path": "data/skills/nimble.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 351,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"nimble\"",
+    "title": "\"Nimble\"",
+    "description": "\"Dash cooldown halved, and +25% auto-dash chance when an enemy attacks.\"",
+    "cost": "1",
+    "prereqs": "[\"swift\"]",
+    "effects": "{\"dash_chance\": 0.25, \"dash_cooldown\": 0.5}"
+   }
+  },
+  {
+   "path": "data/skills/offhand.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 328,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"offhand\"",
+    "title": "\"Offhand Mastery\"",
+    "description": "\"+25% secondary damage.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"sharpness\"])",
+    "effects": "{\"secondary_damage\": 0.25}"
+   }
+  },
+  {
+   "path": "data/skills/second_wind.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 342,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"second_wind\"",
+    "title": "\"Second Wind\"",
+    "description": "\"+20 max health and +1 armor.\"",
+    "cost": "2",
+    "prereqs": "Array[String]([\"vitality2\"])",
+    "effects": "{\"max_health\": 20.0, \"armor\": 1.0}"
+   }
+  },
+  {
+   "path": "data/skills/second_wind2.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 348,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"second_wind2\"",
+    "title": "\"Second Wind II\"",
+    "description": "\"+30 max health and +2 armor.\"",
+    "cost": "2",
+    "prereqs": "Array[String]([\"second_wind\"])",
+    "effects": "{\"max_health\": 30.0, \"armor\": 2.0}"
+   }
+  },
+  {
+   "path": "data/skills/sharpness.tres",
+   "kind": "tres",
+   "lines": 11,
+   "bytes": 273,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"sharpness\"",
+    "title": "\"Sharpness\"",
+    "description": "\"+10% primary damage.\"",
+    "cost": "1",
+    "effects": "{\"damage\": 0.10}"
+   }
+  },
+  {
+   "path": "data/skills/sharpness2.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 316,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"sharpness2\"",
+    "title": "\"Sharpness II\"",
+    "description": "\"+20% primary damage.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"sharpness\"])",
+    "effects": "{\"damage\": 0.20}"
+   }
+  },
+  {
+   "path": "data/skills/swift.tres",
+   "kind": "tres",
+   "lines": 11,
+   "bytes": 265,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"swift\"",
+    "title": "\"Swift\"",
+    "description": "\"+10% move speed.\"",
+    "cost": "1",
+    "effects": "{\"move_speed\": 0.10}"
+   }
+  },
+  {
+   "path": "data/skills/swift2.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 304,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"swift2\"",
+    "title": "\"Swift II\"",
+    "description": "\"+15% move speed.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"swift\"])",
+    "effects": "{\"move_speed\": 0.15}"
+   }
+  },
+  {
+   "path": "data/skills/thorns_poise.tres",
+   "kind": "tres",
+   "lines": 13,
+   "bytes": 465,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"thorns_poise\"",
+    "title": "\"Thorns and Poise\"",
+    "description": "\"Juggernaut path. While your shield bubble or overheal holds, melee attackers ta",
+    "cost": "2",
+    "prereqs": "[\"bulwark\"]",
+    "exclusive_group": "\"specialization\"",
+    "effects": "{\"thorns\": 1.0}"
+   }
+  },
+  {
+   "path": "data/skills/track_ambush.tres",
+   "kind": "tres",
+   "lines": 13,
+   "bytes": 424,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"track_ambush\"",
+    "title": "\"Track and Ambush\"",
+    "description": "\"Hunter path. Crouched, enemies cannot see you past 8 m. Back attacks gain +2 to",
+    "cost": "2",
+    "prereqs": "[\"swift\"]",
+    "exclusive_group": "\"specialization\"",
+    "effects": "{\"ambush\": 2.0}"
+   }
+  },
+  {
+   "path": "data/skills/vitality.tres",
+   "kind": "tres",
+   "lines": 11,
+   "bytes": 275,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"vitality\"",
+    "title": "\"Vitality\"",
+    "description": "\"+10% max health.\"",
+    "cost": "1",
+    "effects": "{\"max_health_pct\": 0.10}"
+   }
+  },
+  {
+   "path": "data/skills/vitality2.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 317,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"vitality2\"",
+    "title": "\"Vitality II\"",
+    "description": "\"+20% max health.\"",
+    "cost": "1",
+    "prereqs": "Array[String]([\"vitality\"])",
+    "effects": "{\"max_health_pct\": 0.20}"
+   }
+  },
+  {
+   "path": "data/relics/blood_pact.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 335,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"blood_pact\"",
+    "title": "\"Blood Pact\"",
+    "description": "\"+35% damage. Healing items heal half as much.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"damage\": 0.35, \"heal_mult\": -0.5}"
+   }
+  },
+  {
+   "path": "data/relics/feather_step.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 381,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"feather_step\"",
+    "title": "\"Feather Step\"",
+    "description": "\"+18% move speed, dash recharges 40% faster. -15 max health.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"move_speed\": 0.18, \"dash_cooldown\": 0.6, \"max_health\": -15.0}"
+   }
+  },
+  {
+   "path": "data/relics/glass_cannon.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 361,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"glass_cannon\"",
+    "title": "\"Glass Cannon\"",
+    "description": "\"Back attacks deal 1.5x damage. You have half the health.\"",
+    "cost": "0",
+    "pool": "\"cursed_shrine\"",
+    "effects": "{\"ambush\": 1.5, \"max_health_pct\": -0.5}"
+   }
+  },
+  {
+   "path": "data/items/bandage.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 273,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"bandage\"",
+    "title": "\"Bandage\"",
+    "color": "Color(0.95, 0.95, 0.9, 1)",
+    "heal": "10.0",
+    "heal_percent": "0.2",
+    "value": "5"
+   }
+  },
+  {
+   "path": "data/items/herb.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 235,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"herb\"",
+    "title": "\"Herb\"",
+    "color": "Color(0.35, 0.8, 0.4, 1)",
+    "value": "1"
+   }
+  },
+  {
+   "path": "data/items/hide.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 235,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"hide\"",
+    "title": "\"Hide\"",
+    "color": "Color(0.8, 0.6, 0.45, 1)",
+    "value": "2"
+   }
+  },
+  {
+   "path": "data/items/iron_ore.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 243,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"iron_ore\"",
+    "title": "\"Iron Ore\"",
+    "color": "Color(0.75, 0.6, 0.5, 1)",
+    "value": "3"
+   }
+  },
+  {
+   "path": "data/items/meat.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 240,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"meat\"",
+    "title": "\"Raw Meat\"",
+    "color": "Color(0.85, 0.4, 0.35, 1)",
+    "value": "3"
+   }
+  },
+  {
+   "path": "data/items/rope.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 236,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"rope\"",
+    "title": "\"Rope\"",
+    "color": "Color(0.75, 0.65, 0.5, 1)",
+    "value": "3"
+   }
+  },
+  {
+   "path": "data/items/stone.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 237,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"stone\"",
+    "title": "\"Stone\"",
+    "color": "Color(0.7, 0.7, 0.75, 1)",
+    "value": "1"
+   }
+  },
+  {
+   "path": "data/items/wood.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 234,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"wood\"",
+    "title": "\"Wood\"",
+    "color": "Color(0.6, 0.4, 0.2, 1)",
+    "value": "1"
+   }
+  },
+  {
+   "path": "data/recipes/axe.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 339,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/axe.tres"
+   ],
+   "props": {
+    "id": "\"axe\"",
+    "title": "\"Axe\"",
+    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "output_weapon": "ExtResource(\"axe\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/bandage.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 338,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/items/bandage.tres"
+   ],
+   "props": {
+    "id": "\"bandage\"",
+    "title": "\"Bandage\"",
+    "inputs": "{\"herb\": 2}",
+    "output": "ExtResource(\"bandage\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/bow.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 338,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/bow.tres"
+   ],
+   "props": {
+    "id": "\"bow\"",
+    "title": "\"Bow\"",
+    "inputs": "{\"wood\": 1, \"rope\": 1}",
+    "output_weapon": "ExtResource(\"bow\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/dagger.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 354,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/dagger.tres"
+   ],
+   "props": {
+    "id": "\"dagger\"",
+    "title": "\"Dagger\"",
+    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "output_weapon": "ExtResource(\"dagger\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/pickaxe.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 359,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/pickaxe.tres"
+   ],
+   "props": {
+    "id": "\"pickaxe\"",
+    "title": "\"Pickaxe\"",
+    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "output_weapon": "ExtResource(\"pickaxe\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/rope.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 323,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/items/rope.tres"
+   ],
+   "props": {
+    "id": "\"rope\"",
+    "title": "\"Rope\"",
+    "inputs": "{\"herb\": 2}",
+    "output": "ExtResource(\"rope\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/sword.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 352,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/sword.tres"
+   ],
+   "props": {
+    "id": "\"sword\"",
+    "title": "\"Sword\"",
+    "inputs": "{\"iron_ore\": 2, \"wood\": 1}",
+    "output_weapon": "ExtResource(\"sword\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/wooden_sword.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 372,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/wooden_sword.tres"
+   ],
+   "props": {
+    "id": "\"wooden_sword\"",
+    "title": "\"Wooden Sword\"",
+    "inputs": "{\"wood\": 2}",
+    "output_weapon": "ExtResource(\"wooden_sword\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/weapons/axe.tres",
+   "kind": "tres",
+   "lines": 9,
+   "bytes": 207,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Axe\"",
+    "kind": "\"chop\"",
+    "cooldown": "0.6"
+   }
+  },
+  {
+   "path": "data/weapons/bow.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 303,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Bow\"",
+    "mode": "\"projectile\"",
+    "kind": "\"pierce\"",
+    "damage": "12.0",
+    "cooldown": "0.7",
+    "reach": "18.0",
+    "speed": "24.0",
+    "drop": "9.8",
+    "back_attack_mult": "4.0"
+   }
+  },
+  {
+   "path": "data/weapons/claws.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 220,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Claws\"",
+    "damage": "9.0",
+    "cooldown": "1.2",
+    "reach": "1.8"
+   }
+  },
+  {
+   "path": "data/weapons/dagger.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 308,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Dagger\"",
+    "mode": "\"melee\"",
+    "kind": "\"slash\"",
+    "damage": "6.0",
+    "cooldown": "0.25",
+    "reach": "1.6",
+    "knockback": "1.0",
+    "back_attack_mult": "6.0",
+    "preferred": "true"
+   }
+  },
+  {
+   "path": "data/weapons/fists.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 291,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Fists\"",
+    "natural": "true",
+    "mode": "\"melee\"",
+    "kind": "\"blunt\"",
+    "damage": "3.0",
+    "cooldown": "0.3",
+    "reach": "1.5",
+    "knockback": "1.0",
+    "back_attack_mult": "2.0"
+   }
+  },
+  {
+   "path": "data/weapons/pickaxe.tres",
+   "kind": "tres",
+   "lines": 9,
+   "bytes": 211,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Pickaxe\"",
+    "kind": "\"mine\"",
+    "cooldown": "0.6"
+   }
+  },
+  {
+   "path": "data/weapons/sword.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 308,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Sword\"",
+    "mode": "\"melee\"",
+    "kind": "\"slash\"",
+    "damage": "14.0",
+    "cooldown": "0.45",
+    "reach": "2.2",
+    "knockback": "3.0",
+    "back_attack_mult": "2.0",
+    "preferred": "true"
+   }
+  },
+  {
+   "path": "data/weapons/turret.tres",
+   "kind": "tres",
+   "lines": 13,
+   "bytes": 270,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Turret\"",
+    "mode": "\"projectile\"",
+    "kind": "\"blunt\"",
+    "damage": "40.0",
+    "cooldown": "3.0",
+    "reach": "13.2",
+    "speed": "6.0"
+   }
+  },
+  {
+   "path": "data/weapons/wooden_sword.tres",
+   "kind": "tres",
+   "lines": 14,
+   "bytes": 283,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Wooden Sword\"",
+    "mode": "\"melee\"",
+    "kind": "\"slash\"",
+    "damage": "8.0",
+    "cooldown": "0.5",
+    "reach": "2.0",
+    "knockback": "2.0",
+    "back_attack_mult": "2.0"
+   }
+  },
+  {
+   "path": "data/abilities/archer.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 445,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_jump": "false",
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.5",
+    "serpentine": "0.5",
+    "weapons": "Array[Resource]([ExtResource(\"fists\")])",
+    "armor": "0.0",
+    "armor_gain": "0.0",
+    "kite": "true",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/bat.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 409,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/claws.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.35",
+    "serpentine": "0.4",
+    "weapons": "Array[Resource]([ExtResource(\"w\")])",
+    "armor": "0.5",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/beast.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 477,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/claws.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_attack": "true",
+    "can_collect": "false",
+    "serpentine": "0.5",
+    "blood_color": "Color(0.5, 0.15, 0.1, 1)",
+    "knockback_scale": "1.0",
+    "weapons": "Array[Resource]([ExtResource(\"claws\")])",
+    "armor": "2.0",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/bomber.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 409,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.35",
+    "serpentine": "0.4",
+    "weapons": "Array[Resource]([ExtResource(\"w\")])",
+    "armor": "0.5",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/climber.tres",
+   "kind": "tres",
+   "lines": 14,
+   "bytes": 399,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_collect": "false",
+    "dash_chance": "0.4",
+    "serpentine": "0.35",
+    "weapons": "Array[Resource]([ExtResource(\"fists\")])",
+    "armor": "0.0",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/critter.tres",
+   "kind": "tres",
+   "lines": 16,
+   "bytes": 375,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_attack": "false",
+    "can_collect": "false",
+    "sight_range": "30.0",
+    "serpentine": "0.8",
+    "blood_color": "Color(0.3, 0.6, 0.2, 1)",
+    "knockback_scale": "1.5",
+    "weapons": "Array[Resource]([])",
+    "armor": "0.0",
+    "armor_gain": "0.0"
+   }
+  },
+  {
+   "path": "data/abilities/grunt.tres",
+   "kind": "tres",
+   "lines": 14,
+   "bytes": 400,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.25",
+    "weapons": "Array[Resource]([ExtResource(\"fists\")])",
+    "armor": "1.0",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/healer.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 409,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.35",
+    "serpentine": "0.4",
+    "weapons": "Array[Resource]([ExtResource(\"w\")])",
+    "armor": "0.5",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/mage.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 408,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "true",
+    "dash_chance": "0.35",
+    "serpentine": "0.4",
+    "weapons": "Array[Resource]([ExtResource(\"w\")])",
+    "armor": "0.5",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/player.tres",
+   "kind": "tres",
+   "lines": 10,
+   "bytes": 321,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "weapons": "Array[Resource]([ExtResource(\"fists\")])",
+    "armor": "1.0",
+    "armor_gain": "0.0"
+   }
+  },
+  {
+   "path": "data/abilities/shield.tres",
+   "kind": "tres",
+   "lines": 15,
+   "bytes": 409,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/fists.tres"
+   ],
+   "props": {
+    "can_climb": "false",
+    "can_collect": "false",
+    "dash_chance": "0.35",
+    "serpentine": "0.4",
+    "weapons": "Array[Resource]([ExtResource(\"w\")])",
+    "armor": "0.5",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/abilities/turret.tres",
+   "kind": "tres",
+   "lines": 18,
+   "bytes": 495,
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://data/weapons/turret.tres"
+   ],
+   "props": {
+    "can_move": "false",
+    "can_jump": "false",
+    "can_climb": "false",
+    "can_collect": "false",
+    "can_dash": "false",
+    "blood_color": "Color(0.3, 0.3, 0.3, 1)",
+    "knockback_scale": "0.0",
+    "weapons": "Array[Resource]([ExtResource(\"turret\")])",
+    "armor": "3.0",
+    "armor_gain": "0.0",
+    "predicts_shots": "true"
+   }
+  },
+  {
+   "path": "data/sfx/click.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 470
+  },
+  {
+   "path": "data/sfx/craft.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 479
+  },
+  {
+   "path": "data/sfx/die.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 475
+  },
+  {
+   "path": "data/sfx/explode.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 473
+  },
+  {
+   "path": "data/sfx/hit.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 477
+  },
+  {
+   "path": "data/sfx/jump.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 474
+  },
+  {
+   "path": "data/sfx/level.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 482
+  },
+  {
+   "path": "data/sfx/pickup.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 475
+  },
+  {
+   "path": "data/sfx/shoot.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 476
+  },
+  {
+   "path": "data/sfx/swing.json",
+   "kind": "json",
+   "lines": 26,
+   "bytes": 478
+  },
+  {
+   "path": "tests/test_scaffold.gd",
+   "kind": "gd",
+   "lines": 289,
+   "bytes": 12745,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_test_run_config",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "_test_seed_codes",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "_test_heightmap",
+     "line": 63,
+     "args": ""
+    },
+    {
+     "name": "_test_skill_pools",
+     "line": 76,
+     "args": ""
+    },
+    {
+     "name": "_test_draft",
+     "line": 93,
+     "args": ""
+    },
+    {
+     "name": "_test_main_scene",
+     "line": 107,
+     "args": ""
+    },
+    {
+     "name": "_test_textures",
+     "line": 228,
+     "args": ""
+    },
+    {
+     "name": "_test_touch_controls",
+     "line": 237,
+     "args": ""
+    },
+    {
+     "name": "_test_brain",
+     "line": 265,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Heightmap",
+    "SkillTree",
+    "Draft",
+    "Textures",
+    "TouchControls"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/draft/draft.gd",
+    "res://addons/heightmap/heightmap.gd",
+    "res://addons/skills/skill_tree.gd",
+    "res://addons/skins/textures.gd",
+    "res://data/relics/glass_cannon.tres",
+    "res://data/skills/vitality.tres",
+    "res://game/main.tscn",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Scaffold proofs: run config, seed codes, heightmap, skill pools, draft, and the main scene booting with terrain and a player. Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd"
+  },
+  {
+   "path": ".github/workflows/tests.yml",
+   "kind": "yml",
+   "lines": 54,
+   "bytes": 2370
+  }
+ ]
+}

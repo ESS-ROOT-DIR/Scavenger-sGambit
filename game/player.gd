@@ -17,7 +17,9 @@ const DASH_SPEED := 14.0
 const DASH_TIME := 0.18
 const DASH_COOLDOWN := 1.0
 
-var move_input := Vector2.ZERO  ## x strafe, y forward, camera-relative set by main
+var move_input := Vector2.ZERO
+var climbing := false
+var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var abilities: Resource
 var speed_mult := 1.0

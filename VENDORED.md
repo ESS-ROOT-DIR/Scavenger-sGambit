@@ -30,3 +30,10 @@ the next sync from the toolbox knows what diverged and why.
 - `addons/skins/skin.gd` and `weapon_visual.gd`: primitive body skins
   (player, grunt, climber, archer, mage, healer, shield, bomber,
   critter, beast, bat, turret) and weapon visuals, best tier.
+- addons/ai (brain, brain_trace), addons/anim (limb_anim),
+  addons/hero_controller (motor, feel, jump, abilities),
+  addons/combat attacker/health/projectile, addons/procgen
+  platform structures, addons/audio synth/bank/manager plus
+  data/sfx presets and data/abilities: vendored whole.
+  Game wiring: Brain finders/policy in game/main.gd, phase
+  utility bias day farm / night fight, structures on pads.

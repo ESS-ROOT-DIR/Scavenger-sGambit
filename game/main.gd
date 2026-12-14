@@ -20,11 +20,15 @@ const Inventory := preload("res://addons/inventory/inventory.gd")
 const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
-const Abilities := preload("res://game/abilities.gd")
 const Meta := preload("res://game/meta.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
-const Brain := preload("res://game/brain.gd")
+const Health := preload("res://addons/combat/health.gd")
+const Attacker := preload("res://addons/combat/attacker.gd")
+const LimbAnim := preload("res://addons/anim/limb_anim.gd")
+const Platform := preload("res://addons/procgen/platform.gd")
+const SoundBank := preload("res://addons/audio/sound_bank.gd")
+const AudioManager := preload("res://addons/audio/audio_manager.gd")
 const Creature := preload("res://game/creature.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 
@@ -86,6 +90,11 @@ var _creatures: Array = []
 var _hotbar: HBoxContainer
 var _player_weapon_node: Node3D
 var _q_was := false
+var _equipped: Resource
+var _player_health: Node
+var _player_attacker: Node3D
+var _sound: Node
+var _structures: Array = []
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -139,9 +148,31 @@ func _ready() -> void:
 	_bag.name = "Inventory"
 	_bag.max_slots = 12
 	_player.add_child(_bag)
-	_abilities = Abilities.new()
-	_abilities.weapons = [load("res://data/weapons/fists.tres")]
+	_abilities = load("res://data/abilities/player.tres").duplicate()
+	_abilities.weapons.clear()
+	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	_player.set("abilities", _abilities)
+	_player_health = Health.new()
+	_player_health.name = "Health"
+	_player_health.max_health = 100.0
+	_player_health.team = "player"
+	_player.add_child(_player_health)
+	_player_attacker = Attacker.new()
+	_player_attacker.name = "Attacker"
+	_player_attacker.position.y = 1.2
+	_player_attacker.weapon = _abilities.weapons[0]
+	_player.add_child(_player_attacker)
+	var anim: Node = LimbAnim.new()
+	anim.body = _player
+	for child in _player.get_children():
+		if child is Node3D and child.has_node("Rig"):
+			anim.rig = child.get_node("Rig")
+	_player.add_child(anim)
+	_player_attacker.attacked.connect(func(weapon: Resource) -> void: anim.play(weapon))
+	_player.add_to_group("targets")
+	_player.add_to_group("collectors")
+	_player_health.damaged.connect(_on_player_damaged)
+	_player_health.died.connect(func() -> void: _end_run(false))
 	_crafting = Crafting.new()
 	add_child(_crafting)
 	_skill_tree = SkillTree.new()
@@ -181,6 +212,12 @@ func _ready() -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
 	_audio = AudioStreamPlayer.new()
 	add_child(_audio)
+	_sound = AudioManager.new()
+	var bank: Resource = SoundBank.new()
+	bank.make_placeholders()
+	bank.load_from_folder("res://data/sfx")
+	_sound.bank = bank
+	add_child(_sound)
 	_build_panel(layer)
 	_build_hotbar(layer)
 	build_act(act)
@@ -267,9 +304,13 @@ func build_act(new_act: int) -> void:
 		_terrain.add_pad(at, 4.0, 6.0)
 	var spawns := _spawns
 	_terrain.add_pad(Vector2.ZERO, 6.0, 7.0)
+	for i in 6:
+		var sangle := TAU * float(i) / 6.0 + 0.4
+		_terrain.add_pad(Vector2(cos(sangle), sin(sangle)) * 24.0, 7.0, 9.0)
 	Textures.release_stale()
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
+	_build_structures(act_seed, str(info["scaffold_biome"]))
 	_scatter(act_seed)
 	_spires(act_seed)
 	_spawn_creatures(act_seed)
@@ -278,6 +319,36 @@ func build_act(new_act: int) -> void:
 	_cam_yaw = atan2(spawns[0].x, spawns[0].y)
 	_place_rivals(spawns)
 	_update_phase(true)
+
+## Toolbox structures on flattened pads: tower, ruin, hut, camp,
+## watchtower, gate, ring, pillars, fort, keep, temple, arena,
+## barn, lighthouse, market, shrine. Seeded pick, six per act,
+## climbable walls join the climbable group for motor and Brain.
+func _build_structures(act_seed: int, biome: String) -> void:
+	_structures.clear()
+	var kinds := ["tower", "ruin", "hut", "camp", "watchtower", "gate",
+		"ring", "pillars", "fort", "keep", "temple", "arena", "barn",
+		"lighthouse", "market", "shrine"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = act_seed ^ 0x57A7
+	var data := {"seed": act_seed, "size": MAP_SIZE, "ramps": [],
+		"platforms": [], "cover": [], "walls": [], "clusters": [],
+		"biome": biome, "biomes": {0: biome, 1: biome, 2: biome, 3: biome},
+		"placed_kinds": []}
+	Platform.set_quality("best")
+	for i in 6:
+		var angle := TAU * float(i) / 6.0 + 0.4
+		var at := Vector2(cos(angle), sin(angle)) * 24.0
+		Platform.structure(kinds[rng.randi_range(0, kinds.size() - 1)],
+			rng, data, at, angle + PI)
+	_structures = data["placed_kinds"].duplicate()
+	var built: Dictionary = Platform.build(_world, data, _terrain)
+	for key in built:
+		for node in built[key]:
+			if key in ["ground", "scatter"]:
+				node.queue_free()
+			elif node is Node3D:
+				node.position.y += _terrain.height_at(node.position.x, node.position.z) - 0.15
 
 func _build_shrine() -> void:
 	var altar := MeshInstance3D.new()
@@ -303,10 +374,12 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		for i in RIVAL_COUNT:
 			var rival: Node3D = Rival.new()
 			rival.name = "Rival%d" % (i + 1)
-			add_child(rival)
 			rival.setup(RIVAL_NAMES[i],
-				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95),
-				load("res://data/weapons/fists.tres"), i)
+				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95), i)
+			add_child(rival)
+			_wire_brain(rival)
+			rival.health_node.died.connect(_on_rival_died.bind(rival))
+			rival.health_node.damaged.connect(_on_body_damaged.bind(rival))
 			_rivals.append(rival)
 	for i in _rivals.size():
 		var at := spawns[i + 1]
@@ -323,8 +396,7 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		champ.max_health = 280.0
 		champ.health = 280.0
 		champ.scale = Vector3.ONE * 1.35
-		champ.speed = 5.2
-		if not champ.abilities.has_weapon_title("Sword"):
+		if not _has_title(champ.abilities, "Sword"):
 			champ.abilities.weapons.append(load("res://data/weapons/sword.tres"))
 		champ.refresh_label()
 
@@ -418,7 +490,29 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					Color(0.45, 0.85, 0.45), 1.2)
 				node.add_child(sprig)
 	_world.add_child(node)
+	node.health_node.damaged.connect(_on_node_damaged.bind(node))
+	node.health_node.died.connect(_on_node_died.bind(node))
 	return node
+
+func _on_node_damaged(_amount: float, hit: Dictionary, node: Node3D) -> void:
+	node.shake()
+	var from: Variant = hit.get("from")
+	if from != null and is_instance_valid(from):
+		var bag: Node = from.get_node_or_null("Inventory")
+		if bag:
+			bag.add(node.item, 1)
+			if from == _player:
+				_stats["farmed"] += 1
+				_gain_xp(1)
+				_popup(node.global_position + Vector3(0, 2.2, 0),
+					"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
+
+func _on_node_died(node: Node3D) -> void:
+	node.visible = false
+	node.respawn_left = node.RESPAWN_SECONDS
+	if node.health_node.last_attacker == _player:
+		_earn_shards(1)
+		_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
 
 ## Rock spires on the steep country: chaos silhouette where the
 ## slope contract already says climb or go around. Scenery, not
@@ -478,7 +572,7 @@ func _update_phase(force: bool = false) -> void:
 		biome_note += " (scaffold: " + str(info["scaffold_biome"]) + ")"
 	var armed := 0
 	for rival in _rivals:
-		if rival.alive and float(rival.abilities.best_weapon().damage) > 3.0:
+		if rival.alive and float(rival.best_weapon().damage) > 3.0:
 			armed += 1
 	var objective := ""
 	if _run_over:
@@ -494,7 +588,7 @@ func _update_phase(force: bool = false) -> void:
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed), objective,
 		CLASSES[_class_id]["title"], int(ceil(_health)), int(_max_health),
-		str(_abilities.best_weapon().title), _level, _meta.shards,
+		str(_best_weapon().title), _level, _meta.shards,
 		_bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"),
 		_bag.count("herb"), _bag.count("rope"), _bag.count("bandage"),
 		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
@@ -518,7 +612,6 @@ func _process(delta: float) -> void:
 		for creature in _creatures:
 			if creature._label:
 				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
-		_tick_projectiles(delta)
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase()
 	var input := Vector2(
@@ -539,10 +632,10 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		_toggle_use_panel()
 	if Input.is_key_pressed(KEY_Q) and not _q_was:
-		_abilities.cycle_weapon()
+		_cycle_weapon()
 		_refresh_player_weapon()
 		_refresh_hotbar()
-		_show_toast("Weapon: %s" % _abilities.best_weapon().title)
+		_show_toast("Weapon: %s" % _best_weapon().title)
 	_q_was = Input.is_key_pressed(KEY_Q)
 	for i in RunConfig.ACTS.size():
 		if Input.is_key_pressed(KEY_1 + i) and act != i:
@@ -666,7 +759,7 @@ func _toggle_craft_panel() -> void:
 func _craft_recipe(recipe: Resource) -> void:
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
-			_abilities.equip(recipe.output_weapon)
+			_equipped = recipe.output_weapon
 			_refresh_player_weapon()
 			_refresh_hotbar()
 		_gain_xp(6)
@@ -743,7 +836,9 @@ func _buy_unlock(id: String) -> void:
 func _use_bandage() -> void:
 	if _bag.remove("bandage", 1):
 		var heal_mult := 1.0 + _effect("heal_mult")
-		_health = minf(_max_health, _health + _max_health * 0.2 * heal_mult)
+		_player_health.health = minf(_max_health,
+		_player_health.health + _max_health * 0.2 * heal_mult)
+		_health = _player_health.health
 		_show_toast("Bandaged.")
 	_panel.visible = false
 
@@ -759,7 +854,10 @@ func _recompute_stats(full_heal: bool) -> void:
 		_max_health += 15.0
 	_max_health *= 1.0 + _effect("max_health_pct")
 	_max_health = maxf(_max_health, 20.0)
-	_health = _max_health if full_heal else clampf(_health + (_max_health - old_max), 1.0, _max_health)
+	_player_health.max_health = _max_health
+	_player_health.health = _max_health if full_heal else clampf(
+		_player_health.health + (_max_health - old_max), 1.0, _max_health)
+	_health = _player_health.health
 	_player.speed_mult = (1.12 if _class_id == "shadow" else 1.0) \
 		* (1.0 + _effect("move_speed"))
 	_player.dash_cooldown_mult = (0.65 if _class_id == "shadow" else 1.0) \
@@ -795,118 +893,89 @@ func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
 		return 0.35
 	return 0.55
 
+func _best_weapon() -> Resource:
+	if _equipped != null and _equipped in _abilities.weapons:
+		return _equipped
+	var best: Resource = null
+	for weapon in _abilities.weapons:
+		if best == null or float(weapon.damage) > float(best.damage):
+			best = weapon
+	return best
+
+func _has_title(abilities: Resource, title: String) -> bool:
+	for weapon in abilities.weapons:
+		if str(weapon.title) == title:
+			return true
+	return false
+
+func _cycle_weapon() -> void:
+	var weapons: Array = _abilities.weapons
+	_equipped = weapons[(weapons.find(_best_weapon()) + 1) % weapons.size()]
+
+## Auto-farm: walk up and the Attacker swings at the node. Kind
+## multipliers make axe chop and pickaxe mine bite harder.
 func _auto_farm() -> void:
 	if _farm_cooldown > 0.0:
 		return
 	var node := _nearest_node(_player.global_position)
 	if node == null or _player.global_position.distance_to(node.global_position) > 2.7:
 		return
-	_farm_cooldown = _farm_swing_seconds(_abilities, node.kind)
+	_farm_cooldown = 0.45
+	_player_attacker.weapon = _best_weapon()
+	var dir: Vector3 = node.global_position - _player.global_position
+	_player_attacker.attack(dir)
 	_player.press_attack()
-	var yielded: int = node.hit(1)
-	if yielded > 0:
-		_bag.add(node.item, yielded)
-		_stats["farmed"] += yielded
-		_popup(node.global_position + Vector3(0, 2.2, 0),
-			"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
-		_gain_xp(1)
-		if node.depleted():
-			_earn_shards(1)
-			_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
 
-## Auto-attack: hold Attack and the best weapon works the nearest
-## rival in reach. Bow auto-shoots; melee swings. Manual press is
-## the same path, so the button is never dead.
+## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
+## reach, bow shoots real projectiles with drop and lead.
 func _try_attack() -> void:
 	if not _started or _attack_cooldown > 0.0:
 		return
-	var weapon: Resource = _abilities.best_weapon()
+	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
+	_player_attacker.weapon = weapon
+	_player_attacker.damage_scale = 1.0 + _effect("damage") \
+		+ (0.15 if _class_id == "arcanist" else 0.0)
+	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+	_player_attacker.attack(_player_attacker.aim(forward, weapon))
 	_player.press_attack()
-	var target: Node3D = null
-	var best_dist := float(weapon.reach)
-	for rival in _rivals:
-		if not rival.alive:
-			continue
-		var dist := _player.global_position.distance_to(rival.global_position)
-		if dist <= best_dist:
-			best_dist = dist
-			target = rival
-	for creature in _creatures:
-		if not creature.alive or creature.kind == "turret":
-			continue
-		var dist := _player.global_position.distance_to(creature.global_position)
-		if dist <= best_dist:
-			best_dist = dist
-			target = creature
-	if target == null:
-		return
-	var damage := _roll_damage(weapon)
-	if str(weapon.mode) == "projectile":
-		_spawn_projectile(_player.global_position + Vector3(0, 1.4, 0),
-			target, damage, float(weapon.speed) * (1.35 if _class_id == "arcanist" else 1.0))
-	elif target in _creatures:
-		_hit_creature(target, damage)
-	else:
-		_hit_rival(target, damage)
 
-func _roll_damage(weapon: Resource) -> float:
-	var variance := float(weapon.damage_variance)
-	var damage := float(weapon.damage) * _rng.randf_range(1.0 - variance, 1.0 + variance)
-	damage *= 1.0 + _effect("damage") + (0.15 if _class_id == "arcanist" else 0.0)
-	if _rng.randf() < _effect("crit_chance"):
-		damage *= 1.5 + _effect("crit_mult")
-		_show_toast("Crit!")
-	return damage
+func _on_body_damaged(amount: float, _hit: Dictionary, body: Node3D) -> void:
+	if amount > 0.0:
+		_popup(body.global_position + Vector3(0, 2.4, 0),
+			str(int(round(amount))), Color(1.0, 0.85, 0.4))
+		_beep(220.0, 0.07)
+	if body.has_method("refresh_label"):
+		body.refresh_label()
+		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
 
-func _hit_rival(rival: Node3D, damage: float) -> void:
-	_popup(rival.global_position + Vector3(0, 2.4, 0),
-		str(int(round(damage))), Color(1.0, 0.85, 0.4))
-	_beep(220.0, 0.07)
-	rival.scale = rival.scale * 1.12
-	if rival.take_damage(damage):
+func _on_rival_died(rival: Node3D) -> void:
+	rival.visible = false
+	rival.set_meta("respawn_left", 12.0)
+	if rival.health_node.last_attacker == _player:
 		_gain_xp(25)
 		_earn_shards(5)
 		_stats["kills"] += 1
-		_show_toast("%s down. +5 shards. Their bag drops where they fell." % rival.rival_name)
+		_show_toast("%s down. +5 shards." % rival.rival_name)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 
-func _spawn_projectile(from: Vector3, target: Node3D, damage: float, speed: float) -> void:
-	var shot := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.09
-	sphere.height = 0.18
-	shot.mesh = sphere
-	shot.material_override = Textures.material("metal", Color(1.0, 0.8, 0.3), 1.0)
-	shot.global_position = from
-	add_child(shot)
-	_projectiles.append({"node": shot, "target": target,
-		"damage": damage, "speed": speed, "from_player": true})
+func _on_creature_died(creature: Node3D) -> void:
+	creature.visible = false
+	if creature.health_node.last_attacker == _player:
+		_gain_xp(12)
+		_earn_shards(2)
+		_bag.add(_items["hide"], 1)
+		_bag.add(_items["meat"], 1)
+		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
-func _tick_projectiles(delta: float) -> void:
-	for entry in _projectiles.duplicate():
-		var shot: Node3D = entry["node"]
-		var target: Node3D = entry["target"]
-		if not is_instance_valid(target) or (target.has_method("take_damage") and not target.alive):
-			shot.queue_free()
-			_projectiles.erase(entry)
-			continue
-		var goal: Vector3 = target.global_position + Vector3(0, 1.1, 0)
-		var step: float = float(entry["speed"]) * delta
-		if shot.global_position.distance_to(goal) <= step:
-			if entry["from_player"] and target in _creatures:
-				_hit_creature(target, float(entry["damage"]))
-			elif entry["from_player"]:
-				_hit_rival(target, float(entry["damage"]))
-			else:
-				_damage_player(float(entry["damage"]))
-			shot.queue_free()
-			_projectiles.erase(entry)
-		else:
-			shot.global_position += (goal - shot.global_position).normalized() * step
+func _on_player_damaged(amount: float, _hit: Dictionary) -> void:
+	_health = _player_health.health
+	if amount > 0.0:
+		_shake = 0.35
+		_beep(110.0, 0.12)
 
 func _earn_shards(amount: int) -> void:
 	_meta.earn(amount)
@@ -915,125 +984,117 @@ func _earn_shards(amount: int) -> void:
 func _damage_player(amount: float) -> void:
 	if _run_over:
 		return
-	_health -= amount
-	_shake = 0.35
-	_beep(110.0, 0.12)
-	if _health <= 0.0:
-		_health = 0.0
-		_end_run(false)
+	_player_health.take_hit({"damage": amount, "kind": "blunt", "mode": "melee"})
+	_health = _player_health.health
 
-## Rival brain, lite but honest: same bag, same recipes, same
-## auto-farm. Day farms the missing ingredient, dusk arms up,
-## night hunts the player with whatever it built.
+## Full Brain wiring: finders, policy, phase utility bias.
+## Day farms, night hunts, same utility shape as the toolbox.
+func _wire_brain(body: Node3D) -> void:
+	var brain: Node = body.brain
+	brain.behaviour = "hunt"
+	brain.auto_gather = true
+	brain.gather_types = ["wood", "stone", "herb", "iron_ore"]
+	brain.resource_finder = func(type_id: String) -> Node3D:
+		return _nearest_resource_for(body, type_id)
+	brain.resource_candidates = func(type_id: String) -> Array:
+		return _resource_candidates(body, type_id)
+	brain.target_finder = func() -> Node3D:
+		return _nearest_foe_for(body)
+	brain.target_candidates = func() -> Array:
+		var out: Array = []
+		for foe in _foe_candidates(body):
+			var h: Node = foe.get_node_or_null("Health")
+			out.append({"node": foe,
+				"dist": body.global_position.distance_to(foe.global_position),
+				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
+				"is_animal": foe in _creatures, "seen": true, "avoid": false})
+		return out
+	brain.recipes = _recipes
+	brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope",
+		"bow", "wooden_sword", "sword"]
+	brain.must_have = "bandage"
+	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
+	brain.sight = 70.0
+	brain.engage_range = 70.0
+	brain.aggression = 0.75
+	brain.aggression_vs_player = true
+	brain.u_farm = 55.0
+	brain.u_fight = 25.0
+
+func _nearest_resource_for(body: Node3D, type_id: String) -> Node3D:
+	var kind: String = {"wood": "tree", "stone": "rock",
+		"iron_ore": "iron", "herb": "herb", "hide": "rat"}.get(type_id, "")
+	if kind == "rat":
+		var best: Node3D = null
+		var best_dist := 1e9
+		for creature in _creatures:
+			if creature.kind == "rat" and creature.alive:
+				var d := body.global_position.distance_to(creature.global_position)
+				if d < best_dist:
+					best_dist = d
+					best = creature
+		return best
+	return _nearest_node(body.global_position, [kind])
+
+func _resource_candidates(body: Node3D, type_id: String) -> Array:
+	var kind: String = {"wood": "tree", "stone": "rock",
+		"iron_ore": "iron", "herb": "herb"}.get(type_id, "")
+	var out: Array = []
+	for node in _nodes:
+		if node.kind == kind and not node.depleted():
+			out.append(node)
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return body.global_position.distance_to(a.global_position) \
+			< body.global_position.distance_to(b.global_position))
+	return out
+
+func _foe_candidates(body: Node3D) -> Array:
+	var out: Array = []
+	if body in _rivals:
+		if _started and not _run_over:
+			out.append(_player)
+		for rival in _rivals:
+			if rival != body and rival.alive:
+				out.append(rival)
+		for creature in _creatures:
+			if creature.alive and creature.kind in ["beast", "bat"]:
+				out.append(creature)
+	elif body in _creatures:
+		if body.kind == "turret":
+			for rival in _rivals:
+				if rival.alive:
+					out.append(rival)
+			for creature in _creatures:
+				if creature.alive and creature.kind in ["beast", "bat"]:
+					out.append(creature)
+		elif _started and not _run_over:
+			out.append(_player)
+	return out
+
+func _nearest_foe_for(body: Node3D) -> Node3D:
+	var best: Node3D = null
+	var best_dist := 1e9
+	for foe in _foe_candidates(body):
+		var d := body.global_position.distance_to(foe.global_position)
+		if d < best_dist:
+			best_dist = d
+			best = foe
+	return best
+
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
 		if not rival.alive:
-			rival.respawn_left -= delta
-			if rival.respawn_left <= 0.0:
+			var left := float(rival.get_meta("respawn_left", 12.0)) - delta
+			rival.set_meta("respawn_left", left)
+			if left <= 0.0:
 				var at := _spawns[_rivals.find(rival) + 1]
 				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
 			continue
-		rival.hurt_timer = maxf(rival.hurt_timer - delta, 0.0)
-		var base_scale := 1.35 if rival.rival_name == "Apex Champion" else 1.0
-		rival.scale = rival.scale.lerp(Vector3.ONE * base_scale, minf(delta * 8.0, 1.0))
-		rival.farm_cooldown = maxf(rival.farm_cooldown - delta, 0.0)
-		rival.attack_cooldown = maxf(rival.attack_cooldown - delta, 0.0)
-		rival.think_cooldown -= delta
-		if rival.think_cooldown <= 0.0:
-			rival.think_cooldown = 0.5
-			_rival_think(rival)
-		var hostile: bool = rival.brain_action == "fight"
-		var goal: Vector3
-		if hostile:
-			goal = _player.global_position
-		elif rival.brain_action == "flee":
-			goal = rival.global_position + (rival.global_position - _player.global_position).normalized() * 20.0
-			goal.x = clampf(goal.x, -54.0, 54.0)
-			goal.z = clampf(goal.z, -54.0, 54.0)
-		elif rival.target_node != null and not rival.target_node.depleted():
-			goal = rival.target_node.global_position
-		else:
-			continue
-		var to_goal: Vector3 = goal - rival.global_position
-		to_goal.y = 0.0
-		var dist: float = to_goal.length()
-		var weapon: Resource = rival.abilities.best_weapon()
-		if hostile and dist <= float(weapon.reach):
-			if rival.attack_cooldown <= 0.0:
-				rival.attack_cooldown = float(weapon.cooldown) + 0.25
-				if str(weapon.mode) == "projectile":
-					_projectiles.append({"node": _make_shot(rival),
-						"target": _player, "damage": float(weapon.damage) * 0.7,
-						"speed": float(weapon.speed), "from_player": false})
-				else:
-					_damage_player(float(weapon.damage) * 0.7)
-		elif rival.brain_action == "farm" and dist <= 2.4:
-			if rival.farm_cooldown <= 0.0 and rival.target_node != null:
-				rival.farm_cooldown = _farm_swing_seconds(rival.abilities,
-					rival.target_node.kind)
-				var yielded: int = rival.target_node.hit(1)
-				if yielded > 0:
-					rival.bag.add(rival.target_node.item, yielded)
-		elif dist > 0.1:
-			var step: Vector3 = to_goal.normalized() * rival.speed * delta
-			var next: Vector3 = rival.global_position + step
-			next.y = _terrain.height_at(next.x, next.z) + 0.1
-			rival.global_position = next
-			rival.rotation.y = atan2(to_goal.x, to_goal.z)
-
-func _make_shot(rival: Node3D) -> Node3D:
-	var shot := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.09
-	sphere.height = 0.18
-	shot.mesh = sphere
-	shot.material_override = Textures.material("metal", Color(1.0, 0.4, 0.3), 1.0)
-	shot.global_position = rival.global_position + Vector3(0, 1.4, 0)
-	add_child(shot)
-	return shot
-
-func _rival_think(rival: Node3D) -> void:
-	var craftable: Array = []
-	for recipe_id in ["bandage", "axe", "pickaxe", "sword", "bow", "dagger", "wooden_sword"]:
-		for recipe in _recipes:
-			if recipe.id == recipe_id and _crafting.can_craft(recipe, rival.bag, rival):
-				craftable.append(recipe)
-	var nearest := _nearest_node(rival.global_position)
-	var decision := Brain.decide({
-		"phase": phase,
-		"hp_frac": rival.health / rival.max_health,
-		"weapon_damage": float(rival.abilities.best_weapon().damage),
-		"dist_player": rival.global_position.distance_to(_player.global_position),
-		"dist_node": rival.global_position.distance_to(nearest.global_position) if nearest else 999.0,
-		"can_craft": not craftable.is_empty(),
-		"has_bandage": rival.bag.count("bandage") > 0,
-		"recently_hurt": rival.hurt_timer > 0.0,
-	}, rival.brain_action)
-	rival.brain_action = decision["action"]
-	rival.brain_scores = decision["scores"]
-	if rival.brain_action == "craft" and not craftable.is_empty():
-		var recipe: Resource = craftable[0]
-		if _crafting.craft(recipe, rival.bag, rival):
-			rival.refresh_label()
-			_show_toast("%s crafted %s" % [rival.rival_name, recipe.title])
-		rival.brain_action = "farm"
-	elif rival.brain_action == "heal" and rival.bag.remove("bandage", 1):
-		rival.health = minf(rival.max_health, rival.health + rival.max_health * 0.2)
+		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm")
+		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight")
 		rival.refresh_label()
-		rival.brain_action = "farm"
-	# Farm what the next recipe needs.
-	var kinds: Array = ["tree"]
-	if rival.bag.count("wood") >= 3 and rival.bag.count("stone") < 3:
-		kinds = ["rock"]
-	elif rival.abilities.has_weapon_title("Axe") and rival.bag.count("iron_ore") < 2:
-		kinds = ["iron", "tree"]
-	elif rival.bag.count("herb") < 2:
-		kinds = ["herb", "tree"]
-	rival.target_node = _nearest_node(rival.global_position, kinds)
+		rival.refresh_weapon_visual()
 
-## Run loop: survive the act clock, portal opens at the shrine,
-## draft a relic, next act. Act 4 portal stays shut until the Apex
-## Champion falls. Death ends the run; shards and meta persist.
 func _tick_run_loop(_delta: float) -> void:
 	if not _portal_open and elapsed >= RunConfig.act_length(act):
 		if act < 3 or not _rivals[0].alive:
@@ -1054,7 +1115,8 @@ func _complete_act() -> void:
 	if act >= 3:
 		_end_run(true)
 		return
-	_health = minf(_max_health, _health + _max_health * 0.3)
+	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
+	_health = _player_health.health
 	_show_toast("Act cleared. +10 shards, healed 30%. Draft a relic.")
 	_open_panel("Act %d cleared: draft a relic" % (act + 1))
 	var pool: Array = []
@@ -1108,7 +1170,9 @@ func _reset_run(new_seed: bool) -> void:
 	_bag.counts.clear()
 	_bag.items.clear()
 	_bag.changed.emit()
-	_abilities.weapons = [load("res://data/weapons/fists.tres")]
+	_abilities.weapons.clear()
+	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
+	_equipped = null
 	_xp = 0
 	_level = 1
 	_skill_tree.queue_free()
@@ -1124,9 +1188,9 @@ func _reset_run(new_seed: bool) -> void:
 	for rival in _rivals:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
-		rival.abilities.weapons = [load("res://data/weapons/fists.tres")]
+		rival.abilities.weapons.clear()
+		rival.abilities.weapons.append(load("res://data/weapons/fists.tres"))
 		rival.max_health = 100.0
-		rival.speed = 4.6
 		if rival.rival_name == "Apex Champion":
 			rival.rival_name = RIVAL_NAMES[0]
 	build_act(0)
@@ -1160,6 +1224,9 @@ func _tick_popups(delta: float) -> void:
 			_popups.erase(entry)
 
 func _beep(freq: float, seconds: float) -> void:
+	if _sound:
+		_sound.play("hit" if freq < 300.0 else "pickup" if freq < 700.0 else "level")
+		return
 	if _audio == null:
 		return
 	var rate := 22050
@@ -1202,7 +1269,7 @@ func _refresh_hotbar() -> void:
 		child.queue_free()
 	for weapon in _abilities.weapons:
 		var button := Button.new()
-		var equipped: bool = weapon == _abilities.best_weapon()
+		var equipped: bool = weapon == _best_weapon()
 		button.text = ("[%s]" if equipped else "%s") % weapon.title
 		button.custom_minimum_size = Vector2(86, 56)
 		button.add_theme_font_size_override("font_size", 17)
@@ -1210,7 +1277,7 @@ func _refresh_hotbar() -> void:
 		_hotbar.add_child(button)
 
 func _equip_weapon(weapon: Resource) -> void:
-	_abilities.equip(weapon)
+	_equipped = weapon
 	_refresh_player_weapon()
 	_refresh_hotbar()
 	_show_toast("Weapon: %s" % weapon.title)
@@ -1219,7 +1286,7 @@ func _refresh_player_weapon() -> void:
 	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):
 		_player_weapon_node.queue_free()
 		_player_weapon_node = null
-	var title := str(_abilities.best_weapon().title).to_lower().replace(" ", "_")
+	var title := str(_best_weapon().title).to_lower().replace(" ", "_")
 	var joint: Node3D = _player.get_node_or_null("Visual/Rig/ArmR") \
 		if _player.has_node("Visual") else null
 	if joint == null:
@@ -1249,114 +1316,28 @@ func _spawn_creatures(act_seed: int) -> void:
 			var z := sin(angle) * radius
 			creature.global_position = _terrain.ground_position(x, z,
 				5.0 if kind == "bat" else 0.1)
+			_wire_brain(creature)
 			add_child(creature)
+			creature.health_node.died.connect(_on_creature_died.bind(creature))
+			creature.health_node.damaged.connect(_on_body_damaged.bind(creature))
 			_creatures.append(creature)
 	for offset in [Vector2(5, 5), Vector2(-5, -5)]:
 		var turret: Node3D = Creature.new()
 		turret.setup("turret")
 		turret.global_position = _terrain.ground_position(offset.x, offset.y, 0.1)
 		add_child(turret)
+		_wire_brain(turret)
+		turret.health_node.died.connect(_on_creature_died.bind(turret))
 		_creatures.append(turret)
 
-func _hit_creature(creature: Node3D, damage: float) -> void:
-	_popup(creature.global_position + Vector3(0, 2.2, 0),
-		str(int(round(damage))), Color(1.0, 0.7, 0.5))
-	_beep(180.0, 0.07)
-	if creature.take_damage(damage):
-		_gain_xp(12)
-		_earn_shards(2)
-		_bag.add(_items["hide"], 1)
-		_bag.add(_items["meat"], 1)
-		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
-
-func _tick_creatures(delta: float) -> void:
+func _tick_creatures(_delta: float) -> void:
 	for creature in _creatures:
 		if not creature.alive:
 			continue
-		creature.attack_cooldown = maxf(creature.attack_cooldown - delta, 0.0)
-		var to_player: Vector3 = _player.global_position - creature.global_position
-		to_player.y = 0.0
-		var dist := to_player.length()
-		match creature.kind:
-			"bat":
-				var hunting := phase in ["dusk", "night", "eclipse"] and dist < 26.0
-				var goal: Vector3 = _player.global_position + Vector3(0, 1.2, 0) if hunting \
-					else creature.global_position + Vector3(sin(_run_time + creature.get_instance_id() % 7), 0.3, cos(_run_time * 0.7)) * 4.0
-				creature.global_position = creature.global_position.move_toward(
-					goal, creature.speed * delta)
-				if hunting and dist < 1.6 and creature.attack_cooldown <= 0.0:
-					creature.attack_cooldown = 1.1
-					_damage_player(creature.damage)
-			"rat":
-				var cornered: bool = creature.health < creature.max_health * 0.35
-				if dist < 7.0 and not cornered:
-					_move_creature(creature, -to_player.normalized(), delta)
-				elif dist < 9.0 and cornered:
-					_move_creature(creature, to_player.normalized(), delta)
-					if dist < 1.5 and creature.attack_cooldown <= 0.0:
-						creature.attack_cooldown = 0.8
-						_damage_player(creature.bite_damage())
-						_show_toast("Cornered rat bites!")
-				else:
-					_wander(creature, delta)
-			"beast":
-				if dist < 24.0:
-					_move_creature(creature, to_player.normalized(), delta)
-					if dist < 2.2 and creature.attack_cooldown <= 0.0:
-						creature.attack_cooldown = 1.3
-						_damage_player(creature.damage)
-						_shake = 0.5
-				else:
-					_wander(creature, delta)
-			"turret":
-				if creature.attack_cooldown <= 0.0:
-					var target: Node3D = null
-					var best := 20.0
-					for rival in _rivals:
-						if rival.alive:
-							var d: float = creature.global_position.distance_to(rival.global_position)
-							if d < best:
-								best = d
-								target = rival
-					for other in _creatures:
-						if other.alive and other.kind in ["beast", "bat"]:
-							var d: float = creature.global_position.distance_to(other.global_position)
-							if d < best:
-								best = d
-								target = other
-					if target != null:
-						creature.attack_cooldown = 0.9
-						var shot := MeshInstance3D.new()
-						var sphere := SphereMesh.new()
-						sphere.radius = 0.09
-						sphere.height = 0.18
-						shot.mesh = sphere
-						shot.material_override = Textures.material("metal",
-							Color(0.4, 0.9, 1.0), 1.0)
-						shot.global_position = creature.global_position + Vector3(0, 1.6, 0)
-						add_child(shot)
-						_projectiles.append({"node": shot, "target": target,
-							"damage": creature.damage, "speed": 26.0,
-							"from_player": true})
-
-func _move_creature(creature: Node3D, dir: Vector3, delta: float) -> void:
-	if dir.length() < 0.05:
-		return
-	var next: Vector3 = creature.global_position + dir * creature.speed * delta
-	next.x = clampf(next.x, -56.0, 56.0)
-	next.z = clampf(next.z, -56.0, 56.0)
-	next.y = _terrain.height_at(next.x, next.z) + 0.1
-	creature.global_position = next
-	creature.rotation.y = atan2(dir.x, dir.z)
-
-func _wander(creature: Node3D, delta: float) -> void:
-	creature.wander_left -= delta
-	if creature.wander_left <= 0.0:
-		creature.wander_left = _rng.randf_range(2.0, 5.0)
-		var angle := _rng.randf_range(0.0, TAU)
-		creature.wander_target = creature.global_position \
-			+ Vector3(cos(angle), 0, sin(angle)) * 8.0
-	var to: Vector3 = creature.wander_target - creature.global_position
-	to.y = 0.0
-	if to.length() > 1.0:
-		_move_creature(creature, to.normalized(), delta * 0.45)
+		creature.refresh_label()
+		if creature.kind == "rat":
+			creature.brain.behaviour = "hunt" if creature.health < creature.max_health * 0.35 else "flee"
+			if creature.brain.behaviour == "hunt":
+				creature.attacker.damage_scale = 3.0
+		elif creature.kind == "bat":
+			creature.brain.enabled = phase in ["dusk", "night", "eclipse"]

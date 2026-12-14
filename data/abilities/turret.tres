@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/abilities.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/turret.tres" id="turret"]
+
+[resource]
+script = ExtResource("s")
+can_move = false
+can_jump = false
+can_climb = false
+can_collect = false
+can_dash = false
+blood_color = Color(0.3, 0.3, 0.3, 1)
+knockback_scale = 0.0
+weapons = Array[Resource]([ExtResource("turret")])
+armor = 3.0
+armor_gain = 0.0
+predicts_shots = true

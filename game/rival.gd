@@ -1,46 +1,88 @@
-extends Node3D
-## One rival scavenger. Same rules as the player: fists at spawn,
-## auto-farms nodes, crafts from its own bag, fights with what it
-## built. Main drives the brain tick; this node owns body and state.
+extends "res://addons/hero_controller/hero_motor_3d.gd"
+## One rival scavenger on the full Hero3D stack: motor body,
+## Health, Inventory, Crafting, Attacker, Brain, limb animation.
+## Same rules as the player: fists at spawn, farms, crafts from
+## its own bag, fights with what it built.
 
 const Inventory := preload("res://addons/inventory/inventory.gd")
-const Abilities := preload("res://game/abilities.gd")
+const Crafting := preload("res://addons/crafting/crafting.gd")
+const Attacker := preload("res://addons/combat/attacker.gd")
+const Health := preload("res://addons/combat/health.gd")
+const Brain := preload("res://addons/ai/brain.gd")
+const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 
 var rival_name := "Rival"
-var health := 100.0
-var max_health := 100.0
 var bag: Node
-var abilities: Resource
-var alive := true
-var respawn_left := 0.0
-var target_node: Node3D
-var farm_cooldown := 0.0
-var attack_cooldown := 0.0
-var think_cooldown := 0.0
-var brain_action := "farm"
-var brain_scores := {}
-var hurt_timer := 0.0
-var speed := 4.6
+var health_node: Node
+var attacker: Node3D
+var brain: Node
 var _label: Label3D
 var _visual: Node3D
 var _weapon_node: Node3D
+var _anim: Node
 
 const SKIN_IDS := ["grunt", "climber", "archer", "mage", "healer", "shield", "bomber"]
 
-func setup(display_name: String, color: Color, fists: Resource, skin_index: int = 0) -> void:
+var health: float:
+	get: return health_node.health if health_node else 0.0
+	set(value):
+		if health_node:
+			health_node.health = value
+var max_health: float:
+	get: return health_node.max_health if health_node else 100.0
+	set(value):
+		if health_node:
+			health_node.max_health = value
+var alive: bool:
+	get: return health_node != null and health_node.health > 0.0
+
+func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	rival_name = display_name
-	bag = Inventory.new()
-	bag.name = "Inventory"
-	add_child(bag)
-	abilities = Abilities.new()
-	abilities.weapons = [fists]
+	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
+	feel.max_slope_degrees = 26.0
+	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
+	abilities.weapons.clear()
+	abilities.weapons.append(load("res://data/weapons/fists.tres"))
+	collision_layer = 4
+	collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.7
+	shape.shape = capsule
+	shape.position.y = 0.85
+	add_child(shape)
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
 	BodySkin.set_quality("best")
-	BodySkin.apply(_visual, SKIN_IDS[skin_index % SKIN_IDS.size()], color, skin_index + 1)
+	var rig := BodySkin.apply(_visual, SKIN_IDS[skin_index % SKIN_IDS.size()], color, skin_index + 1)
+	health_node = Health.new()
+	health_node.name = "Health"
+	health_node.max_health = 100.0
+	health_node.team = "rival"
+	add_child(health_node)
+	bag = Inventory.new()
+	bag.name = "Inventory"
+	add_child(bag)
+	var crafting: Node = Crafting.new()
+	crafting.name = "Crafting"
+	add_child(crafting)
+	attacker = Attacker.new()
+	attacker.name = "Attacker"
+	attacker.position.y = 1.2
+	attacker.weapon = abilities.weapons[0]
+	add_child(attacker)
+	brain = Brain.new()
+	brain.name = "Brain"
+	add_child(brain)
+	_anim = LimbAnim.new()
+	_anim.body = self
+	_anim.rig = rig
+	add_child(_anim)
+	attacker.attacked.connect(func(weapon: Resource) -> void: _anim.play(weapon))
 	_label = Label3D.new()
 	_label.position.y = 2.15
 	_label.font_size = 42
@@ -48,40 +90,37 @@ func setup(display_name: String, color: Color, fists: Resource, skin_index: int 
 	_label.modulate = Color(1, 1, 1, 0.92)
 	_label.outline_size = 8
 	add_child(_label)
+	add_to_group("targets")
+	add_to_group("collectors")
 	refresh_label()
-	refresh_weapon_visual()
+
+func best_weapon() -> Resource:
+	var best: Resource = null
+	for weapon in abilities.weapons:
+		if best == null or float(weapon.damage) > float(best.damage):
+			best = weapon
+	return best
+
+func refresh_label() -> void:
+	if _label and abilities:
+		_label.text = "%s  %d HP\n%s" % [rival_name, int(ceil(health)),
+			str(best_weapon().title)]
 
 func refresh_weapon_visual() -> void:
 	if _weapon_node != null and is_instance_valid(_weapon_node):
 		_weapon_node.queue_free()
 		_weapon_node = null
-	var title := str(abilities.best_weapon().title).to_lower().replace(" ", "_")
+	var title := str(best_weapon().title).to_lower().replace(" ", "_")
 	var joint: Node3D = _visual.get_node_or_null("Rig/ArmR")
 	if joint != null and title != "fists":
 		WeaponVisual.set_quality("best")
 		_weapon_node = WeaponVisual.attach(joint, title)
-
-func refresh_label() -> void:
-	if _label:
-		_label.text = "%s  %d HP\n%s" % [rival_name, int(ceil(health)),
-			str(abilities.best_weapon().title)]
-
-func take_damage(amount: float) -> bool:
-	if not alive:
-		return false
-	health -= amount
-	hurt_timer = 4.0
-	refresh_label()
-	if health <= 0.0:
-		alive = false
-		respawn_left = 12.0
-		visible = false
-		return true
-	return false
+	if attacker:
+		attacker.weapon = best_weapon()
 
 func respawn(at: Vector3) -> void:
-	health = max_health
-	alive = true
+	health_node.health = health_node.max_health
 	visible = true
 	global_position = at
+	velocity = Vector3.ZERO
 	refresh_label()

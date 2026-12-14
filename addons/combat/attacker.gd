@@ -1,0 +1,159 @@
+extends Node3D
+## Child of whoever attacks (player, enemy, turret). Call attack(direction).
+## A secondary weapon slot fires on its own cooldown, and the skill tree can
+## scale both weapons' damage.
+
+signal attacked(weapon: Resource)
+
+const Projectile := preload("projectile.gd")
+
+@export var weapon: Resource
+@export var secondary_weapon: Resource
+var damage_scale := 1.0
+var secondary_damage_scale := 1.0
+var _wait := 0.0
+var _secondary_wait := 0.0
+
+func _physics_process(delta: float) -> void:
+	_wait = maxf(_wait - delta, 0.0)
+	_secondary_wait = maxf(_secondary_wait - delta, 0.0)
+
+func ready_to_attack() -> bool:
+	return _wait == 0.0
+
+func ready_to_attack_secondary() -> bool:
+	return _secondary_wait == 0.0
+
+## How ready the secondary is, 0 just used to 1 ready. No secondary
+## weapon means always ready. The touch button draws this as a ring
+## that fills as the cooldown finishes.
+func secondary_cooldown_fraction() -> float:
+	if secondary_weapon == null or float(secondary_weapon.get("cooldown")) <= 0.0:
+		return 1.0
+	return clampf(1.0 - _secondary_wait / float(secondary_weapon.get("cooldown")), 0.0, 1.0)
+
+## Spend a weapon's ammo (a stone for the sling). False when the bag
+## has none, so the shot is saved instead of fired dry.
+func _spend_ammo(w: Resource) -> bool:
+	var ammo_item := str(w.get("ammo_item"))
+	if ammo_item == "":
+		return true
+	var bag: Node = get_parent().get_node_or_null("Inventory")
+	if bag == null:
+		return false
+	var need := int(w.get("ammo_per_shot"))
+	if bag.count(ammo_item) < need:
+		return false
+	return bag.remove(ammo_item, need)
+
+func attack(direction: Vector3) -> bool:
+	if _wait > 0.0 or weapon == null:
+		return false
+	if not _spend_ammo(weapon):
+		return false
+	_wait = weapon.cooldown
+	_fire(weapon, direction, damage_scale)
+	return true
+
+func attack_secondary(direction: Vector3) -> bool:
+	if _secondary_wait > 0.0 or secondary_weapon == null:
+		return false
+	if not _spend_ammo(secondary_weapon):
+		return false
+	_secondary_wait = secondary_weapon.cooldown
+	_fire(secondary_weapon, direction, secondary_damage_scale)
+	return true
+
+func _fire(w: Resource, direction: Vector3, scale: float) -> void:
+	direction = direction.normalized()
+	if w.mode == "melee":
+		_melee(direction, w, scale)
+	else:
+		var shot := Projectile.new()
+		shot.setup(w, direction, get_parent(), team(), scale)
+		get_tree().current_scene.add_child(shot) if get_tree().current_scene else get_tree().root.add_child(shot)
+		shot.global_position = global_position
+	attacked.emit(w)
+
+func team() -> String:
+	var health := get_parent().get_node_or_null("Health")
+	return health.team if health else ""
+
+## Direction to a point, lifted to cancel projectile drop.
+func lead(point: Vector3, w: Resource = null) -> Vector3:
+	var use: Resource = w if w != null else weapon
+	var to := point - global_position
+	if use != null and use.mode == "projectile":
+		var t: float = to.length() / use.speed
+		to += Vector3.UP * 0.5 * use.drop * t * t
+	return to.normalized()
+
+## True when nothing solid stands between the attacker and the target.
+## A target behind a wall is not a target at all: the shot would die on
+## the wall, so the aim never picks it in the first place.
+func _sees(target: Node3D) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position, target.global_position, 0xFFFFFFFF, [get_parent().get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var body: Object = hit.get("collider")
+	return body == target or (body is Node and target.is_ancestor_of(body))
+
+## Auto-aim: enemies before resources, closest first within each
+## class, in any direction. Enemy priority is absolute: a resource
+## at arm's length loses to an enemy at the edge of reach. Distance
+## is horizontal (x,z) only. Same-team targets are skipped here even
+## though Health.take_hit has no same-team block. An enemy is a
+## target on a hostile team; anything teamless counts as a resource.
+## The given direction is only the fallback when nothing is in reach.
+## Pass a weapon to aim with that weapon's reach instead of the primary's.
+func aim(direction: Vector3, w: Resource = null) -> Vector3:
+	var use: Resource = w if w != null else weapon
+	if use == null:
+		return direction.normalized()
+	var best: Node3D = null
+	var best_enemy := false
+	var best_dist := INF
+	for target in get_tree().get_nodes_in_group("targets"):
+		var health: Node = target.get_node_or_null("Health")
+		if health == null or health.health <= 0.0:
+			continue
+		if team() != "" and health.team == team():
+			continue
+		var to: Vector3 = target.global_position - global_position
+		var dist := Vector2(to.x, to.z).length()
+		if dist > use.reach:
+			continue
+		if not _sees(target):
+			continue
+		var enemy: bool = health.team != "" and health.team != team()
+		if best != null and best_enemy and not enemy:
+			continue
+		if best != null and best_enemy == enemy and dist >= best_dist:
+			continue
+		best = target
+		best_enemy = enemy
+		best_dist = dist
+	if best == null:
+		return direction.normalized()
+	return lead(best.global_position, use)
+
+func _melee(direction: Vector3, w: Resource, scale: float) -> void:
+	var sphere := SphereShape3D.new()
+	sphere.radius = w.reach
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform = Transform3D(Basis(), global_position)
+	query.collision_mask = 0xFFFFFFFF
+	query.exclude = [get_parent().get_rid()]
+	var forward := Vector3(direction.x, 0, direction.z).normalized()
+	for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var body: Node3D = found.collider
+		var health := body.get_node_or_null("Health")
+		if health == null:
+			continue
+		var to := body.global_position - global_position
+		to.y = 0.0
+		if to.angle_to(forward) <= deg_to_rad(w.arc_degrees * 0.5):
+			health.take_hit({"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w})

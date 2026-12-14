@@ -8,7 +8,6 @@ const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
-const Brain := preload("res://game/brain.gd")
 
 var failures := 0
 
@@ -23,7 +22,7 @@ func _init() -> void:
 	_test_heightmap()
 	_test_skill_pools()
 	_test_draft()
-	_test_brain()
+	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
 	await _test_main_scene()
@@ -133,7 +132,7 @@ func _test_main_scene() -> void:
 	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
 	main.build_act(0)
 	check("rivals placed with fists", main._rivals.size() == 7
-		and str(main._rivals[1].abilities.best_weapon().title) == "Fists")
+		and str(main._rivals[1].best_weapon().title) == "Fists")
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
 	main._start_run("shadow")
 	check("class select starts run", main._started and main._class_id == "shadow")
@@ -156,13 +155,13 @@ func _test_main_scene() -> void:
 			axe_recipe = recipe
 	main._craft_recipe(axe_recipe)
 	check("crafting spends bag and grants weapon",
-		main._abilities.has_weapon_title("Axe"))
+		main._has_title(main._abilities, "Axe"))
 	var rival: Node3D = main._rivals[0]
 	rival.bag.add(main._items["wood"], 5)
 	rival.bag.add(main._items["stone"], 5)
-	main._rival_think(rival)
+	rival.get_node("Crafting").craft(axe_recipe, rival.bag, rival)
 	check("rival crafts from its own bag",
-		rival.abilities.has_weapon_title("Axe"))
+		main._has_title(rival.abilities, "Axe"))
 	main._meta.earn(50)
 	check("meta unlock buys with shards", main._meta.buy_unlock("supply_cache")
 		and main._meta.has_unlock("supply_cache"))
@@ -180,7 +179,7 @@ func _test_main_scene() -> void:
 	main.elapsed = RunConfig.act_length(3) + 1.0
 	main._tick_run_loop(0.016)
 	check("act 4 portal shut while champion lives", not main._portal_open)
-	main._rivals[0].take_damage(9999.0)
+	main._rivals[0].health_node.take_hit({"damage": 9999.0, "kind": "slash", "mode": "melee", "from": main._player})
 	main._tick_run_loop(0.016)
 	check("act 4 portal opens after champion", main._portal_open)
 	main._complete_act()
@@ -205,7 +204,7 @@ func _test_main_scene() -> void:
 			rat = creature
 			break
 	rat.health = rat.max_health * 0.2
-	check("cornered rat bite triples", rat.bite_damage() == rat.damage * 3.0)
+	check("cornered rat bite triples", rat.bite_damage() == float(rat.attacker.weapon.damage) * 3.0)
 	check("skins applied to player and rivals",
 		main._player.get_child_count() > 2
 		and main._rivals[0]._visual.get_child_count() > 0)
@@ -214,9 +213,9 @@ func _test_main_scene() -> void:
 	for recipe in main._recipes:
 		if recipe.id == "dagger":
 			main._craft_recipe(recipe)
-	check("crafted weapon auto-equips", str(main._abilities.best_weapon().title) == "Dagger")
-	main._abilities.cycle_weapon()
-	check("weapon cycle switches", str(main._abilities.best_weapon().title) != "Dagger")
+	check("crafted weapon auto-equips", str(main._best_weapon().title) == "Dagger")
+	main._cycle_weapon()
+	check("weapon cycle switches", str(main._best_weapon().title) != "Dagger")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	check("panel anchored on screen", main._panel.anchor_left == 0.5
 		and main._panel.offset_right - main._panel.offset_left == 580.0)
@@ -264,34 +263,27 @@ func _test_touch_controls() -> void:
 	touch.queue_free()
 
 func _test_brain() -> void:
-	var base := {"phase": "day", "hp_frac": 1.0, "weapon_damage": 3.0,
-		"dist_player": 20.0, "dist_node": 10.0, "can_craft": false,
-		"has_bandage": false, "recently_hurt": false}
-	check("brain farms by day with fists",
-		Brain.decide(base, "farm")["action"] == "farm")
-	var night := base.duplicate()
-	night["phase"] = "night"
-	night["weapon_damage"] = 14.0
-	night["dist_player"] = 12.0
-	check("brain hunts at night when armed",
-		Brain.decide(night, "farm")["action"] == "fight")
-	var hurt := base.duplicate()
-	hurt["recently_hurt"] = true
-	hurt["weapon_damage"] = 8.0
-	check("brain retaliates when hit",
-		Brain.decide(hurt, "farm")["action"] == "fight")
-	var dying := hurt.duplicate()
-	dying["hp_frac"] = 0.15
-	check("brain flees instead of retaliating when dying",
-		Brain.decide(dying, "fight")["action"] == "flee")
-	var heal := base.duplicate()
-	heal["hp_frac"] = 0.4
-	heal["has_bandage"] = true
-	check("brain heals when hurt with bandage",
-		Brain.decide(heal, "farm")["action"] == "heal")
-	var craft := base.duplicate()
-	craft["can_craft"] = true
-	check("brain crafts when affordable",
-		Brain.decide(craft, "farm")["action"] == "craft")
-	check("brain dwell resists flicker",
-		Brain.decide(base, "farm")["action"] == "farm")
+	var main: Node3D = load("res://game/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._start_run("vanguard")
+	var rival: Node3D = main._rivals[0]
+	check("full brain on rival", rival.get_node_or_null("Brain") != null
+		and rival.brain.auto_gather and rival.brain.must_have == "bandage")
+	check("full stack on rival", rival.get_node_or_null("Health") != null
+		and rival.get_node_or_null("Attacker") != null
+		and rival.get_node_or_null("Inventory") != null
+		and rival.get_node_or_null("Crafting") != null)
+	check("brain finders wired", rival.brain.resource_finder.is_valid()
+		and rival.brain.target_candidates.is_valid()
+		and rival.brain.target_candidates.call().size() > 0)
+	check("player health attacker stack", main._player.get_node_or_null("Health") != null
+		and main._player.get_node_or_null("Attacker") != null)
+	var beast: Node3D = null
+	for creature in main._creatures:
+		if creature.kind == "beast":
+			beast = creature
+	check("beast has brain", beast != null and beast.get_node_or_null("Brain") != null)
+	check("structures built", main._structures.size() == 6, main._structures)
+	check("sound bank wired", main._sound != null and main._sound.bank != null)
+	main.queue_free()

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/abilities.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/fists.tres" id="fists"]
+
+[resource]
+script = ExtResource("s")
+weapons = Array[Resource]([ExtResource("fists")])
+armor = 1.0
+armor_gain = 0.0

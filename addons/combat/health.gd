@@ -1,0 +1,202 @@
+extends Node
+## Add as a child named "Health" to anything that can be hit.
+
+signal damaged(amount: float, hit: Dictionary)
+signal died
+
+## Damage variance and crit rolls. Shared and seedable: the game
+## seeds it from the world seed, so a seeded fight replays exactly.
+## The global RNG is never touched here, because visual code (camera
+## shake) rolling on it per rendered frame would shift every fight.
+static var rng := RandomNumberGenerator.new()
+
+@export var max_health := 30.0
+@export var team := ""   ## team label only; take_hit has no same-team block (see below)
+## Damage multiplier per kind, e.g. {"chop": 1.0}. Unlisted kinds use `default_multiplier`.
+@export var multipliers := {}
+@export var default_multiplier := 1.0
+## Armor is a flat reduction: every hit loses this much damage, down to
+## a minimum of 0. It scales with max health (the Abilities file sets a
+## base armor and an armor gain per level), so a tougher body is both
+## harder to hurt and harder to kill.
+@export var armor := 0.0
+## A shield is a bubble of extra health that soaks damage before health
+## does. It is granted by a skill, an item, or a level-up. A hit takes
+## from the shield first, then from health. After 10 seconds without
+## a hit that got past armor, the bubble refills gradually at 10 per
+## second up to its granted size, so the skill is a renewable buffer,
+## not a one-time coupon. A hit fully eaten by armor returns before
+## the damage timer resets, so it does not delay the refill.
+var shield := 0.0
+## Overheal: temporary health from hearts, decays over time,
+## capped at half max health, soaks after shield.
+var overheal := 0.0
+var overheal_decay_scale := 1.0
+var shield_max := 0.0
+var _since_damage := 999.0
+var health := 0.0
+var invulnerable := false   ## a dash sets this while it lasts
+## Who dealt the last hit that actually hurt health. The kill credit
+## reads it: a foe that died to another foe pays the hero nothing.
+var last_attacker: Node = null
+
+func _ready() -> void:
+	health = max_health
+
+## Grant a shield (a bubble) of this much extra health. It stacks with
+## any shield already there, up to the body's max health.
+func add_shield(amount: float) -> void:
+	shield_max = minf(shield_max + amount, max_health)
+	shield = minf(shield + amount, shield_max)
+
+func add_overheal(amount: float) -> void:
+	overheal = minf(overheal + amount, max_health * 0.5)
+
+func _physics_process(delta: float) -> void:
+	_since_damage += delta
+	if overheal > 0.0:
+		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
+	if shield_max > 0.0 and shield < shield_max and _since_damage > 15.0 and health > 0.0:
+		shield = minf(shield + 2.0 * delta, shield_max)
+
+## hit = { damage, kind, mode, direction, knockback }
+## The resist cycle is mode against mode only, with no distance check:
+## a hit whose mode differs from this body's primary weapon mode
+## (melee against projectile, or projectile against melee) deals 1.5x,
+## at any range. Same mode against same mode is normal damage. A body
+## with no Attacker or no weapon has no mode, so it takes normal
+## damage, and a hit with no mode never counters.
+func take_hit(hit: Dictionary) -> float:
+	if invulnerable or health <= 0.0:
+		return 0.0
+	# A body cannot hurt itself. Foes can hurt each other now (the
+	# aggression rock-paper-scissors), so there is no same-team block:
+	# a grunt can fight an archer, and an archer can fight a critter.
+	if hit.get("from") == get_parent():
+		return 0.0
+	var amount: float = hit.damage * float(multipliers.get(hit.kind, default_multiplier))
+	var hit_mode := str(hit.get("mode", ""))
+	if hit_mode != "":
+		var my_mode := _my_weapon_mode()
+		if my_mode != "" and my_mode != hit_mode:
+			# Opposite modes counter each other: melee beats ranged
+			# up close, ranged beats melee at distance.
+			amount *= 1.5
+	# The roll, the crit, and the accuracy check are properties of the
+	# weapon and the attacker. A direct take_hit with no weapon and no
+	# attacker (the way the older tests call it) gets none of them, so
+	# its damage stays exactly as before. Real combat always passes
+	# both, through the Attacker and the Projectile, so it gets the
+	# full math: every weapon has a min and a max, so the damage varies
+	# hit to hit instead of being one flat number.
+	var weapon: Resource = hit.get("weapon")
+	# Variant, not Node: the attacker can be freed before the hit
+	# lands (a projectile outlives its shooter), and assigning a
+	# freed instance to a typed Node errors. Check validity below.
+	var from: Variant = hit.get("from")
+	var variance := 0.0
+	var acc := 10.0
+	var tough := 10.0
+	var crit := 0.0
+	var crit_mult := 2.0
+	var diff := 0.0
+	if weapon != null:
+		variance = float(weapon.get("damage_variance"))
+	if from != null and is_instance_valid(from):
+		var from_abilities: Resource = from.get("abilities")
+		if from_abilities:
+			acc = float(from_abilities.get("accuracy"))
+			crit = float(from_abilities.get("crit_chance"))
+			crit_mult = float(from_abilities.get("crit_mult"))
+			if bool(from_abilities.get("crouch_crit")) and "crouching" in from and bool(from.get("crouching")):
+				crit = 1.0
+		var my_abilities: Resource = get_parent().get("abilities")
+		if my_abilities:
+			tough = float(my_abilities.get("toughness"))
+		diff = acc - tough
+	amount *= rng.randf_range(1.0 - variance, 1.0 + variance)
+	# Accuracy vs toughness: the attacker's accuracy against the
+	# defender's toughness. High accuracy vs low toughness deals more
+	# damage and crits slightly more often; the reverse deals less.
+	amount *= 1.0 + clampf(diff * 0.02, -0.5, 0.5)
+	# Crit: a random roll, slightly more likely when accuracy beats
+	# toughness. A crit multiplies the damage and is flagged on the hit
+	# so the damage number can say so.
+	if crit > 0.0 and rng.randf() < crit + diff * 0.005:
+		amount *= crit_mult
+		hit["crit"] = true
+	# Back attack rule, as coded: the hit's team must be "player", the
+	# attacker and weapon must be present, and the defender must have
+	# a Brain child. So a player-team NPC peer can back-attack a Brain
+	# body, and a defender with no Brain is immune. The attacker must
+	# be behind the defender: the direction from the defender to the
+	# attacker points opposite the defender's facing.
+	if str(hit.get("team", "")) == "player" and from != null and is_instance_valid(from) and weapon != null and get_parent().get_node_or_null("Brain") != null:
+		var defender: Node3D = get_parent()
+		var forward := -defender.global_transform.basis.z
+		forward.y = 0.0
+		var to_attacker: Vector3 = (from as Node3D).global_position - defender.global_position
+		to_attacker.y = 0.0
+		if to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < 0.0:
+			var back_bonus := 0.0
+			var fa: Resource = from.get("abilities")
+			if fa:
+				back_bonus = float(fa.get("back_attack_bonus"))
+			amount *= float(weapon.get("back_attack_mult")) + back_bonus
+			hit["back"] = true
+	if weapon != null and str(weapon.get("title")).to_lower() == "blowgun":
+		var se: Node = get_parent().get_node_or_null("StatusEffects")
+		if se == null:
+			se = load("res://addons/status_effects/status_effects.gd").new()
+			se.name = "StatusEffects"
+			get_parent().add_child(se)
+		se.apply_stack("poison", 1.0, 5.0, from if from != null and is_instance_valid(from) else null, 5)
+	var pre_armor := amount
+	amount = maxf(amount - armor, 0.0)
+	# The shield soaks first, then overheal, then health. The amount
+	# reported is what got through to health. A fully soaked hit emits
+	# damaged(0), which hit_feedback ignores: no flash, number, or
+	# shove. It still resets the shield refill timer above.
+	_since_damage = 0.0
+	# Thorns and Poise: while the bubble holds, a melee attacker takes
+	# a quarter of the post-armor, pre-shield amount back as a fresh
+	# melee hit (so the attacker's own armor, shield, crit, and thorns
+	# all apply to the reflection), and poise flags the shove off.
+	var my_ab: Resource = get_parent().get("abilities")
+	if my_ab != null and bool(my_ab.get("thorns")) and (shield > 0.0 or overheal > 0.0) and str(hit.get("mode", "")) == "melee":
+		hit["poise"] = true
+		if from != null and is_instance_valid(from):
+			var fh: Node = from.get_node_or_null("Health")
+			if fh != null:
+				fh.take_hit({"damage": pre_armor * 0.25, "kind": "slash", "mode": "melee", "direction": Vector3.ZERO, "knockback": 0.0, "from": get_parent()})
+	if amount <= 0.0:
+		return 0.0
+	var soaked := minf(shield, amount)
+	shield -= soaked
+	amount -= soaked
+	var over_soaked := minf(overheal, amount)
+	overheal -= over_soaked
+	amount -= over_soaked
+	if amount <= 0.0:
+		damaged.emit(0.0, hit)
+		return 0.0
+	if from != null and is_instance_valid(from):
+		last_attacker = from
+	health = maxf(health - amount, 0.0)
+	damaged.emit(amount, hit)
+	if health == 0.0:
+		died.emit()
+	return amount
+
+func restore() -> void:
+	health = max_health
+	shield = shield_max
+
+## The mode of this body's primary weapon (melee or projectile), or ""
+## when it has no Attacker or no weapon. The resist cycle uses it to
+## decide whether an incoming hit counters this body.
+func _my_weapon_mode() -> String:
+	var attacker: Node = get_parent().get_node_or_null("Attacker")
+	if attacker == null or attacker.weapon == null:
+		return ""
+	return str(attacker.weapon.mode)

@@ -45,7 +45,13 @@ bodies with weapon visuals in hand. Wildlife: bats dive at dusk,
 rats graze and bite triple when cornered, beasts charge, shrine
 turrets shoot rivals and beasts. Weapon hotbar tap-to-equip plus Q
 cycle. Panels anchored and scrolling on screen. Damage text and
-name labels scale with camera zoom. Third person by design. Modules vendored from the Hero3D toolbox are listed in
+name labels scale with camera zoom. Third person by design. Full Brain ported: rivals, beasts, bats,
+rats and turrets run the 2,578-line utility Brain on motor,
+Health, Attacker, Inventory and Crafting bodies, with limb
+animation, retaliation, gearing, kiting, serpentine, dash
+defense and heal policy. Toolbox structures stand on pads, six
+seeded per act from sixteen kinds. Sound bank and synth presets
+wired. INDEX.json is the repo index, rebuilt after landings. Modules vendored from the Hero3D toolbox are listed in
 `VENDORED.md`. See `docs/SCHEMA.md` for the design contract.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/abilities.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/claws.tres" id="claws"]
+
+[resource]
+script = ExtResource("s")
+can_climb = false
+can_attack = true
+can_collect = false
+serpentine = 0.5
+blood_color = Color(0.5, 0.15, 0.1, 1)
+knockback_scale = 1.0
+weapons = Array[Resource]([ExtResource("claws")])
+armor = 2.0
+armor_gain = 0.0
+predicts_shots = true
