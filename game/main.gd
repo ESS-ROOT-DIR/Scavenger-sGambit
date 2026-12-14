@@ -937,8 +937,37 @@ func _try_attack() -> void:
 	_player_attacker.damage_scale = 1.0 + _effect("damage") \
 		+ (0.15 if _class_id == "arcanist" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-	_player_attacker.attack(_player_attacker.aim(forward, weapon))
+	_player_attacker.attack(_player_aim(weapon, forward))
 	_player.press_attack()
+
+## Player aim: nearest enemy inside a forward cone, else camera
+## forward. Attacker.aim picks any direction, which made the bow
+## shoot sideways at whatever stood nearest.
+func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
+	var best: Node3D = null
+	var best_dist := 1e9
+	var candidates: Array = []
+	for rival in _rivals:
+		if rival.alive:
+			candidates.append(rival)
+	if candidates.is_empty():
+		for creature in _creatures:
+			if creature.alive and creature.kind != "turret":
+				candidates.append(creature)
+	for foe in candidates:
+		var to: Vector3 = foe.global_position - _player.global_position
+		to.y = 0.0
+		var dist := to.length()
+		if dist > float(weapon.reach) or dist < 0.1:
+			continue
+		if to.normalized().dot(forward) < 0.5:
+			continue
+		if dist < best_dist:
+			best_dist = dist
+			best = foe
+	if best == null:
+		return (forward + Vector3.UP * 0.06).normalized()
+	return _player_attacker.lead(best.global_position + Vector3(0, 0.8, 0), weapon)
 
 func _on_body_damaged(amount: float, _hit: Dictionary, body: Node3D) -> void:
 	if amount > 0.0:

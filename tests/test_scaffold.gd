@@ -293,4 +293,9 @@ func _test_brain() -> void:
 	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.01)
 	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
 		rival._visual.rotation.y)
+	var bow: Resource = load("res://data/weapons/bow.tres")
+	main._cam_yaw = 0.0
+	rival.global_position = main._player.global_position + Vector3(0, 0, -10)
+	var aim: Vector3 = main._player_aim(bow, Vector3(0, 0, -1))
+	check("bow aims forward at rival", aim.z < -0.9 and absf(aim.x) < 0.1, aim)
 	main.queue_free()
