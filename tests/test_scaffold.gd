@@ -129,8 +129,9 @@ func _test_main_scene() -> void:
 		hi = maxf(hi, h)
 	check("chaos terrain has real relief", hi - lo > 3.0, hi - lo)
 	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
+	main.build_act(0)
 	check("rivals placed with fists", main._rivals.size() == 7
-		and str(main._rivals[0].abilities.best_weapon().title) == "Fists")
+		and str(main._rivals[1].abilities.best_weapon().title) == "Fists")
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
 	main._start_run("shadow")
 	check("class select starts run", main._started and main._class_id == "shadow")
@@ -164,6 +165,30 @@ func _test_main_scene() -> void:
 	check("meta unlock buys with shards", main._meta.buy_unlock("supply_cache")
 		and main._meta.has_unlock("supply_cache"))
 	check("meta unlock refuses double buy", not main._meta.buy_unlock("supply_cache"))
+	main.elapsed = RunConfig.act_length(main.act) + 1.0
+	main._tick_run_loop(0.016)
+	check("portal opens when act clock ends", main._portal_open)
+	main._complete_act()
+	check("act clear drafts before advancing", main._panel.visible)
+	main._advance_act()
+	check("advance builds next act", main.act == 1 and not main._portal_open)
+	main.build_act(3)
+	check("apex champion buffed", main._rivals[0].rival_name == "Apex Champion"
+		and main._rivals[0].max_health >= 280.0)
+	main.elapsed = RunConfig.act_length(3) + 1.0
+	main._tick_run_loop(0.016)
+	check("act 4 portal shut while champion lives", not main._portal_open)
+	main._rivals[0].take_damage(9999.0)
+	main._tick_run_loop(0.016)
+	check("act 4 portal opens after champion", main._portal_open)
+	main._complete_act()
+	check("victory ends run", main._run_over and main._panel.visible)
+	main._reset_run(false)
+	check("reset returns to class select", not main._started and main.act == 0
+		and main._bag.count("wood") == 0)
+	main._start_run("vanguard")
+	main._damage_player(9999.0)
+	check("death ends run with summary", main._run_over and main._health == 0.0)
 	main.queue_free()
 
 func _test_textures() -> void:

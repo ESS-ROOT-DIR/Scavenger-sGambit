@@ -33,7 +33,10 @@ Day/Dusk/Night/Eclipse lighting, and 6-character seed codes. The eco-race is liv
 trees/rocks/iron/herbs, bag, crafting panel, skills with XP levels,
 shrine relic draft, seven named rivals farming and crafting from
 their own bags and hunting at night, bow auto-shoot on held Attack,
-and Soul Shard meta progression saved between runs. Modules vendored from the Hero3D toolbox are listed in
+Soul Shard meta progression saved between runs, and a full run
+loop: survive the act clock, portal at the shrine, relic draft,
+next act, Apex Champion gating the final portal, death and victory
+summaries with shard tally, new-seed or retry-seed restart. Modules vendored from the Hero3D toolbox are listed in
 `VENDORED.md`. See `docs/SCHEMA.md` for the design contract.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:

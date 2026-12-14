@@ -71,6 +71,11 @@ var _projectiles: Array = []
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
 var _rng := RandomNumberGenerator.new()
+var _portal_open := false
+var _run_over := false
+var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
+var _run_time := 0.0
+var _shrine_gem: MeshInstance3D
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -216,6 +221,9 @@ func build_act(new_act: int) -> void:
 	act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
 	elapsed = 0.0
 	phase = ""
+	_portal_open = false
+	_meta.best_act = maxi(_meta.best_act, act + 1)
+	_meta.save_meta()
 	for child in _world.get_children():
 		child.queue_free()
 	var info: Dictionary = RunConfig.ACTS[act]
@@ -273,6 +281,7 @@ func _build_shrine() -> void:
 	gem.rotation_degrees = Vector3(0, 45, 180)
 	gem.material_override = Textures.material("metal", Color(0.85, 0.35, 0.68), 1.2)
 	gem.name = "ShrineGem"
+	_shrine_gem = gem
 	_world.add_child(gem)
 
 func _place_rivals(spawns: Array[Vector2]) -> void:
@@ -288,6 +297,22 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 	for i in _rivals.size():
 		var at := spawns[i + 1]
 		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
+		_rivals[i].scale = Vector3.ONE
+		if act < 3:
+			_rivals[i].rival_name = RIVAL_NAMES[i]
+			_rivals[i].max_health = 100.0
+			_rivals[i].health = 100.0
+			_rivals[i].refresh_label()
+	if act == 3 and not _rivals.is_empty():
+		var champ: Node3D = _rivals[0]
+		champ.rival_name = "Apex Champion"
+		champ.max_health = 280.0
+		champ.health = 280.0
+		champ.scale = Vector3.ONE * 1.35
+		champ.speed = 5.2
+		if not champ.abilities.has_weapon_title("Sword"):
+			champ.abilities.weapons.append(load("res://data/weapons/sword.tres"))
+		champ.refresh_label()
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()
@@ -441,9 +466,19 @@ func _update_phase(force: bool = false) -> void:
 	for rival in _rivals:
 		if rival.alive and float(rival.abilities.best_weapon().damage) > 3.0:
 			armed += 1
-	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
+	var objective := ""
+	if _run_over:
+		objective = "Run over"
+	elif act == 3:
+		objective = "Defeat the Apex Champion, then take the portal"
+	elif _portal_open:
+		objective = "Portal open at the shrine. Go."
+	else:
+		objective = "Survive %ds, then reach the shrine portal" % int(
+			maxf(RunConfig.act_length(act) - elapsed, 0.0))
+	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
-		RunConfig.seed_code(run_seed),
+		RunConfig.seed_code(run_seed), objective,
 		CLASSES[_class_id]["title"], int(ceil(_health)), int(_max_health),
 		str(_abilities.best_weapon().title), _level, _meta.shards,
 		_bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"),
@@ -452,8 +487,10 @@ func _update_phase(force: bool = false) -> void:
 
 func _process(delta: float) -> void:
 	Textures.poll_async()
-	if _started:
+	if _started and not _run_over:
 		elapsed += delta
+		_run_time += delta
+		_tick_run_loop(delta)
 		_farm_cooldown = maxf(_farm_cooldown - delta, 0.0)
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 		_auto_farm()
@@ -577,7 +614,8 @@ func _toggle_craft_panel() -> void:
 func _craft_recipe(recipe: Resource) -> void:
 	if _crafting.craft(recipe, _bag, _player):
 		_gain_xp(6)
-		_meta.earn(1)
+		_earn_shards(1)
+		_stats["crafted"] += 1
 		_show_toast("Crafted %s" % recipe.title)
 		_toggle_craft_panel()
 		_toggle_craft_panel()
@@ -614,7 +652,8 @@ func _toggle_use_panel() -> void:
 			_panel_button("The shrine is spent.", false, func() -> void: pass)
 		else:
 			_rng.seed = RunConfig.derive_seed(run_seed, act) + 77
-			for relic in Draft.roll(pool, mini(3, pool.size()), _rng):
+			for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
+				var relic: Resource = entry["item"]
 				_panel_button("%s: %s" % [relic.title, relic.description], true,
 					_grant_relic.bind(relic))
 	else:
@@ -710,9 +749,10 @@ func _auto_farm() -> void:
 	var yielded: int = node.hit(1)
 	if yielded > 0:
 		_bag.add(node.item, yielded)
+		_stats["farmed"] += yielded
 		_gain_xp(1)
 		if node.depleted():
-			_meta.earn(1)
+			_earn_shards(1)
 			_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
 
 ## Auto-attack: hold Attack and the best weapon works the nearest
@@ -754,7 +794,8 @@ func _roll_damage(weapon: Resource) -> float:
 func _hit_rival(rival: Node3D, damage: float) -> void:
 	if rival.take_damage(damage):
 		_gain_xp(25)
-		_meta.earn(5)
+		_earn_shards(5)
+		_stats["kills"] += 1
 		_show_toast("%s down. +5 shards. Their bag drops where they fell." % rival.rival_name)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
@@ -793,17 +834,17 @@ func _tick_projectiles(delta: float) -> void:
 		else:
 			shot.global_position += (goal - shot.global_position).normalized() * step
 
+func _earn_shards(amount: int) -> void:
+	_meta.earn(amount)
+	_stats["shards"] += amount
+
 func _damage_player(amount: float) -> void:
+	if _run_over:
+		return
 	_health -= amount
 	if _health <= 0.0:
-		_meta.earn(2)
-		_show_toast("Down. Shards kept, half your bag lost, back at spawn.")
-		for id in _bag.counts.keys():
-			_bag.remove(id, int(_bag.counts[id]) / 2)
-		_health = _max_health
-		var at := _spawns[0]
-		_player.global_position = _terrain.ground_position(at.x, at.y, 0.2)
-		_player.velocity = Vector3.ZERO
+		_health = 0.0
+		_end_run(false)
 
 ## Rival brain, lite but honest: same bag, same recipes, same
 ## auto-farm. Day farms the missing ingredient, dusk arms up,
@@ -887,3 +928,103 @@ func _rival_think(rival: Node3D) -> void:
 	elif rival.bag.count("herb") < 2:
 		kinds = ["herb", "tree"]
 	rival.target_node = _nearest_node(rival.global_position, kinds)
+
+## Run loop: survive the act clock, portal opens at the shrine,
+## draft a relic, next act. Act 4 portal stays shut until the Apex
+## Champion falls. Death ends the run; shards and meta persist.
+func _tick_run_loop(_delta: float) -> void:
+	if not _portal_open and elapsed >= RunConfig.act_length(act):
+		if act < 3 or not _rivals[0].alive:
+			_portal_open = true
+			_show_toast("Portal open at the shrine.")
+	if _shrine_gem != null and is_instance_valid(_shrine_gem):
+		var pulse := 1.0 + (0.25 * sin(Time.get_ticks_msec() / 180.0) if _portal_open else 0.0)
+		_shrine_gem.scale = Vector3.ONE * pulse
+		_shrine_gem.rotation.y += _delta * (2.2 if _portal_open else 0.4)
+	if _portal_open and _player.global_position.length() < 3.2:
+		_complete_act()
+
+func _complete_act() -> void:
+	_portal_open = false
+	_stats["acts"] += 1
+	_earn_shards(10)
+	if act >= 3:
+		_end_run(true)
+		return
+	_health = minf(_max_health, _health + _max_health * 0.3)
+	_show_toast("Act cleared. +10 shards, healed 30%. Draft a relic.")
+	_open_panel("Act %d cleared: draft a relic" % (act + 1))
+	var pool: Array = []
+	for relic in _relics:
+		if not _skill_tree.is_unlocked(relic.id):
+			pool.append({"item": relic, "weight": 1.0})
+	if pool.is_empty():
+		_panel_button("No relics left. Onward.", true, _advance_act)
+	else:
+		_rng.seed = RunConfig.derive_seed(run_seed, act) + 31337
+		for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
+			var relic: Resource = entry["item"]
+			_panel_button("%s: %s" % [relic.title, relic.description], true,
+				_draft_and_advance.bind(relic))
+		_panel_button("Skip the draft", true, _advance_act)
+
+func _draft_and_advance(relic: Resource) -> void:
+	if _skill_tree.grant(relic):
+		_recompute_stats(false)
+		_show_toast("Relic: %s" % relic.title)
+	_advance_act()
+
+func _advance_act() -> void:
+	_panel.visible = false
+	build_act(act + 1)
+
+func _end_run(victory: bool) -> void:
+	_run_over = true
+	if victory:
+		_earn_shards(25)
+	_open_panel("Victory. The Apex falls." if victory else "Run over.")
+	var summary := Label.new()
+	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nTime: %d:%02d\nSeed: %s" % [
+		_stats["acts"], _stats["kills"], _stats["crafted"], _stats["farmed"],
+		_stats["shards"], _meta.shards, int(_run_time) / 60, int(_run_time) % 60,
+		RunConfig.seed_code(run_seed)]
+	summary.add_theme_font_size_override("font_size", 22)
+	_panel_box.add_child(summary)
+	_panel_button("New run (new seed)", true, _reset_run.bind(true))
+	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
+		_reset_run.bind(false))
+
+func _reset_run(new_seed: bool) -> void:
+	if new_seed:
+		_rng.randomize()
+		run_seed = _rng.randi_range(0, 1073741823)
+	_run_over = false
+	_started = false
+	_run_time = 0.0
+	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
+	_bag.counts.clear()
+	_bag.items.clear()
+	_bag.changed.emit()
+	_abilities.weapons = [load("res://data/weapons/fists.tres")]
+	_xp = 0
+	_level = 1
+	_skill_tree.queue_free()
+	_skill_tree = SkillTree.new()
+	add_child(_skill_tree)
+	var skills: Array = []
+	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
+			"swift2", "nimble", "bulwark", "deadly_eye", "killer_blow",
+			"offhand", "second_wind", "second_wind2"]:
+		skills.append(load("res://data/skills/%s.tres" % path))
+	skills.append_array(_relics)
+	_skill_tree.load_skills(skills)
+	for rival in _rivals:
+		rival.bag.counts.clear()
+		rival.bag.items.clear()
+		rival.abilities.weapons = [load("res://data/weapons/fists.tres")]
+		rival.max_health = 100.0
+		rival.speed = 4.6
+		if rival.rival_name == "Apex Champion":
+			rival.rival_name = RIVAL_NAMES[0]
+	build_act(0)
+	_show_class_select()
