@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "feather_step"
+title = "Feather Step"
+description = "+18% move speed, dash recharges 40% faster. -15 max health."
+cost = 0
+pool = "shrine"
+effects = {"move_speed": 0.18, "dash_cooldown": 0.6, "max_health": -15.0}

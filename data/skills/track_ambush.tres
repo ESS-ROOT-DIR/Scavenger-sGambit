@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "track_ambush"
+title = "Track and Ambush"
+description = "Hunter path. Crouched, enemies cannot see you past 8 m. Back attacks gain +2 to their multiplier. Locks the other paths."
+cost = 2
+prereqs = ["swift"]
+exclusive_group = "specialization"
+effects = {"ambush": 2.0}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Wooden Sword"
+mode = "melee"
+kind = "slash"
+damage = 8.0
+cooldown = 0.5
+reach = 2.0
+knockback = 2.0
+back_attack_mult = 2.0

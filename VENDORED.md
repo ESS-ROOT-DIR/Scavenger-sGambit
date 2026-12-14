@@ -22,3 +22,8 @@ the next sync from the toolbox knows what diverged and why.
   four quality tiers. Local change: disk cache under
   `user://scavengers_gambit_textures/v1`. Game defaults to best tier
   for boot speed; maximum is opt-in until a menu can warm it.
+- `addons/inventory/` (item, inventory), `addons/crafting/` (recipe,
+  crafting), `addons/combat/weapon.gd`, plus item/recipe/weapon/skill
+  data. Local tuning: rope and bandage take herbs; herb item is new;
+  relics blood_pact and feather_step are new; Glass Cannon matches
+  the toolbox ruling (ambush 1.5, description says 1.5x).

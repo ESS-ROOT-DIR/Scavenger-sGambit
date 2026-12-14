@@ -16,6 +16,14 @@ const Heightmap := preload("res://addons/heightmap/heightmap.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const Player := preload("res://game/player.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
+const Inventory := preload("res://addons/inventory/inventory.gd")
+const Crafting := preload("res://addons/crafting/crafting.gd")
+const SkillTree := preload("res://addons/skills/skill_tree.gd")
+const Draft := preload("res://addons/draft/draft.gd")
+const Abilities := preload("res://game/abilities.gd")
+const Meta := preload("res://game/meta.gd")
+const ResourceNode := preload("res://game/resource_node.gd")
+const Rival := preload("res://game/rival.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -40,6 +48,36 @@ var _terrain: RefCounted
 var _cam_yaw := 0.0
 var _cam_pitch := 0.55
 var _cam_dist := 14.0
+var _items := {}
+var _recipes: Array = []
+var _relics: Array = []
+var _meta: RefCounted
+var _bag: Node
+var _abilities: Resource
+var _crafting: Node
+var _skill_tree: Node
+var _class_id := "vanguard"
+var _started := false
+var _health := 100.0
+var _max_health := 100.0
+var _xp := 0
+var _level := 1
+var _farm_cooldown := 0.0
+var _attack_cooldown := 0.0
+var _nodes: Array = []
+var _rivals: Array = []
+var _spawns: Array[Vector2] = []
+var _projectiles: Array = []
+var _panel: PanelContainer
+var _panel_box: VBoxContainer
+var _rng := RandomNumberGenerator.new()
+
+const CLASSES := {
+	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
+	"shadow": {"title": "Shadow", "desc": "Stealth climber. +12% speed, dash recharges 35% faster."},
+	"arcanist": {"title": "Arcanist", "desc": "Ranged zoning. +15% damage, projectiles fly faster."},
+}
+const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-55, -30, 0),
@@ -72,12 +110,34 @@ func _ready() -> void:
 	_env.environment.fog_enabled = true
 	_env.environment.fog_density = 0.005
 	add_child(_env)
+	_load_catalogs()
+	_meta = Meta.new()
+	_meta.load_meta()
+	_class_id = _meta.last_class
 	_world = Node3D.new()
 	_world.name = "World"
 	add_child(_world)
 	_player = Player.new()
 	_player.name = "Player"
 	add_child(_player)
+	_bag = Inventory.new()
+	_bag.name = "Inventory"
+	_bag.max_slots = 12
+	_player.add_child(_bag)
+	_abilities = Abilities.new()
+	_abilities.weapons = [load("res://data/weapons/fists.tres")]
+	_player.set("abilities", _abilities)
+	_crafting = Crafting.new()
+	add_child(_crafting)
+	_skill_tree = SkillTree.new()
+	add_child(_skill_tree)
+	var skills: Array = []
+	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
+			"swift2", "nimble", "bulwark", "deadly_eye", "killer_blow",
+			"offhand", "second_wind", "second_wind2"]:
+		skills.append(load("res://data/skills/%s.tres" % path))
+	skills.append_array(_relics)
+	_skill_tree.load_skills(skills)
 	_camera = Camera3D.new()
 	_camera.far = 300.0
 	add_child(_camera)
@@ -96,18 +156,28 @@ func _ready() -> void:
 	_touch.jump_pressed.connect(func() -> void: _player.press_jump())
 	_touch.dash_pressed.connect(func() -> void: _player.press_dash())
 	_touch.attack_pressed.connect(_on_attack)
-	_touch.craft_pressed.connect(func() -> void: _show_toast("Craft: recipes land with the eco-race"))
-	_touch.interact_pressed.connect(func() -> void: _show_toast("Use: shrine draft lands next"))
+	_touch.craft_pressed.connect(_toggle_craft_panel)
+	_touch.interact_pressed.connect(_toggle_use_panel)
+	_touch.skill_pressed.connect(_toggle_skill_panel)
 	_touch.look_dragged.connect(func(relative: Vector2) -> void:
 		_cam_yaw -= relative.x * 0.005
 		_cam_pitch = clampf(_cam_pitch + relative.y * 0.005, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
+	_build_panel(layer)
 	build_act(act)
+	_show_class_select()
+
+func _load_catalogs() -> void:
+	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat"]:
+		_items[id] = load("res://data/items/%s.tres" % id)
+	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage"]:
+		_recipes.append(load("res://data/recipes/%s.tres" % id))
+	for id in ["glass_cannon", "blood_pact", "feather_step"]:
+		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _on_attack() -> void:
-	if _player.press_attack():
-		_show_toast("Fists. Combat lands with the Brain.")
+	_try_attack()
 
 func _show_toast(text: String) -> void:
 	_toast = text
@@ -168,12 +238,13 @@ func build_act(new_act: int) -> void:
 	while steep > 1.0 and not _terrain.has_walkable_path(2.0):
 		steep = maxf(1.0, steep - 0.15)
 		_terrain.set_features(profile[2], profile[3], profile[4], steep)
-	var spawns: Array[Vector2] = []
+	_spawns.clear()
 	for i in RIVAL_COUNT + 1:
 		var angle := TAU * float(i) / float(RIVAL_COUNT + 1)
 		var at := Vector2(cos(angle), sin(angle)) * SPAWN_RING_RADIUS
-		spawns.append(at)
+		_spawns.append(at)
 		_terrain.add_pad(at, 4.0, 6.0)
+	var spawns := _spawns
 	_terrain.add_pad(Vector2.ZERO, 6.0, 7.0)
 	Textures.release_stale()
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
@@ -183,8 +254,7 @@ func build_act(new_act: int) -> void:
 	_player.global_position = _terrain.ground_position(spawns[0].x, spawns[0].y, 0.2)
 	_player.velocity = Vector3.ZERO
 	_cam_yaw = atan2(spawns[0].x, spawns[0].y)
-	for i in range(1, spawns.size()):
-		_rival_marker(spawns[i], i)
+	_place_rivals(spawns)
 	_update_phase(true)
 
 func _build_shrine() -> void:
@@ -205,18 +275,22 @@ func _build_shrine() -> void:
 	gem.name = "ShrineGem"
 	_world.add_child(gem)
 
-func _rival_marker(at: Vector2, index: int) -> void:
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.35
-	mesh.height = 1.7
-	body.mesh = mesh
-	body.position = _terrain.ground_position(at.x, at.y, 0.85)
-	body.material_override = Textures.material("cloth", Color.from_hsv(float(index) / 8.0, 0.65, 0.95), 1.4, false)
-	body.name = "Rival%d" % index
-	_world.add_child(body)
+func _place_rivals(spawns: Array[Vector2]) -> void:
+	if _rivals.is_empty():
+		for i in RIVAL_COUNT:
+			var rival: Node3D = Rival.new()
+			rival.name = "Rival%d" % (i + 1)
+			add_child(rival)
+			rival.setup(RIVAL_NAMES[i],
+				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95),
+				load("res://data/weapons/fists.tres"))
+			_rivals.append(rival)
+	for i in _rivals.size():
+		var at := spawns[i + 1]
+		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
 
 func _scatter(act_seed: int) -> void:
+	_nodes.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed + 999
 	var placed := 0
@@ -229,35 +303,83 @@ func _scatter(act_seed: int) -> void:
 			continue
 		if not _terrain.placeable(x, z):
 			continue
-		if placed % 3 == 2:
-			var rock := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = 0.8
-			sphere.height = 1.1
-			rock.mesh = sphere
-			rock.position = _terrain.ground_position(x, z, 0.35)
-			rock.material_override = Textures.material("stone", Color(0.62, 0.62, 0.68), 0.9)
-			_world.add_child(rock)
-		else:
+		var roll := rng.randf()
+		var kind := "tree"
+		if roll > 0.82:
+			kind = "iron"
+		elif roll > 0.62:
+			kind = "rock"
+		elif roll > 0.52:
+			kind = "herb"
+		_nodes.append(_make_node(kind, x, z, rng))
+		placed += 1
+
+func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
+	var node: Node3D = ResourceNode.new()
+	var item_id: String = {"tree": "wood", "rock": "stone",
+		"iron": "iron_ore", "herb": "herb"}[kind]
+	var hits: int = {"tree": 6, "rock": 6, "iron": 8, "herb": 3}[kind]
+	node.setup(kind, _items[item_id], hits)
+	node.position = _terrain.ground_position(x, z, 0.0)
+	node.rotation.y = rng.randf_range(0.0, TAU)
+	var s := rng.randf_range(0.85, 1.3)
+	node.scale = Vector3.ONE * s
+	match kind:
+		"tree":
 			var trunk := MeshInstance3D.new()
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = 0.16
-			cyl.bottom_radius = 0.22
-			cyl.height = 1.6
+			cyl.bottom_radius = 0.24
+			cyl.height = 1.7
 			trunk.mesh = cyl
-			trunk.position = _terrain.ground_position(x, z, 0.8)
+			trunk.position.y = 0.85
 			trunk.material_override = Textures.material("bark", Color(0.55, 0.4, 0.28), 0.8)
-			_world.add_child(trunk)
+			node.add_child(trunk)
 			var canopy := MeshInstance3D.new()
 			var cone := CylinderMesh.new()
 			cone.top_radius = 0.05
-			cone.bottom_radius = 1.15
-			cone.height = 2.6
+			cone.bottom_radius = 1.25
+			cone.height = 2.9
 			canopy.mesh = cone
-			canopy.position = _terrain.ground_position(x, z, 2.8)
+			canopy.position.y = 3.0
 			canopy.material_override = Textures.material("leaf", Color(0.3, 0.58, 0.34), 0.9)
-			_world.add_child(canopy)
-		placed += 1
+			node.add_child(canopy)
+		"rock", "iron":
+			var rock := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.85
+			sphere.height = 1.25
+			rock.mesh = sphere
+			rock.position.y = 0.4
+			rock.material_override = Textures.material("stone",
+				Color(0.72, 0.52, 0.38) if kind == "iron" else Color(0.62, 0.62, 0.68), 0.9)
+			node.add_child(rock)
+			if kind == "iron":
+				for i in 3:
+					var fleck := MeshInstance3D.new()
+					var box := BoxMesh.new()
+					box.size = Vector3.ONE * 0.22
+					fleck.mesh = box
+					fleck.position = Vector3(rng.randf_range(-0.5, 0.5),
+						rng.randf_range(0.4, 0.95), rng.randf_range(-0.5, 0.5))
+					fleck.material_override = Textures.material("metal",
+						Color(0.9, 0.55, 0.3), 1.2)
+					node.add_child(fleck)
+		"herb":
+			for i in 5:
+				var sprig := MeshInstance3D.new()
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.02
+				cone.bottom_radius = 0.16
+				cone.height = 0.7
+				sprig.mesh = cone
+				sprig.position = Vector3(rng.randf_range(-0.45, 0.45), 0.35,
+					rng.randf_range(-0.45, 0.45))
+				sprig.material_override = Textures.material("leaf",
+					Color(0.45, 0.85, 0.45), 1.2)
+				node.add_child(sprig)
+	_world.add_child(node)
+	return node
 
 ## Rock spires on the steep country: chaos silhouette where the
 ## slope contract already says climb or go around. Scenery, not
@@ -315,14 +437,30 @@ func _update_phase(force: bool = false) -> void:
 	var biome_note := str(info["biome"])
 	if biome_note != str(info["scaffold_biome"]):
 		biome_note += " (scaffold: " + str(info["scaffold_biome"]) + ")"
-	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\nStick move  drag look  Attack/Jump/Dash  WASD+Space+Shift  1-4 acts%s" % [
+	var armed := 0
+	for rival in _rivals:
+		if rival.alive and float(rival.abilities.best_weapon().damage) > 3.0:
+			armed += 1
+	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed),
-		("\n" + _toast) if _toast_left > 0.0 else ""]
+		CLASSES[_class_id]["title"], int(ceil(_health)), int(_max_health),
+		str(_abilities.best_weapon().title), _level, _meta.shards,
+		_bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"),
+		_bag.count("herb"), _bag.count("rope"), _bag.count("bandage"),
+		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
 
 func _process(delta: float) -> void:
 	Textures.poll_async()
-	elapsed += delta
+	if _started:
+		elapsed += delta
+		_farm_cooldown = maxf(_farm_cooldown - delta, 0.0)
+		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
+		_auto_farm()
+		if _touch.attack_held:
+			_try_attack()
+		_tick_rivals(delta)
+		_tick_projectiles(delta)
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase()
 	var input := Vector2(
@@ -339,9 +477,9 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("attack"):
 		_on_attack()
 	if Input.is_action_just_pressed("craft"):
-		_show_toast("Craft: recipes land with the eco-race")
+		_toggle_craft_panel()
 	if Input.is_action_just_pressed("interact"):
-		_show_toast("Use: shrine draft lands next")
+		_toggle_use_panel()
 	for i in RunConfig.ACTS.size():
 		if Input.is_key_pressed(KEY_1 + i) and act != i:
 			build_act(i)
@@ -360,3 +498,392 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cam_dist = clampf(_cam_dist - 1.5, 6.0, 30.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_cam_dist = clampf(_cam_dist + 1.5, 6.0, 30.0)
+
+## Panels: class select, craft, skills, shrine/meta. One panel, rows
+## of real buttons, rebuilt each open so costs and points are live.
+func _build_panel(layer: CanvasLayer) -> void:
+	_panel = PanelContainer.new()
+	_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_panel.position = Vector2(-260, -240)
+	_panel.custom_minimum_size = Vector2(520, 0)
+	_panel.visible = false
+	layer.add_child(_panel)
+	_panel_box = VBoxContainer.new()
+	_panel_box.add_theme_constant_override("separation", 8)
+	_panel.add_child(_panel_box)
+
+func _open_panel(title: String) -> void:
+	for child in _panel_box.get_children():
+		child.queue_free()
+	var head := Label.new()
+	head.text = title
+	head.add_theme_font_size_override("font_size", 26)
+	_panel_box.add_child(head)
+	_panel.visible = true
+
+func _panel_button(text: String, enabled: bool, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.disabled = not enabled
+	button.custom_minimum_size = Vector2(0, 52)
+	button.add_theme_font_size_override("font_size", 20)
+	button.pressed.connect(action)
+	_panel_box.add_child(button)
+
+func _panel_close() -> void:
+	_panel_button("Close", true, func() -> void: _panel.visible = false)
+
+func _show_class_select() -> void:
+	_open_panel("Scavenger's Gambit\nSoul Shards: %d   Runs: %d   Best act: %d" % [
+		_meta.shards, _meta.runs, _meta.best_act])
+	for id in CLASSES:
+		var info: Dictionary = CLASSES[id]
+		_panel_button("%s: %s" % [info["title"], info["desc"]], true,
+			_start_run.bind(id))
+
+func _start_run(class_id: String) -> void:
+	_class_id = class_id
+	_meta.last_class = class_id
+	_meta.runs += 1
+	_meta.save_meta()
+	_panel.visible = false
+	_started = true
+	if _meta.has_unlock("supply_cache"):
+		_bag.add(_items["wood"], 3)
+		_bag.add(_items["stone"], 2)
+	if _meta.has_unlock("herbalist"):
+		_bag.add(_items["herb"], 2)
+		_bag.add(_items["bandage"], 1)
+	_recompute_stats(true)
+	_show_toast("Everyone starts with fists. Walk up to a tree.")
+
+func _toggle_craft_panel() -> void:
+	if _panel.visible:
+		_panel.visible = false
+		return
+	_open_panel("Craft")
+	for recipe in _recipes:
+		var costs: Array[String] = []
+		for id in recipe.inputs:
+			costs.append("%s %d/%d" % [id, _bag.count(id), int(recipe.inputs[id])])
+		var owned: bool = recipe.output_weapon != null \
+			and recipe.output_weapon in _abilities.weapons
+		_panel_button("%s  (%s)%s" % [recipe.title, ", ".join(costs),
+			"  owned" if owned else ""],
+			_crafting.can_craft(recipe, _bag, _player),
+			_craft_recipe.bind(recipe))
+	_panel_close()
+
+func _craft_recipe(recipe: Resource) -> void:
+	if _crafting.craft(recipe, _bag, _player):
+		_gain_xp(6)
+		_meta.earn(1)
+		_show_toast("Crafted %s" % recipe.title)
+		_toggle_craft_panel()
+		_toggle_craft_panel()
+
+func _toggle_skill_panel() -> void:
+	if _panel.visible:
+		_panel.visible = false
+		return
+	_open_panel("Skills  (points: %d)" % _skill_tree.points)
+	for skill in _skill_tree.available():
+		_panel_button("%s (%d): %s" % [skill.title, skill.cost, skill.description],
+			_skill_tree.can_unlock(skill), _unlock_skill.bind(skill))
+	_panel_close()
+
+func _unlock_skill(skill: Resource) -> void:
+	if _skill_tree.unlock(skill):
+		_recompute_stats(false)
+		_show_toast("Learned %s" % skill.title)
+		_toggle_skill_panel()
+		_toggle_skill_panel()
+
+func _toggle_use_panel() -> void:
+	if _panel.visible:
+		_panel.visible = false
+		return
+	var near_shrine := _player.global_position.length() < 8.0
+	if near_shrine:
+		_open_panel("Shrine draft: choose a relic")
+		var pool: Array = []
+		for relic in _relics:
+			if not _skill_tree.is_unlocked(relic.id):
+				pool.append({"item": relic, "weight": 1.0})
+		if pool.is_empty():
+			_panel_button("The shrine is spent.", false, func() -> void: pass)
+		else:
+			_rng.seed = RunConfig.derive_seed(run_seed, act) + 77
+			for relic in Draft.roll(pool, mini(3, pool.size()), _rng):
+				_panel_button("%s: %s" % [relic.title, relic.description], true,
+					_grant_relic.bind(relic))
+	else:
+		_open_panel("Meta progression  (Soul Shards: %d)" % _meta.shards)
+		for id in Meta.UNLOCKS:
+			var info: Dictionary = Meta.UNLOCKS[id]
+			var owned: bool = _meta.has_unlock(id)
+			_panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
+				info["desc"], "  owned" if owned else ""],
+				not owned and _meta.shards >= int(info["cost"]),
+				_buy_unlock.bind(id))
+		if _bag.count("bandage") > 0:
+			_panel_button("Use bandage (%d)" % _bag.count("bandage"), true,
+				_use_bandage)
+	_panel_close()
+
+func _grant_relic(relic: Resource) -> void:
+	if _skill_tree.grant(relic):
+		_recompute_stats(false)
+		_show_toast("Relic: %s" % relic.title)
+	_panel.visible = false
+
+func _buy_unlock(id: String) -> void:
+	if _meta.buy_unlock(id):
+		_show_toast("Unlocked %s" % Meta.UNLOCKS[id]["title"])
+		_recompute_stats(false)
+	_toggle_use_panel()
+	_toggle_use_panel()
+
+func _use_bandage() -> void:
+	if _bag.remove("bandage", 1):
+		var heal_mult := 1.0 + _effect("heal_mult")
+		_health = minf(_max_health, _health + _max_health * 0.2 * heal_mult)
+		_show_toast("Bandaged.")
+	_panel.visible = false
+
+func _effect(name: String) -> float:
+	return _skill_tree.effect_total(name)
+
+func _recompute_stats(full_heal: bool) -> void:
+	var old_max := _max_health
+	_max_health = 100.0 + _effect("max_health")
+	if _class_id == "vanguard":
+		_max_health += 20.0
+	if _meta.has_unlock("iron_skin"):
+		_max_health += 15.0
+	_max_health *= 1.0 + _effect("max_health_pct")
+	_max_health = maxf(_max_health, 20.0)
+	_health = _max_health if full_heal else clampf(_health + (_max_health - old_max), 1.0, _max_health)
+	_player.speed_mult = (1.12 if _class_id == "shadow" else 1.0) \
+		* (1.0 + _effect("move_speed"))
+	_player.dash_cooldown_mult = (0.65 if _class_id == "shadow" else 1.0) \
+		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
+		* (1.0 + _effect("dash_cooldown") if _effect("dash_cooldown") < 0.0 else 1.0)
+
+func _gain_xp(amount: int) -> void:
+	_xp += amount
+	while _xp >= 20 * _level:
+		_xp -= 20 * _level
+		_level += 1
+		_skill_tree.add_points(1)
+		_show_toast("Level %d. Skill point earned." % _level)
+
+## Auto-farm: walk up to a node and swings happen. The right tool
+## swings faster; fists work, slowly. No clicking a tree.
+func _nearest_node(from: Vector3, kinds: Array = []) -> Node3D:
+	var best: Node3D = null
+	var best_dist := 1e9
+	for node in _nodes:
+		if node.depleted() or (not kinds.is_empty() and node.kind not in kinds):
+			continue
+		var dist := from.distance_to(node.global_position)
+		if dist < best_dist:
+			best_dist = dist
+			best = node
+	return best
+
+func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
+	if node_kind == "tree" and abilities.weapon_of_kind("chop") != null:
+		return 0.35
+	if node_kind in ["rock", "iron"] and abilities.weapon_of_kind("mine") != null:
+		return 0.35
+	return 0.55
+
+func _auto_farm() -> void:
+	if _farm_cooldown > 0.0:
+		return
+	var node := _nearest_node(_player.global_position)
+	if node == null or _player.global_position.distance_to(node.global_position) > 2.7:
+		return
+	_farm_cooldown = _farm_swing_seconds(_abilities, node.kind)
+	_player.press_attack()
+	var yielded: int = node.hit(1)
+	if yielded > 0:
+		_bag.add(node.item, yielded)
+		_gain_xp(1)
+		if node.depleted():
+			_meta.earn(1)
+			_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
+
+## Auto-attack: hold Attack and the best weapon works the nearest
+## rival in reach. Bow auto-shoots; melee swings. Manual press is
+## the same path, so the button is never dead.
+func _try_attack() -> void:
+	if not _started or _attack_cooldown > 0.0:
+		return
+	var weapon: Resource = _abilities.best_weapon()
+	_attack_cooldown = float(weapon.cooldown)
+	_player.press_attack()
+	var target: Node3D = null
+	var best_dist := float(weapon.reach)
+	for rival in _rivals:
+		if not rival.alive:
+			continue
+		var dist := _player.global_position.distance_to(rival.global_position)
+		if dist <= best_dist:
+			best_dist = dist
+			target = rival
+	if target == null:
+		return
+	var damage := _roll_damage(weapon)
+	if str(weapon.mode) == "projectile":
+		_spawn_projectile(_player.global_position + Vector3(0, 1.4, 0),
+			target, damage, float(weapon.speed) * (1.35 if _class_id == "arcanist" else 1.0))
+	else:
+		_hit_rival(target, damage)
+
+func _roll_damage(weapon: Resource) -> float:
+	var variance := float(weapon.damage_variance)
+	var damage := float(weapon.damage) * _rng.randf_range(1.0 - variance, 1.0 + variance)
+	damage *= 1.0 + _effect("damage") + (0.15 if _class_id == "arcanist" else 0.0)
+	if _rng.randf() < _effect("crit_chance"):
+		damage *= 1.5 + _effect("crit_mult")
+		_show_toast("Crit!")
+	return damage
+
+func _hit_rival(rival: Node3D, damage: float) -> void:
+	if rival.take_damage(damage):
+		_gain_xp(25)
+		_meta.earn(5)
+		_show_toast("%s down. +5 shards. Their bag drops where they fell." % rival.rival_name)
+		for id in rival.bag.counts.keys():
+			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
+		rival.bag.counts.clear()
+		rival.bag.items.clear()
+
+func _spawn_projectile(from: Vector3, target: Node3D, damage: float, speed: float) -> void:
+	var shot := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.09
+	sphere.height = 0.18
+	shot.mesh = sphere
+	shot.material_override = Textures.material("metal", Color(1.0, 0.8, 0.3), 1.0)
+	shot.global_position = from
+	add_child(shot)
+	_projectiles.append({"node": shot, "target": target,
+		"damage": damage, "speed": speed, "from_player": true})
+
+func _tick_projectiles(delta: float) -> void:
+	for entry in _projectiles.duplicate():
+		var shot: Node3D = entry["node"]
+		var target: Node3D = entry["target"]
+		if not is_instance_valid(target) or (target.has_method("take_damage") and not target.alive):
+			shot.queue_free()
+			_projectiles.erase(entry)
+			continue
+		var goal: Vector3 = target.global_position + Vector3(0, 1.1, 0)
+		var step: float = float(entry["speed"]) * delta
+		if shot.global_position.distance_to(goal) <= step:
+			if entry["from_player"]:
+				_hit_rival(target, float(entry["damage"]))
+			else:
+				_damage_player(float(entry["damage"]))
+			shot.queue_free()
+			_projectiles.erase(entry)
+		else:
+			shot.global_position += (goal - shot.global_position).normalized() * step
+
+func _damage_player(amount: float) -> void:
+	_health -= amount
+	if _health <= 0.0:
+		_meta.earn(2)
+		_show_toast("Down. Shards kept, half your bag lost, back at spawn.")
+		for id in _bag.counts.keys():
+			_bag.remove(id, int(_bag.counts[id]) / 2)
+		_health = _max_health
+		var at := _spawns[0]
+		_player.global_position = _terrain.ground_position(at.x, at.y, 0.2)
+		_player.velocity = Vector3.ZERO
+
+## Rival brain, lite but honest: same bag, same recipes, same
+## auto-farm. Day farms the missing ingredient, dusk arms up,
+## night hunts the player with whatever it built.
+func _tick_rivals(delta: float) -> void:
+	for rival in _rivals:
+		if not rival.alive:
+			rival.respawn_left -= delta
+			if rival.respawn_left <= 0.0:
+				var at := _spawns[_rivals.find(rival) + 1]
+				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
+			continue
+		rival.farm_cooldown = maxf(rival.farm_cooldown - delta, 0.0)
+		rival.attack_cooldown = maxf(rival.attack_cooldown - delta, 0.0)
+		rival.think_cooldown -= delta
+		if rival.think_cooldown <= 0.0:
+			rival.think_cooldown = 0.5
+			_rival_think(rival)
+		var hostile := phase in ["night", "eclipse"] \
+			and float(rival.abilities.best_weapon().damage) >= 6.0
+		var goal: Vector3
+		if hostile:
+			goal = _player.global_position
+		elif rival.target_node != null and not rival.target_node.depleted():
+			goal = rival.target_node.global_position
+		else:
+			continue
+		var to_goal: Vector3 = goal - rival.global_position
+		to_goal.y = 0.0
+		var dist: float = to_goal.length()
+		var weapon: Resource = rival.abilities.best_weapon()
+		if hostile and dist <= float(weapon.reach):
+			if rival.attack_cooldown <= 0.0:
+				rival.attack_cooldown = float(weapon.cooldown) + 0.25
+				if str(weapon.mode) == "projectile":
+					_projectiles.append({"node": _make_shot(rival),
+						"target": _player, "damage": float(weapon.damage) * 0.7,
+						"speed": float(weapon.speed), "from_player": false})
+				else:
+					_damage_player(float(weapon.damage) * 0.7)
+		elif not hostile and dist <= 2.4:
+			if rival.farm_cooldown <= 0.0 and rival.target_node != null:
+				rival.farm_cooldown = _farm_swing_seconds(rival.abilities,
+					rival.target_node.kind)
+				var yielded: int = rival.target_node.hit(1)
+				if yielded > 0:
+					rival.bag.add(rival.target_node.item, yielded)
+		elif dist > 0.1:
+			var step: Vector3 = to_goal.normalized() * rival.speed * delta
+			var next: Vector3 = rival.global_position + step
+			next.y = _terrain.height_at(next.x, next.z) + 0.1
+			rival.global_position = next
+			rival.rotation.y = atan2(to_goal.x, to_goal.z)
+
+func _make_shot(rival: Node3D) -> Node3D:
+	var shot := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.09
+	sphere.height = 0.18
+	shot.mesh = sphere
+	shot.material_override = Textures.material("metal", Color(1.0, 0.4, 0.3), 1.0)
+	shot.global_position = rival.global_position + Vector3(0, 1.4, 0)
+	add_child(shot)
+	return shot
+
+func _rival_think(rival: Node3D) -> void:
+	# Craft the best affordable upgrade, tools first.
+	for recipe_id in ["axe", "pickaxe", "sword", "bow", "dagger", "wooden_sword"]:
+		for recipe in _recipes:
+			if recipe.id == recipe_id and _crafting.can_craft(recipe, rival.bag, rival):
+				if _crafting.craft(recipe, rival.bag, rival):
+					rival.refresh_label()
+					_show_toast("%s crafted %s" % [rival.rival_name, recipe.title])
+				break
+	# Farm what the next recipe needs.
+	var kinds: Array = ["tree"]
+	if rival.bag.count("wood") >= 3 and rival.bag.count("stone") < 3:
+		kinds = ["rock"]
+	elif rival.abilities.has_weapon_title("Axe") and rival.bag.count("iron_ore") < 2:
+		kinds = ["iron", "tree"]
+	elif rival.bag.count("herb") < 2:
+		kinds = ["herb", "tree"]
+	rival.target_node = _nearest_node(rival.global_position, kinds)

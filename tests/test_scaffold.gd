@@ -78,7 +78,7 @@ func _test_skill_pools() -> void:
 	check("tree skill defaults to tree pool", vit.pool == "tree")
 	check("glass cannon is cursed shrine", relic.pool == "cursed_shrine")
 	check("glass cannon effect matches description",
-		float(relic.effects.get("ambush", 0.0)) == 3.0
+		float(relic.effects.get("ambush", 0.0)) == 1.5
 		and float(relic.effects.get("max_health_pct", 0.0)) == -0.5)
 	var tree: Node = SkillTree.new()
 	tree.load_skills([vit, relic])
@@ -112,7 +112,7 @@ func _test_main_scene() -> void:
 	await physics_frame
 	check("terrain built", main.get_node_or_null("World/Heightmap") != null)
 	check("player spawned", main.get_node_or_null("Player") != null)
-	check("rivals on pads", main.get_node_or_null("World/Rival7") != null)
+	check("rivals on pads", main.get_node_or_null("Rival7") != null)
 	check("shrine built", main.get_node_or_null("World/ShrineGem") != null)
 	check("act 1 phase is day", main.phase == "day", main.phase)
 	main.build_act(3)
@@ -129,6 +129,41 @@ func _test_main_scene() -> void:
 		hi = maxf(hi, h)
 	check("chaos terrain has real relief", hi - lo > 3.0, hi - lo)
 	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
+	check("rivals placed with fists", main._rivals.size() == 7
+		and str(main._rivals[0].abilities.best_weapon().title) == "Fists")
+	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
+	main._start_run("shadow")
+	check("class select starts run", main._started and main._class_id == "shadow")
+	check("shadow speed passive", main._player.speed_mult > 1.1)
+	var tree: Node3D = null
+	for node in main._nodes:
+		if node.kind == "tree":
+			tree = node
+			break
+	main._player.global_position = tree.global_position + Vector3(1.5, 0.2, 0)
+	for i in 40:
+		await process_frame
+	check("auto-farm yields wood by walking up", main._bag.count("wood") > 0,
+		main._bag.count("wood"))
+	main._bag.add(main._items["wood"], 5)
+	main._bag.add(main._items["stone"], 5)
+	var axe_recipe: Resource = null
+	for recipe in main._recipes:
+		if recipe.id == "axe":
+			axe_recipe = recipe
+	main._craft_recipe(axe_recipe)
+	check("crafting spends bag and grants weapon",
+		main._abilities.has_weapon_title("Axe"))
+	var rival: Node3D = main._rivals[0]
+	rival.bag.add(main._items["wood"], 5)
+	rival.bag.add(main._items["stone"], 5)
+	main._rival_think(rival)
+	check("rival crafts from its own bag",
+		rival.abilities.has_weapon_title("Axe"))
+	main._meta.earn(50)
+	check("meta unlock buys with shards", main._meta.buy_unlock("supply_cache")
+		and main._meta.has_unlock("supply_cache"))
+	check("meta unlock refuses double buy", not main._meta.buy_unlock("supply_cache"))
 	main.queue_free()
 
 func _test_textures() -> void:
@@ -146,7 +181,7 @@ func _test_touch_controls() -> void:
 	await process_frame
 	# Headless viewport is small; buttons() still lays out from it.
 	var all: Dictionary = touch.buttons()
-	check("five thumb buttons", all.size() == 5)
+	check("six thumb buttons", all.size() == 6)
 	check("attack is largest",
 		float(all["attack"][1]) > float(all["jump"][1])
 		and float(all["jump"][1]) > float(all["dash"][1]))

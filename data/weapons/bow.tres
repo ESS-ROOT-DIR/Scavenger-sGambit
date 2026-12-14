@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bow"
+mode = "projectile"
+kind = "pierce"
+damage = 12.0
+cooldown = 0.7
+reach = 18.0
+speed = 24.0
+drop = 9.8
+back_attack_mult = 4.0

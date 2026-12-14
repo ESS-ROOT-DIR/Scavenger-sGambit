@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fan_of_knives"
+title = "Fan of Knives"
+description = "Unlock Fan of Knives. Late tree, after sling mastery."
+cost = 2
+prereqs = Array[String](["killer_blow"])
+effects = {"fan_of_knives": 1.0}

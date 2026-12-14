@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Dagger"
+mode = "melee"
+kind = "slash"
+damage = 6.0
+cooldown = 0.25
+reach = 1.6
+knockback = 1.0
+back_attack_mult = 6.0
+preferred = true

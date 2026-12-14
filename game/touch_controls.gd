@@ -15,6 +15,7 @@ signal dash_pressed
 signal attack_pressed
 signal craft_pressed
 signal interact_pressed
+signal skill_pressed
 signal look_dragged(relative: Vector2)
 signal zoom_changed(amount: float)
 
@@ -33,6 +34,7 @@ const BUTTONS := {
 	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-405, -115)},
 	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-255, -262)},
 	"interact": {"label": "Use", "radius": 48.0, "offset": Vector2(-105, -262)},
+	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-405, -262)},
 }
 
 func _ready() -> void:
@@ -106,6 +108,8 @@ func press_at(index: int, at: Vector2) -> void:
 					craft_pressed.emit()
 				"interact":
 					interact_pressed.emit()
+				"skill":
+					skill_pressed.emit()
 			return
 	var size := get_viewport_rect().size
 	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():

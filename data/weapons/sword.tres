@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Sword"
+mode = "melee"
+kind = "slash"
+damage = 14.0
+cooldown = 0.45
+reach = 2.2
+knockback = 3.0
+back_attack_mult = 2.0
+preferred = true

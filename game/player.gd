@@ -19,6 +19,9 @@ const DASH_COOLDOWN := 1.0
 
 var move_input := Vector2.ZERO  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
+var abilities: Resource
+var speed_mult := 1.0
+var dash_cooldown_mult := 1.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _attack_cooldown := 0.0
@@ -64,7 +67,7 @@ func press_dash() -> void:
 		dir = Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 	_dash_dir = dir.normalized()
 	_dash_left = DASH_TIME
-	_dash_cooldown = DASH_COOLDOWN
+	_dash_cooldown = DASH_COOLDOWN * dash_cooldown_mult
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
@@ -91,8 +94,8 @@ func _physics_process(delta: float) -> void:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
 			wish = wish.normalized()
-		velocity.x = wish.x * SPEED + _lunge.x
-		velocity.z = wish.z * SPEED + _lunge.z
+		velocity.x = wish.x * SPEED * speed_mult + _lunge.x
+		velocity.z = wish.z * SPEED * speed_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
 

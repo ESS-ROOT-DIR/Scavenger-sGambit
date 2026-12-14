@@ -1,0 +1,60 @@
+extends RefCounted
+## Meta progression: Soul Shards persist between runs in
+## user://meta.json. Horizontal unlocks only: starting supplies,
+## a sturdier body, a faster dash. Skill and map knowledge decide
+## runs; meta widens options, it does not buy wins.
+
+const PATH := "user://meta.json"
+
+const UNLOCKS := {
+	"supply_cache": {"title": "Supply Cache", "cost": 20,
+		"desc": "Start each run with 3 wood and 2 stone."},
+	"iron_skin": {"title": "Iron Skin", "cost": 35,
+		"desc": "+15 max health every run."},
+	"swift_boots": {"title": "Swift Boots", "cost": 35,
+		"desc": "Dash cooldown 30% shorter."},
+	"herbalist": {"title": "Herbalist", "cost": 25,
+		"desc": "Start each run with 2 herbs and a bandage."},
+}
+
+var shards := 0
+var runs := 0
+var best_act := 0
+var unlocks: Array = []
+var last_class := "vanguard"
+
+func load_meta() -> void:
+	if not FileAccess.file_exists(PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if parsed is Dictionary:
+		shards = int(parsed.get("shards", 0))
+		runs = int(parsed.get("runs", 0))
+		best_act = int(parsed.get("best_act", 0))
+		unlocks = parsed.get("unlocks", [])
+		last_class = str(parsed.get("last_class", "vanguard"))
+
+func save_meta() -> void:
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({
+			"shards": shards, "runs": runs, "best_act": best_act,
+			"unlocks": unlocks, "last_class": last_class}))
+
+func earn(amount: int) -> void:
+	shards += amount
+	save_meta()
+
+func has_unlock(id: String) -> bool:
+	return id in unlocks
+
+func buy_unlock(id: String) -> bool:
+	if has_unlock(id) or not UNLOCKS.has(id):
+		return false
+	var cost := int(UNLOCKS[id]["cost"])
+	if shards < cost:
+		return false
+	shards -= cost
+	unlocks.append(id)
+	save_meta()
+	return true

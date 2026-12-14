@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/inventory/item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wood"
+title = "Wood"
+color = Color(0.6, 0.4, 0.2, 1)
+value = 1

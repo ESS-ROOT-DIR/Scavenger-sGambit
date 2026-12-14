@@ -28,10 +28,12 @@ acts with chaos profiles (ridges, valleys, warp, rock spires) behind
 a walkable-path gate, spawn ring, shrine pad, resource scatter,
 procedural textures on everything, touch joystick and thumb buttons
 (Attack, Jump, Dash, Craft, Use) plus keyboard, act clock with
-Day/Dusk/Night/Eclipse lighting, and 6-character seed codes. Rivals
-are markers on their pads; the eco-race (auto-farm, bag, crafting,
-auto-attack, Brain rivals, meta progression) is the build in
-progress. Modules vendored from the Hero3D toolbox are listed in
+Day/Dusk/Night/Eclipse lighting, and 6-character seed codes. The eco-race is live in first form: class select
+(Vanguard/Shadow/Arcanist, all fists), auto-farm by walking up to
+trees/rocks/iron/herbs, bag, crafting panel, skills with XP levels,
+shrine relic draft, seven named rivals farming and crafting from
+their own bags and hunting at night, bow auto-shoot on held Attack,
+and Soul Shard meta progression saved between runs. Modules vendored from the Hero3D toolbox are listed in
 `VENDORED.md`. See `docs/SCHEMA.md` for the design contract.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:

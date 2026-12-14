@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/axe.tres" id="axe"]
+
+[resource]
+script = ExtResource("s")
+id = "axe"
+title = "Axe"
+inputs = {"wood": 1, "stone": 1}
+output_weapon = ExtResource("axe")
+output_amount = 1

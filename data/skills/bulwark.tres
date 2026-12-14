@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulwark"
+title = "Bulwark"
+description = "Gain a 30 HP shield bubble. It soaks damage before health and refills after 15 s without taking damage."
+cost = 1
+prereqs = ["vitality"]
+effects = {"shield": 30.0}

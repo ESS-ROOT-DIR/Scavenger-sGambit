@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="rope"]
+
+[resource]
+script = ExtResource("s")
+id = "rope"
+title = "Rope"
+inputs = {"herb": 2}
+output = ExtResource("rope")
+output_amount = 1

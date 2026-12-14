@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ballistics"
+title = "Ballistics"
+description = "Marksman path. Projectiles fly 35% faster, so weaving enemies cannot sidestep your lead. Locks the other paths."
+cost = 2
+prereqs = ["offhand"]
+exclusive_group = "specialization"
+effects = {"projectile_speed": 0.35}
