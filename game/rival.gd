@@ -94,6 +94,13 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	add_to_group("collectors")
 	refresh_label()
 
+func _process(_delta: float) -> void:
+	# Motor facing is a vector; skin front is -z. Turn the visual
+	# toward movement and targets, smoothly.
+	if _visual and facing.length() > 0.1:
+		var target_yaw := atan2(-facing.x, -facing.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
+
 func best_weapon() -> Resource:
 	var best: Resource = null
 	for weapon in abilities.weapons:

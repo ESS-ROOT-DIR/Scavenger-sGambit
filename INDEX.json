@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 4673,
-   "bytes": 147044
+   "lines": 4679,
+   "bytes": 147134
   },
   {
    "path": "README.md",
@@ -56,8 +56,8 @@
   {
    "path": "game/creature.gd",
    "kind": "gd",
-   "lines": 100,
-   "bytes": 3427,
+   "lines": 105,
+   "bytes": 3625,
    "functions": [
     {
      "name": "setup",
@@ -65,13 +65,18 @@
      "args": "creature_kind: String"
     },
     {
-     "name": "refresh_label",
+     "name": "_process",
      "line": 92,
+     "args": "_delta: float"
+    },
+    {
+     "name": "refresh_label",
+     "line": 97,
      "args": ""
     },
     {
      "name": "bite_damage",
-     "line": 96,
+     "line": 101,
      "args": ""
     }
    ],
@@ -580,8 +585,8 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 111,
-   "bytes": 3477,
+   "lines": 115,
+   "bytes": 3616,
    "functions": [
     {
      "name": "_init",
@@ -589,34 +594,39 @@
      "args": ""
     },
     {
-     "name": "press_jump",
+     "name": "_process",
      "line": 52,
+     "args": "_delta: float"
+    },
+    {
+     "name": "press_jump",
+     "line": 56,
      "args": ""
     },
     {
      "name": "press_dash",
-     "line": 59,
+     "line": 63,
      "args": "",
      "doc": "Dash in the current move direction, or facing when standing. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "is_dashing",
-     "line": 69,
+     "line": 73,
      "args": ""
     },
     {
      "name": "_wish_dir",
-     "line": 72,
+     "line": 76,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 77,
+     "line": 81,
      "args": "delta: float"
     },
     {
      "name": "press_attack",
-     "line": 102,
+     "line": 106,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -685,8 +695,8 @@
   {
    "path": "game/rival.gd",
    "kind": "gd",
-   "lines": 126,
-   "bytes": 4115,
+   "lines": 133,
+   "bytes": 4418,
    "functions": [
     {
      "name": "setup",
@@ -694,23 +704,28 @@
      "args": "display_name: String, color: Color, skin_index: int = 0"
     },
     {
-     "name": "best_weapon",
+     "name": "_process",
      "line": 97,
-     "args": ""
+     "args": "_delta: float"
     },
     {
-     "name": "refresh_label",
+     "name": "best_weapon",
      "line": 104,
      "args": ""
     },
     {
+     "name": "refresh_label",
+     "line": 111,
+     "args": ""
+    },
+    {
      "name": "refresh_weapon_visual",
-     "line": 109,
+     "line": 116,
      "args": ""
     },
     {
      "name": "respawn",
-     "line": 121,
+     "line": 128,
      "args": "at: Vector3"
     }
    ],
@@ -4588,8 +4603,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 289,
-   "bytes": 12745,
+   "lines": 296,
+   "bytes": 13030,
    "functions": [
     {
      "name": "check",

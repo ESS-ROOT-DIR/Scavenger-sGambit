@@ -89,6 +89,11 @@ func setup(creature_kind: String) -> void:
 	add_to_group("targets")
 	refresh_label()
 
+func _process(_delta: float) -> void:
+	if _visual and facing.length() > 0.1:
+		var target_yaw := atan2(-facing.x, -facing.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
+
 func refresh_label() -> void:
 	if _label:
 		_label.text = "%s %d" % [SPECS[kind]["title"], int(ceil(health))]

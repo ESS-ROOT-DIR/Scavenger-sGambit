@@ -49,6 +49,10 @@ func _init() -> void:
 	BodySkin.set_quality("best")
 	BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
 
+func _process(_delta: float) -> void:
+	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.
+	_visual.rotation.y = facing_yaw
+
 func press_jump() -> void:
 	if is_on_floor():
 		velocity.y = JUMP_SPEED

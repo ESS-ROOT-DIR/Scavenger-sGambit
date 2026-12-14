@@ -286,4 +286,11 @@ func _test_brain() -> void:
 	check("beast has brain", beast != null and beast.get_node_or_null("Brain") != null)
 	check("structures built", main._structures.size() == 6, main._structures)
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
+	main._cam_yaw = 1.2
+	rival.facing = Vector3(1, 0, 0)
+	await process_frame
+	await process_frame
+	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.01)
+	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
+		rival._visual.rotation.y)
 	main.queue_free()
