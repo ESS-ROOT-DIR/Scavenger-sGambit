@@ -8,6 +8,7 @@ const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
+const Brain := preload("res://game/brain.gd")
 
 var failures := 0
 
@@ -22,6 +23,7 @@ func _init() -> void:
 	_test_heightmap()
 	_test_skill_pools()
 	_test_draft()
+	_test_brain()
 	_test_textures()
 	await _test_touch_controls()
 	await _test_main_scene()
@@ -227,3 +229,36 @@ func _test_touch_controls() -> void:
 	touch.lift(2)
 	check("stick recenters", touch.stick == Vector2.ZERO)
 	touch.queue_free()
+
+func _test_brain() -> void:
+	var base := {"phase": "day", "hp_frac": 1.0, "weapon_damage": 3.0,
+		"dist_player": 20.0, "dist_node": 10.0, "can_craft": false,
+		"has_bandage": false, "recently_hurt": false}
+	check("brain farms by day with fists",
+		Brain.decide(base, "farm")["action"] == "farm")
+	var night := base.duplicate()
+	night["phase"] = "night"
+	night["weapon_damage"] = 14.0
+	night["dist_player"] = 12.0
+	check("brain hunts at night when armed",
+		Brain.decide(night, "farm")["action"] == "fight")
+	var hurt := base.duplicate()
+	hurt["recently_hurt"] = true
+	hurt["weapon_damage"] = 8.0
+	check("brain retaliates when hit",
+		Brain.decide(hurt, "farm")["action"] == "fight")
+	var dying := hurt.duplicate()
+	dying["hp_frac"] = 0.15
+	check("brain flees instead of retaliating when dying",
+		Brain.decide(dying, "fight")["action"] == "flee")
+	var heal := base.duplicate()
+	heal["hp_frac"] = 0.4
+	heal["has_bandage"] = true
+	check("brain heals when hurt with bandage",
+		Brain.decide(heal, "farm")["action"] == "heal")
+	var craft := base.duplicate()
+	craft["can_craft"] = true
+	check("brain crafts when affordable",
+		Brain.decide(craft, "farm")["action"] == "craft")
+	check("brain dwell resists flicker",
+		Brain.decide(base, "farm")["action"] == "farm")

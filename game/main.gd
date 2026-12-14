@@ -24,6 +24,7 @@ const Abilities := preload("res://game/abilities.gd")
 const Meta := preload("res://game/meta.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
+const Brain := preload("res://game/brain.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -76,6 +77,9 @@ var _run_over := false
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
+var _popups: Array = []
+var _shake := 0.0
+var _audio: AudioStreamPlayer
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -169,6 +173,8 @@ func _ready() -> void:
 		_cam_pitch = clampf(_cam_pitch + relative.y * 0.005, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
+	_audio = AudioStreamPlayer.new()
+	add_child(_audio)
 	_build_panel(layer)
 	build_act(act)
 	_show_class_select()
@@ -523,7 +529,10 @@ func _process(delta: float) -> void:
 	var target := _player.global_position + Vector3(0, 1.6, 0)
 	var offset := Vector3(sin(_cam_yaw) * cos(_cam_pitch), sin(_cam_pitch),
 		cos(_cam_yaw) * cos(_cam_pitch)) * _cam_dist
-	_camera.global_position = target + offset
+	_shake = maxf(_shake - delta, 0.0)
+	_tick_popups(delta)
+	var shake_offset := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
+	_camera.global_position = target + offset + shake_offset
 	_camera.look_at(target)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -543,6 +552,17 @@ func _build_panel(layer: CanvasLayer) -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.position = Vector2(-260, -240)
 	_panel.custom_minimum_size = Vector2(520, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.05, 0.09, 0.92)
+	style.corner_radius_top_left = 18
+	style.corner_radius_top_right = 18
+	style.corner_radius_bottom_left = 18
+	style.corner_radius_bottom_right = 18
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	style.content_margin_top = 18
+	style.content_margin_bottom = 18
+	_panel.add_theme_stylebox_override("panel", style)
 	_panel.visible = false
 	layer.add_child(_panel)
 	_panel_box = VBoxContainer.new()
@@ -617,6 +637,7 @@ func _craft_recipe(recipe: Resource) -> void:
 		_earn_shards(1)
 		_stats["crafted"] += 1
 		_show_toast("Crafted %s" % recipe.title)
+		_beep(660.0, 0.1)
 		_toggle_craft_panel()
 		_toggle_craft_panel()
 
@@ -750,6 +771,8 @@ func _auto_farm() -> void:
 	if yielded > 0:
 		_bag.add(node.item, yielded)
 		_stats["farmed"] += yielded
+		_popup(node.global_position + Vector3(0, 2.2, 0),
+			"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
 		_gain_xp(1)
 		if node.depleted():
 			_earn_shards(1)
@@ -792,6 +815,10 @@ func _roll_damage(weapon: Resource) -> float:
 	return damage
 
 func _hit_rival(rival: Node3D, damage: float) -> void:
+	_popup(rival.global_position + Vector3(0, 2.4, 0),
+		str(int(round(damage))), Color(1.0, 0.85, 0.4))
+	_beep(220.0, 0.07)
+	rival.scale = rival.scale * 1.12
 	if rival.take_damage(damage):
 		_gain_xp(25)
 		_earn_shards(5)
@@ -842,6 +869,8 @@ func _damage_player(amount: float) -> void:
 	if _run_over:
 		return
 	_health -= amount
+	_shake = 0.35
+	_beep(110.0, 0.12)
 	if _health <= 0.0:
 		_health = 0.0
 		_end_run(false)
@@ -857,17 +886,23 @@ func _tick_rivals(delta: float) -> void:
 				var at := _spawns[_rivals.find(rival) + 1]
 				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
 			continue
+		rival.hurt_timer = maxf(rival.hurt_timer - delta, 0.0)
+		var base_scale := 1.35 if rival.rival_name == "Apex Champion" else 1.0
+		rival.scale = rival.scale.lerp(Vector3.ONE * base_scale, minf(delta * 8.0, 1.0))
 		rival.farm_cooldown = maxf(rival.farm_cooldown - delta, 0.0)
 		rival.attack_cooldown = maxf(rival.attack_cooldown - delta, 0.0)
 		rival.think_cooldown -= delta
 		if rival.think_cooldown <= 0.0:
 			rival.think_cooldown = 0.5
 			_rival_think(rival)
-		var hostile := phase in ["night", "eclipse"] \
-			and float(rival.abilities.best_weapon().damage) >= 6.0
+		var hostile: bool = rival.brain_action == "fight"
 		var goal: Vector3
 		if hostile:
 			goal = _player.global_position
+		elif rival.brain_action == "flee":
+			goal = rival.global_position + (rival.global_position - _player.global_position).normalized() * 20.0
+			goal.x = clampf(goal.x, -54.0, 54.0)
+			goal.z = clampf(goal.z, -54.0, 54.0)
 		elif rival.target_node != null and not rival.target_node.depleted():
 			goal = rival.target_node.global_position
 		else:
@@ -885,7 +920,7 @@ func _tick_rivals(delta: float) -> void:
 						"speed": float(weapon.speed), "from_player": false})
 				else:
 					_damage_player(float(weapon.damage) * 0.7)
-		elif not hostile and dist <= 2.4:
+		elif rival.brain_action == "farm" and dist <= 2.4:
 			if rival.farm_cooldown <= 0.0 and rival.target_node != null:
 				rival.farm_cooldown = _farm_swing_seconds(rival.abilities,
 					rival.target_node.kind)
@@ -911,14 +946,34 @@ func _make_shot(rival: Node3D) -> Node3D:
 	return shot
 
 func _rival_think(rival: Node3D) -> void:
-	# Craft the best affordable upgrade, tools first.
-	for recipe_id in ["axe", "pickaxe", "sword", "bow", "dagger", "wooden_sword"]:
+	var craftable: Array = []
+	for recipe_id in ["bandage", "axe", "pickaxe", "sword", "bow", "dagger", "wooden_sword"]:
 		for recipe in _recipes:
 			if recipe.id == recipe_id and _crafting.can_craft(recipe, rival.bag, rival):
-				if _crafting.craft(recipe, rival.bag, rival):
-					rival.refresh_label()
-					_show_toast("%s crafted %s" % [rival.rival_name, recipe.title])
-				break
+				craftable.append(recipe)
+	var nearest := _nearest_node(rival.global_position)
+	var decision := Brain.decide({
+		"phase": phase,
+		"hp_frac": rival.health / rival.max_health,
+		"weapon_damage": float(rival.abilities.best_weapon().damage),
+		"dist_player": rival.global_position.distance_to(_player.global_position),
+		"dist_node": rival.global_position.distance_to(nearest.global_position) if nearest else 999.0,
+		"can_craft": not craftable.is_empty(),
+		"has_bandage": rival.bag.count("bandage") > 0,
+		"recently_hurt": rival.hurt_timer > 0.0,
+	}, rival.brain_action)
+	rival.brain_action = decision["action"]
+	rival.brain_scores = decision["scores"]
+	if rival.brain_action == "craft" and not craftable.is_empty():
+		var recipe: Resource = craftable[0]
+		if _crafting.craft(recipe, rival.bag, rival):
+			rival.refresh_label()
+			_show_toast("%s crafted %s" % [rival.rival_name, recipe.title])
+		rival.brain_action = "farm"
+	elif rival.brain_action == "heal" and rival.bag.remove("bandage", 1):
+		rival.health = minf(rival.max_health, rival.health + rival.max_health * 0.2)
+		rival.refresh_label()
+		rival.brain_action = "farm"
 	# Farm what the next recipe needs.
 	var kinds: Array = ["tree"]
 	if rival.bag.count("wood") >= 3 and rival.bag.count("stone") < 3:
@@ -937,6 +992,7 @@ func _tick_run_loop(_delta: float) -> void:
 		if act < 3 or not _rivals[0].alive:
 			_portal_open = true
 			_show_toast("Portal open at the shrine.")
+			_beep(880.0, 0.25)
 	if _shrine_gem != null and is_instance_valid(_shrine_gem):
 		var pulse := 1.0 + (0.25 * sin(Time.get_ticks_msec() / 180.0) if _portal_open else 0.0)
 		_shrine_gem.scale = Vector3.ONE * pulse
@@ -1028,3 +1084,45 @@ func _reset_run(new_seed: bool) -> void:
 			rival.rival_name = RIVAL_NAMES[0]
 	build_act(0)
 	_show_class_select()
+
+## Feel: floating popups, hit beeps synthesized in code, camera
+## shake on player damage. No audio files, same as textures.
+func _popup(at: Vector3, text: String, color: Color) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 48
+	label.modulate = color
+	label.outline_size = 10
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.global_position = at
+	add_child(label)
+	_popups.append({"node": label, "left": 0.9})
+
+func _tick_popups(delta: float) -> void:
+	for entry in _popups.duplicate():
+		entry["left"] = float(entry["left"]) - delta
+		var label: Label3D = entry["node"]
+		label.global_position.y += delta * 1.4
+		label.modulate.a = clampf(float(entry["left"]) / 0.9, 0.0, 1.0)
+		if float(entry["left"]) <= 0.0:
+			label.queue_free()
+			_popups.erase(entry)
+
+func _beep(freq: float, seconds: float) -> void:
+	if _audio == null:
+		return
+	var rate := 22050
+	var frames := int(rate * seconds)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	for i in frames:
+		var t := float(i) / rate
+		var envelope := 1.0 - float(i) / frames
+		var sample := int(sin(TAU * freq * t) * envelope * 9000.0)
+		data.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.data = data
+	_audio.stream = stream
+	_audio.play()

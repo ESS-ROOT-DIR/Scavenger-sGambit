@@ -18,6 +18,9 @@ var target_node: Node3D
 var farm_cooldown := 0.0
 var attack_cooldown := 0.0
 var think_cooldown := 0.0
+var brain_action := "farm"
+var brain_scores := {}
+var hurt_timer := 0.0
 var speed := 4.6
 var _label: Label3D
 var _visual: MeshInstance3D
@@ -55,6 +58,7 @@ func take_damage(amount: float) -> bool:
 	if not alive:
 		return false
 	health -= amount
+	hurt_timer = 4.0
 	refresh_label()
 	if health <= 0.0:
 		alive = false
