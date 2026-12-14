@@ -90,6 +90,7 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles["ArmR"] = 2.1
 			"swipe":
 				angles["LegFR"] = 1.7 * hit
+				angles["ArmR"] = 1.7 * hit
 			"recoil":
 				push["Head"] = 0.18 * hit
 	for joint in rig.get_children():

@@ -1126,7 +1126,9 @@ static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) ->
 	_ghost_cache.clear()
 	var built := {"walls": [], "ramps": [], "platforms": [], "cover": [], "clusters": [], "ground": [], "scatter": []}
 	var size: float = data["size"]
-	if terrain != null:
+	if bool(data.get("no_ground", false)):
+		pass
+	elif terrain != null:
 		# Textured heightmap ground: biome texture triplanar over
 		# the mesh, vertex colours carry biome tint and hill shade.
 		var biome0: String = str(data.get("biome", "meadow"))
@@ -1186,6 +1188,8 @@ static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) ->
 		node.name = "ProcWallClimb" if bool(w["climbable"]) else "ProcWallSolid"
 		_dress_wall(node, w)
 		built["walls"].append(node)
+	if bool(data.get("no_ground", false)):
+		return built
 	var scatter_root := Node3D.new()
 	scatter_root.name = "ProcScatter"
 	parent.add_child(scatter_root)

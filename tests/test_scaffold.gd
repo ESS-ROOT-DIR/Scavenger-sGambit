@@ -218,7 +218,7 @@ func _test_main_scene() -> void:
 	check("weapon cycle switches", str(main._best_weapon().title) != "Dagger")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	check("panel anchored on screen", main._panel.anchor_left == 0.5
-		and main._panel.offset_right - main._panel.offset_left == 580.0)
+		and main._panel.offset_right - main._panel.offset_left == 520.0)
 	main._cam_dist = 30.0
 	main._popup(Vector3.ZERO, "99", Color.WHITE)
 	var popup: Label3D = main._popups[-1]["node"]
@@ -298,4 +298,17 @@ func _test_brain() -> void:
 	rival.global_position = main._player.global_position + Vector3(0, 0, -10)
 	var aim: Vector3 = main._player_aim(bow, Vector3(0, 0, -1))
 	check("bow aims forward at rival", aim.z < -0.9 and absf(aim.x) < 0.1, aim)
+	main._act_cleared = false
+	main._portal_open = true
+	main._player.global_position = Vector3(0, 50, 0)
+	var shards_before: int = main._meta.shards
+	main._tick_run_loop(0.016)
+	main._tick_run_loop(0.016)
+	check("act clear latches once", main._meta.shards == shards_before + 10)
+	main._show_class_select()
+	main._toggle_craft_panel()
+	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
+	check("rival bag finite", rival.bag.max_slots == 12)
+	check("turret invulnerable", main._creatures[-1].health_node.invulnerable)
+	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
 	main.queue_free()

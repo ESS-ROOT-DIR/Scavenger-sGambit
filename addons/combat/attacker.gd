@@ -151,7 +151,7 @@ func _melee(direction: Vector3, w: Resource, scale: float) -> void:
 	for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var body: Node3D = found.collider
 		var health := body.get_node_or_null("Health")
-		if health == null:
+		if health == null or (team() != "" and health.team == team()):
 			continue
 		var to := body.global_position - global_position
 		to.y = 0.0

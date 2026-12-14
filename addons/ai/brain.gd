@@ -1928,7 +1928,7 @@ func _tool_penalty(node: Node3D, body: Node) -> float:
 	for w in body.abilities.weapons:
 		if float(mults.get(str(w.kind), 0.0)) >= 1.0:
 			return 0.0
-	return INF if node.has_meta("highest_tier") else 10000.0
+	return INF if node.has_meta("highest_tier") else 25.0  # barefist penalty, not a wall: eco-race must start
 
 ## True when the must-have item is set and the bag holds none.
 func _must_have_missing(body: Node) -> bool:

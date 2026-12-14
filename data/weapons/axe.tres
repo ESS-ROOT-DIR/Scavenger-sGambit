@@ -7,3 +7,5 @@ script = ExtResource("1")
 title = "Axe"
 kind = "chop"
 cooldown = 0.6
+damage = 7.0
+reach = 2.0

@@ -87,6 +87,15 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
+	dashing = _dash_left > 0.0
+	# Climb: pushing into a climbable wall goes up it.
+	climbing = false
+	if is_on_wall() and move_input.length() > 0.3:
+		for i in get_slide_collision_count():
+			var collider := get_slide_collision(i).get_collider()
+			if collider != null and collider.is_in_group("climbable"):
+				climbing = true
+				velocity.y = 3.0
 	if _dash_left > 0.0:
 		_dash_left -= delta
 		velocity.x = _dash_dir.x * DASH_SPEED

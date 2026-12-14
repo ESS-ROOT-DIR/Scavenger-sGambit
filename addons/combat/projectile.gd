@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	var found := get_world_3d().direct_space_state.intersect_ray(query)
 	if found:
 		var health: Node = found.collider.get_node_or_null("Health")
-		if health:
+		if health and not (_team != "" and health.team == _team):
 			health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
 		queue_free()
 		return

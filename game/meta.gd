@@ -31,8 +31,11 @@ func load_meta() -> void:
 		shards = int(parsed.get("shards", 0))
 		runs = int(parsed.get("runs", 0))
 		best_act = int(parsed.get("best_act", 0))
-		unlocks = parsed.get("unlocks", [])
+		var raw_unlocks: Variant = parsed.get("unlocks", [])
+		unlocks = raw_unlocks if raw_unlocks is Array else []
 		last_class = str(parsed.get("last_class", "vanguard"))
+		if last_class not in ["vanguard", "shadow", "arcanist"]:
+			last_class = "vanguard"
 
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)

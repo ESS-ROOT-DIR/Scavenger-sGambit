@@ -133,7 +133,7 @@ func take_hit(hit: Dictionary) -> float:
 	# attacker points opposite the defender's facing.
 	if str(hit.get("team", "")) == "player" and from != null and is_instance_valid(from) and weapon != null and get_parent().get_node_or_null("Brain") != null:
 		var defender: Node3D = get_parent()
-		var forward := -defender.global_transform.basis.z
+		var forward: Vector3 = defender.get("facing") if defender.get("facing") != null else -defender.global_transform.basis.z
 		forward.y = 0.0
 		var to_attacker: Vector3 = (from as Node3D).global_position - defender.global_position
 		to_attacker.y = 0.0

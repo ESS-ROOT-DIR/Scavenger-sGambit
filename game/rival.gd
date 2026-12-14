@@ -22,6 +22,7 @@ var _label: Label3D
 var _visual: Node3D
 var _weapon_node: Node3D
 var _anim: Node
+var _shown_weapon := ""
 
 const SKIN_IDS := ["grunt", "climber", "archer", "mage", "healer", "shield", "bomber"]
 
@@ -43,6 +44,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 26.0
 	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
+	abilities.can_climb = true
 	abilities.weapons.clear()
 	abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	collision_layer = 4
@@ -114,6 +116,10 @@ func refresh_label() -> void:
 			str(best_weapon().title)]
 
 func refresh_weapon_visual() -> void:
+	var shown := str(best_weapon().title)
+	if shown == _shown_weapon and attacker != null and attacker.weapon == best_weapon():
+		return
+	_shown_weapon = shown
 	if _weapon_node != null and is_instance_valid(_weapon_node):
 		_weapon_node.queue_free()
 		_weapon_node = null
