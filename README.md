@@ -40,7 +40,12 @@ summaries with shard tally, new-seed or retry-seed restart.
 Rivals run a utility Brain (candidate scoring, phase bias, dwell,
 gearing gate, retaliation, heal/flee) with scorecard tests. Feel:
 damage and yield popups, synthesized hit/craft/portal beeps,
-camera shake, styled panels. Modules vendored from the Hero3D toolbox are listed in
+camera shake, styled panels. Skins ported: player and seven rival
+bodies with weapon visuals in hand. Wildlife: bats dive at dusk,
+rats graze and bite triple when cornered, beasts charge, shrine
+turrets shoot rivals and beasts. Weapon hotbar tap-to-equip plus Q
+cycle. Panels anchored and scrolling on screen. Damage text and
+name labels scale with camera zoom. Third person by design. Modules vendored from the Hero3D toolbox are listed in
 `VENDORED.md`. See `docs/SCHEMA.md` for the design contract.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:

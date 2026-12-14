@@ -5,7 +5,8 @@ extends Node3D
 
 const Inventory := preload("res://addons/inventory/inventory.gd")
 const Abilities := preload("res://game/abilities.gd")
-const Textures := preload("res://addons/skins/textures.gd")
+const BodySkin := preload("res://addons/skins/skin.gd")
+const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 
 var rival_name := "Rival"
 var health := 100.0
@@ -23,23 +24,23 @@ var brain_scores := {}
 var hurt_timer := 0.0
 var speed := 4.6
 var _label: Label3D
-var _visual: MeshInstance3D
+var _visual: Node3D
+var _weapon_node: Node3D
 
-func setup(display_name: String, color: Color, fists: Resource) -> void:
+const SKIN_IDS := ["grunt", "climber", "archer", "mage", "healer", "shield", "bomber"]
+
+func setup(display_name: String, color: Color, fists: Resource, skin_index: int = 0) -> void:
 	rival_name = display_name
 	bag = Inventory.new()
 	bag.name = "Inventory"
 	add_child(bag)
 	abilities = Abilities.new()
 	abilities.weapons = [fists]
-	_visual = MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.35
-	mesh.height = 1.7
-	_visual.mesh = mesh
+	_visual = Node3D.new()
 	_visual.position.y = 0.85
-	_visual.material_override = Textures.material("cloth", color, 1.4, false)
 	add_child(_visual)
+	BodySkin.set_quality("best")
+	BodySkin.apply(_visual, SKIN_IDS[skin_index % SKIN_IDS.size()], color, skin_index + 1)
 	_label = Label3D.new()
 	_label.position.y = 2.15
 	_label.font_size = 42
@@ -48,6 +49,17 @@ func setup(display_name: String, color: Color, fists: Resource) -> void:
 	_label.outline_size = 8
 	add_child(_label)
 	refresh_label()
+	refresh_weapon_visual()
+
+func refresh_weapon_visual() -> void:
+	if _weapon_node != null and is_instance_valid(_weapon_node):
+		_weapon_node.queue_free()
+		_weapon_node = null
+	var title := str(abilities.best_weapon().title).to_lower().replace(" ", "_")
+	var joint: Node3D = _visual.get_node_or_null("Rig/ArmR")
+	if joint != null and title != "fists":
+		WeaponVisual.set_quality("best")
+		_weapon_node = WeaponVisual.attach(joint, title)
 
 func refresh_label() -> void:
 	if _label:

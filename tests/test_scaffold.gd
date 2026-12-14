@@ -191,6 +191,39 @@ func _test_main_scene() -> void:
 	main._start_run("vanguard")
 	main._damage_player(9999.0)
 	check("death ends run with summary", main._run_over and main._health == 0.0)
+	main._reset_run(false)
+	main._start_run("vanguard")
+	var kinds := {}
+	for creature in main._creatures:
+		kinds[creature.kind] = int(kinds.get(creature.kind, 0)) + 1
+	check("bats rats beasts turrets spawned", int(kinds.get("bat", 0)) == 5
+		and int(kinds.get("rat", 0)) == 8 and int(kinds.get("beast", 0)) >= 2
+		and int(kinds.get("turret", 0)) == 2, kinds)
+	var rat: Node3D = null
+	for creature in main._creatures:
+		if creature.kind == "rat":
+			rat = creature
+			break
+	rat.health = rat.max_health * 0.2
+	check("cornered rat bite triples", rat.bite_damage() == rat.damage * 3.0)
+	check("skins applied to player and rivals",
+		main._player.get_child_count() > 2
+		and main._rivals[0]._visual.get_child_count() > 0)
+	main._bag.add(main._items["wood"], 5)
+	main._bag.add(main._items["stone"], 5)
+	for recipe in main._recipes:
+		if recipe.id == "dagger":
+			main._craft_recipe(recipe)
+	check("crafted weapon auto-equips", str(main._abilities.best_weapon().title) == "Dagger")
+	main._abilities.cycle_weapon()
+	check("weapon cycle switches", str(main._abilities.best_weapon().title) != "Dagger")
+	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
+	check("panel anchored on screen", main._panel.anchor_left == 0.5
+		and main._panel.offset_right - main._panel.offset_left == 580.0)
+	main._cam_dist = 30.0
+	main._popup(Vector3.ZERO, "99", Color.WHITE)
+	var popup: Label3D = main._popups[-1]["node"]
+	check("damage text scales with zoom", popup.pixel_size > 0.018, popup.pixel_size)
 	main.queue_free()
 
 func _test_textures() -> void:

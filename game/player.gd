@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-const Textures := preload("res://addons/skins/textures.gd")
+const BodySkin := preload("res://addons/skins/skin.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -25,7 +25,7 @@ var dash_cooldown_mult := 1.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _attack_cooldown := 0.0
-var _visual: MeshInstance3D
+var _visual: Node3D
 var _dash_dir := Vector3.ZERO
 var _lunge := Vector3.ZERO
 
@@ -41,16 +41,11 @@ func _init() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.85
 	add_child(shape)
-	_visual = MeshInstance3D.new()
-	var visual := _visual
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.35
-	mesh.height = 1.7
-	visual.mesh = mesh
-	visual.position.y = 0.85
-	visual.material_override = Textures.material("cloth",
-		Color(0.3, 0.5, 1.0), 1.4, false)
-	add_child(visual)
+	_visual = Node3D.new()
+	_visual.position.y = 0.85
+	add_child(_visual)
+	BodySkin.set_quality("best")
+	BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
 
 func press_jump() -> void:
 	if is_on_floor():

@@ -27,3 +27,6 @@ the next sync from the toolbox knows what diverged and why.
   data. Local tuning: rope and bandage take herbs; herb item is new;
   relics blood_pact and feather_step are new; Glass Cannon matches
   the toolbox ruling (ambush 1.5, description says 1.5x).
+- `addons/skins/skin.gd` and `weapon_visual.gd`: primitive body skins
+  (player, grunt, climber, archer, mage, healer, shield, bomber,
+  critter, beast, bat, turret) and weapon visuals, best tier.

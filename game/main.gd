@@ -25,6 +25,8 @@ const Meta := preload("res://game/meta.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
 const Brain := preload("res://game/brain.gd")
+const Creature := preload("res://game/creature.gd")
+const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -80,6 +82,10 @@ var _shrine_gem: MeshInstance3D
 var _popups: Array = []
 var _shake := 0.0
 var _audio: AudioStreamPlayer
+var _creatures: Array = []
+var _hotbar: HBoxContainer
+var _player_weapon_node: Node3D
+var _q_was := false
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -176,6 +182,7 @@ func _ready() -> void:
 	_audio = AudioStreamPlayer.new()
 	add_child(_audio)
 	_build_panel(layer)
+	_build_hotbar(layer)
 	build_act(act)
 	_show_class_select()
 
@@ -265,6 +272,7 @@ func build_act(new_act: int) -> void:
 	_build_shrine()
 	_scatter(act_seed)
 	_spires(act_seed)
+	_spawn_creatures(act_seed)
 	_player.global_position = _terrain.ground_position(spawns[0].x, spawns[0].y, 0.2)
 	_player.velocity = Vector3.ZERO
 	_cam_yaw = atan2(spawns[0].x, spawns[0].y)
@@ -298,7 +306,7 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			add_child(rival)
 			rival.setup(RIVAL_NAMES[i],
 				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95),
-				load("res://data/weapons/fists.tres"))
+				load("res://data/weapons/fists.tres"), i)
 			_rivals.append(rival)
 	for i in _rivals.size():
 		var at := spawns[i + 1]
@@ -503,6 +511,13 @@ func _process(delta: float) -> void:
 		if _touch.attack_held:
 			_try_attack()
 		_tick_rivals(delta)
+		_tick_creatures(delta)
+		for rival in _rivals:
+			if rival._label:
+				rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
+		for creature in _creatures:
+			if creature._label:
+				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
 		_tick_projectiles(delta)
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase()
@@ -523,6 +538,12 @@ func _process(delta: float) -> void:
 		_toggle_craft_panel()
 	if Input.is_action_just_pressed("interact"):
 		_toggle_use_panel()
+	if Input.is_key_pressed(KEY_Q) and not _q_was:
+		_abilities.cycle_weapon()
+		_refresh_player_weapon()
+		_refresh_hotbar()
+		_show_toast("Weapon: %s" % _abilities.best_weapon().title)
+	_q_was = Input.is_key_pressed(KEY_Q)
 	for i in RunConfig.ACTS.size():
 		if Input.is_key_pressed(KEY_1 + i) and act != i:
 			build_act(i)
@@ -549,9 +570,16 @@ func _unhandled_input(event: InputEvent) -> void:
 ## of real buttons, rebuilt each open so costs and points are live.
 func _build_panel(layer: CanvasLayer) -> void:
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.position = Vector2(-260, -240)
-	_panel.custom_minimum_size = Vector2(520, 0)
+	# Anchored center with fixed offsets and a scroll body: menus
+	# stay on screen at any aspect, rows scroll instead of spilling.
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.anchor_top = 0.5
+	_panel.anchor_bottom = 0.5
+	_panel.offset_left = -290
+	_panel.offset_right = 290
+	_panel.offset_top = -310
+	_panel.offset_bottom = 310
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.05, 0.05, 0.09, 0.92)
 	style.corner_radius_top_left = 18
@@ -565,9 +593,13 @@ func _build_panel(layer: CanvasLayer) -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.visible = false
 	layer.add_child(_panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel.add_child(scroll)
 	_panel_box = VBoxContainer.new()
 	_panel_box.add_theme_constant_override("separation", 8)
-	_panel.add_child(_panel_box)
+	_panel_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_panel_box)
 
 func _open_panel(title: String) -> void:
 	for child in _panel_box.get_children():
@@ -633,6 +665,10 @@ func _toggle_craft_panel() -> void:
 
 func _craft_recipe(recipe: Resource) -> void:
 	if _crafting.craft(recipe, _bag, _player):
+		if recipe.output_weapon != null:
+			_abilities.equip(recipe.output_weapon)
+			_refresh_player_weapon()
+			_refresh_hotbar()
 		_gain_xp(6)
 		_earn_shards(1)
 		_stats["crafted"] += 1
@@ -796,12 +832,21 @@ func _try_attack() -> void:
 		if dist <= best_dist:
 			best_dist = dist
 			target = rival
+	for creature in _creatures:
+		if not creature.alive or creature.kind == "turret":
+			continue
+		var dist := _player.global_position.distance_to(creature.global_position)
+		if dist <= best_dist:
+			best_dist = dist
+			target = creature
 	if target == null:
 		return
 	var damage := _roll_damage(weapon)
 	if str(weapon.mode) == "projectile":
 		_spawn_projectile(_player.global_position + Vector3(0, 1.4, 0),
 			target, damage, float(weapon.speed) * (1.35 if _class_id == "arcanist" else 1.0))
+	elif target in _creatures:
+		_hit_creature(target, damage)
 	else:
 		_hit_rival(target, damage)
 
@@ -852,7 +897,9 @@ func _tick_projectiles(delta: float) -> void:
 		var goal: Vector3 = target.global_position + Vector3(0, 1.1, 0)
 		var step: float = float(entry["speed"]) * delta
 		if shot.global_position.distance_to(goal) <= step:
-			if entry["from_player"]:
+			if entry["from_player"] and target in _creatures:
+				_hit_creature(target, float(entry["damage"]))
+			elif entry["from_player"]:
 				_hit_rival(target, float(entry["damage"]))
 			else:
 				_damage_player(float(entry["damage"]))
@@ -1091,6 +1138,9 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = 48
+	# Damage text scales with zoom: constant screen size at any
+	# camera distance, readable zoomed all the way out.
+	label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
 	label.modulate = color
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1103,6 +1153,7 @@ func _tick_popups(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		var label: Label3D = entry["node"]
 		label.global_position.y += delta * 1.4
+		label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
 		label.modulate.a = clampf(float(entry["left"]) / 0.9, 0.0, 1.0)
 		if float(entry["left"]) <= 0.0:
 			label.queue_free()
@@ -1126,3 +1177,186 @@ func _beep(freq: float, seconds: float) -> void:
 	stream.data = data
 	_audio.stream = stream
 	_audio.play()
+
+## Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what
+## Attack swings and what the skin holds.
+func _build_hotbar(layer: CanvasLayer) -> void:
+	_hotbar = HBoxContainer.new()
+	_hotbar.anchor_left = 0.5
+	_hotbar.anchor_right = 0.5
+	_hotbar.anchor_top = 1.0
+	_hotbar.anchor_bottom = 1.0
+	_hotbar.offset_left = -260
+	_hotbar.offset_right = 260
+	_hotbar.offset_top = -76
+	_hotbar.offset_bottom = -12
+	_hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hotbar.add_theme_constant_override("separation", 8)
+	layer.add_child(_hotbar)
+	_refresh_hotbar()
+
+func _refresh_hotbar() -> void:
+	if _hotbar == null:
+		return
+	for child in _hotbar.get_children():
+		child.queue_free()
+	for weapon in _abilities.weapons:
+		var button := Button.new()
+		var equipped: bool = weapon == _abilities.best_weapon()
+		button.text = ("[%s]" if equipped else "%s") % weapon.title
+		button.custom_minimum_size = Vector2(86, 56)
+		button.add_theme_font_size_override("font_size", 17)
+		button.pressed.connect(_equip_weapon.bind(weapon))
+		_hotbar.add_child(button)
+
+func _equip_weapon(weapon: Resource) -> void:
+	_abilities.equip(weapon)
+	_refresh_player_weapon()
+	_refresh_hotbar()
+	_show_toast("Weapon: %s" % weapon.title)
+
+func _refresh_player_weapon() -> void:
+	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):
+		_player_weapon_node.queue_free()
+		_player_weapon_node = null
+	var title := str(_abilities.best_weapon().title).to_lower().replace(" ", "_")
+	var joint: Node3D = _player.get_node_or_null("Visual/Rig/ArmR") \
+		if _player.has_node("Visual") else null
+	if joint == null:
+		for child in _player.get_children():
+			if child is Node3D and child.has_node("Rig/ArmR"):
+				joint = child.get_node("Rig/ArmR")
+	if joint != null and title != "fists":
+		WeaponVisual.set_quality("best")
+		_player_weapon_node = WeaponVisual.attach(joint, title)
+
+## Creatures: bats dive at dusk/night, rats graze and bite when
+## cornered, beasts charge, shrine turrets shoot rivals and beasts.
+func _spawn_creatures(act_seed: int) -> void:
+	for creature in _creatures:
+		creature.queue_free()
+	_creatures.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = act_seed + 777
+	var plan := {"bat": 5, "rat": 8, "beast": 2 + act}
+	for kind in plan:
+		for i in int(plan[kind]):
+			var creature: Node3D = Creature.new()
+			creature.setup(kind)
+			var angle := rng.randf_range(0.0, TAU)
+			var radius := rng.randf_range(14.0, 48.0)
+			var x := cos(angle) * radius
+			var z := sin(angle) * radius
+			creature.global_position = _terrain.ground_position(x, z,
+				5.0 if kind == "bat" else 0.1)
+			add_child(creature)
+			_creatures.append(creature)
+	for offset in [Vector2(5, 5), Vector2(-5, -5)]:
+		var turret: Node3D = Creature.new()
+		turret.setup("turret")
+		turret.global_position = _terrain.ground_position(offset.x, offset.y, 0.1)
+		add_child(turret)
+		_creatures.append(turret)
+
+func _hit_creature(creature: Node3D, damage: float) -> void:
+	_popup(creature.global_position + Vector3(0, 2.2, 0),
+		str(int(round(damage))), Color(1.0, 0.7, 0.5))
+	_beep(180.0, 0.07)
+	if creature.take_damage(damage):
+		_gain_xp(12)
+		_earn_shards(2)
+		_bag.add(_items["hide"], 1)
+		_bag.add(_items["meat"], 1)
+		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
+
+func _tick_creatures(delta: float) -> void:
+	for creature in _creatures:
+		if not creature.alive:
+			continue
+		creature.attack_cooldown = maxf(creature.attack_cooldown - delta, 0.0)
+		var to_player: Vector3 = _player.global_position - creature.global_position
+		to_player.y = 0.0
+		var dist := to_player.length()
+		match creature.kind:
+			"bat":
+				var hunting := phase in ["dusk", "night", "eclipse"] and dist < 26.0
+				var goal: Vector3 = _player.global_position + Vector3(0, 1.2, 0) if hunting \
+					else creature.global_position + Vector3(sin(_run_time + creature.get_instance_id() % 7), 0.3, cos(_run_time * 0.7)) * 4.0
+				creature.global_position = creature.global_position.move_toward(
+					goal, creature.speed * delta)
+				if hunting and dist < 1.6 and creature.attack_cooldown <= 0.0:
+					creature.attack_cooldown = 1.1
+					_damage_player(creature.damage)
+			"rat":
+				var cornered: bool = creature.health < creature.max_health * 0.35
+				if dist < 7.0 and not cornered:
+					_move_creature(creature, -to_player.normalized(), delta)
+				elif dist < 9.0 and cornered:
+					_move_creature(creature, to_player.normalized(), delta)
+					if dist < 1.5 and creature.attack_cooldown <= 0.0:
+						creature.attack_cooldown = 0.8
+						_damage_player(creature.bite_damage())
+						_show_toast("Cornered rat bites!")
+				else:
+					_wander(creature, delta)
+			"beast":
+				if dist < 24.0:
+					_move_creature(creature, to_player.normalized(), delta)
+					if dist < 2.2 and creature.attack_cooldown <= 0.0:
+						creature.attack_cooldown = 1.3
+						_damage_player(creature.damage)
+						_shake = 0.5
+				else:
+					_wander(creature, delta)
+			"turret":
+				if creature.attack_cooldown <= 0.0:
+					var target: Node3D = null
+					var best := 20.0
+					for rival in _rivals:
+						if rival.alive:
+							var d: float = creature.global_position.distance_to(rival.global_position)
+							if d < best:
+								best = d
+								target = rival
+					for other in _creatures:
+						if other.alive and other.kind in ["beast", "bat"]:
+							var d: float = creature.global_position.distance_to(other.global_position)
+							if d < best:
+								best = d
+								target = other
+					if target != null:
+						creature.attack_cooldown = 0.9
+						var shot := MeshInstance3D.new()
+						var sphere := SphereMesh.new()
+						sphere.radius = 0.09
+						sphere.height = 0.18
+						shot.mesh = sphere
+						shot.material_override = Textures.material("metal",
+							Color(0.4, 0.9, 1.0), 1.0)
+						shot.global_position = creature.global_position + Vector3(0, 1.6, 0)
+						add_child(shot)
+						_projectiles.append({"node": shot, "target": target,
+							"damage": creature.damage, "speed": 26.0,
+							"from_player": true})
+
+func _move_creature(creature: Node3D, dir: Vector3, delta: float) -> void:
+	if dir.length() < 0.05:
+		return
+	var next: Vector3 = creature.global_position + dir * creature.speed * delta
+	next.x = clampf(next.x, -56.0, 56.0)
+	next.z = clampf(next.z, -56.0, 56.0)
+	next.y = _terrain.height_at(next.x, next.z) + 0.1
+	creature.global_position = next
+	creature.rotation.y = atan2(dir.x, dir.z)
+
+func _wander(creature: Node3D, delta: float) -> void:
+	creature.wander_left -= delta
+	if creature.wander_left <= 0.0:
+		creature.wander_left = _rng.randf_range(2.0, 5.0)
+		var angle := _rng.randf_range(0.0, TAU)
+		creature.wander_target = creature.global_position \
+			+ Vector3(cos(angle), 0, sin(angle)) * 8.0
+	var to: Vector3 = creature.wander_target - creature.global_position
+	to.y = 0.0
+	if to.length() > 1.0:
+		_move_creature(creature, to.normalized(), delta * 0.45)
