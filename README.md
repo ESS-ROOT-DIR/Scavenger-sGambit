@@ -23,11 +23,24 @@ Ghost Phantom of a recorded run.
 
 ## Status
 
-Vertical-slice design. The rules core (act clock, phase table, slope
-classes, skill pools) and the standalone heightmap module exist in the
-Hero3D toolbox this game is built from. Wiring them into one run loop
-is the current work. See `docs/SCHEMA.md` for the design contract and
-build order.
+Godot 4.8 project scaffold, playable terrain slice: deterministic
+heightmap acts with spawn ring, shrine pad, resource scatter, player
+walk/jump/dash, act clock with Day/Dusk/Night/Eclipse lighting, and
+6-character seed codes. Rivals are markers on their pads; Brain,
+crafting, and combat are next. Modules vendored from the Hero3D
+toolbox are listed in `VENDORED.md`. See `docs/SCHEMA.md` for the
+design contract and build order.
+
+Run it: open the repo root in Godot 4.8 and play, or headless:
+
+```text
+godot --headless --import
+godot --headless --fixed-fps 60 -s tests/test_scaffold.gd
+godot -- --seed=ABC234 --act=2
+```
+
+Controls: WASD move, Space jump, Shift dash, right-drag orbit, wheel
+zoom, keys 1-4 jump acts for inspection.
 
 ## Build order
 

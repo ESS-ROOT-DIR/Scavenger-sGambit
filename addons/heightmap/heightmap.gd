@@ -1,0 +1,323 @@
+extends RefCounted
+## Traversable procedural heightmap, plug-and-play.
+##
+## No class_name, no autoload, no gym coupling: preload this script,
+## make an instance with a seed, query heights for spawns/nav, add
+## flatten pads where structures or spawns must sit flat, then
+## build(parent) for the visual ground plus matching collision.
+##
+## Deterministic: integer lattice hash value noise, no RNG stream,
+## no String.hash(). Same seed + biome + pads = same heights on
+## every device, so a seed is a test case.
+##
+## Shaping features, all plug-and-play parameters: ridged noise
+## (sharp crests), valley carving (channels where a low-frequency
+## field crosses zero), domain warp (bent, non-grid landforms),
+## and steepness (>1 = tighter wavelength and taller, so tight
+## hills turn climbable then blocked; <1 = rolling). Per-biome
+## mixes ship traversable; set_features() pushes wilder country,
+## and has_walkable_path() is the generation-time gate there.
+##
+## Traversability contract: slope classes are gradient magnitude
+## (rise over run). walkable <= 0.45 (about 24 degrees, normal
+## movement), climbable <= 0.90 (about 42 degrees, climb/step-up
+## systems), blocked above that. Biome amplitudes and wavelengths
+## are tuned so walkable paths cross the map corner to corner;
+## tests/test_heightmap.gd proves it by grid BFS over many seeds.
+
+const BIOMES := {
+	"meadow": {"amp": 1.7, "wave": 42.0, "octaves": 4, "ridge": 0.15,
+		"valley": 0.15, "warp": 4.0, "steep": 1.0, "tint": Color(0.42, 0.62, 0.34)},
+	"forest": {"amp": 2.4, "wave": 36.0, "octaves": 4, "ridge": 0.35,
+		"valley": 0.30, "warp": 6.0, "steep": 1.1, "tint": Color(0.30, 0.48, 0.28)},
+	"desert": {"amp": 3.0, "wave": 46.0, "octaves": 3, "ridge": 0.45,
+		"valley": 0.20, "warp": 8.0, "steep": 1.15, "tint": Color(0.82, 0.68, 0.42)},
+	"snow": {"amp": 2.0, "wave": 34.0, "octaves": 4, "ridge": 0.55,
+		"valley": 0.40, "warp": 5.0, "steep": 1.2, "tint": Color(0.88, 0.90, 0.94)},
+}
+
+const WALKABLE := 0
+const CLIMBABLE := 1
+const BLOCKED := 2
+const WALK_SLOPE := 0.45
+const CLIMB_SLOPE := 0.90
+
+var seed_value: int
+var size: float
+var biome: String
+var cell: float
+var amp: float
+var wave: float
+var octaves: int
+var ridge: float
+var valley: float
+var warp: float
+var steepness: float
+var tint: Color
+var edge_fade: float
+var _pads: Array = []  # {center: Vector2, radius, feather, height}
+
+func _init(p_seed: int = 1, p_size: float = 120.0, p_biome: String = "meadow", p_cell: float = 1.0) -> void:
+	seed_value = p_seed
+	size = maxf(p_size, 8.0)
+	biome = p_biome if BIOMES.has(p_biome) else "meadow"
+	cell = clampf(p_cell, 0.5, 8.0)
+	var params: Dictionary = BIOMES[biome]
+	amp = float(params["amp"])
+	wave = float(params["wave"])
+	octaves = int(params["octaves"])
+	ridge = float(params["ridge"])
+	valley = float(params["valley"])
+	warp = float(params["warp"])
+	steepness = float(params["steep"])
+	tint = params["tint"]
+	edge_fade = minf(12.0, size * 0.15)
+
+## Override biome shaping for another game without forking.
+func set_shaping(p_amp: float, p_wave: float, p_octaves: int = 4) -> void:
+	amp = maxf(p_amp, 0.0)
+	wave = maxf(p_wave, 4.0)
+	octaves = clampi(p_octaves, 1, 6)
+
+## Feature mix: ridge 0..1 ridged-noise weight (sharp crests),
+## valley 0..1 channel carve depth as a fraction of amp, warp in
+## metres of domain displacement, steepness multiplier (1 shipped
+## country, 2+ tight steep hills with blocked faces). Call before
+## add_pad() so pad heights sample the final terrain.
+func set_features(p_ridge: float, p_valley: float, p_warp: float, p_steepness: float = 1.0) -> void:
+	ridge = clampf(p_ridge, 0.0, 1.0)
+	valley = clampf(p_valley, 0.0, 1.0)
+	warp = clampf(p_warp, 0.0, 30.0)
+	steepness = clampf(p_steepness, 0.25, 4.0)
+
+## Flatten pad: terrain is exactly pad height inside radius, then
+## feathers back to hills over feather metres. Height defaults to
+## the unpadded terrain height at the centre, sampled now, so a
+## pad added later never moves. Returns the pad height used.
+func add_pad(center: Vector2, radius: float, feather: float = 8.0, height: float = NAN) -> float:
+	var h := height
+	if is_nan(h):
+		h = _base_height(center.x, center.y)
+	_pads.append({"center": center, "radius": maxf(radius, 0.0),
+		"feather": maxf(feather, 0.5), "height": h})
+	return h
+
+func clear_pads() -> void:
+	_pads.clear()
+
+func pad_count() -> int:
+	return _pads.size()
+
+## The one height query everything shares: spawns, nav, dressing,
+## and the built mesh/collision all sample this function, so they
+## can never disagree about where the ground is.
+func height_at(x: float, z: float) -> float:
+	var h := _base_height(x, z)
+	for pad in _pads:
+		var c: Vector2 = pad["center"]
+		var d := Vector2(x, z).distance_to(c)
+		var r: float = pad["radius"]
+		var f: float = pad["feather"]
+		if d <= r:
+			h = float(pad["height"])
+		elif d < r + f:
+			var t := smoothstep(0.0, 1.0, (d - r) / f)
+			h = lerpf(float(pad["height"]), h, t)
+	return h
+
+func ground_position(x: float, z: float, y_offset: float = 0.0) -> Vector3:
+	return Vector3(x, height_at(x, z) + y_offset, z)
+
+## Gradient by central difference, rise over run per axis.
+func gradient_at(x: float, z: float) -> Vector2:
+	var e := 0.5
+	return Vector2(
+		(height_at(x + e, z) - height_at(x - e, z)) / (2.0 * e),
+		(height_at(x, z + e) - height_at(x, z - e)) / (2.0 * e))
+
+func slope_at(x: float, z: float) -> float:
+	return gradient_at(x, z).length()
+
+func class_at(x: float, z: float) -> int:
+	var s := slope_at(x, z)
+	if s <= WALK_SLOPE:
+		return WALKABLE
+	if s <= CLIMB_SLOPE:
+		return CLIMBABLE
+	return BLOCKED
+
+func is_walkable(x: float, z: float) -> bool:
+	return class_at(x, z) == WALKABLE
+
+## Spawn/resource placement gate: inside the map with margin and
+## slope at or under the caller's limit. Retry elsewhere on false;
+## a pad at the accepted point then guarantees flat standing.
+func placeable(x: float, z: float, max_slope: float = WALK_SLOPE, margin: float = 4.0) -> bool:
+	var half := size * 0.5 - margin
+	if absf(x) > half or absf(z) > half:
+		return false
+	return slope_at(x, z) <= max_slope
+
+## Grid BFS over walkable cells, corner to corner (inset by one
+## cell). Games can call this at generation time and reroll or
+## flatten a road when a seed ever fails; the test suite proves
+## shipped biome tunings pass across many seeds.
+func has_walkable_path(step: float = 2.0) -> bool:
+	var half := size * 0.5 - step
+	var n := int((half * 2.0) / step) + 1
+	if n < 2:
+		return true
+	var seen := {}
+	var queue: Array[Vector2i] = [Vector2i(0, 0)]
+	seen[Vector2i(0, 0)] = true
+	var goal := Vector2i(n - 1, n - 1)
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		if cur == goal:
+			return true
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nxt: Vector2i = cur + dir
+			if nxt.x < 0 or nxt.y < 0 or nxt.x >= n or nxt.y >= n or seen.has(nxt):
+				continue
+			var wx := -half + float(nxt.x) * step
+			var wz := -half + float(nxt.y) * step
+			if not is_walkable(wx, wz):
+				continue
+			seen[nxt] = true
+			queue.append(nxt)
+	return false
+
+## Build visual ground + collision under parent. One ArrayMesh and
+## one HeightMapShape3D over identical samples, so collision
+## matches the visual by construction. Vertex colours shade by
+## height and slope over the biome tint; pass a material to use
+## textured ground instead. Returns the StaticBody3D root.
+func build(parent: Node, material: Material = null) -> StaticBody3D:
+	var n := int(round(size / cell)) + 1
+	var step := size / float(n - 1)
+	var half := size * 0.5
+	var heights := PackedFloat32Array()
+	heights.resize(n * n)
+	for iz in n:
+		for ix in n:
+			heights[iz * n + ix] = height_at(-half + float(ix) * step, -half + float(iz) * step)
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for iz in n:
+		for ix in n:
+			var x := -half + float(ix) * step
+			var z := -half + float(iz) * step
+			var h: float = heights[iz * n + ix]
+			verts.append(Vector3(x, h, z))
+			var g := gradient_at(x, z)
+			normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
+			var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
+			colors.append(Color(tint.r * shade, tint.g * shade, tint.b * shade))
+			uvs.append(Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1)))
+	for iz in n - 1:
+		for ix in n - 1:
+			var a := iz * n + ix
+			var b := a + 1
+			var c := a + n
+			var d := c + 1
+			indices.append_array([a, b, c, b, d, c])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var body := StaticBody3D.new()
+	body.name = "Heightmap"
+	var view := MeshInstance3D.new()
+	view.name = "Ground"
+	view.mesh = mesh
+	if material != null:
+		view.material_override = material
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.95
+		view.material_override = mat
+	body.add_child(view)
+	var shape := HeightMapShape3D.new()
+	shape.map_width = n
+	shape.map_depth = n
+	shape.map_data = heights
+	var collision := CollisionShape3D.new()
+	collision.name = "GroundCollision"
+	collision.shape = shape
+	collision.scale = Vector3(step, 1.0, step)
+	body.add_child(collision)
+	parent.add_child(body)
+	return body
+
+func _base_height(x: float, z: float) -> float:
+	# Domain warp: bend the sampling field so ridges and valleys
+	# wander instead of reading as a noise grid.
+	var wx := x
+	var wz := z
+	if warp > 0.0:
+		var ww := wave * 0.7
+		wx += warp * _noise(x / ww, z / ww, 101)
+		wz += warp * _noise(x / ww, z / ww, 102)
+	# Steepness: tighter wavelength, taller hills. Gradient scales
+	# roughly with steepness^1.5, so 2+ country blocks faces.
+	var eff_amp := amp * sqrt(steepness)
+	var a := eff_amp
+	var w := wave / steepness
+	var norm := 0.0
+	var base := 0.0
+	var ridged := 0.0
+	for o in octaves:
+		var n := _noise(wx / w, wz / w, o)
+		base += a * n
+		# Ridged octave: 1-|n| peaks where the field crosses zero,
+		# squared to sharpen the crest line.
+		var r := 1.0 - absf(n)
+		ridged += a * (r * r * 2.0 - 1.0)
+		norm += a
+		a *= 0.5
+		w *= 0.5
+	var h := lerpf(base, ridged, ridge) / maxf(norm, 0.001) * eff_amp
+	# Valley carving: a separate low-frequency field; where it
+	# crosses zero a channel is cut, depth valley*amp at centre.
+	if valley > 0.0:
+		var vw := wave * 1.6
+		var v := _noise(wx / vw, wz / vw, 77)
+		var channel := clampf(1.0 - absf(v) * 2.4, 0.0, 1.0)
+		h -= valley * eff_amp * channel * channel
+		h += valley * eff_amp * 0.12
+	# Edge fade: flat rim so nothing spawns half off a hillside at
+	# the boundary and the mesh meets a flat skirt cleanly.
+	var half := size * 0.5
+	var edge_d := minf(half - absf(x), half - absf(z))
+	var fade := smoothstep(0.0, 1.0, clampf(edge_d / edge_fade, 0.0, 1.0))
+	return h * fade
+
+## Tileable-free value noise: smoothstep-interpolated lattice
+## hashes in [-1, 1]. Integer hash only, seed folded in per octave.
+func _noise(x: float, z: float, octave: int) -> float:
+	var ix := int(floor(x))
+	var iz := int(floor(z))
+	var fx := x - float(ix)
+	var fz := z - float(iz)
+	var sx := fx * fx * (3.0 - 2.0 * fx)
+	var sz := fz * fz * (3.0 - 2.0 * fz)
+	var a := _lattice(ix, iz, octave)
+	var b := _lattice(ix + 1, iz, octave)
+	var c := _lattice(ix, iz + 1, octave)
+	var d := _lattice(ix + 1, iz + 1, octave)
+	return lerpf(lerpf(a, b, sx), lerpf(c, d, sx), sz)
+
+func _lattice(ix: int, iz: int, octave: int) -> float:
+	var h := seed_value * 374761393 + ix * 668265263 + iz * 2147483647 + octave * 1442695041
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(h & 0xFFFF) / 32767.5 - 1.0

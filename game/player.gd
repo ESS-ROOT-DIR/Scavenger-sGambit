@@ -1,0 +1,88 @@
+extends CharacterBody3D
+## Scaffold player body: walk, jump, dash on heightmap terrain.
+## Everyone starts with fists; weapons, crafting, and classes land
+## on top of this body, they do not replace it.
+##
+## Slope contract: floor_max_angle sits just past the walkable
+## gradient (0.45, about 24 degrees), so climbable slopes block
+## until the climb system exists. A slope the Brain may not path
+## over is a slope the player may not stroll up either.
+
+const SPEED := 6.0
+const JUMP_SPEED := 5.2
+const GRAVITY := 14.0
+const DASH_SPEED := 14.0
+const DASH_TIME := 0.18
+const DASH_COOLDOWN := 1.0
+
+var move_input := Vector2.ZERO  ## x strafe, y forward, camera-relative set by main
+var facing_yaw := 0.0
+var _dash_left := 0.0
+var _dash_cooldown := 0.0
+var _dash_dir := Vector3.ZERO
+
+func _init() -> void:
+	floor_max_angle = deg_to_rad(26.0)
+	floor_snap_length = 0.5
+	collision_layer = 2
+	collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.7
+	shape.shape = capsule
+	shape.position.y = 0.85
+	add_child(shape)
+	var visual := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.35
+	mesh.height = 1.7
+	visual.mesh = mesh
+	visual.position.y = 0.85
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.25, 0.55, 0.95)
+	visual.material_override = mat
+	add_child(visual)
+
+func press_jump() -> void:
+	if is_on_floor():
+		velocity.y = JUMP_SPEED
+
+## Dash in the current move direction, or facing when standing.
+## Dashing at landing negates fall damage once fall damage exists;
+## the flag is here so that rule has one home.
+func press_dash() -> void:
+	if _dash_cooldown > 0.0:
+		return
+	var dir := _wish_dir()
+	if dir.length() < 0.1:
+		dir = Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
+	_dash_dir = dir.normalized()
+	_dash_left = DASH_TIME
+	_dash_cooldown = DASH_COOLDOWN
+
+func is_dashing() -> bool:
+	return _dash_left > 0.0
+
+func _wish_dir() -> Vector3:
+	var forward := Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
+	var right := Vector3(cos(facing_yaw), 0, -sin(facing_yaw))
+	return (right * move_input.x + forward * move_input.y)
+
+func _physics_process(delta: float) -> void:
+	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	elif velocity.y < 0.0:
+		velocity.y = -0.5
+	if _dash_left > 0.0:
+		_dash_left -= delta
+		velocity.x = _dash_dir.x * DASH_SPEED
+		velocity.z = _dash_dir.z * DASH_SPEED
+	else:
+		var wish := _wish_dir()
+		if wish.length() > 1.0:
+			wish = wish.normalized()
+		velocity.x = wish.x * SPEED
+		velocity.z = wish.z * SPEED
+	move_and_slide()

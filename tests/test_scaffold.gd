@@ -1,0 +1,117 @@
+extends SceneTree
+## Scaffold proofs: run config, seed codes, heightmap, skill pools,
+## draft, and the main scene booting with terrain and a player.
+## Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd
+
+const Heightmap := preload("res://addons/heightmap/heightmap.gd")
+const SkillTree := preload("res://addons/skills/skill_tree.gd")
+const Draft := preload("res://addons/draft/draft.gd")
+
+var failures := 0
+
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+
+func _init() -> void:
+	_test_run_config()
+	_test_seed_codes()
+	_test_heightmap()
+	_test_skill_pools()
+	_test_draft()
+	await _test_main_scene()
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
+
+func _test_run_config() -> void:
+	check("act 1 opens at day", RunConfig.phase_at(0, 0.0) == "day")
+	check("act 1 turns to dusk at 240s", RunConfig.phase_at(0, 240.0) == "dusk")
+	check("act 1 turns to night at 300s", RunConfig.phase_at(0, 300.0) == "night")
+	check("last phase holds", RunConfig.phase_at(0, 99999.0) == "night")
+	check("act 4 is eclipse", RunConfig.phase_at(3, 1.0) == "eclipse")
+	check("four acts ship", RunConfig.ACTS.size() == 4)
+	check("night fight bias beats day",
+		RunConfig.mult("night", "fight") > RunConfig.mult("day", "fight"))
+	check("sight shrinks at night",
+		RunConfig.mult("night", "sight") < RunConfig.mult("day", "sight"))
+	check("walk gradient walks", RunConfig.slope_class(0.45) == "walk")
+	check("climb gradient climbs", RunConfig.slope_class(0.90) == "climb")
+	check("steeper is blocked", RunConfig.slope_class(0.91) == "blocked")
+	check("slope contract matches heightmap",
+		RunConfig.WALK_GRADIENT == Heightmap.WALK_SLOPE
+		and RunConfig.CLIMB_GRADIENT == Heightmap.CLIMB_SLOPE)
+
+func _test_seed_codes() -> void:
+	for seed_value in [0, 1, 42, 123456, 1073741823]:
+		var code := RunConfig.seed_code(seed_value)
+		check("seed code roundtrips " + str(seed_value),
+			code.length() == 6 and RunConfig.parse_seed_code(code) == seed_value, code)
+	check("seed code is case-insensitive",
+		RunConfig.parse_seed_code(RunConfig.seed_code(42).to_lower()) == 42)
+	check("bad seed code refused", RunConfig.parse_seed_code("ABC") == -1)
+	check("ambiguous letters refused", RunConfig.parse_seed_code("ABCO12") == -1)
+	check("act seeds differ", RunConfig.derive_seed(7, 0) != RunConfig.derive_seed(7, 1))
+	check("act seed is deterministic",
+		RunConfig.derive_seed(7, 2) == RunConfig.derive_seed(7, 2))
+
+func _test_heightmap() -> void:
+	var a = Heightmap.new(42, 120.0, "meadow")
+	var b = Heightmap.new(42, 120.0, "meadow")
+	var same := true
+	for i in 100:
+		var x := -55.0 + float(i % 10) * 12.2
+		var z := -55.0 + float(i / 10) * 12.2
+		same = same and a.height_at(x, z) == b.height_at(x, z)
+	check("heightmap deterministic", same)
+	check("walkable path corner to corner", a.has_walkable_path(2.0))
+	var pad_h: float = a.add_pad(Vector2(10, -6), 5.0, 6.0, 1.25)
+	check("pad exactly flat", pad_h == 1.25 and a.height_at(13, -6) == 1.25)
+
+func _test_skill_pools() -> void:
+	var vit: Resource = load("res://data/skills/vitality.tres")
+	var relic: Resource = load("res://data/relics/glass_cannon.tres")
+	check("tree skill defaults to tree pool", vit.pool == "tree")
+	check("glass cannon is cursed shrine", relic.pool == "cursed_shrine")
+	check("glass cannon effect matches description",
+		float(relic.effects.get("ambush", 0.0)) == 3.0
+		and float(relic.effects.get("max_health_pct", 0.0)) == -0.5)
+	var tree: Node = SkillTree.new()
+	tree.load_skills([vit, relic])
+	tree.add_points(99)
+	check("brain cannot buy a relic", not tree.can_unlock(relic) and not tree.unlock(relic))
+	check("available lists only tree skills", tree.available() == [vit])
+	check("shrine grants relic free", tree.grant(relic) and tree.points == 99)
+	check("granting twice refused", not tree.grant(relic))
+	tree.free()
+
+func _test_draft() -> void:
+	var pool := []
+	for i in 8:
+		pool.append({"item": i, "weight": 1.0})
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 99
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 99
+	var picks_a: Array = Draft.roll(pool, 3, rng_a)
+	var picks_b: Array = Draft.roll(pool, 3, rng_b)
+	check("draft rolls three distinct", picks_a.size() == 3
+		and picks_a[0] != picks_a[1] and picks_a[1] != picks_a[2])
+	check("draft is seeded", picks_a == picks_b)
+
+func _test_main_scene() -> void:
+	var scene: PackedScene = load("res://game/main.tscn")
+	check("main scene loads", scene != null)
+	var main: Node = scene.instantiate()
+	root.add_child(main)
+	await physics_frame
+	await physics_frame
+	check("terrain built", main.get_node_or_null("World/Heightmap") != null)
+	check("player spawned", main.get_node_or_null("Player") != null)
+	check("rivals on pads", main.get_node_or_null("World/Rival7") != null)
+	check("shrine built", main.get_node_or_null("World/ShrineGem") != null)
+	check("act 1 phase is day", main.phase == "day", main.phase)
+	main.build_act(3)
+	await physics_frame
+	check("act 4 phase is eclipse", main.phase == "eclipse", main.phase)
+	main.queue_free()

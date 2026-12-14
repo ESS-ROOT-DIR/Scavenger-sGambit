@@ -1,0 +1,20 @@
+# Vendored modules
+
+Copied from the Hero3D plug-and-play toolbox on 2026-12-14, only the
+modules this game uses so far. Vendoring is the plug-and-play proof:
+each module stands alone, dependencies declared, nothing welded shut.
+
+- `addons/heightmap/` - deterministic traversable heightmap, pads,
+  slope classes, mesh plus collision from identical samples.
+- `addons/skills/` - skill resources, points, prerequisites, effect
+  totals, and the shrine pool rule: relics are granted, never bought.
+  The skill tree UI was not vendored; the shrine draft gets its own.
+- `addons/draft/` - seeded weighted picks without repeats, for the
+  three-choice shrine draft.
+- `data/skills/vitality.tres`, `data/relics/glass_cannon.tres` -
+  first tree skill and first cursed relic. Glass Cannon's ambush
+  effect is 3.0 here, matching its "+3 to back-attack multiplier"
+  description.
+
+Local changes after vendoring belong in this file, one line each, so
+the next sync from the toolbox knows what diverged and why.
