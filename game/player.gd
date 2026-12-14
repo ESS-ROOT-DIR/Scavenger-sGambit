@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+const Textures := preload("res://addons/skins/textures.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -19,7 +21,10 @@ var move_input := Vector2.ZERO  ## x strafe, y forward, camera-relative set by m
 var facing_yaw := 0.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
+var _attack_cooldown := 0.0
+var _visual: MeshInstance3D
 var _dash_dir := Vector3.ZERO
+var _lunge := Vector3.ZERO
 
 func _init() -> void:
 	floor_max_angle = deg_to_rad(26.0)
@@ -33,15 +38,15 @@ func _init() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.85
 	add_child(shape)
-	var visual := MeshInstance3D.new()
+	_visual = MeshInstance3D.new()
+	var visual := _visual
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.35
 	mesh.height = 1.7
 	visual.mesh = mesh
 	visual.position.y = 0.85
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.25, 0.55, 0.95)
-	visual.material_override = mat
+	visual.material_override = Textures.material("cloth",
+		Color(0.3, 0.5, 1.0), 1.4, false)
 	add_child(visual)
 
 func press_jump() -> void:
@@ -71,6 +76,9 @@ func _wish_dir() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
+	if _visual != null:
+		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
@@ -83,6 +91,21 @@ func _physics_process(delta: float) -> void:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
 			wish = wish.normalized()
-		velocity.x = wish.x * SPEED
-		velocity.z = wish.z * SPEED
+		velocity.x = wish.x * SPEED + _lunge.x
+		velocity.z = wish.z * SPEED + _lunge.z
+		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
+
+## Fists placeholder with honest feedback: a short lunge and a squash
+## pulse, cooldown gated. Damage lands with combat; the button is
+## never a dead control.
+func press_attack() -> bool:
+	if _attack_cooldown > 0.0:
+		return false
+	_attack_cooldown = 0.45
+	var forward := Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
+	if is_on_floor():
+		_lunge = forward * 3.2
+	if _visual != null:
+		_visual.scale = Vector3(1.18, 0.86, 1.18)
+	return true

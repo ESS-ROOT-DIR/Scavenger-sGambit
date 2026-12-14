@@ -18,3 +18,7 @@ each module stands alone, dependencies declared, nothing welded shut.
 
 Local changes after vendoring belong in this file, one line each, so
 the next sync from the toolbox knows what diverged and why.
+- `addons/skins/textures.gd` - procedural texture generator, 17 kinds,
+  four quality tiers. Local change: disk cache under
+  `user://scavengers_gambit_textures/v1`. Game defaults to best tier
+  for boot speed; maximum is opt-in until a menu can warm it.

@@ -6,6 +6,8 @@ extends SceneTree
 const Heightmap := preload("res://addons/heightmap/heightmap.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
+const Textures := preload("res://addons/skins/textures.gd")
+const TouchControls := preload("res://game/touch_controls.gd")
 
 var failures := 0
 
@@ -20,6 +22,8 @@ func _init() -> void:
 	_test_heightmap()
 	_test_skill_pools()
 	_test_draft()
+	_test_textures()
+	await _test_touch_controls()
 	await _test_main_scene()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
@@ -114,4 +118,52 @@ func _test_main_scene() -> void:
 	main.build_act(3)
 	await physics_frame
 	check("act 4 phase is eclipse", main.phase == "eclipse", main.phase)
+	check("touch controls mounted", main.get_node_or_null("CanvasLayer/TouchControls") != null
+		or main._touch != null)
+	var lo := 999.0
+	var hi := -999.0
+	for i in 400:
+		var h: float = main._terrain.height_at(-58.0 + float(i % 20) * 6.1,
+			-58.0 + float(i / 20) * 6.1)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	check("chaos terrain has real relief", hi - lo > 3.0, hi - lo)
+	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
 	main.queue_free()
+
+func _test_textures() -> void:
+	Textures.set_quality("normal")
+	var mat := Textures.material("grass", Color(0.4, 0.6, 0.3), 0.35)
+	check("texture material carries pattern", mat.albedo_texture != null)
+	check("unknown kind falls back", Textures.texture("nope") == Textures.texture("ground"))
+	check("stone gets normal map",
+		Textures.material("stone", Color.GRAY).normal_texture != null)
+	Textures.set_quality("maximum")
+
+func _test_touch_controls() -> void:
+	var touch: Control = TouchControls.new()
+	root.add_child(touch)
+	await process_frame
+	# Headless viewport is small; buttons() still lays out from it.
+	var all: Dictionary = touch.buttons()
+	check("five thumb buttons", all.size() == 5)
+	check("attack is largest",
+		float(all["attack"][1]) > float(all["jump"][1])
+		and float(all["jump"][1]) > float(all["dash"][1]))
+	var fired := {"jump": false, "attack": false}
+	touch.jump_pressed.connect(func() -> void: fired["jump"] = true)
+	touch.attack_pressed.connect(func() -> void: fired["attack"] = true)
+	touch.press_at(0, all["jump"][0])
+	touch.lift(0)
+	touch.press_at(1, all["attack"][0])
+	check("jump and attack buttons fire", fired["jump"] and fired["attack"]
+		and touch.attack_held)
+	touch.lift(1)
+	check("attack releases", not touch.attack_held)
+	var size := touch.get_viewport_rect().size
+	touch.press_at(2, Vector2(size.x * 0.2, size.y * 0.8))
+	touch.drag_at(2, Vector2(size.x * 0.2, size.y * 0.8) + Vector2(0, -60), Vector2(0, -60))
+	check("stick pushes forward", touch.stick.y < -0.3, touch.stick)
+	touch.lift(2)
+	check("stick recenters", touch.stick == Vector2.ZERO)
+	touch.queue_free()

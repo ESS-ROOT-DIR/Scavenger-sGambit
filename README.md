@@ -23,13 +23,16 @@ Ghost Phantom of a recorded run.
 
 ## Status
 
-Godot 4.8 project scaffold, playable terrain slice: deterministic
-heightmap acts with spawn ring, shrine pad, resource scatter, player
-walk/jump/dash, act clock with Day/Dusk/Night/Eclipse lighting, and
-6-character seed codes. Rivals are markers on their pads; Brain,
-crafting, and combat are next. Modules vendored from the Hero3D
-toolbox are listed in `VENDORED.md`. See `docs/SCHEMA.md` for the
-design contract and build order.
+Godot 4.8 project, playable terrain slice: deterministic heightmap
+acts with chaos profiles (ridges, valleys, warp, rock spires) behind
+a walkable-path gate, spawn ring, shrine pad, resource scatter,
+procedural textures on everything, touch joystick and thumb buttons
+(Attack, Jump, Dash, Craft, Use) plus keyboard, act clock with
+Day/Dusk/Night/Eclipse lighting, and 6-character seed codes. Rivals
+are markers on their pads; the eco-race (auto-farm, bag, crafting,
+auto-attack, Brain rivals, meta progression) is the build in
+progress. Modules vendored from the Hero3D toolbox are listed in
+`VENDORED.md`. See `docs/SCHEMA.md` for the design contract.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:
 
@@ -39,8 +42,9 @@ godot --headless --fixed-fps 60 -s tests/test_scaffold.gd
 godot -- --seed=ABC234 --act=2
 ```
 
-Controls: WASD move, Space jump, Shift dash, right-drag orbit, wheel
-zoom, keys 1-4 jump acts for inspection.
+Controls: left stick moves, right drag looks, pinch zooms, thumb
+buttons attack/jump/dash/craft/use. Keyboard: WASD, Space, Shift, F,
+C, E, right-drag orbit, wheel zoom, keys 1-4 jump acts.
 
 ## Build order
 

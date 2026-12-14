@@ -1,0 +1,146 @@
+extends Control
+## Touch controls: left floating move stick, right drag to look,
+## two-finger pinch to zoom, and a thumb cluster bottom-right.
+## Attack is the largest button, justified right under the thumb;
+## jump next, then dash, craft, and interact. Mouse works too:
+## the project emulates touch from mouse, so PC testing clicks the
+## same controls the phone touches.
+##
+## The game owns what buttons do. This node only reports: stick
+## vector, held attack, and press signals. Craft and interact are
+## hooks until those systems land, not dead controls.
+
+signal jump_pressed
+signal dash_pressed
+signal attack_pressed
+signal craft_pressed
+signal interact_pressed
+signal look_dragged(relative: Vector2)
+signal zoom_changed(amount: float)
+
+var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
+var attack_held := false
+
+var _fingers := {}  # touch index -> role
+var _finger_pos := {}
+var _origin := Vector2.ZERO
+var _pinch_dist := 0.0
+
+const STICK_RADIUS := 95.0
+const BUTTONS := {
+	"attack": {"label": "Attack", "radius": 74.0, "offset": Vector2(-255, -115)},
+	"jump": {"label": "Jump", "radius": 64.0, "offset": Vector2(-105, -115)},
+	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-405, -115)},
+	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-255, -262)},
+	"interact": {"label": "Use", "radius": 48.0, "offset": Vector2(-105, -262)},
+}
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+## Layout scale: buttons are authored for a 720p landscape thumb
+## reach and scale with the short side of the viewport.
+func _scale() -> float:
+	var s := get_viewport_rect().size
+	return clampf(minf(s.x, s.y) / 720.0, 0.55, 1.6)
+
+func buttons() -> Dictionary:
+	var s := get_viewport_rect().size
+	var f := _scale()
+	var out := {}
+	for name in BUTTONS:
+		var spec: Dictionary = BUTTONS[name]
+		out[name] = [s + spec["offset"] * f, float(spec["radius"]) * f]
+	return out
+
+func _draw() -> void:
+	var font := get_theme_default_font()
+	var f := _scale()
+	var all := buttons()
+	for name in all:
+		var at: Vector2 = all[name][0]
+		var r: float = all[name][1]
+		var pressed: bool = name in _fingers.values()
+		draw_circle(at, r, Color(0, 0, 0, 0.45))
+		draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
+		draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
+		var label: String = BUTTONS[name]["label"]
+		draw_string(font, at + Vector2(-r, r * 0.18), label,
+			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(21 * f),
+			Color(1, 1, 1, 0.92))
+	if "move" in _fingers.values():
+		var sr := STICK_RADIUS * f
+		draw_arc(_origin, sr + 2.0 * f, 0, TAU, 40, Color(0, 0, 0, 0.45), 5.0 * f)
+		draw_arc(_origin, sr, 0, TAU, 40, Color(1, 1, 1, 0.35), 3.0 * f)
+		draw_circle(_origin + stick * sr, 38.0 * f + 3.0 * f, Color(0, 0, 0, 0.45))
+		draw_circle(_origin + stick * sr, 38.0 * f, Color(1, 1, 1, 0.32))
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			press_at(event.index, event.position)
+		else:
+			lift(event.index)
+		queue_redraw()
+	elif event is InputEventScreenDrag:
+		drag_at(event.index, event.position, event.relative)
+		queue_redraw()
+
+## Public so tests can drive the controls without a touchscreen.
+func press_at(index: int, at: Vector2) -> void:
+	_finger_pos[index] = at
+	var all := buttons()
+	for name in all:
+		if at.distance_to(all[name][0]) <= all[name][1]:
+			_fingers[index] = name
+			match name:
+				"jump":
+					jump_pressed.emit()
+				"dash":
+					dash_pressed.emit()
+				"attack":
+					attack_held = true
+					attack_pressed.emit()
+				"craft":
+					craft_pressed.emit()
+				"interact":
+					interact_pressed.emit()
+			return
+	var size := get_viewport_rect().size
+	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():
+		_fingers[index] = "move"
+		_origin = at
+		stick = Vector2.ZERO
+	else:
+		_fingers[index] = "look"
+
+func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
+	_finger_pos[index] = at
+	var look_fingers: Array[int] = []
+	for i in _fingers:
+		if _fingers[i] == "look":
+			look_fingers.append(i)
+	if look_fingers.size() == 2 and index in look_fingers:
+		var d: float = _finger_pos[look_fingers[0]].distance_to(_finger_pos[look_fingers[1]])
+		if _pinch_dist > 0.0:
+			zoom_changed.emit((_pinch_dist - d) * 0.03)
+		_pinch_dist = d
+		return
+	match _fingers.get(index):
+		"move":
+			stick = ((at - _origin) / (STICK_RADIUS * _scale())).limit_length(1.0)
+			if stick.length() < 0.12:
+				stick = Vector2.ZERO
+		"look":
+			look_dragged.emit(relative)
+
+func lift(index: int) -> void:
+	_finger_pos.erase(index)
+	_pinch_dist = 0.0
+	match _fingers.get(index):
+		"move":
+			stick = Vector2.ZERO
+		"attack":
+			attack_held = false
+	_fingers.erase(index)
