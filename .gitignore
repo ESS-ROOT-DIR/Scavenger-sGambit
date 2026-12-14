@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+.import/
+export.cfg
+*.tmp
+
+# Android / export output
+*.apk
+*.aab
+build/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
