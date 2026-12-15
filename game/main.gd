@@ -126,7 +126,7 @@ const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "hea
 const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 
 const PHASE_LIGHT := {
-	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-55, -30, 0),
+	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
 		"bg": Color(0.35, 0.5, 0.68), "ambient": Color(0.45, 0.5, 0.6), "ambient_energy": 0.85},
 	"dusk": {"sun": 0.55, "sun_color": Color(1.0, 0.62, 0.38), "sun_rot": Vector3(-22, -55, 0),
 		"bg": Color(0.32, 0.2, 0.28), "ambient": Color(0.42, 0.32, 0.4), "ambient_energy": 0.7},
@@ -348,9 +348,9 @@ func build_act(new_act: int) -> void:
 	# warp, steepness. Wilder than the toolbox defaults on purpose;
 	# the walkable-path gate below still owns the final steepness.
 	var profile: Array = [
-		[2.6, 34.0, 0.45, 0.35, 7.0, 1.35],
-		[3.4, 30.0, 0.65, 0.55, 9.0, 1.60],
-		[4.2, 28.0, 0.85, 0.35, 11.0, 1.90],
+		[3.6, 34.0, 0.45, 0.35, 7.0, 1.35],
+		[4.6, 30.0, 0.65, 0.55, 9.0, 1.60],
+		[5.6, 28.0, 0.85, 0.35, 11.0, 1.90],
 		[3.8, 26.0, 0.75, 0.50, 9.0, 1.75],
 	][act]
 	_terrain.set_shaping(profile[0], profile[1], 4)
@@ -675,6 +675,9 @@ func _update_phase(force: bool = false) -> void:
 	_hp_bar.value = _health
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
+	_touch.cooldowns["craft"] = 1.0 if _crafting.craftable(_recipes, _bag, _player).size() > 0 else 0.0
+	_touch.cooldowns["skill"] = 1.0 if _skill_tree.points > 0 else 0.0
+	_touch.cooldowns["interact"] = 1.0 if _bag.count("bandage") > 0 else 0.0
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
@@ -1951,6 +1954,41 @@ func _spawn_creatures(act_seed: int) -> void:
 		_creatures.append(turret)
 
 func _tick_creatures(_delta: float) -> void:
+	for creature in _creatures:
+		if creature.kind == "beast":
+			creature.speed_scale = 0.8
+			var chase: float = float(creature.get_meta("chase_left", 8.0))
+			if creature.global_position.distance_to(_player.global_position) < 20.0:
+				chase -= _delta
+				if chase <= 0.0:
+					creature.brain.enabled = false
+					creature.set_meta("chase_left", 8.0)
+					creature.set_meta("rest_left", 5.0)
+				else:
+					creature.set_meta("chase_left", chase)
+			var rest: float = float(creature.get_meta("rest_left", 0.0))
+			if rest > 0.0:
+				creature.set_meta("rest_left", rest - _delta)
+				if rest - _delta <= 0.0:
+					creature.brain.enabled = _started
+		if creature.kind == "bat" and _started and phase in ["dusk", "night", "eclipse"]:
+			var to_player: Vector3 = _player.global_position - creature.global_position
+			to_player.y = 0.0
+			if to_player.length() > 2.0:
+				creature.velocity.x = to_player.normalized().x * 4.5
+				creature.velocity.z = to_player.normalized().z * 4.5
+		if creature.kind == "turret" and _started:
+			var shot: float = float(creature.get_meta("shot_left", 0.0)) - _delta
+			if shot <= 0.0:
+				creature.set_meta("shot_left", 1.0)
+				for foe in _foe_candidates(creature):
+					if foe.global_position.distance_to(creature.global_position) < 18.0:
+						foe.health_node.take_hit({"damage": 12.0, "kind": "pierce",
+							"mode": "projectile", "team": "player", "from": creature, "chain": true})
+						_popup(foe.global_position + Vector3(0, 2.8, 0), "TURRET", Color(0.8, 0.9, 1.0))
+						break
+			else:
+				creature.set_meta("shot_left", shot)
 	for creature in _creatures:
 		if not creature.alive:
 			continue
