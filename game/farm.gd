@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-18,0.1,-14), Vector3(20,0.2,16), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), false)
+	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
@@ -102,7 +102,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	body.add_child(col)
 	body.position = pos
 	add_child(body)
-func _physics_process(delta: float) -> void:
+func _process(delta: float) -> void:
 	var input: Vector2 = touch.stick if touch else Vector2.ZERO
 	player.move_input = Vector2(input.x, -input.y)
 	player.move_yaw = cam_yaw
