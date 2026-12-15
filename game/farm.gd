@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-18,0.1,-14), Vector3(20,0.2,16), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.35,-8), Vector3(6,0.7,6), Color(0.4,0.25,0.12), false)
+	_box(Vector3(12,0.35,-8), Vector3(6,0.7,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
@@ -49,9 +49,13 @@ func _ready() -> void:
 	b.position = Vector2(20,20)
 	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	layer.add_child(b)
-	for i in 24:
-		var t := float(i) / 24.0 * TAU
-		_box(Vector3(12 + cos(t) * 3.4, 0.5, -8 + sin(t) * 3.4), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
+	for i in 13:
+		var x := 8.8 + i * 0.53
+		_box(Vector3(x, 0.5, -11.2), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
+		_box(Vector3(x, 0.5, -4.8), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
+		var z := -11.2 + i * 0.53
+		_box(Vector3(8.8, 0.5, z), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
+		_box(Vector3(15.2, 0.5, z), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
 	for i in 9:
 		var crop := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
