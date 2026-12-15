@@ -330,10 +330,10 @@ func _parse_args() -> void:
 
 func _ensure_input_actions() -> void:
 	var keys := {
-		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
-		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"move_forward": [KEY_E, KEY_W, KEY_UP], "move_back": [KEY_D, KEY_S, KEY_DOWN],
+		"move_left": [KEY_S, KEY_A, KEY_LEFT], "move_right": [KEY_F, KEY_RIGHT],
 		"jump": [KEY_SPACE], "dash": [KEY_SHIFT],
-		"interact": [KEY_E], "craft": [KEY_C], "attack": [KEY_F],
+		"interact": [KEY_G], "craft": [KEY_C], "attack": [KEY_R],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
