@@ -56,6 +56,7 @@ var heirlooms: Array = []
 var farm_plots: Array = []
 var plot_count := 12
 var bait := 10
+var seeds := 9
 var embers := 0
 var mail: Array = []
 var farm_hotbar: Array = ["seed", "water", "meal"]
@@ -120,6 +121,7 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
 	plot_count = clampi(int(parsed.get("plot_count", 12)), 12, 48)
 	bait = int(parsed.get("bait", 10))
+	seeds = int(parsed.get("seeds", 9))
 	embers = int(parsed.get("embers", 0))
 	mail = parsed.get("mail", []) if parsed.get("mail", []) is Array else []
 	meal_affix = str(parsed.get("meal_affix", ""))
@@ -172,7 +174,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "embers": embers, "mail": mail}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "embers": embers, "mail": mail}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:

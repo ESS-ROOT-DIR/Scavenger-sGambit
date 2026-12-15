@@ -122,7 +122,7 @@ func _nearest_plot() -> int:
 	return best
 func _on_button(kind: String) -> void:
 	if kind == "Bag":
-		_say("Bag herbs %d bait %d embers %d plots %d shards %d" % [meta.farm_herbs, meta.bait, meta.embers, meta.plot_count, meta.shards])
+		_say("BAG\nSeeds %d  Herbs %d\nBait %d  Embers %d\nFish %s  Meals %d  Potions %d\nPlots %d  Shards %d" % [meta.seeds, meta.farm_herbs, meta.bait, meta.embers, str(meta.fish_stock), meta.meals, meta.potions, meta.plot_count, meta.shards])
 		return
 	var i := _nearest_plot()
 	if player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
@@ -138,17 +138,20 @@ func _on_button(kind: String) -> void:
 		if kind == "Interact" and str(plot.state) == "empty":
 			plot.state = "tilled"
 			_say("Tilled plot %d" % (i + 1))
-		elif kind == "Use" and selected == 0 and str(plot.state) == "tilled":
+		elif kind == "Use" and selected == 0 and str(plot.state) == "tilled" and meta.seeds > 0:
+			meta.seeds -= 1
 			plot.state = "growing"
 			plot.planted_at = int(Time.get_unix_time_from_system())
-			_say("Planted plot %d" % (i + 1))
+			_say("Planted plot %d seeds %d" % [i + 1, meta.seeds])
 		elif kind == "Use" and selected == 1 and str(plot.state) == "growing":
 			plot.state = "ready"
 			_say("Watered ready plot %d" % (i + 1))
 		elif kind == "Interact" and str(plot.state) == "ready":
 			plot.state = "empty"
 			meta.farm_herbs += 2
-			_say("Harvested herbs %d" % meta.farm_herbs)
+			var got := randi_range(0, 3)
+			meta.seeds += got
+			_say("Harvested +2 herbs +%d seeds (seeds %d)" % [got, meta.seeds])
 		else:
 			_say("Plot %d %s" % [i + 1, str(plot.state)])
 		meta.farm_plots[i] = plot
