@@ -1413,8 +1413,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		_popup(body.global_position + Vector3(0, 2.4, 0),
 			("CRIT " if bool(hit.get("crit", false)) else "") + str(int(round(amount))),
 			Color(1.0, 0.4, 0.2) if bool(hit.get("crit", false)) else Color(1.0, 0.85, 0.4))
-		if body.global_position.distance_to(_player.global_position) < 25.0:
-			_beep(220.0, 0.07)
+		_sound.play_at("hit", body.global_position)
 	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
 			or str(_best_weapon().title) == "Arc Staff") \
 			and not bool(hit.get("chain", false)):
