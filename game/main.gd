@@ -49,6 +49,7 @@ var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _env: WorldEnvironment
 var _hud: Label
+var _minimap: Control
 var _hp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
@@ -256,15 +257,15 @@ func _ready() -> void:
 	_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud)
-	var minimap: Control = preload("res://game/minimap.gd").new()
-	minimap.main = self
-	minimap.anchor_left = 1.0
-	minimap.anchor_right = 1.0
-	minimap.offset_left = -166
-	minimap.offset_right = -16
-	minimap.offset_top = 16
-	minimap.offset_bottom = 166
-	layer.add_child(minimap)
+	_minimap = preload("res://game/minimap.gd").new()
+	_minimap.main = self
+	_minimap.anchor_left = 1.0
+	_minimap.anchor_right = 1.0
+	_minimap.offset_left = -166
+	_minimap.offset_right = -16
+	_minimap.offset_top = 16
+	_minimap.offset_bottom = 166
+	layer.add_child(_minimap)
 	_hp_bar = ProgressBar.new()
 	_hp_bar.position = Vector2(16, 150)
 	_hp_bar.size = Vector2(280, 26)
@@ -321,7 +322,6 @@ func _ready() -> void:
 	pause_btn.offset_bottom = 232
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
-	build_act(act)
 	_show_main_menu()
 
 func _load_catalogs() -> void:
@@ -842,6 +842,8 @@ func _process(delta: float) -> void:
 		_touch.visible = _started or _farm_mode
 	if _world:
 		_world.visible = _started
+	if _minimap:
+		_minimap.visible = _started
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
@@ -1056,6 +1058,8 @@ func _enter_farm() -> void:
 	_show_toast("Homestead: walk around, Craft button opens farm")
 
 func _show_class_select() -> void:
+	if _terrain == null:
+		build_act(act)
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	_panel_button("PLAY  |  HOMESTEAD  |  STORE  |  COLLECTION", false, func() -> void: pass)

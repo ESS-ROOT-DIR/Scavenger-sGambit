@@ -118,6 +118,8 @@ func _test_main_scene() -> void:
 	check("main scene loads", scene != null)
 	var main: Node = scene.instantiate()
 	root.add_child(main)
+	await process_frame
+	main.build_act(0)
 	await physics_frame
 	await physics_frame
 	check("terrain built", main.get_node_or_null("World/Heightmap") != null)
@@ -378,6 +380,8 @@ func _test_touch_controls() -> void:
 func _test_brain() -> void:
 	var main: Node3D = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
+	await process_frame
+	main.build_act(0)
 	await process_frame
 	main._start_run("shield")
 	var rival: Node3D = main._rivals[0]
