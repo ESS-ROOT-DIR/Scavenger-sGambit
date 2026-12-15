@@ -79,6 +79,8 @@ func setup(creature_kind: String) -> void:
 	brain.behaviour = "flee" if kind in ["rat", "rabbit"] else "hunt"
 	add_child(brain)
 	var anim: Node = LimbAnim.new()
+	anim.name = "LimbAnim"
+	anim.kind = kind
 	anim.body = self
 	anim.rig = rig
 	add_child(anim)

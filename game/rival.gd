@@ -81,6 +81,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	brain.name = "Brain"
 	add_child(brain)
 	_anim = LimbAnim.new()
+	_anim.name = "LimbAnim"
 	_anim.show_held = false
 	_anim.body = self
 	_anim.rig = rig
@@ -137,6 +138,11 @@ func refresh_weapon_visual() -> void:
 func respawn(at: Vector3) -> void:
 	health_node.health = health_node.max_health
 	visible = true
+	if _anim != null and _anim.has_method("reset_pose"):
+		_anim.reset_pose()
+	if _visual != null:
+		_visual.rotation.x = 0.0
+		_visual.scale = Vector3.ONE
 	global_position = at
 	velocity = Vector3.ZERO
 	refresh_label()

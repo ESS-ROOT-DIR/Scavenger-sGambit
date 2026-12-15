@@ -13,6 +13,7 @@ const FishingSession := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const MainScript := preload("res://game/main.gd")
+const Platform := preload("res://addons/procgen/platform.gd")
 
 var failures := 0
 
@@ -34,7 +35,9 @@ func _init() -> void:
 	_test_farm_rules()
 	_test_farm_visuals()
 	_test_farm_weather_mailbox()
+	_test_biome_identity()
 	_test_heirlooms()
+	_test_difficulty_gates()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -575,6 +578,17 @@ func _test_brain() -> void:
 			beast = creature
 	check("beast has brain", beast != null and beast.get_node_or_null("Brain") != null)
 	check("structures built", main._structures.size() == 6, main._structures)
+	var scatter_root: Node3D = main.get_node_or_null("World/ProcScatter")
+	check("scatter kept and unshifted", scatter_root != null
+		and absf(scatter_root.position.y) < 0.001,
+		scatter_root.position if scatter_root else "missing")
+	check("scatter positive control dressed", scatter_root != null
+		and scatter_root.get_child_count() > 20,
+		scatter_root.get_child_count() if scatter_root else 0)
+	var excluded := false
+	for kind in main._structures:
+		excluded = excluded or kind in MainScript.STRUCTURE_EXCLUDE
+	check("no context structures on ring", not excluded, main._structures)
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
 	main._cam_yaw = 1.2
@@ -980,6 +994,53 @@ func _test_rival_state() -> void:
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
 	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
 
+func _test_difficulty_gates() -> void:
+	var m := Meta.new()
+	m.wipe(31337, false)
+	check("fresh save Normal only, cycle stays Normal",
+		m.max_difficulty() == 0 and m.cycle_difficulty() == 0
+		and not m.difficulty_unlocked(1))
+	m.best_act = 3
+	check("clearing Act 2 unlocks Hard, cycle wraps at ceiling",
+		m.difficulty_unlocked(1) and m.cycle_difficulty() == 1
+		and m.cycle_difficulty() == 0 and not m.difficulty_unlocked(2))
+	m.record_victory()
+	check("victory unlocks Nightmare, not Hell",
+		m.difficulty_unlocked(2) and not m.difficulty_unlocked(3))
+	m.record_act_clear(2, 0)
+	check("Act 3 clear on Normal does not unlock Hell",
+		not m.difficulty_unlocked(3))
+	m.record_act_clear(2, 2)
+	check("Act 3 clear on Nightmare unlocks Hell",
+		m.difficulty_unlocked(3) and m.max_difficulty() == 3)
+	m.shards = 999
+	m.best_act = 3
+	check("Monk refused before Act 3 clear, shards kept",
+		not m.buy_unlock("class_monk") and m.shards == 999
+		and not m.has_unlock("class_monk"))
+	m.best_act = 4
+	check("Monk sells after Act 3 clear for 300",
+		m.buy_unlock("class_monk") and m.shards == 699
+		and m.has_unlock("class_monk"))
+	var legacy := Meta.new()
+	legacy.apply_parsed({"difficulty": 3, "version": 4}, 999)
+	check("legacy Hell save grandfathered", legacy.difficulty_unlocked(3))
+	var parsed: Variant = JSON.parse_string(JSON.stringify(m.to_dict()))
+	var back := Meta.new()
+	back.apply_parsed(parsed)
+	check("gates survive save round trip",
+		back.victories == 1 and back.nightmare_act3_clear
+		and back.max_difficulty() == 3 and back.has_unlock("class_monk"))
+	check("enemy scaling table Hell",
+		absf(Meta.enemy_hp_mult(3) - 1.9) < 0.001
+		and absf(Meta.enemy_damage_mult(3) - 1.6) < 0.001
+		and absf(Meta.reward_mult(3) - 3.25) < 0.001
+		and Meta.enemy_hp_mult(0) == 1.0)
+	m.wipe(31338, false)
+	check("wipe resets gates and Monk",
+		m.max_difficulty() == 0 and m.victories == 0
+		and not m.monk_gate_met() and not m.has_unlock("class_monk"))
+
 func _test_heirlooms() -> void:
 	var m := Meta.new()
 	m.wipe(777, false)
@@ -1147,3 +1208,39 @@ func _test_farm_weather_mailbox() -> void:
 	var added := Mailbox.daily(box, state, 6, "rain")
 	check("daily forecast nemesis pun", added == 3, box)
 	check("daily idempotent", Mailbox.daily(box, state, 6, "rain") == 0 and box.size() == 3)
+
+
+func _test_biome_identity() -> void:
+	var tints: Dictionary = MainScript.BIOME_TINTS
+	check("biome tints cover acts", tints.has("meadow") and tints.has("forest")
+		and tints.has("desert") and tints.has("snow"))
+	check("biome canopies differ", tints["meadow"]["canopy"] != tints["desert"]["canopy"]
+		and tints["forest"]["canopy"] != tints["snow"]["canopy"])
+	check("biome spires differ", tints["desert"]["spire"] != tints["snow"]["spire"])
+	# Seeded biome-weighted picks: same seed, same sequence, and
+	# the positive control that weights actually steer by biome.
+	for biome in ["meadow", "desert", "snow"]:
+		var seqs := []
+		for run in 2:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 12345
+			var data := {"placed_kinds": []}
+			var seq := []
+			for i in 6:
+				var kind := Platform._pick(rng, biome, data)
+				seq.append(kind)
+				data["placed_kinds"].append(kind)
+			seqs.append(seq)
+		check("seeded structure picks deterministic " + biome,
+			seqs[0] == seqs[1], seqs)
+	var desert_kinds := {}
+	var meadow_kinds := {}
+	for seed_v in range(200):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_v
+		desert_kinds[Platform._pick(rng, "desert", {"placed_kinds": []})] = true
+		var rng2 := RandomNumberGenerator.new()
+		rng2.seed = seed_v
+		meadow_kinds[Platform._pick(rng2, "meadow", {"placed_kinds": []})] = true
+	check("desert weights offer pyramid", desert_kinds.has("pyramid"), desert_kinds.keys())
+	check("meadow weights never pyramid", not meadow_kinds.has("pyramid"), meadow_kinds.keys())

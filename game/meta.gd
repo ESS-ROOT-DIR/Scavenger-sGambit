@@ -5,7 +5,7 @@ extends RefCounted
 ## runs; meta widens options, it does not buy wins.
 
 const PATH := "user://meta.json"
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const RivalState := preload("res://game/rival_state.gd")
 const Fishing := preload("res://game/fishing.gd")
 
@@ -25,7 +25,7 @@ const UNLOCKS := {
 	"class_climber": {"title": "Unlock Climber", "cost": 120, "desc": "Playable Climber Stalker class."},
 	"class_mage": {"title": "Unlock Mage", "cost": 180, "desc": "Playable Mage Arcanist class."},
 	"class_bomber": {"title": "Unlock Bomber", "cost": 150, "desc": "Playable Bomber Sapper class."},
-	"class_monk": {"title": "Unlock Monk", "cost": 300, "desc": "Playable Monk class. Fists only, mob farmer."},
+	"class_monk": {"title": "Unlock Monk", "cost": 300, "desc": "Playable Monk class. Fists only, mob farmer. Late gate: clear Act 3 first."},
 	"shrine_mastery": {"title": "Shrine Mastery", "cost": 150,
 		"desc": "Reroll a relic draft once per act."},
 }
@@ -36,6 +36,13 @@ var best_act := 0
 var unlocks: Array = []
 var last_class := "shield"
 var difficulty := 0
+## Difficulty gates: Hard after clearing Act 2, Nightmare after a
+## victory, Hell after clearing Act 3 on Nightmare. The unlocked
+## ceiling persists so a legacy save that already selected a tier
+## keeps it; progress only ever raises the ceiling.
+var victories := 0
+var nightmare_act3_clear := false
+var difficulty_unlocked_max := 0
 var farm_herbs := 0
 var potions := 0
 var fish_stock: Dictionary = {}
@@ -108,6 +115,13 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	unlocks = raw_unlocks if raw_unlocks is Array else []
 	last_class = str(parsed.get("last_class", "shield"))
 	difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
+	victories = maxi(0, int(parsed.get("victories", 0)))
+	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
+	## Legacy saves predate gates: whatever tier was selected stays
+	## unlocked. New progress raises the ceiling from there.
+	difficulty_unlocked_max = clampi(maxi(
+		int(parsed.get("difficulty_unlocked_max", 0)), difficulty), 0, 3)
+	_refresh_difficulty_ceiling()
 	farm_herbs = int(parsed.get("farm_herbs", 0))
 	potions = int(parsed.get("potions", 0))
 	fish_stock = _clean_stock(parsed.get("fish_stock", null), int(parsed.get("fish", 0)))
@@ -158,6 +172,9 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	best_act = 0
 	unlocks = []
 	difficulty = 0
+	victories = 0
+	nightmare_act3_clear = false
+	difficulty_unlocked_max = 0
 	farm_herbs = 0
 	potions = 0
 	fish_stock = {}
@@ -174,7 +191,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "embers": embers, "mail": mail}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "embers": embers, "mail": mail}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
@@ -190,6 +207,8 @@ func has_unlock(id: String) -> bool:
 func buy_unlock(id: String) -> bool:
 	if has_unlock(id) or not UNLOCKS.has(id):
 		return false
+	if id == "class_monk" and not monk_gate_met():
+		return false
 	var cost := int(UNLOCKS[id]["cost"])
 	if shards < cost:
 		return false
@@ -197,6 +216,76 @@ func buy_unlock(id: String) -> bool:
 	unlocks.append(id)
 	save_meta()
 	return true
+
+## Difficulty and late-gate rules. Pure reads off meta state so the
+## settings panel, store, and tests all ask the same questions.
+## best_act is act+1 at build time, so clearing Act 2 (entering
+## Act 3) reads best_act >= 3 and clearing Act 3 reads >= 4.
+const DIFFICULTY_NAMES := ["Normal", "Hard", "Nightmare", "Hell"]
+
+static func enemy_hp_mult(d: int) -> float:
+	return 1.0 + clampi(d, 0, 3) * 0.3
+
+static func enemy_damage_mult(d: int) -> float:
+	return 1.0 + clampi(d, 0, 3) * 0.2
+
+static func reward_mult(d: int) -> float:
+	return 1.0 + clampi(d, 0, 3) * 0.75
+
+func _progress_ceiling() -> int:
+	if nightmare_act3_clear:
+		return 3
+	if victories >= 1:
+		return 2
+	if best_act >= 3:
+		return 1
+	return 0
+
+func _refresh_difficulty_ceiling() -> void:
+	difficulty_unlocked_max = maxi(difficulty_unlocked_max,
+		_progress_ceiling())
+
+func difficulty_unlocked(d: int) -> bool:
+	_refresh_difficulty_ceiling()
+	return clampi(d, 0, 3) <= difficulty_unlocked_max
+
+func max_difficulty() -> int:
+	_refresh_difficulty_ceiling()
+	return difficulty_unlocked_max
+
+## Cycles only through unlocked tiers; locked tiers are never
+## selectable, and the gate text says what opens the next one.
+func cycle_difficulty() -> int:
+	difficulty = (difficulty + 1) % (max_difficulty() + 1)
+	save_meta()
+	return difficulty
+
+func next_difficulty_gate_text() -> String:
+	match max_difficulty():
+		0:
+			return "Hard unlocks: clear Act 2."
+		1:
+			return "Nightmare unlocks: win a run."
+		2:
+			return "Hell unlocks: clear Act 3 on Nightmare."
+	return "All difficulties unlocked."
+
+func record_act_clear(act_index: int, at_difficulty: int) -> void:
+	if act_index == 2 and at_difficulty >= 2:
+		nightmare_act3_clear = true
+	_refresh_difficulty_ceiling()
+	save_meta()
+
+func record_victory() -> void:
+	victories += 1
+	_refresh_difficulty_ceiling()
+	save_meta()
+
+## Monk is the late class: 300 shards is one good run, so the real
+## gate is mastery. Clear Act 3 (reach the Apex) before the store
+## will sell him.
+func monk_gate_met() -> bool:
+	return best_act >= 4
 
 func fish_total() -> int:
 	var n := 0

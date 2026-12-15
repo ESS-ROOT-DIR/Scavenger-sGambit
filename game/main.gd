@@ -36,6 +36,35 @@ const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
 const RIVAL_COUNT := 7
+## Biome identity tints for resource nodes and spires. Scaffold
+## biomes today (meadow/forest/desert/snow); ruin/wastes/sanctum
+## entries ready so real act biomes drop in without rework.
+const BIOME_TINTS := {
+	"meadow": {"canopy": Color(0.3, 0.58, 0.34), "trunk": Color(0.55, 0.4, 0.28),
+		"rock": Color(0.62, 0.62, 0.68), "herb": Color(0.45, 0.85, 0.45),
+		"spire": Color(0.55, 0.54, 0.6)},
+	"forest": {"canopy": Color(0.16, 0.38, 0.22), "trunk": Color(0.4, 0.28, 0.18),
+		"rock": Color(0.5, 0.52, 0.46), "herb": Color(0.3, 0.7, 0.4),
+		"spire": Color(0.45, 0.48, 0.44)},
+	"desert": {"canopy": Color(0.62, 0.5, 0.3), "trunk": Color(0.6, 0.45, 0.3),
+		"rock": Color(0.78, 0.6, 0.38), "herb": Color(0.55, 0.65, 0.35),
+		"spire": Color(0.8, 0.62, 0.4)},
+	"snow": {"canopy": Color(0.25, 0.45, 0.42), "trunk": Color(0.45, 0.35, 0.28),
+		"rock": Color(0.62, 0.7, 0.8), "herb": Color(0.6, 0.85, 0.75),
+		"spire": Color(0.75, 0.82, 0.92)},
+	"ruin": {"canopy": Color(0.35, 0.45, 0.3), "trunk": Color(0.42, 0.36, 0.3),
+		"rock": Color(0.55, 0.55, 0.5), "herb": Color(0.5, 0.75, 0.45),
+		"spire": Color(0.5, 0.5, 0.48)},
+	"wastes": {"canopy": Color(0.45, 0.38, 0.3), "trunk": Color(0.35, 0.28, 0.22),
+		"rock": Color(0.5, 0.42, 0.38), "herb": Color(0.6, 0.55, 0.35),
+		"spire": Color(0.42, 0.36, 0.34)},
+	"sanctum": {"canopy": Color(0.55, 0.65, 0.8), "trunk": Color(0.6, 0.58, 0.65),
+		"rock": Color(0.8, 0.82, 0.9), "herb": Color(0.75, 0.9, 0.95),
+		"spire": Color(0.85, 0.88, 0.98)},
+}
+## Structure kinds that need map context (water, crossing, slope);
+## biome weights may offer them, the ring anchors cannot host them.
+const STRUCTURE_EXCLUDE := ["bridge", "stairs", "dock", "aqueduct"]
 
 var run_seed := 1
 var _texture_quality := "best"
@@ -101,6 +130,7 @@ var _player_health: Node
 var _player_attacker: Node3D
 var _sound: Node
 var _structures: Array = []
+var _biome := "meadow"
 var _panel_id := ""
 var _act_cleared := false
 var _champion_dead := false
@@ -222,6 +252,7 @@ func _ready() -> void:
 	_player_attacker.weapon = _abilities.weapons[0]
 	_player.add_child(_player_attacker)
 	var anim: Node = LimbAnim.new()
+	anim.name = "LimbAnim"
 	anim.show_held = false
 	anim.body = _player
 	for child in _player.get_children():
@@ -454,6 +485,7 @@ func build_act(new_act: int) -> void:
 	for child in _world.get_children():
 		child.queue_free()
 	var info: Dictionary = RunConfig.ACTS[act]
+	_biome = str(info["scaffold_biome"])
 	var act_seed := RunConfig.derive_seed(run_seed, act)
 	_terrain = Heightmap.new(act_seed, MAP_SIZE, str(info["scaffold_biome"]))
 	# Chaos profile per act: amplitude, wavelength, ridge, valley,
@@ -503,15 +535,14 @@ func build_act(new_act: int) -> void:
 	_place_rivals(spawns)
 	_update_phase(true)
 
-## Toolbox structures on flattened pads: tower, ruin, hut, camp,
-## watchtower, gate, ring, pillars, fort, keep, temple, arena,
-## barn, lighthouse, market, shrine. Seeded pick, six per act,
-## climbable walls join the climbable group for motor and Brain.
+## Toolbox structures on flattened pads, six per act, picked by
+## seeded biome weights (Platform.BIOMES) so the same seed rebuilds
+## the same act and desert/snow acts grow their signature kinds
+## (pyramid, igloo, treehouse, graveyard). Context kinds that need
+## water or a crossing are rerolled. Climbable walls join the
+## climbable group for motor and Brain.
 func _build_structures(act_seed: int, biome: String) -> void:
 	_structures.clear()
-	var kinds := ["tower", "ruin", "hut", "camp", "watchtower", "gate",
-		"ring", "pillars", "barn", "market", "shrine", "lighthouse"]
-	kinds.shuffle()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed ^ 0x57A7
 	var data := {"seed": act_seed, "size": MAP_SIZE, "ramps": [],
@@ -524,13 +555,39 @@ func _build_structures(act_seed: int, biome: String) -> void:
 		var angle := TAU * float(i) / 6.0 + 0.4
 		var at := Vector2(cos(angle), sin(angle)) * 24.0
 		_structure_anchors.append(at)
-		Platform.structure(kinds[i % kinds.size()], rng, data, at, angle + PI)
+		var kind := "hut"
+		for attempt in 12:
+			kind = Platform._pick(rng, biome, data)
+			if kind not in STRUCTURE_EXCLUDE:
+				break
+		if kind in STRUCTURE_EXCLUDE:
+			kind = "hut"
+		Platform.structure(kind, rng, data, at,
+			angle + PI + rng.randf_range(-0.35, 0.35))
 	_structures = data["placed_kinds"].duplicate()
 	var built: Dictionary = Platform.build(_world, data, _terrain)
+	# no_ground makes Platform.build return before its scatter pass,
+	# so run the biome scatter here: tufts/stones/flowers rooted at
+	# sampled terrain height, clear of structures. Anchor shift
+	# below must never touch this root.
+	var scatter_root := Node3D.new()
+	scatter_root.name = "ProcScatter"
+	var stale_scatter := _world.get_node_or_null("ProcScatter")
+	if stale_scatter:
+		# Queue-freed sibling would mangle the new root's name.
+		_world.remove_child(stale_scatter)
+		stale_scatter.free()
+	_world.add_child(scatter_root)
+	Platform._scatter(scatter_root, data, _terrain)
 	for key in built:
 		for node in built[key]:
 			if key in ["ground"]:
 				node.queue_free()
+			elif key in ["scatter"]:
+				# Scatter roots at sampled terrain height already;
+				# the anchor shift below would float/sink the whole
+				# scatter sheet by one pad's height. Leave it.
+				pass
 			elif node is Node3D:
 				var anchor: Vector2 = _structure_anchors[0]
 				var best := 1e9
@@ -579,13 +636,13 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		_rivals[i].scale = Vector3.ONE
 		if act < 3:
 			_rivals[i].rival_name = RIVAL_NAMES[i]
-			_rivals[i].max_health = RIVAL_HP[i] * (1.0 + _meta.difficulty * 0.3)
+			_rivals[i].max_health = RIVAL_HP[i] * Meta.enemy_hp_mult(_meta.difficulty)
 			_rivals[i].health = _rivals[i].max_health
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
 		champ.rival_name = "Apex Champion"
-		champ.max_health = 280.0 * (1.0 + _meta.difficulty * 0.3)
+		champ.max_health = 280.0 * Meta.enemy_hp_mult(_meta.difficulty)
 		champ.health = champ.max_health
 		champ.scale = Vector3.ONE * 1.35
 		if not _has_title(champ.abilities, "Sword"):
@@ -642,6 +699,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	node.rotation.y = rng.randf_range(0.0, TAU)
 	var s := rng.randf_range(0.85, 1.3)
 	node.scale = Vector3.ONE * s
+	var tint: Dictionary = BIOME_TINTS.get(_biome, BIOME_TINTS["meadow"])
 	match kind:
 		"tree":
 			var trunk := MeshInstance3D.new()
@@ -651,7 +709,8 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 			cyl.height = 1.7
 			trunk.mesh = cyl
 			trunk.position.y = 0.85
-			trunk.material_override = Textures.material("bark", Color(0.55, 0.4, 0.28), 0.8)
+			trunk.material_override = Textures.material("bark", tint["trunk"], 0.8)
+			trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(trunk)
 			var canopy := MeshInstance3D.new()
 			var cone := CylinderMesh.new()
@@ -660,8 +719,34 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 			cone.height = 2.9
 			canopy.mesh = cone
 			canopy.position.y = 3.0
-			canopy.material_override = Textures.material("leaf", Color(0.3, 0.58, 0.34), 0.9)
+			canopy.material_override = Textures.material("leaf", tint["canopy"], 0.9)
+			canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(canopy)
+			if _biome in ["snow", "sanctum"]:
+				var cap := MeshInstance3D.new()
+				var cap_cone := CylinderMesh.new()
+				cap_cone.top_radius = 0.04
+				cap_cone.bottom_radius = 0.55
+				cap_cone.height = 1.1
+				cap.mesh = cap_cone
+				cap.position.y = 4.15
+				cap.material_override = Textures.material("snow", Color(0.94, 0.96, 1.0), 0.9)
+				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				node.add_child(cap)
+			elif _biome in ["desert", "wastes"]:
+				canopy.scale = Vector3(0.55, 0.7, 0.55)
+				for side in [-1.0, 1.0]:
+					var branch := MeshInstance3D.new()
+					var bcyl := CylinderMesh.new()
+					bcyl.top_radius = 0.04
+					bcyl.bottom_radius = 0.09
+					bcyl.height = 1.3
+					branch.mesh = bcyl
+					branch.position = Vector3(side * 0.45, 2.2, 0)
+					branch.rotation_degrees.z = side * 55.0
+					branch.material_override = Textures.material("bark", tint["trunk"], 0.8)
+					branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					node.add_child(branch)
 		"rock", "iron":
 			var rock := MeshInstance3D.new()
 			var sphere := SphereMesh.new()
@@ -670,7 +755,8 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 			rock.mesh = sphere
 			rock.position.y = 0.4
 			rock.material_override = Textures.material("stone",
-				Color(0.72, 0.52, 0.38) if kind == "iron" else Color(0.62, 0.62, 0.68), 0.9)
+				Color(0.72, 0.52, 0.38) if kind == "iron" else tint["rock"], 0.9)
+			rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(rock)
 			if kind == "iron":
 				for i in 3:
@@ -694,7 +780,8 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 				sprig.position = Vector3(rng.randf_range(-0.45, 0.45), 0.35,
 					rng.randf_range(-0.45, 0.45))
 				sprig.material_override = Textures.material("leaf",
-					Color(0.45, 0.85, 0.45), 1.2)
+					tint["herb"], 1.2)
+				sprig.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.add_child(sprig)
 	_world.add_child(node)
 	node.health_node.damaged.connect(_on_node_damaged.bind(node))
@@ -757,7 +844,9 @@ func _spires(act_seed: int) -> void:
 		spire.position = _terrain.ground_position(x, z, cone.height * 0.32)
 		spire.rotation_degrees = Vector3(rng.randf_range(-7, 7), rng.randf_range(0, 360),
 			rng.randf_range(-7, 7))
-		spire.material_override = Textures.material("stone", Color(0.55, 0.54, 0.6), 0.55)
+		spire.material_override = Textures.material("stone",
+			BIOME_TINTS.get(_biome, BIOME_TINTS["meadow"])["spire"], 0.55)
+		spire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_world.add_child(spire)
 		placed += 1
 
@@ -1088,16 +1177,26 @@ func _show_class_select() -> void:
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
-		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
+		var lock_text := ""
+		if locked:
+			lock_text = " [LOCKED: clear Act 3 + 300 shards]" if id == "monk" and not _meta.monk_gate_met() else " [LOCKED]"
+		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _show_match_settings() -> void:
-	_open_panel("Settings\nSeed %s  Dev %s  Difficulty %d" % [RunConfig.seed_code(run_seed), "ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"), _meta.difficulty], "settings")
+	var d: int = _meta.difficulty
+	_open_panel("Settings\nSeed %s  Dev %s\nDifficulty: %s (rewards x%.2f, enemy HP +%d%%, damage +%d%%)\n%s" % [
+		RunConfig.seed_code(run_seed),
+		"ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"),
+		Meta.DIFFICULTY_NAMES[d], Meta.reward_mult(d),
+		int(round((Meta.enemy_hp_mult(d) - 1.0) * 100.0)),
+		int(round((Meta.enemy_damage_mult(d) - 1.0) * 100.0)),
+		_meta.next_difficulty_gate_text()], "settings")
 	_panel_button("Cycle Dev Mode OFF / GOD / ASCENDED", true, func() -> void: _toggle_dev_mode(); _show_match_settings())
 	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
-	_panel_button("Cycle Difficulty", true, func() -> void: _meta.difficulty = (_meta.difficulty + 1) % 4; _meta.save_meta(); _show_match_settings())
+	_panel_button("Cycle Difficulty (unlocked tiers only)", true, func() -> void: _meta.cycle_difficulty(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
@@ -1478,9 +1577,11 @@ func _toggle_use_panel() -> void:
 		for id in Meta.UNLOCKS:
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
-			_panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
-				info["desc"], "  owned" if owned else ""],
-				not owned and _meta.shards >= int(info["cost"]),
+			var gated: bool = id == "class_monk" and not _meta.monk_gate_met()
+			_panel_button("%s (%d shards): %s%s%s" % [info["title"], info["cost"],
+				info["desc"], "  owned" if owned else "",
+				"  [clear Act 3 first]" if gated and not owned else ""],
+				not owned and not gated and _meta.shards >= int(info["cost"]),
 				_buy_unlock.bind(id))
 		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
 			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
@@ -1746,6 +1847,9 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		return (forward + Vector3.UP * 0.06).normalized()
 	return _player_attacker.lead(best.global_position + Vector3(0, 0.8, 0), weapon)
 
+func _body_anim(body: Node3D) -> Node:
+	return body.get_node_or_null("LimbAnim") if body != null else null
+
 func _disable_body(body: Node3D) -> void:
 	if body.get("brain") != null:
 		body.brain.enabled = false
@@ -1845,6 +1949,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
 	if amount > 0.0:
 		_blood(body.global_position + Vector3(0, 1.2, 0), amount)
+		var body_anim := _body_anim(body)
+		if body_anim != null:
+			body_anim.flinch(hit.get("direction", Vector3.ZERO), bool(hit.get("crit", false)))
+			body_anim.hit_flash(bool(hit.get("crit", false)))
 		if body.get("_visual") != null:
 			body._visual.scale = Vector3(1.15, 0.85, 1.15)
 		_popup(body.global_position + Vector3(0, 2.4, 0),
@@ -1884,7 +1992,11 @@ func _on_rival_died(rival: Node3D) -> void:
 	if act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
 	_disable_body(rival)
-	rival.visible = false
+	var rival_anim := _body_anim(rival)
+	if rival_anim != null:
+		rival_anim.start_death_fall()
+	else:
+		rival.visible = false
 	rival.set_meta("respawn_left", 12.0)
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
 		_player_health.health = minf(_max_health, _player_health.health + 5.0)
@@ -1911,7 +2023,11 @@ func _on_rival_died(rival: Node3D) -> void:
 func _on_creature_died(creature: Node3D) -> void:
 	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
-	creature.visible = false
+	var creature_anim := _body_anim(creature)
+	if creature_anim != null:
+		creature_anim.start_death_fall()
+	else:
+		creature.visible = false
 	if _sound:
 		_sound.play_at("die", creature.global_position)
 	if creature.health_node.last_attacker == _player:
@@ -1921,15 +2037,19 @@ func _on_creature_died(creature: Node3D) -> void:
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
-func _on_player_damaged(amount: float, _hit: Dictionary) -> void:
+func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_health = _player_health.health
 	if amount > 0.0:
 		_blood(_player.global_position + Vector3(0, 1.2, 0), amount)
+		var player_anim := _body_anim(_player)
+		if player_anim != null:
+			player_anim.flinch(hit.get("direction", Vector3.ZERO), bool(hit.get("crit", false)))
+			player_anim.hit_flash(bool(hit.get("crit", false)))
 		_shake = 0.35
 		_beep(110.0, 0.12)
 
 func _earn_shards(amount: int) -> void:
-	var exact: float = amount * (1.0 + _meta.difficulty * 0.75) + float(get_meta("shard_remainder", 0.0))
+	var exact: float = amount * Meta.reward_mult(_meta.difficulty) + float(get_meta("shard_remainder", 0.0))
 	var scaled := int(floor(exact))
 	set_meta("shard_remainder", exact - scaled)
 	_meta.earn(scaled)
@@ -2376,6 +2496,7 @@ func _complete_act() -> void:
 	_act_cleared = true
 	_portal_open = false
 	_stats["acts"] += 1
+	_meta.record_act_clear(act, _meta.difficulty)
 	_earn_shards(10)
 	if act >= 3:
 		_end_run(true)
@@ -2428,7 +2549,11 @@ func _advance_act() -> void:
 	build_act(act + 1)
 
 func _end_run(victory: bool) -> void:
+	if _run_over:
+		return
 	_run_over = true
+	if victory:
+		_meta.record_victory()
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:
@@ -2628,6 +2753,14 @@ func _spawn_creatures(act_seed: int) -> void:
 		for i in int(plan[kind]):
 			var creature: Node3D = Creature.new()
 			creature.setup(kind)
+			## Difficulty scales hostile creatures on the same table
+			## as rivals: HP +30%/tier, damage +20%/tier. Prey
+			## (rabbit) and the friendly turret do not scale.
+			if kind in ["bat", "rat", "beast", "raider_grunt", "raider_mage", "raider_bomber"]:
+				creature.health_node.max_health *= Meta.enemy_hp_mult(_meta.difficulty)
+				creature.health_node.health = creature.health_node.max_health
+				creature.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty)
+				creature.refresh_label()
 			var angle := rng.randf_range(0.0, TAU)
 			var radius := rng.randf_range(14.0, 48.0)
 			var x := cos(angle) * radius
@@ -2706,7 +2839,7 @@ func _tick_creatures(_delta: float) -> void:
 		if creature.kind == "rat":
 			var cornered: bool = creature.health < creature.max_health * 0.35
 			creature.brain.behaviour = "hunt" if cornered else "flee"
-			creature.attacker.damage_scale = 3.0 if cornered else 1.0
+			creature.attacker.damage_scale = (3.0 if cornered else 1.0) * Meta.enemy_damage_mult(_meta.difficulty)
 			if cornered and _started and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":

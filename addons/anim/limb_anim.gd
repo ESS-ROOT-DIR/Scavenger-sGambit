@@ -32,6 +32,7 @@ const HELD := {
 
 var body: Node
 var rig: Node3D
+var kind := ""
 var _phase := 0.0
 var _attack := 1.0
 var _style := "punch"
@@ -40,9 +41,90 @@ var _shown := ""
 var _held: Array = []
 var _attack_time := ATTACK_TIME
 var _flinch := 0.0
+var _flinch_pitch := 0.0
+var _flinch_roll := 0.0
+var _flash_left := 0.0
+var _flash_meshes: Array = []
+var _flap_phase := 0.0
+var _rig_base_y := 0.0
+var _rig_base_ready := false
+var _death_left := 0.0
+var _death_total := 0.45
 var show_held := true
-func flinch() -> void:
-	_flinch = 1.0
+
+## Directional recoil. world_dir is the direction the hit travels.
+## A frontal hit throws head/arms back; a side hit rolls the pose.
+func flinch(world_dir: Vector3 = Vector3.ZERO, crit: bool = false) -> void:
+	_flinch = 1.25 if crit else 1.0
+	var local := Vector3(0, 0, 1)
+	if body != null and world_dir.length() > 0.01:
+		var facing: Vector3 = body.get("facing") if body.get("facing") != null else Vector3(0, 0, -1)
+		facing.y = 0.0
+		if facing.length() > 0.01:
+			facing = facing.normalized()
+			var right := Vector3(-facing.z, 0, facing.x)
+			var dir := world_dir.normalized()
+			local = Vector3(dir.dot(right), 0, -dir.dot(facing))
+	_flinch_pitch = clampf(local.z, -1.0, 1.0)
+	_flinch_roll = clampf(local.x, -1.0, 1.0)
+
+static var _flash_mat: StandardMaterial3D
+static var _flash_crit_mat: StandardMaterial3D
+
+## Brief material_overlay flash. Overlay, never the cached skin
+## materials, so shared textures/materials stay untouched.
+func hit_flash(crit: bool = false) -> void:
+	if rig == null:
+		return
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.albedo_color = Color(1.0, 0.3, 0.22, 0.55)
+		_flash_crit_mat = StandardMaterial3D.new()
+		_flash_crit_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_crit_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_crit_mat.albedo_color = Color(1.0, 0.85, 0.35, 0.75)
+	# Recollect each flash: weapon visuals swap in under the rig
+	# after first hit and must flash too. Rig is ~30 meshes.
+	_flash_meshes.clear()
+	_collect_flash_meshes(rig)
+	for mesh in _flash_meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = _flash_crit_mat if crit else _flash_mat
+	_flash_left = 0.12 if crit else 0.08
+
+func _collect_flash_meshes(node: Node) -> void:
+	if node is MeshInstance3D:
+		_flash_meshes.append(node)
+	for child in node.get_children():
+		_collect_flash_meshes(child)
+
+func _clear_flash() -> void:
+	for mesh in _flash_meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = null
+
+## Death fall: caller disables brain/collision immediately; the
+## visual falls back, sinks, then hides. Respawn calls reset_pose.
+func start_death_fall(duration: float = 0.45) -> void:
+	_death_total = maxf(duration, 0.05)
+	_death_left = _death_total
+	_clear_flash()
+	_flash_left = 0.0
+	if body != null:
+		body.visible = true
+
+func reset_pose() -> void:
+	_death_left = 0.0
+	_flinch = 0.0
+	_flash_left = 0.0
+	_clear_flash()
+	if rig != null:
+		rig.rotation = Vector3.ZERO
+		if _rig_base_ready:
+			rig.position.y = _rig_base_y
+		rig.scale = Vector3.ONE
 
 func play(weapon: Resource) -> void:
 	_style = STYLES.get(str(weapon.get("title")) if weapon else "", "punch")
@@ -53,8 +135,25 @@ func play(weapon: Resource) -> void:
 func _process(delta: float) -> void:
 	if body == null or rig == null:
 		return
+	if not _rig_base_ready:
+		_rig_base_y = rig.position.y
+		_rig_base_ready = true
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_clear_flash()
+	if _death_left > 0.0:
+		_death_left = maxf(_death_left - delta, 0.0)
+		var t := 1.0 - _death_left / _death_total
+		var ease := 1.0 - pow(1.0 - t, 3.0)
+		rig.rotation.x = -1.35 * ease
+		rig.position.y = _rig_base_y - 0.35 * ease
+		if _death_left <= 0.0 and body != null:
+			body.visible = false
+		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	_phase += delta * speed * 2.0
+	_flap_phase += delta * TAU * 8.0
 	_attack = minf(_attack + delta / _attack_time, 1.0)
 	_flinch = maxf(_flinch - delta * 6.0, 0.0)
 	var attacker := body.get_node_or_null("Attacker")
@@ -115,11 +214,35 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			"spin_throw":
 				angles["ArmL"] = TAU * p
 				angles["ArmR"] = -TAU * p
+	var z_angles := {}
+	if kind == "bat":
+		# Wings mirror around Z so both tips rise and fall together;
+		# the walk cycle opposed them into a seesaw. Flap runs even
+		# at zero horizontal speed, with a hover bob on the rig.
+		var flap := sin(_flap_phase) * 0.75
+		angles["ArmL"] = 0.0
+		angles["ArmR"] = 0.0
+		z_angles["ArmL"] = -flap
+		z_angles["ArmR"] = flap
+		angles["LegL"] = 0.35
+		angles["LegR"] = 0.35
+		if _rig_base_ready:
+			rig.position.y = _rig_base_y + sin(_flap_phase) * 0.06
+	if _flinch > 0.0:
+		var f := clampf(_flinch, 0.0, 1.25)
+		angles["Head"] = float(angles.get("Head", 0.0)) - 0.55 * _flinch_pitch * f
+		angles["ArmL"] = float(angles.get("ArmL", 0.0)) - 0.45 * _flinch_pitch * f
+		angles["ArmR"] = float(angles.get("ArmR", 0.0)) - 0.45 * _flinch_pitch * f
+		push["Head"] = float(push.get("Head", 0.0)) + 0.16 * _flinch_pitch * f
+		z_angles["Head"] = float(z_angles.get("Head", 0.0)) - 0.35 * _flinch_roll * f
+		z_angles["ArmL"] = float(z_angles.get("ArmL", 0.0)) - 0.25 * _flinch_roll * f
+		z_angles["ArmR"] = float(z_angles.get("ArmR", 0.0)) - 0.25 * _flinch_roll * f
 	for joint in rig.get_children():
 		if not joint.has_meta("rest"):
 			continue
 		var id := str(joint.name)
 		joint.rotation.x = float(angles.get(id, 0.0))
+		joint.rotation.z = float(z_angles.get(id, 0.0))
 		joint.position = joint.get_meta("rest") + Vector3(0, 0, float(push.get(id, 0.0)))
 
 ## Put the weapon in the hand: titles ending in "ow" (Bow, and
