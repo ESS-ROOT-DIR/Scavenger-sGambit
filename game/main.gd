@@ -1210,6 +1210,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
+	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
 	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed"))
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.3 if _class_id == "shield" else 1.0) \
