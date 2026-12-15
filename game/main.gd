@@ -200,6 +200,7 @@ func _ready() -> void:
 	_player.add_to_group("targets")
 	_player.add_to_group("collectors")
 	_player_health.damaged.connect(_on_player_damaged)
+	_player_health.hit_attempted.connect(func(hit: Dictionary) -> void: _on_body_damaged(0.0, hit, _player))
 	_player_health.died.connect(func() -> void: _end_run(false))
 	_crafting = Crafting.new()
 	add_child(_crafting)

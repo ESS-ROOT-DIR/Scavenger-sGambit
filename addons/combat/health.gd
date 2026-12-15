@@ -2,6 +2,7 @@ extends Node
 ## Add as a child named "Health" to anything that can be hit.
 
 signal damaged(amount: float, hit: Dictionary)
+signal hit_attempted(hit: Dictionary)
 signal died
 
 ## Damage variance and crit rolls. Shared and seedable: the game
@@ -67,6 +68,7 @@ func _physics_process(delta: float) -> void:
 ## with no Attacker or no weapon has no mode, so it takes normal
 ## damage, and a hit with no mode never counters.
 func take_hit(hit: Dictionary) -> float:
+	hit_attempted.emit(hit)
 	if invulnerable or health <= 0.0:
 		return 0.0
 	# A body cannot hurt itself. Foes can hurt each other now (the
