@@ -31,9 +31,11 @@ func setup(node_kind: String, item_resource: Resource, hits: int) -> void:
 	health_node.name = "Health"
 	health_node.max_health = float(hits) * 6.0
 	health_node.team = ""
-	health_node.multipliers = {"chop": 2.0 if kind == "tree" else 0.6,
-		"mine": 2.0 if kind in ["rock", "iron"] else 0.6,
-		"blunt": 0.8, "slash": 1.0, "pierce": 0.5}
+	# Right tool easy, wrong tool really hard: 12x spread.
+	health_node.multipliers = {"chop": 3.0 if kind == "tree" else 0.25,
+		"mine": 3.0 if kind in ["rock", "iron"] else 0.25,
+		"blunt": 0.4, "slash": 1.5 if kind == "herb" else 0.35,
+		"pierce": 0.2}
 	add_child(health_node)
 	add_to_group("targets")
 	set_meta("resource_kind", kind)

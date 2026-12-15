@@ -524,8 +524,15 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	node.health_node.died.connect(_on_node_died.bind(node))
 	return node
 
-func _on_node_damaged(_amount: float, hit: Dictionary, node: Node3D) -> void:
+func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	node.shake()
+	# Yield is earned by damage dealt: one item per 12 damage.
+	# Punching a rock chips it, it does not pay out per punch.
+	var banked: float = float(node.get_meta("yield_bank", 0.0)) + amount
+	if banked < 12.0:
+		node.set_meta("yield_bank", banked)
+		return
+	node.set_meta("yield_bank", banked - 12.0)
 	var from: Variant = hit.get("from")
 	if from != null and is_instance_valid(from):
 		var bag: Node = from.get_node_or_null("Inventory")

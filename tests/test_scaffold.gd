@@ -143,7 +143,7 @@ func _test_main_scene() -> void:
 			tree = node
 			break
 	main._player.global_position = tree.global_position + Vector3(1.5, 0.2, 0)
-	for i in 40:
+	for i in 400:
 		await process_frame
 	check("auto-farm yields wood by walking up", main._bag.count("wood") > 0,
 		main._bag.count("wood"))
