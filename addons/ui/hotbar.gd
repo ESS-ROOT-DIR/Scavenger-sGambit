@@ -375,7 +375,7 @@ func _apply_layout() -> void:
 	var s := get_viewport_rect().size
 	var f: float = 1.0
 	if s.x > s.y:
-		f = 2.0
+		f = 1.4
 	var slot := 45.0 * f
 	var gap := 6.0 * f
 	var total := SLOT_COUNT * slot + (SLOT_COUNT - 1) * gap
