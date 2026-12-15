@@ -1,0 +1,61 @@
+# Stateful Rival Farms and Hidden Friendship
+
+Design locked 2026-12-15 with Micheal.
+
+## Core idea
+Every rival is stateful AI with their own farm. Not inflated stats.
+Farm stock, herbs, fish, meals, furnace, friendship, grudges, kills,
+gifts, quests persist between matches. Player does not watch farms in
+real time. Player knows they exist, sees stats, mailbox notes, standings.
+
+## Hidden discovery
+No tutorial popup. Friendship is Easter egg discovery.
+Hints only: rival hesitates, label tint shifts, gift prompt near mailbox,
+farm note, rival spares player once, rival drops food instead of attacking.
+Players figure it out by not killing, feeding, helping, questing.
+
+## Seeded disposition per save
+New game seed assigns each rival a hidden disposition:
+- Never friendly: always hostile, nemesis potential, farm defenses grow.
+- Neutral possible: stops hunting player, trades, special shop access.
+- Friendly possible: only a couple per save. Helps in match, Apex ally,
+  quests, gifts, rare shop, farm visits.
+Player does not know assignment until behavior reveals it.
+New game rerolls who can become what.
+
+## Friendship inputs
+- Runs without killing that rival.
+- Gifts: fish, cooked meals, potions, herbs, rare koi.
+- Quests: deliver item, clear creatures near their farm, spare them low HP.
+- Help: heal, revive, defend from beast/raiders.
+Negative: kills, stealing farm stock, breaking furnace/plots, betrayal
+after friendly. Betrayal is remembered.
+
+## Rival farm state
+Per rival: herbs, potions, fish_stock, meals, furnace built, plot tier,
+pond tier, shards banked, friendship hearts, grudge, kills by player,
+gifts received, quest stage, disposition seed.
+Offline growth capped like player farm. Matches feed rival farms through
+what they farm/craft/loot. No fake inflation.
+
+## Benefits
+Neutral: no hunt, trade prices, bait/herb shop.
+Friendly: ally in act, special shop, rare seeds, koi bait, quest rewards,
+Apex help, farm visit scene.
+Never friendly: nemesis scaling, farm traps, bounty rewards.
+
+## UI
+Hub Collection: rival roster, hearts only after discovery, farm stats
+only after meeting/trading. Mailbox notes hint quests.
+Match HUD: tiny tint on rival label after first hint, no explicit meter
+until friendship discovered.
+
+## Implementation order
+1. Meta rival_state dict seeded disposition, persist save version.
+2. Kill/gift/spare tracking hooks.
+3. Brain aggression reads friendship: friendly no hunt, neutral low.
+4. Mailbox quest notes, gift interaction farm hub.
+5. Rival farm offline growth and standings.
+6. Special shops and Apex ally.
+Pins: seeded disposition deterministic, friendly rival does not hunt,
+betrayal remembered, gift increments hearts, never-friendly cap.
