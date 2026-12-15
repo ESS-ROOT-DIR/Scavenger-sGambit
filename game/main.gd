@@ -1090,43 +1090,6 @@ func _show_class_select() -> void:
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
 			not locked, _start_run.bind(id))
-	_panel_button("Difficulty: %s (rewards x%.1f, enemies +%d%%)" % [["Normal","Hard","Nightmare","Hell"][_meta.difficulty], 1.0 + _meta.difficulty * 0.75, _meta.difficulty * 35], true, func() -> void:
-		_meta.difficulty = (_meta.difficulty + 1) % 4
-		_meta.save_meta()
-		_show_class_select())
-	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
-		_meta.wipe()
-		_orbitals.clear()
-		_reset_run(true))
-	_panel_button("Dev mode: %s (tap cycle OFF/GOD/ASCENDED, G in game)" % ("ASCENDED" if _dev_full else "GOD" if _dev_mode else "OFF"),
-		true, func() -> void:
-			_toggle_dev_mode()
-			_show_class_select())
-	var seed_row := HBoxContainer.new()
-	var seed_edit := LineEdit.new()
-	seed_edit.placeholder_text = "Seed code"
-	seed_edit.max_length = 6
-	seed_edit.custom_minimum_size = Vector2(140, 44)
-	var seed_button := Button.new()
-	seed_button.text = "Use seed"
-	seed_button.pressed.connect(func() -> void:
-		var parsed := RunConfig.parse_seed_code(seed_edit.text.strip_edges().to_upper())
-		if parsed >= 0:
-			run_seed = parsed
-			build_act(0)
-			_show_class_select()
-			_show_toast("Seed %s loaded" % RunConfig.seed_code(run_seed)))
-	seed_row.add_child(seed_edit)
-	seed_row.add_child(seed_button)
-	var random_button := Button.new()
-	random_button.text = "Random seed"
-	random_button.pressed.connect(func() -> void:
-		run_seed = randi()
-		build_act(0)
-		_show_class_select()
-		_show_toast("Seed %s loaded" % RunConfig.seed_code(run_seed)))
-	seed_row.add_child(random_button)
-	_panel_box.add_child(seed_row)
 
 func _toggle_dev_mode() -> void:
 	if not _dev_mode:
