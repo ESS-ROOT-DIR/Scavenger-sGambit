@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 149,
+ "file_count": 158,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 4961,
-   "bytes": 153688
+   "lines": 4966,
+   "bytes": 153772
   },
   {
    "path": "INDEX.md",
@@ -121,395 +121,405 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 1640,
-   "bytes": 60972,
+   "lines": 1891,
+   "bytes": 71968,
    "functions": [
     {
      "name": "_ready",
-     "line": 127,
+     "line": 137,
      "args": ""
     },
     {
      "name": "_load_catalogs",
-     "line": 238,
+     "line": 266,
+     "args": ""
+    },
+    {
+     "name": "_on_dash",
+     "line": 274,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 246,
+     "line": 292,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 249,
+     "line": 295,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 253,
+     "line": 299,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 264,
+     "line": 310,
      "args": ""
     },
     {
      "name": "build_act",
-     "line": 282,
+     "line": 328,
      "args": "new_act: int",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_structures",
-     "line": 342,
+     "line": 388,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads: tower, ruin, hut, camp, watchtower, gate, ring, pillars, fort, keep, temple, arena, barn, lighthouse, market, shrine. Seeded pick, six per act, climbable walls join the climbable group for motor and Brain."
     },
     {
      "name": "_build_shrine",
-     "line": 376,
+     "line": 422,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 395,
+     "line": 441,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_scatter",
-     "line": 426,
+     "line": 472,
      "args": "act_seed: int"
     },
     {
      "name": "_make_node",
-     "line": 457,
+     "line": 503,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 526,
-     "args": "_amount: float, hit: Dictionary, node: Node3D"
+     "line": 572,
+     "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 539,
+     "line": 592,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 550,
+     "line": 603,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 578,
+     "line": 631,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_update_phase",
-     "line": 585,
+     "line": 638,
      "args": "force: bool = false"
     },
     {
      "name": "_process",
-     "line": 625,
+     "line": 681,
      "args": "delta: float"
     },
     {
      "name": "_unhandled_input",
-     "line": 693,
+     "line": 759,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 705,
+     "line": 771,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 738,
+     "line": 804,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 748,
+     "line": 814,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 757,
+     "line": 823,
      "args": ""
     },
     {
      "name": "_show_class_select",
-     "line": 760,
+     "line": 826,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 789,
+     "line": 855,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 801,
+     "line": 859,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 824,
+     "line": 882,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 847,
+     "line": 905,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 861,
+     "line": 919,
      "args": ""
     },
     {
      "name": "_unlock_skill",
-     "line": 873,
+     "line": 931,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_use_panel",
-     "line": 880,
+     "line": 938,
      "args": ""
     },
     {
      "name": "_grant_relic",
-     "line": 915,
+     "line": 973,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 921,
+     "line": 979,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 928,
+     "line": 986,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 937,
+     "line": 995,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 940,
+     "line": 998,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 968,
-     "args": "amount: int"
+     "line": 1026,
+     "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 978,
+     "line": 1057,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 990,
+     "line": 1069,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 997,
+     "line": 1076,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1006,
+     "line": 1085,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1012,
+     "line": 1091,
      "args": ""
     },
     {
      "name": "_auto_farm",
-     "line": 1018,
+     "line": 1097,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_try_attack",
-     "line": 1042,
+     "line": 1134,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1060,
+     "line": 1152,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1086,
+     "line": 1178,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1094,
+     "line": 1186,
      "args": "body: Node3D"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1102,
+     "line": 1194,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1132,
+     "line": 1230,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1160,
+     "line": 1258,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1172,
+     "line": 1270,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1178,
+     "line": 1276,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1182,
+     "line": 1280,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1190,
+     "line": 1288,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1242,
+     "line": 1341,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1257,
+     "line": 1356,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 1269,
+     "line": 1368,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 1292,
+     "line": 1398,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 1302,
+     "line": 1408,
      "args": "delta: float"
     },
     {
+     "name": "_collect_xp",
+     "line": 1431,
+     "args": "amount: int"
+    },
+    {
      "name": "_tick_orbitals",
-     "line": 1319,
+     "line": 1441,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 1377,
+     "line": 1606,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1391,
+     "line": 1620,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1424,
+     "line": 1662,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1430,
+     "line": 1668,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1435,
+     "line": 1677,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1451,
+     "line": 1693,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 1492,
+     "line": 1734,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 1506,
+     "line": 1748,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 1517,
+     "line": 1759,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 1541,
+     "line": 1783,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 1556,
+     "line": 1798,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 1570,
+     "line": 1821,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 1577,
+     "line": 1828,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 1594,
+     "line": 1845,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 1625,
+     "line": 1876,
      "args": "_delta: float"
     }
    ],
@@ -627,8 +637,8 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 124,
-   "bytes": 3962,
+   "lines": 122,
+   "bytes": 3915,
    "functions": [
     {
      "name": "_init",
@@ -693,8 +703,8 @@
   {
    "path": "game/resource_node.gd",
    "kind": "gd",
-   "lines": 60,
-   "bytes": 1753,
+   "lines": 62,
+   "bytes": 1841,
    "functions": [
     {
      "name": "setup",
@@ -703,22 +713,22 @@
     },
     {
      "name": "depleted",
-     "line": 42,
+     "line": 44,
      "args": ""
     },
     {
      "name": "_ready",
-     "line": 45,
+     "line": 47,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 48,
+     "line": 50,
      "args": "delta: float"
     },
     {
      "name": "shake",
-     "line": 59,
+     "line": 61,
      "args": ""
     }
    ],
@@ -3873,6 +3883,74 @@
    }
   },
   {
+   "path": "data/relics/auto_bigshot.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 325,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"auto_bigshot\"",
+    "title": "\"Auto Big Shot\"",
+    "description": "\"Every 15s a huge bolt hits the toughest foe.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"auto_bigshot\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/auto_nova.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 316,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"auto_nova\"",
+    "title": "\"Auto Nova\"",
+    "description": "\"Every 12s a shockwave blasts foes around you.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"auto_nova\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/auto_volley.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 317,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"auto_volley\"",
+    "title": "\"Auto Volley\"",
+    "description": "\"Every 8s arrows rain on foes around you.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"auto_volley\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/blink_strike.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 329,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"blink_strike\"",
+    "title": "\"Blink Strike\"",
+    "description": "\"Dashing teleports behind nearest foe, crit ready.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"blink_strike\": 1.0}"
+   }
+  },
+  {
    "path": "data/relics/blood_pact.tres",
    "kind": "tres",
    "lines": 12,
@@ -3887,6 +3965,40 @@
     "cost": "0",
     "pool": "\"shrine\"",
     "effects": "{\"damage\": 0.35, \"heal_mult\": -0.5}"
+   }
+  },
+  {
+   "path": "data/relics/crit_explosion.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 321,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"crit_explosion\"",
+    "title": "\"Crit Explosion\"",
+    "description": "\"Crits explode, hurting nearby foes.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"crit_explosion\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/dash_nova.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 300,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"dash_nova\"",
+    "title": "\"Dash Nova\"",
+    "description": "\"Dashing blasts foes you pass.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"dash_nova\": 1.0}"
    }
   },
   {
@@ -3924,6 +4036,23 @@
    }
   },
   {
+   "path": "data/relics/gravity_vortex.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 321,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"gravity_vortex\"",
+    "title": "\"Gravity Vortex\"",
+    "description": "\"Every 14s foes are pulled together.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"gravity_vortex\": 1.0}"
+   }
+  },
+  {
    "path": "data/relics/orbiting_blades.tres",
    "kind": "tres",
    "lines": 12,
@@ -3938,6 +4067,23 @@
     "cost": "0",
     "pool": "\"shrine\"",
     "effects": "{\"orbitals\": 2.0}"
+   }
+  },
+  {
+   "path": "data/relics/proc_doubler.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 357,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"proc_doubler\"",
+    "title": "\"Overcharge\"",
+    "description": "\"Auto abilities fire twice as often. -20 max health.\"",
+    "cost": "0",
+    "pool": "\"cursed_shrine\"",
+    "effects": "{\"proc_doubler\": 1.0, \"max_health\": -20.0}"
    }
   },
   {
@@ -3989,6 +4135,23 @@
     "cost": "0",
     "pool": "\"cursed_shrine\"",
     "effects": "{\"vampiric_swarm\": 1.0, \"heal_mult\": -0.25}"
+   }
+  },
+  {
+   "path": "data/relics/vengeful_spirits.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 364,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"vengeful_spirits\"",
+    "title": "\"Vengeful Spirits\"",
+    "description": "\"Kills spawn a spirit that hunts. Half healing.\"",
+    "cost": "0",
+    "pool": "\"cursed_shrine\"",
+    "effects": "{\"vengeful_spirits\": 1.0, \"heal_mult\": -0.5}"
    }
   },
   {
@@ -4125,7 +4288,7 @@
    "props": {
     "id": "\"arc_staff\"",
     "title": "\"Arc Staff\"",
-    "inputs": "{\"iron_ore\": 3, \"herb\": 2}",
+    "inputs": "{\"iron_ore\": 6, \"herb\": 4}",
     "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1"
    }
@@ -4142,7 +4305,7 @@
    "props": {
     "id": "\"axe\"",
     "title": "\"Axe\"",
-    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "inputs": "{\"wood\": 3, \"stone\": 2}",
     "output_weapon": "ExtResource(\"axe\")",
     "output_amount": "1"
    }
@@ -4159,7 +4322,7 @@
    "props": {
     "id": "\"bandage\"",
     "title": "\"Bandage\"",
-    "inputs": "{\"herb\": 2}",
+    "inputs": "{\"herb\": 3}",
     "output": "ExtResource(\"bandage\")",
     "output_amount": "1"
    }
@@ -4176,7 +4339,7 @@
    "props": {
     "id": "\"bow\"",
     "title": "\"Bow\"",
-    "inputs": "{\"wood\": 1, \"rope\": 1}",
+    "inputs": "{\"wood\": 4, \"rope\": 2}",
     "output_weapon": "ExtResource(\"bow\")",
     "output_amount": "1"
    }
@@ -4193,7 +4356,7 @@
    "props": {
     "id": "\"chakram\"",
     "title": "\"Chakram\"",
-    "inputs": "{\"iron_ore\": 2, \"rope\": 1}",
+    "inputs": "{\"iron_ore\": 5, \"rope\": 2}",
     "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1"
    }
@@ -4202,7 +4365,7 @@
    "path": "data/recipes/dagger.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 354,
+   "bytes": 365,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/dagger.tres"
@@ -4210,7 +4373,7 @@
    "props": {
     "id": "\"dagger\"",
     "title": "\"Dagger\"",
-    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "inputs": "{\"wood\": 2, \"stone\": 3, \"rope\": 1}",
     "output_weapon": "ExtResource(\"dagger\")",
     "output_amount": "1"
    }
@@ -4227,7 +4390,7 @@
    "props": {
     "id": "\"greatsword\"",
     "title": "\"Greatsword\"",
-    "inputs": "{\"iron_ore\": 4, \"wood\": 2}",
+    "inputs": "{\"iron_ore\": 8, \"wood\": 3}",
     "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1"
    }
@@ -4244,7 +4407,7 @@
    "props": {
     "id": "\"pickaxe\"",
     "title": "\"Pickaxe\"",
-    "inputs": "{\"wood\": 1, \"stone\": 1}",
+    "inputs": "{\"wood\": 3, \"stone\": 2}",
     "output_weapon": "ExtResource(\"pickaxe\")",
     "output_amount": "1"
    }
@@ -4261,7 +4424,7 @@
    "props": {
     "id": "\"repeater_crossbow\"",
     "title": "\"Repeater Crossbow\"",
-    "inputs": "{\"iron_ore\": 3, \"wood\": 2, \"rope\": 1}",
+    "inputs": "{\"iron_ore\": 6, \"wood\": 4, \"rope\": 2}",
     "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1"
    }
@@ -4278,7 +4441,7 @@
    "props": {
     "id": "\"rope\"",
     "title": "\"Rope\"",
-    "inputs": "{\"herb\": 2}",
+    "inputs": "{\"herb\": 3}",
     "output": "ExtResource(\"rope\")",
     "output_amount": "1"
    }
@@ -4295,7 +4458,7 @@
    "props": {
     "id": "\"sword\"",
     "title": "\"Sword\"",
-    "inputs": "{\"iron_ore\": 2, \"wood\": 1}",
+    "inputs": "{\"iron_ore\": 4, \"wood\": 2}",
     "output_weapon": "ExtResource(\"sword\")",
     "output_amount": "1"
    }
@@ -4312,7 +4475,7 @@
    "props": {
     "id": "\"wooden_sword\"",
     "title": "\"Wooden Sword\"",
-    "inputs": "{\"wood\": 2}",
+    "inputs": "{\"wood\": 3}",
     "output_weapon": "ExtResource(\"wooden_sword\")",
     "output_amount": "1"
    }
@@ -4873,8 +5036,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 328,
-   "bytes": 14585,
+   "lines": 334,
+   "bytes": 14814,
    "functions": [
     {
      "name": "check",
@@ -4918,17 +5081,17 @@
     },
     {
      "name": "_test_textures",
-     "line": 228,
+     "line": 229,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 237,
+     "line": 238,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 265,
+     "line": 266,
      "args": ""
     }
    ],
@@ -4960,7 +5123,7 @@
    "path": ".github/workflows/tests.yml",
    "kind": "yml",
    "lines": 54,
-   "bytes": 2370
+   "bytes": 2372
   }
  ]
 }

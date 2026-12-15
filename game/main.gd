@@ -113,6 +113,7 @@ var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
 var _xp_orbs: Array = []
 var _blob_shadows: Array = []
+var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 
 const CLASSES := {
@@ -1632,7 +1633,7 @@ func _complete_act() -> void:
 	_open_panel("Act %d cleared: draft a relic" % (act + 1), "draft")
 	var pool: Array = []
 	for relic in _relics:
-		if not _skill_tree.is_unlocked(relic.id):
+		if not _skill_tree.is_unlocked(relic.id) and relic.id not in _banished:
 			pool.append({"item": relic, "weight": 1.0})
 	if pool.is_empty():
 		_panel_button("No relics left. Onward.", true, _advance_act)
@@ -1643,6 +1644,15 @@ func _complete_act() -> void:
 			_panel_button("%s: %s" % [relic.title, relic.description], true,
 				_draft_and_advance.bind(relic))
 		_panel_button("Skip the draft", true, _advance_act)
+		if _meta.has_unlock("shrine_mastery"):
+			for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
+				var banish_relic: Resource = entry["item"]
+				_panel_button("Banish %s forever this run" % banish_relic.title, true,
+					func() -> void:
+						_banished.append(banish_relic.id)
+						_act_cleared = false
+						_complete_act())
+				break
 		if _meta.has_unlock("shrine_mastery") and not _rerolled:
 			_panel_button("Reroll draft", true, func() -> void:
 				_rerolled = true
@@ -1656,6 +1666,10 @@ func _draft_and_advance(relic: Resource) -> void:
 	_advance_act()
 
 func _advance_act() -> void:
+	for rival in _rivals:
+		rival.health_node.max_health += 15.0
+		rival.attacker.damage_scale += 0.1
+	_show_toast("Rivals draft power too: +15 HP, +10% damage.")
 	_panel.visible = false
 	_panel_id = ""
 	build_act(act + 1)

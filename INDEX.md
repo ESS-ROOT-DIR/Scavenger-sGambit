@@ -1,7 +1,7 @@
 # Scavenger's Gambit index
 
-Human map of the repo. Machine index is `INDEX.json` (149 files,
-445 functions), rebuilt after every landing with the repo indexer.
+Human map of the repo. Machine index is `INDEX.json` (158 files,
+448 functions), rebuilt after every landing with the repo indexer.
 Query it before grepping: `repo_index.py find INDEX.json <term>`.
 
 ## The game in one breath
@@ -74,7 +74,7 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 - `items/`, `recipes/`: wood, stone, iron, herb, rope, hide,
   bandage, meat; craft chain from wooden sword to sword,
   epic recipes gated behind The Armory unlock.
-- `skills/`, `relics/`: nineteen skills, seven relics. Glass
+- `skills/`, `relics/`: nineteen skills, sixteen relics. Glass
   Cannon back attacks 1.5x, half health. Proc relics:
   Stormcaller's Crown, Orbiting Blades, Static Core,
   Vampiric Swarm.
@@ -82,7 +82,7 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 
 ## Tests and CI
 
-- `tests/test_scaffold.gd`: headless suite, 96 checks at last
+- `tests/test_scaffold.gd`: headless suite, 101 checks at last
   landing. Run config, seeds, heightmap, skills, draft, brain
   stack, run loop, creatures, hotbar, panels, aim, latch.
 - `.github/workflows/tests.yml`: Godot 4.8 headless import,
