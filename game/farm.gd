@@ -9,19 +9,39 @@ var crops: Array = []
 var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
+const FarmWeather := preload("res://game/farm_weather.gd")
+const Mailbox := preload("res://game/mailbox.gd")
+var farm_day := 0
+var weather := "clear"
+var phase := "day"
+var mailbox_pos := Vector3(3, 0, 12)
 func _ready() -> void:
 	meta.load_meta()
 	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 	while meta.farm_plots.size() < meta.plot_count:
 		meta.farm_plots.append({"state": "empty", "planted_at": 0})
+	var now := int(Time.get_unix_time_from_system())
+	farm_day = FarmWeather.day_index(now)
+	weather = FarmWeather.weather_for(meta.world_seed, farm_day)
+	var clock := Time.get_time_dict_from_system()
+	var hour := float(clock.hour) + float(clock.minute) / 60.0
+	phase = FarmWeather.phase_of(hour)
+	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
+		FarmWeather.weather_for(meta.world_seed, farm_day + 1))
+	if FarmWeather.effects(weather, phase).auto_water:
+		for p in meta.farm_plots:
+			if str(p.get("state", "")) == "growing":
+				p.state = "ready"
+	meta.save_meta()
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -30, 0)
+	sun.rotation_degrees = Vector3(FarmWeather.sun_pitch(hour), -30, 0)
+	sun.light_energy = FarmWeather.sun_energy(weather, phase)
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.45, 0.7, 0.95)
+	e.background_color = FarmWeather.sky_color(weather, phase)
 	env.environment = e
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
@@ -29,6 +49,9 @@ func _ready() -> void:
 	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
+	_box(mailbox_pos + Vector3(0,0.5,0), Vector3(0.18,1.0,0.18), Color(0.45,0.3,0.18))
+	_box(mailbox_pos + Vector3(0,1.15,0), Vector3(0.9,0.55,0.6),
+		Color(0.85,0.2,0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35,0.4,0.5))
 	player = preload("res://game/player.gd").new()
 	player.position = Vector3(0,0.1,8)
 	add_child(player)
@@ -71,14 +94,13 @@ func _ready() -> void:
 	for i in 3:
 		var slot := Button.new()
 		slot.text = slots[i]
-		slot.icon = load("res://assets/icons/%s.png" % ["herb","bandage","meat"][i])
 		slot.position = Vector2(430 + i * 110, 610)
 		slot.size = Vector2(100, 70)
 		var idx := i
 		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx] + " stays selected"))
 		layer.add_child(slot)
 	var label := Label.new()
-	label.text = "Homestead Farm\nPond  Plots  Furnace  Hut"
+	label.text = "Homestead Farm\nDay %d  %s  %s  Mail %d" % [farm_day, phase, weather, Mailbox.unread_count(meta.mail)]
 	status = label
 	label.position = Vector2(20,70)
 	layer.add_child(label)
@@ -136,7 +158,14 @@ func _on_button(kind: String) -> void:
 		_show_bag()
 		return
 	var i := _nearest_plot()
-	if player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
+	if player.position.distance_to(mailbox_pos) < 2.5:
+		var m := Mailbox.read_next(meta.mail)
+		if m.is_empty():
+			_say("Mailbox empty. %s, %s." % [phase, weather])
+		else:
+			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
+				str(m.body), Mailbox.unread_count(meta.mail)])
+	elif player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
 		if meta.bait <= 0:
 			_say("No bait")
 			return
@@ -168,7 +197,7 @@ func _on_button(kind: String) -> void:
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
-		_say("Mailbox: weather clear. Walk pond or plots.")
+		_say("%s, %s. Mailbox by the hut path, %d unread." % [phase, weather, Mailbox.unread_count(meta.mail)])
 	meta.save_meta()
 
 func _water_mat(color: Color) -> StandardMaterial3D:

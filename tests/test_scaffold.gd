@@ -30,6 +30,7 @@ func _init() -> void:
 	_test_rival_state()
 	_test_store_guard()
 	_test_farm_rules()
+	_test_farm_weather_mailbox()
 	_test_heirlooms()
 	await _test_brain()
 	_test_textures()
@@ -901,3 +902,42 @@ func _test_farm_rules() -> void:
 	check("farm carry remainder", int(a[0]) + int(b[0]) == 1)
 	check("farm rewind zero", FarmRules.tick(1000, 5000, 0, 28800) == [0, 0])
 	check("farm cap 8", int(FarmRules.tick(100000 + 259200, 100000, 0, 28800)[0]) == 8)
+
+const FarmWeather := preload("res://game/farm_weather.gd")
+const Mailbox := preload("res://game/mailbox.gd")
+func _test_farm_weather_mailbox() -> void:
+	check("weather deterministic", FarmWeather.weather_for(4242, 100) == FarmWeather.weather_for(4242, 100))
+	var seen := {}
+	for d in 200:
+		seen[FarmWeather.weather_for(4242, d)] = true
+	check("weather positive control all kinds", seen.size() == 4, seen.keys())
+	check("phase night", FarmWeather.phase_of(23.0) == "night" and FarmWeather.phase_of(3.0) == "night")
+	check("phase day", FarmWeather.phase_of(12.0) == "day")
+	check("rain auto waters", FarmWeather.effects("rain", "day").auto_water
+		and float(FarmWeather.effects("rain", "day").growth_mult) > 1.0)
+	check("storm rare fish stalls growth", FarmWeather.effects("storm", "day").rare_fish
+		and float(FarmWeather.effects("storm", "day").growth_mult) < 1.0)
+	check("night nemesis window", FarmWeather.effects("clear", "night").nemesis_window)
+	var mail: Array = []
+	check("mail lands", Mailbox.enqueue(mail, "Vex", "hate", 10, "boo"))
+	check("mail same sender day refused", not Mailbox.enqueue(mail, "Vex", "hate", 10, "again"))
+	check("mail unread count", Mailbox.unread_count(mail) == 1)
+	var got := Mailbox.read_next(mail)
+	check("mail read marks read", str(got.body) == "boo" and Mailbox.unread_count(mail) == 0)
+	var full: Array = []
+	for d in Mailbox.MAX_MAIL:
+		Mailbox.enqueue(full, "Sable", "hate", d, "x")
+	check("mail full unread never drops", not Mailbox.enqueue(full, "Orin", "hate", 99, "y")
+		and full.size() == Mailbox.MAX_MAIL)
+	var foe := {"disposition": "enemy", "friendship": 399, "grudge": 0}
+	var pal := {"disposition": "friendly", "friendship": 400, "grudge": 0}
+	var nem := {"disposition": "nemesis", "friendship": 9999, "grudge": 0}
+	check("hate below truce", Mailbox.kind_for(foe) == "hate")
+	check("pun flip at truce", Mailbox.kind_for(pal) == "pun"
+		and Mailbox.body_for("Vex", pal, 4) in Mailbox.PUN["Vex"])
+	check("nemesis never flips", Mailbox.kind_for(nem) == "hate")
+	var box: Array = []
+	var state := {"Vex": nem, "Mara": pal}
+	var added := Mailbox.daily(box, state, 6, "rain")
+	check("daily forecast nemesis pun", added == 3, box)
+	check("daily idempotent", Mailbox.daily(box, state, 6, "rain") == 0 and box.size() == 3)
