@@ -67,6 +67,7 @@ var _crafting: Node
 var _skill_tree: Node
 var _class_id := "shield"
 var _started := false
+var _farm_mode := false
 var _health := 100.0
 var _max_health := 100.0
 var _xp := 0
@@ -867,7 +868,7 @@ func _process(delta: float) -> void:
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
 	# Stick y is down-screen; move_input y is forward.
 	input += Vector2(_touch.stick.x, -_touch.stick.y)
-	_player.move_input = input.limit_length(1.0) if _started and not _run_over else Vector2.ZERO
+	_player.move_input = input.limit_length(1.0) if (_started or _farm_mode) and not _run_over else Vector2.ZERO
 	# Joystick turns the camera: it swings in behind where you run,
 	# so attacking and turning never fight for the same thumb.
 	if _started and input.length() > 0.35:
@@ -1011,7 +1012,12 @@ func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
 
 func _show_main_menu() -> void:
-	_open_panel("SCAVENGER'S GAMBIT\nEco-race roguelite x homestead\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
+	_open_panel("SCAVENGER'S GAMBIT\n\nEco-race roguelite x homestead\nFarm. Fish. Race seven rivals.\n\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
+	var view := get_viewport().get_visible_rect().size
+	_panel.offset_left = -view.x * 0.48
+	_panel.offset_right = view.x * 0.48
+	_panel.offset_top = -view.y * 0.48
+	_panel.offset_bottom = view.y * 0.48
 	_panel_button("Continue", true, _show_hub)
 	_panel_button("New Game", true, _show_hub)
 	_panel_button("Settings", true, _toggle_pause_panel)
@@ -1029,8 +1035,8 @@ func _enter_farm() -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = false
-	_show_toast("Homestead: walk to pond/plots/furnace, Craft button interacts")
-	_show_farm()
+	_farm_mode = true
+	_show_toast("Homestead: walk around, Craft button opens farm")
 
 func _show_class_select() -> void:
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
