@@ -48,6 +48,7 @@ var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _env: WorldEnvironment
 var _hud: Label
+var _hp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
 var _toast_left := 0.0
@@ -209,6 +210,14 @@ func _ready() -> void:
 	_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.position = Vector2(16, 150)
+	_hp_bar.size = Vector2(280, 26)
+	_hp_bar.min_value = 0
+	_hp_bar.max_value = 100
+	_hp_bar.value = 100
+	_hp_bar.show_percentage = false
+	layer.add_child(_hp_bar)
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
@@ -621,6 +630,8 @@ func _update_phase(force: bool = false) -> void:
 	else:
 		objective = "Survive %ds, then reach the shrine portal" % int(
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
+	_hp_bar.max_value = _max_health
+	_hp_bar.value = _health
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed), objective,
