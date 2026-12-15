@@ -1093,6 +1093,8 @@ func _start_run(class_id: String) -> void:
 	if _meta.has_unlock("supply_cache"):
 		_bag.add(_items["wood"], 3)
 		_bag.add(_items["stone"], 2)
+	if not _meta.loadout.is_empty():
+		_show_toast("Loadout ready: %s (lost on death)" % ", ".join(_meta.loadout))
 	if _meta.has_unlock("herbalist"):
 		_bag.add(_items["herb"], 2)
 		_bag.add(_items["bandage"], 1)
@@ -1222,7 +1224,7 @@ func _show_farm() -> void:
 	_meta.farm_timestamp = now
 	_meta.save_meta()
 	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
-	_panel_button("Tend plots (+3 herbs)", true, func() -> void:
+	_panel_button("Tend plots (offline growth, 8h cap)", false, func() -> void:
 		_meta.farm_herbs += 3
 		_meta.save_meta()
 		_show_farm())
