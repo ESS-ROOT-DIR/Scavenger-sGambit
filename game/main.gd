@@ -2033,6 +2033,16 @@ func _spawn_creatures(act_seed: int) -> void:
 			_creatures.append(creature)
 
 func _tick_creatures(_delta: float) -> void:
+	for rival in _rivals:
+		rival.health_node.invulnerable = false
+		if rival.alive and _started and rival.velocity.length() < 0.2:
+			var stuck: float = float(rival.get_meta("stuck_left", 5.0)) - _delta
+			if stuck <= 0.0:
+				rival.global_position = _terrain.ground_position(rival.global_position.x + 3.0, rival.global_position.z + 3.0, 0.5)
+				rival.brain.enabled = true
+				rival.set_meta("stuck_left", 5.0)
+			else:
+				rival.set_meta("stuck_left", stuck)
 	for trap in _traps.duplicate():
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(trap.global_position) < 1.6:

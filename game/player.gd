@@ -36,7 +36,7 @@ var _lunge := Vector3.ZERO
 
 func _init() -> void:
 	floor_max_angle = deg_to_rad(26.0)
-	floor_snap_length = 0.5
+	floor_snap_length = 0.9
 	collision_layer = 2
 	collision_mask = 1
 	var shape := CollisionShape3D.new()

@@ -47,7 +47,7 @@ func _ready() -> void:
 	# Stay glued to the floor on slopes. The default snap (0.1 m) is
 	# short enough that a fast body loses floor contact at a ramp
 	# transition and gets stuck; 0.5 m keeps it on the slope.
-	floor_snap_length = 0.5
+	floor_snap_length = 0.9
 	for child in get_children():
 		if child is CollisionShape3D and child.shape is CapsuleShape3D:
 			_capsule = child
