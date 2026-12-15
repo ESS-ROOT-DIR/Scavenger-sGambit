@@ -159,13 +159,21 @@ func _ready() -> void:
 	_ensure_input_actions()
 	_sun = DirectionalLight3D.new()
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 120.0
+	_sun.directional_shadow_max_distance = 70.0
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun.light_angular_distance = 0.5
 	add_child(_sun)
 	_env = WorldEnvironment.new()
 	_env.environment = Environment.new()
-	_env.environment.background_mode = Environment.BG_COLOR
+	_env.environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.25, 0.5, 0.9)
+	sky_mat.sky_horizon_color = Color(0.75, 0.85, 0.95)
+	sky_mat.ground_bottom_color = Color(0.2, 0.25, 0.2)
+	sky_mat.ground_horizon_color = Color(0.6, 0.7, 0.65)
+	sky.sky_material = sky_mat
+	_env.environment.sky = sky
 	_env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.environment.fog_enabled = true
 	_env.environment.fog_density = 0.005
@@ -755,6 +763,10 @@ func _update_phase(force: bool = false) -> void:
 		_env.environment.ambient_light_color = light["ambient"]
 		_env.environment.ambient_light_energy = light["ambient_energy"]
 		_env.environment.fog_light_color = light["bg"]
+		_env.environment.fog_density = {"day": 0.003, "dusk": 0.006, "night": 0.009, "eclipse": 0.012}.get(phase, 0.005)
+		var sm: ProceduralSkyMaterial = _env.environment.sky.sky_material
+		sm.sky_top_color = light["bg"].darkened(0.25)
+		sm.sky_horizon_color = light["bg"].lightened(0.2)
 	var info: Dictionary = RunConfig.ACTS[act]
 	var biome_note := str(info["biome"])
 	if biome_note != str(info["scaffold_biome"]):
