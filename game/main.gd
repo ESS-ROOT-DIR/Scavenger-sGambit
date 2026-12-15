@@ -265,7 +265,9 @@ func _ready() -> void:
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
-	_touch.jump_pressed.connect(func() -> void: _player.press_jump())
+	_touch.jump_pressed.connect(func() -> void:
+		set_meta("monk_stomp_armed", true)
+		_player.press_jump())
 	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(_on_attack)
 	_touch.craft_pressed.connect(_toggle_craft_panel)
@@ -857,6 +859,7 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
+		set_meta("monk_stomp_armed", true)
 		_player.press_jump()
 		if _sound:
 			_sound.play("jump")
@@ -1380,8 +1383,9 @@ func _tick_monk_landing(delta: float) -> void:
 	if _player.is_dashing():
 		_player._visual.rotation.y += delta * 24.0
 	var airborne := not _player.is_on_floor()
-	if bool(get_meta("monk_was_airborne", false)) and not airborne and float(get_meta("monk_stomp_cooldown", 0.0)) <= 0.0:
+	if bool(get_meta("monk_was_airborne", false)) and not airborne and bool(get_meta("monk_stomp_armed", false)) and float(get_meta("monk_stomp_cooldown", 0.0)) <= 0.0:
 		set_meta("monk_stomp_cooldown", 1.0)
+		set_meta("monk_stomp_armed", false)
 		_monk_aoe(1.8, 40.0, "FISTS OF FURY")
 	set_meta("monk_was_airborne", airborne)
 
