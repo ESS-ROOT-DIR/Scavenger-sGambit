@@ -83,3 +83,4 @@ Prestige tiers easy/medium/hard/brutal/nightmare, keep one
 relic/heirloom upgraded, leveling resets, farm stays.
 Four Acts multiplayer main show rankings; single player endless.
 Cartridges home PC collect/trade mini games.
+Each rival own hate mail voice; becoming friends flips it to funny pun mail.

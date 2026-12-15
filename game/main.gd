@@ -1042,6 +1042,11 @@ func _enter_farm() -> void:
 	_panel_id = ""
 	_started = false
 	_farm_mode = true
+	for r in _rivals:
+		r.visible = false
+	for c in _creatures:
+		c.visible = false
+	_player.global_position = _terrain.ground_position(0.0, 8.0, 0.1)
 	_show_toast("Homestead: walk around, Craft button opens farm")
 
 func _show_class_select() -> void:
