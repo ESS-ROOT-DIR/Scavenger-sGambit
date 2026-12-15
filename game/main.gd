@@ -1390,6 +1390,8 @@ func _monk_aoe(radius: float, damage: float, label: String) -> void:
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 48, 8.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), label, Color(1.0, 0.7, 0.3))
 		_player.press_attack()
+		_shake = maxf(_shake, 0.35)
+		Input.vibrate_handheld(80)
 
 func _auto_farm() -> void:
 	if not _started or _run_over:
