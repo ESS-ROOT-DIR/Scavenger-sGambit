@@ -1,7 +1,7 @@
 # Scavenger's Gambit index
 
-Human map of the repo. Machine index is `INDEX.json` (136 files,
-444 functions), rebuilt after every landing with the repo indexer.
+Human map of the repo. Machine index is `INDEX.json` (149 files,
+445 functions), rebuilt after every landing with the repo indexer.
 Query it before grepping: `repo_index.py find INDEX.json <term>`.
 
 ## The game in one breath
@@ -18,7 +18,8 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 
 - `main.gd`: composition root. Run loop, acts, phases, lighting,
   HUD, panels, hotbar, popups, brain wiring and policy, aim,
-  structures, creatures, sounds. The wires live here.
+  structures, creatures, sounds, orbitals, proc relics,
+  draft reroll. The wires live here.
 - `run_config.gd`: acts, phase table, slope contract (walk
   gradient 0.45, climb 0.90), seed derive and six-character codes.
 - `player.gd`: manual body, camera-relative move, jump, dash,
@@ -30,7 +31,9 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 - `resource_node.gd`: tree, rock, iron, herb as Health targets
   with kind multipliers. Walk up, auto-farm, respawn.
 - `meta.gd`: Soul Shards, runs, best act, horizontal unlocks,
-  saved in `user://meta.json`.
+  saved in `user://meta.json`. Sinks: Supply Cache, Iron Skin,
+  Swift Boots, Herbalist, The Armory (epic blueprints),
+  Companion Forge (orbiting familiar), Shrine Mastery (reroll).
 - `touch_controls.gd`: floating stick, look drag, pinch zoom,
   thumb buttons. Mouse works through touch emulation.
 - `main.tscn`: one scene, everything else built in code.
@@ -44,7 +47,8 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 - `combat/`: attacker with auto-aim and projectiles, health
   with armor, shield, overheal, crit and back-attack math,
   weapon resources.
-- `anim/`: limb animation, walk and attack styles per weapon.
+- `anim/`: limb animation, walk and attack styles per weapon,
+  including staff thrust, heavy cleave, spin throw, recoil.
 - `skins/`: primitive bodies, weapon visuals, procedural
   textures with disk cache. Best tier default, maximum opt-in.
 - `heightmap/`: deterministic terrain, pads, slope classes,
@@ -65,16 +69,20 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 - `abilities/`: per-body tuning, player, seven rival skins,
   bat, beast, turret, critter.
 - `weapons/`: fists, wooden sword, axe, pickaxe, dagger, bow,
-  sword, claws, turret. One resource per weapon.
+  sword, claws, turret, plus epic arc staff, greatsword,
+  chakram, repeater crossbow. One resource per weapon.
 - `items/`, `recipes/`: wood, stone, iron, herb, rope, hide,
-  bandage, meat; craft chain from wooden sword to sword.
-- `skills/`, `relics/`: nineteen skills, three relics. Glass
-  Cannon back attacks 1.5x, half health.
+  bandage, meat; craft chain from wooden sword to sword,
+  epic recipes gated behind The Armory unlock.
+- `skills/`, `relics/`: nineteen skills, seven relics. Glass
+  Cannon back attacks 1.5x, half health. Proc relics:
+  Stormcaller's Crown, Orbiting Blades, Static Core,
+  Vampiric Swarm.
 - `sfx/`: synth sound presets as JSON.
 
 ## Tests and CI
 
-- `tests/test_scaffold.gd`: headless suite, 94 checks at last
+- `tests/test_scaffold.gd`: headless suite, 96 checks at last
   landing. Run config, seeds, heightmap, skills, draft, brain
   stack, run loop, creatures, hotbar, panels, aim, latch.
 - `.github/workflows/tests.yml`: Godot 4.8 headless import,

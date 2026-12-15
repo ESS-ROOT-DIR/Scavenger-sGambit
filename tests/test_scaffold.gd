@@ -320,6 +320,9 @@ func _test_brain() -> void:
 	main._toggle_craft_panel()
 	await process_frame
 	check("closing menu unpauses", not main.get_tree().paused)
+	main._toggle_dev_mode()
+	check("dev god mode on", main._dev_mode and main._bag.count("wood") >= 20)
+	main._toggle_dev_mode()
 	check("meta sinks exist", main._meta.UNLOCKS.has("armory")
 		and main._meta.UNLOCKS.has("companion") and main._meta.UNLOCKS.has("shrine_mastery"))
 	main.queue_free()

@@ -104,6 +104,7 @@ var _storm_timer := 0.0
 var _rerolled := false
 var _pending_hits: Array = []
 var _fall_peak := 0.0
+var _dev_mode := false
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -653,7 +654,7 @@ func _process(delta: float) -> void:
 	# Stick y is down-screen; move_input y is forward.
 	input += Vector2(_touch.stick.x, -_touch.stick.y)
 	_player.move_input = input.limit_length(1.0) if _started and not _run_over else Vector2.ZERO
-	_player_health.invulnerable = _player.dashing
+	_player_health.invulnerable = _player.dashing or _dev_mode
 	_player.facing_yaw = _cam_yaw
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
 		_player.press_jump()
@@ -673,6 +674,9 @@ func _process(delta: float) -> void:
 		_refresh_hotbar()
 		_show_toast("Weapon: %s" % _best_weapon().title)
 	_q_was = Input.is_key_pressed(KEY_Q)
+	if Input.is_key_pressed(KEY_G) and not bool(get_meta("g_was", false)):
+		_toggle_dev_mode()
+	set_meta("g_was", Input.is_key_pressed(KEY_G))
 	if OS.is_debug_build():
 		for i in RunConfig.ACTS.size():
 			if Input.is_key_pressed(KEY_1 + i) and act != i:
@@ -760,6 +764,10 @@ func _show_class_select() -> void:
 		var info: Dictionary = CLASSES[id]
 		_panel_button("%s: %s" % [info["title"], info["desc"]], true,
 			_start_run.bind(id))
+	_panel_button("Dev god mode: %s (tap to toggle, G in game)" % ("ON" if _dev_mode else "OFF"),
+		true, func() -> void:
+			_toggle_dev_mode()
+			_show_class_select())
 	var seed_row := HBoxContainer.new()
 	var seed_edit := LineEdit.new()
 	seed_edit.placeholder_text = "Seed code"
@@ -777,6 +785,18 @@ func _show_class_select() -> void:
 	seed_row.add_child(seed_edit)
 	seed_row.add_child(seed_button)
 	_panel_box.add_child(seed_row)
+
+func _toggle_dev_mode() -> void:
+	_dev_mode = not _dev_mode
+	if _dev_mode:
+		for id in _items:
+			_bag.add(_items[id], 20)
+		for recipe in _recipes:
+			if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
+				_abilities.weapons.append(recipe.output_weapon)
+		_meta.earn(100)
+		_refresh_hotbar()
+	_show_toast("Dev god mode %s: cannot die, bag and armory open" % ("ON" if _dev_mode else "OFF"))
 
 func _start_run(class_id: String) -> void:
 	_class_id = class_id
@@ -810,7 +830,7 @@ func _toggle_craft_panel() -> void:
 	_open_panel("Craft", "craft")
 	for recipe in _recipes:
 		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
-				and not _meta.has_unlock("armory"):
+				and not _meta.has_unlock("armory") and not _dev_mode:
 			_panel_button("%s: locked in The Armory (meta)" % recipe.title, false, func() -> void: pass)
 			continue
 		var costs: Array[String] = []
