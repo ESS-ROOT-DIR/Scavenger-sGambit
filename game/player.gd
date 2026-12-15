@@ -90,7 +90,7 @@ func _physics_process(delta: float) -> void:
 	if _visual != null:
 		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
 	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
+		velocity.y -= GRAVITY * delta * (0.25 if velocity.y < 0.0 and Input.is_action_pressed("jump") else 1.0)
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
 	dashing = _dash_left > 0.0

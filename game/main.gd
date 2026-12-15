@@ -771,10 +771,10 @@ func _process(delta: float) -> void:
 		_tick_orbitals(delta)
 		for rival in _rivals:
 			if rival._label:
-				rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
+				rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 		for creature in _creatures:
 			if creature._label:
-				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
+				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase()
 	var input := Vector2(
@@ -2073,7 +2073,7 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	label.font_size = 48
 	# Damage text scales with zoom: constant screen size at any
 	# camera distance, readable zoomed all the way out.
-	label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
+	label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 	label.modulate = color
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -2086,7 +2086,7 @@ func _tick_popups(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		var label: Label3D = entry["node"]
 		label.global_position.y += delta * 1.4
-		label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
+		label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 		label.modulate.a = clampf(float(entry["left"]) / 0.9, 0.0, 1.0)
 		if float(entry["left"]) <= 0.0:
 			label.queue_free()
