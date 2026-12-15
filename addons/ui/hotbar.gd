@@ -340,8 +340,13 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color.darkened(0.25)
 	style.set_corner_radius_all(12)
-	style.border_color = color.lightened(0.35)
-	style.set_border_width_all(2)
+	var equipped := false
+	if _hero != null:
+		var attacker: Node = _hero.get_node_or_null("Attacker")
+		if attacker != null and attacker.weapon != null:
+			equipped = str(attacker.weapon.title).to_lower() == item_id.to_lower()
+	style.border_color = Color(0.4, 1.0, 0.5) if equipped else color.lightened(0.35)
+	style.set_border_width_all(4 if equipped else 2)
 	style.shadow_color = Color(0, 0, 0, 0.45)
 	style.shadow_size = 6
 	style.shadow_offset = Vector2(0, 3)

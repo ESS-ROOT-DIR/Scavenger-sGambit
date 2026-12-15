@@ -293,7 +293,7 @@ func _ready() -> void:
 	pause_btn.offset_right = -16
 	pause_btn.offset_top = 176
 	pause_btn.offset_bottom = 232
-	pause_btn.pressed.connect(_toggle_use_panel)
+	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
 	build_act(act)
 	_show_class_select()
@@ -1100,6 +1100,16 @@ func _unlock_skill(skill: Resource) -> void:
 		_show_toast("Learned %s" % skill.title)
 		_toggle_skill_panel()
 		_toggle_skill_panel()
+
+func _toggle_pause_panel() -> void:
+	if _panel.visible and _panel_id == "pause":
+		_panel.visible = false
+		return
+	_open_panel("Paused", "pause")
+	_panel_button("Resume", true, func() -> void: _panel.visible = false)
+	_panel_button("Bag", true, _toggle_use_panel)
+	_panel_button("Craft", true, _toggle_craft_panel)
+	_panel_button("Skills", true, _toggle_skill_panel)
 
 func _toggle_use_panel() -> void:
 	if _panel.visible and _panel_id == "use":
