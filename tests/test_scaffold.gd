@@ -410,4 +410,27 @@ func _test_brain() -> void:
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]):
 			tracer_live = true
 	check("orby shot shows tracer beam", tracer_live)
+	# Camera decouple pins (2026-12-15): character spins fast,
+	# camera settles slow, and running facing is not dragged back
+	# to the lagging camera. Movement resolves against camera yaw,
+	# never against facing, or the wish direction double-rotates.
+	main._panel.visible = false
+	main._started = true
+	main._run_over = false
+	main._cam_yaw = 0.0
+	main._player.facing_yaw = 0.0
+	main._touch.stick = Vector2(1, 0)
+	for i in 30:
+		main._process(1.0 / 60.0)
+	check("character spins ahead of settling camera",
+		main._player.facing_yaw < -1.6
+		and main._cam_yaw - main._player.facing_yaw > 0.8,
+		[main._cam_yaw, main._player.facing_yaw])
+	main._touch.stick = Vector2.ZERO
+	main._player.facing_yaw = PI / 2.0
+	main._player.set("move_yaw", 0.0)
+	main._player.move_input = Vector2(0, 1)
+	var wish: Vector3 = main._player._wish_dir()
+	check("movement stays camera-relative while facing differs",
+		wish.z < -0.99 and absf(wish.x) < 0.01, wish)
 	main.queue_free()

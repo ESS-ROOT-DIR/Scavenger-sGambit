@@ -21,6 +21,7 @@ var move_input := Vector2.ZERO
 var climbing := false
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
+var move_yaw := 0.0  ## camera yaw; move_input is read against this, not facing
 var facing: Vector3:
 	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 var abilities: Resource
@@ -76,8 +77,11 @@ func is_dashing() -> bool:
 	return _dash_left > 0.0
 
 func _wish_dir() -> Vector3:
-	var forward := Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
-	var right := Vector3(cos(facing_yaw), 0, -sin(facing_yaw))
+	# Camera-relative input must be resolved against the camera.
+	# Resolving it against facing double-rotates the wish direction
+	# while the character turns faster than the camera settles.
+	var forward := Vector3(-sin(move_yaw), 0, -cos(move_yaw))
+	var right := Vector3(cos(move_yaw), 0, -sin(move_yaw))
 	return (right * move_input.x + forward * move_input.y)
 
 func _physics_process(delta: float) -> void:

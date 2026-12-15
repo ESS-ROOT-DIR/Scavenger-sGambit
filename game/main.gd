@@ -735,8 +735,14 @@ func _process(delta: float) -> void:
 		var target_yaw := atan2(-wish.x, -wish.z)
 		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.7, 1.0))
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 8.0, 1.0))
+	elif _started:
+		# Standing: face where the camera looks, so attacks and
+		# retaliation read off the same clock. While running this
+		# must not run, or it drags facing back to the lagging
+		# camera every frame and the spin fights itself.
+		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 8.0, 1.0))
+	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode
-	_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 8.0, 1.0))
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
 		_player.press_jump()
 		if _sound:
