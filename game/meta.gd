@@ -72,6 +72,13 @@ func wipe() -> void:
 	best_act = 0
 	unlocks = []
 	difficulty = 0
+	farm_herbs = 0
+	potions = 0
+	fish = 0
+	meals = 0
+	furnace = false
+	loadout = []
+	meal_affix = ""
 	save_meta()
 
 func save_meta() -> void:
