@@ -1,12 +1,12 @@
 {
- "root": "/home/hatch/workspace/scavengers-gambit",
+ "root": ".",
  "file_count": 198,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 6667,
-   "bytes": 200826
+   "lines": 7027,
+   "bytes": 212069
   },
   {
    "path": "INDEX.md",
@@ -168,8 +168,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 274,
-   "bytes": 11468,
+   "lines": 282,
+   "bytes": 11986,
    "functions": [
     {
      "name": "_ready",
@@ -178,52 +178,52 @@
     },
     {
      "name": "_box",
-     "line": 126,
+     "line": 127,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_process",
-     "line": 148,
+     "line": 149,
      "args": "delta: float"
     },
     {
      "name": "_say",
-     "line": 160,
+     "line": 165,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 162,
-     "args": ""
-    },
-    {
-     "name": "_nearest_plot",
      "line": 167,
      "args": ""
     },
     {
+     "name": "_nearest_plot",
+     "line": 172,
+     "args": ""
+    },
+    {
      "name": "_on_button",
-     "line": 176,
+     "line": 181,
      "args": "kind: String"
     },
     {
      "name": "_water_mat",
-     "line": 223,
+     "line": 228,
      "args": "color: Color"
     },
     {
      "name": "_show_bag",
-     "line": 232,
+     "line": 237,
      "args": ""
     },
     {
      "name": "_sphere",
-     "line": 255,
+     "line": 260,
      "args": "pos: Vector3, r: float, color: Color"
     },
     {
      "name": "_cattail",
-     "line": 272,
+     "line": 280,
      "args": "pos: Vector3"
     }
    ],
@@ -236,6 +236,7 @@
    "refs": [
     "res://addons/skins/textures.gd",
     "res://assets/icons/%s.png",
+    "res://game/farm_visuals.gd",
     "res://game/farm_weather.gd",
     "res://game/mailbox.gd",
     "res://game/meta.gd",

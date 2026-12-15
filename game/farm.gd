@@ -68,8 +68,7 @@ func _ready() -> void:
 		_cattail(Vector3(-22 + sin(a) * 5.0, -0.4, -20 + cos(a) * 4.0))
 		_box(Vector3(-27 + (i % 5) * 2.4 + sin(i*2.3), -0.28, -26 + (i / 5) * 3.0 + cos(i*1.7)), Vector3(1.1,0.06,1.1), Color(0.2,0.6,0.28), false, "leaf")
 	_box(Vector3(12,0.68,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
-	_box(Vector3(20,2.5,2), Vector3(6,4,5), Color(0.8,0.35,0.1), true, "stone")
-	_box(Vector3(20,3,12), Vector3(8,5,6), Color(0.6,0.45,0.3), true, "plank")
+	preload("res://game/farm_visuals.gd").build_structures(self, {"hut_at": Vector2(20,12), "forge_at": Vector2(20,2), "dock_at": null, "furnace_built": meta.furnace})
 	_box(mailbox_pos + Vector3(0,0.5,0), Vector3(0.18,1.0,0.18), Color(0.45,0.3,0.18))
 	_box(mailbox_pos + Vector3(0,1.15,0), Vector3(0.9,0.55,0.6),
 		Color(0.85,0.2,0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35,0.4,0.5))
