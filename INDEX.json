@@ -1,12 +1,12 @@
 {
- "root": ".",
- "file_count": 188,
+ "root": "/home/hatch/workspace/scavengers-gambit",
+ "file_count": 190,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 6384,
-   "bytes": 194622
+   "lines": 6532,
+   "bytes": 197146
   },
   {
    "path": "INDEX.md",
@@ -71,8 +71,8 @@
   {
    "path": "docs/RIVAL_FARMS.md",
    "kind": "md",
-   "lines": 89,
-   "bytes": 4123,
+   "lines": 90,
+   "bytes": 4200,
    "headings": [
     "Stateful Rival Farms and Hidden Friendship",
     "Core idea",
@@ -168,50 +168,68 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 160,
-   "bytes": 5233,
+   "lines": 233,
+   "bytes": 9227,
    "functions": [
     {
      "name": "_ready",
-     "line": 10,
+     "line": 18,
      "args": ""
     },
     {
      "name": "_box",
-     "line": 84,
-     "args": "pos: Vector3, size: Vector3, color: Color"
+     "line": 107,
+     "args": "pos: Vector3, size: Vector3, color: Color, solid := true"
     },
     {
-     "name": "_physics_process",
-     "line": 102,
+     "name": "_process",
+     "line": 128,
      "args": "delta: float"
     },
     {
      "name": "_say",
-     "line": 109,
+     "line": 140,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 111,
+     "line": 142,
      "args": ""
     },
     {
      "name": "_nearest_plot",
-     "line": 116,
+     "line": 147,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 125,
+     "line": 156,
      "args": "kind: String"
+    },
+    {
+     "name": "_water_mat",
+     "line": 203,
+     "args": "color: Color"
+    },
+    {
+     "name": "_show_bag",
+     "line": 212,
+     "args": ""
     }
    ],
    "signals": [],
-   "consts": [],
+   "consts": [
+    "FarmWeather",
+    "Mailbox"
+   ],
    "exports": [],
    "refs": [
+    "res://addons/skins/textures.gd",
+    "res://assets/icons/%s.png",
+    "res://game/farm_weather.gd",
+    "res://game/mailbox.gd",
     "res://game/meta.gd",
+    "res://game/player.gd",
     "res://game/touch_controls.gd"
    ],
    "extends": "Node3D"
@@ -245,6 +263,62 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted"
+  },
+  {
+   "path": "game/farm_weather.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 2493,
+   "functions": [
+    {
+     "name": "day_index",
+     "line": 11,
+     "args": "unix_sec: int"
+    },
+    {
+     "name": "weather_for",
+     "line": 14,
+     "args": "world_seed: int, day: int"
+    },
+    {
+     "name": "phase_of",
+     "line": 26,
+     "args": "hour: float",
+     "doc": "hour is local clock hour 0.0-24.0 from the player's own time."
+    },
+    {
+     "name": "effects",
+     "line": 36,
+     "args": "weather: String, phase: String",
+     "doc": "Mechanical effects, not cosmetic. Fishing/plots/critters read these."
+    },
+    {
+     "name": "sky_color",
+     "line": 50,
+     "args": "weather: String, phase: String"
+    },
+    {
+     "name": "sun_energy",
+     "line": 70,
+     "args": "weather: String, phase: String"
+    },
+    {
+     "name": "sun_pitch",
+     "line": 87,
+     "args": "hour: float",
+     "doc": "Sun pitch in degrees for the farm directional light."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DAY_SEC",
+    "WEATHER_TABLE",
+    "SALT"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Farm clock, day/night phase, seeded weather. Pure rules, no scene. Weather derives from (world_seed, farm day): deterministic, forecastable, zero save bloat. Time gates ride the player clock like offline growth. Weighted weather table: clear 50, rain 25, fog 15, storm 10."
   },
   {
    "path": "game/fishing.gd",
@@ -328,6 +402,58 @@
     "grow_horizontal": "2",
     "grow_vertical": "2"
    }
+  },
+  {
+   "path": "game/mailbox.gd",
+   "kind": "gd",
+   "lines": 94,
+   "bytes": 4193,
+   "functions": [
+    {
+     "name": "unread_count",
+     "line": 30,
+     "args": "mail: Array"
+    },
+    {
+     "name": "enqueue",
+     "line": 39,
+     "args": "mail: Array, sender: String, kind: String, day: int, body: String",
+     "doc": "Returns true if the mail landed. Same sender same day is refused, which also makes daily generation idempotent across farm entries."
+    },
+    {
+     "name": "read_next",
+     "line": 56,
+     "args": "mail: Array",
+     "doc": "Oldest unread first; marks it read. Empty dict when box is clear."
+    },
+    {
+     "name": "body_for",
+     "line": 63,
+     "args": "name: String, entry: Dictionary, day: int"
+    },
+    {
+     "name": "kind_for",
+     "line": 71,
+     "args": "entry: Dictionary"
+    },
+    {
+     "name": "daily",
+     "line": 80,
+     "args": "mail: Array, rival_state: Dictionary, day: int, tomorrow_weather: String",
+     "doc": "Daily generation, called on farm entry. Forecast always; nemesis hate every third day; a rival at truce or better sends pun mail every other day. Returns how many landed. Idempotent per day."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "MAX_MAIL",
+    "PUN_AT",
+    "HATE",
+    "PUN"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Mailbox rules: hate mail, pun mail, forecast. Pure logic over the meta.mail array. Each rival has a hate voice; friendship at truce (400) flips the same sender to pun mail. Nemesis never flips. Anti-spam law: max 1 mail per sender per farm day, 20 stored, oldest read drops first, unread never drops."
   },
   {
    "path": "game/main.gd",
@@ -965,107 +1091,107 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 260,
-   "bytes": 10052,
+   "lines": 262,
+   "bytes": 10117,
    "functions": [
     {
      "name": "load_meta",
-     "line": 79,
+     "line": 80,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 91,
+     "line": 92,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 95,
+     "line": 96,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 102,
+     "line": 103,
      "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 142,
+     "line": 144,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 153,
+     "line": 155,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 174,
-     "args": ""
-    },
-    {
-     "name": "save_meta",
      "line": 176,
      "args": ""
     },
     {
+     "name": "save_meta",
+     "line": 178,
+     "args": ""
+    },
+    {
      "name": "earn",
-     "line": 181,
+     "line": 183,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 185,
+     "line": 187,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 188,
+     "line": 190,
      "args": "id: String"
     },
     {
      "name": "fish_total",
-     "line": 199,
+     "line": 201,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 205,
+     "line": 207,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 210,
+     "line": 212,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 221,
+     "line": 223,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 230,
+     "line": 232,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 238,
+     "line": 240,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 241,
+     "line": 243,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 248,
+     "line": 250,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -6394,8 +6520,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 903,
-   "bytes": 41035,
+   "lines": 943,
+   "bytes": 43331,
    "functions": [
     {
      "name": "check",
@@ -6409,72 +6535,77 @@
     },
     {
      "name": "_test_run_config",
-     "line": 41,
+     "line": 42,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 59,
+     "line": 60,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 72,
+     "line": 73,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 85,
+     "line": 86,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 102,
+     "line": 103,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 116,
+     "line": 117,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 245,
+     "line": 246,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 342,
+     "line": 343,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 351,
+     "line": 352,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 379,
+     "line": 380,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 814,
+     "line": 815,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 844,
+     "line": 845,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 886,
+     "line": 887,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 897,
+     "line": 898,
+     "args": ""
+    },
+    {
+     "name": "_test_farm_weather_mailbox",
+     "line": 908,
      "args": ""
     }
    ],
@@ -6490,7 +6621,9 @@
     "RivalState",
     "MainScript",
     "StoreGuard",
-    "FarmRules"
+    "FarmRules",
+    "FarmWeather",
+    "Mailbox"
    ],
    "exports": [],
    "refs": [
@@ -6505,7 +6638,9 @@
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
     "res://game/farm_rules.gd",
+    "res://game/farm_weather.gd",
     "res://game/fishing.gd",
+    "res://game/mailbox.gd",
     "res://game/main.gd",
     "res://game/main.tscn",
     "res://game/meta.gd",
