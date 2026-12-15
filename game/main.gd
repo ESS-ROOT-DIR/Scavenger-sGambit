@@ -117,9 +117,9 @@ var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 
 const CLASSES := {
-	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
-	"shadow": {"title": "Shadow", "desc": "Stealth climber. +12% speed, dash recharges 35% faster."},
-	"arcanist": {"title": "Arcanist", "desc": "Ranged zoning. +15% damage, projectiles fly faster."},
+	"vanguard": {"title": "Vanguard", "desc": "Juggernaut. +40 HP, armor, retaliate hits double. Con: 10% slower, dash slower."},
+	"shadow": {"title": "Shadow", "desc": "Assassin. +20% speed, dash twice as often, back attacks +100%. Con: -25 HP."},
+	"arcanist": {"title": "Arcanist", "desc": "Storm mage. +30% damage, fast projectiles, autos 40% faster. Con: -20 HP, melee weak."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -1014,7 +1014,11 @@ func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
 	_max_health = 100.0 + _effect("max_health")
 	if _class_id == "vanguard":
-		_max_health += 20.0
+		_max_health += 40.0
+	elif _class_id == "shadow":
+		_max_health -= 25.0
+	elif _class_id == "arcanist":
+		_max_health -= 20.0
 	if _meta.has_unlock("iron_skin"):
 		_max_health += 15.0
 	_max_health *= 1.0 + _effect("max_health_pct")
@@ -1023,16 +1027,16 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
-	_player.speed_mult = (1.12 if _class_id == "shadow" else 1.0) \
+	_player.speed_mult = (1.20 if _class_id == "shadow" else 0.90 if _class_id == "vanguard" else 1.0) \
 		* (1.0 + _effect("move_speed"))
-	_player.dash_cooldown_mult = (0.65 if _class_id == "shadow" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "shadow" else 1.3 if _class_id == "vanguard" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
 		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
 	_abilities.crit_chance = 0.10 + _effect("crit_chance")
 	_abilities.crit_mult = 2.0 + _effect("crit_mult")
-	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0)
-	_abilities.projectile_speed_scale = 1.25 if _class_id == "arcanist" else 1.0
-	_abilities.armor = 1.0 + _effect("armor")
+	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "shadow" else 0.0)
+	_abilities.projectile_speed_scale = 1.5 if _class_id == "arcanist" else 1.0
+	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "vanguard" else 0.0)
 	_player_health.armor = _abilities.armor
 	var shield_want := _effect("shield")
 	if shield_want > _player_health.shield_max:
@@ -1153,7 +1157,7 @@ func _try_attack() -> void:
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
 	_player_attacker.damage_scale = 1.0 + _effect("damage") \
-		+ (0.15 if _class_id == "arcanist" else 0.0)
+		+ (0.30 if _class_id == "arcanist" else -0.25 if _class_id == "arcanist" and str(weapon.mode) == "melee" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
@@ -1620,7 +1624,7 @@ func _tick_orbitals(delta: float) -> void:
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-	var proc_rate := 2.0 if _effect("proc_doubler") > 0.0 else 1.0
+	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "arcanist" else 1.0)
 	# Auto abilities on long cooldowns: nova, volley, big shot.
 	if _effect("auto_nova") > 0.0:
 		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta * proc_rate
