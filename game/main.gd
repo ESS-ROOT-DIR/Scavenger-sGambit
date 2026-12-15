@@ -1279,7 +1279,8 @@ func _wire_brain(body: Node3D) -> void:
 				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
 				"is_animal": foe in _creatures, "seen": true, "avoid": false})
 		return out
-	brain.recipes = _recipes
+	brain.recipes = _recipes.filter(func(r: Resource) -> bool:
+		return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"])
 	brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope",
 		"bow", "wooden_sword", "sword", "greatsword", "arc_staff",
 		"chakram", "repeater_crossbow"]
@@ -1379,6 +1380,12 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 	return best
 
 func _tick_rivals(delta: float) -> void:
+	for rival in _rivals:
+		var flat := Vector2(rival.global_position.x, rival.global_position.z)
+		if flat.length() > 57.0:
+			var clamped := flat.normalized() * 57.0
+			rival.global_position.x = clamped.x
+			rival.global_position.z = clamped.y
 	for rival in _rivals:
 		if not rival.alive:
 			if act >= 3 and rival == _rivals[0]:
@@ -1650,8 +1657,8 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	label.modulate = color
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.global_position = at
 	add_child(label)
+	label.global_position = at
 	_popups.append({"node": label, "left": 0.9})
 
 func _tick_popups(delta: float) -> void:
