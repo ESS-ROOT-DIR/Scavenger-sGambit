@@ -1291,6 +1291,13 @@ func _foe_candidates(body: Node3D) -> Array:
 					out.append(creature)
 		elif _started and not _run_over:
 			out.append(_player)
+	elif body == _player:
+		for rival in _rivals:
+			if rival.alive:
+				out.append(rival)
+		for creature in _creatures:
+			if creature.alive and creature.kind != "turret":
+				out.append(creature)
 	return out
 
 func _nearest_foe_for(body: Node3D) -> Node3D:
@@ -1365,10 +1372,13 @@ func _tick_orbitals(delta: float) -> void:
 					_sound.play("shoot")
 				break
 	var t := Time.get_ticks_msec() / 1000.0
+	var right := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
+	var back := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
 	for i in _orbitals.size():
-		var angle := t * 2.6 + TAU * float(i) / maxf(float(_orbitals.size()), 1.0)
+		# Hover over the shoulder, extra blades fan out beside it.
 		_orbitals[i].global_position = _player.global_position \
-			+ Vector3(cos(angle) * 2.2, 1.4 + sin(t * 3.0 + i) * 0.2, sin(angle) * 2.2)
+			+ right * (0.9 + float(i) * 0.7) + back * 0.4 \
+			+ Vector3(0, 2.1 + sin(t * 3.0 + i) * 0.15, 0)
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 1.6:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",

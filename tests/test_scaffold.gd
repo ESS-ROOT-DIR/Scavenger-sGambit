@@ -324,6 +324,7 @@ func _test_brain() -> void:
 	main._toggle_dev_mode()
 	check("dev god mode on, bag untouched", main._dev_mode)
 	main._toggle_dev_mode()
+	check("player foe candidates exist", main._foe_candidates(main._player).size() > 0)
 	check("meta sinks exist", main._meta.UNLOCKS.has("armory")
 		and main._meta.UNLOCKS.has("companion") and main._meta.UNLOCKS.has("shrine_mastery"))
 	main.queue_free()
