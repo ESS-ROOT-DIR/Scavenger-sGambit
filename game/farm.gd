@@ -148,7 +148,7 @@ func _on_button(kind: String) -> void:
 		if kind == "Interact" and str(plot.state) == "empty":
 			plot.state = "tilled"
 			_say("Tilled plot %d" % (i + 1))
-		elif kind == "Use" and selected == 0 and str(plot.state) == "tilled" and meta.seeds > 0:
+		elif kind == "Use" and selected == 0 and str(plot.state) in ["empty", "tilled"] and meta.seeds > 0:
 			meta.seeds -= 1
 			plot.state = "growing"
 			plot.planted_at = int(Time.get_unix_time_from_system())
