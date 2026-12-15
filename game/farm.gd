@@ -71,6 +71,7 @@ func _ready() -> void:
 	for i in 3:
 		var slot := Button.new()
 		slot.text = slots[i]
+		slot.icon = load("res://assets/icons/%s.png" % ["herb","bandage","meat"][i])
 		slot.position = Vector2(430 + i * 110, 610)
 		slot.size = Vector2(100, 70)
 		var idx := i
