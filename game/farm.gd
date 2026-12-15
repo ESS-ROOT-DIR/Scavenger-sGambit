@@ -55,8 +55,8 @@ func _ready() -> void:
 	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false, "water")
 	for i in 3:
 		_box(Vector3(-16, -0.05, -8.0 + i * 1.5), Vector3(2.6, 0.25, 1.6), Color(0.55,0.38,0.22), true, "plank")
-	_box(Vector3(-17.4, 0.45, -6.2), Vector3(0.18, 0.18, 6.0), Color(0.45,0.3,0.18), false, "bark")
-	_box(Vector3(-14.6, 0.45, -6.2), Vector3(0.18, 0.18, 6.0), Color(0.45,0.3,0.18), false, "bark")
+	_box(Vector3(-17.4, 0.45, -6.2), Vector3(0.18, 0.18, 4.2), Color(0.45,0.3,0.18), false, "bark")
+	_box(Vector3(-14.6, 0.45, -6.2), Vector3(0.18, 0.18, 4.2), Color(0.45,0.3,0.18), false, "bark")
 	_box(Vector3(-10,-0.45,-2), Vector3(3,0.3,3), Color(0.3,0.6,0.3), true, "grass")
 	_box(Vector3(-9,-0.2,1), Vector3(3,0.4,3), Color(0.3,0.62,0.3), true, "grass")
 	_box(Vector3(18,0.25,-8), Vector3(22,0.5,18), Color(0.32,0.66,0.3), true, "grass")
@@ -154,8 +154,6 @@ func _process(delta: float) -> void:
 	if input.length() > 0.1:
 		var wish: Vector3 = player._wish_dir()
 		player.facing_yaw = atan2(-wish.x, -wish.z)
-	if player.position.x < -9.0 and player.position.z < -1.0:
-		player.position.y = maxf(player.position.y, -0.15)
 	if absf(player.position.x+16)<1.8 and player.position.z > -10.0 and player.position.z < -3.0:
 		player.position.y = maxf(player.position.y, 0.2)
 	if absf(player.position.x-12)<3.6 and absf(player.position.z+8)<3.6:
@@ -265,7 +263,10 @@ func _sphere(pos: Vector3, r: float, color: Color) -> void:
 	sm.height = r * 1.4
 	m.mesh = sm
 	m.position = pos
-	m.material_override = preload("res://addons/skins/textures.gd").material("stone", color, 0.9)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.95
+	m.material_override = mat
 	add_child(m)
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
