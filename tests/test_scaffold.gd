@@ -197,7 +197,7 @@ func _test_main_scene() -> void:
 		kinds[creature.kind] = int(kinds.get(creature.kind, 0)) + 1
 	check("bats rats beasts turrets spawned", int(kinds.get("bat", 0)) == 5
 		and int(kinds.get("rat", 0)) == 8 and int(kinds.get("beast", 0)) >= 2
-		and int(kinds.get("turret", 0)) == 2, kinds)
+		and int(kinds.get("turret", 0)) == 0, kinds)
 	var rat: Node3D = null
 	for creature in main._creatures:
 		if creature.kind == "rat":
@@ -311,7 +311,7 @@ func _test_brain() -> void:
 	main._toggle_craft_panel()
 	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
 	check("rival bag finite", rival.bag.max_slots == 12)
-	check("turret invulnerable", main._creatures[-1].health_node.invulnerable)
+	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
 	check("epic weapons loaded", main._recipes.size() == 12 and main._relics.size() == 16)
 	main._panel.visible = false

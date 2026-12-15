@@ -946,7 +946,39 @@ func _toggle_craft_panel() -> void:
 			"  owned" if owned else ""],
 			_crafting.can_craft(recipe, _bag, _player),
 			_craft_recipe.bind(recipe))
+	if _class_id == "bomber":
+		_panel_button("Place Turret (4 iron, 3 wood)", _bag.count("iron_ore") >= 4 and _bag.count("wood") >= 3, _place_turret)
+		_panel_button("Place Trap (2 wood, 1 rope)", _bag.count("wood") >= 2 and _bag.count("rope") >= 1, _place_trap)
 	_panel_close()
+
+func _place_turret() -> void:
+	if _bag.remove("iron_ore", 4) and _bag.remove("wood", 3):
+		var turret: Node3D = Creature.new()
+		turret.setup("turret")
+		turret.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(turret)
+		turret.global_position = _terrain.ground_position(_player.global_position.x + 1.5, _player.global_position.z, 0.1)
+		_wire_brain(turret)
+		turret.health_node.died.connect(_on_creature_died.bind(turret))
+		_creatures.append(turret)
+		_show_toast("Turret placed.")
+		_panel.visible = false
+
+var _traps: Array = []
+func _place_trap() -> void:
+	if _bag.remove("wood", 2) and _bag.remove("rope", 1):
+		var trap := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.8
+		disc.bottom_radius = 0.8
+		disc.height = 0.15
+		trap.mesh = disc
+		trap.material_override = Textures.material("metal", Color(0.9, 0.4, 0.2), 0.4)
+		add_child(trap)
+		trap.global_position = _terrain.ground_position(_player.global_position.x, _player.global_position.z, 0.1)
+		_traps.append(trap)
+		_show_toast("Trap placed.")
+		_panel.visible = false
 
 func _craft_recipe(recipe: Resource) -> void:
 	if _crafting.craft(recipe, _bag, _player):
@@ -1995,17 +2027,16 @@ func _spawn_creatures(act_seed: int) -> void:
 			creature.health_node.died.connect(_on_creature_died.bind(creature))
 			creature.health_node.damaged.connect(_on_body_damaged.bind(creature))
 			_creatures.append(creature)
-	for offset in [Vector2(5, 5), Vector2(-5, -5)]:
-		var turret: Node3D = Creature.new()
-		turret.setup("turret")
-		turret.process_mode = Node.PROCESS_MODE_PAUSABLE
-		add_child(turret)
-		turret.global_position = _terrain.ground_position(offset.x, offset.y, 0.1)
-		_wire_brain(turret)
-		turret.health_node.died.connect(_on_creature_died.bind(turret))
-		_creatures.append(turret)
 
 func _tick_creatures(_delta: float) -> void:
+	for trap in _traps.duplicate():
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(trap.global_position) < 1.6:
+				foe.health_node.take_hit({"damage": 30.0, "kind": "pierce", "mode": "melee", "team": "player", "from": _player, "chain": true})
+				_popup(trap.global_position + Vector3(0, 2, 0), "TRAP!", Color(1.0, 0.5, 0.2))
+				trap.queue_free()
+				_traps.erase(trap)
+				break
 	for creature in _creatures:
 		if creature.kind == "beast":
 			creature.speed_scale = 0.8
