@@ -6,6 +6,7 @@ var status: Label
 var selected := 0
 var slots := ["Seed", "Water", "Meal"]
 var crops: Array = []
+var touch
 func _ready() -> void:
 	meta.load_meta()
 	while meta.farm_plots.size() < meta.plot_count:
@@ -45,6 +46,12 @@ func _ready() -> void:
 	add_child(cam)
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	touch = preload("res://game/touch_controls.gd").new()
+	touch.profile = "farm"
+	layer.add_child(touch)
+	touch.attack_pressed.connect(func() -> void: _on_button("Use"))
+	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
+	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
 	var b := Button.new()
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)
@@ -69,13 +76,6 @@ func _ready() -> void:
 		var idx := i
 		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx]))
 		layer.add_child(slot)
-	for spec in [["Use", Vector2(1020, 500)], ["Interact", Vector2(1020, 590)], ["Bag", Vector2(900, 590)]]:
-		var btn := Button.new()
-		btn.text = spec[0]
-		btn.position = spec[1]
-		btn.size = Vector2(130, 80)
-		btn.pressed.connect(_on_button.bind(spec[0]))
-		layer.add_child(btn)
 	var label := Label.new()
 	label.text = "Homestead Farm\nPond  Plots  Furnace  Hut"
 	status = label
@@ -100,8 +100,8 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 	body.position = pos
 	add_child(body)
 func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left","move_right","move_back","move_forward")
-	player.velocity = Vector3(input.x, -2, -input.y) * 6.0
+	var input := touch.stick if touch else Vector2.ZERO
+	player.velocity = Vector3(input.x, -0.3, input.y) * 6.0
 	player.move_and_slide()
 	cam.position = player.position + Vector3(0,14,12)
 	cam.look_at(player.position)

@@ -22,6 +22,7 @@ signal zoom_changed(amount: float)
 var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
+var profile := "match"
 
 var _fingers := {}  # touch index -> role
 var _finger_pos := {}
@@ -52,8 +53,11 @@ func buttons() -> Dictionary:
 	var s := get_viewport_rect().size
 	var f := _scale()
 	var out := {}
-	for name in BUTTONS:
-		var spec: Dictionary = BUTTONS[name]
+	var specs := BUTTONS
+	if profile == "farm":
+		specs = {"attack": {"label": "Use", "radius": 62.0, "offset": Vector2(-240, -110)}, "interact": {"label": "Interact", "radius": 48.0, "offset": Vector2(-110, -110)}, "craft": {"label": "Bag", "radius": 48.0, "offset": Vector2(-370, -110)}}
+	for name in specs:
+		var spec: Dictionary = specs[name]
 		out[name] = [s + spec["offset"] * f, float(spec["radius"]) * f]
 	return out
 
@@ -75,7 +79,7 @@ func _draw() -> void:
 				Color(0.4, 1.0, 0.5, 0.95) if ready else Color(1.0, 0.75, 0.3, 0.95), 6.0 * f)
 			if not ready:
 				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
-		var label: String = BUTTONS[name]["label"]
+		var label: String = ("Use" if profile == "farm" and name == "attack" else "Interact" if profile == "farm" and name == "interact" else "Bag" if profile == "farm" and name == "craft" else BUTTONS[name]["label"])
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(21 * f),
 			Color(1, 1, 1, 0.92))
