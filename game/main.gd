@@ -1213,6 +1213,12 @@ func _toggle_pause_panel() -> void:
 	_panel_button("Store", true, _toggle_use_panel)
 
 func _show_farm() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	if _meta.farm_timestamp > 0:
+		var elapsed: int = mini(now - _meta.farm_timestamp, 8 * 3600)
+		_meta.farm_herbs += elapsed / 3600
+	_meta.farm_timestamp = now
+	_meta.save_meta()
 	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
 	_panel_button("Tend plots (+3 herbs)", true, func() -> void:
 		_meta.farm_herbs += 3
@@ -1243,6 +1249,9 @@ func _show_farm() -> void:
 	_panel_button("Cook meal at Furnace (1 fish)", _meta.furnace and _meta.fish > 0, func() -> void:
 		_meta.fish -= 1
 		_meta.meals += 1
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _meta.runs * 7919 + _meta.meals * 104729
+		_meta.meal_affix = "of_embers +%d%%" % rng.randi_range(12, 20) if rng.randf() < 0.5 else "of_the_furnace +%d%%" % rng.randi_range(15, 25)
 		_meta.save_meta()
 		_show_farm())
 	_panel_button("Eat meal (one food buff, this act)", _meta.meals > 0 and _started, func() -> void:
@@ -1251,6 +1260,16 @@ func _show_farm() -> void:
 		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.2)
 		_show_toast("Meal buff active this act.")
 		_panel.visible = false)
+	_panel_button("Load potion into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
+		_meta.potions -= 1
+		_meta.loadout.append("potion")
+		_meta.save_meta()
+		_show_farm())
+	_panel_button("Load meal into loadout (%d/3) affix %s" % [_meta.loadout.size(), _meta.meal_affix], _meta.meals > 0 and _meta.loadout.size() < 3, func() -> void:
+		_meta.meals -= 1
+		_meta.loadout.append("meal")
+		_meta.save_meta()
+		_show_farm())
 	_panel_button("Back to Main Menu", true, _show_class_select)
 	_panel_close()
 
@@ -2229,6 +2248,9 @@ func _advance_act() -> void:
 
 func _end_run(victory: bool) -> void:
 	_run_over = true
+	if not victory:
+		_meta.loadout.clear()
+		_meta.save_meta()
 	if victory:
 		_earn_shards(25)
 	_open_panel("Victory. The Apex falls." if victory else "Run over.", "summary")

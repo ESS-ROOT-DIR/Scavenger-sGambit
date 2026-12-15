@@ -38,6 +38,9 @@ var potions := 0
 var fish := 0
 var meals := 0
 var furnace := false
+var loadout: Array = []
+var farm_timestamp := 0
+var meal_affix := ""
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
@@ -56,6 +59,10 @@ func load_meta() -> void:
 		fish = int(parsed.get("fish", 0))
 		meals = int(parsed.get("meals", 0))
 		furnace = bool(parsed.get("furnace", false))
+		var raw_loadout: Variant = parsed.get("loadout", [])
+		loadout = (raw_loadout if raw_loadout is Array else []).slice(0, 3)
+		farm_timestamp = int(parsed.get("farm_timestamp", 0))
+		meal_affix = str(parsed.get("meal_affix", ""))
 		if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 			last_class = "shield"
 
@@ -72,7 +79,7 @@ func save_meta() -> void:
 	if file:
 		file.store_string(JSON.stringify({
 			"shards": shards, "runs": runs, "best_act": best_act,
-			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish, "meals": meals, "furnace": furnace}))
+			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix}))
 
 func earn(amount: int) -> void:
 	shards += amount
