@@ -54,7 +54,7 @@ var _toast_left := 0.0
 var _terrain: RefCounted
 var _cam_yaw := 0.0
 var _cam_pitch := 0.55
-var _cam_dist := 14.0
+var _cam_dist := 6.0
 var _items := {}
 var _recipes: Array = []
 var _relics: Array = []
@@ -105,6 +105,7 @@ var _rerolled := false
 var _pending_hits: Array = []
 var _fall_peak := 0.0
 var _dev_mode := false
+var _orbital_shot := 0.0
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -1023,6 +1024,10 @@ func _auto_farm() -> void:
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
+	if _equipped != tool:
+		_equipped = tool
+		_refresh_player_weapon()
+		_refresh_hotbar()
 	_farm_cooldown = 0.35 if str(tool.kind) in ["chop", "mine"] else 0.55
 	_player_attacker.weapon = tool
 	var dir: Vector3 = node.global_position - _player.global_position
@@ -1341,6 +1346,17 @@ func _tick_orbitals(delta: float) -> void:
 		_orbitals.append(orb)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
+	_orbital_shot -= delta
+	if want > 0 and _orbital_shot <= 0.0:
+		_orbital_shot = 1.0
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 14.0:
+				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
+					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+				_popup(foe.global_position + Vector3(0, 2.8, 0), "FAMILIAR", Color(0.6, 0.9, 1.0))
+				if _sound:
+					_sound.play("shoot")
+				break
 	var t := Time.get_ticks_msec() / 1000.0
 	for i in _orbitals.size():
 		var angle := t * 2.6 + TAU * float(i) / maxf(float(_orbitals.size()), 1.0)
