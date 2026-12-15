@@ -11,6 +11,8 @@ var cam_yaw := 0.0
 var cam_dist := 16.0
 func _ready() -> void:
 	meta.load_meta()
+	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
+		if not InputMap.has_action(a): InputMap.add_action(a)
 	while meta.farm_plots.size() < meta.plot_count:
 		meta.farm_plots.append({"state": "empty", "planted_at": 0})
 	var sun := DirectionalLight3D.new()
