@@ -140,38 +140,66 @@ func _add_trail() -> void:
 	particles.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
 	add_child(particles)
 
-func _burst_at(at: Vector3, color: Color, amount: int, speed: float) -> void:
-	var host: Node = get_parent()
-	if host == null:
-		return
+## Burst pool: muzzle/impact particles are reused, capped at 12.
+## Pool lives on the scene root so it survives individual shots.
+const BURST_POOL_MAX := 12
+static var _burst_pool: Array = []
+
+static func burst_pool_size() -> int:
+	var alive := 0
+	for entry in _burst_pool:
+		if is_instance_valid(entry):
+			alive += 1
+	return alive
+
+func _acquire_burst() -> GPUParticles3D:
+	for entry in _burst_pool:
+		if is_instance_valid(entry) and not entry.emitting:
+			return entry
+	if burst_pool_size() >= BURST_POOL_MAX:
+		return null
 	var particles := GPUParticles3D.new()
-	particles.amount = amount
-	particles.lifetime = 0.35
 	particles.one_shot = true
 	particles.explosiveness = 0.95
+	particles.lifetime = 0.35
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3(0, 1, 0)
 	mat.spread = 80.0
-	mat.initial_velocity_min = speed * 0.4
-	mat.initial_velocity_max = speed
 	mat.gravity = Vector3(0, -4.0, 0)
 	mat.scale_min = 0.5
 	mat.scale_max = 1.0
-	mat.color = color
 	particles.process_material = mat
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.16, 0.16)
-	var qmat := _mat(color)
+	var qmat := StandardMaterial3D.new()
+	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	quad.material = qmat
 	particles.draw_pass_1 = quad
 	particles.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
-	# Deferred: muzzle flash fires from _ready while the parent is
-	# still setting up children.
-	host.add_child.call_deferred(particles)
+	_burst_pool.append(particles)
+	return particles
+
+func _burst_at(at: Vector3, color: Color, amount: int, speed: float) -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var particles := _acquire_burst()
+	if particles == null:
+		return
+	particles.amount = amount
+	var mat: ParticleProcessMaterial = particles.process_material
+	mat.initial_velocity_min = speed * 0.4
+	mat.initial_velocity_max = speed
+	mat.color = color
+	var quad: QuadMesh = particles.draw_pass_1
+	(quad.material as StandardMaterial3D).albedo_color = color
+	if particles.get_parent() != host:
+		if particles.get_parent() != null:
+			particles.get_parent().remove_child(particles)
+		host.add_child.call_deferred(particles)
 	particles.set_deferred("global_position", at)
 	particles.set_deferred("emitting", true)
-	get_tree().create_timer(0.6).timeout.connect(particles.queue_free)
 
 func _muzzle_flash() -> void:
 	_burst_at(global_position, trail_color(_visual_kind), 8, 2.5)

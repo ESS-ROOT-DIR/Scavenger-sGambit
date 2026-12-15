@@ -111,8 +111,8 @@ static func plans_for_day(rival_state: Dictionary, world_seed: int,
 			plans.append(p)
 	var bodies := plans.filter(func(p): return bool(p.body))
 	if bodies.size() > 1:
-		bodies.sort_custom(func(a, b): return int(rival_state[a.rival].friendship)
-			> int(rival_state[b.rival].friendship))
+		bodies.sort_custom(func(a, b):
+			return int(rival_state[a.rival].friendship) > int(rival_state[b.rival].friendship))
 		for i in range(1, bodies.size()):
 			if str(bodies[i].kind) == "walk_in":
 				bodies[i].kind = "gate_note"
