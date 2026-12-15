@@ -182,6 +182,9 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 	elif airborne:
 		angles.merge({"LegL": 0.6, "LegR": -0.3}, true)
 	var push := {}
+	var ease := func(t: float) -> float:
+		var c := clampf(t, 0.0, 1.0)
+		return c * c * (3.0 - 2.0 * c)
 	if p < 1.0:
 		var hit := sin(PI * p)
 		match style:
@@ -193,31 +196,66 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles["ArmR"] = 1.5 * hit
 				push["ArmR"] = -0.35 * hit
 			"chop":
-				angles["ArmR"] = lerpf(0.0, 2.9, p / 0.3) if p < 0.3 else lerpf(2.9, 0.3, (p - 0.3) / 0.7)
+				# Windup, strike, eased recovery to neutral: no snap
+				# from 0.3 back to walk at p=1.
+				if p < 0.3:
+					angles["ArmR"] = lerpf(0.0, 2.9, ease.call(p / 0.3))
+				elif p < 0.55:
+					angles["ArmR"] = lerpf(2.9, 0.35, ease.call((p - 0.3) / 0.25))
+				else:
+					angles["ArmR"] = lerpf(0.35, 0.0, ease.call((p - 0.55) / 0.45))
 			"bow":
-				angles["ArmL"] = PI * 0.5
-				angles["ArmR"] = PI * 0.5
-				push["ArmR"] = 0.3 * hit
+				# Draw: bow arm rises, draw arm pulls back to the
+				# cheek; release snaps forward, then eases down.
+				if p < 0.45:
+					var draw: float = ease.call(p / 0.45)
+					angles["ArmL"] = lerpf(0.0, PI * 0.5, draw)
+					angles["ArmR"] = lerpf(0.0, 2.2, draw)
+					push["ArmR"] = 0.32 * draw
+				elif p < 0.6:
+					var rel: float = ease.call((p - 0.45) / 0.15)
+					angles["ArmL"] = PI * 0.5
+					angles["ArmR"] = lerpf(2.2, PI * 0.5, rel)
+					push["ArmR"] = lerpf(0.32, -0.12, rel)
+				else:
+					var down: float = ease.call((p - 0.6) / 0.4)
+					angles["ArmL"] = lerpf(PI * 0.5, 0.0, down)
+					angles["ArmR"] = lerpf(PI * 0.5, 0.0, down)
+					push["ArmR"] = lerpf(-0.12, 0.0, down)
 			"sling":
-				angles["ArmR"] = TAU * p
+				angles["ArmR"] = TAU * ease.call(p)
 			"blow":
-				angles["ArmL"] = 2.1
-				angles["ArmR"] = 2.1
+				var raise: float = ease.call(minf(p / 0.35, 1.0)) \
+					* (1.0 - ease.call(clampf((p - 0.75) / 0.25, 0.0, 1.0)))
+				angles["ArmL"] = 2.1 * raise
+				angles["ArmR"] = 2.1 * raise
+				push["Head"] = -0.08 * raise
 			"swipe":
 				angles["LegFR"] = 1.7 * hit
 				angles["ArmR"] = 1.7 * hit
 			"recoil":
+				# Whole upper body kicks: arms and weapon jump back
+				# and up, head follows, all decaying together.
+				angles["ArmL"] = PI * 0.5 - 0.55 * hit
+				angles["ArmR"] = PI * 0.5 - 0.7 * hit
+				push["ArmL"] = 0.22 * hit
+				push["ArmR"] = 0.3 * hit
 				push["Head"] = 0.18 * hit
 			"staff_thrust":
 				angles["ArmL"] = 1.4 * hit
 				angles["ArmR"] = 1.4 * hit
 				push["ArmR"] = -0.4 * hit
 			"heavy_cleave":
-				angles["ArmL"] = lerpf(0.0, 3.0, p / 0.4) if p < 0.4 else lerpf(3.0, 0.2, (p - 0.4) / 0.6)
+				if p < 0.4:
+					angles["ArmL"] = lerpf(0.0, 3.0, ease.call(p / 0.4))
+				elif p < 0.65:
+					angles["ArmL"] = lerpf(3.0, 0.3, ease.call((p - 0.4) / 0.25))
+				else:
+					angles["ArmL"] = lerpf(0.3, 0.0, ease.call((p - 0.65) / 0.35))
 				angles["ArmR"] = angles["ArmL"]
 			"spin_throw":
-				angles["ArmL"] = TAU * p
-				angles["ArmR"] = -TAU * p
+				angles["ArmL"] = TAU * ease.call(p)
+				angles["ArmR"] = -TAU * ease.call(p)
 	var z_angles := {}
 	if kind == "bat":
 		# Wings mirror around Z so both tips rise and fall together;

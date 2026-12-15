@@ -86,5 +86,66 @@ func _init() -> void:
 	check("ready dressed crop mesh budget", worst < 30, worst)
 	check("ready dressed crop positive control", worst > 15, worst)
 	check("48 ready crops mesh budget", worst * 48 < 1400, worst * 48)
+
+	# Weather dressing.
+	var host := Node3D.new()
+	root.add_child(host)
+	var clear_day := FarmVisuals.weather_dressing(host, "clear", "day")
+	check("clear day lanterns built but dark",
+		clear_day["lanterns"].size() == 3
+		and not clear_day["lanterns"][0]["light"].visible)
+	check("clear day no ripples puddles shutters snow",
+		clear_day["ripples"].is_empty() and clear_day["puddles"].is_empty()
+		and clear_day["shutters"].is_empty() and clear_day["snow_caps"].is_empty())
+	var clear_meshes := FarmVisuals.count_meshes(clear_day["root"])
+	check("clear dressing positive control", clear_meshes > 5, clear_meshes)
+	var rain := FarmVisuals.weather_dressing(host, "rain", "day")
+	check("rain ripples and puddles",
+		rain["ripples"].size() == 6 and rain["puddles"].size() == 6,
+		[rain["ripples"].size(), rain["puddles"].size()])
+	check("rain lanterns glow in day gloom",
+		rain["lanterns"][0]["light"].visible)
+	var storm := FarmVisuals.weather_dressing(host, "storm", "night")
+	check("storm denser ripples than rain",
+		storm["ripples"].size() > rain["ripples"].size())
+	check("storm shutters closed",
+		storm["shutters"].size() == 2
+		and bool(storm["shutters"][0].get_meta("closed")))
+	var fog := FarmVisuals.weather_dressing(host, "fog", "day")
+	check("fog lanterns glow in day",
+		fog["lanterns"][0]["light"].visible
+		and FarmVisuals.lantern_strength("fog", "day")
+		> FarmVisuals.lantern_strength("clear", "day"))
+	check("fog halo bigger than clear night halo",
+		(fog["lanterns"][0]["halo"] as Node3D).scale.x
+		> (FarmVisuals.weather_dressing(host, "clear", "night")["lanterns"][0]["halo"] as Node3D).scale.x)
+	var snow := FarmVisuals.weather_dressing(host, "clear", "day",
+		{"season": "winter"})
+	check("winter season snow roofs fence ice",
+		snow["snow_caps"].size() == 7, snow["snow_caps"].size())
+	var snow_weather := FarmVisuals.weather_dressing(host, "snow", "dusk")
+	check("snow weather also dresses",
+		snow_weather["snow_caps"].size() == 7)
+	check("unknown weather falls back clear",
+		FarmVisuals.weather_dressing(host, "hail", "day")["weather"] == "clear")
+	FarmVisuals.animate_weather(storm, 1.25)
+	check("storm ripple animates",
+		(storm["ripples"][0] as Node3D).scale.x > 0.15)
+	check("storm shutter rattles",
+		absf((storm["shutters"][0] as Node3D).rotation.y
+			- float(storm["shutters"][0].get_meta("base_yaw"))) > 0.001)
+	var storm_crop := FarmVisuals.build_crop_kind(4, "herb", "summer")
+	FarmVisuals.animate_crop_storm(storm_crop, 1.0, 0.0)
+	check("storm crop leans", storm_crop.rotation.z > 0.08,
+		storm_crop.rotation.z)
+	var worst_weather := 0
+	for w in FarmVisuals.WEATHERS:
+		var d := FarmVisuals.weather_dressing(host, w, "night",
+			{"season": "winter"})
+		worst_weather = maxi(worst_weather, FarmVisuals.count_meshes(d["root"]))
+	check("weather dressing mesh budget", worst_weather < 80, worst_weather)
+	check("weather dressing positive control", worst_weather > 25,
+		worst_weather)
+	host.queue_free()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

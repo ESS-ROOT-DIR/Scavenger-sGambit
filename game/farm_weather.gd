@@ -4,23 +4,59 @@ extends RefCounted
 ## zero save bloat. Time gates ride the player clock like offline growth.
 
 const DAY_SEC := 86400
-## Weighted weather table: clear 50, rain 25, fog 15, storm 10.
+## Base weighted weather table: clear 50, rain 25, fog 15, storm 10.
+## Seasonal selection reads SeasonClock.EFFECTS weather_bias instead;
+## this table is only the fallback for an unknown season string.
 const WEATHER_TABLE := [["clear", 50], ["rain", 25], ["fog", 15], ["storm", 10]]
+const WEATHER_ORDER := ["clear", "rain", "fog", "storm"]
 const SALT := 90210
+const SeasonClock := preload("res://game/season_clock.gd")
 
 static func day_index(unix_sec: int) -> int:
 	return unix_sec / DAY_SEC
 
-static func weather_for(world_seed: int, day: int) -> String:
+## Season for a farm day index, sampled at midday so the day's
+## weather belongs to the season most of that day lives in.
+static func season_of_day(day: int) -> String:
+	return SeasonClock.season_of(day * DAY_SEC + DAY_SEC / 2)
+
+## Exact bias weights from the season table; unknown season falls
+## back to the base table. Pins compare this against EFFECTS so a
+## table edit that forgets weather fails loudly.
+static func weights_for(season: String) -> Dictionary:
+	if SeasonClock.EFFECTS.has(season):
+		return SeasonClock.EFFECTS[season].weather_bias.duplicate()
+	var out := {}
+	for row in WEATHER_TABLE:
+		out[row[0]] = row[1]
+	return out
+
+## Seeded weather. Same roll as before, seasonal thresholds: spring
+## rain-heavy, summer clear/storm, autumn fog, winter storm/fog.
+## Pass season explicitly to force it (tests, previews); empty
+## derives it from the day, so existing callers get seasons free.
+static func weather_for(world_seed: int, day: int, season: String = "") -> String:
+	var weights := weights_for(season if season != "" else season_of_day(day))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed * 2654435761 + day * 40503 + SALT
 	var roll := rng.randi_range(0, 99)
 	var acc := 0
-	for row in WEATHER_TABLE:
-		acc += int(row[1])
+	for kind in WEATHER_ORDER:
+		acc += int(weights.get(kind, 0))
 		if roll < acc:
-			return str(row[0])
+			return kind
 	return "clear"
+
+## Lookahead forecast: exact, because weather is seeded, not rolled
+## live. Each entry carries its own season so a forecast crossing a
+## season turn shows the bias shift. Mailbox forecast reads entry 1.
+static func forecast(world_seed: int, from_day: int, days: int) -> Array:
+	var out: Array = []
+	for i in maxi(0, days):
+		var d := from_day + i
+		out.append({"day": d, "season": season_of_day(d),
+			"weather": weather_for(world_seed, d)})
+	return out
 
 ## hour is local clock hour 0.0-24.0 from the player's own time.
 static func phase_of(hour: float) -> String:

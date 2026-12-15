@@ -478,3 +478,258 @@ static func count_meshes(node: Node) -> int:
 	for child in node.get_children():
 		n += count_meshes(child)
 	return n
+
+# --- weather dressing ----------------------------------------------
+## Plain string inputs matching farm_weather names: weather
+## clear/rain/fog/storm (snow accepted for winter), phase
+## dawn/day/dusk/night. No coupling to farm_weather; caller reads
+## the clock and passes names. Existing signatures untouched.
+const WEATHERS := ["clear", "rain", "fog", "storm", "snow"]
+const PHASES := ["dawn", "day", "dusk", "night"]
+
+static func _lantern(parent: Node, at: Vector3, part_name: String) -> Dictionary:
+	var root := Node3D.new()
+	root.name = part_name
+	root.position = at
+	parent.add_child(root)
+	var post_mat := Textures.material("bark", Color(0.4, 0.3, 0.18), 0.8)
+	_mesh(root, _cone(0.07, 0.05, 2.2), post_mat, Vector3(0, 1.1, 0), "Post")
+	var cap_mat := Textures.material("metal", Color(0.35, 0.35, 0.4), 0.8)
+	_mesh(root, _cone(0.3, 0.05, 0.25), cap_mat, Vector3(0, 2.45, 0), "Cap")
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = Color(1.0, 0.78, 0.42)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(1.0, 0.68, 0.3)
+	glow_mat.emission_energy_multiplier = 2.2
+	var bulb := _mesh(root, _ball(0.16), glow_mat, Vector3(0, 2.2, 0), "Bulb")
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.albedo_color = Color(1.0, 0.8, 0.45, 0.16)
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var halo := _mesh(root, _ball(0.85), halo_mat, Vector3(0, 2.2, 0), "Halo")
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 2.2, 0)
+	light.light_color = Color(1.0, 0.75, 0.42)
+	light.omni_range = 9.0
+	root.add_child(light)
+	return {"root": root, "bulb": bulb, "halo": halo, "light": light}
+
+## Lantern strength by weather+phase: fog and dark phases glow,
+## clear day is off. Returns 0..1.
+static func lantern_strength(weather: String, phase: String) -> float:
+	var s := 0.0
+	match phase:
+		"dawn", "dusk":
+			s = 0.65
+		"night":
+			s = 1.0
+	if weather == "fog":
+		s = maxf(s, 0.9)
+	elif weather in ["rain", "storm", "snow"]:
+		s = maxf(s, 0.55)
+	return s
+
+static func _apply_lanterns(refs: Dictionary, weather: String, phase: String) -> void:
+	var s := lantern_strength(weather, phase)
+	for lantern in refs.get("lanterns", []):
+		var light: OmniLight3D = lantern["light"]
+		light.light_energy = 1.6 * s
+		light.visible = s > 0.01
+		var halo: MeshInstance3D = lantern["halo"]
+		halo.visible = s > 0.01
+		var halo_scale := 0.7 + s * (1.1 if weather == "fog" else 0.5)
+		halo.scale = Vector3.ONE * halo_scale
+		var bulb_mat := (lantern["bulb"] as MeshInstance3D).material_override as StandardMaterial3D
+		bulb_mat.emission_energy_multiplier = 0.3 + 2.2 * s
+
+## Weather dressing over the whole farm. opts: hut_at, forge_at,
+## pond_center (Vector3), pond_radius, fence_rect (Rect2),
+## season (winter adds snow even when weather is clear), seed.
+## Rebuild on weather change; animate_weather per frame.
+static func weather_dressing(parent: Node, weather: String, phase: String,
+		opts: Dictionary = {}) -> Dictionary:
+	Textures.set_quality("best")
+	if weather not in WEATHERS:
+		weather = "clear"
+	if phase not in PHASES:
+		phase = "day"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(opts.get("seed", 31337))
+	var hut_at: Vector2 = opts.get("hut_at", HUT_AT)
+	var forge_at: Vector2 = opts.get("forge_at", FORGE_AT)
+	var pond_center: Vector3 = opts.get("pond_center", Vector3(-18, 0.1, -14))
+	var pond_radius := float(opts.get("pond_radius", 6.0))
+	var fence: Rect2 = opts.get("fence_rect", Rect2(8.8, -11.2, 6.4, 6.4))
+	var snowy := weather == "snow" or str(opts.get("season", "")) == "winter"
+	var root := Node3D.new()
+	root.name = "WeatherDressing"
+	parent.add_child(root)
+	var refs := {"root": root, "weather": weather, "phase": phase,
+		"ripples": [], "puddles": [], "lanterns": [], "shutters": [],
+		"snow_caps": []}
+	# Lanterns at hut door, forge, pond edge: always built, glow
+	# follows weather+phase.
+	var hut_facing := facing_toward(hut_at, Vector2.ZERO)
+	var hut_door := hut_at + door_dir(hut_facing) * 4.2
+	refs["lanterns"].append(_lantern(root,
+		Vector3(hut_door.x, 0, hut_door.y), "LanternHut"))
+	var forge_facing := facing_toward(forge_at, Vector2.ZERO)
+	var forge_door := forge_at + door_dir(forge_facing) * 4.6
+	refs["lanterns"].append(_lantern(root,
+		Vector3(forge_door.x, 0, forge_door.y), "LanternForge"))
+	refs["lanterns"].append(_lantern(root,
+		pond_center + Vector3(pond_radius + 1.2, -pond_center.y, 0),
+		"LanternPond"))
+	_apply_lanterns(refs, weather, phase)
+	if weather in ["rain", "storm"]:
+		# Rain ripples on the pond, faster and denser than calm.
+		var ripple_count := 10 if weather == "storm" else 6
+		for i in ripple_count:
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.85
+			torus.outer_radius = 1.0
+			torus.rings = 18
+			torus.ring_segments = 5
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.85, 0.93, 1.0, 0.55)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			var a := rng.randf() * TAU
+			var d := rng.randf_range(0.15, 0.8) * pond_radius
+			var ring := _mesh(root, torus, mat,
+				pond_center + Vector3(cos(a) * d, 0.08, sin(a) * d),
+				"RainRipple")
+			ring.set_meta("offset", rng.randf())
+			refs["ripples"].append(ring)
+		# Puddle sheen on paths and work areas.
+		var spots := [Vector2(0, 4), Vector2(-6, 6), Vector2(6, 6),
+			Vector2(0, -4), Vector2(10, -2), Vector2(-4, -6)]
+		for spot in spots:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.45, 0.58, 0.72, 0.6)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.metallic = 0.55
+			mat.roughness = 0.12
+			var r := rng.randf_range(0.8, 1.5)
+			var puddle := _mesh(root, _cone(r, r, 0.03), mat,
+				Vector3(spot.x, 0.04, spot.y), "Puddle")
+			puddle.scale = Vector3(1.0, 1.0, rng.randf_range(0.6, 0.9))
+			puddle.set_meta("offset", rng.randf() * TAU)
+			refs["puddles"].append(puddle)
+		# Falling rain, one particle system for the whole farm.
+		var rain := GPUParticles3D.new()
+		rain.name = "Rain"
+		rain.amount = 600 if weather == "storm" else 350
+		rain.lifetime = 0.7
+		rain.position = Vector3(0, 14, 0)
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(0.35 if weather == "storm" else 0.08, -1, 0)
+		pm.spread = 4.0
+		pm.initial_velocity_min = 16.0
+		pm.initial_velocity_max = 20.0
+		pm.gravity = Vector3.ZERO
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(28, 0.5, 28)
+		rain.process_material = pm
+		var streak := BoxMesh.new()
+		streak.size = Vector3(0.015, 0.4, 0.015)
+		var streak_mat := StandardMaterial3D.new()
+		streak_mat.albedo_color = Color(0.75, 0.85, 1.0, 0.5)
+		streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		streak.material = streak_mat
+		rain.draw_pass_1 = streak
+		root.add_child(rain)
+		refs["rain"] = rain
+	if weather == "storm":
+		# Hut shutters slammed shut; animate_weather rattles them.
+		var plank := Textures.material("plank", Color(0.5, 0.36, 0.22), 0.8)
+		var perp := Vector2(-door_dir(hut_facing).y, door_dir(hut_facing).x)
+		for side in [-1.0, 1.0]:
+			var at := hut_at + door_dir(hut_facing) * 3.35 + perp * side * 1.35
+			var shutter_mesh := BoxMesh.new()
+			shutter_mesh.size = Vector3(1.1, 1.5, 0.08)
+			var shutter := _mesh(root, shutter_mesh, plank,
+				Vector3(at.x, 1.9, at.y), "Shutter")
+			shutter.rotation.y = hut_facing
+			shutter.set_meta("closed", true)
+			shutter.set_meta("base_yaw", hut_facing)
+			shutter.set_meta("side", side)
+			refs["shutters"].append(shutter)
+	if snowy:
+		var snow := Textures.material("snow", Color(0.94, 0.96, 1.0), 0.8)
+		var hut_cap_mesh := BoxMesh.new()
+		hut_cap_mesh.size = Vector3(7.8, 0.35, 7.8)
+		var hut_cap := _mesh(root, hut_cap_mesh, snow,
+			Vector3(hut_at.x, 3.95, hut_at.y), "SnowRoofHut")
+		hut_cap.rotation.y = hut_facing
+		refs["snow_caps"].append(hut_cap)
+		var forge_cap_mesh := BoxMesh.new()
+		forge_cap_mesh.size = Vector3(9.6, 0.35, 8.0)
+		var forge_cap := _mesh(root, forge_cap_mesh, snow,
+			Vector3(forge_at.x, 3.95, forge_at.y), "SnowRoofForge")
+		forge_cap.rotation.y = forge_facing
+		refs["snow_caps"].append(forge_cap)
+		# Snow line along the plot fence top rails.
+		var edges := [
+			[Vector2(fence.position.x, fence.position.y), Vector2(fence.end.x, fence.position.y)],
+			[Vector2(fence.position.x, fence.end.y), Vector2(fence.end.x, fence.end.y)],
+			[Vector2(fence.position.x, fence.position.y), Vector2(fence.position.x, fence.end.y)],
+			[Vector2(fence.end.x, fence.position.y), Vector2(fence.end.x, fence.end.y)],
+		]
+		for edge in edges:
+			var a: Vector2 = edge[0]
+			var b: Vector2 = edge[1]
+			var mid := (a + b) * 0.5
+			var len := a.distance_to(b)
+			var rail_mesh := BoxMesh.new()
+			rail_mesh.size = Vector3(len, 0.12, 0.3) if absf(b.x - a.x) > absf(b.y - a.y) else Vector3(0.3, 0.12, len)
+			refs["snow_caps"].append(_mesh(root, rail_mesh, snow,
+				Vector3(mid.x, 1.06, mid.y), "SnowFence"))
+		# Ice sheen creeping over the pond.
+		var ice_mat := StandardMaterial3D.new()
+		ice_mat.albedo_color = Color(0.88, 0.93, 1.0, 0.65)
+		ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ice_mat.metallic = 0.3
+		ice_mat.roughness = 0.25
+		refs["snow_caps"].append(_mesh(root,
+			_cone(pond_radius * 0.82, pond_radius * 0.82, 0.04), ice_mat,
+			pond_center + Vector3(0, 0.05, 0), "PondIce"))
+	return refs
+
+## Per-frame weather motion: rain ripples cycle fast, puddle
+## sheen pulses, lanterns flicker and swing in storm, shutters
+## rattle. Deterministic in t, no RNG.
+static func animate_weather(refs: Dictionary, t: float) -> void:
+	var weather := str(refs.get("weather", "clear"))
+	for ring in refs.get("ripples", []):
+		var f := fmod(t * 0.9 + float(ring.get_meta("offset", 0.0)), 1.0)
+		var s := lerpf(0.15, 0.85, f)
+		ring.scale = Vector3(s, 1.0, s)
+		var mat: StandardMaterial3D = ring.material_override
+		mat.albedo_color.a = 0.55 * (1.0 - f)
+	for puddle in refs.get("puddles", []):
+		var mat: StandardMaterial3D = puddle.material_override
+		mat.albedo_color.a = 0.5 + sin(t * 2.0
+			+ float(puddle.get_meta("offset", 0.0))) * 0.12
+	var swing := 0.12 if weather == "storm" else 0.03
+	for i in refs.get("lanterns", []).size():
+		var lantern: Dictionary = refs["lanterns"][i]
+		var root: Node3D = lantern["root"]
+		root.rotation.z = sin(t * 2.4 + float(i) * 2.1) * swing
+		var light: OmniLight3D = lantern["light"]
+		if light.visible:
+			var base := lantern_strength(weather, str(refs.get("phase", "day")))
+			light.light_energy = 1.6 * base * (0.92 + 0.08 * sin(t * 11.0 + float(i) * 3.7))
+	for shutter in refs.get("shutters", []):
+		var base_yaw := float(shutter.get_meta("base_yaw", 0.0))
+		var side := float(shutter.get_meta("side", 1.0))
+		shutter.rotation.y = base_yaw + sin(t * 13.0 + side * 2.0) * 0.035
+
+## Storm lean for crops: stronger, one-directional sway layered
+## on animate_crop. Call instead of animate_crop in storm.
+static func animate_crop_storm(crop: Node3D, t: float, phase: float) -> void:
+	animate_crop(crop, t, phase)
+	crop.rotation.z += 0.16 + sin(t * 3.1 + phase) * 0.09
+	crop.rotation.x += sin(t * 2.3 + phase) * 0.05

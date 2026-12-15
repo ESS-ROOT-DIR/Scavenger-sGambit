@@ -1,4 +1,6 @@
 extends Node
+
+const Haptics := preload("res://addons/anim/haptics.gd")
 ## Class signature VFX, self-detecting so main only needs one hook:
 ## player.set_class(class_id) at run start. Events are read off the
 ## body itself: teleport jump (Mage blink), velocity spike (Bomber
@@ -53,6 +55,7 @@ func _box(size: Vector3, color: Color, alpha: float) -> MeshInstance3D:
 
 ## Climber: radial knives.
 func fan_of_knives() -> void:
+	Haptics.play("fan")
 	var color: Color = CLASS_COLORS["climber"]
 	for i in 10:
 		var angle := TAU * float(i) / 10.0
@@ -64,6 +67,7 @@ func fan_of_knives() -> void:
 
 ## Mage: afterimage at origin, beam to destination.
 func blink_fx(from: Vector3, to: Vector3) -> void:
+	Haptics.play("blink")
 	var color: Color = CLASS_COLORS.get(player.class_id, Color(0.8, 0.6, 1.0))
 	var ghost := _box(Vector3(0.55, 1.6, 0.4), color, 0.45)
 	_spawn(ghost, from + Vector3(0, 0.85, 0), 0.4)
@@ -75,6 +79,7 @@ func blink_fx(from: Vector3, to: Vector3) -> void:
 
 ## Bomber: smoke trail while rising, scorch ring at launch.
 func rocket_fx() -> void:
+	Haptics.play("rocket")
 	if _smoke == null:
 		_smoke = _particles(Color(0.35, 0.33, 0.32), 36, 0.7, 0.3)
 		player.add_child(_smoke)
@@ -92,6 +97,7 @@ func rocket_fx() -> void:
 
 ## Shield: directional dust and ground cracks on slam landing.
 func shield_slam_fx() -> void:
+	Haptics.play("slam")
 	var dust := _particles(Color(0.85, 0.65, 0.4), 36, 0.55, 5.0)
 	_host().add_child(dust)
 	dust.global_position = player.global_position + Vector3(0, 0.25, 0)
@@ -116,6 +122,17 @@ func monk_ribbon() -> void:
 	ring.material_override = _mat(CLASS_COLORS["monk"], 0.65)
 	ring.scale = Vector3(0.7, 0.5, 0.7)
 	_spawn(ring, player.global_position + Vector3(0, 1.0, 0), 0.4, Vector3.ZERO, 6.0)
+
+## Monk whiff: dull grey ring, half size, fast fade.
+func monk_whiff() -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.88
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	ring.material_override = _mat(Color(0.55, 0.55, 0.58), 0.4)
+	ring.scale = Vector3(0.4, 0.3, 0.4)
+	_spawn(ring, player.global_position + Vector3(0, 1.0, 0), 0.25)
 
 func _particles(color: Color, amount: int, lifetime: float, speed: float) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
@@ -164,7 +181,19 @@ func _process(delta: float) -> void:
 	# Monk spin.
 	var spinning: bool = player.class_id == "monk" and absf(player.spin_offset) > 0.4
 	if spinning and not player.monk_spinning:
-		monk_ribbon()
+		var hit_any := false
+		for foe in get_tree().get_nodes_in_group("targets"):
+			if foe != player and foe is Node3D \
+					and foe.global_position.distance_to(player.global_position) < 2.8:
+				hit_any = true
+				break
+		# Contact: gold ribbon + buzz. Whiff: small grey puff ring,
+		# no buzz, no gold. The old code buzzed on whiffs.
+		Haptics.monk_feedback(hit_any)
+		if hit_any:
+			monk_ribbon()
+		else:
+			monk_whiff()
 	player.monk_spinning = spinning
 	# Archer glide state for pose + wind streaks.
 	player.gliding = player.class_id == "archer" and not player.is_on_floor() \

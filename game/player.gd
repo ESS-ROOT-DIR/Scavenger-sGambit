@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const BodySkin := preload("res://addons/skins/skin.gd")
 const ClassSignatures := preload("res://addons/anim/class_signatures.gd")
+const Haptics := preload("res://addons/anim/haptics.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -113,6 +114,7 @@ func press_dash() -> void:
 	if dir.length() < 0.1:
 		dir = Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 	_dash_dir = dir.normalized()
+	Haptics.play("dash")
 	_dash_left = DASH_TIME * dash_time_mult
 	_dash_cooldown = DASH_COOLDOWN * dash_cooldown_mult
 
