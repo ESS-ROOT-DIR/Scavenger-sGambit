@@ -113,7 +113,7 @@ func _refresh_crops() -> void:
 		crops[i].scale = Vector3.ONE * (1.4 if st == "ready" else 0.7)
 func _nearest_plot() -> int:
 	var best := -1
-	var bd := 4.0
+	var bd := 2.2
 	for i in crops.size():
 		var d := player.position.distance_to(crops[i].position)
 		if d < bd:
