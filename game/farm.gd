@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		var wish: Vector3 = player._wish_dir()
 		player.facing_yaw = atan2(-wish.x, -wish.z)
 	if absf(player.position.x-12)<3 and absf(player.position.z+8)<3:
-		player.position.y = maxf(player.position.y, 0.36)
+		player.position.y = maxf(player.position.y, 0.75)
 	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
 	cam.look_at(player.position + Vector3.UP)
 
