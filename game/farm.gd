@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-18,0.1,-14), Vector3(20,0.2,16), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.2,-8), Vector3(9,0.4,6), Color(0.4,0.25,0.12), false)
+	_box(Vector3(12,0.2,-8), Vector3(6,0.4,6), Color(0.4,0.25,0.12), false)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
@@ -49,7 +49,7 @@ func _ready() -> void:
 	b.position = Vector2(20,20)
 	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	layer.add_child(b)
-	for i in 12:
+	for i in 9:
 		var crop := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.05
@@ -57,7 +57,7 @@ func _ready() -> void:
 		cone.height = 1.0
 		crop.mesh = cone
 		crop.material_override = preload("res://addons/skins/textures.gd").material("leaf", Color(0.25,0.75,0.3), 0.8)
-		crop.position = Vector3(9.75 + (i % 4) * 1.5, 0.8, -9.5 + (i / 4) * 1.5)
+		crop.position = Vector3(10.5 + (i % 3) * 1.5, 0.8, -9.5 + (i / 3) * 1.5)
 		add_child(crop)
 		crops.append(crop)
 	_refresh_crops()
