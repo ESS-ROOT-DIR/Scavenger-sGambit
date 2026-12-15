@@ -1000,7 +1000,7 @@ func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
 
 func _show_class_select() -> void:
-	_open_panel("Scavenger's Gambit\nSoul Shards: %d   Runs: %d   Best act: %d" % [
+	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
@@ -1011,6 +1011,7 @@ func _show_class_select() -> void:
 		_meta.difficulty = (_meta.difficulty + 1) % 4
 		_meta.save_meta()
 		_show_class_select())
+	_panel_button("Fishing Pond (module slot ready)", true, _show_farm)
 	_panel_button("Homestead Farm (herbs %d, potions %d)" % [_meta.farm_herbs, _meta.potions], true, _show_farm)
 	_panel_button("Store (buy unlocks and Soul Shards)", true, _toggle_use_panel)
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
