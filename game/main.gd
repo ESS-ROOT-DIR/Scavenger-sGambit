@@ -281,6 +281,11 @@ func _load_catalogs() -> void:
 
 func _on_dash() -> void:
 	_player.press_dash()
+	if _class_id == "monk":
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 4.0:
+				foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROUNDHOUSE", Color(1.0, 0.7, 0.3))
 	if _effect("dash_nova") > 0.0:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 5.0:
@@ -1610,6 +1615,16 @@ func _tick_orbitals(delta: float) -> void:
 		_orbitals.append(orb)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
+	if _class_id == "monk" and _started and not _run_over:
+		var fan: float = float(_player.get_meta("fan_left", 6.0)) - delta
+		if fan <= 0.0:
+			_player.set_meta("fan_left", 6.0)
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 8.0:
+					foe.health_node.take_hit({"damage": 14.0, "kind": "slash", "mode": "projectile", "team": "player", "from": _player, "chain": true})
+			_popup(_player.global_position + Vector3(0, 2.6, 0), "FAN OF KNIVES", Color(1.0, 0.85, 0.4))
+		else:
+			_player.set_meta("fan_left", fan)
 	_orbital_shot -= delta
 	if want > 0 and _orbital_shot <= 0.0:
 		_orbital_shot = 1.0
