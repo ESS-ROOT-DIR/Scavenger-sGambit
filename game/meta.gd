@@ -19,6 +19,9 @@ const UNLOCKS := {
 		"desc": "Unlock epic blueprints: Arc Staff, Greatsword, Chakram, Repeater."},
 	"companion": {"title": "Companion Forge", "cost": 80,
 		"desc": "An orbiting familiar auto-fires at nearby foes."},
+	"class_climber": {"title": "Unlock Climber", "cost": 40, "desc": "Playable Climber Stalker class."},
+	"class_mage": {"title": "Unlock Mage", "cost": 60, "desc": "Playable Mage Arcanist class."},
+	"class_bomber": {"title": "Unlock Bomber", "cost": 50, "desc": "Playable Bomber Sapper class."},
 	"shrine_mastery": {"title": "Shrine Mastery", "cost": 50,
 		"desc": "Reroll a relic draft once per act."},
 }
@@ -27,7 +30,7 @@ var shards := 0
 var runs := 0
 var best_act := 0
 var unlocks: Array = []
-var last_class := "vanguard"
+var last_class := "shield"
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
@@ -39,9 +42,9 @@ func load_meta() -> void:
 		best_act = int(parsed.get("best_act", 0))
 		var raw_unlocks: Variant = parsed.get("unlocks", [])
 		unlocks = raw_unlocks if raw_unlocks is Array else []
-		last_class = str(parsed.get("last_class", "vanguard"))
-		if last_class not in ["vanguard", "shadow", "arcanist"]:
-			last_class = "vanguard"
+		last_class = str(parsed.get("last_class", "shield"))
+		if last_class not in ["shield", "archer", "climber", "mage", "bomber"]:
+			last_class = "shield"
 
 func wipe() -> void:
 	shards = 0

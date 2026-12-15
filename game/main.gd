@@ -64,7 +64,7 @@ var _bag: Node
 var _abilities: Resource
 var _crafting: Node
 var _skill_tree: Node
-var _class_id := "vanguard"
+var _class_id := "shield"
 var _started := false
 var _health := 100.0
 var _max_health := 100.0
@@ -117,9 +117,11 @@ var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 
 const CLASSES := {
-	"vanguard": {"title": "Vanguard", "desc": "Juggernaut. +40 HP, armor, retaliate hits double. Con: 10% slower, dash slower."},
-	"shadow": {"title": "Shadow", "desc": "Assassin. +20% speed, dash twice as often, back attacks +100%. Con: -25 HP."},
-	"arcanist": {"title": "Arcanist", "desc": "Storm mage. +30% damage, fast projectiles, autos 40% faster. Con: -20 HP, melee weak."},
+	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, shockwave melee. Con: slow."},
+	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 40 shards."},
+	"mage": {"title": "Mage Arcanist", "desc": "Conduit. +30% damage, autos 40% faster, chain +1. Con: -30 HP. Unlock 60 shards."},
+	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Nova/volley bigger, blast proof. Con: -35 HP. Unlock 50 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -839,8 +841,9 @@ func _show_class_select() -> void:
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
-		_panel_button("%s: %s" % [info["title"], info["desc"]], true,
-			_start_run.bind(id))
+		var locked: bool = id in ["climber", "mage", "bomber"] and not _meta.has_unlock("class_" + id)
+		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
+			not locked, _start_run.bind(id))
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
 		_meta.wipe()
 		_orbitals.clear()
@@ -1013,12 +1016,16 @@ func _effect(name: String) -> float:
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
 	_max_health = 100.0 + _effect("max_health")
-	if _class_id == "vanguard":
+	if _class_id == "shield":
 		_max_health += 40.0
-	elif _class_id == "shadow":
+	elif _class_id == "climber":
 		_max_health -= 25.0
-	elif _class_id == "arcanist":
+	elif _class_id == "mage":
+		_max_health -= 30.0
+	elif _class_id == "archer":
 		_max_health -= 20.0
+	elif _class_id == "bomber":
+		_max_health -= 35.0
 	if _meta.has_unlock("iron_skin"):
 		_max_health += 15.0
 	_max_health *= 1.0 + _effect("max_health_pct")
@@ -1027,16 +1034,16 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
-	_player.speed_mult = (1.20 if _class_id == "shadow" else 0.90 if _class_id == "vanguard" else 1.0) \
+	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed"))
-	_player.dash_cooldown_mult = (0.5 if _class_id == "shadow" else 1.3 if _class_id == "vanguard" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.3 if _class_id == "shield" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
 		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
-	_abilities.crit_chance = 0.10 + _effect("crit_chance")
+	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.15 if _class_id == "archer" else 0.0)
 	_abilities.crit_mult = 2.0 + _effect("crit_mult")
-	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "shadow" else 0.0)
-	_abilities.projectile_speed_scale = 1.5 if _class_id == "arcanist" else 1.0
-	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "vanguard" else 0.0)
+	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 0.0)
+	_abilities.projectile_speed_scale = 1.5 if _class_id in ["mage", "archer"] else 1.0
+	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_player_health.armor = _abilities.armor
 	var shield_want := _effect("shield")
 	if shield_want > _player_health.shield_max:
@@ -1157,7 +1164,7 @@ func _try_attack() -> void:
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
 	_player_attacker.damage_scale = 1.0 + _effect("damage") \
-		+ (0.30 if _class_id == "arcanist" else -0.25 if _class_id == "arcanist" and str(weapon.mode) == "melee" else 0.0)
+		+ (0.30 if _class_id == "mage" else -0.25 if _class_id == "mage" and str(weapon.mode) == "melee" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
@@ -1624,7 +1631,7 @@ func _tick_orbitals(delta: float) -> void:
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "arcanist" else 1.0)
+	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "mage" else 1.0)
 	# Auto abilities on long cooldowns: nova, volley, big shot.
 	if _effect("auto_nova") > 0.0:
 		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta * proc_rate

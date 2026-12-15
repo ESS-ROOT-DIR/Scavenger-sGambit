@@ -134,9 +134,9 @@ func _test_main_scene() -> void:
 	check("rivals placed with fists", main._rivals.size() == 7
 		and str(main._rivals[1].best_weapon().title) == "Fists")
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
-	main._start_run("shadow")
-	check("class select starts run", main._started and main._class_id == "shadow")
-	check("shadow speed passive", main._player.speed_mult > 1.1)
+	main._start_run("climber")
+	check("class select starts run", main._started and main._class_id == "climber")
+	check("climber speed passive", main._player.speed_mult > 1.1)
 	var tree: Node3D = null
 	for node in main._nodes:
 		if node.kind == "tree":
@@ -187,11 +187,11 @@ func _test_main_scene() -> void:
 	main._reset_run(false)
 	check("reset returns to class select", not main._started and main.act == 0
 		and main._bag.count("wood") == 0)
-	main._start_run("vanguard")
+	main._start_run("shield")
 	main._damage_player(9999.0)
 	check("death ends run with summary", main._run_over and main._health == 0.0)
 	main._reset_run(false)
-	main._start_run("vanguard")
+	main._start_run("shield")
 	var kinds := {}
 	for creature in main._creatures:
 		kinds[creature.kind] = int(kinds.get(creature.kind, 0)) + 1
@@ -267,7 +267,7 @@ func _test_brain() -> void:
 	var main: Node3D = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	main._start_run("vanguard")
+	main._start_run("shield")
 	var rival: Node3D = main._rivals[0]
 	check("full brain on rival", rival.get_node_or_null("Brain") != null
 		and rival.brain.auto_gather and rival.brain.must_have == "bandage")
