@@ -236,6 +236,15 @@ func _ready() -> void:
 	_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud)
+	var minimap: Control = preload("res://game/minimap.gd").new()
+	minimap.main = self
+	minimap.anchor_left = 1.0
+	minimap.anchor_right = 1.0
+	minimap.offset_left = -166
+	minimap.offset_right = -16
+	minimap.offset_top = 16
+	minimap.offset_bottom = 166
+	layer.add_child(minimap)
 	_hp_bar = ProgressBar.new()
 	_hp_bar.position = Vector2(16, 150)
 	_hp_bar.size = Vector2(280, 26)
