@@ -27,6 +27,7 @@ var facing: Vector3:
 var abilities: Resource
 var speed_mult := 1.0
 var dash_cooldown_mult := 1.0
+var dash_time_mult := 1.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _attack_cooldown := 0.0
@@ -77,7 +78,7 @@ func press_dash() -> void:
 	if dir.length() < 0.1:
 		dir = Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 	_dash_dir = dir.normalized()
-	_dash_left = DASH_TIME
+	_dash_left = DASH_TIME * dash_time_mult
 	_dash_cooldown = DASH_COOLDOWN * dash_cooldown_mult
 
 func is_dashing() -> bool:

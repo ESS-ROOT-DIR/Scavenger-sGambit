@@ -316,9 +316,10 @@ func _on_dash() -> void:
 	_class_dash_tech()
 	if _class_id == "monk":
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 4.0:
+			if foe.global_position.distance_to(_player.global_position) < 2.5:
 				foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
-		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 4.0)
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
+		set_meta("monk_dash_landing", 0.45)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROUNDHOUSE", Color(1.0, 0.7, 0.3))
 	if _effect("dash_nova") > 0.0:
 		for foe in _foe_candidates(_player):
@@ -816,6 +817,7 @@ func _process(delta: float) -> void:
 		_tick_run_loop(delta)
 		_farm_cooldown = maxf(_farm_cooldown - delta, 0.0)
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
+		_tick_monk_landing(delta)
 		_auto_farm()
 		if _touch.attack_held:
 			_try_attack()
@@ -1275,6 +1277,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_health = _player_health.health
 	_player.float_mult = 0.12 if _class_id == "archer" else 0.25
 	_player.air_jumps = 2 if _class_id in ["climber", "monk"] else 1
+	_player.dash_time_mult = 2.0 if _class_id == "monk" else 1.0
 	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
 	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed"))
@@ -1362,6 +1365,32 @@ func _cycle_weapon() -> void:
 
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
+func _tick_monk_landing(delta: float) -> void:
+	if _class_id != "monk" or not _started or _run_over:
+		return
+	var pending := float(get_meta("monk_dash_landing", 0.0))
+	if pending > 0.0:
+		pending -= delta
+		set_meta("monk_dash_landing", pending)
+		if pending <= 0.0:
+			_monk_aoe(2.5, 20.0, "ROUNDHOUSE")
+	var airborne := not _player.is_on_floor()
+	if bool(get_meta("monk_was_airborne", false)) and not airborne:
+		_monk_aoe(1.8, 40.0, "FISTS OF FURY")
+	set_meta("monk_was_airborne", airborne)
+
+func _monk_aoe(radius: float, damage: float, label: String) -> void:
+	var hit_any := false
+	for foe in _foe_candidates(_player):
+		if foe.global_position.distance_to(_player.global_position) < radius:
+			foe.health_node.take_hit({"damage": damage, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+			hit_any = true
+	if hit_any:
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), radius)
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 48, 8.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), label, Color(1.0, 0.7, 0.3))
+		_player.press_attack()
+
 func _auto_farm() -> void:
 	if not _started or _run_over:
 		return
