@@ -7,6 +7,8 @@ var selected := 0
 var slots := ["Seed", "Water", "Meal"]
 var crops: Array = []
 var touch
+var cam_yaw := 0.0
+var cam_dist := 16.0
 func _ready() -> void:
 	meta.load_meta()
 	while meta.farm_plots.size() < meta.plot_count:
@@ -25,21 +27,7 @@ func _ready() -> void:
 	_box(Vector3(12,0.2,-8), Vector3(12,0.4,8), Color(0.4,0.25,0.12))
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
-	player = CharacterBody3D.new()
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.4
-	cap.height = 1.6
-	col.shape = cap
-	col.position.y = 0.8
-	player.add_child(col)
-	var body := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.4
-	cm.height = 1.6
-	body.mesh = cm
-	body.position.y = 0.8
-	player.add_child(body)
+	player = preload("res://game/player.gd").new()
 	player.position = Vector3(0,0.1,8)
 	add_child(player)
 	cam = Camera3D.new()
@@ -52,6 +40,8 @@ func _ready() -> void:
 	touch.attack_pressed.connect(func() -> void: _on_button("Use"))
 	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
 	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
+	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void: cam_yaw -= rel.x * 0.005)
+	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
 	var b := Button.new()
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)
@@ -87,9 +77,10 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 	box.size = size
 	m.mesh = box
 	m.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	m.material_override = mat
+	var Textures = preload("res://addons/skins/textures.gd")
+	Textures.set_quality("best")
+	var kind := "grass" if size.x >= 60 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 and color.g > 0.4 else "stone"
+	m.material_override = Textures.material(kind, color, 0.8) if color.b < 0.7 else _water_mat(color)
 	add_child(m)
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
@@ -101,10 +92,12 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 	add_child(body)
 func _physics_process(delta: float) -> void:
 	var input: Vector2 = touch.stick if touch else Vector2.ZERO
-	player.velocity = Vector3(input.x, -0.3, input.y) * 6.0
-	player.move_and_slide()
-	cam.position = player.position + Vector3(0,14,12)
-	cam.look_at(player.position)
+	player.move_input = Vector2(input.x, -input.y)
+	player.move_yaw = cam_yaw
+	if input.length() > 0.1:
+		player.facing_yaw = cam_yaw + atan2(-input.x, input.y)
+	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
+	cam.look_at(player.position + Vector3.UP)
 
 func _say(t: String) -> void:
 	status.text = "Homestead Farm\n" + t
@@ -158,3 +151,11 @@ func _on_button(kind: String) -> void:
 	else:
 		_say("Mailbox: weather clear. Walk pond or plots.")
 	meta.save_meta()
+
+func _water_mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.75)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.metallic = 0.4
+	mat.roughness = 0.15
+	return mat
