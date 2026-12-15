@@ -1,6 +1,6 @@
 {
  "root": ".",
- "file_count": 164,
+ "file_count": 166,
  "files": [
   {
    "path": "INDEX.json",
@@ -122,7 +122,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 2221,
-   "bytes": 88150,
+   "bytes": 88210,
    "functions": [
     {
      "name": "_ready",
@@ -3765,7 +3765,7 @@
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
    "lines": 408,
-   "bytes": 14246,
+   "bytes": 14253,
    "functions": [
     {
      "name": "_ready",
@@ -4625,6 +4625,22 @@
    }
   },
   {
+   "path": "data/items/cooked_meat.tres",
+   "kind": "tres",
+   "lines": 11,
+   "bytes": 262,
+   "refs": [
+    "res://addons/inventory/item.gd"
+   ],
+   "props": {
+    "id": "\"cooked_meat\"",
+    "title": "\"Cooked Meat\"",
+    "color": "Color(0.65, 0.35, 0.2, 1)",
+    "heal": "25.0",
+    "value": "6"
+   }
+  },
+  {
    "path": "data/items/herb.tres",
    "kind": "tres",
    "lines": 10,
@@ -4811,6 +4827,23 @@
     "title": "\"Chakram\"",
     "inputs": "{\"iron_ore\": 5, \"rope\": 2}",
     "output_weapon": "ExtResource(\"w\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/cooked_meat.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 369,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/items/cooked_meat.tres"
+   ],
+   "props": {
+    "id": "\"cooked_meat\"",
+    "title": "\"Cooked Meat\"",
+    "inputs": "{\"meat\": 1, \"wood\": 1}",
+    "output": "ExtResource(\"cooked_meat\")",
     "output_amount": "1"
    }
   },

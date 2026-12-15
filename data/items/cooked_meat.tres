@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/inventory/item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cooked_meat"
+title = "Cooked Meat"
+color = Color(0.65, 0.35, 0.2, 1)
+heal = 25.0
+value = 6

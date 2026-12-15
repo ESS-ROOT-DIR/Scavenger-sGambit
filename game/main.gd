@@ -299,9 +299,9 @@ func _ready() -> void:
 	_show_class_select()
 
 func _load_catalogs() -> void:
-	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat"]:
+	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -960,7 +960,7 @@ func _toggle_dev_mode() -> void:
 		for recipe in _recipes:
 			if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 				_abilities.weapons.append(recipe.output_weapon)
-		for id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "herb"]:
+		for id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
 			_bag.add(_items[id], 20)
 		for relic in _relics:
 			_skill_tree.grant(relic)
@@ -1124,7 +1124,7 @@ func _toggle_use_panel() -> void:
 					_grant_relic.bind(relic))
 	else:
 		_open_panel("Bag and Meta  (Soul Shards: %d)" % _meta.shards, "use")
-		for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "herb"]:
+		for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
 			_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
 		for id in Meta.UNLOCKS:
 			var info: Dictionary = Meta.UNLOCKS[id]
