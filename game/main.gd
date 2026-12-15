@@ -122,6 +122,7 @@ const CLASSES := {
 	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 40 shards."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. +30% damage, autos 40% faster, chain +1. Con: -30 HP. Unlock 60 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Nova/volley bigger, blast proof. Con: -35 HP. Unlock 50 shards."},
+	"monk": {"title": "Monk", "desc": "Fists are the weapon. Huge fist damage, mob-clearing punches, fast farm. Con: no ranged. Unlock 100 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -863,7 +864,7 @@ func _show_class_select() -> void:
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
-		var locked: bool = id in ["climber", "mage", "bomber"] and not _meta.has_unlock("class_" + id)
+		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
 			not locked, _start_run.bind(id))
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
@@ -1185,7 +1186,7 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
-	_player_attacker.damage_scale = 1.0 + _effect("damage") \
+	_player_attacker.damage_scale = 1.0 + _effect("damage") + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
 		+ (0.30 if _class_id == "mage" else -0.25 if _class_id == "mage" and str(weapon.mode) == "melee" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":

@@ -22,6 +22,7 @@ const UNLOCKS := {
 	"class_climber": {"title": "Unlock Climber", "cost": 40, "desc": "Playable Climber Stalker class."},
 	"class_mage": {"title": "Unlock Mage", "cost": 60, "desc": "Playable Mage Arcanist class."},
 	"class_bomber": {"title": "Unlock Bomber", "cost": 50, "desc": "Playable Bomber Sapper class."},
+	"class_monk": {"title": "Unlock Monk", "cost": 100, "desc": "Playable Monk class. Fists only, mob farmer."},
 	"shrine_mastery": {"title": "Shrine Mastery", "cost": 50,
 		"desc": "Reroll a relic draft once per act."},
 }
@@ -43,7 +44,7 @@ func load_meta() -> void:
 		var raw_unlocks: Variant = parsed.get("unlocks", [])
 		unlocks = raw_unlocks if raw_unlocks is Array else []
 		last_class = str(parsed.get("last_class", "shield"))
-		if last_class not in ["shield", "archer", "climber", "mage", "bomber"]:
+		if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 			last_class = "shield"
 
 func wipe() -> void:
