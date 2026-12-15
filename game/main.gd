@@ -196,7 +196,9 @@ func _ready() -> void:
 	_camera = Camera3D.new()
 	_camera.far = 300.0
 	add_child(_camera)
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var layer := CanvasLayer.new()
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 	_hud = Label.new()
 	_hud.position = Vector2(16, 12)
@@ -620,6 +622,10 @@ func _update_phase(force: bool = false) -> void:
 		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
 
 func _process(delta: float) -> void:
+	# Single player: any open menu pauses the world.
+	var want_paused: bool = _panel != null and _panel.visible
+	if get_tree().paused != want_paused:
+		get_tree().paused = want_paused
 	Textures.poll_async()
 	if _started and not _run_over:
 		elapsed += delta
