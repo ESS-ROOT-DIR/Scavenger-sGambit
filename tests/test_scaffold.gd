@@ -12,6 +12,7 @@ const Fishing := preload("res://game/fishing.gd")
 const FishingSession := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
+const RelicSynergy := preload("res://game/relic_synergy.gd")
 const MainScript := preload("res://game/main.gd")
 const Platform := preload("res://addons/procgen/platform.gd")
 
@@ -36,8 +37,10 @@ func _init() -> void:
 	_test_farm_visuals()
 	_test_farm_weather_mailbox()
 	_test_biome_identity()
+	_test_phase_shrine_paths()
 	_test_heirlooms()
 	_test_difficulty_gates()
+	_test_relic_synergy()
 	_test_new_classes()
 	await _test_brain()
 	_test_textures()
@@ -191,6 +194,10 @@ func _test_main_scene() -> void:
 	check("act clear drafts before advancing", main._panel.visible)
 	main._advance_act()
 	check("advance builds next act", main.act == 1 and not main._portal_open)
+	check("rivals drafted real relics, no flat drip",
+		main._rival_relics.size() == 7
+		and main._rival_relics.all(func(ids: Array) -> bool: return ids.size() == 1),
+		main._rival_relics)
 	main.build_act(3)
 	check("apex champion buffed", main._rivals[0].rival_name == "Apex Champion"
 		and main._rivals[0].max_health >= 280.0)
@@ -639,6 +646,16 @@ func _test_brain() -> void:
 	for kind in main._structures:
 		excluded = excluded or kind in MainScript.STRUCTURE_EXCLUDE
 	check("no context structures on ring", not excluded, main._structures)
+	check("shrine stones ring built",
+		main.get_node_or_null("World/ShrineStone0") != null
+		and main.get_node_or_null("World/ShrineStone5") != null)
+	check("shrine rune and column built",
+		main.get_node_or_null("World/ShrineRune") != null
+		and main.get_node_or_null("World/ShrineColumn") != null)
+	check("shrine column dark before portal",
+		not main.get_node("World/ShrineColumn").visible)
+	check("terrain paths baked", main._terrain.path_count() == 14,
+		main._terrain.path_count())
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
 	main._cam_yaw = 1.2
@@ -1044,6 +1061,70 @@ func _test_rival_state() -> void:
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
 	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
 
+func _test_relic_synergy() -> void:
+	var ids := ["glass_cannon", "blood_pact", "feather_step",
+		"stormcallers_crown", "orbiting_blades", "vampiric_swarm",
+		"static_core", "auto_nova", "auto_volley", "auto_bigshot",
+		"gravity_vortex", "blink_strike", "crit_explosion",
+		"vengeful_spirits", "dash_nova", "proc_doubler"]
+	check("every relic carries a synergy tag",
+		ids.all(func(id: String) -> bool:
+			return RelicSynergy.tag_of(id) != ""))
+	check("synergy tiers at two and three of a tag",
+		RelicSynergy.synergy_tier(["static_core"], "storm") == 0
+		and RelicSynergy.synergy_tier(
+			["static_core", "gravity_vortex"], "storm") == 1
+		and RelicSynergy.synergy_tier(
+			["static_core", "gravity_vortex", "stormcallers_crown"],
+			"storm") == 2)
+	var by_id := {}
+	for id in ids:
+		by_id[id] = load("res://data/relics/%s.tres" % id)
+	var blood := RelicSynergy.effect_totals(by_id,
+		["blood_pact", "vampiric_swarm"])
+	check("blood synergy adds HP on top of relic effects",
+		absf(float(blood.get("damage", 0.0)) - 0.35) < 0.001
+		and absf(float(blood.get("max_health", 0.0)) - 15.0) < 0.001,
+		blood)
+	var bonus := RelicSynergy.synergy_bonus(
+		["crit_explosion", "glass_cannon", "proc_doubler"])
+	check("crit tier 2 bonus doubles tier 1",
+		absf(float(bonus.get("damage", 0.0)) - 0.20) < 0.001, bonus)
+	var dash_bias := RelicSynergy.brain_bias(
+		["blink_strike", "dash_nova"])
+	check("dash synergy bends Brain dash and aggression",
+		absf(float(dash_bias["dash_bonus"]) - 0.15) < 0.001
+		and float(dash_bias["aggression"]) > 0.0)
+	var storm_bias := RelicSynergy.brain_bias(
+		["static_core", "gravity_vortex", "stormcallers_crown"])
+	check("storm tier 2 kites wider and sees farther",
+		float(storm_bias["kite_scale"]) > 1.3
+		and float(storm_bias["sight"]) > 1.1)
+	var none_bias := RelicSynergy.brain_bias(["static_core"])
+	check("single relic, no synergy, neutral bias",
+		none_bias["u_fight"] == 1.0 and none_bias["dash_bonus"] == 0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var first := RelicSynergy.draft_pick(ids, ["static_core"],
+		"mage", rng)
+	rng.seed = 4242
+	check("rival draft pick deterministic",
+		first == RelicSynergy.draft_pick(ids, ["static_core"],
+			"mage", rng) and first != "")
+	var storm_picks := 0
+	for s in range(400):
+		var r := RandomNumberGenerator.new()
+		r.seed = 1000 + s
+		var pick := RelicSynergy.draft_pick(ids, ["static_core"],
+			"grunt", r)
+		if RelicSynergy.tag_of(pick) == "storm":
+			storm_picks += 1
+	check("rival draft chases synergy completion",
+		storm_picks > 100, storm_picks)
+	check("empty pool drafts nothing",
+		RelicSynergy.draft_pick([], [], "mage",
+			RandomNumberGenerator.new()) == "")
+
 func _test_difficulty_gates() -> void:
 	var m := Meta.new()
 	m.wipe(31337, false)
@@ -1317,3 +1398,30 @@ func _test_biome_identity() -> void:
 		meadow_kinds[Platform._pick(rng2, "meadow", {"placed_kinds": []})] = true
 	check("desert weights offer pyramid", desert_kinds.has("pyramid"), desert_kinds.keys())
 	check("meadow weights never pyramid", not meadow_kinds.has("pyramid"), meadow_kinds.keys())
+
+
+func _test_phase_shrine_paths() -> void:
+	# Path geometry: on-segment zero, off-segment real, positive
+	# control that distance grows away from the line.
+	check("path distance on segment",
+		Heightmap.segment_distance(Vector2(5, 0), Vector2.ZERO, Vector2(10, 0)) < 0.001)
+	check("path distance off segment",
+		absf(Heightmap.segment_distance(Vector2(5, 3), Vector2.ZERO, Vector2(10, 0)) - 3.0) < 0.001)
+	check("path distance past end clamps",
+		absf(Heightmap.segment_distance(Vector2(14, 0), Vector2.ZERO, Vector2(10, 0)) - 4.0) < 0.001)
+	var hm = Heightmap.new(7, 60.0, "meadow")
+	hm.add_path(Vector2.ZERO, Vector2(20, 0))
+	check("path registered", hm.path_count() == 1)
+	# Phase blend math on a bare Main instance (no scene needed
+	# for snapshot/blend, they are pure over PHASE_LIGHT).
+	var m = MainScript.new()
+	var day: Dictionary = m._phase_snapshot("day")
+	var night: Dictionary = m._phase_snapshot("night")
+	var mid: Dictionary = m._blend_phase(day, night, 0.5)
+	check("phase blend midpoint sun between",
+		mid["sun"] < day["sun"] and mid["sun"] > night["sun"], mid["sun"])
+	check("phase blend endpoints exact",
+		absf(m._blend_phase(day, night, 0.0)["sun"] - day["sun"]) < 0.001
+		and absf(m._blend_phase(day, night, 1.0)["sun"] - night["sun"]) < 0.001)
+	check("phase fog thickens at night", night["fog"] > day["fog"])
+	m.free()

@@ -6,6 +6,7 @@ extends Node3D
 signal attacked(weapon: Resource)
 
 const Projectile := preload("projectile.gd")
+const MeleeArc := preload("melee_arc.gd")
 
 @export var weapon: Resource
 @export var secondary_weapon: Resource
@@ -13,10 +14,29 @@ var damage_scale := 1.0
 var secondary_damage_scale := 1.0
 var _wait := 0.0
 var _secondary_wait := 0.0
+var _pending: Array = []
+var _swing_side := 1.0
+## Contact frame as a fraction of the swing animation, by title.
+## Damage resolves here, not at attack start, so blood lands when
+## the visual swing arrives. Cooldown is unchanged.
+const CONTACT_FRACTION := {"Fists": 0.25, "Dagger": 0.25, "Claws": 0.25,
+	"Sword": 0.35, "Wooden Sword": 0.35, "Axe": 0.35, "Pickaxe": 0.35,
+	"Greatsword": 0.45}
+
+static func contact_delay(w: Resource) -> float:
+	if w == null or str(w.get("mode")) != "melee":
+		return 0.0
+	var attack_time := clampf(float(w.get("cooldown")) * 0.8, 0.18, 0.7)
+	return attack_time * float(CONTACT_FRACTION.get(str(w.get("title")), 0.3))
 
 func _physics_process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	_secondary_wait = maxf(_secondary_wait - delta, 0.0)
+	for entry in _pending.duplicate():
+		entry["left"] = float(entry["left"]) - delta
+		if float(entry["left"]) <= 0.0:
+			_pending.erase(entry)
+			_melee(entry["direction"], entry["weapon"], float(entry["scale"]))
 
 func ready_to_attack() -> bool:
 	return _wait == 0.0
@@ -67,7 +87,18 @@ func attack_secondary(direction: Vector3) -> bool:
 func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 	direction = direction.normalized()
 	if w.mode == "melee":
-		_melee(direction, w, scale)
+		_swing_side = -_swing_side
+		var delay := contact_delay(w)
+		var arc: Node3D = MeleeArc.new()
+		arc.name = "MeleeArc"
+		arc.setup(w, direction, _swing_side, delay + 0.1)
+		var host: Node = get_tree().current_scene if get_tree().current_scene else get_tree().root
+		host.add_child(arc)
+		arc.global_position = global_position + Vector3(0, 0.15, 0)
+		if delay <= 0.0:
+			_melee(direction, w, scale)
+		else:
+			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale})
 	else:
 		var shot := Projectile.new()
 		shot.setup(w, direction, get_parent(), team(), scale)

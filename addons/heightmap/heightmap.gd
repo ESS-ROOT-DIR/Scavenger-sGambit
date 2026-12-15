@@ -56,6 +56,7 @@ var steepness: float
 var tint: Color
 var edge_fade: float
 var _pads: Array = []  # {center: Vector2, radius, feather, height}
+var _paths: Array = []  # {a: Vector2, b: Vector2, width, color: Color}
 
 func _init(p_seed: int = 1, p_size: float = 120.0, p_biome: String = "meadow", p_cell: float = 1.0) -> void:
 	seed_value = p_seed
@@ -104,6 +105,25 @@ func add_pad(center: Vector2, radius: float, feather: float = 8.0, height: float
 
 func clear_pads() -> void:
 	_pads.clear()
+
+## Worn path segment: vertex colours blend toward color within
+## width of the segment at build time. Follows terrain exactly,
+## zero extra meshes or draw calls. Call before build().
+func add_path(a: Vector2, b: Vector2, width: float = 1.8,
+		color: Color = Color(0.45, 0.36, 0.26)) -> void:
+	_paths.append({"a": a, "b": b, "width": maxf(width, 0.2), "color": color})
+
+func path_count() -> int:
+	return _paths.size()
+
+## Distance from point to segment, for path blending and tests.
+static func segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var len2 := ab.length_squared()
+	if len2 < 0.0001:
+		return p.distance_to(a)
+	var t := clampf((p - a).dot(ab) / len2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
 
 func pad_count() -> int:
 	return _pads.size()
@@ -215,7 +235,14 @@ func build(parent: Node, material: Material = null) -> StaticBody3D:
 			var g := gradient_at(x, z)
 			normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
 			var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
-			colors.append(Color(tint.r * shade, tint.g * shade, tint.b * shade))
+			var vcolor := Color(tint.r * shade, tint.g * shade, tint.b * shade)
+			for path in _paths:
+				var d := segment_distance(Vector2(x, z), path["a"], path["b"])
+				var w: float = path["width"]
+				if d < w:
+					var blend := 1.0 - smoothstep(w * 0.45, w, d)
+					vcolor = vcolor.lerp(path["color"], blend * 0.85)
+			colors.append(vcolor)
 			uvs.append(Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1)))
 	for iz in n - 1:
 		for ix in n - 1:

@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 	var attacker := body.get_node_or_null("Attacker")
 	if attacker and attacker.weapon:
 		show_weapon(str(attacker.weapon.get("title")))
-	pose(speed, _phase, _style, _attack, body.climbing, not body.is_on_floor(), bool(body.get("dashing")))
+	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true)
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
 func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false) -> void:

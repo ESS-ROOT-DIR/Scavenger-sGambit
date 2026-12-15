@@ -31,6 +31,7 @@ const Platform := preload("res://addons/procgen/platform.gd")
 const SoundBank := preload("res://addons/audio/sound_bank.gd")
 const AudioManager := preload("res://addons/audio/audio_manager.gd")
 const Creature := preload("res://game/creature.gd")
+const RelicSynergy := preload("res://game/relic_synergy.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 
 const MAP_SIZE := 120.0
@@ -108,6 +109,9 @@ var _farm_cooldown := 0.0
 var _attack_cooldown := 0.0
 var _nodes: Array = []
 var _rivals: Array = []
+## Relic ids each rival has drafted this run, by rival index.
+## Rivals draft real relics between acts; tags bend their Brains.
+var _rival_relics: Array = [[], [], [], [], [], [], []]
 var _spawns: Array[Vector2] = []
 var _projectiles: Array = []
 var _panel: PanelContainer
@@ -118,6 +122,12 @@ var _run_over := false
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
+var _shrine_rune_mat: StandardMaterial3D
+var _shrine_column: MeshInstance3D
+var _phase_from := {}
+var _phase_to := {}
+var _phase_blend := 1.0
+var _phase_blend_dur := 15.0
 var _popups: Array = []
 var _shake := 0.0
 var _audio: AudioStreamPlayer
@@ -274,7 +284,7 @@ func _ready() -> void:
 	_player.add_to_group("collectors")
 	_player_health.damaged.connect(_on_player_damaged)
 	_player_health.hit_attempted.connect(func(hit: Dictionary) -> void: _on_body_damaged(0.0, hit, _player))
-	_player_health.died.connect(func() -> void: _end_run(false))
+	_player_health.died.connect(_on_player_died)
 	_crafting = Crafting.new()
 	add_child(_crafting)
 	_skill_tree = SkillTree.new()
@@ -535,6 +545,17 @@ func build_act(new_act: int) -> void:
 	for i in 6:
 		var sangle := TAU * float(i) / 6.0 + 0.4
 		_terrain.add_pad(Vector2(cos(sangle), sin(sangle)) * 24.0, 9.0, 11.0)
+	# Worn paths: shrine spokes to structures and spawns, baked
+	# into terrain vertex colours. Navigation aid, zero meshes.
+	var path_color: Color = {"meadow": Color(0.5, 0.42, 0.3),
+		"forest": Color(0.42, 0.34, 0.24), "desert": Color(0.68, 0.52, 0.34),
+		"snow": Color(0.62, 0.68, 0.78)}.get(_biome, Color(0.5, 0.42, 0.3))
+	for i in 6:
+		var sangle2 := TAU * float(i) / 6.0 + 0.4
+		_terrain.add_path(Vector2.ZERO,
+			Vector2(cos(sangle2), sin(sangle2)) * 24.0, 1.9, path_color)
+	for at in spawns:
+		_terrain.add_path(Vector2.ZERO, at, 1.5, path_color)
 	Textures.release_stale()
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
@@ -618,6 +639,15 @@ func _build_structures(act_seed: int, biome: String) -> void:
 				node.position.y += _terrain.height_at(anchor.x, anchor.y) - 0.15
 
 func _build_shrine() -> void:
+	# Stale queue-freed shrine nodes would mangle new names.
+	for child in _world.get_children():
+		if str(child.name).begins_with("Shrine"):
+			_world.remove_child(child)
+			child.free()
+	# Landmark: altar + gem, standing-stone ring, rune ring that
+	# wakes when the portal opens, light column at portal/eclipse,
+	# two braziers. Readable from anywhere on the map.
+	var tint: Dictionary = BIOME_TINTS.get(_biome, BIOME_TINTS["meadow"])
 	var altar := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(2.4, 1.0, 2.4)
@@ -635,6 +665,92 @@ func _build_shrine() -> void:
 	gem.name = "ShrineGem"
 	_shrine_gem = gem
 	_world.add_child(gem)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunConfig.derive_seed(run_seed, act) ^ 0x5A17
+	for i in 6:
+		var angle := TAU * float(i) / 6.0 + 0.26
+		var at := Vector2(cos(angle), sin(angle)) * 5.2
+		var stone := MeshInstance3D.new()
+		var sbox := BoxMesh.new()
+		var h := rng.randf_range(2.2, 3.4)
+		sbox.size = Vector3(0.8, h, 0.55)
+		stone.mesh = sbox
+		stone.position = _terrain.ground_position(at.x, at.y, h * 0.42)
+		stone.rotation_degrees = Vector3(rng.randf_range(-6, 6),
+			-rad_to_deg(angle), rng.randf_range(-6, 6))
+		stone.material_override = Textures.material("stone", tint["spire"], 0.6)
+		stone.name = "ShrineStone%d" % i
+		_world.add_child(stone)
+	var rune := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 3.1
+	torus.outer_radius = 3.45
+	rune.mesh = torus
+	rune.position = _terrain.ground_position(0, 0, 0.08)
+	_shrine_rune_mat = StandardMaterial3D.new()
+	_shrine_rune_mat.albedo_color = Color(0.85, 0.35, 0.68, 0.35)
+	_shrine_rune_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shrine_rune_mat.emission_enabled = true
+	_shrine_rune_mat.emission = Color(0.85, 0.35, 0.68)
+	_shrine_rune_mat.emission_energy_multiplier = 0.4
+	_shrine_rune_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rune.material_override = _shrine_rune_mat
+	rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rune.name = "ShrineRune"
+	_world.add_child(rune)
+	var column := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.1
+	cyl.bottom_radius = 1.7
+	cyl.height = 26.0
+	column.mesh = cyl
+	column.position = _terrain.ground_position(0, 0, 13.0)
+	var col_mat := StandardMaterial3D.new()
+	col_mat.albedo_color = Color(0.9, 0.45, 0.75, 0.16)
+	col_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	col_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	col_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	col_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	column.material_override = col_mat
+	column.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	column.visible = false
+	column.name = "ShrineColumn"
+	_shrine_column = column
+	_world.add_child(column)
+	for side in [-1.0, 1.0]:
+		var bowl := MeshInstance3D.new()
+		var bsphere := SphereMesh.new()
+		bsphere.radius = 0.42
+		bsphere.height = 0.5
+		bowl.mesh = bsphere
+		bowl.position = _terrain.ground_position(side * 2.6, 2.6, 1.0)
+		bowl.material_override = Textures.material("metal", Color(0.35, 0.3, 0.32), 0.9)
+		_world.add_child(bowl)
+		var post := MeshInstance3D.new()
+		var pcyl := CylinderMesh.new()
+		pcyl.top_radius = 0.09
+		pcyl.bottom_radius = 0.12
+		pcyl.height = 1.0
+		post.mesh = pcyl
+		post.position = _terrain.ground_position(side * 2.6, 2.6, 0.5)
+		post.material_override = Textures.material("stone", tint["rock"], 0.8)
+		_world.add_child(post)
+		var flame := MeshInstance3D.new()
+		var fcone := CylinderMesh.new()
+		fcone.top_radius = 0.03
+		fcone.bottom_radius = 0.26
+		fcone.height = 0.65
+		flame.mesh = fcone
+		flame.position = _terrain.ground_position(side * 2.6, 2.6, 1.45)
+		var fmat := StandardMaterial3D.new()
+		fmat.albedo_color = Color(1.0, 0.55, 0.2)
+		fmat.emission_enabled = true
+		fmat.emission = Color(1.0, 0.5, 0.15)
+		fmat.emission_energy_multiplier = 2.2
+		fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flame.material_override = fmat
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_world.add_child(flame)
 
 func _place_rivals(spawns: Array[Vector2]) -> void:
 	if _rivals.is_empty():
@@ -657,16 +773,52 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			_rivals[i].rival_name = RIVAL_NAMES[i]
 			_rivals[i].max_health = RIVAL_HP[i] * Meta.enemy_hp_mult(_meta.difficulty)
 			_rivals[i].health = _rivals[i].max_health
+			_apply_rival_relics(i, RIVAL_HP[i])
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
 		champ.rival_name = "Apex Champion"
 		champ.max_health = 280.0 * Meta.enemy_hp_mult(_meta.difficulty)
 		champ.health = champ.max_health
+		_apply_rival_relics(0, 280.0)
+		champ.max_health = maxf(champ.max_health, 280.0 * Meta.enemy_hp_mult(_meta.difficulty))
+		champ.health = champ.max_health
 		champ.scale = Vector3.ONE * 1.35
 		if not _has_title(champ.abilities, "Sword"):
 			champ.abilities.weapons.append(load("res://data/weapons/sword.tres"))
 		champ.refresh_label()
+
+func _relics_by_id() -> Dictionary:
+	var out := {}
+	for relic in _relics:
+		out[relic.id] = relic
+	return out
+
+## A rival's drafted relics, applied to the body: HP from base plus
+## relic and synergy effects, damage scale from difficulty plus
+## relic damage, Brain dash/kite from tag bias. Health fraction is
+## preserved so reapplying never heals or wounds by itself.
+func _apply_rival_relics(i: int, base_hp: float) -> void:
+	if i < 0 or i >= _rivals.size():
+		return
+	var rival: Node3D = _rivals[i]
+	var owned: Array = _rival_relics[i]
+	var totals := RelicSynergy.effect_totals(_relics_by_id(), owned)
+	var frac := 1.0
+	if rival.health_node.max_health > 0.0:
+		frac = clampf(rival.health_node.health
+			/ rival.health_node.max_health, 0.0, 1.0)
+	var hp := base_hp * Meta.enemy_hp_mult(_meta.difficulty)
+	hp *= 1.0 + float(totals.get("max_health_pct", 0.0))
+	hp += float(totals.get("max_health", 0.0))
+	rival.health_node.max_health = maxf(10.0, hp)
+	rival.health_node.health = rival.health_node.max_health * frac
+	rival.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty) \
+		+ float(totals.get("damage", 0.0))
+	rival.speed_scale = 1.0 + float(totals.get("move_speed", 0.0))
+	var bias := RelicSynergy.brain_bias(owned)
+	rival.brain.dash_bonus = float(bias["dash_bonus"])
+	rival.brain.kite_scale = float(bias["kite_scale"])
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()
@@ -878,23 +1030,63 @@ func _ground_material(biome: String) -> StandardMaterial3D:
 	mat.vertex_color_use_as_albedo = true
 	return mat
 
-func _update_phase(force: bool = false) -> void:
+const PHASE_FOG := {"day": 0.003, "dusk": 0.006, "night": 0.009, "eclipse": 0.012}
+
+## Phase visuals blend over seconds instead of snapping. Gameplay
+## phase (RunConfig multipliers, Brain sight) switches instantly;
+## only light lags. Eclipse blends fast, it should feel like an event.
+func _phase_snapshot(name: String) -> Dictionary:
+	var light: Dictionary = PHASE_LIGHT[name]
+	return {"sun": light["sun"], "sun_color": light["sun_color"],
+		"sun_rot": light["sun_rot"], "bg": light["bg"],
+		"ambient": light["ambient"], "ambient_energy": light["ambient_energy"],
+		"fog": PHASE_FOG.get(name, 0.005)}
+
+func _apply_phase_light(snap: Dictionary) -> void:
+	_sun.light_energy = snap["sun"]
+	_sun.light_color = snap["sun_color"]
+	_sun.rotation_degrees = snap["sun_rot"]
+	_sun.shadow_enabled = true
+	_env.environment.background_color = snap["bg"]
+	_env.environment.ambient_light_color = snap["ambient"]
+	_env.environment.ambient_light_energy = snap["ambient_energy"]
+	_env.environment.fog_light_color = snap["bg"]
+	_env.environment.fog_density = snap["fog"]
+	var sm: ProceduralSkyMaterial = _env.environment.sky.sky_material
+	sm.sky_top_color = snap["bg"].darkened(0.25)
+	sm.sky_horizon_color = snap["bg"].lightened(0.2)
+
+func _blend_phase(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	var e := t * t * (3.0 - 2.0 * t)
+	return {"sun": lerpf(a["sun"], b["sun"], e),
+		"sun_color": a["sun_color"].lerp(b["sun_color"], e),
+		"sun_rot": a["sun_rot"].lerp(b["sun_rot"], e),
+		"bg": a["bg"].lerp(b["bg"], e),
+		"ambient": a["ambient"].lerp(b["ambient"], e),
+		"ambient_energy": lerpf(a["ambient_energy"], b["ambient_energy"], e),
+		"fog": lerpf(a["fog"], b["fog"], e)}
+
+func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	var now := RunConfig.phase_at(act, elapsed)
 	if force or now != phase:
+		var previous := phase
 		phase = now
-		var light: Dictionary = PHASE_LIGHT[phase]
-		_sun.light_energy = light["sun"]
-		_sun.light_color = light["sun_color"]
-		_sun.rotation_degrees = light["sun_rot"]
-		_sun.shadow_enabled = true
-		_env.environment.background_color = light["bg"]
-		_env.environment.ambient_light_color = light["ambient"]
-		_env.environment.ambient_light_energy = light["ambient_energy"]
-		_env.environment.fog_light_color = light["bg"]
-		_env.environment.fog_density = {"day": 0.003, "dusk": 0.006, "night": 0.009, "eclipse": 0.012}.get(phase, 0.005)
-		var sm: ProceduralSkyMaterial = _env.environment.sky.sky_material
-		sm.sky_top_color = light["bg"].darkened(0.25)
-		sm.sky_horizon_color = light["bg"].lightened(0.2)
+		var old_to := _phase_to
+		_phase_to = _phase_snapshot(phase)
+		if force or previous == "" or _phase_from.is_empty():
+			_phase_from = _phase_to
+			_phase_blend = 1.0
+			_apply_phase_light(_phase_to)
+		else:
+			# Blend from what is on screen now, mid-blend included.
+			_phase_from = _blend_phase(_phase_from, old_to, _phase_blend) \
+				if _phase_blend < 1.0 and not old_to.is_empty() \
+				else _phase_snapshot(previous)
+			_phase_blend = 0.0
+			_phase_blend_dur = 6.0 if phase == "eclipse" else 15.0
+	if _phase_blend < 1.0 and delta > 0.0:
+		_phase_blend = minf(1.0, _phase_blend + delta / _phase_blend_dur)
+		_apply_phase_light(_blend_phase(_phase_from, _phase_to, _phase_blend))
 	var info: Dictionary = RunConfig.ACTS[act]
 	var biome_note := str(info["biome"])
 	if biome_note != str(info["scaffold_biome"]):
@@ -992,7 +1184,7 @@ func _process(delta: float) -> void:
 			if creature._label:
 				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 	_toast_left = maxf(_toast_left - delta, 0.0)
-	_update_phase()
+	_update_phase(false, delta)
 	var input := Vector2(
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
@@ -1601,7 +1793,7 @@ func _toggle_use_panel() -> void:
 			_rng.seed = RunConfig.derive_seed(run_seed, act) + 77
 			for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
 				var relic: Resource = entry["item"]
-				_panel_button("%s: %s" % [relic.title, relic.description], true,
+				_panel_button("%s [%s]: %s%s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description, _synergy_note(relic.id)], true,
 					_grant_relic.bind(relic))
 	else:
 		_open_panel("Store - Soul Shards: %d" % _meta.shards, "use")
@@ -1617,6 +1809,20 @@ func _toggle_use_panel() -> void:
 		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
 			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
 	_panel_close()
+
+## Draft button suffix: what this pick does to your tag counts.
+func _synergy_note(relic_id: String) -> String:
+	var owned: Array = []
+	for relic in _relics:
+		if _skill_tree.is_unlocked(relic.id):
+			owned.append(relic.id)
+	var tag := RelicSynergy.tag_of(relic_id)
+	var n := int(RelicSynergy.count_tags(owned).get(tag, 0))
+	if n == 1:
+		return "  (completes %s synergy)" % tag
+	if n >= 2:
+		return "  (%s synergy tier 2)" % tag
+	return ""
 
 func _grant_relic(relic: Resource) -> void:
 	if _skill_tree.grant(relic):
@@ -1641,7 +1847,14 @@ func _use_bandage() -> void:
 	_panel.visible = false
 
 func _effect(name: String) -> float:
-	return _skill_tree.effect_total(name)
+	var total: float = _skill_tree.effect_total(name)
+	## Synergy tier bonus on top of the relics' own effects, which
+	## the tree already counted. Same tags rivals build with.
+	var owned: Array = []
+	for relic in _relics:
+		if _skill_tree.is_unlocked(relic.id):
+			owned.append(relic.id)
+	return total + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
@@ -2369,16 +2582,22 @@ func _tick_rivals(delta: float) -> void:
 				_enable_body(rival)
 			continue
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
-		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") * tech_rush
-		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight")
-		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight")
+		var bias := RelicSynergy.brain_bias(
+			_rival_relics[_rivals.find(rival)])
+		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") \
+			* tech_rush * float(bias["u_farm"])
+		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight") \
+			* float(bias["u_fight"])
+		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight") \
+			* float(bias["sight"])
 		rival.brain.engage_range = rival.brain.sight
 		# Predator: wounded player gets hunted, third-party cleanup.
 		if _health < _max_health * 0.35:
 			rival.brain.u_fight *= 3.0
 			rival.brain.aggression = 1.0
 		else:
-			rival.brain.aggression = 0.75
+			rival.brain.aggression = clampf(0.75
+				+ float(bias["aggression"]), 0.0, 1.0)
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
@@ -2619,6 +2838,12 @@ func _tick_run_loop(_delta: float) -> void:
 		var pulse := 1.0 + (0.25 * sin(Time.get_ticks_msec() / 180.0) if _portal_open else 0.0)
 		_shrine_gem.scale = Vector3.ONE * pulse
 		_shrine_gem.rotation.y += _delta * (2.2 if _portal_open else 0.4)
+	if _shrine_column != null and is_instance_valid(_shrine_column):
+		_shrine_column.visible = _portal_open or phase == "eclipse"
+	if _shrine_rune_mat != null:
+		var wake := 1.6 + 0.7 * sin(Time.get_ticks_msec() / 220.0) if _portal_open else 0.4
+		_shrine_rune_mat.emission_energy_multiplier = wake
+		_shrine_rune_mat.albedo_color.a = 0.85 if _portal_open else 0.35
 	if _portal_open and not _act_cleared and Vector2(
 			_player.global_position.x, _player.global_position.z).length() < 3.2:
 		_complete_act()
@@ -2648,7 +2873,7 @@ func _complete_act() -> void:
 		_rng.seed = RunConfig.derive_seed(run_seed, act) + 31337
 		for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
 			var relic: Resource = entry["item"]
-			_panel_button("%s: %s" % [relic.title, relic.description], true,
+			_panel_button("%s [%s]: %s%s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description, _synergy_note(relic.id)], true,
 				_draft_and_advance.bind(relic))
 		_panel_button("Skip the draft", true, _advance_act)
 		if _meta.has_unlock("shrine_mastery"):
@@ -2673,13 +2898,49 @@ func _draft_and_advance(relic: Resource) -> void:
 	_advance_act()
 
 func _advance_act() -> void:
-	for rival in _rivals:
-		rival.health_node.max_health += 15.0
-		rival.attacker.damage_scale += 0.1 + _meta.difficulty * 0.2
-	_show_toast("Rivals draft power too: +15 HP, +10% damage.")
+	## Rivals draft real relics from the same pool, weighted toward
+	## their synergy and archetype. No flat stat drip: a rival who
+	## drafts Blood Pact hits harder and heals worse, same as you.
+	var drafted: Array[String] = []
+	var by_id := _relics_by_id()
+	for i in _rivals.size():
+		var pool: Array = []
+		for relic in _relics:
+			if relic.id not in _rival_relics[i]:
+				pool.append(relic.id)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = RunConfig.derive_seed(run_seed, act) + 424243 + i * 7919
+		var pick := RelicSynergy.draft_pick(pool, _rival_relics[i],
+			RIVAL_ARCHETYPES[i], rng)
+		if pick != "":
+			_rival_relics[i].append(pick)
+			drafted.append("%s: %s" % [RIVAL_NAMES[i],
+				str(by_id[pick].title)])
+	if not drafted.is_empty():
+		_show_toast("Rivals draft relics. " + ", ".join(drafted))
 	_panel.visible = false
 	_panel_id = ""
 	build_act(act + 1)
+
+var _player_dying := false
+
+## Player death fall: body falls for 0.6s before the summary panel.
+## Input/physics stop now; the panel waits for the fall.
+func _on_player_died() -> void:
+	if _run_over or _player_dying:
+		return
+	_player_dying = true
+	_run_over = true
+	_shake = 0.5
+	_player.set_physics_process(false)
+	var anim := _body_anim(_player)
+	if anim != null:
+		anim.start_death_fall(0.6)
+	else:
+		_player.visible = false
+	get_tree().create_timer(0.65).timeout.connect(func() -> void:
+		_player_dying = false
+		_end_run(false))
 
 func _end_run(victory: bool) -> void:
 	if _run_over:
@@ -2728,6 +2989,13 @@ func _reset_run(new_seed: bool) -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
 	_run_over = false
+	_rival_relics = [[], [], [], [], [], [], []]
+	_player_dying = false
+	_player.visible = true
+	_player.set_physics_process(true)
+	var reset_anim := _body_anim(_player)
+	if reset_anim != null:
+		reset_anim.reset_pose()
 	_started = false
 	_run_time = 0.0
 	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
