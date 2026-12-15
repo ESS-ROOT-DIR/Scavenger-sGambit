@@ -229,7 +229,6 @@ func _test_main_scene() -> void:
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
-	main.queue_free()
 
 func _test_textures() -> void:
 	Textures.set_quality("normal")
@@ -508,4 +507,72 @@ func _test_brain() -> void:
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
+	# Late-night playtest fixes, pinned so they cannot silently
+	# regress: fists slot 1, equipped border visible over art,
+	# aggro turned down, fat scrollbar, cooked meat healing,
+	# touch slots healing-only, pause settings, shards clean,
+	# buttons stay while only the hotbar hides in menus.
+	check("fists always slot 1",
+		main._hotbar.slot_item(0) == "fists", main._hotbar._slots)
+	for w in main._abilities.weapons:
+		if str(w.title).to_lower() == "fists":
+			main._player_attacker.weapon = w
+	main._hotbar._refresh()
+	var slot0: Button = main._hotbar._buttons[0]
+	var slot0_style: StyleBoxFlat = slot0.get_theme_stylebox("normal")
+	var slot0_art: Control = slot0.get_node_or_null("Art")
+	check("equipped weapon green border over inset art",
+		slot0_style != null and slot0_style.border_width_left >= 4
+		and slot0_style.border_color.g > 0.9
+		and slot0_art != null and slot0_art.offset_left >= 6.0)
+	var aggro_ok := true
+	for r in main._rivals:
+		if r.brain.sight > 25.1 or r.brain.engage_range > 25.1:
+			aggro_ok = false
+	check("aggro sight and engage turned down to 25", aggro_ok)
+	var scroll_box: ScrollContainer = null
+	for child in main._panel.get_children():
+		if child is ScrollContainer:
+			scroll_box = child
+	check("menu scrollbar fat thumb target",
+		scroll_box != null
+		and scroll_box.get_v_scroll_bar().custom_minimum_size.x >= 48.0
+		and scroll_box.scroll_deadzone <= 4)
+	check("cooked meat heals 25",
+		float(main._items["cooked_meat"].get("heal")) == 25.0)
+	main._bag.add(main._items["meat"], 2)
+	main._bag.add(main._items["herb"], 2)
+	main._bag.add(main._items["cooked_meat"], 1)
+	main._hotbar._auto_assign()
+	check("touch slots healing only, no raw meat or herb",
+		main._hotbar._touch_slots.has("cooked_meat")
+		and not main._hotbar._touch_slots.has("meat")
+		and not main._hotbar._touch_slots.has("herb"),
+		main._hotbar._touch_slots)
+	main._toggle_pause_panel()
+	var pause_texts: Array = []
+	for child in main._panel_box.get_children():
+		if child is Button:
+			pause_texts.append(child.text)
+	check("pause menu has resume bag craft skills",
+		pause_texts.has("Resume") and pause_texts.has("Bag")
+		and pause_texts.has("Craft") and pause_texts.has("Skills"),
+		pause_texts)
+	main._process(0.016)
+	check("menu hides hotbar only, buttons stay",
+		not main._hotbar.visible and main._touch.visible)
+	main._panel.visible = false
+	main._process(0.016)
+	main._toggle_use_panel()
+	var shard_texts: Array = []
+	for child in main._panel_box.get_children():
+		if child is Button:
+			shard_texts.append(child.text)
+	var shards_clean := true
+	for t in shard_texts:
+		if str(t).begins_with("wood x") or str(t).begins_with("stone x") \
+				or str(t).begins_with("herb x"):
+			shards_clean = false
+	check("shards menu has no bag rows", shards_clean, shard_texts)
+	main._panel.visible = false
 	main.queue_free()
