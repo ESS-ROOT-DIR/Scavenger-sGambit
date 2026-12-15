@@ -100,7 +100,7 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 	body.position = pos
 	add_child(body)
 func _physics_process(delta: float) -> void:
-	var input := touch.stick if touch else Vector2.ZERO
+	var input: Vector2 = touch.stick if touch else Vector2.ZERO
 	player.velocity = Vector3(input.x, -0.3, input.y) * 6.0
 	player.move_and_slide()
 	cam.position = player.position + Vector3(0,14,12)
