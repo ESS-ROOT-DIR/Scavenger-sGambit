@@ -2054,9 +2054,16 @@ func _refresh_hotbar() -> void:
 		if i < _abilities.weapons.size():
 			var weapon: Resource = _abilities.weapons[i]
 			button.text = "%s %s%s" % [keys[i], "[" if weapon == _best_weapon() else "", weapon.title]
+			var icon_id := str(weapon.title).to_lower().replace(" ", "_")
+			var icon_path := "res://assets/icons/%s.png" % icon_id
+			if ResourceLoader.exists(icon_path):
+				button.icon = load(icon_path)
+				button.expand_icon = true
 			button.pressed.connect(_equip_weapon.bind(weapon))
 		elif i == _abilities.weapons.size():
 			button.text = "%s Bandage x%d" % [keys[i], _bag.count("bandage")]
+			button.icon = load("res://assets/icons/bandage.png")
+			button.expand_icon = true
 			button.disabled = _bag.count("bandage") <= 0
 			button.pressed.connect(func() -> void:
 				_use_bandage()
