@@ -50,6 +50,8 @@ var _sun: DirectionalLight3D
 var _env: WorldEnvironment
 var _hud: Label
 var _minimap: Control
+var _pause_btn: Button
+var _layer: CanvasLayer
 var _hp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
@@ -247,7 +249,8 @@ func _ready() -> void:
 	_camera.far = 300.0
 	add_child(_camera)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var layer := CanvasLayer.new()
+	_layer = CanvasLayer.new()
+	var layer := _layer
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 	_hud = Label.new()
@@ -312,7 +315,8 @@ func _ready() -> void:
 	add_child(_sound)
 	_build_panel(layer)
 	_build_hotbar(layer)
-	var pause_btn := Button.new()
+	_pause_btn = Button.new()
+	var pause_btn := _pause_btn
 	pause_btn.text = "II"
 	pause_btn.anchor_left = 1.0
 	pause_btn.anchor_right = 1.0
@@ -844,6 +848,8 @@ func _process(delta: float) -> void:
 		_world.visible = _started
 	if _minimap:
 		_minimap.visible = _started
+	if _pause_btn:
+		_pause_btn.visible = _started
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
@@ -1020,6 +1026,16 @@ func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
 
 func _show_main_menu() -> void:
+	if _layer.get_node_or_null("TitleArt") == null:
+		var art := TextureRect.new()
+		art.name = "TitleArt"
+		art.texture = load("res://assets/title_art.png")
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_layer.add_child(art)
+		_layer.move_child(art, 0)
 	_open_panel("SCAVENGER'S GAMBIT\n\nEco-race roguelite x homestead\nFarm. Fish. Race seven rivals.\n\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
 	var view := get_viewport().get_visible_rect().size
 	_panel.offset_left = -view.x * 0.48
