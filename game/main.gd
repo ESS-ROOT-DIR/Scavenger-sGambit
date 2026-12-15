@@ -1615,7 +1615,7 @@ func _tick_orbitals(delta: float) -> void:
 		_orbitals.append(orb)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
-	if _class_id == "monk" and _started and not _run_over:
+	if _class_id == "climber" and _started and not _run_over:
 		var fan: float = float(_player.get_meta("fan_left", 6.0)) - delta
 		if fan <= 0.0:
 			_player.set_meta("fan_left", 6.0)
