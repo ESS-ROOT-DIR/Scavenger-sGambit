@@ -21,6 +21,7 @@ signal zoom_changed(amount: float)
 
 var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
+var cooldowns := {"dash": 1.0, "attack": 1.0}
 
 var _fingers := {}  # touch index -> role
 var _finger_pos := {}
@@ -67,6 +68,13 @@ func _draw() -> void:
 		draw_circle(at, r, Color(0, 0, 0, 0.45))
 		draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
 		draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
+		if cooldowns.has(name):
+			var frac: float = clampf(float(cooldowns[name]), 0.0, 1.0)
+			var ready: bool = frac >= 1.0
+			draw_arc(at, r - 6.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
+				Color(0.4, 1.0, 0.5, 0.95) if ready else Color(1.0, 0.75, 0.3, 0.95), 6.0 * f)
+			if not ready:
+				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
 		var label: String = BUTTONS[name]["label"]
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(21 * f),

@@ -164,9 +164,11 @@ func _ready() -> void:
 	_class_id = _meta.last_class
 	_world = Node3D.new()
 	_world.name = "World"
+	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_world)
 	_player = Player.new()
 	_player.name = "Player"
+	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_player)
 	_bag = Inventory.new()
 	_bag.name = "Inventory"
@@ -447,6 +449,7 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			rival.name = "Rival%d" % (i + 1)
 			rival.setup(RIVAL_NAMES[i],
 				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95), i)
+			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(rival)
 			_wire_brain(rival)
 			rival.health_node.died.connect(_on_rival_died.bind(rival))
@@ -670,6 +673,9 @@ func _update_phase(force: bool = false) -> void:
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
+	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
+	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
+	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
@@ -1927,6 +1933,7 @@ func _spawn_creatures(act_seed: int) -> void:
 			var x := cos(angle) * radius
 			var z := sin(angle) * radius
 			_wire_brain(creature)
+			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(creature)
 			creature.global_position = _terrain.ground_position(x, z,
 				5.0 if kind == "bat" else 0.1)
@@ -1936,6 +1943,7 @@ func _spawn_creatures(act_seed: int) -> void:
 	for offset in [Vector2(5, 5), Vector2(-5, -5)]:
 		var turret: Node3D = Creature.new()
 		turret.setup("turret")
+		turret.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(turret)
 		turret.global_position = _terrain.ground_position(offset.x, offset.y, 0.1)
 		_wire_brain(turret)
