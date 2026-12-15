@@ -1065,7 +1065,7 @@ func _show_hub() -> void:
 	_panel_button("Go to Farm (walk around)", true, _enter_farm)
 	_panel_button("Play Matches", true, _show_class_select)
 	_panel_button("Store", true, _toggle_use_panel)
-	_panel_button("Main Menu", true, _show_main_menu)
+	_panel_button("Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _enter_farm() -> void:
 	_build_homestead()

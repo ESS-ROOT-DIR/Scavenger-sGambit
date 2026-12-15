@@ -6,6 +6,12 @@ func _ready() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
+	var logo := Label.new()
+	logo.text = "SCAVENGER'S GAMBIT"
+	logo.add_theme_font_size_override("font_size", 64)
+	logo.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	logo.position = Vector2(60, 50)
+	add_child(logo)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.position = Vector2(-160, 80)
