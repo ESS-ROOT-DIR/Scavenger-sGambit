@@ -373,6 +373,27 @@ func _test_brain() -> void:
 	main._toggle_craft_panel()
 	await process_frame
 	check("closing menu unpauses", not main.get_tree().paused)
+	# Paused swipe-look (Micheal 2026-12-15): camera moves, character
+	# does not spin, time does not flow, panel drags scroll instead
+	# of rotating, facing snaps to look direction on unpause.
+	main._cam_yaw = 0.0
+	main._player.facing_yaw = 0.0
+	main._toggle_craft_panel()
+	await process_frame
+	await process_frame
+	var cam_before: Vector3 = main._camera.global_position
+	var elapsed_before: float = main.elapsed
+	main._touch.look_dragged.emit(Vector2(200, 0), Vector2(10, 10))
+	await process_frame
+	await process_frame
+	check("paused swipe moves camera", main._camera.global_position.distance_to(cam_before) > 0.5, main._camera.global_position)
+	check("paused swipe does not spin character or flow time", main._player.facing_yaw == 0.0 and main.elapsed == elapsed_before)
+	var yaw_after_look: float = main._cam_yaw
+	main._touch.look_dragged.emit(Vector2(200, 0), main._panel.get_global_rect().get_center())
+	check("panel drag scrolls, does not rotate camera", main._cam_yaw == yaw_after_look)
+	main._toggle_craft_panel()
+	await process_frame
+	check("unpause faces look direction", absf(main._player.facing_yaw - main._cam_yaw) < 0.001, main._player.facing_yaw)
 	main._toggle_dev_mode()
 	check("dev god mode on, bag untouched", main._dev_mode)
 	main._toggle_dev_mode()
@@ -406,7 +427,7 @@ func _test_brain() -> void:
 	# sensitivity, orby tracer, front/back clock, auto-retaliate,
 	# cooldown arcs. Each was caught live by Micheal; none had a test.
 	var yaw_before: float = main._cam_yaw
-	main._touch.look_dragged.emit(Vector2(100, 0))
+	main._touch.look_dragged.emit(Vector2(100, 0), Vector2(10, 10))
 	check("look sensitivity gentle", absf(main._cam_yaw - yaw_before + 0.25) < 0.001,
 		main._cam_yaw - yaw_before)
 	main._cam_yaw = 0.0

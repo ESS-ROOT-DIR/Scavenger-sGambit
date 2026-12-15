@@ -271,7 +271,11 @@ func _ready() -> void:
 	_touch.craft_pressed.connect(_toggle_craft_panel)
 	_touch.interact_pressed.connect(_toggle_use_panel)
 	_touch.skill_pressed.connect(_toggle_skill_panel)
-	_touch.look_dragged.connect(func(relative: Vector2) -> void:
+	_touch.look_dragged.connect(func(relative: Vector2, at: Vector2) -> void:
+		# Paused menu: drags on the panel scroll it, drags outside
+		# the panel look around. Never both.
+		if _panel != null and _panel.visible and _panel.get_global_rect().has_point(at):
+			return
 		_cam_yaw -= relative.x * 0.0025
 		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
@@ -802,6 +806,9 @@ func _process(delta: float) -> void:
 		_hotbar.visible = not want_paused
 	Textures.poll_async()
 	if want_paused:
+		# Camera only. Character does not spin, time does not flow:
+		# facing snaps to the look direction once, on unpause.
+		_update_camera(Vector3.ZERO)
 		return
 	if _started and not _run_over:
 		elapsed += delta
@@ -871,19 +878,17 @@ func _process(delta: float) -> void:
 		for i in RunConfig.ACTS.size():
 			if Input.is_key_pressed(KEY_1 + i) and act != i:
 				build_act(i)
-	var target := _player.global_position + Vector3(0, 1.6, 0)
-	var offset := Vector3(sin(_cam_yaw) * cos(_cam_pitch), sin(_cam_pitch),
-		cos(_cam_yaw) * cos(_cam_pitch)) * _cam_dist
 	_shake = maxf(_shake - delta, 0.0)
 	_tick_popups(delta)
 	var shake_offset := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
+	_update_camera(shake_offset)
+
+func _update_camera(shake_offset: Vector3) -> void:
+	var target := _player.global_position + Vector3(0, 1.6, 0)
+	var offset := Vector3(sin(_cam_yaw) * cos(_cam_pitch), sin(_cam_pitch),
+		cos(_cam_yaw) * cos(_cam_pitch)) * _cam_dist
 	_camera.global_position = target + offset + shake_offset
 	_camera.look_at(target)
-
-func _input(event: InputEvent) -> void:
-	if _panel != null and _panel.visible and event is InputEventScreenDrag:
-		_cam_yaw -= event.relative.x * 0.0025
-		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
