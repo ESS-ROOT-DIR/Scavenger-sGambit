@@ -113,6 +113,7 @@ var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
 var _xp_orbs: Array = []
 var _blob_shadows: Array = []
+var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -266,7 +267,7 @@ func _load_catalogs() -> void:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core"]:
+	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _on_attack() -> void:
@@ -1516,6 +1517,42 @@ func _tick_orbitals(delta: float) -> void:
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
+	# Auto abilities on long cooldowns: nova, volley, big shot.
+	if _effect("auto_nova") > 0.0:
+		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta
+		if float(_auto_timers["nova"]) <= 0.0:
+			_auto_timers["nova"] = 12.0
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 7.0:
+					foe.health_node.take_hit({"damage": 22.0, "kind": "blunt",
+						"mode": "melee", "team": "player", "from": _player, "chain": true})
+			_popup(_player.global_position + Vector3(0, 3, 0), "NOVA", Color(1, 0.6, 0.3))
+			if _sound:
+				_sound.play("explode")
+	if _effect("auto_volley") > 0.0:
+		_auto_timers["volley"] = float(_auto_timers["volley"]) - delta
+		if float(_auto_timers["volley"]) <= 0.0:
+			_auto_timers["volley"] = 8.0
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 16.0:
+					foe.health_node.take_hit({"damage": 10.0, "kind": "pierce",
+						"mode": "projectile", "team": "player", "from": _player, "chain": true})
+					_popup(foe.global_position + Vector3(0, 3, 0), "VOLLEY", Color(0.9, 0.9, 0.5))
+	if _effect("auto_bigshot") > 0.0:
+		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta
+		if float(_auto_timers["bigshot"]) <= 0.0:
+			_auto_timers["bigshot"] = 15.0
+			var toughest: Node3D = null
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 24.0 \
+						and (toughest == null or foe.health > toughest.health):
+					toughest = foe
+			if toughest != null:
+				toughest.health_node.take_hit({"damage": 45.0, "kind": "pierce",
+					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+				_popup(toughest.global_position + Vector3(0, 3.2, 0), "BIG SHOT", Color(1, 0.4, 0.4))
+				if _sound:
+					_sound.play("shoot")
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta
 		if _storm_timer <= 0.0:
