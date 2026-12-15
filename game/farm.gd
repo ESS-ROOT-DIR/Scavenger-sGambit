@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-12,0.1,-8), Vector3(12,0.2,8), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.2,-8), Vector3(9,0.4,6), Color(0.4,0.25,0.12))
+	_box(Vector3(12,0.2,-8), Vector3(9,0.4,6), Color(0.4,0.25,0.12), false)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
@@ -74,7 +74,7 @@ func _ready() -> void:
 	status = label
 	label.position = Vector2(20,70)
 	layer.add_child(label)
-func _box(pos: Vector3, size: Vector3, color: Color) -> void:
+func _box(pos: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	var m := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
@@ -85,6 +85,8 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var kind := "grass" if size.x >= 60 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 and color.g > 0.4 else "stone"
 	m.material_override = Textures.material(kind, color, 0.8) if color.b < 0.7 else _water_mat(color)
 	add_child(m)
+	if not solid:
+		return
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
