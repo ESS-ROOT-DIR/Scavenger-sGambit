@@ -686,6 +686,9 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 
 func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	node.shake()
+	if _sound:
+		_sound.play_at("hit", node.global_position)
+	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 18, 5.0)
 	# Yield is earned by damage dealt: one item per 12 damage.
 	# Punching a rock chips it, it does not pay out per punch.
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) + amount
