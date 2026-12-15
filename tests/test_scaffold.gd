@@ -311,4 +311,7 @@ func _test_brain() -> void:
 	check("rival bag finite", rival.bag.max_slots == 12)
 	check("turret invulnerable", main._creatures[-1].health_node.invulnerable)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
+	check("epic weapons loaded", main._recipes.size() == 12 and main._relics.size() == 7)
+	check("meta sinks exist", main._meta.UNLOCKS.has("armory")
+		and main._meta.UNLOCKS.has("companion") and main._meta.UNLOCKS.has("shrine_mastery"))
 	main.queue_free()

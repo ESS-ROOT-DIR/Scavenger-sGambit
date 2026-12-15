@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 137,
+ "file_count": 149,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 4716,
-   "bytes": 148005
+   "lines": 4732,
+   "bytes": 148531
   },
   {
    "path": "INDEX.md",
@@ -121,385 +121,390 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 1507,
-   "bytes": 55297,
+   "lines": 1569,
+   "bytes": 58116,
    "functions": [
     {
      "name": "_ready",
-     "line": 121,
+     "line": 124,
      "args": ""
     },
     {
      "name": "_load_catalogs",
-     "line": 230,
+     "line": 233,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 238,
+     "line": 241,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 241,
+     "line": 244,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 245,
+     "line": 248,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 256,
+     "line": 259,
      "args": ""
     },
     {
      "name": "build_act",
-     "line": 274,
+     "line": 277,
      "args": "new_act: int",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_structures",
-     "line": 333,
+     "line": 337,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads: tower, ruin, hut, camp, watchtower, gate, ring, pillars, fort, keep, temple, arena, barn, lighthouse, market, shrine. Seeded pick, six per act, climbable walls join the climbable group for motor and Brain."
     },
     {
      "name": "_build_shrine",
-     "line": 367,
+     "line": 371,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 386,
+     "line": 390,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_scatter",
-     "line": 417,
+     "line": 421,
      "args": "act_seed: int"
     },
     {
      "name": "_make_node",
-     "line": 448,
+     "line": 452,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 517,
+     "line": 521,
      "args": "_amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 530,
+     "line": 534,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 541,
+     "line": 545,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 569,
+     "line": 573,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_update_phase",
-     "line": 576,
+     "line": 580,
      "args": "force: bool = false"
     },
     {
      "name": "_process",
-     "line": 616,
+     "line": 620,
      "args": "delta: float"
     },
     {
      "name": "_unhandled_input",
-     "line": 676,
+     "line": 681,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 688,
+     "line": 693,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 721,
+     "line": 726,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 731,
+     "line": 736,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 740,
+     "line": 745,
      "args": ""
     },
     {
      "name": "_show_class_select",
-     "line": 743,
+     "line": 748,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 768,
+     "line": 773,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 791,
+     "line": 796,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 810,
+     "line": 819,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 824,
+     "line": 833,
      "args": ""
     },
     {
      "name": "_unlock_skill",
-     "line": 836,
+     "line": 845,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_use_panel",
-     "line": 843,
+     "line": 852,
      "args": ""
     },
     {
      "name": "_grant_relic",
-     "line": 878,
+     "line": 887,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 884,
+     "line": 893,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 891,
+     "line": 900,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 900,
+     "line": 909,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 903,
+     "line": 912,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 931,
+     "line": 940,
      "args": "amount: int"
     },
     {
      "name": "_nearest_node",
-     "line": 941,
+     "line": 950,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 953,
+     "line": 962,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 960,
+     "line": 969,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 969,
+     "line": 978,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 975,
+     "line": 984,
      "args": ""
     },
     {
      "name": "_auto_farm",
-     "line": 981,
+     "line": 990,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_try_attack",
-     "line": 1005,
+     "line": 1014,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1021,
+     "line": 1030,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1047,
+     "line": 1056,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1055,
+     "line": 1064,
      "args": "body: Node3D"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1063,
+     "line": 1072,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1075,
+     "line": 1091,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1091,
+     "line": 1110,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1103,
+     "line": 1122,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1109,
+     "line": 1128,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1113,
+     "line": 1132,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1121,
+     "line": 1140,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1172,
+     "line": 1191,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1187,
+     "line": 1206,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 1199,
+     "line": 1218,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 1222,
+     "line": 1241,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 1232,
+     "line": 1251,
+     "args": "delta: float"
+    },
+    {
+     "name": "_tick_orbitals",
+     "line": 1268,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 1249,
+     "line": 1306,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1263,
+     "line": 1320,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1291,
+     "line": 1353,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1297,
+     "line": 1359,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1302,
+     "line": 1364,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1318,
+     "line": 1380,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 1359,
+     "line": 1421,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 1373,
+     "line": 1435,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 1384,
+     "line": 1446,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 1408,
+     "line": 1470,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 1423,
+     "line": 1485,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 1437,
+     "line": 1499,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 1444,
+     "line": 1506,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 1461,
+     "line": 1523,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 1492,
+     "line": 1554,
      "args": "_delta: float"
     }
    ],
@@ -575,32 +580,32 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 63,
-   "bytes": 1956,
+   "lines": 69,
+   "bytes": 2308,
    "functions": [
     {
      "name": "load_meta",
-     "line": 26,
+     "line": 32,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 40,
+     "line": 46,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 47,
+     "line": 53,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 51,
+     "line": 57,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 54,
+     "line": 60,
      "args": "id: String"
     }
    ],
@@ -2477,8 +2482,8 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 126,
-   "bytes": 4999,
+   "lines": 136,
+   "bytes": 5451,
    "functions": [
     {
      "name": "play",
@@ -2498,7 +2503,7 @@
     },
     {
      "name": "show_weapon",
-     "line": 107,
+     "line": 117,
      "args": "title: String",
      "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
     }
@@ -3914,6 +3919,74 @@
    }
   },
   {
+   "path": "data/relics/orbiting_blades.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 336,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"orbiting_blades\"",
+    "title": "\"Orbiting Blade Storm\"",
+    "description": "\"Spectral blades circle you and shred nearby foes.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"orbitals\": 2.0}"
+   }
+  },
+  {
+   "path": "data/relics/static_core.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 312,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"static_core\"",
+    "title": "\"Static Core\"",
+    "description": "\"Hits arc lightning to a nearby foe.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"static_core\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/stormcallers_crown.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 343,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"stormcallers_crown\"",
+    "title": "\"Stormcaller Crown\"",
+    "description": "\"Every 3s lightning strikes the toughest foe near you.\"",
+    "cost": "0",
+    "pool": "\"shrine\"",
+    "effects": "{\"storm_crown\": 1.0}"
+   }
+  },
+  {
+   "path": "data/relics/vampiric_swarm.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 357,
+   "refs": [
+    "res://addons/skills/skill.gd"
+   ],
+   "props": {
+    "id": "\"vampiric_swarm\"",
+    "title": "\"Vampiric Swarm\"",
+    "description": "\"Kills raise shadow bats. Healing 25% weaker.\"",
+    "cost": "0",
+    "pool": "\"cursed_shrine\"",
+    "effects": "{\"vampiric_swarm\": 1.0, \"heal_mult\": -0.25}"
+   }
+  },
+  {
    "path": "data/items/bandage.tres",
    "kind": "tres",
    "lines": 12,
@@ -4036,6 +4109,23 @@
    }
   },
   {
+   "path": "data/recipes/arc_staff.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 356,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/arc_staff.tres"
+   ],
+   "props": {
+    "id": "\"arc_staff\"",
+    "title": "\"Arc Staff\"",
+    "inputs": "{\"iron_ore\": 3, \"herb\": 2}",
+    "output_weapon": "ExtResource(\"w\")",
+    "output_amount": "1"
+   }
+  },
+  {
    "path": "data/recipes/axe.tres",
    "kind": "tres",
    "lines": 12,
@@ -4087,6 +4177,23 @@
    }
   },
   {
+   "path": "data/recipes/chakram.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 350,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/chakram.tres"
+   ],
+   "props": {
+    "id": "\"chakram\"",
+    "title": "\"Chakram\"",
+    "inputs": "{\"iron_ore\": 2, \"rope\": 1}",
+    "output_weapon": "ExtResource(\"w\")",
+    "output_amount": "1"
+   }
+  },
+  {
    "path": "data/recipes/dagger.tres",
    "kind": "tres",
    "lines": 12,
@@ -4104,6 +4211,23 @@
    }
   },
   {
+   "path": "data/recipes/greatsword.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 359,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/greatsword.tres"
+   ],
+   "props": {
+    "id": "\"greatsword\"",
+    "title": "\"Greatsword\"",
+    "inputs": "{\"iron_ore\": 4, \"wood\": 2}",
+    "output_weapon": "ExtResource(\"w\")",
+    "output_amount": "1"
+   }
+  },
+  {
    "path": "data/recipes/pickaxe.tres",
    "kind": "tres",
    "lines": 12,
@@ -4117,6 +4241,23 @@
     "title": "\"Pickaxe\"",
     "inputs": "{\"wood\": 1, \"stone\": 1}",
     "output_weapon": "ExtResource(\"pickaxe\")",
+    "output_amount": "1"
+   }
+  },
+  {
+   "path": "data/recipes/repeater_crossbow.tres",
+   "kind": "tres",
+   "lines": 12,
+   "bytes": 391,
+   "refs": [
+    "res://addons/crafting/recipe.gd",
+    "res://data/weapons/repeater_crossbow.tres"
+   ],
+   "props": {
+    "id": "\"repeater_crossbow\"",
+    "title": "\"Repeater Crossbow\"",
+    "inputs": "{\"iron_ore\": 3, \"wood\": 2, \"rope\": 1}",
+    "output_weapon": "ExtResource(\"w\")",
     "output_amount": "1"
    }
   },
@@ -4172,6 +4313,28 @@
    }
   },
   {
+   "path": "data/weapons/arc_staff.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 343,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Arc Staff\"",
+    "mode": "\"projectile\"",
+    "kind": "\"pierce\"",
+    "damage": "16.0",
+    "cooldown": "0.9",
+    "reach": "20",
+    "speed": "32.0",
+    "drop": "0.0",
+    "back_attack_mult": "2.0",
+    "arc_degrees": "160.0",
+    "knockback": "6.0"
+   }
+  },
+  {
    "path": "data/weapons/axe.tres",
    "kind": "tres",
    "lines": 11,
@@ -4205,6 +4368,28 @@
     "speed": "24.0",
     "drop": "9.8",
     "back_attack_mult": "4.0"
+   }
+  },
+  {
+   "path": "data/weapons/chakram.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 341,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Chakram\"",
+    "mode": "\"projectile\"",
+    "kind": "\"slash\"",
+    "damage": "13.0",
+    "cooldown": "0.55",
+    "reach": "16",
+    "speed": "30.0",
+    "drop": "0.0",
+    "back_attack_mult": "3.0",
+    "arc_degrees": "160.0",
+    "knockback": "6.0"
    }
   },
   {
@@ -4263,6 +4448,28 @@
    }
   },
   {
+   "path": "data/weapons/greatsword.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 339,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Greatsword\"",
+    "mode": "\"melee\"",
+    "kind": "\"slash\"",
+    "damage": "26.0",
+    "cooldown": "1.1",
+    "reach": "2.8",
+    "speed": "30.0",
+    "drop": "0.0",
+    "back_attack_mult": "2.0",
+    "arc_degrees": "160.0",
+    "knockback": "6.0"
+   }
+  },
+  {
    "path": "data/weapons/pickaxe.tres",
    "kind": "tres",
    "lines": 11,
@@ -4276,6 +4483,28 @@
     "cooldown": "0.6",
     "damage": "6.0",
     "reach": "2.0"
+   }
+  },
+  {
+   "path": "data/weapons/repeater_crossbow.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 351,
+   "refs": [
+    "res://addons/combat/weapon.gd"
+   ],
+   "props": {
+    "title": "\"Repeater Crossbow\"",
+    "mode": "\"projectile\"",
+    "kind": "\"pierce\"",
+    "damage": "9.0",
+    "cooldown": "0.28",
+    "reach": "20",
+    "speed": "42.0",
+    "drop": "2.0",
+    "back_attack_mult": "2.0",
+    "arc_degrees": "160.0",
+    "knockback": "6.0"
    }
   },
   {
@@ -4639,8 +4868,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 314,
-   "bytes": 13965,
+   "lines": 317,
+   "bytes": 14200,
    "functions": [
     {
      "name": "check",

@@ -99,6 +99,9 @@ var _panel_id := ""
 var _act_cleared := false
 var _champion_dead := false
 var _structure_anchors: Array = []
+var _orbitals: Array = []
+var _storm_timer := 0.0
+var _rerolled := false
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -230,9 +233,9 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in ["glass_cannon", "blood_pact", "feather_step"]:
+	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _on_attack() -> void:
@@ -278,6 +281,7 @@ func build_act(new_act: int) -> void:
 	_portal_open = false
 	_act_cleared = false
 	_champion_dead = false
+	_rerolled = false
 	_meta.best_act = maxi(_meta.best_act, act + 1)
 	_meta.save_meta()
 	for child in _world.get_children():
@@ -626,6 +630,7 @@ func _process(delta: float) -> void:
 			_try_attack()
 		_tick_rivals(delta)
 		_tick_creatures(delta)
+		_tick_orbitals(delta)
 		for rival in _rivals:
 			if rival._label:
 				rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 2.4)
@@ -796,6 +801,10 @@ func _toggle_craft_panel() -> void:
 		return
 	_open_panel("Craft", "craft")
 	for recipe in _recipes:
+		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
+				and not _meta.has_unlock("armory"):
+			_panel_button("%s: locked in The Armory (meta)" % recipe.title, false, func() -> void: pass)
+			continue
 		var costs: Array[String] = []
 		for id in recipe.inputs:
 			costs.append("%s %d/%d" % [id, _bag.count(id), int(recipe.inputs[id])])
@@ -1068,6 +1077,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		_popup(body.global_position + Vector3(0, 2.4, 0),
 			str(int(round(amount))), Color(1.0, 0.85, 0.4))
 		_beep(220.0, 0.07)
+	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
+			or str(_best_weapon().title) == "Arc Staff"):
+		for foe in _foe_candidates(_player):
+			if foe != body and foe.global_position.distance_to(body.global_position) < 8.0:
+				foe.health_node.take_hit({"damage": 8.0, "kind": "pierce",
+					"mode": "projectile", "team": "player", "from": _player})
+				break
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -1078,6 +1094,9 @@ func _on_rival_died(rival: Node3D) -> void:
 	_disable_body(rival)
 	rival.visible = false
 	rival.set_meta("respawn_left", 12.0)
+	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
+		_player_health.health = minf(_max_health, _player_health.health + 5.0)
+		_health = _player_health.health
 	if rival.health_node.last_attacker == _player:
 		_gain_xp(25)
 		_earn_shards(5)
@@ -1246,6 +1265,44 @@ func _tick_rivals(delta: float) -> void:
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
+func _tick_orbitals(delta: float) -> void:
+	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
+	while _orbitals.size() < want:
+		var orb := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.18
+		sphere.height = 0.36
+		orb.mesh = sphere
+		orb.material_override = Textures.material("metal", Color(0.6, 0.85, 1.0), 0.4)
+		add_child(orb)
+		_orbitals.append(orb)
+	while _orbitals.size() > want:
+		_orbitals.pop_back().queue_free()
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in _orbitals.size():
+		var angle := t * 2.6 + TAU * float(i) / maxf(float(_orbitals.size()), 1.0)
+		_orbitals[i].global_position = _player.global_position \
+			+ Vector3(cos(angle) * 2.2, 1.4 + sin(t * 3.0 + i) * 0.2, sin(angle) * 2.2)
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_orbitals[i].global_position) < 1.6:
+				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
+					"mode": "melee", "team": "player", "from": _player})
+	if _effect("storm_crown") > 0.0:
+		_storm_timer -= delta
+		if _storm_timer <= 0.0:
+			_storm_timer = 3.0
+			var best: Node3D = null
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 15.0 \
+						and (best == null or foe.health > best.health):
+					best = foe
+			if best != null:
+				best.health_node.take_hit({"damage": 18.0, "kind": "pierce",
+					"mode": "projectile", "team": "player", "from": _player})
+				_popup(best.global_position + Vector3(0, 3, 0), "LIGHTNING", Color(0.7, 0.85, 1.0))
+				if _sound:
+					_sound.play("explode")
+
 func _tick_run_loop(_delta: float) -> void:
 	if not _portal_open and elapsed >= RunConfig.act_length(act):
 		if act < 3 or _champion_dead or not _rivals[0].alive:
@@ -1287,6 +1344,11 @@ func _complete_act() -> void:
 			_panel_button("%s: %s" % [relic.title, relic.description], true,
 				_draft_and_advance.bind(relic))
 		_panel_button("Skip the draft", true, _advance_act)
+		if _meta.has_unlock("shrine_mastery") and not _rerolled:
+			_panel_button("Reroll draft", true, func() -> void:
+				_rerolled = true
+				_act_cleared = false
+				_complete_act())
 
 func _draft_and_advance(relic: Resource) -> void:
 	if _skill_tree.grant(relic):

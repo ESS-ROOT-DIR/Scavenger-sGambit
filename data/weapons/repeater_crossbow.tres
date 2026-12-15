@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Repeater Crossbow"
+mode = "projectile"
+kind = "pierce"
+damage = 9.0
+cooldown = 0.28
+reach = 20
+speed = 42.0
+drop = 2.0
+back_attack_mult = 2.0
+arc_degrees = 160.0
+knockback = 6.0

@@ -15,6 +15,12 @@ const UNLOCKS := {
 		"desc": "Dash cooldown 30% shorter."},
 	"herbalist": {"title": "Herbalist", "cost": 25,
 		"desc": "Start each run with 2 herbs and a bandage."},
+	"armory": {"title": "The Armory", "cost": 60,
+		"desc": "Unlock epic blueprints: Arc Staff, Greatsword, Chakram, Repeater."},
+	"companion": {"title": "Companion Forge", "cost": 80,
+		"desc": "An orbiting familiar auto-fires at nearby foes."},
+	"shrine_mastery": {"title": "Shrine Mastery", "cost": 50,
+		"desc": "Reroll a relic draft once per act."},
 }
 
 var shards := 0

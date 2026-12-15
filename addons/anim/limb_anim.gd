@@ -10,7 +10,7 @@ const WOOD := Color(0.45, 0.3, 0.18)
 ## Weapon title to attack style. Anything else punches.
 const STYLES := {"Dagger": "stab", "Sword": "chop", "Wooden Sword": "chop",
 	"Axe": "chop", "Pickaxe": "chop", "Bow": "bow", "Shortbow": "bow",
-	"Sling": "sling", "Blowgun": "blow", "Claws": "swipe",
+	"Sling": "sling", "Arc Staff": "staff_thrust", "Greatsword": "heavy_cleave", "Chakram": "spin_throw", "Repeater Crossbow": "recoil", "Blowgun": "blow", "Claws": "swipe",
 	"Turret": "recoil", "Blaster": "recoil"}
 ## Held item boxes [size, offset from the hand, colour], by title.
 const HELD := {
@@ -93,6 +93,16 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles["ArmR"] = 1.7 * hit
 			"recoil":
 				push["Head"] = 0.18 * hit
+			"staff_thrust":
+				angles["ArmL"] = 1.4 * hit
+				angles["ArmR"] = 1.4 * hit
+				push["ArmR"] = -0.4 * hit
+			"heavy_cleave":
+				angles["ArmL"] = lerpf(0.0, 3.0, p / 0.4) if p < 0.4 else lerpf(3.0, 0.2, (p - 0.4) / 0.6)
+				angles["ArmR"] = angles["ArmL"]
+			"spin_throw":
+				angles["ArmL"] = TAU * p
+				angles["ArmR"] = -TAU * p
 	for joint in rig.get_children():
 		if not joint.has_meta("rest"):
 			continue

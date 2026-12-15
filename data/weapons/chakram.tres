@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Chakram"
+mode = "projectile"
+kind = "slash"
+damage = 13.0
+cooldown = 0.55
+reach = 16
+speed = 30.0
+drop = 0.0
+back_attack_mult = 3.0
+arc_degrees = 160.0
+knockback = 6.0
