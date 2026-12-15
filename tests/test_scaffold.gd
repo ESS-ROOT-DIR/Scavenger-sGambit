@@ -225,6 +225,10 @@ func _test_main_scene() -> void:
 	main._popup(Vector3.ZERO, "99", Color.WHITE)
 	var popup: Label3D = main._popups[-1]["node"]
 	check("damage text scales with zoom", popup.pixel_size > 0.018, popup.pixel_size)
+	check("hotbar is Hero port with touch slots",
+		main._hotbar.get_child_count() == 13)
+	check("touch input not unhandled-only",
+		main._touch.has_method("_input"))
 	main.queue_free()
 
 func _test_textures() -> void:
@@ -500,4 +504,8 @@ func _test_brain() -> void:
 	main._level = 4
 	main._unlock_skill(by_id["bulwark"])
 	check("bulwark opens at level 4", main._skill_tree.is_unlocked("bulwark"))
+	check("hotbar is Hero port with touch slots",
+		main._hotbar.get_child_count() == 13)
+	check("touch input not unhandled-only",
+		main._touch.has_method("_input"))
 	main.queue_free()
