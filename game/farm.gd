@@ -116,8 +116,8 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	m.position = pos
 	var Textures = preload("res://addons/skins/textures.gd")
 	Textures.set_quality("best")
-	var kind := "grass" if size.x >= 60 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 and color.g > 0.4 else "stone"
-	m.material_override = Textures.material(kind, color, 0.8) if color.b < 0.7 else _water_mat(color)
+	var kind := "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
+	m.material_override = _water_mat(color) if color.b > color.g and color.b > 0.25 else Textures.material(kind, color, 0.8)
 	add_child(m)
 	if not solid:
 		return
