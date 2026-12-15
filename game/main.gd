@@ -1385,6 +1385,9 @@ func _auto_farm() -> void:
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
+	if _class_id == "monk":
+		# Fists of Fury: fists count as tool and weapon.
+		tool = _abilities.weapons[0]
 	if not _farming:
 		_pre_farm_weapon = _equipped
 		_farming = true
@@ -1392,8 +1395,9 @@ func _auto_farm() -> void:
 		_equipped = tool
 		_refresh_player_weapon()
 		_refresh_hotbar()
-	_farm_cooldown = 0.35 if str(tool.kind) in ["chop", "mine"] else 0.55
+	_farm_cooldown = 0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" else 0.55
 	_player_attacker.weapon = tool
+	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
 	var dir: Vector3 = node.global_position - _player.global_position
 	_player_attacker.attack(dir)
 	_player.press_attack()
