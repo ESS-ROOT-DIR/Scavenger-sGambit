@@ -1085,9 +1085,6 @@ func _show_class_select() -> void:
 		build_act(act)
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
-	_panel_button("PLAY  |  HOMESTEAD  |  STORE  |  COLLECTION", false, func() -> void: pass)
-	_panel_button("Homestead Farm (pond / plots / furnace)", true, _show_farm)
-	_panel_button("Store (shards / unlocks)", true, _toggle_use_panel)
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
@@ -1296,7 +1293,7 @@ func _toggle_pause_panel() -> void:
 		_panel.visible = false
 		return
 	_open_panel("Paused", "pause")
-	_panel_button("Main Menu", true, _show_class_select)
+	_panel_button("Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_panel_button("Bag", true, _toggle_bag_panel)
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
