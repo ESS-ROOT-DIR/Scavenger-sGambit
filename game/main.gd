@@ -985,6 +985,7 @@ func _show_class_select() -> void:
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
 			not locked, _start_run.bind(id))
+	_panel_button("Store (buy unlocks and Soul Shards)", true, _toggle_use_panel)
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
 		_meta.wipe()
 		_orbitals.clear()
@@ -1182,6 +1183,7 @@ func _toggle_pause_panel() -> void:
 	_panel_button("Bag", true, _toggle_bag_panel)
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
+	_panel_button("Store", true, _toggle_use_panel)
 
 func _toggle_bag_panel() -> void:
 	if _panel.visible and _panel_id == "bag":
@@ -1213,7 +1215,7 @@ func _toggle_use_panel() -> void:
 				_panel_button("%s: %s" % [relic.title, relic.description], true,
 					_grant_relic.bind(relic))
 	else:
-		_open_panel("Soul Shards: %d" % _meta.shards, "use")
+		_open_panel("Store - Soul Shards: %d" % _meta.shards, "use")
 		for id in Meta.UNLOCKS:
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
@@ -1221,6 +1223,8 @@ func _toggle_use_panel() -> void:
 				info["desc"], "  owned" if owned else ""],
 				not owned and _meta.shards >= int(info["cost"]),
 				_buy_unlock.bind(id))
+		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
+			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
 	_panel_close()
 
 func _grant_relic(relic: Resource) -> void:
