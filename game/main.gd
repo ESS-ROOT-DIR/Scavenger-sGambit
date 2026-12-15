@@ -1150,8 +1150,12 @@ func _toggle_craft_panel() -> void:
 			costs.append("%s %d/%d" % [id, _bag.count(id), int(recipe.inputs[id])])
 		var owned: bool = recipe.output_weapon != null \
 			and recipe.output_weapon in _abilities.weapons
-		_panel_button("%s  (%s)%s" % [recipe.title, ", ".join(costs),
-			"  owned" if owned else ""],
+		var home_note := ""
+		if owned and recipe.id in Meta.HEIRLOOMS:
+			home_note = "  owned - farm %d/%d%s" % [_meta.storage_count(recipe.id),
+				int(Meta.HEIRLOOMS[recipe.id]["need"]),
+				" heirloom forged" if _meta.has_heirloom(recipe.id) else ""]
+		_panel_button("%s  (%s)%s" % [recipe.title, ", ".join(costs), home_note],
 			_crafting.can_craft(recipe, _bag, _player),
 			_craft_recipe.bind(recipe))
 	if _class_id == "bomber":
@@ -1353,6 +1357,14 @@ func _show_farm() -> void:
 	_meta.farm_timestamp = now
 	_meta.save_meta()
 	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
+	var storage_bits: Array[String] = []
+	for id in Meta.HEIRLOOMS:
+		if _meta.storage_count(id) > 0 or _meta.has_heirloom(id):
+			storage_bits.append("%s %d/%d%s" % [id, _meta.storage_count(id),
+				int(Meta.HEIRLOOMS[id]["need"]),
+				" (%s)" % Meta.HEIRLOOMS[id]["title"] if _meta.has_heirloom(id) else ""])
+	_panel_button("Farm storage: %s" % (", ".join(storage_bits) if not storage_bits.is_empty() else "empty - win a run carrying crafted weapons"),
+		false, func() -> void: pass)
 	_panel_button("Tend plots (offline growth, 8h cap)", false, func() -> void:
 		_meta.farm_herbs += 3
 		_meta.save_meta()
@@ -1793,8 +1805,15 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			if to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
 					and forward.dot(to.normalized()) > 0.5:
 				_player_attacker.weapon = weapon
-				if _player_attacker.attack(to):
-					_popup(_player.global_position + Vector3(0, 2.6, 0), "RETALIATE", Color(1, 0.85, 0.4))
+				var widowmaker: bool = str(weapon.title) == "Dagger" and _meta.has_heirloom("dagger")
+				var base_scale: float = _player_attacker.damage_scale
+				if widowmaker:
+					_player_attacker.damage_scale = base_scale * 2.0
+				var retaliated: bool = _player_attacker.attack(to)
+				_player_attacker.damage_scale = base_scale
+				if retaliated:
+					_popup(_player.global_position + Vector3(0, 2.6, 0),
+						"WIDOWMAKER" if widowmaker else "RETALIATE", Color(1, 0.85, 0.4))
 					_player.press_attack()
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
@@ -2389,16 +2408,31 @@ func _advance_act() -> void:
 func _end_run(victory: bool) -> void:
 	_run_over = true
 	_clear_act_buffs()
+	var carried: Array = []
+	for weapon in _abilities.weapons:
+		carried.append(weapon.resource_path.get_file().get_basename())
+	var forged: Array = _meta.bring_home(carried, victory)
 	if not victory:
 		_meta.loadout.clear()
-		_meta.save_meta()
+	_meta.save_meta()
 	if victory:
 		_earn_shards(25)
+	for id in forged:
+		_show_toast("Heirloom forged: %s - %s" % [Meta.HEIRLOOMS[id]["title"],
+			Meta.HEIRLOOMS[id]["effect"]])
 	_open_panel("Victory. The Apex falls." if victory else "Run over.", "summary")
 	var summary := Label.new()
-	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nTime: %d:%02d\nSeed: %s" % [
+	var home_bits: Array[String] = []
+	if victory:
+		for id in carried:
+			if id in Meta.HEIRLOOMS:
+				home_bits.append("%s %d/%d" % [id, _meta.storage_count(id),
+					int(Meta.HEIRLOOMS[id]["need"])])
+	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nBrought home: %s\nTime: %d:%02d\nSeed: %s" % [
 		_stats["acts"], _stats["kills"], _stats["crafted"], _stats["farmed"],
-		_stats["shards"], _meta.shards, int(_run_time) / 60, int(_run_time) % 60,
+		_stats["shards"], _meta.shards,
+		", ".join(home_bits) if not home_bits.is_empty() else "nothing",
+		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed)]
 	summary.add_theme_font_size_override("font_size", 22)
 	_panel_box.add_child(summary)

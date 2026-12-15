@@ -5,7 +5,7 @@ extends RefCounted
 ## runs; meta widens options, it does not buy wins.
 
 const PATH := "user://meta.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const RivalState := preload("res://game/rival_state.gd")
 const Fishing := preload("res://game/fishing.gd")
 
@@ -47,6 +47,27 @@ var farm_timestamp := 0
 var meal_affix := ""
 var world_seed := 0
 var rival_state: Dictionary = {}
+## Farm storage: crafted weapons brought home from won runs, counted
+## per family. Craft a dagger every run, come home with it every run,
+## and the farm stack grows until it forges the family heirloom.
+var farm_storage: Dictionary = {}
+var heirlooms: Array = []
+
+## need = copies brought home to forge the heirloom. Cheap families
+## take five trips; epic families take three, because each trip
+## already cost an Armory blueprint and rare materials.
+const HEIRLOOMS := {
+	"wooden_sword": {"need": 5, "title": "First Stick", "effect": "Farm nodes take one fewer swing."},
+	"dagger": {"need": 5, "title": "Widowmaker", "effect": "Auto-retaliate hits for double damage."},
+	"sword": {"need": 5, "title": "Oathkeeper", "effect": "First swing each act crits."},
+	"bow": {"need": 5, "title": "Long Memory", "effect": "Arrows pierce one extra foe."},
+	"axe": {"need": 5, "title": "Hearthsplitter", "effect": "Chopping also damages nearby foes."},
+	"pickaxe": {"need": 5, "title": "Deep Delver", "effect": "Iron nodes drop one extra ore."},
+	"arc_staff": {"need": 3, "title": "Storm Ledger", "effect": "Chain arcs jump one extra target."},
+	"greatsword": {"need": 3, "title": "Gatebreaker", "effect": "Cleave knocks foes twice as far."},
+	"chakram": {"need": 3, "title": "Returning Favor", "effect": "Return pass deals double damage."},
+	"repeater_crossbow": {"need": 3, "title": "Second Opinion", "effect": "Every fifth bolt is explosive."},
+}
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
@@ -89,6 +110,13 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	loadout = (raw_loadout if raw_loadout is Array else []).slice(0, 3)
 	farm_timestamp = int(parsed.get("farm_timestamp", 0))
 	meal_affix = str(parsed.get("meal_affix", ""))
+	farm_storage = _clean_storage(parsed.get("farm_storage", null))
+	var raw_heirlooms: Variant = parsed.get("heirlooms", [])
+	heirlooms = []
+	if raw_heirlooms is Array:
+		for id in raw_heirlooms:
+			if str(id) in HEIRLOOMS and str(id) not in heirlooms:
+				heirlooms.append(str(id))
 	if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 		last_class = "shield"
 	world_seed = int(parsed.get("world_seed", 0))
@@ -124,12 +152,14 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	meal_affix = ""
 	world_seed = 0
 	rival_state = {}
+	farm_storage = {}
+	heirlooms = []
 	ensure_rivals(roll)
 	if persist:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
@@ -180,3 +210,38 @@ func next_cast_rng() -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = runs * 7919 + fish_casts * 104729
 	return rng
+
+
+## Only known weapon families with a positive count survive a save.
+## Fists and claws are natural weapons; nobody brings those home.
+func _clean_storage(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for id in raw:
+			if str(id) in HEIRLOOMS and int(raw[id]) > 0:
+				out[str(id)] = int(raw[id])
+	return out
+
+func storage_count(id: String) -> int:
+	return int(farm_storage.get(id, 0))
+
+func has_heirloom(id: String) -> bool:
+	return id in heirlooms
+
+## End of a run: weapons carried home stack in farm storage and a
+## family reaching its need forges its heirloom, once. Death brings
+## nothing home, same as the loadout rule. Returns the ids of
+## heirlooms forged by this trip so the summary can name them.
+func bring_home(weapon_ids: Array, victory: bool) -> Array:
+	var forged: Array = []
+	if not victory:
+		return forged
+	for id in weapon_ids:
+		var key := str(id)
+		if key not in HEIRLOOMS:
+			continue
+		farm_storage[key] = storage_count(key) + 1
+		if storage_count(key) >= int(HEIRLOOMS[key]["need"]) and key not in heirlooms:
+			heirlooms.append(key)
+			forged.append(key)
+	return forged

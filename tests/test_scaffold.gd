@@ -29,6 +29,7 @@ func _init() -> void:
 	_test_fishing()
 	_test_rival_state()
 	_test_store_guard()
+	_test_heirlooms()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -835,6 +836,47 @@ func _test_rival_state() -> void:
 	var legacy := Meta.new()
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
 	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
+
+func _test_heirlooms() -> void:
+	var m := Meta.new()
+	m.wipe(777, false)
+	check("death brings nothing home",
+		m.bring_home(["dagger", "sword"], false).is_empty()
+		and m.storage_count("dagger") == 0)
+	check("fists and unknowns never stack",
+		m.bring_home(["fists", "claws", "turret", "nonsense"], true).is_empty()
+		and m.farm_storage.is_empty())
+	var forged: Array = []
+	for trip in 5:
+		forged = m.bring_home(["dagger"], true)
+	check("five daggers home forge Widowmaker",
+		forged == ["dagger"] and m.has_heirloom("dagger")
+		and m.storage_count("dagger") == 5)
+	check("heirloom forges once only",
+		m.bring_home(["dagger"], true).is_empty()
+		and m.storage_count("dagger") == 6
+		and m.heirlooms.count("dagger") == 1)
+	for trip in 3:
+		forged = m.bring_home(["arc_staff"], true)
+	check("epic family forges at three",
+		forged == ["arc_staff"] and m.has_heirloom("arc_staff"))
+	var parsed: Variant = JSON.parse_string(JSON.stringify(m.to_dict()))
+	var back := Meta.new()
+	back.apply_parsed(parsed)
+	check("storage and heirlooms round trip",
+		back.storage_count("dagger") == 6 and back.has_heirloom("dagger")
+		and back.has_heirloom("arc_staff"))
+	var dirty := Meta.new()
+	dirty.apply_parsed({"farm_storage": {"dagger": 2, "fists": 9, "junk": 3},
+		"heirlooms": ["dagger", "dagger", "junk"]}, 555)
+	check("dirty save cleaned",
+		dirty.storage_count("dagger") == 2 and dirty.farm_storage.size() == 1
+		and dirty.heirlooms == ["dagger"])
+	m.wipe(888, false)
+	check("wipe clears storage and heirlooms",
+		m.farm_storage.is_empty() and m.heirlooms.is_empty())
+	check("every craftable weapon has an heirloom",
+		Meta.HEIRLOOMS.size() == 10)
 
 const StoreGuard := preload("res://game/store_guard.gd")
 func _test_store_guard() -> void:
