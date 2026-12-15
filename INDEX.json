@@ -121,8 +121,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2241,
-   "bytes": 88652,
+   "lines": 2243,
+   "bytes": 88776,
    "functions": [
     {
      "name": "_ready",
@@ -472,80 +472,80 @@
     },
     {
      "name": "_tick_run_loop",
-     "line": 1901,
+     "line": 1903,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1915,
+     "line": 1917,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1957,
+     "line": 1959,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1963,
+     "line": 1965,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1972,
+     "line": 1974,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1988,
+     "line": 1990,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 2029,
+     "line": 2031,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 2043,
+     "line": 2045,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 2054,
+     "line": 2056,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 2078,
+     "line": 2080,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2093,
+     "line": 2095,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2125,
+     "line": 2127,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2132,
+     "line": 2134,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 2149,
+     "line": 2151,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2173,
+     "line": 2175,
      "args": "_delta: float"
     }
    ],

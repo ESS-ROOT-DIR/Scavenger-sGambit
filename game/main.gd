@@ -1847,6 +1847,7 @@ func _tick_orbitals(delta: float) -> void:
 				if foe.global_position.distance_to(_player.global_position) < 7.0:
 					foe.health_node.take_hit({"damage": 22.0, "kind": "blunt",
 						"mode": "melee", "team": "player", "from": _player, "chain": true})
+			_blood(_player.global_position + Vector3(0, 1, 0), 40.0)
 			_popup(_player.global_position + Vector3(0, 3, 0), "NOVA", Color(1, 0.6, 0.3))
 			if _sound:
 				_sound.play("explode")
@@ -1871,6 +1872,7 @@ func _tick_orbitals(delta: float) -> void:
 			if toughest != null:
 				toughest.health_node.take_hit({"damage": 45.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+				_blood(toughest.global_position + Vector3(0, 1.5, 0), 40.0)
 				_popup(toughest.global_position + Vector3(0, 3.2, 0), "BIG SHOT", Color(1, 0.4, 0.4))
 				if _sound:
 					_sound.play("shoot")
