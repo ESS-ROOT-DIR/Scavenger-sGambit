@@ -1380,8 +1380,6 @@ func _tick_monk_landing(delta: float) -> void:
 		if pending <= 0.0:
 			_monk_aoe(2.5, 20.0, "ROUNDHOUSE")
 	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
-	if _player.is_dashing():
-		_player._visual.rotation.y += delta * 24.0
 	var airborne := not _player.is_on_floor()
 	if bool(get_meta("monk_was_airborne", false)) and not airborne and bool(get_meta("monk_stomp_armed", false)) and float(get_meta("monk_stomp_cooldown", 0.0)) <= 0.0:
 		set_meta("monk_stomp_cooldown", 1.0)
