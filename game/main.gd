@@ -107,6 +107,10 @@ var _pending_hits: Array = []
 var _fall_peak := 0.0
 var _dev_mode := false
 var _orbital_shot := 0.0
+var _pre_farm_weapon: Resource
+var _farming := false
+var _dash_bar: ProgressBar
+var _orb_recoil := 0.0
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -218,6 +222,14 @@ func _ready() -> void:
 	_hp_bar.value = 100
 	_hp_bar.show_percentage = false
 	layer.add_child(_hp_bar)
+	_dash_bar = ProgressBar.new()
+	_dash_bar.position = Vector2(16, 182)
+	_dash_bar.size = Vector2(160, 14)
+	_dash_bar.min_value = 0
+	_dash_bar.max_value = 1
+	_dash_bar.value = 1
+	_dash_bar.show_percentage = false
+	layer.add_child(_dash_bar)
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
@@ -632,6 +644,7 @@ func _update_phase(force: bool = false) -> void:
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
+	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed), objective,
@@ -647,6 +660,8 @@ func _process(delta: float) -> void:
 	if get_tree().paused != want_paused:
 		get_tree().paused = want_paused
 	Textures.poll_async()
+	if want_paused:
+		return
 	if _started and not _run_over:
 		elapsed += delta
 		_run_time += delta
@@ -1033,6 +1048,12 @@ func _auto_farm() -> void:
 		return
 	var node := _nearest_node(_player.global_position)
 	if node == null or _player.global_position.distance_to(node.global_position) > 2.2:
+		if _farming:
+			_farming = false
+			if _pre_farm_weapon != null and _pre_farm_weapon in _abilities.weapons:
+				_equipped = _pre_farm_weapon
+				_refresh_player_weapon()
+				_refresh_hotbar()
 		return
 	var tool: Resource = _best_weapon()
 	for weapon in _abilities.weapons:
@@ -1042,6 +1063,9 @@ func _auto_farm() -> void:
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
+	if not _farming:
+		_pre_farm_weapon = _equipped
+		_farming = true
 	if _equipped != tool:
 		_equipped = tool
 		_refresh_player_weapon()
@@ -1362,11 +1386,17 @@ func _tick_orbitals(delta: float) -> void:
 	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
 	while _orbitals.size() < want:
 		var orb := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.18
-		sphere.height = 0.36
-		orb.mesh = sphere
-		orb.material_override = Textures.material("metal", Color(0.6, 0.85, 1.0), 0.4)
+		if _orbitals.is_empty() and _meta.has_unlock("companion"):
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.2
+			sphere.height = 0.4
+			orb.mesh = sphere
+			orb.material_override = Textures.material("metal", Color(0.6, 0.85, 1.0), 0.4)
+		else:
+			var blade := BoxMesh.new()
+			blade.size = Vector3(0.08, 0.9, 0.22)
+			orb.mesh = blade
+			orb.material_override = Textures.material("metal", Color(0.85, 0.8, 1.0), 0.3)
 		add_child(orb)
 		_orbitals.append(orb)
 	while _orbitals.size() > want:
@@ -1378,6 +1408,7 @@ func _tick_orbitals(delta: float) -> void:
 			if foe.global_position.distance_to(_player.global_position) < 14.0:
 				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+				_orb_recoil = 1.0
 				_popup(foe.global_position + Vector3(0, 2.8, 0), "FAMILIAR", Color(0.6, 0.9, 1.0))
 				if _sound:
 					_sound.play("shoot")
@@ -1385,11 +1416,20 @@ func _tick_orbitals(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var right := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
 	var back := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
+	_orb_recoil = maxf(_orb_recoil - delta * 5.0, 0.0)
 	for i in _orbitals.size():
-		# Hover over the shoulder, extra blades fan out beside it.
-		_orbitals[i].global_position = _player.global_position \
-			+ right * (0.9 + float(i) * 0.7) + back * 0.4 \
-			+ Vector3(0, 2.1 + sin(t * 3.0 + i) * 0.15, 0)
+		if i == 0 and _meta.has_unlock("companion"):
+			# Familiar hovers over the shoulder, recoils when it shoots.
+			_orbitals[i].global_position = _player.global_position \
+				+ right * 0.9 + back * (0.4 + _orb_recoil * 0.35) \
+				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15 + _orb_recoil * 0.2, 0)
+			_orbitals[i].scale = Vector3.ONE * (1.0 + _orb_recoil * 0.5)
+		else:
+			# Spectral blades circle the player, spinning.
+			var angle := t * 3.2 + TAU * float(i) / maxf(float(_orbitals.size()), 1.0)
+			_orbitals[i].global_position = _player.global_position \
+				+ Vector3(cos(angle) * 2.0, 1.2, sin(angle) * 2.0)
+			_orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 1.6:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",

@@ -318,6 +318,10 @@ func _test_brain() -> void:
 	main._toggle_craft_panel()
 	await process_frame
 	check("menu pauses game", main.get_tree().paused)
+	var frozen: float = main.elapsed
+	for i in 30:
+		await process_frame
+	check("menu freezes time", main.elapsed == frozen)
 	main._toggle_craft_panel()
 	await process_frame
 	check("closing menu unpauses", not main.get_tree().paused)
