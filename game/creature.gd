@@ -22,6 +22,10 @@ const SPECS := {
 	"rat": {"skin": "critter", "hp": 30.0, "color": Color(0.45, 0.42, 0.4), "title": "Rat"},
 	"beast": {"skin": "beast", "hp": 160.0, "color": Color(0.4, 0.28, 0.2), "title": "Beast"},
 	"turret": {"skin": "turret", "hp": 120.0, "color": Color(0.55, 0.58, 0.65), "title": "Turret"},
+	"rabbit": {"skin": "critter", "hp": 12.0, "color": Color(0.9, 0.85, 0.8), "title": "Rabbit"},
+	"raider_grunt": {"skin": "grunt", "hp": 60.0, "color": Color(0.6, 0.3, 0.3), "title": "Raider"},
+	"raider_mage": {"skin": "mage", "hp": 45.0, "color": Color(0.5, 0.3, 0.7), "title": "Raider Mage"},
+	"raider_bomber": {"skin": "bomber", "hp": 40.0, "color": Color(0.8, 0.5, 0.2), "title": "Raider Bomber"},
 }
 
 var health: float:
@@ -72,7 +76,7 @@ func setup(creature_kind: String) -> void:
 	add_child(attacker)
 	brain = Brain.new()
 	brain.name = "Brain"
-	brain.behaviour = "flee" if kind == "rat" else "hunt"
+	brain.behaviour = "flee" if kind in ["rat", "rabbit"] else "hunt"
 	add_child(brain)
 	var anim: Node = LimbAnim.new()
 	anim.body = self

@@ -122,8 +122,8 @@ const CLASSES := {
 	"arcanist": {"title": "Arcanist", "desc": "Ranged zoning. +15% damage, projectiles fly faster."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
-const RIVAL_ARCHETYPES := ["assassin", "juggernaut", "ranger", "stormcaller",
-	"juggernaut", "assassin", "stormcaller"]
+const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
+const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-55, -30, 0),
@@ -458,8 +458,8 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		_rivals[i].scale = Vector3.ONE
 		if act < 3:
 			_rivals[i].rival_name = RIVAL_NAMES[i]
-			_rivals[i].max_health = 100.0
-			_rivals[i].health = 100.0
+			_rivals[i].max_health = RIVAL_HP[i]
+			_rivals[i].health = RIVAL_HP[i]
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
@@ -1314,14 +1314,20 @@ func _wire_brain(body: Node3D) -> void:
 		archetype = RIVAL_ARCHETYPES[_rivals.find(body)]
 		body.set_meta("archetype", archetype)
 	match archetype:
-		"assassin":
-			brain.craft_priority = ["dagger", "bandage", "axe", "rope", "bow", "sword"]
-		"juggernaut":
+		"climber":
+			brain.craft_priority = ["dagger", "rope", "axe", "bandage", "bow"]
+		"archer":
+			brain.craft_priority = ["bow", "rope", "axe", "bandage", "dagger"]
+		"mage":
+			brain.craft_priority = ["dagger", "bandage", "axe", "bow", "sword"]
+		"shield":
 			brain.craft_priority = ["sword", "bandage", "pickaxe", "axe", "wooden_sword"]
-		"ranger":
-			brain.craft_priority = ["bow", "rope", "bandage", "axe", "dagger"]
+		"bomber":
+			brain.craft_priority = ["axe", "pickaxe", "bandage", "dagger", "sword"]
+		"healer":
+			brain.craft_priority = ["bandage", "bandage", "axe", "wooden_sword", "sword"]
 		_:
-			brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope", "bow", "sword"]
+			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
 	brain.sight = 70.0
@@ -1867,7 +1873,7 @@ func _spawn_creatures(act_seed: int) -> void:
 	_creatures.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed + 777
-	var plan := {"bat": 5, "rat": 8, "beast": 2 + act}
+	var plan := {"bat": 5, "rat": 8, "rabbit": 6, "beast": 2 + act, "raider_grunt": 2, "raider_mage": 1, "raider_bomber": 1}
 	for kind in plan:
 		for i in int(plan[kind]):
 			var creature: Node3D = Creature.new()
