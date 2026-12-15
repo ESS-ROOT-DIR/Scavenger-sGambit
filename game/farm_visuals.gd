@@ -647,7 +647,7 @@ static func weather_dressing(parent: Node, weather: String, phase: String,
 		var plank := Textures.material("plank", Color(0.5, 0.36, 0.22), 0.8)
 		var perp := Vector2(-door_dir(hut_facing).y, door_dir(hut_facing).x)
 		for side in [-1.0, 1.0]:
-			var at := hut_at + door_dir(hut_facing) * 3.35 + perp * side * 1.35
+			var at: Vector2 = hut_at + door_dir(hut_facing) * 3.35 + perp * float(side) * 1.35
 			var shutter_mesh := BoxMesh.new()
 			shutter_mesh.size = Vector3(1.1, 1.5, 0.08)
 			var shutter := _mesh(root, shutter_mesh, plank,
