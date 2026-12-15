@@ -111,6 +111,8 @@ var _pre_farm_weapon: Resource
 var _farming := false
 var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
+var _xp_orbs: Array = []
+var _blob_shadows: Array = []
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -141,7 +143,9 @@ func _ready() -> void:
 	_ensure_input_actions()
 	_sun = DirectionalLight3D.new()
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 60.0
+	_sun.directional_shadow_max_distance = 120.0
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.light_angular_distance = 0.5
 	add_child(_sun)
 	_env = WorldEnvironment.new()
 	_env.environment = Environment.new()
@@ -561,7 +565,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 			bag.add(node.item, 1)
 			if from == _player:
 				_stats["farmed"] += 1
-				_gain_xp(1)
+				_gain_xp(1, node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
 					"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
 
@@ -619,7 +623,7 @@ func _update_phase(force: bool = false) -> void:
 		_sun.light_energy = light["sun"]
 		_sun.light_color = light["sun_color"]
 		_sun.rotation_degrees = light["sun_rot"]
-		_sun.shadow_enabled = phase != "night"
+		_sun.shadow_enabled = true
 		_env.environment.background_color = light["bg"]
 		_env.environment.ambient_light_color = light["ambient"]
 		_env.environment.ambient_light_energy = light["ambient_energy"]
@@ -991,7 +995,28 @@ func _recompute_stats(full_heal: bool) -> void:
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
 
-func _gain_xp(amount: int) -> void:
+func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
+	# XP drops as green orbs, magnet to player, big splash worth chasing.
+	var origin: Vector3 = _player.global_position if at == Vector3.INF else at
+	var left := amount
+	while left > 0:
+		var chunk: int = mini(left, 10)
+		left -= chunk
+		var orb := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		var r := 0.12 + float(chunk) * 0.02
+		sphere.radius = r
+		sphere.height = r * 2.0
+		orb.mesh = sphere
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.3, 1.0, 0.35)
+		mat.emission_enabled = true
+		mat.emission = Color(0.2, 0.9, 0.25)
+		orb.material_override = mat
+		add_child(orb)
+		orb.global_position = origin + Vector3(_rng.randf_range(-1.5, 1.5), 0.6, _rng.randf_range(-1.5, 1.5))
+		_xp_orbs.append({"node": orb, "amount": chunk})
+	return
 	_xp += amount
 	while _xp >= 20 * _level:
 		_xp -= 20 * _level
@@ -1187,7 +1212,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		bat.health_node.died.connect(_on_creature_died.bind(bat))
 		_creatures.append(bat)
 	if rival.health_node.last_attacker == _player:
-		_gain_xp(25)
+		_gain_xp(25, rival.global_position)
 		_earn_shards(5)
 		_stats["kills"] += 1
 		_show_toast("%s down. +5 shards." % rival.rival_name)
@@ -1202,7 +1227,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	if _sound:
 		_sound.play("die")
 	if creature.health_node.last_attacker == _player:
-		_gain_xp(12)
+		_gain_xp(12, creature.global_position)
 		_earn_shards(2)
 		_bag.add(_items["hide"], 1)
 		_bag.add(_items["meat"], 1)
@@ -1362,7 +1387,49 @@ func _tick_rivals(delta: float) -> void:
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
+func _collect_xp(amount: int) -> void:
+	_xp += amount
+	while _xp >= 20 * _level:
+		_xp -= 20 * _level
+		_level += 1
+		_skill_tree.add_points(1)
+		_show_toast("Level %d. Skill point earned." % _level)
+	if _sound:
+		_sound.play("pickup")
+
 func _tick_orbitals(delta: float) -> void:
+	for entry in _xp_orbs.duplicate():
+		var orb: MeshInstance3D = entry["node"]
+		var dist := orb.global_position.distance_to(_player.global_position)
+		var suck: bool = _portal_open or _act_cleared
+		if suck or dist < 4.5:
+			orb.global_position = orb.global_position.move_toward(
+				_player.global_position + Vector3(0, 1, 0), delta * (18.0 if suck else 9.0))
+		if dist < 1.1:
+			_collect_xp(int(entry["amount"]))
+			orb.queue_free()
+			_xp_orbs.erase(entry)
+	# Blob shadows under every actor.
+	var actors: Array = [_player] + _rivals + _creatures
+	while _blob_shadows.size() < actors.size():
+		var disc := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.55
+		cyl.bottom_radius = 0.55
+		cyl.height = 0.02
+		disc.mesh = cyl
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0, 0, 0, 0.45)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		disc.material_override = mat
+		add_child(disc)
+		_blob_shadows.append(disc)
+	for i in actors.size():
+		var actor: Node3D = actors[i]
+		_blob_shadows[i].visible = actor.visible
+		_blob_shadows[i].global_position = Vector3(actor.global_position.x,
+			_terrain.height_at(actor.global_position.x, actor.global_position.z) + 0.06,
+			actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
