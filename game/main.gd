@@ -1217,7 +1217,46 @@ func _toggle_pause_panel() -> void:
 	_panel_button("Skills", true, _toggle_skill_panel)
 	_panel_button("Store", true, _toggle_use_panel)
 
+func _build_homestead() -> void:
+	if get_node_or_null("Homestead"):
+		return
+	var root := Node3D.new()
+	root.name = "Homestead"
+	root.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(root)
+	var specs := [
+		[Vector3(-10, 0.2, -6), Vector3(8, 0.4, 6), Color(0.15, 0.35, 0.65)],
+		[Vector3(10, 0.3, -6), Vector3(8, 0.6, 6), Color(0.35, 0.22, 0.12)],
+		[Vector3(10, 1.5, 6), Vector3(4, 3, 4), Color(0.8, 0.35, 0.1)],
+		[Vector3(-10, 2, 6), Vector3(6, 4, 5), Color(0.55, 0.4, 0.25)],
+	]
+	for spec in specs:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = spec[1]
+		mesh.mesh = box
+		mesh.position = spec[0] + Vector3(0, _terrain.height_at(spec[0].x, spec[0].z) if _terrain else 0, 0)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = spec[2]
+		mesh.material_override = mat
+		root.add_child(mesh)
+	for i in 12:
+		var sprout := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.05
+		cone.bottom_radius = 0.3
+		cone.height = 1.0
+		sprout.mesh = cone
+		var px := 7.0 + float(i % 4) * 2.0
+		var pz := -8.0 + float(i / 4) * 2.0
+		sprout.position = Vector3(px, (_terrain.height_at(px, pz) if _terrain else 0) + 1.0, pz)
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.3, 0.85, 0.35)
+		sprout.material_override = smat
+		root.add_child(sprout)
+
 func _show_farm() -> void:
+	_build_homestead()
 	var now := int(Time.get_unix_time_from_system())
 	if _meta.farm_timestamp > 0:
 		var elapsed: int = mini(now - _meta.farm_timestamp, 8 * 3600)
