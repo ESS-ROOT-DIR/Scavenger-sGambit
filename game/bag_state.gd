@@ -154,21 +154,27 @@ func entries(sort: String = "catalog", category: String = "",
 		})
 	match sort:
 		"name":
-			out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return str(a["label"]) < str(b["label"])
-					if a["label"] != b["label"]
-					else int(a["catalog_index"]) < int(b["catalog_index"]))
+			out.sort_custom(_by_name)
 		"count_desc":
-			out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return int(a["count"]) > int(b["count"])
-					if a["count"] != b["count"]
-					else int(a["catalog_index"]) < int(b["catalog_index"]))
+			out.sort_custom(_by_count_desc)
 		"count_asc":
-			out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return int(a["count"]) < int(b["count"])
-					if a["count"] != b["count"]
-					else int(a["catalog_index"]) < int(b["catalog_index"]))
+			out.sort_custom(_by_count_asc)
 	return out
+
+static func _by_name(a: Dictionary, b: Dictionary) -> bool:
+	if a["label"] != b["label"]:
+		return str(a["label"]) < str(b["label"])
+	return int(a["catalog_index"]) < int(b["catalog_index"])
+
+static func _by_count_desc(a: Dictionary, b: Dictionary) -> bool:
+	if a["count"] != b["count"]:
+		return int(a["count"]) > int(b["count"])
+	return int(a["catalog_index"]) < int(b["catalog_index"])
+
+static func _by_count_asc(a: Dictionary, b: Dictionary) -> bool:
+	if a["count"] != b["count"]:
+		return int(a["count"]) < int(b["count"])
+	return int(a["catalog_index"]) < int(b["catalog_index"])
 
 ## Bag tap -> hotbar outcome, compatible with farm_hotbar_state:
 ## the scene feeds outcome.item and outcome.slot into
