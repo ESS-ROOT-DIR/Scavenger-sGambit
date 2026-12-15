@@ -25,48 +25,170 @@ func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", dama
 	if shooter is CollisionObject3D:
 		_exclude.append(shooter.get_rid())
 
-static var _shared_mesh: BoxMesh
-static var _shared_material: StandardMaterial3D
+var _spin_node: MeshInstance3D
+var _visual_kind := "tracer"
+var _pulse := 0.0
+
+## Real shipped titles to visuals. The old map checked Wand/Staff/
+## Crossbow, none of which exist, so everything was a tracer box.
+static func visual_kind(title: String) -> String:
+	match title:
+		"Arc Staff": return "arc_orb"
+		"Chakram": return "chakram"
+		"Repeater Crossbow": return "bolt"
+		"Bow", "Shortbow": return "arrow"
+		"Turret": return "shell"
+		"Sling": return "stone"
+		"Blowgun": return "dart"
+		"Blaster": return "blaster"
+		_: return "tracer"
+
+static func trail_color(kind: String) -> Color:
+	match kind:
+		"arc_orb": return Color(0.7, 0.45, 1.0)
+		"chakram": return Color(0.85, 0.9, 1.0)
+		"bolt", "arrow", "dart": return Color(1.0, 0.9, 0.6)
+		"shell": return Color(1.0, 0.55, 0.25)
+		"blaster": return Color(0.4, 0.9, 1.0)
+		_: return Color(0.8, 0.8, 0.8)
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	return mat
+
+func _part(mesh: Mesh, color: Color, at := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = _mat(color)
+	node.position = at
+	node.rotation = rot
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+func _ball(radius: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 10
+	mesh.rings = 6
+	return mesh
 
 func _ready() -> void:
 	add_to_group("projectiles")
-	if _shared_mesh == null:
-		_shared_mesh = BoxMesh.new()
-		_shared_mesh.size = Vector3(0.12, 0.12, 0.5)
-		_shared_material = StandardMaterial3D.new()
-		_shared_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_shared_material.albedo_color = Color(1.0, 0.9, 0.6)
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = _shared_mesh
-	mesh.material_override = _shared_material
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The shot looks like its weapon: wand and staff fire a
-	# glowing orb, the crossbow a slim bolt, everything else the
-	# plain tracer.
 	var title := str(_weapon.get("title")) if _weapon != null else ""
-	if title in ["Wand", "Staff"]:
-		var orb := SphereMesh.new()
-		orb.radius = 0.14
-		orb.height = 0.28
-		orb.radial_segments = 10
-		orb.rings = 6
-		mesh.mesh = orb
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.76, 0.18) if title == "Wand" else Color(0.7, 0.45, 1.0)
-		mesh.material_override = mat
-	elif title == "Crossbow":
-		var bolt := BoxMesh.new()
-		bolt.size = Vector3(0.05, 0.05, 0.62)
-		mesh.mesh = bolt
-	add_child(mesh)
+	_visual_kind = visual_kind(title)
+	match _visual_kind:
+		"arc_orb":
+			_spin_node = _part(_ball(0.15), Color(0.7, 0.45, 1.0))
+			_part(_ball(0.08), Color(1, 1, 1))
+		"chakram":
+			var ring := TorusMesh.new()
+			ring.inner_radius = 0.13
+			ring.outer_radius = 0.22
+			_spin_node = _part(ring, Color(0.85, 0.9, 1.0), Vector3.ZERO, Vector3(PI / 2.0, 0, 0))
+		"bolt":
+			_part(_box(Vector3(0.05, 0.05, 0.62)), Color(0.75, 0.77, 0.82))
+		"arrow":
+			_part(_box(Vector3(0.04, 0.04, 0.7)), Color(0.55, 0.38, 0.22))
+			_part(_box(Vector3(0.09, 0.09, 0.16)), Color(0.85, 0.87, 0.9), Vector3(0, 0, -0.4))
+			_part(_box(Vector3(0.16, 0.02, 0.14)), Color(0.9, 0.3, 0.25), Vector3(0, 0, 0.3))
+			_part(_box(Vector3(0.02, 0.16, 0.14)), Color(0.9, 0.3, 0.25), Vector3(0, 0, 0.3))
+		"shell":
+			_part(_ball(0.13), Color(1.0, 0.55, 0.25))
+		"stone":
+			_part(_ball(0.11), Color(0.55, 0.53, 0.5))
+		"dart":
+			_part(_box(Vector3(0.03, 0.03, 0.45)), Color(0.8, 0.85, 0.6))
+		"blaster":
+			_part(_box(Vector3(0.1, 0.1, 0.55)), Color(0.4, 0.9, 1.0))
+		_:
+			_part(_box(Vector3(0.12, 0.12, 0.5)), Color(1.0, 0.9, 0.6))
+	_add_trail()
+	if _visual_kind in ["bolt", "shell", "blaster", "arc_orb"]:
+		_muzzle_flash()
+
+func _add_trail() -> void:
+	var particles := GPUParticles3D.new()
+	particles.name = "Trail"
+	particles.amount = 20
+	particles.lifetime = 0.22
+	particles.local_coords = false
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3.ZERO
+	mat.spread = 180.0
+	mat.initial_velocity_min = 0.0
+	mat.initial_velocity_max = 0.15
+	mat.gravity = Vector3.ZERO
+	mat.scale_min = 0.5
+	mat.scale_max = 1.0
+	mat.color = trail_color(_visual_kind)
+	particles.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.14, 0.14)
+	var qmat := _mat(trail_color(_visual_kind))
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = qmat
+	particles.draw_pass_1 = quad
+	particles.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
+	add_child(particles)
+
+func _burst_at(at: Vector3, color: Color, amount: int, speed: float) -> void:
+	var host: Node = get_parent()
+	if host == null:
+		return
+	var particles := GPUParticles3D.new()
+	particles.amount = amount
+	particles.lifetime = 0.35
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 80.0
+	mat.initial_velocity_min = speed * 0.4
+	mat.initial_velocity_max = speed
+	mat.gravity = Vector3(0, -4.0, 0)
+	mat.scale_min = 0.5
+	mat.scale_max = 1.0
+	mat.color = color
+	particles.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.16, 0.16)
+	var qmat := _mat(color)
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = qmat
+	particles.draw_pass_1 = quad
+	particles.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
+	# Deferred: muzzle flash fires from _ready while the parent is
+	# still setting up children.
+	host.add_child.call_deferred(particles)
+	particles.set_deferred("global_position", at)
+	particles.set_deferred("emitting", true)
+	get_tree().create_timer(0.6).timeout.connect(particles.queue_free)
+
+func _muzzle_flash() -> void:
+	_burst_at(global_position, trail_color(_visual_kind), 8, 2.5)
 
 func _physics_process(delta: float) -> void:
+	_pulse += delta
+	if _spin_node != null and _visual_kind == "chakram":
+		_spin_node.rotation.z += delta * 28.0
+	elif _spin_node != null and _visual_kind == "arc_orb":
+		var pulse := 1.0 + sin(_pulse * 18.0) * 0.18
+		_spin_node.scale = Vector3(pulse, pulse, pulse)
 	_velocity.y -= _weapon.drop * delta
 	var next := global_position + _velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, 0xFFFFFFFF, _exclude)
 	var found := get_world_3d().direct_space_state.intersect_ray(query)
 	if found:
+		_burst_at(found.position, trail_color(_visual_kind), 12, 3.5)
 		var health: Node = found.collider.get_node_or_null("Health")
 		if health and not (_team != "" and health.team == _team):
 			health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})

@@ -100,7 +100,10 @@ func _process(delta: float) -> void:
 		_visual.scale = _visual.scale.lerp(Vector3(1.15, 0.8, 1.3) if kind == "rat" else Vector3.ONE, minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
+		var turn_rate: float = {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
+			"turret": 5.0, "bat": 12.0}.get(kind, 14.0)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
+			1.0 - exp(-delta * turn_rate))
 
 func refresh_label() -> void:
 	if _label:

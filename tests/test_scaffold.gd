@@ -13,6 +13,8 @@ const FishingSession := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
+const Gambit := preload("res://game/gambit.gd")
+const Prestige := preload("res://game/prestige.gd")
 const MainScript := preload("res://game/main.gd")
 const Platform := preload("res://addons/procgen/platform.gd")
 
@@ -36,11 +38,13 @@ func _init() -> void:
 	_test_farm_rules()
 	_test_farm_visuals()
 	_test_farm_weather_mailbox()
+	_test_season_clock()
 	_test_biome_identity()
 	_test_phase_shrine_paths()
 	_test_heirlooms()
 	_test_difficulty_gates()
 	_test_relic_synergy()
+	_test_gambit_prestige()
 	_test_new_classes()
 	await _test_brain()
 	_test_textures()
@@ -1061,6 +1065,77 @@ func _test_rival_state() -> void:
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
 	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
 
+func _test_gambit_prestige() -> void:
+	var g := Gambit.new_state()
+	check("gambit earns unbanked, nothing banked",
+		Gambit.earn(g, 10, "act") == 10 and g["unbanked"] == 10
+		and g["banked"] == 0)
+	var capped := Gambit.new_state()
+	Gambit.earn(capped, 100, "node")
+	check("node faucet caps at 40 per act", capped["unbanked"] == 40)
+	Gambit.push(capped)
+	check("push pays 25 percent interest and resets caps",
+		capped["unbanked"] == 50
+		and Gambit.earn(capped, 100, "node") == 40)
+	var craft := Gambit.new_state()
+	Gambit.earn(craft, 100, "craft")
+	check("craft faucet caps at 15 per act", craft["unbanked"] == 15)
+	var rival := Gambit.new_state()
+	var pays: Array = []
+	for i in 4:
+		pays.append(Gambit.earn_rival_kill(rival, "Vex"))
+	check("rival repeat kills pay 5/2/1/0", pays == [5, 2, 1, 0], pays)
+	var diff := Gambit.new_state()
+	Gambit.earn(diff, 1, "node", 1)
+	var second := Gambit.earn(diff, 1, "node", 1)
+	check("difficulty fraction carries, never rounds per event",
+		diff["unbanked"] == 3 and second == 2, diff)
+	var death := Gambit.new_state()
+	Gambit.earn(death, 41, "act")
+	var outcome := Gambit.death(death)
+	check("death loses half the pile, banks the rest",
+		outcome["lost"] == 20 and outcome["banked"] == 21
+		and death["unbanked"] == 0)
+	var extract := Gambit.new_state()
+	Gambit.earn(extract, 30, "act")
+	check("extract banks all and ends earning",
+		Gambit.extract(extract) == 30 and extract["banked"] == 30
+		and Gambit.earn(extract, 10, "act") == 0)
+	check("push breakeven survival is 80 percent",
+		absf(Gambit.push_breakeven_survival() - 0.8) < 0.001)
+	check("prestige zero before any victory",
+		Prestige.tier_of({"victories": 0}) == 0
+		and Prestige.title_of(0) == "Unranked")
+	var p1 := {"victories": 1, "victories_by_difficulty": [1, 0, 0, 0],
+		"classes_won": ["shield"]}
+	check("first victory is prestige 1 Scavenger",
+		Prestige.tier_of(p1) == 1
+		and Prestige.title_of(1) == "Scavenger")
+	var farmer := {"victories": 20,
+		"victories_by_difficulty": [20, 0, 0, 0],
+		"classes_won": ["shield"]}
+	check("one farmed build cannot prestige past 1",
+		Prestige.tier_of(farmer) == 1)
+	var legend := {"victories": 15,
+		"victories_by_difficulty": [4, 4, 4, 3],
+		"classes_won": ["shield", "archer", "climber", "mage",
+			"bomber", "monk"]}
+	check("full record reaches Starfall Legend",
+		Prestige.tier_of(legend) == 5
+		and Prestige.next_tier_needs(legend).is_empty())
+	check("next tier needs name the missing gates",
+		Prestige.next_tier_needs(p1).size() >= 2,
+		Prestige.next_tier_needs(p1))
+	var perks := Prestige.perks_of(5)
+	check("prestige perks cumulative and capped small",
+		perks["starting_bait"] == 8
+		and absf(float(perks["shard_bonus_pct"]) - 0.08) < 0.001
+		and perks["title_glow"])
+	var plan := Prestige.reset_plan()
+	check("prestige keeps history, resets power",
+		"rival_state" in plan["keep"] and "shards" in plan["reset"]
+		and "heirlooms" in plan["keep"])
+
 func _test_relic_synergy() -> void:
 	var ids := ["glass_cannon", "blood_pact", "feather_step",
 		"stormcallers_crown", "orbiting_blades", "vampiric_swarm",
@@ -1425,3 +1500,35 @@ func _test_phase_shrine_paths() -> void:
 		and absf(m._blend_phase(day, night, 1.0)["sun"] - night["sun"]) < 0.001)
 	check("phase fog thickens at night", night["fog"] > day["fog"])
 	m.free()
+
+const SeasonClock := preload("res://game/season_clock.gd")
+func _test_season_clock() -> void:
+	var t0 := SeasonClock.ANCHOR
+	check("season anchor spring month 1", SeasonClock.at(t0).season == "spring"
+		and int(SeasonClock.at(t0).month) == 1)
+	check("season week is summer", SeasonClock.season_of(t0 + SeasonClock.WEEK_SEC) == "summer")
+	check("season four weeks year turns", SeasonClock.season_of(t0 + 4 * SeasonClock.WEEK_SEC) == "spring"
+		and int(SeasonClock.at(t0 + 4 * SeasonClock.WEEK_SEC).year) == 2)
+	check("season month 56h steps", int(SeasonClock.at(t0 + SeasonClock.MONTH_SEC).month) == 2
+		and int(SeasonClock.at(t0 + 2 * SeasonClock.MONTH_SEC).month) == 3)
+	check("season 12 months a year", int(SeasonClock.at(t0 + 11 * SeasonClock.MONTH_SEC).month) == 12
+		and SeasonClock.at(t0 + 11 * SeasonClock.MONTH_SEC).season == "winter")
+	var seen := {}
+	for w in 4:
+		seen[SeasonClock.season_of(t0 + w * SeasonClock.WEEK_SEC)] = true
+	check("season positive control all four", seen.size() == 4)
+	check("season featured act rotates", SeasonClock.featured_act(t0) == 1
+		and SeasonClock.featured_act(t0 + 3 * SeasonClock.WEEK_SEC) == 4)
+	check("season act bonus spotlight only", SeasonClock.act_bonus_mult(t0, 1) > 1.0
+		and SeasonClock.act_bonus_mult(t0, 2) == 1.0)
+	check("season winter hard growth", float(SeasonClock.effects_of(
+		t0 + 3 * SeasonClock.WEEK_SEC).growth_mult) < 1.0)
+	check("season challenge bounty rotate", SeasonClock.challenge_of(t0).id
+		!= SeasonClock.challenge_of(t0 + SeasonClock.WEEK_SEC).id
+		and SeasonClock.bounty_of(t0).id != SeasonClock.bounty_of(t0 + SeasonClock.WEEK_SEC).id)
+	check("season progress key per week", SeasonClock.progress_key(t0)
+		!= SeasonClock.progress_key(t0 + SeasonClock.WEEK_SEC))
+	var now := int(Time.get_unix_time_from_system())
+	var cur := SeasonClock.at(now)
+	check("season live clock sane", int(cur.month) >= 1 and int(cur.month) <= 12
+		and float(cur.season_progress) >= 0.0 and float(cur.season_progress) < 1.0, cur)

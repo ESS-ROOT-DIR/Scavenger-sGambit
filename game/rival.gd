@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	# toward movement and targets, smoothly.
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-delta * 14.0))
 
 func best_weapon() -> Resource:
 	var best: Resource = null

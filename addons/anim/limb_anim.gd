@@ -46,6 +46,7 @@ var _flinch_roll := 0.0
 var _flash_left := 0.0
 var _flash_meshes: Array = []
 var _flap_phase := 0.0
+var _idle_phase := 0.0
 var _rig_base_y := 0.0
 var _rig_base_ready := false
 var _death_left := 0.0
@@ -152,8 +153,11 @@ func _process(delta: float) -> void:
 			body.visible = false
 		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
-	_phase += delta * speed * 2.0
+	var gait_rate: float = {"rat": 2.2, "rabbit": 1.4, "beast": 0.7,
+		"turret": 0.0}.get(kind, 1.0)
+	_phase += delta * speed * 2.0 * gait_rate
 	_flap_phase += delta * TAU * 8.0
+	_idle_phase += delta
 	_attack = minf(_attack + delta / _attack_time, 1.0)
 	_flinch = maxf(_flinch - delta * 6.0, 0.0)
 	var attacker := body.get_node_or_null("Attacker")
@@ -228,6 +232,43 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		angles["LegR"] = 0.35
 		if _rig_base_ready:
 			rig.position.y = _rig_base_y + sin(_flap_phase) * 0.06
+	# Per-kind gaits and idle life. Rig pitch/roll/bob reset here so
+	# a kind change or death reset never leaves a lean behind.
+	if kind != "bat" and _rig_base_ready:
+		rig.position.y = _rig_base_y
+		rig.rotation.x = 0.0
+		rig.rotation.z = 0.0
+	var move := clampf(speed / 4.0, 0.0, 1.0)
+	match kind:
+		"rat":
+			angles["Head"] = sin(phase * 2.0) * 0.18 * move
+			if _rig_base_ready:
+				rig.position.y = _rig_base_y + absf(sin(phase)) * 0.04 * move
+		"rabbit":
+			var hop := absf(sin(phase))
+			angles["LegFL"] = -0.7 * hop * move
+			angles["LegFR"] = -0.7 * hop * move
+			angles["LegBL"] = 0.7 * (1.0 - hop) * move
+			angles["LegBR"] = 0.7 * (1.0 - hop) * move
+			if _rig_base_ready:
+				rig.position.y = _rig_base_y + hop * 0.2 * move
+			rig.rotation.x = sin(phase) * 0.16 * move
+		"beast":
+			rig.rotation.z = sin(phase) * 0.06 * move
+			angles["Head"] = sin(phase) * 0.1 * move
+			z_angles["Head"] = cos(phase) * 0.08 * move
+		"turret":
+			for leg in ["LegL", "LegR", "LegFL", "LegFR", "LegBL", "LegBR"]:
+				angles[leg] = 0.0
+			angles["ArmL"] = 0.0
+			angles["ArmR"] = 0.0
+		_:
+			if kind != "bat" and speed < 0.15 and p >= 1.0:
+				var breath := sin(_idle_phase * 1.8)
+				z_angles["ArmL"] = -0.06 - breath * 0.035
+				z_angles["ArmR"] = 0.06 + breath * 0.035
+				angles["Head"] = breath * 0.04
+				push["Head"] = breath * 0.015
 	if _flinch > 0.0:
 		var f := clampf(_flinch, 0.0, 1.25)
 		angles["Head"] = float(angles.get("Head", 0.0)) - 0.55 * _flinch_pitch * f
