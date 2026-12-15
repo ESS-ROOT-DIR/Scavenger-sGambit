@@ -101,3 +101,19 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
   record provenance and divergence in `VENDORED.md`.
 - Rebuild `INDEX.json` after big landings, scrub the absolute
   path, keep this file in step.
+
+## Current state 2026-12-15
+
+- Six classes: Shield, Archer free; Climber 120, Bomber 150,
+  Mage 180, Monk 300 shards. Monk Fists of Fury tool+weapon,
+  tornado uppercut, roundhouse dash double length 50% faster.
+- Difficulty Normal/Hard/Nightmare/Hell: shard rewards scale,
+  rival HP scales, remainder carried, no per-event rounding.
+- Store in pause and main menu. Homestead Farm slice: tend
+  herbs, brew battle elixirs, drink in match. Farm leap next.
+- Hero hotbar, fists slot 1, touch consumables, minimap,
+  paused swipe look camera only, swipe signal pinned by suite.
+- Sky, phase fog, farm particles and chop sound, iron scarce
+  Act 1 (4%), tier resources late acts.
+- Suite 156 PASS, CI floor 156. Starfall Arcanist and Healer
+  designed, not yet playable. Phantom and music pending.
