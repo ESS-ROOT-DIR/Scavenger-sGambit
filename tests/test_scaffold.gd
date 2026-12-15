@@ -279,6 +279,41 @@ func _test_brain() -> void:
 	check("brain finders wired", rival.brain.resource_finder.is_valid()
 		and rival.brain.target_candidates.is_valid()
 		and rival.brain.target_candidates.call().size() > 0)
+	# Brain eyes and feet, pinned at the layer Micheal plays: named
+	# archetypes must reach craft priority (wiring ran before the rival
+	# joined _rivals, so everyone fell back to assassin), every rival
+	# must navigate on the current act grid (rewiring only at creation
+	# left act 2+ on act 1 terrain), and candidate "seen" must agree
+	# with the sight ray instead of reading true across the map.
+	var archetypes_ok := true
+	for i in main._rivals.size():
+		archetypes_ok = archetypes_ok \
+			and str(main._rivals[i].get_meta("archetype", "")) \
+				== main.RIVAL_ARCHETYPES[i]
+	check("rival archetypes wired by name", archetypes_ok
+		and rival.brain.craft_priority[0] == "dagger"
+		and main._rivals[3].brain.craft_priority[0] == "sword")
+	var nav_ok := true
+	for r in main._rivals:
+		nav_ok = nav_ok and r.get_node_or_null("Navigator") != null \
+			and r.get_node("Navigator").grid == main._nav_grid \
+			and r.brain.sees_finder.is_valid()
+	check("rivals navigate on current grid", nav_ok)
+	var fresh_grid: Resource = preload("res://addons/nav/nav_grid.gd").new()
+	main._nav_grid = fresh_grid
+	main._place_rivals(main._spawns)
+	var rewire_ok := true
+	for r in main._rivals:
+		rewire_ok = rewire_ok and r.get_node("Navigator").grid == fresh_grid
+	check("act rebuild rewires rival nav", rewire_ok)
+	rival.global_position = Vector3(50, 5, 50)
+	main._player.global_position = Vector3(-50, 5, -50)
+	var player_seen := true
+	for cand in rival.brain.target_candidates.call():
+		if cand["node"] == main._player:
+			player_seen = bool(cand["seen"])
+	check("unseen foe reads unseen", not player_seen
+		and not rival.brain.sees_finder.call(main._player))
 	check("player health attacker stack", main._player.get_node_or_null("Health") != null
 		and main._player.get_node_or_null("Attacker") != null)
 	var beast: Node3D = null

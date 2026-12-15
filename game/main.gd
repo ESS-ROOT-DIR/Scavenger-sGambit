@@ -483,11 +483,11 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95), i)
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(rival)
-			_wire_brain(rival)
 			rival.health_node.died.connect(_on_rival_died.bind(rival))
 			rival.health_node.damaged.connect(_on_body_damaged.bind(rival))
 			_rivals.append(rival)
 	for i in _rivals.size():
+		_wire_brain(_rivals[i])
 		var at := spawns[i + 1]
 		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
 		_rivals[i].scale = Vector3.ONE
@@ -1516,7 +1516,7 @@ func _wire_brain(body: Node3D) -> void:
 			out.append({"node": foe,
 				"dist": body.global_position.distance_to(foe.global_position),
 				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
-				"is_animal": foe in _creatures, "seen": true, "avoid": false})
+				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false})
 		return out
 	brain.recipes = _recipes.filter(func(r: Resource) -> bool:
 		return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"])

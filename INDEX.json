@@ -122,7 +122,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 2243,
-   "bytes": 88776,
+   "bytes": 88845,
    "functions": [
     {
      "name": "_ready",
@@ -5254,8 +5254,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 468,
-   "bytes": 21381,
+   "lines": 503,
+   "bytes": 23025,
    "functions": [
     {
      "name": "check",
@@ -5325,6 +5325,7 @@
    "refs": [
     "res://addons/draft/draft.gd",
     "res://addons/heightmap/heightmap.gd",
+    "res://addons/nav/nav_grid.gd",
     "res://addons/skills/skill_tree.gd",
     "res://addons/skins/textures.gd",
     "res://data/relics/glass_cannon.tres",

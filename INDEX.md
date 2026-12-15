@@ -82,7 +82,7 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 
 ## Tests and CI
 
-- `tests/test_scaffold.gd`: headless suite, 126 checks at last
+- `tests/test_scaffold.gd`: headless suite, 130 checks at last
   landing. Run config, seeds, heightmap, skills, draft, brain
   stack, run loop, creatures, hotbar, panels, aim, latch.
 - `.github/workflows/tests.yml`: Godot 4.8 headless import,
