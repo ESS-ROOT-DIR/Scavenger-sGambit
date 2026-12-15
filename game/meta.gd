@@ -43,6 +43,13 @@ func load_meta() -> void:
 		if last_class not in ["vanguard", "shadow", "arcanist"]:
 			last_class = "vanguard"
 
+func wipe() -> void:
+	shards = 0
+	runs = 0
+	best_act = 0
+	unlocks = []
+	save_meta()
+
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:

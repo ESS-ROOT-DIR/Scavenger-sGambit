@@ -248,8 +248,8 @@ func _ready() -> void:
 	_touch.interact_pressed.connect(_toggle_use_panel)
 	_touch.skill_pressed.connect(_toggle_skill_panel)
 	_touch.look_dragged.connect(func(relative: Vector2) -> void:
-		_cam_yaw -= relative.x * 0.005
-		_cam_pitch = clampf(_cam_pitch + relative.y * 0.005, 0.08, 1.35))
+		_cam_yaw -= relative.x * 0.0025
+		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
 	_audio = AudioStreamPlayer.new()
@@ -721,7 +721,7 @@ func _process(delta: float) -> void:
 		var rgt := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
 		var wish: Vector3 = (rgt * input.x + fwd * input.y).normalized()
 		var target_yaw := atan2(-wish.x, -wish.z)
-		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 2.2, 1.0))
+		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.9, 1.0))
 	_player_health.invulnerable = _player.dashing or _dev_mode
 	_player.facing_yaw = _cam_yaw
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
@@ -760,8 +760,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		_cam_yaw -= event.relative.x * 0.005
-		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.005, 0.08, 1.35)
+		_cam_yaw -= event.relative.x * 0.0025
+		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_cam_dist = clampf(_cam_dist - 1.5, 6.0, 30.0)
@@ -832,6 +832,10 @@ func _show_class_select() -> void:
 		var info: Dictionary = CLASSES[id]
 		_panel_button("%s: %s" % [info["title"], info["desc"]], true,
 			_start_run.bind(id))
+	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
+		_meta.wipe()
+		_orbitals.clear()
+		_reset_run(true))
 	_panel_button("Dev god mode: %s (tap to toggle, G in game)" % ("ON" if _dev_mode else "OFF"),
 		true, func() -> void:
 			_toggle_dev_mode()
@@ -1497,9 +1501,15 @@ func _tick_orbitals(delta: float) -> void:
 			_terrain.height_at(actor.global_position.x, actor.global_position.z) + 0.06,
 			actor.global_position.z)
 	for entry in _pending_hits.duplicate():
+		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
+			entry["tracer"].global_position = entry["tracer"].global_position.move_toward(
+				entry["target"].global_position + Vector3(0, 1, 0), delta * 30.0)
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
 			_pending_hits.erase(entry)
+			if entry.has("tracer") and is_instance_valid(entry["tracer"]):
+				entry["tracer"].queue_free()
+				continue
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(_player.global_position) < 12.0:
 					foe.health_node.take_hit({"damage": float(entry["damage"]),
@@ -1542,6 +1552,19 @@ func _tick_orbitals(delta: float) -> void:
 				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
 				_orb_recoil = 1.0
+				var tracer := MeshInstance3D.new()
+				var ts := SphereMesh.new()
+				ts.radius = 0.14
+				ts.height = 0.28
+				tracer.mesh = ts
+				var tmat := StandardMaterial3D.new()
+				tmat.albedo_color = Color(0.5, 0.9, 1.0)
+				tmat.emission_enabled = true
+				tmat.emission = Color(0.4, 0.85, 1.0)
+				tracer.material_override = tmat
+				add_child(tracer)
+				tracer.global_position = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
+				_pending_hits.append({"left": 0.35, "damage": 0.0, "tracer": tracer, "target": foe})
 				_popup(foe.global_position + Vector3(0, 2.8, 0), "FAMILIAR", Color(0.6, 0.9, 1.0))
 				if _sound:
 					_sound.play("shoot")
