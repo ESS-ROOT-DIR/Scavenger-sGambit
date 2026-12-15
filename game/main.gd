@@ -808,6 +808,7 @@ func _build_panel(layer: CanvasLayer) -> void:
 	style.content_margin_bottom = 18
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.visible = false
+	_panel.clip_contents = true
 	layer.add_child(_panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -839,7 +840,10 @@ func _panel_button(text: String, enabled: bool, action: Callable) -> void:
 	button.text = text
 	button.disabled = not enabled
 	button.custom_minimum_size = Vector2(0, 52)
-	button.add_theme_font_size_override("font_size", 20)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.clip_text = true
+	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(action)
 	_panel_box.add_child(button)
 
