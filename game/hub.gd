@@ -7,7 +7,7 @@ func _ready() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
 	var head := Label.new()
-	head.text = "HUB\nCharacter  Stats  Google Play Level\nFarm / Matches / Store / Collection"
+	head.text = "HUB\nAvatar: Shield Bulwark   Level 1\nGoogle Play Level: -   Soul Shards: -\nFarm / Matches / Store / Collection"
 	head.add_theme_font_size_override("font_size", 32)
 	head.position = Vector2(40, 40)
 	add_child(head)
