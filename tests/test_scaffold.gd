@@ -322,6 +322,12 @@ func _test_brain() -> void:
 	for i in 30:
 		await process_frame
 	check("menu freezes time", main.elapsed == frozen)
+	# The pause bug Micheal caught live: elapsed froze while bodies
+	# inherited PROCESS_MODE_ALWAYS from main and kept moving. Pin the
+	# bodies, not just the clock.
+	check("menu freezes bodies not just clock",
+		not main._player.can_process() and not rival.can_process()
+		and not main._creatures[0].can_process() and main.can_process())
 	main._toggle_craft_panel()
 	await process_frame
 	check("closing menu unpauses", not main.get_tree().paused)
@@ -354,4 +360,53 @@ func _test_brain() -> void:
 	check("xp orbs magnet and collect", main._xp > xp_before or main._level > 1)
 	check("camera default close", main._cam_dist >= 6.0)
 	check("hotbar has bandage slot", main._hotbar.get_child_count() >= 2)
+	# Pins for the fixes after the 109-check landing (2026-12-15):
+	# sensitivity, orby tracer, front/back clock, auto-retaliate,
+	# cooldown arcs. Each was caught live by Micheal; none had a test.
+	var yaw_before: float = main._cam_yaw
+	main._touch.look_dragged.emit(Vector2(100, 0))
+	check("look sensitivity gentle", absf(main._cam_yaw - yaw_before + 0.25) < 0.001,
+		main._cam_yaw - yaw_before)
+	main._cam_yaw = 0.0
+	main._player.facing_yaw = 0.0
+	main._player.global_position = Vector3(0, 2, 0)
+	var dagger: Resource = load("res://data/weapons/dagger.tres")
+	rival.global_position = Vector3(0, 2, 1.5)
+	var back_hit := {"damage": 1.0, "kind": "slash", "mode": "melee",
+		"team": "rival", "from": rival, "weapon": dagger}
+	main._player.get_node("Health").take_hit(back_hit)
+	check("rear arc is a back attack", bool(back_hit.get("back", false)))
+	rival.global_position = Vector3(1.5, 2, 0)
+	var side_hit := {"damage": 1.0, "kind": "slash", "mode": "melee",
+		"team": "rival", "from": rival, "weapon": dagger}
+	main._player.get_node("Health").take_hit(side_hit)
+	check("side hit is not a back attack", not bool(side_hit.get("back", false)))
+	main._equipped = null
+	rival.global_position = Vector3(0, 2, -1.2)
+	main._player_attacker._wait = 0.0
+	main._on_body_damaged(1.0, {"from": rival}, main._player)
+	check("auto-retaliate facing in melee range", main._player_attacker._wait > 0.0)
+	rival.global_position = Vector3(0, 2, 1.2)
+	main._player_attacker._wait = 0.0
+	main._on_body_damaged(1.0, {"from": rival}, main._player)
+	check("no retaliate against attacker behind", main._player_attacker._wait == 0.0)
+	main._player._dash_cooldown = main._player.DASH_COOLDOWN * main._player.dash_cooldown_mult * 0.5
+	main._attack_cooldown = float(main._best_weapon().cooldown) * 0.5
+	main._update_phase()
+	check("cooldown arcs fed half fractions",
+		absf(float(main._touch.cooldowns["dash"]) - 0.5) < 0.01
+		and absf(float(main._touch.cooldowns["attack"]) - 0.5) < 0.01,
+		main._touch.cooldowns)
+	main._player._dash_cooldown = 0.0
+	main._attack_cooldown = 0.0
+	if "companion" not in main._meta.unlocks:
+		main._meta.unlocks.append("companion")
+	rival.global_position = main._player.global_position + Vector3(0, 0, -6)
+	main._orbital_shot = 0.0
+	main._tick_orbitals(0.016)
+	var tracer_live := false
+	for entry in main._pending_hits:
+		if entry.has("tracer") and is_instance_valid(entry["tracer"]):
+			tracer_live = true
+	check("orby shot shows tracer beam", tracer_live)
 	main.queue_free()
