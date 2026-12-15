@@ -1399,7 +1399,7 @@ func _enable_body(body: Node3D) -> void:
 
 func _blood(at: Vector3, amount: float) -> void:
 	var particles := GPUParticles3D.new()
-	particles.amount = clampi(int(amount), 6, 32)
+	particles.amount = clampi(int(amount), 6, 64)
 	particles.lifetime = 0.55
 	particles.one_shot = true
 	particles.explosiveness = 0.9
@@ -1410,7 +1410,7 @@ func _blood(at: Vector3, amount: float) -> void:
 	mat.initial_velocity_max = 5.0
 	mat.gravity = Vector3(0, -9.0, 0)
 	mat.scale_min = 0.04
-	mat.scale_max = 0.10
+	mat.scale_max = 0.18
 	mat.color = Color(0.75, 0.05, 0.08)
 	particles.process_material = mat
 	var quad := QuadMesh.new()
