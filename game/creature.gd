@@ -95,7 +95,7 @@ func setup(creature_kind: String) -> void:
 
 func _process(delta: float) -> void:
 	if _visual:
-		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
+		_visual.scale = _visual.scale.lerp(Vector3(1.15, 0.8, 1.3) if kind == "rat" else Vector3.ONE, minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
