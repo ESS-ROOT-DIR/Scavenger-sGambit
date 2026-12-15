@@ -690,7 +690,11 @@ func _update_phase(force: bool = false) -> void:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
 	_touch.cooldowns["skill"] = 1.0 if _skill_tree.points > 0 else 0.0
-	_touch.cooldowns["interact"] = 1.0 if _bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95 else 0.0
+	var can_buy := false
+	for id in Meta.UNLOCKS:
+		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
+			can_buy = true
+	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
@@ -827,9 +831,12 @@ func _build_panel(layer: CanvasLayer) -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.visible = false
 	_panel.clip_contents = true
+	_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	layer.add_child(_panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_panel.add_child(scroll)
 	_panel_box = VBoxContainer.new()
 	_panel_box.add_theme_constant_override("separation", 8)
@@ -861,6 +868,7 @@ func _panel_button(text: String, enabled: bool, action: Callable) -> void:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.clip_text = true
+	button.process_mode = Node.PROCESS_MODE_ALWAYS
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(action)
 	_panel_box.add_child(button)
@@ -1672,7 +1680,7 @@ func _tick_orbitals(delta: float) -> void:
 	if want > 0 and _orbital_shot <= 0.0:
 		_orbital_shot = 1.0
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 9.0:
+			if foe.global_position.distance_to(_player.global_position) < 8.0 and foe.get("kind") != "bat":
 				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
 				_orb_recoil = 1.0

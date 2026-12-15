@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5137,
-   "bytes": 157729
+   "lines": 5138,
+   "bytes": 157750
   },
   {
    "path": "INDEX.md",
@@ -121,405 +121,415 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2039,
-   "bytes": 79683,
+   "lines": 2118,
+   "bytes": 83730,
    "functions": [
     {
      "name": "_ready",
-     "line": 141,
+     "line": 142,
      "args": ""
     },
     {
      "name": "_load_catalogs",
-     "line": 273,
+     "line": 274,
      "args": ""
     },
     {
      "name": "_on_dash",
-     "line": 281,
+     "line": 282,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 299,
+     "line": 305,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 302,
+     "line": 308,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 306,
+     "line": 312,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 317,
+     "line": 323,
      "args": ""
     },
     {
      "name": "build_act",
-     "line": 335,
+     "line": 341,
      "args": "new_act: int",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_structures",
-     "line": 395,
+     "line": 401,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads: tower, ruin, hut, camp, watchtower, gate, ring, pillars, fort, keep, temple, arena, barn, lighthouse, market, shrine. Seeded pick, six per act, climbable walls join the climbable group for motor and Brain."
     },
     {
      "name": "_build_shrine",
-     "line": 429,
+     "line": 435,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 448,
+     "line": 454,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_scatter",
-     "line": 480,
+     "line": 486,
      "args": "act_seed: int"
     },
     {
      "name": "_make_node",
-     "line": 511,
+     "line": 517,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 580,
+     "line": 586,
      "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 600,
+     "line": 606,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 611,
+     "line": 617,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 639,
+     "line": 645,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_update_phase",
-     "line": 646,
+     "line": 652,
      "args": "force: bool = false"
     },
     {
      "name": "_process",
-     "line": 695,
+     "line": 709,
      "args": "delta: float"
     },
     {
      "name": "_unhandled_input",
-     "line": 780,
+     "line": 794,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 792,
+     "line": 806,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 829,
+     "line": 846,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 846,
+     "line": 863,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 858,
+     "line": 876,
      "args": ""
     },
     {
      "name": "_show_class_select",
-     "line": 861,
+     "line": 879,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 895,
+     "line": 913,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 899,
+     "line": 917,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 922,
+     "line": 940,
+     "args": ""
+    },
+    {
+     "name": "_place_turret",
+     "line": 966,
+     "args": ""
+    },
+    {
+     "name": "_place_trap",
+     "line": 980,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 945,
+     "line": 995,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 959,
+     "line": 1009,
      "args": ""
     },
     {
      "name": "_unlock_skill",
-     "line": 971,
+     "line": 1028,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_use_panel",
-     "line": 978,
+     "line": 1035,
      "args": ""
     },
     {
      "name": "_grant_relic",
-     "line": 1013,
+     "line": 1070,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1019,
+     "line": 1076,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1026,
+     "line": 1083,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1035,
+     "line": 1092,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1038,
+     "line": 1095,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1074,
+     "line": 1131,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1105,
+     "line": 1162,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1117,
+     "line": 1174,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1124,
+     "line": 1181,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1133,
+     "line": 1190,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1139,
+     "line": 1196,
      "args": ""
     },
     {
      "name": "_auto_farm",
-     "line": 1145,
+     "line": 1202,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_try_attack",
-     "line": 1182,
+     "line": 1239,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1200,
+     "line": 1257,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1226,
+     "line": 1283,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1234,
+     "line": 1291,
      "args": "body: Node3D"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1242,
+     "line": 1299,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1292,
+     "line": 1349,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1320,
+     "line": 1377,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1332,
+     "line": 1389,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1338,
+     "line": 1395,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1342,
+     "line": 1399,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1350,
+     "line": 1407,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1419,
+     "line": 1476,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1434,
+     "line": 1491,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 1446,
+     "line": 1503,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 1476,
+     "line": 1533,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 1486,
+     "line": 1543,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 1516,
+     "line": 1573,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 1526,
+     "line": 1583,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 1717,
+     "line": 1787,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1731,
+     "line": 1801,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1773,
+     "line": 1843,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1779,
+     "line": 1849,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1788,
+     "line": 1858,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1804,
+     "line": 1874,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 1845,
+     "line": 1915,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 1859,
+     "line": 1929,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 1870,
+     "line": 1940,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 1894,
+     "line": 1964,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 1909,
+     "line": 1979,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 1932,
+     "line": 2002,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 1939,
+     "line": 2009,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 1956,
+     "line": 2026,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 1989,
+     "line": 2050,
      "args": "_delta: float"
     }
    ],
@@ -597,37 +607,37 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 79,
-   "bytes": 2696,
+   "lines": 80,
+   "bytes": 2814,
    "functions": [
     {
      "name": "load_meta",
-     "line": 35,
+     "line": 36,
      "args": ""
     },
     {
      "name": "wipe",
-     "line": 49,
+     "line": 50,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 56,
+     "line": 57,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 63,
+     "line": 64,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 67,
+     "line": 68,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 70,
+     "line": 71,
      "args": "id: String"
     }
    ],
@@ -5044,8 +5054,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 436,
-   "bytes": 19845,
+   "lines": 437,
+   "bytes": 19953,
    "functions": [
     {
      "name": "check",

@@ -312,6 +312,7 @@ func _test_brain() -> void:
 	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
 	check("rival bag finite", rival.bag.max_slots == 12)
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
+	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
 	check("epic weapons loaded", main._recipes.size() == 12 and main._relics.size() == 16)
 	main._panel.visible = false
