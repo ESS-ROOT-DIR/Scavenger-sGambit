@@ -132,7 +132,7 @@ func _nearest_plot() -> int:
 	return best
 func _on_button(kind: String) -> void:
 	if kind == "Bag":
-		_say("BAG\nSeeds %d  Herbs %d\nBait %d  Embers %d\nFish %s  Meals %d  Potions %d\nPlots %d  Shards %d" % [meta.seeds, meta.farm_herbs, meta.bait, meta.embers, ", ".join(meta.fish_stock.keys()) if not meta.fish_stock.is_empty() else "none", meta.meals, meta.potions, meta.plot_count, meta.shards])
+		_show_bag()
 		return
 	var i := _nearest_plot()
 	if player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
@@ -177,3 +177,27 @@ func _water_mat(color: Color) -> StandardMaterial3D:
 	mat.metallic = 0.4
 	mat.roughness = 0.15
 	return mat
+
+var bag_panel: PanelContainer
+func _show_bag() -> void:
+	if bag_panel:
+		bag_panel.visible = not bag_panel.visible
+		return
+	bag_panel = PanelContainer.new()
+	bag_panel.position = Vector2(340, 90)
+	bag_panel.size = Vector2(600, 500)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	bag_panel.add_child(grid)
+	for spec in [["Seeds", meta.seeds, "herb"], ["Herbs", meta.farm_herbs, "herb"], ["Bait", meta.bait, "meat"], ["Meals", meta.meals, "meat"], ["Potions", meta.potions, "bandage"], ["Shards", meta.shards, "iron"], ["Embers", meta.embers, "iron"], ["Plots", meta.plot_count, "wood"]]:
+		var cell := VBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = load("res://assets/icons/%s.png" % spec[2])
+		icon.custom_minimum_size = Vector2(90, 90)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cell.add_child(icon)
+		var lab := Label.new()
+		lab.text = "%s x%d" % [spec[0], spec[1]]
+		cell.add_child(lab)
+		grid.add_child(cell)
+	get_child(get_child_count() - 1).add_child(bag_panel)
