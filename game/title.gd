@@ -8,7 +8,7 @@ func _ready() -> void:
 	add_child(art)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(260, 80)
+	box.position = Vector2(-160, -260)
 	box.size = Vector2(320, 260)
 	add_child(box)
 	for label in ["Continue", "New Game", "Settings", "Gem Store"]:
