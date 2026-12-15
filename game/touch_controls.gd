@@ -34,7 +34,7 @@ const BUTTONS := {
 	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-110, -110)},
 	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-370, -110)},
 	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-240, -240)},
-	"interact": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -240)},
+	"interact": {"label": "Shards", "radius": 48.0, "offset": Vector2(-110, -240)},
 	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-370, -240)},
 }
 
