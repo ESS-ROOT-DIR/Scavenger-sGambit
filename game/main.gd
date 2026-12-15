@@ -547,8 +547,11 @@ func _scatter(act_seed: int) -> void:
 		var node := _make_node(kind, x, z, rng)
 		var tier_chance: float = [0.02, 0.10, 0.25, 0.45][act]
 		if kind in ["tree", "iron", "rock"] and rng.randf() < tier_chance:
-			node.set_meta("tier", 2)
-			node.scale *= 1.6
+			var tier := 3 if rng.randf() < [0.0, 0.05, 0.15, 0.30][act] else 2
+			node.set_meta("tier", tier)
+			node.scale *= 1.6 if tier == 2 else 2.2
+			node.health_node.max_health *= tier
+			node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
 
