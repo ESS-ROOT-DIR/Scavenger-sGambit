@@ -20,6 +20,13 @@ func _ready() -> void:
 	for label in ["Continue", "New Game", "Settings", "Gem Store"]:
 		var b := Button.new()
 		b.text = label
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.05, 0.03, 0.12, 0.82)
+		st.border_color = Color(0.85, 0.65, 0.2, 0.9)
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(10)
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_font_size_override("font_size", 24)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.pressed.connect(func() -> void:
 			if label in ["Continue", "New Game"]:
