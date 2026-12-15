@@ -739,6 +739,11 @@ func _process(delta: float) -> void:
 	var want_paused: bool = _panel != null and _panel.visible
 	if get_tree().paused != want_paused:
 		get_tree().paused = want_paused
+	if _touch:
+		_touch.visible = not want_paused
+		_touch.mouse_filter = Control.MOUSE_FILTER_IGNORE if want_paused else Control.MOUSE_FILTER_STOP
+	if _hotbar:
+		_hotbar.visible = not want_paused
 	Textures.poll_async()
 	if want_paused:
 		return
