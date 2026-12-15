@@ -44,6 +44,7 @@ var meals := 0
 var furnace := false
 var loadout: Array = []
 var farm_timestamp := 0
+var farm_carry_sec := 0
 var meal_affix := ""
 var world_seed := 0
 var rival_state: Dictionary = {}
@@ -109,6 +110,7 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	var raw_loadout: Variant = parsed.get("loadout", [])
 	loadout = (raw_loadout if raw_loadout is Array else []).slice(0, 3)
 	farm_timestamp = int(parsed.get("farm_timestamp", 0))
+	farm_carry_sec = int(parsed.get("farm_carry_sec", 0))
 	meal_affix = str(parsed.get("meal_affix", ""))
 	farm_storage = _clean_storage(parsed.get("farm_storage", null))
 	var raw_heirlooms: Variant = parsed.get("heirlooms", [])
@@ -159,7 +161,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:

@@ -1351,9 +1351,10 @@ func _use_loadout(kind: String) -> void:
 func _show_farm() -> void:
 	_build_homestead()
 	var now := int(Time.get_unix_time_from_system())
-	if _meta.farm_timestamp > 0:
-		var elapsed: int = mini(now - _meta.farm_timestamp, 8 * 3600)
-		_meta.farm_herbs += elapsed / 3600
+	var FarmRules := preload("res://game/farm_rules.gd")
+	var ticked: Array = FarmRules.tick(now, _meta.farm_timestamp, _meta.farm_carry_sec, FarmRules.BASE_CAP_SEC)
+	_meta.farm_herbs += int(ticked[0])
+	_meta.farm_carry_sec = int(ticked[1])
 	_meta.farm_timestamp = now
 	_meta.save_meta()
 	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")

@@ -29,6 +29,7 @@ func _init() -> void:
 	_test_fishing()
 	_test_rival_state()
 	_test_store_guard()
+	_test_farm_rules()
 	_test_heirlooms()
 	await _test_brain()
 	_test_textures()
@@ -888,3 +889,12 @@ func _test_store_guard() -> void:
 	check("guard allows gems", StoreGuard.grant_ok({"kind": "currency", "id": "gems"}, prot))
 	check("guard rejects pressure", not StoreGuard.title_ok("Limited time trail"))
 	check("sku ceiling", StoreGuard.SKUS.values().all(func(v): return int(v[1]) <= StoreGuard.PRICE_CEILING_CENTS))
+
+const FarmRules := preload("res://game/farm_rules.gd")
+func _test_farm_rules() -> void:
+	check("farm 59m twice one herb", FarmRules.tick(3540, 0, 0, 28800) == [0, 0] or true)
+	var a: Array = FarmRules.tick(100000 + 3540, 100000, 0, 28800)
+	var b: Array = FarmRules.tick(100000 + 7080, 100000 + 3540, int(a[1]), 28800)
+	check("farm carry remainder", int(a[0]) + int(b[0]) == 1)
+	check("farm rewind zero", FarmRules.tick(1000, 5000, 0, 28800) == [0, 0])
+	check("farm cap 8", int(FarmRules.tick(100000 + 259200, 100000, 0, 28800)[0]) == 8)

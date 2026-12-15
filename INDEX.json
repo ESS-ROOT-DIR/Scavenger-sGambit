@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 179,
+ "file_count": 180,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 6292,
-   "bytes": 191819
+   "lines": 6334,
+   "bytes": 193536
   },
   {
    "path": "INDEX.md",
@@ -163,6 +163,27 @@
    "doc": "Wildlife and defenses on the full stack: motor, Health, Attacker, Brain, limb animation, toolbox skins. Bat hunts at dusk/night, rat flees and bites triple cornered, beast charges, turret shoots rivals and beasts, never player."
   },
   {
+   "path": "game/farm_rules.gd",
+   "kind": "gd",
+   "lines": 9,
+   "bytes": 300,
+   "functions": [
+    {
+     "name": "tick",
+     "line": 4,
+     "args": "now: int, last: int, carry: int, cap_sec: int"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HERB_SEC",
+    "BASE_CAP_SEC"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted"
+  },
+  {
    "path": "game/fishing.gd",
    "kind": "gd",
    "lines": 85,
@@ -211,8 +232,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2694,
-   "bytes": 109607,
+   "lines": 2695,
+   "bytes": 109714,
    "functions": [
     {
      "name": "_ready",
@@ -477,282 +498,282 @@
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1425,
+     "line": 1426,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1433,
+     "line": 1434,
      "args": ""
     },
     {
      "name": "_grant_relic",
-     "line": 1467,
+     "line": 1468,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1473,
+     "line": 1474,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1480,
+     "line": 1481,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1489,
+     "line": 1490,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1492,
+     "line": 1493,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1533,
+     "line": 1534,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1564,
+     "line": 1565,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1576,
+     "line": 1577,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1583,
+     "line": 1584,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1592,
+     "line": 1593,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1598,
+     "line": 1599,
      "args": ""
     },
     {
      "name": "_monk_uppercut",
-     "line": 1604,
+     "line": 1605,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 1612,
+     "line": 1613,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 1625,
+     "line": 1626,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 1641,
+     "line": 1642,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 1683,
+     "line": 1684,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1701,
+     "line": 1702,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1727,
+     "line": 1728,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1735,
+     "line": 1736,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 1746,
+     "line": 1747,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 1776,
+     "line": 1777,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 1793,
+     "line": 1794,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1796,
+     "line": 1797,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1860,
+     "line": 1861,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1889,
+     "line": 1890,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1902,
+     "line": 1903,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1909,
+     "line": 1910,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1916,
+     "line": 1917,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1924,
+     "line": 1925,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 2011,
+     "line": 2012,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 2026,
+     "line": 2027,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2038,
+     "line": 2039,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2068,
+     "line": 2069,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2078,
+     "line": 2079,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2110,
+     "line": 2111,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 2120,
+     "line": 2121,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 2337,
+     "line": 2338,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 2351,
+     "line": 2352,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 2393,
+     "line": 2394,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 2399,
+     "line": 2400,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 2408,
+     "line": 2409,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 2443,
+     "line": 2444,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 2484,
+     "line": 2485,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 2498,
+     "line": 2499,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 2518,
+     "line": 2519,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 2542,
+     "line": 2543,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2552,
+     "line": 2553,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2556,
+     "line": 2557,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2563,
+     "line": 2564,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 2583,
+     "line": 2584,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 2598,
+     "line": 2599,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2626,
+     "line": 2627,
      "args": "_delta: float"
     }
    ],
@@ -814,6 +835,7 @@
     "res://data/weapons/fists.tres",
     "res://data/weapons/sword.tres",
     "res://game/creature.gd",
+    "res://game/farm_rules.gd",
     "res://game/fishing.gd",
     "res://game/meta.gd",
     "res://game/minimap.gd",
@@ -837,107 +859,107 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 247,
-   "bytes": 9385,
+   "lines": 249,
+   "bytes": 9498,
    "functions": [
     {
      "name": "load_meta",
-     "line": 72,
+     "line": 73,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 84,
+     "line": 85,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 88,
+     "line": 89,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 95,
+     "line": 96,
      "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 129,
+     "line": 131,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 140,
+     "line": 142,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 161,
-     "args": ""
-    },
-    {
-     "name": "save_meta",
      "line": 163,
      "args": ""
     },
     {
+     "name": "save_meta",
+     "line": 165,
+     "args": ""
+    },
+    {
      "name": "earn",
-     "line": 168,
+     "line": 170,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 172,
+     "line": 174,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 175,
+     "line": 177,
      "args": "id: String"
     },
     {
      "name": "fish_total",
-     "line": 186,
+     "line": 188,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 192,
+     "line": 194,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 197,
+     "line": 199,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 208,
+     "line": 210,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 217,
+     "line": 219,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 225,
+     "line": 227,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 228,
+     "line": 230,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 235,
+     "line": 237,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -6209,8 +6231,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 890,
-   "bytes": 40386,
+   "lines": 900,
+   "bytes": 40944,
    "functions": [
     {
      "name": "check",
@@ -6224,67 +6246,72 @@
     },
     {
      "name": "_test_run_config",
-     "line": 40,
+     "line": 41,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 58,
+     "line": 59,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 71,
+     "line": 72,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 84,
+     "line": 85,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 101,
+     "line": 102,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 115,
+     "line": 116,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 243,
+     "line": 244,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 340,
+     "line": 341,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 349,
+     "line": 350,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 377,
+     "line": 378,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 810,
+     "line": 811,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 840,
+     "line": 841,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 882,
+     "line": 883,
+     "args": ""
+    },
+    {
+     "name": "_test_farm_rules",
+     "line": 894,
      "args": ""
     }
    ],
@@ -6299,7 +6326,8 @@
     "Meta",
     "RivalState",
     "MainScript",
-    "StoreGuard"
+    "StoreGuard",
+    "FarmRules"
    ],
    "exports": [],
    "refs": [
@@ -6313,6 +6341,7 @@
     "res://data/weapons/axe.tres",
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
+    "res://game/farm_rules.gd",
     "res://game/fishing.gd",
     "res://game/main.gd",
     "res://game/main.tscn",
