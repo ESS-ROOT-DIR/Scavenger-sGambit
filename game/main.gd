@@ -962,7 +962,7 @@ func _toggle_skill_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Skills  (points: %d)" % _skill_tree.points)
+	_open_panel("Skills  (points: %d)" % _skill_tree.points, "skill")
 	for skill in _skill_tree.available():
 		_panel_button("%s (%d): %s" % [skill.title, skill.cost, skill.description],
 			_skill_tree.can_unlock(skill), _unlock_skill.bind(skill))
@@ -983,7 +983,7 @@ func _toggle_use_panel() -> void:
 		return
 	var near_shrine := Vector2(_player.global_position.x, _player.global_position.z).length() < 8.0
 	if near_shrine and _act_cleared:
-		_open_panel("Shrine draft: choose a relic")
+		_open_panel("Shrine draft: choose a relic", "use")
 		var pool: Array = []
 		for relic in _relics:
 			if not _skill_tree.is_unlocked(relic.id):
@@ -997,7 +997,7 @@ func _toggle_use_panel() -> void:
 				_panel_button("%s: %s" % [relic.title, relic.description], true,
 					_grant_relic.bind(relic))
 	else:
-		_open_panel("Meta progression  (Soul Shards: %d)" % _meta.shards)
+		_open_panel("Meta progression  (Soul Shards: %d)" % _meta.shards, "use")
 		for id in Meta.UNLOCKS:
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
@@ -1528,6 +1528,9 @@ func _tick_orbitals(delta: float) -> void:
 		var orb: MeshInstance3D = entry["node"]
 		var dist := orb.global_position.distance_to(_player.global_position)
 		var suck: bool = _portal_open or _act_cleared
+		var ground: float = _terrain.height_at(orb.global_position.x, orb.global_position.z) + 0.4
+		if orb.global_position.y > ground and not suck:
+			orb.global_position.y = maxf(orb.global_position.y - delta * 6.0, ground)
 		if suck or dist < 4.5:
 			orb.global_position = orb.global_position.move_toward(
 				_player.global_position + Vector3(0, 1, 0), delta * (18.0 if suck else 9.0))
@@ -1610,7 +1613,7 @@ func _tick_orbitals(delta: float) -> void:
 	if want > 0 and _orbital_shot <= 0.0:
 		_orbital_shot = 1.0
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 14.0:
+			if foe.global_position.distance_to(_player.global_position) < 9.0:
 				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
 				_orb_recoil = 1.0
