@@ -1387,7 +1387,7 @@ func _monk_aoe(radius: float, damage: float, label: String) -> void:
 			hit_any = true
 	if hit_any:
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), radius)
-		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 48, 8.0)
+		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(0.55, 0.42, 0.28), 64, 9.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), label, Color(1.0, 0.7, 0.3))
 		_player.press_attack()
 		_shake = maxf(_shake, 0.35)
