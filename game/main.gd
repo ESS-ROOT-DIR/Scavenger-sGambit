@@ -127,6 +127,13 @@ const CLASSES := {
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
 const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
+# Skill level gates for this game, keyed by skill id, never title:
+# a rename must not silently drop a gate. Unlisted skills open at 1.
+const SKILL_LEVEL_GATES := {
+	"vitality2": 3, "sharpness2": 3, "swift2": 3, "deadly_eye2": 3,
+	"bulwark": 4, "second_wind": 4, "killer_blow": 4, "offhand": 4,
+	"second_wind2": 6,
+}
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
@@ -689,7 +696,7 @@ func _update_phase(force: bool = false) -> void:
 		if recipe.output_weapon == null or recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
-	_touch.cooldowns["skill"] = 1.0 if _skill_tree.points > 0 else 0.0
+	_touch.cooldowns["skill"] = 1.0 if _skill_ready() else 0.0
 	var can_buy := false
 	for id in Meta.UNLOCKS:
 		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
@@ -1014,18 +1021,26 @@ func _toggle_skill_panel() -> void:
 		return
 	_open_panel("Skills  (points: %d)" % _skill_tree.points, "skill")
 	for skill in _skill_tree.available():
-		var gate := 1
-		if " II" in skill.title:
-			gate = 3
-		if skill.title in ["Bulwark", "Second Wind", "Killer Blow", "Offhand Mastery"]:
-			gate = 4
-		if skill.title in ["Second Wind II"]:
-			gate = 6
+		var gate := _skill_gate(skill)
 		_panel_button("%s (%d, Lv%d): %s" % [skill.title, skill.cost, gate, skill.description],
 			_skill_tree.can_unlock(skill) and _level >= gate, _unlock_skill.bind(skill))
 	_panel_close()
 
+func _skill_gate(skill: Resource) -> int:
+	return int(SKILL_LEVEL_GATES.get(str(skill.id), 1))
+
+## Lit means act: a point banked for a gated skill is not ready.
+func _skill_ready() -> bool:
+	for skill in _skill_tree.available():
+		if _skill_tree.can_unlock(skill) and _level >= _skill_gate(skill):
+			return true
+	return false
+
 func _unlock_skill(skill: Resource) -> void:
+	# The gate lives here, not only on the button: any caller,
+	# present or future, meets the same level rule.
+	if _level < _skill_gate(skill):
+		return
 	if _skill_tree.unlock(skill):
 		_recompute_stats(false)
 		_show_toast("Learned %s" % skill.title)

@@ -434,4 +434,35 @@ func _test_brain() -> void:
 	var wish: Vector3 = main._player._wish_dir()
 	check("movement stays camera-relative while facing differs",
 		wish.z < -0.99 and absf(wish.x) < 0.01, wish)
+	# Skill gate pins (2026-12-15): Bulwark at first level-up was
+	# Micheal's catch. Gates key on id, hold in _unlock_skill itself
+	# (not only the disabled button), and the Skills light stays
+	# dark when every affordable skill is still gated. Lit means act.
+	var by_id := {}
+	for skill in main._skill_tree.all_skills():
+		by_id[str(skill.id)] = skill
+	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 1
+		and main._skill_gate(by_id["vitality2"]) == 3
+		and main._skill_gate(by_id["bulwark"]) == 4
+		and main._skill_gate(by_id["second_wind2"]) == 6)
+	main._level = 1
+	main._skill_tree.add_points(99)
+	main._unlock_skill(by_id["vitality"])
+	var points_before: int = main._skill_tree.points
+	main._unlock_skill(by_id["bulwark"])
+	check("bulwark refused below its gate",
+		not main._skill_tree.is_unlocked("bulwark")
+		and main._skill_tree.points == points_before)
+	for id in ["sharpness", "swift", "nimble", "deadly_eye"]:
+		main._unlock_skill(by_id[id])
+	check("skills light dark when only gated skills remain",
+		main._skill_tree.points > 0 and not main._skill_ready())
+	main._level = 3
+	check("skills light lit when a gate opens", main._skill_ready())
+	main._unlock_skill(by_id["bulwark"])
+	check("bulwark still refused at level 3",
+		not main._skill_tree.is_unlocked("bulwark"))
+	main._level = 4
+	main._unlock_skill(by_id["bulwark"])
+	check("bulwark opens at level 4", main._skill_tree.is_unlocked("bulwark"))
 	main.queue_free()
