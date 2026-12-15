@@ -26,7 +26,9 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 24)
 		b.custom_minimum_size = Vector2(360, 56)
 		b.pressed.connect(func() -> void:
-			if label == "Play Matches":
+			if label == "Homestead Farm":
+				get_tree().change_scene_to_file("res://game/farm.tscn")
+			elif label == "Play Matches":
 				get_tree().change_scene_to_file("res://game/main.tscn")
 			elif label == "Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
