@@ -21,6 +21,7 @@ var move_input := Vector2.ZERO
 var climbing := false
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
+var spin_offset := 0.0
 var move_yaw := 0.0  ## camera yaw; move_input is read against this, not facing
 var facing: Vector3:
 	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
@@ -56,7 +57,8 @@ func _init() -> void:
 
 func _process(_delta: float) -> void:
 	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.
-	_visual.rotation.y = facing_yaw
+	spin_offset = move_toward(spin_offset, 0.0, _delta * 18.0)
+	_visual.rotation.y = facing_yaw + spin_offset
 
 var air_jumps := 1
 var float_mult := 0.25
