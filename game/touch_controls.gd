@@ -16,7 +16,7 @@ signal attack_pressed
 signal craft_pressed
 signal interact_pressed
 signal skill_pressed
-signal look_dragged(relative: Vector2)
+signal look_dragged(relative: Vector2, at: Vector2)
 signal zoom_changed(amount: float)
 
 var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
@@ -145,7 +145,7 @@ func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
 			if stick.length() < 0.12:
 				stick = Vector2.ZERO
 		"look":
-			look_dragged.emit(relative)
+			look_dragged.emit(relative, at)
 
 func lift(index: int) -> void:
 	_finger_pos.erase(index)
