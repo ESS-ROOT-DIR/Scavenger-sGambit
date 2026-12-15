@@ -1708,6 +1708,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 				if _player_attacker.attack(to):
 					_popup(_player.global_position + Vector3(0, 2.6, 0), "RETALIATE", Color(1, 0.85, 0.4))
 					_player.press_attack()
+	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
+		body.set_meta("monk_slow", 2.0)
+		_popup(body.global_position + Vector3(0, 2.4, 0), "SLOWED", Color(0.6, 0.85, 1.0))
 	var kb := float(hit.get("knockback", 0.0))
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
@@ -2289,7 +2292,7 @@ func _draft_and_advance(relic: Resource) -> void:
 func _advance_act() -> void:
 	for rival in _rivals:
 		rival.health_node.max_health += 15.0
-		rival.attacker.damage_scale += 0.1
+		rival.attacker.damage_scale += 0.1 + _meta.difficulty * 0.2
 	_show_toast("Rivals draft power too: +15 HP, +10% damage.")
 	_panel.visible = false
 	_panel_id = ""
