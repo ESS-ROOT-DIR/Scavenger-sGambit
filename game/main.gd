@@ -692,6 +692,14 @@ func _process(delta: float) -> void:
 	# Stick y is down-screen; move_input y is forward.
 	input += Vector2(_touch.stick.x, -_touch.stick.y)
 	_player.move_input = input.limit_length(1.0) if _started and not _run_over else Vector2.ZERO
+	# Joystick turns the camera: it swings in behind where you run,
+	# so attacking and turning never fight for the same thumb.
+	if _started and input.length() > 0.35:
+		var fwd := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		var rgt := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
+		var wish: Vector3 = (rgt * input.x + fwd * input.y).normalized()
+		var target_yaw := atan2(-wish.x, -wish.z)
+		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 2.2, 1.0))
 	_player_health.invulnerable = _player.dashing or _dev_mode
 	_player.facing_yaw = _cam_yaw
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
