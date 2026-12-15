@@ -519,7 +519,12 @@ func _scatter(act_seed: int) -> void:
 			kind = "rock"
 		elif roll > 0.52:
 			kind = "herb"
-		_nodes.append(_make_node(kind, x, z, rng))
+		var node := _make_node(kind, x, z, rng)
+		var tier_chance: float = [0.02, 0.10, 0.25, 0.45][act]
+		if kind in ["tree", "iron", "rock"] and rng.randf() < tier_chance:
+			node.set_meta("tier", 2)
+			node.scale *= 1.6
+		_nodes.append(node)
 		placed += 1
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
@@ -604,7 +609,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	if from != null and is_instance_valid(from):
 		var bag: Node = from.get_node_or_null("Inventory")
 		if bag:
-			bag.add(node.item, 1)
+			bag.add(node.item, int(node.get_meta("tier", 1)))
 			if from == _player:
 				_stats["farmed"] += 1
 				_gain_xp(1, node.global_position)
