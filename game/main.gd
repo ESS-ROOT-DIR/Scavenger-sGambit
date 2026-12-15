@@ -1574,6 +1574,15 @@ func _refresh_hotbar() -> void:
 		button.add_theme_font_size_override("font_size", 14)
 		button.pressed.connect(_equip_weapon.bind(weapon))
 		_hotbar.add_child(button)
+	var heal := Button.new()
+	heal.text = "Bandage x%d" % _bag.count("bandage")
+	heal.custom_minimum_size = Vector2(84, 48)
+	heal.add_theme_font_size_override("font_size", 14)
+	heal.disabled = _bag.count("bandage") <= 0
+	heal.pressed.connect(func() -> void:
+		_use_bandage()
+		_refresh_hotbar())
+	_hotbar.add_child(heal)
 
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon
