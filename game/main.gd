@@ -1011,11 +1011,26 @@ func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
 
 func _show_main_menu() -> void:
-	_open_panel("Scavenger's Gambit\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
-	_panel_button("Play Matches", true, _show_class_select)
-	_panel_button("Homestead Farm", true, _show_farm)
+	_open_panel("SCAVENGER'S GAMBIT\nEco-race roguelite x homestead\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
+	_panel_button("Continue", true, _show_hub)
+	_panel_button("New Game", true, _show_hub)
+	_panel_button("Settings", true, _toggle_pause_panel)
 	_panel_button("Store", true, _toggle_use_panel)
-	_panel_button("Collection", false, func() -> void: pass)
+
+func _show_hub() -> void:
+	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Potions: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
+	_panel_button("Go to Farm (walk around)", true, _enter_farm)
+	_panel_button("Play Matches", true, _show_class_select)
+	_panel_button("Store", true, _toggle_use_panel)
+	_panel_button("Main Menu", true, _show_main_menu)
+
+func _enter_farm() -> void:
+	_build_homestead()
+	_panel.visible = false
+	_panel_id = ""
+	_started = false
+	_show_toast("Homestead: walk to pond/plots/furnace, Craft button interacts")
+	_show_farm()
 
 func _show_class_select() -> void:
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
