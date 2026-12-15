@@ -30,12 +30,12 @@ var _pinch_dist := 0.0
 
 const STICK_RADIUS := 95.0
 const BUTTONS := {
-	"attack": {"label": "Attack", "radius": 74.0, "offset": Vector2(-255, -115)},
-	"jump": {"label": "Jump", "radius": 64.0, "offset": Vector2(-105, -115)},
-	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-405, -115)},
-	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-255, -262)},
-	"interact": {"label": "Use", "radius": 48.0, "offset": Vector2(-105, -262)},
-	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-405, -262)},
+	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
+	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-110, -110)},
+	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-370, -110)},
+	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-240, -240)},
+	"interact": {"label": "Use", "radius": 48.0, "offset": Vector2(-110, -240)},
+	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-370, -240)},
 }
 
 func _ready() -> void:

@@ -6,8 +6,12 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(150, 150)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+var _t := 0.0
+func _process(delta: float) -> void:
+	_t += delta
+	if _t > 0.25:
+		_t = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))

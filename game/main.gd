@@ -1471,7 +1471,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	_disable_body(creature)
 	creature.visible = false
 	if _sound:
-		_sound.play("die")
+		_sound.play_at("die", creature.global_position)
 	if creature.health_node.last_attacker == _player:
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2)
@@ -1850,7 +1850,7 @@ func _tick_orbitals(delta: float) -> void:
 			_blood(_player.global_position + Vector3(0, 1, 0), 40.0)
 			_popup(_player.global_position + Vector3(0, 3, 0), "NOVA", Color(1, 0.6, 0.3))
 			if _sound:
-				_sound.play("explode")
+				_sound.play_at("explode", _player.global_position)
 	if _effect("auto_volley") > 0.0:
 		_auto_timers["volley"] = float(_auto_timers["volley"]) - delta * proc_rate
 		if float(_auto_timers["volley"]) <= 0.0:
@@ -1898,7 +1898,7 @@ func _tick_orbitals(delta: float) -> void:
 					"mode": "projectile", "team": "player", "from": _player})
 				_popup(best.global_position + Vector3(0, 3, 0), "LIGHTNING", Color(0.7, 0.85, 1.0))
 				if _sound:
-					_sound.play("explode")
+					_sound.play_at("explode", _player.global_position)
 
 func _tick_run_loop(_delta: float) -> void:
 	if not _portal_open and elapsed >= RunConfig.act_length(act):
@@ -2100,7 +2100,7 @@ func _refresh_hotbar() -> void:
 	var keys := ["1","2","3","4","5","6","7","8","9","0"]
 	for i in 10:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(62, 48)
+		button.custom_minimum_size = Vector2(68, 56)
 		button.add_theme_font_size_override("font_size", 12)
 		if i < _abilities.weapons.size():
 			var weapon: Resource = _abilities.weapons[i]
@@ -2194,12 +2194,12 @@ func _tick_creatures(_delta: float) -> void:
 	for creature in _creatures:
 		if creature.kind == "beast":
 			creature.speed_scale = 0.8
-			var chase: float = float(creature.get_meta("chase_left", 8.0))
+			var chase: float = float(creature.get_meta("chase_left", 5.0))
 			if creature.global_position.distance_to(_player.global_position) < 20.0:
 				chase -= _delta
 				if chase <= 0.0:
 					creature.brain.enabled = false
-					creature.set_meta("chase_left", 8.0)
+					creature.set_meta("chase_left", 5.0)
 					creature.set_meta("rest_left", 5.0)
 				else:
 					creature.set_meta("chase_left", chase)
