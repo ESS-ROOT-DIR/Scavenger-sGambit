@@ -59,7 +59,7 @@ func acquire(kind: String) -> Node3D:
 	if not _free[kind].is_empty():
 		_stats["hits"] += 1
 		return _free[kind].pop_back()
-	var total := _free[kind].size() + _live_count(kind)
+	var total: int = _free[kind].size() + _live_count(kind)
 	if total >= int(CAPS[kind]):
 		# Cap hit: recycle the oldest live entry of this kind.
 		for entry in _live:

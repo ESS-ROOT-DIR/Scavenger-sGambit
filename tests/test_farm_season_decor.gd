@@ -13,7 +13,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _named(root: Node, part_name: String) -> int:
-	var n := 1 if root.name == part_name else 0
+	var n := 1 if str(root.get_meta("part", "")) == part_name else 0
 	for child in root.get_children():
 		n += _named(child, part_name)
 	return n
@@ -33,7 +33,8 @@ func _init() -> void:
 	var spring := Decor.build(host, "spring")
 	check("spring blossom trees and bunting",
 		_named(spring["root"], "BlossomTree") == 2
-		and _named(spring["root"], "Flag") == 9)
+		and _named(spring["root"], "Flag") == 9,
+		[_named(spring["root"], "BlossomTree"), _named(spring["root"], "Flag")])
 	var summer := Decor.build(host, "summer")
 	check("summer shade sail and sunflowers",
 		_named(summer["root"], "ShadeSail") == 1
@@ -47,7 +48,8 @@ func _init() -> void:
 	check("winter wreaths snowmen icicles",
 		_named(winter["root"], "Wreath") == 2
 		and _named(winter["root"], "Snowman") == 2
-		and _named(winter["root"], "Icicle") == 12)
+		and _named(winter["root"], "Icicle") == 12,
+		[_named(winter["root"], "Wreath"), _named(winter["root"], "Snowman"), _named(winter["root"], "Icicle")])
 	var plain := Decor.build(host, "monsoon")
 	check("unknown season falls back plain",
 		plain["season"] == ""
