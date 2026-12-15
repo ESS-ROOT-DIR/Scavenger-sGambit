@@ -106,6 +106,7 @@ var _rerolled := false
 var _pending_hits: Array = []
 var _fall_peak := 0.0
 var _dev_mode := false
+var _dev_full := false
 var _orbital_shot := 0.0
 var _pre_farm_weapon: Resource
 var _farming := false
@@ -895,7 +896,7 @@ func _show_class_select() -> void:
 		_meta.wipe()
 		_orbitals.clear()
 		_reset_run(true))
-	_panel_button("Dev god mode: %s (tap to toggle, G in game)" % ("ON" if _dev_mode else "OFF"),
+	_panel_button("Dev mode: %s (tap cycle OFF/GOD/FULL, G in game)" % ("FULL" if _dev_full else "GOD" if _dev_mode else "OFF"),
 		true, func() -> void:
 			_toggle_dev_mode()
 			_show_class_select())
@@ -918,8 +919,28 @@ func _show_class_select() -> void:
 	_panel_box.add_child(seed_row)
 
 func _toggle_dev_mode() -> void:
-	_dev_mode = not _dev_mode
-	_show_toast("Dev god mode %s: you cannot die, everything else normal" % ("ON" if _dev_mode else "OFF"))
+	if not _dev_mode:
+		_dev_mode = true
+		_dev_full = false
+		_show_toast("Dev GOD: you cannot die, everything else normal")
+	elif not _dev_full:
+		_dev_full = true
+		for recipe in _recipes:
+			if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
+				_abilities.weapons.append(recipe.output_weapon)
+		for id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "herb"]:
+			_bag.add(_items[id], 20)
+		for relic in _relics:
+			_skill_tree.grant(relic)
+		_skill_tree.add_points(20)
+		_meta.earn(500)
+		_recompute_stats(true)
+		_refresh_hotbar()
+		_show_toast("Dev FULL: endgame god, everything granted")
+	else:
+		_dev_mode = false
+		_dev_full = false
+		_show_toast("Dev mode OFF")
 
 func _start_run(class_id: String) -> void:
 	_class_id = class_id
