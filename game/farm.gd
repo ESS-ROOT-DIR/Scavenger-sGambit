@@ -44,13 +44,8 @@ func _ready() -> void:
 	e.background_color = FarmWeather.sky_color(weather, phase)
 	env.environment = e
 	add_child(env)
-	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
-	_box(Vector3(-18,0.06,-14), Vector3(20,0.12,16), Color(0.02,0.12,0.35))
-	for i in 28:
-		var t := float(i)/28.0*TAU
-		_box(Vector3(-18+cos(t)*10.2,0.35,-14+sin(t)*8.2), Vector3(0.8,0.45,0.8), Color(0.45,0.45,0.5))
-	for i in 10:
-		_box(Vector3(-24+i*1.4,0.08,-14+((i%3)-1)*2.5), Vector3(1.0,0.08,1.0), Color(0.2,0.65,0.3), false)
+	_box(Vector3(10,-0.5,0), Vector3(40,1,60), Color(0.3,0.65,0.3))
+	_box(Vector3(-20,-0.5,14), Vector3(20,1,32), Color(0.3,0.65,0.3))
 	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
