@@ -1332,6 +1332,34 @@ func _enable_body(body: Node3D) -> void:
 	if body.get("brain") != null and _started:
 		body.brain.enabled = true
 
+func _blood(at: Vector3, amount: float) -> void:
+	var particles := GPUParticles3D.new()
+	particles.amount = clampi(int(amount), 6, 32)
+	particles.lifetime = 0.55
+	particles.one_shot = true
+	particles.explosiveness = 0.9
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 55.0
+	mat.initial_velocity_min = 2.0
+	mat.initial_velocity_max = 5.0
+	mat.gravity = Vector3(0, -9.0, 0)
+	mat.scale_min = 0.04
+	mat.scale_max = 0.10
+	mat.color = Color(0.75, 0.05, 0.08)
+	particles.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.12, 0.12)
+	var qmat := StandardMaterial3D.new()
+	qmat.albedo_color = Color(0.75, 0.05, 0.08)
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = qmat
+	particles.draw_pass_1 = quad
+	add_child(particles)
+	particles.global_position = at
+	particles.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(particles.queue_free)
+
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	# Auto-retaliate: melee in hand, facing the attacker, in range.
 	if body == _player and _started and not _run_over:
@@ -1351,6 +1379,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
 	if amount > 0.0:
+		_blood(body.global_position + Vector3(0, 1.2, 0), amount)
 		_popup(body.global_position + Vector3(0, 2.4, 0),
 			str(int(round(amount))), Color(1.0, 0.85, 0.4))
 		_beep(220.0, 0.07)

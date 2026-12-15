@@ -23,6 +23,11 @@ const HELD := {
 	"Shortbow": [[Vector3(0.05, 0.05, 0.55), Vector3(0, -0.05, 0), WOOD]],
 	"Sling": [[Vector3(0.12, 0.12, 0.12), Vector3(0, -0.14, 0), WOOD]],
 	"Blowgun": [[Vector3(0.05, 0.75, 0.05), Vector3(0, -0.3, 0), WOOD]],
+	"Arc Staff": [[Vector3(0.06, 1.1, 0.06), Vector3(0, -0.4, 0), Color(0.5, 0.3, 0.9)]],
+	"Greatsword": [[Vector3(0.09, 1.1, 0.14), Vector3(0, -0.55, 0), METAL]],
+	"Chakram": [[Vector3(0.35, 0.35, 0.05), Vector3(0, -0.2, 0), METAL]],
+	"Repeater Crossbow": [[Vector3(0.08, 0.08, 0.7), Vector3(0, -0.1, -0.2), WOOD]],
+	"Claws": [[Vector3(0.25, 0.05, 0.3), Vector3(0, -0.15, -0.1), METAL]],
 }
 
 var body: Node
@@ -33,10 +38,15 @@ var _style := "punch"
 var _left := false
 var _shown := ""
 var _held: Array = []
+var _attack_time := ATTACK_TIME
+var _flinch := 0.0
+func flinch() -> void:
+	_flinch = 1.0
 
 func play(weapon: Resource) -> void:
 	_style = STYLES.get(str(weapon.get("title")) if weapon else "", "punch")
 	_attack = 0.0
+	_attack_time = clampf(float(weapon.cooldown) * 0.8, 0.18, 0.7) if weapon else ATTACK_TIME
 	_left = _style == "punch" and not _left
 
 func _process(delta: float) -> void:
@@ -44,7 +54,8 @@ func _process(delta: float) -> void:
 		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	_phase += delta * speed * 2.0
-	_attack = minf(_attack + delta / ATTACK_TIME, 1.0)
+	_attack = minf(_attack + delta / _attack_time, 1.0)
+	_flinch = maxf(_flinch - delta * 6.0, 0.0)
 	var attacker := body.get_node_or_null("Attacker")
 	if attacker and attacker.weapon:
 		show_weapon(str(attacker.weapon.get("title")))
