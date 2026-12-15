@@ -402,6 +402,12 @@ func build_act(new_act: int) -> void:
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
 	_build_structures(act_seed, str(info["scaffold_biome"]))
+	_nav_grid = preload("res://addons/nav/nav_grid.gd").new()
+	_nav_grid.bounds = Rect2(-57, -57, 114, 114)
+	_nav_grid.cell = 2.0
+	_nav_grid.height_func = _terrain.height_at
+	_nav_grid.slope_func = _terrain.slope_at
+	_nav_grid.max_slope = 0.90
 	_scatter(act_seed)
 	_spires(act_seed)
 	_spawn_creatures(act_seed)
@@ -1019,6 +1025,7 @@ func _place_turret() -> void:
 		_panel.visible = false
 
 var _traps: Array = []
+var _nav_grid: Resource
 func _place_trap() -> void:
 	if _bag.remove("wood", 2) and _bag.remove("rope", 1):
 		var trap := MeshInstance3D.new()
@@ -1526,8 +1533,26 @@ func _wire_brain(body: Node3D) -> void:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
-	brain.sight = 70.0
-	brain.engage_range = 70.0
+	brain.sight = 45.0
+	brain.engage_range = 45.0
+	if body.get_node_or_null("Navigator") == null:
+		var nav: Node = preload("res://addons/nav/navigator.gd").new()
+		nav.name = "Navigator"
+		body.add_child(nav)
+	body.get_node("Navigator").grid = _nav_grid
+	brain.navigator = body.get_node("Navigator")
+	brain.sees_finder = func(t: Node3D) -> bool:
+		if t == null or not is_instance_valid(t):
+			return false
+		if body.global_position.distance_to(t.global_position) > brain.sight:
+			return false
+		var space := body.get_world_3d().direct_space_state
+		var query := PhysicsRayQueryParameters3D.create(
+			body.global_position + Vector3(0, 1.4, 0),
+			t.global_position + Vector3(0, 1.0, 0))
+		query.exclude = [body.get_rid()] if body is CollisionObject3D else []
+		var hit := space.intersect_ray(query)
+		return hit.is_empty() or hit.get("collider") == t
 	brain.aggression = 0.75
 	brain.aggression_vs_player = true
 	brain.u_farm = 55.0
@@ -2049,7 +2074,7 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 	_hotbar.anchor_bottom = 1.0
 	_hotbar.offset_left = -340
 	_hotbar.offset_right = 340
-	_hotbar.offset_top = -116
+	_hotbar.offset_top = -64
 	_hotbar.offset_bottom = -8
 	_hotbar.add_theme_constant_override("separation", 8)
 	layer.add_child(_hotbar)
@@ -2060,8 +2085,8 @@ func _refresh_hotbar() -> void:
 		return
 	for child in _hotbar.get_children():
 		child.queue_free()
-	var keys := ["1","2","3","4","5","6","7","8","9","0","Q","W","E","R","T","Y","U","I","O","P"]
-	for i in 20:
+	var keys := ["1","2","3","4","5","6","7","8","9","0"]
+	for i in 10:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(62, 48)
 		button.add_theme_font_size_override("font_size", 12)
