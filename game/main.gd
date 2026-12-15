@@ -733,10 +733,10 @@ func _process(delta: float) -> void:
 		var rgt := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
 		var wish: Vector3 = (rgt * input.x + fwd * input.y).normalized()
 		var target_yaw := atan2(-wish.x, -wish.z)
-		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.45, 1.0))
-		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 14.0, 1.0))
+		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.7, 1.0))
+		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 8.0, 1.0))
 	_player_health.invulnerable = _player.dashing or _dev_mode
-	_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 14.0, 1.0))
+	_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 8.0, 1.0))
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
 		_player.press_jump()
 		if _sound:
