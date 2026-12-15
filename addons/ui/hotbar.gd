@@ -108,8 +108,6 @@ func _auto_assign() -> void:
 				if w == null:
 					continue
 				var wid := str(w.title).to_lower()
-				if wid == "fists":
-					continue
 				if not _slots.has(wid):
 					_place_first_free(wid, 0)
 
@@ -351,6 +349,9 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	style.shadow_size = 6
 	style.shadow_offset = Vector2(0, 3)
 	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_stylebox_override("hover", style)
+	button.add_theme_stylebox_override("pressed", style)
+	button.add_theme_stylebox_override("focus", style)
 	var lum := 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
 	button.add_theme_color_override("font_color", Color(0.15, 0.15, 0.15) if lum > 0.6 else Color.WHITE)
 	var art: Control = button.get_node_or_null("Art")
