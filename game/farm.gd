@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-18,0.1,-14), Vector3(20,0.2,16), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.35,-8), Vector3(6,0.7,6), Color(0.4,0.25,0.12), true)
+	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
@@ -107,7 +107,8 @@ func _physics_process(delta: float) -> void:
 	player.move_input = Vector2(input.x, -input.y)
 	player.move_yaw = cam_yaw
 	if input.length() > 0.1:
-		player.facing_yaw = cam_yaw + atan2(-input.x, input.y)
+		var wish: Vector3 = player._wish_dir()
+		player.facing_yaw = atan2(-wish.x, -wish.z)
 	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
 	cam.look_at(player.position + Vector3.UP)
 
