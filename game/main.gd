@@ -788,15 +788,7 @@ func _show_class_select() -> void:
 
 func _toggle_dev_mode() -> void:
 	_dev_mode = not _dev_mode
-	if _dev_mode:
-		for id in _items:
-			_bag.add(_items[id], 20)
-		for recipe in _recipes:
-			if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
-				_abilities.weapons.append(recipe.output_weapon)
-		_meta.earn(100)
-		_refresh_hotbar()
-	_show_toast("Dev god mode %s: cannot die, bag and armory open" % ("ON" if _dev_mode else "OFF"))
+	_show_toast("Dev god mode %s: you cannot die, everything else normal" % ("ON" if _dev_mode else "OFF"))
 
 func _start_run(class_id: String) -> void:
 	_class_id = class_id
@@ -830,7 +822,7 @@ func _toggle_craft_panel() -> void:
 	_open_panel("Craft", "craft")
 	for recipe in _recipes:
 		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
-				and not _meta.has_unlock("armory") and not _dev_mode:
+				and not _meta.has_unlock("armory"):
 			_panel_button("%s: locked in The Armory (meta)" % recipe.title, false, func() -> void: pass)
 			continue
 		var costs: Array[String] = []
