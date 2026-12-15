@@ -933,7 +933,7 @@ func _show_class_select() -> void:
 		_meta.wipe()
 		_orbitals.clear()
 		_reset_run(true))
-	_panel_button("Dev mode: %s (tap cycle OFF/GOD/FULL, G in game)" % ("FULL" if _dev_full else "GOD" if _dev_mode else "OFF"),
+	_panel_button("Dev mode: %s (tap cycle OFF/GOD/ASCENDED, G in game)" % ("ASCENDED" if _dev_full else "GOD" if _dev_mode else "OFF"),
 		true, func() -> void:
 			_toggle_dev_mode()
 			_show_class_select())
