@@ -82,7 +82,7 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
 
 ## Tests and CI
 
-- `tests/test_scaffold.gd`: headless suite, 156 checks at last
+- `tests/test_scaffold.gd`: headless suite, 185 checks at last
   landing. Run config, seeds, heightmap, skills, draft, brain
   stack, run loop, creatures, hotbar, panels, aim, latch.
 - `.github/workflows/tests.yml`: Godot 4.8 headless import,
@@ -115,5 +115,5 @@ provenance in `VENDORED.md`. Design contract in `docs/SCHEMA.md`.
   paused swipe look camera only, swipe signal pinned by suite.
 - Sky, phase fog, farm particles and chop sound, iron scarce
   Act 1 (4%), tier resources late acts.
-- Suite 156 PASS, CI floor 156. Starfall Arcanist and Healer
+- Suite 185 PASS, CI floor 185. Starfall Arcanist and Healer
   designed, not yet playable. Phantom and music pending.

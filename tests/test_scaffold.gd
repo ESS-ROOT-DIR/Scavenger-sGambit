@@ -8,6 +8,8 @@ const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
+const Fishing := preload("res://game/fishing.gd")
+const Meta := preload("res://game/meta.gd")
 
 var failures := 0
 
@@ -22,6 +24,7 @@ func _init() -> void:
 	_test_heightmap()
 	_test_skill_pools()
 	_test_draft()
+	_test_fishing()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -231,6 +234,103 @@ func _test_main_scene() -> void:
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
+
+func _test_fishing() -> void:
+	check("fishing order covers the whole pond table",
+		Fishing.ORDER.size() == Fishing.FISH.size()
+		and Fishing.ORDER.all(func(id): return Fishing.FISH.has(id)))
+	check("farm clock: noon is day", Fishing.farm_phase(12) == "day")
+	check("farm clock: 18h is dusk", Fishing.farm_phase(18) == "dusk")
+	check("farm clock: 2am is night", Fishing.farm_phase(2) == "night")
+	check("farm clock: 5am is still night", Fishing.farm_phase(5) == "night")
+	check("carp bites by day only",
+		Fishing.bite_ok("carp", "day") and not Fishing.bite_ok("carp", "night"))
+	check("eel bites at night only",
+		Fishing.bite_ok("eel", "night") and not Fishing.bite_ok("eel", "day"))
+	check("catfish bites at dusk only",
+		Fishing.bite_ok("catfish", "dusk") and not Fishing.bite_ok("catfish", "day"))
+	check("minnow bites at any hour",
+		Fishing.bite_ok("minnow", "day") and Fishing.bite_ok("minnow", "night"))
+	check("unknown fish never bites", not Fishing.bite_ok("ghost", "day"))
+	check("cast within 50ms is perfect",
+		Fishing.quality_from_error(50.0) == "perfect" and Fishing.quality_from_error(-50.0) == "perfect")
+	check("cast within 150ms is good",
+		Fishing.quality_from_error(51.0) == "good" and Fishing.quality_from_error(-150.0) == "good")
+	check("cast past 150ms is a miss",
+		Fishing.quality_from_error(151.0) == "miss" and Fishing.quality_from_error(-400.0) == "miss")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var miss_rare := 0
+	var miss_caught := 0
+	for i in 500:
+		var missed := Fishing.pick_fish(rng, "day", "miss")
+		if missed != "":
+			miss_caught += 1
+		if missed != "" and int(Fishing.FISH[missed]["rarity"]) > 0:
+			miss_rare += 1
+	check("a miss lands only common fish", miss_rare == 0 and miss_caught == 500,
+		[miss_rare, miss_caught])
+	rng.seed = 7
+	var night_bad := false
+	var eels := 0
+	for i in 500:
+		var night_catch := Fishing.pick_fish(rng, "night", "good")
+		if night_catch == "carp" or night_catch == "catfish":
+			night_bad = true
+		if night_catch == "eel":
+			eels += 1
+	check("night never lands day or dusk fish", not night_bad)
+	check("night does land eels", eels > 0, eels)
+	var a := RandomNumberGenerator.new()
+	var b := RandomNumberGenerator.new()
+	a.seed = 99
+	b.seed = 99
+	var same := true
+	for i in 50:
+		if Fishing.pick_fish(a, "day", "good") != Fishing.pick_fish(b, "day", "good"):
+			same = false
+	check("same seed reproduces the same catches", same)
+	var rare_by_quality := {"good": 0, "perfect": 0}
+	for quality in ["good", "perfect"]:
+		rng.seed = 31337
+		var rare := 0
+		for i in 4000:
+			var caught := Fishing.pick_fish(rng, "day", quality)
+			if int(Fishing.FISH[caught]["rarity"]) >= 1:
+				rare += 1
+		rare_by_quality[quality] = rare
+	check("perfect cast raises the rare share",
+		rare_by_quality["perfect"] > rare_by_quality["good"], rare_by_quality)
+	check("minnow hook window holds at 500ms",
+		Fishing.hook_ok("minnow", 500.0) and not Fishing.hook_ok("minnow", 501.0))
+	check("ember koi hook window is the tightest",
+		Fishing.hook_ok("ember_koi", 250.0) and not Fishing.hook_ok("ember_koi", 251.0))
+	check("negative reaction never hooks", not Fishing.hook_ok("minnow", -1.0))
+	check("unknown fish never hooks", not Fishing.hook_ok("ghost", 10.0))
+	var legacy := Meta.new()
+	legacy.apply_parsed({"fish": 3})
+	check("legacy fish count migrates to minnows",
+		legacy.fish_total() == 3 and int(legacy.fish_stock.get("minnow", 0)) == 3,
+		legacy.fish_stock)
+	var stock := Meta.new()
+	stock.apply_parsed({"fish_stock": {"eel": 2, "ghost": 5, "carp": 0}, "fish": 99, "version": 2})
+	check("saved stock drops unknown ids and empty entries",
+		stock.fish_total() == 2 and not stock.fish_stock.has("ghost") and not stock.fish_stock.has("carp"),
+		stock.fish_stock)
+	stock.add_fish("carp")
+	check("take_fish walks the pond order", stock.take_fish() == "carp")
+	check("take_fish then moves on to eels",
+		stock.take_fish() == "eel" and stock.fish_total() == 1)
+	var empty := Meta.new()
+	check("empty stock cooks nothing", empty.take_fish() == "" and empty.fish_total() == 0)
+	var casts_before := stock.fish_casts
+	var cast_rng := stock.next_cast_rng()
+	check("each cast advances the save counter",
+		stock.fish_casts == casts_before + 1 and cast_rng is RandomNumberGenerator)
+	var m1 := Meta.new()
+	var m2 := Meta.new()
+	check("same save state gives the same cast roll",
+		m1.next_cast_rng().randf() == m2.next_cast_rng().randf())
 
 func _test_textures() -> void:
 	Textures.set_quality("normal")

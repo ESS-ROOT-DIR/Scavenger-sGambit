@@ -21,6 +21,7 @@ const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Meta := preload("res://game/meta.gd")
+const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
 const Health := preload("res://addons/combat/health.gd")
@@ -1240,18 +1241,23 @@ func _show_farm() -> void:
 		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 		_show_toast("Battle elixir: haste and healing.")
 		_panel.visible = false)
-	_panel_button("Fish pond (timing cast, 6 fish)", true, func() -> void:
-		_meta.fish += 1
+	_panel_button("Cast line at the pond (good cast)", true, func() -> void:
+		var hour: int = Time.get_datetime_dict_from_system()["hour"]
+		var caught := Fishing.pick_fish(_meta.next_cast_rng(), Fishing.farm_phase(hour), "good")
+		if caught == "":
+			_show_toast("Nothing bit.")
+		else:
+			_meta.add_fish(caught)
+			_show_toast("Caught a %s. Fish: %d" % [Fishing.FISH[caught]["title"], _meta.fish_total()])
 		_meta.save_meta()
-		_show_toast("Caught a fish. Fish: %d" % _meta.fish)
 		_show_farm())
 	_panel_button("Build Furnace (4 iron from matches)", not _meta.furnace and _bag.count("iron_ore") >= 4, func() -> void:
 		_bag.remove("iron_ore", 4)
 		_meta.furnace = true
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Cook meal at Furnace (1 fish)", _meta.furnace and _meta.fish > 0, func() -> void:
-		_meta.fish -= 1
+	_panel_button("Cook meal at Furnace (1 fish)", _meta.furnace and _meta.fish_total() > 0, func() -> void:
+		_meta.take_fish()
 		_meta.meals += 1
 		var rng := RandomNumberGenerator.new()
 		rng.seed = _meta.runs * 7919 + _meta.meals * 104729
