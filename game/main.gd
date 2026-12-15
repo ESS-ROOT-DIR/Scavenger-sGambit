@@ -2086,6 +2086,7 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 	_hotbar = preload("res://addons/ui/hotbar.gd").new()
 	_hotbar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_hotbar)
+	layer.move_child(_touch, layer.get_child_count() - 1)
 	_hotbar.bind(_bag, _player)
 	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
 		_equipped = _player_attacker.weapon
