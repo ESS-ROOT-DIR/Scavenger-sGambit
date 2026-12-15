@@ -1006,8 +1006,15 @@ func _toggle_skill_panel() -> void:
 		return
 	_open_panel("Skills  (points: %d)" % _skill_tree.points, "skill")
 	for skill in _skill_tree.available():
-		_panel_button("%s (%d): %s" % [skill.title, skill.cost, skill.description],
-			_skill_tree.can_unlock(skill), _unlock_skill.bind(skill))
+		var gate := 1
+		if " II" in skill.title:
+			gate = 3
+		if skill.title in ["Bulwark", "Second Wind", "Killer Blow", "Offhand Mastery"]:
+			gate = 4
+		if skill.title in ["Second Wind II"]:
+			gate = 6
+		_panel_button("%s (%d, Lv%d): %s" % [skill.title, skill.cost, gate, skill.description],
+			_skill_tree.can_unlock(skill) and _level >= gate, _unlock_skill.bind(skill))
 	_panel_close()
 
 func _unlock_skill(skill: Resource) -> void:
