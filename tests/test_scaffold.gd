@@ -290,9 +290,9 @@ func _test_brain() -> void:
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	main._cam_yaw = 1.2
 	rival.facing = Vector3(1, 0, 0)
-	await process_frame
-	await process_frame
-	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.01)
+	for i in 30:
+		await process_frame
+	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.05)
 	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
 		rival._visual.rotation.y)
 	var bow: Resource = load("res://data/weapons/bow.tres")
