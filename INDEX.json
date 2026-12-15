@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 169,
+ "file_count": 170,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5867,
-   "bytes": 177430
+   "lines": 5901,
+   "bytes": 178088
   },
   {
    "path": "INDEX.md",
@@ -813,70 +813,85 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 157,
-   "bytes": 5524,
+   "lines": 182,
+   "bytes": 6453,
    "functions": [
     {
      "name": "load_meta",
-     "line": 48,
+     "line": 51,
      "args": ""
     },
     {
+     "name": "ensure_rivals",
+     "line": 63,
+     "args": "roll: int = 0"
+    },
+    {
+     "name": "rival",
+     "line": 67,
+     "args": "name: String"
+    },
+    {
      "name": "apply_parsed",
-     "line": 57,
-     "args": "parsed: Dictionary",
+     "line": 74,
+     "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 80,
+     "line": 101,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 91,
-     "args": ""
+     "line": 112,
+     "args": "roll: int = 0, persist: bool = true"
     },
     {
-     "name": "save_meta",
-     "line": 106,
-     "args": ""
-    },
-    {
-     "name": "earn",
-     "line": 113,
-     "args": "amount: int"
-    },
-    {
-     "name": "has_unlock",
-     "line": 117,
-     "args": "id: String"
-    },
-    {
-     "name": "buy_unlock",
-     "line": 120,
-     "args": "id: String"
-    },
-    {
-     "name": "fish_total",
+     "name": "to_dict",
      "line": 131,
      "args": ""
     },
     {
+     "name": "save_meta",
+     "line": 133,
+     "args": ""
+    },
+    {
+     "name": "earn",
+     "line": 138,
+     "args": "amount: int"
+    },
+    {
+     "name": "has_unlock",
+     "line": 142,
+     "args": "id: String"
+    },
+    {
+     "name": "buy_unlock",
+     "line": 145,
+     "args": "id: String"
+    },
+    {
+     "name": "fish_total",
+     "line": 156,
+     "args": ""
+    },
+    {
      "name": "add_fish",
-     "line": 137,
+     "line": 162,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 142,
+     "line": 167,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 153,
+     "line": 178,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     }
@@ -885,12 +900,14 @@
    "consts": [
     "PATH",
     "SAVE_VERSION",
+    "RivalState",
     "Fishing",
     "UNLOCKS"
    ],
    "exports": [],
    "refs": [
-    "res://game/fishing.gd"
+    "res://game/fishing.gd",
+    "res://game/rival_state.gd"
    ],
    "extends": "RefCounted",
    "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins."
@@ -1098,6 +1115,73 @@
     "res://data/weapons/fists.tres"
    ],
    "doc": "One rival scavenger on the full Hero3D stack: motor body, Health, Inventory, Crafting, Attacker, Brain, limb animation. Same rules as the player: fists at spawn, farms, crafts from its own bag, fights with what it built."
+  },
+  {
+   "path": "game/rival_state.gd",
+   "kind": "gd",
+   "lines": 67,
+   "bytes": 2918,
+   "functions": [
+    {
+     "name": "assign",
+     "line": 15,
+     "args": "world_seed: int"
+    },
+    {
+     "name": "fresh",
+     "line": 31,
+     "args": "kind: String, sub_seed: int"
+    },
+    {
+     "name": "build",
+     "line": 33,
+     "args": "world_seed: int, saved: Variant"
+    },
+    {
+     "name": "cap_of",
+     "line": 50,
+     "args": "e: Dictionary"
+    },
+    {
+     "name": "add_friendship",
+     "line": 52,
+     "args": "e: Dictionary, amount: int"
+    },
+    {
+     "name": "betray",
+     "line": 58,
+     "args": "e: Dictionary"
+    },
+    {
+     "name": "hearts_of",
+     "line": 61,
+     "args": "e: Dictionary"
+    },
+    {
+     "name": "tier_of",
+     "line": 63,
+     "args": "e: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "NAMES",
+    "FRIENDLY",
+    "NEUTRAL",
+    "NEVER",
+    "KINDS",
+    "SPLIT",
+    "BASE_CAP",
+    "BETRAYAL_DROP",
+    "CAP_FLOOR",
+    "SALT",
+    "TIERS",
+    "INT_KEYS",
+    "BOOL_KEYS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted"
   },
   {
    "path": "game/run_config.gd",
@@ -5797,67 +5881,72 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 803,
-   "bytes": 36407,
+   "lines": 836,
+   "bytes": 37883,
    "functions": [
     {
      "name": "check",
-     "line": 16,
+     "line": 18,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "_init",
-     "line": 21,
+     "line": 23,
      "args": ""
     },
     {
      "name": "_test_run_config",
-     "line": 35,
+     "line": 38,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 53,
+     "line": 56,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 66,
+     "line": 69,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 79,
+     "line": 82,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 96,
+     "line": 99,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 110,
+     "line": 113,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 238,
+     "line": 241,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 335,
+     "line": 338,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 344,
+     "line": 347,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 372,
+     "line": 375,
+     "args": ""
+    },
+    {
+     "name": "_test_rival_state",
+     "line": 808,
      "args": ""
     }
    ],
@@ -5869,7 +5958,9 @@
     "Textures",
     "TouchControls",
     "Fishing",
-    "Meta"
+    "Meta",
+    "RivalState",
+    "MainScript"
    ],
    "exports": [],
    "refs": [
@@ -5884,8 +5975,10 @@
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
     "res://game/fishing.gd",
+    "res://game/main.gd",
     "res://game/main.tscn",
     "res://game/meta.gd",
+    "res://game/rival_state.gd",
     "res://game/touch_controls.gd"
    ],
    "extends": "SceneTree",

@@ -1,0 +1,67 @@
+extends RefCounted
+const NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
+const FRIENDLY := "friendly"
+const NEUTRAL := "neutral"
+const NEVER := "never"
+const KINDS := [FRIENDLY, NEUTRAL, NEVER]
+const SPLIT := {"friendly": 2, "neutral": 3, "never": 2}
+const BASE_CAP := {"friendly": 1000, "neutral": 600, "never": 100}
+const BETRAYAL_DROP := 200
+const CAP_FLOOR := 100
+const SALT := 48611
+const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
+const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked"]
+const BOOL_KEYS := ["furnace", "met", "discovered"]
+static func assign(world_seed: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed * 2654435761 + SALT
+	var order: Array = NAMES.duplicate()
+	for k in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, k)
+		var tmp: String = order[k]
+		order[k] = order[j]
+		order[j] = tmp
+	var out := {}
+	var idx := 0
+	for kind in KINDS:
+		for _n in int(SPLIT[kind]):
+			out[order[idx]] = kind
+			idx += 1
+	return out
+static func fresh(kind: String, sub_seed: int) -> Dictionary:
+	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0}
+static func build(world_seed: int, saved: Variant) -> Dictionary:
+	var kinds := assign(world_seed)
+	var out := {}
+	for i in NAMES.size():
+		var name: String = NAMES[i]
+		var e := fresh(str(kinds[name]), world_seed * 31 + i)
+		if saved is Dictionary and saved.get(name) is Dictionary:
+			var src: Dictionary = saved[name]
+			for key in INT_KEYS:
+				e[key] = maxi(0, int(src.get(key, e[key])))
+			for key in BOOL_KEYS:
+				e[key] = bool(src.get(key, e[key]))
+			if src.get("fish_stock") is Dictionary:
+				e["fish_stock"] = src["fish_stock"]
+		e["friendship"] = mini(int(e["friendship"]), cap_of(e))
+		out[name] = e
+	return out
+static func cap_of(e: Dictionary) -> int:
+	return maxi(CAP_FLOOR, int(BASE_CAP[e["disposition"]]) - BETRAYAL_DROP * int(e["betrayals"]))
+static func add_friendship(e: Dictionary, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var before := int(e["friendship"])
+	e["friendship"] = mini(before + amount, cap_of(e))
+	return int(e["friendship"]) - before
+static func betray(e: Dictionary) -> void:
+	e["betrayals"] = int(e["betrayals"]) + 1
+	e["friendship"] = mini(int(e["friendship"]), cap_of(e))
+static func hearts_of(e: Dictionary) -> int:
+	return mini(10, int(e["friendship"]) / 100)
+static func tier_of(e: Dictionary) -> String:
+	for t in TIERS:
+		if int(e["friendship"]) >= int(t[0]):
+			return str(t[1])
+	return "none"

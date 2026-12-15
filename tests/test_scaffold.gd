@@ -10,6 +10,8 @@ const Textures := preload("res://addons/skins/textures.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
 const Fishing := preload("res://game/fishing.gd")
 const Meta := preload("res://game/meta.gd")
+const RivalState := preload("res://game/rival_state.gd")
+const MainScript := preload("res://game/main.gd")
 
 var failures := 0
 
@@ -25,6 +27,7 @@ func _init() -> void:
 	_test_skill_pools()
 	_test_draft()
 	_test_fishing()
+	_test_rival_state()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -801,3 +804,33 @@ func _test_brain() -> void:
 		and main._consumable_damage_bonus() == 0.0)
 	main._panel.visible = false
 	main.queue_free()
+
+func _test_rival_state() -> void:
+	check("rival roster mirrors main", RivalState.NAMES == MainScript.RIVAL_NAMES)
+	check("disposition deterministic", RivalState.assign(1234) == RivalState.assign(1234))
+	var split_ok := true
+	var seen := {}
+	for s in range(1, 301):
+		var d := RivalState.assign(s)
+		var counts := {"friendly": 0, "neutral": 0, "never": 0}
+		for n in d:
+			counts[d[n]] += 1
+			seen[str(n) + ":" + str(d[n])] = true
+		if counts != {"friendly": 2, "neutral": 3, "never": 2}:
+			split_ok = false
+	check("split 2/3/2 300 seeds", split_ok)
+	check("every rival every disposition", seen.size() == 21, seen.size())
+	var e := RivalState.fresh("friendly", 1)
+	RivalState.add_friendship(e, 99999)
+	check("friendly cap 1000 apex", e["friendship"] == 1000 and RivalState.tier_of(e) == "apex")
+	RivalState.betray(e)
+	check("betrayal cap drop", RivalState.cap_of(e) == 800 and e["friendship"] == 800)
+	var a := Meta.new()
+	a.wipe(4242, false)
+	var parsed: Variant = JSON.parse_string(JSON.stringify(a.to_dict()))
+	var c := Meta.new()
+	c.apply_parsed(parsed)
+	check("rival save round trip", c.world_seed == 4242 and c.rival_state == a.rival_state)
+	var legacy := Meta.new()
+	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
+	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)

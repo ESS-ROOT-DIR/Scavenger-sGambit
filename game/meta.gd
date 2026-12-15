@@ -5,7 +5,8 @@ extends RefCounted
 ## runs; meta widens options, it does not buy wins.
 
 const PATH := "user://meta.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const RivalState := preload("res://game/rival_state.gd")
 const Fishing := preload("res://game/fishing.gd")
 
 const UNLOCKS := {
@@ -44,17 +45,33 @@ var furnace := false
 var loadout: Array = []
 var farm_timestamp := 0
 var meal_affix := ""
+var world_seed := 0
+var rival_state: Dictionary = {}
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
+		ensure_rivals()
+		save_meta()
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if parsed is Dictionary:
 		apply_parsed(parsed)
+		if int(parsed.get("version", 0)) < SAVE_VERSION:
+			save_meta()
+	else:
+		ensure_rivals()
+func ensure_rivals(roll: int = 0) -> void:
+	if world_seed == 0:
+		world_seed = roll if roll != 0 else maxi(1, randi())
+	rival_state = RivalState.build(world_seed, rival_state)
+func rival(name: String) -> Dictionary:
+	if rival_state.is_empty():
+		ensure_rivals()
+	return rival_state.get(name, {})
 
 ## Restores every field from a parsed save. Split out of load_meta so the
 ## migration can be tested without touching disk.
-func apply_parsed(parsed: Dictionary) -> void:
+func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	shards = int(parsed.get("shards", 0))
 	runs = int(parsed.get("runs", 0))
 	best_act = int(parsed.get("best_act", 0))
@@ -74,6 +91,10 @@ func apply_parsed(parsed: Dictionary) -> void:
 	meal_affix = str(parsed.get("meal_affix", ""))
 	if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 		last_class = "shield"
+	world_seed = int(parsed.get("world_seed", 0))
+	var raw_state: Variant = parsed.get("rival_state", null)
+	rival_state = raw_state if raw_state is Dictionary else {}
+	ensure_rivals(roll)
 
 ## Keeps only known species with a positive count. A save from before the
 ## fishing pass has an untyped "fish" count; those catches become minnows.
@@ -88,7 +109,7 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 		out["minnow"] = legacy_count
 	return out
 
-func wipe() -> void:
+func wipe(roll: int = 0, persist: bool = true) -> void:
 	shards = 0
 	runs = 0
 	best_act = 0
@@ -101,14 +122,18 @@ func wipe() -> void:
 	furnace = false
 	loadout = []
 	meal_affix = ""
-	save_meta()
+	world_seed = 0
+	rival_state = {}
+	ensure_rivals(roll)
+	if persist:
+		save_meta()
 
+func to_dict() -> Dictionary:
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({
-			"shards": shards, "runs": runs, "best_act": best_act,
-			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "meal_affix": meal_affix}))
+		file.store_string(JSON.stringify(to_dict()))
 
 func earn(amount: int) -> void:
 	shards += amount
