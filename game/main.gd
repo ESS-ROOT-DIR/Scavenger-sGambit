@@ -116,13 +116,14 @@ var _xp_orbs: Array = []
 var _blob_shadows: Array = []
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
+var _vfx: Array = []  # expanding shockwave rings, ticked with popups
 
 const CLASSES := {
-	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, shockwave melee. Con: slow."},
+	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
 	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 40 shards."},
-	"mage": {"title": "Mage Arcanist", "desc": "Conduit. +30% damage, autos 40% faster, chain +1. Con: -30 HP. Unlock 60 shards."},
-	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Nova/volley bigger, blast proof. Con: -35 HP. Unlock 50 shards."},
+	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 60 shards."},
+	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 50 shards."},
 	"monk": {"title": "Monk", "desc": "Fists are the weapon. Huge fist damage, mob-clearing punches, fast farm. Con: no ranged. Unlock 100 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
@@ -308,16 +309,20 @@ func _load_catalogs() -> void:
 
 func _on_dash() -> void:
 	_player.press_dash()
+	_class_dash_tech()
 	if _class_id == "monk":
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 4.0:
 				foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 4.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROUNDHOUSE", Color(1.0, 0.7, 0.3))
 	if _effect("dash_nova") > 0.0:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 5.0:
 				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "DASH NOVA", Color(0.5, 0.9, 1.0))
 	if _effect("blink_strike") > 0.0:
 		var nearest: Node3D = null
@@ -328,6 +333,45 @@ func _on_dash() -> void:
 			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
 			_player.global_position = behind + Vector3(0, 0.5, 0)
 			_popup(_player.global_position + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
+
+## Terrain is the final boss; every class beats it different.
+## Climber gradients, Archer glide, Monk/Climber air jumps already
+## landed. Shield slams the landing, Mage dash blinks, Bomber dash
+## rocket-jumps. Dash cooldown is the gate for all three.
+func _class_dash_tech() -> void:
+	if _class_id == "mage":
+		var from := _player.global_position
+		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		var dest := from + dir * 6.0
+		dest.x = clampf(dest.x, -52.0, 52.0)
+		dest.z = clampf(dest.z, -52.0, 52.0)
+		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
+		_burst(from + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
+		_player.global_position = dest
+		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
+		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
+		_popup(dest + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
+	elif _class_id == "bomber":
+		_player.velocity.y = 9.0
+		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 48, 7.0)
+		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 3.5:
+				foe.health_node.take_hit({"damage": 12.0, "kind": "blunt",
+					"mode": "melee", "team": "player", "from": _player, "chain": true})
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
+		if _sound:
+			_sound.play_at("explode", _player.global_position)
+
+func _shield_slam() -> void:
+	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 5.0)
+	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
+	_shake = maxf(_shake, 0.3)
+	for foe in _foe_candidates(_player):
+		if foe.global_position.distance_to(_player.global_position) < 5.0:
+			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
+				"mode": "melee", "team": "player", "from": _player, "chain": true})
+	_popup(_player.global_position + Vector3(0, 2.6, 0), "SHIELD SLAM", Color(1.0, 0.8, 0.4))
 
 func _on_attack() -> void:
 	_try_attack()
@@ -981,7 +1025,10 @@ func _toggle_dev_mode() -> void:
 		_meta.earn(500)
 		_recompute_stats(true)
 		_refresh_hotbar()
-		_show_toast("Dev FULL: endgame god, everything granted")
+		# ASCENDED video rule: autos prime staggered near-ready, so
+		# nova/volley/big shot pop in the first seconds, not at 12/8/15.
+		_auto_timers = {"nova": 1.5, "volley": 2.5, "bigshot": 3.5}
+		_show_toast("ASCENDED: everything plus God")
 	else:
 		_dev_mode = false
 		_dev_full = false
@@ -1397,33 +1444,58 @@ func _enable_body(body: Node3D) -> void:
 	if body.get("brain") != null and _started:
 		body.brain.enabled = true
 
-func _blood(at: Vector3, amount: float) -> void:
+## Readable explosion art: colored burst plus expanding ring.
+## Nova used to call _blood, so the god-mode video showed red
+## splatter where the explosion should read. Never again.
+func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	var particles := GPUParticles3D.new()
-	particles.amount = clampi(int(amount), 6, 64)
-	particles.lifetime = 0.55
+	particles.amount = clampi(amount, 6, 96)
+	particles.lifetime = 0.7
 	particles.one_shot = true
-	particles.explosiveness = 0.9
+	particles.explosiveness = 0.92
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 55.0
-	mat.initial_velocity_min = 2.0
-	mat.initial_velocity_max = 5.0
-	mat.gravity = Vector3(0, -9.0, 0)
-	mat.scale_min = 0.04
-	mat.scale_max = 0.18
-	mat.color = Color(0.75, 0.05, 0.08)
+	mat.spread = 70.0
+	mat.initial_velocity_min = speed * 0.4
+	mat.initial_velocity_max = speed
+	mat.gravity = Vector3(0, -6.0, 0)
+	mat.scale_min = 0.08
+	mat.scale_max = 0.30
+	mat.color = color
 	particles.process_material = mat
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.12, 0.12)
+	quad.size = Vector2(0.22, 0.22)
 	var qmat := StandardMaterial3D.new()
-	qmat.albedo_color = Color(0.75, 0.05, 0.08)
+	qmat.albedo_color = color
+	qmat.emission_enabled = true
+	qmat.emission = color
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	quad.material = qmat
 	particles.draw_pass_1 = quad
 	add_child(particles)
 	particles.global_position = at
 	particles.emitting = true
-	get_tree().create_timer(0.8).timeout.connect(particles.queue_free)
+	get_tree().create_timer(1.0).timeout.connect(particles.queue_free)
+
+func _ring(at: Vector3, color: Color, radius: float) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.82
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color, 0.85)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	add_child(ring)
+	ring.global_position = at
+	ring.scale = Vector3(0.3, 0.3, 0.3)
+	_vfx.append({"node": ring, "left": 0.45, "radius": radius, "mat": mat, "color": color})
+
+func _blood(at: Vector3, amount: float) -> void:
+	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	# Auto-retaliate: melee in hand, facing the attacker, in range.
@@ -1800,6 +1872,8 @@ func _tick_orbitals(delta: float) -> void:
 		_fall_peak = maxf(_fall_peak, _player.global_position.y)
 	elif _fall_peak > 0.0:
 		var drop := _fall_peak - _player.global_position.y
+		if _class_id == "shield" and drop > 2.5:
+			_shield_slam()
 		if drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
 			_show_toast("Fall damage. Dash at landing to negate.")
@@ -1829,6 +1903,8 @@ func _tick_orbitals(delta: float) -> void:
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(_player.global_position) < 8.0:
 					foe.health_node.take_hit({"damage": 14.0, "kind": "slash", "mode": "projectile", "team": "player", "from": _player, "chain": true})
+			_ring(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 8.0)
+			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
 			_popup(_player.global_position + Vector3(0, 2.6, 0), "FAN OF KNIVES", Color(1.0, 0.85, 0.4))
 		else:
 			_player.set_meta("fan_left", fan)
@@ -1889,7 +1965,9 @@ func _tick_orbitals(delta: float) -> void:
 				if foe.global_position.distance_to(_player.global_position) < 7.0:
 					foe.health_node.take_hit({"damage": 22.0, "kind": "blunt",
 						"mode": "melee", "team": "player", "from": _player, "chain": true})
-			_blood(_player.global_position + Vector3(0, 1, 0), 40.0)
+			_burst(_player.global_position + Vector3(0, 1, 0), Color(1.0, 0.55, 0.2), 80, 10.0)
+			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.55, 0.2), 7.0)
+			_shake = maxf(_shake, 0.25)
 			_popup(_player.global_position + Vector3(0, 3, 0), "NOVA", Color(1, 0.6, 0.3))
 			if _sound:
 				_sound.play_at("explode", _player.global_position)
@@ -1901,6 +1979,7 @@ func _tick_orbitals(delta: float) -> void:
 				if foe.global_position.distance_to(_player.global_position) < 16.0:
 					foe.health_node.take_hit({"damage": 10.0, "kind": "pierce",
 						"mode": "projectile", "team": "player", "from": _player, "chain": true})
+					_burst(foe.global_position + Vector3(0, 1.5, 0), Color(0.95, 0.9, 0.4), 24, 6.0)
 					_popup(foe.global_position + Vector3(0, 3, 0), "VOLLEY", Color(0.9, 0.9, 0.5))
 	if _effect("auto_bigshot") > 0.0:
 		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta * proc_rate
@@ -1914,7 +1993,8 @@ func _tick_orbitals(delta: float) -> void:
 			if toughest != null:
 				toughest.health_node.take_hit({"damage": 45.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
-				_blood(toughest.global_position + Vector3(0, 1.5, 0), 40.0)
+				_burst(toughest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.35, 0.3), 64, 9.0)
+				_ring(toughest.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.35, 0.3), 3.0)
 				_popup(toughest.global_position + Vector3(0, 3.2, 0), "BIG SHOT", Color(1, 0.4, 0.4))
 				if _sound:
 					_sound.play("shoot")
@@ -1925,6 +2005,8 @@ func _tick_orbitals(delta: float) -> void:
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(_player.global_position) < 18.0:
 					foe.global_position = foe.global_position.move_toward(_player.global_position, 6.0)
+			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
+			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
 			_popup(_player.global_position + Vector3(0, 3, 0), "VORTEX", Color(0.7, 0.5, 1.0))
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta
@@ -1938,6 +2020,7 @@ func _tick_orbitals(delta: float) -> void:
 			if best != null:
 				best.health_node.take_hit({"damage": 18.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player})
+				_burst(best.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 48, 8.0)
 				_popup(best.global_position + Vector3(0, 3, 0), "LIGHTNING", Color(0.7, 0.85, 1.0))
 				if _sound:
 					_sound.play_at("explode", _player.global_position)
@@ -2085,6 +2168,15 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	_popups.append({"node": label, "left": 0.9})
 
 func _tick_popups(delta: float) -> void:
+	for entry in _vfx.duplicate():
+		entry["left"] = float(entry["left"]) - delta
+		var t := 1.0 - clampf(float(entry["left"]) / 0.45, 0.0, 1.0)
+		var r := lerpf(0.3, float(entry["radius"]), t)
+		entry["node"].scale = Vector3(r, r, r)
+		entry["mat"].albedo_color = Color(entry["color"], 0.85 * (1.0 - t))
+		if float(entry["left"]) <= 0.0:
+			entry["node"].queue_free()
+			_vfx.erase(entry)
 	for entry in _popups.duplicate():
 		entry["left"] = float(entry["left"]) - delta
 		var label: Label3D = entry["node"]

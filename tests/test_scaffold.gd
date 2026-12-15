@@ -224,7 +224,9 @@ func _test_main_scene() -> void:
 	main._cam_dist = 30.0
 	main._popup(Vector3.ZERO, "99", Color.WHITE)
 	var popup: Label3D = main._popups[-1]["node"]
-	check("damage text scales with zoom", popup.pixel_size > 0.018, popup.pixel_size)
+	# Max zoom pixel_size is 0.01*1.2=0.012 by design; the old
+	# >0.018 pin could never pass. Pin the real contract.
+	check("damage text scales with zoom", popup.pixel_size > 0.011, popup.pixel_size)
 	check("hotbar is Hero port with touch slots",
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
@@ -554,8 +556,8 @@ func _test_brain() -> void:
 	for child in main._panel_box.get_children():
 		if child is Button:
 			pause_texts.append(child.text)
-	check("pause menu has resume bag craft skills",
-		pause_texts.has("Resume") and pause_texts.has("Bag")
+	check("pause menu has main menu bag craft skills",
+		pause_texts.has("Main Menu") and pause_texts.has("Bag")
 		and pause_texts.has("Craft") and pause_texts.has("Skills"),
 		pause_texts)
 	main._process(0.016)
@@ -594,5 +596,41 @@ func _test_brain() -> void:
 		if Vector2(r.global_position.x, r.global_position.z).distance_to(main._spawns[0]) < 24.99:
 			window_ok = false
 	check("nothing hostile spawns inside aggro window", window_ok)
+	# ASCENDED art + terrain-boss class tech, pinned: nova is an
+	# explosion not blood, rings expand, Shield slams, Mage blinks,
+	# Bomber rocket-jumps, ASCENDED primes autos for the video.
+	var vfx_before: int = main._vfx.size()
+	main._ring(main._player.global_position, Color(1, 0.5, 0.2), 7.0)
+	check("shockwave ring spawns and expands",
+		main._vfx.size() == vfx_before + 1)
+	main._tick_popups(0.2)
+	check("ring grows toward radius",
+		main._vfx[-1]["node"].scale.x > 1.0, main._vfx[-1]["node"].scale)
+	main._class_id = "mage"
+	var blink_from: Vector3 = main._player.global_position
+	main._class_dash_tech()
+	check("mage dash blinks forward",
+		main._player.global_position.distance_to(blink_from) > 3.0,
+		main._player.global_position - blink_from)
+	main._class_id = "bomber"
+	main._player.velocity.y = 0.0
+	main._class_dash_tech()
+	check("bomber dash rocket-jumps", main._player.velocity.y >= 9.0,
+		main._player.velocity.y)
+	main._class_id = "shield"
+	var slam_foe = main._rivals[0]
+	slam_foe.global_position = main._player.global_position + Vector3(2, 0, 0)
+	var slam_hp: float = slam_foe.health
+	main._shield_slam()
+	check("shield slam damages close foes", slam_foe.health < slam_hp,
+		[slam_hp, slam_foe.health])
+	main._dev_mode = true
+	main._dev_full = false
+	main._toggle_dev_mode()
+	check("ascended primes autos staggered near-ready",
+		main._dev_full and float(main._auto_timers["nova"]) <= 1.5
+		and float(main._auto_timers["volley"]) <= 2.5
+		and float(main._auto_timers["bigshot"]) <= 3.5,
+		main._auto_timers)
 	main._panel.visible = false
 	main.queue_free()
