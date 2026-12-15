@@ -326,7 +326,8 @@ func _ready() -> void:
 	pause_btn.offset_bottom = 232
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
-	_show_main_menu()
+	build_act(act)
+	_show_class_select()
 
 func _load_catalogs() -> void:
 	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
@@ -850,6 +851,12 @@ func _process(delta: float) -> void:
 		_minimap.visible = _started
 	if _pause_btn:
 		_pause_btn.visible = _started
+	if _player:
+		_player.visible = _started or _farm_mode
+	if _hp_bar:
+		_hp_bar.visible = _started
+	if _dash_bar:
+		_dash_bar.visible = _started
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
