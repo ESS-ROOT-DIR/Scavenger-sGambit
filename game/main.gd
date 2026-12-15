@@ -1154,9 +1154,6 @@ func _toggle_use_panel() -> void:
 				info["desc"], "  owned" if owned else ""],
 				not owned and _meta.shards >= int(info["cost"]),
 				_buy_unlock.bind(id))
-		if _bag.count("bandage") > 0:
-			_panel_button("Use bandage (%d)" % _bag.count("bandage"), true,
-				_use_bandage)
 	_panel_close()
 
 func _grant_relic(relic: Resource) -> void:
@@ -2164,6 +2161,13 @@ func _spawn_creatures(act_seed: int) -> void:
 			var radius := rng.randf_range(14.0, 48.0)
 			var x := cos(angle) * radius
 			var z := sin(angle) * radius
+			if kind != "rabbit" and Vector2(x, z).distance_to(_spawns[0]) < 25.0:
+				var away: Vector2 = (Vector2(x, z) - _spawns[0]).normalized()
+				if away == Vector2.ZERO:
+					away = Vector2.RIGHT
+				var safe: Vector2 = _spawns[0] + away * 26.0
+				x = clampf(safe.x, -52.0, 52.0)
+				z = clampf(safe.y, -52.0, 52.0)
 			_wire_brain(creature)
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(creature)
