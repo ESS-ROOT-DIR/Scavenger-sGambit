@@ -1513,9 +1513,9 @@ func _tick_orbitals(delta: float) -> void:
 				+ Vector3(cos(angle) * 2.0, 1.2, sin(angle) * 2.0)
 			_orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_orbitals[i].global_position) < 1.6:
+			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
-					"mode": "melee", "team": "player", "from": _player})
+					"mode": "melee", "team": "player", "from": _player, "chain": true})
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta
 		if _storm_timer <= 0.0:
