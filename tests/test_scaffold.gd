@@ -38,6 +38,7 @@ func _init() -> void:
 	_test_biome_identity()
 	_test_heirlooms()
 	_test_difficulty_gates()
+	_test_new_classes()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -248,6 +249,55 @@ func _test_main_scene() -> void:
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
+
+	# New classes: Healer sanctuary, Starfall star, Phantom veil.
+	main._reset_run(false)
+	main._start_run("healer")
+	check("healer HP con", main._max_health == 75.0, main._max_health)
+	main._player_health.health = 40.0
+	var foe: Node3D = main._rivals[0]
+	foe.global_position = main._player.global_position + Vector3(1, 0, 0)
+	foe.health_node.armor = 0.0
+	foe.health_node.health = 100.0
+	main._class_dash_tech()
+	check("healer dash leaves sanctuary", main._class_zones.size() == 1
+		and str(main._class_zones[0]["kind"]) == "sanctuary")
+	main._tick_new_classes(1.0)
+	check("sanctuary heals healer, burns foe",
+		main._player_health.health > 40.0 and foe.health_node.health < 100.0,
+		[main._player_health.health, foe.health_node.health])
+	main._healer_grace = 4
+	main._player._dash_cooldown = 5.0
+	main._healer_kill_grace(foe.global_position)
+	check("fifth Grace refreshes dash",
+		main._healer_grace == 0 and main._player._dash_cooldown == 0.0)
+	main._reset_run(false)
+	main._start_run("starfall")
+	check("starfall HP con", main._max_health == 60.0, main._max_health)
+	main._cam_yaw = 0.0
+	foe = main._rivals[0]
+	foe.global_position = main._player.global_position + Vector3(0, 0, -5)
+	foe.health_node.armor = 0.0
+	foe.health_node.health = 100.0
+	main._star_timer = 0.0
+	main._tick_new_classes(0.016)
+	check("starfall star hits facing foe, leaves starlight",
+		foe.health_node.health < 100.0
+		and main._in_class_zone("starlight", foe.global_position),
+		foe.health_node.health)
+	main._reset_run(false)
+	main._start_run("phantom")
+	check("phantom speed and backstab passives",
+		main._player.speed_mult > 1.1
+		and main._abilities.back_attack_bonus >= 1.5)
+	main._class_dash_tech()
+	check("phantom dash vanishes", main._phantom_veil > 0.0)
+	main._attack_cooldown = 0.0
+	main._try_attack()
+	check("veil strike doubles and consumes veil",
+		main._phantom_veil == 0.0
+		and main._player_attacker.damage_scale > 1.8,
+		main._player_attacker.damage_scale)
 
 func _test_fishing() -> void:
 	check("fishing order covers the whole pond table",
@@ -1040,6 +1090,29 @@ func _test_difficulty_gates() -> void:
 	check("wipe resets gates and Monk",
 		m.max_difficulty() == 0 and m.victories == 0
 		and not m.monk_gate_met() and not m.has_unlock("class_monk"))
+
+func _test_new_classes() -> void:
+	check("nine classes ship", MainScript.CLASSES.size() == 9
+		and MainScript.CLASSES.has("healer")
+		and MainScript.CLASSES.has("starfall")
+		and MainScript.CLASSES.has("phantom"))
+	var m := Meta.new()
+	m.wipe(4242, false)
+	m.shards = 1000
+	check("Healer unlock sells for 200",
+		m.buy_unlock("class_healer") and m.shards == 800)
+	check("Phantom unlock sells for 240",
+		m.buy_unlock("class_phantom") and m.shards == 560)
+	check("Starfall is mastery, not for sale",
+		not Meta.UNLOCKS.has("class_starfall") and not m.mage_victory)
+	m.mage_victory = true
+	m.last_class = "starfall"
+	var back := Meta.new()
+	back.apply_parsed(JSON.parse_string(JSON.stringify(m.to_dict())), 999)
+	check("Mage mastery and Starfall last class survive save",
+		back.mage_victory and back.last_class == "starfall")
+	m.wipe(4243, false)
+	check("wipe resets Mage mastery", not m.mage_victory)
 
 func _test_heirlooms() -> void:
 	var m := Meta.new()

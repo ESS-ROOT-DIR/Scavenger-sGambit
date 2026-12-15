@@ -160,6 +160,13 @@ var _meal_damage_bonus := 0.0
 var _meal_heal_bonus := 0.0
 var _elixir_damage_bonus := 0.0
 var _elixir_haste := 0.0
+# New-class state. Zones are {pos,left,radius,kind}; kind is
+# "sanctuary" (Healer) or "starlight" (Starfall). Cleared per act
+# by build_act alongside the other act-scoped buffs.
+var _class_zones: Array = []
+var _star_timer := 8.0
+var _phantom_veil := 0.0
+var _healer_grace := 0
 
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
@@ -168,6 +175,9 @@ const CLASSES := {
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
 	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Unlock 300 shards."},
+	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
+	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Mastery: win a run as Mage."},
+	"phantom": {"title": "Phantom", "desc": "Veilwalker. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -401,10 +411,19 @@ func _on_dash() -> void:
 ## landed. Shield slams the landing, Mage dash blinks, Bomber dash
 ## rocket-jumps. Dash cooldown is the gate for all three.
 func _class_dash_tech() -> void:
-	if _class_id == "mage":
+	if _class_id == "healer":
+		_class_zones.append({"pos": _player.global_position, "left": 5.0,
+			"radius": 4.0, "kind": "sanctuary"})
+		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "SANCTUARY", Color(0.4, 1.0, 0.55))
+	elif _class_id == "phantom":
+		_phantom_veil = 2.5
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "VANISH", Color(0.65, 0.7, 1.0))
+	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-		var dest := from + dir * 6.0
+		var dest := from + dir * (8.0 if _class_id == "starfall" else 6.0)
 		dest.x = clampf(dest.x, -52.0, 52.0)
 		dest.z = clampf(dest.z, -52.0, 52.0)
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
@@ -959,6 +978,7 @@ func _process(delta: float) -> void:
 		_farm_cooldown = maxf(_farm_cooldown - delta, 0.0)
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 		_tick_monk_landing(delta)
+		_tick_new_classes(delta)
 		_auto_farm()
 		if _touch.attack_held:
 			_try_attack()
@@ -995,7 +1015,7 @@ func _process(delta: float) -> void:
 		# camera every frame and the spin fights itself.
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 8.0, 1.0))
 	_player.move_yaw = _cam_yaw
-	_player_health.invulnerable = _player.dashing or _dev_mode
+	_player_health.invulnerable = _player.dashing or _dev_mode or _phantom_veil > 0.0
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
 		_monk_uppercut()
 		_player.press_jump()
@@ -1176,10 +1196,17 @@ func _show_class_select() -> void:
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
-		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
+		var locked: bool = id in ["climber", "mage", "bomber", "monk", "healer", "phantom"] and not _meta.has_unlock("class_" + id)
+		if id == "starfall":
+			locked = not _meta.mage_victory
 		var lock_text := ""
 		if locked:
-			lock_text = " [LOCKED: clear Act 3 + 300 shards]" if id == "monk" and not _meta.monk_gate_met() else " [LOCKED]"
+			if id == "monk" and not _meta.monk_gate_met():
+				lock_text = " [LOCKED: clear Act 3 + 300 shards]"
+			elif id == "starfall":
+				lock_text = " [LOCKED: win a run as Mage]"
+			else:
+				lock_text = " [LOCKED]"
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
@@ -1414,6 +1441,10 @@ func _clear_act_buffs() -> void:
 	_meal_heal_bonus = 0.0
 	_elixir_damage_bonus = 0.0
 	_elixir_haste = 0.0
+	_class_zones.clear()
+	_star_timer = 8.0
+	_phantom_veil = 0.0
+	_healer_grace = 0
 
 func _consumable_damage_bonus() -> float:
 	return _meal_damage_bonus + _elixir_damage_bonus
@@ -1602,7 +1633,7 @@ func _buy_unlock(id: String) -> void:
 
 func _use_bandage() -> void:
 	if _bag.remove("bandage", 1):
-		var heal_mult := 1.0 + _effect("heal_mult")
+		var heal_mult := 1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0)
 		_player_health.health = minf(_max_health,
 		_player_health.health + _max_health * 0.2 * heal_mult)
 		_health = _player_health.health
@@ -1625,6 +1656,12 @@ func _recompute_stats(full_heal: bool) -> void:
 		_max_health -= 20.0
 	elif _class_id == "bomber":
 		_max_health -= 35.0
+	elif _class_id == "healer":
+		_max_health -= 25.0
+	elif _class_id == "starfall":
+		_max_health -= 40.0
+	elif _class_id == "phantom":
+		_max_health -= 30.0
 	if _meta.has_unlock("iron_skin"):
 		_max_health += 15.0
 	_max_health *= 1.0 + _effect("max_health_pct")
@@ -1634,19 +1671,19 @@ func _recompute_stats(full_heal: bool) -> void:
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
 	_player.float_mult = 0.12 if _class_id == "archer" else 0.25
-	_player.air_jumps = 2 if _class_id in ["climber", "monk"] else 1
+	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
 	_player.dash_time_mult = 2.0 if _class_id == "monk" else 1.0
 	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
 	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
-	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
+	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.3 if _class_id == "shield" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 1.3 if _class_id == "shield" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
 		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
-	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.15 if _class_id == "archer" else 0.0)
+	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.15 if _class_id == "archer" else 0.10 if _class_id == "phantom" else 0.0)
 	_abilities.crit_mult = 2.0 + _effect("crit_mult")
-	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 0.0)
-	_abilities.projectile_speed_scale = 1.5 if _class_id in ["mage", "archer"] else 1.0
+	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 1.5 if _class_id == "phantom" else 0.0)
+	_abilities.projectile_speed_scale = 1.5 if _class_id in ["mage", "archer", "starfall"] else 1.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_player_health.armor = _abilities.armor
 	var shield_want := _effect("shield")
@@ -1721,6 +1758,88 @@ func _has_title(abilities: Resource, title: String) -> bool:
 func _cycle_weapon() -> void:
 	var weapons: Array = _abilities.weapons
 	_equipped = weapons[(weapons.find(_best_weapon()) + 1) % weapons.size()]
+
+## Healer / Starfall / Phantom tick. Sanctuary heals and burns,
+## Starfall drops a star on the toughest foe in the facing arc,
+## Phantom veil decays. Zones expire on their own clock.
+func _in_class_zone(kind: String, at: Vector3) -> bool:
+	for zone in _class_zones:
+		if str(zone["kind"]) == kind and Vector2(at.x, at.z).distance_to(
+				Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]):
+			return true
+	return false
+
+func _healer_kill_grace(at: Vector3) -> void:
+	if _class_id != "healer" or not _in_class_zone("sanctuary", at):
+		return
+	_healer_grace += 1
+	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.05)
+	_health = _player_health.health
+	if _healer_grace >= 5:
+		_healer_grace -= 5
+		_player._dash_cooldown = 0.0
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "GRACE: DASH READY", Color(0.4, 1.0, 0.55))
+
+func _tick_new_classes(delta: float) -> void:
+	_phantom_veil = maxf(_phantom_veil - delta, 0.0)
+	for i in range(_class_zones.size() - 1, -1, -1):
+		var zone: Dictionary = _class_zones[i]
+		zone["left"] = float(zone["left"]) - delta
+		if float(zone["left"]) <= 0.0:
+			_class_zones.remove_at(i)
+			continue
+		_class_zones[i] = zone
+		if str(zone["kind"]) == "sanctuary":
+			if _in_class_zone("sanctuary", _player.global_position):
+				var heal := _max_health * 0.03 * delta
+				var room: float = _max_health - _player_health.health
+				_player_health.health += minf(heal, room)
+				if heal > room:
+					# Overheal becomes shield, capped at 30 total.
+					var want := minf(30.0, _player_health.shield + heal - room)
+					if want > _player_health.shield:
+						_player_health.add_shield(want - _player_health.shield)
+				_health = _player_health.health
+			for foe in _foe_candidates(_player):
+				if Vector2(foe.global_position.x, foe.global_position.z).distance_to(
+						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]):
+					foe.health_node.take_hit({"damage": 8.0 * delta, "kind": "blunt",
+						"mode": "melee", "team": "player", "from": _player, "chain": true})
+	if _class_id != "starfall":
+		return
+	_star_timer -= delta
+	if _star_timer > 0.0:
+		return
+	var eclipse := phase == "eclipse"
+	_star_timer = 5.0 if eclipse else 10.0 if phase == "day" else 8.0
+	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+	var best: Node3D = null
+	for foe in _foe_candidates(_player):
+		var to_foe: Vector3 = foe.global_position - _player.global_position
+		to_foe.y = 0.0
+		if to_foe.length() > 24.0 or to_foe.length() < 0.01:
+			continue
+		if forward.dot(to_foe.normalized()) < 0.0:
+			continue
+		if best == null or foe.health_node.health > best.health_node.health:
+			best = foe
+	if best == null:
+		_star_timer = 1.0
+		return
+	var radius := 4.5 if eclipse else 3.5
+	var damage := 50.0 if eclipse else 25.0 if phase == "day" else 35.0
+	var at: Vector3 = best.global_position
+	for foe in _foe_candidates(_player):
+		if foe.global_position.distance_to(at) <= radius:
+			foe.health_node.take_hit({"damage": damage, "kind": "blunt",
+				"mode": "projectile", "team": "player", "from": _player, "chain": true})
+	_class_zones.append({"pos": at, "left": 6.0 if eclipse else 4.0,
+		"radius": radius, "kind": "starlight"})
+	_ring(at + Vector3(0, 0.3, 0), Color(0.85, 0.8, 1.0), radius)
+	_burst(at + Vector3(0, 2.5, 0), Color(0.85, 0.8, 1.0), 64, 9.0)
+	_popup(at + Vector3(0, 3.2, 0), "STARFALL", Color(0.85, 0.8, 1.0))
+	if _sound:
+		_sound.play_at("explode", at)
 
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
@@ -1809,8 +1928,20 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
-	_player_attacker.damage_scale = 1.0 + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
-		+ (0.30 if _class_id == "mage" else -0.25 if _class_id == "mage" and str(weapon.mode) == "melee" else 0.0)
+	var class_damage := 0.0
+	if _class_id == "mage":
+		class_damage = -0.25 if str(weapon.mode) == "melee" else 0.30
+	elif _class_id == "starfall":
+		class_damage = -0.50 if str(weapon.mode) == "melee" else 0.40
+	elif _class_id == "healer":
+		class_damage = -0.20
+	if _class_id == "phantom" and _phantom_veil > 0.0:
+		class_damage += 1.0
+		_phantom_veil = 0.0
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "VEIL STRIKE", Color(0.65, 0.7, 1.0))
+	if _in_class_zone("starlight", _player.global_position):
+		class_damage += 0.20
+	_player_attacker.damage_scale = 1.0 + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
@@ -2011,6 +2142,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		bat.health_node.died.connect(_on_creature_died.bind(bat))
 		_creatures.append(bat)
 	if rival.health_node.last_attacker == _player:
+		_healer_kill_grace(rival.global_position)
 		_gain_xp(25, rival.global_position)
 		_earn_shards(5)
 		_stats["kills"] += 1
@@ -2031,6 +2163,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	if _sound:
 		_sound.play_at("die", creature.global_position)
 	if creature.health_node.last_attacker == _player:
+		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2)
 		_bag.add(_items["hide"], 1)
@@ -2554,6 +2687,9 @@ func _end_run(victory: bool) -> void:
 	_run_over = true
 	if victory:
 		_meta.record_victory()
+		if _class_id == "mage" and not _meta.mage_victory:
+			_meta.mage_victory = true
+			_show_toast("Starfall Arcanist unlocked: Mage mastery.")
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:
