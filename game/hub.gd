@@ -1,4 +1,5 @@
 extends Control
+const SeasonClock := preload("res://game/season_clock.gd")
 func _ready() -> void:
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")

@@ -1,0 +1,190 @@
+extends RefCounted
+## Rod and bait tier tables as pure functions. No nodes, no clock,
+## no meta: the caller owns ownership, stock, and saving, this file
+## only answers what a rod or bait does to a cast.
+##
+## Compatibility contract: base gear (Twig rod, Worm bait) changes
+## nothing. Gear.pick_fish with worm bait and no pity reproduces
+## Fishing.pick_fish roll for roll for the same seed, hook windows
+## and cast quality match fishing.gd exactly. Pinned in
+## tests/test_fishing_gear.gd so the tables cannot drift.
+
+const Fishing := preload("res://game/fishing.gd")
+
+## Fixed order. Iteration order is part of determinism: never sort it.
+const ROD_ORDER := ["twig", "reed", "ironwood"]
+const BAIT_ORDER := ["worm", "crumb", "glow_grub"]
+const KOI_TIER_ORDER := ["cinder", "ember", "blaze", "phoenix"]
+
+## koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap:
+## it only rolls on an Ironwood rod with a perfect cast.
+const RODS := {
+	"twig": {"title": "Twig Rod", "cost_shards": 0,
+		"requires_furnace": false, "hook_bonus_ms": 0,
+		"perfect_bonus_ms": 0, "koi_tier_cap": 0},
+	"reed": {"title": "Reed Rod", "cost_shards": 40,
+		"requires_furnace": false, "hook_bonus_ms": 60,
+		"perfect_bonus_ms": 20, "koi_tier_cap": 1},
+	"ironwood": {"title": "Ironwood Rod", "cost_shards": 120,
+		"requires_furnace": true, "hook_bonus_ms": 120,
+		"perfect_bonus_ms": 40, "koi_tier_cap": 2},
+}
+
+## weight_mult applies per species through weight_mult(): crumb
+## favours commons, glow grub favours the night and trophy fish.
+## Sources: worm from plot harvests, crumb crafted from herbs,
+## glow grub crafted from eels.
+const BAITS := {
+	"worm": {"title": "Worm", "bite_wait_mult": 1.0,
+		"common_mult": 1.0, "glow_mult": 1.0},
+	"crumb": {"title": "Crumb Bait", "bite_wait_mult": 0.5,
+		"common_mult": 1.5, "glow_mult": 1.0},
+	"glow_grub": {"title": "Glow Grub", "bite_wait_mult": 1.0,
+		"common_mult": 1.0, "glow_mult": 2.0},
+}
+const GLOW_SPECIES := ["eel", "catfish", "ember_koi"]
+const EELS_PER_GRUB_BATCH := 1
+const GRUBS_PER_BATCH := 2
+
+## Tier odds inside a koi catch, before rod cap renormalises them.
+## Embers are fishing-only currency; a perfect cast doubles payout,
+## which keeps base Twig/Cinder at the session's original 5 / 10.
+const KOI_TIERS := {
+	"cinder": {"title": "Cinder Koi", "weight": 55.0, "embers": 5},
+	"ember": {"title": "Ember Koi", "weight": 30.0, "embers": 15},
+	"blaze": {"title": "Blaze Koi", "weight": 12.0, "embers": 40},
+	"phoenix": {"title": "Phoenix Koi", "weight": 3.0, "embers": 100},
+}
+
+static func rod_ok(rod_id: String) -> bool:
+	return RODS.has(rod_id)
+
+static func bait_ok(bait_id: String) -> bool:
+	return BAITS.has(bait_id)
+
+## Unknown gear falls back to base values, never to a bonus.
+static func hook_window_ms(fish_id: String, rod_id: String) -> float:
+	if not Fishing.FISH.has(fish_id):
+		return 0.0
+	var bonus := 0
+	if RODS.has(rod_id):
+		bonus = int(RODS[rod_id]["hook_bonus_ms"])
+	return float(Fishing.FISH[fish_id]["hook_ms"]) + float(bonus)
+
+static func hook_ok(fish_id: String, reaction_ms: float, rod_id: String) -> bool:
+	if not Fishing.FISH.has(fish_id):
+		return false
+	return reaction_ms >= 0.0 and reaction_ms <= hook_window_ms(fish_id, rod_id)
+
+## Better rods widen only the perfect window; good stays 150ms.
+static func quality_from_error(error_ms: float, rod_id: String) -> String:
+	var perfect_ms := Fishing.PERFECT_MS
+	if RODS.has(rod_id):
+		perfect_ms += float(RODS[rod_id]["perfect_bonus_ms"])
+	var off := absf(error_ms)
+	if off <= perfect_ms:
+		return "perfect"
+	if off <= Fishing.GOOD_MS:
+		return "good"
+	return "miss"
+
+static func bite_wait_mult(bait_id: String) -> float:
+	if not BAITS.has(bait_id):
+		return 1.0
+	return float(BAITS[bait_id]["bite_wait_mult"])
+
+static func weight_mult(fish_id: String, bait_id: String) -> float:
+	if not BAITS.has(bait_id) or not Fishing.FISH.has(fish_id):
+		return 1.0
+	if fish_id in GLOW_SPECIES:
+		return float(BAITS[bait_id]["glow_mult"])
+	if int(Fishing.FISH[fish_id]["rarity"]) == 0:
+		return float(BAITS[bait_id]["common_mult"])
+	return 1.0
+
+## Fishing.pick_fish plus bait weight and an optional pity multiplier
+## on koi. Worm bait and pity_mult 1.0 reproduce the base table
+## exactly: same weights, same order, one randf per roll.
+static func pick_fish(rng: RandomNumberGenerator, phase: String,
+		quality: String, bait_id: String = "worm",
+		pity_mult: float = 1.0) -> String:
+	var ids: Array = []
+	var weights: Array = []
+	var total := 0.0
+	for id in Fishing.ORDER:
+		var rarity := int(Fishing.FISH[id]["rarity"])
+		if not Fishing.bite_ok(id, phase):
+			continue
+		if quality == "miss" and rarity > 0:
+			continue
+		var w := float(Fishing.FISH[id]["pond_weight"])
+		if quality == "perfect":
+			w *= 1.0 + 0.5 * rarity
+		w *= weight_mult(id, bait_id)
+		if id == "ember_koi":
+			w *= pity_mult
+		ids.append(id)
+		weights.append(w)
+		total += w
+	if ids.is_empty():
+		return ""
+	var roll := rng.randf() * total
+	for i in ids.size():
+		roll -= float(weights[i])
+		if roll < 0.0:
+			return str(ids[i])
+	return str(ids[ids.size() - 1])
+
+## Tier roll inside a koi catch. Tiers above the rod cap are removed
+## and the remaining weights renormalise. Phoenix additionally needs
+## a perfect cast on Ironwood. Unknown rod means Twig: Cinder only.
+static func roll_koi_tier(rng: RandomNumberGenerator, rod_id: String,
+		perfect_cast: bool) -> String:
+	var cap := 0
+	if RODS.has(rod_id):
+		cap = int(RODS[rod_id]["koi_tier_cap"])
+	var ids: Array = []
+	var total := 0.0
+	for i in KOI_TIER_ORDER.size():
+		var tier: String = KOI_TIER_ORDER[i]
+		if tier == "phoenix":
+			if rod_id != "ironwood" or not perfect_cast:
+				continue
+		elif i > cap:
+			continue
+		ids.append(tier)
+		total += float(KOI_TIERS[tier]["weight"])
+	var roll := rng.randf() * total
+	for tier in ids:
+		roll -= float(KOI_TIERS[tier]["weight"])
+		if roll < 0.0:
+			return tier
+	return str(ids[ids.size() - 1])
+
+static func embers_for_tier(tier_id: String, quality: String) -> int:
+	if not KOI_TIERS.has(tier_id):
+		return 0
+	var embers := int(KOI_TIERS[tier_id]["embers"])
+	return embers * 2 if quality == "perfect" else embers
+
+## Purchase gate as a pure check. Caller owns shards and ownership
+## and applies the result; this never spends anything.
+static func can_buy_rod(rod_id: String, shards: int, furnace_built: bool,
+		owned: Array) -> Dictionary:
+	if not RODS.has(rod_id):
+		return {"ok": false, "reason": "unknown_rod", "cost_shards": 0}
+	var cost := int(RODS[rod_id]["cost_shards"])
+	if rod_id in owned:
+		return {"ok": false, "reason": "owned", "cost_shards": cost}
+	if bool(RODS[rod_id]["requires_furnace"]) and not furnace_built:
+		return {"ok": false, "reason": "needs_furnace", "cost_shards": cost}
+	if shards < cost:
+		return {"ok": false, "reason": "needs_shards", "cost_shards": cost}
+	return {"ok": true, "reason": "", "cost_shards": cost}
+
+## Returns {ok, eels_spent, bait_gained}. Caller applies to meta.
+static func craft_glow_grub(eels_available: int) -> Dictionary:
+	if eels_available < EELS_PER_GRUB_BATCH:
+		return {"ok": false, "eels_spent": 0, "bait_gained": 0}
+	return {"ok": true, "eels_spent": EELS_PER_GRUB_BATCH,
+		"bait_gained": GRUBS_PER_BATCH}

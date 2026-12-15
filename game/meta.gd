@@ -43,6 +43,8 @@ var difficulty := 0
 ## ceiling persists so a legacy save that already selected a tier
 ## keeps it; progress only ever raises the ceiling.
 var victories := 0
+var victories_by_difficulty := {}
+var classes_won := []
 var mage_victory := false
 var nightmare_act3_clear := false
 var difficulty_unlocked_max := 0
@@ -119,6 +121,8 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	last_class = str(parsed.get("last_class", "shield"))
 	difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
 	victories = maxi(0, int(parsed.get("victories", 0)))
+	victories_by_difficulty = parsed.get("victories_by_difficulty", {})
+	classes_won = parsed.get("classes_won", [])
 	mage_victory = bool(parsed.get("mage_victory", false))
 	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
 	## Legacy saves predate gates: whatever tier was selected stays
@@ -196,7 +200,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "embers": embers, "mail": mail}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "embers": embers, "mail": mail}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:

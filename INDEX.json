@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 206,
+ "file_count": 210,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 7384,
-   "bytes": 222538
+   "lines": 7684,
+   "bytes": 231379
   },
   {
    "path": "INDEX.md",
@@ -275,10 +275,59 @@
    "extends": "RefCounted"
   },
   {
+   "path": "game/farm_visits.gd",
+   "kind": "gd",
+   "lines": 145,
+   "bytes": 5907,
+   "functions": [
+    {
+     "name": "_roll",
+     "line": 41,
+     "args": "world_seed: int, name: String, day: int"
+    },
+    {
+     "name": "_kind_for",
+     "line": 46,
+     "args": "entry: Dictionary, phase: String"
+    },
+    {
+     "name": "apply_mail",
+     "line": 126,
+     "args": "mail: Array, plan: Dictionary, entry: Dictionary",
+     "doc": "Drop the plan's mail into the mailbox. Mailbox caps (1 per sender per day) make re-applying the same plan harmless."
+    },
+    {
+     "name": "step_state",
+     "line": 140,
+     "args": "plan: Dictionary, step: int",
+     "doc": "Scene state machine, pure: feed step index, get where to walk and whether the visit is finished. Steps walk the route, dwelling at each stop; sighting flees after its single gate dwell."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Mailbox",
+    "DISCOVERY_AT",
+    "TRUCE_AT",
+    "TRADE_AT",
+    "ALLY_AT",
+    "SALT",
+    "CHANCE",
+    "EVIDENCE",
+    "ROUTES",
+    "DWELL"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/mailbox.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Rival farm visits: pure plan/state rules over rival_state, farm weather phase, and mailbox. The farm scene executes a plan; this module decides who may show, in what form, and how often.  Gating law: - Below discovery (friendship < 200, not discovered): nothing. The friendship system stays an Easter egg until hints land. - Tint (200+): a sighting at the gate. Body visible, flees, no contact. The hint, not the answer. - Neutral at truce (400+): gate note. Body at the gate only, never past it. Trade (600+) adds a trade offer to the note. - Friendly at ally (800+): walks in. Gate, mailbox, pond, plots, gift left behind. Truce friendly leaves a mailbox gift, no body. - Enemy: never. Nemesis: night evidence only (trap, theft, sabotage, hate mail), never a body, at any hour, ever. Max one visit per rival per farm day, seeded deterministic, and max one body on the farm at a time: extra walk-ins downgrade to gate notes. Storm cancels body visits; nemesis loves storm cover."
+  },
+  {
    "path": "game/farm_visuals.gd",
    "kind": "gd",
-   "lines": 362,
-   "bytes": 14373,
+   "lines": 480,
+   "bytes": 19628,
    "functions": [
     {
      "name": "stage_for",
@@ -332,32 +381,48 @@
      "args": "radius: float, squash: float = 1.0"
     },
     {
+     "name": "crop_kinds",
+     "line": 236,
+     "args": ""
+    },
+    {
+     "name": "favored_season",
+     "line": 239,
+     "args": "kind: String, season: String"
+    },
+    {
+     "name": "crop_palette",
+     "line": 246,
+     "args": "kind: String, season: String = \"\"",
+     "doc": "Resolved palette for a kind in a season: base colors, seasonal tint applied, shape multipliers carried through. Feed the result to build_crop, or use build_crop_kind directly."
+    },
+    {
      "name": "build_crop",
-     "line": 187,
+     "line": 267,
      "args": "stage: int, palette: Dictionary = {}",
      "doc": "One crop at a growth stage. Palette swaps make crop variety: {leaf: Color, bud: Color}. Origin at soil surface. Animate with animate_crop; ready crops bob, everything sways."
     },
     {
      "name": "animate_crop",
-     "line": 235,
+     "line": 353,
      "args": "crop: Node3D, t: float, phase: float",
      "doc": "Sway + ready bob. phase is per-plot (index * 1.7 works); deterministic, no RNG stream to disturb."
     },
     {
      "name": "build_plot_bed",
-     "line": 245,
+     "line": 363,
      "args": "size: Vector2 = Vector2(1.4, 1.4",
      "doc": "Raised bed: dirt soil, plank frame. Origin at bed center, soil top at y=0.36 so crops sit at that height."
     },
     {
      "name": "animate_pond",
-     "line": 339,
+     "line": 457,
      "args": "refs: Dictionary, t: float",
      "doc": "Ripple rings expand and fade on a 3s loop, fish shadow drifts a slow circle, ember bobs. Call every frame with elapsed t."
     },
     {
      "name": "count_meshes",
-     "line": 358,
+     "line": 476,
      "args": "node: Node",
      "doc": "Mesh count under a node, for budget pins."
     }
@@ -372,7 +437,10 @@
     "HUT_AT",
     "FORGE_AT",
     "DOCK_AT",
-    "FARM_HALF"
+    "FARM_HALF",
+    "CROP_KINDS",
+    "SEASONS",
+    "SEASON_TINT"
    ],
    "exports": [],
    "refs": [
@@ -483,6 +551,81 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Fishing rules as pure functions: the pond table, bite windows, cast quality, the catch roll, and the hook window. No nodes, no clock, no match state. Callers pass the farm phase and an RNG, so a save plus its inputs always reproduce the same catch. Fixed order. Iteration order is part of determinism: never sort it. bite: any | day | dusk | night. The farm has no dawn phase, so the Catfish window is dusk only. Cast timing error, in milliseconds off the centre of the bar. Farm clock: real time of day. Match phases never feed the pond."
+  },
+  {
+   "path": "game/fishing_gear.gd",
+   "kind": "gd",
+   "lines": 190,
+   "bytes": 7157,
+   "functions": [
+    {
+     "name": "rod_ok",
+     "line": 59,
+     "args": "rod_id: String"
+    },
+    {
+     "name": "bait_ok",
+     "line": 62,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "hook_window_ms",
+     "line": 66,
+     "args": "fish_id: String, rod_id: String",
+     "doc": "Unknown gear falls back to base values, never to a bonus."
+    },
+    {
+     "name": "hook_ok",
+     "line": 74,
+     "args": "fish_id: String, reaction_ms: float, rod_id: String"
+    },
+    {
+     "name": "quality_from_error",
+     "line": 80,
+     "args": "error_ms: float, rod_id: String",
+     "doc": "Better rods widen only the perfect window; good stays 150ms."
+    },
+    {
+     "name": "bite_wait_mult",
+     "line": 91,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "weight_mult",
+     "line": 96,
+     "args": "fish_id: String, bait_id: String"
+    },
+    {
+     "name": "embers_for_tier",
+     "line": 164,
+     "args": "tier_id: String, quality: String"
+    },
+    {
+     "name": "craft_glow_grub",
+     "line": 186,
+     "args": "eels_available: int",
+     "doc": "Returns {ok, eels_spent, bait_gained}. Caller applies to meta."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "ROD_ORDER",
+    "BAIT_ORDER",
+    "KOI_TIER_ORDER",
+    "RODS",
+    "BAITS",
+    "GLOW_SPECIES",
+    "EELS_PER_GRUB_BATCH",
+    "GRUBS_PER_BATCH",
+    "KOI_TIERS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Rod and bait tier tables as pure functions. No nodes, no clock, no meta: the caller owns ownership, stock, and saving, this file only answers what a rod or bait does to a cast.  Compatibility contract: base gear (Twig rod, Worm bait) changes nothing. Gear.pick_fish with worm bait and no pity reproduces Fishing.pick_fish roll for roll for the same seed, hook windows and cast quality match fishing.gd exactly. Pinned in tests/test_fishing_gear.gd so the tables cannot drift. Fixed order. Iteration order is part of determinism: never sort it. koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap: it only rolls on an Ironwood rod with a perfect cast. weight_mult applies per species through weight_mult(): crumb favours commons, glow grub favours the night and trophy fish. Sources: worm from plot harvests, crumb crafted from herbs, glow grub crafted from eels. Tier odds inside a koi catch, before rod cap renormalises them. Embers are fishing-only currency; a perfect cast doubles payout, which keeps base Twig/Cinder at the session's original 5 / 10."
   },
   {
    "path": "game/fishing_session.gd",
@@ -652,20 +795,23 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 45,
-   "bytes": 1779,
+   "lines": 46,
+   "bytes": 1838,
    "functions": [
     {
      "name": "_ready",
-     "line": 2,
+     "line": 3,
      "args": ""
     }
    ],
    "signals": [],
-   "consts": [],
+   "consts": [
+    "SeasonClock"
+   ],
    "exports": [],
    "refs": [
-    "res://assets/title_art.png"
+    "res://assets/title_art.png",
+    "res://game/season_clock.gd"
    ],
    "extends": "Control"
   },
@@ -1439,169 +1585,169 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 356,
-   "bytes": 13599,
+   "lines": 360,
+   "bytes": 13849,
    "functions": [
     {
      "name": "load_meta",
-     "line": 90,
+     "line": 92,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 102,
+     "line": 104,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 106,
+     "line": 108,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 113,
+     "line": 115,
      "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 162,
+     "line": 166,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 173,
+     "line": 177,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 198,
+     "line": 202,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 200,
+     "line": 204,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 205,
+     "line": 209,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 209,
+     "line": 213,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 212,
+     "line": 216,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 231,
+     "line": 235,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 234,
+     "line": 238,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 237,
+     "line": 241,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 240,
+     "line": 244,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 249,
+     "line": 253,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 253,
+     "line": 257,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 257,
+     "line": 261,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 263,
+     "line": 267,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 268,
+     "line": 272,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 278,
+     "line": 282,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 284,
+     "line": 288,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 292,
+     "line": 296,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 295,
+     "line": 299,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 301,
+     "line": 305,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 306,
+     "line": 310,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 317,
+     "line": 321,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 326,
+     "line": 330,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 334,
+     "line": 338,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 337,
+     "line": 341,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 344,
+     "line": 348,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -2134,6 +2280,63 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Season clock (Micheal, 2026-12-15): 1 IRL week = 1 season = 3 in-game months. 4 seasons = 12 in-game months per 4 IRL weeks. Pure calendar math off unix time, Monday-anchored UTC, so every player shares the same season, bounties, and rotating act with zero server and zero save state. Consumers read; nobody writes. Seasonal farm/weather character. Weather front reads the bias weights; farm reads growth. Winter is the hard season on purpose. One challenge + one bounty per season, metrics the game already counts (runs, kills, fish, herbs, shards, acts). Rewards in shards/embers, bragging-tier, never power the store could sell. Weeks since anchor; the one number everything derives from."
+  },
+  {
+   "path": "game/season_progress.gd",
+   "kind": "gd",
+   "lines": 177,
+   "bytes": 6886,
+   "functions": [
+    {
+     "name": "_fresh_entry",
+     "line": 15,
+     "args": "unix_sec: int"
+    },
+    {
+     "name": "entry_for",
+     "line": 22,
+     "args": "store: Dictionary, unix_sec: int",
+     "doc": "Get-or-create this week's entry, normalized so a hand-edited or older save cannot crash the readers."
+    },
+    {
+     "name": "_def_for",
+     "line": 35,
+     "args": "kind: String, unix_sec: int"
+    },
+    {
+     "name": "_progress_of",
+     "line": 39,
+     "args": "entry: Dictionary, def: Dictionary"
+    },
+    {
+     "name": "status",
+     "line": 67,
+     "args": "store: Dictionary, unix_sec: int",
+     "doc": "Display-ready status for both tracks this week."
+    },
+    {
+     "name": "claim_all",
+     "line": 103,
+     "args": "store: Dictionary, unix_sec: int"
+    },
+    {
+     "name": "clean",
+     "line": 155,
+     "args": "raw: Variant",
+     "doc": "Sanitize a loaded store: keep only well-formed season entries with non-negative integer metrics. Returns a new dictionary."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SeasonClock",
+    "KEEP_WEEKS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/season_clock.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Seasonal challenge/bounty progress over SeasonClock. Pure functions over a caller-owned store Dictionary: { \"season_<week>\": {\"week\": int, \"season\": String, \"metrics\": {metric: int}, \"claimed\": {\"challenge\": bool, \"bounty\": bool}} } One entry per season week, keyed by SeasonClock.progress_key, so last season never bleeds into this one. Caller persists the store and applies claimed rewards; this module never touches a save or a currency."
   },
   {
    "path": "game/store_guard.gd",
@@ -7667,6 +7870,36 @@
    ],
    "extends": "SceneTree",
    "doc": "Scaffold proofs: run config, seed codes, heightmap, skill pools, draft, and the main scene booting with terrain and a player. Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd"
+  },
+  {
+   "path": "tests/test_season_progress.gd",
+   "kind": "gd",
+   "lines": 104,
+   "bytes": 4653,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SeasonClock",
+    "SeasonProgress"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/season_clock.gd",
+    "res://game/season_progress.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Season progress pins. Standalone so the schema lane's scaffold file stays untouched while it integrates gambit/prestige. Run: godot --headless -s tests/test_season_progress.gd"
   },
   {
    "path": ".github/workflows/tests.yml",
