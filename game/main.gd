@@ -88,7 +88,7 @@ var _popups: Array = []
 var _shake := 0.0
 var _audio: AudioStreamPlayer
 var _creatures: Array = []
-var _hotbar: HBoxContainer
+var _hotbar: GridContainer
 var _player_weapon_node: Node3D
 var _q_was := false
 var _equipped: Resource
@@ -2027,16 +2027,16 @@ func _beep(freq: float, seconds: float) -> void:
 ## Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what
 ## Attack swings and what the skin holds.
 func _build_hotbar(layer: CanvasLayer) -> void:
-	_hotbar = HBoxContainer.new()
+	_hotbar = GridContainer.new()
+	_hotbar.columns = 10
 	_hotbar.anchor_left = 0.5
 	_hotbar.anchor_right = 0.5
 	_hotbar.anchor_top = 1.0
 	_hotbar.anchor_bottom = 1.0
-	_hotbar.offset_left = -260
-	_hotbar.offset_right = 260
-	_hotbar.offset_top = -76
-	_hotbar.offset_bottom = -12
-	_hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hotbar.offset_left = -340
+	_hotbar.offset_right = 340
+	_hotbar.offset_top = -116
+	_hotbar.offset_bottom = -8
 	_hotbar.add_theme_constant_override("separation", 8)
 	layer.add_child(_hotbar)
 	_refresh_hotbar()
@@ -2046,23 +2046,25 @@ func _refresh_hotbar() -> void:
 		return
 	for child in _hotbar.get_children():
 		child.queue_free()
-	for weapon in _abilities.weapons:
+	var keys := ["1","2","3","4","5","6","7","8","9","0","Q","W","E","R","T","Y","U","I","O","P"]
+	for i in 20:
 		var button := Button.new()
-		var equipped: bool = weapon == _best_weapon()
-		button.text = ("[%s]" if equipped else "%s") % weapon.title
-		button.custom_minimum_size = Vector2(64, 48)
-		button.add_theme_font_size_override("font_size", 14)
-		button.pressed.connect(_equip_weapon.bind(weapon))
+		button.custom_minimum_size = Vector2(62, 48)
+		button.add_theme_font_size_override("font_size", 12)
+		if i < _abilities.weapons.size():
+			var weapon: Resource = _abilities.weapons[i]
+			button.text = "%s %s%s" % [keys[i], "[" if weapon == _best_weapon() else "", weapon.title]
+			button.pressed.connect(_equip_weapon.bind(weapon))
+		elif i == _abilities.weapons.size():
+			button.text = "%s Bandage x%d" % [keys[i], _bag.count("bandage")]
+			button.disabled = _bag.count("bandage") <= 0
+			button.pressed.connect(func() -> void:
+				_use_bandage()
+				_refresh_hotbar())
+		else:
+			button.text = keys[i]
+			button.disabled = true
 		_hotbar.add_child(button)
-	var heal := Button.new()
-	heal.text = "Bandage x%d" % _bag.count("bandage")
-	heal.custom_minimum_size = Vector2(84, 48)
-	heal.add_theme_font_size_override("font_size", 14)
-	heal.disabled = _bag.count("bandage") <= 0
-	heal.pressed.connect(func() -> void:
-		_use_bandage()
-		_refresh_hotbar())
-	_hotbar.add_child(heal)
 
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon
