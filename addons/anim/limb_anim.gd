@@ -269,6 +269,18 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				z_angles["ArmR"] = 0.06 + breath * 0.035
 				angles["Head"] = breath * 0.04
 				push["Head"] = breath * 0.015
+	if body != null and body.get("gliding") == true:
+		angles["ArmL"] = 0.25
+		angles["ArmR"] = 0.25
+		z_angles["ArmL"] = -1.25
+		z_angles["ArmR"] = 1.25
+		angles["LegL"] = -0.45
+		angles["LegR"] = -0.55
+	if body != null and body.get("monk_spinning") == true:
+		angles["ArmL"] = PI * 0.5
+		angles["ArmR"] = PI * 0.5
+		z_angles["ArmL"] = -0.9
+		z_angles["ArmR"] = 0.9
 	if _flinch > 0.0:
 		var f := clampf(_flinch, 0.0, 1.25)
 		angles["Head"] = float(angles.get("Head", 0.0)) - 0.55 * _flinch_pitch * f

@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 210,
+ "file_count": 217,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 7684,
-   "bytes": 231379
+   "lines": 7917,
+   "bytes": 239261
   },
   {
    "path": "INDEX.md",
@@ -114,6 +114,69 @@
     "Store Charter"
    ],
    "doc": "Scavenger's Gambit is a game first. We want to earn a living from it without taking advantage of anyone. These are the rules the store is built under, and the test suite enforces them."
+  },
+  {
+   "path": "game/biome_identity.gd",
+   "kind": "gd",
+   "lines": 188,
+   "bytes": 11354,
+   "functions": [
+    {
+     "name": "is_known",
+     "line": 129,
+     "args": "biome: String"
+    },
+    {
+     "name": "resolve",
+     "line": 134,
+     "args": "biome: String",
+     "doc": "Scaffold biome that ships today for a design biome; identity for shipped biomes, meadow for unknown names (never crash)."
+    },
+    {
+     "name": "tint",
+     "line": 137,
+     "args": "biome: String"
+    },
+    {
+     "name": "weights",
+     "line": 140,
+     "args": "biome: String"
+    },
+    {
+     "name": "character",
+     "line": 143,
+     "args": "biome: String"
+    },
+    {
+     "name": "ground_kind",
+     "line": 146,
+     "args": "biome: String"
+    },
+    {
+     "name": "path_color",
+     "line": 149,
+     "args": "biome: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ACT_BIOMES",
+    "SCAFFOLD",
+    "STRUCTURE_EXCLUDE",
+    "BIG_KINDS",
+    "TINTS",
+    "STRUCTURE_WEIGHTS",
+    "PLATFORM",
+    "HEIGHTMAP",
+    "GROUND_KIND",
+    "PATH_COLOR",
+    "CHARACTER",
+    "SIGNATURE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Biome identity as data + pure helpers, outside main.gd so acts 2-4 (ruin/wastes/sanctum) can wire without a main.gd collision.  Consistency contract: meadow/forest/desert/snow values below are copied exactly from where they already live today: TINTS            <- game/main.gd BIOME_TINTS STRUCTURE_WEIGHTS<- addons/procgen/platform.gd BIOMES.structures PLATFORM         <- platform.gd BIOMES ground/stone_color/surface/foes HEIGHTMAP        <- addons/heightmap/heightmap.gd BIOMES GROUND_KIND      <- main.gd _ground_material PATH_COLOR       <- main.gd build_act path_color tests/test_biome_identity.gd pins every copied value against its source, so a divergent edit on either side fails loudly. ruin/wastes/sanctum rows are new design data; until schema wires them, resolve() maps them to their scaffold biome. Structure kinds that need map context (main.gd STRUCTURE_EXCLUDE). Platform BIOMES rows (ground/stone_color/surface/foes). Existing four copied; new three follow their scaffold's foe list with identity shifts, ready to paste into platform.gd BIOMES. Heightmap BIOMES rows. Existing four copied; new three start from their scaffold shaping with identity nudges (ruin sunken and valley-ca"
   },
   {
    "path": "game/creature.gd",
@@ -252,6 +315,127 @@
    "refs": [
     "res://game/farm.gd"
    ]
+  },
+  {
+   "path": "game/farm_hotbar_state.gd",
+   "kind": "gd",
+   "lines": 212,
+   "bytes": 8028,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 37,
+     "args": ""
+    },
+    {
+     "name": "is_known",
+     "line": 41,
+     "args": "item_id: String"
+    },
+    {
+     "name": "label",
+     "line": 44,
+     "args": "item_id: String"
+    },
+    {
+     "name": "set_counts",
+     "line": 50,
+     "args": "stock: Dictionary",
+     "doc": "Sync counts from farm stock (meta seeds/meals/potions...). Unknown ids are ignored, negatives clamp to zero, ids missing from the dict keep their current count."
+    },
+    {
+     "name": "count",
+     "line": 55,
+     "args": "item_id: String"
+    },
+    {
+     "name": "selected_item",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "slot_view",
+     "line": 62,
+     "args": "index: int",
+     "doc": "What the scene paints for one slot."
+    },
+    {
+     "name": "select",
+     "line": 77,
+     "args": "index: int",
+     "doc": "Tap a slot: select it, consume nothing. Selection stays put across uses until the player taps another slot."
+    },
+    {
+     "name": "select_next",
+     "line": 83,
+     "args": ""
+    },
+    {
+     "name": "select_prev",
+     "line": 87,
+     "args": ""
+    },
+    {
+     "name": "assign",
+     "line": 94,
+     "args": "index: int, item_id: String",
+     "doc": "Assign an item to a slot (bag tap). \"\" clears the slot. An item already in another slot moves: the two slots swap, so the bar never holds duplicates. Unknown ids are rejected unchanged."
+    },
+    {
+     "name": "assign_selected",
+     "line": 109,
+     "args": "item_id: String"
+    },
+    {
+     "name": "clear",
+     "line": 112,
+     "args": "index: int"
+    },
+    {
+     "name": "swap",
+     "line": 115,
+     "args": "a: int, b: int"
+    },
+    {
+     "name": "_fail",
+     "line": 123,
+     "args": "item_id: String, reason: String, feedback: String"
+    },
+    {
+     "name": "_succeed",
+     "line": 128,
+     "args": "item_id: String, action: String, feedback: String"
+    },
+    {
+     "name": "use",
+     "line": 142,
+     "args": "context: Dictionary = {}",
+     "doc": "The Use button. Applies the selected item to the context and returns the outcome as data for the scene to act on: action plant / water / eat_meal / drink_potion, plus the consume delta to apply to meta. Wrong target, empty slot, and out of stock all fail with feedback and consume nothing."
+    },
+    {
+     "name": "to_dict",
+     "line": 184,
+     "args": "",
+     "doc": "Serialize for meta to persist later. slots matches the existing meta.farm_hotbar shape ([\"seed\", \"water\", \"meal\"])."
+    },
+    {
+     "name": "from_dict",
+     "line": 192,
+     "args": "data: Variant",
+     "doc": "Load a saved dict, sanitizing as it goes: unknown ids clear, duplicates keep the first slot and clear the rest, selected clamps into range, counts clamp to non-negative ints. A missing or malformed dict restores the default bar."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SLOT_COUNT",
+    "VERSION",
+    "DEFAULT_SLOTS",
+    "ITEMS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Farm 3-slot hotbar state, pure: no nodes, no meta, no scene. The farm scene owns rendering and applying outcomes; this owns select / assign / use semantics so they can be pinned headless.  Model: three slots hold item ids (\"\" = empty), one slot is selected, tap selects and never consumes, the Use button calls use(context) and applies the returned outcome. Counts are a synced view of farm stock: the scene calls set_counts() from meta, use() decrements here and reports the consume delta, and the scene applies that delta to meta (meta stays source of truth) and re-syncs. A slot whose count hits zero stays assigned so a harvest or bag refill lights it back up.  Context is data the scene supplies, e.g. {\"target\": \"plot\", \"plot_state\": \"tilled\"} or {\"target\": \"self\"}. Outcomes are data too: {ok, action, item, slot, consume, count_after, reason, feedback}. Failed uses consume nothing and always carry feedback, so Use is never a dead button. kind drives use semantics: seed plants a plot, tool works a plot without consuming, meal/potion are self consumables."
   },
   {
    "path": "game/farm_rules.gd",
@@ -630,73 +814,67 @@
   {
    "path": "game/fishing_session.gd",
    "kind": "gd",
-   "lines": 178,
-   "bytes": 6373,
+   "lines": 166,
+   "bytes": 6297,
    "functions": [
     {
      "name": "_init",
-     "line": 41,
+     "line": 45,
      "args": "rng: RandomNumberGenerator, saved_casts_since_koi: int = 0"
     },
     {
      "name": "harvest_bait",
-     "line": 45,
+     "line": 49,
      "args": ""
     },
     {
      "name": "craft_bait",
-     "line": 49,
+     "line": 53,
      "args": "herbs_available: int",
      "doc": "Returns {ok, herbs_spent, bait_gained}. Caller applies to meta."
     },
     {
      "name": "pity_active",
-     "line": 55,
+     "line": 59,
      "args": ""
     },
     {
      "name": "pick_fish",
-     "line": 62,
+     "line": 65,
      "args": "",
-     "doc": "Same table and quality scaling as Fishing.pick_fish, plus the pity multiplier on koi weight. With pity inactive the roll sequence is identical to Fishing.pick_fish for the same seed (pinned in tests), so the two tables cannot drift apart silently."
-    },
-    {
-     "name": "start_cast",
-     "line": 90,
-     "args": "cast_phase: String, bait_available: int",
-     "doc": "Begin the cast sweep. Bait is checked here, spent only on a bite."
+     "doc": "Species roll delegates to fishing_gear.gd: base rod and worm bait reproduce Fishing.pick_fish exactly (pinned), bait and pity only scale weights."
     },
     {
      "name": "tick",
-     "line": 104,
+     "line": 90,
      "args": "delta_ms: float",
      "doc": "Advance time. Returns an event dictionary when something resolves: sweep auto-lock, bite arrival, or hook window expiry."
     },
     {
      "name": "press_use",
-     "line": 129,
+     "line": 115,
      "args": "",
      "doc": "The Use button. Locks the sweep, scares fish on an early tap, hooks on a bite."
     },
     {
      "name": "cancel",
-     "line": 143,
+     "line": 129,
      "args": "",
      "doc": "The Interact button / walk away. Free before the bite; once a fish is on, letting go costs the bait like a lost hook does."
     },
     {
      "name": "_lock_cast",
-     "line": 153,
+     "line": 139,
      "args": ""
     },
     {
      "name": "_resolve",
-     "line": 161,
+     "line": 147,
      "args": "caught: bool"
     },
     {
      "name": "_count_resolved_cast",
-     "line": 174,
+     "line": 162,
      "args": "caught: bool = false",
      "doc": "Pity counts resolved casts. Only a caught koi resets it; a lost koi keeps the pond stirred."
     }
@@ -704,6 +882,7 @@
    "signals": [],
    "consts": [
     "Fishing",
+    "Gear",
     "SWEEP_MS",
     "BITE_MIN_MS",
     "BITE_MAX_MS",
@@ -717,7 +896,8 @@
    ],
    "exports": [],
    "refs": [
-    "res://game/fishing.gd"
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
    ],
    "extends": "RefCounted",
    "doc": "One pond fishing session: cast sweep, bite wait, hook window. Pure-ish state machine. No nodes, no clock, no meta. The caller (farm scene) owns bait, fish stock, embers, and saving; this session only reports what happened through result dictionaries: event: none | cast | scared | bite | caught | lost | cancelled bait_spent: true only when a real bite resolved, caught or lost. Early taps, cancels before the bite, and walk-aways are free. fish_id, quality, embers_gained, casts_since_koi: on resolution. Time is fed in by tick(delta_ms), so a seed plus the same inputs always reproduce the same session. Rules (species, weights, hook windows) come from fishing.gd; this file owns timing and pity. Bait economy: cheap and everywhere, gates sessions not fun. Harvesting a plot digs up a worm; herbs craft crumb bait."
@@ -1802,48 +1982,54 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 139,
-   "bytes": 4718,
+   "lines": 170,
+   "bytes": 5974,
    "functions": [
     {
+     "name": "set_class",
+     "line": 41,
+     "args": "id: String",
+     "doc": "Class trim: swap to the class skin/colour and retarget the animator rig. Main calls this once at run start."
+    },
+    {
      "name": "_init",
-     "line": 40,
+     "line": 68,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 58,
+     "line": 89,
      "args": "_delta: float"
     },
     {
      "name": "press_jump",
-     "line": 66,
+     "line": 97,
      "args": ""
     },
     {
      "name": "press_dash",
-     "line": 77,
+     "line": 108,
      "args": "",
      "doc": "Dash in the current move direction, or facing when standing. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "is_dashing",
-     "line": 87,
+     "line": 118,
      "args": ""
     },
     {
      "name": "_wish_dir",
-     "line": 90,
+     "line": 121,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 98,
+     "line": 129,
      "args": "delta: float"
     },
     {
      "name": "press_attack",
-     "line": 132,
+     "line": 163,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -1851,19 +2037,23 @@
    "signals": [],
    "consts": [
     "BodySkin",
+    "ClassSignatures",
     "SPEED",
     "JUMP_SPEED",
     "GRAVITY",
     "DASH_SPEED",
     "DASH_TIME",
-    "DASH_COOLDOWN"
+    "DASH_COOLDOWN",
+    "CLASS_SKINS",
+    "CLASS_COLORS"
    ],
    "exports": [],
    "refs": [
+    "res://addons/anim/class_signatures.gd",
     "res://addons/skins/skin.gd"
    ],
    "extends": "CharacterBody3D",
-   "doc": "Scaffold player body: walk, jump, dash on heightmap terrain. Everyone starts with fists; weapons, crafting, and classes land on top of this body, they do not replace it.  Slope contract: floor_max_angle sits just past the walkable gradient (0.45, about 24 degrees), so climbable slopes block until the climb system exists. A slope the Brain may not path over is a slope the player may not stroll up either."
+   "doc": "Scaffold player body: walk, jump, dash on heightmap terrain. Everyone starts with fists; weapons, crafting, and classes land on top of this body, they do not replace it.  Slope contract: floor_max_angle sits just past the walkable gradient (0.45, about 24 degrees), so climbable slopes block until the climb system exists. A slope the Brain may not path over is a slope the player may not stroll up either. Class trim: swap to the class skin/colour and retarget the animator rig. Main calls this once at run start."
   },
   {
    "path": "game/prestige.gd",
@@ -4130,10 +4320,91 @@
    "doc": "Procedural life for a capsule placeholder: lean into the run, bob on the floor, squash on landing, a swing on attack. No rig needed."
   },
   {
+   "path": "addons/anim/class_signatures.gd",
+   "kind": "gd",
+   "lines": 203,
+   "bytes": 7595,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "_mat",
+     "line": 30,
+     "args": "color: Color, alpha: float"
+    },
+    {
+     "name": "_host",
+     "line": 37,
+     "args": ""
+    },
+    {
+     "name": "_spawn",
+     "line": 40,
+     "args": "node: Node3D, at: Vector3, life: float, vel := Vector3.ZERO, spin := 0.0"
+    },
+    {
+     "name": "_box",
+     "line": 45,
+     "args": "size: Vector3, color: Color, alpha: float"
+    },
+    {
+     "name": "fan_of_knives",
+     "line": 55,
+     "args": "",
+     "doc": "Climber: radial knives."
+    },
+    {
+     "name": "blink_fx",
+     "line": 66,
+     "args": "from: Vector3, to: Vector3",
+     "doc": "Mage: afterimage at origin, beam to destination."
+    },
+    {
+     "name": "rocket_fx",
+     "line": 77,
+     "args": "",
+     "doc": "Bomber: smoke trail while rising, scorch ring at launch."
+    },
+    {
+     "name": "shield_slam_fx",
+     "line": 94,
+     "args": "",
+     "doc": "Shield: directional dust and ground cracks on slam landing."
+    },
+    {
+     "name": "monk_ribbon",
+     "line": 110,
+     "args": "",
+     "doc": "Monk: expanding wind ribbon while spinning."
+    },
+    {
+     "name": "_particles",
+     "line": 120,
+     "args": "color: Color, amount: int, lifetime: float, speed: float"
+    },
+    {
+     "name": "_process",
+     "line": 144,
+     "args": "delta: float"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "CLASS_COLORS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Class signature VFX, self-detecting so main only needs one hook: player.set_class(class_id) at run start. Events are read off the body itself: teleport jump (Mage blink), velocity spike (Bomber rocket), fan_left meta reset (Climber), spin_offset (Monk), glide state (Archer), hard landing (Shield)."
+  },
+  {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 314,
-   "bytes": 12144,
+   "lines": 326,
+   "bytes": 12508,
    "functions": [
     {
      "name": "flinch",
@@ -4186,7 +4457,7 @@
     },
     {
      "name": "show_weapon",
-     "line": 293,
+     "line": 305,
      "args": "title: String",
      "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
     }
@@ -7630,6 +7901,154 @@
    ],
    "extends": "SceneTree",
    "doc": "Animation batch 3 pins: projectile visuals/trails/muzzle, creature gaits, delta-correct yaw. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch3.gd"
+  },
+  {
+   "path": "tests/test_biome_identity.gd",
+   "kind": "gd",
+   "lines": 113,
+   "bytes": 4981,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_test_consistency",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "_test_signature_positive_control",
+     "line": 72,
+     "args": ""
+    },
+    {
+     "name": "_test_pick_rules",
+     "line": 96,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BiomeIdentity",
+    "MainScript",
+    "Platform",
+    "Heightmap",
+    "RunConfig"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/heightmap/heightmap.gd",
+    "res://addons/procgen/platform.gd",
+    "res://game/biome_identity.gd",
+    "res://game/main.gd",
+    "res://game/run_config.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Biome identity pins: copied values match their sources exactly, new act biomes offer their signature kinds, picks deterministic. Run: godot --headless --fixed-fps 60 -s tests/test_biome_identity.gd"
+  },
+  {
+   "path": "tests/test_farm_hotbar_state.gd",
+   "kind": "gd",
+   "lines": 116,
+   "bytes": 5253,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmHotbarState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_hotbar_state.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure farm 3-slot hotbar state. Run: godot --headless --fixed-fps 60 -s tests/test_farm_hotbar_state.gd"
+  },
+  {
+   "path": "tests/test_farm_visits.gd",
+   "kind": "gd",
+   "lines": 86,
+   "bytes": 4729,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_entry",
+     "line": 13,
+     "args": "disp: String, pts: int"
+    },
+    {
+     "name": "_day_that_fires",
+     "line": 19,
+     "args": "name: String, e: Dictionary, phase: String",
+     "doc": "First day in range where the seeded roll lets this plan through."
+    },
+    {
+     "name": "_init",
+     "line": 25,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Visits",
+    "RivalState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_visits.gd",
+    "res://game/rival_state.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins for game/farm_visits.gd. Run: godot --headless -s tests/test_farm_visits.gd"
+  },
+  {
+   "path": "tests/test_farm_visuals.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 4209,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 15,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm visuals pins: crop variety palettes + seasonal tinting. Standalone until schema wires it into the scaffold suite. Run: godot --headless --fixed-fps 60 -s tests/test_farm_visuals.gd"
   },
   {
    "path": "tests/test_interaction.gd",

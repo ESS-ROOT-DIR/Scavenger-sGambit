@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const BodySkin := preload("res://addons/skins/skin.gd")
+const ClassSignatures := preload("res://addons/anim/class_signatures.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -22,6 +23,33 @@ var climbing := false
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var spin_offset := 0.0
+var class_id := ""
+var gliding := false
+var monk_spinning := false
+const CLASS_SKINS := {"shield": "shield", "archer": "archer",
+	"climber": "climber", "mage": "mage", "bomber": "bomber",
+	"healer": "healer", "monk": "player", "starfall": "mage",
+	"phantom": "climber"}
+const CLASS_COLORS := {"shield": Color(0.85, 0.65, 0.3),
+	"archer": Color(0.35, 0.75, 0.4), "climber": Color(0.75, 0.55, 0.25),
+	"mage": Color(0.6, 0.4, 0.95), "bomber": Color(0.9, 0.45, 0.2),
+	"monk": Color(0.95, 0.6, 0.25), "healer": Color(0.4, 0.85, 0.55),
+	"starfall": Color(0.5, 0.6, 1.0), "phantom": Color(0.55, 0.6, 0.9)}
+
+## Class trim: swap to the class skin/colour and retarget the
+## animator rig. Main calls this once at run start.
+func set_class(id: String) -> void:
+	class_id = id
+	if _visual == null:
+		return
+	for child in _visual.get_children():
+		child.queue_free()
+	var rig := BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
+		CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0)), 0)
+	var anim := get_node_or_null("LimbAnim")
+	if anim != null:
+		anim.rig = rig
+		anim._flash_meshes.clear()
 var move_yaw := 0.0  ## camera yaw; move_input is read against this, not facing
 var facing: Vector3:
 	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
@@ -54,6 +82,9 @@ func _init() -> void:
 	add_child(_visual)
 	BodySkin.set_quality("best")
 	BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
+	var signatures: Node = ClassSignatures.new()
+	signatures.name = "ClassSignatures"
+	add_child(signatures)
 
 func _process(_delta: float) -> void:
 	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.

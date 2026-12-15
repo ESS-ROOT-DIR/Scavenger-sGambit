@@ -12,6 +12,7 @@ extends RefCounted
 ## windows) come from fishing.gd; this file owns timing and pity.
 
 const Fishing := preload("res://game/fishing.gd")
+const Gear := preload("res://game/fishing_gear.gd")
 
 const SWEEP_MS := 1200.0 ## cast marker edge to edge; centre is perfect
 const BITE_MIN_MS := 1500.0
@@ -31,6 +32,9 @@ var state := "idle" ## idle | sweeping | waiting | bite
 var quality := ""
 var phase := "day"
 var fish_id := "" ## rolled at the bite; caller UI should not show it early
+var rod_id := "twig" ## base gear changes nothing; see fishing_gear.gd
+var bait_id := "worm"
+var koi_tier := "" ## rolled on a caught koi, capped by rod
 var casts_since_koi := 0 ## caller persists this between sessions
 
 var _rng: RandomNumberGenerator
@@ -55,44 +59,26 @@ static func craft_bait(herbs_available: int) -> Dictionary:
 func pity_active() -> bool:
 	return casts_since_koi >= PITY_AFTER
 
-## Same table and quality scaling as Fishing.pick_fish, plus the pity
-## multiplier on koi weight. With pity inactive the roll sequence is
-## identical to Fishing.pick_fish for the same seed (pinned in tests),
-## so the two tables cannot drift apart silently.
+## Species roll delegates to fishing_gear.gd: base rod and worm bait
+## reproduce Fishing.pick_fish exactly (pinned), bait and pity only
+## scale weights.
 func pick_fish() -> String:
-	var ids: Array = []
-	var weights: Array = []
-	var total := 0.0
-	for id in Fishing.ORDER:
-		var rarity := int(Fishing.FISH[id]["rarity"])
-		if not Fishing.bite_ok(id, phase):
-			continue
-		if quality == "miss" and rarity > 0:
-			continue
-		var w := float(Fishing.FISH[id]["pond_weight"])
-		if quality == "perfect":
-			w *= 1.0 + 0.5 * rarity
-		if id == "ember_koi" and pity_active():
-			w *= PITY_MULT
-		ids.append(id)
-		weights.append(w)
-		total += w
-	if ids.is_empty():
-		return ""
-	var roll := _rng.randf() * total
-	for i in ids.size():
-		roll -= float(weights[i])
-		if roll < 0.0:
-			return str(ids[i])
-	return str(ids[ids.size() - 1])
+	return Gear.pick_fish(_rng, phase, quality, bait_id,
+		PITY_MULT if pity_active() else 1.0)
 
 ## Begin the cast sweep. Bait is checked here, spent only on a bite.
-func start_cast(cast_phase: String, bait_available: int) -> Dictionary:
+func start_cast(cast_phase: String, bait_available: int,
+		rod: String = "twig", bait_type: String = "worm") -> Dictionary:
 	if state != "idle":
 		return {"ok": false, "event": "none", "reason": "busy"}
 	if bait_available <= 0:
 		return {"ok": false, "event": "none", "reason": "no_bait"}
+	if not Gear.rod_ok(rod) or not Gear.bait_ok(bait_type):
+		return {"ok": false, "event": "none", "reason": "unknown_gear"}
 	phase = cast_phase
+	rod_id = rod
+	bait_id = bait_type
+	koi_tier = ""
 	quality = ""
 	fish_id = ""
 	_sweep_t_ms = 0.0
@@ -116,11 +102,11 @@ func tick(delta_ms: float) -> Dictionary:
 				state = "bite"
 				return {"event": "bite", "state": state,
 					"rarity": int(Fishing.FISH[fish_id]["rarity"]),
-					"hook_window_ms": float(Fishing.FISH[fish_id]["hook_ms"]),
+					"hook_window_ms": Gear.hook_window_ms(fish_id, rod_id),
 					"pity_active": pity_active()}
 		"bite":
 			_bite_t_ms += step
-			if _bite_t_ms > float(Fishing.FISH[fish_id]["hook_ms"]):
+			if _bite_t_ms > Gear.hook_window_ms(fish_id, rod_id):
 				return _resolve(false)
 	return {"event": "none", "state": state}
 
@@ -135,7 +121,7 @@ func press_use() -> Dictionary:
 			return {"event": "scared", "state": state, "bait_spent": false,
 				"casts_since_koi": casts_since_koi}
 		"bite":
-			return _resolve(Fishing.hook_ok(fish_id, _bite_t_ms))
+			return _resolve(Gear.hook_ok(fish_id, _bite_t_ms, rod_id))
 	return {"event": "none", "state": state}
 
 ## The Interact button / walk away. Free before the bite; once a fish
@@ -152,8 +138,8 @@ func cancel() -> Dictionary:
 
 func _lock_cast() -> Dictionary:
 	var error_ms := _sweep_t_ms - SWEEP_MS * 0.5
-	quality = Fishing.quality_from_error(error_ms)
-	_wait_left_ms = _rng.randf_range(BITE_MIN_MS, BITE_MAX_MS)
+	quality = Gear.quality_from_error(error_ms, rod_id)
+	_wait_left_ms = _rng.randf_range(BITE_MIN_MS, BITE_MAX_MS) * Gear.bite_wait_mult(bait_id)
 	state = "waiting"
 	return {"event": "cast", "state": state, "quality": quality,
 		"error_ms": error_ms, "pity_active": pity_active()}
@@ -161,11 +147,13 @@ func _lock_cast() -> Dictionary:
 func _resolve(caught: bool) -> Dictionary:
 	var embers := 0
 	if caught and fish_id == "ember_koi":
-		embers = EMBERS_KOI_PERFECT if quality == "perfect" else EMBERS_KOI
+		koi_tier = Gear.roll_koi_tier(_rng, rod_id, quality == "perfect")
+		embers = Gear.embers_for_tier(koi_tier, quality)
 	_count_resolved_cast(caught)
 	var result := {"event": "caught" if caught else "lost", "state": "idle",
 		"fish_id": fish_id, "quality": quality, "bait_spent": true,
-		"embers_gained": embers, "casts_since_koi": casts_since_koi}
+		"embers_gained": embers, "casts_since_koi": casts_since_koi,
+		"rod_id": rod_id, "bait_id": bait_id, "koi_tier": koi_tier}
 	state = "idle"
 	return result
 
