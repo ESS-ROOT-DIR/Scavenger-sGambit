@@ -219,7 +219,8 @@ func _test_main_scene() -> void:
 	check("weapon cycle switches", str(main._best_weapon().title) != "Dagger")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	check("panel anchored on screen", main._panel.anchor_left == 0.5
-		and main._panel.offset_right - main._panel.offset_left == 520.0)
+		and main._panel.offset_right - main._panel.offset_left <= 520.0
+		and main._panel.offset_bottom - main._panel.offset_top <= 620.0)
 	main._cam_dist = 30.0
 	main._popup(Vector3.ZERO, "99", Color.WHITE)
 	var popup: Label3D = main._popups[-1]["node"]

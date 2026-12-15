@@ -789,10 +789,13 @@ func _build_panel(layer: CanvasLayer) -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
-	_panel.offset_left = -260
-	_panel.offset_right = 260
-	_panel.offset_top = -310
-	_panel.offset_bottom = 310
+	var view := get_viewport().get_visible_rect().size
+	var half_w := minf(260.0, view.x * 0.46)
+	var half_h := minf(310.0, view.y * 0.46)
+	_panel.offset_left = -half_w
+	_panel.offset_right = half_w
+	_panel.offset_top = -half_h
+	_panel.offset_bottom = half_h
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.05, 0.05, 0.09, 0.92)
 	style.corner_radius_top_left = 18
@@ -815,6 +818,13 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.add_child(_panel_box)
 
 func _open_panel(title: String, panel_id: String = "") -> void:
+	var view := get_viewport().get_visible_rect().size
+	var half_w := minf(260.0, view.x * 0.46)
+	var half_h := minf(310.0, view.y * 0.46)
+	_panel.offset_left = -half_w
+	_panel.offset_right = half_w
+	_panel.offset_top = -half_h
+	_panel.offset_bottom = half_h
 	_panel_id = panel_id
 	for child in _panel_box.get_children():
 		child.queue_free()
