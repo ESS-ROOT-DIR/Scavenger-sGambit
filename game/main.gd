@@ -1090,6 +1090,16 @@ func _show_class_select() -> void:
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
 			not locked, _start_run.bind(id))
+	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
+	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+
+func _show_match_settings() -> void:
+	_open_panel("Settings\nSeed %s  Dev %s  Difficulty %d" % [RunConfig.seed_code(run_seed), "ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"), _meta.difficulty], "settings")
+	_panel_button("Cycle Dev Mode OFF / GOD / ASCENDED", true, func() -> void: _toggle_dev_mode(); _show_match_settings())
+	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
+	_panel_button("Cycle Difficulty", true, func() -> void: _meta.difficulty = (_meta.difficulty + 1) % 4; _meta.save_meta(); _show_match_settings())
+	_panel_button("Back to Classes", true, _show_class_select)
+	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _toggle_dev_mode() -> void:
 	if not _dev_mode:
