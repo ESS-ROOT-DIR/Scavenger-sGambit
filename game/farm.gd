@@ -53,8 +53,8 @@ func _ready() -> void:
 	_box(Vector3(-20,-0.5,-9), Vector3(10,1,2), Color(0.3,0.65,0.3), true, "grass")
 	_box(Vector3(0,-0.8,0), Vector3(60,0.2,60), Color(0.01,0.05,0.2), true, "water")
 	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false, "water")
-	for i in 4:
-		_box(Vector3(-16, -0.2 + sin(float(i)/3.0*PI) * 0.3, -9 + i * 1.4), Vector3(2.6, 0.25, 1.5), Color(0.55,0.38,0.22), true, "plank")
+	for i in 3:
+		_box(Vector3(-16, -0.35 + i * 0.3, -9 + i * 1.4), Vector3(2.6, 0.25, 1.5), Color(0.55,0.38,0.22), true, "plank")
 	_box(Vector3(-10,-0.45,-2), Vector3(3,0.3,3), Color(0.3,0.6,0.3), true, "grass")
 	_box(Vector3(-9,-0.2,1), Vector3(3,0.4,3), Color(0.3,0.62,0.3), true, "grass")
 	_box(Vector3(18,0.25,-8), Vector3(22,0.5,18), Color(0.32,0.66,0.3), true, "grass")
