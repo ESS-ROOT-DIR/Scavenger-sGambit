@@ -321,7 +321,7 @@ func _ready() -> void:
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
 	build_act(act)
-	_show_class_select()
+	_show_main_menu()
 
 func _load_catalogs() -> void:
 	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
@@ -1010,6 +1010,13 @@ func _panel_button(text: String, enabled: bool, action: Callable) -> void:
 func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
 
+func _show_main_menu() -> void:
+	_open_panel("Scavenger's Gambit\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
+	_panel_button("Play Matches", true, _show_class_select)
+	_panel_button("Homestead Farm", true, _show_farm)
+	_panel_button("Store", true, _toggle_use_panel)
+	_panel_button("Collection", false, func() -> void: pass)
+
 func _show_class_select() -> void:
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
@@ -1025,9 +1032,6 @@ func _show_class_select() -> void:
 		_meta.difficulty = (_meta.difficulty + 1) % 4
 		_meta.save_meta()
 		_show_class_select())
-	_panel_button("Fishing Pond (module slot ready)", true, _show_farm)
-	_panel_button("Homestead Farm (herbs %d, potions %d)" % [_meta.farm_herbs, _meta.potions], true, _show_farm)
-	_panel_button("Store (buy unlocks and Soul Shards)", true, _toggle_use_panel)
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
 		_meta.wipe()
 		_orbitals.clear()
