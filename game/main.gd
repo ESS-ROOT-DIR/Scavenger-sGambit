@@ -121,10 +121,10 @@ var _vfx: Array = []  # expanding shockwave rings, ticked with popups
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 40 shards."},
-	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 60 shards."},
-	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 50 shards."},
-	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Unlock 100 shards."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards."},
+	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
+	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
+	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Unlock 300 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -992,6 +992,10 @@ func _show_class_select() -> void:
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], " [LOCKED]" if locked else ""],
 			not locked, _start_run.bind(id))
+	_panel_button("Difficulty: %s (rewards x%.1f, enemies +%d%%)" % [["Normal","Hard","Nightmare","Hell"][_meta.difficulty], 1.0 + _meta.difficulty * 0.75, _meta.difficulty * 35], true, func() -> void:
+		_meta.difficulty = (_meta.difficulty + 1) % 4
+		_meta.save_meta()
+		_show_class_select())
 	_panel_button("Store (buy unlocks and Soul Shards)", true, _toggle_use_panel)
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
 		_meta.wipe()
@@ -1667,8 +1671,9 @@ func _on_player_damaged(amount: float, _hit: Dictionary) -> void:
 		_beep(110.0, 0.12)
 
 func _earn_shards(amount: int) -> void:
-	_meta.earn(amount)
-	_stats["shards"] += amount
+	var scaled := int(round(amount * (1.0 + _meta.difficulty * 0.75)))
+	_meta.earn(scaled)
+	_stats["shards"] += scaled
 
 func _damage_player(amount: float) -> void:
 	if _run_over:

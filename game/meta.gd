@@ -7,23 +7,23 @@ extends RefCounted
 const PATH := "user://meta.json"
 
 const UNLOCKS := {
-	"supply_cache": {"title": "Supply Cache", "cost": 20,
+	"supply_cache": {"title": "Supply Cache", "cost": 180,
 		"desc": "Start each run with 3 wood and 2 stone."},
-	"iron_skin": {"title": "Iron Skin", "cost": 35,
+	"iron_skin": {"title": "Iron Skin", "cost": 300,
 		"desc": "+15 max health every run."},
-	"swift_boots": {"title": "Swift Boots", "cost": 35,
+	"swift_boots": {"title": "Swift Boots", "cost": 300,
 		"desc": "Dash cooldown 30% shorter."},
-	"herbalist": {"title": "Herbalist", "cost": 25,
+	"herbalist": {"title": "Herbalist", "cost": 75,
 		"desc": "Start each run with 2 herbs and a bandage."},
-	"armory": {"title": "The Armory", "cost": 60,
+	"armory": {"title": "The Armory", "cost": 180,
 		"desc": "Unlock epic blueprints: Arc Staff, Greatsword, Chakram, Repeater."},
-	"companion": {"title": "Companion Forge", "cost": 80,
+	"companion": {"title": "Companion Forge", "cost": 240,
 		"desc": "An orbiting familiar auto-fires at nearby foes."},
-	"class_climber": {"title": "Unlock Climber", "cost": 40, "desc": "Playable Climber Stalker class."},
-	"class_mage": {"title": "Unlock Mage", "cost": 60, "desc": "Playable Mage Arcanist class."},
-	"class_bomber": {"title": "Unlock Bomber", "cost": 50, "desc": "Playable Bomber Sapper class."},
-	"class_monk": {"title": "Unlock Monk", "cost": 100, "desc": "Playable Monk class. Fists only, mob farmer."},
-	"shrine_mastery": {"title": "Shrine Mastery", "cost": 50,
+	"class_climber": {"title": "Unlock Climber", "cost": 120, "desc": "Playable Climber Stalker class."},
+	"class_mage": {"title": "Unlock Mage", "cost": 180, "desc": "Playable Mage Arcanist class."},
+	"class_bomber": {"title": "Unlock Bomber", "cost": 150, "desc": "Playable Bomber Sapper class."},
+	"class_monk": {"title": "Unlock Monk", "cost": 300, "desc": "Playable Monk class. Fists only, mob farmer."},
+	"shrine_mastery": {"title": "Shrine Mastery", "cost": 150,
 		"desc": "Reroll a relic draft once per act."},
 }
 
@@ -32,6 +32,7 @@ var runs := 0
 var best_act := 0
 var unlocks: Array = []
 var last_class := "shield"
+var difficulty := 0
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
@@ -44,6 +45,7 @@ func load_meta() -> void:
 		var raw_unlocks: Variant = parsed.get("unlocks", [])
 		unlocks = raw_unlocks if raw_unlocks is Array else []
 		last_class = str(parsed.get("last_class", "shield"))
+		difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
 		if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 			last_class = "shield"
 
@@ -52,6 +54,7 @@ func wipe() -> void:
 	runs = 0
 	best_act = 0
 	unlocks = []
+	difficulty = 0
 	save_meta()
 
 func save_meta() -> void:
@@ -59,7 +62,7 @@ func save_meta() -> void:
 	if file:
 		file.store_string(JSON.stringify({
 			"shards": shards, "runs": runs, "best_act": best_act,
-			"unlocks": unlocks, "last_class": last_class}))
+			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty}))
 
 func earn(amount: int) -> void:
 	shards += amount
