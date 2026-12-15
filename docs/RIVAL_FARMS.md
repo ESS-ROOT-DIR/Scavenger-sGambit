@@ -67,3 +67,10 @@ Thresholds 200 tint, 400 stops hunting, 600 trade, 800 ally, 1000 Apex.
 Gifts diminishing, kill per run, betrayal permanent cap drop.
 Champion separate body from Vex. Ally cannot kill Apex below 25%.
 Rival farm offline capped harder than player, standings derivable.
+
+## Farm decisions 2026-12-15
+Pond deed shards plus forged upgrades, sane prices.
+Rare ingredients from matches/pond night.
+Death: no shard cost, materials collected that run not brought home,
+everything else retained except buffs/loadout.
+Time gates on player clock, not arbitrary timers. No quick game.
