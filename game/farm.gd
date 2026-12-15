@@ -122,7 +122,7 @@ func _nearest_plot() -> int:
 	return best
 func _on_button(kind: String) -> void:
 	if kind == "Bag":
-		_say("BAG\nSeeds %d  Herbs %d\nBait %d  Embers %d\nFish %s  Meals %d  Potions %d\nPlots %d  Shards %d" % [meta.seeds, meta.farm_herbs, meta.bait, meta.embers, str(meta.fish_stock), meta.meals, meta.potions, meta.plot_count, meta.shards])
+		_say("BAG\nSeeds %d  Herbs %d\nBait %d  Embers %d\nFish %s  Meals %d  Potions %d\nPlots %d  Shards %d" % [meta.seeds, meta.farm_herbs, meta.bait, meta.embers, ", ".join(meta.fish_stock.keys()) if not meta.fish_stock.is_empty() else "none", meta.meals, meta.potions, meta.plot_count, meta.shards])
 		return
 	var i := _nearest_plot()
 	if player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
