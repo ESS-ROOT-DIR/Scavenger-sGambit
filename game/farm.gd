@@ -45,7 +45,7 @@ func _ready() -> void:
 	env.environment = e
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
-	_box(Vector3(-18,0.02,-14), Vector3(20,0.04,16), Color(0.02,0.12,0.35))
+	_box(Vector3(-18,-0.25,-14), Vector3(20,0.1,16), Color(0.02,0.12,0.35))
 	for i in 28:
 		var t := float(i)/28.0*TAU
 		_box(Vector3(-18+cos(t)*10.2,0.35,-14+sin(t)*8.2), Vector3(1.2,0.7,1.2), Color(0.45,0.45,0.5))
