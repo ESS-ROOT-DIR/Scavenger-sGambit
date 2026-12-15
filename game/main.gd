@@ -514,7 +514,7 @@ func _build_structures(act_seed: int, biome: String) -> void:
 	var built: Dictionary = Platform.build(_world, data, _terrain)
 	for key in built:
 		for node in built[key]:
-			if key in ["ground", "scatter"]:
+			if key in ["ground"]:
 				node.queue_free()
 			elif node is Node3D:
 				var anchor: Vector2 = _structure_anchors[0]
