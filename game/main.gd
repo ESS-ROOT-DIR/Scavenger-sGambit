@@ -841,7 +841,7 @@ func _process(delta: float) -> void:
 	if _touch:
 		_touch.visible = _started or _farm_mode
 	if _world:
-		_world.visible = _started or _farm_mode
+		_world.visible = _started
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
