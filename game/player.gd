@@ -56,9 +56,15 @@ func _process(_delta: float) -> void:
 	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.
 	_visual.rotation.y = facing_yaw
 
+var air_jumps := 1
+var _air_jumps_left := 1
 func press_jump() -> void:
 	if is_on_floor():
+		_air_jumps_left = air_jumps
 		velocity.y = JUMP_SPEED
+	elif _air_jumps_left > 0:
+		_air_jumps_left -= 1
+		velocity.y = JUMP_SPEED * 0.9
 
 ## Dash in the current move direction, or facing when standing.
 ## Dashing at landing negates fall damage once fall damage exists;
