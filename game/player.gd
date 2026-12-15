@@ -28,6 +28,7 @@ var abilities: Resource
 var speed_mult := 1.0
 var dash_cooldown_mult := 1.0
 var dash_time_mult := 1.0
+var dash_speed_mult := 1.0
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _attack_cooldown := 0.0
@@ -112,8 +113,8 @@ func _physics_process(delta: float) -> void:
 				velocity.y = 3.0
 	if _dash_left > 0.0:
 		_dash_left -= delta
-		velocity.x = _dash_dir.x * DASH_SPEED
-		velocity.z = _dash_dir.z * DASH_SPEED
+		velocity.x = _dash_dir.x * DASH_SPEED * dash_speed_mult
+		velocity.z = _dash_dir.z * DASH_SPEED * dash_speed_mult
 	else:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:

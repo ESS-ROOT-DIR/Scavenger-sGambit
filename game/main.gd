@@ -773,6 +773,7 @@ func _update_phase(force: bool = false) -> void:
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
+	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	for recipe in _crafting.craftable(_recipes, _bag, _player):
@@ -1278,6 +1279,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.float_mult = 0.12 if _class_id == "archer" else 0.25
 	_player.air_jumps = 2 if _class_id in ["climber", "monk"] else 1
 	_player.dash_time_mult = 2.0 if _class_id == "monk" else 1.0
+	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
 	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
 	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed"))
@@ -1374,8 +1376,12 @@ func _tick_monk_landing(delta: float) -> void:
 		set_meta("monk_dash_landing", pending)
 		if pending <= 0.0:
 			_monk_aoe(2.5, 20.0, "ROUNDHOUSE")
+	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
+	if _player.is_dashing():
+		_player._visual.rotation.y += delta * 24.0
 	var airborne := not _player.is_on_floor()
-	if bool(get_meta("monk_was_airborne", false)) and not airborne:
+	if bool(get_meta("monk_was_airborne", false)) and not airborne and float(get_meta("monk_stomp_cooldown", 0.0)) <= 0.0:
+		set_meta("monk_stomp_cooldown", 1.0)
 		_monk_aoe(1.8, 40.0, "FISTS OF FURY")
 	set_meta("monk_was_airborne", airborne)
 
@@ -1385,13 +1391,15 @@ func _monk_aoe(radius: float, damage: float, label: String) -> void:
 		if foe.global_position.distance_to(_player.global_position) < radius:
 			foe.health_node.take_hit({"damage": damage, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 			hit_any = true
-	if hit_any:
+	if true:
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), radius)
 		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(0.55, 0.42, 0.28), 64, 9.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), label, Color(1.0, 0.7, 0.3))
 		_player.press_attack()
 		_shake = maxf(_shake, 0.35)
 		Input.vibrate_handheld(80)
+		if _sound:
+			_sound.play_at("explode", _player.global_position)
 
 func _auto_farm() -> void:
 	if not _started or _run_over:
