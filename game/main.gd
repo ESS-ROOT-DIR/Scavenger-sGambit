@@ -878,6 +878,11 @@ func _process(delta: float) -> void:
 	_camera.global_position = target + offset + shake_offset
 	_camera.look_at(target)
 
+func _input(event: InputEvent) -> void:
+	if _panel != null and _panel.visible and event is InputEventScreenDrag:
+		_cam_yaw -= event.relative.x * 0.0025
+		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_cam_yaw -= event.relative.x * 0.0025
