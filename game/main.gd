@@ -2116,7 +2116,8 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 		_equip_weapon(_player_attacker.weapon))
 
 func _refresh_hotbar() -> void:
-	pass
+	if _hotbar and _hotbar.has_method("_refresh"):
+		_hotbar._refresh()
 
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon
