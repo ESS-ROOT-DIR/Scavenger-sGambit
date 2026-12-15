@@ -116,9 +116,7 @@ func press_attack() -> bool:
 	if _attack_cooldown > 0.0:
 		return false
 	_attack_cooldown = 0.45
-	var forward := Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
-	if is_on_floor():
-		_lunge = forward * 3.2
+	# No lunge: swinging stands in place, no creeping forward.
 	if _visual != null:
 		_visual.scale = Vector3(1.18, 0.86, 1.18)
 	return true
