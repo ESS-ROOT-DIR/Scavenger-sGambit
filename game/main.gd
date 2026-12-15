@@ -1111,7 +1111,7 @@ func _toggle_pause_panel() -> void:
 		_panel.visible = false
 		return
 	_open_panel("Paused", "pause")
-	_panel_button("Resume", true, func() -> void: _panel.visible = false)
+	_panel_button("Main Menu", true, _show_class_select)
 	_panel_button("Bag", true, _toggle_bag_panel)
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
