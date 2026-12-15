@@ -376,7 +376,7 @@ func _apply_layout() -> void:
 	var f: float = 1.0
 	if s.x > s.y:
 		f = 2.0
-	var slot := 56.0 * f
+	var slot := 45.0 * f
 	var gap := 6.0 * f
 	var total := SLOT_COUNT * slot + (SLOT_COUNT - 1) * gap
 	# Shifted left so the bar clears the right-thumb button
