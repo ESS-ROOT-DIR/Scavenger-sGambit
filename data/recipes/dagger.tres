@@ -7,6 +7,6 @@
 script = ExtResource("s")
 id = "dagger"
 title = "Dagger"
-inputs = {"wood": 1, "stone": 1}
+inputs = {"wood": 2, "stone": 3, "rope": 1}
 output_weapon = ExtResource("dagger")
 output_amount = 1

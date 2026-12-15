@@ -147,8 +147,8 @@ func _test_main_scene() -> void:
 		await process_frame
 	check("auto-farm yields wood by walking up", main._bag.count("wood") > 0,
 		main._bag.count("wood"))
-	main._bag.add(main._items["wood"], 5)
-	main._bag.add(main._items["stone"], 5)
+	main._bag.add(main._items["wood"], 9)
+	main._bag.add(main._items["stone"], 9)
 	var axe_recipe: Resource = null
 	for recipe in main._recipes:
 		if recipe.id == "axe":
@@ -157,8 +157,8 @@ func _test_main_scene() -> void:
 	check("crafting spends bag and grants weapon",
 		main._has_title(main._abilities, "Axe"))
 	var rival: Node3D = main._rivals[0]
-	rival.bag.add(main._items["wood"], 5)
-	rival.bag.add(main._items["stone"], 5)
+	rival.bag.add(main._items["wood"], 9)
+	rival.bag.add(main._items["stone"], 9)
 	rival.get_node("Crafting").craft(axe_recipe, rival.bag, rival)
 	check("rival crafts from its own bag",
 		main._has_title(rival.abilities, "Axe"))
@@ -208,8 +208,9 @@ func _test_main_scene() -> void:
 	check("skins applied to player and rivals",
 		main._player.get_child_count() > 2
 		and main._rivals[0]._visual.get_child_count() > 0)
-	main._bag.add(main._items["wood"], 5)
-	main._bag.add(main._items["stone"], 5)
+	main._bag.add(main._items["wood"], 9)
+	main._bag.add(main._items["stone"], 9)
+	main._bag.add(main._items["rope"], 2)
 	for recipe in main._recipes:
 		if recipe.id == "dagger":
 			main._craft_recipe(recipe)
