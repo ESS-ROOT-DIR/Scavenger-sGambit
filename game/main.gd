@@ -1111,7 +1111,9 @@ func _toggle_use_panel() -> void:
 				_panel_button("%s: %s" % [relic.title, relic.description], true,
 					_grant_relic.bind(relic))
 	else:
-		_open_panel("Meta progression  (Soul Shards: %d)" % _meta.shards, "use")
+		_open_panel("Bag and Meta  (Soul Shards: %d)" % _meta.shards, "use")
+		for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "herb"]:
+			_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
 		for id in Meta.UNLOCKS:
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
@@ -1436,6 +1438,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
 
 func _on_rival_died(rival: Node3D) -> void:
+	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	if act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
 	_disable_body(rival)
@@ -1464,6 +1467,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.bag.items.clear()
 
 func _on_creature_died(creature: Node3D) -> void:
+	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
 	creature.visible = false
 	if _sound:
@@ -1669,6 +1673,8 @@ func _tick_rivals(delta: float) -> void:
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
 		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") * tech_rush
 		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight")
+		rival.brain.sight = 45.0 * RunConfig.mult(phase, "sight")
+		rival.brain.engage_range = rival.brain.sight
 		# Predator: wounded player gets hunted, third-party cleanup.
 		if _health < _max_health * 0.35:
 			rival.brain.u_fight *= 3.0

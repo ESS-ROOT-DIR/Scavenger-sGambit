@@ -121,8 +121,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2235,
-   "bytes": 88197,
+   "lines": 2241,
+   "bytes": 88599,
    "functions": [
     {
      "name": "_ready",
@@ -312,240 +312,240 @@
     },
     {
      "name": "_grant_relic",
-     "line": 1127,
+     "line": 1129,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1133,
+     "line": 1135,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1140,
+     "line": 1142,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1149,
+     "line": 1151,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1152,
+     "line": 1154,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1188,
+     "line": 1190,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1219,
+     "line": 1221,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1231,
+     "line": 1233,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1238,
+     "line": 1240,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1247,
+     "line": 1249,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1253,
+     "line": 1255,
      "args": ""
     },
     {
      "name": "_auto_farm",
-     "line": 1259,
+     "line": 1261,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_try_attack",
-     "line": 1296,
+     "line": 1298,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1314,
+     "line": 1316,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1340,
+     "line": 1342,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1348,
+     "line": 1350,
      "args": "body: Node3D"
     },
     {
      "name": "_blood",
-     "line": 1356,
+     "line": 1358,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1384,
+     "line": 1386,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1438,
+     "line": 1440,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1466,
+     "line": 1469,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1478,
+     "line": 1482,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1485,
+     "line": 1489,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1489,
+     "line": 1493,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1497,
+     "line": 1501,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1584,
+     "line": 1588,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1599,
+     "line": 1603,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 1611,
+     "line": 1615,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 1641,
+     "line": 1645,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 1651,
+     "line": 1655,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 1681,
+     "line": 1687,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 1691,
+     "line": 1697,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 1895,
+     "line": 1901,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1909,
+     "line": 1915,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1951,
+     "line": 1957,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1957,
+     "line": 1963,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1966,
+     "line": 1972,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1982,
+     "line": 1988,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 2023,
+     "line": 2029,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 2037,
+     "line": 2043,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 2048,
+     "line": 2054,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 2072,
+     "line": 2078,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2087,
+     "line": 2093,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2119,
+     "line": 2125,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2126,
+     "line": 2132,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 2143,
+     "line": 2149,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2167,
+     "line": 2173,
      "args": "_delta: float"
     }
    ],
