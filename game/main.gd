@@ -1004,6 +1004,9 @@ func _panel_close() -> void:
 func _show_class_select() -> void:
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
+	_panel_button("PLAY  |  HOMESTEAD  |  STORE  |  COLLECTION", false, func() -> void: pass)
+	_panel_button("Homestead Farm (pond / plots / furnace)", true, _show_farm)
+	_panel_button("Store (shards / unlocks)", true, _toggle_use_panel)
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
 		var locked: bool = id in ["climber", "mage", "bomber", "monk"] and not _meta.has_unlock("class_" + id)
