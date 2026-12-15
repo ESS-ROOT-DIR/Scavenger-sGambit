@@ -953,6 +953,14 @@ func _show_class_select() -> void:
 			_show_toast("Seed %s loaded" % RunConfig.seed_code(run_seed)))
 	seed_row.add_child(seed_edit)
 	seed_row.add_child(seed_button)
+	var random_button := Button.new()
+	random_button.text = "Random seed"
+	random_button.pressed.connect(func() -> void:
+		run_seed = randi()
+		build_act(0)
+		_show_class_select()
+		_show_toast("Seed %s loaded" % RunConfig.seed_code(run_seed)))
+	seed_row.add_child(random_button)
 	_panel_box.add_child(seed_row)
 
 func _toggle_dev_mode() -> void:
