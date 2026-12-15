@@ -87,3 +87,4 @@ Each rival own hate mail voice; becoming friends flips it to funny pun mail.
 
 ## Friend gifts locked 2026-12-15
 PC, epic fishing rod, epic hoe + watering can, epic cook set, legendary plots. Two gifts remain. Nemesis versions sabotage each system.
+Legendary plots gift: autofarming plots, no manual till/plant/water/harvest.
