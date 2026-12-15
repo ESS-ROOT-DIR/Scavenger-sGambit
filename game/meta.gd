@@ -33,6 +33,8 @@ var best_act := 0
 var unlocks: Array = []
 var last_class := "shield"
 var difficulty := 0
+var farm_herbs := 0
+var potions := 0
 
 func load_meta() -> void:
 	if not FileAccess.file_exists(PATH):
@@ -46,6 +48,8 @@ func load_meta() -> void:
 		unlocks = raw_unlocks if raw_unlocks is Array else []
 		last_class = str(parsed.get("last_class", "shield"))
 		difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
+		farm_herbs = int(parsed.get("farm_herbs", 0))
+		potions = int(parsed.get("potions", 0))
 		if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk"]:
 			last_class = "shield"
 
@@ -62,7 +66,7 @@ func save_meta() -> void:
 	if file:
 		file.store_string(JSON.stringify({
 			"shards": shards, "runs": runs, "best_act": best_act,
-			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty}))
+			"unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "farm_herbs": farm_herbs, "potions": potions}))
 
 func earn(amount: int) -> void:
 	shards += amount

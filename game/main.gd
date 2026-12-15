@@ -1011,6 +1011,7 @@ func _show_class_select() -> void:
 		_meta.difficulty = (_meta.difficulty + 1) % 4
 		_meta.save_meta()
 		_show_class_select())
+	_panel_button("Homestead Farm (herbs %d, potions %d)" % [_meta.farm_herbs, _meta.potions], true, _show_farm)
 	_panel_button("Store (buy unlocks and Soul Shards)", true, _toggle_use_panel)
 	_panel_button("New game (wipe shards and unlocks)", true, func() -> void:
 		_meta.wipe()
@@ -1210,6 +1211,27 @@ func _toggle_pause_panel() -> void:
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
 	_panel_button("Store", true, _toggle_use_panel)
+
+func _show_farm() -> void:
+	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
+	_panel_button("Tend plots (+3 herbs)", true, func() -> void:
+		_meta.farm_herbs += 3
+		_meta.save_meta()
+		_show_farm())
+	_panel_button("Brew battle elixir (3 herbs -> 1 potion)", _meta.farm_herbs >= 3, func() -> void:
+		_meta.farm_herbs -= 3
+		_meta.potions += 1
+		_meta.save_meta()
+		_show_farm())
+	_panel_button("Drink potion next match (+damage, haste, heal)", _meta.potions > 0 and _started, func() -> void:
+		_meta.potions -= 1
+		_meta.save_meta()
+		_player.speed_mult *= 1.15
+		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
+		_show_toast("Battle elixir: haste and healing.")
+		_panel.visible = false)
+	_panel_button("Back to Main Menu", true, _show_class_select)
+	_panel_close()
 
 func _toggle_bag_panel() -> void:
 	if _panel.visible and _panel_id == "bag":
