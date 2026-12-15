@@ -428,6 +428,7 @@ func _test_brain() -> void:
 	check("beast has brain", beast != null and beast.get_node_or_null("Brain") != null)
 	check("structures built", main._structures.size() == 6, main._structures)
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
+	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
 	main._cam_yaw = 1.2
 	rival.facing = Vector3(1, 0, 0)
 	for i in 30:

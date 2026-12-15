@@ -20,8 +20,8 @@ func _ready() -> void:
 		_players.append(p)
 	for i in range(spatial_count):
 		var p := AudioStreamPlayer3D.new()
-		p.max_distance = 80.0
-		p.unit_size = 8.0
+		p.max_distance = 35.0
+		p.unit_size = 4.0
 		add_child(p)
 		_spatial.append(p)
 	_music = AudioStreamPlayer.new()
