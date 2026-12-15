@@ -209,6 +209,7 @@ func _ready() -> void:
 	_player_attacker.weapon = _abilities.weapons[0]
 	_player.add_child(_player_attacker)
 	var anim: Node = LimbAnim.new()
+	anim.show_held = false
 	anim.body = _player
 	for child in _player.get_children():
 		if child is Node3D and child.has_node("Rig"):

@@ -81,6 +81,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	brain.name = "Brain"
 	add_child(brain)
 	_anim = LimbAnim.new()
+	_anim.show_held = false
 	_anim.body = self
 	_anim.rig = rig
 	add_child(_anim)
@@ -96,7 +97,9 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	add_to_group("collectors")
 	refresh_label()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _visual:
+		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
 	# Motor facing is a vector; skin front is -z. Turn the visual
 	# toward movement and targets, smoothly.
 	if _visual and facing.length() > 0.1:

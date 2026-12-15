@@ -40,6 +40,7 @@ var _shown := ""
 var _held: Array = []
 var _attack_time := ATTACK_TIME
 var _flinch := 0.0
+var show_held := true
 func flinch() -> void:
 	_flinch = 1.0
 
@@ -126,6 +127,8 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 ## titles in HELD show a held box; Claws, Turret, and Blaster have
 ## attack styles but no held box, so they show nothing in the hand.
 func show_weapon(title: String) -> void:
+	if not show_held:
+		return
 	if title == _shown:
 		return
 	_shown = title
