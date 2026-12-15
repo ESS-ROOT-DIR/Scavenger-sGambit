@@ -835,7 +835,11 @@ func _process(delta: float) -> void:
 		if not want_paused:
 			_player.facing_yaw = _cam_yaw
 	if _hotbar:
-		_hotbar.visible = not want_paused
+		_hotbar.visible = not want_paused and _started
+	if _hud:
+		_hud.visible = _started or _farm_mode
+	if _touch:
+		_touch.visible = _started or _farm_mode
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
