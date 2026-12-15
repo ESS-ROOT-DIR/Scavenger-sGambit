@@ -331,4 +331,27 @@ func _test_brain() -> void:
 	check("player foe candidates exist", main._foe_candidates(main._player).size() > 0)
 	check("meta sinks exist", main._meta.UNLOCKS.has("armory")
 		and main._meta.UNLOCKS.has("companion") and main._meta.UNLOCKS.has("shrine_mastery"))
+	# Invariants pinned 2026-12-15: regressions Micheal caught live.
+	var tree_node: Node3D = null
+	for node in main._nodes:
+		if node.kind == "tree":
+			tree_node = node
+			break
+	check("right tool 12x wrong tool", float(tree_node.health_node.multipliers["chop"]) >= 3.0
+		and float(tree_node.health_node.multipliers["mine"]) <= 0.25)
+	check("rival recipes non-epic", rival.brain.recipes.all(
+		func(r: Resource) -> bool: return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"]))
+	main._popup(Vector3(5, 5, 5), "PIN", Color.WHITE)
+	check("popup at position not origin", main._popups[-1]["node"].global_position == Vector3(5, 5, 5))
+	rival.global_position = Vector3(200, 0, 0)
+	main._tick_rivals(0.016)
+	check("arena leash holds", Vector2(rival.global_position.x, rival.global_position.z).length() <= 57.1)
+	var xp_before: int = main._xp
+	main._gain_xp(5, main._player.global_position)
+	check("xp drops as orbs not instant", main._xp == xp_before and main._xp_orbs.size() > 0)
+	for i in 120:
+		main._tick_orbitals(0.016)
+	check("xp orbs magnet and collect", main._xp > xp_before or main._level > 1)
+	check("camera default close", main._cam_dist >= 6.0)
+	check("hotbar has bandage slot", main._hotbar.get_child_count() >= 2)
 	main.queue_free()
