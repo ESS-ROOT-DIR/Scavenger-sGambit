@@ -796,6 +796,8 @@ func _process(delta: float) -> void:
 	var want_paused: bool = _panel != null and _panel.visible
 	if get_tree().paused != want_paused:
 		get_tree().paused = want_paused
+		if not want_paused:
+			_player.facing_yaw = _cam_yaw
 	if _hotbar:
 		_hotbar.visible = not want_paused
 	Textures.poll_async()
