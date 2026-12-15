@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 	player.monk_spinning = spinning
 	# Archer glide state for pose + wind streaks.
 	player.gliding = player.class_id == "archer" and not player.is_on_floor() \
-		and player.velocity.y < 0.5 and Input.is_action_pressed("jump")
+		and player.velocity.y < 0.5 and InputMap.has_action("jump") and Input.is_action_pressed("jump")
 	if player.gliding:
 		if _wind == null:
 			_wind = _particles(Color(0.9, 0.97, 1.0), 24, 0.35, 0.4)

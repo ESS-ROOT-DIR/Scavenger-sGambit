@@ -30,7 +30,7 @@ func _init() -> void:
 	# Climber knives: 10 radial blades spawned.
 	player.set_class("climber")
 	await process_frame
-	var before := sig._effects.size()
+	var before: int = sig._effects.size()
 	sig.fan_of_knives()
 	check("fan spawns 10 knives", sig._effects.size() == before + 10,
 		sig._effects.size() - before)

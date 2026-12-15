@@ -43,6 +43,7 @@ func set_class(id: String) -> void:
 	if _visual == null:
 		return
 	for child in _visual.get_children():
+		_visual.remove_child(child)
 		child.queue_free()
 	var rig := BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
 		CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0)), 0)
