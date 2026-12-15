@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
 	_box(Vector3(-12,0.1,-8), Vector3(12,0.2,8), Color(0.15,0.4,0.8))
-	_box(Vector3(12,0.2,-8), Vector3(12,0.4,8), Color(0.4,0.25,0.12))
+	_box(Vector3(12,0.2,-8), Vector3(9,0.4,6), Color(0.4,0.25,0.12))
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
 	player = preload("res://game/player.gd").new()
