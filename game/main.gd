@@ -1301,7 +1301,7 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
-	_player_attacker.damage_scale = 1.0 + _effect("damage") + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
+	_player_attacker.damage_scale = 1.0 + _effect("damage") + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
 		+ (0.30 if _class_id == "mage" else -0.25 if _class_id == "mage" and str(weapon.mode) == "melee" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":

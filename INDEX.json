@@ -122,7 +122,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 2241,
-   "bytes": 88599,
+   "bytes": 88652,
    "functions": [
     {
      "name": "_ready",
