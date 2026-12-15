@@ -312,7 +312,7 @@ func _test_brain() -> void:
 	check("rival bag finite", rival.bag.max_slots == 12)
 	check("turret invulnerable", main._creatures[-1].health_node.invulnerable)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 12 and main._relics.size() == 10)
+	check("epic weapons loaded", main._recipes.size() == 12 and main._relics.size() == 16)
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()

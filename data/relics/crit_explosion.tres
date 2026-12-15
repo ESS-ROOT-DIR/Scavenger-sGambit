@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crit_explosion"
+title = "Crit Explosion"
+description = "Crits explode, hurting nearby foes."
+cost = 0
+pool = "shrine"
+effects = {"crit_explosion": 1.0}

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vengeful_spirits"
+title = "Vengeful Spirits"
+description = "Kills spawn a spirit that hunts. Half healing."
+cost = 0
+pool = "cursed_shrine"
+effects = {"vengeful_spirits": 1.0, "heal_mult": -0.5}

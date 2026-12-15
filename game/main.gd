@@ -239,7 +239,7 @@ func _ready() -> void:
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void: _player.press_jump())
-	_touch.dash_pressed.connect(func() -> void: _player.press_dash())
+	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(_on_attack)
 	_touch.craft_pressed.connect(_toggle_craft_panel)
 	_touch.interact_pressed.connect(_toggle_use_panel)
@@ -267,8 +267,26 @@ func _load_catalogs() -> void:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot"]:
+	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
+
+func _on_dash() -> void:
+	_player.press_dash()
+	if _effect("dash_nova") > 0.0:
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 5.0:
+				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
+					"mode": "melee", "team": "player", "from": _player, "chain": true})
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "DASH NOVA", Color(0.5, 0.9, 1.0))
+	if _effect("blink_strike") > 0.0:
+		var nearest: Node3D = null
+		for foe in _foe_candidates(_player):
+			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
+				nearest = foe
+		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
+			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
+			_player.global_position = behind + Vector3(0, 0.5, 0)
+			_popup(_player.global_position + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
 
 func _on_attack() -> void:
 	_try_attack()
@@ -708,7 +726,7 @@ func _process(delta: float) -> void:
 		if _sound:
 			_sound.play("jump")
 	if _started and not _run_over and Input.is_action_just_pressed("dash"):
-		_player.press_dash()
+		_on_dash()
 	if Input.is_action_just_pressed("attack"):
 		_on_attack()
 	if Input.is_action_just_pressed("craft"):
@@ -1198,6 +1216,12 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 				"mode": "projectile", "team": "player", "from": _player, "chain": true})
 			_popup(next_foe.global_position + Vector3(0, 2.6, 0), "ARC", Color(0.7, 0.85, 1.0))
 			from_body = next_foe
+	if hit.get("from") == _player and _effect("crit_explosion") > 0.0 and bool(hit.get("crit", false)):
+		for foe in _foe_candidates(_player):
+			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
+				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
+					"mode": "melee", "team": "player", "from": _player, "chain": true})
+		_popup(body.global_position + Vector3(0, 3, 0), "BOOM", Color(1, 0.5, 0.2))
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -1517,9 +1541,10 @@ func _tick_orbitals(delta: float) -> void:
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
+	var proc_rate := 2.0 if _effect("proc_doubler") > 0.0 else 1.0
 	# Auto abilities on long cooldowns: nova, volley, big shot.
 	if _effect("auto_nova") > 0.0:
-		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta
+		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta * proc_rate
 		if float(_auto_timers["nova"]) <= 0.0:
 			_auto_timers["nova"] = 12.0
 			for foe in _foe_candidates(_player):
@@ -1530,7 +1555,7 @@ func _tick_orbitals(delta: float) -> void:
 			if _sound:
 				_sound.play("explode")
 	if _effect("auto_volley") > 0.0:
-		_auto_timers["volley"] = float(_auto_timers["volley"]) - delta
+		_auto_timers["volley"] = float(_auto_timers["volley"]) - delta * proc_rate
 		if float(_auto_timers["volley"]) <= 0.0:
 			_auto_timers["volley"] = 8.0
 			for foe in _foe_candidates(_player):
@@ -1539,7 +1564,7 @@ func _tick_orbitals(delta: float) -> void:
 						"mode": "projectile", "team": "player", "from": _player, "chain": true})
 					_popup(foe.global_position + Vector3(0, 3, 0), "VOLLEY", Color(0.9, 0.9, 0.5))
 	if _effect("auto_bigshot") > 0.0:
-		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta
+		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta * proc_rate
 		if float(_auto_timers["bigshot"]) <= 0.0:
 			_auto_timers["bigshot"] = 15.0
 			var toughest: Node3D = null
@@ -1553,6 +1578,14 @@ func _tick_orbitals(delta: float) -> void:
 				_popup(toughest.global_position + Vector3(0, 3.2, 0), "BIG SHOT", Color(1, 0.4, 0.4))
 				if _sound:
 					_sound.play("shoot")
+	if _effect("gravity_vortex") > 0.0:
+		_auto_timers["vortex"] = float(_auto_timers.get("vortex", 14.0)) - delta * proc_rate
+		if float(_auto_timers["vortex"]) <= 0.0:
+			_auto_timers["vortex"] = 14.0
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 18.0:
+					foe.global_position = foe.global_position.move_toward(_player.global_position, 6.0)
+			_popup(_player.global_position + Vector3(0, 3, 0), "VORTEX", Color(0.7, 0.5, 1.0))
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta
 		if _storm_timer <= 0.0:
