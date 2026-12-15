@@ -1,12 +1,28 @@
 {
  "root": ".",
- "file_count": 136,
+ "file_count": 137,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 4701,
-   "bytes": 147716
+   "lines": 4716,
+   "bytes": 148005
+  },
+  {
+   "path": "INDEX.md",
+   "kind": "md",
+   "lines": 95,
+   "bytes": 4349,
+   "headings": [
+    "Scavenger's Gambit index",
+    "The game in one breath",
+    "Game code (`game/`)",
+    "Toolbox modules (`addons/`, vendored from Hero3D)",
+    "Data (`data/`)",
+    "Tests and CI",
+    "Rules that bite"
+   ],
+   "doc": "Human map of the repo. Machine index is `INDEX.json` (136 files, 444 functions), rebuilt after every landing with the repo indexer. Query it before grepping: `repo_index.py find INDEX.json <term>`."
   },
   {
    "path": "README.md",
