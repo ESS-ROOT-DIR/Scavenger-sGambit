@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 168,
+ "file_count": 169,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5833,
-   "bytes": 176481
+   "lines": 5867,
+   "bytes": 177430
   },
   {
    "path": "INDEX.md",
@@ -53,6 +53,25 @@
    "kind": "cfg",
    "lines": 52,
    "bytes": 1139
+  },
+  {
+   "path": "docs/RIVAL_FARMS.md",
+   "kind": "md",
+   "lines": 69,
+   "bytes": 3123,
+   "headings": [
+    "Stateful Rival Farms and Hidden Friendship",
+    "Core idea",
+    "Hidden discovery",
+    "Seeded disposition per save",
+    "Friendship inputs",
+    "Rival farm state",
+    "Benefits",
+    "UI",
+    "Implementation order",
+    "Numbers audit 2026-12-15"
+   ],
+   "doc": "Design locked 2026-12-15 with Micheal."
   },
   {
    "path": "docs/SCHEMA.md",
@@ -168,8 +187,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2641,
-   "bytes": 107134,
+   "lines": 2660,
+   "bytes": 107957,
    "functions": [
     {
      "name": "_ready",
@@ -313,388 +332,403 @@
      "args": ""
     },
     {
-     "name": "_show_class_select",
+     "name": "_show_main_menu",
      "line": 1013,
      "args": ""
     },
     {
+     "name": "_show_hub",
+     "line": 1020,
+     "args": ""
+    },
+    {
+     "name": "_enter_farm",
+     "line": 1027,
+     "args": ""
+    },
+    {
+     "name": "_show_class_select",
+     "line": 1035,
+     "args": ""
+    },
+    {
      "name": "_toggle_dev_mode",
-     "line": 1065,
+     "line": 1084,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 1092,
+     "line": 1111,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 1117,
+     "line": 1136,
      "args": ""
     },
     {
      "name": "_place_turret",
-     "line": 1143,
+     "line": 1162,
      "args": ""
     },
     {
      "name": "_place_trap",
-     "line": 1158,
+     "line": 1177,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 1173,
+     "line": 1192,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 1187,
+     "line": 1206,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 1200,
+     "line": 1219,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 1204,
+     "line": 1223,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 1210,
+     "line": 1229,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 1221,
+     "line": 1240,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 1232,
+     "line": 1251,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 1270,
+     "line": 1289,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 1276,
+     "line": 1295,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 1280,
+     "line": 1299,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_meal",
-     "line": 1287,
+     "line": 1306,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 1305,
+     "line": 1324,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 1317,
+     "line": 1336,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 1328,
+     "line": 1347,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1394,
+     "line": 1413,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1402,
+     "line": 1421,
      "args": ""
     },
     {
      "name": "_grant_relic",
-     "line": 1436,
+     "line": 1455,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1442,
+     "line": 1461,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1449,
+     "line": 1468,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1458,
+     "line": 1477,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1461,
+     "line": 1480,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1502,
+     "line": 1521,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1533,
+     "line": 1552,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1545,
+     "line": 1564,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1552,
+     "line": 1571,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1561,
+     "line": 1580,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1567,
+     "line": 1586,
      "args": ""
     },
     {
      "name": "_monk_uppercut",
-     "line": 1573,
+     "line": 1592,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 1581,
+     "line": 1600,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 1594,
+     "line": 1613,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 1610,
+     "line": 1629,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 1652,
+     "line": 1671,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 1670,
+     "line": 1689,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_disable_body",
-     "line": 1696,
+     "line": 1715,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 1704,
+     "line": 1723,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 1715,
+     "line": 1734,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 1745,
+     "line": 1764,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 1762,
+     "line": 1781,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 1765,
+     "line": 1784,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 1822,
+     "line": 1841,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1851,
+     "line": 1870,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1864,
+     "line": 1883,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1871,
+     "line": 1890,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1878,
+     "line": 1897,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1886,
+     "line": 1905,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1973,
+     "line": 1992,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1988,
+     "line": 2007,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2000,
+     "line": 2019,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2030,
+     "line": 2049,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2040,
+     "line": 2059,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2072,
+     "line": 2091,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 2082,
+     "line": 2101,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 2299,
+     "line": 2318,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 2313,
+     "line": 2332,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 2355,
+     "line": 2374,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 2361,
+     "line": 2380,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 2370,
+     "line": 2389,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 2390,
+     "line": 2409,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 2431,
+     "line": 2450,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 2445,
+     "line": 2464,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 2465,
+     "line": 2484,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 2489,
+     "line": 2508,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2499,
+     "line": 2518,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2503,
+     "line": 2522,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2510,
+     "line": 2529,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 2530,
+     "line": 2549,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 2545,
+     "line": 2564,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2573,
+     "line": 2592,
      "args": "_delta: float"
     }
    ],
@@ -5763,8 +5797,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 802,
-   "bytes": 36276,
+   "lines": 803,
+   "bytes": 36407,
    "functions": [
     {
      "name": "check",
