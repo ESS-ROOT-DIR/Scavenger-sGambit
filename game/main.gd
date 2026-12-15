@@ -2144,6 +2144,24 @@ func _refresh_player_weapon() -> void:
 		WeaponVisual.set_quality("best")
 		_player_weapon_node = WeaponVisual.attach(joint, title)
 
+## Spawn safe window: nothing hostile inside the 25m aggro range
+## of the player spawn, any seed. Pushing straight away then
+## clamping to the map edge could pull a spawn back inside 25m
+## near the border, so walk directions around the spawn until
+## a full 26m candidate fits inside the map.
+func _safe_spawn_pos(x: float, z: float) -> Vector2:
+	var at := Vector2(x, z)
+	if at.distance_to(_spawns[0]) >= 25.0:
+		return at
+	var away: Vector2 = (at - _spawns[0]).normalized()
+	if away == Vector2.ZERO:
+		away = Vector2.RIGHT
+	for i in 16:
+		var cand: Vector2 = _spawns[0] + away.rotated(TAU * float(i) / 16.0) * 26.0
+		if absf(cand.x) <= 52.0 and absf(cand.y) <= 52.0:
+			return cand
+	return _spawns[0] + Vector2.LEFT * 26.0
+
 ## Creatures: bats dive at dusk/night, rats graze and bite when
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
 func _spawn_creatures(act_seed: int) -> void:
@@ -2161,13 +2179,10 @@ func _spawn_creatures(act_seed: int) -> void:
 			var radius := rng.randf_range(14.0, 48.0)
 			var x := cos(angle) * radius
 			var z := sin(angle) * radius
-			if kind != "rabbit" and Vector2(x, z).distance_to(_spawns[0]) < 25.0:
-				var away: Vector2 = (Vector2(x, z) - _spawns[0]).normalized()
-				if away == Vector2.ZERO:
-					away = Vector2.RIGHT
-				var safe: Vector2 = _spawns[0] + away * 26.0
-				x = clampf(safe.x, -52.0, 52.0)
-				z = clampf(safe.y, -52.0, 52.0)
+			if kind != "rabbit":
+				var safe := _safe_spawn_pos(x, z)
+				x = safe.x
+				z = safe.y
 			_wire_brain(creature)
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(creature)

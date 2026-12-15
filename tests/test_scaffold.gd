@@ -564,6 +564,7 @@ func _test_brain() -> void:
 	main._panel.visible = false
 	main._process(0.016)
 	main._toggle_use_panel()
+	await process_frame
 	var shard_texts: Array = []
 	for child in main._panel_box.get_children():
 		if child is Button:
@@ -574,5 +575,24 @@ func _test_brain() -> void:
 				or str(t).begins_with("herb x"):
 			shards_clean = false
 	check("shards menu has no bag rows", shards_clean, shard_texts)
+	var shards_no_bandage := true
+	for t in shard_texts:
+		if str(t).to_lower().contains("bandage"):
+			shards_no_bandage = false
+	check("shards menu has no bandage button", shards_no_bandage, shard_texts)
+	var safe_ok := true
+	for probe in [Vector2(50, 10), Vector2(52, 0), Vector2(36, 20), Vector2(20, 0), Vector2(36, 0)]:
+		var safe: Vector2 = main._safe_spawn_pos(probe.x, probe.y)
+		if safe.distance_to(main._spawns[0]) < 25.0 or absf(safe.x) > 52.0 or absf(safe.y) > 52.0:
+			safe_ok = false
+	check("spawn safe window holds at map edge", safe_ok)
+	var window_ok := true
+	for c in main._creatures:
+		if c.kind != "rabbit" and Vector2(c.global_position.x, c.global_position.z).distance_to(main._spawns[0]) < 24.99:
+			window_ok = false
+	for r in main._rivals:
+		if Vector2(r.global_position.x, r.global_position.z).distance_to(main._spawns[0]) < 24.99:
+			window_ok = false
+	check("nothing hostile spawns inside aggro window", window_ok)
 	main._panel.visible = false
 	main.queue_free()
