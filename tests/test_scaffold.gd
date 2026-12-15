@@ -753,5 +753,50 @@ func _test_brain() -> void:
 		and float(main._auto_timers["volley"]) <= 2.5
 		and float(main._auto_timers["bigshot"]) <= 3.5,
 		main._auto_timers)
+	# Farm promises pinned: meal affix, elixir damage, and loadout
+	# use are real numbers, act-scoped, never label-only.
+	main._started = true
+	main._run_over = false
+	main._meta.meal_affix = "of_embers +16%"
+	main._apply_meal()
+	check("meal of_embers applies damage bonus",
+		absf(main._meal_damage_bonus - 0.16) < 0.001
+		and absf(main._consumable_damage_bonus() - 0.16) < 0.001,
+		main._meal_damage_bonus)
+	main._meta.meal_affix = "of_the_furnace +20%"
+	main._apply_meal()
+	check("meal replaces buff, furnace sets heal bonus",
+		main._meal_damage_bonus == 0.0
+		and absf(main._meal_heal_bonus - 0.20) < 0.001,
+		[main._meal_damage_bonus, main._meal_heal_bonus])
+	main._player_health.health = 10.0
+	main._apply_potion()
+	check("elixir damage and haste real, furnace raises heal",
+		absf(main._elixir_damage_bonus - 0.15) < 0.001
+		and main._player.speed_mult > 1.0
+		and main._player_health.health > 10.0 + main._max_health * 0.3,
+		[main._elixir_damage_bonus, main._player.speed_mult,
+			main._player_health.health, main._max_health])
+	main._attack_cooldown = 0.0
+	main._try_attack()
+	check("consumable bonus reaches attacker damage_scale",
+		main._player_attacker.damage_scale >= 1.15,
+		main._player_attacker.damage_scale)
+	main._meta.loadout = ["potion", "meal"]
+	main._clear_act_buffs()
+	main._use_loadout("meal")
+	check("loadout meal usable in-match, slot consumed",
+		main._meta.loadout == ["potion"]
+		and absf(main._meal_heal_bonus - 0.20) < 0.001,
+		main._meta.loadout)
+	main.build_act(main.act)
+	check("act rebuild clears consumable buffs",
+		main._consumable_damage_bonus() == 0.0
+		and main._meal_heal_bonus == 0.0 and main._elixir_haste == 0.0)
+	main._meta.loadout = ["potion"]
+	main._end_run(false)
+	check("death loses unused loadout, buffs cleared",
+		main._meta.loadout.is_empty()
+		and main._consumable_damage_bonus() == 0.0)
 	main._panel.visible = false
 	main.queue_free()

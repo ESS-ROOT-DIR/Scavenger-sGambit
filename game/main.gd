@@ -118,6 +118,14 @@ var _blob_shadows: Array = []
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 var _vfx: Array = []  # expanding shockwave rings, ticked with popups
+# Farm consumable buffs, act-scoped: cleared by build_act and death.
+# Meal affix and elixir promises must be real numbers in damage/heal,
+# never label-only. Loadout slots are usable in-match, lost unused
+# on death.
+var _meal_damage_bonus := 0.0
+var _meal_heal_bonus := 0.0
+var _elixir_damage_bonus := 0.0
+var _elixir_haste := 0.0
 
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
@@ -428,6 +436,7 @@ func _ensure_input_actions() -> void:
 ## shrine pad at center, rivals on their pads, seeded scatter.
 func build_act(new_act: int) -> void:
 	act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
+	_clear_act_buffs()
 	elapsed = 0.0
 	phase = ""
 	_portal_open = false
@@ -1098,7 +1107,7 @@ func _start_run(class_id: String) -> void:
 		_bag.add(_items["wood"], 3)
 		_bag.add(_items["stone"], 2)
 	if not _meta.loadout.is_empty():
-		_show_toast("Loadout ready: %s (lost on death)" % ", ".join(_meta.loadout))
+		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
 	if _meta.has_unlock("herbalist"):
 		_bag.add(_items["herb"], 2)
 		_bag.add(_items["bandage"], 1)
@@ -1258,6 +1267,64 @@ func _build_homestead() -> void:
 		sprout.material_override = smat
 		root.add_child(sprout)
 
+func _clear_act_buffs() -> void:
+	_meal_damage_bonus = 0.0
+	_meal_heal_bonus = 0.0
+	_elixir_damage_bonus = 0.0
+	_elixir_haste = 0.0
+
+func _consumable_damage_bonus() -> float:
+	return _meal_damage_bonus + _elixir_damage_bonus
+
+## "of_embers +16%" -> 0.16. Unknown or empty affix -> 0.
+func _affix_pct(affix: String) -> float:
+	var at := affix.find("+")
+	if at < 0:
+		return 0.0
+	return float(affix.substr(at + 1).trim_suffix("%")) / 100.0
+
+## One food buff at a time, this act: eating replaces the old affix.
+func _apply_meal() -> void:
+	_meal_damage_bonus = 0.0
+	_meal_heal_bonus = 0.0
+	var pct := _affix_pct(_meta.meal_affix)
+	if _meta.meal_affix.begins_with("of_embers"):
+		_meal_damage_bonus = pct
+	elif _meta.meal_affix.begins_with("of_the_furnace"):
+		_meal_heal_bonus = pct
+	_player_health.health = minf(_max_health,
+		_player_health.health + _max_health * 0.2)
+	_health = _player_health.health
+	_show_toast("Meal buff this act: %s." % (
+		_meta.meal_affix if _meta.meal_affix != "" else "healing only"))
+	_panel.visible = false
+
+## Battle elixir, this act: +15% damage, +15% haste, heal 30%.
+## of_the_furnace meal affix raises the heal, cap after multiplier
+## is the health bar itself.
+func _apply_potion() -> void:
+	_elixir_damage_bonus = 0.15
+	_elixir_haste = 0.15
+	_recompute_stats(false)
+	_player_health.health = minf(_max_health, _player_health.health
+		+ _max_health * 0.3 * (1.0 + _meal_heal_bonus))
+	_health = _player_health.health
+	_show_toast("Battle elixir this act: +15%% damage, +15%% haste, heal.")
+	_panel.visible = false
+
+## Use one loaded slot in-match. Unused slots are lost on death
+## (_end_run clears the loadout); farm stock stays safe.
+func _use_loadout(kind: String) -> void:
+	var at: int = _meta.loadout.find(kind)
+	if at < 0 or not _started:
+		return
+	_meta.loadout.remove_at(at)
+	_meta.save_meta()
+	if kind == "potion":
+		_apply_potion()
+	elif kind == "meal":
+		_apply_meal()
+
 func _show_farm() -> void:
 	_build_homestead()
 	var now := int(Time.get_unix_time_from_system())
@@ -1276,13 +1343,10 @@ func _show_farm() -> void:
 		_meta.potions += 1
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Drink potion next match (+damage, haste, heal)", _meta.potions > 0 and _started, func() -> void:
+	_panel_button("Drink potion this act (+15% damage, +15% haste, heal)", _meta.potions > 0 and _started, func() -> void:
 		_meta.potions -= 1
 		_meta.save_meta()
-		_player.speed_mult *= 1.15
-		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
-		_show_toast("Battle elixir: haste and healing.")
-		_panel.visible = false)
+		_apply_potion())
 	_panel_button("Cast line at the pond (good cast)", true, func() -> void:
 		var hour: int = Time.get_datetime_dict_from_system()["hour"]
 		var caught := Fishing.pick_fish(_meta.next_cast_rng(), Fishing.farm_phase(hour), "good")
@@ -1306,12 +1370,14 @@ func _show_farm() -> void:
 		_meta.meal_affix = "of_embers +%d%%" % rng.randi_range(12, 20) if rng.randf() < 0.5 else "of_the_furnace +%d%%" % rng.randi_range(15, 25)
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Eat meal (one food buff, this act)", _meta.meals > 0 and _started, func() -> void:
+	_panel_button("Eat meal (one food buff, this act) affix %s" % _meta.meal_affix, _meta.meals > 0 and _started, func() -> void:
 		_meta.meals -= 1
 		_meta.save_meta()
-		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.2)
-		_show_toast("Meal buff active this act.")
-		_panel.visible = false)
+		_apply_meal())
+	_panel_button("Use loadout potion (%d loaded)" % _meta.loadout.count("potion"),
+		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
+	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
+		_started and _meta.loadout.has("meal"), _use_loadout.bind("meal"))
 	_panel_button("Load potion into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
 		_meta.potions -= 1
 		_meta.loadout.append("potion")
@@ -1419,7 +1485,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
 	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
 	_player.speed_mult = (1.20 if _class_id == "climber" else 0.90 if _class_id == "shield" else 1.0) \
-		* (1.0 + _effect("move_speed"))
+		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.3 if _class_id == "shield" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
 		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
@@ -1589,7 +1655,7 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
-	_player_attacker.damage_scale = 1.0 + _effect("damage") + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
+	_player_attacker.damage_scale = 1.0 + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) \
 		+ (0.30 if _class_id == "mage" else -0.25 if _class_id == "mage" and str(weapon.mode) == "melee" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 	if str(weapon.title) == "Chakram":
@@ -2303,6 +2369,7 @@ func _advance_act() -> void:
 
 func _end_run(victory: bool) -> void:
 	_run_over = true
+	_clear_act_buffs()
 	if not victory:
 		_meta.loadout.clear()
 		_meta.save_meta()
