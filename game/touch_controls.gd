@@ -86,7 +86,7 @@ func _draw() -> void:
 		draw_circle(_origin + stick * sr, 38.0 * f + 3.0 * f, Color(0, 0, 0, 0.45))
 		draw_circle(_origin + stick * sr, 38.0 * f, Color(1, 1, 1, 0.32))
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			press_at(event.index, event.position)
