@@ -38,3 +38,7 @@ the next sync from the toolbox knows what diverged and why.
   Game wiring: Brain finders/policy in game/main.gd, phase
   utility bias day farm / night fight, structures on pads.
 - addons/economy/: vendored without sell_policy, placement_payout, shop_ui. Coins not adopted; Gems only. Guarded by game/store_guard.gd.
+- addons/quest/: interactable + interaction only, vendored verbatim
+  2026-12-15 for farm mailbox/door/furnace/pond/plot prompts;
+  quest log and dialogue not vendored. Pins in
+  tests/test_interaction.gd.

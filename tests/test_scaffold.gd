@@ -9,6 +9,7 @@ const Draft := preload("res://addons/draft/draft.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
 const Fishing := preload("res://game/fishing.gd")
+const FishingSession := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const MainScript := preload("res://game/main.gd")
@@ -27,9 +28,11 @@ func _init() -> void:
 	_test_skill_pools()
 	_test_draft()
 	_test_fishing()
+	_test_fishing_session()
 	_test_rival_state()
 	_test_store_guard()
 	_test_farm_rules()
+	_test_farm_visuals()
 	_test_farm_weather_mailbox()
 	_test_heirlooms()
 	await _test_brain()
@@ -339,6 +342,141 @@ func _test_fishing() -> void:
 	var m2 := Meta.new()
 	check("same save state gives the same cast roll",
 		m1.next_cast_rng().randf() == m2.next_cast_rng().randf())
+
+func _session(seed_value: int, casts_since_koi: int = 0):
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return FishingSession.new(rng, casts_since_koi)
+
+## Drive one full cast: lock at sweep_ms, wait out the bite, hook
+## after hook_delay_ms. Returns the resolution dictionary.
+func _drive_cast(session, sweep_ms: float, hook_delay_ms: float) -> Dictionary:
+	session.start_cast("day", 5)
+	session.tick(sweep_ms)
+	session.press_use()
+	var bite: Dictionary = session.tick(FishingSession.BITE_MAX_MS)
+	if str(bite.get("event", "")) != "bite":
+		return bite
+	session.tick(hook_delay_ms)
+	return session.press_use()
+
+func _test_fishing_session() -> void:
+	var s = _session(11)
+	check("no bait refuses the cast and stays idle",
+		not s.start_cast("day", 0).ok and s.state == "idle")
+	check("cast sweep starts with bait in hand",
+		s.start_cast("day", 3).ok and s.state == "sweeping")
+	check("second cast while sweeping is refused",
+		not s.start_cast("day", 3).ok and s.state == "sweeping")
+	s.tick(600.0)
+	var locked: Dictionary = s.press_use()
+	check("locking at sweep centre is a perfect cast",
+		locked.event == "cast" and locked.quality == "perfect"
+		and s.state == "waiting", locked)
+	var scared: Dictionary = s.press_use()
+	check("early tap scares the fish and keeps the bait",
+		scared.event == "scared" and not scared.bait_spent
+		and s.state == "idle" and s.casts_since_koi == 0, scared)
+	s = _session(12)
+	s.start_cast("day", 3)
+	s.tick(750.0)
+	check("locking 150ms off centre is a good cast",
+		s.press_use().quality == "good")
+	s.cancel()
+	s.start_cast("day", 3)
+	var auto: Dictionary = s.tick(FishingSession.SWEEP_MS)
+	check("sweep left alone auto-locks as a miss",
+		auto.event == "cast" and auto.quality == "miss"
+		and s.state == "waiting", auto)
+	var cancelled: Dictionary = s.cancel()
+	check("cancel before the bite is free",
+		cancelled.event == "cancelled" and not cancelled.bait_spent
+		and s.state == "idle", cancelled)
+	var caught: Dictionary = _drive_cast(_session(13), 600.0, 100.0)
+	check("hook inside the window lands a table fish and spends bait",
+		caught.event == "caught" and Fishing.FISH.has(caught.fish_id)
+		and caught.bait_spent, caught)
+	var s2 = _session(14)
+	s2.start_cast("day", 3)
+	s2.tick(600.0)
+	s2.press_use()
+	var bite: Dictionary = s2.tick(FishingSession.BITE_MAX_MS)
+	check("bite arrives inside the wait window with a hook window",
+		bite.event == "bite" and bite.hook_window_ms >= 250.0, bite)
+	s2.tick(float(bite.hook_window_ms))
+	check("hook at exactly the window edge still lands",
+		s2.press_use().event == "caught")
+	var s3 = _session(15)
+	s3.start_cast("day", 3)
+	s3.tick(600.0)
+	s3.press_use()
+	var bite3: Dictionary = s3.tick(FishingSession.BITE_MAX_MS)
+	var lost: Dictionary = s3.tick(float(bite3.hook_window_ms) + 1.0)
+	check("hook window expiry loses the fish and the bait",
+		lost.event == "lost" and lost.bait_spent and s3.state == "idle",
+		lost)
+	var s4 = _session(16)
+	s4.start_cast("day", 3)
+	s4.tick(600.0)
+	s4.press_use()
+	s4.tick(FishingSession.BITE_MAX_MS)
+	check("letting go on the bite costs the bait",
+		s4.cancel().bait_spent and s4.state == "idle")
+	var d1: Dictionary = _drive_cast(_session(777), 620.0, 120.0)
+	var d2: Dictionary = _drive_cast(_session(777), 620.0, 120.0)
+	check("same seed and inputs reproduce the same session",
+		d1.event == d2.event and d1.fish_id == d2.fish_id
+		and d1.quality == d2.quality, [d1, d2])
+	check("pity stirs at 30 casts without a koi, not before",
+		not _session(1, 29).pity_active() and _session(1, 30).pity_active())
+	var plain = _session(424242)
+	plain.phase = "day"
+	plain.quality = "good"
+	var table_rng := RandomNumberGenerator.new()
+	table_rng.seed = 424242
+	var no_drift := true
+	for i in 50:
+		if plain.pick_fish() != Fishing.pick_fish(table_rng, "day", "good"):
+			no_drift = false
+	check("session pick matches fishing table with pity off", no_drift)
+	var stirred = _session(2024, FishingSession.PITY_AFTER)
+	stirred.phase = "dusk"
+	stirred.quality = "perfect"
+	var calm = _session(2024)
+	calm.phase = "dusk"
+	calm.quality = "perfect"
+	var koi_stirred := 0
+	var koi_calm := 0
+	for i in 4000:
+		if stirred.pick_fish() == "ember_koi":
+			koi_stirred += 1
+		if calm.pick_fish() == "ember_koi":
+			koi_calm += 1
+	check("stirred pond lands more koi than a calm one",
+		koi_stirred > koi_calm, [koi_stirred, koi_calm])
+	var koi_result: Dictionary = {}
+	for seed_value in 500:
+		var attempt = _session(seed_value, FishingSession.PITY_AFTER)
+		attempt.start_cast("dusk", 5)
+		attempt.tick(600.0)
+		attempt.press_use()
+		attempt.tick(FishingSession.BITE_MAX_MS)
+		attempt.tick(50.0)
+		var result: Dictionary = attempt.press_use()
+		if result.event == "caught" and result.fish_id == "ember_koi":
+			koi_result = result
+			break
+	check("a caught koi pays embers and resets pity",
+		not koi_result.is_empty() and koi_result.embers_gained > 0
+		and koi_result.casts_since_koi == 0, koi_result)
+	check("harvesting a plot digs up bait",
+		FishingSession.harvest_bait() == 1)
+	var craft: Dictionary = FishingSession.craft_bait(2)
+	check("two herbs craft three bait",
+		craft.ok and craft.herbs_spent == 2 and craft.bait_gained == 3,
+		craft)
+	check("one herb cannot craft bait",
+		not FishingSession.craft_bait(1).ok)
 
 func _test_textures() -> void:
 	Textures.set_quality("normal")
@@ -902,6 +1040,74 @@ func _test_farm_rules() -> void:
 	check("farm carry remainder", int(a[0]) + int(b[0]) == 1)
 	check("farm rewind zero", FarmRules.tick(1000, 5000, 0, 28800) == [0, 0])
 	check("farm cap 8", int(FarmRules.tick(100000 + 259200, 100000, 0, 28800)[0]) == 8)
+
+const FarmVisuals := preload("res://game/farm_visuals.gd")
+func _test_farm_visuals() -> void:
+	check("crop stage bare at zero", FarmVisuals.stage_for(0) == 0)
+	check("crop stage sprout first third", FarmVisuals.stage_for(600) == 1)
+	check("crop stage stem second third", FarmVisuals.stage_for(1800) == 2)
+	check("crop stage buds last third", FarmVisuals.stage_for(3000) == 3)
+	check("crop stage ready at grow time", FarmVisuals.stage_for(3600) == 4)
+	check("crop stage ready holds past grow", FarmVisuals.stage_for(99999) == 4)
+	check("plot empty is bare",
+		FarmVisuals.stage_for_plot({"state": "empty", "planted_at": 0}, 5000) == 0)
+	check("plot tilled is bare",
+		FarmVisuals.stage_for_plot({"state": "tilled", "planted_at": 0}, 5000) == 0)
+	check("plot growing shows sprout at once",
+		FarmVisuals.stage_for_plot({"state": "growing", "planted_at": 5000}, 5000) == 1)
+	check("plot ready state wins over clock",
+		FarmVisuals.stage_for_plot({"state": "ready", "planted_at": 5000}, 5000) == 4)
+	var host := Node3D.new()
+	root.add_child(host)
+	var built := FarmVisuals.build_structures(host, {"furnace_built": false})
+	check("farm structures placed hut forge dock",
+		built["placed_kinds"] == ["hut", "forge", "dock"], built["placed_kinds"])
+	for kind in ["hut", "forge", "dock"]:
+		var fp: Rect2 = built[kind]["footprint"]
+		check("farm " + kind + " footprint inside fence",
+			fp.position.x >= -30.0 and fp.position.y >= -30.0
+			and fp.end.x <= 30.0 and fp.end.y <= 30.0, fp)
+	check("farm structures mesh budget",
+		FarmVisuals.count_meshes(host) < 500, FarmVisuals.count_meshes(host))
+	check("farm structures positive control meshes exist",
+		FarmVisuals.count_meshes(host) > 50, FarmVisuals.count_meshes(host))
+	var ghost_mat_ok := false
+	var ghost_collision_off := true
+	var stack: Array = [built["forge"]["root"]]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).material_override:
+			var m := (n as MeshInstance3D).material_override as StandardMaterial3D
+			if m and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+				ghost_mat_ok = true
+		if n is CollisionShape3D and not (n as CollisionShape3D).disabled:
+			ghost_collision_off = false
+		stack.append_array(n.get_children())
+	check("unbuilt forge is ghost material", ghost_mat_ok)
+	check("unbuilt forge collision off", ghost_collision_off)
+	var crop0 := FarmVisuals.build_crop(0)
+	var crop4 := FarmVisuals.build_crop(4)
+	check("ready crop richer than bare",
+		FarmVisuals.count_meshes(crop4) > FarmVisuals.count_meshes(crop0) + 5,
+		[FarmVisuals.count_meshes(crop0), FarmVisuals.count_meshes(crop4)])
+	crop4.position.y = 0.36
+	crop4.set_meta("base_y", 0.36)
+	FarmVisuals.animate_crop(crop4, 1.0, 0.0)
+	check("ready crop bobs and sways",
+		absf(crop4.position.y - 0.36) > 0.001 or absf(crop4.rotation.z) > 0.001,
+		[crop4.position.y, crop4.rotation.z])
+	var pond := FarmVisuals.dress_pond(host, Vector3(-18, 0.1, -14), 6.0)
+	check("pond dressing ripples and fish",
+		pond["ripples"].size() == 2 and pond["fish_shadow"] != null
+		and pond["ember"] != null)
+	check("pond dressing positive control rim exists",
+		FarmVisuals.count_meshes(pond["root"]) > 30,
+		FarmVisuals.count_meshes(pond["root"]))
+	FarmVisuals.animate_pond(pond, 1.5)
+	check("pond ripple expands",
+		(pond["ripples"][0] as Node3D).scale.x > 0.4,
+		(pond["ripples"][0] as Node3D).scale)
+	host.queue_free()
 
 const FarmWeather := preload("res://game/farm_weather.gd")
 const Mailbox := preload("res://game/mailbox.gd")

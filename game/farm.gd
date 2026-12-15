@@ -44,18 +44,30 @@ func _ready() -> void:
 	e.background_color = FarmWeather.sky_color(weather, phase)
 	env.environment = e
 	add_child(env)
-	_box(Vector3(10,-0.5,0), Vector3(40,1,60), Color(0.3,0.65,0.3))
-	_box(Vector3(-20,-0.5,16), Vector3(20,1,28), Color(0.3,0.65,0.3))
-	_box(Vector3(-14,-0.5,0), Vector3(8,1,4), Color(0.3,0.65,0.3))
-	_box(Vector3(-17,-0.5,-3), Vector3(14,1,2), Color(0.3,0.65,0.3))
-	_box(Vector3(-12,-0.5,-1), Vector3(4,1,2), Color(0.3,0.65,0.3))
-	_box(Vector3(-15,-0.5,-5), Vector3(6,1,2), Color(0.3,0.65,0.3))
-	_box(Vector3(-20,-0.5,-9), Vector3(10,1,2), Color(0.3,0.65,0.3))
-	_box(Vector3(0,-0.8,0), Vector3(60,0.2,60), Color(0.01,0.05,0.2))
-	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false)
-	_box(Vector3(12,0.18,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
-	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
-	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
+	_box(Vector3(10,-0.5,0), Vector3(40,1,60), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-20,-0.5,16), Vector3(20,1,28), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-14,-0.5,0), Vector3(8,1,4), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-17,-0.5,-3), Vector3(14,1,2), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-12,-0.5,-1), Vector3(4,1,2), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-15,-0.5,-5), Vector3(6,1,2), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(-20,-0.5,-9), Vector3(10,1,2), Color(0.3,0.65,0.3), true, "grass")
+	_box(Vector3(0,-0.8,0), Vector3(60,0.2,60), Color(0.01,0.05,0.2), true, "water")
+	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false, "water")
+	for i in 6:
+		_box(Vector3(-11 - i * 1.6, -0.25 + sin(float(i)/5.0*PI) * 0.35, -6), Vector3(1.7, 0.25, 3.2), Color(0.55,0.38,0.22), true, "plank")
+	_box(Vector3(-10,-0.45,-2), Vector3(3,0.3,3), Color(0.3,0.6,0.3), true, "grass")
+	_box(Vector3(-9,-0.2,1), Vector3(3,0.4,3), Color(0.3,0.62,0.3), true, "grass")
+	_box(Vector3(18,0.25,-8), Vector3(22,0.5,18), Color(0.32,0.66,0.3), true, "grass")
+	_box(Vector3(8,0.12,-8), Vector3(4,0.25,10), Color(0.32,0.66,0.3), true, "grass")
+	for p in [Vector3(-13,-0.5,-11),Vector3(-19,-0.55,-4),Vector3(-8,-0.45,-13),Vector3(-24,-0.6,-16),Vector3(-16,-0.5,0)]:
+		_sphere(p, 0.9, Color(0.5,0.52,0.55))
+	for i in 14:
+		var a := float(i) * 0.9
+		_cattail(Vector3(-12 + sin(a) * 6.0, -0.4, -12 + cos(a) * 5.0))
+		_box(Vector3(-24 + (i % 5) * 2.6 + sin(i*2.3), -0.28, -20 + (i / 5) * 3.4 + cos(i*1.7)), Vector3(1.1,0.06,1.1), Color(0.2,0.6,0.28), false, "leaf")
+	_box(Vector3(12,0.68,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
+	_box(Vector3(20,2.5,2), Vector3(6,4,5), Color(0.8,0.35,0.1), true, "stone")
+	_box(Vector3(20,3,12), Vector3(8,5,6), Color(0.6,0.45,0.3), true, "plank")
 	_box(mailbox_pos + Vector3(0,0.5,0), Vector3(0.18,1.0,0.18), Color(0.45,0.3,0.18))
 	_box(mailbox_pos + Vector3(0,1.15,0), Vector3(0.9,0.55,0.6),
 		Color(0.85,0.2,0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35,0.4,0.5))
@@ -94,7 +106,7 @@ func _ready() -> void:
 		cone.height = 1.0
 		crop.mesh = cone
 		crop.material_override = preload("res://addons/skins/textures.gd").material("leaf", Color(0.25,0.75,0.3), 0.8)
-		crop.position = Vector3(10.5 + (i % 3) * 1.5, 0.8, -9.5 + (i / 3) * 1.5)
+		crop.position = Vector3(10.5 + (i % 3) * 1.5, 1.3, -9.5 + (i / 3) * 1.5)
 		add_child(crop)
 		crops.append(crop)
 	_refresh_crops()
@@ -111,7 +123,7 @@ func _ready() -> void:
 	status = label
 	label.position = Vector2(20,70)
 	layer.add_child(label)
-func _box(pos: Vector3, size: Vector3, color: Color, solid := true) -> void:
+func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") -> void:
 	var m := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
@@ -119,8 +131,9 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	m.position = pos
 	var Textures = preload("res://addons/skins/textures.gd")
 	Textures.set_quality("best")
-	var kind := "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
-	m.material_override = _water_mat(color) if color.b > color.g and color.b > 0.25 else Textures.material(kind, color, 0.8)
+	if kind == "":
+		kind = "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
+	m.material_override = _water_mat(color) if kind == "water" else Textures.material(kind, color, 0.8)
 	add_child(m)
 	if not solid:
 		return
@@ -140,7 +153,7 @@ func _process(delta: float) -> void:
 		var wish: Vector3 = player._wish_dir()
 		player.facing_yaw = atan2(-wish.x, -wish.z)
 	if absf(player.position.x-12)<3.6 and absf(player.position.z+8)<3.6:
-		player.position.y = maxf(player.position.y, 0.75)
+		player.position.y = maxf(player.position.y, 1.25)
 	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
 	cam.look_at(player.position + Vector3.UP)
 
@@ -238,3 +251,24 @@ func _show_bag() -> void:
 		cell.add_child(lab)
 		grid.add_child(cell)
 	get_child(get_child_count() - 1).add_child(bag_panel)
+
+func _sphere(pos: Vector3, r: float, color: Color) -> void:
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.4
+	m.mesh = sm
+	m.position = pos
+	m.material_override = preload("res://addons/skins/textures.gd").material("stone", color, 0.9)
+	add_child(m)
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = r
+	col.shape = shape
+	body.add_child(col)
+	body.position = pos
+	add_child(body)
+func _cattail(pos: Vector3) -> void:
+	_box(pos + Vector3(0,0.7,0), Vector3(0.08,1.4,0.08), Color(0.25,0.55,0.25), false, "leaf")
+	_box(pos + Vector3(0,1.45,0), Vector3(0.16,0.5,0.16), Color(0.4,0.25,0.12), false, "bark")
