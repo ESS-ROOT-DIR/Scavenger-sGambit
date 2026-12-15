@@ -562,14 +562,14 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		_rivals[i].scale = Vector3.ONE
 		if act < 3:
 			_rivals[i].rival_name = RIVAL_NAMES[i]
-			_rivals[i].max_health = RIVAL_HP[i]
-			_rivals[i].health = RIVAL_HP[i]
+			_rivals[i].max_health = RIVAL_HP[i] * (1.0 + _meta.difficulty * 0.3)
+			_rivals[i].health = _rivals[i].max_health
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
 		champ.rival_name = "Apex Champion"
-		champ.max_health = 280.0
-		champ.health = 280.0
+		champ.max_health = 280.0 * (1.0 + _meta.difficulty * 0.3)
+		champ.health = champ.max_health
 		champ.scale = Vector3.ONE * 1.35
 		if not _has_title(champ.abilities, "Sword"):
 			champ.abilities.weapons.append(load("res://data/weapons/sword.tres"))
@@ -1686,7 +1686,9 @@ func _on_player_damaged(amount: float, _hit: Dictionary) -> void:
 		_beep(110.0, 0.12)
 
 func _earn_shards(amount: int) -> void:
-	var scaled := int(round(amount * (1.0 + _meta.difficulty * 0.75)))
+	var exact: float = amount * (1.0 + _meta.difficulty * 0.75) + float(get_meta("shard_remainder", 0.0))
+	var scaled := int(floor(exact))
+	set_meta("shard_remainder", exact - scaled)
 	_meta.earn(scaled)
 	_stats["shards"] += scaled
 
