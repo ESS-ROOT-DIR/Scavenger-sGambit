@@ -21,6 +21,8 @@ var move_input := Vector2.ZERO
 var climbing := false
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
+var facing: Vector3:
+	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 var abilities: Resource
 var speed_mult := 1.0
 var dash_cooldown_mult := 1.0

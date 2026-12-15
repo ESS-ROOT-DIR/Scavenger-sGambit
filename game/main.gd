@@ -1198,6 +1198,20 @@ func _enable_body(body: Node3D) -> void:
 		body.brain.enabled = true
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	# Auto-retaliate: melee in hand, facing the attacker, in range.
+	if body == _player and _started and not _run_over:
+		var attacker: Variant = hit.get("from")
+		var weapon: Resource = _best_weapon()
+		if attacker != null and is_instance_valid(attacker) and str(weapon.mode) == "melee":
+			var to: Vector3 = attacker.global_position - _player.global_position
+			to.y = 0.0
+			var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+			if to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
+					and forward.dot(to.normalized()) > 0.5:
+				_player_attacker.weapon = weapon
+				if _player_attacker.attack(to):
+					_popup(_player.global_position + Vector3(0, 2.6, 0), "RETALIATE", Color(1, 0.85, 0.4))
+					_player.press_attack()
 	var kb := float(hit.get("knockback", 0.0))
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
@@ -1502,8 +1516,14 @@ func _tick_orbitals(delta: float) -> void:
 			actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
-			entry["tracer"].global_position = entry["tracer"].global_position.move_toward(
-				entry["target"].global_position + Vector3(0, 1, 0), delta * 30.0)
+			var from_pos: Vector3 = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
+			var to_pos: Vector3 = entry["target"].global_position + Vector3(0, 1, 0)
+			var beam: MeshInstance3D = entry["tracer"]
+			beam.global_position = (from_pos + to_pos) * 0.5
+			beam.look_at(to_pos, Vector3.UP)
+			beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+			var pulse := 1.0 + sin(Time.get_ticks_msec() / 30.0) * 0.8
+			beam.scale = Vector3(pulse, from_pos.distance_to(to_pos), pulse)
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
 			_pending_hits.erase(entry)
@@ -1553,9 +1573,10 @@ func _tick_orbitals(delta: float) -> void:
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
 				_orb_recoil = 1.0
 				var tracer := MeshInstance3D.new()
-				var ts := SphereMesh.new()
-				ts.radius = 0.14
-				ts.height = 0.28
+				var ts := CylinderMesh.new()
+				ts.top_radius = 0.035
+				ts.bottom_radius = 0.035
+				ts.height = 1.0
 				tracer.mesh = ts
 				var tmat := StandardMaterial3D.new()
 				tmat.albedo_color = Color(0.5, 0.9, 1.0)
@@ -1564,7 +1585,7 @@ func _tick_orbitals(delta: float) -> void:
 				tracer.material_override = tmat
 				add_child(tracer)
 				tracer.global_position = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
-				_pending_hits.append({"left": 0.35, "damage": 0.0, "tracer": tracer, "target": foe})
+				_pending_hits.append({"left": 0.45, "damage": 0.0, "tracer": tracer, "target": foe})
 				_popup(foe.global_position + Vector3(0, 2.8, 0), "FAMILIAR", Color(0.6, 0.9, 1.0))
 				if _sound:
 					_sound.play("shoot")
