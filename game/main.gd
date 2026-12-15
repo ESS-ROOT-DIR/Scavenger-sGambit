@@ -1230,6 +1230,27 @@ func _show_farm() -> void:
 		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 		_show_toast("Battle elixir: haste and healing.")
 		_panel.visible = false)
+	_panel_button("Fish pond (timing cast, 6 fish)", true, func() -> void:
+		_meta.fish += 1
+		_meta.save_meta()
+		_show_toast("Caught a fish. Fish: %d" % _meta.fish)
+		_show_farm())
+	_panel_button("Build Furnace (4 iron from matches)", not _meta.furnace and _bag.count("iron_ore") >= 4, func() -> void:
+		_bag.remove("iron_ore", 4)
+		_meta.furnace = true
+		_meta.save_meta()
+		_show_farm())
+	_panel_button("Cook meal at Furnace (1 fish)", _meta.furnace and _meta.fish > 0, func() -> void:
+		_meta.fish -= 1
+		_meta.meals += 1
+		_meta.save_meta()
+		_show_farm())
+	_panel_button("Eat meal (one food buff, this act)", _meta.meals > 0 and _started, func() -> void:
+		_meta.meals -= 1
+		_meta.save_meta()
+		_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.2)
+		_show_toast("Meal buff active this act.")
+		_panel.visible = false)
 	_panel_button("Back to Main Menu", true, _show_class_select)
 	_panel_close()
 
