@@ -1043,7 +1043,7 @@ func _show_main_menu() -> void:
 	_panel.offset_top = -view.y * 0.48
 	_panel.offset_bottom = view.y * 0.48
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.05, 0.16, 0.97)
+	style.bg_color = Color(0.08, 0.05, 0.16, 0.55)
 	style.border_color = Color(0.85, 0.65, 0.2)
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(18)
