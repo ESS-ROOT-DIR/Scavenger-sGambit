@@ -56,6 +56,7 @@ func _ready() -> void:
 		cone.bottom_radius = 0.35
 		cone.height = 1.0
 		crop.mesh = cone
+		crop.material_override = preload("res://addons/skins/textures.gd").material("leaf", Color(0.25,0.75,0.3), 0.8)
 		crop.position = Vector3(8.0 + (i % 4) * 2.5, 0.8, -11.0 + (i / 4) * 2.5)
 		add_child(crop)
 		crops.append(crop)
@@ -106,7 +107,7 @@ func _say(t: String) -> void:
 func _refresh_crops() -> void:
 	for i in crops.size():
 		var st := str(meta.farm_plots[i].get("state", "empty"))
-		crops[i].visible = st != "empty"
+		crops[i].visible = st in ["growing", "ready"]
 		crops[i].scale = Vector3.ONE * (1.4 if st == "ready" else 0.7)
 func _nearest_plot() -> int:
 	var best := -1
