@@ -53,8 +53,8 @@ func _ready() -> void:
 	_box(Vector3(-20,-0.5,-9), Vector3(10,1,2), Color(0.3,0.65,0.3), true, "grass")
 	_box(Vector3(0,-0.8,0), Vector3(60,0.2,60), Color(0.01,0.05,0.2), true, "water")
 	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false, "water")
-	for i in 6:
-		_box(Vector3(-11 - i * 1.6, -0.25 + sin(float(i)/5.0*PI) * 0.35, -6), Vector3(1.7, 0.25, 3.2), Color(0.55,0.38,0.22), true, "plank")
+	for i in 4:
+		_box(Vector3(-12, -0.2 + sin(float(i)/3.0*PI) * 0.3, -9 + i * 1.4), Vector3(2.6, 0.25, 1.5), Color(0.55,0.38,0.22), true, "plank")
 	_box(Vector3(-10,-0.45,-2), Vector3(3,0.3,3), Color(0.3,0.6,0.3), true, "grass")
 	_box(Vector3(-9,-0.2,1), Vector3(3,0.4,3), Color(0.3,0.62,0.3), true, "grass")
 	_box(Vector3(18,0.25,-8), Vector3(22,0.5,18), Color(0.32,0.66,0.3), true, "grass")
@@ -63,8 +63,8 @@ func _ready() -> void:
 		_sphere(p, 0.9, Color(0.5,0.52,0.55))
 	for i in 14:
 		var a := float(i) * 0.9
-		_cattail(Vector3(-12 + sin(a) * 6.0, -0.4, -12 + cos(a) * 5.0))
-		_box(Vector3(-24 + (i % 5) * 2.6 + sin(i*2.3), -0.28, -20 + (i / 5) * 3.4 + cos(i*1.7)), Vector3(1.1,0.06,1.1), Color(0.2,0.6,0.28), false, "leaf")
+		_cattail(Vector3(-22 + sin(a) * 5.0, -0.4, -20 + cos(a) * 4.0))
+		_box(Vector3(-27 + (i % 5) * 2.4 + sin(i*2.3), -0.28, -26 + (i / 5) * 3.0 + cos(i*1.7)), Vector3(1.1,0.06,1.1), Color(0.2,0.6,0.28), false, "leaf")
 	_box(Vector3(12,0.68,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
 	_box(Vector3(20,2.5,2), Vector3(6,4,5), Color(0.8,0.35,0.1), true, "stone")
 	_box(Vector3(20,3,12), Vector3(8,5,6), Color(0.6,0.45,0.3), true, "plank")

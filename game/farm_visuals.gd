@@ -203,9 +203,9 @@ static func build_crop(stage: int, palette: Dictionary = {}) -> Node3D:
 			_mesh(root, _ball(0.07), bud,
 				Vector3(cos(a) * 0.18, 0.16, sin(a) * 0.18), "Seed")
 		return root
-	var h := [0.0, 0.35, 0.7, 0.95, 1.15][stage]
+	var h: float = [0.0, 0.35, 0.7, 0.95, 1.15][stage]
 	_mesh(root, _cone(0.05, 0.03, h), stem, Vector3(0, h * 0.5, 0), "Stem")
-	var leaves := [0, 2, 3, 5, 6][stage]
+	var leaves: int = [0, 2, 3, 5, 6][stage]
 	for i in leaves:
 		var a := TAU * float(i) / float(leaves) + 0.4
 		var leaf_node := _mesh(root, _cone(0.16, 0.02, 0.55), leaf,
@@ -213,7 +213,7 @@ static func build_crop(stage: int, palette: Dictionary = {}) -> Node3D:
 		leaf_node.rotation = Vector3(sin(a) * 0.7, 0, -cos(a) * 0.7)
 	if stage >= 3:
 		_mesh(root, _ball(0.34, 0.85), leaf, Vector3(0, h + 0.15, 0), "Canopy")
-		var buds := 3 if stage == 3 else 5
+		var buds: int = 3 if stage == 3 else 5
 		for i in buds:
 			var a := TAU * float(i) / float(buds)
 			_mesh(root, _ball(0.11), bud,

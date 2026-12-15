@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 190,
+ "file_count": 198,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 6532,
-   "bytes": 197146
+   "lines": 6667,
+   "bytes": 200826
   },
   {
    "path": "INDEX.md",
@@ -41,8 +41,8 @@
   {
    "path": "VENDORED.md",
    "kind": "md",
-   "lines": 40,
-   "bytes": 2332,
+   "lines": 44,
+   "bytes": 2538,
    "headings": [
     "Vendored modules"
    ],
@@ -168,8 +168,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 233,
-   "bytes": 9227,
+   "lines": 274,
+   "bytes": 11468,
    "functions": [
     {
      "name": "_ready",
@@ -178,43 +178,53 @@
     },
     {
      "name": "_box",
-     "line": 107,
-     "args": "pos: Vector3, size: Vector3, color: Color, solid := true"
+     "line": 126,
+     "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_process",
-     "line": 128,
+     "line": 148,
      "args": "delta: float"
     },
     {
      "name": "_say",
-     "line": 140,
+     "line": 160,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 142,
+     "line": 162,
      "args": ""
     },
     {
      "name": "_nearest_plot",
-     "line": 147,
+     "line": 167,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 156,
+     "line": 176,
      "args": "kind: String"
     },
     {
      "name": "_water_mat",
-     "line": 203,
+     "line": 223,
      "args": "color: Color"
     },
     {
      "name": "_show_bag",
-     "line": 212,
+     "line": 232,
      "args": ""
+    },
+    {
+     "name": "_sphere",
+     "line": 255,
+     "args": "pos: Vector3, r: float, color: Color"
+    },
+    {
+     "name": "_cattail",
+     "line": 272,
+     "args": "pos: Vector3"
     }
    ],
    "signals": [],
@@ -263,6 +273,114 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted"
+  },
+  {
+   "path": "game/farm_visuals.gd",
+   "kind": "gd",
+   "lines": 362,
+   "bytes": 14373,
+   "functions": [
+    {
+     "name": "stage_for",
+     "line": 27,
+     "args": "elapsed_sec: int, grow_sec: int = HERB_GROW_SEC",
+     "doc": "Fraction of grow time to stage. 0 bare, 1 sprout, 2 stem, 3 buds, 4 ready. Boundaries are pinned in the suite."
+    },
+    {
+     "name": "door_dir",
+     "line": 69,
+     "args": "facing: float",
+     "doc": "Door direction for a structure facing: local +z after rotation."
+    },
+    {
+     "name": "facing_toward",
+     "line": 73,
+     "args": "at: Vector2, target: Vector2",
+     "doc": "Facing that points a structure's door at a target point."
+    },
+    {
+     "name": "footprint",
+     "line": 81,
+     "args": "data: Dictionary",
+     "doc": "Axis-aligned footprint of every piece in structure data. Walls/cover use length, platforms use size, ramps use length; rotation is approximated by the piece diagonal, so this is a conservative bound, which is what a fence pin wants."
+    },
+    {
+     "name": "build_structures",
+     "line": 112,
+     "args": "parent: Node, opts: Dictionary = {}",
+     "doc": "Hut, forge (furnace), dock. Each under its own root so the unbuilt furnace can ghost alone. opts: hut_at, forge_at, dock_at (Vector2, or null to skip the dock), furnace_built, seed, biome. Returns roots, footprints, placed_kinds."
+    },
+    {
+     "name": "make_ghost",
+     "line": 137,
+     "args": "root: Node",
+     "doc": "Unbuilt look: translucent, no collision, no light, no smoke."
+    },
+    {
+     "name": "_ghost_walk",
+     "line": 144,
+     "args": "node: Node, mat: Material"
+    },
+    {
+     "name": "_cone",
+     "line": 168,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 176,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "build_crop",
+     "line": 187,
+     "args": "stage: int, palette: Dictionary = {}",
+     "doc": "One crop at a growth stage. Palette swaps make crop variety: {leaf: Color, bud: Color}. Origin at soil surface. Animate with animate_crop; ready crops bob, everything sways."
+    },
+    {
+     "name": "animate_crop",
+     "line": 235,
+     "args": "crop: Node3D, t: float, phase: float",
+     "doc": "Sway + ready bob. phase is per-plot (index * 1.7 works); deterministic, no RNG stream to disturb."
+    },
+    {
+     "name": "build_plot_bed",
+     "line": 245,
+     "args": "size: Vector2 = Vector2(1.4, 1.4",
+     "doc": "Raised bed: dirt soil, plank frame. Origin at bed center, soil top at y=0.36 so crops sit at that height."
+    },
+    {
+     "name": "animate_pond",
+     "line": 339,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Ripple rings expand and fade on a 3s loop, fish shadow drifts a slow circle, ember bobs. Call every frame with elapsed t."
+    },
+    {
+     "name": "count_meshes",
+     "line": 358,
+     "args": "node: Node",
+     "doc": "Mesh count under a node, for budget pins."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Platform",
+    "Textures",
+    "HERB_GROW_SEC",
+    "STAGE_BARE",
+    "STAGE_READY",
+    "HUT_AT",
+    "FORGE_AT",
+    "DOCK_AT",
+    "FARM_HALF"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/procgen/platform.gd",
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm art builder: hut/forge/dock from the Platform structure grammar, crop growth stages, pond dressing. No raw albedo boxes: every material is Textures.material with an explicit kind, or a named ghost/water/glow material built here. Pure helpers (stage_for, footprint) carry the pins; builders return refs the farm scene animates. Pond geometry itself is main lane's; this file only dresses a pond it is handed (center + radius). Anchors keep structure ramps (tips 12.7m hut / 13.1m forge behind the anchor) inside the 60x60 farm, doors to center. Fraction of grow time to stage. 0 bare, 1 sprout, 2 stem, 3 buds, 4 ready. Boundaries are pinned in the suite."
   },
   {
    "path": "game/farm_weather.gd",
@@ -365,6 +483,101 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Fishing rules as pure functions: the pond table, bite windows, cast quality, the catch roll, and the hook window. No nodes, no clock, no match state. Callers pass the farm phase and an RNG, so a save plus its inputs always reproduce the same catch. Fixed order. Iteration order is part of determinism: never sort it. bite: any | day | dusk | night. The farm has no dawn phase, so the Catfish window is dusk only. Cast timing error, in milliseconds off the centre of the bar. Farm clock: real time of day. Match phases never feed the pond."
+  },
+  {
+   "path": "game/fishing_session.gd",
+   "kind": "gd",
+   "lines": 178,
+   "bytes": 6373,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 41,
+     "args": "rng: RandomNumberGenerator, saved_casts_since_koi: int = 0"
+    },
+    {
+     "name": "harvest_bait",
+     "line": 45,
+     "args": ""
+    },
+    {
+     "name": "craft_bait",
+     "line": 49,
+     "args": "herbs_available: int",
+     "doc": "Returns {ok, herbs_spent, bait_gained}. Caller applies to meta."
+    },
+    {
+     "name": "pity_active",
+     "line": 55,
+     "args": ""
+    },
+    {
+     "name": "pick_fish",
+     "line": 62,
+     "args": "",
+     "doc": "Same table and quality scaling as Fishing.pick_fish, plus the pity multiplier on koi weight. With pity inactive the roll sequence is identical to Fishing.pick_fish for the same seed (pinned in tests), so the two tables cannot drift apart silently."
+    },
+    {
+     "name": "start_cast",
+     "line": 90,
+     "args": "cast_phase: String, bait_available: int",
+     "doc": "Begin the cast sweep. Bait is checked here, spent only on a bite."
+    },
+    {
+     "name": "tick",
+     "line": 104,
+     "args": "delta_ms: float",
+     "doc": "Advance time. Returns an event dictionary when something resolves: sweep auto-lock, bite arrival, or hook window expiry."
+    },
+    {
+     "name": "press_use",
+     "line": 129,
+     "args": "",
+     "doc": "The Use button. Locks the sweep, scares fish on an early tap, hooks on a bite."
+    },
+    {
+     "name": "cancel",
+     "line": 143,
+     "args": "",
+     "doc": "The Interact button / walk away. Free before the bite; once a fish is on, letting go costs the bait like a lost hook does."
+    },
+    {
+     "name": "_lock_cast",
+     "line": 153,
+     "args": ""
+    },
+    {
+     "name": "_resolve",
+     "line": 161,
+     "args": "caught: bool"
+    },
+    {
+     "name": "_count_resolved_cast",
+     "line": 174,
+     "args": "caught: bool = false",
+     "doc": "Pity counts resolved casts. Only a caught koi resets it; a lost koi keeps the pond stirred."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "SWEEP_MS",
+    "BITE_MIN_MS",
+    "BITE_MAX_MS",
+    "PITY_AFTER",
+    "PITY_MULT",
+    "EMBERS_KOI",
+    "EMBERS_KOI_PERFECT",
+    "BAIT_PER_HARVEST",
+    "HERBS_PER_BAIT_BATCH",
+    "BAIT_PER_BATCH"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "One pond fishing session: cast sweep, bite wait, hook window. Pure-ish state machine. No nodes, no clock, no meta. The caller (farm scene) owns bait, fish stock, embers, and saving; this session only reports what happened through result dictionaries: event: none | cast | scared | bite | caught | lost | cancelled bait_spent: true only when a real bite resolved, caught or lost. Early taps, cancels before the bite, and walk-aways are free. fish_id, quality, embers_gained, casts_since_koi: on resolution. Time is fed in by tick(delta_ms), so a seed plus the same inputs always reproduce the same session. Rules (species, weights, hook windows) come from fishing.gd; this file owns timing and pity. Bait economy: cheap and everywhere, gates sessions not fun. Harvesting a plot digs up a worm; herbs craft crumb bait."
   },
   {
    "path": "game/hub.gd",
@@ -4995,6 +5208,93 @@
    "doc": "The wallet: balances, ownership, boosts, and a ledger. Wired in the gym: gold is the coin balance, ShopUI spends it, stock drains to the bag, and the save slot carries to_dict(). No ad SDK or billing wiring yet; those buttons announce instead of faking. Nothing here knows about bodies, bags, ads, or Play Billing.  What the code actually guarantees today: - Balances never go negative; a spend either happens whole or not. - The ledger records currency earns and spends, plus one zero row per paid grant. Item, cosmetic, unlock, slot, and boost grants, dynamic reward payouts, and take_stock() are NOT recorded, so flow_summary() sees currency flow only. - A purchase validates grant shapes before spending, but it is not fully atomic: the price is spent before grants apply, a cap-clipped currency grant keeps the full price, and an offer with no grants or a negative price passes the gate. - Real-money offers refuse purchase(). grant_paid() grants once per receipt id, but it never checks that the offer has an iap_sku, so any receipt id grants a free or currency offer. The caller must confirm the purchase and the sku itself. - Reward claims are capped and cooled down per placement. An impress"
   },
   {
+   "path": "addons/quest/README.md",
+   "kind": "md",
+   "lines": 22,
+   "bytes": 1097,
+   "headings": [
+    "Quest (interactables only)"
+   ],
+   "doc": "Vendored from the Hero3D toolbox on 2026-12-15, interactable and interaction only; quest log and dialogue were not vendored. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them."
+  },
+  {
+   "path": "addons/quest/interactable.gd",
+   "kind": "gd",
+   "lines": 19,
+   "bytes": 524,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 13,
+     "args": ""
+    },
+    {
+     "name": "interact",
+     "line": 16,
+     "args": "by: Node3D"
+    }
+   ],
+   "signals": [
+    "interacted"
+   ],
+   "consts": [],
+   "exports": [
+    "prompt",
+    "range",
+    "one_shot"
+   ],
+   "refs": [],
+   "extends": "Node3D",
+   "doc": "Something the player can use: a chest, a sign, a door. The game connects `interacted` to whatever it should do. one_shot only removes it from the interactables group; calling interact() directly still emits every time."
+  },
+  {
+   "path": "addons/quest/interaction.gd",
+   "kind": "gd",
+   "lines": 41,
+   "bytes": 1290,
+   "functions": [
+    {
+     "name": "_interact_key",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 21,
+     "args": "_delta: float"
+    },
+    {
+     "name": "use",
+     "line": 37,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Player side: nearest interactable strictly inside its range, prompt, use on key. body must be set or the physics step crashes. use() acts on the last computed current, which can be stale if the body moved since the last physics frame. The use key comes from the shared bindings resource (\"interact\", G by default, beside the ESDF move keys); with no bindings given it falls back to G so the addon stands alone."
+  },
+  {
+   "path": "addons/quest/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 145
+  },
+  {
+   "path": "addons/quest/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
    "path": "data/feel_3d.tres",
    "kind": "tres",
    "lines": 11,
@@ -6518,94 +6818,150 @@
    "bytes": 478
   },
   {
-   "path": "tests/test_scaffold.gd",
+   "path": "tests/test_interaction.gd",
    "kind": "gd",
-   "lines": 943,
-   "bytes": 43331,
+   "lines": 88,
+   "bytes": 3563,
    "functions": [
     {
      "name": "check",
-     "line": 18,
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_make",
+     "line": 17,
+     "args": "prompt: String, at: Vector3, range_: float = 2.5, one_shot: bool = false"
+    },
+    {
+     "name": "_init",
+     "line": 26,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Interactable",
+    "Interaction"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/quest/interactable.gd",
+    "res://addons/quest/interaction.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the vendored quest interactables (addons/quest/). Separate from test_scaffold.gd so the farm wiring can land without touching the scaffold floor. Run: godot --headless --fixed-fps 60 -s tests/test_interaction.gd"
+  },
+  {
+   "path": "tests/test_scaffold.gd",
+   "kind": "gd",
+   "lines": 1149,
+   "bytes": 52082,
+   "functions": [
+    {
+     "name": "check",
+     "line": 19,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "_init",
-     "line": 23,
+     "line": 24,
      "args": ""
     },
     {
      "name": "_test_run_config",
-     "line": 42,
+     "line": 45,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 60,
+     "line": 63,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 73,
+     "line": 76,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 86,
+     "line": 89,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 103,
+     "line": 106,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 117,
+     "line": 120,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 246,
+     "line": 249,
+     "args": ""
+    },
+    {
+     "name": "_session",
+     "line": 346,
+     "args": "seed_value: int, casts_since_koi: int = 0"
+    },
+    {
+     "name": "_drive_cast",
+     "line": 353,
+     "args": "session, sweep_ms: float, hook_delay_ms: float",
+     "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
+    },
+    {
+     "name": "_test_fishing_session",
+     "line": 363,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 343,
+     "line": 481,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 352,
+     "line": 490,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 380,
+     "line": 518,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 815,
+     "line": 953,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 845,
+     "line": 983,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 887,
+     "line": 1025,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 898,
+     "line": 1036,
+     "args": ""
+    },
+    {
+     "name": "_test_farm_visuals",
+     "line": 1045,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 908,
+     "line": 1114,
      "args": ""
     }
    ],
@@ -6617,11 +6973,13 @@
     "Textures",
     "TouchControls",
     "Fishing",
+    "FishingSession",
     "Meta",
     "RivalState",
     "MainScript",
     "StoreGuard",
     "FarmRules",
+    "FarmVisuals",
     "FarmWeather",
     "Mailbox"
    ],
@@ -6638,8 +6996,10 @@
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
     "res://game/farm_rules.gd",
+    "res://game/farm_visuals.gd",
     "res://game/farm_weather.gd",
     "res://game/fishing.gd",
+    "res://game/fishing_session.gd",
     "res://game/mailbox.gd",
     "res://game/main.gd",
     "res://game/main.tscn",
