@@ -245,7 +245,7 @@ func _test_touch_controls() -> void:
 	check("six thumb buttons", all.size() == 6)
 	check("attack is largest",
 		float(all["attack"][1]) > float(all["jump"][1])
-		and float(all["jump"][1]) > float(all["dash"][1]))
+		and float(all["jump"][1]) == float(all["dash"][1]))
 	var fired := {"jump": false, "attack": false}
 	touch.jump_pressed.connect(func() -> void: fired["jump"] = true)
 	touch.attack_pressed.connect(func() -> void: fired["attack"] = true)

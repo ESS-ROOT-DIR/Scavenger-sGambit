@@ -1,0 +1,408 @@
+extends Control
+## A 1-0 hotbar (ten slots) at the bottom of the screen, like Minecraft. Each slot
+## holds one item, dragged from the bag. Press 1-9 on the keyboard, or
+## tap a slot, to use what is in it: a weapon equips, a consumable (a
+## bandage) is used. The slot shows the item icon and how many are left
+## in the bag. When the bag runs out, the slot empties.
+##
+## Drag and drop: the bag's item icon provides the drag data (the item
+## id), and a hotbar slot accepts it. A tap on a bag item selects it
+## instead, and a tap on a hotbar slot then places the selected item
+## there, so touch works even when a drag does not start.
+
+signal slot_used(index: int, item_id: String)
+
+const SLOT_COUNT := 10
+const ItemIcon := preload("res://addons/ui/item_icon.gd")
+const IconArt := preload("res://addons/ui/icon_art.gd")
+
+var _slots: Array = []  # item ids, "" when empty
+var _buttons: Array = []
+## Touch bar: three quick slots above 8, 9, 0. Healing
+## consumables only auto-fill here, the oh-shit buttons, so the
+## main bar
+## belongs to weapons from slot 1. Items move by tap-select:
+## tap a touch slot, tap another to swap; a bag tap places.
+const TOUCH_COUNT := 3
+var _touch_slots: Array = []
+var _touch_buttons: Array = []
+var _touch_selected := -1
+var _bag: Node
+var _hero: Node3D
+var _selected := ""  # the item id tapped in the bag, waiting for a slot
+var _heal_ready_at := 0.0  # one second between healing items
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in range(SLOT_COUNT):
+		_slots.append("")
+		var slot := Button.new()
+		slot.name = "Slot_%d" % (i + 1)
+		slot.text = str((i + 1) % 10)
+		slot.toggle_mode = false
+		slot.custom_minimum_size = Vector2(56, 56)
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		var idx := i
+		slot.pressed.connect(func(): _on_slot_pressed(idx))
+		add_child(slot)
+		_buttons.append(slot)
+	for i in range(TOUCH_COUNT):
+		_touch_slots.append("")
+		var touch := Button.new()
+		touch.name = "Touch_%d" % (i + 1)
+		touch.text = "+"
+		touch.toggle_mode = false
+		touch.custom_minimum_size = Vector2(56, 56)
+		touch.mouse_filter = Control.MOUSE_FILTER_STOP
+		var tidx := i
+		touch.pressed.connect(func(): _on_touch_pressed(tidx))
+		touch.gui_input.connect(func(event: InputEvent): _on_touch_gui(tidx, event))
+		add_child(touch)
+		_touch_buttons.append(touch)
+	_apply_layout()
+
+func bind(bag: Node, hero: Node3D) -> void:
+	_bag = bag
+	_hero = hero
+	if _bag:
+		_bag.changed.connect(_on_bag_changed)
+	_auto_assign()
+	_refresh()
+
+func _on_bag_changed() -> void:
+	_auto_assign()
+	_refresh()
+
+## Weapons are not in the bag, so crafting or picking one up may
+## never fire bag.changed. Re-check ownership twice a second so a
+## new sword or blowgun claims its slot without waiting for loot.
+var _assign_wait := 0.0
+
+func _process(delta: float) -> void:
+	_assign_wait -= delta
+	if _assign_wait <= 0.0:
+		_assign_wait = 0.5
+		var before: Array = _slots.duplicate()
+		var touch_before: Array = _touch_slots.duplicate()
+		_auto_assign()
+		if _slots != before or _touch_slots != touch_before:
+			_refresh()
+
+## Auto-assign: healing consumables to the touch bar, weapons
+## to the main bar from slot 1 in carry order, so the dagger
+## lands in slot 1 when crafted. Only empty slots fill; a
+## manual placement is never fought.
+func _auto_assign() -> void:
+	if _bag == null:
+		return
+	for id in ["bandage", "meat", "herb"]:
+		if _bag.count(id) > 0 and not _touch_slots.has(id) and not _slots.has(id):
+			for i in range(TOUCH_COUNT):
+				if _touch_slots[i] == "":
+					_touch_slots[i] = id
+					break
+	if _hero != null:
+		var abilities: Resource = _hero.get("abilities")
+		if abilities != null:
+			for w in abilities.weapons:
+				if w == null:
+					continue
+				var wid := str(w.title).to_lower()
+				if wid == "fists":
+					continue
+				if not _slots.has(wid):
+					_place_first_free(wid, 0)
+
+func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
+	for i in range(from_index, to_index):
+		if _slots[i] == "":
+			_slots[i] = item_id
+			return
+
+## Place an item into a slot (0-8). Used by drag and drop, and by the
+## tap-to-select fallback.
+func set_slot(index: int, item_id: String) -> void:
+	if index < 0 or index >= SLOT_COUNT:
+		return
+	_slots[index] = item_id
+	_refresh()
+
+func slot_item(index: int) -> String:
+	if index < 0 or index >= SLOT_COUNT:
+		return ""
+	return _slots[index]
+
+## The item id tapped in the bag, waiting for a hotbar slot. The bag
+## calls this when an item icon is tapped.
+func select_item(item_id: String) -> void:
+	_selected = item_id
+
+func _on_touch_pressed(index: int) -> void:
+	if _touch_drag_moved:
+		return
+	if _selected != "":
+		_touch_slots[index] = _selected
+		_selected = ""
+		_refresh()
+		return
+	if _touch_selected >= 0 and _touch_selected != index:
+		var held: String = _touch_slots[_touch_selected]
+		_touch_slots[_touch_selected] = _touch_slots[index]
+		_touch_slots[index] = held
+		_touch_selected = -1
+		_refresh()
+		return
+	# First tap uses the item. Long-press style move: tap an
+	# empty slot after tapping a filled one swaps, handled above
+	# when a selection is armed by _arm_touch_move.
+	if _touch_slots[index] != "":
+		_use_id(_touch_slots[index], 100 + index)
+
+## Drag a touch item onto another touch slot to swap them.
+## A plain tap still uses the item instantly.
+var _touch_drag_from := -1
+var _touch_drag_moved := false
+
+func _on_touch_gui(index: int, event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_touch_drag_from = index
+			_touch_drag_moved = false
+		else:
+			if _touch_drag_moved and _touch_drag_from == index:
+				var mouse := get_global_mouse_position()
+				for i in range(_touch_buttons.size()):
+					if i != index and _touch_buttons[i].get_global_rect().has_point(mouse):
+						var held: String = _touch_slots[index]
+						_touch_slots[index] = _touch_slots[i]
+						_touch_slots[i] = held
+						_refresh()
+						break
+			_touch_drag_from = -1
+			_touch_drag_moved = false
+	elif event is InputEventMouseMotion and _touch_drag_from == index:
+		if event.relative.length() > 2.0:
+			_touch_drag_moved = true
+
+func _on_slot_pressed(index: int) -> void:
+	if _selected != "":
+		# A bag item was tapped first: place it in this slot.
+		set_slot(index, _selected)
+		_selected = ""
+		return
+	_use(index)
+
+## Use what is in the slot. A weapon equips; a consumable is used.
+## Returns true when something happened. A weapon equips even when it is
+## not in the bag, because weapons are equipped, not consumed; only a
+## consumable needs to be in the bag to be used.
+func _use(index: int) -> bool:
+	return _use_id(_slots[index], index)
+
+func _use_id(item_id: String, index: int) -> bool:
+	if item_id == "":
+		return false
+	if _hero == null:
+		return false
+	# A weapon or tool: equip it by title, through the hero's attacker.
+	# This comes first, because weapons are not in the bag.
+	var attacker: Node = _hero.get_node_or_null("Attacker")
+	var abilities: Resource = _hero.get("abilities")
+	if attacker != null and abilities != null:
+		var weapons: Array = abilities.weapons
+		for i in range(weapons.size()):
+			if str(weapons[i].title).to_lower() == item_id.to_lower():
+				attacker.weapon = weapons[i]
+				slot_used.emit(index, item_id)
+				_refresh()
+				return true
+	if _bag == null:
+		return false
+	if _bag.count(item_id) <= 0:
+		# The bag ran out: clear whichever slot held it.
+		if index >= 100:
+			_touch_slots[index - 100] = ""
+		elif index >= 0 and index < SLOT_COUNT:
+			_slots[index] = ""
+		_refresh()
+		return false
+	var item: Resource = _bag.items.get(item_id)
+	if item == null:
+		return false
+	var heal := float(item.get("heal"))
+	var heal_pct := float(item.get("heal_percent"))
+	if heal > 0.0 or heal_pct > 0.0 or float(item.get("damage_mult")) > 1.0:
+		if Time.get_ticks_msec() < _heal_ready_at:
+			return false
+		_heal_ready_at = Time.get_ticks_msec() + 1000
+		# A consumable: use one, heal the hero. A percentage heals a
+		# fraction of max health; a flat heal uses the item's heal.
+		if _bag.remove(item_id, 1):
+			var health: Node = _hero.get_node_or_null("Health")
+			if health:
+				var heal_amount := heal
+				if heal_pct > 0.0:
+					heal_amount = health.max_health * heal_pct
+				health.health = minf(health.health + heal_amount, health.max_health)
+			var dmult := float(item.get("damage_mult"))
+			if dmult > 1.0 and _hero:
+				var potion_attacker: Node = _hero.get_node_or_null("Attacker")
+				if potion_attacker:
+					potion_attacker.damage_scale *= dmult
+					potion_attacker.secondary_damage_scale *= dmult
+					get_tree().create_timer(float(item.get("damage_seconds"))).timeout.connect(func():
+						if is_instance_valid(potion_attacker):
+							potion_attacker.damage_scale /= dmult
+							potion_attacker.secondary_damage_scale /= dmult)
+			slot_used.emit(index, item_id)
+			_refresh()
+			return true
+	return false
+
+## Drag and drop: a hotbar slot accepts an item id dragged from the bag.
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	return data is Dictionary and str(data.get("item_id", "")) != ""
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	var item_id := str(data.get("item_id", ""))
+	if item_id == "":
+		return
+	# Find which slot this drop landed on, by the mouse position.
+	var mouse := get_global_mouse_position()
+	for i in range(_touch_buttons.size()):
+		if _touch_buttons[i].get_global_rect().has_point(mouse):
+			_touch_slots[i] = item_id
+			_refresh()
+			return
+	for i in range(_buttons.size()):
+		var button: Control = _buttons[i]
+		if button.get_global_rect().has_point(mouse):
+			set_slot(i, item_id)
+			return
+
+func _refresh() -> void:
+	for i in range(SLOT_COUNT):
+		var button: Button = _buttons[i]
+		var item_id: String = _slots[i]
+		if item_id == "":
+			var empty_art: Control = button.get_node_or_null("Art")
+			if empty_art:
+				empty_art.visible = false
+			button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			button.text = str((i + 1) % 10)
+			button.remove_theme_stylebox_override("normal")
+			button.remove_theme_color_override("font_color")
+			continue
+		# A weapon stays in its slot even when it is not in the bag,
+		# because weapons are equipped, not consumed. Only a consumable
+		# clears when the bag runs out.
+		if _is_weapon(item_id):
+			_paint(button, item_id, Color(0.55, 0.6, 0.7), -1)
+			continue
+		if _bag == null:
+			button.text = str((i + 1) % 10)
+			continue
+		var item: Resource = _bag.items.get(item_id)
+		var count: int = _bag.count(item_id)
+		if count <= 0:
+			_slots[i] = ""
+			button.text = str((i + 1) % 10)
+			button.remove_theme_stylebox_override("normal")
+			button.remove_theme_color_override("font_color")
+			continue
+		var color: Color = item.get("color") if item and item.get("color") else Color(0.8, 0.8, 0.8)
+		_paint(button, item_id, color, count)
+	_refresh_touch()
+
+func _refresh_touch() -> void:
+	for i in range(TOUCH_COUNT):
+		var button: Button = _touch_buttons[i]
+		var item_id: String = _touch_slots[i]
+		if item_id == "" or _bag == null or _bag.count(item_id) <= 0:
+			if item_id != "" and _bag != null and _bag.count(item_id) <= 0:
+				_touch_slots[i] = ""
+			var art: Control = button.get_node_or_null("Art")
+			if art:
+				art.visible = false
+			button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			button.text = "+"
+			button.remove_theme_stylebox_override("normal")
+			continue
+		var item: Resource = _bag.items.get(item_id)
+		var color: Color = item.get("color") if item and item.get("color") else Color(0.8, 0.8, 0.8)
+		_paint(button, item_id, color, _bag.count(item_id))
+
+## Paint a slot like an item icon: a rounded tile with the drawn
+## art for the item or weapon, and the bag count when there is
+## one. A filled slot shows no slot number; only an empty slot
+## shows its number.
+func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color.darkened(0.25)
+	style.set_corner_radius_all(12)
+	style.border_color = color.lightened(0.35)
+	style.set_border_width_all(2)
+	style.shadow_color = Color(0, 0, 0, 0.45)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 3)
+	button.add_theme_stylebox_override("normal", style)
+	var lum := 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
+	button.add_theme_color_override("font_color", Color(0.15, 0.15, 0.15) if lum > 0.6 else Color.WHITE)
+	var art: Control = button.get_node_or_null("Art")
+	if art == null:
+		art = IconArt.new()
+		art.name = "Art"
+		button.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.setup(item_id, color)
+	art.visible = true
+	button.text = "x%d" % count if count >= 0 else ""
+	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+## Whether an item id is a weapon the hero carries, by title.
+func _is_weapon(item_id: String) -> bool:
+	if _hero == null:
+		return false
+	var abilities: Resource = _hero.get("abilities")
+	if abilities == null:
+		return false
+	for w in abilities.weapons:
+		if w != null and str(w.title).to_lower() == item_id.to_lower():
+			return true
+	return false
+
+func _apply_layout() -> void:
+	var s := get_viewport_rect().size
+	var f: float = 1.0
+	if s.x > s.y:
+		f = 2.0
+	var slot := 56.0 * f
+	var gap := 6.0 * f
+	var total := SLOT_COUNT * slot + (SLOT_COUNT - 1) * gap
+	# Shifted left so the bar clears the right-thumb button
+	# cluster instead of running underneath it.
+	var x := minf((s.x - total) * 0.5, s.x - 440.0 * f - total)
+	x = maxf(x, 12.0 * f)
+	var y := s.y - slot - 16.0 * f
+	for i in range(_buttons.size()):
+		var button: Control = _buttons[i]
+		button.position = Vector2(x + i * (slot + gap), y)
+		button.size = Vector2(slot, slot)
+	for i in range(_touch_buttons.size()):
+		var touch: Control = _touch_buttons[i]
+		touch.position = Vector2(x + (7 + i) * (slot + gap), y - slot - gap)
+		touch.size = Vector2(slot, slot)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_apply_layout()
+
+## Handle the 1-9 keys. The game calls this from its input, or the
+## hotbar reads them itself when it has focus.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key: Key = event.keycode
+		if key >= KEY_1 and key <= KEY_9:
+			_use(int(key) - KEY_1)
+		elif key == KEY_0:
+			_use(9)

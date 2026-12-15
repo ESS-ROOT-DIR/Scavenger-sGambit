@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 161,
+ "file_count": 164,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5348,
-   "bytes": 163230
+   "lines": 5349,
+   "bytes": 163266
   },
   {
    "path": "INDEX.md",
@@ -121,8 +121,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2243,
-   "bytes": 88845,
+   "lines": 2208,
+   "bytes": 87716,
    "functions": [
     {
      "name": "_ready",
@@ -524,28 +524,28 @@
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2095,
+     "line": 2089,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2127,
+     "line": 2092,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2134,
+     "line": 2099,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 2151,
+     "line": 2116,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2175,
+     "line": 2140,
      "args": "_delta: float"
     }
    ],
@@ -597,7 +597,7 @@
     "res://addons/skills/skill_tree.gd",
     "res://addons/skins/textures.gd",
     "res://addons/skins/weapon_visual.gd",
-    "res://assets/icons/bandage.png",
+    "res://addons/ui/hotbar.gd",
     "res://data/abilities/player.tres",
     "res://data/items/%s.tres",
     "res://data/recipes/%s.tres",
@@ -675,8 +675,8 @@
   {
    "path": "game/minimap.gd",
    "kind": "gd",
-   "lines": 29,
-   "bytes": 1126,
+   "lines": 33,
+   "bytes": 1179,
    "functions": [
     {
      "name": "_ready",
@@ -685,12 +685,12 @@
     },
     {
      "name": "_process",
-     "line": 9,
-     "args": "_delta: float"
+     "line": 10,
+     "args": "delta: float"
     },
     {
      "name": "_draw",
-     "line": 12,
+     "line": 16,
      "args": ""
     }
    ],
@@ -3762,6 +3762,241 @@
    "doc": "Path provider for a motor body. The Brain asks it where to steer; it never drives the motor itself, so abilities still apply."
   },
   {
+   "path": "addons/ui/hotbar.gd",
+   "kind": "gd",
+   "lines": 408,
+   "bytes": 14254,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "bind",
+     "line": 64,
+     "args": "bag: Node, hero: Node3D"
+    },
+    {
+     "name": "_on_bag_changed",
+     "line": 72,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 81,
+     "args": "delta: float"
+    },
+    {
+     "name": "_auto_assign",
+     "line": 95,
+     "args": "",
+     "doc": "Auto-assign: healing consumables to the touch bar, weapons to the main bar from slot 1 in carry order, so the dagger lands in slot 1 when crafted. Only empty slots fill; a manual placement is never fought."
+    },
+    {
+     "name": "_place_first_free",
+     "line": 116,
+     "args": "item_id: String, from_index: int, to_index := SLOT_COUNT"
+    },
+    {
+     "name": "set_slot",
+     "line": 124,
+     "args": "index: int, item_id: String",
+     "doc": "Place an item into a slot (0-8). Used by drag and drop, and by the tap-to-select fallback."
+    },
+    {
+     "name": "slot_item",
+     "line": 130,
+     "args": "index: int"
+    },
+    {
+     "name": "select_item",
+     "line": 137,
+     "args": "item_id: String",
+     "doc": "The item id tapped in the bag, waiting for a hotbar slot. The bag calls this when an item icon is tapped."
+    },
+    {
+     "name": "_on_touch_pressed",
+     "line": 140,
+     "args": "index: int"
+    },
+    {
+     "name": "_on_touch_gui",
+     "line": 166,
+     "args": "index: int, event: InputEvent"
+    },
+    {
+     "name": "_on_slot_pressed",
+     "line": 187,
+     "args": "index: int"
+    },
+    {
+     "name": "_use",
+     "line": 199,
+     "args": "index: int",
+     "doc": "Use what is in the slot. A weapon equips; a consumable is used. Returns true when something happened. A weapon equips even when it is not in the bag, because weapons are equipped, not consumed; only a consumable needs to be in the bag to be used."
+    },
+    {
+     "name": "_use_id",
+     "line": 202,
+     "args": "item_id: String, index: int"
+    },
+    {
+     "name": "_can_drop_data",
+     "line": 263,
+     "args": "_at_position: Vector2, data: Variant",
+     "doc": "Drag and drop: a hotbar slot accepts an item id dragged from the bag."
+    },
+    {
+     "name": "_drop_data",
+     "line": 266,
+     "args": "_at_position: Vector2, data: Variant"
+    },
+    {
+     "name": "_refresh",
+     "line": 283,
+     "args": ""
+    },
+    {
+     "name": "_refresh_touch",
+     "line": 317,
+     "args": ""
+    },
+    {
+     "name": "_paint",
+     "line": 339,
+     "args": "button: Button, item_id: String, color: Color, count: int",
+     "doc": "Paint a slot like an item icon: a rounded tile with the drawn art for the item or weapon, and the bag count when there is one. A filled slot shows no slot number; only an empty slot shows its number."
+    },
+    {
+     "name": "_is_weapon",
+     "line": 363,
+     "args": "item_id: String",
+     "doc": "Whether an item id is a weapon the hero carries, by title."
+    },
+    {
+     "name": "_apply_layout",
+     "line": 374,
+     "args": ""
+    },
+    {
+     "name": "_notification",
+     "line": 396,
+     "args": "what: int"
+    },
+    {
+     "name": "_unhandled_key_input",
+     "line": 402,
+     "args": "event: InputEvent",
+     "doc": "Handle the 1-9 keys. The game calls this from its input, or the hotbar reads them itself when it has focus."
+    }
+   ],
+   "signals": [
+    "slot_used"
+   ],
+   "consts": [
+    "SLOT_COUNT",
+    "ItemIcon",
+    "IconArt",
+    "TOUCH_COUNT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ui/icon_art.gd",
+    "res://addons/ui/item_icon.gd"
+   ],
+   "extends": "Control",
+   "doc": "A 1-0 hotbar (ten slots) at the bottom of the screen, like Minecraft. Each slot holds one item, dragged from the bag. Press 1-9 on the keyboard, or tap a slot, to use what is in it: a weapon equips, a consumable (a bandage) is used. The slot shows the item icon and how many are left in the bag. When the bag runs out, the slot empties.  Drag and drop: the bag's item icon provides the drag data (the item id), and a hotbar slot accepts it. A tap on a bag item selects it instead, and a tap on a hotbar slot then places the selected item there, so touch works even when a drag does not start. Touch bar: three quick slots above 8, 9, 0. Healing consumables only auto-fill here, the oh-shit buttons, so the main bar belongs to weapons from slot 1. Items move by tap-select: tap a touch slot, tap another to swap; a bag tap places."
+  },
+  {
+   "path": "addons/ui/icon_art.gd",
+   "kind": "gd",
+   "lines": 306,
+   "bytes": 16572,
+   "functions": [
+    {
+     "name": "_c",
+     "line": 10,
+     "args": "color: Color"
+    },
+    {
+     "name": "setup",
+     "line": 13,
+     "args": "id: String, color: Color"
+    },
+    {
+     "name": "_p",
+     "line": 19,
+     "args": "x: float, y: float"
+    },
+    {
+     "name": "_line",
+     "line": 22,
+     "args": "a: Vector2, b: Vector2, color: Color, width := 0.09"
+    },
+    {
+     "name": "_ball",
+     "line": 35,
+     "args": "at: Vector2, radius: float, color: Color"
+    },
+    {
+     "name": "_poly",
+     "line": 47,
+     "args": "points: Array, color: Color"
+    },
+    {
+     "name": "_draw",
+     "line": 70,
+     "args": ""
+    },
+    {
+     "name": "_paint_icon",
+     "line": 109,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "Drawn item and weapon icons: simple bold shapes per id, no placeholder letters. setup(id, color) then queue_redraw. Coordinates are in a 0..1 box scaled to the control."
+  },
+  {
+   "path": "addons/ui/item_icon.gd",
+   "kind": "gd",
+   "lines": 38,
+   "bytes": 1288,
+   "functions": [
+    {
+     "name": "item_id",
+     "line": 11,
+     "args": "",
+     "doc": "The item id this icon is for, so a drag from it carries the id."
+    },
+    {
+     "name": "setup",
+     "line": 14,
+     "args": "item: Resource"
+    },
+    {
+     "name": "_get_drag_data",
+     "line": 32,
+     "args": "_at_position: Vector2"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "IconArt"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ui/icon_art.gd"
+   ],
+   "extends": "PanelContainer",
+   "doc": "An item icon: a rounded tile with the drawn art for the item (icon_art.gd). setup(item) paints it; size it with custom_minimum_size. The item id this icon is for, so a drag from it carries the id."
+  },
+  {
    "path": "data/feel_3d.tres",
    "kind": "tres",
    "lines": 11,
@@ -5255,7 +5490,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 503,
-   "bytes": 23025,
+   "bytes": 23026,
    "functions": [
     {
      "name": "check",

@@ -88,7 +88,7 @@ var _popups: Array = []
 var _shake := 0.0
 var _audio: AudioStreamPlayer
 var _creatures: Array = []
-var _hotbar: GridContainer
+var _hotbar: Control
 var _player_weapon_node: Node3D
 var _q_was := false
 var _equipped: Resource
@@ -2078,51 +2078,16 @@ func _beep(freq: float, seconds: float) -> void:
 ## Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what
 ## Attack swings and what the skin holds.
 func _build_hotbar(layer: CanvasLayer) -> void:
-	_hotbar = GridContainer.new()
-	_hotbar.columns = 10
-	_hotbar.anchor_left = 0.5
-	_hotbar.anchor_right = 0.5
-	_hotbar.anchor_top = 1.0
-	_hotbar.anchor_bottom = 1.0
-	_hotbar.offset_left = -340
-	_hotbar.offset_right = 340
-	_hotbar.offset_top = -64
-	_hotbar.offset_bottom = -8
-	_hotbar.add_theme_constant_override("separation", 8)
+	_hotbar = preload("res://addons/ui/hotbar.gd").new()
+	_hotbar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_hotbar)
-	_refresh_hotbar()
+	_hotbar.bind(_bag, _player)
+	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
+		_equipped = _player_attacker.weapon
+		_equip_weapon(_player_attacker.weapon))
 
 func _refresh_hotbar() -> void:
-	if _hotbar == null:
-		return
-	for child in _hotbar.get_children():
-		child.queue_free()
-	var keys := ["1","2","3","4","5","6","7","8","9","0"]
-	for i in 10:
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(68, 56)
-		button.add_theme_font_size_override("font_size", 12)
-		if i < _abilities.weapons.size():
-			var weapon: Resource = _abilities.weapons[i]
-			button.text = "%s %s%s" % [keys[i], "[" if weapon == _best_weapon() else "", weapon.title]
-			var icon_id := str(weapon.title).to_lower().replace(" ", "_")
-			var icon_path := "res://assets/icons/%s.png" % icon_id
-			if ResourceLoader.exists(icon_path):
-				button.icon = load(icon_path)
-				button.expand_icon = true
-			button.pressed.connect(_equip_weapon.bind(weapon))
-		elif i == _abilities.weapons.size():
-			button.text = "%s Bandage x%d" % [keys[i], _bag.count("bandage")]
-			button.icon = load("res://assets/icons/bandage.png")
-			button.expand_icon = true
-			button.disabled = _bag.count("bandage") <= 0
-			button.pressed.connect(func() -> void:
-				_use_bandage()
-				_refresh_hotbar())
-		else:
-			button.text = keys[i]
-			button.disabled = true
-		_hotbar.add_child(button)
+	pass
 
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon
