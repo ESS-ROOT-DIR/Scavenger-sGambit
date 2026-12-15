@@ -25,7 +25,7 @@ func _ready() -> void:
 	env.environment = e
 	add_child(env)
 	_box(Vector3(0,-0.5,0), Vector3(60,1,60), Color(0.3,0.65,0.3))
-	_box(Vector3(-12,0.1,-8), Vector3(12,0.2,8), Color(0.15,0.4,0.8))
+	_box(Vector3(-18,0.1,-14), Vector3(20,0.2,16), Color(0.15,0.4,0.8))
 	_box(Vector3(12,0.2,-8), Vector3(9,0.4,6), Color(0.4,0.25,0.12), false)
 	_box(Vector3(12,2,8), Vector3(6,4,5), Color(0.8,0.35,0.1))
 	_box(Vector3(-12,2.5,8), Vector3(8,5,6), Color(0.6,0.45,0.3))
@@ -125,7 +125,7 @@ func _on_button(kind: String) -> void:
 		_say("Bag herbs %d bait %d embers %d plots %d shards %d" % [meta.farm_herbs, meta.bait, meta.embers, meta.plot_count, meta.shards])
 		return
 	var i := _nearest_plot()
-	if player.position.distance_to(Vector3(-12, 0, -8)) < 7.0:
+	if player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
 		if meta.bait <= 0:
 			_say("No bait")
 			return
