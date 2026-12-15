@@ -59,3 +59,11 @@ until friendship discovered.
 6. Special shops and Apex ally.
 Pins: seeded disposition deterministic, friendly rival does not hunt,
 betrayal remembered, gift increments hearts, never-friendly cap.
+
+## Numbers audit 2026-12-15
+Distribution exact 2 friendly, 3 neutral, 2 never among 7.
+Caps never 100, neutral 600, friendly 1000 points, 10 hearts.
+Thresholds 200 tint, 400 stops hunting, 600 trade, 800 ally, 1000 Apex.
+Gifts diminishing, kill per run, betrayal permanent cap drop.
+Champion separate body from Vex. Ally cannot kill Apex below 25%.
+Rival farm offline capped harder than player, standings derivable.
