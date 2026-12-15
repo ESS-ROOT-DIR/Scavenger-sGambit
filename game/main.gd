@@ -724,7 +724,7 @@ func _update_phase(force: bool = false) -> void:
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	for recipe in _crafting.craftable(_recipes, _bag, _player):
-		if recipe.output_weapon == null or recipe.output_weapon not in _abilities.weapons:
+		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
 	_touch.cooldowns["skill"] = 1.0 if _skill_ready() else 0.0
@@ -1289,7 +1289,7 @@ func _cycle_weapon() -> void:
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
 func _auto_farm() -> void:
-	if _farm_cooldown > 0.0 or not _started or _run_over:
+	if not _started or _run_over:
 		return
 	if _touch != null and _touch.attack_held:
 		return
@@ -1299,6 +1299,7 @@ func _auto_farm() -> void:
 			_farming = false
 			if _pre_farm_weapon != null and _pre_farm_weapon in _abilities.weapons:
 				_equipped = _pre_farm_weapon
+				_player_attacker.weapon = _pre_farm_weapon
 				_refresh_player_weapon()
 				_refresh_hotbar()
 		return
