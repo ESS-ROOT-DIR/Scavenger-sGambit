@@ -684,9 +684,13 @@ func _update_phase(force: bool = false) -> void:
 	_hp_bar.value = _health
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
-	_touch.cooldowns["craft"] = 1.0 if _crafting.craftable(_recipes, _bag, _player).size() > 0 else 0.0
+	var craft_ready := false
+	for recipe in _crafting.craftable(_recipes, _bag, _player):
+		if recipe.output_weapon == null or recipe.output_weapon not in _abilities.weapons:
+			craft_ready = true
+	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
 	_touch.cooldowns["skill"] = 1.0 if _skill_tree.points > 0 else 0.0
-	_touch.cooldowns["interact"] = 1.0 if _bag.count("bandage") > 0 else 0.0
+	_touch.cooldowns["interact"] = 1.0 if _bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95 else 0.0
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
