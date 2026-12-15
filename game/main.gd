@@ -122,6 +122,8 @@ const CLASSES := {
 	"arcanist": {"title": "Arcanist", "desc": "Ranged zoning. +15% damage, projectiles fly faster."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
+const RIVAL_ARCHETYPES := ["assassin", "juggernaut", "ranger", "stormcaller",
+	"juggernaut", "assassin", "stormcaller"]
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-55, -30, 0),
@@ -1307,9 +1309,19 @@ func _wire_brain(body: Node3D) -> void:
 		return out
 	brain.recipes = _recipes.filter(func(r: Resource) -> bool:
 		return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"])
-	brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope",
-		"bow", "wooden_sword", "sword", "greatsword", "arc_staff",
-		"chakram", "repeater_crossbow"]
+	var archetype := "assassin"
+	if body in _rivals:
+		archetype = RIVAL_ARCHETYPES[_rivals.find(body)]
+		body.set_meta("archetype", archetype)
+	match archetype:
+		"assassin":
+			brain.craft_priority = ["dagger", "bandage", "axe", "rope", "bow", "sword"]
+		"juggernaut":
+			brain.craft_priority = ["sword", "bandage", "pickaxe", "axe", "wooden_sword"]
+		"ranger":
+			brain.craft_priority = ["bow", "rope", "bandage", "axe", "dagger"]
+		_:
+			brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope", "bow", "sword"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
 	brain.sight = 70.0
@@ -1423,8 +1435,15 @@ func _tick_rivals(delta: float) -> void:
 				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
 				_enable_body(rival)
 			continue
-		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm")
+		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
+		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") * tech_rush
 		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight")
+		# Predator: wounded player gets hunted, third-party cleanup.
+		if _health < _max_health * 0.35:
+			rival.brain.u_fight *= 3.0
+			rival.brain.aggression = 1.0
+		else:
+			rival.brain.aggression = 0.75
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
