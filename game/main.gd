@@ -1401,8 +1401,11 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
 	if amount > 0.0:
 		_blood(body.global_position + Vector3(0, 1.2, 0), amount)
+		if body.get("_visual") != null:
+			body._visual.scale = Vector3(1.15, 0.85, 1.15)
 		_popup(body.global_position + Vector3(0, 2.4, 0),
-			str(int(round(amount))), Color(1.0, 0.85, 0.4))
+			("CRIT " if bool(hit.get("crit", false)) else "") + str(int(round(amount))),
+			Color(1.0, 0.4, 0.2) if bool(hit.get("crit", false)) else Color(1.0, 0.85, 0.4))
 		_beep(220.0, 0.07)
 	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
 			or str(_best_weapon().title) == "Arc Staff") \
@@ -1475,6 +1478,7 @@ func _on_creature_died(creature: Node3D) -> void:
 func _on_player_damaged(amount: float, _hit: Dictionary) -> void:
 	_health = _player_health.health
 	if amount > 0.0:
+		_blood(_player.global_position + Vector3(0, 1.2, 0), amount)
 		_shake = 0.35
 		_beep(110.0, 0.12)
 

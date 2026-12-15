@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5160,
-   "bytes": 158176
+   "lines": 5348,
+   "bytes": 163230
   },
   {
    "path": "INDEX.md",
@@ -121,8 +121,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 2231,
-   "bytes": 87937,
+   "lines": 2235,
+   "bytes": 88197,
    "functions": [
     {
      "name": "_ready",
@@ -406,146 +406,146 @@
     },
     {
      "name": "_on_rival_died",
-     "line": 1435,
+     "line": 1438,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 1463,
+     "line": 1466,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 1475,
+     "line": 1478,
      "args": "amount: float, _hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 1481,
+     "line": 1485,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 1485,
+     "line": 1489,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 1493,
+     "line": 1497,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 1580,
+     "line": 1584,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 1595,
+     "line": 1599,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 1607,
+     "line": 1611,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 1637,
+     "line": 1641,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 1647,
+     "line": 1651,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 1677,
+     "line": 1681,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 1687,
+     "line": 1691,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 1891,
+     "line": 1895,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 1905,
+     "line": 1909,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 1947,
+     "line": 1951,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 1953,
+     "line": 1957,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 1962,
+     "line": 1966,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 1978,
+     "line": 1982,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 2019,
+     "line": 2023,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 2033,
+     "line": 2037,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 2044,
+     "line": 2048,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 2068,
+     "line": 2072,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 2083,
+     "line": 2087,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 2115,
+     "line": 2119,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 2122,
+     "line": 2126,
      "args": ""
     },
     {
      "name": "_spawn_creatures",
-     "line": 2139,
+     "line": 2143,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 2163,
+     "line": 2167,
      "args": "_delta: float"
     }
    ],
