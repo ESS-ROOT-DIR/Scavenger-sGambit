@@ -360,6 +360,10 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 		art.name = "Art"
 		button.add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.offset_left = 6
+	art.offset_top = 6
+	art.offset_right = -6
+	art.offset_bottom = -6
 	art.setup(item_id, color)
 	art.visible = true
 	button.text = "x%d" % count if count >= 0 else ""

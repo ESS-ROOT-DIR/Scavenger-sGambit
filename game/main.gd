@@ -1569,8 +1569,8 @@ func _wire_brain(body: Node3D) -> void:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
-	brain.sight = 45.0
-	brain.engage_range = 45.0
+	brain.sight = 25.0
+	brain.engage_range = 25.0
 	if body.get_node_or_null("Navigator") == null:
 		var nav: Node = preload("res://addons/nav/navigator.gd").new()
 		nav.name = "Navigator"
@@ -1701,7 +1701,7 @@ func _tick_rivals(delta: float) -> void:
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
 		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") * tech_rush
 		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight")
-		rival.brain.sight = 45.0 * RunConfig.mult(phase, "sight")
+		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight")
 		rival.brain.engage_range = rival.brain.sight
 		# Predator: wounded player gets hunted, third-party cleanup.
 		if _health < _max_health * 0.35:
