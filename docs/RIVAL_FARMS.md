@@ -74,3 +74,12 @@ Rare ingredients from matches/pond night.
 Death: no shard cost, materials collected that run not brought home,
 everything else retained except buffs/loadout.
 Time gates on player clock, not arbitrary timers. No quick game.
+
+## Locked roster math 2026-12-15
+Seven rivals per seed: 1 friendly game-changing unlock, 1 neutral
+cool specific thing, 4 always enemies, 1 nemesis boss Act 4
+god-powered class-specific unseen until end. Nemesis hate mail.
+Prestige tiers easy/medium/hard/brutal/nightmare, keep one
+relic/heirloom upgraded, leveling resets, farm stays.
+Four Acts multiplayer main show rankings; single player endless.
+Cartridges home PC collect/trade mini games.

@@ -840,6 +840,8 @@ func _process(delta: float) -> void:
 		_hud.visible = _started or _farm_mode
 	if _touch:
 		_touch.visible = _started or _farm_mode
+	if _world:
+		_world.visible = _started or _farm_mode
 	Textures.poll_async()
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
@@ -1368,6 +1370,7 @@ func _show_farm() -> void:
 	_meta.farm_timestamp = now
 	_meta.save_meta()
 	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
+	_panel_button("Walk Around Farm", true, _enter_farm)
 	var storage_bits: Array[String] = []
 	for id in Meta.HEIRLOOMS:
 		if _meta.storage_count(id) > 0 or _meta.has_heirloom(id):
