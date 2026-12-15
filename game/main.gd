@@ -1449,6 +1449,7 @@ func _toggle_dev_mode() -> void:
 func _start_run(class_id: String) -> void:
 	_class_id = class_id
 	_meta.last_class = class_id
+	_player.set_class(class_id)
 	_meta.runs += 1
 	_meta.save_meta()
 	_panel.visible = false
