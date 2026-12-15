@@ -877,6 +877,8 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.get_v_scroll_bar().custom_minimum_size.x = 48
+	scroll.scroll_deadzone = 4
 	_panel.add_child(scroll)
 	_panel_box = VBoxContainer.new()
 	_panel_box.add_theme_constant_override("separation", 8)
