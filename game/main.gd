@@ -573,7 +573,7 @@ func _scatter(act_seed: int) -> void:
 	rng.seed = act_seed + 999
 	var placed := 0
 	var tries := 0
-	while placed < 110 and tries < 900:
+	while placed < 110 and tries < 3000:
 		tries += 1
 		var x := rng.randf_range(-54.0, 54.0)
 		var z := rng.randf_range(-54.0, 54.0)
@@ -589,11 +589,12 @@ func _scatter(act_seed: int) -> void:
 			continue
 		var roll := rng.randf()
 		var kind := "tree"
-		if roll > 0.82:
+		var iron_chance: float = [0.04, 0.10, 0.16, 0.22][act]
+		if roll < iron_chance:
 			kind = "iron"
-		elif roll > 0.62:
+		elif roll < iron_chance + 0.20:
 			kind = "rock"
-		elif roll > 0.52:
+		elif roll < iron_chance + 0.32:
 			kind = "herb"
 		var node := _make_node(kind, x, z, rng)
 		var tier_chance: float = [0.02, 0.10, 0.25, 0.45][act]
