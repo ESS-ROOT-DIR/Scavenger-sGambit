@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 func _auto_assign() -> void:
 	if _bag == null:
 		return
-	for id in ["bandage", "meat", "herb"]:
+	for id in ["bandage", "meat"]:
 		if _bag.count(id) > 0 and not _touch_slots.has(id) and not _slots.has(id):
 			for i in range(TOUCH_COUNT):
 				if _touch_slots[i] == "":

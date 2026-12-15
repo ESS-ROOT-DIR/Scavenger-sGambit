@@ -285,6 +285,16 @@ func _ready() -> void:
 	add_child(_sound)
 	_build_panel(layer)
 	_build_hotbar(layer)
+	var pause_btn := Button.new()
+	pause_btn.text = "II"
+	pause_btn.anchor_left = 1.0
+	pause_btn.anchor_right = 1.0
+	pause_btn.offset_left = -90
+	pause_btn.offset_right = -16
+	pause_btn.offset_top = 176
+	pause_btn.offset_bottom = 232
+	pause_btn.pressed.connect(_toggle_use_panel)
+	layer.add_child(pause_btn)
 	build_act(act)
 	_show_class_select()
 
