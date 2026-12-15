@@ -102,6 +102,8 @@ var _structure_anchors: Array = []
 var _orbitals: Array = []
 var _storm_timer := 0.0
 var _rerolled := false
+var _pending_hits: Array = []
+var _fall_peak := 0.0
 
 const CLASSES := {
 	"vanguard": {"title": "Vanguard", "desc": "Balanced bruiser. +20 max health. Holds the ridge."},
@@ -1020,6 +1022,8 @@ func _try_attack() -> void:
 	_player_attacker.damage_scale = 1.0 + _effect("damage") \
 		+ (0.15 if _class_id == "arcanist" else 0.0)
 	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+	if str(weapon.title) == "Chakram":
+		_pending_hits.append({"left": 0.45, "damage": 10.0})
 	if _player_attacker.attack(_player_aim(weapon, forward)) and _sound:
 		_sound.play("shoot" if str(weapon.mode) == "projectile" else "swing")
 	_player.press_attack()
@@ -1078,12 +1082,23 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			str(int(round(amount))), Color(1.0, 0.85, 0.4))
 		_beep(220.0, 0.07)
 	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
-			or str(_best_weapon().title) == "Arc Staff"):
-		for foe in _foe_candidates(_player):
-			if foe != body and foe.global_position.distance_to(body.global_position) < 8.0:
-				foe.health_node.take_hit({"damage": 8.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player})
+			or str(_best_weapon().title) == "Arc Staff") \
+			and not bool(hit.get("chain", false)):
+		var from_body: Node3D = body
+		var hit_set := [body]
+		for bounce in 4:
+			var next_foe: Node3D = null
+			for foe in _foe_candidates(_player):
+				if foe not in hit_set and foe.global_position.distance_to(from_body.global_position) < 8.0:
+					next_foe = foe
+					break
+			if next_foe == null:
 				break
+			hit_set.append(next_foe)
+			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
+				"mode": "projectile", "team": "player", "from": _player, "chain": true})
+			_popup(next_foe.global_position + Vector3(0, 2.6, 0), "ARC", Color(0.7, 0.85, 1.0))
+			from_body = next_foe
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -1097,6 +1112,15 @@ func _on_rival_died(rival: Node3D) -> void:
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
 		_player_health.health = minf(_max_health, _player_health.health + 5.0)
 		_health = _player_health.health
+		var bat: Node3D = Creature.new()
+		bat.setup("bat")
+		add_child(bat)
+		bat.global_position = rival.global_position + Vector3(0, 2, 0)
+		bat.health_node.team = "player"
+		_wire_brain(bat)
+		bat.brain.enabled = true
+		bat.health_node.died.connect(_on_creature_died.bind(bat))
+		_creatures.append(bat)
 	if rival.health_node.last_attacker == _player:
 		_gain_xp(25)
 		_earn_shards(5)
@@ -1159,7 +1183,8 @@ func _wire_brain(body: Node3D) -> void:
 		return out
 	brain.recipes = _recipes
 	brain.craft_priority = ["bandage", "axe", "pickaxe", "dagger", "rope",
-		"bow", "wooden_sword", "sword"]
+		"bow", "wooden_sword", "sword", "greatsword", "arc_staff",
+		"chakram", "repeater_crossbow"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
 	brain.sight = 70.0
@@ -1266,6 +1291,26 @@ func _tick_rivals(delta: float) -> void:
 		rival.refresh_weapon_visual()
 
 func _tick_orbitals(delta: float) -> void:
+	for entry in _pending_hits.duplicate():
+		entry["left"] = float(entry["left"]) - delta
+		if float(entry["left"]) <= 0.0:
+			_pending_hits.erase(entry)
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 12.0:
+					foe.health_node.take_hit({"damage": float(entry["damage"]),
+						"kind": "slash", "mode": "projectile", "team": "player",
+						"from": _player, "chain": true})
+					_popup(foe.global_position + Vector3(0, 2.6, 0), "RETURN", Color(1, 0.9, 0.6))
+					break
+	# Fall damage: track peak height while airborne, dash negates.
+	if not _player.is_on_floor():
+		_fall_peak = maxf(_fall_peak, _player.global_position.y)
+	elif _fall_peak > 0.0:
+		var drop := _fall_peak - _player.global_position.y
+		if drop > 8.0 and not _player.dashing:
+			_damage_player((drop - 8.0) * 4.0)
+			_show_toast("Fall damage. Dash at landing to negate.")
+		_fall_peak = 0.0
 	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
 	while _orbitals.size() < want:
 		var orb := MeshInstance3D.new()
