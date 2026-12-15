@@ -266,7 +266,7 @@ func _ready() -> void:
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void:
-		set_meta("monk_stomp_armed", true)
+		_monk_uppercut()
 		_player.press_jump())
 	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(_on_attack)
@@ -859,7 +859,7 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
-		set_meta("monk_stomp_armed", true)
+		_monk_uppercut()
 		_player.press_jump()
 		if _sound:
 			_sound.play("jump")
@@ -1370,6 +1370,14 @@ func _cycle_weapon() -> void:
 
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
+func _monk_uppercut() -> void:
+	if _class_id != "monk" or not _started or _run_over:
+		return
+	if float(get_meta("monk_stomp_cooldown", 0.0)) > 0.0:
+		return
+	set_meta("monk_stomp_cooldown", 1.0)
+	_monk_aoe(1.8, 40.0, "FISTS OF FURY")
+
 func _tick_monk_landing(delta: float) -> void:
 	if _class_id != "monk" or not _started or _run_over:
 		return
@@ -1381,10 +1389,6 @@ func _tick_monk_landing(delta: float) -> void:
 			_monk_aoe(2.5, 20.0, "ROUNDHOUSE")
 	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
 	var airborne := not _player.is_on_floor()
-	if bool(get_meta("monk_was_airborne", false)) and not airborne and bool(get_meta("monk_stomp_armed", false)) and float(get_meta("monk_stomp_cooldown", 0.0)) <= 0.0:
-		set_meta("monk_stomp_cooldown", 1.0)
-		set_meta("monk_stomp_armed", false)
-		_monk_aoe(1.8, 40.0, "FISTS OF FURY")
 	set_meta("monk_was_airborne", airborne)
 
 func _monk_aoe(radius: float, damage: float, label: String) -> void:
