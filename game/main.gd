@@ -124,7 +124,7 @@ const CLASSES := {
 	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 40 shards."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 60 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 50 shards."},
-	"monk": {"title": "Monk", "desc": "Fists are the weapon. Huge fist damage, mob-clearing punches, fast farm. Con: no ranged. Unlock 100 shards."},
+	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Unlock 100 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
