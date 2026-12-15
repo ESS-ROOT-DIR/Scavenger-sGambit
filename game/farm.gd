@@ -1,7 +1,15 @@
 extends Node3D
 var player: CharacterBody3D
 var cam: Camera3D
+var meta = preload("res://game/meta.gd").new()
+var status: Label
+var selected := 0
+var slots := ["Seed", "Water", "Meal"]
+var crops: Array = []
 func _ready() -> void:
+	meta.load_meta()
+	while meta.farm_plots.size() < meta.plot_count:
+		meta.farm_plots.append({"state": "empty", "planted_at": 0})
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	add_child(sun)
@@ -42,8 +50,35 @@ func _ready() -> void:
 	b.position = Vector2(20,20)
 	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	layer.add_child(b)
+	for i in 12:
+		var crop := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.05
+		cone.bottom_radius = 0.35
+		cone.height = 1.0
+		crop.mesh = cone
+		crop.position = Vector3(8.0 + (i % 4) * 2.5, 0.8, -11.0 + (i / 4) * 2.5)
+		add_child(crop)
+		crops.append(crop)
+	_refresh_crops()
+	for i in 3:
+		var slot := Button.new()
+		slot.text = slots[i]
+		slot.position = Vector2(430 + i * 110, 610)
+		slot.size = Vector2(100, 70)
+		var idx := i
+		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx]))
+		layer.add_child(slot)
+	for spec in [["Use", Vector2(1020, 500)], ["Interact", Vector2(1020, 590)], ["Bag", Vector2(900, 590)]]:
+		var btn := Button.new()
+		btn.text = spec[0]
+		btn.position = spec[1]
+		btn.size = Vector2(130, 80)
+		btn.pressed.connect(_on_button.bind(spec[0]))
+		layer.add_child(btn)
 	var label := Label.new()
 	label.text = "Homestead Farm\nPond  Plots  Furnace  Hut"
+	status = label
 	label.position = Vector2(20,70)
 	layer.add_child(label)
 func _box(pos: Vector3, size: Vector3, color: Color) -> void:
@@ -70,3 +105,56 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	cam.position = player.position + Vector3(0,14,12)
 	cam.look_at(player.position)
+
+func _say(t: String) -> void:
+	status.text = "Homestead Farm\n" + t
+func _refresh_crops() -> void:
+	for i in crops.size():
+		var st := str(meta.farm_plots[i].get("state", "empty"))
+		crops[i].visible = st != "empty"
+		crops[i].scale = Vector3.ONE * (1.4 if st == "ready" else 0.7)
+func _nearest_plot() -> int:
+	var best := -1
+	var bd := 4.0
+	for i in crops.size():
+		var d := player.position.distance_to(crops[i].position)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+func _on_button(kind: String) -> void:
+	if kind == "Bag":
+		_say("Bag herbs %d bait %d embers %d plots %d shards %d" % [meta.farm_herbs, meta.bait, meta.embers, meta.plot_count, meta.shards])
+		return
+	var i := _nearest_plot()
+	if player.position.distance_to(Vector3(-12, 0, -8)) < 7.0:
+		if meta.bait <= 0:
+			_say("No bait")
+			return
+		meta.bait -= 1
+		meta.fish_casts += 1
+		meta.fish_stock["minnow"] = int(meta.fish_stock.get("minnow", 0)) + 1
+		_say("Caught Minnow bait %d" % meta.bait)
+	elif i >= 0:
+		var plot: Dictionary = meta.farm_plots[i]
+		if kind == "Interact" and str(plot.state) == "empty":
+			plot.state = "tilled"
+			_say("Tilled plot %d" % (i + 1))
+		elif kind == "Use" and selected == 0 and str(plot.state) == "tilled":
+			plot.state = "growing"
+			plot.planted_at = int(Time.get_unix_time_from_system())
+			_say("Planted plot %d" % (i + 1))
+		elif kind == "Use" and selected == 1 and str(plot.state) == "growing":
+			plot.state = "ready"
+			_say("Watered ready plot %d" % (i + 1))
+		elif kind == "Interact" and str(plot.state) == "ready":
+			plot.state = "empty"
+			meta.farm_herbs += 2
+			_say("Harvested herbs %d" % meta.farm_herbs)
+		else:
+			_say("Plot %d %s" % [i + 1, str(plot.state)])
+		meta.farm_plots[i] = plot
+		_refresh_crops()
+	else:
+		_say("Mailbox: weather clear. Walk pond or plots.")
+	meta.save_meta()

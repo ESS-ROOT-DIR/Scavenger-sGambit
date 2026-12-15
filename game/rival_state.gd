@@ -2,10 +2,11 @@ extends RefCounted
 const NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const FRIENDLY := "friendly"
 const NEUTRAL := "neutral"
-const NEVER := "never"
-const KINDS := [FRIENDLY, NEUTRAL, NEVER]
-const SPLIT := {"friendly": 2, "neutral": 3, "never": 2}
-const BASE_CAP := {"friendly": 1000, "neutral": 600, "never": 100}
+const NEVER := "enemy"
+const NEMESIS := "nemesis"
+const KINDS := [FRIENDLY, NEUTRAL, NEVER, NEMESIS]
+const SPLIT := {"friendly": 1, "neutral": 1, "enemy": 4, "nemesis": 1}
+const BASE_CAP := {"friendly": 1000, "neutral": 600, "enemy": 100, "nemesis": 0}
 const BETRAYAL_DROP := 200
 const CAP_FLOOR := 100
 const SALT := 48611

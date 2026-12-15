@@ -818,14 +818,14 @@ func _test_rival_state() -> void:
 	var seen := {}
 	for s in range(1, 301):
 		var d := RivalState.assign(s)
-		var counts := {"friendly": 0, "neutral": 0, "never": 0}
+		var counts := {"friendly": 0, "neutral": 0, "enemy": 0, "nemesis": 0}
 		for n in d:
 			counts[d[n]] += 1
 			seen[str(n) + ":" + str(d[n])] = true
-		if counts != {"friendly": 2, "neutral": 3, "never": 2}:
+		if counts != {"friendly": 1, "neutral": 1, "enemy": 4, "nemesis": 1}:
 			split_ok = false
-	check("split 2/3/2 300 seeds", split_ok)
-	check("every rival every disposition", seen.size() == 21, seen.size())
+	check("split 1/1/4/1 300 seeds", split_ok)
+	check("every rival every disposition", seen.size() == 28, seen.size())
 	var e := RivalState.fresh("friendly", 1)
 	RivalState.add_friendship(e, 99999)
 	check("friendly cap 1000 apex", e["friendship"] == 1000 and RivalState.tier_of(e) == "apex")
