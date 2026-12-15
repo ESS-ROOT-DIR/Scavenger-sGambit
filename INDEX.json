@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 170,
+ "file_count": 178,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 5901,
-   "bytes": 178088
+   "lines": 5994,
+   "bytes": 179730
   },
   {
    "path": "INDEX.md",
@@ -41,8 +41,8 @@
   {
    "path": "VENDORED.md",
    "kind": "md",
-   "lines": 39,
-   "bytes": 2194,
+   "lines": 40,
+   "bytes": 2332,
    "headings": [
     "Vendored modules"
    ],
@@ -88,6 +88,16 @@
     "Build order"
    ],
    "doc": "Design contract for the vertical slice, reconciled against the Hero3D toolbox it is built from. Where the first draft of this schema and the toolbox disagreed, the toolbox measurement wins and the difference is noted."
+  },
+  {
+   "path": "docs/STORE_CHARTER.md",
+   "kind": "md",
+   "lines": 20,
+   "bytes": 1118,
+   "headings": [
+    "Store Charter"
+   ],
+   "doc": "Scavenger's Gambit is a game first. We want to earn a living from it without taking advantage of anyone. These are the rules the store is built under, and the test suite enforces them."
   },
   {
    "path": "game/creature.gd",
@@ -1248,6 +1258,44 @@
    "class_name": "RunConfig",
    "extends": "RefCounted",
    "doc": "Immutable rules for a Scavenger's Gambit run: the act clock, phase bias, slope contract, and seed codes. All const, so nothing drifts at runtime. Content (classes, skills, relics) stays in data/*.tres.  Slope contract: gradient magnitude (rise over run), the same numbers addons/heightmap owns. Walkable at or under WALK_GRADIENT, climbable at or under CLIMB_GRADIENT, blocked above. Nav and the controller read these, so they cannot disagree about the ground. Crockford base32: 32 characters, no I, L, O, or U, so a code read aloud or typed from a screenshot cannot be misread into another. Utility multipliers the Brain applies per phase, plus sight range. Craft is pressure on the must-have craft policy, not a third score. One clock per act: [phase, seconds] in order. The last phase holds. Biome names are design targets; ruin, wastes, and sanctum are not in procgen yet, so the scaffold maps them to shipped biomes and says so on the HUD instead of silently falling back. Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase holds."
+  },
+  {
+   "path": "game/store_guard.gd",
+   "kind": "gd",
+   "lines": 29,
+   "bytes": 1257,
+   "functions": [
+    {
+     "name": "protected_ids",
+     "line": 9,
+     "args": ""
+    },
+    {
+     "name": "grant_ok",
+     "line": 13,
+     "args": "g: Dictionary, protected_ids: Array"
+    },
+    {
+     "name": "title_ok",
+     "line": 25,
+     "args": "title: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "ALLOWED_KINDS",
+    "SOLD_CURRENCY",
+    "UNLOCK_ALLOW",
+    "PRICE_CEILING_CENTS",
+    "SKUS",
+    "BANNED_WORDS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/meta.gd"
+   ],
+   "extends": "RefCounted"
   },
   {
    "path": "game/touch_controls.gd",
@@ -4356,6 +4404,249 @@
    "doc": "Title plus Single Player, Multiplayer, Co-op, Continue (hidden until set_can_continue), Settings, and Quit. The three mode buttons each emit their own signal and then play_pressed, so a game listening to both hears two signals per tap. Emits signals; the game decides what they do. Buttons are 2x in landscape, 1x in portrait, and re-scale on rotation."
   },
   {
+   "path": "addons/economy/catalog.gd",
+   "kind": "gd",
+   "lines": 80,
+   "bytes": 4032,
+   "functions": [
+    {
+     "name": "validate",
+     "line": 15,
+     "args": "currencies: Array, offers: Array, placements: Array"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grant"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/economy/grant.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Catalog validation: the honest gate over store data. The gym runs it when binding ShopUI and push_errors any failure; tests pin it too. The checks are the design rules: - ids unique, prices sane, at most one way to pay per offer (an offer with neither a price nor a sku is a free claim and passes) - grants well formed, and only the six allowed kinds (no stats) - boosts are never competitive_safe (no paid edge in placement) - real-money offers grant only purchasable currency or permanent things, never a consumable drip that needs rebuying to play - placements have a real cap, so no ad button is an endless faucet"
+  },
+  {
+   "path": "addons/economy/currency.gd",
+   "kind": "gd",
+   "lines": 16,
+   "bytes": 1002,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "title",
+    "earnable",
+    "purchasable",
+    "max_balance"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One currency, as data. A game ships two of these and gets a whole economy: a soft currency earned by playing (Coins: sold haul plus the lobby damage pool) and a hard currency bought with real money or earned slowly (Gems: milestones, capped rewarded ads). Every other game in the toolbox reuses this file and only changes the .tres: doubloons and pearls are Coins and Gems with new names.  There is deliberately no third primitive for points. Placement points (addons/lobby) are not money and never spend."
+  },
+  {
+   "path": "addons/economy/grant.gd",
+   "kind": "gd",
+   "lines": 48,
+   "bytes": 2236,
+   "functions": [
+    {
+     "name": "validate",
+     "line": 19,
+     "args": "g: Dictionary, currency_ids: Array",
+     "doc": "Returns \"\" when the grant is well formed, else why it is not."
+    },
+    {
+     "name": "describe",
+     "line": 37,
+     "args": "g: Dictionary",
+     "doc": "One line a shop button or reward prompt can show. Not exact: cosmetic, unlock, and slot grants drop the amount, a boost shows whole minutes (duration times amount is not reflected, and under a minute reads 0 min), and ids are prettified, not titled."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "KINDS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "A grant is what the player actually receives, written as a plain dictionary in offer/placement .tres data: {\"kind\": \"item\", \"id\": \"bandage\", \"amount\": 3} {\"kind\": \"currency\", \"id\": \"gems\", \"amount\": 50} {\"kind\": \"boost\", \"id\": \"coin_2x\", \"amount\": 1, \"duration_sec\": 1800}  Six kinds stem into every item in every game: currency, item (consumable), cosmetic, unlock (permanent), slot (capacity), and boost (timed). There is no \"stat\" or \"damage\" kind, on purpose, but that does not make every grant power-neutral: an item, a slot, or a boost can still change how strong a body is in play. Catalog validation rejects any kind outside this list, and it currently runs in tests only. Returns \"\" when the grant is well formed, else why it is not."
+  },
+  {
+   "path": "addons/economy/offer.gd",
+   "kind": "gd",
+   "lines": 27,
+   "bytes": 1648,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "title",
+    "category",
+    "price_currency",
+    "price_amount",
+    "iap_sku",
+    "grants",
+    "one_time",
+    "competitive_safe"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One store listing, as data. A bundle is not a new system, it is an offer with more than one grant. A cosmetic set, a consumable refill, a supporter pack, and a gem pack are all this one shape.  An offer is priced at most one way: in a currency (price_amount of price_currency), or with real money (iap_sku). price_amount 0 with no sku is a free claim, for daily gifts. Catalog validation rejects an offer priced both ways, but it runs in tests only, and Wallet.grant_paid() never checks iap_sku, so the store confirmation is entirely the (not yet wired) caller's job.  No loot boxes: grants are listed in full in the data. Grant describe() is a summary, not an exact receipt (see grant.gd). May this be active in a placement match against other players? Cosmetics yes. Anything that changes earning or power, no: boosts must set this false and catalog validation enforces it."
+  },
+  {
+   "path": "addons/economy/reward_placement.gd",
+   "kind": "gd",
+   "lines": 18,
+   "bytes": 1101,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "id",
+    "context",
+    "grant",
+    "daily_cap",
+    "cooldown_sec"
+   ],
+   "refs": [],
+   "extends": "Resource",
+   "doc": "One opt-in rewarded-ad placement, as data. The rule for every placement in every game: the player taps a button that states the exact reward first (\"Watch ad: +5 Gems\"), the ad plays, and only the ad SDK's rewarded callback may call wallet.claim_reward(). No forced interstitials, no banners in gameplay, nothing mid-stage.  Caps and cooldowns live here, in data, so generosity is a tuning knob and never a code change. A placement with an empty grant is dynamic: the wallet still enforces cap and cooldown and records the claim, and the game pays a computed amount itself (the results-screen \"double your haul\" is the example)."
+  },
+  {
+   "path": "addons/economy/wallet.gd",
+   "kind": "gd",
+   "lines": 266,
+   "bytes": 10908,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 46,
+     "args": "currencies: Array"
+    },
+    {
+     "name": "balance",
+     "line": 52,
+     "args": "currency_id: String"
+    },
+    {
+     "name": "owned",
+     "line": 55,
+     "args": "id: String"
+    },
+    {
+     "name": "stock",
+     "line": 58,
+     "args": "id: String"
+    },
+    {
+     "name": "take_stock",
+     "line": 62,
+     "args": "id: String, amount: int = -1",
+     "doc": "Drain item stock into the game's bag. Returns how many moved."
+    },
+    {
+     "name": "boost_active",
+     "line": 71,
+     "args": "id: String, now: int"
+    },
+    {
+     "name": "ledger",
+     "line": 74,
+     "args": ""
+    },
+    {
+     "name": "flow_summary",
+     "line": 83,
+     "args": "",
+     "doc": "Faucet and sink totals per currency, from the ledger. The health numbers economy design runs on: sink-to-faucet ratio near or above 1 means the currency holds value; faucets far above sinks means inflation and prices that stop meaning anything. Balance over daily sink is days-of-currency-on-hand. Tu"
+    },
+    {
+     "name": "earn",
+     "line": 104,
+     "args": "currency_id: String, amount: int, source: String, ref: String = \"\"",
+     "doc": "Mint currency from play or a reward. Source is a short tag the ledger keeps forever: \"sell\", \"damage_pool\", \"ad\", \"milestone\", \"iap\". Returns how much actually landed (less than asked only when a balance cap clipped it, which paid currency never has)."
+    },
+    {
+     "name": "spend",
+     "line": 119,
+     "args": "currency_id: String, amount: int, source: String, ref: String = \"\"",
+     "doc": "Spend currency. Whole or nothing; false leaves the wallet untouched."
+    },
+    {
+     "name": "purchase",
+     "line": 133,
+     "args": "offer: Resource, now: int = 0",
+     "doc": "Buy a currency-priced or free offer. Returns {\"ok\": bool, \"reason\": String}. Real-money offers refuse here on purpose."
+    },
+    {
+     "name": "grant_paid",
+     "line": 150,
+     "args": "offer: Resource, receipt_id: String, now: int = 0",
+     "doc": "Grant an offer the caller says Play Billing confirmed. There is no billing caller yet, and this never checks offer.iap_sku: any fresh receipt id grants any offer, including a free one. The receipt id makes it idempotent: a redelivered or replayed receipt grants nothing the second time."
+    },
+    {
+     "name": "claim_reward",
+     "line": 168,
+     "args": "placement: Resource, day_key: String, now: int, ref: String = \"\"",
+     "doc": "Claim a rewarded-ad placement. Call ONLY from the ad SDK's rewarded callback, with the impression id as ref. day_key is the player's local date (\"2026-12-13\") so caps reset at their midnight. A dynamic placement (empty grant) passes the gate and records the claim; the game then pays its computed amo"
+    },
+    {
+     "name": "claims_left",
+     "line": 196,
+     "args": "placement: Resource, day_key: String",
+     "doc": "Claims left today on a placement, for honest button labels (\"+5 Gems, 2 left today\" beats a button that silently dies)."
+    },
+    {
+     "name": "_offer_gate",
+     "line": 202,
+     "args": "offer: Resource"
+    },
+    {
+     "name": "_apply_offer",
+     "line": 213,
+     "args": "offer: Resource, source: String, now: int"
+    },
+    {
+     "name": "_apply_grant",
+     "line": 220,
+     "args": "g: Dictionary, source: String, now: int"
+    },
+    {
+     "name": "_record",
+     "line": 235,
+     "args": "kind: String, source: String, currency_id: String, delta: int, ref: String"
+    },
+    {
+     "name": "to_dict",
+     "line": 244,
+     "args": "",
+     "doc": "For the save file. Receipts and claims ride along: losing them on restart would let a receipt or a capped ad grant twice."
+    },
+    {
+     "name": "from_dict",
+     "line": 251,
+     "args": "data: Dictionary"
+    }
+   ],
+   "signals": [
+    "balance_changed",
+    "granted",
+    "purchased"
+   ],
+   "consts": [
+    "Grant"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/economy/grant.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "The wallet: balances, ownership, boosts, and a ledger. Wired in the gym: gold is the coin balance, ShopUI spends it, stock drains to the bag, and the save slot carries to_dict(). No ad SDK or billing wiring yet; those buttons announce instead of faking. Nothing here knows about bodies, bags, ads, or Play Billing.  What the code actually guarantees today: - Balances never go negative; a spend either happens whole or not. - The ledger records currency earns and spends, plus one zero row per paid grant. Item, cosmetic, unlock, slot, and boost grants, dynamic reward payouts, and take_stock() are NOT recorded, so flow_summary() sees currency flow only. - A purchase validates grant shapes before spending, but it is not fully atomic: the price is spent before grants apply, a cap-clipped currency grant keeps the full price, and an offer with no grants or a negative price passes the gate. - Real-money offers refuse purchase(). grant_paid() grants once per receipt id, but it never checks that the offer has an iap_sku, so any receipt id grants a free or currency offer. The caller must confirm the purchase and the sku itself. - Reward claims are capped and cooled down per placement. An impress"
+  },
+  {
    "path": "data/feel_3d.tres",
    "kind": "tres",
    "lines": 11,
@@ -5881,8 +6172,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 836,
-   "bytes": 37883,
+   "lines": 848,
+   "bytes": 38726,
    "functions": [
     {
      "name": "check",
@@ -5896,57 +6187,62 @@
     },
     {
      "name": "_test_run_config",
-     "line": 38,
+     "line": 39,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 56,
+     "line": 57,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 69,
+     "line": 70,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 82,
+     "line": 83,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 99,
+     "line": 100,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 113,
+     "line": 114,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 241,
+     "line": 242,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 338,
+     "line": 339,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 347,
+     "line": 348,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 375,
+     "line": 376,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 808,
+     "line": 809,
+     "args": ""
+    },
+    {
+     "name": "_test_store_guard",
+     "line": 840,
      "args": ""
     }
    ],
@@ -5960,7 +6256,8 @@
     "Fishing",
     "Meta",
     "RivalState",
-    "MainScript"
+    "MainScript",
+    "StoreGuard"
    ],
    "exports": [],
    "refs": [
@@ -5979,6 +6276,7 @@
     "res://game/main.tscn",
     "res://game/meta.gd",
     "res://game/rival_state.gd",
+    "res://game/store_guard.gd",
     "res://game/touch_controls.gd"
    ],
    "extends": "SceneTree",

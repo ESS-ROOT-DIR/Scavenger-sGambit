@@ -28,6 +28,7 @@ func _init() -> void:
 	_test_draft()
 	_test_fishing()
 	_test_rival_state()
+	_test_store_guard()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -834,3 +835,14 @@ func _test_rival_state() -> void:
 	var legacy := Meta.new()
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
 	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
+
+const StoreGuard := preload("res://game/store_guard.gd")
+func _test_store_guard() -> void:
+	var prot := StoreGuard.protected_ids()
+	check("guard rejects shards", not StoreGuard.grant_ok({"kind": "currency", "id": "shards"}, prot))
+	check("guard rejects class", not StoreGuard.grant_ok({"kind": "unlock", "id": "class_monk"}, prot))
+	check("guard rejects boost", not StoreGuard.grant_ok({"kind": "boost", "id": "farm_speed"}, prot))
+	check("guard allows cosmetic", StoreGuard.grant_ok({"kind": "cosmetic", "id": "cos_trail_gold"}, prot))
+	check("guard allows gems", StoreGuard.grant_ok({"kind": "currency", "id": "gems"}, prot))
+	check("guard rejects pressure", not StoreGuard.title_ok("Limited time trail"))
+	check("sku ceiling", StoreGuard.SKUS.values().all(func(v): return int(v[1]) <= StoreGuard.PRICE_CEILING_CENTS))

@@ -37,3 +37,4 @@ the next sync from the toolbox knows what diverged and why.
   data/sfx presets and data/abilities: vendored whole.
   Game wiring: Brain finders/policy in game/main.gd, phase
   utility bias day farm / night fight, structures on pads.
+- addons/economy/: vendored without sell_policy, placement_payout, shop_ui. Coins not adopted; Gems only. Guarded by game/store_guard.gd.
