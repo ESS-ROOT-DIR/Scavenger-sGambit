@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 217,
+ "file_count": 226,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 7917,
-   "bytes": 239261
+   "lines": 8336,
+   "bytes": 251323
   },
   {
    "path": "INDEX.md",
@@ -114,6 +114,134 @@
     "Store Charter"
    ],
    "doc": "Scavenger's Gambit is a game first. We want to earn a living from it without taking advantage of anyone. These are the rules the store is built under, and the test suite enforces them."
+  },
+  {
+   "path": "game/bag_state.gd",
+   "kind": "gd",
+   "lines": 247,
+   "bytes": 10432,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 46,
+     "args": ""
+    },
+    {
+     "name": "is_known",
+     "line": 51,
+     "args": "item_id: String"
+    },
+    {
+     "name": "label",
+     "line": 54,
+     "args": "item_id: String"
+    },
+    {
+     "name": "count",
+     "line": 57,
+     "args": "item_id: String"
+    },
+    {
+     "name": "stacks_for",
+     "line": 60,
+     "args": "item_id: String, amount: int"
+    },
+    {
+     "name": "stacks_used",
+     "line": 65,
+     "args": ""
+    },
+    {
+     "name": "space_left_stacks",
+     "line": 73,
+     "args": "",
+     "doc": "-1 means unlimited."
+    },
+    {
+     "name": "total_items",
+     "line": 78,
+     "args": ""
+    },
+    {
+     "name": "fits",
+     "line": 86,
+     "args": "item_id: String, amount: int",
+     "doc": "How many of item_id fit right now under capacity/stack rules."
+    },
+    {
+     "name": "can_add",
+     "line": 96,
+     "args": "item_id: String, amount: int = 1"
+    },
+    {
+     "name": "add",
+     "line": 100,
+     "args": "item_id: String, amount: int",
+     "doc": "Add what fits, report the rest. Never silently eats an item."
+    },
+    {
+     "name": "remove",
+     "line": 119,
+     "args": "item_id: String, amount: int",
+     "doc": "Remove exactly amount or nothing."
+    },
+    {
+     "name": "_by_name",
+     "line": 164,
+     "args": "a: Dictionary, b: Dictionary"
+    },
+    {
+     "name": "_by_count_desc",
+     "line": 169,
+     "args": "a: Dictionary, b: Dictionary"
+    },
+    {
+     "name": "_by_count_asc",
+     "line": 174,
+     "args": "a: Dictionary, b: Dictionary"
+    },
+    {
+     "name": "assign_to_hotbar",
+     "line": 185,
+     "args": "item_id: String, slot: int = -1",
+     "doc": "Bag tap -> hotbar outcome, compatible with farm_hotbar_state: the scene feeds outcome.item and outcome.slot into bar.assign(slot, item) or bar.assign_selected(item) when slot is -1. Only hotbar ids assign; stock items explain themselves. A zero-count consumable still assigns (the slot lights back up"
+    },
+    {
+     "name": "from_meta_stock",
+     "line": 204,
+     "args": "stock: Dictionary",
+     "doc": "Sync in from meta field names. Missing fields keep current counts; fish_stock maps species id -> count."
+    },
+    {
+     "name": "to_meta_stock",
+     "line": 217,
+     "args": "",
+     "doc": "The same meta shape back out, for the scene to write."
+    },
+    {
+     "name": "to_dict",
+     "line": 227,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 235,
+     "args": "data: Variant",
+     "doc": "Load a saved dict, sanitizing: unknown ids drop, counts clamp non-negative, capacity clamps sane, water stays owned. Stock over capacity is kept, never destroyed on load; add() reports leftover until it is back under."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "VERSION",
+    "DEFAULT_CAPACITY_STACKS",
+    "ITEMS",
+    "ORDER",
+    "FISH_IDS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Farm bag / inventory grid state, pure: no nodes, no meta, no scene. The farm scene paints entries() as the backpack grid and applies outcomes; this owns counts, capacity/stack rules, sort/filter views, and assign-to-hotbar outcomes.  Item ids are the farm_hotbar_state.gd ids where they overlap (seed, water, meal, potion) plus the rest of farm stock under its meta names: herb (farm_herbs), bait, ember (embers), and fish species ids exactly as fishing.gd / meta.fish_stock hold them. Shards and plots are not bag items and stay out.  Meta stays source of truth: from_meta_stock() syncs in, to_meta_stock() hands the same shape back for the scene to write. add() takes only what fits and reports the leftover, so a full bag never silently eats an item. category drives filter views; max_stack drives stack counting; assignable items are exactly the farm hotbar ids. Fixed catalog order. Views sort from here, never from dict iteration luck."
   },
   {
    "path": "game/biome_identity.gd",
@@ -510,8 +638,8 @@
   {
    "path": "game/farm_visuals.gd",
    "kind": "gd",
-   "lines": 480,
-   "bytes": 19628,
+   "lines": 735,
+   "bytes": 30874,
    "functions": [
     {
      "name": "stage_for",
@@ -609,6 +737,34 @@
      "line": 476,
      "args": "node: Node",
      "doc": "Mesh count under a node, for budget pins."
+    },
+    {
+     "name": "_lantern",
+     "line": 490,
+     "args": "parent: Node, at: Vector3, part_name: String"
+    },
+    {
+     "name": "lantern_strength",
+     "line": 520,
+     "args": "weather: String, phase: String",
+     "doc": "Lantern strength by weather+phase: fog and dark phases glow, clear day is off. Returns 0..1."
+    },
+    {
+     "name": "_apply_lanterns",
+     "line": 533,
+     "args": "refs: Dictionary, weather: String, phase: String"
+    },
+    {
+     "name": "animate_weather",
+     "line": 704,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Per-frame weather motion: rain ripples cycle fast, puddle sheen pulses, lanterns flicker and swing in storm, shutters rattle. Deterministic in t, no RNG."
+    },
+    {
+     "name": "animate_crop_storm",
+     "line": 732,
+     "args": "crop: Node3D, t: float, phase: float",
+     "doc": "Storm lean for crops: stronger, one-directional sway layered on animate_crop. Call instead of animate_crop in storm."
     }
    ],
    "signals": [],
@@ -624,7 +780,9 @@
     "FARM_HALF",
     "CROP_KINDS",
     "SEASONS",
-    "SEASON_TINT"
+    "SEASON_TINT",
+    "WEATHERS",
+    "PHASES"
    ],
    "exports": [],
    "refs": [
@@ -637,44 +795,63 @@
   {
    "path": "game/farm_weather.gd",
    "kind": "gd",
-   "lines": 90,
-   "bytes": 2493,
+   "lines": 126,
+   "bytes": 4216,
    "functions": [
     {
      "name": "day_index",
-     "line": 11,
+     "line": 15,
      "args": "unix_sec: int"
     },
     {
+     "name": "season_of_day",
+     "line": 20,
+     "args": "day: int",
+     "doc": "Season for a farm day index, sampled at midday so the day's weather belongs to the season most of that day lives in."
+    },
+    {
+     "name": "weights_for",
+     "line": 26,
+     "args": "season: String",
+     "doc": "Exact bias weights from the season table; unknown season falls back to the base table. Pins compare this against EFFECTS so a table edit that forgets weather fails loudly."
+    },
+    {
      "name": "weather_for",
-     "line": 14,
-     "args": "world_seed: int, day: int"
+     "line": 38,
+     "args": "world_seed: int, day: int, season: String = \"\"",
+     "doc": "Seeded weather. Same roll as before, seasonal thresholds: spring rain-heavy, summer clear/storm, autumn fog, winter storm/fog. Pass season explicitly to force it (tests, previews); empty derives it from the day, so existing callers get seasons free."
+    },
+    {
+     "name": "forecast",
+     "line": 53,
+     "args": "world_seed: int, from_day: int, days: int",
+     "doc": "Lookahead forecast: exact, because weather is seeded, not rolled live. Each entry carries its own season so a forecast crossing a season turn shows the bias shift. Mailbox forecast reads entry 1."
     },
     {
      "name": "phase_of",
-     "line": 26,
+     "line": 62,
      "args": "hour: float",
      "doc": "hour is local clock hour 0.0-24.0 from the player's own time."
     },
     {
      "name": "effects",
-     "line": 36,
+     "line": 72,
      "args": "weather: String, phase: String",
      "doc": "Mechanical effects, not cosmetic. Fishing/plots/critters read these."
     },
     {
      "name": "sky_color",
-     "line": 50,
+     "line": 86,
      "args": "weather: String, phase: String"
     },
     {
      "name": "sun_energy",
-     "line": 70,
+     "line": 106,
      "args": "weather: String, phase: String"
     },
     {
      "name": "sun_pitch",
-     "line": 87,
+     "line": 123,
      "args": "hour: float",
      "doc": "Sun pitch in degrees for the farm directional light."
     }
@@ -683,12 +860,125 @@
    "consts": [
     "DAY_SEC",
     "WEATHER_TABLE",
-    "SALT"
+    "WEATHER_ORDER",
+    "SALT",
+    "SeasonClock"
    ],
    "exports": [],
-   "refs": [],
+   "refs": [
+    "res://game/season_clock.gd"
+   ],
    "extends": "RefCounted",
-   "doc": "Farm clock, day/night phase, seeded weather. Pure rules, no scene. Weather derives from (world_seed, farm day): deterministic, forecastable, zero save bloat. Time gates ride the player clock like offline growth. Weighted weather table: clear 50, rain 25, fog 15, storm 10."
+   "doc": "Farm clock, day/night phase, seeded weather. Pure rules, no scene. Weather derives from (world_seed, farm day): deterministic, forecastable, zero save bloat. Time gates ride the player clock like offline growth. Base weighted weather table: clear 50, rain 25, fog 15, storm 10. Seasonal selection reads SeasonClock.EFFECTS weather_bias instead; this table is only the fallback for an unknown season string."
+  },
+  {
+   "path": "game/fish_log.gd",
+   "kind": "gd",
+   "lines": 179,
+   "bytes": 5830,
+   "functions": [
+    {
+     "name": "record_catch",
+     "line": 33,
+     "args": "fish_id: String, koi_tier: String = \"\"",
+     "doc": "Record one catch. Returns what the UI needs to celebrate: {ok, first_catch, first_tier, count, tier_count, total_caught}. Unknown species change nothing. A tier only counts on a koi; a koi with no tier (legacy catch) counts as species only."
+    },
+    {
+     "name": "count",
+     "line": 49,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "tier_count",
+     "line": 52,
+     "args": "tier_id: String"
+    },
+    {
+     "name": "total_caught",
+     "line": 55,
+     "args": ""
+    },
+    {
+     "name": "discovered",
+     "line": 61,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "best_koi_tier",
+     "line": 66,
+     "args": "",
+     "doc": "Highest koi tier ever caught, or \"\" if none. Tier order is the gear table's order, cinder up to phoenix."
+    },
+    {
+     "name": "entries",
+     "line": 75,
+     "args": "",
+     "doc": "Collection screen rows, pond order, titles and rarity straight from the species table."
+    },
+    {
+     "name": "koi_entries",
+     "line": 84,
+     "args": ""
+    },
+    {
+     "name": "completion",
+     "line": 94,
+     "args": "",
+     "doc": "Species plus koi tiers, one honest percentage."
+    },
+    {
+     "name": "meal_value",
+     "line": 111,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "convert_stock",
+     "line": 117,
+     "args": "stock: Dictionary",
+     "doc": "Convert a fish stock dictionary (meta's fish_stock shape) into meals. Pure: input is not mutated. Koi and unknown ids stay in remaining_stock untouched; everything else cooks at MEAL_VALUE."
+    },
+    {
+     "name": "serialize",
+     "line": 134,
+     "args": ""
+    },
+    {
+     "name": "apply_parsed",
+     "line": 141,
+     "args": "raw: Variant",
+     "doc": "Clean a parsed save fragment. Unknown species and tiers drop, non-positive and non-numeric counts drop, and tier records can never outnumber the koi actually caught."
+    },
+    {
+     "name": "seed_from_stock",
+     "line": 159,
+     "args": "stock: Dictionary",
+     "doc": "Migration floor for saves that predate the log: seed lifetime counts from fish currently in stock. Undercounts history, never invents catches. No-op once the log has any record."
+    },
+    {
+     "name": "_clean_count",
+     "line": 165,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "_clean_counts",
+     "line": 170,
+     "args": "raw: Variant, known_ids: Array"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "VERSION",
+    "MEAL_VALUE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Fish collection log and meal conversion as pure functions over a small state dictionary. No nodes, no clock, no meta: the caller owns saving (serialize/apply_parsed are the seam) and applies meal conversions to stock. Species come only from fishing.gd and koi tiers only from fishing_gear.gd, single-sourced, pinned in tests/test_fish_log.gd. Meals one fish cooks into at the furnace. Commons keep the original 1 fish = 1 meal. Ember Koi converts to nothing: a koi is embers and a trophy, and cooking one would be a trap choice. Record one catch. Returns what the UI needs to celebrate: {ok, first_catch, first_tier, count, tier_count, total_caught}. Unknown species change nothing. A tier only counts on a koi; a koi with no tier (legacy catch) counts as species only."
   },
   {
    "path": "game/fishing.gd",
@@ -1067,8 +1357,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 3253,
-   "bytes": 133852,
+   "lines": 3254,
+   "bytes": 133881,
    "functions": [
     {
      "name": "_ready",
@@ -1275,405 +1565,405 @@
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 1474,
+     "line": 1475,
      "args": ""
     },
     {
      "name": "_place_turret",
-     "line": 1504,
+     "line": 1505,
      "args": ""
     },
     {
      "name": "_place_trap",
-     "line": 1519,
+     "line": 1520,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 1534,
+     "line": 1535,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 1548,
+     "line": 1549,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 1561,
+     "line": 1562,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 1565,
+     "line": 1566,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 1571,
+     "line": 1572,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 1582,
+     "line": 1583,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 1593,
+     "line": 1594,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 1631,
+     "line": 1632,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 1641,
+     "line": 1642,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 1645,
+     "line": 1646,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_meal",
-     "line": 1652,
+     "line": 1653,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 1670,
+     "line": 1671,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 1682,
+     "line": 1683,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 1693,
+     "line": 1694,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1769,
+     "line": 1770,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1777,
+     "line": 1778,
      "args": ""
     },
     {
      "name": "_synergy_note",
-     "line": 1814,
+     "line": 1815,
      "args": "relic_id: String",
      "doc": "Draft button suffix: what this pick does to your tag counts."
     },
     {
      "name": "_grant_relic",
-     "line": 1827,
+     "line": 1828,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1833,
+     "line": 1834,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1840,
+     "line": 1841,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1849,
+     "line": 1850,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1859,
+     "line": 1860,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1906,
+     "line": 1907,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1937,
+     "line": 1938,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1949,
+     "line": 1950,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1956,
+     "line": 1957,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 1965,
+     "line": 1966,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 1971,
+     "line": 1972,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 1978,
+     "line": 1979,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 1985,
+     "line": 1986,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 1996,
+     "line": 1997,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 2059,
+     "line": 2060,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 2067,
+     "line": 2068,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 2080,
+     "line": 2081,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 2096,
+     "line": 2097,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 2138,
+     "line": 2139,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 2168,
+     "line": 2169,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_body_anim",
-     "line": 2194,
+     "line": 2195,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 2197,
+     "line": 2198,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 2205,
+     "line": 2206,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 2216,
+     "line": 2217,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 2246,
+     "line": 2247,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 2263,
+     "line": 2264,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 2266,
+     "line": 2267,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 2334,
+     "line": 2335,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 2368,
+     "line": 2369,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 2386,
+     "line": 2387,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 2397,
+     "line": 2398,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 2404,
+     "line": 2405,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 2412,
+     "line": 2413,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 2499,
+     "line": 2500,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 2514,
+     "line": 2515,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2526,
+     "line": 2527,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2556,
+     "line": 2557,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2566,
+     "line": 2567,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2604,
+     "line": 2605,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 2614,
+     "line": 2615,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 2831,
+     "line": 2832,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 2851,
+     "line": 2852,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 2894,
+     "line": 2895,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 2900,
+     "line": 2901,
      "args": ""
     },
     {
      "name": "_on_player_died",
-     "line": 2929,
+     "line": 2930,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 2945,
+     "line": 2946,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 2987,
+     "line": 2988,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 3035,
+     "line": 3036,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 3049,
+     "line": 3050,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 3069,
+     "line": 3070,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 3093,
+     "line": 3094,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 3103,
+     "line": 3104,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 3107,
+     "line": 3108,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 3114,
+     "line": 3115,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 3134,
+     "line": 3135,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 3149,
+     "line": 3150,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 3185,
+     "line": 3186,
      "args": "_delta: float"
     }
    ],
@@ -1982,54 +2272,54 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 170,
-   "bytes": 5974,
+   "lines": 173,
+   "bytes": 6083,
    "functions": [
     {
      "name": "set_class",
-     "line": 41,
+     "line": 42,
      "args": "id: String",
      "doc": "Class trim: swap to the class skin/colour and retarget the animator rig. Main calls this once at run start."
     },
     {
      "name": "_init",
-     "line": 68,
+     "line": 70,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 89,
+     "line": 91,
      "args": "_delta: float"
     },
     {
      "name": "press_jump",
-     "line": 97,
+     "line": 99,
      "args": ""
     },
     {
      "name": "press_dash",
-     "line": 108,
+     "line": 110,
      "args": "",
      "doc": "Dash in the current move direction, or facing when standing. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "is_dashing",
-     "line": 118,
-     "args": ""
-    },
-    {
-     "name": "_wish_dir",
      "line": 121,
      "args": ""
     },
     {
+     "name": "_wish_dir",
+     "line": 124,
+     "args": ""
+    },
+    {
      "name": "_physics_process",
-     "line": 129,
+     "line": 132,
      "args": "delta: float"
     },
     {
      "name": "press_attack",
-     "line": 163,
+     "line": 166,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -2038,6 +2328,7 @@
    "consts": [
     "BodySkin",
     "ClassSignatures",
+    "Haptics",
     "SPEED",
     "JUMP_SPEED",
     "GRAVITY",
@@ -2050,6 +2341,7 @@
    "exports": [],
    "refs": [
     "res://addons/anim/class_signatures.gd",
+    "res://addons/anim/haptics.gd",
     "res://addons/skins/skin.gd"
    ],
    "extends": "CharacterBody3D",
@@ -3777,8 +4069,8 @@
   {
    "path": "addons/combat/projectile.gd",
    "kind": "gd",
-   "lines": 202,
-   "bytes": 7176,
+   "lines": 230,
+   "bytes": 8020,
    "functions": [
     {
      "name": "setup",
@@ -3827,23 +4119,35 @@
      "args": ""
     },
     {
+     "name": "burst_pool_size",
+     "line": 148,
+     "args": ""
+    },
+    {
+     "name": "_acquire_burst",
+     "line": 155,
+     "args": ""
+    },
+    {
      "name": "_burst_at",
-     "line": 143,
+     "line": 183,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_muzzle_flash",
-     "line": 176,
+     "line": 204,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 179,
+     "line": 207,
      "args": "delta: float"
     }
    ],
    "signals": [],
-   "consts": [],
+   "consts": [
+    "BURST_POOL_MAX"
+   ],
    "exports": [],
    "refs": [],
    "extends": "Node3D",
@@ -4322,89 +4626,147 @@
   {
    "path": "addons/anim/class_signatures.gd",
    "kind": "gd",
-   "lines": 203,
-   "bytes": 7595,
+   "lines": 232,
+   "bytes": 8561,
    "functions": [
     {
      "name": "_ready",
-     "line": 26,
+     "line": 28,
      "args": ""
     },
     {
      "name": "_mat",
-     "line": 30,
+     "line": 32,
      "args": "color: Color, alpha: float"
     },
     {
      "name": "_host",
-     "line": 37,
+     "line": 39,
      "args": ""
     },
     {
      "name": "_spawn",
-     "line": 40,
+     "line": 42,
      "args": "node: Node3D, at: Vector3, life: float, vel := Vector3.ZERO, spin := 0.0"
     },
     {
      "name": "_box",
-     "line": 45,
+     "line": 47,
      "args": "size: Vector3, color: Color, alpha: float"
     },
     {
      "name": "fan_of_knives",
-     "line": 55,
+     "line": 57,
      "args": "",
      "doc": "Climber: radial knives."
     },
     {
      "name": "blink_fx",
-     "line": 66,
+     "line": 69,
      "args": "from: Vector3, to: Vector3",
      "doc": "Mage: afterimage at origin, beam to destination."
     },
     {
      "name": "rocket_fx",
-     "line": 77,
+     "line": 81,
      "args": "",
      "doc": "Bomber: smoke trail while rising, scorch ring at launch."
     },
     {
      "name": "shield_slam_fx",
-     "line": 94,
+     "line": 99,
      "args": "",
      "doc": "Shield: directional dust and ground cracks on slam landing."
     },
     {
      "name": "monk_ribbon",
-     "line": 110,
+     "line": 116,
      "args": "",
      "doc": "Monk: expanding wind ribbon while spinning."
     },
     {
+     "name": "monk_whiff",
+     "line": 127,
+     "args": "",
+     "doc": "Monk whiff: dull grey ring, half size, fast fade."
+    },
+    {
      "name": "_particles",
-     "line": 120,
+     "line": 137,
      "args": "color: Color, amount: int, lifetime: float, speed: float"
     },
     {
      "name": "_process",
-     "line": 144,
+     "line": 161,
      "args": "delta: float"
     }
    ],
    "signals": [],
    "consts": [
+    "Haptics",
     "CLASS_COLORS"
    ],
    "exports": [],
-   "refs": [],
+   "refs": [
+    "res://addons/anim/haptics.gd"
+   ],
    "extends": "Node",
    "doc": "Class signature VFX, self-detecting so main only needs one hook: player.set_class(class_id) at run start. Events are read off the body itself: teleport jump (Mage blink), velocity spike (Bomber rocket), fan_left meta reset (Climber), spin_offset (Monk), glide state (Archer), hard landing (Shield)."
   },
   {
+   "path": "addons/anim/haptics.gd",
+   "kind": "gd",
+   "lines": 68,
+   "bytes": 2044,
+   "functions": [
+    {
+     "name": "pattern",
+     "line": 29,
+     "args": "name: String"
+    },
+    {
+     "name": "last_pattern",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "play_count",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "reset",
+     "line": 38,
+     "args": ""
+    },
+    {
+     "name": "play",
+     "line": 46,
+     "args": "name: String, strength: float = 1.0",
+     "doc": "Play a named pattern. Throttled globally so chain procs and auto-farm cannot buzz constantly; \"damaged\" always gets through. Returns true when the pattern fired (or would fire on mobile)."
+    },
+    {
+     "name": "monk_feedback",
+     "line": 65,
+     "args": "hit_any: bool",
+     "doc": "Monk whiff rule in one place: contact buzzes, whiff never does."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PATTERNS",
+    "THROTTLE_MS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Haptic vocabulary: one pattern table, one trigger call. Scene code calls Haptics.play(\"slam\") and never touches Input.vibrate_handheld directly. No-op safe on desktop/headless: vibration only fires on mobile features, recording always works so pins can verify patterns without hardware. name -> [duration_ms, amplitude 0..1]"
+  },
+  {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 326,
-   "bytes": 12508,
+   "lines": 364,
+   "bytes": 14039,
    "functions": [
     {
      "name": "flinch",
@@ -4457,7 +4819,7 @@
     },
     {
      "name": "show_weapon",
-     "line": 305,
+     "line": 343,
      "args": "title: String",
      "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
     }
@@ -7903,6 +8265,109 @@
    "doc": "Animation batch 3 pins: projectile visuals/trails/muzzle, creature gaits, delta-correct yaw. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch3.gd"
   },
   {
+   "path": "tests/test_animation_batch4.gd",
+   "kind": "gd",
+   "lines": 95,
+   "bytes": 3358,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PlayerScript",
+    "Projectile",
+    "LimbAnim"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://addons/combat/projectile.gd",
+    "res://data/weapons/repeater_crossbow.tres",
+    "res://game/player.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 4 pins: class signatures, class trim, burst pool. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch4.gd"
+  },
+  {
+   "path": "tests/test_animation_batch5.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 3446,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_make_anim",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 40,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Haptics",
+    "LimbAnim"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/haptics.gd",
+    "res://addons/anim/limb_anim.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 5 pins: haptics helper, Monk whiff, pose snaps. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch5.gd"
+  },
+  {
+   "path": "tests/test_bag_state.gd",
+   "kind": "gd",
+   "lines": 132,
+   "bytes": 6076,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_ids",
+     "line": 15,
+     "args": "entries: Array"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BagState",
+    "FarmHotbarState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/bag_state.gd",
+    "res://game/farm_hotbar_state.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure farm bag state and its hotbar handoff. Run: godot --headless --fixed-fps 60 -s tests/test_bag_state.gd"
+  },
+  {
    "path": "tests/test_biome_identity.gd",
    "kind": "gd",
    "lines": 113,
@@ -8025,8 +8490,8 @@
   {
    "path": "tests/test_farm_visuals.gd",
    "kind": "gd",
-   "lines": 90,
-   "bytes": 4209,
+   "lines": 151,
+   "bytes": 7146,
    "functions": [
     {
      "name": "check",
@@ -8049,6 +8514,127 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm visuals pins: crop variety palettes + seasonal tinting. Standalone until schema wires it into the scaffold suite. Run: godot --headless --fixed-fps 60 -s tests/test_farm_visuals.gd"
+  },
+  {
+   "path": "tests/test_fish_log.gd",
+   "kind": "gd",
+   "lines": 168,
+   "bytes": 6783,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "_test_single_source",
+     "line": 27,
+     "args": "",
+     "doc": "The species table lives in fishing.gd and nowhere else."
+    },
+    {
+     "name": "_test_records",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "_test_completion",
+     "line": 88,
+     "args": ""
+    },
+    {
+     "name": "_test_meal_conversion",
+     "line": 106,
+     "args": ""
+    },
+    {
+     "name": "_test_serialize_clean",
+     "line": 130,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "FishLog"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fish_log.gd",
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Fish collection log and meal conversion pins. Separate from test_scaffold.gd on purpose: schema owns that file this round. Run: godot --headless --fixed-fps 60 -s tests/test_fish_log.gd"
+  },
+  {
+   "path": "tests/test_fishing_gear.gd",
+   "kind": "gd",
+   "lines": 202,
+   "bytes": 8355,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_rng",
+     "line": 17,
+     "args": "seed_value: int"
+    },
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    },
+    {
+     "name": "_test_base_compatibility",
+     "line": 32,
+     "args": "",
+     "doc": "The contract: Twig + Worm changes nothing, roll for roll."
+    },
+    {
+     "name": "_test_rods",
+     "line": 69,
+     "args": ""
+    },
+    {
+     "name": "_test_baits",
+     "line": 99,
+     "args": ""
+    },
+    {
+     "name": "_test_koi_tiers",
+     "line": 129,
+     "args": ""
+    },
+    {
+     "name": "_test_session_gear",
+     "line": 165,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "FishingSession"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd",
+    "res://game/fishing_session.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Rod and bait tier pins. Separate from test_scaffold.gd on purpose: schema owns that file this round. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_gear.gd"
   },
   {
    "path": "tests/test_interaction.gd",
@@ -8319,6 +8905,41 @@
    ],
    "extends": "SceneTree",
    "doc": "Season progress pins. Standalone so the schema lane's scaffold file stays untouched while it integrates gambit/prestige. Run: godot --headless -s tests/test_season_progress.gd"
+  },
+  {
+   "path": "tests/test_season_weather.gd",
+   "kind": "gd",
+   "lines": 80,
+   "bytes": 3506,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_share",
+     "line": 13,
+     "args": "season: String, kind: String, days: int"
+    },
+    {
+     "name": "_init",
+     "line": 20,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmWeather",
+    "SeasonClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins: season bias folded into farm_weather. Run: godot --headless -s tests/test_season_weather.gd"
   },
   {
    "path": ".github/workflows/tests.yml",
