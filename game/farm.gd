@@ -57,7 +57,7 @@ func _ready() -> void:
 		cone.height = 1.0
 		crop.mesh = cone
 		crop.material_override = preload("res://addons/skins/textures.gd").material("leaf", Color(0.25,0.75,0.3), 0.8)
-		crop.position = Vector3(8.0 + (i % 4) * 2.5, 0.8, -11.0 + (i / 4) * 2.5)
+		crop.position = Vector3(9.75 + (i % 4) * 1.5, 0.8, -9.5 + (i / 4) * 1.5)
 		add_child(crop)
 		crops.append(crop)
 	_refresh_crops()
@@ -67,7 +67,7 @@ func _ready() -> void:
 		slot.position = Vector2(430 + i * 110, 610)
 		slot.size = Vector2(100, 70)
 		var idx := i
-		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx]))
+		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx] + " stays selected"))
 		layer.add_child(slot)
 	var label := Label.new()
 	label.text = "Homestead Farm\nPond  Plots  Furnace  Hut"
