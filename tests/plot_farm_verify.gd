@@ -70,7 +70,9 @@ func _init() -> void:
 		farm.hud_hoe.value > 0.0
 		and farm.meta.farm_plots[0].state == "watered",
 		farm.hud_hoe.value)
-	for i in 20:
+	farm.tend_t = 0.6
+	farm._update_tend(0.01)
+	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()

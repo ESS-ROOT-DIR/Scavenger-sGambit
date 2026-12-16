@@ -36,7 +36,7 @@ func _init() -> void:
 		and Unlocks.cost_of("healer") == 200
 		and Unlocks.cost_of("phantom") == 240
 		and Unlocks.cost_of("monk") == 300
-		and Unlocks.cost_of("starfall") == 0)
+		and Unlocks.cost_of("starfall") == 500)
 	var fresh := Unlocks.clean(null)
 	var rows := Unlocks.rows(fresh, 0, [])
 	check("free classes open at zero shards zero feats",
@@ -44,7 +44,7 @@ func _init() -> void:
 		and _row(rows, "archer")["owned"])
 	check("locked rows carry human reasons",
 		str(_row(rows, "monk")["reason"]).contains("Nightmare")
-		and str(_row(rows, "starfall")["reason"]).contains("Mage")
+		and str(_row(rows, "starfall")["reason"]).contains("Nightmare")
 		and _row(rows, "climber")["can_unlock"])
 	# Positive control: shards alone do NOT open feat gates.
 	var rich := Unlocks.rows(fresh, 99999, [])
@@ -57,9 +57,12 @@ func _init() -> void:
 	var veteran := {"classes_won": ["mage"], "best_act": 4,
 		"victories_by_tier": [1, 1, 1, 1]}
 	var vrows := Unlocks.rows(veteran, 300, [])
-	check("feat plus shards unlocks Monk and Starfall owned",
+	check("feat plus shards unlocks Monk, Starfall needs 500",
 		_row(vrows, "monk")["can_unlock"]
-		and _row(vrows, "starfall")["owned"]
+		and _row(vrows, "starfall")["feat_met"]
+		and not _row(vrows, "starfall")["can_unlock"]
+		and _row(Unlocks.rows(veteran, 500, []),
+			"starfall")["can_unlock"]
 		and _row(vrows, "phantom")["feat_met"])
 	var bought := Unlocks.buy(veteran, 300, [], "monk")
 	check("buy outcome deducts exactly",

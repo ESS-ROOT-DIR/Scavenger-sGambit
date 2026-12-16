@@ -52,11 +52,12 @@ func _init() -> void:
 	owned_climber["owned"] = ["climber"]
 	var after_hard := _meta([1, 1, 0, 0], 200)
 	after_hard["owned"] = ["climber"]
-	check("nearest unlock changes when Hard clears",
-		Progress.view(owned_climber)["nearest_unlock"] != "bomber"
-		and Progress.view(after_hard)["nearest_unlock"] == "bomber",
-		[Progress.view(owned_climber)["nearest_unlock"],
-			Progress.view(after_hard)["nearest_unlock"]])
+	check("nearest goal opens when Hard clears",
+		Progress.view(owned_climber)["nearest_unlock"] == "bomber"
+		and str(_row(Progress.view(owned_climber),
+			"bomber")["missing"]).contains("Hard")
+		and _row(Progress.view(after_hard),
+			"bomber")["can_unlock"])
 	# Single-source pins against the three tables.
 	var single := true
 	for row in fresh["archetypes"]:
@@ -82,7 +83,7 @@ func _init() -> void:
 	var all_owned := _meta([1, 1, 1, 1], 0)
 	all_owned["classes_won"] = ["mage"]
 	all_owned["owned"] = ["climber", "bomber", "mage", "healer",
-		"phantom", "monk"]
+		"phantom", "monk", "starfall"]
 	check("everything owned, no nearest",
 		Progress.view(all_owned)["nearest_unlock"] == "")
 	print("failures: ", failures)

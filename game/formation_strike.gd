@@ -22,7 +22,9 @@ static func new_game(seed_value: int,
 		"lives": 3, "level": 1, "over": false,
 		"ship_x": BOARD.x * 0.5, "cooldown": 0.0,
 		"invuln": 1.0, "sway": 0.0, "rand_counter": 0,
-		"bullets": [], "enemy_bullets": [], "enemies": []}
+		"bullets": [], "enemy_bullets": [], "enemies": [],
+		"dual": false, "weapon": 1, "powerups": [],
+		"captive": false, "beam_left": 0.0}
 	_load_level(state, 1)
 	return state
 
@@ -67,9 +69,28 @@ static func tick(state: Dictionary, frames: Array,
 	if (frame.get("a", false) or frame.get("a_pressed", false)) \
 			and float(state["cooldown"]) <= 0.0:
 		state["cooldown"] = 0.22
-		state["bullets"].append({
-			"pos": Vector2(state["ship_x"], SHIP_Y - 24),
-			"vel": Vector2(0, -560)})
+		var offsets := [0.0]
+		if state["dual"]:
+			offsets = [-26.0, 26.0]
+		for off in offsets:
+			state["bullets"].append({
+				"pos": Vector2(state["ship_x"] + off,
+					SHIP_Y - 24),
+				"vel": Vector2(0, -560)})
+			if int(state["weapon"]) >= 2:
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(-110, -540)})
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(110, -540)})
+			if int(state["weapon"]) >= 3:
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(0, -700)})
 		events.append({"kind": "sound", "name": "shoot"})
 	state["sway"] = float(state["sway"]) + dt
 	var sway_x := sin(float(state["sway"]) * 0.9) * 34.0
@@ -83,7 +104,14 @@ static func tick(state: Dictionary, frames: Array,
 		if e["mode"] == "formation":
 			e["pos"] = Vector2(e["home"].x + sway_x,
 				e["home"].y + descend)
-			if _rand(state) < dt * 0.012 \
+			if int(e["row"]) == 0 and not state["captive"] \
+					and not state["dual"] \
+					and _rand(state) < dt * 0.010:
+				e["mode"] = "beam"
+				e["t"] = 0.0
+				e["from"] = e["pos"]
+				e["captor"] = true
+			elif _rand(state) < dt * 0.012 \
 					* float(state["level"]):
 				e["mode"] = "dive"
 				e["t"] = 0.0
@@ -92,6 +120,29 @@ static func tick(state: Dictionary, frames: Array,
 				state["enemy_bullets"].append({
 					"pos": e["pos"] + Vector2(0, 16),
 					"vel": Vector2(0, 240)})
+		elif e["mode"] == "beam":
+			e["t"] = float(e["t"]) + dt
+			var bt := float(e["t"])
+			var hover := Vector2(state["ship_x"], 300)
+			if bt < 1.2:
+				e["pos"] = Vector2(e["from"]).lerp(
+					hover, bt / 1.2)
+			elif bt < 3.4:
+				e["pos"] = hover
+				state["beam_left"] = 3.4 - bt
+				if absf(float(state["ship_x"])
+						- hover.x) < 46.0 \
+						and float(state["invuln"]) <= 0.0:
+					# Tractor capture: lose ship, captor
+					# carries it back to formation.
+					state["captive"] = true
+					e["mode"] = "formation"
+					e["carrying"] = true
+					events.append({"kind": "captured"})
+					_hit_ship(state, events)
+			else:
+				e["mode"] = "formation"
+				state["beam_left"] = 0.0
 		else:
 			e["t"] = float(e["t"]) + dt
 			var t := float(e["t"]) / 2.4
@@ -124,6 +175,15 @@ static func tick(state: Dictionary, frames: Array,
 						"pos": e["pos"]})
 					events.append({"kind": "sound",
 						"name": "explode"})
+					if e.get("carrying", false) \
+							and state["captive"]:
+						state["captive"] = false
+						state["dual"] = true
+						events.append({"kind": "rescued"})
+					elif _rand(state) < 0.06:
+						state["powerups"].append({
+							"pos": e["pos"],
+							"vel": Vector2(0, 130)})
 					dead = true
 					break
 		if not dead:
@@ -141,6 +201,20 @@ static func tick(state: Dictionary, frames: Array,
 			continue
 		ebullets.append(b)
 	state["enemy_bullets"] = ebullets
+	var powerups: Array = []
+	for pu in state["powerups"]:
+		pu["pos"] += pu["vel"] * dt
+		if pu["pos"].y > BOARD.y + 10.0:
+			continue
+		if Vector2(pu["pos"]).distance_to(
+				Vector2(state["ship_x"], SHIP_Y)) < 34.0:
+			state["weapon"] = mini(3,
+				int(state["weapon"]) + 1)
+			events.append({"kind": "powerup",
+				"weapon": int(state["weapon"])})
+			continue
+		powerups.append(pu)
+	state["powerups"] = powerups
 	alive = 0
 	for e in state["enemies"]:
 		if e["alive"]:
@@ -156,6 +230,8 @@ static func _hit_ship(state: Dictionary, events: Array) -> void:
 	state["lives"] = int(state["lives"]) - 1
 	state["invuln"] = 2.0
 	state["enemy_bullets"] = []
+	state["dual"] = false
+	state["weapon"] = 1
 	events.append({"kind": "life_lost"})
 	events.append({"kind": "sound", "name": "ship_down"})
 	if int(state["lives"]) <= 0:

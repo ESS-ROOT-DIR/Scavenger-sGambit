@@ -67,7 +67,12 @@ static func _nearest(rows: Array, shards: int) -> String:
 		elif row["feat_met"]:
 			score = 10000 + (int(row["cost"]) - shards)
 		else:
-			score = 20000 + int(row["cost"])
+			# Feat-locked ranks by gate distance first: a Hard
+			# pair is nearer than a Nightmare top-two.
+			var feat: Dictionary = ArchetypeUnlocks.ARCHETYPES[
+				str(row["id"])]["feat"]
+			score = 20000 + int(feat.get("tier", 9)) * 1000 \
+				+ int(row["cost"])
 		if score < best_score:
 			best_score = score
 			best = str(row["id"])

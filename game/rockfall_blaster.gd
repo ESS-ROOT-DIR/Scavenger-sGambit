@@ -20,7 +20,8 @@ static func new_game(seed_value: int,
 		"over": false, "ship_x": BOARD.x * 0.5,
 		"cooldown": 0.0, "invuln": 1.0, "spawn_left": 0.4,
 		"kills": 0, "rand_counter": 0,
-		"bullets": [], "rocks": []}
+		"bullets": [], "rocks": [], "weapon": 1,
+		"dual": false, "powerups": []}
 
 static func _rand(state: Dictionary) -> float:
 	var n := int(state["rand_counter"])
@@ -47,9 +48,28 @@ static func tick(state: Dictionary, frames: Array,
 	if (frame.get("a", false) or frame.get("a_pressed", false)) \
 			and float(state["cooldown"]) <= 0.0:
 		state["cooldown"] = 0.18
-		state["bullets"].append({
-			"pos": Vector2(state["ship_x"], SHIP_Y - 24),
-			"vel": Vector2(0, -620)})
+		var offsets := [0.0]
+		if state["dual"]:
+			offsets = [-26.0, 26.0]
+		for off in offsets:
+			state["bullets"].append({
+				"pos": Vector2(state["ship_x"] + off,
+					SHIP_Y - 24),
+				"vel": Vector2(0, -620)})
+			if int(state["weapon"]) >= 2:
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(-120, -600)})
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(120, -600)})
+			if int(state["weapon"]) >= 3:
+				state["bullets"].append({
+					"pos": Vector2(state["ship_x"] + off,
+						SHIP_Y - 24),
+					"vel": Vector2(0, -780)})
 		events.append({"kind": "sound", "name": "shoot"})
 	state["spawn_left"] = float(state["spawn_left"]) - dt
 	if float(state["spawn_left"]) <= 0.0:
@@ -90,6 +110,10 @@ static func tick(state: Dictionary, frames: Array,
 							"pos": rock["pos"]})
 						events.append({"kind": "sound",
 							"name": "explode"})
+						if _rand(state) < 0.07:
+							state["powerups"].append({
+								"pos": rock["pos"],
+								"vel": Vector2(0, 140)})
 						if int(state["kills"]) % 25 == 0:
 							state["level"] = \
 								int(state["level"]) + 1
@@ -100,6 +124,22 @@ static func tick(state: Dictionary, frames: Array,
 		if not dead:
 			bullets.append(b)
 	state["bullets"] = bullets
+	var powerups: Array = []
+	for pu in state["powerups"]:
+		pu["pos"] += pu["vel"] * dt
+		if pu["pos"].y > BOARD.y + 10.0:
+			continue
+		if Vector2(pu["pos"]).distance_to(
+				Vector2(state["ship_x"], SHIP_Y)) < 34.0:
+			if int(state["weapon"]) < 3:
+				state["weapon"] = int(state["weapon"]) + 1
+			else:
+				state["dual"] = true
+			events.append({"kind": "powerup",
+				"weapon": int(state["weapon"])})
+			continue
+		powerups.append(pu)
+	state["powerups"] = powerups
 	var rocks: Array = []
 	for rock in state["rocks"]:
 		if int(rock["hp"]) <= 0:
@@ -130,6 +170,8 @@ static func tick(state: Dictionary, frames: Array,
 static func _hit_ship(state: Dictionary, events: Array) -> void:
 	state["lives"] = int(state["lives"]) - 1
 	state["invuln"] = 2.0
+	state["dual"] = false
+	state["weapon"] = 1
 	events.append({"kind": "life_lost"})
 	if int(state["lives"]) <= 0:
 		state["over"] = true

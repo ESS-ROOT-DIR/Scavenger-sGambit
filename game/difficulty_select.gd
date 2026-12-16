@@ -3,7 +3,7 @@ extends RefCounted
 ## tiers/gates from difficulty_gates, archetype pairs derived
 ## from archetype_unlocks feat data (Micheal 2026-12-15 21:48:
 ## Climber Normal 0 shards, Bomber/Mage beat Hard, Healer/
-## Phantom beat Hell, Monk beat Nightmare, Starfall Mage win),
+## Phantom beat Hell, Monk + Starfall beat Nightmare, top two melee/caster),
 ## featured act from season_clock. No numbers restated.
 
 const DifficultyGates := preload("res://game/difficulty_gates.gd")
@@ -77,8 +77,8 @@ static func recommended_tier(meta: Dictionary) -> int:
 			best = tier
 	return best
 
-## Special rows beside the ladder: Climber free in Normal,
-## Starfall Mage-win. Derived from archetype_unlocks.
+## Special row beside the ladder: Climber free in Normal.
+## Starfall rides the Nightmare row with Monk.
 static func special_rows() -> Array:
 	return [
 		{"id": "climber", "cost": ArchetypeUnlocks.cost_of("climber"),

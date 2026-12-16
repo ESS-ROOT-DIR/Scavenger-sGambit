@@ -29,7 +29,7 @@ func _init() -> void:
 	check("archetype pairs per Micheal ruling",
 		Select.archetypes_for_tier(1) == ["bomber", "mage"]
 		and Select.archetypes_for_tier(2) == ["healer", "phantom"]
-		and Select.archetypes_for_tier(3) == ["monk"]
+		and Select.archetypes_for_tier(3) == ["monk", "starfall"]
 		and Select.archetypes_for_tier(0).is_empty())
 	check("Monk row tied to Nightmare beating_opens",
 		"Monk archetype" in Select.rows(
@@ -68,9 +68,9 @@ func _init() -> void:
 		winter[0]["season"] == "winter"
 		and winter[0]["featured_act"] == 4)
 	var special := Select.special_rows()
-	check("special rows Climber free Starfall Mage win",
+	check("special rows Climber free Starfall Nightmare 500",
 		special[0]["cost"] == 0
-		and special[0]["cost"] == ArchetypeUnlocks.cost_of("climber")
-		and str(special[1]["note"]).contains("Mage"))
+		and special[1]["cost"] == 500
+		and str(special[1]["note"]).contains("Nightmare"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

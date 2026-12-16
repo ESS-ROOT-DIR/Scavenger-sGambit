@@ -541,7 +541,8 @@ func _update_tend(delta: float) -> void:
 	hud_hoe.value = tend_t
 	var swing := sin(tend_t / TEND_SECONDS * PI * 4.0)
 	hoe.position = player.position + Vector3(0, 1.55, 0) \
-		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55
+		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55 \
+		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.38
 	hoe.rotation = Vector3(-0.5 + swing * 0.75, player.facing_yaw, 0)
 	if tend_t >= TEND_SECONDS:
 		var i := tend_plot

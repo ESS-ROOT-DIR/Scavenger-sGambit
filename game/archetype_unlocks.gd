@@ -6,8 +6,9 @@ extends RefCounted
 ## LOCKED gates (Micheal, 2026-12-15 night): first unlockable
 ## during Normal at no shard cost (Climber); beat Hard unlocks
 ## two more (Bomber, Mage); beat Hell two more (Healer,
-## Phantom); beat Nightmare unlocks Monk. Starfall win a Mage
-## match, no shard cost. Shard costs otherwise from meta UNLOCKS.
+## Phantom); beat Nightmare unlocks Monk and Starfall, the top
+## two: melee and caster (Micheal 2026-12-15 23:39, Starfall
+## 500 shards, no Mage-win feat). Costs otherwise meta UNLOCKS.
 ##
 ## Feat state: {"classes_won": [ids], "best_act": int (act+1 at
 ## build, meta convention), "victories_by_tier": [N,H,Hell,NM]}
@@ -32,7 +33,8 @@ const ARCHETYPES := {
 	"monk": {"title": "Monk", "unlock_id": "class_monk",
 		"feat": {"kind": "beat_difficulty", "tier": 3}},
 	"starfall": {"title": "Starfall", "unlock_id": "",
-		"feat": {"kind": "win_as", "class_id": "mage"}},
+		"cost_override": 500,
+		"feat": {"kind": "beat_difficulty", "tier": 3}},
 }
 
 static func cost_of(archetype: String) -> int:
