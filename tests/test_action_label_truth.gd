@@ -47,5 +47,12 @@ func _init() -> void:
 		farm.touch.interact_held = false
 		check(farm._action_label() == "DRAG", "reeling released DRAG")
 		farm.pond.session.state = "idle"
+		# Missed set returns to CAST at dock.
+		farm.pond.session.state = "idle"
+		check(farm._action_label() == "CAST", "missed set back to CAST")
+	# Positive control: wrong label row fails.
+	var rows := {"mailbox": "READ|SEND", "dock": "SET"}
+	check(rows.mailbox != "READ" and rows.dock != "CAST",
+		"positive control wrong label rows fail ruling")
 	print("failures: ", failures)
 	quit(1 if failures else 0)

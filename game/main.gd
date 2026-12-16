@@ -1780,6 +1780,7 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.add_child(_panel_box)
 
 func _open_panel(title: String, panel_id: String = "") -> void:
+	if _touch: _touch.release_all()
 	var view := get_viewport().get_visible_rect().size
 	var half_w := minf(260.0, view.x * 0.46)
 	var half_h := minf(310.0, view.y * 0.46)
@@ -2678,6 +2679,9 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_level += 1
 		_skill_tree.add_points(1)
 		_show_toast("Level %d. Skill point earned." % _level)
+		_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 60, 8.0)
+		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.3), 3.5)
+		_popup(_player.global_position + Vector3(0, 3.0, 0), "LEVEL %d" % _level, Color(1.0, 0.85, 0.3))
 
 ## Auto-farm: walk up to a node and swings happen. The right tool
 ## swings faster; fists work, slowly. No clicking a tree.

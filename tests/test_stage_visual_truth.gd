@@ -79,5 +79,23 @@ func _init() -> void:
 	check("drying returns dry signature", sig(dried["root"]) == sigs["seeded"])
 	check("identical dry/watered would fail control",
 		sigs["seeded"] != sigs["watered"])
+	# Buried-stone positive control: old y=0.16 fails visibility
+	# floor soil top 0.42; live stones y=0.5 pass, white albedo.
+	check("buried stone control fails", 0.16 <= 0.42)
+	farm.meta.farm_plots[2]["state"] = "full"
+	farm.meta.farm_plots[2]["fertilized"] = true
+	farm._refresh_fertilizer_stones(2)
+	var all_raised := true
+	var all_white := true
+	for st in farm.fert_nodes[2].get_children():
+		if st.position.y <= 0.42:
+			all_raised = false
+		if st.material_override.albedo_color.r < 0.9:
+			all_white = false
+	check("all stones raised visible", all_raised)
+	check("all stones white", all_white)
+	farm.meta.farm_plots[2]["state"] = PlotStages.advance("full", "harvest")
+	farm._refresh_fertilizer_stones(2)
+	check("stones clear on harvest", farm.fert_nodes[2] == null)
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)

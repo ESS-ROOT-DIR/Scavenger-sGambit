@@ -7,6 +7,7 @@ const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const Market := preload("res://game/fish_market.gd")
+const Gifts := preload("res://game/gift_grants.gd")
 
 var failures := 0
 
@@ -193,5 +194,17 @@ func _init() -> void:
 		and not seen.has("ember_koi")
 		and Market.unit_price("ember_koi", day) == 0,
 		[feat, seen.keys()])
+	var packet := Epic.epic_gift_from(
+		{"disposition": "friendly", "friendship": 900}, false,
+		{"gold": 500, "shards": 500})
+	check("gift packet shape: grants free, enemy/nemesis refuse",
+		packet.ok and packet.has_epic_rod
+		and packet.gold_after == 500 and packet.shards_after == 500
+		and not Gifts.can_grant({"disposition": "enemy",
+			"friendship": 999}).ok
+		and not Gifts.can_grant({"disposition": "nemesis",
+			"friendship": 999}).ok
+		and Gifts.can_grant({"disposition": "friendly",
+			"friendship": 800}).ok)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
