@@ -38,7 +38,7 @@ func tend_seconds() -> float:
 	# Weather is mechanical: season x weather x phase growth rate
 	# speeds or slows the tend. Spring rain flies, winter storm drags.
 	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, phase), 0.5, 2.0)
-	return base / rate
+	return minf(base / rate, 45.0)
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
