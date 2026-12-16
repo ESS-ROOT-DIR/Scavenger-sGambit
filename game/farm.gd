@@ -69,6 +69,9 @@ func _build_sky(hour: float) -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = FarmWeather.sky_color(weather, phase)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.55, 0.62, 0.75)
+	e.ambient_light_energy = 0.55 if phase == "night" else 0.35
 	env.environment = e
 	add_child(env)
 

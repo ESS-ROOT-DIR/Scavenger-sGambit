@@ -1373,8 +1373,8 @@ func _test_farm_visuals() -> void:
 		if n is CollisionShape3D and not (n as CollisionShape3D).disabled:
 			ghost_collision_off = false
 		stack.append_array(n.get_children())
-	check("unbuilt forge is ghost material", ghost_mat_ok)
-	check("unbuilt forge collision off", ghost_collision_off)
+	check("unbuilt forge is solid construction site", not ghost_mat_ok)
+	check("unbuilt forge collision on", not ghost_collision_off)
 	var crop0 := FarmVisuals.build_crop(0)
 	var crop4 := FarmVisuals.build_crop(4)
 	check("ready crop richer than bare",
@@ -1388,7 +1388,7 @@ func _test_farm_visuals() -> void:
 		[crop4.position.y, crop4.rotation.z])
 	var pond := FarmVisuals.dress_pond(host, Vector3(-18, 0.1, -14), 6.0)
 	check("pond dressing ripples and fish",
-		pond["ripples"].size() == 2 and pond["fish_shadow"] != null
+		pond["ripples"].size() == 5 and pond["fish_shadow"] != null
 		and pond["ember"] != null)
 	check("pond dressing positive control rim exists",
 		FarmVisuals.count_meshes(pond["root"]) > 30,

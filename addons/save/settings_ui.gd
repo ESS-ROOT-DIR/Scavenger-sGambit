@@ -1,0 +1,224 @@
+extends Control
+## Change the settings in game. bind(settings), open(), close().
+## Save writes the file and emits applied even when the write
+## fails, so the game re-applies values that may not have saved.
+## The locale buttons emit locale_requested; the game owns the Localizer.
+
+signal closed
+signal applied
+signal locale_requested(code: String)
+
+var _settings: Resource
+var _sfx: HSlider
+var _music: HSlider
+var _sens: HSlider
+var _dist: HSlider
+var _quality: OptionButton
+var _difficulty: OptionButton
+var _lobby: OptionButton
+var _scheme: OptionButton
+var _motion: CheckButton
+var _panel: PanelContainer
+var _box: VBoxContainer
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	_panel = PanelContainer.new()
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	add_child(_panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	_panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	_box = box
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	var header := HBoxContainer.new()
+	box.add_child(header)
+	var back := Button.new()
+	back.name = "Back"
+	back.text = "< Back"
+	back.pressed.connect(close)
+	header.add_child(back)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "Settings"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	_sfx = _slider(box, "SFX volume", 0.0, 1.0, 0.05)
+	_music = _slider(box, "Music volume", 0.0, 1.0, 0.05)
+	_sens = _slider(box, "Sensitivity", 0.25, 2.0, 0.05)
+	_dist = _slider(box, "Camera distance", 0.3, 12.0, 0.1)
+	var qrow := HBoxContainer.new()
+	box.add_child(qrow)
+	var qlabel := Label.new()
+	qlabel.text = "Quality"
+	qlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qrow.add_child(qlabel)
+	_quality = OptionButton.new()
+	_quality.add_item("Best quality", 0)
+	_quality.add_item("Ultra quality", 1)
+	_quality.add_item("Maximum quality", 2)
+	qrow.add_child(_quality)
+	var drow := HBoxContainer.new()
+	box.add_child(drow)
+	var dlabel := Label.new()
+	dlabel.text = "Difficulty"
+	dlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drow.add_child(dlabel)
+	_difficulty = OptionButton.new()
+	_difficulty.add_item("Easy", 0)
+	_difficulty.add_item("Normal", 1)
+	_difficulty.add_item("Hard", 2)
+	_difficulty.add_item("Brutal", 3)
+	_difficulty.add_item("Nightmare", 4)
+	drow.add_child(_difficulty)
+	var lobby_row := HBoxContainer.new()
+	box.add_child(lobby_row)
+	var lobby_label := Label.new()
+	lobby_label.text = "Lobby stages"
+	lobby_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lobby_row.add_child(lobby_label)
+	_lobby = OptionButton.new()
+	_lobby.add_item("5 stages", 5)
+	_lobby.add_item("10 stages", 10)
+	_lobby.add_item("25 stages", 25)
+	lobby_row.add_child(_lobby)
+	var srow := HBoxContainer.new()
+	box.add_child(srow)
+	var slabel := Label.new()
+	slabel.text = "UI color scheme"
+	slabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	srow.add_child(slabel)
+	_scheme = OptionButton.new()
+	_scheme.add_item("Default", 0)
+	_scheme.add_item("High contrast", 1)
+	_scheme.add_item("Warm", 2)
+	_scheme.add_item("Cool", 3)
+	srow.add_child(_scheme)
+	_motion = CheckButton.new()
+	_motion.text = "Reduce motion"
+	box.add_child(_motion)
+	var lrow := HBoxContainer.new()
+	box.add_child(lrow)
+	var llabel := Label.new()
+	llabel.text = "Language"
+	llabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lrow.add_child(llabel)
+	var en := Button.new()
+	en.text = "English"
+	en.pressed.connect(func(): locale_requested.emit("en"))
+	lrow.add_child(en)
+	var es := Button.new()
+	es.text = "Español"
+	es.pressed.connect(func(): locale_requested.emit("es"))
+	lrow.add_child(es)
+	var save := Button.new()
+	save.name = "Save"
+	save.text = "Save"
+	save.pressed.connect(_save)
+	box.add_child(save)
+	var reset := Button.new()
+	reset.name = "Reset"
+	reset.text = "Reset to Defaults"
+	reset.pressed.connect(func(): _settings.reset(); _refresh(); applied.emit())
+	box.add_child(reset)
+	var close_button := Button.new()
+	close_button.name = "Close"
+	close_button.text = "Close"
+	close_button.pressed.connect(close)
+	box.add_child(close_button)
+	_apply_scale()
+	get_viewport().size_changed.connect(_apply_scale)
+
+func bind(settings: Resource) -> void:
+	_settings = settings
+	_refresh()
+
+func open() -> void:
+	visible = true
+	_refresh()
+
+func close() -> void:
+	visible = false
+	closed.emit()
+
+func _slider(box: VBoxContainer, text: String, low: float, high: float, step: float) -> HSlider:
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var label := Label.new()
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = step
+	slider.custom_minimum_size = Vector2(240, 0)
+	row.add_child(slider)
+	return slider
+
+func _refresh() -> void:
+	if _settings == null:
+		return
+	_sfx.value = _settings.sfx_volume
+	_music.value = _settings.music_volume
+	_sens.value = _settings.sensitivity
+	_dist.value = _settings.camera_distance
+	_quality.selected = clampi(_settings.quality, 0, 2)
+	_difficulty.selected = clampi(_settings.difficulty, 0, 4)
+	_lobby.selected = [5, 10, 25].find(_settings.lobby_stages) if _settings.lobby_stages in [5, 10, 25] else 0
+	_motion.button_pressed = _settings.reduce_motion
+	_scheme.selected = clampi(_settings.ui_scheme, 0, 3)
+
+func _save() -> void:
+	if _settings == null:
+		return
+	_settings.sfx_volume = _sfx.value
+	_settings.music_volume = _music.value
+	_settings.sensitivity = _sens.value
+	_settings.camera_distance = _dist.value
+	_settings.quality = _quality.selected
+	_settings.difficulty = _difficulty.selected
+	_settings.lobby_stages = _lobby.get_selected_id()
+	_settings.reduce_motion = _motion.button_pressed
+	_settings.ui_scheme = _scheme.selected
+	_settings.save()
+	applied.emit()
+
+func _apply_scale() -> void:
+	var vp := get_viewport_rect().size
+	var f: float = UiScale.factor(vp)
+	for label in find_children("*", "Label", true, false):
+		var size := 32 if label.name == "Title" else 22
+		label.add_theme_font_size_override("font_size", int(size * f))
+	for button in find_children("*", "Button", true, false):
+		button.custom_minimum_size = Vector2(160 * f, 56 * f)
+		button.add_theme_font_size_override("font_size", int(22 * f))
+	for slider in find_children("*", "HSlider", true, false):
+		slider.custom_minimum_size = Vector2(240 * f, 56 * f)
+	_fit_panel.call_deferred(vp, f)
+
+## Size the panel to the content, mostly clamped to the viewport (the
+## 120*f height floor can exceed a short viewport, and a narrow
+## viewport makes the width negative), after the fonts
+## and controls are set, so the measurement sees the new sizes. The panel
+## is centered; the ScrollContainer scrolls whatever does not fit.
+func _fit_panel(vp: Vector2, f: float) -> void:
+	var w := minf(640.0 * f, vp.x - 24.0)
+	# Measure the list at the panel width, so wrapped labels do not inflate
+	# the height by measuring at their narrowest.
+	if _box:
+		_box.custom_minimum_size = Vector2(w, 0)
+	var content := _box.get_combined_minimum_size() if _box else Vector2.ZERO
+	var h := minf(content.y, vp.y - 24.0)
+	h = maxf(h, 120.0 * f)
+	_panel.offset_left = -w / 2.0
+	_panel.offset_right = w / 2.0
+	_panel.offset_top = -h / 2.0
+	_panel.offset_bottom = h / 2.0
