@@ -672,7 +672,7 @@ func _cleanup_between_acts() -> void:
 	_blob_shadows.clear()
 	# Duplicate character bodies parented to main, not tracked.
 	for child in get_children().duplicate():
-		if child != _player and child not in _rivals and child.get_script() != null and str(child.get_script().resource_path).ends_with("rival.gd"):
+		if child != _player and child not in _rivals and child not in _creatures and child.get_script() != null and (str(child.get_script().resource_path).ends_with("rival.gd") or str(child.get_script().resource_path).ends_with("creature.gd")):
 			_free_now(child)
 	# Projectiles/particles parented to main, not tracked in arrays.
 	for child in get_children().duplicate():
@@ -705,6 +705,7 @@ func _cleanup_between_acts() -> void:
 ## 5s act transition: cleanup, prepare, hotload map/actors/
 ## textures/skins/images, launch cleanup. 3/2/1 shown, zero never.
 func _begin_act_transition(next_act: int) -> void:
+	if _touch: _touch.release_all()
 	_pending_act = next_act
 	_transition_left = 5.0
 	_transition_stage = 0
@@ -763,6 +764,7 @@ func _tick_act_transition(delta: float) -> bool:
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	if _transition_left <= 0.0:
+		if _touch: _touch.release_all() # go: no held attack carries in
 		_transition_stage = -1
 		elapsed = 0.0
 		for rival in _rivals:
@@ -2906,7 +2908,7 @@ func _auto_farm() -> void:
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
 ## reach, bow shoots real projectiles with drop and lead.
 func _try_attack() -> void:
-	if not _started or _run_over or _attack_cooldown > 0.0:
+	if not _started or _run_over or _transition_stage >= 0 or _attack_cooldown > 0.0:
 		return
 	var weapon: Resource = _best_weapon()
 	_attack_cooldown = float(weapon.cooldown)
@@ -4154,8 +4156,8 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 ## Creatures: bats dive at dusk/night, rats graze and bite when
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
 func _spawn_creatures(act_seed: int) -> void:
-	for creature in _creatures:
-		creature.queue_free()
+	for creature in _creatures.duplicate():
+		_free_now(creature)
 	_creatures.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed + 777
