@@ -47,6 +47,42 @@ static func weather_for(world_seed: int, day: int, season: String = "") -> Strin
 			return kind
 	return "clear"
 
+## Rain is a shower, not a 24h state: a rain day carries a seeded
+## window of 3-10 hours. Bonus accrues per rain hour overlapped,
+## so a week of rain is many small credits, never one weird lump,
+## and planting auto-waters only while it is actually raining.
+static func rain_window(world_seed: int, day: int) -> Dictionary:
+	if weather_for(world_seed, day) != "rain":
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed * 2654435761 + day * 40503 + SALT + 777
+	var duration := rng.randi_range(3, 10)
+	var start := rng.randi_range(0, 24 - duration)
+	return {"start_hour": start, "duration_hours": duration,
+		"start_unix": day * DAY_SEC + start * 3600,
+		"end_unix": day * DAY_SEC + (start + duration) * 3600}
+
+static func is_raining_at(world_seed: int, unix_sec: int) -> bool:
+	var w := rain_window(world_seed, day_index(unix_sec))
+	return not w.is_empty() and unix_sec >= int(w.start_unix) \
+		and unix_sec < int(w.end_unix)
+
+## Rain hours overlapped by [from_unix, to_unix], seeded exact,
+## offline included. Caller converts hours to growth bonus.
+static func rain_hours_between(world_seed: int, from_unix: int, to_unix: int) -> float:
+	if to_unix <= from_unix:
+		return 0.0
+	var hours := 0.0
+	var day := day_index(from_unix)
+	while day <= day_index(to_unix) and day < day_index(from_unix) + 62:
+		var w := rain_window(world_seed, day)
+		if not w.is_empty():
+			var overlap := mini(to_unix, int(w.end_unix)) - maxi(from_unix, int(w.start_unix))
+			if overlap > 0:
+				hours += float(overlap) / 3600.0
+		day += 1
+	return hours
+
 ## Lookahead forecast: exact, because weather is seeded, not rolled
 ## live. Each entry carries its own season so a forecast crossing a
 ## season turn shows the bias shift. Mailbox forecast reads entry 1.

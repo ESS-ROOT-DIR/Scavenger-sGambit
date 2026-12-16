@@ -30,6 +30,16 @@ const ADVANCE := {
 const HALF_GROW_SECONDS := 24 * 3600  ## Micheal: 24 hours
 ## Each tend at half cuts this fraction of the whole clock.
 const TEND_CUT := 0.2
+## Each rain day at half cuts this fraction (Micheal: rain is a
+## bonus, capped so weather alone never halves the clock).
+const RAIN_CUT := 0.1
+const RAIN_CUT_CAP := 0.2
+## Per rain hour overlapped. An 8h shower = 10%, matching one old
+## rain day; a 3h shower = 3.75%. Cap 20% total (Micheal).
+const RAIN_CUT_PER_HOUR := 0.0125
+## Fertilizer: one bag per plot, cuts 20% of the clock, so four
+## tend cuts finish instead of five (Micheal).
+const FERTILIZER_CUT := 0.2
 const PLOT_SIZE := 1.4
 
 static func normalize_stage(stage: String) -> String:
@@ -44,7 +54,11 @@ static func clock_progress(plot: Dictionary, now: int,
 	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
 	var real_span := int(plot.get("grow_span", span))
 	return clampf(float(elapsed) / float(maxi(1, real_span))
-		+ float(int(plot.get("tend_cuts", 0))) * TEND_CUT, 0.0, 1.0)
+		+ float(int(plot.get("tend_cuts", 0))) * TEND_CUT
+		+ (FERTILIZER_CUT if bool(plot.get("fertilized", false)) else 0.0)
+		+ minf(maxf(float(plot.get("rain_bonus", 0.0)),
+			float(int(plot.get("rain_cuts", 0))) * RAIN_CUT), RAIN_CUT_CAP),
+		0.0, 1.0)
 
 static func advance(stage: String, action: String) -> String:
 	stage = normalize_stage(stage)
