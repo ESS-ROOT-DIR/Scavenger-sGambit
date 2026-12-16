@@ -42,6 +42,8 @@ const FormationScene := preload(
 	"res://game/formation_strike_scene.gd")
 const RockfallScene := preload(
 	"res://game/rockfall_blaster_scene.gd")
+const StackScene := preload(
+	"res://game/stack_chef_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -67,6 +69,7 @@ var _bubble: Node2D
 var _brick: Node2D
 var _formation: Node2D
 var _rockfall: Node2D
+var _stack: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
@@ -213,6 +216,13 @@ func _build_overlays() -> void:
 	_rockfall.back_requested.connect(back)
 	_rockfall.game_finished.connect(
 		func(_summary: Dictionary) -> void: back())
+	_stack = StackScene.new()
+	_stack.name = "StackFlagship"
+	_stack.visible = false
+	layer.add_child(_stack)
+	_stack.back_requested.connect(back)
+	_stack.game_finished.connect(
+		func(_summary: Dictionary) -> void: back())
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -309,6 +319,9 @@ func _on_boot_finished() -> void:
 	elif _pending_game == "rockfall_blaster":
 		_rockfall.visible = true
 		_rockfall.start(seed_value)
+	elif _pending_game == "stack_chef":
+		_stack.visible = true
+		_stack.start(seed_value)
 	else:
 		_runner.visible = true
 		_touch.visible = true
@@ -326,6 +339,7 @@ func back() -> void:
 			_brick.visible = false
 			_formation.visible = false
 			_rockfall.visible = false
+			_stack.visible = false
 			_touch.visible = false
 			_terminal.open(owned_ids, free_play)
 		"terminal":
@@ -341,6 +355,7 @@ func _on_terminal_closed() -> void:
 	_brick.visible = false
 	_formation.visible = false
 	_rockfall.visible = false
+	_stack.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired
