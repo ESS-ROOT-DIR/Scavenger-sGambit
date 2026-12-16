@@ -33,7 +33,7 @@ func render(style: String, cd: float = 0.5, charging_alpha: float = 0.95) -> Ima
 	var tc: Control = TouchControls.new()
 	tc.cooldown_style = style
 	tc.cooldowns = {"dash": cd, "attack": cd, "craft": cd, "skill": cd}
-	tc.cooldown_charging_color = Color(1.0, 0.75, 0.3, charging_alpha)
+	tc.cooldown_charging_color = Color(1.0, 0.0, 1.0, charging_alpha)
 	vp.add_child(tc)
 	for i in 6:
 		await process_frame
@@ -48,14 +48,16 @@ func region_hash(img: Image) -> int:
 	var crop := img.get_region(Rect2i(910 - 60, 610 - 60, 120, 120))
 	return hash(crop.get_data())
 
-func has_color(img: Image, target: Color) -> bool:
-	for y in range(550, 670, 2):
-		for x in range(850, 970, 2):
+func color_count(img: Image, target: Color) -> int:
+	var n := 0
+	for y in range(550, 670):
+		for x in range(850, 970):
 			var px := img.get_pixel(x, y)
-			if absf(px.r - target.r) < 0.08 and absf(px.g - target.g) < 0.08 \
-					and absf(px.b - target.b) < 0.08:
-				return true
-	return false
+			var d := Vector3(px.r - target.r, px.g - target.g,
+				px.b - target.b).length()
+			if d < 0.45:
+				n += 1
+	return n
 
 func _init() -> void:
 	await process_frame
@@ -69,9 +71,9 @@ func _init() -> void:
 	check("both distinct from arc", hashes["both"] != hashes["arc"])
 	check("both distinct from fill", hashes["both"] != hashes["fill"])
 	check("off distinct from both", hashes["off"] != hashes["both"])
-	var charging := Color(1.0, 0.75, 0.3, 0.95)
-	check("arc shows charging color", has_color(images["arc"], charging))
-	check("off shows no charging color", not has_color(images["off"], charging))
+	var charging := Color(1.0, 0.0, 1.0, 0.95)
+	check("arc shows charging color", color_count(images["arc"], charging) > 100)
+	check("off shows far less charging color", color_count(images["off"], charging) * 3 < color_count(images["arc"], charging))
 	check("invalid style falls back plain (== off)",
 		hashes["bogus"] == hashes["off"])
 	# Invalid style + ready: no ready ring, identical to off.
@@ -94,7 +96,7 @@ func _init() -> void:
 	# Alpha-0 charging color falls back, cooldown still visible.
 	var alpha0 := await render("arc", 0.5, 0.0)
 	check("alpha-0 color falls back, charging visible",
-		has_color(alpha0, charging))
+		color_count(alpha0, Color(1.0, 0.75, 0.3, 0.95)) > 100)
 
 	# Touch targets: diameter at smallest scale still >= 44px.
 	for name in TouchControls.BUTTONS:

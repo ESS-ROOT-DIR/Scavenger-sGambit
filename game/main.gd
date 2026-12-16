@@ -676,6 +676,10 @@ func _begin_act_transition(next_act: int) -> void:
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	_cleanup_between_acts()
+	for rival in _rivals:
+		if rival.brain: rival.brain.enabled = false
+	for creature in _creatures:
+		if creature.brain: creature.brain.enabled = false
 	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 
 func _tick_act_transition(delta: float) -> bool:
@@ -707,6 +711,11 @@ func _tick_act_transition(delta: float) -> bool:
 	_player.velocity = Vector3.ZERO
 	if _transition_left <= 0.0:
 		_transition_stage = -1
+		elapsed = 0.0
+		for rival in _rivals:
+			if rival.brain: rival.brain.enabled = true
+		for creature in _creatures:
+			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
 		if _countdown_label:
 			_countdown_label.visible = false
 	return true
@@ -1514,12 +1523,10 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("pause") and _started and not (_bindings_ui != null and _bindings_ui.visible):
 		_toggle_pause_panel()
 		want_paused = _panel != null and _panel.visible
-	if want_paused:
-		# Camera only. Character does not spin, time does not flow:
-		# facing snaps to the look direction once, on unpause.
+	if _tick_act_transition(delta):
 		_update_camera(Vector3.ZERO)
 		return
-	if _tick_act_transition(delta):
+	if want_paused:
 		_update_camera(Vector3.ZERO)
 		return
 	if _started and not _run_over:

@@ -56,8 +56,9 @@ static func has_line(lore_key: String) -> bool:
 ## Every key world_landmarks can emit, derived from its kinds.
 static func expected_keys() -> Array:
 	var out: Array = []
-	for biome in ["meadow", "forest", "desert", "snow",
-			"ruin", "wastes", "sanctum"]:
+	# Act biomes plus endless band variants (act_biomes BANDS).
+	for biome in ["meadow", "ruin", "forest", "wastes",
+			"desert", "sanctum", "snow"]:
 		for kind in WorldLandmarks.kinds_for(biome):
 			out.append("landmark." + biome + "." + kind)
 	return out
