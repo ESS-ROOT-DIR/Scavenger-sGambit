@@ -285,7 +285,7 @@ func _process(_delta: float) -> void:
 	if _player == null:
 		_use_button.visible = false
 		return
-	var desk_global := global_position + DESK
+	var desk_global := to_global(DESK)
 	_use_button.visible = _player.global_position \
 		.distance_to(desk_global) < 6.0
 
@@ -336,11 +336,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
+			var desk_global := to_global(
+				DESK + Vector3(0, 0.6, 0.4))
 			var screen_pos := cam.unproject_position(
-				global_position + DESK
-				+ Vector3(0, 0.6, 0.4))
-			if not cam.is_position_behind(
-					global_position + DESK) \
+				desk_global)
+			if not cam.is_position_behind(desk_global) \
 					and event.position.distance_to(
 						screen_pos) < 170.0:
 				open_terminal()

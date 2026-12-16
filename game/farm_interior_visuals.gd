@@ -81,6 +81,9 @@ static func build(parent: Node, opts: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "HutInterior"
 	root.position = origin
+	# Rotate with the hut shell: open front faces the door,
+	# furniture fits inside instead of spun across walls.
+	root.rotation.y = float(opts.get("yaw", 0.0))
 	parent.add_child(root)
 	var refs := {"root": root, "pc_state": pc_state, "phase": phase,
 		"lamp": null, "screen": null, "bounds": bounds(origin)}
