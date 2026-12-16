@@ -368,6 +368,10 @@ func _ready() -> void:
 	hp_fill.bg_color = Color(0.85, 0.15, 0.2)
 	hp_fill.set_corner_radius_all(4)
 	_hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.08, 0.05, 0.08, 0.9)
+	hp_bg.set_corner_radius_all(4)
+	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	layer.add_child(_hp_bar)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.position = Vector2(16, 178)
@@ -380,6 +384,10 @@ func _ready() -> void:
 	xp_fill.bg_color = Color(0.65, 0.3, 1.0)
 	xp_fill.set_corner_radius_all(4)
 	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
+	var xp_bg := StyleBoxFlat.new()
+	xp_bg.bg_color = Color(0.08, 0.05, 0.12, 0.9)
+	xp_bg.set_corner_radius_all(4)
+	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	layer.add_child(_xp_bar)
 	_dash_bar = ProgressBar.new()
 	_dash_bar.position = Vector2(16, 194)
@@ -1229,6 +1237,8 @@ func _process(delta: float) -> void:
 		_player.visible = _started or _farm_mode
 	if _hp_bar:
 		_hp_bar.visible = _started
+	if _xp_bar:
+		_xp_bar.visible = _started
 	if _dash_bar:
 		_dash_bar.visible = _started
 	Textures.poll_async()
@@ -1700,11 +1710,15 @@ func _toggle_skill_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Skills  (points: %d)" % _skill_tree.points, "skill")
-	for skill in _skill_tree.available():
+	_open_panel("Skills  (points: %d) - unbought first" % _skill_tree.points, "skill")
+	var skills: Array = _skill_tree.available()
+	skills.sort_custom(func(a: Resource, b: Resource) -> bool:
+		return not _skill_tree.is_unlocked(a.id) and _skill_tree.is_unlocked(b.id))
+	for skill in skills:
 		var gate := _skill_gate(skill)
-		_panel_button("%s (%d, Lv%d): %s" % [skill.title, skill.cost, gate, skill.description],
-			_skill_tree.can_unlock(skill) and _level >= gate, _unlock_skill.bind(skill))
+		var owned: bool = _skill_tree.is_unlocked(skill.id)
+		_panel_button("%s%s (%d, Lv%d): %s" % ["[owned] " if owned else "", skill.title, skill.cost, gate, skill.description],
+			not owned and _skill_tree.can_unlock(skill) and _level >= gate, _unlock_skill.bind(skill))
 	_panel_close()
 
 func _skill_gate(skill: Resource) -> int:
