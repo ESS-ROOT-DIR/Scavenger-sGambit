@@ -1,0 +1,98 @@
+extends Node3D
+## Bulwark shield bubble visual, Hero port. Self-detecting: finds a
+## sibling Health node (shield/shield_max) under the same body and
+## renders the bubble around it. No scene wiring needed beyond
+## add_child. Invisible at zero shield, alpha tracks fraction,
+## pulses when a hit is soaked, flashes on break, shimmers on refill.
+
+var _health: Node = null
+var _mesh: MeshInstance3D
+var _mat: StandardMaterial3D
+var _last_shield := -1.0
+var _pulse := 0.0
+var _break_flash := 0.0
+var _time := 0.0
+var stats := {"pulses": 0, "breaks": 0, "refills": 0}
+
+func _ready() -> void:
+	_mesh = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.05
+	sphere.height = 2.1
+	sphere.radial_segments = 24
+	sphere.rings = 12
+	_mesh.mesh = sphere
+	_mat = StandardMaterial3D.new()
+	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat.albedo_color = Color(0.45, 0.75, 1.0, 0.0)
+	_mat.emission_enabled = true
+	_mat.emission = Color(0.35, 0.65, 1.0)
+	_mat.emission_energy_multiplier = 0.7
+	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mesh.material_override = _mat
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh.position = Vector3(0, 1.0, 0)
+	_mesh.visible = false
+	add_child(_mesh)
+
+func bind_health(health: Node) -> void:
+	_health = health
+	_last_shield = -1.0
+
+func _find_health() -> Node:
+	if _health != null and is_instance_valid(_health):
+		return _health
+	var parent := get_parent()
+	if parent == null:
+		return null
+	for child in parent.get_children():
+		if "shield" in child and "shield_max" in child:
+			_health = child
+			return child
+	return null
+
+func shield_fraction() -> float:
+	var health := _find_health()
+	if health == null or float(health.shield_max) <= 0.0:
+		return 0.0
+	return clampf(float(health.shield) / float(health.shield_max), 0.0, 1.0)
+
+func bubble_visible() -> bool:
+	return _mesh != null and _mesh.visible
+
+func bubble_alpha() -> float:
+	return _mat.albedo_color.a if _mat != null else 0.0
+
+func _process(delta: float) -> void:
+	tick(delta)
+
+func tick(delta: float) -> void:
+	_time += delta
+	var health := _find_health()
+	if health == null:
+		_mesh.visible = false
+		return
+	var shield := float(health.shield)
+	if _last_shield >= 0.0:
+		if shield < _last_shield - 0.01:
+			_pulse = 1.0
+			stats["pulses"] += 1
+			if shield <= 0.0 and _last_shield > 0.0:
+				_break_flash = 1.0
+				stats["breaks"] += 1
+		elif shield > _last_shield + 0.01:
+			stats["refills"] += 1
+	_last_shield = shield
+	_pulse = maxf(_pulse - delta * 5.0, 0.0)
+	_break_flash = maxf(_break_flash - delta * 3.0, 0.0)
+	var frac := shield_fraction()
+	_mesh.visible = frac > 0.0 or _break_flash > 0.0
+	if not _mesh.visible:
+		return
+	var breathe := 1.0 + sin(_time * 2.2) * 0.02
+	var scale_factor := breathe * (1.0 + _pulse * 0.10 + _break_flash * 0.35)
+	_mesh.scale = Vector3.ONE * scale_factor
+	var alpha := 0.10 + frac * 0.22 + _pulse * 0.30 + _break_flash * 0.45
+	_mat.albedo_color = Color(0.45, 0.75, 1.0, clampf(alpha, 0.0, 0.85))
+	_mat.emission_energy_multiplier = 0.7 + _pulse * 1.6 + _break_flash * 2.5

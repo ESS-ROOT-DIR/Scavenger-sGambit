@@ -1933,7 +1933,12 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.15 if _class_id == "archer" else 0.10 if _class_id == "phantom" else 0.0)
 	_abilities.crit_mult = 2.0 + _effect("crit_mult")
 	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 1.5 if _class_id == "phantom" else 0.0)
-	_abilities.projectile_speed_scale = 1.5 if _class_id in ["mage", "archer", "starfall"] else 1.0
+	_abilities.projectile_speed_scale = (1.5 if _class_id in ["mage", "archer", "starfall"] else 1.0) * (1.0 + _effect("projectile_speed"))
+	_player_attacker.secondary_damage_scale = 1.0 + _effect("secondary_damage")
+	_abilities.dash_chance = _effect("dash_chance")
+	_abilities.crouch_crit = _effect("crouch_crit") > 0.0
+	_abilities.thorns = _effect("thorns") > 0.0
+	_abilities.ambush = _effect("ambush") > 0.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_player_health.armor = _abilities.armor
 	var shield_want := _effect("shield")
