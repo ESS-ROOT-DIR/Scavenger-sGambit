@@ -1640,7 +1640,6 @@ func _show_class_select() -> void:
 		_show_endless_prize_popup()
 		return
 	_panel_button("God / Seeds / Difficulty", true, _show_match_settings)
-	_panel_button("Ad: Watch for +50 shards (not wired yet)", false, func() -> void: pass)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 ## Morning congrats popup: ten total Nightmare endless days
