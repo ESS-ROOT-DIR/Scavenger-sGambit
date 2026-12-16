@@ -817,10 +817,6 @@ var _pc_marker: MeshInstance3D
 func _toggle_test_mode() -> void:
 	_test_mode = not _test_mode
 	if _test_mode:
-		meta.seeds = maxi(meta.seeds, 99)
-		meta.water_can = meta.water_can_capacity()
-		meta.meals = maxi(meta.meals, 9)
-		meta.bait = maxi(meta.bait, 99)
 		if _pc_marker == null:
 			var torus := TorusMesh.new()
 			torus.inner_radius = 0.55
@@ -1051,8 +1047,7 @@ func _on_button(kind: String) -> void:
 			pond.state() != "idle")
 		match str(pond_action.get("action", "none")):
 			"fill_can":
-				meta.water_can = meta.water_can_capacity()
-				_say("Filled watering can (%d/%d)" % [
+						_say("Filled watering can (%d/%d)" % [
 					meta.water_can, meta.water_can_capacity()])
 			"fish_press":
 				_show_tool("fishing_rod", 2.0)

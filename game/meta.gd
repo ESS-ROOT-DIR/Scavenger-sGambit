@@ -212,10 +212,10 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	var raw_state: Variant = parsed.get("rival_state", null)
 	rival_state = raw_state if raw_state is Dictionary else {}
 	farm_wipe_v = int(parsed.get("farm_wipe_v", 0))
-	if farm_wipe_v < 1:
+	if farm_wipe_v < 2:
 		# Micheal 2026-12-16: wipe inventory and farm state once.
 		# Fresh spawn has nothing. Runs, victories, gold kept.
-		farm_wipe_v = 1
+		farm_wipe_v = 2
 		seeds = 0
 		bait = 0
 		bait_stock = {}
