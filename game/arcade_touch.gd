@@ -110,21 +110,6 @@ func _input(event: InputEvent) -> void:
 
 func _press(index: int, at: Vector2) -> void:
 	var all := buttons()
-	# D-pad cross: plus shape joining the four arms.
-	var center: Vector2 = (all["up"][0] + all["down"][0]) * 0.5
-	var arm: float = all["up"][1]
-	var reach: float = center.distance_to(all["up"][0]) + arm
-	var cross := Color(0, 0, 0, 0.34)
-	draw_rect(Rect2(center - Vector2(arm * 0.66, reach),
-		Vector2(arm * 1.32, reach * 2.0)), cross)
-	draw_rect(Rect2(center - Vector2(reach, arm * 0.66),
-		Vector2(reach * 2.0, arm * 1.32)), cross)
-	for dir_name in ["up", "down", "left", "right"]:
-		draw_circle(all[dir_name][0], arm * 0.66, cross)
-	draw_circle(center, arm * 0.34,
-		Color(1, 1, 1, 0.16))
-	draw_arc(center, arm * 0.34, 0, TAU, 32,
-		Color(1, 1, 1, 0.35), 2.0)
 	for name in all:
 		if at.distance_to(all[name][0]) <= all[name][1]:
 			if name == "back":
