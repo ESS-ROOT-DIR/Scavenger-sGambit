@@ -169,7 +169,7 @@ func _show_classes(endless: bool) -> void:
 		var b := _btn(label, endless and owned)
 		if not owned:
 			_add_lock(b)
-		b.custom_minimum_size = Vector2(240, 56)
+		b.custom_minimum_size = Vector2(240, 72)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
 		var class_id := str(row["id"])
