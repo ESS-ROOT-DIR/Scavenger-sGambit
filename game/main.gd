@@ -3257,7 +3257,6 @@ func _on_player_died() -> void:
 	if _run_over or _player_dying:
 		return
 	_player_dying = true
-	_run_over = true
 	_shake = 0.5
 	_player.set_physics_process(false)
 	var anim := _body_anim(_player)
