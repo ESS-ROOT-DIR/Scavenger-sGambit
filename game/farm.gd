@@ -877,10 +877,16 @@ func _on_button(kind: String) -> void:
 		elif stage == "full":
 			plot.state = PlotStages.advance(stage, "harvest")
 			plot["watered"] = false
-			meta.farm_herbs += 2
+			var crop_kind := str(plot.get("seed_kind", "herb"))
+			meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + 2
+			if crop_kind == "herb":
+				meta.farm_herbs += 2
+			pond.bait_stock.add("worm", 1)
+			_sync_bait()
 			var got := randi_range(0, 3)
 			meta.seeds += got
-			_say("Picked +2 herbs +%d seeds (seeds %d). Plot empty." % [got, meta.seeds])
+			_say("Picked +2 %s +%d seeds +1 worm. Plot empty." % [
+				crop_kind.replace("_", " "), got])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
@@ -919,6 +925,11 @@ func _refresh_pond_prompt() -> void:
 		pond.bait_count(), pond.rod_id, pond.selected_bait,
 		pond.state())
 	hud_prompt.text = str(hud["prompt"])
+
+## Keep meta bait mirrors in step with the pond adapter stock.
+func _sync_bait() -> void:
+	meta.bait_stock = pond.serialize()["bait_stock"]
+	meta.bait = pond.bait_count("worm")
 
 var bag_panel: PanelContainer
 func _show_bag() -> void:
@@ -990,6 +1001,34 @@ func _show_bag() -> void:
 			bag_panel.visible = false
 			_say(str(bought["message"]) + ". Selected for fishing."))
 		vbox.add_child(bait_b)
+	var bread_b := Button.new()
+	bread_b.text = "🍞 Bake bread bait x3 — 1 gold wheat (have %d wheat, %d bread)" % [
+		int(meta.crop_stock.get("gold_wheat", 0)), pond.bait_count("bread")]
+	bread_b.pressed.connect(func() -> void:
+		if int(meta.crop_stock.get("gold_wheat", 0)) < 1:
+			_say("No gold wheat. Plant wheat seed, harvest it, bake bait.")
+			return
+		meta.crop_stock["gold_wheat"] = int(meta.crop_stock["gold_wheat"]) - 1
+		pond.bait_stock.add("bread", 3)
+		_sync_bait()
+		meta.save_meta()
+		bag_panel.visible = false
+		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
+	vbox.add_child(bread_b)
+	var grub_b := Button.new()
+	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
+		int(meta.fish_stock.get("eel", 0)), pond.bait_count("glow_grub")]
+	grub_b.pressed.connect(func() -> void:
+		if int(meta.fish_stock.get("eel", 0)) < 1:
+			_say("No eel. Catch one on the dock first.")
+			return
+		meta.fish_stock["eel"] = int(meta.fish_stock["eel"]) - 1
+		pond.bait_stock.add("glow_grub", 2)
+		_sync_bait()
+		meta.save_meta()
+		bag_panel.visible = false
+		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
+	vbox.add_child(grub_b)
 	if meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
 		bucket_b.text = "🪣 Buy big water bucket (9 charges) — %d embers (have %d)" % [

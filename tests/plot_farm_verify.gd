@@ -110,7 +110,7 @@ func _init() -> void:
 	farm._on_button("Use")
 	check("final pick clears empty",
 		farm.meta.farm_plots[0].state == "empty"
-		and farm.meta.farm_herbs == herbs_before + 2,
+		and int(farm.meta.crop_stock.get("ember_pepper", 0)) == 2,
 		farm.meta.farm_plots[0])
 	# Epic hoe halves tend time; bucket tiers 3/9/24.
 	check("base tend 30s", farm.tend_seconds() == 30.0)
@@ -150,7 +150,9 @@ func _init() -> void:
 		and farm.meta.bait == 3, farm.meta.bait)
 	farm.player.position = Vector3(dock_at.x, 1.0, dock_at.y)
 	farm._on_button("Use")
-	check("dock fishes, spends one bait", farm.meta.bait == 2, farm.meta.bait)
+	check("dock Use starts cast", farm.pond.state() != "idle",
+		farm.pond.state())
+	farm._on_button("Interact")
 	farm.meta.water_can = 0
 	farm._on_button("Interact")
 	check("dock interact does not fill can", farm.meta.water_can == 0)
@@ -159,11 +161,38 @@ func _init() -> void:
 	farm._show_bag()
 	var bought := false
 	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if "Buy worms" in node.text:
+		if "Buy Worm" in node.text:
 			node.pressed.emit()
 			bought = true
-	check("buy worms spends 20 gold, +10 bait",
-		bought and farm.meta.gold == 5 and farm.meta.bait == 12,
+	check("buy worms spends gold, +5 bait",
+		bought and farm.meta.gold == 15 and farm.meta.bait == 6,
 		[farm.meta.gold, farm.meta.bait])
+	# Bait crafting: wheat harvest -> bread bait, eel -> glow grub.
+	farm.meta.farm_plots[0] = {"state": "full", "seed_kind": "gold_wheat"}
+	farm._refresh_crops()
+	var worms_before: int = farm.pond.bait_count("worm")
+	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.2, 0.5)
+	farm._on_button("Use")
+	check("wheat harvest stocks wheat + worm",
+		int(farm.meta.crop_stock.get("gold_wheat", 0)) == 2
+		and farm.pond.bait_count("worm") == worms_before + 1,
+		farm.meta.crop_stock)
+	farm.meta.fish_stock["eel"] = 1
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Bake bread" in node.text:
+			node.pressed.emit()
+	check("bake bread bait from wheat",
+		farm.pond.bait_count("bread") == 3
+		and int(farm.meta.crop_stock.get("gold_wheat", 0)) == 1,
+		farm.pond.bait_count("bread"))
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "glow grub" in node.text:
+			node.pressed.emit()
+	check("craft glow grub from eel",
+		farm.pond.bait_count("glow_grub") == 2
+		and int(farm.meta.fish_stock.get("eel", 0)) == 0,
+		farm.pond.bait_count("glow_grub"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
