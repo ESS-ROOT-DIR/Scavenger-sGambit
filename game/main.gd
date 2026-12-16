@@ -2334,15 +2334,16 @@ func _use_loadout(kind: String) -> void:
 	var at: int = _meta.loadout.find(kind)
 	if at < 0 or not _started:
 		return
+	if kind in ["potion", "meal"] and not _consumable_ready():
+		_show_toast("Consumable cooldown.")
+		return # refusal never consumes
 	_meta.loadout.remove_at(at)
 	_meta.save_meta()
 	if kind == "potion":
-		if not _consumable_ready():
-			_show_toast("Consumable cooldown.")
-			return
 		_start_consumable_gcd()
 		_apply_potion()
 	elif kind == "meal":
+		_start_consumable_gcd()
 		_apply_meal()
 
 func _show_farm() -> void:
@@ -4089,12 +4090,8 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 	_hotbar.bind(_bag, _player)
 	_hotbar.consumable_requested.connect(func(id: String) -> void:
 		if id == "cooked_meat":
-			_consumable_ready_at = Time.get_ticks_msec() + 1000
-			if _bag.remove("cooked_meat", 1):
-				_meat_hot_left = HealRules.MEAT_SECONDS
-				_show_toast("Eating: 50% heal over 12s.")
+			_use_cooked_meat()
 		elif id == "bandage":
-			_consumable_ready_at = 0
 			_use_bandage())
 	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
 		_equipped = _player_attacker.weapon
