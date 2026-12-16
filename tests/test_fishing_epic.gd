@@ -206,5 +206,19 @@ func _init() -> void:
 			"friendship": 999}).ok
 		and Gifts.can_grant({"disposition": "friendly",
 			"friendship": 800}).ok)
+	var m := {"has_epic_rod": false, "gold": 10, "shards": 10}
+	var g1 := Gifts.grant(m, "epic_fishing_rod",
+		{"disposition": "friendly", "friendship": 800})
+	m.merge(g1.set, true)
+	var g2 := Gifts.grant(m, "epic_fishing_rod",
+		{"disposition": "friendly", "friendship": 900})
+	var g3 := Gifts.grant({"has_epic_rod": false}, "epic_fishing_rod",
+		{"disposition": "nemesis", "friendship": 9999})
+	check("epic gift e2e: field live, grants free, nemesis never",
+		str(Gifts.GIFTS.epic_fishing_rod.field) == "has_epic_rod"
+		and g1.granted and m.has_epic_rod and m.gold == 10
+		and m.shards == 10 and g2.already_owned
+		and g2.set.is_empty() and not g3.granted
+		and Epic.best_rod(m.has_epic_rod, false, "twig") == "epic")
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

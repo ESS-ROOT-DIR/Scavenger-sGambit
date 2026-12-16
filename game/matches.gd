@@ -158,6 +158,9 @@ func _show_shard_shop() -> void:
 				if grant == "": grant = "class_" + cid
 				if grant not in _meta.unlocks: _meta.unlocks.append(grant)
 				_meta.save_meta()
+				b.text = "UNLOCKED: %s" % cid.capitalize()
+				b.modulate = Color(1.4, 1.2, 0.6)
+				await get_tree().create_timer(0.8).timeout
 			_show_shard_shop())
 		if b.disabled and not bool(row["owned"]):
 			_add_lock(b)

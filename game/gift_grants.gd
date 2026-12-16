@@ -21,9 +21,9 @@ const EPIC_CAN_TIER := 2 ## WATER_CAN_TIERS[2] == 24 charges
 
 const GIFTS := {
 	"home_pc": {"title": "Home PC", "field": "has_home_pc"},
-	"epic_fishing_rod": {"title": "Epic Fishing Rod", "field": ""},
+	"epic_fishing_rod": {"title": "Epic Fishing Rod", "field": "has_epic_rod"},
 	"epic_hoe": {"title": "Epic Hoe and Watering Can", "field": "has_epic_hoe"},
-	"epic_frying_pan": {"title": "Epic Frying Pan Cook Set", "field": ""},
+	"epic_frying_pan": {"title": "Epic Frying Pan Cook Set", "field": "has_cook_set"},
 	"sprinkler": {"title": "Legendary Sprinkler Plot Tender", "field": "has_sprinkler"},
 }
 
