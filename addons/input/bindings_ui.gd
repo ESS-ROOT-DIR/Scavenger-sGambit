@@ -10,6 +10,7 @@ extends Control
 signal closed
 
 const Bindings := preload("bindings.gd")
+const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 
 var _bindings: Resource
 var _list: VBoxContainer
@@ -26,6 +27,7 @@ func _ready() -> void:
 	add_child(_panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	FatScrollbar.apply(scroll)
 	_panel.add_child(scroll)
 	var box := VBoxContainer.new()
 	_box = box
@@ -129,7 +131,7 @@ func _apply_scale() -> void:
 func _fit_panel(vp: Vector2, f: float) -> void:
 	var w := minf(560.0 * f, vp.x - 48.0)
 	if _box:
-		_box.custom_minimum_size = Vector2(w, 0)
+		_box.custom_minimum_size = Vector2(w - FatScrollbar.WIDTH, 0)
 	var content := _box.get_combined_minimum_size() if _box else Vector2.ZERO
 	var h := minf(content.y, vp.y - 48.0)
 	h = maxf(h, 120.0 * f)

@@ -54,3 +54,7 @@ the next sync from the toolbox knows what diverged and why.
   assets repo copy is the one that diverged. game/
   arcade_gym_2d.gd/.tscn port demo/gym_2d; tests/
   test_2d_port.gd ports hero3d test_2d, 12/12 green.
+- addons/input/bindings_ui.gd + addons/save/settings_ui.gd local
+  divergence 2026-12-16: fat-finger scrollbar via
+  game/fat_scrollbar.gd (48px, matches main HUD panel), panel
+  fit subtracts bar width so content does not run under it.

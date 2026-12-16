@@ -9,6 +9,8 @@ signal applied
 signal locale_requested(code: String)
 signal controls_requested
 
+const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+
 var _settings: Resource
 var _sfx: HSlider
 var _music: HSlider
@@ -32,6 +34,7 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	FatScrollbar.apply(scroll)
 	_panel.add_child(scroll)
 	var box := VBoxContainer.new()
 	_box = box
@@ -222,7 +225,7 @@ func _fit_panel(vp: Vector2, f: float) -> void:
 	# Measure the list at the panel width, so wrapped labels do not inflate
 	# the height by measuring at their narrowest.
 	if _box:
-		_box.custom_minimum_size = Vector2(w, 0)
+		_box.custom_minimum_size = Vector2(w - FatScrollbar.WIDTH, 0)
 	var content := _box.get_combined_minimum_size() if _box else Vector2.ZERO
 	var h := minf(content.y, vp.y - 24.0)
 	h = maxf(h, 120.0 * f)
