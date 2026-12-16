@@ -57,10 +57,6 @@ func _show_menu() -> void:
 	var endless := _btn("✨ Endless ✨", true)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
-	var diff := _btn("Difficulty")
-	diff.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	diff.pressed.connect(_show_difficulty)
-	_root.add_child(diff)
 	var back := _btn("Back")
 	back.custom_minimum_size = Vector2(0, 64)
 	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)

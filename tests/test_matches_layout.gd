@@ -8,7 +8,8 @@ func _init() -> void:
 	var checks := {
 		"menu Acts": src.contains('"Acts"'),
 		"menu Endless gold": src.contains('"✨ Endless ✨", true'),
-		"menu Difficulty": src.contains('"Difficulty"'),
+		"all difficulty buttons": src.contains("DIFFICULTY_NAMES"),
+		"no single difficulty button": not src.contains('_btn("Difficulty")'),
 		"no ad button": not src.contains("Ad:"),
 		"no God combined": not src.contains("God / Seeds"),
 		"class uniform 460x72": src.contains("Vector2(460, 72)"),
