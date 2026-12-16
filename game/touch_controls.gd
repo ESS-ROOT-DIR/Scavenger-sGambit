@@ -138,9 +138,7 @@ func _draw() -> void:
 			draw_texture_rect(aicon,
 				Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				false, Color(1, 1, 1, 0.8 if pressed else 1.0))
-			draw_string(font, at + Vector2(-r, r * 0.78), label,
-				HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(20 * f),
-				Color(1, 1, 1, 0.95))
+			# No text label: the image tells the story.
 			continue
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(24 * f),

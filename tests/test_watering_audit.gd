@@ -1,0 +1,75 @@
+extends SceneTree
+## Watering interactions audit: rain, ad boost tiers,
+## walk-away interrupt, tab-out wall clock. Positive controls.
+var failures := 0
+func check(cond: bool, label: String) -> void:
+	print(("PASS " if cond else "FAIL ") + label)
+	if not cond: failures += 1
+func _init() -> void:
+	var FW = load("res://game/farm_weather.gd")
+	# Ad boost -2s every tier, legendary floor.
+	var meta = load("res://game/meta.gd").new()
+	meta.ad_boost_until = int(Time.get_unix_time_from_system()) + 600
+	var expect := [8.0, 6.0, 0.5]
+	for tier in 3:
+		meta.can_tier = tier
+		check(meta.water_seconds() == expect[tier],
+			"ad boost tier %d watering %ss" % [tier, expect[tier]])
+	meta.ad_boost_until = 0
+	meta.can_tier = 0
+	check(meta.water_seconds() == 10.0, "positive control no boost base 10s")
+
+	var farm = load("res://game/farm.tscn").instantiate()
+	root.add_child(farm)
+	await process_frame
+	await process_frame
+	# Rain auto-water: find a seeded rain day, seeded plot
+	# advances free, can charge untouched.
+	var rain_day := -1
+	for d in 120:
+		if FW.rain_hours_between(777, d * FW.DAY_SEC,
+				(d + 1) * FW.DAY_SEC - 1) > 0.0:
+			rain_day = d
+			break
+	check(rain_day >= 0, "positive control rain day exists seed 777")
+	farm.meta.world_seed = 777
+	farm.farm_day = rain_day
+	farm.meta.water_can = 2
+	farm.meta.farm_plots[0] = {"state": "seeded", "seed_kind": "herb"}
+	farm._apply_weather_to_plots()
+	# game_now is real clock; rain check uses farm_day window
+	# to game_now, so only assert when window covers shower.
+	var hrs: float = FW.rain_hours_between(777,
+		rain_day * FW.DAY_SEC,
+		FW.game_unix(int(Time.get_unix_time_from_system()),
+			farm.meta.season_start_unix))
+	if hrs > 0.0:
+		check(str(farm.meta.farm_plots[0].state) == "watered",
+			"rain advances seeded to watered")
+		check(farm.meta.water_can == 2, "rain spends no can charge")
+	else:
+		print("NOTE rain window not covering game_now, hrs=", hrs)
+	# Walk-away: charge spent at start, stage not advanced.
+	farm.meta.ad_boost_until = 0
+	farm.meta.can_tier = 0
+	farm.meta.water_can = 3
+	farm.meta.farm_plots[1] = {"state": "seeded", "seed_kind": "herb"}
+	farm.player.position = farm.plot_pos[1] + Vector3(0.5, 0, 0)
+	farm._on_button("Action")
+	check(farm.water_plot == 1, "watering started at seeded plot")
+	check(farm.meta.water_can == 2, "charge spent at watering start")
+	farm.player.position += Vector3(10, 0, 0)
+	farm._update_water(0.016)
+	check(farm.water_plot == -1, "walk-away interrupts watering")
+	check(str(farm.meta.farm_plots[1].state) == "seeded",
+		"interrupted watering does not advance stage")
+	check(farm.meta.water_can == 2, "interrupted charge stays spent")
+	# Tab-out wall clock completes.
+	farm.player.position = farm.plot_pos[1] + Vector3(0.5, 0, 0)
+	farm._on_button("Action")
+	farm.water_start_unix = Time.get_unix_time_from_system() - 11.0
+	farm._update_water(0.016)
+	check(str(farm.meta.farm_plots[1].state) == "watered",
+		"tab-out 11s wall clock completes 10s watering")
+	print("failures: ", failures)
+	quit(1 if failures else 0)
