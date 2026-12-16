@@ -1409,4 +1409,69 @@ func _show_bag(mode: String = "bag") -> void:
 				_refresh_hud()
 				_say("Creative +1 %s in bag" % id if id != "" else "Creative added"))
 			dev_grid.add_child(dev_b)
+	if mode == "bag" and _test_mode:
+		# Creative gear: everything non-match, buyable or gift.
+		var gear_title := Label.new()
+		gear_title.text = "🧪 Creative gear: click grants it"
+		vbox.add_child(gear_title)
+		var gear_grid := GridContainer.new()
+		gear_grid.columns = 3
+		vbox.add_child(gear_grid)
+		var gear_items := [
+			["🪣 Can 9 (shop)", "can9"], ["🪣 Can 24 (friendship)", "can24"],
+			["⛏️ Shop hoe 25s", "shop_hoe"], ["⛏️ Epic hoe + can", "epic_hoe"],
+			["💦 Sprinkler legendary", "sprinkler"], ["🖥️ Home PC", "pc"],
+			["🎣 Epic rod", "rod"], ["🍳 Cook set epic", "cook"],
+			["🔥 Furnace", "furnace"], ["🌱 Plot +1", "plot"],
+			["🏆 Victory +1 (gate)", "victory"],
+			["🕹️ All cartridges", "carts"],
+			["🧹 Reset gear", "reset_gear"]]
+		for item in gear_items:
+			var gear_b := Button.new()
+			gear_b.text = str(item[0])
+			var gear_id: String = item[1]
+			gear_b.pressed.connect(func() -> void:
+				match gear_id:
+					"can9":
+						meta.can_tier = maxi(meta.can_tier, 1)
+					"can24":
+						meta.can_tier = 2
+					"shop_hoe":
+						meta.hoe_tier = 1
+					"epic_hoe":
+						meta.has_epic_hoe = true
+						meta.can_tier = 2
+					"sprinkler":
+						meta.has_sprinkler = true
+					"pc":
+						meta.has_home_pc = true
+					"rod":
+						meta.has_epic_rod = true
+					"cook":
+						meta.has_cook_set = true
+					"furnace":
+						meta.furnace = true
+					"plot":
+						meta.plot_count = mini(meta.plot_count + 1, 48)
+					"victory":
+						meta.victories += 1
+					"carts":
+						meta.owned_cartridges = ["pond_hopper", "herb_dash",
+							"stick_fighter", "koi_keeper", "rival_racer",
+							"mail_runner", "nemesis_duel", "friendship_farm",
+							"winter_hearth", "eclipse_runner", "apex_arcade",
+							"starfall_saga"]
+					"reset_gear":
+						meta.can_tier = 0
+						meta.hoe_tier = 0
+						meta.has_epic_hoe = false
+						meta.has_sprinkler = false
+						meta.has_home_pc = false
+						meta.has_epic_rod = false
+						meta.has_cook_set = false
+						meta.furnace = false
+				meta.save_meta()
+				_refresh_hud()
+				_say("Creative granted: %s (re-enter farm to see structures)" % gear_id))
+			gear_grid.add_child(gear_b)
 	ui.add_child(bag_panel)

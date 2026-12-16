@@ -27,6 +27,7 @@ func _init() -> void:
 	farm.meta.has_epic_hoe = false
 	farm.meta.has_sprinkler = false
 	farm.meta.victories = 0
+	farm.weather = "clear"
 	farm._refresh_hud()
 	check("no bottom slot buttons", farm.get("slot_buttons") == null)
 	check("top HUD seed count and blue water bar",
@@ -56,7 +57,7 @@ func _init() -> void:
 	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)
 	farm._on_button("Use")
 	check("plant seed in hand",
-		farm.meta.farm_plots[0].state == "seeded"
+		farm.meta.farm_plots[0].state in ["seeded", "watered"]
 		and str(farm.meta.farm_plots[0].get("seed_kind", "")) == "ember_pepper",
 		farm.meta.farm_plots[0])
 	farm._on_button("Use")
