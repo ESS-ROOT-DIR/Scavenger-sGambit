@@ -26,6 +26,9 @@ func _init() -> void:
 		"responsive center": src.contains("CenterContainer"),
 		"difficulty width half": src.contains("Vector2(220, 56)"),
 		"same class screen acts endless": src.contains("_show_classes(false)") and src.contains("_show_classes(true)"),
+		"overlays cleared on transition": src.contains("_add_overlay(diffs)") and src.contains("_add_overlay(back)") and src.contains("_add_overlay(stack)") and src.contains("_overlays.clear()"),
+		"pressed fades no arrow no purple": src.contains('add_theme_stylebox_override("pressed", faded)'),
+		"difficulty display order normal hard hell nightmare": src.contains("for di in [0, 1, 3, 2]:"),
 	}
 	var fails := 0
 	for name in checks:
