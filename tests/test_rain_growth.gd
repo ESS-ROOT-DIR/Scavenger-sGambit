@@ -30,5 +30,9 @@ func _init() -> void:
 	check("fertilizer plus four tends finishes", PlotStages.clock_progress(fert, now) >= 1.0)
 	var fert_only := base.duplicate(); fert_only.fertilized = true
 	check("fertilizer alone cuts 20pct", absf(PlotStages.clock_progress(fert_only, now) - 0.2) < 0.001)
+	check("shop tend cut three finish", PlotStages.tend_cut_for_tier(1) * 3.0 >= 1.0)
+	check("legendary tend cut two finish", PlotStages.tend_cut_for_tier(2) * 2.0 >= 1.0)
+	var shop := base.duplicate(); shop.tend_cut_total = PlotStages.tend_cut_for_tier(1) * 3.0
+	check("shop three tends clock full", PlotStages.clock_progress(shop, now) >= 1.0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

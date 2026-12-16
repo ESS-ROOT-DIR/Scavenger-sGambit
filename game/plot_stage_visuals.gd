@@ -45,8 +45,14 @@ const PLOT_SIZE := 1.4
 static func normalize_stage(stage: String) -> String:
 	return stage if stage in STAGES else "empty"
 
-## Half-grown clock progress 0..1: elapsed real time plus 20%
-## per tend cut. Plot carries half_at (unix) and tend_cuts.
+## Tend cut by hoe tier (Micheal): base 20% five tends, shop
+## 33.34% three tends, legendary 50% two tends.
+const TEND_CUT_BY_TIER := [0.2, 0.3334, 0.5]
+static func tend_cut_for_tier(tier: int) -> float:
+	return float(TEND_CUT_BY_TIER[clampi(tier, 0, 2)])
+
+## Half-grown clock progress 0..1: elapsed real time plus tend
+## cuts. Plot carries half_at, tend_cuts, tend_cut_total.
 static func clock_progress(plot: Dictionary, now: int,
 		span: int = HALF_GROW_SECONDS) -> float:
 	if str(plot.get("state", "")) != "half":
@@ -54,7 +60,7 @@ static func clock_progress(plot: Dictionary, now: int,
 	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
 	var real_span := int(plot.get("grow_span", span))
 	return clampf(float(elapsed) / float(maxi(1, real_span))
-		+ float(int(plot.get("tend_cuts", 0))) * TEND_CUT
+		+ maxf(float(plot.get("tend_cut_total", 0.0)), float(int(plot.get("tend_cuts", 0))) * TEND_CUT)
 		+ (FERTILIZER_CUT if bool(plot.get("fertilized", false)) else 0.0)
 		+ minf(maxf(float(plot.get("rain_bonus", 0.0)),
 			float(int(plot.get("rain_cuts", 0))) * RAIN_CUT), RAIN_CUT_CAP),

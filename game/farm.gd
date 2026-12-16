@@ -837,22 +837,27 @@ func _update_tend(delta: float) -> void:
 			plot.state = "half"
 			plot["half_at"] = int(Time.get_unix_time_from_system())
 			plot["tend_cuts"] = 0
+			plot["tend_cut_total"] = 0.0
 			plot["rain_cuts"] = 0
 			plot["rain_bonus"] = 0.0
 			plot["rain_credited_unix"] = 0
 			plot["rain_credited_day"] = -1
 			_say("Plot %d half grown. Clock running, tend to cut it." % (i + 1))
 		elif stage == "half":
-			# Tend at half cuts 20% of the clock. Five cuts finish.
+			# Tend cut by hoe tier: base 20% x5, shop 33.34% x3,
+			# legendary 50% x2 (Micheal).
+			var tier := 2 if meta.has_epic_hoe else (1 if meta.hoe_tier >= 1 else 0)
+			var cut := PlotStages.tend_cut_for_tier(tier)
 			plot["tend_cuts"] = int(plot.get("tend_cuts", 0)) + 1
+			plot["tend_cut_total"] = float(plot.get("tend_cut_total", 0.0)) + cut
 			var progress := PlotStages.clock_progress(plot,
 				int(Time.get_unix_time_from_system()))
 			if progress >= 1.0:
 				plot.state = "full"
 				_say("Plot %d full grown. Pick it." % (i + 1))
 			else:
-				_say("Plot %d half grown %d%%. Tend cuts 20%%." % [
-					i + 1, int(progress * 100.0)])
+				_say("Plot %d half grown %d%%. Tend cut %d%%." % [
+					i + 1, int(progress * 100.0), int(cut * 100.0)])
 		meta.farm_plots[i] = plot
 		meta.save_meta()
 		_refresh_crops()
@@ -1170,6 +1175,7 @@ func _on_button(kind: String) -> void:
 					plot["watered"] = true
 					plot["half_at"] = int(Time.get_unix_time_from_system())
 					plot["tend_cuts"] = 0
+					plot["tend_cut_total"] = 0.0
 					plot["rain_cuts"] = 0
 					plot["rain_bonus"] = 0.0
 					plot["rain_credited_unix"] = 0
