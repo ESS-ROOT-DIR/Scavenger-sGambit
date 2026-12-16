@@ -743,8 +743,9 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = ("+%d %s from ad reward." % [
-			int(result["amount"]), str(result["currency"])]) \
+		hud_prompt.text = ("+%d %s +%d shards from ad reward." % [
+			int(result["amount"]), str(result["currency"]),
+			int(result.get("shards", 0))]) \
 			if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])
 	_refresh_hud()
 

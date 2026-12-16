@@ -3,7 +3,9 @@ extends RefCounted
 ## Charter rule 8: rewarded and opt-in only, never during a match,
 ## never on a death screen, never forced. Every button states the
 ## exact reward and claims left before the tap. Grants are gold or
-## gems only: never shards, never power, never friendship.
+## gems plus a small shard trickle (Micheal 2026-12-16): never
+## power, never friendship. Shards stay unsold; ads are the one
+## capped exception, 17/day max across every hook.
 ##
 ## Anti-cheat, never cheat: only the ad SDK rewarded callback may
 ## claim, with its impression id. Impressions grant exactly once,
@@ -16,13 +18,13 @@ extends RefCounted
 ## the client half and never grants on its own say-so in release.
 
 const PLACEMENTS := {
-	"farm_gold": {"context": "farm", "currency": "gold", "amount": 250,
+	"farm_gold": {"context": "farm", "currency": "gold", "amount": 250, "shards": 1,
 		"daily_cap": 3, "cooldown_sec": 3600},
-	"farm_gems": {"context": "farm", "currency": "gems", "amount": 10,
+	"farm_gems": {"context": "farm", "currency": "gems", "amount": 10, "shards": 1,
 		"daily_cap": 2, "cooldown_sec": 3600},
-	"results_gold": {"context": "results", "currency": "gold", "amount": 500,
+	"results_gold": {"context": "results", "currency": "gold", "amount": 500, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},
-	"results_gems": {"context": "results", "currency": "gems", "amount": 8,
+	"results_gems": {"context": "results", "currency": "gems", "amount": 8, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},
 }
 
@@ -55,16 +57,18 @@ static func button_label(state: Dictionary, placement_id: String,
 	if p.is_empty():
 		return ""
 	var icon := "◆" if str(p["currency"]) == "gems" else "🪙"
-	return "▶ Ad: +%d %s %s (%d left today)" % [int(p["amount"]), icon,
-		str(p["currency"]), claims_left(state, placement_id, day_key)]
+	return "▶ Ad: +%d %s %s +%d 💎 shards (%d left today)" % [
+		int(p["amount"]), icon, str(p["currency"]), int(p.get("shards", 0)),
+		claims_left(state, placement_id, day_key)]
 
 ## The one claim gate. Mutates state only on success.
-## Returns {ok, reason, currency, amount}.
+## Returns {ok, reason, currency, amount, shards}.
 static func claim(state: Dictionary, placement_id: String, context: String,
 		impression_id: String, now_unix: int, day_key: String,
 		dev: bool = false) -> Dictionary:
 	var fail := func(reason: String) -> Dictionary:
-		return {"ok": false, "reason": reason, "currency": "", "amount": 0}
+		return {"ok": false, "reason": reason, "currency": "", "amount": 0,
+			"shards": 0}
 	if not PLACEMENTS.has(placement_id):
 		return fail.call("unknown placement")
 	var p: Dictionary = PLACEMENTS[placement_id]
@@ -101,4 +105,4 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 	state["impressions"] = impressions
 	state["last_claim_unix"] = now_unix
 	return {"ok": true, "reason": "", "currency": str(p["currency"]),
-		"amount": int(p["amount"])}
+		"amount": int(p["amount"]), "shards": int(p.get("shards", 0))}

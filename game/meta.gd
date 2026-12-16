@@ -397,6 +397,7 @@ func claim_ad_reward(placement_id: String, context: String,
 			gems += int(result["amount"])
 		else:
 			gold += int(result["amount"])
+		shards += int(result.get("shards", 0))
 		save_meta()
 	return result
 

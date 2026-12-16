@@ -7,7 +7,9 @@ built under, and the test suite enforces them.
 1. Nobody can buy power. Not directly, not through a side door.
 2. Everything that affects how the game plays can be earned by playing.
    Real money buys looks and small conveniences, never progress.
-3. Soul Shards are earned only. No offer, ad, or pack ever grants them.
+3. Soul Shards are earned only and never sold. No offer or pack
+   grants them. One capped exception (Micheal 2026-12-16):
+   rewarded ads grant a small shard trickle, 17/day max.
 4. The farm is for relaxing. We never sell speed-ups, never sell
    offline-growth caps, never put a timer between you and your plants.
 5. Friendship is never for sale. No buying hearts, gifts, or rival favor.

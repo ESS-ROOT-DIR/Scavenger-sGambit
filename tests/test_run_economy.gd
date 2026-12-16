@@ -38,6 +38,8 @@ func _init() -> void:
 	check("tier 3 roll rate near 5 percent", drops > 350 and drops < 650, drops)
 	check("zero chance never drops",
 		not RunEconomy.roll_gem(0.0, rng))
+	check("gold ore instant coins pinned at 100",
+		RunEconomy.GOLD_ORE_INSTANT_COINS == 100)
 	check("duplicate heirloom weapon melts to gold",
 		RunEconomy.duplicate_weapon_gold(3) == 320)
 	print("failures: ", failures)

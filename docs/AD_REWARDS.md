@@ -22,7 +22,9 @@ claims left today before any tap:
 
 Ad gems total 44/day max, under one good match of placement
 payouts. Generous rewards stay soft (gold). Grants are gold or
-gems only: never Soul Shards, never power, never friendship,
+gems plus a small shard trickle (farm hooks +1, results +2,
+17/day max; charter rule 3 amended 2026-12-16): never power,
+never friendship,
 never farm speed-ups (charter rules 1-5).
 
 ## Dev stage
