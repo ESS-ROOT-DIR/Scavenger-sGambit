@@ -48,6 +48,10 @@ const StackScene := preload(
 	"res://game/stack_chef_scene.gd")
 const SerpentScene := preload(
 	"res://game/serpent_trail_scene.gd")
+const RiverScene := preload(
+	"res://game/river_crossing_scene.gd")
+const PaddleScene := preload(
+	"res://game/paddle_duel_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -76,6 +80,8 @@ var _formation: Node2D
 var _rockfall: Node2D
 var _stack: Node2D
 var _serpent: Node2D
+var _river: Node2D
+var _paddle: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
@@ -238,6 +244,18 @@ func _build_overlays() -> void:
 	layer.add_child(_serpent)
 	_serpent.back_requested.connect(back)
 	_serpent.game_finished.connect(_on_game_finished)
+	_river = RiverScene.new()
+	_river.name = "RiverFlagship"
+	_river.visible = false
+	layer.add_child(_river)
+	_river.back_requested.connect(back)
+	_river.game_finished.connect(_on_game_finished)
+	_paddle = PaddleScene.new()
+	_paddle.name = "PaddleFlagship"
+	_paddle.visible = false
+	layer.add_child(_paddle)
+	_paddle.back_requested.connect(back)
+	_paddle.game_finished.connect(_on_game_finished)
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -346,6 +364,12 @@ func _on_boot_finished() -> void:
 	elif _pending_game == "serpent_trail":
 		_serpent.visible = true
 		_serpent.start(seed_value)
+	elif _pending_game == "river_crossing":
+		_river.visible = true
+		_river.start(seed_value)
+	elif _pending_game == "paddle_duel":
+		_paddle.visible = true
+		_paddle.start(seed_value)
 	else:
 		_runner.visible = true
 		_touch.visible = true
@@ -364,6 +388,9 @@ func back() -> void:
 			_formation.visible = false
 			_rockfall.visible = false
 			_stack.visible = false
+			_serpent.visible = false
+			_river.visible = false
+			_paddle.visible = false
 			_touch.visible = false
 			_terminal.open(owned_ids, free_play, scores_state)
 		"terminal":
@@ -381,6 +408,8 @@ func _on_terminal_closed() -> void:
 	_rockfall.visible = false
 	_stack.visible = false
 	_serpent.visible = false
+	_river.visible = false
+	_paddle.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired
