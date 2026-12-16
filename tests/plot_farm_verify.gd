@@ -281,5 +281,17 @@ func _init() -> void:
 		and farm.meta.has_sprinkler and farm.meta.has_home_pc
 		and farm.meta.has_epic_rod and farm.meta.has_cook_set
 		and farm.meta.owned_cartridges.size() == 12)
+	var affix_before: int = farm.meta.fish_affixes.size()
+	var meals_before: int = farm.meta.meals
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if node.text in ["+1 🐟 catfish", "🌶️ Ember Stew"]:
+			node.pressed.emit()
+	check("fish click rolls visible Diablo affix",
+		farm.meta.fish_affixes.size() == affix_before + 1
+		and "catfish" in str(farm.meta.fish_affixes[-1]),
+		farm.meta.fish_affixes)
+	check("food click meal + buff",
+		farm.meta.meals == meals_before + 1
+		and farm.meta.meal_affix == "damage +12%", farm.meta.meal_affix)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -1388,6 +1388,16 @@ func _show_bag(mode: String = "bag") -> void:
 							meta.farm_herbs += 1
 					"fish":
 						meta.fish_stock[id] = int(meta.fish_stock.get(id, 0)) + 1
+						var Affixes = preload("res://game/affixes.gd")
+						var rng := RandomNumberGenerator.new()
+						rng.randomize()
+						var rolled: Dictionary = Affixes.roll(rng, "fish", id)
+						if bool(rolled.get("ok", false)):
+							meta.fish_affixes.append(
+								"%s %s" % [id, str(rolled["label"])])
+							_say("🐟 %s rolled %s %s" % [id,
+								str(rolled["title"]),
+								"+" + str(rolled["potency_pct"]) + "%"])
 					"bait":
 						pond.bait_stock.add(id, 1)
 						_sync_bait()
@@ -1409,6 +1419,36 @@ func _show_bag(mode: String = "bag") -> void:
 				_refresh_hud()
 				_say("Creative +1 %s in bag" % id if id != "" else "Creative added"))
 			dev_grid.add_child(dev_b)
+	if mode == "bag" and _test_mode:
+		# Creative foods: every recipe + fish meal, buff visible.
+		var food_title := Label.new()
+		food_title.text = "🧪 Creative foods: click = meal + buff"
+		vbox.add_child(food_title)
+		var food_grid := GridContainer.new()
+		food_grid.columns = 3
+		vbox.add_child(food_grid)
+		var foods := [
+			["🍲 Herb Meal", "meal_value +2"], ["🍵 Haste Tea", "haste +10%"],
+			["🌶️ Ember Stew", "damage +12%"], ["🍄 Shadow Broth", "stealth +25%"],
+			["⚗️ Battle Elixir", "damage+haste +10%"],
+			["❄️ Frost Ward", "ward +30%"], ["🔥 Fire Elixir", "burn 6 dps"],
+			["☠️ Rogue Poison", "poison 8 dps"],
+			["🍀 Fortune Tincture", "shards +15%"],
+			["🐟 Pond Skewer", "heal +10%"], ["🐟 Perch Fry", "damage +8%"],
+			["🐟 Carp Stew", "heal +18%"], ["🐟 Eel Glaze", "haste +12%"],
+			["🐟 Catfish Feast", "damage +15%"]]
+		for item in foods:
+			var food_b := Button.new()
+			food_b.text = str(item[0])
+			var buff: String = item[1]
+			var food_name: String = item[0]
+			food_b.pressed.connect(func() -> void:
+				meta.meals += 1
+				meta.meal_affix = buff
+				meta.save_meta()
+				_say("%s in bag. Buff: %s (meals %d)" % [
+					food_name, buff, meta.meals]))
+			food_grid.add_child(food_b)
 	if mode == "bag" and _test_mode:
 		# Creative gear: everything non-match, buyable or gift.
 		var gear_title := Label.new()
