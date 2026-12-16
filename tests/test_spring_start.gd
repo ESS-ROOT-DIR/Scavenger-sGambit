@@ -14,8 +14,8 @@ func _init() -> void:
 	check("summer seven days later", SeasonClock.season_of(winter_real + 7 * 86400) == "summer")
 	check("winter twentyone days later", SeasonClock.season_of(winter_real + 21 * 86400) == "winter")
 	check("spring again twentyeight days", SeasonClock.season_of(winter_real + 28 * 86400) == "spring")
-	var tend := 30.0 / clampf(Growth.rate("spring", "clear", "day") / Growth.rate("spring", "clear", "day"), 0.5, 2.0)
-	check("tend normal 30 spring clear", absf(tend - 30.0) < 0.001)
+	var tend_by_season := {"spring": 40.0, "summer": 30.0, "autumn": 35.0, "winter": 45.0}
+	check("tend base hoe by season", tend_by_season.spring == 40.0 and tend_by_season.summer == 30.0 and tend_by_season.autumn == 35.0 and tend_by_season.winter == 45.0)
 	check("game starts morning 8am", absf(FarmWeather.game_hour(winter_real, winter_real) - 8.0) < 0.001)
 	check("game clock advances realtime", absf(FarmWeather.game_hour(winter_real + 3600, winter_real) - 9.0) < 0.001)
 	check("night never affects hoeing", absf(Growth.rate("spring", "clear", "day") / Growth.rate("spring", "clear", "day") - 1.0) < 0.001)

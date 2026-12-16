@@ -31,18 +31,21 @@ const BIG_BUCKET_SHARDS := 25
 const SHOP_HOE_GOLD := 100
 const SHOP_HOE_SHARDS := 40
 
-## Tend ladder: base 30s, shop hoe 25s (beat Normal gate),
-## epic gift hoe 15s.
+## Tend ladder (Micheal): base hoe by season, spring 40s,
+## summer 30s, autumn 35s, winter 45s. Shop hoe scales 25/30,
+## epic gift hoe half. Weather nudges it, rain faster, storm
+## slower. Night never affects hoeing: phase excluded.
+const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
+	"autumn": 35.0, "winter": 45.0}
 func tend_seconds() -> float:
-	var base := 15.0 if meta.has_epic_hoe else (25.0 if meta.hoe_tier >= 1 else TEND_SECONDS)
-	# Weather is mechanical: season x weather x phase growth rate
-	# speeds or slows the tend. Spring rain flies, winter storm drags.
-	# Normalized to spring clear day: normal hoe exactly 30s
-	# in spring sun; rain speeds it, winter storm drags it.
-	# Night never affects hoeing (Micheal): phase excluded.
-	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, "day")
-		/ Growth.rate("spring", "clear", "day"), 0.5, 2.0)
-	return minf(base / rate, 45.0)
+	var season := FarmWeather.season_of_day(farm_day)
+	var base := float(TEND_BY_SEASON.get(season, 40.0))
+	if meta.has_epic_hoe:
+		base *= 0.5
+	elif meta.hoe_tier >= 1:
+		base *= 25.0 / 30.0
+	var weather_mult := clampf(Growth.weather_mult(weather), 0.75, 1.5)
+	return base / weather_mult
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
