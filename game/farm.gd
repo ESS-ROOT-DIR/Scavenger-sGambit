@@ -37,7 +37,10 @@ func tend_seconds() -> float:
 	var base := 15.0 if meta.has_epic_hoe else (25.0 if meta.hoe_tier >= 1 else TEND_SECONDS)
 	# Weather is mechanical: season x weather x phase growth rate
 	# speeds or slows the tend. Spring rain flies, winter storm drags.
-	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, phase), 0.5, 2.0)
+	# Normalized to spring clear day: normal hoe exactly 30s
+	# in spring sun; rain speeds it, winter storm drags it.
+	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, phase)
+		/ Growth.rate("spring", "clear", "day"), 0.5, 2.0)
 	return minf(base / rate, 45.0)
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
@@ -137,6 +140,8 @@ func _ready() -> void:
 ## pests roll per planted plot (seeded, once per day), storm and
 ## fog breed blight. Stored on the plot; tend clears, harvest pays.
 var _weather_note := ""
+var _calendar_minute := -1
+var _last_say := ""
 func _apply_weather_to_plots() -> void:
 	var watered := 0
 	var pested := 0
@@ -623,7 +628,7 @@ func _build_ui() -> void:
 	_build_hoe()
 	_refresh_hud()
 	var label := Label.new()
-	label.text = "Homestead Farm\nDay %d  %s  %s  Mail %d" % [farm_day, phase, weather, Mailbox.unread_count(meta.mail)]
+	label.text = "Homestead Farm\n" + _calendar_line()
 	status = label
 	label.position = Vector2(20,70)
 	ui.add_child(label)
@@ -898,6 +903,14 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# Calendar ticks each real minute; phase icon follows the sky.
+	var minute := int(Time.get_unix_time_from_system()) / 60
+	if minute != _calendar_minute:
+		_calendar_minute = minute
+		var t := Time.get_time_dict_from_system()
+		phase = FarmWeather.phase_of(float(t.hour) + float(t.minute) / 60.0)
+		if status and _last_say != "":
+			_say(_last_say)
 	if pond != null and pond.state() != "idle":
 		pond.set_holding(touch != null and touch.interact_held)
 		_apply_pond(pond.tick(delta * 1000.0))
@@ -968,8 +981,24 @@ func _camera_clear(target: Vector3, desired: Vector3, delta: float) -> Vector3:
 	_cam_pos = _cam_pos.lerp(goal, minf(delta * 10.0, 1.0))
 	return _cam_pos
 
+const PHASE_ICONS := {"dawn": "🌅", "day": "☀️", "dusk": "🌇", "night": "🌙"}
+const WEATHER_ICONS := {"clear": "🌤️", "rain": "🌧️", "fog": "🌫️", "storm": "⛈️"}
+
+## Farm calendar: season, month, day, clock, phase icon, weather.
+func _calendar_line() -> String:
+	var now := int(Time.get_unix_time_from_system())
+	var clock := SeasonClock.at(now)
+	var t := Time.get_time_dict_from_system()
+	return "%s %s · Day %d · %02d:%02d %s %s · %s %s · Mail %d" % [
+		str(clock.season).capitalize(), clock.month_name,
+		int(clock.day_in_season), int(t.hour), int(t.minute),
+		PHASE_ICONS.get(phase, ""), phase.capitalize(),
+		WEATHER_ICONS.get(weather, ""), weather.capitalize(),
+		Mailbox.unread_count(meta.mail)]
+
 func _say(t: String) -> void:
-	status.text = "Homestead Farm\n" + t
+	_last_say = t
+	status.text = "Homestead Farm\n" + _calendar_line() + "\n" + t
 
 ## One plot visual per stage, bed included: empty looks empty,
 ## seeded, watered, half, full. Rebuilt only when stage changes.
