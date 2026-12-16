@@ -16,6 +16,9 @@ var hud_seed: Label
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
+var tool: Node3D
+var tool_name := ""
+var tool_t := 0.0
 var tend_plot := -1
 var tend_t := 0.0
 var _clock_tick := 0.0
@@ -57,6 +60,7 @@ const FishingSelection := preload("res://game/fishing_selection.gd")
 const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
+const ToolPoses := preload("res://game/tool_poses.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
@@ -258,7 +262,13 @@ func _build_hut_interior() -> void:
 	farm_pc.rotation.y = hut_yaw
 	add_child(farm_pc)
 	farm_pc.setup(interior_refs, meta.owned_cartridges,
-		meta.owned_cartridges.is_empty(), true)
+		meta.owned_cartridges.is_empty(), true,
+		meta.cartridge_scores)
+	farm_pc.score_recorded.connect(
+		func(_summary: Dictionary,
+				_outcome: Dictionary) -> void:
+			meta.cartridge_scores = farm_pc.scores_state
+			meta.save_meta())
 
 func _build_pier() -> void:
 	var pier: Dictionary = layout["pier"]
@@ -624,6 +634,75 @@ func _build_hoe() -> void:
 	hoe.add_child(blade)
 	add_child(hoe)
 
+## Generic farm tool visual from ToolPoses data: watering can,
+## fishing rod, seed pouch. Shown briefly on the action, arms in
+## staggered forward grips, arc from the pose table.
+func _show_tool(name: String, duration: float = 1.2) -> void:
+	if tool:
+		tool.queue_free()
+	tool_name = name
+	tool_t = duration
+	tool = Node3D.new()
+	tool.name = "Tool"
+	var pose: Dictionary = ToolPoses.pose(name)
+	var body := MeshInstance3D.new()
+	if name == "watering_can":
+		var can := CylinderMesh.new()
+		can.top_radius = 0.22
+		can.bottom_radius = 0.28
+		can.height = 0.45
+		body.mesh = can
+		body.material_override = Textures.material("metal", Color(0.35, 0.55, 0.75), 0.7)
+		body.position = Vector3(0, -0.5, 0)
+		var spout := MeshInstance3D.new()
+		var spout_mesh := CylinderMesh.new()
+		spout_mesh.top_radius = 0.04
+		spout_mesh.bottom_radius = 0.07
+		spout_mesh.height = 0.7
+		spout.mesh = spout_mesh
+		spout.material_override = body.material_override
+		spout.position = Vector3(0, -0.55, -0.4)
+		spout.rotation.x = 1.1
+		tool.add_child(spout)
+	elif name == "fishing_rod":
+		var rod := CylinderMesh.new()
+		rod.top_radius = 0.015
+		rod.bottom_radius = 0.04
+		rod.height = 2.4
+		body.mesh = rod
+		body.material_override = Textures.material("bark", Color(0.4, 0.28, 0.16), 0.8)
+		body.position = Vector3(0, 0.6, -0.6)
+		body.rotation.x = -0.7
+	else:
+		var pouch := SphereMesh.new()
+		pouch.radius = 0.2
+		pouch.height = 0.4
+		body.mesh = pouch
+		body.material_override = Textures.material("cloth", Color(0.65, 0.5, 0.3), 0.9)
+		body.position = Vector3(0, -0.45, -0.2)
+	tool.add_child(body)
+	add_child(tool)
+
+func _update_tool(delta: float) -> void:
+	if tool == null or tool_t <= 0.0:
+		return
+	tool_t -= delta
+	if tool_t <= 0.0:
+		tool.visible = false
+		return
+	var pose: Dictionary = ToolPoses.pose(tool_name)
+	var swing := sin(_t * 5.0)
+	tool.position = player.position + Vector3(0, 1.3, 0) \
+		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
+		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.35
+	tool.rotation = Vector3(float(pose.arc_base) + swing * float(pose.arc_amp),
+		player.facing_yaw, 0)
+	for arm_name in ["ArmL", "ArmR"]:
+		var arm := player.find_child(arm_name, true, false) as Node3D
+		if arm:
+			var grip: float = pose.grip_l if arm_name == "ArmL" else pose.grip_r
+			arm.rotation.x = grip + swing * float(pose.grip_swing)
+
 ## One tending motion: slow hoe swings, green timer bar fills,
 ## stage advances when the bar completes. Watch it happen.
 func _start_tend(i: int) -> void:
@@ -781,6 +860,7 @@ func _process(delta: float) -> void:
 		_apply_pond(pond.tick(delta * 1000.0))
 	_refresh_pond_prompt()
 	_update_tend(delta)
+	_update_tool(delta)
 	_clock_tick += delta
 	if _clock_tick >= 1.0:
 		_clock_tick = 0.0
@@ -967,6 +1047,7 @@ func _on_button(kind: String) -> void:
 				_say("Filled watering can (%d/%d)" % [
 					meta.water_can, meta.water_can_capacity()])
 			"fish_press":
+				_show_tool("fishing_rod", 2.0)
 				_apply_pond(pond.press_use(phase))
 			"fish_cancel":
 				_apply_pond(pond.cancel())
@@ -985,6 +1066,7 @@ func _on_button(kind: String) -> void:
 			if meta.seeds <= 0:
 				_say("No seeds. Pick a seed in the bag.")
 			else:
+				_show_tool("seed_scatter")
 				meta.seeds -= 1
 				plot.state = PlotStages.advance(stage, "plant")
 				plot["seed_kind"] = hand_seed
@@ -1018,6 +1100,7 @@ func _on_button(kind: String) -> void:
 			if meta.water_can <= 0:
 				_say("Can is empty. Refill at the pond.")
 			else:
+				_show_tool("watering_can")
 				meta.water_can -= 1
 				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true

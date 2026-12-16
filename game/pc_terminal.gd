@@ -34,7 +34,8 @@ const CURSOR_PERIOD := 1.06  # classic DOS blink, seconds
 ## (the demo / first-wave shelf). Keep honest: free_play is
 ## a caller decision, named in the listing footer.
 static func entries(owned_ids: Array,
-		free_play := false) -> Array:
+		free_play := false,
+		scores: Dictionary = {}) -> Array:
 	var out: Array = []
 	for id in PLAYABLE:
 		var game: Dictionary = Catalog.GAMES[id]
@@ -43,9 +44,12 @@ static func entries(owned_ids: Array,
 			continue
 		out.append({"id": id, "title": str(game["title"]),
 			"owned": true, "playable": true,
-			"detail": "%s  %s" % [str(game["input"]),
+			"detail": "%s  %s  BEST %d" % [
+				str(game["input"]),
 				"2P CO-OP" if id == "bubble_trappers"
-					else "1P"]})
+					else "1P",
+				int(scores.get("carts", {}).get(
+					id, {}).get("best", 0))]})
 	for id in Cartridges.CATALOG:
 		if id not in owned_ids:
 			continue
@@ -57,8 +61,9 @@ static func entries(owned_ids: Array,
 	return out
 
 static func new_state(owned_ids: Array,
-		free_play := false) -> Dictionary:
-	return {"entries": entries(owned_ids, free_play),
+		free_play := false,
+		scores: Dictionary = {}) -> Dictionary:
+	return {"entries": entries(owned_ids, free_play, scores),
 		"cursor": 0, "boot": 0.0, "message": "",
 		"free_play": free_play, "typed": "",
 		"total": PLAYABLE.size() + Cartridges.CATALOG.size()}

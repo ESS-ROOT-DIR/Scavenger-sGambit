@@ -1,5 +1,7 @@
 extends Control
 const SeasonClock := preload("res://game/season_clock.gd")
+const Prestige := preload("res://game/prestige.gd")
+const Meta := preload("res://game/meta.gd")
 func _ready() -> void:
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
@@ -8,7 +10,23 @@ func _ready() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
 	var head := Label.new()
-	head.text = "HUB\nAvatar: Shield Bulwark   Level 1\nGoogle Play Level: -   Soul Shards: -\nFarm / Matches / Store / Collection"
+	var meta = Meta.new()
+	meta.load_meta()
+	var unix := int(Time.get_unix_time_from_system())
+	var season := SeasonClock.at(unix)
+	var wins := [0, 0, 0, 0]
+	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	for key in meta.victories_by_difficulty:
+		if remap.has(int(key)):
+			wins[remap[int(key)]] = int(meta.victories_by_difficulty[key])
+	var record := {"victories": meta.victories,
+		"victories_by_difficulty": wins,
+		"classes_won": meta.classes_won}
+	var tier := Prestige.tier_of(record)
+	head.text = "HUB\nSoul Shards: %d   Prestige: %s (tier %d)\nSeason: %s, %s - Act %d featured x1.5 shards\nFarm / Matches / Store / Collection" % [
+		meta.shards, Prestige.title_of(tier) if tier > 0 else "none",
+		tier, str(season.season).capitalize(), season.month_name,
+		int(season.featured_act)]
 	head.add_theme_font_size_override("font_size", 32)
 	head.position = Vector2(40, 40)
 	var panel := PanelContainer.new()

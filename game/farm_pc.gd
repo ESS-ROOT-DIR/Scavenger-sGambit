@@ -23,6 +23,7 @@ signal pc_opened
 signal pc_closed
 signal game_launched(game_id: String)
 signal pc_acquired
+signal score_recorded(summary: Dictionary, outcome: Dictionary)
 
 const Interior := preload(
 	"res://game/farm_interior_visuals.gd")
@@ -32,6 +33,7 @@ const TerminalUi := preload("res://game/pc_terminal_ui.gd")
 const Runner := preload("res://game/arcade_runner.gd")
 const Touch := preload("res://game/arcade_touch.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
+const CartScores := preload("res://game/cartridge_scores.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
 const Boot := preload("res://game/cartridge_loading.gd")
 const BubbleScene := preload(
@@ -50,6 +52,7 @@ const DESK := Vector3(1.55, 1.2, -2.15)
 
 var mode := "farm"  # farm | terminal | boot | game
 var owned_ids: Array = []
+var scores_state: Dictionary = CartScores.new_state()
 var free_play := false
 var players := 1
 var ai_partner := true
@@ -79,7 +82,10 @@ var _player: Node3D
 
 func setup(interior_refs: Variant = null,
 		p_owned: Array = [], p_free_play := false,
-		p_acquired := false) -> void:
+		p_acquired := false,
+		p_scores: Dictionary = {}) -> void:
+	if not p_scores.is_empty():
+		scores_state = p_scores
 	if _interactable != null:
 		return
 	owned_ids = p_owned
@@ -196,33 +202,33 @@ func _build_overlays() -> void:
 	layer.add_child(_bubble)
 	_bubble.back_requested.connect(back)
 	_bubble.game_finished.connect(
-		func(_summary: Dictionary) -> void: back())
+		_on_game_finished)
 	_brick = BrickScene.new()
 	_brick.name = "BrickFlagship"
 	_brick.visible = false
 	_brick.game_finished.connect(
-		func(_summary: Dictionary) -> void: back())
+		_on_game_finished)
 	_formation = FormationScene.new()
 	_formation.name = "FormationFlagship"
 	_formation.visible = false
 	layer.add_child(_formation)
 	_formation.back_requested.connect(back)
 	_formation.game_finished.connect(
-		func(_summary: Dictionary) -> void: back())
+		_on_game_finished)
 	_rockfall = RockfallScene.new()
 	_rockfall.name = "RockfallFlagship"
 	_rockfall.visible = false
 	layer.add_child(_rockfall)
 	_rockfall.back_requested.connect(back)
 	_rockfall.game_finished.connect(
-		func(_summary: Dictionary) -> void: back())
+		_on_game_finished)
 	_stack = StackScene.new()
 	_stack.name = "StackFlagship"
 	_stack.visible = false
 	layer.add_child(_stack)
 	_stack.back_requested.connect(back)
 	_stack.game_finished.connect(
-		func(_summary: Dictionary) -> void: back())
+		_on_game_finished)
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -282,6 +288,12 @@ func acquire() -> void:
 	_apply_acquired()
 	pc_acquired.emit()
 
+func _on_game_finished(summary: Dictionary) -> void:
+	var outcome: Dictionary = CartScores.record(
+		scores_state, summary, "YOU")
+	score_recorded.emit(summary, outcome)
+	back()
+
 func open_terminal() -> void:
 	if mode != "farm" or not acquired:
 		return
@@ -289,7 +301,7 @@ func open_terminal() -> void:
 	_prompt.visible = false
 	_backdrop.visible = true
 	_use_button.visible = false
-	_terminal.open(owned_ids, free_play)
+	_terminal.open(owned_ids, free_play, scores_state)
 	pc_opened.emit()
 
 ## Every cartridge boots through MDL image + LX video first.
@@ -341,7 +353,7 @@ func back() -> void:
 			_rockfall.visible = false
 			_stack.visible = false
 			_touch.visible = false
-			_terminal.open(owned_ids, free_play)
+			_terminal.open(owned_ids, free_play, scores_state)
 		"terminal":
 			_terminal.visible = false
 			_on_terminal_closed()

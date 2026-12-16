@@ -36,6 +36,7 @@ const AudioManager := preload("res://addons/audio/audio_manager.gd")
 const Creature := preload("res://game/creature.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
+const AimCone := preload("res://game/aim_cone.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -122,6 +123,8 @@ var _panel_box: VBoxContainer
 var _rng := RandomNumberGenerator.new()
 var _portal_open := false
 var _run_over := false
+var _gambit: Dictionary = {}
+var _extracted := false
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
@@ -205,6 +208,9 @@ const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
+const SeasonClock := preload("res://game/season_clock.gd")
+const GambitOutcome := preload("res://game/gambit_outcome.gd")
+const Gambit := preload("res://game/gambit.gd")
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
@@ -1013,7 +1019,7 @@ func _on_node_died(node: Node3D) -> void:
 	node.visible = false
 	node.respawn_left = node.RESPAWN_SECONDS
 	if node.health_node.last_attacker == _player:
-		_earn_shards(1)
+		_earn_shards(1, "node")
 		_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
 
 ## Rock spires on the steep country: chaos silhouette where the
@@ -1537,6 +1543,8 @@ func _start_run(class_id: String) -> void:
 	_class_id = class_id
 	_meta.last_class = class_id
 	_player.set_class(class_id)
+	_gambit = Gambit.new_state()
+	_extracted = false
 	_meta.runs += 1
 	_meta.save_meta()
 	_panel.visible = false
@@ -1626,7 +1634,7 @@ func _craft_recipe(recipe: Resource) -> void:
 			_refresh_player_weapon()
 			_refresh_hotbar()
 		_gain_xp(6)
-		_earn_shards(1)
+		_earn_shards(1, "craft")
 		_stats["crafted"] += 1
 		_show_toast("Crafted %s" % recipe.title)
 		_sound.play("craft") if _sound else _beep(660.0, 0.1)
@@ -2322,8 +2330,6 @@ func _try_attack() -> void:
 ## forward. Attacker.aim picks any direction, which made the bow
 ## shoot sideways at whatever stood nearest.
 func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
-	var best: Node3D = null
-	var best_dist := 1e9
 	var candidates: Array = []
 	for rival in _rivals:
 		if rival.alive:
@@ -2331,21 +2337,13 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	for creature in _creatures:
 		if creature.alive and creature.kind != "turret":
 			candidates.append(creature)
-	for foe in candidates:
-		var to: Vector3 = foe.global_position - _player.global_position
-		to.y = 0.0
-		var dist := to.length()
-		if dist > float(weapon.reach) or dist < 0.1:
-			continue
-		if to.normalized().dot(forward) < 0.5:
-			continue
-		var score := dist - (100.0 if foe in _rivals else 0.0)
-		if score < best_dist:
-			best_dist = score
-			best = foe
-	if best == null:
+	var pick := AimCone.select(_player.global_position, forward,
+		float(weapon.reach), candidates, _rivals,
+		str(weapon.mode) == "melee")
+	if pick == null:
 		return (forward + Vector3.UP * 0.06).normalized()
-	return _player_attacker.lead(best.global_position + Vector3(0, 0.8, 0), weapon)
+	return _player_attacker.lead(pick.global_position + Vector3(0, 0.8, 0)
+		+ AimCone.lead_offset(pick, weapon), weapon)
 
 func _body_anim(body: Node3D) -> Node:
 	return body.get_node_or_null("LimbAnim") if body != null else null
@@ -2515,7 +2513,7 @@ func _on_rival_died(rival: Node3D) -> void:
 			_spawn_gem_drop(rival.global_position)
 		_healer_kill_grace(rival.global_position)
 		_gain_xp(25, rival.global_position)
-		_earn_shards(5)
+		_earn_shards(5, "rival:" + rival.rival_name)
 		_stats["kills"] += 1
 		_show_toast("%s down. +5 shards." % rival.rival_name)
 		for id in rival.bag.counts.keys():
@@ -2538,7 +2536,7 @@ func _on_creature_died(creature: Node3D) -> void:
 			_spawn_gem_drop(creature.global_position)
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
-		_earn_shards(2)
+		_earn_shards(2, "creature")
 		_bag.add(_items["hide"], 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
@@ -2554,12 +2552,23 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		_shake = 0.35
 		_beep(110.0, 0.12)
 
-func _earn_shards(amount: int) -> void:
-	var exact: float = amount * Meta.reward_mult(_meta.difficulty) + float(get_meta("shard_remainder", 0.0))
-	var scaled := int(floor(exact))
-	set_meta("shard_remainder", exact - scaled)
-	_meta.earn(scaled)
-	_stats["shards"] += scaled
+## Shards earn into the unbanked gambit pile, never straight to
+## bank. Featured season act pays x1.5 (remainder carried).
+func _earn_shards(amount: int, source: String = "misc") -> void:
+	if _gambit.is_empty():
+		_gambit = Gambit.new_state()
+	var unix := int(Time.get_unix_time_from_system())
+	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) \
+		+ float(get_meta("shard_remainder", 0.0))
+	var base := int(floor(exact))
+	set_meta("shard_remainder", exact - base)
+	var added := 0
+	if source.begins_with("rival:"):
+		added = Gambit.earn_rival_kill(_gambit,
+			source.trim_prefix("rival:"), _meta.difficulty)
+	else:
+		added = Gambit.earn(_gambit, base, source, _meta.difficulty)
+	_stats["shards"] += added
 
 func _damage_player(amount: float) -> void:
 	if _run_over:
@@ -3107,13 +3116,37 @@ func _complete_act() -> void:
 	_portal_open = false
 	_stats["acts"] += 1
 	_meta.record_act_clear(act, _meta.difficulty)
-	_earn_shards(10)
+	_earn_shards(10, "act")
 	if act >= 3:
 		_end_run(true)
 		return
 	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 	_health = _player_health.health
-	_show_toast("Act cleared. +10 shards, healed 30%. Draft a relic.")
+	_show_toast("Act cleared. +10 unbanked shards, healed 30%.")
+	_show_gambit_choice()
+
+func _show_gambit_choice() -> void:
+	var pile := int(_gambit.get("unbanked", 0))
+	_open_panel("The Gambit: %d unbanked shards\nExtract banks all, run ends safe. Push carries %d (+25%%) into Act %d, death loses half." % [
+		pile, Gambit.push_value(_gambit), act + 2], "gambit")
+	_panel_button("Extract: bank %d shards" % pile, true, _gambit_extract)
+	_panel_button("Push: carry %d shards at risk" % Gambit.push_value(_gambit), true, _gambit_push)
+
+func _gambit_extract() -> void:
+	var outcome := GambitOutcome.settle(_gambit, "extract")
+	_gambit = outcome["state_after"]
+	_meta.earn(int(outcome["bank_delta"]))
+	_extracted = true
+	_show_toast("Extracted. Banked %d shards." % int(outcome["bank_delta"]))
+	_end_run(false)
+
+func _gambit_push() -> void:
+	var outcome := GambitOutcome.settle(_gambit, "push")
+	_gambit = outcome["state_after"]
+	_show_toast("Pushed. %d shards at risk." % int(outcome["unbanked_after"]))
+	_show_draft()
+
+func _show_draft() -> void:
 	_open_panel("Act %d cleared: draft a relic" % (act + 1), "draft")
 	var pool: Array = []
 	for relic in _relics:
@@ -3199,6 +3232,10 @@ func _end_run(victory: bool) -> void:
 		return
 	_run_over = true
 	if victory:
+		_earn_shards(25, "victory")
+		var won := GambitOutcome.settle(_gambit, "victory")
+		_gambit = won["state_after"]
+		_meta.earn(int(won["bank_delta"]))
 		_meta.record_victory()
 		var diff_key := str(_meta.difficulty)
 		_meta.victories_by_difficulty[diff_key] = int(
@@ -3236,13 +3273,18 @@ func _end_run(victory: bool) -> void:
 			_stats["gold"] += gold_home
 	if not victory:
 		_meta.loadout.clear()
+	if not victory and not _extracted:
+		var died := GambitOutcome.settle(_gambit, "death")
+		_gambit = died["state_after"]
+		_meta.earn(int(died["bank_delta"]))
+		if int(died["lost"]) > 0:
+			_show_toast("Death: lost %d unbanked shards, banked %d." % [
+				int(died["lost"]), int(died["bank_delta"])])
 	_meta.save_meta()
-	if victory:
-		_earn_shards(25)
 	for id in forged:
 		_show_toast("Heirloom forged: %s - %s" % [Meta.HEIRLOOMS[id]["title"],
 			Meta.HEIRLOOMS[id]["effect"]])
-	_open_panel("Victory. The Apex falls." if victory else "Run over.", "summary")
+	_open_panel("Victory. The Apex falls." if victory else "Extracted safe." if _extracted else "Run over.", "summary")
 	var summary := Label.new()
 	var home_bits: Array[String] = []
 	if victory:

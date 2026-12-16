@@ -36,8 +36,9 @@ func _ready() -> void:
 		state = Terminal.new_state([], true)
 		visible = false
 
-func open(owned_ids: Array, free_play := false) -> void:
-	state = Terminal.new_state(owned_ids, free_play)
+func open(owned_ids: Array, free_play := false,
+		scores: Dictionary = {}) -> void:
+	state = Terminal.new_state(owned_ids, free_play, scores)
 	_time = 0.0
 	visible = true
 	queue_redraw()
