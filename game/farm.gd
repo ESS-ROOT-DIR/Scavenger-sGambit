@@ -987,17 +987,21 @@ func _refresh_fertilizer_stones(i: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9100 + i * 131
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.94, 0.9)
+	mat.albedo_color = Color(1.0, 0.99, 0.95)
+	mat.emission_enabled = true
+	mat.emission = Color(0.9, 0.88, 0.8)
+	mat.emission_energy_multiplier = 0.35
 	mat.roughness = 0.9
 	for n in 9:
 		var stone := MeshInstance3D.new()
 		var ball := SphereMesh.new()
-		ball.radius = rng.randf_range(0.05, 0.09)
+		ball.radius = rng.randf_range(0.09, 0.14)
 		ball.height = ball.radius * 1.2
 		stone.mesh = ball
 		stone.material_override = mat
+		# Soil top sits ~0.42; stones at 0.16 were buried in bed.
 		stone.position = Vector3(rng.randf_range(-0.55, 0.55),
-			0.16, rng.randf_range(-0.55, 0.55))
+			0.5, rng.randf_range(-0.55, 0.55))
 		root.add_child(stone)
 	fert_nodes[i] = root
 
