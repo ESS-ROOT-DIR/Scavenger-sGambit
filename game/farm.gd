@@ -2216,17 +2216,18 @@ func _action_label() -> String:
 			"sweeping":
 				return "SET"
 			"waiting":
-				return "DRAG"
+				return "SET"
 			"bite":
 				return "SET"
 			"reeling":
-				return "REEL"
+				# Fish on: holding reels, letting go drags.
+				return "REEL" if touch != null and touch.interact_held else "DRAG"
 	if farm_pc != null and farm_pc.mode == "farm" \
 			and player.position.distance_to(
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		return "BOOT"
 	if player.position.distance_to(mailbox_pos) < 2.5:
-		return "READ | SEND"
+		return "READ"
 	var ctx := PondContext.context_at(player.position, layout)
 	if ctx == "dock":
 		return "CAST"

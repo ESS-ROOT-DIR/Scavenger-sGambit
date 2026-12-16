@@ -1,0 +1,48 @@
+extends RefCounted
+## Nemesis Act 5 pure state (Micheal locked design).
+## Optional after Act4 Apex: Extract vs Face Nemesis.
+## Shards bank instantly; death loses loadout only.
+const RivalState := preload("res://game/rival_state.gd")
+const REWARDS := ["kept_relic_upgrade", "main_ability_upgrade", "epic_cartridge"]
+
+static func offer(state: Dictionary) -> Dictionary:
+	var apex: bool = bool(state.get("apex_dead", false)) and int(state.get("act", 0)) >= 3
+	return {"offered": apex, "choices": ["extract", "face_nemesis"] if apex else [],
+		"ally": ally_for(state), "scaling": scaling(state)}
+
+static func ally_for(state: Dictionary) -> Dictionary:
+	# Befriended friend rival allies, downed not killed. Else solo.
+	for name in state.get("rivals", {}):
+		var r: Dictionary = state["rivals"][name]
+		if str(r.get("disposition", "")) == RivalState.FRIENDLY and int(r.get("friendship", 0)) >= 500:
+			return {"name": name, "mode": "ally", "death": "downed"}
+	return {"name": "", "mode": "solo", "death": "none"}
+
+static func scaling(state: Dictionary) -> Dictionary:
+	var difficulty := clampi(int(state.get("difficulty", 0)), 0, 3)
+	var farm := clampf(float(state.get("nemesis_farm_growth", 0.0)), 0.0, 1.0)
+	return {"hp_mult": 1.0 + 0.30 * difficulty + 0.50 * farm,
+		"damage_mult": 1.0 + 0.20 * difficulty + 0.30 * farm,
+		"farm_growth_capped": farm}
+
+static func choose(state: Dictionary, choice: String) -> Dictionary:
+	if not offer(state)["offered"]:
+		return {"ok": false, "reason": "apex_not_dead"}
+	if choice == "extract":
+		return {"ok": true, "ended": true, "banked_shards": int(state.get("banked_shards", 0)),
+			"loadout_kept": true, "next": "hub"}
+	if choice == "face_nemesis":
+		return {"ok": true, "ended": false, "act": 5, "ally": ally_for(state),
+			"scaling": scaling(state), "next": "nemesis_arena"}
+	return {"ok": false, "reason": "unknown_choice"}
+
+static func resolve_kill(state: Dictionary) -> Dictionary:
+	var week := str(state.get("season_week", ""))
+	var first: bool = str(state.get("nemesis_reward_week", "")) != week
+	return {"won": true, "reward_choices": REWARDS.duplicate() if first else [],
+		"reward_week": week if first else str(state.get("nemesis_reward_week", "")),
+		"repeat_reward": {} if first else {"shards": 25, "gems": 1}}
+
+static func resolve_death(state: Dictionary) -> Dictionary:
+	return {"died": true, "banked_shards_kept": int(state.get("banked_shards", 0)),
+		"loadout_lost": true, "ally_death": ally_for(state)["death"]}

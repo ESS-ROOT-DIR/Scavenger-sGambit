@@ -1,0 +1,100 @@
+extends SceneTree
+## Epic rod + tier-4 fish pins, positive controls included.
+## Run: godot --headless --fixed-fps 60 -s tests/test_fishing_epic.gd
+
+const Epic := preload("res://game/fishing_epic.gd")
+const Gear := preload("res://game/fishing_gear.gd")
+const Session := preload("res://game/fishing_session.gd")
+
+var failures := 0
+
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+
+## Reel sim mirroring session tension math at a rod speed.
+func _sim_catch(speed: float, seed_value: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 31
+	var reel_seconds := minf(26.0 * rng.randf_range(0.7, 1.5), 30.0)
+	var shore := 20.0
+	var tension := 0.0
+	var struggling := false
+	var struggle_t := 0.0
+	var next_struggle := rng.randf_range(2000.0, 4000.0)
+	for i in 900:
+		var step := 50.0
+		struggle_t += step
+		if struggling and struggle_t >= 800.0:
+			struggling = false
+			struggle_t = 0.0
+			next_struggle = rng.randf_range(2000.0, 4000.0)
+		elif not struggling and struggle_t >= next_struggle:
+			struggling = true
+			struggle_t = 0.0
+		var holding := not struggling and tension < 85.0
+		if holding:
+			shore += step / 1000.0 * speed * speed * 80.0 / reel_seconds
+			tension += step / 1000.0 * (155.0 if struggling else 23.0) \
+				/ (speed * speed)
+		else:
+			shore -= step / 1000.0 * 3.9 * (2.3 if struggling else 1.0)
+			tension = maxf(tension - step / 1000.0 * 14.0 * speed, 0.0)
+		if tension >= 100.0 or shore <= 0.0:
+			return false
+		if shore >= 100.0:
+			return true
+	return false
+
+func _init() -> void:
+	# Ladder single-sourced: existing rows identical, epic appended.
+	var ladder := Epic.rod_ladder()
+	check("ladder keeps existing rods identical, epic on top",
+		ladder.size() == 4
+		and ladder["ironwood"] == Gear.RODS["ironwood"]
+		and int(ladder["epic"]["hook_bonus_ms"])
+			> int(ladder["ironwood"]["hook_bonus_ms"])
+		and int(ladder["epic"]["koi_tier_cap"]) == 3, ladder.keys())
+	# Positive control: epic actually beats Reed/Ironwood wait+reel.
+	check("positive control: epic bite wait beats ironwood and reed",
+		Epic.bite_wait_mult("epic") < Epic.bite_wait_mult("ironwood")
+		and Epic.bite_wait_mult("ironwood") < Epic.bite_wait_mult("reed"))
+	check("positive control: epic reel speed beats ironwood and reed",
+		Epic.reel_speed("epic") > Epic.reel_speed("ironwood")
+		and Epic.reel_speed("ironwood") > Epic.reel_speed("reed"))
+	# Positive control: best fish landable on epic, impossible twig.
+	var epic_caught := 0
+	var twig_caught := 0
+	for seed_value in range(1, 51):
+		if _sim_catch(Epic.reel_speed("epic"), seed_value):
+			epic_caught += 1
+		if _sim_catch(Epic.reel_speed("twig"), seed_value):
+			twig_caught += 1
+	check("positive control: best fish landable epic, impossible twig",
+		epic_caught >= 45 and twig_caught == 0,
+		[epic_caught, twig_caught])
+	# Tier-4 rows resolve, unknown falls back plainly.
+	check("tier-4 row resolves with epic rod and nightmare fish",
+		Epic.tier_row(4)["rods"] == ["epic"]
+		and Epic.tier_row(4)["fish_pool"].size() == 2
+		and Epic.fish_tier("nightmare_pike") == 4
+		and Epic.fish_tier("ember_koi") == 3)
+	check("positive control: unknown tier and fish fall back plainly",
+		bool(Epic.tier_row(99).get("fallback", false))
+		and int(Epic.tier_row(99)["tier"]) == 0
+		and Epic.fish_tier("ghost") == -1
+		and Epic.species_row("ghost").is_empty())
+	# Purchase verdict gates.
+	var locked := Epic.epic_purchase_verdict({}, {"shards": 999}, true)
+	var broke := Epic.epic_purchase_verdict(
+		{"victories_by_tier": [1, 1, 1, 1]}, {"shards": 10}, true)
+	var bought := Epic.epic_purchase_verdict(
+		{"victories_by_tier": [1, 1, 1, 1]}, {"shards": 500}, true)
+	check("epic purchase gated by nightmare, then shards, then ok",
+		not locked.ok and locked.reason == "beat_nightmare"
+		and not broke.ok and broke.reason == "needs_shards"
+		and bought.ok and bought.shards_after == 200
+		and bool(bought.price_placeholder), [locked, broke, bought])
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
