@@ -9,8 +9,9 @@ func _ready() -> void:
 	add_child(art)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-160, -170)
-	box.size = Vector2(320, 260)
+	box.position = Vector2(-160, -86) # down 1.5 button heights (84)
+	box.size = Vector2(320, 216)
+	box.add_theme_constant_override("separation", 24) # even gaps
 	add_child(box)
 	for label in ["Continue", "New Game", "Settings"]:
 		var b := Button.new()
