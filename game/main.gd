@@ -2196,7 +2196,7 @@ func _try_attack() -> void:
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
 	_player_attacker.damage_scale = 1.0 + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
-	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+	var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
 	if _player_attacker.attack(_player_aim(weapon, forward)) and _sound:
@@ -2535,7 +2535,7 @@ func _wire_brain(body: Node3D) -> void:
 			body.health_node.invulnerable = true
 			body.remove_from_group("targets")
 		if kind == "bat":
-			body.set_meta("flight_height", 5.0)
+			body.set_meta("flight_height", 1.2)
 
 func _nearest_resource_for(body: Node3D, type_id: String) -> Node3D:
 	var kind: String = {"wood": "tree", "stone": "rock",
@@ -3020,10 +3020,10 @@ func _end_run(victory: bool) -> void:
 		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed)]
 	summary.add_theme_font_size_override("font_size", 22)
-	_panel_box.add_child(summary)
 	_panel_button("Respawn - choose archetype/seed", true, _reset_run.bind(true))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
+	_panel_box.add_child(summary)
 
 func _reset_run(new_seed: bool) -> void:
 	if new_seed:
