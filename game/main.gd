@@ -217,6 +217,7 @@ const ClimbRules := preload("res://game/climb_rules.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const HealRules := preload("res://game/heal_rules.gd")
+const WeaponRestrictions := preload("res://game/weapon_restrictions.gd")
 const GambitOutcome := preload("res://game/gambit_outcome.gd")
 const Gambit := preload("res://game/gambit.gd")
 
@@ -1675,6 +1676,11 @@ func _place_trap() -> void:
 		_panel.visible = false
 
 func _craft_recipe(recipe: Resource) -> void:
+	if recipe.output_weapon != null:
+		var weapon_id: String = recipe.output_weapon.resource_path.get_file().get_basename()
+		if not WeaponRestrictions.can_use(_class_id, weapon_id):
+			_show_toast(WeaponRestrictions.reason(_class_id, weapon_id))
+			return
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
 			_equipped = recipe.output_weapon
