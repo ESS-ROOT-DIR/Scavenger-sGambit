@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 21413,
-   "bytes": 608820
+   "lines": 21514,
+   "bytes": 611035
   },
   {
    "path": "INDEX.md",
@@ -2845,8 +2845,8 @@
   {
    "path": "game/farm_forecast.gd",
    "kind": "gd",
-   "lines": 69,
-   "bytes": 2833,
+   "lines": 68,
+   "bytes": 2763,
    "functions": [
     {
      "name": "hint_for",
@@ -2862,13 +2862,13 @@
     },
     {
      "name": "tomorrow",
-     "line": 60,
+     "line": 59,
      "args": "world_seed: int, from_day: int",
      "doc": "Tomorrow's row, the mailbox forecast line's source."
     },
     {
      "name": "best_day",
-     "line": 64,
+     "line": 63,
      "args": "world_seed: int, from_day: int, days: int = DEFAULT_DAYS",
      "doc": "Best growth day in the window, for \"plant by Thursday\" copy."
     }
@@ -3848,8 +3848,8 @@
   {
    "path": "game/farm_weather.gd",
    "kind": "gd",
-   "lines": 180,
-   "bytes": 6488,
+   "lines": 203,
+   "bytes": 7477,
    "functions": [
     {
      "name": "day_index",
@@ -3857,81 +3857,97 @@
      "args": "unix_sec: int"
     },
     {
+     "name": "spring_start_day",
+     "line": 24,
+     "args": "",
+     "doc": "Season for a farm day index. Day is a GAME day (12 per real day), and a season is 84 game days inside one real week (Micheal), so season derives from game days elapsed since the spring-start game day, never by feeding the game day to the real-time season clock: that cycled seasons every 7 game days,"
+    },
+    {
+     "name": "season_index_of_day",
+     "line": 28,
+     "args": "day: int"
+    },
+    {
      "name": "season_of_day",
-     "line": 20,
+     "line": 33,
+     "args": "day: int"
+    },
+    {
+     "name": "month_name_of_day",
+     "line": 37,
      "args": "day: int",
-     "doc": "Season for a farm day index, sampled at midday so the day's weather belongs to the season most of that day lives in."
+     "doc": "Month for a game day: 3 months per 84-game-day season."
     },
     {
      "name": "weights_for",
-     "line": 26,
+     "line": 49,
      "args": "season: String",
      "doc": "Exact bias weights from the season table; unknown season falls back to the base table. Pins compare this against EFFECTS so a table edit that forgets weather fails loudly."
     },
     {
      "name": "weather_for",
-     "line": 38,
+     "line": 61,
      "args": "world_seed: int, day: int, season: String = \"\"",
      "doc": "Seeded weather. Same roll as before, seasonal thresholds: spring rain-heavy, summer clear/storm, autumn fog, winter storm/fog. Pass season explicitly to force it (tests, previews); empty derives it from the day, so existing callers get seasons free."
     },
     {
      "name": "game_unix",
-     "line": 57,
+     "line": 80,
      "args": "real_now: int, start_unix: int"
     },
     {
      "name": "game_hour",
-     "line": 64,
+     "line": 87,
      "args": "real_now: int, start_unix: int"
     },
     {
      "name": "rain_window",
-     "line": 72,
+     "line": 95,
      "args": "world_seed: int, day: int",
      "doc": "Rain is a shower, not a 24h state: a rain day carries a seeded window of 3-10 hours. Bonus accrues per rain hour overlapped, so a week of rain is many small credits, never one weird lump, and planting auto-waters only while it is actually raining."
     },
     {
      "name": "is_raining_at",
-     "line": 83,
+     "line": 106,
      "args": "world_seed: int, unix_sec: int"
     },
     {
      "name": "rain_hours_between",
-     "line": 90,
+     "line": 113,
      "args": "world_seed: int, from_unix: int, to_unix: int",
      "doc": "Rain hours overlapped by [from_unix, to_unix], seeded exact, offline included. Caller converts hours to growth bonus."
     },
     {
      "name": "forecast",
-     "line": 107,
+     "line": 130,
      "args": "world_seed: int, from_day: int, days: int",
      "doc": "Lookahead forecast: exact, because weather is seeded, not rolled live. Each entry carries its own season so a forecast crossing a season turn shows the bias shift. Mailbox forecast reads entry 1."
     },
     {
      "name": "phase_of",
-     "line": 116,
+     "line": 139,
      "args": "hour: float",
      "doc": "hour is local clock hour 0.0-24.0 from the player's own time."
     },
     {
      "name": "effects",
-     "line": 126,
+     "line": 149,
      "args": "weather: String, phase: String",
      "doc": "Mechanical effects, not cosmetic. Fishing/plots/critters read these."
     },
     {
      "name": "sky_color",
-     "line": 140,
+     "line": 163,
      "args": "weather: String, phase: String"
     },
     {
      "name": "sun_energy",
-     "line": 160,
+     "line": 183,
      "args": "weather: String, phase: String"
     },
     {
      "name": "sun_pitch",
-     "line": 177,
+     "line": 200,
      "args": "hour: float",
      "doc": "Sun pitch in degrees for the farm directional light."
     }
@@ -5975,8 +5991,8 @@
   {
    "path": "game/mailbox_digest.gd",
    "kind": "gd",
-   "lines": 62,
-   "bytes": 2612,
+   "lines": 64,
+   "bytes": 2676,
    "functions": [
     {
      "name": "digest",
@@ -6004,8 +6020,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 3716,
-   "bytes": 153349,
+   "lines": 3729,
+   "bytes": 153999,
    "functions": [
     {
      "name": "_ready",
@@ -6178,523 +6194,523 @@
     },
     {
      "name": "_panel_close",
-     "line": 1462,
+     "line": 1463,
      "args": ""
     },
     {
      "name": "_show_main_menu",
-     "line": 1465,
+     "line": 1466,
      "args": ""
     },
     {
      "name": "_show_hub",
-     "line": 1494,
+     "line": 1495,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 1502,
+     "line": 1503,
      "args": ""
     },
     {
      "name": "_archetype_rows",
-     "line": 1519,
+     "line": 1520,
      "args": "",
      "doc": "Archetype gates single source: archetype_unlocks rows over meta state. Meta difficulty indices are old order [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers [Normal, Hard, Hell, Nightmare] for feat checks."
     },
     {
      "name": "_archetype_row",
-     "line": 1531,
+     "line": 1532,
      "args": "id: String"
     },
     {
      "name": "_show_class_select",
-     "line": 1537,
+     "line": 1538,
      "args": ""
     },
     {
      "name": "_show_match_settings",
-     "line": 1556,
+     "line": 1557,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 1573,
+     "line": 1574,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 1600,
+     "line": 1601,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 1628,
+     "line": 1629,
      "args": ""
     },
     {
      "name": "_place_turret",
-     "line": 1658,
+     "line": 1660,
      "args": ""
     },
     {
      "name": "_place_trap",
-     "line": 1673,
+     "line": 1675,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 1688,
+     "line": 1690,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 1707,
+     "line": 1709,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 1724,
+     "line": 1726,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 1728,
+     "line": 1730,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 1734,
+     "line": 1736,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 1745,
+     "line": 1747,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 1757,
+     "line": 1759,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 1776,
+     "line": 1778,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 1814,
+     "line": 1816,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 1824,
+     "line": 1826,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 1828,
+     "line": 1830,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_meal",
-     "line": 1835,
+     "line": 1837,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 1858,
+     "line": 1860,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 1870,
+     "line": 1872,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 1885,
+     "line": 1887,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1961,
+     "line": 1963,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1971,
+     "line": 1973,
      "args": ""
     },
     {
      "name": "_synergy_note",
-     "line": 2017,
+     "line": 2028,
      "args": "relic_id: String",
      "doc": "Draft button suffix: what this pick does to your tag counts."
     },
     {
      "name": "_grant_relic",
-     "line": 2030,
+     "line": 2041,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_archetype",
-     "line": 2036,
+     "line": 2047,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 2062,
+     "line": 2073,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 2069,
+     "line": 2080,
      "args": ""
     },
     {
      "name": "_start_consumable_gcd",
-     "line": 2072,
+     "line": 2083,
      "args": ""
     },
     {
      "name": "_use_bandage",
-     "line": 2077,
+     "line": 2088,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 2090,
+     "line": 2101,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 2100,
+     "line": 2111,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 2110,
+     "line": 2121,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 2120,
+     "line": 2131,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 2177,
+     "line": 2188,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 2208,
+     "line": 2219,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 2220,
+     "line": 2231,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 2227,
+     "line": 2238,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 2236,
+     "line": 2247,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 2242,
+     "line": 2253,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 2249,
+     "line": 2260,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 2256,
+     "line": 2267,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 2267,
+     "line": 2278,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 2330,
+     "line": 2341,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 2338,
+     "line": 2349,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 2351,
+     "line": 2362,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 2367,
+     "line": 2378,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 2409,
+     "line": 2420,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 2439,
+     "line": 2450,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 2474,
+     "line": 2485,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 2480,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_disable_body",
-     "line": 2483,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_enable_body",
      "line": 2491,
      "args": "body: Node3D"
     },
     {
-     "name": "_burst",
+     "name": "_disable_body",
+     "line": 2494,
+     "args": "body: Node3D"
+    },
+    {
+     "name": "_enable_body",
      "line": 2502,
+     "args": "body: Node3D"
+    },
+    {
+     "name": "_burst",
+     "line": 2513,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 2532,
+     "line": 2543,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 2549,
+     "line": 2560,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 2552,
+     "line": 2563,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 2620,
+     "line": 2631,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 2656,
+     "line": 2667,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 2676,
+     "line": 2687,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 2689,
+     "line": 2700,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards earn into the unbanked gambit pile, never straight to bank. Featured season act pays x1.5 (remainder carried)."
     },
     {
      "name": "_damage_player",
-     "line": 2705,
+     "line": 2716,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 2713,
+     "line": 2724,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 2800,
+     "line": 2811,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 2815,
+     "line": 2826,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2827,
+     "line": 2838,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2857,
+     "line": 2868,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2867,
+     "line": 2878,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 2909,
+     "line": 2920,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 2968,
+     "line": 2979,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2996,
+     "line": 3007,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 3008,
+     "line": 3019,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 3226,
+     "line": 3237,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 3246,
+     "line": 3257,
      "args": ""
     },
     {
      "name": "_show_gambit_choice",
-     "line": 3262,
+     "line": 3273,
      "args": ""
     },
     {
      "name": "_gambit_extract",
-     "line": 3269,
+     "line": 3280,
      "args": ""
     },
     {
      "name": "_gambit_push",
-     "line": 3277,
+     "line": 3288,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 3283,
+     "line": 3294,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 3313,
+     "line": 3324,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 3319,
+     "line": 3330,
      "args": ""
     },
     {
      "name": "_on_player_died",
-     "line": 3348,
+     "line": 3359,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 3363,
+     "line": 3374,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 3443,
+     "line": 3454,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 3491,
+     "line": 3502,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 3505,
+     "line": 3516,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 3525,
+     "line": 3536,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 3549,
+     "line": 3560,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 3566,
+     "line": 3579,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 3570,
+     "line": 3583,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 3577,
+     "line": 3590,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 3597,
+     "line": 3610,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 3612,
+     "line": 3625,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 3648,
+     "line": 3661,
      "args": "_delta: float"
     }
    ],
@@ -13425,7 +13441,7 @@
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
    "lines": 448,
-   "bytes": 15777,
+   "bytes": 15797,
    "functions": [
     {
      "name": "_ready",
@@ -18708,7 +18724,7 @@
    "path": "tests/test_farm_forecast.gd",
    "kind": "gd",
    "lines": 60,
-   "bytes": 2610,
+   "bytes": 2612,
    "functions": [
     {
      "name": "check",
@@ -18743,8 +18759,8 @@
   {
    "path": "tests/test_farm_growth_weather.gd",
    "kind": "gd",
-   "lines": 62,
-   "bytes": 3151,
+   "lines": 63,
+   "bytes": 3213,
    "functions": [
     {
      "name": "check",
@@ -20144,8 +20160,8 @@
   {
    "path": "tests/test_mailbox_digest.gd",
    "kind": "gd",
-   "lines": 73,
-   "bytes": 2810,
+   "lines": 75,
+   "bytes": 2886,
    "functions": [
     {
      "name": "check",
@@ -20977,8 +20993,8 @@
   {
    "path": "tests/test_season_weather.gd",
    "kind": "gd",
-   "lines": 80,
-   "bytes": 3506,
+   "lines": 97,
+   "bytes": 4406,
    "functions": [
     {
      "name": "check",
