@@ -409,7 +409,7 @@ func _refresh_slots() -> void:
 	var icons := ["🌱", "💧", "🍲"]
 	var cols := [Color(0.16, 0.42, 0.2), Color(0.12, 0.32, 0.55),
 		Color(0.55, 0.3, 0.12)]
-	var counts := [meta.seeds, meta.farm_herbs, meta.meals]
+	var counts := [meta.seeds, meta.water_can, meta.meals]
 	for i in slot_buttons.size():
 		var slot: Button = slot_buttons[i]
 		slot.text = "%s\n%s  ×%d" % [icons[i], slots[i], int(counts[i])]
@@ -527,7 +527,10 @@ func _on_button(kind: String) -> void:
 			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
 				str(m.body), Mailbox.unread_count(meta.mail)])
 	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
-		if meta.bait <= 0:
+		if selected == 1:
+			meta.water_can = meta.WATER_CAN_CAPACITY
+			_say("Filled watering can at the pond (%d/%d)" % [meta.water_can, meta.WATER_CAN_CAPACITY])
+		elif meta.bait <= 0:
 			_say("No bait")
 			return
 		meta.bait -= 1
@@ -545,8 +548,16 @@ func _on_button(kind: String) -> void:
 			plot.planted_at = int(Time.get_unix_time_from_system())
 			_say("Planted plot %d seeds %d" % [i + 1, meta.seeds])
 		elif kind == "Use" and selected == 1 and str(plot.state) == "growing":
-			plot.state = "ready"
-			_say("Watered ready plot %d" % (i + 1))
+			if meta.water_can <= 0:
+				_say("Can is empty. Fill it at the pond.")
+			elif bool(plot.get("watered", false)):
+				_say("Plot %d already watered" % (i + 1))
+			else:
+				meta.water_can -= 1
+				plot["watered"] = true
+				# Watering pulls growth forward a quarter, never instant.
+				plot.planted_at = int(plot.planted_at) - 900
+				_say("Watered plot %d (can %d/%d)" % [i + 1, meta.water_can, meta.WATER_CAN_CAPACITY])
 		elif kind == "Interact" and str(plot.state) == "ready":
 			plot.state = "empty"
 			meta.farm_herbs += 2
