@@ -165,3 +165,22 @@ static func epic_gift_from(entry: Dictionary, owned: bool,
 		return base
 	base.merge({"ok": true, "reason": "", "has_epic_rod": true}, true)
 	return base
+
+## Rod ownership persistence fragment schema merges into meta.
+## Season reset keeps rods (only shards/friendships reroll);
+## New Game wipe clears both.
+static func rod_state(has_epic: bool, has_heartwood: bool) -> Dictionary:
+	return {"has_epic_rod": has_epic,
+		"has_heartwood_rod": has_heartwood}
+
+static func clean_rod_state(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return rod_state(false, false)
+	return rod_state(bool(raw.get("has_epic_rod", false)),
+		bool(raw.get("has_heartwood_rod", false)))
+
+static func season_reset_rod_state(state: Dictionary) -> Dictionary:
+	return clean_rod_state(state)
+
+static func wiped_rod_state() -> Dictionary:
+	return rod_state(false, false)

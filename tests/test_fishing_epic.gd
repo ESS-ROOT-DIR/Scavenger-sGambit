@@ -5,6 +5,7 @@ extends SceneTree
 const Epic := preload("res://game/fishing_epic.gd")
 const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
+const Meta := preload("res://game/meta.gd")
 
 var failures := 0
 
@@ -136,5 +137,22 @@ func _init() -> void:
 		and not Epic.epic_gift_from({"disposition": "friendly", "friendship": 799}, false, {}).ok
 		and not Epic.epic_gift_from(ally, true, {}).ok
 		and int(Gear.RODS["ironwood"]["cost_shards"]) > 0)
+	var meta = Meta.new()
+	meta.apply_parsed({"has_epic_rod": true, "farm_wipe_v": 2})
+	var saved: Dictionary = meta.to_dict()
+	var meta2 = Meta.new()
+	meta2.apply_parsed(saved)
+	var state := Epic.clean_rod_state(
+		{"has_epic_rod": true, "has_heartwood_rod": true})
+	meta2.wipe(0, false)
+	check("rods survive save/load+season, wipe clears, wiped refuses",
+		meta.has_epic_rod and bool(saved.get("has_epic_rod", false))
+		and meta2.has_epic_rod == false
+		and Epic.season_reset_rod_state(state).has_epic_rod
+		and Epic.season_reset_rod_state(state).has_heartwood_rod
+		and not Epic.wiped_rod_state().has_epic_rod
+		and Epic.best_rod(Epic.wiped_rod_state().has_epic_rod,
+			Epic.wiped_rod_state().has_heartwood_rod, "twig") == "twig",
+		[meta.has_epic_rod, saved.get("has_epic_rod")])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

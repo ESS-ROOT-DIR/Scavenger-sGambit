@@ -1988,6 +1988,13 @@ func _start_run(class_id: String) -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = true
+	if _class_id == "archer" and not _abilities.weapons.any(func(w): return "Bow" in str(w.title) or "Crossbow" in str(w.title)):
+		var basic_bow: Resource = load("res://data/weapons/bow.tres")
+		_abilities.weapons.append(basic_bow)
+		_equipped = basic_bow
+		_weapon_tiers["bow"] = maxi(int(_weapon_tiers.get("bow", 0)), 1)
+		_refresh_player_weapon()
+		_refresh_hotbar()
 	for rival in _rivals:
 		rival.brain.enabled = true
 	for creature in _creatures:

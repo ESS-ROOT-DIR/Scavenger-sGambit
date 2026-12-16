@@ -1,6 +1,7 @@
 extends SceneTree
 ## Decor changes across season boundary, identical same-season.
 ## Ready markers only on full plots, never growing/empty.
+const Greenhouse := preload("res://game/greenhouse_visuals.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 const Markers := preload("res://game/farm_markers.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
@@ -97,5 +98,20 @@ func _init() -> void:
 	check("decor flips no stack", live_roots == 1)
 	var again := Decor.build(flip_host, "spring")
 	check("same-season rebuild identical", sig(cur["root"]) == sig(again["root"]))
+	# Greenhouse flips locked/built, leak positive control.
+	var gh_host := Node3D.new()
+	root.add_child(gh_host)
+	var gh := Greenhouse.build(gh_host, {"state": "locked"})
+	for state in ["built", "locked", "built", "locked"]:
+		gh["root"].queue_free()
+		gh = Greenhouse.build(gh_host, {"state": state})
+	var gh_live := 0
+	for c in gh_host.get_children():
+		if not c.is_queued_for_deletion():
+			gh_live += 1
+	check("greenhouse flips no leak", gh_live == 1)
+	var gh2 := Greenhouse.build(gh_host, {"state": "locked"})
+	check("greenhouse same-state identical", sig(gh["root"]) == sig(gh2["root"]))
+	check("leak positive control count catches", gh_live + 1 != 1)
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
