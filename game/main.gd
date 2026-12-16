@@ -453,7 +453,7 @@ func _ready() -> void:
 	_show_class_select()
 
 func _load_catalogs() -> void:
-	for id in ["wood", "stone", "iron_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
+	for id in ["wood", "stone", "iron_ore", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
@@ -908,7 +908,9 @@ func _scatter(act_seed: int) -> void:
 		var roll := rng.randf()
 		var kind := "tree"
 		var iron_chance: float = [0.04, 0.10, 0.16, 0.22][act]
-		if roll < iron_chance:
+		if roll < 0.01 + 0.005 * _meta.difficulty:
+			kind = "gold"
+		elif roll < iron_chance + 0.01:
 			kind = "iron"
 		elif roll < iron_chance + 0.20:
 			kind = "rock"
@@ -928,8 +930,9 @@ func _scatter(act_seed: int) -> void:
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
 	var item_id: String = {"tree": "wood", "rock": "stone",
-		"iron": "iron_ore", "herb": "herb"}[kind]
-	var hits: int = {"tree": 6, "rock": 6, "iron": 8, "herb": 3}[kind]
+		"iron": "iron_ore", "herb": "herb", "gold": "gold_ore"}[kind]
+	var hits: int = {"tree": 6, "rock": 6, "iron": 8, "herb": 3,
+		"gold": 20}[kind]
 	node.setup(kind, _items[item_id], hits)
 	node.position = _terrain.ground_position(x, z, 0.0)
 	node.rotation.y = rng.randf_range(0.0, TAU)
@@ -3011,8 +3014,12 @@ func _tick_gem_drops(delta: float) -> void:
 			var a := t * 3.2 + TAU * float(i) / float(sparkles.size())
 			(sparkles[i] as Node3D).position = Vector3(
 				cos(a) * 0.5, 0.22 * sin(t * 4.0 + float(i)), sin(a) * 0.5)
-		if _started and not _run_over and root.global_position.distance_to(
-				_player.global_position + Vector3(0, 0.9, 0)) < 1.5:
+		var gem_dist := root.global_position.distance_to(
+			_player.global_position + Vector3(0, 0.9, 0))
+		if _started and gem_dist < 7.0:
+			root.global_position = root.global_position.move_toward(
+				_player.global_position + Vector3(0, 0.9, 0), delta * 10.0)
+		if _started and gem_dist < 1.5:
 			_meta.earn_gems(1)
 			_stats["gems"] += 1
 			_show_toast("◆ +1 gem (bank: %d)" % _meta.gems)
@@ -3346,7 +3353,30 @@ func _advance_act() -> void:
 		_show_toast("Rivals draft relics. " + ", ".join(drafted))
 	_panel.visible = false
 	_panel_id = ""
+	_sell_all_barehanded()
 	build_act(act + 1)
+
+## Act win: sell all materials for gold, next act barehanded.
+## Level, skills, relics, shards stay till dead/season.
+func _sell_all_barehanded() -> void:
+	var tiers := {"wood": 1, "stone": 1, "herb": 1, "iron_ore": 2,
+		"hide": 2, "meat": 2, "rope": 2, "bandage": 2,
+		"cooked_meat": 3, "gold_ore": 5}
+	var haul: Array = []
+	for id in tiers:
+		if _bag.count(id) > 0:
+			haul.append({"tier": int(tiers[id]), "count": _bag.count(id)})
+			_bag.remove(id, _bag.count(id))
+	var gold := RunEconomy.convert_home(haul, true)
+	if gold > 0:
+		_meta.earn_gold(gold)
+		_stats["gold"] += gold
+		_show_toast("Act win: sold all for %d gold. Barehanded next." % gold)
+	_abilities.weapons.clear()
+	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
+	_equipped = null
+	_refresh_player_weapon()
+	_refresh_hotbar()
 
 var _player_dying := false
 

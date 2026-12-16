@@ -1,11 +1,10 @@
 extends RefCounted
-## The Gambit: unbanked run shards. Pure state machine over a plain
+## The Gambit: run shard earning. Pure state machine over a plain
 ## Dictionary, so main.gd, tests, and a future save migration all
-## drive the same rules. Shards earned in a run sit unbanked.
-## At the portal the player chooses: Extract (bank everything, run
-## ends safe) or Push (carry unbanked into the next act at +25%
-## interest, still at risk). Death loses half the unbanked pile.
-## Victory banks everything. That choice is the game in the name.
+## drive the same rules. Micheal's ruling 2026-12-16: no bank, no
+## lose-half, no Extract/Push choice. Shards are the player's the
+## second they are earned, through death and disconnect alike.
+## The weekly season reset is the only wipe.
 ##
 ## Faucet caps keep farming from outpaying fighting: node shards
 ## cap 40/act, craft shards 15/act, rival repeat kills in one act

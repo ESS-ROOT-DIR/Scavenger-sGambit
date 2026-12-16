@@ -1093,8 +1093,8 @@ func _test_gambit_prestige() -> void:
 	var death := Gambit.new_state()
 	Gambit.earn(death, 41, "act")
 	var outcome := Gambit.death(death)
-	check("death loses half the pile, banks the rest",
-		outcome["lost"] == 20 and outcome["banked"] == 21
+	check("death keeps every shard, banks the whole pile",
+		outcome["lost"] == 0 and outcome["banked"] == 41
 		and death["unbanked"] == 0)
 	var extract := Gambit.new_state()
 	Gambit.earn(extract, 30, "act")
