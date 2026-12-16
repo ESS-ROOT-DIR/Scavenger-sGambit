@@ -21,7 +21,7 @@ static func new_game(seed_value: int,
 		"cooldown": 0.0, "invuln": 1.0, "spawn_left": 0.4,
 		"kills": 0, "rand_counter": 0,
 		"bullets": [], "rocks": [], "weapon": 1,
-		"dual": false, "powerups": []}
+		"dual": false, "powerups": [], "next_life_at": 1000}
 
 static func _rand(state: Dictionary) -> float:
 	var n := int(state["rand_counter"])
@@ -76,7 +76,10 @@ static func tick(state: Dictionary, frames: Array,
 		var ramp := pow(1.08, float(state["level"]) - 1.0)
 		state["spawn_left"] = maxf(0.32, 0.85 / ramp) \
 			* (0.7 + _rand(state) * 0.6)
-		var spinner := _rand(state) < 0.22
+		var roll := _rand(state)
+		var spinner := roll < 0.22
+		var missile := roll >= 0.22 and roll < 0.36 \
+			and int(state["level"]) >= 1
 		state["rocks"].append({
 			"pos": Vector2(36 + _rand(state) * (BOARD.x - 72),
 				-30),
@@ -86,7 +89,8 @@ static func tick(state: Dictionary, frames: Array,
 				20.0 + _rand(state) * 16.0,
 			"spin": (_rand(state) - 0.5) * 3.0,
 			"angle": _rand(state) * TAU,
-			"kind": "spinner" if spinner else "rock",
+			"kind": "missile" if missile else
+				("spinner" if spinner else "rock"),
 			"hp": 2 if spinner else 1})
 	var bullets: Array = []
 	for b in state["bullets"]:
@@ -101,10 +105,19 @@ static func tick(state: Dictionary, frames: Array,
 					dead = true
 					if int(rock["hp"]) <= 0:
 						var points := 50 if \
-							rock["kind"] == "spinner" else 10
+							rock["kind"] in ["spinner",
+								"missile"] else 10
 						state["score"] = int(state["score"]) \
 							+ points
 						state["kills"] = int(state["kills"]) + 1
+						if int(state["score"]) \
+								>= int(state["next_life_at"]):
+							state["next_life_at"] = \
+								int(state["next_life_at"]) + 1000
+							state["lives"] = \
+								int(state["lives"]) + 1
+							events.append({
+								"kind": "extra_life"})
 						events.append({"kind": "score",
 							"points": points,
 							"pos": rock["pos"]})
@@ -144,6 +157,12 @@ static func tick(state: Dictionary, frames: Array,
 	for rock in state["rocks"]:
 		if int(rock["hp"]) <= 0:
 			continue
+		if rock["kind"] == "missile":
+			# Guided missile homes on the ship.
+			var to_ship := Vector2(state["ship_x"], SHIP_Y) \
+				- Vector2(rock["pos"])
+			rock["vel"] = rock["vel"].lerp(
+				to_ship.normalized() * 190.0, dt * 1.6)
 		rock["pos"] += rock["vel"] * dt
 		rock["angle"] = float(rock["angle"]) \
 			+ float(rock["spin"]) * dt
