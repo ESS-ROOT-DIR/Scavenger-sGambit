@@ -30,8 +30,7 @@ func _init() -> void:
 		Ladder.base_seconds("winter", 0, false) != Ladder.base_seconds("spring", 0, false))
 	# Drift guard: farm.gd table matches module.
 	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
-	check("farm table matches ladder no drift",
-		farm_text.contains('"spring": 40.0') and farm_text.contains('"winter": 45.0')
-		and farm_text.contains("base -= 10.0") and farm_text.contains("base *= 0.5"))
+	check("farm wired to ladder single source",
+		farm_text.contains("TendLadder.seconds("))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

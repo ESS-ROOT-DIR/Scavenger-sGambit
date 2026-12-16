@@ -113,5 +113,16 @@ func _init() -> void:
 	var gh2 := Greenhouse.build(gh_host, {"state": "locked"})
 	check("greenhouse same-state identical", sig(gh["root"]) == sig(gh2["root"]))
 	check("leak positive control count catches", gh_live + 1 != 1)
+	# Per-season identity: four distinct sets, wrong-season fails.
+	var season_sigs := {}
+	for season in ["spring", "summer", "autumn", "winter"]:
+		var r := Decor.build(host, season)
+		season_sigs[season] = sig(r["root"])
+		check("decor season refs " + season, r["season"] == season)
+	var uniq_s := {}
+	for k in season_sigs:
+		uniq_s[season_sigs[k]] = true
+	check("four seasons distinct sets", uniq_s.size() == 4)
+	check("wrong-season control fails", season_sigs["spring"] != season_sigs["winter"])
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)

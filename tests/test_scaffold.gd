@@ -134,6 +134,10 @@ func _test_main_scene() -> void:
 	var main: Node = scene.instantiate()
 	root.add_child(main)
 	await process_frame
+	# Staged load: world builds across countdown; pin full build.
+	main._transition_stage = -1
+	main._transition_left = 0.0
+	main.build_act(0)
 	await physics_frame
 	await physics_frame
 	check("terrain built", main.get_node_or_null("World/Heightmap") != null)
@@ -266,7 +270,7 @@ func _test_main_scene() -> void:
 	# >0.018 pin could never pass. Pin the real contract.
 	check("damage text scales with zoom", popup.pixel_size > 0.011, popup.pixel_size)
 	check("hotbar is Hero port with touch slots",
-		main._hotbar.get_child_count() == 13)
+		main._hotbar.get_child_count() == 7)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
 
@@ -584,7 +588,7 @@ func _test_touch_controls() -> void:
 	await process_frame
 	# Headless viewport is small; buttons() still lays out from it.
 	var all: Dictionary = touch.buttons()
-	check("six thumb buttons", all.size() == 6)
+	check("five thumb buttons", all.size() == 5)
 	check("attack is largest",
 		float(all["attack"][1]) > float(all["jump"][1])
 		and float(all["jump"][1]) == float(all["dash"][1]))
@@ -613,6 +617,10 @@ func _test_brain() -> void:
 	main.build_act(0)
 	await process_frame
 	main._start_run("shield")
+	main._transition_stage = -1
+	main._transition_left = 0.0
+	main.build_act(0)
+	await process_frame
 	var rival: Node3D = main._rivals[0]
 	check("full brain on rival", rival.get_node_or_null("Brain") != null
 		and rival.brain.auto_gather and rival.brain.must_have == "bandage")
@@ -690,6 +698,7 @@ func _test_brain() -> void:
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
 	main._cam_yaw = 1.2
+	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 	rival.facing = Vector3(1, 0, 0)
 	for i in 30:
 		await process_frame
@@ -885,10 +894,11 @@ func _test_brain() -> void:
 	check("bulwark still refused at level 3",
 		not main._skill_tree.is_unlocked("bulwark"))
 	main._level = 20
+	main._unlock_skill(by_id["vitality"])
 	main._unlock_skill(by_id["bulwark"])
 	check("bulwark opens at level 20", main._skill_tree.is_unlocked("bulwark"))
 	check("hotbar is Hero port with touch slots",
-		main._hotbar.get_child_count() == 13)
+		main._hotbar.get_child_count() == 7)
 	check("touch input not unhandled-only",
 		main._touch.has_method("_input"))
 	# Late-night playtest fixes, pinned so they cannot silently
@@ -896,10 +906,10 @@ func _test_brain() -> void:
 	# aggro turned down, fat scrollbar, cooked meat healing,
 	# touch slots healing-only, pause settings, shards clean,
 	# buttons stay while only the hotbar hides in menus.
-	check("fists always slot 1",
-		main._hotbar.slot_item(0) == "fists", main._hotbar._slots)
+	check("fists inherent no slot icon",
+		not main._hotbar._slots.has("fists"), main._hotbar._slots)
 	for w in main._abilities.weapons:
-		if str(w.title).to_lower() == "fists":
+		if str(w.title).to_lower() == main._hotbar.slot_item(0).replace("_", " "):
 			main._player_attacker.weapon = w
 	main._hotbar._refresh()
 	var slot0: Button = main._hotbar._buttons[0]

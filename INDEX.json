@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 631,
+ "file_count": 634,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 23131,
-   "bytes": 650633
+   "lines": 26020,
+   "bytes": 720334
   },
   {
    "path": "INDEX.md",
@@ -2854,8 +2854,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 2368,
-   "bytes": 89859,
+   "lines": 2363,
+   "bytes": 89786,
    "functions": [
     {
      "name": "tend_seconds",
@@ -2864,286 +2864,286 @@
     },
     {
      "name": "_ready",
-     "line": 135,
+     "line": 130,
      "args": ""
     },
     {
      "name": "_apply_friend_gifts",
-     "line": 183,
+     "line": 178,
      "args": "",
      "doc": "Live gift caller: a friendly rival at ally tier (800+) grants every locked epic gift not yet owned. Idempotent via gift_grants; nemesis/enemy/neutral/below-ally refuse there."
     },
     {
      "name": "_apply_weather_to_plots",
-     "line": 209,
+     "line": 204,
      "args": ""
     },
     {
      "name": "_build_sky",
-     "line": 260,
+     "line": 255,
      "args": "hour: float"
     },
     {
      "name": "_build_world",
-     "line": 278,
+     "line": 273,
      "args": ""
     },
     {
      "name": "_build_bounds",
-     "line": 303,
+     "line": 298,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 316,
+     "line": 311,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 335,
+     "line": 330,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 361,
+     "line": 356,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 378,
+     "line": 373,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 393,
+     "line": 388,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_fence_run",
-     "line": 407,
+     "line": 402,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 424,
+     "line": 419,
      "args": ""
     },
     {
      "name": "_build_dressing",
-     "line": 433,
+     "line": 428,
      "args": "",
      "doc": "Sexy farm dressing: grass tufts, flowers, bushes, path stones, extra trees round the rim. Seeded, keepouts respected by hand."
     },
     {
      "name": "_tree",
-     "line": 507,
+     "line": 502,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 539,
+     "line": 534,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 561,
+     "line": 556,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 582,
+     "line": 577,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 592,
+     "line": 587,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 616,
+     "line": 611,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 815,
+     "line": 810,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. Dev/test mode: claims through the same gate with a dev impression, so the path is exercised exactly as shipped."
     },
     {
      "name": "_refresh_hud",
-     "line": 840,
+     "line": 835,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer."
     },
     {
      "name": "_build_hoe",
-     "line": 864,
+     "line": 859,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 895,
+     "line": 890,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 975,
+     "line": 970,
      "args": "delta: float"
     },
     {
      "name": "_start_tend",
-     "line": 1034,
+     "line": 1029,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_start_water",
-     "line": 1050,
+     "line": 1045,
      "args": "i: int",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes."
     },
     {
      "name": "_update_water",
-     "line": 1063,
+     "line": 1058,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 1090,
+     "line": 1085,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 1110,
+     "line": 1105,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 1122,
+     "line": 1117,
      "args": "delta: float"
     },
     {
      "name": "_toggle_test_mode",
-     "line": 1196,
+     "line": 1191,
      "args": "",
      "doc": "PC visible/acquired test mode: gold ring + label over the PC, resources acquired (seeds/water/meals/bait full), daylight."
     },
     {
      "name": "_process",
-     "line": 1240,
+     "line": 1235,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 1361,
+     "line": 1356,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 1378,
+     "line": 1373,
      "args": "",
      "doc": "Farm calendar: season, month, day, clock, phase icon, weather."
     },
     {
      "name": "_say",
-     "line": 1396,
+     "line": 1391,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 1404,
+     "line": 1399,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 1443,
+     "line": 1438,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 1461,
+     "line": 1456,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 1480,
+     "line": 1475,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 1495,
+     "line": 1490,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 1509,
+     "line": 1504,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 1516,
+     "line": 1511,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 1663,
+     "line": 1658,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 1687,
+     "line": 1682,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 1707,
+     "line": 1702,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_show_bag",
-     "line": 1713,
+     "line": 1708,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_cleanup_fishing",
-     "line": 2178,
+     "line": 2173,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 2191,
+     "line": 2186,
      "args": ""
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 2244,
+     "line": 2239,
      "args": "st: String",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay."
     },
     {
      "name": "_pond_haptics",
-     "line": 2313,
+     "line": 2308,
      "args": "st: String",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one."
     },
     {
      "name": "_action_label",
-     "line": 2334,
+     "line": 2329,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -3180,6 +3180,7 @@
     "GiftGrants",
     "FarmSeasonDecor",
     "FishingEpic",
+    "TendLadder",
     "PHASE_ICONS",
     "WEATHER_ICONS",
     "PEST_ICONS"
@@ -3210,6 +3211,7 @@
     "res://game/pond_context.gd",
     "res://game/pond_hud.gd",
     "res://game/season_clock.gd",
+    "res://game/tend_ladder.gd",
     "res://game/tool_poses.gd",
     "res://game/touch_controls.gd"
    ],
@@ -6783,8 +6785,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4275,
-   "bytes": 178412,
+   "lines": 4276,
+   "bytes": 178452,
    "functions": [
     {
      "name": "_ready",
@@ -7469,66 +7471,66 @@
     },
     {
      "name": "_end_run",
-     "line": 3880,
+     "line": 3881,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 3987,
+     "line": 3988,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4035,
+     "line": 4036,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4049,
+     "line": 4050,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4069,
+     "line": 4070,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4093,
+     "line": 4094,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4108,
+     "line": 4109,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4112,
+     "line": 4113,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4119,
+     "line": 4120,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4139,
+     "line": 4140,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4154,
+     "line": 4155,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4190,
+     "line": 4191,
      "args": "_delta: float"
     }
    ],
@@ -21116,10 +21118,38 @@
    "doc": "FAILS LOUD until decor caller exists in farm.gd (schema wire). Greenhouse stays parked: no caller expected."
   },
   {
+   "path": "tests/test_decor_live_truth.gd",
+   "kind": "gd",
+   "lines": 34,
+   "bytes": 1468,
+   "functions": [
+    {
+     "name": "check",
+     "line": 5,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Decor"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_season_decor.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Decor live truth, standalone."
+  },
+  {
    "path": "tests/test_decor_markers_isolation.gd",
    "kind": "gd",
-   "lines": 117,
-   "bytes": 4985,
+   "lines": 128,
+   "bytes": 5482,
    "functions": [
     {
      "name": "check",
@@ -21660,6 +21690,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm panel-open input truth: opening Bag/Craft/Shop while holding stick/Action leaves no stuck state."
+  },
+  {
+   "path": "tests/test_farm_panel_release.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 2173,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "stuck",
+     "line": 18,
+     "args": "tc: Control"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "TouchControls"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm panel release_all truth (e7dfc60): Bag/Craft/Shop open via _show_bag clears stick + Action, toggle-close returns before release so the closing tap is not eaten. Run: godot --headless -s tests/test_farm_panel_release.gd"
   },
   {
    "path": "tests/test_farm_pc.gd",
@@ -22325,8 +22388,8 @@
   {
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
-   "lines": 253,
-   "bytes": 11423,
+   "lines": 261,
+   "bytes": 11806,
    "functions": [
     {
      "name": "check",
@@ -24559,8 +24622,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1562,
-   "bytes": 70074,
+   "lines": 1572,
+   "bytes": 70443,
    "functions": [
     {
      "name": "check",
@@ -24604,103 +24667,103 @@
     },
     {
      "name": "_test_fishing",
-     "line": 322,
+     "line": 326,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 419,
+     "line": 423,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 426,
+     "line": 430,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 446,
+     "line": 450,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 572,
+     "line": 576,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 581,
+     "line": 585,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 609,
+     "line": 613,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1065,
+     "line": 1075,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1095,
+     "line": 1105,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1167,
+     "line": 1177,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1231,
+     "line": 1241,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1278,
+     "line": 1288,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1301,
+     "line": 1311,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1343,
+     "line": 1353,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1354,
+     "line": 1364,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1363,
+     "line": 1373,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1432,
+     "line": 1442,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1470,
+     "line": 1480,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1506,
+     "line": 1516,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1533,
+     "line": 1543,
      "args": ""
     }
    ],
@@ -25574,6 +25637,32 @@
    ],
    "extends": "SceneTree",
    "doc": "Biome texture resolver pre-wire pins: wiring pending in build_act, failure is for the right reason (resolver not referenced by main), direct-call positive control passes. Run: godot --headless --fixed-fps 60 -s tests/test_texture_resolver_wire.gd"
+  },
+  {
+   "path": "tests/test_thumb_buttons_truth.gd",
+   "kind": "gd",
+   "lines": 41,
+   "bytes": 1589,
+   "functions": [
+    {
+     "name": "check",
+     "line": 5,
+     "args": "cond: bool, label: String"
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Thumb-button truth: count/size/position/pressed. Scaffold six-thumb red verdict with evidence."
   },
   {
    "path": "tests/test_touch_layout.gd",

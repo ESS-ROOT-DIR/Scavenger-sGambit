@@ -240,7 +240,7 @@ func _init() -> void:
 		and hw_drops >= 600 and hw_drops <= 1400
 		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok,
 		hw_drops)
-	check("MERGE PENDING tier4 in meal/market, gate heartwood+epic",
+	check("tier4 merged in meal/market, gate heartwood+epic",
 		FishLog.meal_value("nightmare_pike") == 4
 		and FishLog.meal_value("gloom_sturgeon") == 5
 		and Market.sell_price("nightmare_pike") == 12
@@ -249,5 +249,13 @@ func _init() -> void:
 		and Epic.tier4_reachable("epic")
 		and not Epic.tier4_reachable("ironwood"),
 		[Market.sell_price("nightmare_pike")])
+	var farm_src := FileAccess.get_file_as_string(
+		"res://game/farm.gd")
+	check("gift caller reachable in farm, nemesis refuses",
+		farm_src.contains("GiftGrants.grant(meta_like, gift_id, entry)")
+		and farm_src.contains("GiftGrants.apply(meta_like, outcome)")
+		and not Gifts.grant({"has_epic_rod": false},
+			"epic_fishing_rod",
+			{"disposition": "nemesis", "friendship": 9999}).granted)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

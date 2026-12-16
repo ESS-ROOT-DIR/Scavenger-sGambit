@@ -49,16 +49,10 @@ const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
 	"autumn": 35.0, "winter": 45.0}
 func tend_seconds() -> float:
 	var season := FarmWeather.season_of_day(farm_day)
-	var base := float(TEND_BY_SEASON.get(season, 40.0))
-	if meta.has_epic_hoe:
-		base *= 0.5
-	elif meta.hoe_tier >= 1:
-		base -= 10.0
-	var weather_mult := clampf(Growth.weather_mult(weather), 0.75, 1.5)
-	var seconds := base / weather_mult
+	var seconds := TendLadder.seconds(season, weather, meta.hoe_tier, meta.has_epic_hoe)
 	if meta.ad_boost_active():
-		# Ad boost: tend cut 50% from base, never stacked past it.
-		var seasonal := float(TEND_BY_SEASON.get(season, 40.0))
+		var weather_mult := clampf(Growth.weather_mult(weather), 0.75, 1.5)
+		var seasonal := float(TendLadder.TEND_BY_SEASON.get(season, 40.0))
 		seconds = minf(seconds, seasonal * 0.5 / weather_mult)
 	return seconds
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
@@ -91,6 +85,7 @@ const ToolPoses := preload("res://game/tool_poses.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
+const TendLadder := preload("res://game/tend_ladder.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
