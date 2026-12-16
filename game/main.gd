@@ -2728,7 +2728,7 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 		_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
-	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) \
+	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 \
 		+ float(get_meta("shard_remainder", 0.0))
 	var base := int(floor(exact))
 	set_meta("shard_remainder", exact - base)
@@ -2738,6 +2738,8 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 			source.trim_prefix("rival:"), _meta.difficulty)
 	else:
 		added = Gambit.earn(_gambit, base, source, _meta.difficulty)
+	if source.begins_with("rival:"):
+		added = int(floor(added * 0.5))
 	_stats["shards"] += added
 	# No bank, no lose-half: shards are yours the second earned.
 	_meta.earn(added)
