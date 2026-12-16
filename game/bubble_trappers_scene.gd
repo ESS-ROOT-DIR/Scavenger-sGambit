@@ -59,10 +59,14 @@ func _ready() -> void:
 	_bindings.load_bindings()
 	_prev_frame = ArcadeInput.empty_frame()
 	_prev_frame2 = ArcadeInput.empty_frame()
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	# Touch is a direct child, NOT a CanvasLayer:
+	# CanvasLayer ignores parent visibility and the
+	# controller leaked over the whole farm.
 	_touch = Touch.new()
-	layer.add_child(_touch)
+	_touch.visible = visible
+	add_child(_touch)
+	visibility_changed.connect(
+		func() -> void: _touch.visible = visible)
 	_touch.back_pressed.connect(
 		func() -> void: back_requested.emit())
 	for kind in ["brick", "plank", "scale", "fur", "leaf"]:
