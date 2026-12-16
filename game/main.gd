@@ -127,6 +127,8 @@ var _portal_open := false
 var _run_over := false
 var _gambit: Dictionary = {}
 var _extracted := false
+var _endless := false
+var _endless_loop := 0
 var _meat_hot_left := 0.0
 var _consumable_ready_at := 0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
@@ -1573,6 +1575,8 @@ func _show_class_select() -> void:
 				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
+	_panel_button("Endless: %s (acts loop harder, rewards scale)" % ("ON" if _endless else "OFF"), true, func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_class_select())
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
@@ -2742,7 +2746,7 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
 	# Ceil to whole shard, no remainder math. Responsive earn.
-	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5
+	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 * (1.0 + 0.25 * _endless_loop)
 	var base := int(ceil(exact))
 	var added := 0
 	if source.begins_with("rival:"):
@@ -3311,9 +3315,13 @@ func _complete_act() -> void:
 	_stats["acts"] += 1
 	_meta.record_act_clear(act, _meta.difficulty)
 	_earn_shards(10, "act")
-	if act >= 3:
+	if act >= 3 and not _endless:
 		_end_run(true)
 		return
+	if act >= 3 and _endless:
+		_endless_loop += 1
+		_show_toast("Endless loop %d. Harder, richer." % _endless_loop)
+		act = -1
 	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 	_health = _player_health.health
 	_show_toast("Act cleared. +10 shards kept, healed 30%.")

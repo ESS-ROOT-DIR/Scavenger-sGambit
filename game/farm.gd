@@ -803,6 +803,31 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		body.material_override = Textures.material("cloth", Color(0.65, 0.5, 0.3), 0.9)
 		body.position = Vector3(0, -0.45, -0.2)
 	tool.add_child(body)
+	if name == "fishing_rod":
+		# Grip wrap + reel disc at the hand end, so the butt
+		# reads as the handle and the thin end as the tip.
+		var grip := MeshInstance3D.new()
+		var grip_mesh := CylinderMesh.new()
+		grip_mesh.top_radius = 0.065
+		grip_mesh.bottom_radius = 0.065
+		grip_mesh.height = 0.45
+		grip.mesh = grip_mesh
+		grip.material_override = Textures.material(
+			"cloth", Color(0.25, 0.15, 0.08), 0.9)
+		grip.position = Vector3(0, 0, 0.25)
+		grip.rotation.x = PI / 2.0
+		tool.add_child(grip)
+		var reel := MeshInstance3D.new()
+		var reel_mesh := CylinderMesh.new()
+		reel_mesh.top_radius = 0.14
+		reel_mesh.bottom_radius = 0.14
+		reel_mesh.height = 0.07
+		reel.mesh = reel_mesh
+		reel.material_override = Textures.material(
+			"metal", Color(0.75, 0.65, 0.25), 0.4)
+		reel.position = Vector3(0, -0.16, -0.05)
+		reel.rotation.z = PI / 2.0
+		tool.add_child(reel)
 	add_child(tool)
 
 func _update_tool(delta: float) -> void:
@@ -825,6 +850,16 @@ func _update_tool(delta: float) -> void:
 	tool.rotation = Vector3(float(pose.arc_base) + swing * float(pose.arc_amp),
 		player.facing_yaw, 0)
 	if tool_name == "fishing_rod" and pond != null:
+		# Pole sits in the hands: lower, closer, arms raised to it.
+		tool.position = player.position + Vector3(0, 0.92, 0) \
+			+ Vector3(-sin(player.facing_yaw), 0,
+				-cos(player.facing_yaw)) * 0.55 \
+			+ Vector3(cos(player.facing_yaw), 0,
+				-sin(player.facing_yaw)) * 0.35
+		for arm_name in ["ArmL", "ArmR"]:
+			var arm := player.find_child(arm_name, true, false) as Node3D
+			if arm:
+				arm.rotation.x = 1.35 if arm_name == "ArmR" else 1.15
 		# Pole still in hand. Hold to reel: pulls up toward 90
 		# degrees with bend. Release: settles back horizontal.
 		var holding: bool = pond.state() == "reeling" \
