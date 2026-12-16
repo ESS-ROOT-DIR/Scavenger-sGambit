@@ -7,8 +7,7 @@ const TOOLS := ["fists", "axe", "pickaxe"]
 
 const ALLOWED := {
 	"shield": ["wooden_sword", "sword", "greatsword"],
-	"archer": ["wooden_sword", "sword", "dagger", "bow",
-		"repeater_crossbow"],
+	"archer": ["bow", "repeater_crossbow"],
 	"climber": ["wooden_sword", "sword", "dagger", "chakram"],
 	"bomber": ["wooden_sword", "sword", "turret"],
 	"mage": ["wooden_sword", "dagger", "arc_staff"],

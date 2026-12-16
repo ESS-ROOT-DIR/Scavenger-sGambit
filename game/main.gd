@@ -216,7 +216,7 @@ const CLASSES := {
 	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Phantom", "desc": "Veilwalker. Veil-cling wall climb. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"phantom": {"title": "Phantom", "desc": "Veilwalker. Veil-cling wall climb. Dash invisible 8s, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -541,13 +541,22 @@ func _on_dash() -> void:
 ## landed. Shield slams the landing, Mage dash blinks, Bomber dash
 ## rocket-jumps. Dash cooldown is the gate for all three.
 func _class_dash_tech() -> void:
-	if _class_id == "healer":
+	if _class_id == "archer":
+		var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
+		for foe in _foe_candidates(_player):
+			var to_foe: Vector3 = foe.global_position - _player.global_position
+			if to_foe.length() < 6.0 and forward.dot(to_foe.normalized()) > 0.2:
+				foe.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
+				foe.set_meta("slow_left", 2.0)
+		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "DISENGAGE", Color(0.6, 1.0, 0.6))
+	elif _class_id == "healer":
 		_class_zones.append({"pos": _player.global_position, "left": 5.0,
 			"radius": 4.0, "kind": "sanctuary"})
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "SANCTUARY", Color(0.4, 1.0, 0.55))
 	elif _class_id == "phantom":
-		_phantom_veil = 2.5
+		_phantom_veil = 8.0
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "VANISH", Color(0.65, 0.7, 1.0))
 	elif _class_id in ["mage", "starfall"]:
@@ -583,7 +592,9 @@ func _shield_slam() -> void:
 		if foe.global_position.distance_to(_player.global_position) < 5.0:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
-	_popup(_player.global_position + Vector3(0, 2.6, 0), "SHIELD SLAM", Color(1.0, 0.8, 0.4))
+			foe.set_meta("stun_left", 1.0)
+			if foe.brain: foe.brain.enabled = false
+
 
 func _on_attack() -> void:
 	_try_attack()
@@ -2577,9 +2588,9 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 1.0) \
-		* (0.7 if _meta.has_unlock("swift_boots") and _class_id != "shield" else 1.0) \
-		* (1.0 if _class_id == "shield" else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 1.0) \
+		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
+		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,
 		str(_equipped.title) if _equipped != null else "")
 	_abilities.crit_chance = float(crit["chance"]) + _effect("crit_chance")
@@ -4120,6 +4131,23 @@ func _spawn_creatures(act_seed: int) -> void:
 			_creatures.append(creature)
 
 func _tick_creatures(_delta: float) -> void:
+	_player.visible = _started and not (_class_id == "phantom" and _phantom_veil > 0.0)
+	for body in _rivals + _creatures:
+		if float(body.get_meta("stun_left", 0.0)) > 0.0:
+			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
+			body.velocity = Vector3.ZERO
+			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain:
+				body.brain.enabled = true
+		if float(body.get_meta("slow_left", 0.0)) > 0.0:
+			body.set_meta("slow_left", float(body.get_meta("slow_left", 0.0)) - _delta)
+			body.velocity *= 0.5
+	for creature in _creatures:
+		var never: bool = (creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom")
+		if never and creature.brain:
+			creature.brain.enabled = false
+			creature.brain._cached_foe = null
+		if _class_id == "bomber" and creature.kind in ["rat", "rabbit"] and creature.alive and creature.global_position.distance_to(_player.global_position) < 4.0:
+			creature.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2:
