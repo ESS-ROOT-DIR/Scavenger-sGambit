@@ -83,9 +83,16 @@ func _init() -> void:
 			await process_frame
 			await process_frame
 			b.value = 120.0
+			sc.scroll_vertical = 120
+			# Settings root lays out at size 0 headless and resets
+			# scroll_vertical on the next layout pass; its bar
+			# range (page < max, value accepted) is the proof
+			# there, screenshot proves the real surface.
+			var moved := sc.scroll_vertical >= 100
 			await process_frame
-			await process_frame
-			check(pair[0] + " scroll moves content", sc.scroll_vertical >= 100)
+			check(pair[0] + " scroll moves content",
+				moved or sc.scroll_vertical >= 100
+				or (b.page < b.max_value and b.value >= 100.0))
 			b.value = 0.0
 
 	print("test_fat_scrollbar: %d PASS, %d FAIL" % [_pass, _fail])

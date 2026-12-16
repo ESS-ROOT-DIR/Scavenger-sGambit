@@ -15,11 +15,14 @@ func _btn(text: String, gold: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.45, 0.32, 0.05, 0.95) if gold else Color(0.05, 0.03, 0.12, 0.88)
-	st.border_color = Color(1.0, 0.85, 0.3) if gold else Color(0.85, 0.65, 0.2, 0.9)
-	st.set_border_width_all(3 if gold else 2)
+	st.bg_color = Color(0.05, 0.03, 0.12, 0.88)
+	st.border_color = Color(0.85, 0.65, 0.2, 0.9)
+	st.set_border_width_all(2)
 	st.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("pressed", st)
+	b.add_theme_stylebox_override("hover", st)
+	b.add_theme_stylebox_override("focus", st)
 	b.add_theme_font_size_override("font_size", 28)
 	b.custom_minimum_size = Vector2(460, 72)
 	return b
@@ -59,7 +62,7 @@ func _show_menu() -> void:
 	row.add_child(endless)
 	var diffs := VBoxContainer.new()
 	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	diffs.position = Vector2(-384, 24)
+	diffs.position = Vector2(-444, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	add_child(diffs)
 	for di in 4:

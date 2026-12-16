@@ -56,6 +56,9 @@ func _ready() -> void:
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(10)
 		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("pressed", st)
+		b.add_theme_stylebox_override("hover", st)
+		b.add_theme_stylebox_override("focus", st)
 		b.add_theme_font_size_override("font_size", 24)
 		b.custom_minimum_size = Vector2(360, 56)
 		b.pressed.connect(func() -> void:
