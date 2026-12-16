@@ -87,7 +87,7 @@ const STICK_RADIUS := 95.0
 ## Farm profile (Micheal 2026-12-16): single center Action
 ## does all use/interact; right side Bag + Crafting stacked.
 const FARM_BUTTONS := {
-	"interact": {"label": "Action", "radius": 84.0, "offset": Vector2(-320, -180)},
+	"interact": {"label": "Action", "radius": 84.0, "offset": Vector2(-286, -146)},
 	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
 	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
 }

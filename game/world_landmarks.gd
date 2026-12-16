@@ -92,6 +92,10 @@ static func _spacing_ok(rows: Array, pos: Vector2, angle: float) -> bool:
 		return false
 	if pos.length() > SPAWN_RING - 4.0:
 		return false # spawn pads r4 at 36m
+	for i in 8: # spawn pads r4 at 36m, keep 6m clear
+		var sa := TAU * float(i) / 8.0
+		if pos.distance_to(Vector2(cos(sa), sin(sa)) * SPAWN_RING) < 6.0:
+			return false
 	for i in 6:
 		var anchor_angle := TAU * float(i) / 6.0 + 0.4
 		if absf(wrapf(angle - anchor_angle, -PI, PI)) < ANCHOR_ANGLE_CLEAR:

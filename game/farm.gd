@@ -873,7 +873,7 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		can.height = 0.45
 		body.mesh = can
 		body.material_override = Textures.material("metal", Color(0.35, 0.55, 0.75), 0.7)
-		body.position = Vector3(0, -0.5, 0)
+		body.position = Vector3(0, -0.18, -0.1)
 		var spout := MeshInstance3D.new()
 		var spout_mesh := CylinderMesh.new()
 		spout_mesh.top_radius = 0.04
@@ -881,7 +881,15 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		spout_mesh.height = 0.7
 		spout.mesh = spout_mesh
 		spout.material_override = body.material_override
-		spout.position = Vector3(0, -0.55, -0.4)
+		spout.position = Vector3(0, -0.28, -0.48)
+		var handle := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.16
+		torus.outer_radius = 0.21
+		handle.mesh = torus
+		handle.material_override = body.material_override
+		handle.position = Vector3(0, 0.08, 0.05)
+		tool.add_child(handle)
 		spout.rotation.x = 1.1
 		tool.add_child(spout)
 	elif name == "fishing_rod":
@@ -943,11 +951,19 @@ func _update_tool(delta: float) -> void:
 		return
 	var pose: Dictionary = ToolPoses.pose(tool_name)
 	var swing := sin(_t * 5.0)
-	tool.position = player.position + Vector3(0, 1.3, 0) \
-		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
-		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.35
-	tool.rotation = Vector3(float(pose.arc_base) + swing * float(pose.arc_amp),
-		player.facing_yaw, 0)
+	if tool_name == "watering_can":
+		# Can in both hands: centered in front, handle at grips.
+		tool.position = player.position + Vector3(0, 1.05, 0) \
+			+ Vector3(-sin(player.facing_yaw), 0,
+				-cos(player.facing_yaw)) * 0.55
+		tool.rotation = Vector3(0.45 + swing * 0.12,
+			player.facing_yaw, 0)
+	if tool_name != "watering_can":
+		tool.position = player.position + Vector3(0, 1.3, 0) \
+			+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
+			+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.35
+		tool.rotation = Vector3(float(pose.arc_base) + swing * float(pose.arc_amp),
+			player.facing_yaw, 0)
 	if tool_name == "fishing_rod" and pond != null:
 		# Pole sits in the hands: lower, closer, arms raised to it.
 		tool.position = player.position + Vector3(0, 0.92, 0) \
@@ -971,6 +987,9 @@ func _update_tool(delta: float) -> void:
 				# Hands move with the pole through the whole lift.
 				arm.rotation.x = (1.35 if arm_name == "ArmR"
 					else 1.15) + _pole_lift * 0.95
+			elif tool_name == "watering_can":
+				arm.rotation.x = 0.95 + swing * 0.1
+				arm.rotation.z = -0.35 if arm_name == "ArmL" else 0.35
 			else:
 				var grip: float = pose.grip_l if arm_name == "ArmL" else pose.grip_r
 				arm.rotation.x = grip + swing * float(pose.grip_swing)
@@ -1416,7 +1435,7 @@ func _refresh_crops() -> void:
 			crop_nodes[i].queue_free()
 			crop_nodes[i] = null
 		crop_stage[i] = want
-		var refs := PlotStages.build(self, want, plot_pos[i])
+		var refs := PlotStages.build(self, want, plot_pos[i], str(plot.get("seed_kind", "herb")))
 		crop_nodes[i] = refs["root"]
 		crop_refs[i] = refs
 		_refresh_timer_bar(i)

@@ -121,3 +121,24 @@ static func heartwood_drop_roll(roll: float,
 			"message": "Heartwood Rod dropped!"}
 	return {"ok": false, "reason": "no_drop",
 		"rod_id": HEARTWOOD_ROD_ID}
+
+## Pond rod selection as schema wires it: gift epic beats drop
+## heartwood beats best owned shop rod; unknown shop falls twig.
+static func best_rod(has_epic: bool, has_heartwood: bool,
+		shop_rod: String) -> String:
+	if has_epic:
+		return EPIC_ROD_ID
+	if has_heartwood:
+		return HEARTWOOD_ROD_ID
+	return shop_rod if Gear.RODS.has(shop_rod) else "twig"
+
+## Harvest integration: only heartwood harvest rolls the rod.
+## Returns ownership flag schema persists (has_heartwood_rod).
+static func heartwood_harvest(kind: String, roll: float,
+		owned: bool) -> Dictionary:
+	if kind != "heartwood":
+		return {"ok": false, "reason": "not_heartwood",
+			"has_heartwood_rod": owned}
+	var verdict := heartwood_drop_roll(roll, owned)
+	verdict["has_heartwood_rod"] = owned or bool(verdict["ok"])
+	return verdict

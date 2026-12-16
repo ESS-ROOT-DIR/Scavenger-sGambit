@@ -102,5 +102,28 @@ func _init() -> void:
 		and Epic.heartwood_drop_roll(0.001, false).ok
 		and not Epic.heartwood_drop_roll(0.5, false).ok
 		and not Epic.heartwood_drop_roll(0.001, true).ok)
+	check("pond selection epic>heartwood>shop, numbers move",
+		Epic.best_rod(true, false, "ironwood") == "epic"
+		and Epic.best_rod(false, true, "ironwood") == "heartwood"
+		and Epic.best_rod(true, true, "ironwood") == "epic"
+		and Epic.best_rod(false, false, "reed") == "reed"
+		and Epic.best_rod(false, false, "junk") == "twig"
+		and Epic.bite_wait_mult(Epic.best_rod(true, true, "twig"))
+			< Epic.bite_wait_mult(Epic.best_rod(false, true, "twig"))
+		and Epic.reel_speed(Epic.best_rod(false, true, "twig"))
+			> Epic.reel_speed(Epic.best_rod(false, false, "ironwood")))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345
+	var drops := 0
+	for i in 200000:
+		if Epic.heartwood_harvest("heartwood", rng.randf(), false).ok:
+			drops += 1
+	check("heartwood harvest only, owned suppresses, rate in band",
+		Epic.heartwood_harvest("heartwood", 0.001, false).has_heartwood_rod
+		and not Epic.heartwood_harvest("ironwood", 0.0, false).ok
+		and not Epic.heartwood_harvest("tree", 0.0, false).ok
+		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok
+		and Epic.heartwood_harvest("heartwood", 0.0, true).has_heartwood_rod
+		and drops > 600 and drops < 1400, drops)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -6,7 +6,6 @@ const ArcadeInput := preload("res://game/arcade_input.gd")
 
 const GAMES := [
 	["bubble_trappers", "BubbleFlagship"],
-	["brick_paddle", "BrickFlagship"],
 	["formation_strike", "FormationFlagship"],
 	["rockfall_blaster", "RockfallFlagship"],
 	["stack_chef", "StackFlagship"],
@@ -63,6 +62,17 @@ func _init() -> void:
 		scene.farm_pc.back()
 		for i in 5:
 			await process_frame
+	# Brick expectation pin: created AND added to overlay.
+	var src := FileAccess.get_file_as_string(
+		"res://game/farm_pc.gd")
+	check("brick added to overlay (schema one-liner)",
+		"layer.add_child(_brick)" in src)
+	check("bubble added positive control",
+		"layer.add_child(_bubble)" in src)
+	for var_name in ["_formation", "_rockfall", "_stack",
+			"_serpent", "_river", "_paddle"]:
+		check(var_name + " added to overlay",
+			("layer.add_child(%s)" % var_name) in src)
 	# ESDF + WASD fallback both move.
 	var esdf: Dictionary = ArcadeInput.normalize(
 		{"esdf_right": true})

@@ -143,8 +143,21 @@ static func _glow(color: Color, energy: float) -> StandardMaterial3D:
 ## Empty is a bare pale bed, nothing planted, nothing glowing:
 ## empty looks empty. Each later stage is taller, greener, and
 ## wetter or brighter than the one before, readable at a glance.
+## Per-crop art: leaf/stem/fruit colors + fruit shape, all
+## four growth stages (seeded tint, sprout, half, full).
+const KIND_ART := {
+	"herb": {"leaf": Color(0.38, 0.82, 0.36), "fruit": Color(1.0, 0.78, 0.3), "seed": Color(0.95, 0.85, 0.55)},
+	"swift_mint": {"leaf": Color(0.3, 0.95, 0.75), "fruit": Color(0.6, 1.0, 0.9), "seed": Color(0.8, 1.0, 0.9)},
+	"frost_mint": {"leaf": Color(0.65, 0.9, 1.0), "fruit": Color(0.85, 0.97, 1.0), "seed": Color(0.9, 0.97, 1.0)},
+	"gold_wheat": {"leaf": Color(0.9, 0.75, 0.3), "fruit": Color(1.0, 0.85, 0.35), "seed": Color(0.95, 0.8, 0.4)},
+	"ember_pepper": {"leaf": Color(0.25, 0.65, 0.25), "fruit": Color(1.0, 0.3, 0.15), "seed": Color(1.0, 0.6, 0.4)},
+	"shadow_cap": {"leaf": Color(0.45, 0.3, 0.65), "fruit": Color(0.65, 0.4, 1.0), "seed": Color(0.75, 0.6, 0.95)},
+}
+static func kind_art(kind: String) -> Dictionary:
+	return KIND_ART.get(kind, KIND_ART["herb"])
+
 static func build(parent: Node, stage: String,
-		at: Vector3 = Vector3.ZERO) -> Dictionary:
+		at: Vector3 = Vector3.ZERO, kind: String = "herb") -> Dictionary:
 	Textures.set_quality("best")
 	stage = normalize_stage(stage)
 	var root := Node3D.new()
@@ -156,14 +169,14 @@ static func build(parent: Node, stage: String,
 	_bed(root, stage)
 	match stage:
 		"seeded":
-			_seeded(root)
+			_seeded(root, kind)
 		"watered":
-			_seeded(root)
-			_watered(root)
+			_seeded(root, kind)
+			_watered(root, kind)
 		"half":
-			_plant(root, refs, 0.55, false)
+			_plant(root, refs, 0.55, false, kind)
 		"full":
-			_plant(root, refs, 1.0, true)
+			_plant(root, refs, 1.0, true, kind)
 	return refs
 
 ## Full grown bobs bright, collectible language. Other stages
@@ -205,15 +218,15 @@ static func _bed(root: Node3D, stage: String) -> void:
 			_mesh(root, _box(Vector3(PLOT_SIZE - 0.15, 0.1, 0.2)), soil,
 				Vector3(0, 0.36, z), "SoilRow")
 
-static func _seeded(root: Node3D) -> void:
-	var seed_mat := Textures.material("cloth", Color(0.95, 0.85, 0.55), 0.8)
+static func _seeded(root: Node3D, kind: String = "herb") -> void:
+	var seed_mat := _glow(kind_art(kind)["seed"], 0.35)
 	for row in 3:
 		for i in 4:
 			_mesh(root, _ball(0.055, 0.7), seed_mat,
 				Vector3(-0.45 + float(i) * 0.3, 0.44,
 					-0.42 + float(row) * 0.42), "Seed")
 
-static func _watered(root: Node3D) -> void:
+static func _watered(root: Node3D, kind: String = "herb") -> void:
 	var drop_mat := StandardMaterial3D.new()
 	drop_mat.albedo_color = Color(0.55, 0.78, 1.0, 0.85)
 	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -228,7 +241,7 @@ static func _watered(root: Node3D) -> void:
 				Vector3(-0.45 + float(i) * 0.3, 0.52,
 					-0.42 + float(row) * 0.42), "Droplet")
 	# First green: tiny sprouts breaking through.
-	var leaf := Textures.material("leaf", Color(0.45, 0.85, 0.42), 0.8)
+	var leaf := Textures.material("leaf", kind_art(kind)["leaf"], 0.8)
 	for i in 3:
 		var at := Vector3(-0.42 + float(i) * 0.42, 0.42, 0.0)
 		_mesh(root, _cone(0.03, 0.015, 0.22), leaf,
@@ -237,7 +250,7 @@ static func _watered(root: Node3D) -> void:
 			at + Vector3(0, 0.28, 0), "SproutLeaf")
 
 static func _plant(root: Node3D, refs: Dictionary, scale: float,
-		full: bool) -> void:
+		full: bool, kind: String = "herb") -> void:
 	var crop := Node3D.new()
 	crop.name = "Crop"
 	crop.set_meta("part", "Crop")
@@ -245,8 +258,9 @@ static func _plant(root: Node3D, refs: Dictionary, scale: float,
 	root.add_child(crop)
 	refs["crop"] = crop
 	var stem := Textures.material("leaf", Color(0.3, 0.62, 0.3), 0.8)
+	var art := kind_art(kind)
 	var leaf := Textures.material("leaf",
-		Color(0.38, 0.82, 0.36) if full else Color(0.42, 0.72, 0.38), 0.8)
+		art["leaf"] if full else (art["leaf"] as Color).darkened(0.15), 0.8)
 	var spots := [Vector2(-0.38, -0.38), Vector2(0.38, -0.38),
 		Vector2(0, 0), Vector2(-0.38, 0.38), Vector2(0.38, 0.38)]
 	for spot in spots:
@@ -262,7 +276,7 @@ static func _plant(root: Node3D, refs: Dictionary, scale: float,
 			blade.rotation.z = side * -0.8
 	if full:
 		# Bright buds and a gold ring: ready to harvest, at a glance.
-		var bud := _glow(Color(1.0, 0.78, 0.3), 1.9)
+		var bud := _glow(art["fruit"], 1.9)
 		for spot in spots:
 			_mesh(crop, _ball(0.16), bud,
 				Vector3(spot.x, 1.68, spot.y), "Bud")

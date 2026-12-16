@@ -43,5 +43,59 @@ func _init() -> void:
 	check("no markers growing/empty", none["markers"].size() == 0)
 	Markers.animate(refs, 1.0)
 	check("marker animate safe", refs["markers"][0]["icon"].position.y > 0.0)
+	# Legibility floors, stated plain: ready marker gold energy
+	# >=1.8, bob amp >=0.18, bob speed >=2.5 (bright+bobbing =
+	# collectible), empty/locked energy <=0.3 amp 0 (flat muted
+	# scenery side). Icon height default 3.2m over plot.
+	var rs: Dictionary = Markers.STATE_STYLE["ready"]
+	var es: Dictionary = Markers.STATE_STYLE["empty"]
+	check("ready collectible side bright bobbing",
+		rs["energy"] >= 1.8 and rs["bob_amp"] >= 0.18
+		and rs["bob_speed"] >= 2.5)
+	check("empty scenery side flat muted",
+		es["energy"] <= 0.3 and es["bob_amp"] == 0.0)
+	# Rebuild pattern from wire packet: repeated stage calls
+	# replace, never stack; leaving full clears same rebuild.
+	var live := Markers.build(host, specs)
+	for k in 3:
+		live["root"].queue_free()
+		live = Markers.build(host, specs)
+	check("repeated rebuild no stack", live["markers"].size() == 1)
+	plots[0]["state"] = "empty"
+	var specs2: Array = []
+	for i in plots.size():
+		if PlotStages.stage_for(plots[i]) == "full":
+			specs2.append({"kind": "plots", "state": "ready",
+				"at": Vector3(i * 2, 0, 0)})
+	live["root"].queue_free()
+	live = Markers.build(host, specs2)
+	check("marker clears leaving full", live["markers"].size() == 0)
+	# Four growth stages x six crops distinct art signatures.
+	var sigs := {}
+	for kind in ["herb","swift_mint","frost_mint","gold_wheat","ember_pepper","shadow_cap"]:
+		for stage in ["seeded","watered","half","full"]:
+			var r := PlotStages.build(host, stage, Vector3.ZERO, kind)
+			sigs[kind + stage] = sig(r["root"]) + str(PlotStages.kind_art(kind)["fruit"])
+	check("24 crop stage art combos", sigs.size() == 24)
+	var fruits := {}
+	for kind in PlotStages.KIND_ART:
+		fruits[str(PlotStages.KIND_ART[kind]["fruit"])] = true
+	check("six crops distinct fruit colors", fruits.size() == 6)
+	# Season flips: rebuild frees old root, host child count
+	# stable across 4 flips, same-season identical.
+	var flip_host := Node3D.new()
+	root.add_child(flip_host)
+	var cur := Decor.build(flip_host, "spring")
+	var base_children := flip_host.get_child_count()
+	for season in ["summer", "autumn", "winter", "spring"]:
+		cur["root"].queue_free()
+		cur = Decor.build(flip_host, season)
+	var live_roots := 0
+	for c in flip_host.get_children():
+		if not c.is_queued_for_deletion():
+			live_roots += 1
+	check("decor flips no stack", live_roots == 1)
+	var again := Decor.build(flip_host, "spring")
+	check("same-season rebuild identical", sig(cur["root"]) == sig(again["root"]))
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
