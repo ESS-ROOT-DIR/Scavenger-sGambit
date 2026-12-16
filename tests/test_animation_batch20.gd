@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch20.gd
 
 const AimCone := preload("res://game/aim_cone.gd")
+const AimSnap := preload("res://game/aim_snap.gd")
 
 var failures := 0
 
@@ -31,5 +32,12 @@ func _init() -> void:
 	check("melee bat in face still beats rival",
 		AimCone.select(origin, forward, 2.2, [bat, rival_melee],
 			[rival_melee], true) == bat)
+	# The path main actually runs: AimSnap.
+	check("aimsnap bow picks rival over near creature",
+		AimSnap.select("touch", origin, forward, 18.0,
+			[creature, rival], [rival], false) == rival)
+	check("aimsnap melee bat still beats rival",
+		AimSnap.select("touch", origin, forward, 2.2,
+			[bat, rival_melee], [rival_melee], true) == bat)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

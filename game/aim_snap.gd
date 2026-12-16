@@ -29,7 +29,15 @@ const SNAP_MELEE_DOT := 0.643  # cos 50 deg
 const MOUSE_DOT := 0.9976  # cos 4 deg
 const LEAD_FACTOR := 0.5
 const LEAD_CAP := 1.2
-const RIVAL_BONUS := 0.5
+## Angle-weighted score shrinks distances (dead ahead 0.35x),
+## so melee rival bonus is 0.2 here to match AimCone's effective
+## 0.5 unweighted: bat in face still beats far rival.
+const RIVAL_BONUS := 0.2
+## Ranged rival priority, same split as AimCone: bow aim at a
+## rival 10m out must not be stolen by a near creature
+## (scaffold pin "bow aims forward at rival"). Melee keeps
+## nearest-wins so a bat in the face beats a far rival.
+const RANGED_RIVAL_BONUS := 100.0
 
 static func profile_for(device: String) -> String:
 	return "mouse" if device == "mouse" else "snap"
@@ -63,13 +71,14 @@ static func in_cone(device: String, origin: Vector3,
 ## Snap score: distance bent by angle. Dead ahead counts at
 ## 0.35x distance, cone edge at ~1x, so facing wins ties.
 static func score(origin: Vector3, aim_dir: Vector3,
-		target_pos: Vector3, is_rival: bool) -> float:
+		target_pos: Vector3, is_rival: bool, melee: bool = true) -> float:
 	var to := target_pos - origin
 	to.y = 0.0
 	var dot := clampf(angle_dot(origin, aim_dir, target_pos), -1.0, 1.0)
 	var angle_frac := acos(dot) / deg_to_rad(60.0)
+	var bonus := RIVAL_BONUS if melee else RANGED_RIVAL_BONUS
 	return to.length() * (0.35 + 0.65 * clampf(angle_frac, 0.0, 1.0)) \
-		- (RIVAL_BONUS if is_rival else 0.0)
+		- (bonus if is_rival else 0.0)
 
 static func select(device: String, origin: Vector3,
 		aim_dir: Vector3, reach: float, candidates: Array,
@@ -80,7 +89,7 @@ static func select(device: String, origin: Vector3,
 		if not in_cone(device, origin, aim_dir, foe.global_position,
 				reach, melee):
 			continue
-		var s := score(origin, aim_dir, foe.global_position, foe in rivals)
+		var s := score(origin, aim_dir, foe.global_position, foe in rivals, melee)
 		if s < best_score:
 			best_score = s
 			best = foe
