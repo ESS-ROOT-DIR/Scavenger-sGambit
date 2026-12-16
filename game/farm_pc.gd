@@ -197,10 +197,6 @@ func _build_overlays() -> void:
 	_brick = BrickScene.new()
 	_brick.name = "BrickFlagship"
 	_brick.visible = false
-			_formation.visible = false
-			_rockfall.visible = false
-	layer.add_child(_brick)
-	_brick.back_requested.connect(back)
 	_brick.game_finished.connect(
 		func(_summary: Dictionary) -> void: back())
 	_formation = FormationScene.new()
@@ -328,6 +324,8 @@ func back() -> void:
 			_runner.visible = false
 			_bubble.visible = false
 			_brick.visible = false
+			_formation.visible = false
+			_rockfall.visible = false
 			_touch.visible = false
 			_terminal.open(owned_ids, free_play)
 		"terminal":

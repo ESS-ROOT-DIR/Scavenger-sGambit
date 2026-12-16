@@ -8,9 +8,19 @@ var player: CharacterBody3D
 var cam: Camera3D
 var meta = preload("res://game/meta.gd").new()
 var status: Label
-var selected := 0
-var slot_buttons: Array = []
-var slots := ["Seed", "Water", "Meal"]
+## No bottom slot buttons (Micheal redesign): the seed picked in
+## the bag stays in hand, actions are contextual by plot stage,
+## top HUD carries seed count, blue water bar, hoe timer bar.
+var hand_seed := "herb"
+var hud_seed: Label
+var hud_water: ProgressBar
+var hud_hoe: ProgressBar
+var hoe: Node3D
+var tend_plot := -1
+var tend_t := 0.0
+const TEND_SECONDS := 2.4
+const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
+	"gold_wheat", "ember_pepper", "shadow_cap"]
 var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
@@ -420,53 +430,132 @@ func _build_ui() -> void:
 	b.position = Vector2(20,20)
 	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	ui.add_child(b)
-	for i in 3:
-		var slot := Button.new()
-		slot.position = Vector2(415 + i * 122, 598)
-		slot.size = Vector2(112, 88)
-		slot.add_theme_font_size_override("font_size", 21)
-		var idx := i
-		slot.pressed.connect(func() -> void:
-			selected = idx
-			_refresh_slots()
-			_say("Selected " + slots[idx] + " stays selected"))
-		ui.add_child(slot)
-		slot_buttons.append(slot)
-	_refresh_slots()
+	hud_seed = Label.new()
+	hud_seed.position = Vector2(430, 14)
+	hud_seed.add_theme_font_size_override("font_size", 26)
+	hud_seed.add_theme_color_override("font_color", Color.WHITE)
+	hud_seed.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	hud_seed.add_theme_constant_override("shadow_offset_x", 2)
+	hud_seed.add_theme_constant_override("shadow_offset_y", 2)
+	ui.add_child(hud_seed)
+	hud_water = ProgressBar.new()
+	hud_water.position = Vector2(430, 50)
+	hud_water.size = Vector2(420, 22)
+	hud_water.show_percentage = false
+	var water_bg := StyleBoxFlat.new()
+	water_bg.bg_color = Color(0.05, 0.12, 0.25, 0.85)
+	water_bg.corner_radius_top_left = 8
+	water_bg.corner_radius_top_right = 8
+	water_bg.corner_radius_bottom_left = 8
+	water_bg.corner_radius_bottom_right = 8
+	var water_fill := StyleBoxFlat.new()
+	water_fill.bg_color = Color(0.2, 0.55, 1.0)
+	water_fill.corner_radius_top_left = 8
+	water_fill.corner_radius_top_right = 8
+	water_fill.corner_radius_bottom_left = 8
+	water_fill.corner_radius_bottom_right = 8
+	hud_water.add_theme_stylebox_override("background", water_bg)
+	hud_water.add_theme_stylebox_override("fill", water_fill)
+	ui.add_child(hud_water)
+	hud_hoe = ProgressBar.new()
+	hud_hoe.position = Vector2(430, 78)
+	hud_hoe.size = Vector2(420, 18)
+	hud_hoe.show_percentage = false
+	hud_hoe.visible = false
+	var hoe_bg := StyleBoxFlat.new()
+	hoe_bg.bg_color = Color(0.08, 0.2, 0.08, 0.85)
+	hoe_bg.corner_radius_top_left = 8
+	hoe_bg.corner_radius_top_right = 8
+	hoe_bg.corner_radius_bottom_left = 8
+	hoe_bg.corner_radius_bottom_right = 8
+	var hoe_fill := StyleBoxFlat.new()
+	hoe_fill.bg_color = Color(0.3, 0.95, 0.4)
+	hoe_fill.corner_radius_top_left = 8
+	hoe_fill.corner_radius_top_right = 8
+	hoe_fill.corner_radius_bottom_left = 8
+	hoe_fill.corner_radius_bottom_right = 8
+	hud_hoe.add_theme_stylebox_override("background", hoe_bg)
+	hud_hoe.add_theme_stylebox_override("fill", hoe_fill)
+	ui.add_child(hud_hoe)
+	_build_hoe()
+	_refresh_hud()
 	var label := Label.new()
 	label.text = "Homestead Farm\nDay %d  %s  %s  Mail %d" % [farm_day, phase, weather, Mailbox.unread_count(meta.mail)]
 	status = label
 	label.position = Vector2(20,70)
 	ui.add_child(label)
 
-## Seed/Water/Meal hotbar: coloured, counted, selected glows.
-func _refresh_slots() -> void:
-	var icons := ["🌱", "💧", "🍲"]
-	var cols := [Color(0.16, 0.42, 0.2), Color(0.12, 0.32, 0.55),
-		Color(0.55, 0.3, 0.12)]
-	var counts := [meta.seeds, meta.water_can, meta.meals]
-	for i in slot_buttons.size():
-		var slot: Button = slot_buttons[i]
-		slot.text = "%s\n%s  ×%d" % [icons[i], slots[i], int(counts[i])]
-		var on := i == selected
-		var style := StyleBoxFlat.new()
-		style.bg_color = cols[i].lightened(0.35 if on else 0.0)
-		style.bg_color.a = 0.95 if on else 0.78
-		style.corner_radius_top_left = 18
-		style.corner_radius_top_right = 18
-		style.corner_radius_bottom_left = 18
-		style.corner_radius_bottom_right = 18
-		style.border_width_left = 4 if on else 2
-		style.border_width_right = 4 if on else 2
-		style.border_width_top = 4 if on else 2
-		style.border_width_bottom = 4 if on else 2
-		style.border_color = Color(1, 0.95, 0.55) if on else Color(0, 0, 0, 0.45)
-		style.shadow_color = Color(0, 0, 0, 0.5)
-		style.shadow_size = 6
-		slot.add_theme_stylebox_override("normal", style)
-		slot.add_theme_stylebox_override("hover", style)
-		slot.add_theme_stylebox_override("pressed", style)
-		slot.add_theme_color_override("font_color", Color.WHITE)
+## Top HUD: seed in hand with count, blue water bar, hoe timer.
+func _refresh_hud() -> void:
+	if hud_seed:
+		hud_seed.text = "🌱 %s seed in hand  ×%d" % [
+			hand_seed.replace("_", " ").capitalize(), meta.seeds]
+	if hud_water:
+		hud_water.max_value = maxi(1, meta.water_can_capacity())
+		hud_water.value = meta.water_can
+
+## The hoe you watch while tending: handle and blade, hidden
+## until a tend starts, swung slow in _process.
+func _build_hoe() -> void:
+	hoe = Node3D.new()
+	hoe.name = "Hoe"
+	hoe.visible = false
+	var handle := MeshInstance3D.new()
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.035
+	handle_mesh.bottom_radius = 0.045
+	handle_mesh.height = 1.5
+	handle.mesh = handle_mesh
+	handle.material_override = Textures.material(
+		"bark", Color(0.55, 0.38, 0.2), 0.8)
+	handle.position = Vector3(0, -0.55, 0)
+	hoe.add_child(handle)
+	var blade := MeshInstance3D.new()
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.42, 0.3, 0.06)
+	blade.mesh = blade_mesh
+	blade.material_override = Textures.material(
+		"metal", Color(0.6, 0.62, 0.68), 0.8)
+	blade.position = Vector3(0, -1.32, 0.14)
+	blade.rotation.x = 0.5
+	hoe.add_child(blade)
+	add_child(hoe)
+
+## One tending motion: slow hoe swings, green timer bar fills,
+## stage advances when the bar completes. Watch it happen.
+func _start_tend(i: int) -> void:
+	tend_plot = i
+	tend_t = 0.0
+	hoe.visible = true
+	hud_hoe.visible = true
+	hud_hoe.max_value = TEND_SECONDS
+	hud_hoe.value = 0.0
+	var to_plot: Vector3 = plot_pos[i] - player.position
+	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
+	_say("Tending plot %d..." % (i + 1))
+
+func _update_tend(delta: float) -> void:
+	if tend_plot < 0:
+		return
+	tend_t += delta
+	hud_hoe.value = tend_t
+	var swing := sin(tend_t / TEND_SECONDS * PI * 4.0)
+	hoe.position = player.position + Vector3(0, 1.55, 0) \
+		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55
+	hoe.rotation = Vector3(-0.5 + swing * 0.75, player.facing_yaw, 0)
+	if tend_t >= TEND_SECONDS:
+		var i := tend_plot
+		tend_plot = -1
+		hoe.visible = false
+		hud_hoe.visible = false
+		var plot: Dictionary = meta.farm_plots[i]
+		plot.state = PlotStages.advance(
+			PlotStages.stage_for(plot), "tend")
+		meta.farm_plots[i] = plot
+		meta.save_meta()
+		_refresh_crops()
+		_refresh_hud()
+		_say("Plot %d %s" % [i + 1, plot.state])
 
 var _test_mode := false
 var _pc_marker: MeshInstance3D
@@ -518,10 +607,11 @@ func _toggle_test_mode() -> void:
 			_pc_marker.visible = false
 			(_pc_marker.get_meta("tag") as Node3D).visible = false
 		_say("Test mode OFF")
-	_refresh_slots()
+	_refresh_hud()
 
 func _process(delta: float) -> void:
 	_t += delta
+	_update_tend(delta)
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
 	# Separate scene feel: farm UI/buttons/touch fully
@@ -628,7 +718,7 @@ func _on_button(kind: String) -> void:
 			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
 				str(m.body), Mailbox.unread_count(meta.mail)])
 	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
-		if selected == 1:
+		if meta.water_can < meta.water_can_capacity():
 			# Filling the can is its own action: no bait spent,
 			# no fish caught. Fallthrough here drove bait negative.
 			meta.water_can = meta.water_can_capacity()
@@ -644,72 +734,93 @@ func _on_button(kind: String) -> void:
 	elif i >= 0:
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)
-		# Timers OFF, motions instant: plant, water, tend, tend,
-		# harvest clears to empty. Water slot and Interact tend
-		# both advance watered/half so it is checkable either way.
-		if kind == "Use" and selected == 0 and stage == "empty":
+		# Contextual motions, no slot picking: plant the seed in
+		# hand, water, one slow hoe tend, final pick. Timers off
+		# for growth; the tend itself is watched, bar and all.
+		if tend_plot >= 0:
+			_say("Tending...")
+		elif stage == "empty":
 			if meta.seeds <= 0:
-				_say("No seeds")
+				_say("No seeds. Pick a seed in the bag.")
 			else:
 				meta.seeds -= 1
 				plot.state = PlotStages.advance(stage, "plant")
+				plot["seed_kind"] = hand_seed
 				plot.planted_at = int(Time.get_unix_time_from_system())
 				plot["watered"] = false
-				_say("Seeded plot %d (seeds %d). Water it." % [i + 1, meta.seeds])
-		elif kind == "Use" and selected == 1 and stage in ["seeded", "watered", "half"]:
+				_say("Seeded plot %d with %s (seeds %d). Water it." % [
+					i + 1, hand_seed.replace("_", " "), meta.seeds])
+		elif stage == "seeded":
 			if meta.water_can <= 0:
-				_say("Can is empty. Fill it at the pond.")
+				_say("Can is empty. Refill at the pond.")
 			else:
 				meta.water_can -= 1
 				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true
-				_say("Plot %d %s (can %d/%d)" % [i + 1, plot.state,
-					meta.water_can, meta.water_can_capacity()])
-		elif kind == "Interact" and stage in ["watered", "half"]:
-			plot.state = PlotStages.advance(stage, "tend")
-			_say("Plot %d %s" % [i + 1, plot.state])
-		elif kind == "Interact" and stage == "full":
+				_say("Watered plot %d. Tend it with the hoe." % (i + 1))
+		elif stage in ["watered", "half"]:
+			_start_tend(i)
+		elif stage == "full":
 			plot.state = PlotStages.advance(stage, "harvest")
 			plot["watered"] = false
 			meta.farm_herbs += 2
 			var got := randi_range(0, 3)
 			meta.seeds += got
-			_say("Harvested +2 herbs +%d seeds (seeds %d). Plot empty." % [got, meta.seeds])
-		elif stage == "empty":
-			_say("Plot %d empty. Select Seed and Use to plant." % (i + 1))
-		elif stage == "seeded":
-			_say("Plot %d seeded. Select Water and Use." % (i + 1))
-		elif stage == "full":
-			_say("Plot %d full grown. Interact to harvest." % (i + 1))
-		else:
-			_say("Plot %d %s. Tend or water it." % [i + 1, stage])
+			_say("Picked +2 herbs +%d seeds (seeds %d). Plot empty." % [got, meta.seeds])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
 		_say("%s, %s. Mailbox by the hut path, %d unread." % [phase, weather, Mailbox.unread_count(meta.mail)])
 	meta.save_meta()
-	_refresh_slots()
+	_refresh_hud()
 
 var bag_panel: PanelContainer
 func _show_bag() -> void:
-	if bag_panel:
-		bag_panel.visible = not bag_panel.visible
+	if bag_panel and bag_panel.visible:
+		bag_panel.visible = false
 		return
+	if bag_panel:
+		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
 	bag_panel.position = Vector2(340, 90)
-	bag_panel.size = Vector2(600, 500)
+	bag_panel.size = Vector2(600, 520)
+	var vbox := VBoxContainer.new()
+	bag_panel.add_child(vbox)
+	var title := Label.new()
+	title.text = "Bag. Click a seed: it stays in your hand."
+	title.add_theme_font_size_override("font_size", 22)
+	vbox.add_child(title)
 	var grid := GridContainer.new()
-	grid.columns = 4
-	bag_panel.add_child(grid)
-	for spec in [["Seeds", meta.seeds, "herb"], ["Herbs", meta.farm_herbs, "herb"], ["Bait", meta.bait, "meat"], ["Meals", meta.meals, "meat"], ["Potions", meta.potions, "bandage"], ["Shards", meta.shards, "iron"], ["Embers", meta.embers, "iron"], ["Plots", meta.plot_count, "wood"]]:
-		var cell := VBoxContainer.new()
-		var icon := TextureRect.new()
-		icon.texture = load("res://assets/icons/%s.png" % spec[2])
-		icon.custom_minimum_size = Vector2(90, 90)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cell.add_child(icon)
-		var lab := Label.new()
-		lab.text = "%s x%d" % [spec[0], spec[1]]
-		cell.add_child(lab)
-		grid.add_child(cell)
+	grid.columns = 3
+	vbox.add_child(grid)
+	for kind in SEED_TYPES:
+		var seed_b := Button.new()
+		seed_b.custom_minimum_size = Vector2(185, 74)
+		seed_b.add_theme_font_size_override("font_size", 20)
+		seed_b.text = "🌱 %s\nseeds ×%d%s" % [
+			kind.replace("_", " ").capitalize(), meta.seeds,
+			"  IN HAND" if kind == hand_seed else ""]
+		var picked: String = kind
+		seed_b.pressed.connect(func() -> void:
+			hand_seed = picked
+			bag_panel.visible = false
+			_refresh_hud()
+			_say("%s seed in hand" % picked.replace("_", " ").capitalize()))
+		grid.add_child(seed_b)
+	var stock := Label.new()
+	stock.text = "Herbs x%d   Meals x%d   Potions x%d   Bait x%d\nShards x%d   Embers x%d   Plots x%d   Water %d/%d" % [
+		meta.farm_herbs, meta.meals, meta.potions, meta.bait,
+		meta.shards, meta.embers, meta.plot_count,
+		meta.water_can, meta.water_can_capacity()]
+	stock.add_theme_font_size_override("font_size", 20)
+	vbox.add_child(stock)
+	if meta.meals > 0:
+		var meal_b := Button.new()
+		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals
+		meal_b.pressed.connect(func() -> void:
+			meta.meals -= 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_say("Ate a meal. Meals left %d" % meta.meals))
+		vbox.add_child(meal_b)
 	ui.add_child(bag_panel)

@@ -113,7 +113,7 @@ func _farm_pc_chain() -> void:
 	var terminal = scene.get_node("PcOverlay/PcTerminal")
 	check("terminal visible with entries",
 		terminal.visible
-		and terminal.state["entries"].size() == 5,
+		and terminal.state["entries"].size() == 7,
 		terminal.state["entries"].size())
 	terminal._do("run")
 	check("RUN boots loading screen first",

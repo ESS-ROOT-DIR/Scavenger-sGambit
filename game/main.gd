@@ -1369,6 +1369,10 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 	_panel.offset_bottom = half_h
 	_panel_id = panel_id
 	for child in _panel_box.get_children():
+		# Remove now, not queue_free alone: a pressed button left
+		# in the tree until frame end keeps its pressed/loading
+		# look over the rebuilt panel.
+		_panel_box.remove_child(child)
 		child.queue_free()
 	var head := Label.new()
 	head.text = title
@@ -1478,7 +1482,7 @@ func _show_match_settings() -> void:
 	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
 	for di in 4:
 		var unlocked_d: bool = _dev_mode or _meta.difficulty_unlocked(di)
-		_panel_button("Difficulty: %s%s" % [Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
+		_panel_button("%s Difficulty: %s%s" % ["▶" if di == d else "  ", Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 

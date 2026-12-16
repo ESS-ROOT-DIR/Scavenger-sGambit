@@ -1,8 +1,9 @@
 extends SceneTree
-## Farm plot wiring verify: drive the real farm buttons through
-## empty -> seeded -> watered -> half -> full -> harvest empty,
-## then screenshot the five stages in the farm field.
-## xvfb-run godot --resolution 1600x900 -s tests/plot_farm_verify.gd
+## Farm redesign verify: no bottom slot buttons, bag seed stays
+## in hand, contextual plant/water/slow hoe tend/final pick,
+## top HUD seed count + blue water bar + green hoe timer,
+## pond refill. Screenshot mid-tend.
+## xvfb-run godot --resolution 1280x720 -s tests/plot_farm_verify.gd
 
 var failures := 0
 
@@ -16,60 +17,79 @@ func _init() -> void:
 	root.add_child(farm)
 	for i in 45:
 		await process_frame
-	# Legacy stuck crop normalizes and can move again.
-	farm.meta.farm_plots[1] = {"state": "growing", "planted_at": 1}
-	farm._refresh_crops()
-	check("legacy growing reads seeded",
-		farm.crop_stage[1] == "seeded", farm.crop_stage[1])
-	# Drive plot 0 through the whole ladder with real buttons.
+	check("no bottom slot buttons", farm.get("slot_buttons") == null)
+	check("top HUD seed count and blue water bar",
+		farm.hud_seed != null and farm.hud_water != null
+		and farm.hud_seed.text.contains("in hand"),
+		farm.hud_seed.text if farm.hud_seed else "no hud")
+	# Bag: click a seed type, it stays in hand, menu closes.
+	farm._show_bag()
+	check("bag opens", farm.bag_panel.visible)
+	var seed_button: Button = null
+	for node in farm.bag_panel.find_children("*", "Button", true, false):
+		if (node as Button).text.contains("Ember Pepper"):
+			seed_button = node
+	check("bag lists seed types", seed_button != null)
+	if seed_button:
+		seed_button.pressed.emit()
+	check("bag seed stays in hand, menu closes",
+		farm.hand_seed == "ember_pepper" and not farm.bag_panel.visible
+		and farm.hud_seed.text.contains("Ember Pepper"),
+		[farm.hand_seed, farm.hud_seed.text])
+	# Contextual ladder on plot 0, Use only.
 	farm.meta.farm_plots[0] = {"state": "empty", "planted_at": 0}
 	farm.meta.seeds = 5
-	farm.meta.water_can = 9
+	farm.meta.water_can = 1
 	farm._refresh_crops()
+	farm._refresh_hud()
 	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)
-	check("starts empty, looks empty", farm.crop_stage[0] == "empty")
-	farm.selected = 0
 	farm._on_button("Use")
-	print("DEBUG player ", farm.player.position, " plot ", farm.plot_pos[0], " nearest ", farm._nearest_plot(), " status ", farm.status.text)
-	check("plant -> seeded instant",
+	check("plant seed in hand",
 		farm.meta.farm_plots[0].state == "seeded"
-		and farm.crop_stage[0] == "seeded", farm.meta.farm_plots[0])
-	farm.selected = 1
-	farm._on_button("Use")
-	check("water -> watered instant",
-		farm.meta.farm_plots[0].state == "watered"
-		and farm.crop_stage[0] == "watered", farm.meta.farm_plots[0])
-	farm._on_button("Interact")
-	check("tend -> half instant",
-		farm.meta.farm_plots[0].state == "half"
-		and farm.crop_stage[0] == "half", farm.meta.farm_plots[0])
-	farm._on_button("Interact")
-	check("tend -> full instant, harvestable",
-		farm.meta.farm_plots[0].state == "full"
-		and farm.crop_stage[0] == "full", farm.meta.farm_plots[0])
-	var herbs_before: int = farm.meta.farm_herbs
-	farm._on_button("Interact")
-	check("harvest clears to empty",
-		farm.meta.farm_plots[0].state == "empty"
-		and farm.crop_stage[0] == "empty"
-		and farm.meta.farm_herbs == herbs_before + 2,
+		and str(farm.meta.farm_plots[0].get("seed_kind", "")) == "ember_pepper",
 		farm.meta.farm_plots[0])
-	# Screenshot: five stages side by side in the real field.
-	var stages := ["empty", "seeded", "watered", "half", "full"]
-	for i in stages.size():
-		farm.meta.farm_plots[i] = {"state": stages[i], "planted_at": 0}
-	farm._refresh_crops()
-	for i in 30:
-		await process_frame
-	var center: Vector3 = farm.plot_pos[4]
-	farm.player.position = center + Vector3(0, 0.5, 6.0)
-	farm.cam_yaw = 0.0
-	farm.cam_dist = 9.0
-	for i in 60:
+	farm._on_button("Use")
+	check("water contextual, bar drains",
+		farm.meta.farm_plots[0].state == "watered"
+		and farm.meta.water_can == 0
+		and farm.hud_water.value == 0, farm.meta.farm_plots[0])
+	# Pond refill.
+	farm.player.position = farm.pond_pos + Vector3(0, 1.0, 0)
+	farm._on_button("Use")
+	check("pond refills water bar",
+		farm.meta.water_can == farm.meta.water_can_capacity()
+		and farm.hud_water.value == farm.hud_water.max_value,
+		farm.meta.water_can)
+	# Slow hoe tend: bar shows, hoe swings, stage lands at end.
+	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)
+	farm._on_button("Use")
+	check("tend starts hoe and green timer",
+		farm.tend_plot == 0 and farm.hoe.visible and farm.hud_hoe.visible)
+	farm._update_tend(1.2)
+	check("hoe timer mid-swing, not yet advanced",
+		farm.hud_hoe.value > 0.0
+		and farm.meta.farm_plots[0].state == "watered",
+		farm.hud_hoe.value)
+	for i in 20:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	img.save_png("res://tests/shots/plot_farm_stages.png")
-	print("PLOT FARM SHOT saved ", img.get_size())
+	img.save_png("res://tests/shots/farm_redesign_tend.png")
+	print("FARM REDESIGN SHOT saved ", img.get_size())
+	farm._update_tend(2.0)
+	check("tend completes to half, hoe away",
+		farm.meta.farm_plots[0].state == "half"
+		and farm.tend_plot == -1 and not farm.hoe.visible
+		and not farm.hud_hoe.visible, farm.meta.farm_plots[0])
+	farm._on_button("Use")
+	farm._update_tend(3.0)
+	check("second tend to full", farm.meta.farm_plots[0].state == "full",
+		farm.meta.farm_plots[0])
+	var herbs_before: int = farm.meta.farm_herbs
+	farm._on_button("Use")
+	check("final pick clears empty",
+		farm.meta.farm_plots[0].state == "empty"
+		and farm.meta.farm_herbs == herbs_before + 2,
+		farm.meta.farm_plots[0])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

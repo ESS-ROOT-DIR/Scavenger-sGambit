@@ -1,0 +1,138 @@
+extends SceneTree
+## Rod/bait selection and shop rows pins, positive controls included.
+## Separate from test_scaffold.gd on purpose: schema owns that file.
+## Run: godot --headless --fixed-fps 60 -s tests/test_fishing_selection.gd
+
+const Gear := preload("res://game/fishing_gear.gd")
+const Bait := preload("res://game/fishing_bait.gd")
+const Adapter := preload("res://game/fishing_pond_adapter.gd")
+const Selection := preload("res://game/fishing_selection.gd")
+
+var failures := 0
+
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+
+func _full_cast(pond, phase: String = "day") -> Dictionary:
+	var started: Dictionary = pond.press_use(phase)
+	if not started.get("ok", false):
+		return started
+	pond.tick(600.0)
+	pond.press_use(phase)
+	for i in 200:
+		var event: Dictionary = pond.tick(50.0)
+		if str(event.get("event", "")) == "bite":
+			return pond.press_use(phase)
+	return {"ok": false, "event": "never_bit"}
+
+func _init() -> void:
+	_test_rows_single_source()
+	_test_buy()
+	_test_selection_feeds_adapter()
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
+
+func _test_rows_single_source() -> void:
+	var pond = Adapter.new(5, {"bait_stock": {"worm": 4}})
+	var ui = Selection.new(pond)
+	var rods: Array = ui.rod_rows({"shards": 50, "embers": 0}, false)
+	var rod_ids: Array = []
+	var prices_match := true
+	for row in rods:
+		rod_ids.append(row.id)
+		if row.price_shards != int(Gear.RODS[row.id]["cost_shards"]):
+			prices_match = false
+	check("rod rows are gear rods at gear prices, single source",
+		rod_ids == Gear.ROD_ORDER and prices_match, rods)
+	check("rows show owned, buyable, and locked plainly",
+		rods[0].owned and rods[0].selected
+		and rods[1].can_buy and not rods[1].locked
+		and rods[2].locked and rods[2].reason == "needs_furnace",
+		rods)
+	var baits: Array = ui.bait_rows({"shards": 0, "embers": 3})
+	var bait_ids: Array = []
+	var bait_prices_match := true
+	for row in baits:
+		bait_ids.append(row.id)
+		if row.price_embers != int(Bait.BAITS[row.id]["price_embers"]):
+			bait_prices_match = false
+	check("bait rows are bait-table kinds at bait-table prices",
+		bait_ids == Bait.ORDER and bait_prices_match, baits)
+	check("bait rows carry live adapter stock and affordability",
+		baits[0].stock == 4 and baits[0].selected
+		and baits[0].can_afford and not baits[3].can_afford, baits)
+
+func _test_buy() -> void:
+	var pond = Adapter.new(5, {"bait_stock": {"worm": 1}})
+	var ui = Selection.new(pond)
+	var wallet := {"shards": 50, "embers": 30}
+	var bought: Dictionary = ui.buy_bait("koi_lure", 1, wallet)
+	check("positive control: buy actually adds stock and spends",
+		bought.ok and bought.embers_spent
+			== int(Bait.BAITS["koi_lure"]["price_embers"])
+		and bought.wallet_after.embers
+			== 30 - int(Bait.BAITS["koi_lure"]["price_embers"])
+		and pond.bait_count("koi_lure") == 1
+		and wallet.embers == 30, bought)
+	var broke: Dictionary = ui.buy_bait("koi_lure", 2,
+		{"shards": 0, "embers": 10})
+	check("positive control: insufficient embers refuses unchanged",
+		not broke.ok and broke.reason == "needs_embers"
+		and broke.embers_spent == 0
+		and broke.wallet_after.embers == 10
+		and pond.bait_count("koi_lure") == 1, broke)
+	var rod: Dictionary = ui.buy_rod("reed", wallet, false)
+	check("positive control: rod buy spends shards and selects it",
+		rod.ok and rod.shards_spent
+			== int(Gear.RODS["reed"]["cost_shards"])
+		and rod.wallet_after.shards
+			== 50 - int(Gear.RODS["reed"]["cost_shards"])
+		and pond.rod_id == "reed", rod)
+	var poor: Dictionary = ui.buy_rod("ironwood",
+		{"shards": 10, "embers": 0}, true)
+	check("insufficient shards refuses, rod unchanged",
+		not poor.ok and poor.reason == "needs_shards"
+		and poor.wallet_after.shards == 10
+		and pond.rod_id == "reed", poor)
+	check("furnace gate refuses plainly",
+		ui.buy_rod("ironwood", {"shards": 999, "embers": 0},
+			false).reason == "needs_furnace")
+	check("unknown rod and bait refuse plainly",
+		not ui.buy_rod("ghost", wallet, true).ok
+		and not ui.buy_bait("ghost", 1, wallet).ok
+		and not ui.select_rod("ghost").ok
+		and not ui.select_bait("ghost").ok)
+
+func _test_selection_feeds_adapter() -> void:
+	var pond = Adapter.new(11, {"bait_stock": {"worm": 9,
+		"koi_lure": 9}})
+	var ui = Selection.new(pond)
+	var worm_odds := pond.koi_odds("day")
+	var picked: Dictionary = ui.select_bait("koi_lure")
+	check("positive control: selection actually changes adapter outcome",
+		picked.ok and pond.selected_bait == "koi_lure"
+		and pond.koi_odds("day") > worm_odds * 3.0, picked)
+	var outcome := _full_cast(pond)
+	check("cast after selection spends the selected bait",
+		str(outcome.get("event", "")) == "caught"
+		and outcome.bait_id == "koi_lure"
+		and pond.bait_count("koi_lure") == 8
+		and pond.bait_count("worm") == 9, outcome)
+	check("selecting an unowned rod refuses and changes nothing",
+		not ui.select_rod("ironwood").ok
+		and ui.select_rod("ironwood").reason == "not_owned"
+		and pond.rod_id == "twig")
+	ui.buy_rod("reed", {"shards": 100, "embers": 0}, false)
+	check("bought rod selects through to the adapter",
+		ui.select_rod("twig").ok and pond.rod_id == "twig"
+		and ui.select_rod("reed").ok and pond.rod_id == "reed")
+	check("bread selection maps through crumb and back",
+		ui.select_bait("bread").ok and pond.selected_bait == "bread"
+		and ui.shop.equipped_bait == "crumb")
+	var saved: Dictionary = ui.serialize()
+	var restored = Selection.new(Adapter.new(12), saved.shop)
+	check("serialize roundtrips owned rods",
+		restored.shop.owns_rod("reed")
+		and restored.pond.rod_id == "reed", saved)

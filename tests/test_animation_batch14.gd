@@ -18,7 +18,7 @@ func _make_bat(at: Vector3) -> Node3D:
 	bat.setup("bat")
 	bat.global_position = at
 	root.add_child(bat)
-	bat.remove_child(bat.brain)
+	bat.brain.queue_free()
 	bat.brain = null
 	bat.set_physics_process(false)
 	bat.set_process(false)
