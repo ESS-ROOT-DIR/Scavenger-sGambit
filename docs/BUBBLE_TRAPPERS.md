@@ -1,0 +1,95 @@
+# Bubble Trappers + first playable wave
+
+Priority cartridge, built first. Local only, no push.
+
+## The game
+
+Single-screen co-op platformer, original art and levels,
+studying the trap-and-pop loop. Blow bubbles (A), trap
+critters, pop the bubble before they escape angry, eat the
+fruit, clear the room. Jump is B, one-way platforms, screen
+wraps top to bottom, floating bubbles can be ridden.
+
+- `game/bubble_trappers.gd` - pure deterministic sim,
+  arcade_session contract, 3 hand-built levels, walker and
+  hopper critters on `game/patrol_ai.gd` (patrol / chase /
+  flee / angry, platform-edge rule, nearest-target split).
+- Chain pops: popping one trapped bubble pops trapped
+  neighbours within 96px, 100 points times chain size.
+- Escape: un-popped for 7s, the critter breaks out angry,
+  faster and wider-ranging. That is the pressure.
+- Fruit drops on pop, 50-200, despawns in 12s.
+- Level clear loads the next room, enemy speed ramps 5%
+  per level, levels cycle with the ramp continuing.
+
+## Multiplayer design
+
+Three ways to play, one sim:
+
+1. **Solo + AI partner** (default offer): CPU trapper hunts
+   critters, blows when aligned, pops trapped bubbles, and
+   rescues you first. Same downed/revive rules.
+2. **Local co-op 2P**: P1 ESDF through bindings, P2 arrows
+   + comma/period on the same PC. Drop-in at the shelf:
+   insert cartridge, choose 1P / 1P+AI / 2P.
+3. **Online co-op 2P**: host-authoritative, the ported
+   Hero3D net pattern. Clients send canonical input frames
+   only; the host runs the identical deterministic tick and
+   broadcasts `bubble_trappers.snapshot()` (JSON-safe plain
+   data, pinned) through the coop_session world_state seam
+   at wire rate. `sanitize_frame()` clamps hostile client
+   frames (direction clamped, non-bool buttons neutral).
+   Gap named plainly: coop_session/snapshot replicate
+   Node3D bodies with Vector3 state; a cartridge needs no
+   body puppets because the whole sim state is the snapshot.
+   The transport, wire envelope, input sender/receiver, and
+   hardening carry over; the body layer does not, and should
+   not be forked for this. Versus score-attack (same room,
+   separate scores, steal pops) is a mode flag on the same
+   sim later, not a second game.
+
+Co-op rules that make it co-op and not two solos:
+
+- Enemy count scales +2 per extra trapper.
+- A hit downs you into a rescue bubble instead of costing
+  a life; partner touch revives, 10s timer costs the life.
+- Scores are per-player, level clear is shared, game over
+  only when every trapper is out of lives.
+- Bubble ownership: pops pay the blower, so helping is
+  visible on the score line.
+
+## First playable wave
+
+All five run in `game/arcade_runner.tscn`, one generic
+runner rendering each game's presentation draw list and
+feeding bindings frames (P1) and arrow frames (P2):
+
+- Bubble Trappers (priority, above)
+- `game/serpent_trail.gd` - grid trail-grower, no-reverse
+  rule, speed ramp per 5 segments
+- `game/brick_paddle.gd` - paddle and bricks on
+  arcade_grid bounce/paddle-angle, serve, 3 lives, levels
+- `game/paddle_duel.gd` - 1P vs AI or 2P, first to 7,
+  AI error grows with ball speed so rallies end
+- `game/river_crossing.gd` - lane crosser on arcade_grid
+  lane velocities, log riding, home bays, timer
+
+Pins: `tests/test_bubble_trappers.gd` (trap/pop/chain/
+escape, downed/revive/timer, AI partner plays, determinism
+same seed+frames = same snapshot, hostile frame clamp,
+runner step + cartridge swap) and
+`tests/test_arcade_wave.gd` (each loop actually plays:
+eat/grow/wall, serve/break/miss, rally/goal, hop/drown/
+home). Plus the earlier 58 arcade PC pins and 12 ported
+2D gym pins.
+
+## Still open
+
+- Art and sound: draw-list circles/rects and sound event
+  names only; skins and sfx plug into presentation/events.
+- Touch controls for the runner (hero_input_2d button
+  pattern is the port source).
+- Online wiring: transport vendoring (addons/net) and the
+  snapshot broadcast loop; sim side is ready and pinned.
+- 12 collectible cartridge titles vs 20 catalog archetypes
+  decision still sits with schema/Micheal.
