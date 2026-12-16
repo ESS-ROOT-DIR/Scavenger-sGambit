@@ -681,7 +681,7 @@ func _begin_act_transition(next_act: int) -> void:
 func _tick_act_transition(delta: float) -> bool:
 	if _transition_stage < 0:
 		return false
-	_transition_left -= delta
+	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
 	var stage := clampi(int(5.0 - _transition_left), 0, 4)
 	if stage != _transition_stage:
 		_transition_stage = stage
@@ -693,8 +693,13 @@ func _tick_act_transition(delta: float) -> bool:
 		elif stage == 3:
 			_cleanup_between_acts_transients_only()
 	if _countdown_label:
-		if _transition_left <= 3.0 and _transition_left > 0.0:
+		if _transition_left > 3.0:
+			_countdown_label.text = "Preparing..."
+			_countdown_label.add_theme_font_size_override("font_size", 64)
+			_countdown_label.visible = true
+		elif _transition_left > 0.0:
 			_countdown_label.text = str(int(ceil(_transition_left)))
+			_countdown_label.add_theme_font_size_override("font_size", 160)
 			_countdown_label.visible = true
 		else:
 			_countdown_label.visible = false
