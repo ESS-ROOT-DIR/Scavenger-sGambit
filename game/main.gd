@@ -113,6 +113,8 @@ var _started := false
 var _transition_left := 0.0
 var _transition_stage := -1
 var _pending_act := 0
+var _build_info := {}
+var _build_seed := 0
 var _countdown_label: Label
 var _farm_mode := false
 var _health := 100.0
@@ -694,11 +696,14 @@ func _tick_act_transition(delta: float) -> bool:
 	if _transition_stage < 0:
 		return false
 	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
-	var stage := clampi(int(5.0 - _transition_left), 0, 4)
+	var stage := clampi(int((5.0 - _transition_left) / 0.8), 0, 5)
 	if stage != _transition_stage:
 		_transition_stage = stage
-		if stage == 1:
-			build_act(_pending_act) # map first, actors inert
+		# Logical clean order: world, structures, resources,
+		# actors inert, textures, skins. Play only at zero.
+		if stage >= 1 and stage <= 5:
+			build_act(_pending_act, stage - 1)
+		if stage == 4:
 			for rival in _rivals:
 				rival.velocity = Vector3.ZERO
 				rival.collision_layer = 0
@@ -711,10 +716,7 @@ func _tick_act_transition(delta: float) -> bool:
 				creature.collision_mask = 0
 				creature.process_mode = Node.PROCESS_MODE_DISABLED
 				if creature.brain: creature.brain.enabled = false
-		elif stage == 2:
-			Textures.release_stale()
-			Textures.poll_async()
-		elif stage == 3:
+		if stage == 5:
 			_cleanup_between_acts_transients_only()
 	if _countdown_label:
 		if _transition_left > 3.0:
@@ -758,7 +760,10 @@ func _cleanup_between_acts_transients_only() -> void:
 
 ## Build one act: terrain from the derived seed, spawn ring pads,
 ## shrine pad at center, rivals on their pads, seeded scatter.
-func build_act(new_act: int) -> void:
+func build_act(new_act: int, part: int = -1) -> void:
+	if part > 0:
+		_build_act_part(part)
+		return
 	act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
 	_clear_act_buffs()
 	elapsed = 0.0
@@ -771,8 +776,10 @@ func build_act(new_act: int) -> void:
 	_meta.save_meta()
 	_cleanup_between_acts()
 	var info: Dictionary = RunConfig.ACTS[act]
+	_build_info = info
 	_biome = str(info["scaffold_biome"])
 	var act_seed := RunConfig.derive_seed(run_seed, act)
+	_build_seed = act_seed
 	_terrain = Heightmap.new(act_seed, MAP_SIZE, str(info["scaffold_biome"]))
 	# Chaos profile per act: amplitude, wavelength, ridge, valley,
 	# warp, steepness. Wilder than the toolbox defaults on purpose;
@@ -816,21 +823,39 @@ func build_act(new_act: int) -> void:
 	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
-	_build_structures(act_seed, str(info["scaffold_biome"]))
-	_nav_grid = preload("res://addons/nav/nav_grid.gd").new()
-	_nav_grid.bounds = Rect2(-57, -57, 114, 114)
-	_nav_grid.cell = 2.0
-	_nav_grid.height_func = _terrain.height_at
-	_nav_grid.slope_func = _terrain.slope_at
-	_nav_grid.max_slope = 0.90
-	_scatter(act_seed)
-	_spires(act_seed)
-	_spawn_creatures(act_seed)
-	_player.global_position = _terrain.ground_position(spawns[0].x, spawns[0].y, 0.2)
-	_player.velocity = Vector3.ZERO
-	_cam_yaw = atan2(spawns[0].x, spawns[0].y)
-	_place_rivals(spawns)
-	_update_phase(true)
+	if part == 0:
+		return
+	_build_act_part(1)
+	_build_act_part(2)
+	_build_act_part(3)
+	_build_act_part(4)
+
+func _build_act_part(part: int) -> void:
+	var info: Dictionary = _build_info
+	var act_seed := _build_seed
+	match part:
+		1: # structures
+			_build_structures(act_seed, str(info["scaffold_biome"]))
+			_nav_grid = preload("res://addons/nav/nav_grid.gd").new()
+			_nav_grid.bounds = Rect2(-57, -57, 114, 114)
+			_nav_grid.cell = 2.0
+			_nav_grid.height_func = _terrain.height_at
+			_nav_grid.slope_func = _terrain.slope_at
+			_nav_grid.max_slope = 0.90
+		2: # resources
+			_scatter(act_seed)
+			_spires(act_seed)
+		3: # actors
+			_spawn_creatures(act_seed)
+			_player.global_position = _terrain.ground_position(_spawns[0].x, _spawns[0].y, 0.2)
+			_player.velocity = Vector3.ZERO
+			_cam_yaw = atan2(_spawns[0].x, _spawns[0].y)
+			_place_rivals(_spawns)
+			_update_phase(true)
+		4: # textures, then skins/images
+			Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
+			Textures.release_stale()
+			Textures.poll_async()
 
 ## Toolbox structures on flattened pads, six per act, picked by
 ## seeded biome weights (Platform.BIOMES) so the same seed rebuilds
