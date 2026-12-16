@@ -71,13 +71,13 @@ func _ready() -> void:
 	dlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	drow.add_child(dlabel)
 	_difficulty = OptionButton.new()
-	_difficulty.add_item("Easy", 0)
-	_difficulty.add_item("Normal", 1)
-	_difficulty.add_item("Hard", 2)
-	_difficulty.add_item("Brutal", 3)
-	_difficulty.add_item("Nightmare", 4)
+	_difficulty.add_item("Normal", 0)
+	_difficulty.add_item("Hard", 1)
+	_difficulty.add_item("Nightmare", 2)
+	_difficulty.add_item("Hell", 3)
 	drow.add_child(_difficulty)
 	var lobby_row := HBoxContainer.new()
+	lobby_row.visible = false
 	box.add_child(lobby_row)
 	var lobby_label := Label.new()
 	lobby_label.text = "Lobby stages"
@@ -104,6 +104,7 @@ func _ready() -> void:
 	_motion.text = "Reduce motion"
 	box.add_child(_motion)
 	var lrow := HBoxContainer.new()
+	lrow.visible = false
 	box.add_child(lrow)
 	var llabel := Label.new()
 	llabel.text = "Language"

@@ -9,6 +9,7 @@ var cam: Camera3D
 var meta = preload("res://game/meta.gd").new()
 var status: Label
 var selected := 0
+var slot_buttons: Array = []
 var slots := ["Seed", "Water", "Meal"]
 var touch
 var cam_yaw := 0.0
@@ -386,17 +387,51 @@ func _build_ui() -> void:
 	ui.add_child(b)
 	for i in 3:
 		var slot := Button.new()
-		slot.text = slots[i]
-		slot.position = Vector2(430 + i * 110, 610)
-		slot.size = Vector2(100, 70)
+		slot.position = Vector2(415 + i * 122, 598)
+		slot.size = Vector2(112, 88)
+		slot.add_theme_font_size_override("font_size", 21)
 		var idx := i
-		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx] + " stays selected"))
+		slot.pressed.connect(func() -> void:
+			selected = idx
+			_refresh_slots()
+			_say("Selected " + slots[idx] + " stays selected"))
 		ui.add_child(slot)
+		slot_buttons.append(slot)
+	_refresh_slots()
 	var label := Label.new()
 	label.text = "Homestead Farm\nDay %d  %s  %s  Mail %d" % [farm_day, phase, weather, Mailbox.unread_count(meta.mail)]
 	status = label
 	label.position = Vector2(20,70)
 	ui.add_child(label)
+
+## Seed/Water/Meal hotbar: coloured, counted, selected glows.
+func _refresh_slots() -> void:
+	var icons := ["🌱", "💧", "🍲"]
+	var cols := [Color(0.16, 0.42, 0.2), Color(0.12, 0.32, 0.55),
+		Color(0.55, 0.3, 0.12)]
+	var counts := [meta.seeds, meta.farm_herbs, meta.meals]
+	for i in slot_buttons.size():
+		var slot: Button = slot_buttons[i]
+		slot.text = "%s\n%s  ×%d" % [icons[i], slots[i], int(counts[i])]
+		var on := i == selected
+		var style := StyleBoxFlat.new()
+		style.bg_color = cols[i].lightened(0.35 if on else 0.0)
+		style.bg_color.a = 0.95 if on else 0.78
+		style.corner_radius_top_left = 18
+		style.corner_radius_top_right = 18
+		style.corner_radius_bottom_left = 18
+		style.corner_radius_bottom_right = 18
+		style.border_width_left = 4 if on else 2
+		style.border_width_right = 4 if on else 2
+		style.border_width_top = 4 if on else 2
+		style.border_width_bottom = 4 if on else 2
+		style.border_color = Color(1, 0.95, 0.55) if on else Color(0, 0, 0, 0.45)
+		style.shadow_color = Color(0, 0, 0, 0.5)
+		style.shadow_size = 6
+		slot.add_theme_stylebox_override("normal", style)
+		slot.add_theme_stylebox_override("hover", style)
+		slot.add_theme_stylebox_override("pressed", style)
+		slot.add_theme_color_override("font_color", Color.WHITE)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -525,6 +560,7 @@ func _on_button(kind: String) -> void:
 	else:
 		_say("%s, %s. Mailbox by the hut path, %d unread." % [phase, weather, Mailbox.unread_count(meta.mail)])
 	meta.save_meta()
+	_refresh_slots()
 
 var bag_panel: PanelContainer
 func _show_bag() -> void:
