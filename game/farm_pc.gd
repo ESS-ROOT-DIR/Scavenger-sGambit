@@ -33,7 +33,7 @@ const Runner := preload("res://game/arcade_runner.gd")
 const Touch := preload("res://game/arcade_touch.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
-const Boot := preload("res://game/ess_root_boot.gd")
+const Boot := preload("res://game/cartridge_loading.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -187,7 +187,7 @@ func _build_overlays() -> void:
 	layer.add_child(_use_button)
 	_use_button.pressed.connect(open_terminal)
 	_boot = Boot.new()
-	_boot.name = "EssRootBoot"
+	_boot.name = "CartridgeLoading"
 	layer.add_child(_boot)
 	_boot.finished.connect(_on_boot_finished)
 
@@ -229,7 +229,7 @@ func open_terminal() -> void:
 	_terminal.open(owned_ids, free_play)
 	pc_opened.emit()
 
-## Every cartridge boots through the ESS ROOT ident first.
+## Every cartridge boots through MDL image + LX video first.
 func launch_game(game_id: String) -> void:
 	mode = "boot"
 	_pending_game = game_id
