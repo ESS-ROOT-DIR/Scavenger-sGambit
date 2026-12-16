@@ -23,6 +23,18 @@ const EPIC_ROD := {"title": "Epic Rod", "cost_shards": 0,
 	"perfect_bonus_ms": 60, "koi_tier_cap": 3,
 	"bite_wait_mult": 0.30, "reel_speed": 2.4}
 
+## Heartwood drop pole (Micheal 2026-12-16): heartwood drops
+## it at super low chance, better than shop Ironwood, worse
+## than friend gift epic. Chance PLACEHOLDER his call.
+const HEARTWOOD_ROD_ID := "heartwood"
+const HEARTWOOD_DROP_CHANCE := 0.005
+const HEARTWOOD_ROD := {"title": "Heartwood Rod", "cost_shards": 0,
+	"drop_only": true, "drop_source": "heartwood",
+	"drop_chance": HEARTWOOD_DROP_CHANCE,
+	"chance_placeholder": true, "requires_furnace": false,
+	"hook_bonus_ms": 160, "perfect_bonus_ms": 50,
+	"koi_tier_cap": 2, "bite_wait_mult": 0.37, "reel_speed": 2.1}
+
 ## Tier 4 (beat Nightmare): epic rod + two nightmare fish.
 ## Species rows in fishing FISH shape; rarity stays 2 so the
 ## session tension ladder needs no new rung.
@@ -43,6 +55,7 @@ static func rod_ladder() -> Dictionary:
 	var out := {}
 	for rod_id in Gear.ROD_ORDER:
 		out[rod_id] = Gear.RODS[rod_id]
+	out[HEARTWOOD_ROD_ID] = HEARTWOOD_ROD
 	out[EPIC_ROD_ID] = EPIC_ROD
 	return out
 
@@ -52,11 +65,15 @@ static func rod_row(rod_id: String) -> Dictionary:
 static func bite_wait_mult(rod_id: String) -> float:
 	if rod_id == EPIC_ROD_ID:
 		return float(EPIC_ROD["bite_wait_mult"])
+	if rod_id == HEARTWOOD_ROD_ID:
+		return float(HEARTWOOD_ROD["bite_wait_mult"])
 	return {"twig": 1.0, "reed": 0.7, "ironwood": 0.45}.get(rod_id, 1.0)
 
 static func reel_speed(rod_id: String) -> float:
 	if rod_id == EPIC_ROD_ID:
 		return float(EPIC_ROD["reel_speed"])
+	if rod_id == HEARTWOOD_ROD_ID:
+		return float(HEARTWOOD_ROD["reel_speed"])
 	return {"twig": 1.0, "reed": 1.35, "ironwood": 1.8}.get(rod_id, 1.0)
 
 ## Tier row lookup: 0-3 from fish_tiers, 4 from here, anything
@@ -92,3 +109,15 @@ static func epic_gift_verdict(already_owned: bool) -> Dictionary:
 			"message": "Epic Rod already yours"}
 	return {"ok": true, "reason": "", "rod_id": EPIC_ROD_ID,
 		"gift_id": EPIC_GIFT_ID, "message": "Epic Rod gifted"}
+
+## Heartwood drop roll, caller applies. Seeded roll in [0,1).
+static func heartwood_drop_roll(roll: float,
+		already_owned: bool) -> Dictionary:
+	if already_owned:
+		return {"ok": false, "reason": "already_owned",
+			"rod_id": HEARTWOOD_ROD_ID}
+	if roll < HEARTWOOD_DROP_CHANCE:
+		return {"ok": true, "reason": "", "rod_id": HEARTWOOD_ROD_ID,
+			"message": "Heartwood Rod dropped!"}
+	return {"ok": false, "reason": "no_drop",
+		"rod_id": HEARTWOOD_ROD_ID}

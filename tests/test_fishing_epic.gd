@@ -51,7 +51,7 @@ func _init() -> void:
 	# Ladder single-sourced: existing rows identical, epic appended.
 	var ladder := Epic.rod_ladder()
 	check("ladder keeps existing rods identical, epic on top",
-		ladder.size() == 4
+		ladder.size() == 5
 		and ladder["ironwood"] == Gear.RODS["ironwood"]
 		and int(ladder["epic"]["hook_bonus_ms"])
 			> int(ladder["ironwood"]["hook_bonus_ms"])
@@ -93,5 +93,14 @@ func _init() -> void:
 		and not regift.ok and regift.reason == "already_owned"
 		and int(Epic.EPIC_ROD["cost_shards"]) == 0
 		and bool(Epic.EPIC_ROD["gift_only"]), [gifted, regift])
+	check("heartwood between shop and gift, super low drop",
+		Epic.bite_wait_mult("heartwood") < Epic.bite_wait_mult("ironwood")
+		and Epic.bite_wait_mult("heartwood") > Epic.bite_wait_mult("epic")
+		and Epic.reel_speed("heartwood") > Epic.reel_speed("ironwood")
+		and Epic.reel_speed("heartwood") < Epic.reel_speed("epic")
+		and Epic.HEARTWOOD_DROP_CHANCE <= 0.01
+		and Epic.heartwood_drop_roll(0.001, false).ok
+		and not Epic.heartwood_drop_roll(0.5, false).ok
+		and not Epic.heartwood_drop_roll(0.001, true).ok)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
