@@ -528,8 +528,8 @@ func _on_button(kind: String) -> void:
 				str(m.body), Mailbox.unread_count(meta.mail)])
 	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
 		if selected == 1:
-			meta.water_can = meta.WATER_CAN_CAPACITY
-			_say("Filled watering can at the pond (%d/%d)" % [meta.water_can, meta.WATER_CAN_CAPACITY])
+			meta.water_can = meta.water_can_capacity()
+			_say("Filled watering can at the pond (%d/%d)" % [meta.water_can, meta.water_can_capacity()])
 		elif meta.bait <= 0:
 			_say("No bait")
 			return
@@ -557,7 +557,7 @@ func _on_button(kind: String) -> void:
 				plot["watered"] = true
 				# Watering pulls growth forward a quarter, never instant.
 				plot.planted_at = int(plot.planted_at) - 900
-				_say("Watered plot %d (can %d/%d)" % [i + 1, meta.water_can, meta.WATER_CAN_CAPACITY])
+				_say("Watered plot %d (can %d/%d)" % [i + 1, meta.water_can, meta.water_can_capacity()])
 		elif kind == "Interact" and str(plot.state) == "ready":
 			plot.state = "empty"
 			meta.farm_herbs += 2

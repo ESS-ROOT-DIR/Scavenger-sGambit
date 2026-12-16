@@ -70,7 +70,10 @@ var plot_count := 9
 var bait := 10
 var seeds := 9
 var water_can := 0 ## charges in the watering can, filled at pond
-const WATER_CAN_CAPACITY := 6
+const WATER_CAN_TIERS := [3, 9, 18, 36] ## base, big can, epic can, autofarm feed
+var can_tier := 0
+func water_can_capacity() -> int:
+	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
 var embers := 0
 var mail: Array = []
 var farm_hotbar: Array = ["seed", "water", "meal"]
@@ -148,7 +151,8 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	plot_count = clampi(int(parsed.get("plot_count", 9)), 9, 48)
 	bait = int(parsed.get("bait", 10))
 	seeds = int(parsed.get("seeds", 9))
-	water_can = clampi(int(parsed.get("water_can", 0)), 0, WATER_CAN_CAPACITY)
+	can_tier = clampi(int(parsed.get("can_tier", 0)), 0, WATER_CAN_TIERS.size() - 1)
+	water_can = clampi(int(parsed.get("water_can", 0)), 0, water_can_capacity())
 	embers = int(parsed.get("embers", 0))
 	mail = parsed.get("mail", []) if parsed.get("mail", []) is Array else []
 	meal_affix = str(parsed.get("meal_affix", ""))
@@ -205,7 +209,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "water_can": water_can, "embers": embers, "mail": mail, "season_progress": season_progress}
+	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "water_can": water_can, "can_tier": can_tier, "embers": embers, "mail": mail, "season_progress": season_progress}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
