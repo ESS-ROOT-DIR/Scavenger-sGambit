@@ -283,6 +283,20 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 
 func wipe(roll: int = 0, persist: bool = true) -> void:
 	shards = 0
+	unbanked_shards = 0
+	season_week = ""
+	victories_by_difficulty = {}
+	classes_won = []
+	owned_cartridges = []
+	cartridge_scores = {}
+	embers = 0
+	fertilizer = 0
+	mail = []
+	season_progress = {}
+	season_start_unix = 0
+	fish_affixes = []
+	farm_timestamp = 0
+	farm_carry_sec = 0
 	gold = 0
 	gems = 0
 	runs = 0

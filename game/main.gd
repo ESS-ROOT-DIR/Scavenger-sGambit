@@ -1493,10 +1493,18 @@ func _show_main_menu() -> void:
 	style.set_corner_radius_all(18)
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel_button("Continue", true, _show_hub)
-	_panel_button("New Game", true, _show_hub)
+	_panel_button("New Game", true, _confirm_new_game)
 	_panel_button("Settings", true, _toggle_pause_panel)
 	_panel_button("Store", true, _toggle_use_panel)
 	_panel_button("Settings", true, _show_settings_panel)
+
+func _confirm_new_game() -> void:
+	_open_panel("New Game?\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases, farm, all of it.\nThis cannot be undone.", "confirm")
+	_panel_button("Yes, wipe everything", true, func() -> void:
+		_meta.wipe()
+		_show_toast("Day 1. Everything wiped.")
+		_show_main_menu())
+	_panel_button("No, keep my game", true, _show_main_menu)
 
 func _show_hub() -> void:
 	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Potions: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
