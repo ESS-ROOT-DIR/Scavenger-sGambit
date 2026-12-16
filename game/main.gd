@@ -598,6 +598,62 @@ func _ensure_input_actions() -> void:
 	_pad = InputCompliance.load_pad()
 	InputCompliance.apply_all(_bindings, _pad)
 
+
+## Between ALL acts: old world/transients die NOW, not queue_free
+## beside the new act. Cached: player/rivals/skins/textures/meshes.
+func _free_now(node: Variant) -> void:
+	if node is Node and is_instance_valid(node):
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		node.free()
+
+func _cleanup_between_acts() -> void:
+	for child in _world.get_children().duplicate():
+		_free_now(child)
+	for creature in _creatures.duplicate():
+		_free_now(creature)
+	_creatures.clear()
+	for trap in _traps.duplicate():
+		_free_now(trap)
+	_traps.clear()
+	for arr in [_popups, _vfx, _xp_orbs, _gem_drops, _pending_hits]:
+		for entry in arr.duplicate():
+			if entry is Dictionary:
+				_free_now(entry.get("node"))
+				_free_now(entry.get("tracer"))
+		arr.clear()
+	for orb in _orbitals.duplicate():
+		_free_now(orb)
+	_orbitals.clear()
+	for disc in _blob_shadows.duplicate():
+		_free_now(disc)
+	_blob_shadows.clear()
+	# Projectiles/particles parented to main, not tracked in arrays.
+	for child in get_children().duplicate():
+		var path := ""
+		if child.get_script() != null:
+			path = str(child.get_script().resource_path)
+		if path.ends_with("projectile.gd") or child is GPUParticles3D:
+			_free_now(child)
+	_nodes.clear()
+	_structures.clear()
+	_structure_anchors.clear()
+	_class_zones.clear()
+	_shrine_gem = null
+	_shrine_rune_mat = null
+	_shrine_column = null
+	_nav_grid = null
+	_terrain = null
+	if _player:
+		_player.velocity = Vector3.ZERO
+		_player._dash_left = 0.0
+		_player._lunge = Vector3.ZERO
+	for rival in _rivals:
+		rival.velocity = Vector3.ZERO
+		if rival.brain:
+			rival.brain._cached_foe = null
+	Textures.release_stale()
+
 ## Build one act: terrain from the derived seed, spawn ring pads,
 ## shrine pad at center, rivals on their pads, seeded scatter.
 func build_act(new_act: int) -> void:
@@ -611,8 +667,7 @@ func build_act(new_act: int) -> void:
 	_rerolled = false
 	_meta.best_act = maxi(_meta.best_act, act + 1)
 	_meta.save_meta()
-	for child in _world.get_children():
-		child.queue_free()
+	_cleanup_between_acts()
 	var info: Dictionary = RunConfig.ACTS[act]
 	_biome = str(info["scaffold_biome"])
 	var act_seed := RunConfig.derive_seed(run_seed, act)
@@ -656,7 +711,7 @@ func build_act(new_act: int) -> void:
 			Vector2(cos(sangle2), sin(sangle2)) * 24.0, 1.9, path_color)
 	for at in spawns:
 		_terrain.add_path(Vector2.ZERO, at, 1.5, path_color)
-	Textures.release_stale()
+	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
 	_build_structures(act_seed, str(info["scaffold_biome"]))
@@ -995,6 +1050,36 @@ func _scatter(act_seed: int) -> void:
 				if child is MeshInstance3D and child.position.y > 2.0:
 					child.material_override = Textures.material(
 						"leaf", Color(0.62, 0.25, 0.16), 0.9)
+
+	# Tier-3 begins Act2 small, then more: floor 0/1/3/6.
+	var tier3_count := 0
+	for node in _nodes:
+		if int(node.get_meta("tier", 1)) >= 3:
+			tier3_count += 1
+	var want_tier3 := MatchLoops.tier3_floor(act)
+	if tier3_count < want_tier3:
+		var candidates: Array = _nodes.filter(func(n: Node) -> bool:
+			return n.kind in ["tree", "iron", "rock"] and int(n.get_meta("tier", 1)) < 3)
+		# Deterministic-ish order from seeded rng instead of global shuffle.
+		candidates.sort_custom(func(a: Node, b: Node) -> bool:
+			return hash(str(a.position) + str(act_seed)) < hash(str(b.position) + str(act_seed)))
+		for node in candidates:
+			if tier3_count >= want_tier3:
+				break
+			var old_tier := int(node.get_meta("tier", 1))
+			node.set_meta("tier", 3)
+			node.item = _items[MatchLoops.tier_item(node.kind, 3)]
+			if node.kind == "tree":
+				node.set_meta("heartwood", true)
+				for child in node.get_children():
+					if child is MeshInstance3D and child.position.y > 2.0:
+						child.material_override = Textures.material("leaf", Color(0.95, 0.75, 0.35), 0.9)
+			else:
+				node.set_meta("mithril", true)
+			node.scale *= 2.2 / (1.6 if old_tier == 2 else 1.0)
+			node.health_node.max_health *= 3.0 / float(old_tier)
+			node.health_node.health = node.health_node.max_health
+			tier3_count += 1
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()

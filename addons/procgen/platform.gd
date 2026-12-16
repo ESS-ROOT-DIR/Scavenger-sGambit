@@ -1121,9 +1121,10 @@ static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) ->
 	_light_count = 0
 	_smoke_count = 0
 	_sparkle_count = 0
-	_mesh_cache.clear()
-	_glow_cache.clear()
-	_ghost_cache.clear()
+	# Cache across acts, bounded: unique sizes cannot grow forever.
+	if _mesh_cache.size() > 512: _mesh_cache.clear()
+	if _glow_cache.size() > 256: _glow_cache.clear()
+	if _ghost_cache.size() > 256: _ghost_cache.clear()
 	var built := {"walls": [], "ramps": [], "platforms": [], "cover": [], "clusters": [], "ground": [], "scatter": []}
 	var size: float = data["size"]
 	if bool(data.get("no_ground", false)):

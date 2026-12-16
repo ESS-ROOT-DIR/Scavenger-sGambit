@@ -30,7 +30,10 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 ## correction 2026-12-16, not never Act1): tier chance
 ## Act1 is 2% and scatter guarantees at least one
 ## ironwood tree per map, so rare never means absent.
-const IRONWOOD_SHARE := [0.01, 0.02, 0.04, 0.06]
+const IRONWOOD_SHARE := [0.01, 0.05, 0.08, 0.12]
+const TIER3_FLOOR := [0, 1, 3, 6]
+static func tier3_floor(act: int) -> int:
+	return TIER3_FLOOR[clampi(act, 0, 3)]
 static func ironwood_share(act: int) -> float:
 	return IRONWOOD_SHARE[clampi(act, 0, 3)]
 
