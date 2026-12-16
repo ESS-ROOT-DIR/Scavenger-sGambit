@@ -46,13 +46,21 @@ const BOUNTIES := {
 		"metric": "nemesis_encounters", "target": 3, "reward_embers": 40},
 }
 
+## Game starts in spring regardless of real date (Micheal): the
+## save's first-launch unix becomes the season epoch, spring week
+## one, seasons turn every 7 real days from there. Set once on
+## load from meta.season_start_unix; default 0 = legacy anchor.
+static var epoch_offset := 0
+static func set_spring_start(start_unix: int) -> void:
+	epoch_offset = start_unix - ANCHOR if start_unix > 0 else 0
+
 ## Weeks since anchor; the one number everything derives from.
 static func week_index(unix_sec: int) -> int:
-	return int(floor(float(unix_sec - ANCHOR) / float(WEEK_SEC)))
+	return int(floor(float(unix_sec - ANCHOR - epoch_offset) / float(WEEK_SEC)))
 
 static func at(unix_sec: int) -> Dictionary:
 	var w := week_index(unix_sec)
-	var into_week := (unix_sec - ANCHOR) - w * WEEK_SEC
+	var into_week := (unix_sec - ANCHOR - epoch_offset) - w * WEEK_SEC
 	var season_idx := ((w % 4) + 4) % 4
 	var month_in_season := clampi(into_week / MONTH_SEC, 0, 2)
 	var month := season_idx * 3 + month_in_season

@@ -56,6 +56,7 @@ const Mailbox := preload("res://game/mailbox.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
+const SeasonClock := preload("res://game/season_clock.gd")
 const PondContext := preload("res://game/pond_context.gd")
 const PondAdapter := preload("res://game/fishing_pond_adapter.gd")
 const PondHud := preload("res://game/pond_hud.gd")
@@ -100,6 +101,9 @@ func _ready() -> void:
 	while meta.farm_plots.size() < meta.plot_count:
 		meta.farm_plots.append({"state": "empty", "planted_at": 0})
 	var now := int(Time.get_unix_time_from_system())
+	if meta.season_start_unix <= 0:
+		meta.season_start_unix = now
+	SeasonClock.set_spring_start(meta.season_start_unix)
 	farm_day = FarmWeather.day_index(now)
 	weather = FarmWeather.weather_for(meta.world_seed, farm_day)
 	var clock := Time.get_time_dict_from_system()

@@ -13,6 +13,10 @@ func _ready() -> void:
 	var meta = Meta.new()
 	meta.load_meta()
 	var unix := int(Time.get_unix_time_from_system())
+	if meta.season_start_unix <= 0:
+		meta.season_start_unix = unix
+		meta.save_meta()
+	SeasonClock.set_spring_start(meta.season_start_unix)
 	var season := SeasonClock.at(unix)
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
