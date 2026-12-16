@@ -36,7 +36,7 @@ const Bindings := preload("res://addons/input/bindings.gd")
 const Boot := preload("res://game/ess_root_boot.gd")
 
 ## Desk position inside farm_interior_visuals.
-const DESK := Vector3(2.35, 1.2, -2.75)
+const DESK := Vector3(1.55, 1.2, -2.15)
 
 var mode := "farm"  # farm | terminal | boot | game
 var owned_ids: Array = []
