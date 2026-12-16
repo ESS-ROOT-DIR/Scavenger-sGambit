@@ -190,13 +190,13 @@ func _show_classes(endless: bool) -> void:
 	stack.position = Vector2(-320, -232)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
-	var dev_names := ["Dev: OFF", "Dev: GOD", "Dev: ASCENDED"]
+	var dev_names := ["Dev: OFF", "Dev: UNLOCK ALL", "Dev: GOD", "Dev: ASCENDED"]
 	var dev_btn := _btn(dev_names[_dev], _dev > 0)
 	dev_btn.custom_minimum_size = Vector2(0, 48)
 	dev_btn.add_theme_font_size_override("font_size", 20)
 	dev_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	dev_btn.pressed.connect(func() -> void:
-		_dev = (_dev + 1) % 3
+		_dev = (_dev + 1) % 4
 		_show_classes(endless))
 	stack.add_child(dev_btn)
 	var seed_btn := _btn("Seed: %d" % _seed)
