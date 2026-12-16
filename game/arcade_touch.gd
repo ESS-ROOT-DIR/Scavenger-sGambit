@@ -22,17 +22,17 @@ func _ready() -> void:
 func buttons(view_size := Vector2.ZERO) -> Dictionary:
 	var s := view_size if view_size != Vector2.ZERO \
 		else get_viewport_rect().size
-	var r := clampf(minf(s.x, s.y) * 0.075, 34.0, 64.0)
+	var r := clampf(minf(s.x, s.y) * 0.058, 30.0, 46.0)
 	var pad := Vector2(r * 2.6, s.y - r * 2.6)
 	return {
 		"up": [pad + Vector2(0, -r * 1.5), r],
 		"down": [pad + Vector2(0, r * 1.5), r],
 		"left": [pad + Vector2(-r * 1.5, 0), r],
 		"right": [pad + Vector2(r * 1.5, 0), r],
-		"select": [Vector2(s.x * 0.5 - r * 1.5,
-			s.y - r * 1.3), r * 0.85],
-		"start": [Vector2(s.x * 0.5 + r * 1.5,
-			s.y - r * 1.3), r * 0.85],
+		"select": [Vector2(s.x * 0.5 - r * 1.35,
+			s.y - r * 0.95), r * 0.68],
+		"start": [Vector2(s.x * 0.5 + r * 1.35,
+			s.y - r * 0.95), r * 0.68],
 		"b": [Vector2(s.x - r * 3.4, s.y - r * 1.8), r * 1.15],
 		"a": [Vector2(s.x - r * 1.7, s.y - r * 3.2), r * 1.15],
 		"back": [Vector2(s.x - r * 1.4, r * 1.4), r * 0.8],
@@ -54,8 +54,8 @@ func _draw() -> void:
 		var label: String = {"up": "▲", "down": "▼", "left": "◀",
 			"right": "▶", "a": "A", "b": "B",
 			"back": "BACK"}.get(name, name)
-		draw_string(font, at + Vector2(-r, 8), label,
-			HORIZONTAL_ALIGNMENT_CENTER, r * 2,
+		draw_string(font, at + Vector2(-r * 1.6, 8), label,
+			HORIZONTAL_ALIGNMENT_CENTER, r * 3.2,
 			15 if name in ["back", "select", "start"] else 24,
 			Color(1, 1, 1, 0.9))
 

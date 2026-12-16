@@ -482,16 +482,18 @@ func _toggle_test_mode() -> void:
 			mat.emission = Color(1, 0.75, 0.2)
 			mat.emission_energy_multiplier = 1.5
 			_pc_marker.material_override = mat
-			_pc_marker.position.y = 0.08
-			player.add_child(_pc_marker)
+			_pc_marker.position = farm_pc.DESK \
+				+ Vector3(-0.25, -1.12, 0.9)
+			farm_pc.add_child(_pc_marker)
 			var tag := Label3D.new()
 			tag.text = "PC"
-			tag.position.y = 2.3
+			tag.position = farm_pc.DESK \
+				+ Vector3(0, 1.6, 0.4)
 			tag.font_size = 64
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			tag.modulate = Color(1, 0.9, 0.4)
 			tag.outline_size = 10
-			player.add_child(tag)
+			farm_pc.add_child(tag)
 			_pc_marker.set_meta("tag", tag)
 		_pc_marker.visible = true
 		(_pc_marker.get_meta("tag") as Node3D).visible = true
@@ -519,7 +521,15 @@ func _process(delta: float) -> void:
 		player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 		player.velocity = Vector3.ZERO
 	var target := player.position + Vector3(0, 1.4, 0)
-	var desired := player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
+	var hut := FarmLayout.hut_at()
+	var inside_house := absf(player.position.x - hut.x) < 4.6 \
+		and absf(player.position.z - hut.y) < 4.0
+	var eff_dist := minf(cam_dist, 3.4) if inside_house \
+		else cam_dist
+	var eff_height := 0.42 if inside_house else 0.8
+	var desired := player.position \
+		+ Vector3(sin(cam_yaw), eff_height, cos(cam_yaw)) \
+		* eff_dist
 	cam.position = _camera_clear(target, desired, delta)
 	cam.look_at(target)
 	for i in crop_nodes.size():

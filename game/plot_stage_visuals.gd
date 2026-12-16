@@ -1,0 +1,242 @@
+extends RefCounted
+## Plot stage visuals, Micheal's read: empty looks empty, then
+## seeded, watered, half grown, full grown, and harvest clears
+## back to empty. Timers OFF for now: stages advance by action,
+## instant and checkable. When timers come back, stage_for()
+## with timers_on maps clock progress onto the same five looks,
+## so the art does not change, only what drives it.
+##
+## The one call in farm.gd later, per plot on state change:
+##   var plot_vis := PlotStageVisuals.build(self, stage, at)
+##   # per frame, full grown bob: PlotStageVisuals.animate(plot_vis, t)
+## Stage comes from PlotStageVisuals.advance(stage, action) with
+## actions plant/water/tend/harvest, or stage_for(plot) for the
+## legacy meta states.
+
+const Textures := preload("res://addons/skins/textures.gd")
+
+const STAGES := ["empty", "seeded", "watered", "half", "full"]
+## Instant action ladder, timers off. Anything not listed holds
+## its stage plainly; harvest only clears a full plot.
+const ADVANCE := {
+	"empty": {"plant": "seeded"},
+	"seeded": {"water": "watered"},
+	"watered": {"tend": "half", "water": "half"},
+	"half": {"tend": "full", "water": "full"},
+	"full": {"harvest": "empty"},
+}
+const PLOT_SIZE := 1.4
+
+static func normalize_stage(stage: String) -> String:
+	return stage if stage in STAGES else "empty"
+
+static func advance(stage: String, action: String) -> String:
+	stage = normalize_stage(stage)
+	var moves: Dictionary = ADVANCE[stage]
+	return str(moves.get(action, stage))
+
+## Map a legacy meta plot {state, planted_at, watered} onto the
+## five looks. Timers off: state and watered flag decide, clock
+## ignored. Timers on later: growing splits seeded/half by
+## progress, ready is full.
+static func stage_for(plot: Dictionary, now: int = 0,
+		timers_on: bool = false, grow_seconds: int = 3600) -> String:
+	var state := str(plot.get("state", "empty"))
+	match state:
+		"ready", "full":
+			return "full"
+		"growing", "seeded", "watered", "half":
+			if state in STAGES and state != "empty":
+				return state
+			if bool(plot.get("watered", false)):
+				return "watered"
+			if timers_on and grow_seconds > 0:
+				var progress := float(now - int(plot.get("planted_at", now))) \
+					/ float(grow_seconds)
+				if progress >= 1.0:
+					return "full"
+				if progress >= 0.5:
+					return "half"
+			return "seeded"
+		"tilled":
+			return "seeded"
+		_:
+			return "empty"
+
+static func _mesh(parent: Node, mesh: Mesh, mat: Material,
+		at: Vector3, part_name: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = part_name
+	m.set_meta("part", part_name)
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = at
+	parent.add_child(m)
+	return m
+
+static func _cone(r_bottom: float, r_top: float, height: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.bottom_radius = r_bottom
+	c.top_radius = r_top
+	c.height = height
+	c.radial_segments = 10
+	return c
+
+static func _ball(radius: float, squash: float = 1.0) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0 * squash
+	s.radial_segments = 12
+	s.rings = 8
+	return s
+
+static func _box(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+static func _glow(color: Color, energy: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = energy
+	return mat
+
+## Build one plot at a stage. Returns {root, stage, crop}.
+## Empty is a bare pale bed, nothing planted, nothing glowing:
+## empty looks empty. Each later stage is taller, greener, and
+## wetter or brighter than the one before, readable at a glance.
+static func build(parent: Node, stage: String,
+		at: Vector3 = Vector3.ZERO) -> Dictionary:
+	Textures.set_quality("best")
+	stage = normalize_stage(stage)
+	var root := Node3D.new()
+	root.name = "Plot_" + stage
+	root.set_meta("part", "Plot")
+	root.position = at
+	parent.add_child(root)
+	var refs := {"root": root, "stage": stage, "crop": null}
+	_bed(root, stage)
+	match stage:
+		"seeded":
+			_seeded(root)
+		"watered":
+			_seeded(root)
+			_watered(root)
+		"half":
+			_plant(root, refs, 0.55, false)
+		"full":
+			_plant(root, refs, 1.0, true)
+	return refs
+
+## Full grown bobs bright, collectible language. Other stages
+## hold still. Deterministic in t, safe on every stage.
+static func animate(refs: Dictionary, t: float) -> void:
+	var crop: Node3D = refs.get("crop")
+	if crop and str(refs.get("stage", "")) == "full":
+		crop.position.y = 0.34 + sin(t * 3.0) * 0.05
+		crop.rotation.y = sin(t * 1.4) * 0.06
+
+static func _bed(root: Node3D, stage: String) -> void:
+	var plank := Textures.material("plank", Color(0.62, 0.47, 0.3), 0.8)
+	var half := PLOT_SIZE * 0.5
+	for side in [-1.0, 1.0]:
+		_mesh(root, _box(Vector3(PLOT_SIZE + 0.16, 0.3, 0.12)), plank,
+			Vector3(0, 0.15, side * half), "BedEdge")
+		_mesh(root, _box(Vector3(0.12, 0.3, PLOT_SIZE + 0.16)), plank,
+			Vector3(side * half, 0.15, 0), "BedEdge")
+	# Soil tells the story: pale and dry when empty, dark tilled
+	# when seeded, darkest with a wet sheen once watered.
+	var soil_color := Color(0.72, 0.6, 0.44)
+	var wet := false
+	match stage:
+		"seeded":
+			soil_color = Color(0.42, 0.3, 0.18)
+		"watered", "half", "full":
+			soil_color = Color(0.3, 0.2, 0.12)
+			wet = stage == "watered"
+	var soil := Textures.material("dirt", soil_color, 0.8)
+	if wet:
+		soil = soil.duplicate()
+		soil.metallic = 0.45
+		soil.roughness = 0.25
+	_mesh(root, _box(Vector3(PLOT_SIZE, 0.26, PLOT_SIZE)), soil,
+		Vector3(0, 0.2, 0), "Soil")
+	if stage != "empty":
+		for i in 3:
+			var z := -0.42 + float(i) * 0.42
+			_mesh(root, _box(Vector3(PLOT_SIZE - 0.15, 0.1, 0.2)), soil,
+				Vector3(0, 0.36, z), "SoilRow")
+
+static func _seeded(root: Node3D) -> void:
+	var seed_mat := Textures.material("cloth", Color(0.95, 0.85, 0.55), 0.8)
+	for row in 3:
+		for i in 4:
+			_mesh(root, _ball(0.055, 0.7), seed_mat,
+				Vector3(-0.45 + float(i) * 0.3, 0.44,
+					-0.42 + float(row) * 0.42), "Seed")
+
+static func _watered(root: Node3D) -> void:
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.albedo_color = Color(0.55, 0.78, 1.0, 0.85)
+	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop_mat.metallic = 0.5
+	drop_mat.roughness = 0.1
+	drop_mat.emission_enabled = true
+	drop_mat.emission = Color(0.4, 0.65, 1.0)
+	drop_mat.emission_energy_multiplier = 0.5
+	for row in 3:
+		for i in 4:
+			_mesh(root, _ball(0.05, 1.3), drop_mat,
+				Vector3(-0.45 + float(i) * 0.3, 0.52,
+					-0.42 + float(row) * 0.42), "Droplet")
+	# First green: tiny sprouts breaking through.
+	var leaf := Textures.material("leaf", Color(0.45, 0.85, 0.42), 0.8)
+	for i in 3:
+		var at := Vector3(-0.42 + float(i) * 0.42, 0.42, 0.0)
+		_mesh(root, _cone(0.03, 0.015, 0.22), leaf,
+			at + Vector3(0, 0.11, 0), "SproutStem")
+		_mesh(root, _ball(0.09, 0.75), leaf,
+			at + Vector3(0, 0.28, 0), "SproutLeaf")
+
+static func _plant(root: Node3D, refs: Dictionary, scale: float,
+		full: bool) -> void:
+	var crop := Node3D.new()
+	crop.name = "Crop"
+	crop.set_meta("part", "Crop")
+	crop.position = Vector3(0, 0.34, 0)
+	root.add_child(crop)
+	refs["crop"] = crop
+	var stem := Textures.material("leaf", Color(0.3, 0.62, 0.3), 0.8)
+	var leaf := Textures.material("leaf",
+		Color(0.38, 0.82, 0.36) if full else Color(0.42, 0.72, 0.38), 0.8)
+	var spots := [Vector2(-0.38, -0.38), Vector2(0.38, -0.38),
+		Vector2(0, 0), Vector2(-0.38, 0.38), Vector2(0.38, 0.38)]
+	for spot in spots:
+		var h := 1.15 * scale
+		_mesh(crop, _cone(0.05, 0.03, h), stem,
+			Vector3(spot.x, h * 0.5, spot.y), "Stem")
+		_mesh(crop, _ball(0.34 * scale + 0.08, 0.85), leaf,
+			Vector3(spot.x, h + 0.18, spot.y), "Canopy")
+		for side in [-1.0, 1.0]:
+			var blade := _mesh(crop, _cone(0.16 * scale, 0.02, 0.55 * scale),
+				leaf, Vector3(spot.x + side * 0.2 * scale, h * 0.55, spot.y),
+				"LeafBlade")
+			blade.rotation.z = side * -0.8
+	if full:
+		# Bright buds and a gold ring: ready to harvest, at a glance.
+		var bud := _glow(Color(1.0, 0.78, 0.3), 1.9)
+		for spot in spots:
+			_mesh(crop, _ball(0.16), bud,
+				Vector3(spot.x, 1.68, spot.y), "Bud")
+		var ring_mat := StandardMaterial3D.new()
+		ring_mat.albedo_color = Color(1.0, 0.82, 0.35, 0.6)
+		ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.92
+		torus.outer_radius = 1.05
+		torus.rings = 32
+		torus.ring_segments = 6
+		_mesh(root, torus, ring_mat, Vector3(0, 0.1, 0), "ReadyRing")

@@ -33,11 +33,12 @@ const Runner := preload("res://game/arcade_runner.gd")
 const Touch := preload("res://game/arcade_touch.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
+const Boot := preload("res://game/ess_root_boot.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(2.35, 1.2, -2.75)
 
-var mode := "farm"  # farm | terminal | game
+var mode := "farm"  # farm | terminal | boot | game
 var owned_ids: Array = []
 var free_play := false
 var players := 1
@@ -53,6 +54,12 @@ var _touch: Control
 var _bindings: Resource
 var _prev_frame: Dictionary
 var _prev_frame2: Dictionary
+var _boot: Control
+var _pending_game := ""
+var _click_area: Area3D
+var _ring: MeshInstance3D
+var _use_button: Button
+var _player: Node3D
 
 func setup(interior_refs: Variant = null,
 		p_owned: Array = [], p_free_play := false,
@@ -80,12 +87,54 @@ func setup(interior_refs: Variant = null,
 		func(_by: Node3D) -> void: open_terminal())
 	_prompt = Label3D.new()
 	_prompt.name = "PcPrompt"
-	_prompt.text = "[G] Use PC"
+	_prompt.text = "[Click / G] Use PC"
 	_prompt.position = DESK + Vector3(0, 1.05, 0.4)
 	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_prompt.font_size = 48
+	_prompt.no_depth_test = true
+	_prompt.font_size = 64
+	_prompt.pixel_size = 0.0035
+	_prompt.outline_size = 12
 	_prompt.modulate = Color(0.45, 1.0, 0.55)
 	add_child(_prompt)
+	# Big click target on the desk: clicking the PC opens
+	# it, no hunting for the interact key.
+	_click_area = Area3D.new()
+	_click_area.name = "PcClickArea"
+	_click_area.input_ray_pickable = true
+	_click_area.position = DESK + Vector3(0, 0.2, 0)
+	var click_col := CollisionShape3D.new()
+	var click_shape := BoxShape3D.new()
+	click_shape.size = Vector3(2.6, 2.2, 1.8)
+	click_col.shape = click_shape
+	_click_area.add_child(click_col)
+	add_child(_click_area)
+	_click_area.input_event.connect(
+		func(_cam: Node, event: InputEvent,
+				_pos: Vector3, _n: Vector3,
+				_i: int) -> void:
+			if event is InputEventMouseButton \
+					and event.pressed \
+					and event.button_index \
+						== MOUSE_BUTTON_LEFT:
+				open_terminal())
+	# Gold ring on the floor at the desk, findable.
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.85
+	torus.outer_radius = 1.0
+	torus.rings = 28
+	torus.ring_segments = 6
+	_ring = MeshInstance3D.new()
+	_ring.name = "PcRing"
+	_ring.mesh = torus
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(1, 0.85, 0.25)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(1, 0.75, 0.2)
+	ring_mat.emission_energy_multiplier = 1.6
+	ring_mat.no_depth_test = true
+	_ring.material_override = ring_mat
+	_ring.position = DESK + Vector3(-0.25, -1.12, 0.9)
+	add_child(_ring)
 	_apply_acquired()
 	_bindings = Bindings.new()
 	_bindings.load_bindings()
@@ -125,12 +174,32 @@ func _build_overlays() -> void:
 	layer.add_child(_terminal)
 	_terminal.launch_requested.connect(launch_game)
 	_terminal.closed.connect(_on_terminal_closed)
+	# On-screen Use PC button: appears near the desk so
+	# touch players always have a reachable way in.
+	_use_button = Button.new()
+	_use_button.name = "UsePcButton"
+	_use_button.text = "Use PC"
+	_use_button.custom_minimum_size = Vector2(220, 72)
+	_use_button.add_theme_font_size_override("font_size", 30)
+	_use_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_use_button.position = Vector2(-110, -190)
+	_use_button.visible = false
+	layer.add_child(_use_button)
+	_use_button.pressed.connect(open_terminal)
+	_boot = Boot.new()
+	_boot.name = "EssRootBoot"
+	layer.add_child(_boot)
+	_boot.finished.connect(_on_boot_finished)
 
 ## Hidden until acquired: no prompt, no interact, and the
 ## interactable leaves the group so farm scans skip it.
 func _apply_acquired() -> void:
 	if _prompt:
 		_prompt.visible = acquired and mode == "farm"
+	if _click_area:
+		_click_area.input_ray_pickable = acquired
+	if _ring:
+		_ring.visible = acquired and mode == "farm"
 	if _interactable:
 		_interactable.visible = acquired
 		if acquired:
@@ -160,14 +229,22 @@ func open_terminal() -> void:
 	_terminal.open(owned_ids, free_play)
 	pc_opened.emit()
 
+## Every cartridge boots through the ESS ROOT ident first.
 func launch_game(game_id: String) -> void:
-	mode = "game"
+	mode = "boot"
+	_pending_game = game_id
 	_terminal.visible = false
+	_boot.play()
+
+func _on_boot_finished() -> void:
+	if mode != "boot":
+		return
+	mode = "game"
 	_runner.visible = true
 	_touch.visible = true
-	_runner.start(game_id, players, ai_partner,
+	_runner.start(_pending_game, players, ai_partner,
 		int(Time.get_unix_time_from_system()) % 100000)
-	game_launched.emit(game_id)
+	game_launched.emit(_pending_game)
 
 ## BACK chain: game -> terminal -> farm.
 func back() -> void:
@@ -185,8 +262,32 @@ func _on_terminal_closed() -> void:
 	if mode == "farm":
 		return
 	mode = "farm"
-	_prompt.visible = true
+	_prompt.visible = acquired
+	if _ring:
+		_ring.visible = acquired
 	pc_closed.emit()
+
+func _process(_delta: float) -> void:
+	# Near-desk detection drives the Use PC button.
+	if _use_button == null:
+		return
+	if mode != "farm" or not acquired:
+		_use_button.visible = false
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(
+			"player") as Node3D
+		if _player == null and get_parent():
+			for child in get_parent().get_children():
+				if child is CharacterBody3D:
+					_player = child
+					break
+	if _player == null:
+		_use_button.visible = false
+		return
+	var desk_global := global_position + DESK
+	_use_button.visible = _player.global_position \
+		.distance_to(desk_global) < 6.0
 
 func _physics_process(delta: float) -> void:
 	if mode != "game":
@@ -227,6 +328,23 @@ func _p2_frame() -> Dictionary:
 	return frame
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Clicking near the prompt on screen opens the PC,
+	# even if the roof is in the way of the raycast.
+	if mode == "farm" and acquired \
+			and event is InputEventMouseButton \
+			and event.pressed \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var screen_pos := cam.unproject_position(
+				global_position + DESK
+				+ Vector3(0, 0.6, 0.4))
+			if not cam.is_position_behind(
+					global_position + DESK) \
+					and event.position.distance_to(
+						screen_pos) < 170.0:
+				open_terminal()
+				return
 	if event is InputEventKey and event.pressed \
 			and not event.echo:
 		if mode == "game" and event.physical_keycode \

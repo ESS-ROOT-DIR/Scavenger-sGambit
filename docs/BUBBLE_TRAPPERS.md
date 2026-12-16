@@ -137,3 +137,38 @@ feeds the same type_char path as physical keys. In-game
 touch layout: d-pad bottom-left, SELECT/START bottom
 middle (select added to the canonical frame with edges),
 A/B bottom-right, BACK top-right.
+
+## Flagship scene
+
+`game/bubble_trappers_scene.tscn` is the textured flagship
+presentation over the sim: procedural textures from
+addons/skins (brick platforms, plank floor, circular-masked
+scale/fur bodies), gradient night-garden backdrop with
+moon, vines, stars, drifting bubbles, per-level palettes,
+particles, full HUD (scores, lives, level), pause and game
+over overlays, level-clear banner. Controls complete: P1
+ESDF via bindings, P2 arrows + comma/period, touch d-pad
+left / SELECT-START bottom middle / A-B right / BACK,
+gamepad stick + buttons, START/SELECT pauses, Esc/BACK
+leaves, game_finished(summary) for scores/saves lanes.
+Screenshot verified with eyes under Xvfb
+(`tests/shot_bubble.gd`, staged demo moment):
+docs/shots/bubble_trappers_flagship.png. Pins
+tests/test_bubble_scene.gd 9 PASS. Remaining before a
+player sees it: farm.gd wiring (Claude lane) and push
+(Micheal go); sound is event names only, no synth yet.
+
+## ESS ROOT boot ident + DOS check
+
+Every cartridge launch now boots through
+`game/ess_root_boot.gd` first: original ESS ROOT logo
+(gold ring closing, tree canopy, roots spreading, letters
+rising, shine sweep, "GROW YOUR WORLD"), 2.6s, any
+key/tap skips, procedural chime (generated PCM, deep
+swell + E-G-B-E rise, no audio files). Wired in farm_pc
+launch_game: mode boot -> finished -> game. DOS terminal
+double-checked by screenshot with eyes: owned-only list,
+flashing cursor, mock keyboard, scanlines
+(docs/shots/dos_terminal.png, docs/shots/ess_root_boot.png).
+Pins tests/test_ess_root_boot.gd 5 PASS incl chime PCM
+peak/nonzero positive control.

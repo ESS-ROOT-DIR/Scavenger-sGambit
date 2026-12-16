@@ -1400,9 +1400,9 @@ func _show_class_select() -> void:
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
-		var locked: bool = id in ["climber", "mage", "bomber", "monk", "healer", "phantom"] and not _meta.has_unlock("class_" + id)
+		var locked: bool = not _dev_mode and id in ["climber", "mage", "bomber", "monk", "healer", "phantom"] and not _meta.has_unlock("class_" + id)
 		if id == "starfall":
-			locked = not _meta.mage_victory
+			locked = not _dev_mode and not _meta.mage_victory
 		var lock_text := ""
 		if locked:
 			if id == "monk" and not _meta.monk_gate_met():
@@ -1427,7 +1427,9 @@ func _show_match_settings() -> void:
 		_meta.next_difficulty_gate_text()], "settings")
 	_panel_button("Cycle Dev Mode OFF / GOD / ASCENDED", true, func() -> void: _toggle_dev_mode(); _show_match_settings())
 	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
-	_panel_button("Cycle Difficulty (unlocked tiers only)", true, func() -> void: _meta.cycle_difficulty(); _show_match_settings())
+	for di in 4:
+		var unlocked_d: bool = _dev_mode or _meta.difficulty_unlocked(di)
+		_panel_button("Difficulty: %s%s" % [Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 

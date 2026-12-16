@@ -17,6 +17,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	_terminal_model()
 	_farm_pc_chain()
+	_click_reachable()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -115,7 +116,10 @@ func _farm_pc_chain() -> void:
 		and terminal.state["entries"].size() == 5,
 		terminal.state["entries"].size())
 	terminal._do("run")
-	check("RUN launches Bubble Trappers",
+	check("RUN boots ESS ROOT ident first",
+		scene.mode == "boot")
+	scene.get_node("PcOverlay/EssRootBoot").skip()
+	check("boot finish launches Bubble Trappers",
 		scene.mode == "game")
 	var touch = scene.get_node("PcOverlay/ArcadeTouch")
 	check("touch controls up in game",
@@ -187,4 +191,26 @@ func _hidden_until_acquired() -> void:
 		str(terminal.state["typed"]) == "BU"
 		and Terminal.visible_entries(
 			terminal.state).size() == 1)
+	scene.queue_free()
+
+
+func _click_reachable() -> void:
+	var scene = load("res://game/farm_pc.tscn").instantiate()
+	root.add_child(scene)
+	scene._ready()
+	scene.setup(null, ["bubble_trappers"], false, true)
+	var area = scene.get_node("PcClickArea")
+	check("PC has a big click target, pickable",
+		area != null and area.input_ray_pickable)
+	check("gold ring marks the desk",
+		scene.get_node("PcRing").visible)
+	check("prompt reads click and shows through roof",
+		"Click" in scene.get_node("PcPrompt").text
+		and scene.get_node("PcPrompt").no_depth_test)
+	var button = scene.get_node("PcOverlay/UsePcButton")
+	check("Use PC button exists for touch",
+		button != null and button.text == "Use PC")
+	button.pressed.emit()
+	check("Use PC button actually opens terminal",
+		scene.mode == "terminal")
 	scene.queue_free()
