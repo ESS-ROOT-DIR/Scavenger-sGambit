@@ -88,6 +88,7 @@ var _minimap: Control
 var _pause_btn: Button
 var _layer: CanvasLayer
 var _hp_bar: ProgressBar
+var _xp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
 var _toast_left := 0.0
@@ -362,9 +363,25 @@ func _ready() -> void:
 	_hp_bar.max_value = 100
 	_hp_bar.value = 100
 	_hp_bar.show_percentage = false
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.85, 0.15, 0.2)
+	hp_fill.set_corner_radius_all(4)
+	_hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	layer.add_child(_hp_bar)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.position = Vector2(16, 178)
+	_xp_bar.size = Vector2(280, 12)
+	_xp_bar.min_value = 0
+	_xp_bar.max_value = 20
+	_xp_bar.value = 0
+	_xp_bar.show_percentage = false
+	var xp_fill := StyleBoxFlat.new()
+	xp_fill.bg_color = Color(0.65, 0.3, 1.0)
+	xp_fill.set_corner_radius_all(4)
+	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
+	layer.add_child(_xp_bar)
 	_dash_bar = ProgressBar.new()
-	_dash_bar.position = Vector2(16, 182)
+	_dash_bar.position = Vector2(16, 194)
 	_dash_bar.size = Vector2(160, 14)
 	_dash_bar.min_value = 0
 	_dash_bar.max_value = 1
@@ -1149,6 +1166,9 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
+	if _xp_bar:
+		_xp_bar.max_value = 20 * _level
+		_xp_bar.value = _xp
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
@@ -1179,6 +1199,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		_bag.count("herb"), _bag.count("rope"), _bag.count("bandage"),
 		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
 
+func _physics_process(delta: float) -> void:
+	# Heal ticks on physics frames so HoT actually heals at a
+	# fixed rate regardless of render frame rate.
+	if _started and not _run_over:
+		_tick_meat_hot(delta)
+
 func _process(delta: float) -> void:
 	# Single player: any open menu pauses the world.
 	var want_paused: bool = _panel != null and _panel.visible
@@ -1186,8 +1212,6 @@ func _process(delta: float) -> void:
 		get_tree().paused = want_paused
 		if not want_paused:
 			_player.facing_yaw = _cam_yaw
-	if not want_paused:
-		_tick_meat_hot(delta)
 	if _hotbar:
 		_hotbar.visible = not want_paused and _started
 	if _hud:
@@ -1986,7 +2010,7 @@ func _synergy_note(relic_id: String) -> String:
 func _grant_relic(relic: Resource) -> void:
 	if _skill_tree.grant(relic):
 		_recompute_stats(false)
-		_show_toast("Relic: %s" % relic.title)
+		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
 	_panel.visible = false
 
 func _buy_archetype(id: String) -> void:
@@ -2955,7 +2979,9 @@ func _collect_xp(amount: int) -> void:
 		_xp -= 20 * _level
 		_level += 1
 		_skill_tree.add_points(1)
-		_show_toast("Level %d. Skill point earned." % _level)
+		_player_health.health = _max_health
+		_health = _max_health
+		_show_toast("Level %d. Full HP, skill point earned." % _level)
 	if _sound:
 		_sound.play("pickup")
 
@@ -3267,7 +3293,7 @@ func _show_draft() -> void:
 func _draft_and_advance(relic: Resource) -> void:
 	if _skill_tree.grant(relic):
 		_recompute_stats(false)
-		_show_toast("Relic: %s" % relic.title)
+		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
 	_advance_act()
 
 func _advance_act() -> void:
@@ -3334,11 +3360,11 @@ func _end_run(victory: bool) -> void:
 	var carried: Array = []
 	for weapon in _abilities.weapons:
 		carried.append(weapon.resource_path.get_file().get_basename())
-	var forged: Array = _meta.bring_home(carried, victory)
+	var forged: Array = _meta.bring_home(carried, victory or _extracted)
 	# Run economy: unused materials convert to gold home on a win,
 	# duplicate family weapons melt to gold (one counts per trip).
 	var gold_home := 0
-	if victory:
+	if victory or _extracted:
 		var material_tiers := {"wood": 1, "stone": 1, "herb": 1,
 			"iron_ore": 2, "hide": 2, "meat": 2, "rope": 2,
 			"bandage": 2, "cooked_meat": 3}
@@ -3358,7 +3384,7 @@ func _end_run(victory: bool) -> void:
 		if gold_home > 0:
 			_meta.earn_gold(gold_home)
 			_stats["gold"] += gold_home
-	if not victory:
+	if not victory and not _extracted:
 		_meta.loadout.clear()
 	if not victory and not _extracted:
 		var died := GambitOutcome.settle(_gambit, "death")

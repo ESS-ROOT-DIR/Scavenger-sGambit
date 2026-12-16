@@ -38,5 +38,13 @@ func _init() -> void:
 	check("gcd gates bandage meat potion in main",
 		main_text.contains("_start_consumable_gcd")
 		and main_text.count("_consumable_ready()") >= 3)
+	check("hot ticks physics frames, level full hp",
+		main_text.contains("func _physics_process")
+		and main_text.contains("Full HP, skill point"))
+	check("hp red xp purple bars distinct",
+		main_text.contains("Color(0.85, 0.15, 0.2)")
+		and main_text.contains("Color(0.65, 0.3, 1.0)"))
+	check("extract sells materials death risk only",
+		main_text.contains("if victory or _extracted:"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
