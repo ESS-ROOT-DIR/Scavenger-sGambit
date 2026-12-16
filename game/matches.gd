@@ -142,6 +142,7 @@ func _show_classes(endless: bool) -> void:
 		var class_id := str(row["id"])
 		b.pressed.connect(func() -> void:
 			_meta.last_class = class_id
+			_meta.run_endless = endless
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
 		grid.add_child(b)

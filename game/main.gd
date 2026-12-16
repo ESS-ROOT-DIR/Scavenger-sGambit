@@ -270,6 +270,7 @@ func _ready() -> void:
 	_load_catalogs()
 	_meta = Meta.new()
 	_meta.load_meta()
+	_endless = _meta.run_endless
 	_class_id = _meta.last_class
 	_world = Node3D.new()
 	_world.name = "World"
