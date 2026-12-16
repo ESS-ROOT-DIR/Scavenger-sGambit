@@ -16,7 +16,7 @@ func _btn(text: String, gold: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.03, 0.12, 0.88)
+	st.bg_color = Color(0.05, 0.03, 0.12, 0.82)
 	st.border_color = Color(0.85, 0.65, 0.2, 0.9)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(10)
@@ -26,8 +26,8 @@ func _btn(text: String, gold: bool = false) -> Button:
 	faded.bg_color = Color(0.05, 0.03, 0.12, 0.45)
 	b.add_theme_stylebox_override("pressed", faded)
 	b.add_theme_color_override("font_disabled_color", Color(1, 0.94, 0.8))
-	b.add_theme_font_size_override("font_size", 28)
-	b.custom_minimum_size = Vector2(460, 72)
+	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size = Vector2(320, 56)
 	return b
 
 func _ready() -> void:
@@ -85,16 +85,16 @@ func _show_menu() -> void:
 	row.add_theme_constant_override("separation", 24)
 	_root.add_child(row)
 	var acts := _btn("Acts")
-	acts.custom_minimum_size = Vector2(260, 72)
+	acts.custom_minimum_size = Vector2(320, 56)
 	acts.pressed.connect(func() -> void: _show_classes(false))
 	row.add_child(acts)
 	var endless := _btn("Endless")
-	endless.custom_minimum_size = Vector2(260, 72)
+	endless.custom_minimum_size = Vector2(320, 56)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
 	var diffs := VBoxContainer.new()
 	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	diffs.position = Vector2(-244, 24)
+	diffs.position = Vector2(-344, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	_add_overlay(diffs)
 	for di in [0, 1, 2, 3]:
@@ -102,7 +102,7 @@ func _show_menu() -> void:
 		var db := _btn(Meta.DIFFICULTY_NAMES[di])
 		db.toggle_mode = true
 		db.button_pressed = di == _meta.difficulty
-		db.custom_minimum_size = Vector2(220, 56)
+		db.custom_minimum_size = Vector2(320, 56)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
 			_add_lock(db)
@@ -169,7 +169,7 @@ func _show_classes(endless: bool) -> void:
 		var b := _btn(label, endless and owned)
 		if not owned:
 			_add_lock(b)
-		b.custom_minimum_size = Vector2(240, 72)
+		b.custom_minimum_size = Vector2(320, 56)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
 		var class_id := str(row["id"])
