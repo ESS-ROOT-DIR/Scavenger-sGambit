@@ -45,6 +45,7 @@ var game_id := "bubble_trappers"
 var players := 1
 var ai_partner := false
 var seed_value := 12345
+var external_frames := false  # farm PC drives step()
 
 var _game: GDScript
 var _state: Dictionary
@@ -114,6 +115,8 @@ func step(frames: Array, dt: float) -> Array:
 	return applied
 
 func _physics_process(delta: float) -> void:
+	if external_frames:
+		return
 	var frame := ArcadeInput.frame_from_bindings(
 		_prev_frame, _bindings)
 	_prev_frame = frame

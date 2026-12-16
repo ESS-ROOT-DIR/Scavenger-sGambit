@@ -93,3 +93,33 @@ home). Plus the earlier 58 arcade PC pins and 12 ported
   snapshot broadcast loop; sim side is ready and pinned.
 - 12 collectible cartridge titles vs 20 catalog archetypes
   decision still sits with schema/Micheal.
+
+## Farm house PC
+
+The PC is an interactable at the hut desk
+(`game/farm_pc.gd`, demo `game/farm_pc.tscn`). It reuses
+the existing interior (`farm_interior_visuals.gd` pc desk
+slot, screen re-glowed DOS green) and the quest
+interactable (`addons/quest/interactable.gd`, prompt
+"Use PC", range 2.5, `[G] Use PC` label). farm.gd is not
+edited; wiring is one call when that lane is ready:
+
+    var pc := FarmPc.new()
+    add_child(pc)
+    pc.setup(interior_refs, owned_cart_ids, free_play)
+
+Interact opens the DOS terminal: green monochrome
+phosphor, scanlines, glow, boot lines, `C:\>DIR /CARTS`,
+cartridge list as `NAME .CRT` rows, unowned as `????????`,
+flashing block cursor after `C:\>RUN <NAME>` on the classic
+1.06s blink (`game/pc_terminal.gd` pure model,
+`game/pc_terminal_ui.gd` screen). Honest refusals: unowned
+reads CARTRIDGE NOT FOUND, owned shelf cartridge reads
+INSERTED... NO PROGRAM. Touch: tap row select, tap again
+or RUN play, BACK leave; keys E/D, Enter, Esc.
+
+In game, `game/arcade_touch.gd` overlays d-pad + A/B +
+BACK, producing the same canonical frame as bindings
+(merged with keys, P2 arrows still live). BACK chain:
+game -> terminal -> farm, prompt restored. Pins:
+`tests/test_farm_pc.gd`, 20 PASS.
