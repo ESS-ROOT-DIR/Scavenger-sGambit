@@ -429,11 +429,12 @@ func _apply_layout() -> void:
 		var button: Control = _buttons[i]
 		button.position = Vector2(x + i * (slot + gap), y)
 		button.size = Vector2(slot, slot)
-	var old_total := 10 * slot + 9 * gap
-	var old_x := maxf(minf((s.x - old_total) * 0.5, s.x - 440.0 * f - old_total), 12.0 * f)
 	for i in range(_touch_buttons.size()):
 		var touch: Control = _touch_buttons[i]
-		touch.position = Vector2(old_x + (7 + i) * (slot + gap), y - slot - gap) # exact prior healing position
+		# Red box: above Dash, left of Skills/Craft.
+		var k := f / 1.4
+		var center := Vector2(s.x + (-441.0 + i * 71.0) * k, s.y - 240.0 * k)
+		touch.position = center - Vector2(slot, slot) * 0.5
 		touch.size = Vector2(slot, slot)
 
 func _notification(what: int) -> void:
