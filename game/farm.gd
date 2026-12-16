@@ -29,6 +29,7 @@ var tend_plot := -1
 var tend_anchor := Vector3.ZERO
 const TEND_TOLERANCE := 2.5 ## tiny move/spin ok, farther stops
 var tend_t := 0.0
+var tend_start_unix := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
 const BIG_BUCKET_GOLD := 600
@@ -976,6 +977,7 @@ func _start_tend(i: int) -> void:
 	tend_plot = i
 	tend_anchor = player.position
 	tend_t = 0.0
+	tend_start_unix = Time.get_unix_time_from_system()
 	hoe.visible = true
 	hud_hoe.visible = true
 	hud_hoe.max_value = tend_seconds()
@@ -1029,7 +1031,10 @@ func _update_tend(delta: float) -> void:
 		hud_hoe.visible = false
 		_say("Tending stopped, walked away from the plot.")
 		return
-	tend_t += delta
+	# Wall clock, not frame delta: hoeing continues while
+	# tabbed out / backgrounded, elapsed time counts.
+	tend_t = maxf(tend_t + delta,
+		Time.get_unix_time_from_system() - tend_start_unix)
 	hud_hoe.value = tend_t
 	var swing := sin(tend_t * 2.5)
 	# Hoe lives in front of the player, blade far toward the
@@ -2007,7 +2012,8 @@ func _show_bag(mode: String = "bag") -> void:
 			["🔥 Furnace", "furnace"], ["🌱 Plot +1", "plot"],
 			["🏆 Victory +1 (gate)", "victory"],
 			["🕹️ All cartridges", "carts"],
-			["🧹 Reset gear", "reset_gear"]]
+			["🧹 Reset gear", "reset_gear"],
+			["🪙 Reset gold to 0", "reset_gold"]]
 		for item in gear_items:
 			var gear_b := Button.new()
 			gear_b.custom_minimum_size = Vector2(205, 56)
@@ -2045,6 +2051,8 @@ func _show_bag(mode: String = "bag") -> void:
 							"mail_runner", "nemesis_duel", "friendship_farm",
 							"winter_hearth", "eclipse_runner", "apex_arcade",
 							"starfall_saga"]
+					"reset_gold":
+						meta.gold = 0
 					"reset_gear":
 						meta.can_tier = 0
 						meta.hoe_tier = 0
