@@ -520,7 +520,8 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var input: Vector2 = touch.stick if touch else Vector2.ZERO
+	var pc_open: bool = farm_pc != null and farm_pc.mode != "farm"
+	var input: Vector2 = Vector2.ZERO if pc_open else (touch.stick if touch else Vector2.ZERO)
 	player.move_input = Vector2(input.x, -input.y)
 	player.move_yaw = cam_yaw
 	if input.length() > 0.1:

@@ -35,8 +35,6 @@ func _build() -> void:
 		_image.texture = load(IMAGE_PATH)
 	add_child(_image)
 	_video = VideoStreamPlayer.new()
-	_video.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT)
 	_video.expand = true
 	if ResourceLoader.exists(VIDEO_PATH):
 		_video.stream = load(VIDEO_PATH)
@@ -62,6 +60,12 @@ func play() -> void:
 
 func _start_video() -> void:
 	stage = "video"
+	# Square, centered, normalized: never stretched.
+	var vp := get_viewport_rect().size
+	var side := minf(vp.x, vp.y) * 0.94
+	_video.size = Vector2(side, side)
+	_video.position = (vp - Vector2(side, side)) * 0.5
+	queue_redraw()
 	_image.visible = false
 	_video.visible = true
 	_label.visible = false

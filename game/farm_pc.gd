@@ -34,6 +34,8 @@ const Touch := preload("res://game/arcade_touch.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
 const Boot := preload("res://game/cartridge_loading.gd")
+const BubbleScene := preload(
+	"res://game/bubble_trappers_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -55,6 +57,8 @@ var _bindings: Resource
 var _prev_frame: Dictionary
 var _prev_frame2: Dictionary
 var _boot: Control
+var _bubble: Node2D
+var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
 var _ring: MeshInstance3D
@@ -159,11 +163,27 @@ func _build_overlays() -> void:
 	layer.name = "PcOverlay"
 	layer.layer = 10  # above farm touch UI, taps land
 	add_child(layer)
+	# Full-screen opaque backdrop: PC takes the whole
+	# screen, no farm showing behind it.
+	_backdrop = ColorRect.new()
+	_backdrop.name = "PcBackdrop"
+	_backdrop.color = Color(0.01, 0.03, 0.02)
+	_backdrop.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT)
+	_backdrop.visible = false
+	layer.add_child(_backdrop)
 	_runner = Runner.new()
 	_runner.name = "ArcadeRunner"
 	_runner.external_frames = true
 	_runner.visible = false
 	layer.add_child(_runner)
+	_bubble = BubbleScene.new()
+	_bubble.name = "BubbleFlagship"
+	_bubble.visible = false
+	layer.add_child(_bubble)
+	_bubble.back_requested.connect(back)
+	_bubble.game_finished.connect(
+		func(_summary: Dictionary) -> void: back())
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -228,6 +248,8 @@ func open_terminal() -> void:
 		return
 	mode = "terminal"
 	_prompt.visible = false
+	_backdrop.visible = true
+	_use_button.visible = false
 	_terminal.open(owned_ids, free_play)
 	pc_opened.emit()
 
@@ -242,10 +264,18 @@ func _on_boot_finished() -> void:
 	if mode != "boot":
 		return
 	mode = "game"
-	_runner.visible = true
-	_touch.visible = true
-	_runner.start(_pending_game, players, ai_partner,
-		int(Time.get_unix_time_from_system()) % 100000)
+	_backdrop.visible = true
+	var seed_value := int(
+		Time.get_unix_time_from_system()) % 100000
+	if _pending_game == "bubble_trappers":
+		# Flagship textured scene, full set.
+		_bubble.visible = true
+		_bubble.start(players, ai_partner, seed_value)
+	else:
+		_runner.visible = true
+		_touch.visible = true
+		_runner.start(_pending_game, players,
+			ai_partner, seed_value)
 	game_launched.emit(_pending_game)
 
 ## BACK chain: game -> terminal -> farm.
@@ -254,6 +284,7 @@ func back() -> void:
 		"game":
 			mode = "terminal"
 			_runner.visible = false
+			_bubble.visible = false
 			_touch.visible = false
 			_terminal.open(owned_ids, free_play)
 		"terminal":
@@ -264,6 +295,8 @@ func _on_terminal_closed() -> void:
 	if mode == "farm":
 		return
 	mode = "farm"
+	_backdrop.visible = false
+	_bubble.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired

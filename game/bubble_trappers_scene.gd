@@ -200,6 +200,8 @@ func toggle_pause() -> void:
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	if not visible or _state.is_empty():
+		return
 	_time += delta
 	_banner_left = maxf(0.0, _banner_left - delta)
 	var keep: Array = []
