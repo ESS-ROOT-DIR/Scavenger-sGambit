@@ -73,6 +73,12 @@ func setup(creature_kind: String) -> void:
 	attacker.position.y = 1.0
 	if not abilities.weapons.is_empty():
 		attacker.weapon = abilities.weapons[0]
+	# Hero port, actor_factory: beast carries Bear Bite (18 dmg,
+	# 4s cooldown) as secondary beside Claws (9 dmg, 1.2s). Two
+	# attacks, separate cooldowns, Brain spends the bite while
+	# claws cool down or at point blank.
+	if kind == "beast":
+		attacker.secondary_weapon = load("res://data/weapons/bear_bite.tres")
 	add_child(attacker)
 	brain = Brain.new()
 	brain.name = "Brain"
@@ -95,7 +101,14 @@ func setup(creature_kind: String) -> void:
 	add_to_group("targets")
 	refresh_label()
 
+## Bat flight height above ground: roost high by day (brain off),
+## hunt low at dusk/night (brain on). Main toggles brain by phase.
+static func bat_flight_height(hunting: bool) -> float:
+	return 1.6 if hunting else 5.0
+
 func _process(delta: float) -> void:
+	if kind == "bat":
+		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
 	if _visual:
 		_visual.scale = _visual.scale.lerp(Vector3(1.15, 0.8, 1.3) if kind == "rat" else Vector3.ONE, minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:

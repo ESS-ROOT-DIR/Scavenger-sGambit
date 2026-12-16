@@ -116,9 +116,10 @@ func _farm_pc_chain() -> void:
 		and terminal.state["entries"].size() == 5,
 		terminal.state["entries"].size())
 	terminal._do("run")
-	check("RUN boots ESS ROOT ident first",
+	check("RUN boots loading screen first",
 		scene.mode == "boot")
-	scene.get_node("PcOverlay/EssRootBoot").skip()
+	scene.get_node("PcOverlay/CartridgeLoading").skip()
+	scene.get_node("PcOverlay/CartridgeLoading").skip()
 	check("boot finish launches Bubble Trappers",
 		scene.mode == "game")
 	var touch = scene.get_node("PcOverlay/ArcadeTouch")

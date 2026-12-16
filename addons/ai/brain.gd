@@ -1506,7 +1506,12 @@ func _physics_process(delta: float) -> void:
 					if body.has_method("dash"):
 						body.dash(to)
 				move = true if steering else Vector2(to.x, to.z).length() > wanted or absf(to_target.y) > 0.5 or not _can_see(target)
-			if to_target.length() <= weapon.reach and absf(to_target.y) <= (4.0 if not auto_gather else (1.8 if target.has_meta("flight_height") else 0.5)) and not body.climbing and _can_see(target):
+			# Melee reach is horizontal with vertical tolerance: a beast
+			# on a ridge above/below its target has 3D distance past
+			# reach while standing in biting range, and never swung.
+			var horiz := Vector2(to_target.x, to_target.z).length()
+			var in_reach: bool = horiz <= weapon.reach + 0.4 and absf(to_target.y) <= 3.2 if weapon.mode == "melee" else to_target.length() <= weapon.reach
+			if in_reach and absf(to_target.y) <= (4.0 if not auto_gather else (1.8 if target.has_meta("flight_height") else 0.5)) and not body.climbing and _can_see(target):
 				# Face the target before swinging: the Motor only turns
 				# the body when move_input is non-zero, and in range
 				# the Brain sets move_input to zero, so a target
@@ -1572,7 +1577,7 @@ func _physics_process(delta: float) -> void:
 					attacker.attack_secondary(attacker.lead(_aim_point(attacker, target, attacker.secondary_weapon), attacker.secondary_weapon))
 				else:
 					_use_secondary(target, to_target.length(), attacker)
-			elif attacker.secondary_weapon != null and to_target.length() <= attacker.secondary_weapon.reach and absf(to_target.y) <= (4.0 if not auto_gather else (1.8 if target.has_meta("flight_height") else 0.5)) and not body.climbing and _can_see(target):
+			elif attacker.secondary_weapon != null and (Vector2(to_target.x, to_target.z).length() <= attacker.secondary_weapon.reach + 0.4 if attacker.secondary_weapon.mode == "melee" else to_target.length() <= attacker.secondary_weapon.reach) and absf(to_target.y) <= (4.0 if not auto_gather else (1.8 if target.has_meta("flight_height") else 0.5)) and not body.climbing and _can_see(target):
 				# Secondary at range: a sling behind a dagger
 				# primary never fired beyond dagger reach
 				# (G1-08). Its own reach gates it now.

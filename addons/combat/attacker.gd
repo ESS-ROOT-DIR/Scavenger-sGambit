@@ -21,7 +21,7 @@ var _swing_side := 1.0
 ## the visual swing arrives. Cooldown is unchanged.
 const CONTACT_FRACTION := {"Fists": 0.25, "Dagger": 0.25, "Claws": 0.25,
 	"Sword": 0.35, "Wooden Sword": 0.35, "Axe": 0.35, "Pickaxe": 0.35,
-	"Greatsword": 0.45}
+	"Greatsword": 0.45, "Bear Bite": 0.35}
 
 static func contact_delay(w: Resource) -> float:
 	if w == null or str(w.get("mode")) != "melee":
@@ -170,9 +170,26 @@ func aim(direction: Vector3, w: Resource = null) -> Vector3:
 		return direction.normalized()
 	return lead(best.global_position, use)
 
+## Melee hit test: horizontal reach plus vertical tolerance, so a
+## bite/claw lands on a target a ridge-step below or above. Pure,
+## pin-testable without physics.
+static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
+		arc_degrees: float, forward: Vector3) -> bool:
+	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
+	if flat.length() > reach + 0.6:
+		return false
+	if absf(to.y - from.y) > reach + 1.8:
+		return false
+	if flat.length() < 0.05:
+		return true
+	var fwd := Vector3(forward.x, 0, forward.z).normalized()
+	return flat.normalized().angle_to(fwd) <= deg_to_rad(arc_degrees * 0.5)
+
 func _melee(direction: Vector3, w: Resource, scale: float) -> void:
 	var sphere := SphereShape3D.new()
-	sphere.radius = w.reach
+	# Query wider than reach so vertical-offset targets are found;
+	# melee_can_hit applies the real reach/arc/vertical rules.
+	sphere.radius = w.reach + 2.0
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), global_position)
@@ -186,5 +203,6 @@ func _melee(direction: Vector3, w: Resource, scale: float) -> void:
 			continue
 		var to := body.global_position - global_position
 		to.y = 0.0
-		if to.angle_to(forward) <= deg_to_rad(w.arc_degrees * 0.5):
+		if melee_can_hit(global_position, body.global_position, w.reach,
+				w.arc_degrees, forward):
 			health.take_hit({"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w})

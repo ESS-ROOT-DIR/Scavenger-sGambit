@@ -10,7 +10,7 @@ const WOOD := Color(0.45, 0.3, 0.18)
 ## Weapon title to attack style. Anything else punches.
 const STYLES := {"Dagger": "stab", "Sword": "chop", "Wooden Sword": "chop",
 	"Axe": "chop", "Pickaxe": "chop", "Bow": "bow", "Shortbow": "bow",
-	"Sling": "sling", "Arc Staff": "staff_thrust", "Greatsword": "heavy_cleave", "Chakram": "spin_throw", "Repeater Crossbow": "recoil", "Blowgun": "blow", "Claws": "swipe",
+	"Sling": "sling", "Arc Staff": "staff_thrust", "Greatsword": "heavy_cleave", "Chakram": "spin_throw", "Repeater Crossbow": "recoil", "Blowgun": "blow", "Claws": "swipe", "Bear Bite": "blow",
 	"Turret": "recoil", "Blaster": "recoil"}
 ## Held item boxes [size, offset from the hand, colour], by title.
 const HELD := {

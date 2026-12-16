@@ -182,7 +182,17 @@ func _physics_process(delta: float) -> void:
 		flat = -_normal * 3.0
 	var vy: float = _jump.step(velocity.y, is_on_floor(), delta)
 	if has_meta("flight_height"):
-		var hover := float(get_meta("flight_height"))
+		# flight_height is height ABOVE GROUND. Treating it as absolute
+		# Y pinned bats at y=1.2, inside terrain on any raised ground:
+		# bats on the ground in daylight, never roosting, never hunting.
+		var hover := global_position.y + float(get_meta("flight_height"))
+		var space := get_world_3d().direct_space_state
+		var ray := PhysicsRayQueryParameters3D.create(
+			global_position + Vector3.UP * 2.0,
+			global_position + Vector3.DOWN * 40.0, 1, [get_rid()])
+		var ground := space.intersect_ray(ray)
+		if not ground.is_empty():
+			hover = float(ground["position"].y) + float(get_meta("flight_height"))
 		if has_meta("swoop_y"):
 			hover = float(get_meta("swoop_y"))
 		vy = clampf((hover - global_position.y) * 3.0, -6.0, 4.0)

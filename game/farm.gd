@@ -144,6 +144,10 @@ func _build_hut_interior() -> void:
 	var hut := FarmLayout.hut_at()
 	var origin := Vector3(hut.x, 0.05, hut.y)
 	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
+	# PC is present and usable in the house: hiding it
+	# behind an unlanded gift flag left Micheal with a
+	# room and no interactable. Free-play shelf until
+	# cartridges are owned.
 	meta.has_home_pc = true
 	interior_refs = FarmInterior.build(self, {
 		"pc_state": "installed",
