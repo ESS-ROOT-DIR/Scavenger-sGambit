@@ -31,8 +31,8 @@ const PLACEMENTS := {
 	# wait cut 50% (30s cap becomes 15s before rod/bait mults).
 	"farm_fishing": {"context": "farm", "currency": "fishing_boost",
 		"amount": 1800, "shards": 1, "daily_cap": 2, "cooldown_sec": 3600},
-	# Meal double (Micheal 2026-12-16): doubles the effect of
-	# the eaten meal, or the next meal eaten.
+	# Meal duration (Micheal 2026-12-16): triples food duration
+	# to 90 min, then only death removes it. Stats never double.
 	"farm_meals": {"context": "farm", "currency": "meal_boost",
 		"amount": 1, "shards": 1, "daily_cap": 2, "cooldown_sec": 3600},
 	"results_gold": {"context": "results", "currency": "gold", "amount": 50, "shards": 2,
@@ -70,7 +70,7 @@ static func button_label(state: Dictionary, placement_id: String,
 	if p.is_empty():
 		return ""
 	if str(p["currency"]) == "meal_boost":
-		return "▶ Ad: double meal effect +%d 💎 shards (%d left today)" % [
+		return "▶ Ad: triple meal duration to 90 min +%d 💎 shards (%d left today)" % [
 			int(p.get("shards", 0)), claims_left(state, placement_id, day_key)]
 	if str(p["currency"]) == "fishing_boost":
 		return "▶ Ad: %d min fishing, max wait half +%d 💎 shards (%d left today)" % [

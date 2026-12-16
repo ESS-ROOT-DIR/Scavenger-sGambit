@@ -1,8 +1,9 @@
 extends RefCounted
 ## Crafted foods (Micheal 2026-12-16): basic, rare, legendary.
-## Buff lasts until death or the last act ends, affects matches
-## only, strength climbs by tier. Ad boost doubles the effect of
-## an eaten meal. One active food at a time; eating replaces.
+## Eaten only at the farm, 25 minute clock begins. Affects
+## matches only, strength climbs by tier, best food best stats
+## period. Ad triples duration to 90 minutes and then only
+## death removes it. Stats never double. One active food.
 
 const TIERS := {
 	"basic": {"title": "Basic Meal", "damage": 0.08, "heal": 0.08,
@@ -13,16 +14,16 @@ const TIERS := {
 		"heal": 0.30, "haste": 0.18, "fish": 3, "herbs": 5,
 		"embers": 10},
 }
+const BASE_DURATION_SEC := 1500
+const AD_DURATION_SEC := 5400
 const ORDER := ["basic", "rare", "legendary"]
 
-static func effect(tier: String, doubled: bool = false) -> Dictionary:
+static func effect(tier: String) -> Dictionary:
 	var t: Dictionary = TIERS.get(tier, {})
 	if t.is_empty():
 		return {"damage": 0.0, "heal": 0.0, "haste": 0.0}
-	var mult := 2.0 if doubled else 1.0
-	return {"damage": float(t["damage"]) * mult,
-		"heal": float(t["heal"]) * mult,
-		"haste": float(t["haste"]) * mult}
+	return {"damage": float(t["damage"]), "heal": float(t["heal"]),
+		"haste": float(t["haste"])}
 
 static func can_craft(tier: String, fish: int, herbs: int,
 		embers: int, furnace: bool) -> bool:
@@ -30,13 +31,13 @@ static func can_craft(tier: String, fish: int, herbs: int,
 	return furnace and not t.is_empty() and fish >= int(t["fish"]) \
 		and herbs >= int(t["herbs"]) and embers >= int(t["embers"])
 
-static func describe(tier: String, doubled: bool = false) -> String:
-	var e := effect(tier, doubled)
+static func describe(tier: String, ad_extended: bool = false) -> String:
+	var e := effect(tier)
 	var t: Dictionary = TIERS.get(tier, {})
 	if t.is_empty():
 		return "no food"
-	return "%s%s: +%d%% damage, +%d%% healing, +%d%% haste until death or last act" % [
-		str(t["title"]), " (ad doubled)" if doubled else "",
-		roundi(float(e["damage"]) * 100.0),
+	return "%s: +%d%% damage, +%d%% healing, +%d%% haste, %s" % [
+		str(t["title"]), roundi(float(e["damage"]) * 100.0),
 		roundi(float(e["heal"]) * 100.0),
-		roundi(float(e["haste"]) * 100.0)]
+		roundi(float(e["haste"]) * 100.0),
+		"90 min, removed only by death" if ad_extended else "25 min"]

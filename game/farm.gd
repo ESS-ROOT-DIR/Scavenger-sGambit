@@ -767,7 +767,7 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = (("Meal effect doubled. +%d shards." % int(result.get("shards", 0)))
+		hud_prompt.text = (("Meal duration tripled to 90 min, death only. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "meal_boost"
 			else ("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "fishing_boost"
@@ -1831,6 +1831,27 @@ func _show_bag(mode: String = "bag") -> void:
 		_say("Fertilizer bag yours (%d). Interact on a watered plot." % meta.fertilizer))
 	if mode == "shop":
 		vbox.add_child(fert_b)
+	if mode == "bag":
+		var Foods := preload("res://game/foods.gd")
+		for tier in Foods.ORDER:
+			var food_tier: String = tier
+			if int(meta.food_stock.get(food_tier, 0)) <= 0:
+				continue
+			var eat_b := Button.new()
+			eat_b.text = "🍽️ Eat %s (x%d) - %s" % [
+				str(Foods.TIERS[food_tier]["title"]),
+				int(meta.food_stock[food_tier]),
+				Foods.describe(food_tier, meta.meal_double_ready)]
+			eat_b.pressed.connect(func() -> void:
+				meta.food_stock[food_tier] = int(meta.food_stock[food_tier]) - 1
+				meta.active_food = food_tier
+				meta.active_food_death_only = meta.meal_double_ready
+				meta.active_food_until = int(Time.get_unix_time_from_system()) + (Foods.AD_DURATION_SEC if meta.meal_double_ready else Foods.BASE_DURATION_SEC)
+				meta.meal_double_ready = false
+				meta.save_meta()
+				bag_panel.visible = false
+				_say("Ate %s at the farm. Clock running; match buff on." % str(Foods.TIERS[food_tier]["title"])))
+			vbox.add_child(eat_b)
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals

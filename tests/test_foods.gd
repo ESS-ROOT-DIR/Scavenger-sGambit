@@ -13,8 +13,10 @@ func _init() -> void:
 		b.damage < r.damage and r.damage < l.damage
 		and b.heal < r.heal and r.heal < l.heal
 		and b.haste < r.haste and r.haste < l.haste)
-	check("ad double doubles effect",
-		Foods.effect("rare", true).damage == r.damage * 2.0)
+	check("duration base 25 ad 90, stats never double",
+		Foods.BASE_DURATION_SEC == 1500
+		and Foods.AD_DURATION_SEC == 5400
+		and Foods.effect("legendary").damage == 0.30)
 	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
 	check("craft needs furnace and ingredients",
 		not Foods.can_craft("basic", 5, 5, 5, false)

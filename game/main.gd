@@ -1933,7 +1933,11 @@ func _affix_pct(affix: String) -> float:
 
 ## Tiered food buff, matches only, until death or last act.
 func _apply_food_buff() -> void:
-	var e := Foods.effect(_meta.active_food, _meta.active_food_doubled)
+	if _meta.active_food != "" and not _meta.active_food_death_only \
+			and int(Time.get_unix_time_from_system()) >= _meta.active_food_until:
+		_meta.active_food = ""
+		_meta.save_meta()
+	var e := Foods.effect(_meta.active_food)
 	_meal_damage_bonus = float(e["damage"])
 	_meal_heal_bonus = float(e["heal"])
 	_elixir_haste = float(e["haste"])
@@ -2064,13 +2068,6 @@ func _show_farm() -> void:
 		_meta.meals -= 1
 		_meta.save_meta()
 		_apply_meal())
-	for tier in Foods.ORDER:
-		var food_tier: String = tier
-		_panel_button("Eat %s (x%d) - %s" % [str(Foods.TIERS[food_tier]["title"]),
-			int(_meta.food_stock.get(food_tier, 0)),
-			Foods.describe(food_tier, _meta.meal_double_ready)],
-			int(_meta.food_stock.get(food_tier, 0)) > 0 and _started,
-			func() -> void: _eat_food(food_tier))
 	_panel_button("Use loadout potion (%d loaded)" % _meta.loadout.count("potion"),
 		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
 	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
@@ -3536,9 +3533,12 @@ func _end_run(victory: bool) -> void:
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
 		_meta.save_meta()
-	_meta.active_food = ""
-	_meta.active_food_doubled = false
-	_meta.save_meta()
+	if not victory:
+		_meta.active_food = ""
+		_meta.active_food_doubled = false
+		_meta.active_food_until = 0
+		_meta.active_food_death_only = false
+		_meta.save_meta()
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:
