@@ -21,14 +21,19 @@ func check(name: String, ok: bool) -> void:
 		_fail += 1
 		print("FAIL ", name)
 
-func render(style: String) -> Image:
+func render(style: String, cd: float = 0.5, charging_alpha: float = 0.95) -> Image:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1280, 720)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.06, 0.09)
+	bg.size = Vector2(1280, 720)
+	vp.add_child(bg)
 	var tc: Control = TouchControls.new()
 	tc.cooldown_style = style
-	tc.cooldowns = {"dash": 0.5, "attack": 0.5, "craft": 0.5, "skill": 0.5}
+	tc.cooldowns = {"dash": cd, "attack": cd, "craft": cd, "skill": cd}
+	tc.cooldown_charging_color = Color(1.0, 0.75, 0.3, charging_alpha)
 	vp.add_child(tc)
 	for i in 6:
 		await process_frame
@@ -69,6 +74,27 @@ func _init() -> void:
 	check("off shows no charging color", not has_color(images["off"], charging))
 	check("invalid style falls back plain (== off)",
 		hashes["bogus"] == hashes["off"])
+	# Invalid style + ready: no ready ring, identical to off.
+	var bogus_ready := await render("bogus", 1.0)
+	var off_ready := await render("off", 1.0)
+	var arc_ready := await render("arc", 1.0)
+	check("invalid ready draws no ring (== off ready)",
+		region_hash(bogus_ready) == region_hash(off_ready))
+	# Off shows nothing: icon not dimmed while charging, so
+	# off-charging craft area matches off-ready craft area.
+	var off_charging: Image = images["off"]
+	var craft := Rect2i(1170 - 60, 480 - 60, 120, 120)
+	check("off icon undimmed (charging == ready)",
+		hash(off_charging.get_region(craft).get_data())
+		== hash(off_ready.get_region(craft).get_data()))
+	var both_charging: Image = images["both"]
+	check("both icon dimmed while charging (positive control)",
+		hash(both_charging.get_region(craft).get_data())
+		!= hash(off_ready.get_region(craft).get_data()))
+	# Alpha-0 charging color falls back, cooldown still visible.
+	var alpha0 := await render("arc", 0.5, 0.0)
+	check("alpha-0 color falls back, charging visible",
+		has_color(alpha0, charging))
 
 	# Touch targets: diameter at smallest scale still >= 44px.
 	for name in TouchControls.BUTTONS:

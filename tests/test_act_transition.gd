@@ -3,8 +3,9 @@ func _init() -> void:
 	var main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	main._begin_act_transition(1)
 	var checks := []
+	checks.append(main._transition_stage >= 0) # actual Act1 launch flow
+	main._begin_act_transition(1)
 	checks.append(main._transition_left == 5.0)
 	checks.append(main._world.get_child_count() == 0)
 	for i in 34: main._tick_act_transition(1.0) # huge hitch deltas clamped

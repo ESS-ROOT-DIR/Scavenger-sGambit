@@ -64,9 +64,19 @@ var _skill_icons := {
 	"starfall": preload("res://assets/icons/skill_starfall.png"),
 	"phantom": preload("res://assets/icons/skill_phantom.png"),
 }
-var cooldown_style := "both" ## arc, fill, both, off (configurable)
-var cooldown_ready_color := Color(0.4, 1.0, 0.5, 0.95)
-var cooldown_charging_color := Color(1.0, 0.75, 0.3, 0.95)
+## arc, fill, both, off (configurable). Invalid style reads
+## as off, plainly: no arc, no fill, no ready ring, no dim.
+var cooldown_style := "both":
+	set(value):
+		cooldown_style = value if value in ["arc", "fill", "both", "off"] else "off"
+## Alpha-0 (or near) colors fall back to defaults instead of
+## silently hiding cooldowns.
+var cooldown_ready_color := Color(0.4, 1.0, 0.5, 0.95):
+	set(value):
+		cooldown_ready_color = value if value.a >= 0.05 else Color(0.4, 1.0, 0.5, 0.95)
+var cooldown_charging_color := Color(1.0, 0.75, 0.3, 0.95):
+	set(value):
+		cooldown_charging_color = value if value.a >= 0.05 else Color(1.0, 0.75, 0.3, 0.95)
 
 var _fingers := {}  # touch index -> role
 var _finger_pos := {}
@@ -133,14 +143,14 @@ func _draw() -> void:
 					cooldown_ready_color if ready else cooldown_charging_color, 6.0 * f)
 			if cooldown_style in ["fill", "both"] and not ready:
 				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
-			if ready and name in ["craft", "skill"]:
+			if ready and name in ["craft", "skill"] and cooldown_style in ["arc", "both"]:
 				draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
 		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
 		var label: String = specs[name]["label"]
 		if profile != "farm" and name in ["craft", "skill", "jump", "attack", "dash"]:
 			# Painted icon art, no text label, image tells story.
 			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
-			var lit: bool = float(cooldowns.get(name, 1.0)) >= 1.0
+			var lit: bool = cooldown_style == "off" or float(cooldowns.get(name, 1.0)) >= 1.0
 			draw_texture_rect(icon2, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				false, Color(1.25, 1.25, 1.0, 1.0) if lit else Color(0.55, 0.55, 0.6, 0.85))
 			continue

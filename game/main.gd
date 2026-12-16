@@ -1932,6 +1932,7 @@ func _start_run(class_id: String) -> void:
 		_bag.add(_items["bandage"], 1)
 	_recompute_stats(true)
 	_show_toast("Everyone starts with fists. Walk up to a tree.")
+	_begin_act_transition(act) # Act1 launch counts too, every reload
 
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
