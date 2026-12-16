@@ -194,5 +194,44 @@ func _init() -> void:
 		farm.pond.bait_count("glow_grub") == 2
 		and int(farm.meta.fish_stock.get("eel", 0)) == 0,
 		farm.pond.bait_count("glow_grub"))
+	# Shop tier: beat Normal gate, gold+shards, hoe 25s can 9.
+	farm.meta.victories = 0
+	farm.meta.gold = 500
+	farm.meta.shards = 500
+	farm.meta.can_tier = 0
+	farm.meta.hoe_tier = 0
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Shop hoe" in node.text or "Watering can (9" in node.text:
+			node.pressed.emit()
+	check("shop gated before beating Normal",
+		farm.meta.hoe_tier == 0 and farm.meta.can_tier == 0
+		and farm.meta.gold == 500)
+	farm.meta.victories = 1
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Shop hoe" in node.text:
+			node.pressed.emit()
+	check("shop hoe bought, tend 25s",
+		farm.meta.hoe_tier == 1 and farm.tend_seconds() == 25.0
+		and farm.meta.gold == 400 and farm.meta.shards == 460,
+		[farm.meta.gold, farm.meta.shards])
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Watering can (9" in node.text:
+			node.pressed.emit()
+	check("big can bought, 9 slots",
+		farm.meta.can_tier == 1 and farm.meta.water_can_capacity() == 9
+		and farm.meta.gold == 340 and farm.meta.shards == 435,
+		[farm.meta.gold, farm.meta.shards])
+	# Bag seed click swaps top HUD icon.
+	farm._show_bag()
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Gold wheat" in node.text:
+			node.pressed.emit()
+	check("bag click swaps HUD seed icon",
+		farm.hand_seed == "gold_wheat"
+		and "🌾" in farm.hud_seed.text
+		and "Gold wheat" in farm.hud_seed.text, farm.hud_seed.text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -7,7 +7,7 @@ func _init() -> void:
 	farm.meta.farm_plots[4] = {"state": "watered", "watered": true}
 	farm._refresh_crops()
 	farm.player.position = farm.plot_pos[4] + Vector3(0, 0.2, 1.6)
-	farm.cam_yaw = 0.0
+	farm.cam_yaw = 1.1
 	farm._start_tend(4)
 	farm._update_tend(0.628)
 	for f in 20:

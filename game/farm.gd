@@ -20,11 +20,17 @@ var tend_plot := -1
 var tend_t := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
-const BIG_BUCKET_EMBERS := 50
+const BIG_BUCKET_GOLD := 60
+const BIG_BUCKET_SHARDS := 25
+const SHOP_HOE_GOLD := 100
+const SHOP_HOE_SHARDS := 40
 
-## Epic hoe halves tend time: 30s -> 15s.
+## Tend ladder: base 30s, shop hoe 25s (beat Normal gate),
+## epic gift hoe 15s.
 func tend_seconds() -> float:
-	return TEND_SECONDS * (0.5 if meta.has_epic_hoe else 1.0)
+	if meta.has_epic_hoe:
+		return 15.0
+	return 25.0 if meta.hoe_tier >= 1 else TEND_SECONDS
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 var touch
@@ -65,6 +71,7 @@ var _t := 0.0
 var _refresh_clock := 0.0
 
 func _ready() -> void:
+	process_priority = 100 ## after LimbAnim, arms pose sticks
 	meta.load_meta()
 	Textures.set_quality("ultra")
 	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
@@ -543,7 +550,7 @@ func _build_hoe() -> void:
 	blade.material_override = Textures.material(
 		"metal", Color(0.6, 0.62, 0.68), 0.8)
 	blade.position = Vector3(0, -1.68, -0.16)
-	blade.rotation.x = -0.5
+	blade.rotation.x = -1.15
 	hoe.add_child(blade)
 	add_child(hoe)
 
@@ -579,6 +586,14 @@ func _update_growth_clock() -> void:
 		if not timer_bars[i].is_empty():
 			_refresh_timer_bar(i)
 
+## Arms move with the hoe while tending (Micheal video note).
+## Farm processes after LimbAnim so the pose sticks.
+func _swing_arms(swing: float) -> void:
+	for arm_name in ["ArmL", "ArmR"]:
+		var arm := player.find_child(arm_name, true, false) as Node3D
+		if arm:
+			arm.rotation.x = -0.9 - swing * 0.45
+
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
 		return
@@ -588,10 +603,13 @@ func _update_tend(delta: float) -> void:
 	# Hoe lives in front of the player, blade far toward the
 	# plot, pulling back toward him. Positive rotation.x sends
 	# the blade forward; negative dragged it through his body.
-	hoe.position = player.position + Vector3(0, 1.45, 0) \
-		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.8 \
-		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.55
-	hoe.rotation = Vector3(0.65 + swing * 0.5, player.facing_yaw, 0)
+	hoe.position = player.position + Vector3(0, 1.3, 0) \
+		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
+		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.45
+	# Blade stays down at the soil, far then pulled toward feet.
+	# The old arc lifted it overhead: upside down in his video.
+	hoe.rotation = Vector3(0.62 + swing * 0.28, player.facing_yaw, 0)
+	_swing_arms(swing)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
 		tend_plot = -1
@@ -1029,21 +1047,49 @@ func _show_bag() -> void:
 		bag_panel.visible = false
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
 	vbox.add_child(grub_b)
+	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
+	# shop hoe 25s. Gold + shards, reasonable both.
 	if meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
-		bucket_b.text = "🪣 Buy big water bucket (9 charges) — %d embers (have %d)" % [
-			BIG_BUCKET_EMBERS, meta.embers]
+		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d shards%s" % [
+			BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS,
+			"" if meta.victories >= 1 else "  [beat Normal]"]
 		bucket_b.pressed.connect(func() -> void:
-			if meta.embers < BIG_BUCKET_EMBERS:
-				_say("Need %d embers for the big bucket. Fish for embers." % BIG_BUCKET_EMBERS)
+			if meta.victories < 1:
+				_say("Beat Normal to unlock the big watering can.")
 				return
-			meta.embers -= BIG_BUCKET_EMBERS
+			if meta.gold < BIG_BUCKET_GOLD or meta.shards < BIG_BUCKET_SHARDS:
+				_say("Need %d gold + %d shards (have %d gold, %d shards)." % [
+					BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS, meta.gold, meta.shards])
+				return
+			meta.gold -= BIG_BUCKET_GOLD
+			meta.shards -= BIG_BUCKET_SHARDS
 			meta.can_tier = 1
 			meta.save_meta()
 			bag_panel.visible = false
 			_refresh_hud()
-			_say("Big bucket yours: 9 charges. Refill at the pond."))
+			_say("Big watering can yours: 9 slots. Refill at the pond."))
 		vbox.add_child(bucket_b)
+	if meta.hoe_tier == 0 and not meta.has_epic_hoe:
+		var hoe_b := Button.new()
+		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d shards%s" % [
+			SHOP_HOE_GOLD, SHOP_HOE_SHARDS,
+			"" if meta.victories >= 1 else "  [beat Normal]"]
+		hoe_b.pressed.connect(func() -> void:
+			if meta.victories < 1:
+				_say("Beat Normal to unlock the shop hoe.")
+				return
+			if meta.gold < SHOP_HOE_GOLD or meta.shards < SHOP_HOE_SHARDS:
+				_say("Need %d gold + %d shards (have %d gold, %d shards)." % [
+					SHOP_HOE_GOLD, SHOP_HOE_SHARDS, meta.gold, meta.shards])
+				return
+			meta.gold -= SHOP_HOE_GOLD
+			meta.shards -= SHOP_HOE_SHARDS
+			meta.hoe_tier = 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_say("Shop hoe yours: tending takes 25s now."))
+		vbox.add_child(hoe_b)
 	if meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals
