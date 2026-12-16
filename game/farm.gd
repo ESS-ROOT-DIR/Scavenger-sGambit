@@ -67,6 +67,7 @@ const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const PondContext := preload("res://game/pond_context.gd")
+const ActSeeds := preload("res://game/act_seeds.gd")
 const PondAdapter := preload("res://game/fishing_pond_adapter.gd")
 const PondHud := preload("res://game/pond_hud.gd")
 const FishingSelection := preload("res://game/fishing_selection.gd")
@@ -1598,8 +1599,18 @@ func _show_bag(mode: String = "bag") -> void:
 			seed_buy.text = "%s Buy %s seeds x5 — %d gold (have %d)" % [
 				SEED_ICONS[kind], kind.replace("_", " ").capitalize(),
 				price, int(meta.seed_stock.get(kind, 0))]
+			if not ActSeeds.unlocked(kind, maxi(meta.best_act, 1)):
+				seed_buy.text = "%s %s seeds locked: reach Act %d (%s)" % [
+					SEED_ICONS[kind], kind.replace("_", " ").capitalize(),
+					ActSeeds.act_required(kind),
+					ActSeeds.biome_for_act(ActSeeds.act_required(kind) - 1).capitalize()]
 			var buy_kind: String = kind
 			seed_buy.pressed.connect(func() -> void:
+				if not ActSeeds.unlocked(buy_kind, maxi(meta.best_act, 1)):
+					_say("%s seeds unlock in Act %d. Acts gate seeds, difficulty brings affixes." % [
+						buy_kind.replace("_", " ").capitalize(),
+						ActSeeds.act_required(buy_kind)])
+					return
 				if meta.gold < price:
 					_say("Need %d gold for %s seeds." % [price, buy_kind])
 					return

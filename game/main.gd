@@ -38,6 +38,7 @@ const RelicSynergy := preload("res://game/relic_synergy.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const AimCone := preload("res://game/aim_cone.gd")
 const AimSnap := preload("res://game/aim_snap.gd")
+const ActSeeds := preload("res://game/act_seeds.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -1055,6 +1056,30 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 				bag.add(node.item, int(node.get_meta("tier", 1)))
 			if from == _player:
 				_stats["farmed"] += 1
+				if node.kind == "herb":
+					# Herb harvest drops seeds occasionally: herb
+					# seed plus this act biome seed. Kind gated
+					# by act, difficulty only bends affix tier.
+					var drop: Dictionary = ActSeeds.drop_roll(act,
+						_rng.randf(), _rng.randf())
+					var got: Array[String] = []
+					if int(drop.herb_seed) > 0:
+						_meta.seed_stock["herb"] = int(_meta.seed_stock.get("herb", 0)) + 1
+						_meta.seeds += 1
+						got.append("herb seed")
+					if int(drop.act_seed) > 0:
+						var akind: String = drop.act_kind
+						_meta.seed_stock[akind] = int(_meta.seed_stock.get(akind, 0)) + 1
+						_meta.seeds += 1
+						var atier: int = ActSeeds.affix_tier(
+							_meta.difficulty, _rng.randf())
+						if atier > int(_meta.seed_affix_tier.get(akind, 0)):
+							_meta.seed_affix_tier[akind] = atier
+						got.append("%s seed%s" % [akind.replace("_", " "),
+							" affix tier %d" % atier if atier > 0 else ""])
+					if not got.is_empty():
+						_meta.save_meta()
+						_show_toast("Seed drop: " + ", ".join(got))
 				if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
 						int(node.get_meta("tier", 1))), _rng):
 					_spawn_gem_drop(node.global_position)
