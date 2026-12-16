@@ -856,24 +856,25 @@ func _update_tool(delta: float) -> void:
 				-cos(player.facing_yaw)) * 0.55 \
 			+ Vector3(cos(player.facing_yaw), 0,
 				-sin(player.facing_yaw)) * 0.35
-		for arm_name in ["ArmL", "ArmR"]:
-			var arm := player.find_child(arm_name, true, false) as Node3D
-			if arm:
-				arm.rotation.x = 1.35 if arm_name == "ArmR" else 1.15
 		# Pole still in hand. Hold to reel: pulls up toward 90
 		# degrees with bend. Release: settles back horizontal.
 		var holding: bool = pond.state() == "reeling" \
 			and touch != null and touch.interact_held
 		_pole_lift = move_toward(_pole_lift,
-			1.0 if holding else 0.0, delta * 2.2)
+			1.0 if holding else 0.0, delta * 4.4) ## double-time lift/settle
 		var bend: float = pond.session.tension / 100.0 * 0.35 \
 			if pond.state() == "reeling" else 0.0
 		tool.rotation.x = lerpf(0.0, 1.45, _pole_lift) - bend ## 0 parallel ground, 1.45 pulled up ~90
 	for arm_name in ["ArmL", "ArmR"]:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
-			var grip: float = pose.grip_l if arm_name == "ArmL" else pose.grip_r
-			arm.rotation.x = grip + swing * float(pose.grip_swing)
+			if tool_name == "fishing_rod" and pond != null:
+				# Hands move with the pole through the whole lift.
+				arm.rotation.x = (1.35 if arm_name == "ArmR"
+					else 1.15) + _pole_lift * 0.95
+			else:
+				var grip: float = pose.grip_l if arm_name == "ArmL" else pose.grip_r
+				arm.rotation.x = grip + swing * float(pose.grip_swing)
 
 ## One tending motion: slow hoe swings, green timer bar fills,
 ## stage advances when the bar completes. Watch it happen.
@@ -1071,6 +1072,15 @@ func _process(delta: float) -> void:
 			if tool and tool_name == "fishing_rod":
 				tool.visible = false
 				tool_t = 0.0
+			# Line cleanup: nothing fishing-shaped left behind.
+			_pole_lift = 0.0
+			for node in [bobber, line_mesh, fish_shadow, fish_jump]:
+				if node:
+					node.visible = false
+			for ring in ripples:
+				ring.visible = false
+			if reel_bar:
+				reel_bar.visible = false
 			_say("Reeled in. Walked away from the dock.")
 		else:
 			pond.set_holding(touch != null and touch.interact_held)
