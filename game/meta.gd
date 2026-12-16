@@ -8,6 +8,7 @@ const PATH := "user://meta.json"
 const SAVE_VERSION := 5
 const RivalState := preload("res://game/rival_state.gd")
 const Fishing := preload("res://game/fishing.gd")
+const AdRewards := preload("res://game/ad_rewards.gd")
 const CartScores := preload("res://game/cartridge_scores.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const PrestigeGate := preload("res://game/prestige_gate.gd")
@@ -42,6 +43,7 @@ var season_week := ""
 ## from converted materials, gems are premium. Shards stay earned.
 var gold := 0
 var gems := 0
+var ad_state: Dictionary = {}
 var runs := 0
 var best_act := 0
 var unlocks: Array = []
@@ -175,6 +177,7 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	season_week = str(parsed.get("season_week", ""))
 	gold = maxi(0, int(parsed.get("gold", 0)))
 	gems = maxi(0, int(parsed.get("gems", 0)))
+	ad_state = parsed.get("ad_state", {}) if parsed.get("ad_state", {}) is Dictionary else {}
 	runs = int(parsed.get("runs", 0))
 	best_act = int(parsed.get("best_act", 0))
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
@@ -299,6 +302,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	farm_carry_sec = 0
 	gold = 0
 	gems = 0
+	ad_state = {}
 	runs = 0
 	best_act = 0
 	unlocks = []
@@ -341,7 +345,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
@@ -377,6 +381,30 @@ func spend_gems(cost: int) -> bool:
 	gems -= cost
 	save_meta()
 	return true
+
+## Rewarded ad claim through the one gate (docs/AD_REWARDS.md).
+## Only an ad SDK rewarded callback (or dev mode) may call this.
+func claim_ad_reward(placement_id: String, context: String,
+		impression_id: String, dev: bool = false) -> Dictionary:
+	if ad_state.is_empty():
+		ad_state = AdRewards.new_state()
+	var now := int(Time.get_unix_time_from_system())
+	var day := Time.get_date_string_from_system()
+	var result := AdRewards.claim(ad_state, placement_id, context,
+		impression_id, now, day, dev)
+	if bool(result["ok"]):
+		if str(result["currency"]) == "gems":
+			gems += int(result["amount"])
+		else:
+			gold += int(result["amount"])
+		save_meta()
+	return result
+
+func ad_button_label(placement_id: String) -> String:
+	if ad_state.is_empty():
+		ad_state = AdRewards.new_state()
+	return AdRewards.button_label(ad_state, placement_id,
+		Time.get_date_string_from_system())
 
 func has_unlock(id: String) -> bool:
 	return id in unlocks

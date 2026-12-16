@@ -14,6 +14,8 @@ var status: Label
 var hand_seed := "herb"
 var hud_seed: Label
 var shop_b: Button
+var ad_gold_b: Button
+var ad_gems_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
@@ -566,6 +568,19 @@ func _build_ui() -> void:
 	shop_b.add_theme_font_size_override("font_size", 22)
 	shop_b.pressed.connect(func() -> void: _show_bag("shop"))
 	ui.add_child(shop_b)
+	# Rewarded ad hooks (docs/AD_REWARDS.md): exact reward and
+	# claims left stated on the button. Dev/test mode grants
+	# through the same claim gate an ad callback will use.
+	ad_gold_b = Button.new()
+	ad_gold_b.position = Vector2(980, 70)
+	ad_gold_b.add_theme_font_size_override("font_size", 20)
+	ad_gold_b.pressed.connect(func() -> void: _on_ad_hook("farm_gold"))
+	ui.add_child(ad_gold_b)
+	ad_gems_b = Button.new()
+	ad_gems_b.position = Vector2(980, 118)
+	ad_gems_b.add_theme_font_size_override("font_size", 20)
+	ad_gems_b.pressed.connect(func() -> void: _on_ad_hook("farm_gems"))
+	ui.add_child(ad_gems_b)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
 	test_b.position = Vector2(1120, 70)
@@ -713,6 +728,24 @@ func _build_ui() -> void:
 	label.position = Vector2(20,70)
 	ui.add_child(label)
 
+## Ad hook tap. Release: starts the rewarded ad, callback claims.
+## Dev/test mode: claims through the same gate with a dev
+## impression, so the path is exercised exactly as shipped.
+func _on_ad_hook(placement_id: String) -> void:
+	if not _test_mode:
+		if hud_prompt:
+			hud_prompt.text = "Ads are not wired yet. No reward taken."
+		return
+	var impression := "dev:%s:%d" % [placement_id,
+		int(Time.get_unix_time_from_system() * 1000.0)]
+	var result: Dictionary = meta.claim_ad_reward(
+		placement_id, "farm", impression, true)
+	if hud_prompt:
+		hud_prompt.text = ("+%d %s from ad reward." % [
+			int(result["amount"]), str(result["currency"])]) \
+			if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])
+	_refresh_hud()
+
 ## Top HUD: seed in hand with count, blue water bar, hoe timer.
 func _refresh_hud() -> void:
 	if hud_seed:
@@ -724,6 +757,10 @@ func _refresh_hud() -> void:
 		hud_water.value = meta.water_can
 	if shop_b:
 		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
+	if ad_gold_b:
+		ad_gold_b.text = meta.ad_button_label("farm_gold")
+	if ad_gems_b:
+		ad_gems_b.text = meta.ad_button_label("farm_gems")
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.

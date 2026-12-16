@@ -3515,6 +3515,19 @@ func _end_run(victory: bool) -> void:
 	summary.add_theme_font_size_override("font_size", 18)
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
+	# Rewarded ad hooks on the results page only, never in a live
+	# match or on death (docs/AD_REWARDS.md).
+	for placement_id in (["results_gold", "results_gems"] if victory else []):
+		var pid: String = placement_id
+		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
+			if not _dev_mode:
+				_show_toast("Ads are not wired yet. No reward taken.")
+				return
+			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
+				"dev:%s:%d" % [pid, int(Time.get_unix_time_from_system() * 1000.0)], true)
+			_show_toast(("◆ +%d %s from ad reward." % [
+				int(result["amount"]), str(result["currency"])]) \
+				if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])))
 	_panel_button("Leave match - Hub", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_panel_button("Respawn - choose archetype/seed", true, _reset_run.bind(true))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,

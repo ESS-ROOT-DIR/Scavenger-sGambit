@@ -4,7 +4,7 @@ const ALLOWED_KINDS := ["currency", "cosmetic", "unlock"]
 const SOLD_CURRENCY := ["gems"]
 const UNLOCK_ALLOW := ["save_slot", "supporter_badge", "photo_frames"]
 const PRICE_CEILING_CENTS := 799
-const SKUS := {"gems_300": [300, 99], "gems_700": [700, 199], "gems_1500": [1500, 399], "gems_3500": [3500, 799], "starter_pack": [500, 199], "supporter_pack": [1000, 499]}
+const SKUS := {"gems_300": [300, 99], "gems_700": [700, 199], "gems_1500": [1500, 399], "gems_3500": [3500, 799], "starter_pack": [800, 199], "supporter_pack": [1750, 499]}
 const BANNED_WORDS := ["limited time", "last chance", "hurry", "mystery", "random", "countdown"]
 static func protected_ids() -> Array:
 	var ids: Array = Meta.UNLOCKS.keys()
