@@ -82,6 +82,8 @@ var gear_ui
 var hud_prompt: Label
 var bobber: MeshInstance3D
 var reel_bar: ProgressBar
+var _haptic_t := 0.0
+var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -1625,6 +1627,22 @@ func _animate_bobber() -> void:
 		reel_bar.visible = st == "reeling"
 		if st == "reeling":
 			reel_bar.value = pond.session.reel_progress
+			# Tension reads in color: green calm, yellow loading,
+			# red about to snap. Prompt flashes red with it.
+			var tension: float = pond.session.tension / 100.0
+			var fill := StyleBoxFlat.new()
+			fill.bg_color = Color(0.2, 0.85, 0.3).lerp(
+				Color(1.0, 0.15, 0.1), tension)
+			fill.corner_radius_top_left = 6
+			fill.corner_radius_top_right = 6
+			fill.corner_radius_bottom_left = 6
+			fill.corner_radius_bottom_right = 6
+			reel_bar.add_theme_stylebox_override("fill", fill)
+			if hud_prompt:
+				hud_prompt.add_theme_color_override("font_color",
+					Color.WHITE.lerp(Color(1.0, 0.2, 0.15),
+						tension))
+	_pond_haptics(st)
 	if not bobber.visible:
 		return
 	var pier: Dictionary = layout.get("pier", {})
@@ -1639,3 +1657,25 @@ func _animate_bobber() -> void:
 		at += Vector2(sin(_t * 5.0), cos(_t * 4.0)) * 0.25
 	bobber.position = Vector3(at.x, FarmLayout.WATER_Y + 0.08 + bob,
 		at.y)
+
+## Haptics: bite double-buzz, tension pulses quicken as the line
+## loads, snap is one long buzz, catch a short happy one.
+func _pond_haptics(st: String) -> void:
+	if st != _last_pond_state:
+		if st == "bite":
+			Input.vibrate_handheld(80)
+		elif st == "reeling":
+			Input.vibrate_handheld(40)
+		elif st == "idle" and _last_pond_state == "reeling":
+			Input.vibrate_handheld(60)
+		_last_pond_state = st
+	if st != "reeling" or pond == null:
+		return
+	var tension: float = pond.session.tension
+	if tension < 35.0:
+		return
+	_haptic_t -= get_process_delta_time()
+	if _haptic_t <= 0.0:
+		# Hotter line, faster and harder pulses.
+		Input.vibrate_handheld(int(30.0 + tension * 0.7))
+		_haptic_t = lerpf(0.45, 0.12, tension / 100.0)

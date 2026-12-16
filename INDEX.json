@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 483,
+ "file_count": 485,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 21089,
-   "bytes": 601379
+   "lines": 21154,
+   "bytes": 603049
   },
   {
    "path": "INDEX.md",
@@ -2533,233 +2533,246 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 1548,
-   "bytes": 57812,
+   "lines": 1681,
+   "bytes": 62803,
    "functions": [
     {
      "name": "tend_seconds",
-     "line": 34,
+     "line": 36,
      "args": "",
      "doc": "Tend ladder: base 30s, shop hoe 25s (beat Normal gate), epic gift hoe 15s."
     },
     {
      "name": "_ready",
-     "line": 88,
+     "line": 94,
      "args": ""
     },
     {
      "name": "_apply_weather_to_plots",
-     "line": 130,
+     "line": 136,
      "args": ""
     },
     {
      "name": "_build_sky",
-     "line": 175,
+     "line": 181,
      "args": "hour: float"
     },
     {
      "name": "_build_world",
-     "line": 193,
+     "line": 199,
      "args": ""
     },
     {
      "name": "_build_bounds",
-     "line": 216,
+     "line": 222,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 229,
+     "line": 235,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 248,
+     "line": 254,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 274,
+     "line": 280,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 291,
+     "line": 297,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 305,
+     "line": 311,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_fence_run",
-     "line": 319,
+     "line": 325,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 336,
+     "line": 342,
      "args": ""
     },
     {
      "name": "_build_dressing",
-     "line": 345,
+     "line": 351,
      "args": "",
      "doc": "Sexy farm dressing: grass tufts, flowers, bushes, path stones, extra trees round the rim. Seeded, keepouts respected by hand."
     },
     {
      "name": "_tree",
-     "line": 419,
+     "line": 425,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 451,
+     "line": 457,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 473,
+     "line": 479,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 494,
+     "line": 500,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 504,
+     "line": 510,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 513,
+     "line": 519,
      "args": ""
     },
     {
      "name": "_refresh_hud",
-     "line": 606,
+     "line": 628,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer."
     },
     {
      "name": "_build_hoe",
-     "line": 619,
+     "line": 641,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 650,
+     "line": 672,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 696,
+     "line": 718,
      "args": "delta: float"
     },
     {
      "name": "_start_tend",
-     "line": 718,
+     "line": 740,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_update_growth_clock",
-     "line": 730,
+     "line": 753,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 750,
+     "line": 773,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 762,
+     "line": 785,
      "args": "delta: float"
     },
     {
      "name": "_toggle_test_mode",
-     "line": 819,
+     "line": 851,
      "args": "",
      "doc": "PC visible/acquired test mode: gold ring + label over the PC, resources acquired (seeds/water/meals/bait full), daylight."
     },
     {
      "name": "_process",
-     "line": 863,
+     "line": 895,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 920,
+     "line": 954,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 933,
+     "line": 967,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 940,
+     "line": 974,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_crops",
-     "line": 972,
+     "line": 1010,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 990,
+     "line": 1028,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 1005,
+     "line": 1043,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 1015,
+     "line": 1053,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 1155,
+     "line": 1196,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 1175,
+     "line": 1216,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 1186,
+     "line": 1227,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_show_bag",
-     "line": 1192,
+     "line": 1233,
      "args": "mode: String = \"bag\""
+    },
+    {
+     "name": "_animate_bobber",
+     "line": 1621,
+     "args": "",
+     "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress."
+    },
+    {
+     "name": "_pond_haptics",
+     "line": 1663,
+     "args": "st: String",
+     "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one."
     }
    ],
    "signals": [],
    "consts": [
+    "TEND_TOLERANCE",
     "TEND_SECONDS",
     "BIG_BUCKET_GOLD",
     "BIG_BUCKET_SHARDS",
@@ -4588,8 +4601,8 @@
   {
    "path": "game/fishing_pond_adapter.gd",
    "kind": "gd",
-   "lines": 213,
-   "bytes": 7813,
+   "lines": 223,
+   "bytes": 8145,
    "functions": [
     {
      "name": "_init",
@@ -4598,90 +4611,95 @@
      "doc": "saved: {casts_since_koi, bait_stock, fish_log} fragments from meta, any may be missing. Negative stock clamps on the way in."
     },
     {
-     "name": "state",
+     "name": "set_holding",
      "line": 50,
-     "args": ""
+     "args": "held: bool"
     },
     {
-     "name": "casts_since_koi",
+     "name": "state",
      "line": 53,
      "args": ""
     },
     {
-     "name": "pity_active",
+     "name": "casts_since_koi",
      "line": 56,
      "args": ""
     },
     {
-     "name": "bait_count",
+     "name": "pity_active",
      "line": 59,
+     "args": ""
+    },
+    {
+     "name": "bait_count",
+     "line": 62,
      "args": "bait_id: String = \"\""
     },
     {
      "name": "select_bait",
-     "line": 63,
+     "line": 66,
      "args": "bait_id: String"
     },
     {
      "name": "select_rod",
-     "line": 69,
+     "line": 72,
      "args": "next_rod: String"
     },
     {
      "name": "koi_odds",
-     "line": 76,
+     "line": 79,
      "args": "phase: String, quality: String = \"good\"",
      "doc": "Koi odds right now for the selected bait, pity included."
     },
     {
      "name": "press_use",
-     "line": 87,
+     "line": 90,
      "args": "phase: String",
      "doc": "The Use button at the pond. Idle starts a cast, sweeping locks it, waiting scares the fish free, bite hooks. One call for all."
     },
     {
      "name": "tick",
-     "line": 93,
+     "line": 96,
      "args": "delta_ms: float",
      "doc": "Per-frame advance. Bite arrival and hook expiry come back here."
     },
     {
      "name": "cancel",
-     "line": 97,
+     "line": 100,
      "args": "",
      "doc": "Interact / walk away. Free before the bite, bait once on it."
     },
     {
      "name": "fill_can",
-     "line": 103,
+     "line": 106,
      "args": "",
      "doc": "Filling the watering can. Explicitly not fishing: no bait spent, no cast started, no fish. The pond branch applies the water and stops."
     },
     {
      "name": "_start_cast",
-     "line": 108,
+     "line": 111,
      "args": "phase: String"
     },
     {
      "name": "_enrich",
-     "line": 131,
+     "line": 134,
      "args": "event: Dictionary",
      "doc": "Turn a session event into a pond outcome: charge bait once, record the log entry, name the fish, write the message."
     },
     {
      "name": "_caught_message",
-     "line": 171,
+     "line": 181,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_repick_for_lure",
-     "line": 185,
+     "line": 195,
      "args": "outcome: Dictionary",
      "doc": "Koi lure attraction lives in fishing_bait.gd, past the gear table, so the bite species re-picks through it with pity."
     },
     {
      "name": "serialize",
-     "line": 208,
+     "line": 218,
      "args": "",
      "doc": "Fragments meta persists between visits."
     }
@@ -4782,69 +4800,85 @@
   {
    "path": "game/fishing_session.gd",
    "kind": "gd",
-   "lines": 166,
-   "bytes": 6297,
+   "lines": 247,
+   "bytes": 9348,
    "functions": [
     {
      "name": "_init",
-     "line": 45,
+     "line": 60,
      "args": "rng: RandomNumberGenerator, saved_casts_since_koi: int = 0"
     },
     {
      "name": "harvest_bait",
-     "line": 49,
+     "line": 64,
      "args": ""
     },
     {
      "name": "craft_bait",
-     "line": 53,
+     "line": 68,
      "args": "herbs_available: int",
      "doc": "Returns {ok, herbs_spent, bait_gained}. Caller applies to meta."
     },
     {
      "name": "pity_active",
-     "line": 59,
+     "line": 74,
      "args": ""
     },
     {
      "name": "pick_fish",
-     "line": 65,
+     "line": 80,
      "args": "",
      "doc": "Species roll delegates to fishing_gear.gd: base rod and worm bait reproduce Fishing.pick_fish exactly (pinned), bait and pity only scale weights."
     },
     {
      "name": "tick",
-     "line": 90,
+     "line": 105,
      "args": "delta_ms: float",
      "doc": "Advance time. Returns an event dictionary when something resolves: sweep auto-lock, bite arrival, or hook window expiry."
     },
     {
      "name": "press_use",
-     "line": 115,
+     "line": 132,
      "args": "",
      "doc": "The Use button. Locks the sweep, scares fish on an early tap, hooks on a bite."
     },
     {
      "name": "cancel",
-     "line": 129,
+     "line": 152,
      "args": "",
      "doc": "The Interact button / walk away. Free before the bite; once a fish is on, letting go costs the bait like a lost hook does."
     },
     {
      "name": "_lock_cast",
-     "line": 139,
+     "line": 162,
      "args": ""
     },
     {
      "name": "_resolve",
-     "line": 147,
+     "line": 172,
      "args": "caught: bool"
     },
     {
      "name": "_count_resolved_cast",
-     "line": 162,
+     "line": 187,
      "args": "caught: bool = false",
      "doc": "Pity counts resolved casts. Only a caught koi resets it; a lost koi keeps the pond stirred."
+    },
+    {
+     "name": "_start_reel",
+     "line": 195,
+     "args": "",
+     "doc": "Fish on: hold to reel. Bigger fish need longer holds, up to 30s; rod upgrades reel faster and ease tension."
+    },
+    {
+     "name": "set_holding",
+     "line": 211,
+     "args": "held: bool"
+    },
+    {
+     "name": "_tick_reel",
+     "line": 214,
+     "args": "step: float"
     }
    ],
    "signals": [],
@@ -4854,6 +4888,10 @@
     "SWEEP_MS",
     "BITE_MIN_MS",
     "BITE_MAX_MS",
+    "ROD_WAIT_MULT",
+    "ROD_REEL_SPEED",
+    "REEL_BASE_SEC",
+    "REEL_MAX_SEC",
     "PITY_AFTER",
     "PITY_MULT",
     "EMBERS_KOI",
@@ -4868,7 +4906,7 @@
     "res://game/fishing_gear.gd"
    ],
    "extends": "RefCounted",
-   "doc": "One pond fishing session: cast sweep, bite wait, hook window. Pure-ish state machine. No nodes, no clock, no meta. The caller (farm scene) owns bait, fish stock, embers, and saving; this session only reports what happened through result dictionaries: event: none | cast | scared | bite | caught | lost | cancelled bait_spent: true only when a real bite resolved, caught or lost. Early taps, cancels before the bite, and walk-aways are free. fish_id, quality, embers_gained, casts_since_koi: on resolution. Time is fed in by tick(delta_ms), so a seed plus the same inputs always reproduce the same session. Rules (species, weights, hook windows) come from fishing.gd; this file owns timing and pity. Bait economy: cheap and everywhere, gates sessions not fun. Harvesting a plot digs up a worm; herbs craft crumb bait."
+   "doc": "One pond fishing session: cast sweep, bite wait, hook window. Pure-ish state machine. No nodes, no clock, no meta. The caller (farm scene) owns bait, fish stock, embers, and saving; this session only reports what happened through result dictionaries: event: none | cast | scared | bite | caught | lost | cancelled bait_spent: true only when a real bite resolved, caught or lost. Early taps, cancels before the bite, and walk-aways are free. fish_id, quality, embers_gained, casts_since_koi: on resolution. Time is fed in by tick(delta_ms), so a seed plus the same inputs always reproduce the same session. Rules (species, weights, hook windows) come from fishing.gd; this file owns timing and pity. Sexy fishing (Micheal 2026-12-16): long anticipatory bite wait, better rods shorten it; fish-on means hold to reel, bigger fish reel longer up to 30s, rod upgrades reel faster. Bait economy: cheap and everywhere, gates sessions not fun. Harvesting a plot digs up a worm; herbs craft crumb bait."
   },
   {
    "path": "game/fishing_shop.gd",
@@ -6871,194 +6909,194 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 474,
-   "bytes": 18863,
+   "lines": 480,
+   "bytes": 19166,
    "functions": [
     {
      "name": "water_can_capacity",
-     "line": 96,
+     "line": 97,
      "args": ""
     },
     {
      "name": "load_meta",
-     "line": 120,
+     "line": 121,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 132,
+     "line": 133,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 136,
+     "line": 137,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 143,
+     "line": 144,
      "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 237,
+     "line": 242,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 248,
+     "line": 253,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 292,
+     "line": 298,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 294,
+     "line": 300,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 299,
+     "line": 305,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 303,
+     "line": 309,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 307,
+     "line": 313,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 311,
+     "line": 317,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 318,
+     "line": 324,
      "args": "cost: int"
     },
     {
      "name": "has_unlock",
-     "line": 325,
+     "line": 331,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 328,
+     "line": 334,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 347,
-     "args": "d: int"
-    },
-    {
-     "name": "enemy_damage_mult",
-     "line": 350,
-     "args": "d: int"
-    },
-    {
-     "name": "reward_mult",
      "line": 353,
      "args": "d: int"
     },
     {
-     "name": "_progress_ceiling",
+     "name": "enemy_damage_mult",
      "line": 356,
+     "args": "d: int"
+    },
+    {
+     "name": "reward_mult",
+     "line": 359,
+     "args": "d: int"
+    },
+    {
+     "name": "_progress_ceiling",
+     "line": 362,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 365,
+     "line": 371,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 369,
+     "line": 375,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 373,
+     "line": 379,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 379,
+     "line": 385,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 384,
+     "line": 390,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 394,
+     "line": 400,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 400,
+     "line": 406,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 408,
+     "line": 414,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 411,
+     "line": 417,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 417,
+     "line": 423,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 422,
+     "line": 428,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 433,
+     "line": 439,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 442,
+     "line": 448,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 450,
+     "line": 456,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 453,
+     "line": 459,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 460,
+     "line": 466,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -7726,12 +7764,12 @@
   {
    "path": "game/pond_hud.gd",
    "kind": "gd",
-   "lines": 91,
-   "bytes": 3353,
+   "lines": 94,
+   "bytes": 3445,
    "functions": [
     {
      "name": "_bait_title",
-     "line": 89,
+     "line": 92,
      "args": "bait_id: String"
     }
    ],
@@ -9172,49 +9210,49 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 176,
-   "bytes": 6021,
+   "lines": 180,
+   "bytes": 6113,
    "functions": [
     {
      "name": "_ready",
-     "line": 51,
+     "line": 52,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 57,
+     "line": 58,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 61,
+     "line": 62,
      "args": ""
     },
     {
      "name": "_draw",
-     "line": 73,
+     "line": 74,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 103,
+     "line": 104,
      "args": "event: InputEvent"
     },
     {
      "name": "press_at",
-     "line": 115,
+     "line": 116,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 148,
+     "line": 150,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "lift",
-     "line": 168,
+     "line": 170,
      "args": "index: int"
     }
    ],
@@ -16184,6 +16222,26 @@
    "doc": "Farm screenshot verify. xvfb-run godot --resolution 1280x720 -s tests/farm_shot.gd"
   },
   {
+   "path": "tests/fert_shot.gd",
+   "kind": "gd",
+   "lines": 21,
+   "bytes": 701,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 2,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree"
+  },
+  {
    "path": "tests/hoe_shot.gd",
    "kind": "gd",
    "lines": 19,
@@ -16226,8 +16284,8 @@
   {
    "path": "tests/plot_farm_verify.gd",
    "kind": "gd",
-   "lines": 297,
-   "bytes": 12055,
+   "lines": 340,
+   "bytes": 13953,
    "functions": [
     {
      "name": "check",
@@ -19398,6 +19456,39 @@
    "doc": "Rod/bait selection and shop rows pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_selection.gd"
   },
   {
+   "path": "tests/test_fishing_sexy.gd",
+   "kind": "gd",
+   "lines": 88,
+   "bytes": 2778,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_session",
+     "line": 15,
+     "args": "seed_value: int, rod: String"
+    },
+    {
+     "name": "_init",
+     "line": 24,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Session"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing_session.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Sexy fishing pins: 5-30s bite wait, rod shortens it, fish-on hold-reel, bigger fish longer up to 30s, rod reels faster. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_sexy.gd"
+  },
+  {
    "path": "tests/test_fishing_shop.gd",
    "kind": "gd",
    "lines": 175,
@@ -20215,8 +20306,8 @@
   {
    "path": "tests/test_pond_wiring.gd",
    "kind": "gd",
-   "lines": 82,
-   "bytes": 3094,
+   "lines": 91,
+   "bytes": 3479,
    "functions": [
     {
      "name": "check",

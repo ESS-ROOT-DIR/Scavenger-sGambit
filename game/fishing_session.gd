@@ -55,6 +55,7 @@ var struggling := false
 var _holding := false
 var _struggle_t_ms := 0.0
 var _next_struggle_ms := 0.0
+var _reel_elapsed_ms := 0.0
 
 func _init(rng: RandomNumberGenerator, saved_casts_since_koi: int = 0) -> void:
 	_rng = rng
@@ -201,6 +202,7 @@ func _start_reel() -> Dictionary:
 	_holding = false
 	_struggle_t_ms = 0.0
 	_next_struggle_ms = _rng.randf_range(2000.0, 4000.0)
+	_reel_elapsed_ms = 0.0
 	state = "reeling"
 	return {"event": "fish_on", "state": state, "fish_id": fish_id,
 		"rarity": rarity, "reel_seconds": reel_seconds,
@@ -210,6 +212,9 @@ func set_holding(held: bool) -> void:
 	_holding = held
 
 func _tick_reel(step: float) -> Dictionary:
+	_reel_elapsed_ms += step
+	if _reel_elapsed_ms > reel_seconds * 2500.0:
+		return _resolve(false) ## played too long, fish throws hook
 	_struggle_t_ms += step
 	if struggling and _struggle_t_ms >= 800.0:
 		struggling = false
@@ -219,13 +224,20 @@ func _tick_reel(step: float) -> Dictionary:
 		struggling = true
 		_struggle_t_ms = 0.0
 	var speed := float(ROD_REEL_SPEED.get(rod_id, 1.0))
+	# Best fish on the worst rod: line loads faster than it can
+	# shed, so perfect play still snaps. Rod upgrades flip it.
+	var rarity := clampi(int(Fishing.FISH[fish_id]["rarity"]), 0, 2)
+	var struggle_load: float = [30.0, 70.0, 120.0][rarity]
+	var calm_load: float = [4.0, 9.0, 16.0][rarity]
+	var shed: float = [34.0, 26.0, 18.0][rarity] * speed
 	if _holding:
 		reel_progress += step / 1000.0 * speed / reel_seconds
-		tension += step / 1000.0 * (45.0 if struggling else 6.0) / speed
+		tension += step / 1000.0 * (struggle_load if struggling
+			else calm_load) / speed
 	else:
 		reel_progress = maxf(reel_progress
-			- step / 1000.0 * 0.01, 0.0)
-		tension = maxf(tension - step / 1000.0 * 30.0, 0.0)
+			- step / 1000.0 * 0.008 * float(rarity + 1), 0.0)
+		tension = maxf(tension - step / 1000.0 * shed, 0.0)
 	if tension >= 100.0:
 		return _resolve(false)
 	if reel_progress >= 1.0:
