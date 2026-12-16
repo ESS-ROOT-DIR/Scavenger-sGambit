@@ -1568,7 +1568,7 @@ func _show_hub() -> void:
 	_panel_button("Play Matches", true, _show_class_select)
 	_panel_button("Store", true, _toggle_use_panel)
 	_panel_button("Settings", true, _show_settings_panel)
-	_panel_button("Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _enter_farm() -> void:
 	_build_homestead()
@@ -1644,7 +1644,7 @@ func _show_class_select() -> void:
 		_show_endless_prize_popup()
 		return
 	_panel_button("God / Seeds / Difficulty", true, _show_match_settings)
-	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Back to Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 ## Morning congrats popup: ten total Nightmare endless days
 ## survived. Sexy icons, here you go, prize is eat-anytime.
@@ -1673,7 +1673,7 @@ func _show_match_settings() -> void:
 		var unlocked_d: bool = _dev_mode or _meta.difficulty_unlocked(di)
 		_panel_button("%s Difficulty: %s%s" % ["▶" if di == d else "  ", Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
-	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Back to Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _toggle_dev_mode() -> void:
 	if not _dev_mode:
@@ -1865,7 +1865,7 @@ func _toggle_pause_panel() -> void:
 		_panel.visible = false
 		return
 	_open_panel("Paused", "pause")
-	_panel_button("Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_panel_button("Bag", true, _toggle_bag_panel)
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
@@ -3633,8 +3633,8 @@ func _end_run(victory: bool) -> void:
 	summary.add_theme_font_size_override("font_size", 18)
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
-	_panel_button("Leave match - Hub", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
-	_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().change_scene_to_file("res://game/matches.tscn"))
+	_panel_button("Leave match - Hub", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/matches.tscn"))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
 	# Rewarded ad hooks on the results page only, never in a live
