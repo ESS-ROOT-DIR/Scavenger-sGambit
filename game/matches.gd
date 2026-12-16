@@ -64,7 +64,7 @@ func _show_menu() -> void:
 	add_child(diffs)
 	for di in 4:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
-		var db := _btn(Meta.DIFFICULTY_NAMES[di], true)
+		var db := _btn(Meta.DIFFICULTY_NAMES[di], di == _meta.difficulty)
 		db.custom_minimum_size = Vector2(0, 64)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:

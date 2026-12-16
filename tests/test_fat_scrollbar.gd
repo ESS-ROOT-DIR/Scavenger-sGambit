@@ -50,20 +50,20 @@ func _init() -> void:
 
 	# All three settings surfaces carry the fat bar.
 	var settings: Control = SettingsUI.new()
-	settings.size = Vector2(1280, 720)
 	root.add_child(settings)
 	settings.bind(SettingsRes.new())
 	settings.open()
 	var keyboard: Control = BindingsUI.new()
-	keyboard.size = Vector2(1280, 720)
 	root.add_child(keyboard)
 	keyboard.bind(Bindings.new())
 	keyboard.open()
 	var gamepad: Control = GamepadBindingsUI.new()
-	gamepad.size = Vector2(1280, 720)
 	root.add_child(gamepad)
 	gamepad.bind(GamepadLayout.new())
 	gamepad.open()
+	for panel in [settings, keyboard, gamepad]:
+		panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		panel.size = Vector2(1280, 720)
 	await process_frame
 	await process_frame
 	for pair in [["settings", settings], ["keyboard", keyboard],
@@ -76,8 +76,14 @@ func _init() -> void:
 		var sc: ScrollContainer = null
 		for child in pair[1].find_children("*", "ScrollContainer", true, false):
 			sc = child
-		if sc != null and b != null and b.max_value > 50.0:
+		if sc != null and b != null:
+			# Headless viewport is tall enough to fit content;
+			# constrain the scroll view like a short phone screen.
+			pair[1].call("_fit_panel", Vector2(1280, 400), 1.0)
+			await process_frame
+			await process_frame
 			b.value = 120.0
+			await process_frame
 			await process_frame
 			check(pair[0] + " scroll moves content", sc.scroll_vertical >= 100)
 			b.value = 0.0
