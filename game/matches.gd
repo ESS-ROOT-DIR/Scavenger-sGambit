@@ -47,19 +47,27 @@ func _clear() -> void:
 
 func _show_menu() -> void:
 	_clear()
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	_root.add_child(row)
 	var acts := _btn("Acts")
 	acts.pressed.connect(func() -> void: _show_classes(false))
-	_root.add_child(acts)
+	row.add_child(acts)
 	var endless := _btn("✨ Endless ✨", true)
 	endless.pressed.connect(func() -> void: _show_classes(true))
-	_root.add_child(endless)
+	row.add_child(endless)
 	var diff := _btn("Difficulty")
+	diff.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	diff.pressed.connect(_show_difficulty)
 	_root.add_child(diff)
 	var back := _btn("Back")
+	back.custom_minimum_size = Vector2(0, 64)
+	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	back.position = Vector2(-194, -88)
 	back.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://game/hub.tscn"))
-	_root.add_child(back)
+	add_child(back)
 
 func _show_classes(endless: bool) -> void:
 	_clear()

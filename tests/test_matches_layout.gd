@@ -18,6 +18,8 @@ func _init() -> void:
 		"stack bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
 		"dev seed back order": src.find("dev_btn") < src.find("seed_btn") and src.find("seed_btn") < src.find("back_btn"),
 		"seed random never 000001": src.contains("randi_range(100000,"),
+		"acts endless side by side": src.contains("HBoxContainer"),
+		"back bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
 	}
 	var fails := 0
 	for name in checks:
