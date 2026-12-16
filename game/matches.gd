@@ -51,7 +51,16 @@ func _ready() -> void:
 
 func _add_lock(btn: Button) -> void:
 	var lock := TextureRect.new()
-	lock.texture = load("res://assets/icons/lock.png")
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(14, 30):
+		for x in range(6, 26):
+			img.set_pixel(x, y, Color(1, 0.8, 0.2))
+	for y in range(4, 16):
+		for x in range(10, 22):
+			if x < 13 or x > 18:
+				img.set_pixel(x, y, Color(1, 0.8, 0.2))
+	lock.texture = ImageTexture.create_from_image(img)
 	lock.custom_minimum_size = Vector2(32, 32)
 	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
