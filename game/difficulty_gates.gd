@@ -103,8 +103,8 @@ static func record_victory(record: Dictionary, tier: int) -> int:
 ## Old save index -> new index, by name. Old 2 Nightmare -> new 3;
 ## old 3 Hell -> new 2. Run once on load during wiring.
 static func old_to_new(old_index: int) -> int:
-	var name := OLD_ORDER[clampi(old_index, 0, 3)]
-	return TIERS.find(name)
+	var tier_name: String = OLD_ORDER[clampi(old_index, 0, 3)]
+	return TIERS.find(tier_name)
 
 static func serialize(record: Dictionary) -> Dictionary:
 	return {"victories_by_tier": _clean_wins(
