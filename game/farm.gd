@@ -1331,6 +1331,17 @@ func _nearest_plot() -> int:
 			best = i
 	return best
 
+## Harvest seed drop, occasionally (Micheal 2026-12-16): most
+## harvests drop none, about a third drop one, rare double.
+## Planting eats one, so the farm is not seed self-sustaining;
+## shop, ads and matches stay the seed sources.
+static func seed_drop(roll: float) -> int:
+	if roll < 0.05:
+		return 2
+	if roll < 0.35:
+		return 1
+	return 0
+
 func _on_button(kind: String) -> void:
 	if kind == "Use":
 		kind = "Interact"  # legacy alias, one button now
@@ -1461,11 +1472,12 @@ func _on_button(kind: String) -> void:
 				meta.farm_herbs += yield_n
 			pond.bait_stock.add("worm", 1)
 			_sync_bait()
-			var got := randi_range(0, 3)
+			var got := seed_drop(randf())
 			meta.seed_stock[crop_kind] = int(meta.seed_stock.get(crop_kind, 0)) + got
 			meta.seeds += got
-			_say("Picked +%d %s +%d seeds +1 worm. Plot empty." % [
-				yield_n, crop_kind.replace("_", " "), got])
+			_say("Picked +%d %s%s +1 worm. Plot empty." % [
+				yield_n, crop_kind.replace("_", " "),
+				" +%d seed%s" % [got, "s" if got != 1 else ""] if got > 0 else ""])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
