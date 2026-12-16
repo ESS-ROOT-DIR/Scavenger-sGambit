@@ -215,6 +215,8 @@ func _build_overlays() -> void:
 	_brick = BrickScene.new()
 	_brick.name = "BrickFlagship"
 	_brick.visible = false
+	layer.add_child(_brick)
+	_brick.back_requested.connect(back)
 	_brick.game_finished.connect(
 		_on_game_finished)
 	_formation = FormationScene.new()
