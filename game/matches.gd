@@ -20,6 +20,8 @@ func _btn(text: String, gold: bool = false) -> Button:
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("disabled", st)
+	b.add_theme_color_override("font_disabled_color", Color(1, 0.94, 0.8))
 	b.add_theme_font_size_override("font_size", 28)
 	b.custom_minimum_size = Vector2(460, 72)
 	return b
@@ -34,11 +36,12 @@ func _ready() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
 	_root = VBoxContainer.new()
-	_root.set_anchors_preset(Control.PRESET_CENTER)
-	_root.position = Vector2(-720, -180)
 	_root.add_theme_constant_override("separation", 18)
-	add_child(_root)
+	center.add_child(_root)
 	_show_menu()
 
 func _clear() -> void:
@@ -47,7 +50,6 @@ func _clear() -> void:
 
 func _show_menu() -> void:
 	_clear()
-	_root.position = Vector2(-472, -36)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
@@ -60,7 +62,7 @@ func _show_menu() -> void:
 	row.add_child(endless)
 	var diffs := VBoxContainer.new()
 	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	diffs.position = Vector2(-444, 24)
+	diffs.position = Vector2(-384, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	add_child(diffs)
 	for di in [0, 1, 3, 2]:
@@ -68,7 +70,7 @@ func _show_menu() -> void:
 		var db := _btn(Meta.DIFFICULTY_NAMES[di])
 		db.toggle_mode = true
 		db.button_pressed = di == _meta.difficulty
-		db.custom_minimum_size = Vector2(0, 64)
+		db.custom_minimum_size = Vector2(360, 64)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
 			db.icon = load("res://assets/icons/lock.png")
@@ -89,7 +91,6 @@ func _show_menu() -> void:
 
 func _show_classes(endless: bool) -> void:
 	_clear()
-	_root.position = Vector2(-708, -126)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	stack.position = Vector2(-320, -280)

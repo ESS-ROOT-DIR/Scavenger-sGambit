@@ -23,6 +23,8 @@ func _init() -> void:
 		"back bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
 		"difficulty gold top right menu": src.contains("PRESET_TOP_RIGHT"),
 		"no gold fill": not src.contains("0.45, 0.32, 0.05"),
+		"responsive center": src.contains("CenterContainer"),
+		"difficulty width 360": src.contains("Vector2(360, 64)"),
 		"same class screen acts endless": src.contains("_show_classes(false)") and src.contains("_show_classes(true)"),
 	}
 	var fails := 0
