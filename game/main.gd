@@ -1634,6 +1634,8 @@ func _toggle_craft_panel() -> void:
 		return
 	_open_panel("Craft", "craft")
 	for recipe in _recipes:
+		if recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename()):
+			continue
 		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
 				and not _meta.has_unlock("armory"):
 			_panel_button("%s: locked in The Armory (meta)" % recipe.title, false, func() -> void: pass)
@@ -1716,7 +1718,14 @@ func _toggle_skill_panel() -> void:
 	var skills: Array = _skill_tree.available()
 	skills.sort_custom(func(a: Resource, b: Resource) -> bool:
 		return not _skill_tree.is_unlocked(a.id) and _skill_tree.is_unlocked(b.id))
+	var owned_header_done := false
 	for skill in skills:
+		if _skill_tree.is_unlocked(skill.id) and not owned_header_done:
+			owned_header_done = true
+			var owned_head := Label.new()
+			owned_head.text = "Owned skills:"
+			owned_head.add_theme_font_size_override("font_size", 20)
+			_panel_box.add_child(owned_head)
 		var gate := _skill_gate(skill)
 		var owned: bool = _skill_tree.is_unlocked(skill.id)
 		_panel_button("%s%s (%d, Lv%d): %s" % ["[owned] " if owned else "", skill.title, skill.cost, gate, skill.description],
@@ -2003,9 +2012,11 @@ func _toggle_use_panel() -> void:
 				bool(row["can_unlock"]),
 				_buy_archetype.bind(str(row["id"])))
 			# Ready light: green when buyable now, gold owned.
-			if bool(row["can_unlock"]):
+			if bool(row["owned"]):
+				class_btn.modulate = Color(1.0, 0.85, 0.45)
+			elif bool(row["can_unlock"]):
 				class_btn.modulate = Color(0.55, 1.0, 0.6)
-			elif bool(row["owned"]):
+			if false:
 				class_btn.modulate = Color(1.0, 0.85, 0.45)
 		for id in Meta.UNLOCKS:
 			if id.begins_with("class_"):
