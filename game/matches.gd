@@ -59,6 +59,9 @@ func _add_lock(btn: Button) -> void:
 	lock.position = Vector2(-40, -16)
 	lock.size = Vector2(32, 32)
 	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.modulate = Color(1, 1, 1, 1)
+	lock.z_index = 10
+	btn.clip_contents = false
 	btn.add_child(lock)
 
 func _add_overlay(node: Control) -> void:
