@@ -1446,7 +1446,7 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 	_panel_box.add_child(head)
 	_panel.visible = true
 
-func _panel_button(text: String, enabled: bool, action: Callable) -> void:
+func _panel_button(text: String, enabled: bool, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.disabled = not enabled
@@ -1458,6 +1458,7 @@ func _panel_button(text: String, enabled: bool, action: Callable) -> void:
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(action)
 	_panel_box.add_child(button)
+	return button
 
 func _panel_close() -> void:
 	_panel_button("Close", true, func() -> void: _panel.visible = false)
@@ -1647,8 +1648,9 @@ func _toggle_craft_panel() -> void:
 			home_note = "  owned - farm %d/%d%s" % [_meta.storage_count(recipe.id),
 				int(Meta.HEIRLOOMS[recipe.id]["need"]),
 				" heirloom forged" if _meta.has_heirloom(recipe.id) else ""]
-		_panel_button("%s  (%s)%s" % [recipe.title, ", ".join(costs), home_note],
-			_crafting.can_craft(recipe, _bag, _player),
+		var restricted := recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename())
+		_panel_button("%s  (%s)%s%s" % [recipe.title, ", ".join(costs), home_note, "  [class cannot build]" if restricted else ""],
+			not restricted and _crafting.can_craft(recipe, _bag, _player),
 			_craft_recipe.bind(recipe))
 	if _class_id == "bomber":
 		_panel_button("Place Turret (4 iron, 3 wood)", _bag.count("iron_ore") >= 4 and _bag.count("wood") >= 3, _place_turret)
@@ -1994,21 +1996,30 @@ func _toggle_use_panel() -> void:
 		for row in _archetype_rows():
 			if str(row["id"]) in ["shield", "archer"]:
 				continue
-			_panel_button("Unlock %s (%d shards)%s%s" % [row["title"],
+			var class_btn := _panel_button("Unlock %s (%d shards)%s%s" % [row["title"],
 				int(row["cost"]), "  owned" if row["owned"] else "",
 				"  [%s]" % str(row["reason"])
 					if str(row["reason"]) != "" else ""],
 				bool(row["can_unlock"]),
 				_buy_archetype.bind(str(row["id"])))
+			# Ready light: green when buyable now, gold owned.
+			if bool(row["can_unlock"]):
+				class_btn.modulate = Color(0.55, 1.0, 0.6)
+			elif bool(row["owned"]):
+				class_btn.modulate = Color(1.0, 0.85, 0.45)
 		for id in Meta.UNLOCKS:
 			if id.begins_with("class_"):
 				continue
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
-			_panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
+			var afford: bool = not owned and _meta.shards >= int(info["cost"])
+			var store_btn := _panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
 				info["desc"], "  owned" if owned else ""],
-				not owned and _meta.shards >= int(info["cost"]),
-				_buy_unlock.bind(id))
+				afford, _buy_unlock.bind(id))
+			if afford:
+				store_btn.modulate = Color(0.55, 1.0, 0.6)
+			elif owned:
+				store_btn.modulate = Color(1.0, 0.85, 0.45)
 		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
 			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
 	_panel_close()
@@ -3554,11 +3565,13 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 	_hotbar.bind(_bag, _player)
 	_hotbar.consumable_requested.connect(func(id: String) -> void:
 		if id == "cooked_meat":
-			# Hotbar already started GCD/sweep; meat HoT here.
 			_consumable_ready_at = Time.get_ticks_msec() + 1000
 			if _bag.remove("cooked_meat", 1):
 				_meat_hot_left = HealRules.MEAT_SECONDS
-				_show_toast("Eating: 50% heal over 12s."))
+				_show_toast("Eating: 50% heal over 12s.")
+		elif id == "bandage":
+			_consumable_ready_at = 0
+			_use_bandage())
 	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
 		_equipped = _player_attacker.weapon
 		_equip_weapon(_player_attacker.weapon))

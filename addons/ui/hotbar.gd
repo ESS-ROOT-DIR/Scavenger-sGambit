@@ -258,8 +258,8 @@ func _use_id(item_id: String, index: int) -> bool:
 		if Time.get_ticks_msec() < _heal_ready_at:
 			return false
 		_heal_ready_at = Time.get_ticks_msec() + 1000
-		if item_id == "cooked_meat":
-			# Meat is HoT in main, never instant here.
+		if item_id in ["cooked_meat", "bandage"]:
+			# Main owns heal rules/GCD; hotbar only requests.
 			consumable_requested.emit(item_id)
 			_refresh()
 			return true
