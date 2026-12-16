@@ -157,6 +157,7 @@ func _make_screen_green() -> void:
 func _build_overlays() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "PcOverlay"
+	layer.layer = 10  # above farm touch UI, taps land
 	add_child(layer)
 	_runner = Runner.new()
 	_runner.name = "ArcadeRunner"
@@ -179,10 +180,10 @@ func _build_overlays() -> void:
 	_use_button = Button.new()
 	_use_button.name = "UsePcButton"
 	_use_button.text = "Use PC"
-	_use_button.custom_minimum_size = Vector2(220, 72)
+	_use_button.custom_minimum_size = Vector2(280, 88)
 	_use_button.add_theme_font_size_override("font_size", 30)
 	_use_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_use_button.position = Vector2(-110, -190)
+	_use_button.position = Vector2(-140, -210)
 	_use_button.visible = false
 	layer.add_child(_use_button)
 	_use_button.pressed.connect(open_terminal)
@@ -287,7 +288,7 @@ func _process(_delta: float) -> void:
 		return
 	var desk_global := to_global(DESK)
 	_use_button.visible = _player.global_position \
-		.distance_to(desk_global) < 6.0
+		.distance_to(desk_global) < 9.0
 
 func _physics_process(delta: float) -> void:
 	if mode != "game":
