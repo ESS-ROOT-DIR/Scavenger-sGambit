@@ -36,6 +36,8 @@ const Bindings := preload("res://addons/input/bindings.gd")
 const Boot := preload("res://game/cartridge_loading.gd")
 const BubbleScene := preload(
 	"res://game/bubble_trappers_scene.gd")
+const BrickScene := preload(
+	"res://game/brick_paddle_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -58,6 +60,7 @@ var _prev_frame: Dictionary
 var _prev_frame2: Dictionary
 var _boot: Control
 var _bubble: Node2D
+var _brick: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
@@ -185,6 +188,13 @@ func _build_overlays() -> void:
 	_bubble.back_requested.connect(back)
 	_bubble.game_finished.connect(
 		func(_summary: Dictionary) -> void: back())
+	_brick = BrickScene.new()
+	_brick.name = "BrickFlagship"
+	_brick.visible = false
+	layer.add_child(_brick)
+	_brick.back_requested.connect(back)
+	_brick.game_finished.connect(
+		func(_summary: Dictionary) -> void: back())
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -272,6 +282,9 @@ func _on_boot_finished() -> void:
 		# Flagship textured scene, full set.
 		_bubble.visible = true
 		_bubble.start(players, ai_partner, seed_value)
+	elif _pending_game == "brick_paddle":
+		_brick.visible = true
+		_brick.start(seed_value)
 	else:
 		_runner.visible = true
 		_touch.visible = true
@@ -286,6 +299,7 @@ func back() -> void:
 			mode = "terminal"
 			_runner.visible = false
 			_bubble.visible = false
+			_brick.visible = false
 			_touch.visible = false
 			_terminal.open(owned_ids, free_play)
 		"terminal":
@@ -298,6 +312,7 @@ func _on_terminal_closed() -> void:
 	mode = "farm"
 	_backdrop.visible = false
 	_bubble.visible = false
+	_brick.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired
