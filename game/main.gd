@@ -3866,6 +3866,7 @@ func _on_player_died() -> void:
 	if _run_over or _player_dying:
 		return
 	_player_dying = true
+	_run_over = true
 	_shake = 0.5
 	_player.set_physics_process(false)
 	var anim := _body_anim(_player)
@@ -3874,11 +3875,11 @@ func _on_player_died() -> void:
 	else:
 		_player.visible = false
 	get_tree().create_timer(0.65).timeout.connect(func() -> void:
-		_player_dying = false
-		_end_run(false))
+		_end_run(false)
+		_player_dying = false)
 
 func _end_run(victory: bool) -> void:
-	if _run_over:
+	if _run_over and not _player_dying:
 		return
 	_run_over = true
 	if victory:
