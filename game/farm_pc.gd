@@ -187,6 +187,7 @@ func _build_overlays() -> void:
 	_use_button.visible = false
 	layer.add_child(_use_button)
 	_use_button.pressed.connect(open_terminal)
+	_use_button.button_down.connect(open_terminal)
 	_boot = Boot.new()
 	_boot.name = "CartridgeLoading"
 	layer.add_child(_boot)
@@ -328,13 +329,17 @@ func _p2_frame() -> Dictionary:
 	_prev_frame2 = frame
 	return frame
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Clicking near the prompt on screen opens the PC,
+func _input(event: InputEvent) -> void:
+	# Tapping near the prompt on screen opens the PC,
 	# even if the roof is in the way of the raycast.
-	if mode == "farm" and acquired \
-			and event is InputEventMouseButton \
-			and event.pressed \
+	# _input, not unhandled: farm touch UI must not eat it.
+	var tap_pos := Vector2.INF
+	if event is InputEventScreenTouch and event.pressed:
+		tap_pos = event.position
+	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
+		tap_pos = event.position
+	if mode == "farm" and acquired and tap_pos.is_finite():
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			var desk_global := to_global(
@@ -342,8 +347,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var screen_pos := cam.unproject_position(
 				desk_global)
 			if not cam.is_position_behind(desk_global) \
-					and event.position.distance_to(
-						screen_pos) < 170.0:
+					and tap_pos.distance_to(
+						screen_pos) < 320.0:
 				open_terminal()
 				return
 	if event is InputEventKey and event.pressed \

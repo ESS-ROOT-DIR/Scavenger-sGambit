@@ -598,6 +598,9 @@ func _nearest_plot() -> int:
 	return best
 
 func _on_button(kind: String) -> void:
+	if kind in ["Interact", "Use"] and farm_pc and farm_pc.mode == "farm" and player.position.distance_to(farm_pc.to_global(farm_pc.DESK)) < 9.0:
+		farm_pc.open_terminal()
+		return
 	if kind == "Bag":
 		_show_bag()
 		return
