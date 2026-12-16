@@ -433,7 +433,7 @@ func _apply_layout() -> void:
 		var touch: Control = _touch_buttons[i]
 		# Red box: above Dash, left of Skills/Craft.
 		var k := f / 1.4
-		var center := Vector2(s.x + (-370.0 + i * 71.0) * k, s.y - 240.0 * k)
+		var center := Vector2(s.x + (-512.0 + i * 71.0) * k, s.y - 240.0 * k)
 		touch.position = center - Vector2(slot, slot) * 0.5
 		touch.size = Vector2(slot, slot)
 
