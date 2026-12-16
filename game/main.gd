@@ -37,6 +37,7 @@ const Creature := preload("res://game/creature.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const AimCone := preload("res://game/aim_cone.gd")
+const AimSnap := preload("res://game/aim_snap.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -144,6 +145,8 @@ var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
 var _bindings_ui: Control
+var _aim_device := "touch"
+var _mouse_pos := Vector2.ZERO
 var _equipped: Resource
 var _player_health: Node
 var _player_attacker: Node3D
@@ -371,7 +374,9 @@ func _ready() -> void:
 		_monk_uppercut()
 		_player.press_jump())
 	_touch.dash_pressed.connect(_on_dash)
-	_touch.attack_pressed.connect(_on_attack)
+	_touch.attack_pressed.connect(func() -> void:
+		_aim_device = "touch"
+		_on_attack())
 	_touch.craft_pressed.connect(_toggle_craft_panel)
 	_touch.interact_pressed.connect(_toggle_use_panel)
 	_touch.skill_pressed.connect(_toggle_skill_panel)
@@ -1236,6 +1241,8 @@ func _process(delta: float) -> void:
 		var look: Vector2 = _pad.look_vector(Vector2(
 			Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
 			Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)))
+		if look.length() > 0.01:
+			_aim_device = "pad"
 		_cam_yaw -= look.x * delta * 2.4
 		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
 	_player.move_input = input.limit_length(1.0) if (_started or _farm_mode) and not _run_over else Vector2.ZERO
@@ -1314,6 +1321,16 @@ func _update_camera(shake_offset: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not InputCompliance.gameplay_allowed(_panel != null and _panel.visible, _bindings_ui != null and _bindings_ui.visible):
 		return
+	# Last device wins the aim profile (snap vs mouse exact).
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		_aim_device = "mouse"
+		_mouse_pos = event.position
+	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		_aim_device = "pad"
+	elif event is InputEventScreenTouch:
+		_aim_device = "touch"
+	elif event is InputEventKey and event.pressed:
+		_aim_device = "keyboard"
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_cam_yaw -= event.relative.x * 0.0025
 		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
@@ -2337,13 +2354,38 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	for creature in _creatures:
 		if creature.alive and creature.kind != "turret":
 			candidates.append(creature)
-	var pick := AimCone.select(_player.global_position, forward,
-		float(weapon.reach), candidates, _rivals,
-		str(weapon.mode) == "melee")
+	var melee := str(weapon.mode) == "melee"
+	if AimSnap.profile_for(_aim_device) == "mouse" and _camera:
+		# PC exact: tight cone around the cursor ray, else the
+		# shot goes exactly at the clicked point. No lead.
+		var ray_origin := _camera.project_ray_origin(_mouse_pos)
+		var ray_dir := _camera.project_ray_normal(_mouse_pos)
+		var pick_m := AimSnap.select(_aim_device, _player.global_position,
+			ray_dir, float(weapon.reach), candidates, _rivals, melee)
+		if pick_m != null:
+			_snap_facing(pick_m.global_position)
+			return _player_attacker.lead(
+				pick_m.global_position + Vector3(0, 0.8, 0), weapon)
+		var point := AimSnap.click_point(ray_origin, ray_dir,
+			_player.global_position.y + 0.8)
+		_snap_facing(point)
+		return _player_attacker.lead(point, weapon)
+	# Touch / pad / keyboard: snap to a target in the cone,
+	# tiny lead inside it, facing snaps with the shot.
+	var pick := AimSnap.select(_aim_device, _player.global_position,
+		forward, float(weapon.reach), candidates, _rivals, melee)
 	if pick == null:
 		return (forward + Vector3.UP * 0.06).normalized()
+	_snap_facing(pick.global_position)
 	return _player_attacker.lead(pick.global_position + Vector3(0, 0.8, 0)
-		+ AimCone.lead_offset(pick, weapon), weapon)
+		+ AimSnap.lead_offset(_aim_device, _player.global_position,
+			pick, weapon), weapon)
+
+func _snap_facing(point: Vector3) -> void:
+	var to := point - _player.global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		_player.facing_yaw = atan2(-to.x, -to.z)
 
 func _body_anim(body: Node3D) -> Node:
 	return body.get_node_or_null("LimbAnim") if body != null else null
