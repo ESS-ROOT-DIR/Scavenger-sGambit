@@ -18,6 +18,7 @@ var hud_hoe: ProgressBar
 var hoe: Node3D
 var tend_plot := -1
 var tend_t := 0.0
+var _clock_tick := 0.0
 const TEND_SECONDS := 2.4
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
@@ -534,6 +535,22 @@ func _start_tend(i: int) -> void:
 	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
 	_say("Tending plot %d..." % (i + 1))
 
+## Half-grown plots finish on the real clock even untouched.
+func _update_growth_clock() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var changed := false
+	for i in meta.farm_plots.size():
+		var plot: Dictionary = meta.farm_plots[i]
+		if str(plot.get("state", "")) == "half" \
+				and PlotStages.clock_progress(plot, now) >= 1.0:
+			plot.state = "full"
+			meta.farm_plots[i] = plot
+			changed = true
+			_say("Plot %d full grown. Pick it." % (i + 1))
+	if changed:
+		meta.save_meta()
+		_refresh_crops()
+
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
 		return
@@ -550,13 +567,28 @@ func _update_tend(delta: float) -> void:
 		hoe.visible = false
 		hud_hoe.visible = false
 		var plot: Dictionary = meta.farm_plots[i]
-		plot.state = PlotStages.advance(
-			PlotStages.stage_for(plot), "tend")
+		var stage := PlotStages.stage_for(plot)
+		if stage == "watered":
+			# Tend to half grown: the clock starts now.
+			plot.state = "half"
+			plot["half_at"] = int(Time.get_unix_time_from_system())
+			plot["tend_cuts"] = 0
+			_say("Plot %d half grown. Clock running, tend to cut it." % (i + 1))
+		elif stage == "half":
+			# Tend at half cuts 20% of the clock. Five cuts finish.
+			plot["tend_cuts"] = int(plot.get("tend_cuts", 0)) + 1
+			var progress := PlotStages.clock_progress(plot,
+				int(Time.get_unix_time_from_system()))
+			if progress >= 1.0:
+				plot.state = "full"
+				_say("Plot %d full grown. Pick it." % (i + 1))
+			else:
+				_say("Plot %d half grown %d%%. Tend cuts 20%%." % [
+					i + 1, int(progress * 100.0)])
 		meta.farm_plots[i] = plot
 		meta.save_meta()
 		_refresh_crops()
 		_refresh_hud()
-		_say("Plot %d %s" % [i + 1, plot.state])
 
 var _test_mode := false
 var _pc_marker: MeshInstance3D
@@ -613,6 +645,10 @@ func _toggle_test_mode() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_update_tend(delta)
+	_clock_tick += delta
+	if _clock_tick >= 1.0:
+		_clock_tick = 0.0
+		_update_growth_clock()
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
 	# Separate scene feel: farm UI/buttons/touch fully

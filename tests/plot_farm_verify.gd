@@ -83,9 +83,21 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "half"
 		and farm.tend_plot == -1 and not farm.hoe.visible
 		and not farm.hud_hoe.visible, farm.meta.farm_plots[0])
+	# Clock starts at half. Tends cut 20% each: five finish it.
+	check("half starts the clock",
+		int(farm.meta.farm_plots[0].get("half_at", 0)) > 0,
+		farm.meta.farm_plots[0])
+	for cut in 4:
+		farm._on_button("Use")
+		farm._update_tend(3.0)
+	check("four tend cuts not yet full",
+		farm.meta.farm_plots[0].state == "half"
+		and int(farm.meta.farm_plots[0].get("tend_cuts", 0)) == 4,
+		farm.meta.farm_plots[0])
 	farm._on_button("Use")
 	farm._update_tend(3.0)
-	check("second tend to full", farm.meta.farm_plots[0].state == "full",
+	check("fifth tend finishes clock to full",
+		farm.meta.farm_plots[0].state == "full",
 		farm.meta.farm_plots[0])
 	var herbs_before: int = farm.meta.farm_herbs
 	farm._on_button("Use")

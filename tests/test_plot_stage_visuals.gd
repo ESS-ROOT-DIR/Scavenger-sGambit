@@ -30,13 +30,27 @@ func _init() -> void:
 	stage = Plots.advance(stage, "tend")
 	check("tend advances to half", stage == "half", stage)
 	stage = Plots.advance(stage, "tend")
-	check("tend advances to full", stage == "full", stage)
+	check("tend at half holds half, cuts clock", stage == "half", stage)
+	# Clock starts at half: elapsed time plus 20% per tend cut,
+	# five cuts finish it on the spot.
+	var half_plot := {"state": "half", "half_at": 1000, "tend_cuts": 0}
+	check("clock starts at zero at half",
+		Plots.clock_progress(half_plot, 1000) == 0.0)
+	check("clock runs on real time",
+		absf(Plots.clock_progress(half_plot, 1000 + 300) - 0.5) < 0.001)
+	half_plot["tend_cuts"] = 2
+	check("each tend cuts 20 percent",
+		absf(Plots.clock_progress(half_plot, 1000) - 0.4) < 0.001)
+	half_plot["tend_cuts"] = 5
+	check("five tends finish the clock",
+		Plots.clock_progress(half_plot, 1000) == 1.0)
+	stage = "full"
 	stage = Plots.advance(stage, "harvest")
 	check("harvest clears to empty", stage == "empty", stage)
 	check("wrong actions hold plainly",
 		Plots.advance("empty", "harvest") == "empty"
 		and Plots.advance("seeded", "harvest") == "seeded"
-		and Plots.advance("full", "water") == "full"
+		and Plots.advance("full", "tend") == "full"
 		and Plots.advance("bogus", "plant") == "seeded")
 	# Legacy meta mapping, timers off then on.
 	check("legacy states map timers off",

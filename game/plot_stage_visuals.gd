@@ -1,10 +1,11 @@
 extends RefCounted
-## Plot stage visuals, Micheal's read: empty looks empty, then
-## seeded, watered, half grown, full grown, and harvest clears
-## back to empty. Timers OFF for now: stages advance by action,
-## instant and checkable. When timers come back, stage_for()
-## with timers_on maps clock progress onto the same five looks,
-## so the art does not change, only what drives it.
+## Plot stage visuals, Micheal's read: empty looks empty, seed
+## goes in and you can see it, watering matures it once and the
+## ground goes wet, hoe tend takes it to half grown and THAT is
+## when the clock starts. Half to full runs on a real clock;
+## every tend at half cuts 20% of the clock, so five tends
+## finish it on the spot, each tend costing real watched time.
+## Harvest clears back to empty.
 ##
 ## The one call in farm.gd later, per plot on state change:
 ##   var plot_vis := PlotStageVisuals.build(self, stage, at)
@@ -16,19 +17,33 @@ extends RefCounted
 const Textures := preload("res://addons/skins/textures.gd")
 
 const STAGES := ["empty", "seeded", "watered", "half", "full"]
-## Instant action ladder, timers off. Anything not listed holds
-## its stage plainly; harvest only clears a full plot.
+## Action ladder. Tend at half holds half: it cuts the clock
+## instead (see clock_progress), five cuts finish the clock.
 const ADVANCE := {
 	"empty": {"plant": "seeded"},
 	"seeded": {"water": "watered"},
-	"watered": {"tend": "half", "water": "half"},
-	"half": {"tend": "full", "water": "full"},
+	"watered": {"tend": "half"},
+	"half": {"tend": "half"},
 	"full": {"harvest": "empty"},
 }
+## Half-grown clock: real seconds from half to full untouched.
+const HALF_GROW_SECONDS := 600
+## Each tend at half cuts this fraction of the whole clock.
+const TEND_CUT := 0.2
 const PLOT_SIZE := 1.4
 
 static func normalize_stage(stage: String) -> String:
 	return stage if stage in STAGES else "empty"
+
+## Half-grown clock progress 0..1: elapsed real time plus 20%
+## per tend cut. Plot carries half_at (unix) and tend_cuts.
+static func clock_progress(plot: Dictionary, now: int,
+		span: int = HALF_GROW_SECONDS) -> float:
+	if str(plot.get("state", "")) != "half":
+		return 1.0 if str(plot.get("state", "")) == "full" else 0.0
+	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
+	return clampf(float(elapsed) / float(maxi(1, span))
+		+ float(int(plot.get("tend_cuts", 0))) * TEND_CUT, 0.0, 1.0)
 
 static func advance(stage: String, action: String) -> String:
 	stage = normalize_stage(stage)
