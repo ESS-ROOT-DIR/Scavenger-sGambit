@@ -57,10 +57,11 @@ func _test_koi_never_sells() -> void:
 	check("koi price is zero and koi is not sellable",
 		Market.sell_price("ember_koi") == 0
 		and not Market.sellable("ember_koi"))
-	check("no koi tier is a sellable species",
-		Gear.KOI_TIER_ORDER.all(
-			func(tier): return not Market.sellable(tier)
-				and Market.sell_price(tier) == 0))
+	var tiers_unsellable := true
+	for tier in Gear.KOI_TIER_ORDER:
+		if Market.sellable(tier) or Market.sell_price(tier) != 0:
+			tiers_unsellable = false
+	check("no koi tier is a sellable species", tiers_unsellable)
 	var market = Market.new()
 	var quote: Dictionary = market.quote_sell_one({"ember_koi": 3},
 		"ember_koi", 3)

@@ -143,7 +143,7 @@ func sold_count(fish_id: String) -> int:
 func market_rows(stock: Dictionary, day_number: int = -1) -> Array:
 	var out: Array = []
 	for fish_id in Fishing.ORDER:
-		var featured := day_number >= 0 \
+		var featured: bool = day_number >= 0 \
 			and featured_species(day_number) == fish_id
 		out.append({"id": fish_id,
 			"title": str(Fishing.FISH[fish_id]["title"]),
