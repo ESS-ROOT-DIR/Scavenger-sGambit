@@ -150,6 +150,10 @@ func load_meta() -> void:
 		parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".bak"))
 	if parsed is Dictionary:
 		apply_parsed(parsed)
+		if season_start_unix <= 0:
+			season_start_unix = int(Time.get_unix_time_from_system())
+			season_week = ""
+		SeasonClock.set_spring_start(season_start_unix)
 		_apply_weekly_season()
 		if int(parsed.get("version", 0)) < SAVE_VERSION:
 			save_meta()
