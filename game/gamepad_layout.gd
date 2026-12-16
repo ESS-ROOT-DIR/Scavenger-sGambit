@@ -78,7 +78,7 @@ func _init() -> void:
 static func apply_deadzone(stick: Vector2, inner: float,
 		outer: float, exponent: float) -> Vector2:
 	var magnitude := stick.length()
-	if magnitude <= inner or magnitude == 0.0:
+	if magnitude <= inner + 0.0001 or magnitude == 0.0:
 		return Vector2.ZERO
 	var scaled := clampf((magnitude - inner) / maxf(outer - inner, 0.001),
 		0.0, 1.0)
@@ -161,13 +161,25 @@ func from_dict(data: Variant) -> void:
 	var raw: Variant = data.get("bindings", {})
 	if raw is Dictionary:
 		var used := {}
+		var pending: Array = []
 		for action in ACTIONS:
 			var control := str(raw.get(action, ""))
 			if control in CONTROLS and not used.has(control):
 				bindings[action] = control
 				used[control] = action
 			else:
-				used[bindings[action]] = action
+				pending.append(action)
+		for action in pending:
+			var fallback := str(DEFAULT_BINDINGS[action])
+			if not used.has(fallback):
+				bindings[action] = fallback
+				used[fallback] = action
+			else:
+				for control in CONTROLS:
+					if not used.has(control):
+						bindings[action] = control
+						used[control] = action
+						break
 	set_deadzone(float(data.get("deadzone_inner", DEADZONE_INNER_DEFAULT)),
 		float(data.get("deadzone_outer", DEADZONE_OUTER_DEFAULT)),
 		float(data.get("curve", CURVE_DEFAULT)))
