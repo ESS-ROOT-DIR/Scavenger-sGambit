@@ -2323,8 +2323,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 1.0) \
-		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
-		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
+		* (0.7 if _meta.has_unlock("swift_boots") and _class_id != "shield" else 1.0) \
+		* (1.0 if _class_id == "shield" else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,
 		str(_equipped.title) if _equipped != null else "")
 	_abilities.crit_chance = float(crit["chance"]) + _effect("crit_chance")
