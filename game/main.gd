@@ -1302,7 +1302,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 func _on_node_died(node: Node3D) -> void:
 	node.visible = false
 	node.respawn_left = node.RESPAWN_SECONDS
-		node.set_process(true)
+	node.set_process(true)
 	if node.health_node.last_attacker == _player:
 		_earn_shards(1, "node")
 		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
