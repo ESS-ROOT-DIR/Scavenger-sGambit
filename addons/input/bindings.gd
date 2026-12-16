@@ -9,6 +9,14 @@ const AtomicJson := preload("res://addons/save/atomic_json.gd")
 
 const PATH := "user://bindings.json"
 
+const DEFAULT_KEYS := {
+	"move_left": KEY_S, "move_right": KEY_F, "move_up": KEY_E, "move_down": KEY_D,
+	"jump": KEY_SPACE, "attack": KEY_R, "interact": KEY_G, "secondary": KEY_K, "swap": KEY_Q,
+	"dash": KEY_SHIFT, "crouch": KEY_C,
+	"turn_left": KEY_LEFT, "turn_right": KEY_RIGHT, "turn_up": KEY_UP, "turn_down": KEY_DOWN,
+	"zoom_in": KEY_EQUAL, "zoom_out": KEY_MINUS,
+}
+
 @export var keys := {
 	"move_left": KEY_S, "move_right": KEY_F, "move_up": KEY_E, "move_down": KEY_D,
 	"jump": KEY_SPACE, "attack": KEY_R, "interact": KEY_G, "secondary": KEY_K, "swap": KEY_Q,
@@ -24,6 +32,29 @@ func key(action: String) -> Key:
 func rebind(action: String, k: Key) -> void:
 	keys[action] = k
 
+static func _keycode_valid(k: int) -> bool:
+	# Printable unicode keys or the special-key block.
+	return (k >= 32 and k < 0x110000) or (k >= KEY_SPECIAL and k < KEY_SPECIAL + 512)
+
+func reset() -> void:
+	keys = DEFAULT_KEYS.duplicate()
+
+## Problems list: duplicate keys across actions, unknown
+## keycodes. Empty means clean. Local divergence 2026-12-16:
+## vendored original accepted any integer silently.
+func validate() -> Array:
+	var problems := []
+	var seen := {}
+	for action in keys:
+		var k: int = int(keys[action])
+		if k != KEY_NONE and not _keycode_valid(k):
+			problems.append("%s: unknown keycode %d" % [action, k])
+		elif k != KEY_NONE and seen.has(k):
+			problems.append("%s duplicates %s" % [action, seen[k]])
+		else:
+			seen[k] = action
+	return problems
+
 func save(path: String = PATH) -> bool:
 	var data := {}
 	for action in keys:
@@ -36,7 +67,20 @@ func load_bindings(path: String = PATH) -> bool:
 	var data := AtomicJson.read(path)
 	if data.is_empty():
 		return false
-	for action in data:
-		if keys.has(action):
-			keys[action] = int(data[action])
+	# Sanitize: unknown keycodes and duplicates fall back to
+	# defaults, first action in dict order keeps the key.
+	var used := {}
+	for action in keys:
+		if not data.has(action):
+			used[int(keys[action])] = action
+	for action in keys:
+		if not data.has(action):
+			continue
+		var k := int(data[action])
+		if k == KEY_NONE or not _keycode_valid(k) \
+				or used.has(k):
+			keys[action] = DEFAULT_KEYS[action]
+		else:
+			keys[action] = k
+		used[int(keys[action])] = action
 	return true

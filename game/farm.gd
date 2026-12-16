@@ -1251,9 +1251,7 @@ func _process(delta: float) -> void:
 			_apply_pond(pond.tick(delta * 1000.0))
 	elif pond != null and pond.state() == "idle":
 		_fish_anchor = Vector3.INF
-		if tool and tool_name == "fishing_rod" and tool_t > 10.0:
-			tool.visible = false ## pole never sticks after fishing
-			tool_t = 0.0
+		_cleanup_fishing()
 	_animate_bobber()
 	for j in pest_nodes.size():
 		if pest_nodes[j]:
@@ -2136,6 +2134,21 @@ func _show_bag(mode: String = "bag") -> void:
 
 ## Bobber: gentle bob while waiting, dunk on bite, thrash while
 ## reeling. Reel bar shows hold progress.
+## After use: pole, line, bobber, shadow, jump, ripples, bar
+## all gone. Nothing fishing-shaped left behind (Micheal).
+func _cleanup_fishing() -> void:
+	_pole_lift = 0.0
+	if tool and tool_name == "fishing_rod":
+		tool.visible = false
+		tool_t = 0.0
+	for node in [bobber, line_mesh, fish_shadow, fish_jump]:
+		if node:
+			node.visible = false
+	for ring in ripples:
+		ring.visible = false
+	if reel_bar:
+		reel_bar.visible = false
+
 func _animate_bobber() -> void:
 	if bobber == null or pond == null:
 		return
@@ -2161,7 +2174,13 @@ func _animate_bobber() -> void:
 					Color.WHITE.lerp(Color(1.0, 0.2, 0.15),
 						tension))
 	_pond_haptics(st)
+	if line_mesh:
+		line_mesh.visible = bobber.visible
 	if not bobber.visible:
+		if fish_shadow:
+			fish_shadow.visible = false
+		if fish_jump:
+			fish_jump.visible = false
 		return
 	var pier: Dictionary = layout.get("pier", {})
 	var landing: Vector2 = pier.get("landing", Vector2.ZERO)

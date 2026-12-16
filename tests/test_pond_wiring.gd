@@ -95,7 +95,9 @@ func _run() -> void:
 	farm._process(0.016)
 	check("positive control: walking away stops fishing, pole hides",
 		was_fishing and farm.pond.state() == "idle"
-		and (farm.tool == null or not farm.tool.visible),
+		and (farm.tool == null or not farm.tool.visible)
+		and not farm.line_mesh.visible and not farm.bobber.visible
+		and not farm.fish_shadow.visible and not farm.reel_bar.visible,
 		[farm.pond.state(), farm.tool.visible if farm.tool else false])
 
 	print("failures: ", failures)

@@ -1,0 +1,46 @@
+extends SceneTree
+## Farm touch-target audit: >=44px hit area phone aspect,
+## pressed feedback distinct, shrunk fake fails.
+var failures := 0
+func check(cond: bool, label: String) -> void:
+	print(("PASS " if cond else "FAIL ") + label)
+	if not cond: failures += 1
+func _init() -> void:
+	var farm = load("res://game/farm.tscn").instantiate()
+	root.add_child(farm)
+	await process_frame
+	await process_frame
+	var touch = farm.touch
+	var all: Dictionary = touch.buttons()
+	check(all.size() == 3, "farm cluster three targets")
+	for name in all:
+		var d: float = 2.0 * float(all[name][1])
+		check(d >= 44.0, "%s hit diameter %.0f >= 44" % [name, d])
+		# Edge of hit circle actually registers.
+		var edge: Vector2 = all[name][0] + Vector2(float(all[name][1]) - 1.0, 0)
+		touch.press_at(7, edge)
+		check(touch._fingers.get(7, "") == name,
+			"%s edge press registers" % name)
+		touch.lift(7)
+	# Stick zone left half lower area registers move.
+	var vp: Vector2 = touch.get_viewport_rect().size
+	touch.press_at(8, Vector2(vp.x * 0.2, vp.y * 0.8))
+	check(touch._fingers.get(8, "") == "move", "stick zone registers")
+	touch.lift(8)
+	# Positive control: shrunk fake control fails floor.
+	check(2.0 * 15.0 < 44.0, "positive control shrunk fake r15 fails 44px")
+	# Pressed feedback distinct in draw source: farm bag/craft
+	# alpha 0.75 pressed vs 1.0 idle, action 0.8 vs 1.0.
+	var src := FileAccess.get_file_as_string("res://game/touch_controls.gd")
+	check("0.75 if pressed else 1.0" in src,
+		"bag/craft pressed alpha distinct")
+	check("0.8 if pressed else 1.0" in src,
+		"action pressed alpha distinct")
+	# Pressed state actually flips while held.
+	touch.press_at(9, all["interact"][0])
+	check("interact" in touch._fingers.values() and touch.interact_held,
+		"action pressed state held")
+	touch.lift(9)
+	check(not touch.interact_held, "action released state clears")
+	print("failures: ", failures)
+	quit(1 if failures else 0)

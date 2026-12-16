@@ -154,5 +154,16 @@ func _init() -> void:
 		and Epic.best_rod(Epic.wiped_rod_state().has_epic_rod,
 			Epic.wiped_rod_state().has_heartwood_rod, "twig") == "twig",
 		[meta.has_epic_rod, saved.get("has_epic_rod")])
+	check("tier4 gate heartwood+epic only, epic out-rates",
+		not Epic.tier4_reachable("twig")
+		and not Epic.tier4_reachable("reed")
+		and not Epic.tier4_reachable("ironwood")
+		and Epic.tier4_reachable("heartwood")
+		and Epic.tier4_reachable("epic")
+		and not Epic.tier4_roll("twig", 0.0).ok
+		and Epic.tier4_roll("heartwood", 0.1).fish_id == "nightmare_pike"
+		and Epic.tier4_roll("epic", 0.9).fish_id == "gloom_sturgeon"
+		and Epic.tier4_rate("epic") > Epic.tier4_rate("heartwood")
+		and Epic.tier4_rate("twig") == 0.0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

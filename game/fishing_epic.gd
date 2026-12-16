@@ -184,3 +184,28 @@ static func season_reset_rod_state(state: Dictionary) -> Dictionary:
 
 static func wiped_rod_state() -> Dictionary:
 	return rod_state(false, false)
+
+## Tier-4 catch gate: heartwood drop and gift epic only.
+## Shop rods refuse even on a forced winning roll.
+static func tier4_reachable(rod_id: String) -> bool:
+	return rod_id in [HEARTWOOD_ROD_ID, EPIC_ROD_ID]
+
+static func tier4_roll(rod_id: String, roll: float) -> Dictionary:
+	if not tier4_reachable(rod_id):
+		return {"ok": false, "reason": "rod_too_weak", "fish_id": ""}
+	var total := 0.0
+	for fish_id in TIER4_FISH:
+		total += float(TIER4_FISH[fish_id]["pond_weight"])
+	var pick := clampf(roll, 0.0, 0.999999) * total
+	for fish_id in TIER4_FISH:
+		pick -= float(TIER4_FISH[fish_id]["pond_weight"])
+		if pick < 0.0:
+			return {"ok": true, "reason": "", "fish_id": fish_id}
+	return {"ok": true, "reason": "", "fish_id": "gloom_sturgeon"}
+
+## Effective tier-4 rate per hour proxy: casts scale with wait,
+## land rate with reel speed. Epic out-rates heartwood.
+static func tier4_rate(rod_id: String) -> float:
+	if not tier4_reachable(rod_id):
+		return 0.0
+	return reel_speed(rod_id) / bite_wait_mult(rod_id)

@@ -122,8 +122,7 @@ func best_weapon() -> Resource:
 
 func refresh_label() -> void:
 	if _label and abilities:
-		_label.text = "%s  %d HP\n%s" % [rival_name, int(ceil(health)),
-			str(best_weapon().title)]
+		_label.text = "%s  %d HP" % [rival_name, int(ceil(health))]
 
 func refresh_weapon_visual() -> void:
 	var shown := str(best_weapon().title)

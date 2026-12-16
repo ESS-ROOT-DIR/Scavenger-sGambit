@@ -58,3 +58,7 @@ the next sync from the toolbox knows what diverged and why.
   divergence 2026-12-16: fat-finger scrollbar via
   game/fat_scrollbar.gd (48px, matches main HUD panel), panel
   fit subtracts bar width so content does not run under it.
+- addons/input/bindings.gd local divergence 2026-12-16:
+  DEFAULT_KEYS + reset() + validate() (duplicate/unknown
+  keycode detection), load_bindings sanitizes corrupt and
+  duplicate binds to defaults instead of accepting any int.
