@@ -79,8 +79,6 @@ func _show_menu() -> void:
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
 			db.icon = load("res://assets/icons/lock.png")
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			b.expand_icon = true
 			db.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			db.expand_icon = true
 		db.disabled = not unlocked
