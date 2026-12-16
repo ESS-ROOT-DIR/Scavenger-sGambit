@@ -13,6 +13,7 @@ var status: Label
 ## top HUD carries seed count, blue water bar, hoe timer bar.
 var hand_seed := "herb"
 var hud_seed: Label
+var shop_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
@@ -522,9 +523,14 @@ func _build_ui() -> void:
 		if farm_pc == null or farm_pc.mode == "farm":
 			cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
+	shop_b = Button.new()
+	shop_b.position = Vector2(980, 20)
+	shop_b.add_theme_font_size_override("font_size", 22)
+	shop_b.pressed.connect(func() -> void: _show_bag("shop"))
+	ui.add_child(shop_b)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
-	test_b.position = Vector2(1120, 20)
+	test_b.position = Vector2(1120, 70)
 	test_b.pressed.connect(_toggle_test_mode)
 	ui.add_child(test_b)
 	var b := Button.new()
@@ -603,6 +609,8 @@ func _refresh_hud() -> void:
 	if hud_water:
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
+	if shop_b:
+		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -1179,7 +1187,7 @@ func _sync_bait() -> void:
 	meta.bait = pond.bait_count("worm")
 
 var bag_panel: PanelContainer
-func _show_bag() -> void:
+func _show_bag(mode: String = "bag") -> void:
 	if bag_panel and bag_panel.visible:
 		bag_panel.visible = false
 		return
@@ -1191,10 +1199,11 @@ func _show_bag() -> void:
 	var vbox := VBoxContainer.new()
 	bag_panel.add_child(vbox)
 	var title := Label.new()
-	title.text = "Bag. Click a seed: it stays in your hand."
+	title.text = "🛒 Shop. 🪙 %d gold  💎 %d shards  🔥 %d embers" % [meta.gold, meta.shards, meta.embers] if mode == "shop" else "🎒 Bag. Click a seed: it stays in your hand."
 	title.add_theme_font_size_override("font_size", 22)
 	vbox.add_child(title)
 	var grid := GridContainer.new()
+	grid.visible = mode == "bag"
 	grid.columns = 3
 	vbox.add_child(grid)
 	for kind in SEED_TYPES:
@@ -1219,8 +1228,8 @@ func _show_bag() -> void:
 		meta.water_can, meta.water_can_capacity()]
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
-	for row in gear_ui.bait_rows({"shards": meta.shards,
-			"gold": meta.gold, "embers": meta.embers}):
+	for row in (gear_ui.bait_rows({"shards": meta.shards,
+			"gold": meta.gold, "embers": meta.embers}) if mode == "shop" else []):
 		var bait_b := Button.new()
 		var bait_id := str(row["id"])
 		bait_b.text = "Buy %s x5 \u2014 %d %s (have %d, stock %d)%s" % [
@@ -1262,7 +1271,8 @@ func _show_bag() -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
-	vbox.add_child(bread_b)
+	if mode == "bag":
+		vbox.add_child(bread_b)
 	var grub_b := Button.new()
 	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
 		int(meta.fish_stock.get("eel", 0)), pond.bait_count("glow_grub")]
@@ -1276,10 +1286,11 @@ func _show_bag() -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
-	vbox.add_child(grub_b)
+	if mode == "bag":
+		vbox.add_child(grub_b)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Gold + shards, reasonable both.
-	if meta.can_tier == 0 and not meta.has_epic_hoe:
+	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
 		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d shards%s" % [
 			BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS,
@@ -1300,7 +1311,7 @@ func _show_bag() -> void:
 			_refresh_hud()
 			_say("Big watering can yours: 9 slots. Refill at the pond."))
 		vbox.add_child(bucket_b)
-	if meta.hoe_tier == 0 and not meta.has_epic_hoe:
+	if mode == "shop" and meta.hoe_tier == 0 and not meta.has_epic_hoe:
 		var hoe_b := Button.new()
 		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d shards%s" % [
 			SHOP_HOE_GOLD, SHOP_HOE_SHARDS,
@@ -1331,8 +1342,9 @@ func _show_bag() -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Fertilizer bag yours (%d). Use button on a watered plot." % meta.fertilizer))
-	vbox.add_child(fert_b)
-	if meta.meals > 0:
+	if mode == "shop":
+		vbox.add_child(fert_b)
+	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals
 		meal_b.pressed.connect(func() -> void:
@@ -1341,4 +1353,60 @@ func _show_bag() -> void:
 			bag_panel.visible = false
 			_say("Ate a meal. Meals left %d" % meta.meals))
 		vbox.add_child(meal_b)
+	if mode == "bag" and _test_mode:
+		# Dev creative menu: click adds one to the actual bag.
+		var dev_title := Label.new()
+		dev_title.text = "🧪 Creative (test mode): click = +1 to bag"
+		vbox.add_child(dev_title)
+		var dev_grid := GridContainer.new()
+		dev_grid.columns = 4
+		vbox.add_child(dev_grid)
+		var dev_items: Array = []
+		for kind in SEED_TYPES:
+			dev_items.append([SEED_ICONS[kind] + " " + kind, "crop", kind])
+		for fish_id in ["minnow", "perch", "carp", "eel", "catfish", "ember_koi"]:
+			dev_items.append(["🐟 " + fish_id, "fish", fish_id])
+		for bait_id in ["worm", "bread", "glow_grub", "koi_lure"]:
+			dev_items.append(["🪱 " + bait_id, "bait", bait_id])
+		dev_items.append(["🌱 seed", "seed", ""])
+		dev_items.append(["🍲 meal", "meal", ""])
+		dev_items.append(["🧪 potion", "potion", ""])
+		dev_items.append(["💩 fertilizer", "fertilizer", ""])
+		dev_items.append(["🪙 gold +10", "gold", ""])
+		dev_items.append(["💎 shards +10", "shards", ""])
+		dev_items.append(["🔥 embers +10", "embers", ""])
+		for item in dev_items:
+			var dev_b := Button.new()
+			dev_b.text = "+1 " + str(item[0])
+			var cat: String = item[1]
+			var id: String = item[2]
+			dev_b.pressed.connect(func() -> void:
+				match cat:
+					"crop":
+						meta.crop_stock[id] = int(meta.crop_stock.get(id, 0)) + 1
+						if id == "herb":
+							meta.farm_herbs += 1
+					"fish":
+						meta.fish_stock[id] = int(meta.fish_stock.get(id, 0)) + 1
+					"bait":
+						pond.bait_stock.add(id, 1)
+						_sync_bait()
+					"seed":
+						meta.seeds += 1
+					"meal":
+						meta.meals += 1
+					"potion":
+						meta.potions += 1
+					"fertilizer":
+						meta.fertilizer += 1
+					"gold":
+						meta.gold += 10
+					"shards":
+						meta.shards += 10
+					"embers":
+						meta.embers += 10
+				meta.save_meta()
+				_refresh_hud()
+				_say("Creative +1 %s in bag" % id if id != "" else "Creative added"))
+			dev_grid.add_child(dev_b)
 	ui.add_child(bag_panel)
