@@ -767,7 +767,7 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = (("Meal duration tripled to 90 min, death only. +%d shards." % int(result.get("shards", 0)))
+		hud_prompt.text = (("Meal duration tripled to 75 min, death only. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "meal_boost"
 			else ("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "fishing_boost"

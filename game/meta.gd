@@ -426,7 +426,7 @@ func claim_ad_reward(placement_id: String, context: String,
 			gems += int(result["amount"])
 		elif str(result["currency"]) == "meal_boost":
 			if active_food != "":
-				active_food_until = now + 5400
+				active_food_until = now + 4500
 				active_food_death_only = true
 			else:
 				meal_double_ready = true

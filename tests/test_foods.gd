@@ -15,7 +15,7 @@ func _init() -> void:
 		and b.haste < r.haste and r.haste < l.haste)
 	check("duration base 25 ad 90, stats never double",
 		Foods.BASE_DURATION_SEC == 1500
-		and Foods.AD_DURATION_SEC == 5400
+		and Foods.AD_DURATION_SEC == 4500
 		and Foods.effect("legendary").damage == 0.30)
 	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
 	check("craft needs furnace and ingredients",

@@ -22,7 +22,7 @@ claims left today before any tap:
   rod and bait multipliers.
 - Farm meal duration: `▶ Ad: triple meal duration` (2/day).
   Food eaten only at the farm, 25 minute clock, match-only.
-  Ad extends to 90 minutes and then only death removes it.
+  Ad extends to 75 minutes and then only death removes it.
   Stats never double; best food gives best stats.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is

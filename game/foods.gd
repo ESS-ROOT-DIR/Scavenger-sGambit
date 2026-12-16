@@ -2,7 +2,7 @@ extends RefCounted
 ## Crafted foods (Micheal 2026-12-16): basic, rare, legendary.
 ## Eaten only at the farm, 25 minute clock begins. Affects
 ## matches only, strength climbs by tier, best food best stats
-## period. Ad triples duration to 90 minutes and then only
+## period. Ad triples duration to 75 minutes and then only
 ## death removes it. Stats never double. One active food.
 
 const TIERS := {
@@ -15,7 +15,7 @@ const TIERS := {
 		"embers": 10},
 }
 const BASE_DURATION_SEC := 1500
-const AD_DURATION_SEC := 5400
+const AD_DURATION_SEC := 4500
 const ORDER := ["basic", "rare", "legendary"]
 
 static func effect(tier: String) -> Dictionary:
@@ -40,4 +40,4 @@ static func describe(tier: String, ad_extended: bool = false) -> String:
 		str(t["title"]), roundi(float(e["damage"]) * 100.0),
 		roundi(float(e["heal"]) * 100.0),
 		roundi(float(e["haste"]) * 100.0),
-		"90 min, removed only by death" if ad_extended else "25 min"]
+		"75 min, removed only by death" if ad_extended else "25 min"]
