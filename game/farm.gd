@@ -35,7 +35,7 @@ var _refresh_clock := 0.0
 
 func _ready() -> void:
 	meta.load_meta()
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 	while meta.farm_plots.size() < meta.plot_count:
@@ -88,6 +88,7 @@ func _build_world() -> void:
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
 	_build_mailbox()
+	_build_dressing()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
 		if item["kind"] == "tree":
 			_tree(item["at"], float(item["scale"]))
@@ -194,6 +195,82 @@ func _build_mailbox() -> void:
 	_box(Vector3(mailbox_pos.x, y + 1.15, mailbox_pos.z), Vector3(0.9, 0.55, 0.6),
 		Color(0.85, 0.2, 0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35, 0.4, 0.5), false, "stone")
 
+## Sexy farm dressing: grass tufts, flowers, bushes, path stones,
+## extra trees round the rim. Seeded, keepouts respected by hand.
+func _build_dressing() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(meta.world_seed) ^ 0xFA12
+	var leaf := Textures.material("leaf", Color(0.3, 0.68, 0.3), 0.8)
+	var leaf2 := Textures.material("leaf", Color(0.45, 0.78, 0.35), 0.8)
+	var stone := Textures.material("stone", Color(0.62, 0.6, 0.55), 0.8)
+	var flower_cols := [Color(0.95, 0.55, 0.7), Color(0.98, 0.85, 0.35),
+		Color(0.75, 0.6, 0.95), Color(0.98, 0.95, 0.9)]
+	var centers := [FarmLayout.POND_AT, FarmLayout.FIELD_AT, FarmLayout.SPAWN_AT,
+		FarmLayout.hut_at(), FarmLayout.forge_at()]
+	var placed := 0
+	var tries := 0
+	while placed < 420 and tries < 3000:
+		tries += 1
+		var p := Vector2(rng.randf_range(-37, 37), rng.randf_range(-37, 37))
+		var clear := true
+		for c in centers:
+			if p.distance_to(c) < 7.0:
+				clear = false
+		if not clear:
+			continue
+		var y: float = terrain.height_at(p.x, p.y)
+		if y < -0.2:
+			continue
+		var roll := rng.randf()
+		var m := MeshInstance3D.new()
+		if roll < 0.62: # grass tuft
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.02
+			cone.bottom_radius = rng.randf_range(0.16, 0.3)
+			cone.height = rng.randf_range(0.35, 0.7)
+			cone.radial_segments = 6
+			m.mesh = cone
+			m.material_override = leaf if placed % 2 == 0 else leaf2
+			m.position = Vector3(p.x, y + cone.height * 0.5, p.y)
+		elif roll < 0.8: # flower
+			var ball := SphereMesh.new()
+			ball.radius = 0.11
+			ball.height = 0.16
+			ball.radial_segments = 8
+			ball.rings = 4
+			m.mesh = ball
+			m.material_override = Textures.material("cloth",
+				flower_cols[placed % flower_cols.size()], 0.8)
+			m.position = Vector3(p.x, y + 0.32, p.y)
+		elif roll < 0.93: # bush
+			var ball := SphereMesh.new()
+			ball.radius = rng.randf_range(0.45, 0.8)
+			ball.height = ball.radius * 1.3
+			ball.radial_segments = 10
+			ball.rings = 6
+			m.mesh = ball
+			m.material_override = leaf2
+			m.position = Vector3(p.x, y + ball.radius * 0.55, p.y)
+		else: # path stone
+			var ball := SphereMesh.new()
+			ball.radius = rng.randf_range(0.25, 0.45)
+			ball.height = ball.radius * 0.7
+			ball.radial_segments = 8
+			ball.rings = 5
+			m.mesh = ball
+			m.material_override = stone
+			m.position = Vector3(p.x, y + 0.05, p.y)
+		m.rotation.y = rng.randf() * TAU
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		placed += 1
+	for i in 26: # rim trees, fake forest wall
+		var a := TAU * float(i) / 26.0 + rng.randf_range(-0.06, 0.06)
+		var r := rng.randf_range(33.0, 37.5)
+		var p := Vector2(cos(a) * r, sin(a) * r)
+		_tree(Vector3(p.x, terrain.height_at(p.x, p.y), p.y),
+			rng.randf_range(1.2, 1.9))
+
 func _tree(at: Vector3, s: float) -> void:
 	var trunk_h := 2.2 * s
 	var trunk := MeshInstance3D.new()
@@ -282,6 +359,8 @@ func _water_mat(color: Color) -> StandardMaterial3D:
 func _build_player() -> void:
 	player = preload("res://game/player.gd").new()
 	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
+	player.allow_climb = false
+	player.floor_max_angle = deg_to_rad(42.0) # walk slopes and ramps
 	add_child(player)
 	cam = Camera3D.new()
 	add_child(cam)
@@ -327,8 +406,10 @@ func _process(delta: float) -> void:
 	if player.position.y < -6.0:
 		player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 		player.velocity = Vector3.ZERO
-	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
-	cam.look_at(player.position + Vector3.UP)
+	var target := player.position + Vector3(0, 1.4, 0)
+	var desired := player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
+	cam.position = _camera_clear(target, desired, delta)
+	cam.look_at(target)
 	for i in crop_nodes.size():
 		if crop_nodes[i]:
 			FarmVisuals.animate_crop(crop_nodes[i], _t, float(i) * 1.7)
@@ -339,6 +420,21 @@ func _process(delta: float) -> void:
 	if _refresh_clock >= 5.0:
 		_refresh_clock = 0.0
 		_refresh_crops()
+
+## Pull camera inside walls/roofs so interiors are visible.
+var _cam_pos := Vector3.ZERO
+func _camera_clear(target: Vector3, desired: Vector3, delta: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(target, desired, 1)
+	var hit := space.intersect_ray(query)
+	var goal := desired
+	if not hit.is_empty():
+		var d := target.distance_to(hit.position)
+		goal = target + (desired - target).normalized() * clampf(d - 0.35, 1.8, cam_dist)
+	if _cam_pos == Vector3.ZERO:
+		_cam_pos = goal
+	_cam_pos = _cam_pos.lerp(goal, minf(delta * 10.0, 1.0))
+	return _cam_pos
 
 func _say(t: String) -> void:
 	status.text = "Homestead Farm\n" + t

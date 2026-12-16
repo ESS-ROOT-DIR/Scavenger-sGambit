@@ -21,6 +21,7 @@ const DASH_COOLDOWN := 1.0
 
 var move_input := Vector2.ZERO
 var climbing := false
+var allow_climb := true ## farm sets false: slopes/ramps yes, walls no
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var spin_offset := 0.0
@@ -141,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	dashing = _dash_left > 0.0
 	# Climb: pushing into a climbable wall goes up it.
 	climbing = false
-	if is_on_wall() and move_input.length() > 0.3:
+	if allow_climb and is_on_wall() and move_input.length() > 0.3:
 		for i in get_slide_collision_count():
 			var collider := get_slide_collision(i).get_collider()
 			if collider != null and collider.is_in_group("climbable"):

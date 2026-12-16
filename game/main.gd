@@ -1239,11 +1239,22 @@ func _process(delta: float) -> void:
 	var shake_offset := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
 	_update_camera(shake_offset)
 
+var _cam_pos := Vector3.ZERO
 func _update_camera(shake_offset: Vector3) -> void:
 	var target := _player.global_position + Vector3(0, 1.6, 0)
 	var offset := Vector3(sin(_cam_yaw) * cos(_cam_pitch), sin(_cam_pitch),
 		cos(_cam_yaw) * cos(_cam_pitch)) * _cam_dist
-	_camera.global_position = target + offset + shake_offset
+	var desired := target + offset
+	# Pull inside walls/roofs so building interiors are visible.
+	var query := PhysicsRayQueryParameters3D.create(target, desired, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var d := target.distance_to(hit.position)
+		desired = target + offset.normalized() * clampf(d - 0.35, 1.8, _cam_dist)
+	if _cam_pos == Vector3.ZERO:
+		_cam_pos = desired
+	_cam_pos = _cam_pos.lerp(desired, 0.35)
+	_camera.global_position = _cam_pos + shake_offset
 	_camera.look_at(target)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1675,9 +1686,14 @@ func _apply_meal() -> void:
 	_meal_damage_bonus = 0.0
 	_meal_heal_bonus = 0.0
 	var pct := _affix_pct(_meta.meal_affix)
-	if _meta.meal_affix.begins_with("of_embers"):
+	if _meta.meal_affix.begins_with("of_embers") or _meta.meal_affix.begins_with("of_thorns") or _meta.meal_affix.begins_with("of_ash"):
 		_meal_damage_bonus = pct
-	elif _meta.meal_affix.begins_with("of_the_furnace"):
+	elif _meta.meal_affix.begins_with("of_haste"):
+		_elixir_haste = pct
+	elif _meta.meal_affix.begins_with("of_fortune"):
+		_meal_damage_bonus = pct * 0.5
+		_meal_heal_bonus = pct * 0.5
+	else:
 		_meal_heal_bonus = pct
 	_player_health.health = minf(_max_health,
 		_player_health.health + _max_health * 0.2)
