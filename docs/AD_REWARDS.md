@@ -27,7 +27,8 @@ never farm speed-ups (charter rules 1-5).
 
 ## Dev stage
 
-No ad SDK yet. In dev/test mode, clicking a hook grants the
+No ad SDK yet. During the dev stage (any debug build, or
+test/dev mode), clicking a hook actually grants the
 reward through the exact same claim gate a real rewarded
 callback will use, with a `dev:` impression id. Caps, cooldowns,
 context, and idempotency all apply, so the dev path is wired the

@@ -732,7 +732,9 @@ func _build_ui() -> void:
 ## Dev/test mode: claims through the same gate with a dev
 ## impression, so the path is exercised exactly as shipped.
 func _on_ad_hook(placement_id: String) -> void:
-	if not _test_mode:
+	# Dev stage: clicking actually rewards. Any debug build or
+	# Test Mode counts as dev; release builds wait for the SDK.
+	if not (_test_mode or OS.is_debug_build()):
 		if hud_prompt:
 			hud_prompt.text = "Ads are not wired yet. No reward taken."
 		return

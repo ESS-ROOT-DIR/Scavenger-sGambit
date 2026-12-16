@@ -3520,7 +3520,7 @@ func _end_run(victory: bool) -> void:
 	for placement_id in (["results_gold", "results_gems"] if victory else []):
 		var pid: String = placement_id
 		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
-			if not _dev_mode:
+			if not (_dev_mode or OS.is_debug_build()):
 				_show_toast("Ads are not wired yet. No reward taken.")
 				return
 			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
