@@ -3020,6 +3020,7 @@ func _end_run(victory: bool) -> void:
 		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed)]
 	summary.add_theme_font_size_override("font_size", 22)
+	_panel_button("Leave match - Hub", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_panel_button("Respawn - choose archetype/seed", true, _reset_run.bind(true))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
