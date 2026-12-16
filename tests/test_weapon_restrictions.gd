@@ -34,5 +34,7 @@ func _init() -> void:
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("craft gate wired",
 		main_text.contains("WeaponRestrictions.can_use"))
+	check("tank dash cooldown slower 1.8x",
+		main_text.contains('1.8 if _class_id == "shield"'))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
