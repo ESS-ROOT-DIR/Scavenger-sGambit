@@ -1878,9 +1878,6 @@ func _show_settings_panel() -> void:
 	_panel_button("Dev: %s" % "ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"), true, func() -> void:
 		_toggle_dev_mode()
 		_show_settings_panel())
-	_panel_button("Difficulty: %s" % Meta.DIFFICULTY_NAMES[_meta.difficulty], true, func() -> void:
-		_meta.cycle_difficulty()
-		_show_settings_panel())
 	_panel_button("Random seed", true, func() -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
