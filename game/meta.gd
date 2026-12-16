@@ -429,7 +429,7 @@ func claim_ad_reward(placement_id: String, context: String,
 			gems += int(result["amount"])
 		elif str(result["currency"]) == "meal_boost":
 			if active_food != "":
-				active_food_until = now + (13500 if endless_food_bonus else 4500)
+				active_food_until = now + 4500
 				active_food_death_only = true
 			else:
 				meal_double_ready = true
@@ -448,8 +448,8 @@ func claim_ad_reward(placement_id: String, context: String,
 		save_meta()
 	return result
 
-## Endless mode achievement (~1h skilled feat) grants the food
-## length bonus permanently. Idempotent.
+## Endless mode achievement (~1h skilled feat) grants eating
+## anytime, in matches or endless, permanently. Idempotent.
 func grant_endless_food_bonus() -> bool:
 	if endless_food_bonus:
 		return false

@@ -1948,7 +1948,9 @@ func _eat_food(tier: String) -> void:
 		return
 	_meta.food_stock[tier] = int(_meta.food_stock[tier]) - 1
 	_meta.active_food = tier
-	_meta.active_food_doubled = _meta.meal_double_ready
+	_meta.active_food_death_only = _meta.meal_double_ready
+	_meta.active_food_until = int(Time.get_unix_time_from_system()) \
+		+ Foods.duration_sec(_meta.meal_double_ready)
 	_meta.meal_double_ready = false
 	_meta.save_meta()
 	_apply_food_buff()
@@ -2068,6 +2070,15 @@ func _show_farm() -> void:
 		_meta.meals -= 1
 		_meta.save_meta()
 		_apply_meal())
+	if _meta.endless_food_bonus:
+		for tier in Foods.ORDER:
+			var food_tier: String = tier
+			_panel_button("Eat %s anytime (x%d) - %s" % [
+				str(Foods.TIERS[food_tier]["title"]),
+				int(_meta.food_stock.get(food_tier, 0)),
+				Foods.describe(food_tier, _meta.meal_double_ready)],
+				int(_meta.food_stock.get(food_tier, 0)) > 0 and _started,
+				func() -> void: _eat_food(food_tier))
 	_panel_button("Use loadout potion (%d loaded)" % _meta.loadout.count("potion"),
 		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
 	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],

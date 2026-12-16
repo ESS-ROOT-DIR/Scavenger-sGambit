@@ -16,14 +16,10 @@ const TIERS := {
 }
 const BASE_DURATION_SEC := 1500
 const AD_DURATION_SEC := 4500
-## Endless achievement (~1h skilled feat): +length bonus to
-## all foods, same as ad boost. Base 75, ad triples to 225.
-const ENDLESS_DURATION_SEC := 4500
-const ENDLESS_AD_DURATION_SEC := 13500
-
-static func duration_sec(endless_bonus: bool, ad: bool) -> int:
-	if endless_bonus:
-		return ENDLESS_AD_DURATION_SEC if ad else ENDLESS_DURATION_SEC
+## Endless achievement reward is eating anytime, in matches or
+## endless (Micheal 2026-12-16). Duration stays 25, ad 75.
+## No 225.
+static func duration_sec(ad: bool) -> int:
 	return AD_DURATION_SEC if ad else BASE_DURATION_SEC
 const ORDER := ["basic", "rare", "legendary"]
 
