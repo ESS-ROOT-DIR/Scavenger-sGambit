@@ -24,6 +24,7 @@ const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Meta := preload("res://game/meta.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
+const Foods := preload("res://game/foods.gd")
 const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
@@ -1910,10 +1911,11 @@ func _build_homestead() -> void:
 		root.add_child(sprout)
 
 func _clear_act_buffs() -> void:
-	_meal_damage_bonus = 0.0
-	_meal_heal_bonus = 0.0
+	# Food buff lasts until death or last act (Micheal
+	# 2026-12-16): act changes keep it, _end_run clears it.
 	_elixir_damage_bonus = 0.0
 	_elixir_haste = 0.0
+	_apply_food_buff()
 	_class_zones.clear()
 	_star_timer = 8.0
 	_phantom_veil = 0.0
@@ -1928,6 +1930,29 @@ func _affix_pct(affix: String) -> float:
 	if at < 0:
 		return 0.0
 	return float(affix.substr(at + 1).trim_suffix("%")) / 100.0
+
+## Tiered food buff, matches only, until death or last act.
+func _apply_food_buff() -> void:
+	var e := Foods.effect(_meta.active_food, _meta.active_food_doubled)
+	_meal_damage_bonus = float(e["damage"])
+	_meal_heal_bonus = float(e["heal"])
+	_elixir_haste = float(e["haste"])
+
+func _eat_food(tier: String) -> void:
+	if int(_meta.food_stock.get(tier, 0)) <= 0:
+		_show_toast("No %s in stock. Craft it at the furnace." % tier)
+		return
+	_meta.food_stock[tier] = int(_meta.food_stock[tier]) - 1
+	_meta.active_food = tier
+	_meta.active_food_doubled = _meta.meal_double_ready
+	_meta.meal_double_ready = false
+	_meta.save_meta()
+	_apply_food_buff()
+	_player_health.health = minf(_max_health,
+		_player_health.health + _max_health * 0.2)
+	_health = _player_health.health
+	_show_toast(Foods.describe(tier, _meta.active_food_doubled))
+	_panel.visible = false
 
 ## One food buff at a time, this act: eating replaces the old affix.
 func _apply_meal() -> void:
@@ -2039,6 +2064,13 @@ func _show_farm() -> void:
 		_meta.meals -= 1
 		_meta.save_meta()
 		_apply_meal())
+	for tier in Foods.ORDER:
+		var food_tier: String = tier
+		_panel_button("Eat %s (x%d) - %s" % [str(Foods.TIERS[food_tier]["title"]),
+			int(_meta.food_stock.get(food_tier, 0)),
+			Foods.describe(food_tier, _meta.meal_double_ready)],
+			int(_meta.food_stock.get(food_tier, 0)) > 0 and _started,
+			func() -> void: _eat_food(food_tier))
 	_panel_button("Use loadout potion (%d loaded)" % _meta.loadout.count("potion"),
 		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
 	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
@@ -3504,6 +3536,9 @@ func _end_run(victory: bool) -> void:
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
 		_meta.save_meta()
+	_meta.active_food = ""
+	_meta.active_food_doubled = false
+	_meta.save_meta()
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:

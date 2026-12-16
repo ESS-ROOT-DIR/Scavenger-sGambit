@@ -20,6 +20,10 @@ claims left today before any tap:
 - Farm fishing boost: `▶ Ad: 30 min fishing` (2/day, 1h
   cooldown). Max bite wait cut 50%, 30s cap to 15s before
   rod and bait multipliers.
+- Farm meal double: `▶ Ad: double meal effect` (2/day).
+  Doubles the eaten meal, or the next meal eaten. Foods are
+  basic/rare/legendary crafted tiers, match-only, lasting
+  until death or the last act.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
   decided. Nothing inside a live match, nothing on death.
@@ -30,7 +34,7 @@ claims left today before any tap:
 Ad gems total 44/day max, under one good match of placement
 payouts. Generous rewards stay soft (gold). Grants are gold or
 gems plus a small shard trickle (farm hooks +1, results +2,
-22/day max; charter rule 3 amended 2026-12-16): never power,
+24/day max; charter rule 3 amended 2026-12-16): never power,
 never friendship,
 never farm speed-ups (charter rules 1-5).
 

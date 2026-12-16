@@ -18,6 +18,7 @@ var ad_gold_b: Button
 var ad_gems_b: Button
 var ad_boost_b: Button
 var ad_fishing_b: Button
+var ad_meals_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
@@ -599,6 +600,11 @@ func _build_ui() -> void:
 	ad_fishing_b.add_theme_font_size_override("font_size", 20)
 	ad_fishing_b.pressed.connect(func() -> void: _on_ad_hook("farm_fishing"))
 	ui.add_child(ad_fishing_b)
+	ad_meals_b = Button.new()
+	ad_meals_b.position = Vector2(980, 262)
+	ad_meals_b.add_theme_font_size_override("font_size", 20)
+	ad_meals_b.pressed.connect(func() -> void: _on_ad_hook("farm_meals"))
+	ui.add_child(ad_meals_b)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
 	test_b.position = Vector2(1120, 70)
@@ -761,7 +767,9 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = (("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
+		hud_prompt.text = (("Meal effect doubled. +%d shards." % int(result.get("shards", 0)))
+			if str(result["currency"]) == "meal_boost"
+			else ("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "fishing_boost"
 			else ("Boost on: full can, half tend, 10 min. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "boost"
@@ -791,6 +799,8 @@ func _refresh_hud() -> void:
 		ad_boost_b.text = meta.ad_button_label("farm_boost")
 	if ad_fishing_b:
 		ad_fishing_b.text = meta.ad_button_label("farm_fishing")
+	if ad_meals_b:
+		ad_meals_b.text = meta.ad_button_label("farm_meals")
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -1742,6 +1752,29 @@ func _show_bag(mode: String = "bag") -> void:
 			bag_panel.visible = false
 			_say("Cooked a meal. Meals %d." % meta.meals))
 		vbox.add_child(cook_b)
+		var Foods := preload("res://game/foods.gd")
+		for tier in Foods.ORDER:
+			var food_tier: String = tier
+			var recipe: Dictionary = Foods.TIERS[food_tier]
+			var craft_b := Button.new()
+			craft_b.text = "🍽️ Craft %s — %d fish, %d herbs, %d embers (have %d)" % [
+				str(recipe["title"]), int(recipe["fish"]),
+				int(recipe["herbs"]), int(recipe["embers"]),
+				int(meta.food_stock.get(food_tier, 0))]
+			craft_b.pressed.connect(func() -> void:
+				if not Foods.can_craft(food_tier, meta.fish_total(),
+						meta.farm_herbs, meta.embers, meta.furnace):
+					_say("Need furnace and ingredients for %s." % str(recipe["title"]))
+					return
+				for i in int(recipe["fish"]):
+					meta.take_fish()
+				meta.farm_herbs -= int(recipe["herbs"])
+				meta.embers -= int(recipe["embers"])
+				meta.food_stock[food_tier] = int(meta.food_stock.get(food_tier, 0)) + 1
+				meta.save_meta()
+				bag_panel.visible = false
+				_say("Crafted %s. Eat it in a match; lasts until death or last act." % str(recipe["title"])))
+			vbox.add_child(craft_b)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Gold + shards, reasonable both.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:

@@ -5,7 +5,7 @@ extends RefCounted
 ## exact reward and claims left before the tap. Grants are gold or
 ## gems plus a small shard trickle (Micheal 2026-12-16): never
 ## power, never friendship. Shards stay unsold; ads are the one
-## capped exception, 22/day max across every hook.
+## capped exception, 24/day max across every hook.
 ##
 ## Anti-cheat, never cheat: only the ad SDK rewarded callback may
 ## claim, with its impression id. Impressions grant exactly once,
@@ -31,6 +31,10 @@ const PLACEMENTS := {
 	# wait cut 50% (30s cap becomes 15s before rod/bait mults).
 	"farm_fishing": {"context": "farm", "currency": "fishing_boost",
 		"amount": 1800, "shards": 1, "daily_cap": 2, "cooldown_sec": 3600},
+	# Meal double (Micheal 2026-12-16): doubles the effect of
+	# the eaten meal, or the next meal eaten.
+	"farm_meals": {"context": "farm", "currency": "meal_boost",
+		"amount": 1, "shards": 1, "daily_cap": 2, "cooldown_sec": 3600},
 	"results_gold": {"context": "results", "currency": "gold", "amount": 50, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},
 	"results_gems": {"context": "results", "currency": "gems", "amount": 8, "shards": 2,
@@ -47,7 +51,7 @@ static func new_state() -> Dictionary:
 
 static func placement_ok(p: Dictionary) -> bool:
 	return str(p.get("context", "")) in ALLOWED_CONTEXTS \
-		and str(p.get("currency", "")) in ["gold", "gems", "boost", "fishing_boost"] \
+		and str(p.get("currency", "")) in ["gold", "gems", "boost", "fishing_boost", "meal_boost"] \
 		and int(p.get("amount", 0)) > 0 \
 		and int(p.get("daily_cap", 0)) > 0
 
@@ -65,6 +69,9 @@ static func button_label(state: Dictionary, placement_id: String,
 	var p: Dictionary = PLACEMENTS.get(placement_id, {})
 	if p.is_empty():
 		return ""
+	if str(p["currency"]) == "meal_boost":
+		return "▶ Ad: double meal effect +%d 💎 shards (%d left today)" % [
+			int(p.get("shards", 0)), claims_left(state, placement_id, day_key)]
 	if str(p["currency"]) == "fishing_boost":
 		return "▶ Ad: %d min fishing, max wait half +%d 💎 shards (%d left today)" % [
 			int(p["amount"]) / 60, int(p.get("shards", 0)),

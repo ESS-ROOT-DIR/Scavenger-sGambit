@@ -1,0 +1,25 @@
+extends SceneTree
+const Foods := preload("res://game/foods.gd")
+var failures := 0
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+func _init() -> void:
+	var b := Foods.effect("basic")
+	var r := Foods.effect("rare")
+	var l := Foods.effect("legendary")
+	check("strength climbs basic rare legendary",
+		b.damage < r.damage and r.damage < l.damage
+		and b.heal < r.heal and r.heal < l.heal
+		and b.haste < r.haste and r.haste < l.haste)
+	check("ad double doubles effect",
+		Foods.effect("rare", true).damage == r.damage * 2.0)
+	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
+	check("craft needs furnace and ingredients",
+		not Foods.can_craft("basic", 5, 5, 5, false)
+		and Foods.can_craft("basic", 1, 0, 0, true)
+		and not Foods.can_craft("legendary", 3, 5, 9, true)
+		and Foods.can_craft("legendary", 3, 5, 10, true))
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
