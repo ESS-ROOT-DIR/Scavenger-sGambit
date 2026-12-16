@@ -84,5 +84,33 @@ func _init() -> void:
 		s2.state == "idle" and snapped.event in ["lost", "caught"],
 		snapped)
 
+	# Best fish on worst rod is impossible, upgrade flips it.
+	var twig_caught := 0
+	var reed_caught := 0
+	for seed_value in range(1, 21):
+		for rod in ["twig", "reed"]:
+			var sim = _session(seed_value * 31, rod)
+			guard = 0
+			while sim.state == "waiting" and guard < 400:
+				sim.tick(100.0)
+				guard += 1
+			sim.fish_id = "ember_koi"
+			sim.press_use()
+			guard = 0
+			var sim_result := {}
+			while sim.state == "reeling" and guard < 900:
+				sim.set_holding(not sim.struggling
+					and sim.tension < 85.0)
+				sim_result = sim.tick(50.0)
+				guard += 1
+			if sim_result.get("event", "") == "caught":
+				if rod == "twig":
+					twig_caught += 1
+				else:
+					reed_caught += 1
+	check("positive control: best fish impossible on twig, reed flips it",
+		twig_caught == 0 and reed_caught > 0,
+		[twig_caught, reed_caught])
+
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

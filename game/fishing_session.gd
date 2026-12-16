@@ -22,7 +22,7 @@ const BITE_MIN_MS := 5000.0
 const BITE_MAX_MS := 30000.0
 const ROD_WAIT_MULT := {"twig": 1.0, "reed": 0.7, "ironwood": 0.45}
 const ROD_REEL_SPEED := {"twig": 1.0, "reed": 1.35, "ironwood": 1.8}
-const REEL_BASE_SEC := [4.0, 10.0, 20.0] ## by fish rarity
+const REEL_BASE_SEC := [4.0, 11.0, 26.0] ## by fish rarity
 const REEL_MAX_SEC := 30.0
 const PITY_AFTER := 30 ## resolved casts without a koi stir the pond
 const PITY_MULT := 3.0 ## koi weight multiplier while stirred
@@ -233,10 +233,10 @@ func _tick_reel(step: float) -> Dictionary:
 	if _holding:
 		reel_progress += step / 1000.0 * speed / reel_seconds
 		tension += step / 1000.0 * (struggle_load if struggling
-			else calm_load) / speed
+			else calm_load) / (speed * speed)
 	else:
 		reel_progress = maxf(reel_progress
-			- step / 1000.0 * 0.008 * float(rarity + 1), 0.0)
+			- step / 1000.0 * [0.008, 0.02, 0.045][rarity], 0.0)
 		tension = maxf(tension - step / 1000.0 * shed, 0.0)
 	if tension >= 100.0:
 		return _resolve(false)
