@@ -9,6 +9,7 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const SettingsUI := preload("res://addons/save/settings_ui.gd")
 const ControlsPanel := preload("res://game/controls_panel.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
+const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 
 var _ui: Control
 var _bindings_ui: Control
@@ -29,6 +30,10 @@ func _ready() -> void:
 	_bindings_ui.bind(_bindings, _pad)
 	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
 	_bindings_ui.closed.connect(_close_controls)
+	var cd_row := CooldownSettingsRow.new()
+	cd_row.position = Vector2(40, 620)
+	cd_row.changed.connect(func(cfg): cfg.save())
+	add_child(cd_row)
 	_ui.open()
 
 func _open_controls() -> void:

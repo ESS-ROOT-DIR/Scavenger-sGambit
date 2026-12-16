@@ -6,6 +6,7 @@ const ArcadeInput := preload("res://game/arcade_input.gd")
 
 const GAMES := [
 	["bubble_trappers", "BubbleFlagship"],
+	["brick_paddle", "BrickFlagship"],
 	["formation_strike", "FormationFlagship"],
 	["rockfall_blaster", "RockfallFlagship"],
 	["stack_chef", "StackFlagship"],

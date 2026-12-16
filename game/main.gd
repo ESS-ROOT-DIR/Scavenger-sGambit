@@ -427,6 +427,7 @@ func _ready() -> void:
 	layer.add_child(_dash_bar)
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
+	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void:
 		if _class_id == "archer":
