@@ -23,10 +23,10 @@ extends RefCounted
 const GOLD_BY_TIER := {1: 1, 2: 3, 3: 8, 4: 20, 5: 50}
 
 ## Premium gem drop chance per harvest, by node/item tier.
-const GEM_CHANCE_BY_TIER := {1: 0.0, 2: 0.0, 3: 0.01, 4: 0.025, 5: 0.05}
+const GEM_CHANCE_BY_TIER := {1: 0.0, 2: 0.0, 3: 0.05, 4: 0.08, 5: 0.12}
 
-const GEM_CHANCE_ENEMY := 0.005
-const GEM_CHANCE_ELITE := 0.03
+const GEM_CHANCE_ENEMY := 0.03
+const GEM_CHANCE_ELITE := 0.10
 
 static func gold_value(tier: int) -> int:
 	return int(GOLD_BY_TIER.get(clampi(tier, 1, 5), 1))

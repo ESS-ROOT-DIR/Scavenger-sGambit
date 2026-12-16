@@ -23,19 +23,19 @@ func _init() -> void:
 		RunEconomy.gem_chance_harvest(1) == 0.0
 		and RunEconomy.gem_chance_harvest(2) == 0.0)
 	check("tier 3 plus small premium chance",
-		RunEconomy.gem_chance_harvest(3) == 0.01
-		and RunEconomy.gem_chance_harvest(4) == 0.025
-		and RunEconomy.gem_chance_harvest(5) == 0.05)
+		RunEconomy.gem_chance_harvest(3) == 0.05
+		and RunEconomy.gem_chance_harvest(4) == 0.08
+		and RunEconomy.gem_chance_harvest(5) == 0.12)
 	check("enemy tiny premium chance, elite higher",
-		RunEconomy.gem_chance_enemy(false) == 0.005
-		and RunEconomy.gem_chance_enemy(true) == 0.03)
+		RunEconomy.gem_chance_enemy(false) == 0.03
+		and RunEconomy.gem_chance_enemy(true) == 0.10)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
 	var drops := 0
 	for i in 10000:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(3), rng):
 			drops += 1
-	check("tier 3 roll rate near 1 percent", drops > 50 and drops < 160, drops)
+	check("tier 3 roll rate near 5 percent", drops > 350 and drops < 650, drops)
 	check("zero chance never drops",
 		not RunEconomy.roll_gem(0.0, rng))
 	check("duplicate heirloom weapon melts to gold",

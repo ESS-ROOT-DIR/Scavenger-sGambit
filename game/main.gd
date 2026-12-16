@@ -2725,6 +2725,10 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	else:
 		added = Gambit.earn(_gambit, base, source, _meta.difficulty)
 	_stats["shards"] += added
+	# No bank, no lose-half: shards are yours the second earned.
+	_meta.earn(added)
+	_meta.unbanked_shards = 0
+	_gambit["unbanked"] = 0
 
 func _damage_player(amount: float) -> void:
 	if _run_over:
@@ -3280,28 +3284,7 @@ func _complete_act() -> void:
 		return
 	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 	_health = _player_health.health
-	_show_toast("Act cleared. +10 unbanked shards, healed 30%.")
-	_show_gambit_choice()
-
-func _show_gambit_choice() -> void:
-	var pile := int(_gambit.get("unbanked", 0))
-	_open_panel("The Gambit: %d unbanked shards\nExtract banks all, run ends safe. Push carries %d (+25%%) into Act %d, death loses half." % [
-		pile, Gambit.push_value(_gambit), act + 2], "gambit")
-	_panel_button("Extract: bank %d shards" % pile, true, _gambit_extract)
-	_panel_button("Push: carry %d shards at risk" % Gambit.push_value(_gambit), true, _gambit_push)
-
-func _gambit_extract() -> void:
-	var outcome := GambitOutcome.settle(_gambit, "extract")
-	_gambit = outcome["state_after"]
-	_meta.earn(int(outcome["bank_delta"]))
-	_extracted = true
-	_show_toast("Extracted. Banked %d shards." % int(outcome["bank_delta"]))
-	_end_run(false)
-
-func _gambit_push() -> void:
-	var outcome := GambitOutcome.settle(_gambit, "push")
-	_gambit = outcome["state_after"]
-	_show_toast("Pushed. %d shards at risk." % int(outcome["unbanked_after"]))
+	_show_toast("Act cleared. +10 shards kept, healed 30%.")
 	_show_draft()
 
 func _show_draft() -> void:
