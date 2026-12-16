@@ -1238,6 +1238,14 @@ func _process(delta: float) -> void:
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
 		_calendar_minute = minute
+		var season_now := SeasonClock.season_of(int(Time.get_unix_time_from_system()))
+		if season_now != _decor_season and not decor_refs.is_empty():
+			_decor_season = season_now
+			var old_root: Node = decor_refs.get("root")
+			if old_root != null and is_instance_valid(old_root):
+				remove_child(old_root)
+				old_root.free()
+			decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed)})
 		var real_now := int(Time.get_unix_time_from_system())
 		phase = FarmWeather.phase_of(FarmWeather.game_hour(
 			real_now, meta.season_start_unix))

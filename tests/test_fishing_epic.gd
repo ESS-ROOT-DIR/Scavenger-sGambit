@@ -9,6 +9,7 @@ const Meta := preload("res://game/meta.gd")
 const Market := preload("res://game/fish_market.gd")
 const Gifts := preload("res://game/gift_grants.gd")
 const FishLog := preload("res://game/fish_log.gd")
+const Adapter := preload("res://game/fishing_pond_adapter.gd")
 
 var failures := 0
 
@@ -257,5 +258,22 @@ func _init() -> void:
 		and not Gifts.grant({"has_epic_rod": false},
 			"epic_fishing_rod",
 			{"disposition": "nemesis", "friendship": 9999}).granted)
+	var t4_rng := RandomNumberGenerator.new()
+	t4_rng.seed = 777
+	var hw_hits := 0
+	var ep_hits := 0
+	for i in 100000:
+		if t4_rng.randf() < Adapter.TIER4_PLACEHOLDER_CHANCE.heartwood:
+			hw_hits += 1
+		if t4_rng.randf() < Adapter.TIER4_PLACEHOLDER_CHANCE.epic:
+			ep_hits += 1
+	check("tier4 rates 2/5 seeded, shop refuse, drop 0.5 flag",
+		Adapter.TIER4_PLACEHOLDER_CHANCE.heartwood == 0.02
+		and Adapter.TIER4_PLACEHOLDER_CHANCE.epic == 0.05
+		and hw_hits >= 1500 and hw_hits <= 2500
+		and ep_hits >= 4200 and ep_hits <= 5800
+		and not Epic.tier4_roll("ironwood", 0.0).ok
+		and Epic.HEARTWOOD_DROP_CHANCE == 0.005,
+		[hw_hits, ep_hits])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

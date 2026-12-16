@@ -19,7 +19,7 @@ func _init() -> void:
 			var node: Node = stack.pop_back()
 			for child in node.get_children():
 				stack.append(child)
-			if node is MeshInstance3D:
+			if node is MeshInstance3D and node.is_visible_in_tree():
 				total += 1
 				var key := _group_of(node, main)
 				counts[key] = int(counts.get(key, 0)) + 1
