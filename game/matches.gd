@@ -47,6 +47,7 @@ func _clear() -> void:
 
 func _show_menu() -> void:
 	_clear()
+	_root.position = Vector2(-472, -36)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
@@ -62,16 +63,11 @@ func _show_menu() -> void:
 	diffs.position = Vector2(-444, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	add_child(diffs)
-	for di in 4:
+	for di in [0, 1, 3, 2]:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
-		var db := _btn(("▶ " if di == _meta.difficulty else "") + Meta.DIFFICULTY_NAMES[di])
-		if di == _meta.difficulty:
-			var pst := StyleBoxFlat.new()
-			pst.bg_color = Color(0.16, 0.10, 0.28, 0.95)
-			pst.border_color = Color(1.0, 0.85, 0.3)
-			pst.set_border_width_all(4)
-			pst.set_corner_radius_all(10)
-			db.add_theme_stylebox_override("normal", pst)
+		var db := _btn(Meta.DIFFICULTY_NAMES[di])
+		db.toggle_mode = true
+		db.button_pressed = di == _meta.difficulty
 		db.custom_minimum_size = Vector2(0, 64)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
@@ -93,6 +89,7 @@ func _show_menu() -> void:
 
 func _show_classes(endless: bool) -> void:
 	_clear()
+	_root.position = Vector2(-708, -126)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	stack.position = Vector2(-320, -280)
@@ -153,17 +150,3 @@ func _show_difficulty() -> void:
 	for di in 4:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
 		var label: String = Meta.DIFFICULTY_NAMES[di]
-		if di == _meta.difficulty:
-			label = "▶ " + label
-		var b := _btn(label)
-		if not unlocked:
-			b.icon = load("res://assets/icons/lock.png")
-		b.disabled = not unlocked
-		b.pressed.connect(func() -> void:
-			_meta.difficulty = di
-			_meta.save_meta()
-			_show_difficulty())
-		_root.add_child(b)
-	var back := _btn("Back")
-	back.pressed.connect(_show_menu)
-	_root.add_child(back)
