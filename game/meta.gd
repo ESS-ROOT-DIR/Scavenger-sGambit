@@ -71,7 +71,8 @@ var rival_state: Dictionary = {}
 var farm_storage: Dictionary = {}
 var heirlooms: Array = []
 var farm_plots: Array = []
-var plot_count := 9
+const START_PLOTS := 9 ## Micheal: exactly nine to start, 3x3
+var plot_count := START_PLOTS
 var bait := 10 ## legacy worm mirror for old UI
 var bait_stock: Dictionary = {} ## bait id -> count, adapter-owned
 var casts_since_koi := 0
@@ -165,7 +166,9 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	farm_timestamp = int(parsed.get("farm_timestamp", 0))
 	farm_carry_sec = int(parsed.get("farm_carry_sec", 0))
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
-	plot_count = clampi(int(parsed.get("plot_count", 9)), 9, 48)
+	plot_count = clampi(int(parsed.get("plot_count", START_PLOTS)), START_PLOTS, 48)
+	if farm_plots.size() > plot_count:
+		farm_plots = farm_plots.slice(0, plot_count)
 	bait = maxi(int(parsed.get("bait", 10)), 0)
 	bait_stock = parsed.get("bait_stock", {}) if parsed.get("bait_stock", {}) is Dictionary else {}
 	if bait_stock.is_empty() and bait > 0:
@@ -239,6 +242,15 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	rival_state = {}
 	farm_storage = {}
 	heirlooms = []
+	plot_count = START_PLOTS
+	farm_plots = []
+	crop_stock = {}
+	can_tier = 0
+	hoe_tier = 0
+	has_epic_hoe = false
+	has_sprinkler = false
+	water_can = 0
+	seeds = 9
 	ensure_rivals(roll)
 	if persist:
 		save_meta()

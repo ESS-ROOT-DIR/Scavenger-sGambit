@@ -381,7 +381,7 @@ func _process(_delta: float) -> void:
 		return
 	var desk_global := to_global(DESK)
 	_use_button.visible = _player.global_position \
-		.distance_to(desk_global) < 9.0
+		.distance_to(desk_global) < 3.5
 
 func _physics_process(delta: float) -> void:
 	if mode != "game":
@@ -422,27 +422,8 @@ func _p2_frame() -> Dictionary:
 	return frame
 
 func _input(event: InputEvent) -> void:
-	# Tapping near the prompt on screen opens the PC,
-	# even if the roof is in the way of the raycast.
-	# _input, not unhandled: farm touch UI must not eat it.
-	var tap_pos := Vector2.INF
-	if event is InputEventScreenTouch and event.pressed:
-		tap_pos = event.position
-	elif event is InputEventMouseButton and event.pressed \
-			and event.button_index == MOUSE_BUTTON_LEFT:
-		tap_pos = event.position
-	if mode == "farm" and acquired and tap_pos.is_finite():
-		var cam := get_viewport().get_camera_3d()
-		if cam:
-			var desk_global := to_global(
-				DESK + Vector3(0, 0.6, 0.4))
-			var screen_pos := cam.unproject_position(
-				desk_global)
-			if not cam.is_position_behind(desk_global) \
-					and tap_pos.distance_to(
-						screen_pos) < 320.0:
-				open_terminal()
-				return
+	# No click-anywhere: PC opens only near desk via
+	# Use PC button / interact key / clicking PC itself.
 	if event is InputEventKey and event.pressed \
 			and not event.echo:
 		if mode == "game" and event.physical_keycode \

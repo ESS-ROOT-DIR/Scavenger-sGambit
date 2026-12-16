@@ -28,9 +28,11 @@ const SHOP_HOE_SHARDS := 40
 ## Tend ladder: base 30s, shop hoe 25s (beat Normal gate),
 ## epic gift hoe 15s.
 func tend_seconds() -> float:
-	if meta.has_epic_hoe:
-		return 15.0
-	return 25.0 if meta.hoe_tier >= 1 else TEND_SECONDS
+	var base := 15.0 if meta.has_epic_hoe else (25.0 if meta.hoe_tier >= 1 else TEND_SECONDS)
+	# Weather is mechanical: season x weather x phase growth rate
+	# speeds or slows the tend. Spring rain flies, winter storm drags.
+	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, phase), 0.5, 2.0)
+	return base / rate
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
@@ -45,6 +47,9 @@ const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const Growth := preload("res://game/farm_growth_weather.gd")
+const Pests := preload("res://game/farm_pests.gd")
+const Digest := preload("res://game/mailbox_digest.gd")
 const PondContext := preload("res://game/pond_context.gd")
 const PondAdapter := preload("res://game/fishing_pond_adapter.gd")
 const PondHud := preload("res://game/pond_hud.gd")
@@ -95,6 +100,10 @@ func _ready() -> void:
 	# crop stuck "growing" becomes seeded/watered and can move.
 	for p in meta.farm_plots:
 		p.state = PlotStages.stage_for(p)
+	_apply_weather_to_plots()
+	for entry in Digest.digest(meta.rival_state, int(meta.world_seed), farm_day).mail:
+		Mailbox.enqueue(meta.mail, str(entry.sender), str(entry.kind),
+			int(entry.day), str(entry.body))
 	pond = PondAdapter.new(int(meta.world_seed),
 		{"casts_since_koi": meta.casts_since_koi,
 		"bait_stock": meta.bait_stock, "fish_log": meta.fish_log})
@@ -105,6 +114,38 @@ func _ready() -> void:
 	_build_player()
 	_build_ui()
 	_refresh_crops()
+	if _weather_note != "":
+		_say(_weather_note)
+
+## Weather lands on the plots: rain waters seeded plots for free,
+## pests roll per planted plot (seeded, once per day), storm and
+## fog breed blight. Stored on the plot; tend clears, harvest pays.
+var _weather_note := ""
+func _apply_weather_to_plots() -> void:
+	var watered := 0
+	var pested := 0
+	for i in meta.farm_plots.size():
+		var plot: Dictionary = meta.farm_plots[i]
+		if weather == "rain" and str(plot.state) == "seeded":
+			plot.state = "watered"
+			plot["watered"] = true
+			watered += 1
+		if str(plot.state) in ["seeded", "watered", "half"] \
+				and int(plot.get("pest_day", -1)) != farm_day:
+			plot["pest_day"] = farm_day
+			var event := Pests.event_for_day(int(meta.world_seed), i, farm_day, phase)
+			if not event.is_empty() and not (plot.get("pest") is Dictionary):
+				plot["pest"] = event
+				pested += 1
+		meta.farm_plots[i] = plot
+	var bits: Array = []
+	if watered > 0:
+		bits.append("Rain watered %d plot(s)." % watered)
+	if pested > 0:
+		bits.append("Pests on %d plot(s). Tend to clear." % pested)
+	if weather == "storm":
+		bits.append("Storm day. Plots stall, rare fish bite.")
+	_weather_note = " ".join(bits)
 
 func _build_sky(hour: float) -> void:
 	var sun := DirectionalLight3D.new()
@@ -631,6 +672,9 @@ func _update_tend(delta: float) -> void:
 		hud_hoe.visible = false
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)
+		if plot.get("pest") is Dictionary:
+			_say("Cleared %s off plot %d." % [str(plot.pest.kind), i + 1])
+			plot.erase("pest")
 		if stage == "watered":
 			# Tend to half grown: the clock starts now.
 			plot.state = "half"
@@ -823,11 +867,14 @@ func _nearest_plot() -> int:
 	return best
 
 func _on_button(kind: String) -> void:
+	# PC open: farm buttons never hoe/plant/tend.
+	if farm_pc and farm_pc.mode != "farm":
+		return
 	# Near the house PC, Interact/Use opens the computer.
 	if kind in ["Interact", "Use"] and farm_pc \
 			and farm_pc.mode == "farm" \
 			and player.position.distance_to(
-				farm_pc.to_global(farm_pc.DESK)) < 9.0:
+				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		farm_pc.open_terminal()
 		return
 	if kind == "Bag":
@@ -910,15 +957,21 @@ func _on_button(kind: String) -> void:
 			plot.state = PlotStages.advance(stage, "harvest")
 			plot["watered"] = false
 			var crop_kind := str(plot.get("seed_kind", "herb"))
-			meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + 2
+			var yield_n := 2
+			if plot.get("pest") is Dictionary \
+					and int(plot.pest.get("severity", 1)) >= 2:
+				yield_n = 1
+				_say("Pests took their cut of plot %d." % (i + 1))
+			plot.erase("pest")
+			meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + yield_n
 			if crop_kind == "herb":
-				meta.farm_herbs += 2
+				meta.farm_herbs += yield_n
 			pond.bait_stock.add("worm", 1)
 			_sync_bait()
 			var got := randi_range(0, 3)
 			meta.seeds += got
-			_say("Picked +2 %s +%d seeds +1 worm. Plot empty." % [
-				crop_kind.replace("_", " "), got])
+			_say("Picked +%d %s +%d seeds +1 worm. Plot empty." % [
+				yield_n, crop_kind.replace("_", " "), got])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
