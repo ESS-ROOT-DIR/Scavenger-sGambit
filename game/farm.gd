@@ -28,9 +28,9 @@ const TEND_TOLERANCE := 2.5 ## tiny move/spin ok, farther stops
 var tend_t := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
-const BIG_BUCKET_GOLD := 60
+const BIG_BUCKET_GOLD := 600
 const BIG_BUCKET_SHARDS := 25
-const SHOP_HOE_GOLD := 100
+const SHOP_HOE_GOLD := 1000
 const SHOP_HOE_SHARDS := 40
 
 ## Tend ladder (Micheal): base hoe by season, spring 40s,
@@ -1577,8 +1577,8 @@ func _show_bag(mode: String = "bag") -> void:
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
 	if mode == "shop":
-		var seed_prices := {"herb": 5, "swift_mint": 8, "frost_mint": 8,
-			"gold_wheat": 10, "ember_pepper": 12, "shadow_cap": 15}
+		var seed_prices := {"herb": 50, "swift_mint": 80, "frost_mint": 80,
+			"gold_wheat": 100, "ember_pepper": 120, "shadow_cap": 150}
 		for kind in SEED_TYPES:
 			var seed_buy := Button.new()
 			var price: int = seed_prices[kind]

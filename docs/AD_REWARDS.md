@@ -11,9 +11,9 @@ rewarded-interstitial format.
 Multiple hooks, each a button that states the exact reward and
 claims left today before any tap:
 
-- Farm HUD: `▶ Ad: +25 gold` (3/day, 1h cooldown) and
+- Farm HUD: `▶ Ad: +250 gold` (3/day, 1h cooldown) and
   `▶ Ad: +10 ◆ gems` (2/day, 1h cooldown).
-- Match results page: `▶ Ad: +50 gold` (3/day) and
+- Match results page: `▶ Ad: +500 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
   decided. Nothing inside a live match, nothing on death.
 - Hub may reuse the farm placements later; contexts are an

@@ -63,7 +63,7 @@ func _test_rows_single_source() -> void:
 		and rods[1].can_buy and not rods[1].locked
 		and rods[2].locked and rods[2].reason == "needs_furnace",
 		rods)
-	var baits: Array = ui.bait_rows({"shards": 0, "gold": 3,
+	var baits: Array = ui.bait_rows({"shards": 0, "gold": 30,
 		"embers": 3})
 	var bait_ids: Array = []
 	var bait_prices_match := true
@@ -80,15 +80,15 @@ func _test_rows_single_source() -> void:
 func _test_buy() -> void:
 	var pond = Adapter.new(5, {"bait_stock": {"worm": 1}})
 	var ui = Selection.new(pond)
-	var wallet := {"shards": 50, "gold": 20, "embers": 30}
+	var wallet := {"shards": 50, "gold": 200, "embers": 30}
 	var bought: Dictionary = ui.buy_bait("worm", 5, wallet)
 	check("positive control: gold buy actually adds stock and spends",
 		bought.ok and bought.currency == "gold"
 		and bought.spent == 5 * int(Bait.BAITS["worm"]["price"])
 		and bought.wallet_after.gold
-			== 20 - 5 * int(Bait.BAITS["worm"]["price"])
+			== 200 - 5 * int(Bait.BAITS["worm"]["price"])
 		and pond.bait_count("worm") == 6
-		and wallet.gold == 20, bought)
+		and wallet.gold == 200, bought)
 	var lure: Dictionary = ui.buy_bait("koi_lure", 1, wallet)
 	check("koi lure still buys with embers, not gold",
 		lure.ok and lure.currency == "embers"

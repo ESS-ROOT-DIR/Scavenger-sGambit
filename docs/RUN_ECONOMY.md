@@ -7,8 +7,8 @@ pinned; the match and meta layers apply it.
 ## Three currencies, never mixed
 
 - **Gold** is the soft home currency. Unused materials convert to
-  gold when brought home from a won run: tier 1 pays 1, tier 2
-  pays 3, tier 3 pays 8, tier 4 pays 20, tier 5 pays 50, per
+  gold when brought home from a won run: tier 1 pays 10, tier 2
+  pays 30, tier 3 pays 80, tier 4 pays 200, tier 5 pays 500, per
   unit. Farming is always worth something, even when the craft
   never happened. Death brings no materials home, so death
   converts nothing. Bag capacity is the anti-farm cap.

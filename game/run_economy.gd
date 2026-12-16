@@ -20,7 +20,7 @@ extends RefCounted
 ## a tiny chance. A good run finds about a gem, not a pack.
 
 ## Gold per unused material unit, by item tier.
-const GOLD_BY_TIER := {1: 1, 2: 3, 3: 8, 4: 20, 5: 50}
+const GOLD_BY_TIER := {1: 10, 2: 30, 3: 80, 4: 200, 5: 500}
 
 ## Premium gem drop chance per harvest, by node/item tier.
 const GEM_CHANCE_BY_TIER := {1: 0.0, 2: 0.0, 3: 0.05, 4: 0.08, 5: 0.12}

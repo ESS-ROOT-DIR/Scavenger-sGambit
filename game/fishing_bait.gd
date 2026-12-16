@@ -24,11 +24,11 @@ const ORDER := ["worm", "bread", "glow_grub", "koi_lure"]
 ## koi lure stays ember-priced: trophy bait for trophy fish.
 const BAITS := {
 	"worm": {"title": "Worm", "gear_id": "worm", "currency": "gold",
-		"price": 2, "source": "plot harvests or buy"},
+		"price": 20, "source": "plot harvests or buy"},
 	"bread": {"title": "Bread", "gear_id": "crumb", "currency": "gold",
-		"price": 5, "source": "crafted from herbs or buy"},
+		"price": 50, "source": "crafted from herbs or buy"},
 	"glow_grub": {"title": "Glow Grub", "gear_id": "glow_grub",
-		"currency": "gold", "price": 15,
+		"currency": "gold", "price": 150,
 		"source": "crafted from eels or buy"},
 	"koi_lure": {"title": "Koi Lure", "gear_id": "",
 		"currency": "embers", "price": 25,
