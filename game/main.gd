@@ -1649,6 +1649,8 @@ func _toggle_craft_panel() -> void:
 		return
 	_open_panel("Craft", "craft")
 	for recipe in _recipes:
+		if recipe.id == "rope" and _class_id in ["shield", "monk"]:
+			continue
 		if recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename()):
 			continue
 		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
