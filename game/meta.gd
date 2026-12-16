@@ -71,7 +71,11 @@ var farm_storage: Dictionary = {}
 var heirlooms: Array = []
 var farm_plots: Array = []
 var plot_count := 9
-var bait := 10
+var bait := 10 ## legacy worm mirror for old UI
+var bait_stock: Dictionary = {} ## bait id -> count, adapter-owned
+var casts_since_koi := 0
+var fish_log: Dictionary = {}
+var fishing_shop: Dictionary = {}
 var seeds := 9
 var water_can := 0 ## charges in the watering can, filled at pond
 const WATER_CAN_TIERS := [3, 9, 24] ## Micheal: base 3, buyable 9, epic gift bucket 24
@@ -160,6 +164,12 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
 	plot_count = clampi(int(parsed.get("plot_count", 9)), 9, 48)
 	bait = maxi(int(parsed.get("bait", 10)), 0)
+	bait_stock = parsed.get("bait_stock", {}) if parsed.get("bait_stock", {}) is Dictionary else {}
+	if bait_stock.is_empty() and bait > 0:
+		bait_stock = {"worm": bait} ## seed once from legacy bait
+	casts_since_koi = maxi(int(parsed.get("casts_since_koi", 0)), 0)
+	fish_log = parsed.get("fish_log", {}) if parsed.get("fish_log", {}) is Dictionary else {}
+	fishing_shop = parsed.get("fishing_shop", {}) if parsed.get("fishing_shop", {}) is Dictionary else {}
 	seeds = maxi(int(parsed.get("seeds", 9)), 0)
 	can_tier = clampi(int(parsed.get("can_tier", 0)), 0, WATER_CAN_TIERS.size() - 1)
 	has_home_pc = bool(parsed.get("has_home_pc", false))
@@ -212,6 +222,11 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	farm_herbs = 0
 	potions = 0
 	fish_stock = {}
+	bait = 10
+	bait_stock = {"worm": 10}
+	casts_since_koi = 0
+	fish_log = {}
+	fishing_shop = {}
 	meals = 0
 	furnace = false
 	loadout = []
@@ -225,7 +240,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "has_sprinkler": has_sprinkler, "owned_cartridges": owned_cartridges, "embers": embers, "mail": mail, "season_progress": season_progress}
+	return {"shards": shards, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "has_sprinkler": has_sprinkler, "owned_cartridges": owned_cartridges, "embers": embers, "mail": mail, "season_progress": season_progress}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:

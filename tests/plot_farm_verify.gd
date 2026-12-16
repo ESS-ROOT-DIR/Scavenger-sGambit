@@ -54,7 +54,7 @@ func _init() -> void:
 		and farm.meta.water_can == 0
 		and farm.hud_water.value == 0, farm.meta.farm_plots[0])
 	# Pond refill.
-	farm.player.position = farm.pond_pos + Vector3(0, 1.0, 0)
+	farm.player.position = Vector3(farm.pond_pos.x, 0.0, farm.pond_pos.z)
 	farm._on_button("Use")
 	check("pond refills water bar",
 		farm.meta.water_can == farm.meta.water_can_capacity()

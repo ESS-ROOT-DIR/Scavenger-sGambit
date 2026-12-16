@@ -36,6 +36,9 @@ const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
 const PondContext := preload("res://game/pond_context.gd")
+const PondAdapter := preload("res://game/fishing_pond_adapter.gd")
+const PondHud := preload("res://game/pond_hud.gd")
+const FishingSelection := preload("res://game/fishing_selection.gd")
 const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
@@ -51,6 +54,9 @@ var crop_stage: Array = []    ## stage string currently built per plot
 var crop_refs: Array = []     ## PlotStageVisuals refs per plot
 var timer_bars: Array = []    ## floating 24h clock bar per plot
 var pond_refs: Dictionary = {}
+var pond
+var gear_ui
+var hud_prompt: Label
 var interior_refs: Dictionary = {}
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -78,6 +84,10 @@ func _ready() -> void:
 	# crop stuck "growing" becomes seeded/watered and can move.
 	for p in meta.farm_plots:
 		p.state = PlotStages.stage_for(p)
+	pond = PondAdapter.new(int(meta.world_seed),
+		{"casts_since_koi": meta.casts_since_koi,
+		"bait_stock": meta.bait_stock, "fish_log": meta.fish_log})
+	gear_ui = FishingSelection.new(pond, meta.fishing_shop)
 	meta.save_meta()
 	_build_sky(hour)
 	_build_world()
@@ -447,6 +457,13 @@ func _build_ui() -> void:
 	hud_seed.add_theme_constant_override("shadow_offset_x", 2)
 	hud_seed.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(hud_seed)
+	hud_prompt = Label.new()
+	hud_prompt.position = Vector2(430, 104)
+	hud_prompt.add_theme_font_size_override("font_size", 24)
+	hud_prompt.add_theme_color_override("font_color", Color.WHITE)
+	hud_prompt.add_theme_color_override("font_shadow_color",
+		Color(0, 0, 0, 0.8))
+	ui.add_child(hud_prompt)
 	hud_water = ProgressBar.new()
 	hud_water.position = Vector2(430, 50)
 	hud_water.size = Vector2(420, 22)
@@ -659,6 +676,9 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if pond != null and pond.state() != "idle":
+		_apply_pond(pond.tick(delta * 1000.0))
+	_refresh_pond_prompt()
 	_update_tend(delta)
 	_clock_tick += delta
 	if _clock_tick >= 1.0:
@@ -781,6 +801,13 @@ func _on_button(kind: String) -> void:
 	if kind == "Bag":
 		_show_bag()
 		return
+	if pond != null and pond.state() != "idle" \
+			and kind in ["Use", "Interact"]:
+		_apply_pond(pond.press_use(phase) if kind == "Use"
+			else pond.cancel())
+		meta.save_meta()
+		_refresh_hud()
+		return
 	var i := _nearest_plot()
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		var m := Mailbox.read_next(meta.mail)
@@ -793,22 +820,17 @@ func _on_button(kind: String) -> void:
 		# Position is the interface (Micheal): in the water fills
 		# the can, dock is the only fishing spot, shore hints.
 		var pond_action: Dictionary = PondContext.action_for(
-			PondContext.context_at(player.position, layout), kind)
+			PondContext.context_at(player.position, layout), kind,
+			pond.state() != "idle")
 		match str(pond_action.get("action", "none")):
 			"fill_can":
 				meta.water_can = meta.water_can_capacity()
 				_say("Filled watering can (%d/%d)" % [
 					meta.water_can, meta.water_can_capacity()])
 			"fish_press":
-				if meta.bait <= 0:
-					meta.bait = 0
-					_say("No bait. Buy worms in the bag.")
-				else:
-					meta.bait = maxi(meta.bait - 1, 0)
-					meta.fish_casts += 1
-					meta.fish_stock["minnow"] = int(
-						meta.fish_stock.get("minnow", 0)) + 1
-					_say("Caught Minnow bait %d" % meta.bait)
+				_apply_pond(pond.press_use(phase))
+			"fish_cancel":
+				_apply_pond(pond.cancel())
 			_:
 				_say(str(pond_action.get("hint",
 					"Wade in to fill the can, dock to fish")))
@@ -866,6 +888,38 @@ func _on_button(kind: String) -> void:
 	meta.save_meta()
 	_refresh_hud()
 
+## Apply one pond outcome: say it, stock the fish, pay embers,
+## persist adapter fragments. Bait mirror stays worm count.
+func _apply_pond(outcome: Dictionary) -> void:
+	if outcome.is_empty():
+		return
+	var event := str(outcome.get("event", ""))
+	if event == "caught":
+		meta.add_fish(str(outcome.get("fish_id", "")))
+		meta.embers += int(outcome.get("embers_gained", 0))
+	if bool(outcome.get("bait_spent", false)):
+		meta.fish_casts += 1
+	var saved: Dictionary = pond.serialize()
+	meta.casts_since_koi = int(saved["casts_since_koi"])
+	meta.bait_stock = saved["bait_stock"]
+	meta.fish_log = saved["fish_log"]
+	meta.bait = pond.bait_count("worm")
+	var msg := str(outcome.get("message", ""))
+	if msg != "":
+		_say(msg)
+	meta.save_meta()
+	_refresh_hud()
+
+func _refresh_pond_prompt() -> void:
+	if hud_prompt == null or pond == null or layout.is_empty():
+		return
+	var hud: Dictionary = PondHud.hud_state(
+		PondContext.context_at(player.position, layout),
+		meta.water_can, meta.water_can_capacity(),
+		pond.bait_count(), pond.rod_id, pond.selected_bait,
+		pond.state())
+	hud_prompt.text = str(hud["prompt"])
+
 var bag_panel: PanelContainer
 func _show_bag() -> void:
 	if bag_panel and bag_panel.visible:
@@ -906,18 +960,36 @@ func _show_bag() -> void:
 		meta.water_can, meta.water_can_capacity()]
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
-	var worms_b := Button.new()
-	worms_b.text = "🪱 Buy worms x10 — 20 gold (have %d gold, %d bait)" % [
-		meta.gold, meta.bait]
-	worms_b.pressed.connect(func() -> void:
-		if not meta.spend_gold(20):
-			_say("Need 20 gold for worms. Earn gold on runs.")
-			return
-		meta.bait += 10
-		meta.save_meta()
-		bag_panel.visible = false
-		_say("Bought 10 worms. Bait %d, gold %d." % [meta.bait, meta.gold]))
-	vbox.add_child(worms_b)
+	for row in gear_ui.bait_rows({"shards": meta.shards,
+			"gold": meta.gold, "embers": meta.embers}):
+		var bait_b := Button.new()
+		var bait_id := str(row["id"])
+		bait_b.text = "Buy %s x5 \u2014 %d %s (have %d, stock %d)%s" % [
+			str(row["title"]), int(row["price"]) * 5,
+			str(row["currency"]),
+			meta.gold if str(row["currency"]) == "gold"
+				else meta.embers,
+			int(row["stock"]),
+			"  SELECTED" if bool(row["selected"]) else ""]
+		bait_b.pressed.connect(func() -> void:
+			var bought: Dictionary = gear_ui.buy_bait(bait_id, 5,
+				{"shards": meta.shards, "gold": meta.gold,
+				"embers": meta.embers})
+			if not bool(bought.get("ok", false)):
+				_say(str(bought.get("message",
+					"Cannot buy that bait")))
+				return
+			meta.gold = int(bought["wallet_after"]["gold"])
+			meta.embers = int(bought["wallet_after"]["embers"])
+			gear_ui.select_bait(bait_id)
+			var saved2: Dictionary = pond.serialize()
+			meta.bait_stock = saved2["bait_stock"]
+			meta.bait = pond.bait_count("worm")
+			meta.fishing_shop = gear_ui.serialize()["shop"]
+			meta.save_meta()
+			bag_panel.visible = false
+			_say(str(bought["message"]) + ". Selected for fishing."))
+		vbox.add_child(bait_b)
 	if meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
 		bucket_b.text = "🪣 Buy big water bucket (9 charges) — %d embers (have %d)" % [

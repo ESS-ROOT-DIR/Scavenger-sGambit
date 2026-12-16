@@ -1,0 +1,82 @@
+extends SceneTree
+## Pond wiring pins against the real farm scene: water fills only,
+## dock fishes through the adapter, bag buys bait with gold.
+## Run: godot --headless --fixed-fps 60 -s tests/test_pond_wiring.gd
+
+var failures := 0
+
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+
+func _init() -> void:
+	_run()
+
+func _run() -> void:
+	var farm = load("res://game/farm.tscn").instantiate()
+	root.add_child(farm)
+	await process_frame
+	await process_frame
+	var pier: Dictionary = farm.layout["pier"]
+	var landing: Vector2 = pier["landing"]
+	var dir: Vector2 = pier["dir"]
+	var dock_at: Vector2 = landing + dir * 3.0
+
+	# In the water: fill only, bait untouched, no fish.
+	farm.player.position = farm.pond_pos
+	farm.meta.water_can = 0
+	farm.pond.bait_stock.apply_parsed({"stock": {"worm": 3}})
+	farm.meta.fish_stock = {}
+	farm._on_button("Use")
+	check("water fill fills can, spends no bait, catches nothing",
+		farm.meta.water_can == farm.meta.water_can_capacity()
+		and farm.pond.bait_count("worm") == 3
+		and farm.meta.fish_stock.is_empty(),
+		[farm.meta.water_can, farm.pond.bait_count("worm")])
+
+	# On the dock with no bait: plain refusal, never negative.
+	farm.player.position = Vector3(dock_at.x, 0.0, dock_at.y)
+	farm.pond.bait_stock.apply_parsed({"stock": {"worm": 0}})
+	farm._on_button("Use")
+	check("dock zero bait refuses, bait stays zero",
+		farm.pond.state() == "idle"
+		and farm.pond.bait_count("worm") == 0
+		and farm.status.text.contains("No bait"), farm.status.text)
+
+	# Positive control: dock cast runs the real minigame.
+	farm.pond.bait_stock.apply_parsed({"stock": {"worm": 5}})
+	farm._on_button("Use")
+	check("positive control: dock Use starts a cast sweep",
+		farm.pond.state() == "sweeping", farm.pond.state())
+	farm._apply_pond(farm.pond.tick(600.0))
+	farm._on_button("Use") # lock cast at centre-ish
+	check("second tap locks cast into waiting",
+		farm.pond.state() == "waiting", farm.pond.state())
+	var guard := 0
+	while farm.pond.state() == "waiting" and guard < 100:
+		farm._apply_pond(farm.pond.tick(100.0))
+		guard += 1
+	check("bite arrives on the dock", farm.pond.state() == "bite",
+		farm.pond.state())
+	farm._on_button("Use") # hook
+	check("hook resolves, exactly one bait spent, fish stocked",
+		farm.pond.state() == "idle"
+		and farm.pond.bait_count("worm") == 4
+		and farm.meta.fish_total() >= 1,
+		[farm.pond.bait_count("worm"), farm.meta.fish_stock])
+	check("meta fragments persisted from adapter",
+		int(farm.meta.bait_stock.get("worm", -1)) == 4
+		and farm.meta.bait == 4, farm.meta.bait_stock)
+
+	# Bag buys bait with gold through the selection rows.
+	farm.meta.gold = 20
+	var bought: Dictionary = farm.gear_ui.buy_bait("worm", 5,
+		{"shards": farm.meta.shards, "gold": farm.meta.gold,
+		"embers": farm.meta.embers})
+	check("positive control: gold buys worms into pond stock",
+		bought.ok and bought.currency == "gold"
+		and farm.pond.bait_count("worm") == 9, bought)
+
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
