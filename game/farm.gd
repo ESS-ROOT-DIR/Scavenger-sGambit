@@ -1677,6 +1677,8 @@ func _show_bag(mode: String = "bag") -> void:
 	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
 		return
+	if touch:
+		touch.release_all()
 	bag_panel_mode = mode
 	if bag_panel:
 		bag_panel.queue_free()

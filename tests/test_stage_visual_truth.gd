@@ -1,4 +1,5 @@
 extends SceneTree
+const Markers := preload("res://game/farm_markers.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 var fails := 0
 func check(n: String, ok: bool) -> void:
@@ -97,5 +98,23 @@ func _init() -> void:
 	farm.meta.farm_plots[2]["state"] = PlotStages.advance("full", "harvest")
 	farm._refresh_fertilizer_stones(2)
 	check("stones clear on harvest", farm.fert_nodes[2] == null)
+	# Collectible vs scenery: full crop bobs+bright buds,
+	# ready marker energy/bob high; empty/half scenery still.
+	var full_refs := PlotStages.build(host, "full")
+	var y0: float = full_refs["crop"].position.y
+	PlotStages.animate(full_refs, 0.5)
+	check("full crop bobs collectible", absf(full_refs["crop"].position.y - y0) > 0.001)
+	var half_refs := PlotStages.build(host, "half")
+	var hy: float = half_refs["crop"].position.y
+	PlotStages.animate(half_refs, 0.5)
+	check("half crop still scenery", half_refs["crop"].position.y == hy)
+	check("ready marker collectible signature",
+		Markers.STATE_STYLE["ready"]["energy"] >= 1.8
+		and Markers.STATE_STYLE["ready"]["bob_amp"] > 0.0)
+	check("empty marker scenery signature",
+		Markers.STATE_STYLE["empty"]["energy"] <= 0.3
+		and Markers.STATE_STYLE["empty"]["bob_amp"] == 0.0)
+	check("swapped signature control fails",
+		Markers.STATE_STYLE["ready"]["energy"] != Markers.STATE_STYLE["empty"]["energy"])
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)
