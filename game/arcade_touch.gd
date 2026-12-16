@@ -23,18 +23,23 @@ func buttons(view_size := Vector2.ZERO) -> Dictionary:
 	var s := view_size if view_size != Vector2.ZERO \
 		else get_viewport_rect().size
 	var r := clampf(minf(s.x, s.y) * 0.058, 30.0, 46.0)
-	var pad := Vector2(r * 2.6, s.y - r * 2.6)
+	# D-pad and A/B double size (Micheal); select/start/
+	# back stay as they were.
+	var big := r * 2.0
+	var pad := Vector2(big * 2.6, s.y - big * 2.6)
 	return {
-		"up": [pad + Vector2(0, -r * 1.5), r],
-		"down": [pad + Vector2(0, r * 1.5), r],
-		"left": [pad + Vector2(-r * 1.5, 0), r],
-		"right": [pad + Vector2(r * 1.5, 0), r],
+		"up": [pad + Vector2(0, -big * 1.85), big],
+		"down": [pad + Vector2(0, big * 1.85), big],
+		"left": [pad + Vector2(-big * 1.85, 0), big],
+		"right": [pad + Vector2(big * 1.85, 0), big],
 		"select": [Vector2(s.x * 0.5 - r * 1.35,
 			s.y - r * 0.95), r * 0.68],
 		"start": [Vector2(s.x * 0.5 + r * 1.35,
 			s.y - r * 0.95), r * 0.68],
-		"b": [Vector2(s.x - r * 3.4, s.y - r * 1.8), r * 1.15],
-		"a": [Vector2(s.x - r * 1.7, s.y - r * 3.2), r * 1.15],
+		"b": [Vector2(s.x - big * 3.6, s.y - big * 1.4),
+			big * 1.15],
+		"a": [Vector2(s.x - big * 1.4, s.y - big * 3.6),
+			big * 1.15],
 		"back": [Vector2(s.x - r * 1.4, r * 1.4), r * 0.8],
 	}
 

@@ -17,7 +17,9 @@ const PatrolAI := preload("res://game/patrol_ai.gd")
 const BOARD := Vector2(768, 624)  # 32x26 cells at 24px
 const GRAVITY := 1300.0
 const RUN_SPEED := 220.0
-const JUMP_VEL := -520.0
+# Apex = v^2/2g = 158px: clears 120px platform gaps
+# with margin. Was -520 (104px, platforms unreachable).
+const JUMP_VEL := -640.0
 const PLAYER_SIZE := Vector2(20, 24)
 const ENEMY_SIZE := Vector2(22, 22)
 const BUBBLE_RADIUS := 14.0
