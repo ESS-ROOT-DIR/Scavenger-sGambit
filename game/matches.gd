@@ -57,6 +57,7 @@ func _add_lock(btn: Button) -> void:
 	lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	lock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	lock.position = Vector2(-40, -16)
+	lock.size = Vector2(32, 32)
 	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(lock)
 
@@ -93,7 +94,7 @@ func _show_menu() -> void:
 	diffs.position = Vector2(-244, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	_add_overlay(diffs)
-	for di in [0, 1, 3, 2]:
+	for di in [0, 1, 2, 3]:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
 		var db := _btn(Meta.DIFFICULTY_NAMES[di])
 		db.toggle_mode = true
@@ -150,10 +151,9 @@ func _show_classes(endless: bool) -> void:
 	grid.add_theme_constant_override("v_separation", 18)
 	_root.add_child(grid)
 	var wins := [0, 0, 0, 0]
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
 	for key in _meta.victories_by_difficulty:
-		if remap.has(int(key)):
-			wins[remap[int(key)]] = int(_meta.victories_by_difficulty[key])
+		if int(key) >= 0 and int(key) < 4:
+			wins[int(key)] = int(_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):

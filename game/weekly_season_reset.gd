@@ -19,13 +19,23 @@ static func apply(meta: Dictionary, stored_week: String,
 	if stored_week == current_week:
 		return {"due": false, "meta": meta, "kept_relic": {},
 			"pending": {}}
+	if stored_week == "":
+		# First launch initializes the week, never resets a new game.
+		var init := meta.duplicate(true)
+		init["season_week"] = current_week
+		return {"due": false, "meta": init, "kept_relic": {},
+			"pending": {}, "initialized": true}
 	var out := meta.duplicate(true)
 	var cycle := _week_number(current_week)
 	var seed_value := PrestigeGate.cycle_seed(
 		int(out.get("world_seed", 0)), cycle)
-	# Reset ONLY dispositions and shards.
-	out["rival_dispositions"] = RivalState.assign(seed_value)
+	# Reset ONLY friendships/nemesis and shards, in the real
+	# meta shape: fresh rival_state (friendship zeroed, kinds
+	# rerolled), banked and unbanked shards gone.
+	out["rival_state"] = RivalState.build(seed_value, {})
+	out.erase("rival_dispositions")
 	out["shards"] = 0
+	out["unbanked_shards"] = 0
 	out["season_week"] = current_week
 	# Exactly one kept relic, seeded deterministic pick + roll.
 	var kept := _kept_relic(out, seed_value)

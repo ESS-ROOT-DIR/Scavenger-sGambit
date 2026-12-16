@@ -19,10 +19,9 @@ func _ready() -> void:
 	SeasonClock.set_spring_start(meta.season_start_unix)
 	var season := SeasonClock.at(unix)
 	var wins := [0, 0, 0, 0]
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
 	for key in meta.victories_by_difficulty:
-		if remap.has(int(key)):
-			wins[remap[int(key)]] = int(meta.victories_by_difficulty[key])
+		if int(key) >= 0 and int(key) < 4:
+			wins[int(key)] = int(meta.victories_by_difficulty[key])
 	var record := {"victories": meta.victories,
 		"victories_by_difficulty": wins,
 		"classes_won": meta.classes_won}

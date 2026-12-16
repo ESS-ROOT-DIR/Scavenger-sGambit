@@ -17,7 +17,8 @@ static func descriptor() -> Dictionary:
 static func new_game(seed_value: int, difficulty: String,
 		players := 1) -> Dictionary:
 	return {"seed": seed_value, "difficulty": difficulty,
-		"tick": 0, "over": false, "players": clampi(players, 1, 2),
+		"tick": 0, "over": false, "score": 0, "level": 1,
+		"lives": 1, "winner": 0, "players": clampi(players, 1, 2),
 		"scores": [0, 0], "paddles": [360.0, 360.0],
 		"ball_pos": BOARD * 0.5,
 		"ball_vel": Vector2(340, 140), "serve_timer": 0.8}
@@ -82,8 +83,10 @@ static func tick(state: Dictionary, frames: Array,
 		state["scores"][scorer] = int(state["scores"][scorer]) + 1
 		events.append({"kind": "score", "points": 1,
 			"player": scorer})
+		state["score"] = int(state["scores"][0])
 		if int(state["scores"][scorer]) >= WIN_SCORE:
 			state["over"] = true
+			state["winner"] = scorer + 1
 			events.append({"kind": "game_over",
 				"outcome": "player%d_wins" % (scorer + 1)})
 		else:
@@ -110,3 +113,9 @@ static func presentation(state: Dictionary) -> Dictionary:
 		"scores": [int(state["scores"][0]),
 			int(state["scores"][1])],
 		"level": 1, "over": bool(state.get("over", false))}
+
+
+static func reset(state: Dictionary) -> Dictionary:
+	return new_game(int(state.get("seed", 1)),
+		str(state.get("difficulty", "normal")),
+		int(state.get("players", 1)))

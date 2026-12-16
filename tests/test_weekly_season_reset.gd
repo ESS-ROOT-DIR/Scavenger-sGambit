@@ -14,7 +14,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 
 func _meta() -> Dictionary:
 	return {"world_seed": 12345, "shards": 999,
-		"rival_dispositions": {"Vex": "friend"},
+		"rival_state": {"Vex": {"disposition": "friendly", "friendship": 900}}, "unbanked_shards": 50,
 		"unlocks": ["class_climber", "class_monk"],
 		"difficulty_unlocked_max": 3, "best_act": 4,
 		"farm_plots": [{"crop": "herb", "stage": 2}],
@@ -31,8 +31,22 @@ func _init() -> void:
 	var due := Reset.apply(_meta(), "season_12", "season_13")
 	check("due week zeroes shards, rerolls dispositions",
 		due["due"] and due["meta"]["shards"] == 0
-		and due["meta"]["rival_dispositions"].size() == 7
+		and due["meta"]["unbanked_shards"] == 0
+		and due["meta"]["rival_state"].size() == 7
 		and due["meta"]["season_week"] == "season_13", due)
+	var fresh_ok := true
+	for name in due["meta"]["rival_state"]:
+		if int(due["meta"]["rival_state"][name]["friendship"]) != 0:
+			fresh_ok = false
+	check("friendships actually zeroed", fresh_ok)
+	var first := Reset.apply(_meta(), "", "season_0")
+	check("first launch initializes, no reset",
+		not first["due"] and first["meta"]["shards"] == 999
+		and first["meta"]["season_week"] == "season_0")
+	var offline := Reset.apply(_meta(), "season_12", "season_20")
+	check("offline multiweek fires once at current cycle",
+		offline["due"] and offline["cycle"] == 20
+		and offline["meta"]["shards"] == 0)
 	var before := _meta()
 	var after: Dictionary = due["meta"]
 	var protected_ok := true
