@@ -43,13 +43,13 @@ static func _on_dock(flat: Vector2, layout: Dictionary) -> bool:
 	return along >= -DOCK_MARGIN and along <= length + DOCK_MARGIN \
 		and across <= width * 0.5 + DOCK_MARGIN
 
-## What a button press means here. Single center Interact does
+## What a button press means here. Single center Action does
 ## all use/interact (Micheal 2026-12-16); "Use" stays as a
 ## legacy alias so old callers/tests mean the same press.
 ## Mid-cast, Interact is the timing tap wherever drifted.
 static func action_for(context: String, button: String,
 		fishing_active: bool = false) -> Dictionary:
-	if button == "Use":
+	if button in ["Use", "Action"]:
 		button = "Interact"
 	if fishing_active:
 		if button == "Interact":
@@ -75,9 +75,9 @@ static func prompt_for(context: String, can_full: bool = false,
 		return ""
 	match context:
 		"water":
-			return "Can full" if can_full else "Interact: fill watering can"
+			return "Can full" if can_full else "Action: fill watering can"
 		"dock":
-			return "Interact: fish"
+			return "Action: fish"
 		"shore":
 			return "Wade in to fill the can, dock to fish"
 	return ""

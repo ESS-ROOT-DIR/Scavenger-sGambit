@@ -58,9 +58,9 @@ func _init() -> void:
 		and PondContext.action_for("away", "Interact",
 			true).action == "fish_press")
 	check("prompts name the one thing each place does",
-		PondContext.prompt_for("water") == "Interact: fill watering can"
+		PondContext.prompt_for("water") == "Action: fill watering can"
 		and PondContext.prompt_for("water", true) == "Can full"
-		and PondContext.prompt_for("dock") == "Interact: fish"
+		and PondContext.prompt_for("dock") == "Action: fish"
 		and PondContext.prompt_for("away") == "")
 
 	print("failures: ", failures)

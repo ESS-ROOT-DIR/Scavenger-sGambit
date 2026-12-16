@@ -103,6 +103,7 @@ var hud_prompt: Label
 var bobber: MeshInstance3D
 var reel_bar: ProgressBar
 var fish_shadow: MeshInstance3D
+var shadow_blob: MeshInstance3D
 var fish_jump: MeshInstance3D
 var line_mesh: MeshInstance3D
 var ripples: Array = []
@@ -554,6 +555,21 @@ func _build_player() -> void:
 	player.allow_climb = false
 	player.floor_max_angle = deg_to_rad(42.0) # walk slopes and ramps
 	add_child(player)
+	# Shadow blob under feet for 3D grounding (Micheal
+	# 2026-12-16): dark disc on terrain, shrinks as you jump.
+	shadow_blob = MeshInstance3D.new()
+	var blob_mesh := CylinderMesh.new()
+	blob_mesh.top_radius = 0.55
+	blob_mesh.bottom_radius = 0.55
+	blob_mesh.height = 0.02
+	shadow_blob.mesh = blob_mesh
+	var blob_mat := StandardMaterial3D.new()
+	blob_mat.albedo_color = Color(0.02, 0.05, 0.02, 0.45)
+	blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow_blob.material_override = blob_mat
+	shadow_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow_blob)
 	cam = Camera3D.new()
 	add_child(cam)
 
@@ -563,9 +579,10 @@ func _build_ui() -> void:
 	touch = preload("res://game/touch_controls.gd").new()
 	touch.profile = "farm"
 	ui.add_child(touch)
-	# Single center Interact does all use/interact; right side
+	# Single center Action does all use/interact, jumps when
+	# nothing near; right side
 	# Bag + Crafting (Micheal 2026-12-16).
-	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
+	touch.interact_pressed.connect(func() -> void: _on_button("Action"))
 	touch.bag_pressed.connect(func() -> void: _on_button("Bag"))
 	touch.crafting_pressed.connect(func() -> void: _on_button("Crafting"))
 	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void:
@@ -1189,6 +1206,14 @@ func _process(delta: float) -> void:
 	var input: Vector2 = Vector2.ZERO if pc_open \
 		else (touch.stick if touch else Vector2.ZERO)
 	player.move_input = Vector2(input.x, -input.y)
+	if shadow_blob and terrain:
+		var ground_y: float = terrain.height_at(
+			player.position.x, player.position.z)
+		shadow_blob.position = Vector3(player.position.x,
+			ground_y + 0.04, player.position.z)
+		var air: float = clampf(player.position.y - ground_y, 0.0, 3.0)
+		var blob_s: float = clampf(1.0 - air * 0.18, 0.45, 1.0)
+		shadow_blob.scale = Vector3(blob_s, 1.0, blob_s)
 	player.move_yaw = cam_yaw
 	if input.length() > 0.1:
 		var wish: Vector3 = player._wish_dir()
@@ -1380,13 +1405,13 @@ static func seed_drop(roll: float) -> int:
 	return 0
 
 func _on_button(kind: String) -> void:
-	if kind == "Use":
-		kind = "Interact"  # legacy alias, one button now
+	if kind in ["Use", "Interact"]:
+		kind = "Action"  # legacy aliases, one Action button now
 	# PC open: farm buttons never hoe/plant/tend.
 	if farm_pc and farm_pc.mode != "farm":
 		return
 	# Near the house PC, Interact/Use opens the computer.
-	if kind == "Interact" and farm_pc \
+	if kind == "Action" and farm_pc \
 			and farm_pc.mode == "farm" \
 			and player.position.distance_to(
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
@@ -1398,7 +1423,7 @@ func _on_button(kind: String) -> void:
 	if kind == "Crafting":
 		_show_bag("craft")
 		return
-	if pond != null and pond.state() != "idle" and kind == "Interact":
+	if pond != null and pond.state() != "idle" and kind == "Action":
 		_apply_pond(pond.press_use(phase))
 		meta.save_meta()
 		_refresh_hud()
@@ -1487,7 +1512,7 @@ func _on_button(kind: String) -> void:
 				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true
 				_say("Watered plot %d. Tend it with the hoe." % (i + 1))
-		elif stage in ["watered", "half"] and kind == "Interact" \
+		elif stage in ["watered", "half"] and kind == "Action" \
 				and meta.fertilizer > 0 and not bool(plot.get("fertilized", false)):
 			meta.fertilizer -= 1
 			plot["fertilized"] = true
@@ -1521,7 +1546,9 @@ func _on_button(kind: String) -> void:
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:
-		_say("%s, %s. Mailbox by the hut path, %d unread." % [phase, weather, Mailbox.unread_count(meta.mail)])
+		# Nothing near to interact with: Action jumps. No dash
+		# on the farm, everybody loves to jump (Micheal).
+		player.press_jump()
 	meta.save_meta()
 	_refresh_hud()
 
@@ -1555,7 +1582,7 @@ func _refresh_pond_prompt() -> void:
 	if hud_prompt == null or pond == null or layout.is_empty():
 		return
 	if pond.state() == "bite" and hud_prompt:
-		hud_prompt.text = "!! BITE !! TAP INTERACT !!"
+		hud_prompt.text = "!! BITE !! TAP ACTION !!"
 		hud_prompt.add_theme_color_override("font_color",
 			Color(1.0, 0.85, 0.2) if int(_t * 6.0) % 2 == 0
 			else Color(1.0, 0.2, 0.15))
