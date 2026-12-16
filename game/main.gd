@@ -1583,7 +1583,7 @@ func _show_class_select() -> void:
 	_panel_box.add_child(seed_input)
 	_panel_button("Use Seed / Auto-Gen + Jump In", true, func() -> void:
 		var parsed := RunConfig.parse_seed_code(seed_input.text.strip_edges())
-		run_seed = parsed if parsed > 0 else randi()
+		run_seed = parsed if parsed > 1 else randi_range(100000, 1073741823)
 		build_act(act)
 		_start_run(_class_id))
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
