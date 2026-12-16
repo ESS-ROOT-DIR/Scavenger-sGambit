@@ -9,6 +9,7 @@ const Crafting := preload("res://addons/crafting/crafting.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Brain := preload("res://addons/ai/brain.gd")
+const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
@@ -46,6 +47,10 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
 	# Climb is class-specific: only the Climber rival scales walls.
 	abilities.can_climb = SKIN_IDS[skin_index % SKIN_IDS.size()] == "climber"
+	var crit := CritTable.row("rival",
+		SKIN_IDS[skin_index % SKIN_IDS.size()])
+	abilities.crit_chance = float(crit["chance"])
+	abilities.crit_mult = float(crit["mult"])
 	abilities.weapons.clear()
 	abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	collision_layer = 4

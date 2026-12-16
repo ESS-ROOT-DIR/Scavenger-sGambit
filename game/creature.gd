@@ -7,6 +7,7 @@ extends "res://addons/hero_controller/hero_motor_3d.gd"
 const Attacker := preload("res://addons/combat/attacker.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Brain := preload("res://addons/ai/brain.gd")
+const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const BodySkin := preload("res://addons/skins/skin.gd")
 
@@ -44,6 +45,9 @@ func setup(creature_kind: String) -> void:
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 26.0
 	abilities = load("res://data/abilities/%s.tres" % spec["skin"]).duplicate()
+	var crit := CritTable.row("creature", spec["skin"])
+	abilities.crit_chance = float(crit["chance"])
+	abilities.crit_mult = float(crit["mult"])
 	if kind == "rat":
 		abilities.weapons.clear()
 		abilities.weapons.append(load("res://data/weapons/claws.tres"))
