@@ -228,7 +228,6 @@ func _build_overlays() -> void:
 	_stack = StackScene.new()
 	_stack.name = "StackFlagship"
 	_stack.visible = false
-			_serpent.visible = false
 	layer.add_child(_stack)
 	_stack.back_requested.connect(back)
 	_stack.game_finished.connect(
