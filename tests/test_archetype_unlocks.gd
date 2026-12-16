@@ -30,13 +30,13 @@ func _init() -> void:
 				== int(Meta.UNLOCKS[unlock_id]["cost"])
 	check("costs single-sourced from meta UNLOCKS", costs_ok)
 	check("gate table prices as schema stated",
-		Unlocks.cost_of("climber") == 120
-		and Unlocks.cost_of("bomber") == 150
-		and Unlocks.cost_of("mage") == 180
-		and Unlocks.cost_of("healer") == 200
-		and Unlocks.cost_of("phantom") == 240
-		and Unlocks.cost_of("monk") == 300
-		and Unlocks.cost_of("starfall") == 500)
+		Unlocks.cost_of("climber") == 240
+		and Unlocks.cost_of("bomber") == 350
+		and Unlocks.cost_of("mage") == 400
+		and Unlocks.cost_of("healer") == 500
+		and Unlocks.cost_of("phantom") == 600
+		and Unlocks.cost_of("monk") == 800
+		and Unlocks.cost_of("starfall") == 1000)
 	var fresh := Unlocks.clean(null)
 	var rows := Unlocks.rows(fresh, 0, [])
 	check("free classes open at zero shards zero feats",
@@ -45,7 +45,7 @@ func _init() -> void:
 	check("locked rows carry human reasons",
 		str(_row(rows, "monk")["reason"]).contains("Nightmare")
 		and str(_row(rows, "starfall")["reason"]).contains("Nightmare")
-		and str(_row(rows, "climber")["reason"]).contains("120"))
+		and str(_row(rows, "climber")["reason"]).contains("240"))
 	# Positive control: shards alone do NOT open feat gates.
 	var rich := Unlocks.rows(fresh, 99999, [])
 	check("shards alone do not open feat gates",
@@ -56,15 +56,15 @@ func _init() -> void:
 	# Positive control: feat + shards actually unlocks.
 	var veteran := {"classes_won": ["mage"], "best_act": 4,
 		"victories_by_tier": [1, 1, 1, 1]}
-	var vrows := Unlocks.rows(veteran, 300, [])
-	check("feat plus shards unlocks Monk, Starfall needs 500",
+	var vrows := Unlocks.rows(veteran, 800, [])
+	check("feat plus shards unlocks Monk, Starfall needs 1000",
 		_row(vrows, "monk")["can_unlock"]
 		and _row(vrows, "starfall")["feat_met"]
 		and not _row(vrows, "starfall")["can_unlock"]
-		and _row(Unlocks.rows(veteran, 500, []),
+		and _row(Unlocks.rows(veteran, 1000, []),
 			"starfall")["can_unlock"]
 		and _row(vrows, "phantom")["feat_met"])
-	var bought := Unlocks.buy(veteran, 300, [], "monk")
+	var bought := Unlocks.buy(veteran, 800, [], "monk")
 	check("buy outcome deducts exactly",
 		bought["applied"] and bought["shards_after"] == 0
 		and bought["unlock_id"] == "class_monk")

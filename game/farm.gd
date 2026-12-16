@@ -99,6 +99,7 @@ var catch_label: Label
 var _catch_t := 0.0
 var _ripple_t := 0.0
 var _fish_anchor := Vector3.INF
+var _pole_lift := 0.0 ## 0 horizontal settle, 1 pulled up 90
 var _haptic_t := 0.0
 var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
@@ -822,6 +823,16 @@ func _update_tool(delta: float) -> void:
 		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.35
 	tool.rotation = Vector3(float(pose.arc_base) + swing * float(pose.arc_amp),
 		player.facing_yaw, 0)
+	if tool_name == "fishing_rod" and pond != null:
+		# Pole still in hand. Hold to reel: pulls up toward 90
+		# degrees with bend. Release: settles back horizontal.
+		var holding: bool = pond.state() == "reeling" \
+			and touch != null and touch.interact_held
+		_pole_lift = move_toward(_pole_lift,
+			1.0 if holding else 0.0, delta * 2.2)
+		var bend: float = pond.session.tension / 100.0 * 0.35 \
+			if pond.state() == "reeling" else 0.0
+		tool.rotation.x = lerpf(0.85, -0.72, _pole_lift) + bend
 	for arm_name in ["ArmL", "ArmR"]:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
@@ -1920,9 +1931,10 @@ func _animate_fishing_juice(st: String) -> void:
 	if line_mesh:
 		line_mesh.visible = bobber.visible
 		if bobber.visible:
-			var tip := player.position + Vector3(0, 2.6, 0) \
-				+ Vector3(-sin(player.facing_yaw), 0,
-					-cos(player.facing_yaw)) * 1.4
+			# Line starts exactly at the pole tip, follows the lift.
+			var tip := player.position + Vector3(0, 2.6, 0)
+			if tool and tool_name == "fishing_rod" and tool.visible:
+				tip = tool.global_transform * Vector3(0, 1.52, -1.37)
 			var tension: float = pond.session.tension / 100.0 \
 				if st == "reeling" else 0.0
 			var mid := tip.lerp(bobber.position, 0.5)
@@ -1939,8 +1951,7 @@ func _animate_fishing_juice(st: String) -> void:
 			im.surface_set_color(col)
 			im.surface_add_vertex(bobber.position)
 			im.surface_end()
-			if tool and tool_name == "fishing_rod":
-				tool.rotation.x += tension * 0.45 ## rod bends under load
+			pass ## bend lives in _update_tool pole lift
 
 ## Haptics: bite double-buzz, tension pulses quicken as the line
 ## loads, snap is one long buzz, catch a short happy one.

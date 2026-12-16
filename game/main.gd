@@ -198,12 +198,12 @@ var _healer_grace := 0
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards in Normal."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
-	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 300 shards."},
+	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
-	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 500 shards."},
+	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
 	"phantom": {"title": "Phantom", "desc": "Veilwalker. Veil-cling wall climb. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
@@ -2728,10 +2728,9 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 		_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
-	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 \
-		+ float(get_meta("shard_remainder", 0.0))
-	var base := int(floor(exact))
-	set_meta("shard_remainder", exact - base)
+	# Ceil to whole shard, no remainder math. Responsive earn.
+	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5
+	var base := int(ceil(exact))
 	var added := 0
 	if source.begins_with("rival:"):
 		added = Gambit.earn_rival_kill(_gambit,
@@ -2739,7 +2738,7 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	else:
 		added = Gambit.earn(_gambit, base, source, _meta.difficulty)
 	if source.begins_with("rival:"):
-		added = int(floor(added * 0.5))
+		added = int(ceil(added * 0.5))
 	_stats["shards"] += added
 	# No bank, no lose-half: shards are yours the second earned.
 	_meta.earn(added)
