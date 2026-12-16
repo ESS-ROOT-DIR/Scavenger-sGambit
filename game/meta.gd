@@ -448,8 +448,15 @@ func claim_ad_reward(placement_id: String, context: String,
 		save_meta()
 	return result
 
-## Endless mode achievement (~1h skilled feat) grants eating
-## anytime, in matches or endless, permanently. Idempotent.
+## Endless reward (Micheal 2026-12-16): survive day 10 on
+## Nightmare in endless. Grants eating anytime, permanently.
+func check_endless_reward(endless: bool, day_survived: int) -> bool:
+	if not endless or day_survived < 10:
+		return false
+	if DIFFICULTY_NAMES[difficulty] != "Nightmare":
+		return false
+	return grant_endless_food_bonus()
+
 func grant_endless_food_bonus() -> bool:
 	if endless_food_bonus:
 		return false

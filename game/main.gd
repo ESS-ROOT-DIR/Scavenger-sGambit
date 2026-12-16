@@ -3412,6 +3412,10 @@ func _complete_act() -> void:
 	_portal_open = false
 	_stats["acts"] += 1
 	_meta.record_act_clear(act, _meta.difficulty)
+	# Endless day = acts survived this run. Day 10 Nightmare
+	# earns eat-anytime forever.
+	if _meta.check_endless_reward(_endless, _stats["acts"]):
+		_show_toast("Endless reward earned: eat meals anytime, matches or endless.")
 	_earn_shards(10, "act")
 	if act >= 3 and not _endless:
 		_end_run(true)

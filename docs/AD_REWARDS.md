@@ -24,7 +24,7 @@ claims left today before any tap:
   Food eaten only at the farm, 25 minute clock, match-only.
   Ad extends to 75 minutes and then only death removes it.
   Stats never double; best food gives best stats. Endless
-  achievement (~1h skilled feat) reward is eating anytime,
+  reward, survive day 10 on Nightmare, is eating anytime,
   in matches or endless. Duration stays 25, ad 75, no 225.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
