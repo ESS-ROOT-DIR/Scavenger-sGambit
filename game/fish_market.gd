@@ -28,7 +28,7 @@ var sales_total := 0
 ## Sellable species in pond order: everything fish_log converts.
 static func sellable_species() -> Array:
 	var out: Array = []
-	for fish_id in Fishing.ORDER:
+	for fish_id in Fishing.ORDER + ["nightmare_pike", "gloom_sturgeon"]:
 		if FishLog.meal_value(fish_id) > 0:
 			out.append(fish_id)
 	return out
@@ -41,8 +41,9 @@ static func sellable(fish_id: String) -> bool:
 static func sell_price(fish_id: String) -> int:
 	if not sellable(fish_id):
 		return 0
+	var rarity := int(Fishing.FISH[fish_id]["rarity"]) if Fishing.FISH.has(fish_id) else 2
 	return FishLog.meal_value(fish_id) * EMBERS_PER_MEAL_VALUE \
-		+ int(Fishing.FISH[fish_id]["rarity"]) * EMBERS_PER_RARITY
+		+ rarity * EMBERS_PER_RARITY
 
 ## Daily featured species, seeded by day number the caller passes
 ## (unix days work). Same day, same species, on every device.

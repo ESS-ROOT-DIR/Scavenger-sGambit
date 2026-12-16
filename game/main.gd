@@ -232,6 +232,7 @@ const ClimbRules := preload("res://game/climb_rules.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const HealRules := preload("res://game/heal_rules.gd")
+const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
 const WeaponRestrictions := preload("res://game/weapon_restrictions.gd")
 const GambitOutcome := preload("res://game/gambit_outcome.gd")
 const Gambit := preload("res://game/gambit.gd")
@@ -2541,6 +2542,10 @@ func _buy_archetype(id: String) -> void:
 
 func _buy_unlock(id: String) -> void:
 	if _meta.buy_unlock(id):
+		var reveal := UnlockReveal.new()
+		add_child(reveal)
+		reveal.trigger(id, str(Meta.UNLOCKS[id]["title"]))
+		reveal.finished.connect(reveal.queue_free)
 		_show_toast("Unlocked %s" % Meta.UNLOCKS[id]["title"])
 		_recompute_stats(false)
 	_toggle_use_panel()

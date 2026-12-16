@@ -8,7 +8,7 @@ func _init() -> void:
 	root.add_child(main)
 	for i in 30:
 		await process_frame
-	for act in [0, 1, 1]:
+	for act in 4:
 		main.build_act(act)
 		for i in 90:
 			await process_frame

@@ -21,6 +21,9 @@ const MEAL_VALUE := {
 	"eel": 2,
 	"catfish": 3,
 	"ember_koi": 0,
+	# Tier-4 placeholder meal values, Micheal tunes.
+	"nightmare_pike": 4,
+	"gloom_sturgeon": 5,
 }
 
 var counts := {} ## species id -> lifetime caught

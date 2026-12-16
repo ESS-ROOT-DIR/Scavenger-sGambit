@@ -8,6 +8,7 @@ const Session := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const Market := preload("res://game/fish_market.gd")
 const Gifts := preload("res://game/gift_grants.gd")
+const FishLog := preload("res://game/fish_log.gd")
 
 var failures := 0
 
@@ -239,5 +240,14 @@ func _init() -> void:
 		and hw_drops >= 600 and hw_drops <= 1400
 		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok,
 		hw_drops)
+	check("MERGE PENDING tier4 in meal/market, gate heartwood+epic",
+		FishLog.meal_value("nightmare_pike") == 4
+		and FishLog.meal_value("gloom_sturgeon") == 5
+		and Market.sell_price("nightmare_pike") == 12
+		and Market.sell_price("gloom_sturgeon") == 14
+		and Epic.tier4_reachable("heartwood")
+		and Epic.tier4_reachable("epic")
+		and not Epic.tier4_reachable("ironwood"),
+		[Market.sell_price("nightmare_pike")])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -177,7 +177,10 @@ func _show_shard_shop() -> void:
 		b2.disabled = owned or not feat_ok or _meta.shards < int(info["cost"])
 		var uid: String = id
 		b2.pressed.connect(func() -> void:
-			_meta.buy_unlock(uid)
+			if _meta.buy_unlock(uid):
+				b2.text = "UNLOCKED: %s" % str(info["title"])
+				b2.modulate = Color(1.4, 1.2, 0.6)
+				await get_tree().create_timer(0.8).timeout
 			_show_shard_shop())
 		if b2.disabled and not owned:
 			_add_lock(b2)

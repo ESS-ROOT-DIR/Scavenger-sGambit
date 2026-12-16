@@ -88,6 +88,9 @@ const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const ToolPoses := preload("res://game/tool_poses.gd")
+const GiftGrants := preload("res://game/gift_grants.gd")
+const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
+const FishingEpic := preload("res://game/fishing_epic.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
@@ -120,6 +123,9 @@ var _pole_lift := 0.0 ## 0 horizontal settle, 1 pulled up 90
 var _haptic_t := 0.0
 var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
+var decor_refs: Dictionary = {}
+var _decor_season := ""
+var _gift_note := ""
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
@@ -129,6 +135,7 @@ var _refresh_clock := 0.0
 func _ready() -> void:
 	process_priority = 100 ## after LimbAnim, arms pose sticks
 	meta.load_meta()
+	_apply_friend_gifts()
 	Textures.set_quality("ultra")
 	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
 		if not InputMap.has_action(a): InputMap.add_action(a)
@@ -158,14 +165,40 @@ func _ready() -> void:
 		{"casts_since_koi": meta.casts_since_koi,
 		"bait_stock": meta.bait_stock, "fish_log": meta.fish_log})
 	gear_ui = FishingSelection.new(pond, meta.fishing_shop)
+	pond.rod_id = FishingEpic.best_rod(meta.has_epic_rod, meta.has_heartwood_rod, pond.rod_id)
 	meta.save_meta()
 	_build_sky(hour)
 	_build_world()
 	_build_player()
 	_build_ui()
 	_refresh_crops()
-	if _weather_note != "":
+	if _gift_note != "":
+		_say(_gift_note)
+	elif _weather_note != "":
 		_say(_weather_note)
+
+## Live gift caller: a friendly rival at ally tier (800+) grants
+## every locked epic gift not yet owned. Idempotent via
+## gift_grants; nemesis/enemy/neutral/below-ally refuse there.
+func _apply_friend_gifts() -> void:
+	meta.ensure_rivals()
+	var meta_like := {"has_home_pc": meta.has_home_pc,
+		"has_epic_rod": meta.has_epic_rod,
+		"has_epic_hoe": meta.has_epic_hoe, "can_tier": meta.can_tier,
+		"has_cook_set": meta.has_cook_set,
+		"has_sprinkler": meta.has_sprinkler}
+	var got: Array = []
+	for rival_name in meta.rival_state:
+		var entry: Dictionary = meta.rival_state[rival_name]
+		for gift_id in GiftGrants.GIFTS:
+			var outcome := GiftGrants.grant(meta_like, gift_id, entry)
+			if bool(outcome.get("granted", false)) and not bool(outcome.get("already_owned", false)):
+				GiftGrants.apply(meta_like, outcome)
+				got.append("%s from %s" % [str(GiftGrants.GIFTS[gift_id]["title"]), rival_name])
+	for key in meta_like:
+		meta.set(key, meta_like[key])
+	if not got.is_empty():
+		_gift_note = "Ally gift: " + ", ".join(got) + "."
 
 ## Weather lands on the plots: rain waters seeded plots for free,
 ## pests roll per planted plot (seeded, once per day), storm and
@@ -256,6 +289,8 @@ func _build_world() -> void:
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
 	_build_hut_interior()
+	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
+	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed)})
 	_build_mailbox()
 	_build_dressing()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
@@ -1318,6 +1353,8 @@ func _process(delta: float) -> void:
 		FarmVisuals.animate_pond(pond_refs, _t)
 	if not interior_refs.is_empty():
 		FarmInterior.animate(interior_refs, _t)
+	if not decor_refs.is_empty():
+		FarmSeasonDecor.animate(decor_refs, _t)
 
 ## Pull camera inside walls/roofs so interiors are visible.
 var _cam_pos := Vector3.ZERO

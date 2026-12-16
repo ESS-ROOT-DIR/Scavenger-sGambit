@@ -5,6 +5,9 @@ extends SceneTree
 ## Run: godot --headless -s tests/test_device_switch.gd
 const TouchControls := preload("res://game/touch_controls.gd")
 const AimDevice := preload("res://game/aim_device.gd")
+const Bindings := preload("res://addons/input/bindings.gd")
+const GamepadLayout := preload("res://game/gamepad_layout.gd")
+const InputCompliance := preload("res://game/input_compliance.gd")
 
 var _pass := 0
 var _fail := 0
@@ -78,6 +81,17 @@ func _init() -> void:
 	click.pressed = true
 	aim.feed(click)
 	check("mouse wins after touch", aim.device == "mouse")
+
+	# Stuck-key positive control at InputMap level.
+	InputCompliance.apply_all(Bindings.new(), GamepadLayout.new())
+	Input.action_press("move_forward")
+	check("stuck key detected", Input.get_action_strength("move_forward") > 0.0)
+	Input.action_release("move_forward")
+	check("stuck key cleared", Input.get_action_strength("move_forward") == 0.0)
+	# release_all wired at panel choke point in main.
+	var src := FileAccess.get_file_as_string("res://game/main.gd")
+	check("release_all wired in _open_panel",
+		src.contains("if _touch: _touch.release_all()"))
 
 	print("test_device_switch: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

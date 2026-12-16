@@ -22,6 +22,10 @@ const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
 const Bait := preload("res://game/fishing_bait.gd")
 const FishLog := preload("res://game/fish_log.gd")
+const FishingEpic := preload("res://game/fishing_epic.gd")
+## PLACEHOLDER tier-4 bite share on a landed catch, rod-gated
+## heartwood/epic only. Micheal tunes the rate.
+const TIER4_PLACEHOLDER_CHANCE := {"heartwood": 0.02, "epic": 0.05}
 
 const VERSION := 1
 
@@ -70,7 +74,7 @@ func select_bait(bait_id: String) -> Dictionary:
 	return {"ok": true, "bait_id": bait_id, "stock": bait_count()}
 
 func select_rod(next_rod: String) -> Dictionary:
-	if not Gear.rod_ok(next_rod):
+	if not Gear.rod_ok(next_rod) and not FishingEpic.tier4_reachable(next_rod):
 		return {"ok": false, "reason": "unknown_rod"}
 	rod_id = next_rod
 	return {"ok": true, "rod_id": rod_id}
@@ -172,10 +176,16 @@ func _enrich(event: Dictionary) -> Dictionary:
 				% int(outcome["bait_stock"])
 		"caught":
 			var fish_id := str(event.get("fish_id", ""))
+			if FishingEpic.tier4_reachable(rod_id) and _rng.randf() < float(TIER4_PLACEHOLDER_CHANCE.get(rod_id, 0.0)):
+				var t4 := FishingEpic.tier4_roll(rod_id, _rng.randf())
+				if bool(t4.get("ok", false)):
+					fish_id = str(t4["fish_id"])
+					outcome["fish_id"] = fish_id
+					outcome["tier4_placeholder"] = true
 			var tier := str(event.get("koi_tier", ""))
 			outcome["log"] = fish_log.record_catch(fish_id, tier)
 			outcome["fish_title"] = str(
-				Fishing.FISH[fish_id]["title"])
+				FishingEpic.species_row(fish_id).get("title", fish_id))
 			outcome["message"] = _caught_message(outcome)
 		_:
 			outcome["message"] = ""

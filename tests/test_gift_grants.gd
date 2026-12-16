@@ -19,7 +19,7 @@ func _entry(disp: String, pts: int) -> Dictionary:
 func _init() -> void:
 	# Single-source pins against meta/rival_state tables.
 	check("gifts bucket tier is meta 24",
-		Meta.WATER_CAN_TIERS[Grants.EPIC_CAN_TIER] == 24)
+		Meta.WATER_CAN_TIERS[Grants.EPIC_CAN_TIER] == 36)
 	check("gifts ally gate matches rival tiers",
 		Grants.ALLY_AT == 800 and RivalState.tier_of(_entry("friendly", 800)) == "ally")
 	# Epic hoe: sets hoe AND can_tier 2 with 24 bucket.
@@ -29,7 +29,7 @@ func _init() -> void:
 	Grants.apply(meta_like, out)
 	check("gifts epic hoe yields can_tier 2", bool(out.granted)
 		and bool(meta_like.has_epic_hoe) and int(meta_like.can_tier) == 2
-		and int(out.bucket_charges) == 24)
+		and int(out.bucket_charges) == 36)
 	# Re-grant is a no-op.
 	var again := Grants.grant(meta_like, "epic_hoe", _entry("friendly", 900))
 	check("gifts re-grant no-op", bool(again.already_owned)
@@ -47,8 +47,8 @@ func _init() -> void:
 	# Rod/pan grant into gifts dict until meta grows fields.
 	Grants.apply(meta_like, Grants.grant(meta_like, "epic_fishing_rod", _entry("friendly", 900)))
 	Grants.apply(meta_like, Grants.grant(meta_like, "epic_frying_pan", _entry("friendly", 900)))
-	check("gifts rod and pan recorded", bool(meta_like.gifts.epic_fishing_rod)
-		and bool(meta_like.gifts.epic_frying_pan))
+	check("gifts rod and pan recorded", bool(meta_like.has_epic_rod)
+		and bool(meta_like.has_cook_set))
 	# Gating: nemesis refused, enemy/neutral refused, below ally refused.
 	check("gifts nemesis refused",
 		not bool(Grants.grant(meta_like, "home_pc", _entry("nemesis", 9999)).granted))

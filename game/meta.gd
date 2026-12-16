@@ -326,7 +326,7 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for id in raw:
-			if str(id) in Fishing.ORDER and int(raw[id]) > 0:
+			if (str(id) in Fishing.ORDER or str(id) in TIER4_FISH_IDS) and int(raw[id]) > 0:
 				out[str(id)] = int(raw[id])
 		return out
 	if legacy_count > 0:
@@ -614,13 +614,14 @@ func fish_total() -> int:
 		n += int(fish_stock[id])
 	return n
 
+const TIER4_FISH_IDS := ["nightmare_pike", "gloom_sturgeon"]
 func add_fish(id: String) -> void:
-	if id in Fishing.ORDER:
+	if id in Fishing.ORDER or id in TIER4_FISH_IDS:
 		fish_stock[id] = int(fish_stock.get(id, 0)) + 1
 
 ## Takes one fish in pond order. Choosing a species is a later pass.
 func take_fish() -> String:
-	for id in Fishing.ORDER:
+	for id in Fishing.ORDER + TIER4_FISH_IDS:
 		if int(fish_stock.get(id, 0)) > 0:
 			fish_stock[id] = int(fish_stock[id]) - 1
 			if int(fish_stock[id]) == 0:
