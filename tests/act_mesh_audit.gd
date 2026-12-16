@@ -8,7 +8,7 @@ func _init() -> void:
 	root.add_child(main)
 	for i in 30:
 		await process_frame
-	for act in 4:
+	for act in [0, 1, 1]:
 		main.build_act(act)
 		for i in 90:
 			await process_frame
@@ -31,8 +31,10 @@ func _init() -> void:
 	quit(0)
 
 func _group_of(node: Node, main: Node) -> String:
+	# World children split: structures/scatter/nodes by name.
 	var cur := node
-	while cur != null and cur.get_parent() != main \
-			and cur.get_parent() != null:
+	while cur != null and cur.get_parent() != null \
+			and cur.get_parent().name != "World" \
+			and cur.get_parent() != main:
 		cur = cur.get_parent()
 	return cur.name if cur else "?"

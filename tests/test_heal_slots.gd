@@ -49,13 +49,20 @@ func _init() -> void:
 	check("double-tap caught, one heal", a["ok"] and not b["ok"]
 		and hs2.slots.size() == 1)
 
-	# Current main red, pinned for schema: slot removed before
-	# GCD check in _use_loadout.
+	# Post-fix main (657342e): GCD gate before consume for
+	# potion/meal loadout and bandage/meat bag use.
 	var src := FileAccess.get_file_as_string("res://game/main.gd")
-	var remove_at := src.find("_meta.loadout.remove_at(at)")
-	var gcd_check := src.find("if not _consumable_ready():")
-	check("main red present: consume before GCD check",
-		remove_at > 0 and gcd_check > remove_at)
+	var loadout := src.substr(src.find("func _use_loadout"))
+	check("loadout GCD gate before remove",
+		loadout.find("not _consumable_ready()")
+		< loadout.find("_meta.loadout.remove_at(at)"))
+	check("meal gated too", loadout.contains(
+		'kind in ["potion", "meal"] and not _consumable_ready()'))
+	for fn in ["_use_bandage", "_use_cooked_meat"]:
+		var body := src.substr(src.find("func " + fn))
+		check(fn + " GCD gate before bag remove",
+			body.find("not _consumable_ready()")
+			< body.find("_bag.remove("))
 
 	print("test_heal_slots: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

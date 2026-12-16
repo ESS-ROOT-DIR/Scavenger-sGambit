@@ -25,6 +25,16 @@ func _init() -> void:
 		await process_frame
 	check("tap anywhere does not open PC",
 		scene.farm_pc.mode == "farm", scene.farm_pc.mode)
+	# Far desk: button hidden, refused.
+	scene.player.position = scene.farm_pc.to_global(
+		scene.farm_pc.DESK) + Vector3(30, 0, 30)
+	for i in 10:
+		await process_frame
+	var far_btn: Button = scene.farm_pc.get_node(
+		"PcOverlay/UsePcButton")
+	check("far desk button hidden refused",
+		not far_btn.visible
+		and scene.farm_pc.mode == "farm")
 	# Positive control: Use PC button near desk opens.
 	scene.player.position = scene.farm_pc.to_global(
 		scene.farm_pc.DESK) + Vector3(0, 0, 1.5)
