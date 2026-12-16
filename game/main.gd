@@ -180,6 +180,7 @@ var _orb_recoil := 0.0
 var _xp_orbs: Array = []
 var _gem_drops: Array = []
 var _gem_hud: Label
+var _gem_box: HBoxContainer
 var _blob_shadows: Array = []
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
@@ -341,19 +342,28 @@ func _ready() -> void:
 	_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud)
+	# Epic gem counter: drawn faceted diamond + count, left of
+	# minimap, clear of pause. Never a text glyph.
+	var gem_box := HBoxContainer.new()
+	gem_box.anchor_left = 1.0
+	gem_box.anchor_right = 1.0
+	gem_box.offset_left = -330
+	gem_box.offset_right = -178
+	gem_box.offset_top = 14
+	gem_box.offset_bottom = 58
+	gem_box.alignment = BoxContainer.ALIGNMENT_END
+	gem_box.add_theme_constant_override("separation", 4)
+	layer.add_child(gem_box)
+	_gem_box = gem_box
+	gem_box.add_child(preload("res://game/gem_icon.gd").new())
 	_gem_hud = Label.new()
-	_gem_hud.anchor_left = 1.0
-	_gem_hud.anchor_right = 1.0
-	_gem_hud.offset_left = -330
-	_gem_hud.offset_right = -176
-	_gem_hud.offset_top = 16
-	_gem_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_gem_hud.add_theme_font_size_override("font_size", 26)
-	_gem_hud.add_theme_color_override("font_color", Color(0.78, 0.45, 1.0))
+	_gem_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_gem_hud.add_theme_font_size_override("font_size", 28)
+	_gem_hud.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
 	_gem_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	_gem_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_gem_hud.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(_gem_hud)
+	gem_box.add_child(_gem_hud)
 	_minimap = preload("res://game/minimap.gd").new()
 	_minimap.main = self
 	_minimap.anchor_left = 1.0
@@ -1259,10 +1269,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _gem_hud:
-		_gem_hud.visible = _started or _farm_mode
-		_gem_hud.text = "◆ %d" % _meta.gems
-		var pulse := 1.0 + 0.08 * sin(Time.get_ticks_msec() / 280.0)
-		_gem_hud.scale = Vector2(pulse, pulse)
+		_gem_box.visible = _started or _farm_mode
+		_gem_hud.text = str(_meta.gems)
 	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d  gold %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed), objective,
