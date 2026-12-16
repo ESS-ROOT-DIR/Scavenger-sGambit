@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 315,
+ "file_count": 366,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 12832,
-   "bytes": 382127
+   "lines": 13749,
+   "bytes": 410311
   },
   {
    "path": "INDEX.md",
@@ -40,8 +40,8 @@
   {
    "path": "VENDORED.md",
    "kind": "md",
-   "lines": 44,
-   "bytes": 2538,
+   "lines": 56,
+   "bytes": 3221,
    "headings": [
     "Vendored modules"
    ],
@@ -52,6 +52,38 @@
    "kind": "cfg",
    "lines": 52,
    "bytes": 1139
+  },
+  {
+   "path": "docs/ARCADE_PC.md",
+   "kind": "md",
+   "lines": 197,
+   "bytes": 8763,
+   "headings": [
+    "Arcade PC and classic cartridge schema",
+    "The PC",
+    "The interface",
+    "The twenty",
+    "Ported Hero3D stack (port, don't reinvent)",
+    "Shared module build order",
+    "Files",
+    "Wiring call sites (not built)"
+   ],
+   "doc": "Status: pure modules built and pinned locally, not pushed. Requested by Micheal 2026-12-15: design a PC and an interface, look at the top 10-20 classic 2D games (Pac-Man, Astro Smash, Brick Breaker, Galaga, BurgerTime, Donkey Kong, ...), spin them up ready to push into the assets repo."
+  },
+  {
+   "path": "docs/BUBBLE_TRAPPERS.md",
+   "kind": "md",
+   "lines": 139,
+   "bytes": 6020,
+   "headings": [
+    "Bubble Trappers + first playable wave",
+    "The game",
+    "Multiplayer design",
+    "First playable wave",
+    "Still open",
+    "Farm house PC"
+   ],
+   "doc": "Priority cartridge, built first. Local only, no push."
   },
   {
    "path": "docs/HEIRLOOMS.md",
@@ -240,7 +272,7 @@
    "path": "game/arcade_catalog.gd",
    "kind": "gd",
    "lines": 223,
-   "bytes": 9544,
+   "bytes": 9549,
    "functions": [
     {
      "name": "ids",
@@ -313,43 +345,96 @@
    "doc": "Shared 2D primitives for classic cartridge games. Pure math, caller applies. Ready to lift into the assets repo (addons/arcade/). This is the \"grid / bounce / wrap / formation\" layer arcade_catalog.gd counts demand for: build it once, twenty games stand on it. --- grid ---------------------------------------------------"
   },
   {
+   "path": "game/arcade_gym_2d.gd",
+   "kind": "gd",
+   "lines": 71,
+   "bytes": 2317,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 68,
+     "args": "_delta: float"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Motor2D",
+    "Camera2DScript",
+    "RoomKit",
+    "HeroInput2D",
+    "Bindings",
+    "START"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/hero_controller_2d/camera_2d.gd",
+    "res://addons/hero_controller_2d/hero_input_2d.gd",
+    "res://addons/hero_controller_2d/hero_motor_2d.gd",
+    "res://addons/hero_controller_2d/room_kit.gd",
+    "res://addons/input/bindings.gd",
+    "res://data/feel_2d.tres"
+   ],
+   "extends": "Node2D",
+   "doc": "Test gym for the 2D sibling (demo/main_2d.tscn, not the shipped main scene). It wires the 2D addons into a gray-box room: floor, three platforms, and a wall, with background bands, a 2D hero, camera, bindings, and touch input. Falling below the room resets the hero to START. The addons are the keepers; this is the demo. The 2D hero body, its camera, touch input, and the room."
+  },
+  {
+   "path": "game/arcade_gym_2d.tscn",
+   "kind": "tscn",
+   "lines": 6,
+   "bytes": 172,
+   "refs": [
+    "res://game/arcade_gym_2d.gd"
+   ]
+  },
+  {
    "path": "game/arcade_input.gd",
    "kind": "gd",
-   "lines": 134,
-   "bytes": 4773,
+   "lines": 183,
+   "bytes": 6816,
    "functions": [
     {
      "name": "empty_frame",
-     "line": 24,
+     "line": 25,
      "args": ""
     },
     {
      "name": "normalize",
-     "line": 38,
+     "line": 41,
      "args": "raw: Dictionary",
      "doc": "raw keys, all optional bools unless noted: left right up down          arrows / d-pad / touch buttons esdf_left ... esdf_down     Micheal's ESDF movement wasd_left ... wasd_down     WASD fallback a b start pause axis: Vector2               gamepad stick / paddle position swipe: Vector2              "
     },
     {
      "name": "new_buffer",
-     "line": 91,
+     "line": 95,
      "args": "",
      "doc": "Direction buffer: a turn pressed slightly early still counts when the maze corner arrives. Buffer state is a plain Dictionary the caller keeps between ticks."
     },
     {
      "name": "buffer_tick",
-     "line": 103,
+     "line": 107,
      "args": "buffer: Dictionary",
      "doc": "Age the buffer one tick; returns the buffered direction while it is alive, Vector2i.ZERO once it expires."
     },
     {
      "name": "menu_repeat",
-     "line": 112,
+     "line": 116,
      "args": "held_frames: int",
      "doc": "Menu repeat: first move immediate, then a delay, then steady repeat. Returns true on ticks where the cursor should move."
     },
     {
+     "name": "raw_from_action_states",
+     "line": 130,
+     "args": "states: Dictionary",
+     "doc": "Ported-stack adapter: key mapping is NOT reinvented here. addons/input/bindings.gd owns the keys (ESDF default: move S/F/E/D, jump Space, attack R, interact G, secondary K, dash Shift, arrows on turn_*). This only translates action states into the raw shape normalize() eats. a = jump or attack, b = "
+    },
+    {
      "name": "profile_uses",
-     "line": 122,
+     "line": 171,
      "args": "profile: String, control: String",
      "doc": "Does a frame satisfy a catalog input profile? Used by the PC shell to warn when a cartridge needs a button the current control scheme has not bound."
     }
@@ -362,7 +447,121 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Canonical cartridge input. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/).  Every classic game reads ONE frame shape, no matter what the hands are on: ESDF, WASD, arrows, touch d-pad, swipe, or a gamepad axis. The scene layer gathers raw device state into a plain Dictionary; this module normalizes it, derives edge events (pressed / released), and buffers direction changes the way maze and platformer games need.  Canonical frame: dir        Vector2i, each axis -1, 0, or 1 axis       Vector2, -1..1, for paddle / stick profiles a, b       action buttons held start      start / confirm held pause      pause held a_pressed, b_pressed, start_pressed, pause_pressed, dir_changed  edge events vs the previous frame"
+   "doc": "Canonical cartridge input. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/).  Every classic game reads ONE frame shape, no matter what the hands are on: ESDF, WASD, arrows, touch d-pad, swipe, or a gamepad axis. The scene layer gathers raw device state into a plain Dictionary; this module normalizes it, derives edge events (pressed / released), and buffers direction changes the way maze and platformer games need.  Canonical frame: dir        Vector2i, each axis -1, 0, or 1 axis       Vector2, -1..1, for paddle / stick profiles a, b       action buttons held start      start / confirm held (bottom middle) select     select held (bottom middle, beside start) pause      pause held a_pressed, b_pressed, start_pressed, select_pressed, dir_changed  edge events vs the previous frame"
+  },
+  {
+   "path": "game/arcade_runner.gd",
+   "kind": "gd",
+   "lines": 168,
+   "bytes": 5515,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "_p2_frame",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "step",
+     "line": 107,
+     "args": "frames: Array, dt: float",
+     "doc": "One deterministic step; scene physics calls it, tests call it directly with scripted frames."
+    },
+    {
+     "name": "_physics_process",
+     "line": 117,
+     "args": "delta: float"
+    },
+    {
+     "name": "presentation",
+     "line": 128,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 131,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ArcadeInput",
+    "Session",
+    "Bindings",
+    "GAMES",
+    "COLORS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/arcade_input.gd",
+    "res://game/arcade_session.gd",
+    "res://game/brick_paddle.gd",
+    "res://game/bubble_trappers.gd",
+    "res://game/paddle_duel.gd",
+    "res://game/river_crossing.gd",
+    "res://game/serpent_trail.gd"
+   ],
+   "extends": "Node2D",
+   "doc": "Generic cartridge runner: renders any first-wave game's presentation draw list and feeds it canonical frames. P1 keys come through addons/input/bindings.gd (ESDF); P2 local keys are arrows + comma/period. Online clients send frames, the host runs this same tick and broadcasts bubble_trappers.snapshot() (docs/BUBBLE_TRAPPERS.md). The sims are authoritative; this node only draws."
+  },
+  {
+   "path": "game/arcade_runner.tscn",
+   "kind": "tscn",
+   "lines": 6,
+   "bytes": 173,
+   "refs": [
+    "res://game/arcade_runner.gd"
+   ]
+  },
+  {
+   "path": "game/arcade_scores.gd",
+   "kind": "gd",
+   "lines": 152,
+   "bytes": 5236,
+   "functions": [
+    {
+     "name": "new_state",
+     "line": 11,
+     "args": ""
+    },
+    {
+     "name": "clean_initials",
+     "line": 16,
+     "args": "raw: String",
+     "doc": "Initials entry, arcade style: A-Z and 0-9 only, padded with \"A\" the way a cabinet starts on AAA."
+    },
+    {
+     "name": "table",
+     "line": 27,
+     "args": "state: Dictionary, game_id: String"
+    },
+    {
+     "name": "serialize",
+     "line": 113,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 118,
+     "args": "raw: Variant",
+     "doc": "Tamper clamping: known shape only, scores and counts in range, tables sorted and capped, initials sanitized."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "TABLE_SIZE",
+    "MAX_SCORE",
+    "INITIALS_LEN"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Per-cartridge high-score tables and daily-seed challenges. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/). The PC shell owns saving; this owns what a valid table is, who qualifies, and tamper clamping."
   },
   {
    "path": "game/arcade_session.gd",
@@ -405,6 +604,110 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "One credit of one cartridge: the session contract every classic game runs inside. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/).  A game module is any RefCounted with static funcs: descriptor() -> Dictionary   catalog-shaped, see validate new_game(seed_value, difficulty) -> Dictionary state tick(state, frame, dt) -> Dictionary {\"state\": state, \"events\": [ {\"kind\": \"score\", \"points\": n}, {\"kind\": \"life_lost\"}, {\"kind\": \"level_clear\"}, {\"kind\": \"game_over\"} ]} presentation(state) -> Dictionary   rows for the renderer The session owns score, lives, level, clock, pause, and the deterministic random stream; the game owns its board. The renderer owns pixels. Nobody reaches across.  Determinism: same seed + same input frames = same session. Randomness comes only from next_rand(), seeded per credit, so a run is reproducible and auditable like a drop roll. Contract check for a game descriptor. Returns problems, empty = the game may be inserted into the PC."
+  },
+  {
+   "path": "game/arcade_touch.gd",
+   "kind": "gd",
+   "lines": 112,
+   "bytes": 3462,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "buttons",
+     "line": 22,
+     "args": "view_size := Vector2.ZERO"
+    },
+    {
+     "name": "_draw",
+     "line": 41,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 62,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_press",
+     "line": 76,
+     "args": "index: int, at: Vector2"
+    },
+    {
+     "name": "frame",
+     "line": 87,
+     "args": "",
+     "doc": "Current canonical frame; call once per physics tick."
+    },
+    {
+     "name": "hold",
+     "line": 107,
+     "args": "action: String, on: bool",
+     "doc": "Test/demo hook: hold an action without a finger."
+    }
+   ],
+   "signals": [
+    "back_pressed"
+   ],
+   "consts": [
+    "ArcadeInput"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_input.gd"
+   ],
+   "extends": "Control",
+   "doc": "Touch controls for cartridges: d-pad bottom-left, SELECT/START bottom middle, A/B bottom-right, BACK top-right. Produces the canonical arcade frame with pressed edges, same shape bindings produce, so sims cannot tell hands from keys. Mouse works through touch emulation. Pattern follows hero_input_2d buttons and game/touch_controls.gd."
+  },
+  {
+   "path": "game/archetype_unlocks.gd",
+   "kind": "gd",
+   "lines": 154,
+   "bytes": 5943,
+   "functions": [
+    {
+     "name": "cost_of",
+     "line": 41,
+     "args": "archetype: String"
+    },
+    {
+     "name": "feat_met",
+     "line": 48,
+     "args": "state: Dictionary, archetype: String"
+    },
+    {
+     "name": "feat_text",
+     "line": 65,
+     "args": "archetype: String"
+    },
+    {
+     "name": "serialize",
+     "line": 135,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 139,
+     "args": "raw: Variant",
+     "doc": "Tamper clamping: known classes, sane acts, non-negative wins."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "DifficultyGates",
+    "ARCHETYPES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/difficulty_gates.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Playable archetype gates: feat + shard cost, pure caller-applies. Costs single-sourced from meta.gd UNLOCKS at runtime (read, not copied); free classes and Starfall have no store entry.  LOCKED gates: Shield/Archer free; Monk 300 + clear Act 3 (meta.monk_gate_met); Starfall win a Mage match (schema, Micheal's example tonight), no shard cost. PROVISIONAL feats, flagged plainly, Micheal has not ruled: Bomber reach Act 2, Mage reach Act 3, Healer win any match, Phantom beat Hard. Climber shards only. Each feat is explicit data below so a ruling changes one line, not logic.  Feat state: {\"classes_won\": [ids], \"best_act\": int (act+1 at build, meta convention), \"victories_by_tier\": [N,H,Hell,NM]} Difficulty progression derives from difficulty_gates.gd."
   },
   {
    "path": "game/art_quality.gd",
@@ -986,6 +1289,114 @@
    "doc": "Biome surface/texture mapping as data + pure helpers, consistent with game/biome_identity.gd. Ground, structure, scatter, node, and shrine texture kinds per biome including ruin/wastes/sanctum, plus phase/weather surface modifiers (wet/snow/ash) as data.  Shipped-biome values are copied from their current sources and pinned in tests/test_biome_surfaces.gd: GROUND_KIND       main.gd _ground_material (terrain material) ZONE_GROUND_KIND  platform.gd _ground_kind (zone tint quads) STRUCTURE_MIX     platform.gd _surface (primary + 1-in-3 third) STRUCTURE_SURFACE platform.gd BIOMES.surface field SCATTER           platform.gd _scatter variant table NODE_KINDS        main.gd _make_node / _spires / shrine ROUGHNESS         textures.gd ROUGHNESS (via helper, not copied)  KNOWN MISMATCHES in shipped sources, flagged not papered over: 1. forest ground: main terrain uses \"dirt\", platform zone quads use \"grass\". Both recorded; schema picks one when wiring. 2. meadow structure: BIOMES.surface says \"brick\" but _surface never returns it (cobble third, else stone). The field is dead for every shipped biome because _surface matches all four explicitly; it only fires for unknown biomes, which return \""
   },
   {
+   "path": "game/brick_paddle.gd",
+   "kind": "gd",
+   "lines": 135,
+   "bytes": 4527,
+   "functions": [
+    {
+     "name": "descriptor",
+     "line": 13,
+     "args": ""
+    },
+    {
+     "name": "presentation",
+     "line": 119,
+     "args": "state: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grid",
+    "BOARD",
+    "PADDLE_W",
+    "BALL_R",
+    "COLS",
+    "ROWS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_grid.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Brick Paddle: paddle-and-bricks, first-wave cartridge. Pure deterministic sim on arcade_grid bounce primitives."
+  },
+  {
+   "path": "game/bubble_trappers.gd",
+   "kind": "gd",
+   "lines": 546,
+   "bytes": 18251,
+   "functions": [
+    {
+     "name": "descriptor",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "_new_player",
+     "line": 80,
+     "args": "index: int, ai: bool"
+    },
+    {
+     "name": "_load_level",
+     "line": 88,
+     "args": "state: Dictionary, level: int"
+    },
+    {
+     "name": "_rand",
+     "line": 116,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "sanitize_frame",
+     "line": 124,
+     "args": "frame: Variant",
+     "doc": "Hostile-input clamp for online frames: a client cannot send a direction of 40 or a string where a bool belongs."
+    },
+    {
+     "name": "_platform_rects",
+     "line": 169,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "snapshot",
+     "line": 491,
+     "args": "state: Dictionary",
+     "doc": "JSON-safe snapshot for online host broadcast and saves."
+    },
+    {
+     "name": "presentation",
+     "line": 514,
+     "args": "state: Dictionary",
+     "doc": "Draw list for the generic runner: rects, circles, text."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PatrolAI",
+    "BOARD",
+    "GRAVITY",
+    "RUN_SPEED",
+    "JUMP_VEL",
+    "PLAYER_SIZE",
+    "ENEMY_SIZE",
+    "BUBBLE_RADIUS",
+    "BUBBLE_TRAVEL",
+    "BUBBLE_LIFE",
+    "TRAP_ESCAPE",
+    "FIRE_COOLDOWN",
+    "REVIVE_SECONDS",
+    "CHAIN_RADIUS",
+    "LEVELS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/patrol_ai.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Bubble Trappers: single-screen co-op platformer, the priority cartridge. Pure deterministic sim implementing the arcade_session contract (descriptor / new_game / tick / presentation). No scene, no bodies: state is plain data, snapshot() is JSON-safe, so the host can broadcast it and clients send input frames only (docs/BUBBLE_TRAPPERS.md).  Loop: blow bubbles, trap critters, pop the bubble before they escape angry, eat the fruit that drops, clear the room. 1-2 players local or online, optional AI partner. Downed players float in a rescue bubble; a partner touch revives, the timer running out costs a life. Platforms are one-way: jump up through, land on top. Rects are [x, y, w, h] pixels. Enemies: [x, y, kind]."
+  },
+  {
    "path": "game/camera_framing.gd",
    "kind": "gd",
    "lines": 151,
@@ -1066,6 +1477,93 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Interior camera framing, pure: no nodes, no rendering. Micheal's ask: entering a building zooms to inside, anywhere in the game including farm. The scene feeds player position and building bounds as data; this derives target zoom, pitch, target height, and roof fade, smoothed by tick(delta), and the scene applies the outcome. The existing ray pull-in in main/farm stays as the collision backstop under this.  Shipped camera values it respects: outdoor distance default 6 clamped 6..30, pitch default 0.55 clamped 0.08..1.35, drag 0.0025 rad/px scaled by settings camera_sensitivity. Reduced motion cuts the transition instead of animating it.  Hysteresis: enter the moment the player is inside bounds, exit only once they are EXIT_MARGIN beyond bounds, so standing in a doorway never flickers the framing. Read settings_state values read-only (duck-typed get_value), or pass a plain dict of the same keys."
+  },
+  {
+   "path": "game/cartridge_scores.gd",
+   "kind": "gd",
+   "lines": 185,
+   "bytes": 6490,
+   "functions": [
+    {
+     "name": "known_ids",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "is_known",
+     "line": 32,
+     "args": "id: String"
+    },
+    {
+     "name": "title_of",
+     "line": 35,
+     "args": "id: String"
+    },
+    {
+     "name": "new_state",
+     "line": 42,
+     "args": ""
+    },
+    {
+     "name": "_cart",
+     "line": 45,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "best_of",
+     "line": 48,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "plays_of",
+     "line": 51,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "_dos_name",
+     "line": 105,
+     "args": "title: String"
+    },
+    {
+     "name": "dos_rows",
+     "line": 118,
+     "args": "state: Dictionary, ids: Array",
+     "doc": "DOS-formatted score rows as data for the terminal list. ids order is preserved (terminal passes its list order); unknown ids are skipped, unplayed carts read BEST -------- so the column never lies with a zero."
+    },
+    {
+     "name": "all_rows",
+     "line": 140,
+     "args": "state: Dictionary",
+     "doc": "Rows for every known cartridge, catalog order."
+    },
+    {
+     "name": "serialize",
+     "line": 143,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 149,
+     "args": "raw: Variant",
+     "doc": "Tamper clamping: unknown cart ids dropped from both the best table and the delegated arcade tables, numbers in range, initials sanitized by arcade_scores rules."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Cartridges",
+    "Catalog",
+    "Scores",
+    "MAX_PLAYS",
+    "MAX_PLAYTIME"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_catalog.gd",
+    "res://game/arcade_scores.gd",
+    "res://game/cartridges.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Per-cartridge high-score / best-run table. Pure caller-applies module over cartridges.gd (collectible catalog) and arcade_scores.gd (top-10 tables, initials, clamping). Single-source ids: a score can only land on an id that exists in arcade_catalog.GAMES or cartridges.CATALOG; unknown ids are dropped everywhere, including clean() on a tampered save.  State: {\"carts\": {id: {\"best\", \"best_level\", \"initials\", \"plays\", \"playtime\", \"last_score\"}}, \"arcade\": the arcade_scores state for top-10 tables}. record() is the one write path; dos_rows() is data for the DOS terminal list, formatted there or here from the same rows."
   },
   {
    "path": "game/cartridges.gd",
@@ -1308,8 +1806,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 598,
-   "bytes": 22175,
+   "lines": 649,
+   "bytes": 23822,
    "functions": [
     {
      "name": "_ready",
@@ -1402,44 +1900,50 @@
     },
     {
      "name": "_refresh_slots",
-     "line": 408,
+     "line": 413,
      "args": "",
      "doc": "Seed/Water/Meal hotbar: coloured, counted, selected glows."
     },
     {
+     "name": "_toggle_test_mode",
+     "line": 445,
+     "args": "",
+     "doc": "PC visible/acquired test mode: gold ring + label over the PC, resources acquired (seeds/water/meals/bait full), daylight."
+    },
+    {
      "name": "_process",
-     "line": 436,
+     "line": 487,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 464,
+     "line": 515,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 477,
+     "line": 528,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 483,
+     "line": 534,
      "args": "",
      "doc": "Beds always show. A crop is built only when its stage changes: empty plots show bare bed, tilled shows the seeded mound, growing and ready read the stage from the plot and the clock."
     },
     {
      "name": "_nearest_plot",
-     "line": 507,
+     "line": 558,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 517,
+     "line": 568,
      "args": "kind: String"
     },
     {
      "name": "_show_bag",
-     "line": 577,
+     "line": 628,
      "args": ""
     }
    ],
@@ -1930,6 +2434,123 @@
    ],
    "extends": "RefCounted",
    "doc": "Farm interactable prompt markers: floating bobbing glyphs over hut/forge/pond/plots/mailbox, state-colored. Plain string kind + state inputs; unknown kind falls back to a plain diamond, unknown state falls back to empty. Pure visual: what a prompt does is farm.gd's call, this only shows where and how ready.  The one call in farm.gd later: var markers := FarmMarkers.build(self, [ {\"kind\": \"hut\", \"state\": \"ready\", \"at\": hut_pos}, {\"kind\": \"plots\", \"state\": \"growing\", \"at\": plot_pos}]) # per frame: FarmMarkers.animate(markers, t) Rebuild (free old root) when states change. State language: ready is bright and bobs fast (collectible language), growing is green and slow, empty is dim and still, locked is dark with a padlock and does not bob."
+  },
+  {
+   "path": "game/farm_pc.gd",
+   "kind": "gd",
+   "lines": 245,
+   "bytes": 7350,
+   "functions": [
+    {
+     "name": "_make_screen_green",
+     "line": 97,
+     "args": "",
+     "doc": "The installed screen glows DOS green now, not blue."
+    },
+    {
+     "name": "_build_overlays",
+     "line": 108,
+     "args": ""
+    },
+    {
+     "name": "_apply_acquired",
+     "line": 131,
+     "args": "",
+     "doc": "Hidden until acquired: no prompt, no interact, and the interactable leaves the group so farm scans skip it."
+    },
+    {
+     "name": "acquire",
+     "line": 142,
+     "args": "",
+     "doc": "The gift lands: swap the ghost slot for the real PC."
+    },
+    {
+     "name": "open_terminal",
+     "line": 155,
+     "args": ""
+    },
+    {
+     "name": "launch_game",
+     "line": 163,
+     "args": "game_id: String"
+    },
+    {
+     "name": "back",
+     "line": 173,
+     "args": "",
+     "doc": "BACK chain: game -> terminal -> farm."
+    },
+    {
+     "name": "_on_terminal_closed",
+     "line": 184,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 191,
+     "args": "delta: float"
+    },
+    {
+     "name": "_merge",
+     "line": 202,
+     "args": "a: Dictionary, b: Dictionary"
+    },
+    {
+     "name": "_p2_frame",
+     "line": 215,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 229,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_ready",
+     "line": 241,
+     "args": ""
+    }
+   ],
+   "signals": [
+    "pc_opened",
+    "pc_closed",
+    "game_launched",
+    "pc_acquired"
+   ],
+   "consts": [
+    "Interior",
+    "Interactable",
+    "TerminalUi",
+    "Runner",
+    "Touch",
+    "ArcadeInput",
+    "Bindings",
+    "DESK"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://addons/quest/interactable.gd",
+    "res://game/arcade_input.gd",
+    "res://game/arcade_runner.gd",
+    "res://game/arcade_touch.gd",
+    "res://game/farm_interior_visuals.gd",
+    "res://game/pc_terminal_ui.gd"
+   ],
+   "extends": "Node3D",
+   "doc": "The farm house PC: interactable at the hut desk. Walk up, prompt shows, interact opens the DOS terminal (green monochrome, C:\\> flashing cursor, cartridge DIR), RUN launches the cartridge in the arcade runner with touch controls, BACK returns game -> terminal -> farm.  The PC is hidden until acquired (epic friend gift): before that the desk holds only the empty ghost slot, no interactable, no prompt, terminal unreachable. acquire() reveals it when the gift lands.  One call from farm.gd when it wires the interior: var pc := FarmPc.new() add_child(pc) pc.setup(interior_refs, owned_cart_ids, free_play, meta.has_home_pc) setup(null, ...) builds its own interior for the demo scene game/farm_pc.tscn. farm.gd itself is Claude's lane; nothing here edits it. Desk position inside farm_interior_visuals. The installed screen glows DOS green now, not blue."
+  },
+  {
+   "path": "game/farm_pc.tscn",
+   "kind": "tscn",
+   "lines": 12,
+   "bytes": 432,
+   "refs": [
+    "res://game/farm_pc.gd"
+   ],
+   "props": {
+    "transform": "Transform3D(0.87, -0.25, 0.43, 0, 0.87, 0.5, -0.5, -0.43, 0.75, 0, 4, 0)"
+   }
   },
   {
    "path": "game/farm_pests.gd",
@@ -3206,6 +3827,77 @@
    "doc": "Gambit portal decision: Extract vs Push presentation and outcome, pure and caller-applies. Every number comes from gambit.gd (extract_value, push_value, DEATH_LOSS, push_breakeven_survival) \u2014 no formula is restated here, so the panel can never promise a number the state machine won't pay.  Known duplication, flagged: gambit.gd reward_mult duplicates meta.gd's difficulty reward formula. This module never calls either; portal numbers are pile arithmetic only, so the duplication does not touch the decision. Whoever wires earning picks one reward source. Presentation data for the portal panel. context: {\"act\": int (0-based), \"acts_total\": int} Final act portal is the victory door: Push is disabled, Extract is the win. An empty pile still offers Push (interest on zero is zero, said plainly) because advancing is the point. Apply the player's choice through gambit.gd and return the outcome the scene acts on. Unknown or disabled choices change nothing and say so. Extract ends the run; Push advances."
   },
   {
+   "path": "game/gamepad_layout.gd",
+   "kind": "gd",
+   "lines": 185,
+   "bytes": 7388,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 72,
+     "args": ""
+    },
+    {
+     "name": "move_vector",
+     "line": 87,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "look_vector",
+     "line": 90,
+     "args": "stick: Vector2"
+    },
+    {
+     "name": "set_deadzone",
+     "line": 93,
+     "args": "inner: float, outer: float, exponent: float"
+    },
+    {
+     "name": "control_for",
+     "line": 100,
+     "args": "action: String"
+    },
+    {
+     "name": "action_for",
+     "line": 103,
+     "args": "control: String"
+    },
+    {
+     "name": "reset_bindings",
+     "line": 143,
+     "args": ""
+    },
+    {
+     "name": "to_dict",
+     "line": 149,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 157,
+     "args": "data: Variant",
+     "doc": "Load saved bindings, sanitizing: unknown actions/controls drop to defaults, duplicate controls keep the first action in ACTIONS order and reset the rest, deadzone clamps sane."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BUTTON_INDEX",
+    "AXIS_INDEX",
+    "CONTROLS",
+    "DEFAULT_BINDINGS",
+    "MENU_BINDINGS",
+    "ACTIONS",
+    "KEYBOARD",
+    "DEADZONE_INNER_DEFAULT",
+    "DEADZONE_OUTER_DEFAULT",
+    "CURVE_DEFAULT"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Gamepad mapping, pure: no nodes, no InputMap edits. Default pad bindings as data matching existing actions, ESDF keyboard parity table, remap outcomes the caller applies, and the move-stick deadzone curve.  Shipped keyboard, checked read-only in main.gd _ensure_input_actions: move ESDF with WASD/arrows fallback, jump Space, dash Shift, interact G, craft C, attack R, Q hotbar cycle. FLAGS: S is bound to both move_back and move_left in shipped code; G doubles as dev-mode toggle; bag/pause/skills/shards have no keyboard action yet (touch only), so their parity keys below are proposed, marked so. No shipped gamepad bindings exist; these defaults are new data for the caller to apply to InputMap.  Control names are Godot joypad vocabulary; BUTTON_INDEX and AXIS_INDEX give the caller the engine constants as data. action -> default pad control. Farm reads attack as Use, craft as Bag, same aliasing as the touch farm profile. Menu context reuses face buttons; conflicts only count within a context. ESDF parity: shipped keys verbatim, proposed marked."
+  },
+  {
    "path": "game/heirlooms.gd",
    "kind": "gd",
    "lines": 147,
@@ -3356,8 +4048,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 3291,
-   "bytes": 135580,
+   "lines": 3294,
+   "bytes": 135716,
    "functions": [
     {
      "name": "_ready",
@@ -3366,608 +4058,608 @@
     },
     {
      "name": "_load_catalogs",
-     "line": 383,
+     "line": 386,
      "args": ""
     },
     {
      "name": "_on_dash",
-     "line": 391,
+     "line": 394,
      "args": ""
     },
     {
      "name": "_class_dash_tech",
-     "line": 423,
+     "line": 426,
      "args": "",
      "doc": "Terrain is the final boss; every class beats it different. Climber gradients, Archer glide, Monk/Climber air jumps already landed. Shield slams the landing, Mage dash blinks, Bomber dash rocket-jumps. Dash cooldown is the gate for all three."
     },
     {
      "name": "_shield_slam",
-     "line": 457,
+     "line": 460,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 467,
+     "line": 470,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 470,
+     "line": 473,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 474,
+     "line": 477,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 485,
+     "line": 488,
      "args": ""
     },
     {
      "name": "build_act",
-     "line": 503,
+     "line": 506,
      "args": "new_act: int",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_structures",
-     "line": 584,
+     "line": 587,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads, six per act, picked by seeded biome weights (Platform.BIOMES) so the same seed rebuilds the same act and desert/snow acts grow their signature kinds (pyramid, igloo, treehouse, graveyard). Context kinds that need water or a crossing are rerolled. Climbable walls"
     },
     {
      "name": "_build_shrine",
-     "line": 641,
+     "line": 644,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 755,
+     "line": 758,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_relics_by_id",
-     "line": 791,
+     "line": 794,
      "args": ""
     },
     {
      "name": "_apply_rival_relics",
-     "line": 801,
+     "line": 804,
      "args": "i: int, base_hp: float",
      "doc": "A rival's drafted relics, applied to the body: HP from base plus relic and synergy effects, damage scale from difficulty plus relic damage, Brain dash/kite from tag bias. Health fraction is preserved so reapplying never heals or wounds by itself."
     },
     {
      "name": "_scatter",
-     "line": 823,
+     "line": 826,
      "args": "act_seed: int"
     },
     {
      "name": "_make_node",
-     "line": 863,
+     "line": 866,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 962,
+     "line": 965,
      "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 985,
+     "line": 988,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 996,
+     "line": 999,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 1026,
+     "line": 1029,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_phase_snapshot",
-     "line": 1038,
+     "line": 1041,
      "args": "name: String",
      "doc": "Phase visuals blend over seconds instead of snapping. Gameplay phase (RunConfig multipliers, Brain sight) switches instantly; only light lags. Eclipse blends fast, it should feel like an event."
     },
     {
      "name": "_apply_phase_light",
-     "line": 1045,
+     "line": 1048,
      "args": "snap: Dictionary"
     },
     {
      "name": "_blend_phase",
-     "line": 1059,
+     "line": 1062,
      "args": "a: Dictionary, b: Dictionary, t: float"
     },
     {
      "name": "_update_phase",
-     "line": 1069,
+     "line": 1072,
      "args": "force: bool = false, delta: float = 0.0"
     },
     {
      "name": "_process",
-     "line": 1135,
+     "line": 1138,
      "args": "delta: float"
     },
     {
      "name": "_update_camera",
-     "line": 1243,
+     "line": 1246,
      "args": "shake_offset: Vector3"
     },
     {
      "name": "_unhandled_input",
-     "line": 1260,
+     "line": 1263,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 1272,
+     "line": 1275,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 1314,
+     "line": 1317,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 1331,
+     "line": 1334,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 1344,
-     "args": ""
-    },
-    {
-     "name": "_show_main_menu",
      "line": 1347,
      "args": ""
     },
     {
+     "name": "_show_main_menu",
+     "line": 1350,
+     "args": ""
+    },
+    {
      "name": "_show_hub",
-     "line": 1376,
+     "line": 1379,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 1384,
+     "line": 1387,
      "args": ""
     },
     {
      "name": "_show_class_select",
-     "line": 1397,
+     "line": 1400,
      "args": ""
     },
     {
      "name": "_show_match_settings",
-     "line": 1420,
+     "line": 1423,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 1435,
+     "line": 1438,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 1462,
+     "line": 1465,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 1488,
+     "line": 1491,
      "args": ""
     },
     {
      "name": "_place_turret",
-     "line": 1518,
+     "line": 1521,
      "args": ""
     },
     {
      "name": "_place_trap",
-     "line": 1533,
+     "line": 1536,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 1548,
+     "line": 1551,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 1562,
+     "line": 1565,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 1575,
+     "line": 1578,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 1579,
+     "line": 1582,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 1585,
+     "line": 1588,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 1596,
+     "line": 1599,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 1608,
+     "line": 1611,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 1626,
+     "line": 1629,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 1664,
+     "line": 1667,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 1674,
+     "line": 1677,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 1678,
+     "line": 1681,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_meal",
-     "line": 1685,
+     "line": 1688,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 1708,
+     "line": 1711,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 1720,
+     "line": 1723,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 1731,
+     "line": 1734,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1807,
+     "line": 1810,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1815,
+     "line": 1818,
      "args": ""
     },
     {
      "name": "_synergy_note",
-     "line": 1852,
+     "line": 1855,
      "args": "relic_id: String",
      "doc": "Draft button suffix: what this pick does to your tag counts."
     },
     {
      "name": "_grant_relic",
-     "line": 1865,
+     "line": 1868,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1871,
+     "line": 1874,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1878,
+     "line": 1881,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1887,
+     "line": 1890,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1897,
+     "line": 1900,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1944,
+     "line": 1947,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1975,
+     "line": 1978,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1987,
+     "line": 1990,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1994,
+     "line": 1997,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 2003,
+     "line": 2006,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 2009,
+     "line": 2012,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 2016,
+     "line": 2019,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 2023,
+     "line": 2026,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 2034,
+     "line": 2037,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 2097,
+     "line": 2100,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 2105,
+     "line": 2108,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 2118,
+     "line": 2121,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 2134,
+     "line": 2137,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 2176,
+     "line": 2179,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 2206,
+     "line": 2209,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_body_anim",
-     "line": 2232,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_disable_body",
      "line": 2235,
      "args": "body: Node3D"
     },
     {
+     "name": "_disable_body",
+     "line": 2238,
+     "args": "body: Node3D"
+    },
+    {
      "name": "_enable_body",
-     "line": 2243,
+     "line": 2246,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 2254,
+     "line": 2257,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 2284,
+     "line": 2287,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 2301,
+     "line": 2304,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 2304,
+     "line": 2307,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 2372,
+     "line": 2375,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 2406,
+     "line": 2409,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 2424,
+     "line": 2427,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 2435,
+     "line": 2438,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 2442,
+     "line": 2445,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 2450,
+     "line": 2453,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 2537,
+     "line": 2540,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 2552,
+     "line": 2555,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2564,
+     "line": 2567,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2594,
+     "line": 2597,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2604,
+     "line": 2607,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2642,
+     "line": 2645,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 2652,
+     "line": 2655,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 2869,
+     "line": 2872,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 2889,
+     "line": 2892,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 2932,
+     "line": 2935,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 2938,
+     "line": 2941,
      "args": ""
     },
     {
      "name": "_on_player_died",
-     "line": 2967,
+     "line": 2970,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 2983,
+     "line": 2986,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 3025,
+     "line": 3028,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 3073,
+     "line": 3076,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 3087,
+     "line": 3090,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 3107,
+     "line": 3110,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 3131,
+     "line": 3134,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 3141,
+     "line": 3144,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 3145,
+     "line": 3148,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 3152,
+     "line": 3155,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 3172,
+     "line": 3175,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 3187,
+     "line": 3190,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 3223,
+     "line": 3226,
      "args": "_delta: float"
     }
    ],
@@ -4510,6 +5202,42 @@
    "doc": "Minimap: player white center-ish, rivals red, shrine gold, portal ring."
   },
   {
+   "path": "game/paddle_duel.gd",
+   "kind": "gd",
+   "lines": 112,
+   "bytes": 4078,
+   "functions": [
+    {
+     "name": "descriptor",
+     "line": 11,
+     "args": ""
+    },
+    {
+     "name": "_ai_axis",
+     "line": 25,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "presentation",
+     "line": 99,
+     "args": "state: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grid",
+    "BOARD",
+    "PADDLE_H",
+    "WIN_SCORE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_grid.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Paddle Duel: two-paddle ball duel, first-wave cartridge. 1P vs AI or 2P local/online (frames array). Pure sim."
+  },
+  {
    "path": "game/panel_readability.gd",
    "kind": "gd",
    "lines": 76,
@@ -4564,56 +5292,313 @@
    "doc": "Hub/title panel readability as pure data. Micheal asked buttons slightly more opaque/readable without obscuring artwork, especially the second hub panel.  Shipped today (pinned read-only): title buttons, hub head panel, hub buttons all Color(0.05,0.03,0.12,0.82), gold border alpha 0.9. No reduced-transparency setting exists in settings_state.gd (only reduced_motion); flagged, helper accepts the flag so wiring is one field later.  Call sites for schema (no rendering edits here): title.gd button StyleBoxFlat, hub.gd head panel pst, hub.gd button st. Replace hardcoded bg_color with PanelReadability.panel_color(kind, reduced_transparency) and font color with text_color(kind). Slightly more opaque than shipped 0.82; secondary hub panel (button stack over busy art) most opaque. Artwork still shows through every tier: alpha stays under 0.96."
   },
   {
+   "path": "game/patrol_ai.gd",
+   "kind": "gd",
+   "lines": 91,
+   "bytes": 2905,
+   "functions": [
+    {
+     "name": "speed_for",
+     "line": 65,
+     "args": "enemy: Dictionary",
+     "doc": "Speed by mode: angry is the escaped-from-bubble state, faster and wider-ranging, the classic punishment."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "EDGE_MARGIN",
+    "CHASE_RANGE",
+    "FLEE_RANGE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Patrol / chase / flee decisions for classic cartridge enemies. Pure caller-applies module, ready for the assets repo. Second most-demanded shared module in the catalog (5 games). Decisions only: the game owns bodies, physics, and animation; this owns which way and whether to hop.  Enemy state the caller keeps: {\"pos\": Vector2, \"dir\": -1|1, \"mode\": \"patrol\"|\"chase\"| \"flee\"|\"angry\", \"platform\": Rect2, \"speed\": float} decide() returns {\"dir\": -1|0|1, \"hop\": bool, \"mode\": String} for this tick. Speed by mode: angry is the escaped-from-bubble state, faster and wider-ranging, the classic punishment."
+  },
+  {
+   "path": "game/pc_shell.gd",
+   "kind": "gd",
+   "lines": 199,
+   "bytes": 6787,
+   "functions": [
+    {
+     "name": "new_state",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "_go",
+     "line": 30,
+     "args": "state: Dictionary, next: String"
+    },
+    {
+     "name": "_refuse",
+     "line": 35,
+     "args": "reason: String"
+    },
+    {
+     "name": "power_on",
+     "line": 38,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "eject",
+     "line": 102,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "launch",
+     "line": 112,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "pause_toggle",
+     "line": 121,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "back_to_shelf",
+     "line": 139,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "open_settings",
+     "line": 145,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "serialize",
+     "line": 186,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 191,
+     "args": "raw: Variant",
+     "doc": "Only settings persist. Power state, inserted cart, and cursor are session furniture; a loaded PC starts off."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "STATES",
+    "BOOT_SECONDS",
+    "ATTRACT_IDLE_SECONDS",
+    "PALETTES"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "The home PC: shell state machine for the cartridge shelf. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/). The scene layer renders the desk, monitor, and shelf; this module owns what state the PC is in and which transitions are legal. Illegal transitions refuse without mutating state, so mashing buttons at the desk can never corrupt a session or a save.  States: off -> boot -> shelf <-> attract shelf -> playing <-> paused -> game_over -> shelf shelf -> settings -> shelf A cartridge must be owned (collection layer decides) and inserted before it can launch. Ejecting mid-game files the credit first; the caller applies the returned outcome."
+  },
+  {
+   "path": "game/pc_terminal.gd",
+   "kind": "gd",
+   "lines": 177,
+   "bytes": 6037,
+   "functions": [
+    {
+     "name": "visible_entries",
+     "line": 66,
+     "args": "state: Dictionary",
+     "doc": "Entries matching the typed filter, in list order."
+    },
+    {
+     "name": "type_char",
+     "line": 77,
+     "args": "state: Dictionary, ch: String"
+    },
+    {
+     "name": "backspace",
+     "line": 87,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "move",
+     "line": 93,
+     "args": "state: Dictionary, delta: int"
+    },
+    {
+     "name": "selected",
+     "line": 100,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "activate",
+     "line": 109,
+     "args": "state: Dictionary",
+     "doc": "Enter on the cursor row. Returns {\"action\": \"launch\"| \"message\", ...}; the UI acts, the model stays pure."
+    },
+    {
+     "name": "cursor_visible",
+     "line": 125,
+     "args": "time: float"
+    },
+    {
+     "name": "_dos_name",
+     "line": 128,
+     "args": "title: String"
+    },
+    {
+     "name": "render",
+     "line": 139,
+     "args": "state: Dictionary, time: float",
+     "doc": "The whole screen as text lines. time drives boot reveal and the flashing cursor after C:\\>."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Catalog",
+    "Cartridges",
+    "PLAYABLE",
+    "BOOT_LINES",
+    "CURSOR_PERIOD"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_catalog.gd",
+    "res://game/cartridges.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "DOS terminal model for the farm house PC. Pure text: boot lines, C:\\> prompt, flashing block cursor, DIR-style cartridge list. The UI draws render() lines in green monochrome; this module owns what the lines say.  Entries: {\"id\", \"title\", \"owned\": bool, \"playable\": bool, \"detail\": String}. The DOS list populates from owned cartridges only: a cartridge appears when it is acquired, never before. Playable = a first-wave sim exists; owned but not yet playable reads INSERTED... NO PROGRAM. Typing (physical or mock on-screen keyboard) filters the list by title; the typed text rides after C:\\>. Build the entry list: playable catalog games first (the ones that run today), then collectible cartridges. owned_ids marks what the player actually has; playable games are always runnable once owned OR when free_play (the demo / first-wave shelf). Keep honest: free_play is a caller decision, named in the listing footer. Entries matching the typed filter, in list order."
+  },
+  {
+   "path": "game/pc_terminal_ui.gd",
+   "kind": "gd",
+   "lines": 219,
+   "bytes": 5838,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "open",
+     "line": 37,
+     "args": "owned_ids: Array, free_play := false"
+    },
+    {
+     "name": "_process",
+     "line": 43,
+     "args": "delta: float"
+    },
+    {
+     "name": "_font_size",
+     "line": 49,
+     "args": ""
+    },
+    {
+     "name": "_row_rects",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "_layout_buttons",
+     "line": 66,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "_activate",
+     "line": 133,
+     "args": ""
+    },
+    {
+     "name": "_do",
+     "line": 139,
+     "args": "action: String"
+    },
+    {
+     "name": "_press_key",
+     "line": 157,
+     "args": "key: String"
+    },
+    {
+     "name": "_gui_input",
+     "line": 177,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 197,
+     "args": "event: InputEvent"
+    }
+   ],
+   "signals": [
+    "launch_requested",
+    "closed"
+   ],
+   "consts": [
+    "Terminal",
+    "BG",
+    "PHOSPHOR",
+    "PHOSPHOR_DIM",
+    "LINE_H",
+    "MARGIN",
+    "KEY_ROWS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/pc_terminal.gd"
+   ],
+   "extends": "Control",
+   "doc": "Green monochrome DOS terminal screen for the farm PC. Draws pc_terminal.render() lines in phosphor green with scanlines and a soft glow, flashing C:\\> cursor included in the text. Touch: tap a row to select, tap again or RUN to play, BACK leaves. Arrow keys move, typing filters the list, Enter runs, Esc leaves. Mock on-screen keyboard along the bottom for touch; mouse works through touch emulation."
+  },
+  {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 174,
-   "bytes": 6171,
+   "lines": 186,
+   "bytes": 6563,
    "functions": [
     {
      "name": "set_class",
-     "line": 43,
+     "line": 44,
      "args": "id: String",
      "doc": "Class trim: swap to the class skin/colour and retarget the animator rig. Main calls this once at run start."
     },
     {
      "name": "_init",
-     "line": 71,
+     "line": 72,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 92,
+     "line": 104,
      "args": "_delta: float"
     },
     {
      "name": "press_jump",
-     "line": 100,
+     "line": 112,
      "args": ""
     },
     {
      "name": "press_dash",
-     "line": 111,
+     "line": 123,
      "args": "",
      "doc": "Dash in the current move direction, or facing when standing. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "is_dashing",
-     "line": 122,
+     "line": 134,
      "args": ""
     },
     {
      "name": "_wish_dir",
-     "line": 125,
+     "line": 137,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 133,
+     "line": 145,
      "args": "delta: float"
     },
     {
      "name": "press_attack",
-     "line": 167,
+     "line": 179,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -4623,6 +5608,7 @@
     "BodySkin",
     "ClassSignatures",
     "Haptics",
+    "LimbAnim",
     "SPEED",
     "JUMP_SPEED",
     "GRAVITY",
@@ -4636,6 +5622,7 @@
    "refs": [
     "res://addons/anim/class_signatures.gd",
     "res://addons/anim/haptics.gd",
+    "res://addons/anim/limb_anim.gd",
     "res://addons/skins/skin.gd"
    ],
    "extends": "CharacterBody3D",
@@ -5038,6 +6025,54 @@
    "extends": "RefCounted"
   },
   {
+   "path": "game/river_crossing.gd",
+   "kind": "gd",
+   "lines": 187,
+   "bytes": 6274,
+   "functions": [
+    {
+     "name": "descriptor",
+     "line": 15,
+     "args": ""
+    },
+    {
+     "name": "_lane_speed",
+     "line": 28,
+     "args": "row: int, level: int"
+    },
+    {
+     "name": "_logs",
+     "line": 32,
+     "args": "row: int, level: int, t: float",
+     "doc": "Log spans on a river row at time t: [start, length] cells."
+    },
+    {
+     "name": "_cars",
+     "line": 41,
+     "args": "row: int, level: int, t: float"
+    },
+    {
+     "name": "presentation",
+     "line": 146,
+     "args": "state: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grid",
+    "COLS",
+    "ROWS",
+    "CELL",
+    "HOME_BAYS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_grid.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "River Crossing: lane crosser, first-wave cartridge. Hop the road, ride the logs, fill the home bays. Pure deterministic sim on arcade_grid lane velocities. Rows 1-5 river (logs), row 6 median, rows 7-11 road, row 12 start bank, row 0 home bays."
+  },
+  {
    "path": "game/run_config.gd",
    "kind": "gd",
    "lines": 104,
@@ -5296,6 +6331,43 @@
    ],
    "extends": "RefCounted",
    "doc": "Seasonal animals as pure data + helpers. Certain animals only appear in certain seasons, drop meats and reagents, and feed cooking and alchemy uses.  Shipped truth pinned in tests/test_seasonal_animals.gd: creature.gd SPECS kinds (bat/rat/beast/turret/rabbit/raiders), main.gd creature death drop (+1 hide +1 meat +2 shards for any creature the player kills), spawn plan counts, cooked_meat recipe (meat + wood), season_clock SEASONS. Seasonal weights, seasonal-only animals, reagent drops, and cooking/alchemy uses below are design data for schema to wire. New item ids are flagged NEW_ITEMS: they have no data/items .tres yet, so nothing here can be bagged until those land. Shipped spawn plan base counts (main.gd _spawn_creatures); beast scales +act. Turret/raiders are not animals, excluded. Animal table. skin must be an existing toolbox skin name from creature SPECS (critter/beast/bat). seasons = spawn weight multiplier per season, 0 = absent that season. drops beyond the shipped hide+meat baseline; chance is per kill. Cooking and alchemy uses. kind cooking = furnace/meal buff, alchemy = potion/reagent. Buff numbers are design data in the existing meal-affix style (percent, one act)."
+  },
+  {
+   "path": "game/serpent_trail.gd",
+   "kind": "gd",
+   "lines": 91,
+   "bytes": 3179,
+   "functions": [
+    {
+     "name": "descriptor",
+     "line": 8,
+     "args": ""
+    },
+    {
+     "name": "_rand",
+     "line": 25,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "_place_food",
+     "line": 31,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "presentation",
+     "line": 78,
+     "args": "state: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BOARD",
+    "CELL"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Serpent Trail: grid trail-grower, first-wave cartridge. Pure deterministic sim, arcade_session contract."
   },
   {
    "path": "game/settings.gd",
@@ -7933,6 +9005,112 @@
    "doc": "Death/victory summary reveal timeline, as data. Scene wiring in main.gd _end_run: var timeline := SummaryTimeline.new(); add_child(timeline) timeline.step_revealed.connect(func(id): rows[id].visible = true) timeline.start(victory) # per frame: for id in rows: rows[id].modulate.a = timeline.alpha(id) # tap anywhere: timeline.skip() Buttons reveal last and stay disabled until then, so a stray tap cannot restart before the player sees what they earned. id -> [delay_seconds, duration_seconds]"
   },
   {
+   "path": "addons/anim/unlock_reveal.gd",
+   "kind": "gd",
+   "lines": 127,
+   "bytes": 3779,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 28,
+     "args": ""
+    },
+    {
+     "name": "stats",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "trigger",
+     "line": 42,
+     "args": "id: String, name: String"
+    },
+    {
+     "name": "active",
+     "line": 51,
+     "args": ""
+    },
+    {
+     "name": "done",
+     "line": 54,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 57,
+     "args": "delta: float"
+    },
+    {
+     "name": "tick",
+     "line": 60,
+     "args": "delta: float"
+    },
+    {
+     "name": "_finish",
+     "line": 67,
+     "args": ""
+    },
+    {
+     "name": "reveal_progress",
+     "line": 72,
+     "args": "",
+     "doc": "0 = pure silhouette, 1 = full color. Holds dark, then fills."
+    },
+    {
+     "name": "tint",
+     "line": 81,
+     "args": "class_color: Color",
+     "doc": "Portrait tint: near-black silhouette lerping to the class color."
+    },
+    {
+     "name": "rim_glow",
+     "line": 86,
+     "args": "",
+     "doc": "Rim glow peaks mid-reveal, gone at both ends."
+    },
+    {
+     "name": "banner_scale",
+     "line": 91,
+     "args": "",
+     "doc": "Banner rises and settles, no overshoot: unlocks feel weighty."
+    },
+    {
+     "name": "banner_alpha",
+     "line": 100,
+     "args": ""
+    },
+    {
+     "name": "shard_count",
+     "line": 107,
+     "args": ""
+    },
+    {
+     "name": "shard_offset",
+     "line": 111,
+     "args": "index: int",
+     "doc": "Shards start wide, spiral inward as color fills, then settle."
+    },
+    {
+     "name": "shard_alpha",
+     "line": 122,
+     "args": "index: int"
+    }
+   ],
+   "signals": [
+    "finished"
+   ],
+   "consts": [
+    "DURATION",
+    "SILHOUETTE_HOLD",
+    "COLOR_TIME",
+    "SHARDS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Archetype unlock reveal, as data: silhouette fills to color, shard motes orbit inward, banner settles. Pairs with archetype gating: locked archetype shows as silhouette until earned. Scene wiring in main.gd / hub panel: var reveal := UnlockReveal.new(); add_child(reveal) reveal.trigger(\"starfall\", \"Starfall Arcanist\") # per frame: portrait.modulate = reveal.tint(class_color) #   banner.scale = Vector2.ONE * reveal.banner_scale() #   banner.modulate.a = reveal.banner_alpha() #   shards i: pos = center + reveal.shard_offset(i), a = reveal.shard_alpha(i) reveal.finished.connect(enable_archetype_button)"
+  },
+  {
    "path": "addons/anim/vfx_pool.gd",
    "kind": "gd",
    "lines": 156,
@@ -9149,6 +10327,128 @@
    "doc": "Path provider for a motor body. The Brain asks it where to steer; it never drives the motor itself, so abilities still apply."
   },
   {
+   "path": "addons/ui/death_screen.gd",
+   "kind": "gd",
+   "lines": 82,
+   "bytes": 2739,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "set_consequences",
+     "line": 50,
+     "args": "lines: PackedStringArray, can_respawn: bool"
+    },
+    {
+     "name": "open",
+     "line": 55,
+     "args": ""
+    },
+    {
+     "name": "close",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "_apply_scale",
+     "line": 61,
+     "args": ""
+    },
+    {
+     "name": "_fit_panel",
+     "line": 72,
+     "args": "vp: Vector2, f: float"
+    }
+   ],
+   "signals": [
+    "respawn_pressed",
+    "quit_pressed"
+   ],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "The game-over screen. set_consequences(lines, can_respawn), open(), close(). Call set_consequences after _ready; before that the labels do not exist and it crashes. It shows what the death cost and offers Respawn (when the consequences allow it) and Quit to Menu. It never respawns or quits itself; it emits signals and the game acts."
+  },
+  {
+   "path": "addons/ui/game_flow.gd",
+   "kind": "gd",
+   "lines": 113,
+   "bytes": 3563,
+   "functions": [
+    {
+     "name": "setup",
+     "line": 31,
+     "args": "p_hud: Control, p_main: Control, p_pause: Control, p_death: Control = null"
+    },
+    {
+     "name": "start_game",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "pause_game",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "resume_game",
+     "line": 63,
+     "args": ""
+    },
+    {
+     "name": "game_over",
+     "line": 74,
+     "args": "",
+     "doc": "The hero died. Show the death screen when one is set, or fall back to the pause menu titled GAME OVER when there is none. In the fallback the Resume button is dead (resume needs the paused state) while Save still works."
+    },
+    {
+     "name": "respawn",
+     "line": 85,
+     "args": "",
+     "doc": "Back into the game after a death. The game respawns the hero first (position, health), then calls this to unpause and show the HUD."
+    },
+    {
+     "name": "quit_to_menu",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "toggle_pause",
+     "line": 100,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 106,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_show_only",
+     "line": 110,
+     "args": "node: Control"
+    }
+   ],
+   "signals": [
+    "save_requested",
+    "continue_requested",
+    "quit_requested",
+    "respawn_requested",
+    "game_started",
+    "returned_to_menu"
+   ],
+   "consts": [],
+   "exports": [
+    "auto_respawn"
+   ],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Menu, playing, paused, and over states. Owns the menus, the HUD, and the death screen. It never quits, saves, or respawns itself; it emits signals and the game acts. Only pause and resume check the current state; start_game(), game_over(), respawn(), and quit_to_menu() run from any state, and setup() called twice duplicates every signal connection. The death screen is a separate control so a game can show it or skip it by calling game_over() or not. Auto respawn: when the hero dies, respawn straight back in with no death screen and no pause. When false, the death screen shows and the Respawn button (respawn_requested) is the way back in. The button wiring stays, behind this flag, so it can be brought back or reconfigured later."
+  },
+  {
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
    "lines": 418,
@@ -9434,6 +10734,98 @@
    "refs": [],
    "extends": "Control",
    "doc": "Title plus Single Player, Multiplayer, Co-op, Continue (hidden until set_can_continue), Settings, and Quit. The three mode buttons each emit their own signal and then play_pressed, so a game listening to both hears two signals per tap. Emits signals; the game decides what they do. Buttons are 2x in landscape, 1x in portrait, and re-scale on rotation."
+  },
+  {
+   "path": "addons/ui/pause_menu.gd",
+   "kind": "gd",
+   "lines": 254,
+   "bytes": 9629,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "set_title",
+     "line": 128,
+     "args": "text: String"
+    },
+    {
+     "name": "set_title_key",
+     "line": 132,
+     "args": "key: String"
+    },
+    {
+     "name": "bind_localizer",
+     "line": 136,
+     "args": "localizer: Node"
+    },
+    {
+     "name": "_apply_locale",
+     "line": 141,
+     "args": ""
+    },
+    {
+     "name": "set_slot",
+     "line": 165,
+     "args": "n: int"
+    },
+    {
+     "name": "_add_button",
+     "line": 173,
+     "args": "node_name: String, text: String, on_press: Callable"
+    },
+    {
+     "name": "_add_aggression_row",
+     "line": 186,
+     "args": "",
+     "doc": "The enemy aggression slider: how readily an enemy player comes for you. 0 never initiates (it only fights back), 1 always does. The value rides with the Add Enemy tap, so each enemy can be spawned hotter or colder than the last."
+    },
+    {
+     "name": "_add_slot_row",
+     "line": 208,
+     "args": ""
+    },
+    {
+     "name": "_apply_scale",
+     "line": 225,
+     "args": ""
+    },
+    {
+     "name": "_fit_panel",
+     "line": 241,
+     "args": "",
+     "doc": "Size the panel to the button list, clamped to the viewport, so the list scrolls in landscape instead of running off the bottom."
+    }
+   ],
+   "signals": [
+    "resume_pressed",
+    "save_pressed",
+    "quit_pressed",
+    "skills_pressed",
+    "crafting_pressed",
+    "bag_pressed",
+    "shop_pressed",
+    "settings_pressed",
+    "controls_pressed",
+    "slot_changed",
+    "add_friendly_pressed",
+    "friendly_fire_toggled",
+    "add_neutral_pressed",
+    "add_enemy_pressed",
+    "stacking_toggled",
+    "trace_toggled",
+    "peers_block_toggled",
+    "auto_sell_toggled",
+    "move_ui_pressed",
+    "spectate_killer_toggled"
+   ],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "Paused, and game over. Same buttons, different title. Buttons are 2x in landscape, 1x in portrait, and re-scale on rotation. The hub for the panels: Skills, Crafting, Bag, Settings, and the save slots."
   },
   {
    "path": "addons/ui/ui_scale.gd",
@@ -9917,6 +11309,453 @@
    "refs": [],
    "extends": "Control",
    "doc": "Change the settings in game. bind(settings), open(), close(). Save writes the file and emits applied even when the write fails, so the game re-applies values that may not have saved. The locale buttons emit locale_requested; the game owns the Localizer."
+  },
+  {
+   "path": "addons/hero_controller_2d/README.md",
+   "kind": "md",
+   "lines": 52,
+   "bytes": 2244,
+   "headings": [
+    "Hero Controller 2D",
+    "The motor",
+    "The camera",
+    "The room kit",
+    "The input",
+    "What is not here"
+   ],
+   "doc": "The 2D sibling of the 3D controller. Same feel rules, different tuning. Nothing here is an autoload or a `class_name`: preload the scripts and instantiate them, the way `demo/gym_2d.gd` does."
+  },
+  {
+   "path": "addons/hero_controller_2d/camera_2d.gd",
+   "kind": "gd",
+   "lines": 41,
+   "bytes": 1593,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 21,
+     "args": "delta: float"
+    },
+    {
+     "name": "_clamp_to_limits",
+     "line": 34,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [
+    "target",
+    "follow_speed",
+    "look_ahead",
+    "limits"
+   ],
+   "refs": [],
+   "extends": "Camera2D",
+   "doc": "Follow the target smoothly and look ahead in the direction it moves. The facing fallback only runs when the target has no velocity property at all, so a body with velocity never uses it. Stay inside the limits rect when one is set; an empty limits rect means no limits, and a limits rect smaller than the viewport on an axis does not clamp that axis. The look-ahead eases in, so the camera does not snap when the hero turns around."
+  },
+  {
+   "path": "addons/hero_controller_2d/hero_input_2d.gd",
+   "kind": "gd",
+   "lines": 103,
+   "bytes": 3358,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "buttons",
+     "line": 28,
+     "args": "",
+     "doc": "The jump button sits 2x in landscape, 1x in portrait, like the 3D ones."
+    },
+    {
+     "name": "_stick_radius",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 38,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 52,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_press",
+     "line": 64,
+     "args": "index: int, at: Vector2"
+    },
+    {
+     "name": "_lift",
+     "line": 77,
+     "args": "index: int"
+    },
+    {
+     "name": "_physics_process",
+     "line": 85,
+     "args": "_delta: float"
+    },
+    {
+     "name": "_key",
+     "line": 98,
+     "args": "k: Key"
+    },
+    {
+     "name": "_pad",
+     "line": 101,
+     "args": "x: JoyAxis, y: JoyAxis"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bindings",
+    "STICK_RADIUS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd"
+   ],
+   "extends": "Control",
+   "doc": "Touch, keyboard and gamepad for the 2D motor. Left: move stick. Right: a jump button (hold for height). No look, no attack; a 2D game adds its own action buttons the same way. Note the stick is two-dimensional: its y, and the pad's left Y, go into move_input even though the 2D motor only reads x, so pushing the stick diagonally shrinks the horizontal speed."
+  },
+  {
+   "path": "addons/hero_controller_2d/hero_motor_2d.gd",
+   "kind": "gd",
+   "lines": 45,
+   "bytes": 1646,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "press_jump",
+     "line": 25,
+     "args": ""
+    },
+    {
+     "name": "release_jump",
+     "line": 29,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 33,
+     "args": "delta: float"
+    },
+    {
+     "name": "_can",
+     "line": 44,
+     "args": "what: String"
+    }
+   ],
+   "signals": [
+    "jumped",
+    "landed"
+   ],
+   "consts": [
+    "JumpLogic"
+   ],
+   "exports": [
+    "feel",
+    "abilities"
+   ],
+   "refs": [
+    "res://addons/hero_controller/jump_logic.gd"
+   ],
+   "extends": "CharacterBody2D",
+   "doc": "The 2D sibling of the 3D motor. Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. It shares the JumpLogic with the 3D motor, so coyote time, jump buffering, and the variable jump feel the same; only the tuning differs. Units are pixels, up is -Y."
+  },
+  {
+   "path": "addons/hero_controller_2d/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 161
+  },
+  {
+   "path": "addons/hero_controller_2d/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/hero_controller_2d/room_kit.gd",
+   "kind": "gd",
+   "lines": 67,
+   "bytes": 2181,
+   "functions": [
+    {
+     "name": "build",
+     "line": 12,
+     "args": "rects: Array, color := Color(0.5, 0.5, 0.55"
+    },
+    {
+     "name": "solid_count",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "bounds",
+     "line": 20,
+     "args": "",
+     "doc": "The union of the solids, for the camera limits."
+    },
+    {
+     "name": "background",
+     "line": 31,
+     "args": "colors: Array"
+    },
+    {
+     "name": "_solid",
+     "line": 48,
+     "args": "rect: Rect2, color: Color"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node2D",
+   "doc": "A gray-box room, drawn from rectangles. Each rect gets a colored polygon and a StaticBody2D with a rectangle collider, so the room is both the art and the level. build() appends: calling it again adds the new rects on top of the old ones instead of replacing the room. bounds() is in local positions, so it matches camera limits only when this node sits at the origin. The parallax background is one layer per color."
+  },
+  {
+   "path": "addons/input/bindings.gd",
+   "kind": "gd",
+   "lines": 42,
+   "bytes": 1452,
+   "functions": [
+    {
+     "name": "key",
+     "line": 20,
+     "args": "action: String"
+    },
+    {
+     "name": "rebind",
+     "line": 24,
+     "args": "action: String, k: Key"
+    },
+    {
+     "name": "save",
+     "line": 27,
+     "args": "path: String = PATH"
+    },
+    {
+     "name": "load_bindings",
+     "line": 33,
+     "args": "path: String = PATH"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "AtomicJson",
+    "PATH"
+   ],
+   "exports": [
+    "keys"
+   ],
+   "refs": [
+    "res://addons/save/atomic_json.gd"
+   ],
+   "extends": "Resource",
+   "doc": "Keyboard bindings for the hero input. This resource saves and loads itself (save(), load_bindings()); hero_input reads physical key positions, so a stored keycode from a non-QWERTY layout rebinds the wrong physical key. Load accepts any integer value for a known action and returns true even when the file held no known action; rebind() adds an unknown action without complaint."
+  },
+  {
+   "path": "addons/input/bindings_ui.gd",
+   "kind": "gd",
+   "lines": 139,
+   "bytes": 4545,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "bind",
+     "line": 58,
+     "args": "bindings: Resource"
+    },
+    {
+     "name": "open",
+     "line": 62,
+     "args": ""
+    },
+    {
+     "name": "close",
+     "line": 66,
+     "args": ""
+    },
+    {
+     "name": "_refresh",
+     "line": 71,
+     "args": ""
+    },
+    {
+     "name": "_wait_for_key",
+     "line": 94,
+     "args": "action: String, button: Button",
+     "doc": "The next key press becomes the binding for this action. It stores the layout keycode, while hero_input reads physical positions, so on a non-QWERTY layout the rebind lands on a different key."
+    },
+    {
+     "name": "_input",
+     "line": 99,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_key_name",
+     "line": 109,
+     "args": "k: Key"
+    },
+    {
+     "name": "_apply_scale",
+     "line": 114,
+     "args": ""
+    },
+    {
+     "name": "_fit_panel",
+     "line": 129,
+     "args": "vp: Vector2, f: float",
+     "doc": "Size the panel to the content, mostly clamped to the viewport (the 120*f height floor can exceed a short viewport), after the fonts and controls are set, so the measurement sees the new sizes. The panel is centered; the ScrollContainer scrolls whatever does not fit."
+    }
+   ],
+   "signals": [
+    "closed"
+   ],
+   "consts": [
+    "Bindings"
+   ],
+   "exports": [],
+   "refs": [
+    "bindings.gd"
+   ],
+   "extends": "Control",
+   "doc": "The controls panel. bind(bindings), open(), close(). One row per action with its current key. Tap a key button and press a new key to rebind it; the change saves at once, though the save result is ignored. Escape is a bindable key like any other, and the row label can stay stale until the next refresh. It lists whatever actions the Bindings resource holds, so a game adds or removes actions by editing the bindings defaults, not this panel."
+  },
+  {
+   "path": "addons/input/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 133
+  },
+  {
+   "path": "addons/input/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/services/leaderboard.gd",
+   "kind": "gd",
+   "lines": 42,
+   "bytes": 1518,
+   "functions": [
+    {
+     "name": "submit",
+     "line": 16,
+     "args": "board: String, score: int, player_name := \"You\""
+    },
+    {
+     "name": "top",
+     "line": 25,
+     "args": "board: String, n := 5"
+    },
+    {
+     "name": "best",
+     "line": 28,
+     "args": "board: String"
+    },
+    {
+     "name": "_load",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "_save",
+     "line": 38,
+     "args": ""
+    },
+    {
+     "name": "_ready",
+     "line": 41,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "AtomicJson",
+    "PATH",
+    "KEEP"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/save/atomic_json.gd"
+   ],
+   "extends": "Node",
+   "doc": "A local leaderboard, with a backend seam. submit() keeps the top 10 scores per board (top() returns 5 by default) and persists to user://leaderboard.json. The file loads in _ready(), so a submit before that overwrites the persisted boards. Set `backend` to a Play Games plugin later and submits forward to it too. The backend only needs submit_score(board, score)."
+  },
+  {
+   "path": "addons/services/plugin.cfg",
+   "kind": "cfg",
+   "lines": 6,
+   "bytes": 156
+  },
+  {
+   "path": "addons/services/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
+  },
+  {
+   "path": "data/feel_2d.tres",
+   "kind": "tres",
+   "lines": 17,
+   "bytes": 408,
+   "refs": [
+    "res://addons/hero_controller/hero_feel.gd"
+   ],
+   "props": {
+    "run_speed": "360.0",
+    "acceleration": "2400.0",
+    "air_acceleration": "1200.0",
+    "jump_height": "140.0",
+    "time_to_apex": "0.38",
+    "fall_gravity_scale": "1.6",
+    "jump_cut": "0.45",
+    "coyote_time": "0.1",
+    "jump_buffer": "0.12",
+    "max_fall_speed": "900.0",
+    "max_slope_degrees": "45.0"
+   }
   },
   {
    "path": "data/feel_3d.tres",
@@ -11507,6 +13346,47 @@
    "doc": "Farm screenshot verify. xvfb-run godot --resolution 1280x720 -s tests/farm_shot.gd"
   },
   {
+   "path": "tests/test_2d_port.gd",
+   "kind": "gd",
+   "lines": 107,
+   "bytes": 3886,
+   "functions": [
+    {
+     "name": "_initialize",
+     "line": 7,
+     "args": ""
+    },
+    {
+     "name": "check",
+     "line": 10,
+     "args": "label: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "frames",
+     "line": 15,
+     "args": "n: int"
+    },
+    {
+     "name": "place",
+     "line": 19,
+     "args": "at: Vector2"
+    },
+    {
+     "name": "_run",
+     "line": 24,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_gym_2d.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Run: godot --headless --fixed-fps 60 -s tests/test_2d_port.gd"
+  },
+  {
    "path": "tests/test_act_biomes.gd",
    "kind": "gd",
    "lines": 93,
@@ -11670,6 +13550,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Animation batch 10 pins: level-up burst. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch10.gd"
+  },
+  {
+   "path": "tests/test_animation_batch11.gd",
+   "kind": "gd",
+   "lines": 51,
+   "bytes": 1966,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "UnlockReveal"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/unlock_reveal.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 11 pins: archetype unlock reveal. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch11.gd"
   },
   {
    "path": "tests/test_animation_batch2.gd",
@@ -11933,6 +13841,183 @@
    ],
    "extends": "SceneTree",
    "doc": "Animation batch 9 pins: shrine draft card reveal. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch9.gd"
+  },
+  {
+   "path": "tests/test_arcade_pc.gd",
+   "kind": "gd",
+   "lines": 326,
+   "bytes": 13004,
+   "functions": [
+    {
+     "name": "check",
+     "line": 18,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "_catalog",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "_input",
+     "line": 64,
+     "args": ""
+    },
+    {
+     "name": "_grid",
+     "line": 108,
+     "args": ""
+    },
+    {
+     "name": "_session",
+     "line": 156,
+     "args": ""
+    },
+    {
+     "name": "_scores",
+     "line": 195,
+     "args": ""
+    },
+    {
+     "name": "_shell",
+     "line": 244,
+     "args": ""
+    },
+    {
+     "name": "_ported_stack",
+     "line": 295,
+     "args": "",
+     "doc": "Ported Hero3D stack: bindings own the keys, leaderboard owns the disk, arcade modules adapt instead of duplicating."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Catalog",
+    "ArcadeInput",
+    "Grid",
+    "Session",
+    "Scores",
+    "Shell",
+    "Bindings",
+    "Leaderboard"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://addons/services/leaderboard.gd",
+    "res://game/arcade_catalog.gd",
+    "res://game/arcade_grid.gd",
+    "res://game/arcade_input.gd",
+    "res://game/arcade_scores.gd",
+    "res://game/arcade_session.gd",
+    "res://game/pc_shell.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Arcade PC pins: catalog, input, grid, session, scores, shell. Standalone, no scene. Run: godot --headless -s tests/test_arcade_pc.gd"
+  },
+  {
+   "path": "tests/test_arcade_wave.gd",
+   "kind": "gd",
+   "lines": 142,
+   "bytes": 4476,
+   "functions": [
+    {
+     "name": "check",
+     "line": 15,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "frame",
+     "line": 21,
+     "args": "dir := Vector2i.ZERO, a := false"
+    },
+    {
+     "name": "_init",
+     "line": 25,
+     "args": ""
+    },
+    {
+     "name": "_serpent",
+     "line": 38,
+     "args": ""
+    },
+    {
+     "name": "_brick",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "_duel",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "_river",
+     "line": 112,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Serpent",
+    "Brick",
+    "Duel",
+    "River",
+    "Session",
+    "DT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_session.gd",
+    "res://game/brick_paddle.gd",
+    "res://game/paddle_duel.gd",
+    "res://game/river_crossing.gd",
+    "res://game/serpent_trail.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "First-wave cartridge pins: serpent, brick, paddle duel, river. Each proves its loop actually plays. Run: godot --headless -s tests/test_arcade_wave.gd"
+  },
+  {
+   "path": "tests/test_archetype_unlocks.gd",
+   "kind": "gd",
+   "lines": 94,
+   "bytes": 3837,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_row",
+     "line": 17,
+     "args": "rows: Array, id: String"
+    },
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Unlocks",
+    "Meta",
+    "DifficultyGates"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/archetype_unlocks.gd",
+    "res://game/difficulty_gates.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Archetype unlock pins, standalone. Run: godot --headless -s tests/test_archetype_unlocks.gd"
   },
   {
    "path": "tests/test_art_quality.gd",
@@ -12218,6 +14303,73 @@
    "doc": "Biome surface pins: shipped values match sources, kinds exist, modifiers behave. Run: godot --headless --fixed-fps 60 -s tests/test_biome_surfaces.gd"
   },
   {
+   "path": "tests/test_bubble_trappers.gd",
+   "kind": "gd",
+   "lines": 207,
+   "bytes": 7461,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "_descriptor",
+     "line": 43,
+     "args": ""
+    },
+    {
+     "name": "_trap_pop_chain",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "_escape_angry",
+     "line": 104,
+     "args": ""
+    },
+    {
+     "name": "_coop",
+     "line": 117,
+     "args": ""
+    },
+    {
+     "name": "_ai_partner",
+     "line": 151,
+     "args": ""
+    },
+    {
+     "name": "_determinism_snapshot",
+     "line": 164,
+     "args": ""
+    },
+    {
+     "name": "_runner",
+     "line": 189,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bubble",
+    "Session",
+    "DT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_runner.tscn",
+    "res://game/arcade_session.gd",
+    "res://game/bubble_trappers.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Bubble Trappers pins: trap/pop/chain/escape, co-op downed and revive, AI partner, determinism, snapshot, hostile frames, runner scene step. Run: godot --headless -s tests/test_bubble_trappers.gd"
+  },
+  {
    "path": "tests/test_camera_framing.gd",
    "kind": "gd",
    "lines": 160,
@@ -12251,6 +14403,60 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure interior camera framing. Positive controls included: entering actually zooms in, exiting actually restores the player's outdoor zoom, and hysteresis actually prevents doorway flicker. Run: godot --headless --fixed-fps 60 -s tests/test_camera_framing.gd"
+  },
+  {
+   "path": "tests/test_cartridge_scores.gd",
+   "kind": "gd",
+   "lines": 203,
+   "bytes": 7478,
+   "functions": [
+    {
+     "name": "check",
+     "line": 15,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "_ids",
+     "line": 29,
+     "args": ""
+    },
+    {
+     "name": "_record",
+     "line": 49,
+     "args": ""
+    },
+    {
+     "name": "_dos_rows",
+     "line": 123,
+     "args": ""
+    },
+    {
+     "name": "_clean",
+     "line": 153,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "CartScores",
+    "Cartridges",
+    "Catalog",
+    "Scores"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_catalog.gd",
+    "res://game/arcade_scores.gd",
+    "res://game/cartridge_scores.gd",
+    "res://game/cartridges.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Cartridge scores pins: single-source ids against both catalogs, new best replaces / lower does not (positive controls both ways), DOS rows, serialize/clean tamper clamping, unknown ids dropped. Run: godot --headless -s tests/test_cartridge_scores.gd"
   },
   {
    "path": "tests/test_cartridges.gd",
@@ -12508,6 +14714,50 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm markers pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_farm_markers.gd"
+  },
+  {
+   "path": "tests/test_farm_pc.gd",
+   "kind": "gd",
+   "lines": 190,
+   "bytes": 6573,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "_terminal_model",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "_farm_pc_chain",
+     "line": 95,
+     "args": ""
+    },
+    {
+     "name": "_hidden_until_acquired",
+     "line": 158,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Terminal"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_pc.tscn",
+    "res://game/pc_terminal.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm PC pins: DOS terminal text, flashing cursor, cartridge list honesty, interactable -> terminal -> game -> back -> back chain, touch frame. Run: godot --headless -s tests/test_farm_pc.gd"
   },
   {
    "path": "tests/test_farm_pests.gd",
@@ -13081,6 +15331,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Gambit portal pins, standalone. Numbers pinned against gambit.gd itself, never restated. Run: godot --headless -s tests/test_gambit_portal.gd"
+  },
+  {
+   "path": "tests/test_gamepad_layout.gd",
+   "kind": "gd",
+   "lines": 136,
+   "bytes": 5727,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GamepadLayout"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/gamepad_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure gamepad mapping. Positive controls included: inside deadzone is actually zero, full tilt is actually 1.0, remap conflict actually flagged. Run: godot --headless --fixed-fps 60 -s tests/test_gamepad_layout.gd"
   },
   {
    "path": "tests/test_heirlooms.gd",
@@ -13732,6 +16010,26 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure touch layout presets. Positive controls included: lefty actually mirrors, safe-area insets actually move anchors, no layout overlaps the hotbar. Run: godot --headless --fixed-fps 60 -s tests/test_touch_layout.gd"
+  },
+  {
+   "path": "tests/walk_check.gd",
+   "kind": "gd",
+   "lines": 18,
+   "bytes": 574,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 2,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree"
   },
   {
    "path": ".github/workflows/tests.yml",

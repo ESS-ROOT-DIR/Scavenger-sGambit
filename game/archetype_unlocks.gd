@@ -87,7 +87,7 @@ static func rows(state: Dictionary, shards: int,
 	var out: Array = []
 	for id in ARCHETYPES:
 		var cost := cost_of(id)
-		var is_owned := id in owned \
+		var is_owned: bool = id in owned \
 			or str(ARCHETYPES[id]["unlock_id"]) in owned \
 			or (cost == 0 and feat_met(state, id)
 				and str(ARCHETYPES[id]["unlock_id"]) == "")
