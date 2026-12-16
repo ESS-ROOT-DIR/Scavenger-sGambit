@@ -1360,12 +1360,14 @@ func _show_main_menu() -> void:
 	_panel_button("New Game", true, _show_hub)
 	_panel_button("Settings", true, _toggle_pause_panel)
 	_panel_button("Store", true, _toggle_use_panel)
+	_panel_button("Settings", true, _show_settings_panel)
 
 func _show_hub() -> void:
 	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Potions: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
 	_panel_button("Go to Farm (walk around)", true, _enter_farm)
 	_panel_button("Play Matches", true, _show_class_select)
 	_panel_button("Store", true, _toggle_use_panel)
+	_panel_button("Settings", true, _show_settings_panel)
 	_panel_button("Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _enter_farm() -> void:
@@ -1590,6 +1592,25 @@ func _toggle_pause_panel() -> void:
 	_panel_button("Craft", true, _toggle_craft_panel)
 	_panel_button("Skills", true, _toggle_skill_panel)
 	_panel_button("Store", true, _toggle_use_panel)
+	_panel_button("Settings", true, _show_settings_panel)
+
+func _show_settings_panel() -> void:
+	_open_panel("Settings", "settings")
+	_panel_button("Texture: %s" % _texture_quality, true, func() -> void:
+		_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
+		Textures.set_quality(_texture_quality)
+		_show_settings_panel())
+	_panel_button("Dev: %s" % "ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"), true, func() -> void:
+		_toggle_dev_mode()
+		_show_settings_panel())
+	_panel_button("Difficulty: %s" % Meta.DIFFICULTY_NAMES[_meta.difficulty], true, func() -> void:
+		_meta.cycle_difficulty()
+		_show_settings_panel())
+	_panel_button("Random seed", true, func() -> void:
+		_rng.randomize()
+		run_seed = _rng.randi_range(0, 1073741823)
+		_show_settings_panel())
+	_panel_button("Back", true, _toggle_pause_panel)
 
 func _build_homestead() -> void:
 	if get_node_or_null("Homestead"):
@@ -2981,7 +3002,7 @@ func _end_run(victory: bool) -> void:
 		RunConfig.seed_code(run_seed)]
 	summary.add_theme_font_size_override("font_size", 22)
 	_panel_box.add_child(summary)
-	_panel_button("New run (new seed)", true, _reset_run.bind(true))
+	_panel_button("Respawn - choose archetype/seed", true, _reset_run.bind(true))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
 
