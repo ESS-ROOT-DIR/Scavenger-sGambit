@@ -82,7 +82,7 @@ func _init() -> void:
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	BodySkin.set_quality("best")
+	BodySkin.set_quality("ultra")
 	BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
 	var signatures: Node = ClassSignatures.new()
 	signatures.name = "ClassSignatures"

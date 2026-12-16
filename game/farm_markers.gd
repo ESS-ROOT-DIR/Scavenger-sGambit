@@ -122,7 +122,7 @@ static func _icon(parent: Node3D, kind: String, mat: Material) -> void:
 ## glyph floats height above it over a ground ring.
 static func marker(parent: Node, kind: String, state: String,
 		at: Vector3, height: float = 3.2) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	kind = normalize_kind(kind)
 	state = normalize_state(state)
 	var style: Dictionary = STATE_STYLE[state]

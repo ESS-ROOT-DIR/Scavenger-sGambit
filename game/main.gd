@@ -68,7 +68,7 @@ const BIOME_TINTS := {
 const STRUCTURE_EXCLUDE := ["bridge", "stairs", "dock", "aqueduct"]
 
 var run_seed := 1
-var _texture_quality := "best"
+var _texture_quality := "ultra"
 var act := 0
 var elapsed := 0.0
 var phase := ""
@@ -589,7 +589,7 @@ func _build_structures(act_seed: int, biome: String) -> void:
 		"platforms": [], "cover": [], "walls": [], "clusters": [],
 		"biome": biome, "biomes": {0: biome, 1: biome, 2: biome, 3: biome},
 		"placed_kinds": [], "no_ground": true}
-	Platform.set_quality("best")
+	Platform.set_quality(_texture_quality)
 	_structure_anchors.clear()
 	for i in 6:
 		var angle := TAU * float(i) / 6.0 + 0.4
@@ -3124,7 +3124,7 @@ func _refresh_player_weapon() -> void:
 			if child is Node3D and child.has_node("Rig/ArmR"):
 				joint = child.get_node("Rig/ArmR")
 	if joint != null and title != "fists":
-		WeaponVisual.set_quality("best")
+		WeaponVisual.set_quality(_texture_quality)
 		_player_weapon_node = WeaponVisual.attach(joint, title)
 
 ## Spawn safe window: nothing hostile inside the 25m aggro range

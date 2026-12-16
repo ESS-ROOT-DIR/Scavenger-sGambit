@@ -57,7 +57,7 @@ static func _sway(refs: Dictionary, node: Node3D, phase: float,
 ## fence_rect, seed. Returns {root, season, sway}.
 static func build(parent: Node, season: String,
 		opts: Dictionary = {}) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	var root := Node3D.new()
 	root.name = "SeasonDecor"
 	parent.add_child(root)

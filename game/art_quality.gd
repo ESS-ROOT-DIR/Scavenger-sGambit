@@ -24,6 +24,14 @@ extends RefCounted
 ## 90ish, extra structure detail) and ultra textures never show
 ## without --texture-quality, and that arg only flips textures,
 ## not platform/weapon tiers. Sexy-by-default needs all three.
+## FARM TOO: farm.gd, farm_visuals.gd, farm_season_decor.gd,
+## farm_upgrade_visuals.gd, farm_markers.gd each pin
+## set_quality("best") on entry (16 pins across game/), so the
+## farm overrides even an ultra arg back to best. Farm screenshot
+## verify (night storm): pond, fenced plots, trees read; ground
+## is flat dark grass at night, texture invisible. Matches and
+## farm share one fix: one quality setting read everywhere,
+## no per-file pins.
 
 const Textures := preload("res://addons/skins/textures.gd")
 

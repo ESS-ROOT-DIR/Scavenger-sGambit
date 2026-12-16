@@ -110,8 +110,8 @@ static func _build_one(parent: Node, kind: String, at: Vector2,
 ## dock_at (Vector2, or null to skip the dock), furnace_built,
 ## seed, biome. Returns roots, footprints, placed_kinds.
 static func build_structures(parent: Node, opts: Dictionary = {}) -> Dictionary:
-	Textures.set_quality("best")
-	Platform.set_quality("best")
+	Textures.set_quality("ultra")
+	Platform.set_quality("ultra")
 	var seed_value := int(opts.get("seed", 4242))
 	var biome := str(opts.get("biome", "meadow"))
 	var hut_at: Vector2 = opts.get("hut_at", HUT_AT)
@@ -265,7 +265,7 @@ static func build_crop_kind(stage: int, kind: String,
 ## {leaf: Color, bud: Color}. Origin at soil surface. Animate
 ## with animate_crop; ready crops bob, everything sways.
 static func build_crop(stage: int, palette: Dictionary = {}) -> Node3D:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	# Palette may name a kind and/or season; explicit leaf/bud
 	# colors in the palette always win over kind and tint.
 	var resolved := palette
@@ -361,7 +361,7 @@ static func animate_crop(crop: Node3D, t: float, phase: float) -> void:
 ## Raised bed: dirt soil, plank frame. Origin at bed center,
 ## soil top at y=0.36 so crops sit at that height.
 static func build_plot_bed(size: Vector2 = Vector2(1.4, 1.4)) -> Node3D:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	var root := Node3D.new()
 	root.name = "PlotBed"
 	var soil := Textures.material("dirt", Color(0.4, 0.25, 0.12), 0.8)
@@ -388,7 +388,7 @@ static func build_plot_bed(size: Vector2 = Vector2(1.4, 1.4)) -> Node3D:
 ## returned refs with animate_pond.
 static func dress_pond(parent: Node, center: Vector3, radius: float,
 		seed_value: int = 777) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var root := Node3D.new()
@@ -549,7 +549,7 @@ static func _apply_lanterns(refs: Dictionary, weather: String, phase: String) ->
 ## Rebuild on weather change; animate_weather per frame.
 static func weather_dressing(parent: Node, weather: String, phase: String,
 		opts: Dictionary = {}) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	if weather not in WEATHERS:
 		weather = "clear"
 	if phase not in PHASES:

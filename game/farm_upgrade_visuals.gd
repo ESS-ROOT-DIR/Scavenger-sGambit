@@ -90,7 +90,7 @@ static func _particles(parent: Node, at: Vector3, part_name: String,
 ## seed. Returns {root, tiers (normalized), sway, glow}.
 static func build(parent: Node, tiers: Dictionary,
 		opts: Dictionary = {}) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	var root := Node3D.new()
 	root.name = "FarmUpgrades"
 	parent.add_child(root)

@@ -59,7 +59,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	BodySkin.set_quality("best")
+	BodySkin.set_quality("ultra")
 	var rig := BodySkin.apply(_visual, SKIN_IDS[skin_index % SKIN_IDS.size()], color, skin_index + 1)
 	health_node = Health.new()
 	health_node.name = "Health"
@@ -130,7 +130,7 @@ func refresh_weapon_visual() -> void:
 	var title := str(best_weapon().title).to_lower().replace(" ", "_")
 	var joint: Node3D = _visual.get_node_or_null("Rig/ArmR")
 	if joint != null and title != "fists":
-		WeaponVisual.set_quality("best")
+		WeaponVisual.set_quality("ultra")
 		_weapon_node = WeaponVisual.attach(joint, title)
 	if attacker:
 		attacker.weapon = best_weapon()

@@ -59,7 +59,7 @@ func setup(creature_kind: String) -> void:
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	BodySkin.set_quality("best")
+	BodySkin.set_quality("ultra")
 	var rig := BodySkin.apply(_visual, spec["skin"], spec["color"])
 	if kind == "rat":
 		_visual.scale = Vector3(1.15, 0.8, 1.3)
