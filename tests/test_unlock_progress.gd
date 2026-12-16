@@ -28,9 +28,11 @@ func _meta(wins: Array, shards: int) -> Dictionary:
 
 func _init() -> void:
 	var fresh := Progress.view(_meta([0, 0, 0, 0], 0))
-	check("Climber 0-shard unlockable in Normal, nearest",
-		_row(fresh, "climber")["can_unlock"]
-		and _row(fresh, "climber")["cost"] == 0
+	check("Climber 120 shards purchasable in Normal, nearest",
+		not _row(fresh, "climber")["can_unlock"]
+		and _row(Progress.view(_meta([0, 0, 0, 0], 120)),
+			"climber")["can_unlock"]
+		and _row(fresh, "climber")["cost"] == 120
 		and fresh["nearest_unlock"] == "climber"
 		and _row(fresh, "climber")["nearest"])
 	check("Monk locked before Nightmare clear, reason plain",
@@ -79,7 +81,7 @@ func _init() -> void:
 		Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
 			.contains("Climber")
 		and Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
-			.contains("free"))
+			.contains("120"))
 	var all_owned := _meta([1, 1, 1, 1], 0)
 	all_owned["classes_won"] = ["mage"]
 	all_owned["owned"] = ["climber", "bomber", "mage", "healer",

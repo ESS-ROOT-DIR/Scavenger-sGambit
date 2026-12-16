@@ -25,12 +25,12 @@ func _init() -> void:
 	var costs_ok := true
 	for id in Unlocks.ARCHETYPES:
 		var unlock_id := str(Unlocks.ARCHETYPES[id]["unlock_id"])
-		if unlock_id != "" and id != "climber":
+		if unlock_id != "":
 			costs_ok = costs_ok and Unlocks.cost_of(id) \
 				== int(Meta.UNLOCKS[unlock_id]["cost"])
 	check("costs single-sourced from meta UNLOCKS", costs_ok)
 	check("gate table prices as schema stated",
-		Unlocks.cost_of("climber") == 0
+		Unlocks.cost_of("climber") == 120
 		and Unlocks.cost_of("bomber") == 150
 		and Unlocks.cost_of("mage") == 180
 		and Unlocks.cost_of("healer") == 200
@@ -45,7 +45,7 @@ func _init() -> void:
 	check("locked rows carry human reasons",
 		str(_row(rows, "monk")["reason"]).contains("Nightmare")
 		and str(_row(rows, "starfall")["reason"]).contains("Nightmare")
-		and _row(rows, "climber")["can_unlock"])
+		and str(_row(rows, "climber")["reason"]).contains("120"))
 	# Positive control: shards alone do NOT open feat gates.
 	var rich := Unlocks.rows(fresh, 99999, [])
 	check("shards alone do not open feat gates",

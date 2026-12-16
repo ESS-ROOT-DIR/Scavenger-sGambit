@@ -3,8 +3,8 @@ extends RefCounted
 ## Costs single-sourced from meta.gd UNLOCKS at runtime (read, not
 ## copied); free classes and Starfall have no store entry.
 ##
-## LOCKED gates (Micheal, 2026-12-15 night): first unlockable
-## during Normal at no shard cost (Climber); beat Hard unlocks
+## LOCKED gates (Micheal, 2026-12-15 night, corrected 00:11):
+## Climber costs shards, purchasable in Normal, no feat; beat Hard unlocks
 ## two more (Bomber, Mage); beat Hell two more (Healer,
 ## Phantom); beat Nightmare unlocks Monk and Starfall, the top
 ## two: melee and caster (Micheal 2026-12-15 23:39, Starfall
@@ -21,7 +21,7 @@ const ARCHETYPES := {
 	"shield": {"title": "Shield", "unlock_id": "", "feat": {}},
 	"archer": {"title": "Archer", "unlock_id": "", "feat": {}},
 	"climber": {"title": "Climber", "unlock_id": "class_climber",
-		"cost_override": 0, "feat": {}},
+		"feat": {}},
 	"bomber": {"title": "Bomber", "unlock_id": "class_bomber",
 		"feat": {"kind": "beat_difficulty", "tier": 1}},
 	"mage": {"title": "Mage", "unlock_id": "class_mage",

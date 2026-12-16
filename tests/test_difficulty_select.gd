@@ -68,8 +68,8 @@ func _init() -> void:
 		winter[0]["season"] == "winter"
 		and winter[0]["featured_act"] == 4)
 	var special := Select.special_rows()
-	check("special rows Climber free Starfall Nightmare 500",
-		special[0]["cost"] == 0
+	check("special rows Climber 120 Normal Starfall Nightmare 500",
+		special[0]["cost"] == 120
 		and special[1]["cost"] == 500
 		and str(special[1]["note"]).contains("Nightmare"))
 	print("failures: ", failures)

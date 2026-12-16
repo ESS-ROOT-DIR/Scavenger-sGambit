@@ -189,7 +189,7 @@ var _healer_grace := 0
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock free in Normal."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards in Normal."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
 	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 300 shards."},

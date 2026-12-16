@@ -2,7 +2,7 @@ extends RefCounted
 ## Difficulty select rows, display data only. Single source:
 ## tiers/gates from difficulty_gates, archetype pairs derived
 ## from archetype_unlocks feat data (Micheal 2026-12-15 21:48:
-## Climber Normal 0 shards, Bomber/Mage beat Hard, Healer/
+## Climber purchasable Normal, Bomber/Mage beat Hard, Healer/
 ## Phantom beat Hell, Monk + Starfall beat Nightmare, top two melee/caster),
 ## featured act from season_clock. No numbers restated.
 
@@ -82,7 +82,7 @@ static func recommended_tier(meta: Dictionary) -> int:
 static func special_rows() -> Array:
 	return [
 		{"id": "climber", "cost": ArchetypeUnlocks.cost_of("climber"),
-			"note": "Unlockable during Normal, no shards."},
+			"note": "Purchasable in Normal, %d shards." % ArchetypeUnlocks.cost_of("climber")},
 		{"id": "starfall",
 			"cost": ArchetypeUnlocks.cost_of("starfall"),
 			"note": ArchetypeUnlocks.feat_text("starfall")},
