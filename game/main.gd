@@ -456,7 +456,10 @@ func _ready() -> void:
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
 	build_act(act)
-	_show_class_select()
+	if _class_id != "":
+		_start_run(_class_id)
+	else:
+		_show_class_select()
 
 func _load_catalogs() -> void:
 	for id in ["wood", "stone", "iron_ore", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
