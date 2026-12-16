@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 297,
+ "file_count": 315,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 12727,
-   "bytes": 378854
+   "lines": 12832,
+   "bytes": 382127
   },
   {
    "path": "INDEX.md",
@@ -235,6 +235,176 @@
    ],
    "extends": "RefCounted",
    "doc": "Diablo-style affixes unified over fish and crops. Pure module: no nodes, no clock, no meta. Callers roll at cook/harvest time, store the result, and apply kind + potency themselves. Rolled once, never rerolled on eat, same law as the existing meal affix.  One pool for both sources. Fish tier is species rarity from fishing.gd (0 commons, 1 carp/eel, 2 catfish/koi). Crop tier is seed rarity from crop_progression.gd (0 common to 4 legendary). Potency scales by crop_progression RARITY_MULT for both, so a rare fish and a rare crop hit the same multiplier ladder.  Labels keep the existing save format \"of_embers +16%\", which main.gd already parses. Of Embers and Of the Furnace keep their original potency ranges exactly. Pinned in tests/test_affixes.gd. Fixed order. Iteration order is part of determinism: never sort it. min_tier gates the affix behind source rarity. affinity lists source ids (fish species or crop kinds) that roll it at triple weight: the ingredient leans toward its nature."
+  },
+  {
+   "path": "game/arcade_catalog.gd",
+   "kind": "gd",
+   "lines": 223,
+   "bytes": 9544,
+   "functions": [
+    {
+     "name": "ids",
+     "line": 150,
+     "args": ""
+    },
+    {
+     "name": "has",
+     "line": 155,
+     "args": "id: String"
+    },
+    {
+     "name": "get_game",
+     "line": 158,
+     "args": "id: String"
+    },
+    {
+     "name": "shelf_rows",
+     "line": 165,
+     "args": "owned_ids: Array",
+     "doc": "Presentation rows for the PC shelf. owned_ids comes from the collection layer (cartridges.gd shelf rows in this game); unowned games show as locked silhouettes, never with a fake title the player has not earned seeing."
+    },
+    {
+     "name": "module_demand",
+     "line": 179,
+     "args": "",
+     "doc": "Every shared module any archetype needs, counted. This is the build order for the assets repo: most-shared first."
+    },
+    {
+     "name": "validate",
+     "line": 194,
+     "args": "",
+     "doc": "Catalog integrity: returns a list of problems, empty = clean."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "INPUT_PROFILES",
+    "ORIENTATIONS",
+    "GAMES"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Classic 2D cartridge catalog: the top-20 arcade archetypes as data, ready to lift into the assets repo (addons/arcade/). Pure data + lookups, no scene, no rendering, no game state.  Titles are original. \"inspired_by\" names the classic whose loop the archetype studies; art, names, layouts, and sounds must be ours, never copied. The archetype is the reusable part: input profile, board shape, session length, lives and score model, and which shared pure modules the game needs.  input profiles (see arcade_input.gd): dpad      four-way direction only dpad_a    direction + one action button dpad_ab   direction + two action buttons paddle    one axis + launch button stick_a   free 2D axis + one action button board is [width, height] in cells for grid games, or in logical pixels / 8 for free games. session is [min, max] minutes for one credit. ramp is the per-level speed or density multiplier the session applies (arcade_session.gd)."
+  },
+  {
+   "path": "game/arcade_grid.gd",
+   "kind": "gd",
+   "lines": 143,
+   "bytes": 5268,
+   "functions": [
+    {
+     "name": "in_bounds",
+     "line": 10,
+     "args": "cell: Vector2i, board: Vector2i"
+    },
+    {
+     "name": "wrap_pos",
+     "line": 63,
+     "args": "pos: Vector2, size: Vector2",
+     "doc": "Wrap a position into a board rectangle (Drift Rocks, Lance Riders, maze tunnels). Exact edge wraps to far edge."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Shared 2D primitives for classic cartridge games. Pure math, caller applies. Ready to lift into the assets repo (addons/arcade/). This is the \"grid / bounce / wrap / formation\" layer arcade_catalog.gd counts demand for: build it once, twenty games stand on it. --- grid ---------------------------------------------------"
+  },
+  {
+   "path": "game/arcade_input.gd",
+   "kind": "gd",
+   "lines": 134,
+   "bytes": 4773,
+   "functions": [
+    {
+     "name": "empty_frame",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "normalize",
+     "line": 38,
+     "args": "raw: Dictionary",
+     "doc": "raw keys, all optional bools unless noted: left right up down          arrows / d-pad / touch buttons esdf_left ... esdf_down     Micheal's ESDF movement wasd_left ... wasd_down     WASD fallback a b start pause axis: Vector2               gamepad stick / paddle position swipe: Vector2              "
+    },
+    {
+     "name": "new_buffer",
+     "line": 91,
+     "args": "",
+     "doc": "Direction buffer: a turn pressed slightly early still counts when the maze corner arrives. Buffer state is a plain Dictionary the caller keeps between ticks."
+    },
+    {
+     "name": "buffer_tick",
+     "line": 103,
+     "args": "buffer: Dictionary",
+     "doc": "Age the buffer one tick; returns the buffered direction while it is alive, Vector2i.ZERO once it expires."
+    },
+    {
+     "name": "menu_repeat",
+     "line": 112,
+     "args": "held_frames: int",
+     "doc": "Menu repeat: first move immediate, then a delay, then steady repeat. Returns true on ticks where the cursor should move."
+    },
+    {
+     "name": "profile_uses",
+     "line": 122,
+     "args": "profile: String, control: String",
+     "doc": "Does a frame satisfy a catalog input profile? Used by the PC shell to warn when a cartridge needs a button the current control scheme has not bound."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DEADZONE",
+    "BUFFER_FRAMES"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Canonical cartridge input. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/).  Every classic game reads ONE frame shape, no matter what the hands are on: ESDF, WASD, arrows, touch d-pad, swipe, or a gamepad axis. The scene layer gathers raw device state into a plain Dictionary; this module normalizes it, derives edge events (pressed / released), and buffers direction changes the way maze and platformer games need.  Canonical frame: dir        Vector2i, each axis -1, 0, or 1 axis       Vector2, -1..1, for paddle / stick profiles a, b       action buttons held start      start / confirm held pause      pause held a_pressed, b_pressed, start_pressed, pause_pressed, dir_changed  edge events vs the previous frame"
+  },
+  {
+   "path": "game/arcade_session.gd",
+   "kind": "gd",
+   "lines": 144,
+   "bytes": 5373,
+   "functions": [
+    {
+     "name": "validate_descriptor",
+     "line": 30,
+     "args": "d: Dictionary",
+     "doc": "Contract check for a game descriptor. Returns problems, empty = the game may be inserted into the PC."
+    },
+    {
+     "name": "next_rand",
+     "line": 58,
+     "args": "session: Dictionary",
+     "doc": "Deterministic random in [0, 1). Counter-based, so pausing or rendering extra frames never shifts the stream."
+    },
+    {
+     "name": "advance",
+     "line": 75,
+     "args": "session: Dictionary, dt: float",
+     "doc": "Advance the session clock one tick. Paused or finished sessions do not advance; that freeze is the pause contract menus rely on. Returns false when frozen."
+    },
+    {
+     "name": "summary",
+     "line": 136,
+     "args": "session: Dictionary",
+     "doc": "End-of-credit summary the PC shell files into high scores and playtime. Caller applies; nothing is saved here."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DIFFICULTIES",
+    "DIFFICULTY_MULT",
+    "EVENT_KINDS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "One credit of one cartridge: the session contract every classic game runs inside. Pure caller-applies module, ready to lift into the assets repo (addons/arcade/).  A game module is any RefCounted with static funcs: descriptor() -> Dictionary   catalog-shaped, see validate new_game(seed_value, difficulty) -> Dictionary state tick(state, frame, dt) -> Dictionary {\"state\": state, \"events\": [ {\"kind\": \"score\", \"points\": n}, {\"kind\": \"life_lost\"}, {\"kind\": \"level_clear\"}, {\"kind\": \"game_over\"} ]} presentation(state) -> Dictionary   rows for the renderer The session owns score, lives, level, clock, pause, and the deterministic random stream; the game owns its board. The renderer owns pixels. Nobody reaches across.  Determinism: same seed + same input frames = same session. Randomness comes only from next_rand(), seeded per credit, so a run is reproducible and auditable like a drop roll. Contract check for a game descriptor. Returns problems, empty = the game may be inserted into the PC."
   },
   {
    "path": "game/art_quality.gd",
@@ -898,6 +1068,58 @@
    "doc": "Interior camera framing, pure: no nodes, no rendering. Micheal's ask: entering a building zooms to inside, anywhere in the game including farm. The scene feeds player position and building bounds as data; this derives target zoom, pitch, target height, and roof fade, smoothed by tick(delta), and the scene applies the outcome. The existing ray pull-in in main/farm stays as the collision backstop under this.  Shipped camera values it respects: outdoor distance default 6 clamped 6..30, pitch default 0.55 clamped 0.08..1.35, drag 0.0025 rad/px scaled by settings camera_sensitivity. Reduced motion cuts the transition instead of animating it.  Hysteresis: enter the moment the player is inside bounds, exit only once they are EXIT_MARGIN beyond bounds, so standing in a doorway never flickers the framing. Read settings_state values read-only (duck-typed get_value), or pass a plain dict of the same keys."
   },
   {
+   "path": "game/cartridges.gd",
+   "kind": "gd",
+   "lines": 141,
+   "bytes": 5314,
+   "functions": [
+    {
+     "name": "new_state",
+     "line": 54,
+     "args": ""
+    },
+    {
+     "name": "count_of",
+     "line": 57,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "shelf",
+     "line": 61,
+     "args": "state: Dictionary",
+     "doc": "Collection progress rows for the PC shelf UI."
+    },
+    {
+     "name": "completion",
+     "line": 72,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "serialize",
+     "line": 128,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 132,
+     "args": "raw: Variant",
+     "doc": "Tamper clamping: known ids only, counts 1..MAX_COUNT."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "RARITIES",
+    "SOURCE_CEILING",
+    "SOURCE_WEIGHTS",
+    "CATALOG",
+    "MAX_COUNT"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Collectible 2D cartridges for the in-game PC (locked design, docs/RIVAL_FARMS.md 2026-12-15: \"Cartridges home PC collect/trade mini games\"). Pure caller-applies module: catalog as data, collection state, duplicate trade-later flag (no trading logic yet), seeded deterministic drop rolls.  Flagged plainly: the locked doc is one line. Titles below are provisional data for schema/Micheal to rename; the structure (rarity, source gating, duplicates) is the locked part. Sources: shrine drops common/rare, rival gifts reach epic, season rewards reach legendary. A source can never roll above its rarity ceiling \u2014 gated cartridges stay gated. Rarity weights per source, index matches RARITIES. Zero means the source cannot reach that rarity at all."
+  },
+  {
    "path": "game/creature.gd",
    "kind": "gd",
    "lines": 116,
@@ -1254,6 +1476,55 @@
    ]
   },
   {
+   "path": "game/farm_forecast.gd",
+   "kind": "gd",
+   "lines": 69,
+   "bytes": 2833,
+   "functions": [
+    {
+     "name": "hint_for",
+     "line": 18,
+     "args": "weather: String, growth_mult: float, pest_risk: float",
+     "doc": "Hint thresholds over derived values, plain words for the panel."
+    },
+    {
+     "name": "rows",
+     "line": 36,
+     "args": "world_seed: int, from_day: int, days: int = DEFAULT_DAYS",
+     "doc": "One row per day starting at from_day (offset 0 = today). weather is exactly FarmWeather.weather_for for that day: the forecast cannot lie, pins prove row N equals the real roll."
+    },
+    {
+     "name": "tomorrow",
+     "line": 60,
+     "args": "world_seed: int, from_day: int",
+     "doc": "Tomorrow's row, the mailbox forecast line's source."
+    },
+    {
+     "name": "best_day",
+     "line": 64,
+     "args": "world_seed: int, from_day: int, days: int = DEFAULT_DAYS",
+     "doc": "Best growth day in the window, for \"plant by Thursday\" copy."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmWeather",
+    "SeasonClock",
+    "Growth",
+    "Pests",
+    "DEFAULT_DAYS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_growth_weather.gd",
+    "res://game/farm_pests.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "7-day farm forecast: display data only, caller renders. Rows derive from farm_weather (seeded roll), season_clock (season/month), farm_growth_weather (growth rate), farm_pests (risk). No numbers of its own except hint thresholds, no state: forecast is exact because weather is seeded, not rolled live, so there is nothing to serialize or clean. Call site is Claude's (farm.gd mailbox/hub panel reads rows()). Hint thresholds over derived values, plain words for the panel."
+  },
+  {
    "path": "game/farm_growth_weather.gd",
    "kind": "gd",
    "lines": 89,
@@ -1421,6 +1692,100 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Farm 3-slot hotbar state, pure: no nodes, no meta, no scene. The farm scene owns rendering and applying outcomes; this owns select / assign / use semantics so they can be pinned headless.  Model: three slots hold item ids (\"\" = empty), one slot is selected, tap selects and never consumes, the Use button calls use(context) and applies the returned outcome. Counts are a synced view of farm stock: the scene calls set_counts() from meta, use() decrements here and reports the consume delta, and the scene applies that delta to meta (meta stays source of truth) and re-syncs. A slot whose count hits zero stays assigned so a harvest or bag refill lights it back up.  Context is data the scene supplies, e.g. {\"target\": \"plot\", \"plot_state\": \"tilled\"} or {\"target\": \"self\"}. Outcomes are data too: {ok, action, item, slot, consume, count_after, reason, feedback}. Failed uses consume nothing and always carry feedback, so Use is never a dead button. kind drives use semantics: seed plants a plot, tool works a plot without consuming, meal/potion are self consumables."
+  },
+  {
+   "path": "game/farm_interior_visuals.gd",
+   "kind": "gd",
+   "lines": 276,
+   "bytes": 11417,
+   "functions": [
+    {
+     "name": "normalize_pc_state",
+     "line": 22,
+     "args": "state: String"
+    },
+    {
+     "name": "normalize_phase",
+     "line": 25,
+     "args": "phase: String"
+    },
+    {
+     "name": "bounds",
+     "line": 30,
+     "args": "origin: Vector3 = Vector3.ZERO",
+     "doc": "Interior framing data for the camera zoom: center and size of the room volume, in the same space build() places it."
+    },
+    {
+     "name": "_cone",
+     "line": 45,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 53,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "_box",
+     "line": 61,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "_glow",
+     "line": 66,
+     "args": "color: Color, energy: float"
+    },
+    {
+     "name": "build",
+     "line": 76,
+     "args": "parent: Node, opts: Dictionary = {}",
+     "doc": "Build the interior. opts: pc_state, phase, origin, seed. Returns {root, pc_state, phase, lamp, screen, bounds}."
+    },
+    {
+     "name": "animate",
+     "line": 96,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Lamp flicker and PC screen glow. Deterministic in t; safe in the empty-slot state (screen is null, lamp still flickers)."
+    },
+    {
+     "name": "_shell",
+     "line": 109,
+     "args": "root: Node3D, phase: String"
+    },
+    {
+     "name": "_bed",
+     "line": 138,
+     "args": "root: Node3D"
+    },
+    {
+     "name": "_table",
+     "line": 157,
+     "args": "root: Node3D, refs: Dictionary"
+    },
+    {
+     "name": "_shelf",
+     "line": 187,
+     "args": "root: Node3D"
+    },
+    {
+     "name": "_pc_desk",
+     "line": 215,
+     "args": "root: Node3D, refs: Dictionary, pc_state: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "PC_STATES",
+    "PHASES",
+    "ROOM_SIZE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm hut interior visuals: bed, table, forge-side shelf, and the PC desk slot. The PC is an epic friend gift: before it arrives the desk holds an empty outlined slot, after, a glowing setup. Plain string inputs; unknown pc_state falls back to empty, unknown phase to day. Open-front room shell so the interior camera zoom can see in; bounds() gives the framing data that zoom needs.  The one call in farm.gd later: var interior := FarmInteriorVisuals.build(self, {\"pc_state\": \"installed\" if meta.has_home_pc else \"empty\", \"phase\": phase}) # per frame: FarmInteriorVisuals.animate(interior, t)"
   },
   {
    "path": "game/farm_layout.gd",
@@ -2337,6 +2702,87 @@
    ],
    "extends": "RefCounted",
    "doc": "Fish market sell values, caller-applies style. No nodes, no clock, no meta. Quotes are pure; the caller removes fish from stock and adds embers only after a quote says ok, then confirms here so lifetime sale records stay honest.  Currency law: fish sell for Embers, never Soul Shards, so the pond cannot buy classes and matches stay the shard engine. Ember Koi never sells at any tier. It is a trophy that already paid embers when caught; there is no koi price to misclick.  Prices are derived, not restated: meal value from fish_log.gd and rarity from fishing.gd, so the tables cannot drift. Pinned in tests/test_fish_market.gd. Sellable species in pond order: everything fish_log converts."
+  },
+  {
+   "path": "game/fish_trophies.gd",
+   "kind": "gd",
+   "lines": 200,
+   "bytes": 7596,
+   "functions": [
+    {
+     "name": "species_ok",
+     "line": 32,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "max_weight",
+     "line": 35,
+     "args": "fish_id: String, koi_tier: String = \"\""
+    },
+    {
+     "name": "min_weight",
+     "line": 45,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "weight_label",
+     "line": 81,
+     "args": "weight_kg: float"
+    },
+    {
+     "name": "record_for",
+     "line": 129,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "has_record",
+     "line": 132,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "trophy_rows",
+     "line": 137,
+     "args": "",
+     "doc": "Trophy rows for display, pond order. The koi row is flagged as the centerpiece; display puts it where the wall wants it."
+    },
+    {
+     "name": "centerpiece",
+     "line": 159,
+     "args": "",
+     "doc": "The centerpiece row on its own, for the top of the wall."
+    },
+    {
+     "name": "wall_completion",
+     "line": 166,
+     "args": "",
+     "doc": "How many species have a fish on the wall, of the pond total."
+    },
+    {
+     "name": "serialize",
+     "line": 172,
+     "args": ""
+    },
+    {
+     "name": "apply_parsed",
+     "line": 175,
+     "args": "raw: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "VERSION",
+    "SIZE",
+    "KOI_TIER_SIZE_MULT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Fish trophy records: biggest catch per species, for hub and farm display as data. Pure module, caller-applies: the pond rolls a size at catch, records it here, and persists serialize() in meta later. Species and rarity single-sourced from fishing.gd, koi tiers from fishing_gear.gd, pinned in tests/test_fish_trophies.gd.  The Ember Koi is the centerpiece. Its row is flagged, its record compares tier before weight, and a higher tier always takes the wall over a heavier lower tier. That is the trophy the pond is for. Everything else is a personal best. Size ranges per species: the only new table here, keyed exactly by the fishing species table. Koi weight scales by tier."
   },
   {
    "path": "game/fishing.gd",
@@ -4064,6 +4510,60 @@
    "doc": "Minimap: player white center-ish, rivals red, shrine gold, portal ring."
   },
   {
+   "path": "game/panel_readability.gd",
+   "kind": "gd",
+   "lines": 76,
+   "bytes": 3019,
+   "functions": [
+    {
+     "name": "alpha_for",
+     "line": 37,
+     "args": "kind: String, reduced_transparency: bool = false"
+    },
+    {
+     "name": "text_color",
+     "line": 48,
+     "args": "kind: String"
+    },
+    {
+     "name": "luminance",
+     "line": 52,
+     "args": "c: Color",
+     "doc": "WCAG relative luminance + contrast ratio."
+    },
+    {
+     "name": "contrast",
+     "line": 57,
+     "args": "a: Color, b: Color"
+    },
+    {
+     "name": "composite",
+     "line": 63,
+     "args": "panel: Color, artwork: Color",
+     "doc": "Panel color composited over artwork color."
+    },
+    {
+     "name": "passes",
+     "line": 75,
+     "args": "kind: String, reduced_transparency: bool = false"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SHIPPED_ALPHA",
+    "PANEL_RGB",
+    "BORDER",
+    "CONTRAST_FLOOR",
+    "WORST_ARTWORK",
+    "PANELS",
+    "REDUCED_ALPHA"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Hub/title panel readability as pure data. Micheal asked buttons slightly more opaque/readable without obscuring artwork, especially the second hub panel.  Shipped today (pinned read-only): title buttons, hub head panel, hub buttons all Color(0.05,0.03,0.12,0.82), gold border alpha 0.9. No reduced-transparency setting exists in settings_state.gd (only reduced_motion); flagged, helper accepts the flag so wiring is one field later.  Call sites for schema (no rendering edits here): title.gd button StyleBoxFlat, hub.gd head panel pst, hub.gd button st. Replace hardcoded bg_color with PanelReadability.panel_color(kind, reduced_transparency) and font color with text_color(kind). Slightly more opaque than shipped 0.82; secondary hub panel (button stack over busy art) most opaque. Artwork still shows through every tier: alpha stays under 0.96."
+  },
+  {
    "path": "game/player.gd",
    "kind": "gd",
    "lines": 174,
@@ -5068,6 +5568,74 @@
    "refs": [],
    "extends": "Control",
    "doc": "Touch controls: left floating move stick, right drag to look, two-finger pinch to zoom, and a thumb cluster bottom-right. Attack is the largest button, justified right under the thumb; jump next, then dash, craft, and interact. Mouse works too: the project emulates touch from mouse, so PC testing clicks the same controls the phone touches.  The game owns what buttons do. This node only reports: stick vector, held attack, and press signals. Craft and interact are hooks until those systems land, not dead controls."
+  },
+  {
+   "path": "game/touch_layout.gd",
+   "kind": "gd",
+   "lines": 148,
+   "bytes": 5842,
+   "functions": [
+    {
+     "name": "set_preset",
+     "line": 43,
+     "args": "new_preset: String"
+    },
+    {
+     "name": "set_profile",
+     "line": 49,
+     "args": "new_profile: String"
+    },
+    {
+     "name": "apply_settings",
+     "line": 57,
+     "args": "settings: Variant",
+     "doc": "settings_state touch choice, read-only: standard is the shipped default layout, mirrored is lefty."
+    },
+    {
+     "name": "scale_for",
+     "line": 70,
+     "args": "viewport: Vector2"
+    },
+    {
+     "name": "layout",
+     "line": 75,
+     "args": "viewport: Vector2, safe_insets: Dictionary = {}",
+     "doc": "Full layout outcome for a viewport. safe_insets is {left, top, right, bottom} in pixels, all optional."
+    },
+    {
+     "name": "_hotbar_zone",
+     "line": 112,
+     "args": "safe: Rect2, buttons: Dictionary",
+     "doc": "Shipped hotbar geometry, mirrored for lefty, lifted above the button cluster when it would run underneath it."
+    },
+    {
+     "name": "overlaps_hotbar",
+     "line": 133,
+     "args": "buttons: Dictionary, zone: Rect2"
+    },
+    {
+     "name": "to_dict",
+     "line": 139,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 142,
+     "args": "data: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PRESETS",
+    "PROFILES",
+    "STICK_RADIUS",
+    "BUTTONS",
+    "FARM_BUTTONS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Touch layout presets, pure: no nodes, no rendering. Joystick and button anchor layouts as data; the scene applies the outcome rects to touch_controls/hotbar.  Default preset is shipped geometry, checked read-only: touch_controls.gd button offsets/radii from bottom-right, scale clamp(min_side/720, 0.55, 1.6), stick radius 95 floating in the left half below 35% height; hotbar.gd slot 45 (x1.4 landscape), gap 6, shifted left to clear the thumb cluster, three touch slots above 8/9/0. Farm profile is the shipped Use/Interact/Bag trio.  Lefty mirrors everything horizontally (settings_state touch_layout \"mirrored\"); compact pulls the cluster tighter to the corner at 0.8 scale (no settings option yet, direct set_preset only). Safe-area insets shrink the usable rect before anchoring, so notches and gesture bars never sit on a button. The hotbar zone lifts above the cluster when the shipped position would run under it (portrait), so layouts never overlap the hotbar zone."
   },
   {
    "path": "addons/heightmap/README.md",
@@ -7074,6 +7642,106 @@
    "refs": [],
    "extends": "Node",
    "doc": "Impact feedback: hit-stop plus trauma camera shake, as data. Scene wiring in main.gd: var impact := ImpactFeedback.new(); add_child(impact) impact.trigger(\"crit\")                 # at the event site Engine.time_scale = impact.time_scale()  # once per frame cam.position += impact.shake_offset()    # after camera placement Own seeded RNG: visual shake must never roll the world RNG, or camera motion would shift seeded fights. event -> [hit_stop_seconds, trauma_added]"
+  },
+  {
+   "path": "addons/anim/levelup_burst.gd",
+   "kind": "gd",
+   "lines": 124,
+   "bytes": 3837,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "stats",
+     "line": 34,
+     "args": ""
+    },
+    {
+     "name": "trigger",
+     "line": 40,
+     "args": "new_level: int = 0, text: String = \"\""
+    },
+    {
+     "name": "active",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "done",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 56,
+     "args": "delta: float"
+    },
+    {
+     "name": "tick",
+     "line": 59,
+     "args": "delta: float"
+    },
+    {
+     "name": "_ease_out",
+     "line": 68,
+     "args": "t: float"
+    },
+    {
+     "name": "ring_scale",
+     "line": 73,
+     "args": "",
+     "doc": "Ring expands in XZ only, thin Y, same rule as VfxPool rings."
+    },
+    {
+     "name": "ring_alpha",
+     "line": 80,
+     "args": ""
+    },
+    {
+     "name": "banner_scale",
+     "line": 86,
+     "args": "",
+     "doc": "Banner punches in oversized, settles to 1.0, holds, fades."
+    },
+    {
+     "name": "banner_alpha",
+     "line": 95,
+     "args": ""
+    },
+    {
+     "name": "mote_count",
+     "line": 106,
+     "args": ""
+    },
+    {
+     "name": "mote_offset",
+     "line": 110,
+     "args": "index: int",
+     "doc": "Deterministic rising mote offset from the player, index-seeded."
+    },
+    {
+     "name": "mote_alpha",
+     "line": 119,
+     "args": "index: int"
+    }
+   ],
+   "signals": [
+    "finished"
+   ],
+   "consts": [
+    "DURATION",
+    "RING_TIME",
+    "BANNER_IN",
+    "BANNER_HOLD",
+    "MOTES"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Level-up / skill unlock burst, as data: expanding ring, rising motes, banner scale punch that settles. Scene wiring in main.gd: var burst := LevelupBurst.new(); add_child(burst) burst.trigger(level)  # or trigger(0, \"Skill unlocked\") # per frame: ring.scale = burst.ring_scale(); ring alpha burst.ring_alpha() #   banner.scale = Vector2.ONE * burst.banner_scale() #   banner.modulate.a = burst.banner_alpha() #   motes: for i in burst.mote_count(): pos = burst.mote_offset(i) burst.finished.connect(hide_banner)"
   },
   {
    "path": "addons/anim/limb_anim.gd",
@@ -10976,6 +11644,34 @@
    "doc": "Animation batch 1 pins: flinch, hit flash, bat flap, death fall. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch1.gd"
   },
   {
+   "path": "tests/test_animation_batch10.gd",
+   "kind": "gd",
+   "lines": 62,
+   "bytes": 2359,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "LevelupBurst"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/levelup_burst.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 10 pins: level-up burst. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch10.gd"
+  },
+  {
    "path": "tests/test_animation_batch2.gd",
    "kind": "gd",
    "lines": 128,
@@ -11557,6 +12253,39 @@
    "doc": "Pins for the pure interior camera framing. Positive controls included: entering actually zooms in, exiting actually restores the player's outdoor zoom, and hysteresis actually prevents doorway flicker. Run: godot --headless --fixed-fps 60 -s tests/test_camera_framing.gd"
   },
   {
+   "path": "tests/test_cartridges.gd",
+   "kind": "gd",
+   "lines": 76,
+   "bytes": 3033,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_rarity",
+     "line": 15,
+     "args": "id: String"
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Cartridges"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/cartridges.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Cartridge pins, standalone. Run: godot --headless -s tests/test_cartridges.gd"
+  },
+  {
    "path": "tests/test_crop_progression.gd",
    "kind": "gd",
    "lines": 115,
@@ -11613,6 +12342,42 @@
    ],
    "extends": "SceneTree",
    "doc": "Difficulty Diablo gate pins, standalone. Run: godot --headless -s tests/test_difficulty_gates.gd"
+  },
+  {
+   "path": "tests/test_farm_forecast.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 2610,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Forecast",
+    "FarmWeather",
+    "Growth",
+    "Pests",
+    "SeasonClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_forecast.gd",
+    "res://game/farm_growth_weather.gd",
+    "res://game/farm_pests.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins: game/farm_forecast.gd Run: godot --headless -s tests/test_farm_forecast.gd"
   },
   {
    "path": "tests/test_farm_growth_weather.gd",
@@ -11673,6 +12438,41 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure farm 3-slot hotbar state. Run: godot --headless --fixed-fps 60 -s tests/test_farm_hotbar_state.gd"
+  },
+  {
+   "path": "tests/test_farm_interior_visuals.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 3824,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_named",
+     "line": 15,
+     "args": "root: Node, part_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Interior",
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_interior_visuals.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm interior visuals pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_farm_interior_visuals.gd"
   },
   {
    "path": "tests/test_farm_markers.gd",
@@ -12069,6 +12869,65 @@
    "doc": "Fish market sell value pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fish_market.gd"
   },
   {
+   "path": "tests/test_fish_trophies.gd",
+   "kind": "gd",
+   "lines": 177,
+   "bytes": 7474,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    },
+    {
+     "name": "_test_single_source",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "_test_size_roll",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "_test_records",
+     "line": 79,
+     "args": ""
+    },
+    {
+     "name": "_test_koi_centerpiece",
+     "line": 109,
+     "args": ""
+    },
+    {
+     "name": "_test_rows_and_clean",
+     "line": 142,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "FishLog",
+    "Trophies"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fish_log.gd",
+    "res://game/fish_trophies.gd",
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Fish trophy record pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fish_trophies.gd"
+  },
+  {
    "path": "tests/test_fishing_gear.gd",
    "kind": "gd",
    "lines": 202,
@@ -12404,6 +13263,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Meta state umbrella pins, standalone. Run: godot --headless -s tests/test_meta_state.gd"
+  },
+  {
+   "path": "tests/test_panel_readability.gd",
+   "kind": "gd",
+   "lines": 58,
+   "bytes": 2531,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PanelReadability"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/panel_readability.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Panel readability pins. Run: godot --headless --fixed-fps 60 -s tests/test_panel_readability.gd"
   },
   {
    "path": "tests/test_prestige_gate.gd",
@@ -12815,6 +13702,36 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure settings state. Positive controls included: defaults match shipped values, invalid values actually clamp or refuse unchanged. Run: godot --headless --fixed-fps 60 -s tests/test_settings_state.gd"
+  },
+  {
+   "path": "tests/test_touch_layout.gd",
+   "kind": "gd",
+   "lines": 151,
+   "bytes": 6132,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "TouchLayout",
+    "SettingsState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/settings_state.gd",
+    "res://game/touch_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure touch layout presets. Positive controls included: lefty actually mirrors, safe-area insets actually move anchors, no layout overlaps the hotbar. Run: godot --headless --fixed-fps 60 -s tests/test_touch_layout.gd"
   },
   {
    "path": ".github/workflows/tests.yml",
