@@ -20,13 +20,6 @@ func _btn(text: String, gold: bool = false) -> Button:
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("normal", st)
-	var pst2 := st.duplicate()
-	pst2.bg_color = Color(0.30, 0.20, 0.45, 0.98)
-	pst2.border_color = Color(1.0, 0.85, 0.3)
-	pst2.set_border_width_all(4)
-	b.add_theme_stylebox_override("pressed", pst2)
-	b.add_theme_stylebox_override("hover", st)
-	b.add_theme_stylebox_override("focus", st)
 	b.add_theme_font_size_override("font_size", 28)
 	b.custom_minimum_size = Vector2(460, 72)
 	return b
@@ -79,8 +72,6 @@ func _show_menu() -> void:
 			pst.set_border_width_all(4)
 			pst.set_corner_radius_all(10)
 			db.add_theme_stylebox_override("normal", pst)
-			db.add_theme_stylebox_override("pressed", pst)
-			db.add_theme_stylebox_override("hover", pst)
 		db.custom_minimum_size = Vector2(0, 64)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:

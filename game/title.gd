@@ -21,13 +21,6 @@ func _ready() -> void:
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(10)
 		b.add_theme_stylebox_override("normal", st)
-		var pst2 := st.duplicate()
-		pst2.bg_color = Color(0.30, 0.20, 0.45, 0.98)
-		pst2.border_color = Color(1.0, 0.85, 0.3)
-		pst2.set_border_width_all(4)
-		b.add_theme_stylebox_override("pressed", pst2)
-		b.add_theme_stylebox_override("hover", st)
-		b.add_theme_stylebox_override("focus", st)
 		b.add_theme_font_size_override("font_size", 24)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.pressed.connect(func() -> void:
