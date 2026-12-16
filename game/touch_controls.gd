@@ -30,6 +30,20 @@ var profile := "match"
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
+var _action_icons := {
+	"FILL": preload("res://assets/icons/action_fill.png"),
+	"WATER": preload("res://assets/icons/action_water.png"),
+	"PLANT": preload("res://assets/icons/action_plant.png"),
+	"JUMP": preload("res://assets/icons/action_jump.png"),
+	"TEND": preload("res://assets/icons/action_tend.png"),
+	"PICK": preload("res://assets/icons/action_pick.png"),
+	"CAST": preload("res://assets/icons/action_cast.png"),
+	"SET": preload("res://assets/icons/action_set.png"),
+	"REEL": preload("res://assets/icons/action_reel.png"),
+	"DRAG": preload("res://assets/icons/action_drag.png"),
+	"BOOT": preload("res://assets/icons/action_boot.png"),
+	"READ": preload("res://assets/icons/action_read.png"),
+}
 var _skills_icon: Texture2D = preload("res://assets/icons/skills_button.png")
 var _jump_icon: Texture2D = preload("res://assets/icons/jump_button.png")
 var cooldown_style := "both" ## arc, fill, both, off (configurable)
@@ -45,7 +59,7 @@ const STICK_RADIUS := 95.0
 ## Farm profile (Micheal 2026-12-16): single center Action
 ## does all use/interact; right side Bag + Crafting stacked.
 const FARM_BUTTONS := {
-	"interact": {"label": "Action", "radius": 72.0, "offset": Vector2(-250, -120)},
+	"interact": {"label": "Action", "radius": 84.0, "offset": Vector2(-320, -180)},
 	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
 	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
 }
@@ -117,6 +131,14 @@ func _draw() -> void:
 			continue
 		if profile == "farm" and name == "interact":
 			label = action_label
+			var aicon: Texture2D = _action_icons.get(label, _action_icons["JUMP"])
+			draw_texture_rect(aicon,
+				Rect2(at - Vector2(r * 1.14, r * 1.02), Vector2(r, r) * 2.04),
+				false, Color(1, 1, 1, 0.8 if pressed else 1.0))
+			draw_string(font, at + Vector2(-r, r * 0.78), label,
+				HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(20 * f),
+				Color(1, 1, 1, 0.95))
+			continue
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(24 * f),
 			Color(1, 1, 1, 0.95))

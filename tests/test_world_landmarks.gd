@@ -32,10 +32,10 @@ func _init() -> void:
 			check("row biome act " + str(act), row["biome"] == biome)
 			check("row kind in biome kinds",
 				row["kind"] in WorldLandmarks.kinds_for(biome), row)
-			check("row band", row["distance"] >= 30.0
-				and row["distance"] <= 44.0, row["distance"])
+			check("row band", row["distance"] >= 27.5
+				and row["distance"] <= 31.5, row["distance"])
 			check("row clears spawn/portal",
-				row["position"].length() >= 28.0)
+				row["position"].length() >= 27.5 and row["position"].length() <= 32.0)
 			check("row scale/icon/lore",
 				row["scale"] >= 1.3 and row["scale"] <= 2.0
 				and row["icon"] != "" and row["lore_key"].begins_with("landmark."))
@@ -57,5 +57,15 @@ func _init() -> void:
 		WorldLandmarks.landmarks(5, 9, true).size() == 3)
 	check("run landmarks four acts",
 		WorldLandmarks.run_landmarks(5).size() == 4)
+	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
+	check("live spawn ring 36 in main",
+		main_src.contains("SPAWN_RING_RADIUS := 36.0"))
+	check("live structure ring 24 in main",
+		main_src.contains("Vector2(cos(angle), sin(angle)) * 24.0")
+		or main_src.contains("* 24.0"))
+	check("band inside spawn ring",
+		WorldLandmarks.BAND_MAX < WorldLandmarks.SPAWN_RING - 4.0)
+	check("band outside structure ring",
+		WorldLandmarks.BAND_MIN > WorldLandmarks.STRUCTURE_RING)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

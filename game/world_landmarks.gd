@@ -4,10 +4,13 @@ extends RefCounted
 ## kind per biome, position ring/distance band from spawn,
 ## scale, minimap icon id, lore line key. No nodes, no terrain.
 ##
-## Spacing: landmarks live in the 30-44m band, outside spawn
-## ring and structure ring (24m) and shrine/portal center,
-## at least MIN_SPACING apart and MIN_ANGLE apart so they
-## never cluster. Unknown biome falls back to meadow plainly.
+## Spacing, re-verified live 2026-12-16 against main.gd:
+## SPAWN_RING_RADIUS 36 (line 47, pads r4), structure ring 24
+## (pads r9, anchors i*TAU/6+0.4), shrine pad r6 at center.
+## DRIFT FIXED: original 30-44m band overlapped the 36m spawn
+## ring. Landmarks now live 27.5-31.5m, between structure and
+## spawn rings, angle-offset from structure anchors, at least
+## MIN_SPACING/MIN_ANGLE apart. Unknown biome -> meadow.
 ##
 ## Call sites: main build_act after _build_structures
 ## (place kind at row position/scale), minimap draw loop
@@ -19,12 +22,14 @@ const BiomeIdentity := preload("res://game/biome_identity.gd")
 const RunConfig := preload("res://game/run_config.gd")
 
 const COUNT := 3
-const BAND_MIN := 30.0
-const BAND_MAX := 44.0
-const MIN_SPACING := 18.0
-const MIN_ANGLE := 1.2 ## radians between landmarks
-const SPAWN_CLEAR := 26.0 ## outside spawn/structure rings
-const PORTAL_CLEAR := 28.0 ## outside shrine/portal center band
+const BAND_MIN := 27.5
+const BAND_MAX := 31.5
+const MIN_SPACING := 14.0
+const MIN_ANGLE := 1.0 ## radians between landmarks
+const SPAWN_RING := 36.0 ## main.gd SPAWN_RING_RADIUS
+const STRUCTURE_RING := 24.0
+const PORTAL_CLEAR := 13.0 ## shrine pad r6 + feather
+const ANCHOR_ANGLE_CLEAR := 0.45 ## rad from structure anchors
 
 ## Landmark kinds per biome: signature kinds single-sourced
 ## from biome_identity, plus one wild kind each.
@@ -83,8 +88,14 @@ static func landmarks(run_seed: int, act: int,
 	return rows
 
 static func _spacing_ok(rows: Array, pos: Vector2, angle: float) -> bool:
-	if pos.length() < SPAWN_CLEAR or pos.length() < PORTAL_CLEAR:
+	if pos.length() < PORTAL_CLEAR:
 		return false
+	if pos.length() > SPAWN_RING - 4.0:
+		return false # spawn pads r4 at 36m
+	for i in 6:
+		var anchor_angle := TAU * float(i) / 6.0 + 0.4
+		if absf(wrapf(angle - anchor_angle, -PI, PI)) < ANCHOR_ANGLE_CLEAR:
+			return false
 	for row in rows:
 		if pos.distance_to(row["position"]) < MIN_SPACING:
 			return false
