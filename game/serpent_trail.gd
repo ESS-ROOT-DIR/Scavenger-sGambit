@@ -14,7 +14,8 @@ static func descriptor() -> Dictionary:
 static func new_game(seed_value: int,
 		difficulty: String) -> Dictionary:
 	var state := {"seed": seed_value, "difficulty": difficulty,
-		"tick": 0, "score": 0, "over": false,
+		"tick": 0, "score": 0, "over": false, "lives": 1,
+		"level": 1,
 		"snake": [Vector2i(8, 12), Vector2i(7, 12),
 			Vector2i(6, 12)],
 		"dir": Vector2i.RIGHT, "pending": Vector2i.RIGHT,

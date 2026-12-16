@@ -46,6 +46,8 @@ const RockfallScene := preload(
 	"res://game/rockfall_blaster_scene.gd")
 const StackScene := preload(
 	"res://game/stack_chef_scene.gd")
+const SerpentScene := preload(
+	"res://game/serpent_trail_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -73,6 +75,7 @@ var _brick: Node2D
 var _formation: Node2D
 var _rockfall: Node2D
 var _stack: Node2D
+var _serpent: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
@@ -225,10 +228,17 @@ func _build_overlays() -> void:
 	_stack = StackScene.new()
 	_stack.name = "StackFlagship"
 	_stack.visible = false
+			_serpent.visible = false
 	layer.add_child(_stack)
 	_stack.back_requested.connect(back)
 	_stack.game_finished.connect(
 		_on_game_finished)
+	_serpent = SerpentScene.new()
+	_serpent.name = "SerpentFlagship"
+	_serpent.visible = false
+	layer.add_child(_serpent)
+	_serpent.back_requested.connect(back)
+	_serpent.game_finished.connect(_on_game_finished)
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
 	_touch.visible = false
@@ -334,6 +344,9 @@ func _on_boot_finished() -> void:
 	elif _pending_game == "stack_chef":
 		_stack.visible = true
 		_stack.start(seed_value)
+	elif _pending_game == "serpent_trail":
+		_serpent.visible = true
+		_serpent.start(seed_value)
 	else:
 		_runner.visible = true
 		_touch.visible = true
@@ -368,6 +381,7 @@ func _on_terminal_closed() -> void:
 	_formation.visible = false
 	_rockfall.visible = false
 	_stack.visible = false
+	_serpent.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired
