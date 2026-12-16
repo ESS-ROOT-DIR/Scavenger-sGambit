@@ -63,20 +63,35 @@ func _show_menu() -> void:
 
 func _show_classes(endless: bool) -> void:
 	_clear()
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 18)
-	_root.add_child(top)
-	var seed_btn := _btn("Seed: %d" % _seed)
-	seed_btn.pressed.connect(func() -> void:
-		_seed = randi_range(100000, 1073741823)
-		_show_classes(endless))
-	top.add_child(seed_btn)
+	var stack := VBoxContainer.new()
+	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	stack.position = Vector2(-320, -280)
+	stack.alignment = BoxContainer.ALIGNMENT_END
+	add_child(stack)
 	var dev_names := ["Dev: OFF", "Dev: GOD", "Dev: ASCENDED"]
 	var dev_btn := _btn(dev_names[_dev], _dev > 0)
+	dev_btn.custom_minimum_size = Vector2(0, 64)
+	dev_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	dev_btn.pressed.connect(func() -> void:
 		_dev = (_dev + 1) % 3
+		stack.queue_free()
 		_show_classes(endless))
-	top.add_child(dev_btn)
+	stack.add_child(dev_btn)
+	var seed_btn := _btn("Seed: %d" % _seed)
+	seed_btn.custom_minimum_size = Vector2(0, 64)
+	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	seed_btn.pressed.connect(func() -> void:
+		_seed = randi_range(100000, 1073741823)
+		stack.queue_free()
+		_show_classes(endless))
+	stack.add_child(seed_btn)
+	var back_btn := _btn("Back")
+	back_btn.custom_minimum_size = Vector2(0, 64)
+	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	back_btn.pressed.connect(func() -> void:
+		stack.queue_free()
+		_show_menu())
+	stack.add_child(back_btn)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 18)
@@ -95,7 +110,7 @@ func _show_classes(endless: bool) -> void:
 		var b := _btn(label, endless and owned)
 		if not owned:
 			b.icon = load("res://assets/icons/lock.png")
-		b.custom_minimum_size = Vector2(460, 110)
+		b.custom_minimum_size = Vector2(460, 72)
 		b.disabled = not owned
 		var class_id := str(row["id"])
 		b.pressed.connect(func() -> void:
@@ -103,10 +118,6 @@ func _show_classes(endless: bool) -> void:
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
 		grid.add_child(b)
-	var back := _btn("Back")
-	back.pressed.connect(_show_menu)
-	_root.add_child(back)
-
 func _show_difficulty() -> void:
 	_clear()
 	for di in 4:
