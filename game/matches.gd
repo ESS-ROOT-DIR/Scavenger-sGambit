@@ -33,7 +33,7 @@ func _btn(text: String, gold: bool = false) -> Button:
 func _ready() -> void:
 	_meta = Meta.new()
 	_meta.load_meta()
-	_seed = randi_range(100000, 1073741823)
+	_seed = randi_range(100000, 999999)
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -121,7 +121,7 @@ func _show_classes(endless: bool) -> void:
 	_clear()
 	var stack := VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	stack.position = Vector2(-320, -280)
+	stack.position = Vector2(-320, -232)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
 	var dev_names := ["Dev: OFF", "Dev: GOD", "Dev: ASCENDED"]
@@ -136,7 +136,7 @@ func _show_classes(endless: bool) -> void:
 	seed_btn.custom_minimum_size = Vector2(0, 64)
 	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	seed_btn.pressed.connect(func() -> void:
-		_seed = randi_range(100000, 1073741823)
+		_seed = randi_range(100000, 999999)
 		_show_classes(endless))
 	stack.add_child(seed_btn)
 	var back_btn := _btn("Back")
@@ -147,6 +147,7 @@ func _show_classes(endless: bool) -> void:
 	stack.add_child(back_btn)
 	var grid := GridContainer.new()
 	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 18)
 	_root.add_child(grid)
@@ -163,6 +164,7 @@ func _show_classes(endless: bool) -> void:
 		if not owned:
 			_add_lock(b)
 		b.custom_minimum_size = Vector2(460, 72)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
 		var class_id := str(row["id"])
 		b.pressed.connect(func() -> void:
