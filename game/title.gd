@@ -12,7 +12,7 @@ func _ready() -> void:
 	box.position = Vector2(-160, -170)
 	box.size = Vector2(320, 260)
 	add_child(box)
-	for label in ["Continue", "New Game", "Settings", "Gem Store"]:
+	for label in ["Continue", "New Game", "Settings"]:
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()

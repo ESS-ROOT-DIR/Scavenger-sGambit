@@ -46,7 +46,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(40, 360)
 	add_child(box)
-	for label in ["Play Matches", "Homestead Farm", "Gem Store", "Collection", "Settings", "Back to Main Menu"]:
+	for label in ["Play Matches", "Homestead Farm", "Gem Store", "Collection", "Back to Main Menu"]:
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()

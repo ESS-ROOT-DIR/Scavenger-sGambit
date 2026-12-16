@@ -30,6 +30,11 @@ var profile := "match"
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
+var _skills_icon: Texture2D = preload("res://assets/icons/skills_button.png")
+var _jump_icon: Texture2D = preload("res://assets/icons/jump_button.png")
+var cooldown_style := "both" ## arc, fill, both, off (configurable)
+var cooldown_ready_color := Color(0.4, 1.0, 0.5, 0.95)
+var cooldown_charging_color := Color(1.0, 0.75, 0.3, 0.95)
 
 var _fingers := {}  # touch index -> role
 var _finger_pos := {}
@@ -48,9 +53,8 @@ const BUTTONS := {
 	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
 	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-110, -110)},
 	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-370, -110)},
-	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-240, -240)},
-	"interact": {"label": "Shards", "radius": 48.0, "offset": Vector2(-110, -240)},
-	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-370, -240)},
+	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-110, -240)},
+	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-240, -240)},
 }
 
 func _ready() -> void:
@@ -86,15 +90,24 @@ func _draw() -> void:
 		draw_circle(at, r, Color(0, 0, 0, 0.45))
 		draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
 		draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
-		if cooldowns.has(name):
+		if cooldowns.has(name) and cooldown_style != "off":
 			var frac: float = clampf(float(cooldowns[name]), 0.0, 1.0)
 			var ready: bool = frac >= 1.0
-			draw_arc(at, r - 6.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
-				Color(0.4, 1.0, 0.5, 0.95) if ready else Color(1.0, 0.75, 0.3, 0.95), 6.0 * f)
-			if not ready:
+			if cooldown_style in ["arc", "both"]:
+				draw_arc(at, r - 6.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
+					cooldown_ready_color if ready else cooldown_charging_color, 6.0 * f)
+			if cooldown_style in ["fill", "both"] and not ready:
 				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
+			if ready and name in ["craft", "skill"]:
+				draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
 		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
 		var label: String = specs[name]["label"]
+		if profile != "farm" and name in ["craft", "skill", "jump"]:
+			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon
+			var lit: bool = float(cooldowns.get(name, 1.0)) >= 1.0
+			draw_texture_rect(icon2, Rect2(at - Vector2(r, r) * 0.92, Vector2(r, r) * 1.84),
+				false, Color(1.25, 1.25, 1.0, 1.0) if lit else Color(0.55, 0.55, 0.6, 0.85))
+			continue
 		if profile == "farm" and name in ["bag", "crafting"]:
 			# Proper PNG art, same size both buttons.
 			var icon: Texture2D = _bag_icon if name == "bag" else _craft_icon

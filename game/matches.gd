@@ -92,6 +92,9 @@ func _show_menu() -> void:
 	endless.custom_minimum_size = Vector2(320, 56)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
+	var shop := _btn("Shard Shop (%d)" % _meta.shards)
+	shop.pressed.connect(func() -> void: _show_shard_shop())
+	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
 	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	diffs.position = Vector2(-344, 24)
@@ -119,6 +122,52 @@ func _show_menu() -> void:
 	back.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_add_overlay(back)
+
+func _show_shard_shop() -> void:
+	_clear()
+	var head := _btn("Soul Shards: %d" % _meta.shards)
+	head.disabled = true
+	_root.add_child(head)
+	var wins := [0, 0, 0, 0]
+	for key in _meta.victories_by_difficulty:
+		if int(key) >= 0 and int(key) < 4:
+			wins[int(key)] = int(_meta.victories_by_difficulty[key])
+	var state := {"classes_won": _meta.classes_won, "best_act": _meta.best_act, "victories_by_tier": wins}
+	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
+		if str(row["id"]) in ["shield", "archer"]:
+			continue
+		var b := _btn("Unlock %s (%d)%s" % [row["title"], int(row["cost"]), " owned" if row["owned"] else ""])
+		b.custom_minimum_size = Vector2(520, 48)
+		b.disabled = not bool(row["can_unlock"])
+		var cid := str(row["id"])
+		b.pressed.connect(func() -> void:
+			var outcome := ArchetypeUnlocks.buy(state, _meta.shards, _meta.unlocks, cid)
+			if bool(outcome.get("applied", false)):
+				_meta.shards = int(outcome["shards_after"])
+				var grant := str(outcome["unlock_id"])
+				if grant == "": grant = "class_" + cid
+				if grant not in _meta.unlocks: _meta.unlocks.append(grant)
+				_meta.save_meta()
+			_show_shard_shop())
+		_root.add_child(b)
+	for id in Meta.UNLOCKS:
+		if id.begins_with("class_"):
+			continue
+		var info: Dictionary = Meta.UNLOCKS[id]
+		var owned: bool = _meta.has_unlock(id)
+		var feat := int(info.get("feat_tier", -1))
+		var feat_ok: bool = feat < 0 or wins[feat] >= 1
+		var b2 := _btn("%s (%d)%s" % [info["title"], int(info["cost"]), " owned" if owned else ""])
+		b2.custom_minimum_size = Vector2(520, 48)
+		b2.disabled = owned or not feat_ok or _meta.shards < int(info["cost"])
+		var uid: String = id
+		b2.pressed.connect(func() -> void:
+			_meta.buy_unlock(uid)
+			_show_shard_shop())
+		_root.add_child(b2)
+	var back := _btn("Back")
+	back.pressed.connect(func() -> void: _show_menu())
+	_root.add_child(back)
 
 func _show_classes(endless: bool) -> void:
 	_clear()
