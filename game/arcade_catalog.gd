@@ -166,7 +166,7 @@ static func shelf_rows(owned_ids: Array) -> Array:
 	var rows: Array = []
 	for id in ids():
 		var g: Dictionary = GAMES[id]
-		var owned := id in owned_ids
+		var owned: bool = id in owned_ids
 		rows.append({"id": id, "owned": owned,
 			"title": g["title"] if owned else "???",
 			"genre": g["genre"] if owned else "locked",
