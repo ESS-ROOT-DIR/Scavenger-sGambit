@@ -105,7 +105,8 @@ var seeds := 0 ## legacy total mirror
 var seed_stock: Dictionary = {} ## per-kind seeds, the real stock
 var seed_affix_tier: Dictionary = {} ## kind -> best affix tier dropped (difficulty)
 var water_can := 0 ## charges in the watering can, filled at pond
-const WATER_CAN_TIERS := [3, 9, 24] ## Micheal: base 3, buyable 9, epic gift bucket 24
+const WATER_CAN_TIERS := [3, 9, 36] ## Micheal: base 3, shop can 9, legendary gift can 36
+const WATER_SECONDS := [10.0, 8.0, 2.0] ## watering time per plot by can tier
 var can_tier := 0
 var has_home_pc := false
 var has_epic_hoe := false
@@ -118,6 +119,9 @@ var owned_cartridges: Array = []
 var cartridge_scores: Dictionary = CartScores.new_state()
 func water_can_capacity() -> int:
 	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
+
+func water_seconds() -> float:
+	return WATER_SECONDS[clampi(can_tier, 0, WATER_SECONDS.size() - 1)]
 var embers := 0
 var fertilizer := 0 ## bags; one per plot cuts grow clock 20%
 var mail: Array = []

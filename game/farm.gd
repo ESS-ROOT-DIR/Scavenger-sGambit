@@ -30,6 +30,10 @@ var tend_anchor := Vector3.ZERO
 const TEND_TOLERANCE := 2.5 ## tiny move/spin ok, farther stops
 var tend_t := 0.0
 var tend_start_unix := 0.0
+var water_plot := -1
+var water_anchor := Vector3.ZERO
+var water_t := 0.0
+var water_start_unix := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
 const BIG_BUCKET_GOLD := 600
@@ -986,6 +990,48 @@ func _start_tend(i: int) -> void:
 	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
 	_say("Tending plot %d..." % (i + 1))
 
+## Watering takes time, same completion bar as tending:
+## base can 10s, shop can 8s (9 slots), legendary gift can
+## 2s (36 slots). Stage advances only when the bar completes.
+func _start_water(i: int) -> void:
+	water_plot = i
+	water_anchor = player.position
+	water_t = 0.0
+	water_start_unix = Time.get_unix_time_from_system()
+	_show_tool("watering_can")
+	hud_hoe.visible = true
+	hud_hoe.max_value = meta.water_seconds()
+	hud_hoe.value = 0.0
+	var to_plot: Vector3 = plot_pos[i] - player.position
+	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
+	_say("Watering plot %d..." % (i + 1))
+
+func _update_water(delta: float) -> void:
+	if water_plot < 0:
+		return
+	var drift := Vector2(player.position.x - water_anchor.x,
+		player.position.z - water_anchor.z).length()
+	if drift > TEND_TOLERANCE:
+		water_plot = -1
+		hud_hoe.visible = false
+		_say("Watering stopped, walked away from the plot.")
+		return
+	water_t = maxf(water_t + delta,
+		Time.get_unix_time_from_system() - water_start_unix)
+	hud_hoe.value = water_t
+	if water_t >= meta.water_seconds():
+		var i := water_plot
+		water_plot = -1
+		hud_hoe.visible = false
+		var plot: Dictionary = meta.farm_plots[i]
+		if PlotStages.stage_for(plot) == "seeded":
+			plot.state = PlotStages.advance("seeded", "water")
+			plot["watered"] = true
+			meta.farm_plots[i] = plot
+			meta.save_meta()
+			_refresh_crops()
+			_say("Watered plot %d. Tend it with the hoe." % (i + 1))
+
 ## Half-grown plots finish on the real clock even untouched.
 func _update_growth_clock() -> void:
 	var now := int(Time.get_unix_time_from_system())
@@ -1198,6 +1244,7 @@ func _process(delta: float) -> void:
 		touch.action_label = _action_label()
 		touch.queue_redraw()
 	_update_tend(delta)
+	_update_water(delta)
 	_update_tool(delta)
 	_clock_tick += delta
 	if _clock_tick >= 1.0:
@@ -1514,12 +1561,9 @@ func _on_button(kind: String) -> void:
 			if meta.water_can <= 0:
 				_say("Can is empty. Refill at the pond.")
 			else:
-				_show_tool("watering_can")
 				if not meta.ad_boost_active():
 					meta.water_can -= 1
-				plot.state = PlotStages.advance(stage, "water")
-				plot["watered"] = true
-				_say("Watered plot %d. Tend it with the hoe." % (i + 1))
+				_start_water(i)
 		elif stage in ["watered", "half"] and kind == "Action" \
 				and meta.fertilizer > 0 and not bool(plot.get("fertilized", false)):
 			meta.fertilizer -= 1
@@ -2008,7 +2052,7 @@ func _show_bag(mode: String = "bag") -> void:
 		gear_grid.columns = 3
 		vbox.add_child(gear_grid)
 		var gear_items := [
-			["🪣 Can 9 (shop)", "can9"], ["🪣 Can 24 (friendship)", "can24"],
+			["🪣 Can 9 (shop)", "can9"], ["🪣 Can 36 (legendary gift)", "can24"],
 			["⛏️ Shop hoe 25s", "shop_hoe"], ["⛏️ Epic hoe + can", "epic_hoe"],
 			["💦 Sprinkler legendary", "sprinkler"], ["🖥️ Home PC", "pc"],
 			["🎣 Epic rod", "rod"], ["🍳 Cook set epic", "cook"],
