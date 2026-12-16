@@ -23,6 +23,8 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 24)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.pressed.connect(func() -> void:
-			if label in ["Continue", "New Game"]:
+			if label == "Settings":
+				get_tree().change_scene_to_file("res://game/settings.tscn")
+			elif label in ["Continue", "New Game"]:
 				get_tree().change_scene_to_file("res://game/hub.tscn"))
 		box.add_child(b)

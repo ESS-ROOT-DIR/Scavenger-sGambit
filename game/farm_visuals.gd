@@ -124,14 +124,46 @@ static func build_structures(parent: Node, opts: Dictionary = {}) -> Dictionary:
 		facing_toward(forge_at, Vector2.ZERO), seed_value ^ 0xF09E, biome)
 	out["placed_kinds"].append("forge")
 	if not bool(opts.get("furnace_built", true)):
-		make_ghost(out["forge"]["root"])
-		out["forge"]["ghost"] = true
+		# Solid construction site, not a ghost blueprint: the forge
+		# stands, muted, with materials piled beside it until built.
+		_mute(out["forge"]["root"])
+		_construction_props(parent, forge_at)
+		out["forge"]["ghost"] = false
+		out["forge"]["unbuilt"] = true
 	var dock_at: Variant = opts.get("dock_at", DOCK_AT)
 	if dock_at is Vector2:
 		out["dock"] = _build_one(parent, "dock", dock_at,
 			float(opts.get("dock_facing", -PI * 0.5)), seed_value ^ 0xD0C, biome)
 		out["placed_kinds"].append("dock")
 	return out
+
+static func _mute(root: Node) -> void:
+	for child in root.get_children():
+		_mute(child)
+	if root is MeshInstance3D:
+		var m := root as MeshInstance3D
+		if m.material_override is StandardMaterial3D:
+			var mat := (m.material_override as StandardMaterial3D).duplicate()
+			mat.albedo_color = mat.albedo_color.lerp(Color(0.55, 0.55, 0.58), 0.45)
+			m.material_override = mat
+	if root is OmniLight3D:
+		(root as OmniLight3D).visible = false
+	if root is GPUParticles3D:
+		(root as GPUParticles3D).emitting = false
+
+static func _construction_props(parent: Node, at: Vector2) -> void:
+	var plank := Textures.material("plank", Color(0.62, 0.45, 0.28), 0.8)
+	var stone := Textures.material("stone", Color(0.58, 0.56, 0.52), 0.8)
+	for i in 4:
+		var box := BoxMesh.new()
+		box.size = Vector3(2.6, 0.14, 0.5)
+		var m := _mesh(parent, box, plank,
+			Vector3(at.x + 5.5, 0.12 + float(i) * 0.15, at.y + 3.0), "LumberPile")
+		m.rotation.y = 0.4 + float(i) * 0.05
+	for i in 6:
+		_mesh(parent, _ball(0.42, 0.75), stone,
+			Vector3(at.x + 5.2 + float(i % 3) * 0.7, 0.25,
+				at.y - 3.2 + float(i / 3) * 0.7), "StonePile")
 
 ## Unbuilt look: translucent, no collision, no light, no smoke.
 static func make_ghost(root: Node) -> void:
@@ -422,18 +454,24 @@ static func dress_pond(parent: Node, center: Vector3, radius: float,
 	var bud := Textures.material("cloth", Color(0.95, 0.6, 0.75), 0.8)
 	_mesh(root, _ball(0.16, 0.8), bud, Vector3(radius * 0.3, 0.14, 0), "LilyFlower")
 	var ripples: Array = []
-	for i in 2:
+	for i in 5:
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.92
+		torus.inner_radius = 0.96
 		torus.outer_radius = 1.0
-		torus.rings = 24
-		torus.ring_segments = 6
+		torus.rings = 32
+		torus.ring_segments = 4
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.85, 0.95, 1.0, 0.5)
+		mat.albedo_color = Color(0.85, 0.95, 1.0, 0.35)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var ring := _mesh(root, torus, mat, Vector3(0, 0.06, 0), "Ripple")
-		ring.set_meta("offset", float(i) * 0.5)
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(0.1, 0.55) * radius
+		var ring := _mesh(root, torus, mat,
+			Vector3(cos(a) * d, 0.045, sin(a) * d), "Ripple")
+		ring.scale = Vector3(1, 0.25, 1)
+		ring.set_meta("offset", rng.randf())
+		ring.set_meta("period", rng.randf_range(3.2, 5.5))
+		ring.set_meta("reach", rng.randf_range(0.35, 0.7))
 		ripples.append(ring)
 	var shadow_mat := StandardMaterial3D.new()
 	shadow_mat.albedo_color = Color(0.05, 0.12, 0.18, 0.55)
@@ -446,9 +484,20 @@ static func dress_pond(parent: Node, center: Vector3, radius: float,
 	ember_mat.albedo_color = Color(1.0, 0.55, 0.2)
 	ember_mat.emission_enabled = true
 	ember_mat.emission = Color(1.0, 0.45, 0.15)
-	ember_mat.emission_energy_multiplier = 2.0
-	var ember := _mesh(root, _ball(0.12), ember_mat,
-		Vector3(-radius * 0.35, 0.1, radius * 0.2), "EmberKoi")
+	ember_mat.emission_energy_multiplier = 0.9
+	# Ember koi: elongated body + tail fin, just under the surface,
+	# not a glowy ball sitting on the water.
+	var ember := Node3D.new()
+	ember.name = "EmberKoi"
+	ember.position = Vector3(-radius * 0.35, 0.0, radius * 0.2)
+	root.add_child(ember)
+	var koi_body := _mesh(ember, _ball(0.22, 0.45), ember_mat,
+		Vector3.ZERO, "KoiBody")
+	koi_body.scale = Vector3(2.0, 1.0, 0.8)
+	var tail := _mesh(ember, _cone(0.16, 0.02, 0.35), ember_mat,
+		Vector3(-0.5, 0, 0), "KoiTail")
+	tail.rotation.z = PI * 0.5
+	tail.scale = Vector3(1, 1, 0.35)
 	return {"root": root, "ripples": ripples, "fish_shadow": fish,
 		"ember": ember, "radius": radius}
 
@@ -457,11 +506,13 @@ static func dress_pond(parent: Node, center: Vector3, radius: float,
 static func animate_pond(refs: Dictionary, t: float) -> void:
 	var radius := float(refs.get("radius", 5.0))
 	for ring in refs.get("ripples", []):
-		var f := fmod(t / 3.0 + float(ring.get_meta("offset", 0.0)), 1.0)
-		var s := lerpf(0.4, radius * 0.85, f)
-		ring.scale = Vector3(s, 1.0, s)
+		var period := float(ring.get_meta("period", 4.0))
+		var f := fmod(t / period + float(ring.get_meta("offset", 0.0)), 1.0)
+		var eased := 1.0 - pow(1.0 - f, 2.2) # fast birth, slow spread
+		var s := lerpf(0.25, radius * float(ring.get_meta("reach", 0.6)), eased)
+		ring.scale = Vector3(s, 0.25, s)
 		var mat: StandardMaterial3D = ring.material_override
-		mat.albedo_color.a = 0.5 * (1.0 - f)
+		mat.albedo_color.a = 0.35 * sin(f * PI) # fade in and out
 	var fish: Node3D = refs.get("fish_shadow")
 	if fish:
 		var a := t * 0.25
@@ -470,7 +521,10 @@ static func animate_pond(refs: Dictionary, t: float) -> void:
 		fish.rotation.y = -a
 	var ember: Node3D = refs.get("ember")
 	if ember:
-		ember.position.y = 0.1 + sin(t * 2.0) * 0.05
+		var ka := -t * 0.18 + 2.0
+		ember.position = Vector3(cos(ka) * radius * 0.5,
+			-0.02 + sin(t * 1.3) * 0.02, sin(ka) * radius * 0.5)
+		ember.rotation.y = -ka + PI * 0.5 + sin(t * 3.0) * 0.12
 
 ## Mesh count under a node, for budget pins.
 static func count_meshes(node: Node) -> int:
