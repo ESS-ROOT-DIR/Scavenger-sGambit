@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_child(panel)
 	panel.add_child(head)
 	var box := VBoxContainer.new()
-	box.position = Vector2(40, 360)
+	box.position = Vector2(40, 210)
 	add_child(box)
 	for label in ["Play Matches", "Homestead Farm", "Gem Store", "Collection", "Settings", "Back to Main Menu"]:
 		var b := Button.new()
@@ -57,12 +57,12 @@ func _ready() -> void:
 		st.set_corner_radius_all(10)
 		b.add_theme_stylebox_override("normal", st)
 		b.add_theme_font_size_override("font_size", 24)
-		b.custom_minimum_size = Vector2(360, 56)
+		b.custom_minimum_size = Vector2(360, 48)
 		b.pressed.connect(func() -> void:
 			if label == "Homestead Farm":
 				get_tree().change_scene_to_file("res://game/farm.tscn")
 			elif label == "Play Matches":
-				get_tree().change_scene_to_file("res://game/main.tscn")
+				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Settings":
 				get_tree().change_scene_to_file("res://game/settings.tscn")
 			elif label == "Back to Main Menu":
