@@ -1,0 +1,30 @@
+extends SceneTree
+## PINNED Micheal PERFECT 2026-12-16 Matches layout.
+## Menu: Acts, Endless, Difficulty, Back. No ad button.
+## Classes: uniform 460x72, lock icon asset, no glyph/word.
+## Dev/Seed/Back shrink-to-text stacked bottom right.
+func _init() -> void:
+	var src := FileAccess.get_file_as_string("res://game/matches.gd")
+	var checks := {
+		"menu Acts": src.contains('"Acts"'),
+		"menu Endless gold": src.contains('"✨ Endless ✨", true'),
+		"menu Difficulty": src.contains('"Difficulty"'),
+		"no ad button": not src.contains("Ad:"),
+		"no God combined": not src.contains("God / Seeds"),
+		"class uniform 460x72": src.contains("Vector2(460, 72)"),
+		"lock icon asset": src.contains('assets/icons/lock.png'),
+		"no lock glyph": not src.contains("🔒"),
+		"dev shrink": src.contains("SIZE_SHRINK_END"),
+		"stack bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
+		"dev seed back order": src.find("dev_btn") < src.find("seed_btn") and src.find("seed_btn") < src.find("back_btn"),
+		"seed random never 000001": src.contains("randi_range(100000,"),
+	}
+	var fails := 0
+	for name in checks:
+		if checks[name]:
+			print("PASS ", name)
+		else:
+			fails += 1
+			print("FAIL ", name)
+	print("matches layout pin: ", checks.size() - fails, " PASS ", fails, " FAIL")
+	quit(1 if fails else 0)
