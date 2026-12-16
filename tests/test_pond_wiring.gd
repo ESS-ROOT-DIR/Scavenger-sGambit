@@ -87,5 +87,16 @@ func _run() -> void:
 		bought.ok and bought.currency == "gold"
 		and farm.pond.bait_count("worm") == 9, bought)
 
+	# Walk away stops fishing, pole unsticks.
+	farm._on_button("Use")
+	farm._process(0.016)
+	var was_fishing: bool = farm.pond.state() != "idle"
+	farm.player.position += Vector3(6, 0, 0)
+	farm._process(0.016)
+	check("positive control: walking away stops fishing, pole hides",
+		was_fishing and farm.pond.state() == "idle"
+		and (farm.tool == null or not farm.tool.visible),
+		[farm.pond.state(), farm.tool.visible if farm.tool else false])
+
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

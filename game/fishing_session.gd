@@ -240,8 +240,8 @@ func _tick_reel(step: float) -> Dictionary:
 		tension += step / 1000.0 * (struggle_load if struggling
 			else calm_load) / (speed * speed)
 	else:
-		var pull: float = [1.0, 2.0, 3.0][rarity] \
-			* (2.0 if struggling else 1.0)
+		var pull: float = [1.3, 2.6, 3.9][rarity] \
+			* (2.3 if struggling else 1.0)
 		shore_pct -= step / 1000.0 * pull
 		tension = maxf(tension - step / 1000.0 * shed, 0.0)
 	shore_pct = clampf(shore_pct, 0.0, 100.0)

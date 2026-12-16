@@ -97,6 +97,7 @@ var ripples: Array = []
 var catch_label: Label
 var _catch_t := 0.0
 var _ripple_t := 0.0
+var _fish_anchor := Vector3.INF
 var _haptic_t := 0.0
 var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
@@ -1004,8 +1005,24 @@ func _process(delta: float) -> void:
 		if status and _last_say != "":
 			_say(_last_say)
 	if pond != null and pond.state() != "idle":
-		pond.set_holding(touch != null and touch.interact_held)
-		_apply_pond(pond.tick(delta * 1000.0))
+		if _fish_anchor == Vector3.INF:
+			_fish_anchor = player.position
+		elif player.position.distance_to(_fish_anchor) > 2.5:
+			# Walk away, fishing stops. Pole unsticks, line in.
+			_apply_pond(pond.cancel())
+			_fish_anchor = Vector3.INF
+			if tool and tool_name == "fishing_rod":
+				tool.visible = false
+				tool_t = 0.0
+			_say("Reeled in. Walked away from the dock.")
+		else:
+			pond.set_holding(touch != null and touch.interact_held)
+			_apply_pond(pond.tick(delta * 1000.0))
+	elif pond != null and pond.state() == "idle":
+		_fish_anchor = Vector3.INF
+		if tool and tool_name == "fishing_rod" and tool_t > 10.0:
+			tool.visible = false ## pole never sticks after fishing
+			tool_t = 0.0
 	_animate_bobber()
 	_refresh_pond_prompt()
 	_update_tend(delta)
