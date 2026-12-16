@@ -16,7 +16,10 @@ static func digest(state: Dictionary, world_seed: int, day: int) -> Dictionary:
 	var fc := Forecast.rows(world_seed, day, 2)
 	var today: Dictionary = fc[0]
 	var tomorrow: Dictionary = fc[1]
-	var clock := SeasonClock.at(day * FarmWeather.DAY_SEC + FarmWeather.DAY_SEC / 2)
+	# Day is a game day: featured act and challenge follow the
+	# 84-game-day season, not the real-time clock fed a game day.
+	var featured_act := FarmWeather.season_index_of_day(day) + 1
+	var challenge: Dictionary = SeasonClock.CHALLENGES[str(today.season)]
 	var visits: Array = []
 	for row in VisitPlan.rows(state, world_seed, day, 1):
 		if int(row.day) == day:
@@ -28,8 +31,7 @@ static func digest(state: Dictionary, world_seed: int, day: int) -> Dictionary:
 	if storm:
 		lines.append("Storm day. Body visits postponed, nemesis unbothered.")
 	lines.append("Featured Act %d this week. Challenge: %s." % [
-		int(clock.featured_act), str(SeasonClock.challenge_of(
-			day * FarmWeather.DAY_SEC).title)])
+		featured_act, str(challenge.title)])
 	for row in visits:
 		lines.append("%s: %s%s." % [str(row.rival), str(row.kind).replace("_", " "),
 			" (postponed from storm)" if int(row.postponed_from) >= 0 else ""])
@@ -47,8 +49,8 @@ static func digest(state: Dictionary, world_seed: int, day: int) -> Dictionary:
 		"day": day,
 		"season": str(today.season),
 		"month_name": str(today.month_name),
-		"featured_act": int(clock.featured_act),
-		"challenge_id": str(SeasonClock.challenge_of(day * FarmWeather.DAY_SEC).id),
+		"featured_act": featured_act,
+		"challenge_id": str(challenge.id),
 		"weather": str(today.weather),
 		"hint": str(today.hint),
 		"storm": storm,

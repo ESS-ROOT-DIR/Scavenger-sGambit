@@ -72,9 +72,26 @@ func _init() -> void:
 			fc_ok = false
 	check("season weather forecast exact 14d", fc_ok)
 	var seasons_seen := {}
-	for entry in FarmWeather.forecast(4242, day, 28):
+	for entry in FarmWeather.forecast(4242, day, 200):
 		seasons_seen[entry.season] = true
 	check("season weather forecast crosses seasons", seasons_seen.size() >= 3,
 		seasons_seen.keys())
+	# Regression: a season is 84 GAME days (12 per real day, one
+	# real week), anchored at the spring-start game day. Feeding
+	# the game day to the real-time clock cycled seasons every
+	# 7 game days, about 14 real hours.
+	var start_day := 21000
+	SeasonClock.set_spring_start(start_day * 86400 + 2 * 3600)
+	check("season 84 game days spring then summer",
+		FarmWeather.season_of_day(start_day) == "spring"
+		and FarmWeather.season_of_day(start_day + 83) == "spring"
+		and FarmWeather.season_of_day(start_day + 84) == "summer"
+		and FarmWeather.season_of_day(start_day + 252) == "winter"
+		and FarmWeather.season_of_day(start_day + 336) == "spring")
+	check("season month 28 game days each",
+		FarmWeather.month_name_of_day(start_day) == "Thaw"
+		and FarmWeather.month_name_of_day(start_day + 28) == "Seed"
+		and FarmWeather.month_name_of_day(start_day + 84) == "Sun")
+	SeasonClock.set_spring_start(0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

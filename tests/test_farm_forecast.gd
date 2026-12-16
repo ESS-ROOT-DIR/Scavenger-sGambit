@@ -36,11 +36,11 @@ func _init() -> void:
 	# Long window: forecast never lies across a season turn either.
 	var long_exact := true
 	var seasons := {}
-	for row in Forecast.rows(777, today, 28):
+	for row in Forecast.rows(777, today, 200):
 		seasons[row.season] = true
 		if str(row.weather) != FarmWeather.weather_for(777, int(row.day)):
 			long_exact = false
-	check("forecast 28d exact across seasons", long_exact and seasons.size() >= 3,
+	check("forecast 200d exact across seasons", long_exact and seasons.size() >= 3,
 		seasons.keys())
 	check("forecast tomorrow is row offset 1",
 		Forecast.tomorrow(4242, today).weather == rows[1].weather

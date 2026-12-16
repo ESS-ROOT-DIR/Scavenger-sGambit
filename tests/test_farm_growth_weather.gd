@@ -30,14 +30,15 @@ func _init() -> void:
 		absf(Growth.rate("summer", "clear", "day") - 1.0) < 0.0001)
 	check("growth unknown season neutral", Growth.season_mult("bogus") == 1.0)
 	# Positive control: seeded spans actually shift by season.
-	# Find a spring week and a winter week in season-clock terms.
+	# Find a spring span and a winter span: seasons are 84 game
+	# days, winter starts 252 game days after the spring anchor.
 	var anchor_day := FarmWeather.day_index(SeasonClock.ANCHOR)
 	var spring_mean := Growth.mean_rate(4242, anchor_day, 7)
-	var winter_mean := Growth.mean_rate(4242, anchor_day + 21, 7)
-	check("growth spring week outgrows winter week", spring_mean > winter_mean,
+	var winter_mean := Growth.mean_rate(4242, anchor_day + 252, 7)
+	check("growth spring span outgrows winter span", spring_mean > winter_mean,
 		[spring_mean, winter_mean])
 	# Long span: mean rate sits between winter floor and spring peak.
-	var year_mean := Growth.mean_rate(4242, anchor_day, 28)
+	var year_mean := Growth.mean_rate(4242, anchor_day, 336)
 	check("growth year mean sane", year_mean > 0.5 and year_mean < 1.6, year_mean)
 	# Progress integration: a base_sec crop is ready after enough
 	# real time at any rate, and not before planting.

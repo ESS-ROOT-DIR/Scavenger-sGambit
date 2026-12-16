@@ -41,12 +41,11 @@ static func rows(world_seed: int, from_day: int, days: int = DEFAULT_DAYS) -> Ar
 		var weather := FarmWeather.weather_for(world_seed, day)
 		var growth := Growth.rate_for_day(world_seed, day)
 		var pest := Pests.risk(season, weather, "day")
-		var clock := SeasonClock.at(day * FarmWeather.DAY_SEC + FarmWeather.DAY_SEC / 2)
 		out.append({
 			"day": day,
 			"offset": i,
 			"season": season,
-			"month_name": str(clock.month_name),
+			"month_name": FarmWeather.month_name_of_day(day),
 			"weather": weather,
 			"growth_mult": growth,
 			"pest_risk": pest,

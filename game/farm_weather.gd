@@ -15,10 +15,33 @@ const SeasonClock := preload("res://game/season_clock.gd")
 static func day_index(unix_sec: int) -> int:
 	return unix_sec / DAY_SEC
 
-## Season for a farm day index, sampled at midday so the day's
-## weather belongs to the season most of that day lives in.
+## Season for a farm day index. Day is a GAME day (12 per real
+## day), and a season is 84 game days inside one real week
+## (Micheal), so season derives from game days elapsed since the
+## spring-start game day, never by feeding the game day to the
+## real-time season clock: that cycled seasons every 7 game days,
+## about 14 real hours, while the calendar still said spring.
+static func spring_start_day() -> int:
+	var start_unix := SeasonClock.ANCHOR + SeasonClock.epoch_offset
+	return day_index(start_unix)
+
+static func season_index_of_day(day: int) -> int:
+	var elapsed := day - spring_start_day()
+	var idx := floori(float(elapsed) / float(GAME_DAYS_PER_SEASON))
+	return ((idx % 4) + 4) % 4
+
 static func season_of_day(day: int) -> String:
-	return SeasonClock.season_of(day * DAY_SEC + DAY_SEC / 2)
+	return SeasonClock.SEASONS[season_index_of_day(day)]
+
+## Month for a game day: 3 months per 84-game-day season.
+static func month_name_of_day(day: int) -> String:
+	var elapsed := day - spring_start_day()
+	var into_season := ((elapsed % GAME_DAYS_PER_SEASON)
+		+ GAME_DAYS_PER_SEASON) % GAME_DAYS_PER_SEASON
+	var month_in_season := clampi(
+		into_season / (GAME_DAYS_PER_SEASON / 3), 0, 2)
+	return SeasonClock.MONTH_NAMES[
+		season_index_of_day(day) * 3 + month_in_season]
 
 ## Exact bias weights from the season table; unknown season falls
 ## back to the base table. Pins compare this against EFFECTS so a

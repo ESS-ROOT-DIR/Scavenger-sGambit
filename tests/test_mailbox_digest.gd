@@ -26,9 +26,11 @@ func _init() -> void:
 		str(d.weather) == str(fc[0].weather)
 		and str(d.weather) == FarmWeather.weather_for(4242, today)
 		and str(d.tomorrow_weather) == str(fc[1].weather))
-	check("digest season and act match season clock",
+	check("digest season and act match game-day season",
 		str(d.season) == FarmWeather.season_of_day(today)
-		and int(d.featured_act) == SeasonClock.featured_act(today * 86400 + 43200))
+		and int(d.featured_act) == FarmWeather.season_index_of_day(today) + 1
+		and str(d.challenge_id)
+			== str(SeasonClock.CHALLENGES[str(d.season)].id))
 	# Visit rows match visit plan, and actually occur some day.
 	var match_ok := true
 	var saw_visit := false
