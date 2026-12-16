@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(art)
 	_root = VBoxContainer.new()
 	_root.set_anchors_preset(Control.PRESET_CENTER)
-	_root.position = Vector2(-720, -330)
+	_root.position = Vector2(-720, -180)
 	_root.add_theme_constant_override("separation", 18)
 	add_child(_root)
 	_show_menu()
