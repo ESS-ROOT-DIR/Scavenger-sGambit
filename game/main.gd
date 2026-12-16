@@ -2017,6 +2017,9 @@ func _toggle_craft_panel() -> void:
 		var bow_recipe: Resource = load("res://data/recipes/bow.tres")
 		_panel_button("Hunting Bow  (wood %d/2, rope %d/1)" % [_bag.count("wood"), _bag.count("rope")],
 			_crafting.can_craft(bow_recipe, _bag, _player), _craft_recipe.bind(bow_recipe))
+		var ironwood_recipe: Resource = load("res://data/recipes/ironwood_bow.tres")
+		_panel_button("Ironwood Bow  (ironwood %d/2, rope %d/2, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("rope")],
+			_weapon_tiers.get("bow", 0) >= 1 and _crafting.can_craft(ironwood_recipe, _bag, _player), _craft_recipe.bind(ironwood_recipe))
 	for recipe in _recipes:
 		if _class_id == "archer" and recipe.id == "bow":
 			continue
@@ -2086,7 +2089,7 @@ func _craft_recipe(recipe: Resource) -> void:
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
 			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
-			var tier := mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
+			var tier := 2 if recipe.id == "ironwood_bow" else mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
 			_weapon_tiers[wid2] = tier
 			# Upgrade consumes previous tier: replace, never duplicate.
 			_abilities.weapons = _abilities.weapons.filter(func(w): return w != recipe.output_weapon)
