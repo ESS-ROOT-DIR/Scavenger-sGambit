@@ -21,6 +21,9 @@ func _btn(text: String, gold: bool = false) -> Button:
 	st.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("normal", st)
 	b.add_theme_stylebox_override("disabled", st)
+	var faded := st.duplicate()
+	faded.bg_color = Color(0.05, 0.03, 0.12, 0.45)
+	b.add_theme_stylebox_override("pressed", faded)
 	b.add_theme_color_override("font_disabled_color", Color(1, 0.94, 0.8))
 	b.add_theme_font_size_override("font_size", 28)
 	b.custom_minimum_size = Vector2(460, 72)
@@ -55,14 +58,16 @@ func _show_menu() -> void:
 	row.add_theme_constant_override("separation", 24)
 	_root.add_child(row)
 	var acts := _btn("Acts")
+	acts.custom_minimum_size = Vector2(260, 72)
 	acts.pressed.connect(func() -> void: _show_classes(false))
 	row.add_child(acts)
-	var endless := _btn("✨ Endless ✨", true)
+	var endless := _btn("Endless")
+	endless.custom_minimum_size = Vector2(260, 72)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
 	var diffs := VBoxContainer.new()
 	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	diffs.position = Vector2(-384, 24)
+	diffs.position = Vector2(-244, 24)
 	diffs.add_theme_constant_override("separation", 12)
 	add_child(diffs)
 	for di in [0, 1, 3, 2]:
@@ -70,7 +75,7 @@ func _show_menu() -> void:
 		var db := _btn(Meta.DIFFICULTY_NAMES[di])
 		db.toggle_mode = true
 		db.button_pressed = di == _meta.difficulty
-		db.custom_minimum_size = Vector2(360, 64)
+		db.custom_minimum_size = Vector2(220, 56)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
 			db.icon = load("res://assets/icons/lock.png")

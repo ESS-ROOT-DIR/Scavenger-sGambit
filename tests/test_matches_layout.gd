@@ -7,7 +7,7 @@ func _init() -> void:
 	var src := FileAccess.get_file_as_string("res://game/matches.gd")
 	var checks := {
 		"menu Acts": src.contains('"Acts"'),
-		"menu Endless gold": src.contains('"✨ Endless ✨", true'),
+		"menu Endless no emoji": src.contains("_btn(\"Endless\")"),
 		"all difficulty buttons": src.contains("DIFFICULTY_NAMES"),
 		"no single difficulty button": not src.contains('_btn("Difficulty")'),
 		"no ad button": not src.contains("Ad:"),
@@ -24,7 +24,7 @@ func _init() -> void:
 		"difficulty gold top right menu": src.contains("PRESET_TOP_RIGHT"),
 		"no gold fill": not src.contains("0.45, 0.32, 0.05"),
 		"responsive center": src.contains("CenterContainer"),
-		"difficulty width 360": src.contains("Vector2(360, 64)"),
+		"difficulty width half": src.contains("Vector2(220, 56)"),
 		"same class screen acts endless": src.contains("_show_classes(false)") and src.contains("_show_classes(true)"),
 	}
 	var fails := 0
