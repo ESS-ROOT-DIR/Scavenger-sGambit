@@ -27,5 +27,16 @@ func _init() -> void:
 		main_text.contains("HealRules.bandage_heal")
 		and main_text.contains("_use_cooked_meat")
 		and main_text.contains("_tick_meat_hot(delta)"))
+	check("1s global consumable cooldown",
+		Heal.GCD_SECONDS == 1.0)
+	var hotbar := FileAccess.get_file_as_string(
+		"res://addons/ui/hotbar.gd")
+	check("green sweep on touch slots, meat delegates HoT",
+		hotbar.contains("GcdSweep")
+		and hotbar.contains("Color(0.2, 1.0, 0.35")
+		and hotbar.contains("consumable_requested"))
+	check("gcd gates bandage meat potion in main",
+		main_text.contains("_start_consumable_gcd")
+		and main_text.count("_consumable_ready()") >= 3)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

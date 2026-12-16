@@ -5,6 +5,7 @@ extends RefCounted
 const BANDAGE_PCT := 0.20
 const MEAT_PCT := 0.50
 const MEAT_SECONDS := 12.0
+const GCD_SECONDS := 1.0
 
 static func bandage_heal(max_health: float,
 		heal_mult: float = 1.0) -> float:

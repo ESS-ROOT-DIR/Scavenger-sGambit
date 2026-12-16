@@ -127,6 +127,7 @@ var _run_over := false
 var _gambit: Dictionary = {}
 var _extracted := false
 var _meat_hot_left := 0.0
+var _consumable_ready_at := 0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
@@ -1829,6 +1830,10 @@ func _use_loadout(kind: String) -> void:
 	_meta.loadout.remove_at(at)
 	_meta.save_meta()
 	if kind == "potion":
+		if not _consumable_ready():
+			_show_toast("Consumable cooldown.")
+			return
+		_start_consumable_gcd()
 		_apply_potion()
 	elif kind == "meal":
 		_apply_meal()
@@ -2017,8 +2022,20 @@ func _buy_unlock(id: String) -> void:
 	_toggle_use_panel()
 	_toggle_use_panel()
 
+func _consumable_ready() -> bool:
+	return Time.get_ticks_msec() >= _consumable_ready_at
+
+func _start_consumable_gcd() -> void:
+	_consumable_ready_at = Time.get_ticks_msec() + int(HealRules.GCD_SECONDS * 1000.0)
+	if _hotbar and _hotbar.has_method("start_gcd"):
+		_hotbar.start_gcd()
+
 func _use_bandage() -> void:
+	if not _consumable_ready():
+		_show_toast("Consumable cooldown.")
+		return
 	if _bag.remove("bandage", 1):
+		_start_consumable_gcd()
 		var heal_mult := 1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0)
 		_player_health.health = minf(_max_health,
 		_player_health.health + HealRules.bandage_heal(_max_health, heal_mult))
@@ -2027,7 +2044,11 @@ func _use_bandage() -> void:
 	_panel.visible = false
 
 func _use_cooked_meat() -> void:
+	if not _consumable_ready():
+		_show_toast("Consumable cooldown.")
+		return
 	if _bag.remove("cooked_meat", 1):
+		_start_consumable_gcd()
 		_meat_hot_left = HealRules.MEAT_SECONDS
 		_show_toast("Eating: 50% heal over 12s.")
 	_panel.visible = false
@@ -3484,6 +3505,13 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 	layer.add_child(_hotbar)
 	layer.move_child(_touch, layer.get_child_count() - 1)
 	_hotbar.bind(_bag, _player)
+	_hotbar.consumable_requested.connect(func(id: String) -> void:
+		if id == "cooked_meat":
+			# Hotbar already started GCD/sweep; meat HoT here.
+			_consumable_ready_at = Time.get_ticks_msec() + 1000
+			if _bag.remove("cooked_meat", 1):
+				_meat_hot_left = HealRules.MEAT_SECONDS
+				_show_toast("Eating: 50% heal over 12s."))
 	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
 		_equipped = _player_attacker.weapon
 		_equip_weapon(_player_attacker.weapon))

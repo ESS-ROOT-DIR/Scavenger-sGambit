@@ -11,6 +11,7 @@ extends Control
 ## there, so touch works even when a drag does not start.
 
 signal slot_used(index: int, item_id: String)
+signal consumable_requested(item_id: String)
 
 const SLOT_COUNT := 10
 const ItemIcon := preload("res://addons/ui/item_icon.gd")
@@ -57,6 +58,13 @@ func _ready() -> void:
 		var tidx := i
 		touch.pressed.connect(func(): _on_touch_pressed(tidx))
 		touch.gui_input.connect(func(event: InputEvent): _on_touch_gui(tidx, event))
+		var sweep := ColorRect.new()
+		sweep.name = "GcdSweep"
+		sweep.color = Color(0.2, 1.0, 0.35, 0.55)
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sweep.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		sweep.visible = false
+		touch.add_child(sweep)
 		add_child(touch)
 		_touch_buttons.append(touch)
 	_apply_layout()
@@ -79,6 +87,7 @@ func _on_bag_changed() -> void:
 var _assign_wait := 0.0
 
 func _process(delta: float) -> void:
+	_update_gcd_sweep()
 	_assign_wait -= delta
 	if _assign_wait <= 0.0:
 		_assign_wait = 0.5
@@ -87,6 +96,22 @@ func _process(delta: float) -> void:
 		_auto_assign()
 		if _slots != before or _touch_slots != touch_before:
 			_refresh()
+
+## Noticeable green sweep: fills bottom-up over the 1s global
+## consumable cooldown on all three touch slots.
+func _update_gcd_sweep() -> void:
+	var remaining := clampf((_heal_ready_at - Time.get_ticks_msec()) / 1000.0, 0.0, 1.0)
+	for touch in _touch_buttons:
+		var sweep: ColorRect = touch.get_node_or_null("GcdSweep")
+		if sweep == null:
+			continue
+		sweep.visible = remaining > 0.0
+		if sweep.visible:
+			sweep.offset_top = -touch.size.y * (1.0 - remaining)
+			sweep.offset_bottom = 0.0
+
+func start_gcd() -> void:
+	_heal_ready_at = Time.get_ticks_msec() + 1000
 
 ## Auto-assign: healing consumables to the touch bar, weapons
 ## to the main bar from slot 1 in carry order, so the dagger
@@ -233,6 +258,11 @@ func _use_id(item_id: String, index: int) -> bool:
 		if Time.get_ticks_msec() < _heal_ready_at:
 			return false
 		_heal_ready_at = Time.get_ticks_msec() + 1000
+		if item_id == "cooked_meat":
+			# Meat is HoT in main, never instant here.
+			consumable_requested.emit(item_id)
+			_refresh()
+			return true
 		# A consumable: use one, heal the hero. A percentage heals a
 		# fraction of max health; a flat heal uses the item's heal.
 		if _bag.remove(item_id, 1):
