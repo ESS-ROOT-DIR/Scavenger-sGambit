@@ -1626,6 +1626,10 @@ func _show_class_select() -> void:
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
 	_panel_button("Endless: %s (acts loop harder, rewards scale)" % ("ON" if _endless else "OFF"), true, func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("Dev Mode: %s (GOD / ASCENDED pick any class, any difficulty)" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF")), true, func() -> void: _toggle_dev_mode(); _show_class_select())
+	if _meta.endless_prize_pending:
+		_show_endless_prize_popup()
+		return
 	var seed_input := LineEdit.new()
 	seed_input.placeholder_text = "Seed (optional, blank = auto)"
 	seed_input.text = RunConfig.seed_code(run_seed)
@@ -1638,6 +1642,18 @@ func _show_class_select() -> void:
 		_start_run(_class_id))
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+
+## Morning congrats popup: ten total Nightmare endless days
+## survived. Sexy icons, here you go, prize is eat-anytime.
+func _show_endless_prize_popup() -> void:
+	_open_panel("🌅✨ CONGRATULATIONS ✨🌅\n\n🍽️💎🏆 Ten Nightmare days survived in Endless. 🏆💎🍽️\n\nHere you go: you may now eat a meal at any time,\nin matches or Endless. No more farm-only meals.\n\n🌅🍲✨ Eat when it matters, scavenger. ✨🍲🌅", "prize")
+	_panel_button("🍽️ Claim: Eat Anytime Forever 💎", true, func() -> void:
+		_meta.endless_prize_pending = false
+		_meta.save_meta()
+		if _started and not _run_over:
+			_advance_act()
+		else:
+			_show_class_select())
 
 func _show_match_settings() -> void:
 	var d: int = _meta.difficulty
@@ -3465,6 +3481,9 @@ func _draft_and_advance(relic: Resource) -> void:
 	_advance_act()
 
 func _advance_act() -> void:
+	if _meta.endless_prize_pending:
+		_show_endless_prize_popup()
+		return
 	## Rivals draft real relics from the same pool, weighted toward
 	## their synergy and archetype. No flat stat drip: a rival who
 	## drafts Blood Pact hits harder and heals worse, same as you.
