@@ -344,9 +344,9 @@ func _ready() -> void:
 	_gem_hud = Label.new()
 	_gem_hud.anchor_left = 1.0
 	_gem_hud.anchor_right = 1.0
-	_gem_hud.offset_left = -166
-	_gem_hud.offset_right = -16
-	_gem_hud.offset_top = 118
+	_gem_hud.offset_left = -330
+	_gem_hud.offset_right = -176
+	_gem_hud.offset_top = 16
 	_gem_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gem_hud.add_theme_font_size_override("font_size", 26)
 	_gem_hud.add_theme_color_override("font_color", Color(0.78, 0.45, 1.0))
@@ -470,6 +470,8 @@ func _load_catalogs() -> void:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _on_dash() -> void:
+	if _player._dash_cooldown > 0.0:
+		return
 	_player.press_dash()
 	_class_dash_tech()
 	if _class_id == "shield":
