@@ -23,5 +23,10 @@ func _init() -> void:
 		and Foods.can_craft("basic", 1, 0, 0, true)
 		and not Foods.can_craft("legendary", 3, 5, 9, true)
 		and Foods.can_craft("legendary", 3, 5, 10, true))
+	check("endless bonus 75, ad triples to 225",
+		Foods.duration_sec(false, false) == 1500
+		and Foods.duration_sec(false, true) == 4500
+		and Foods.duration_sec(true, false) == 4500
+		and Foods.duration_sec(true, true) == 13500)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

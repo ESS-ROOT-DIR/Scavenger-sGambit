@@ -16,6 +16,15 @@ const TIERS := {
 }
 const BASE_DURATION_SEC := 1500
 const AD_DURATION_SEC := 4500
+## Endless achievement (~1h skilled feat): +length bonus to
+## all foods, same as ad boost. Base 75, ad triples to 225.
+const ENDLESS_DURATION_SEC := 4500
+const ENDLESS_AD_DURATION_SEC := 13500
+
+static func duration_sec(endless_bonus: bool, ad: bool) -> int:
+	if endless_bonus:
+		return ENDLESS_AD_DURATION_SEC if ad else ENDLESS_DURATION_SEC
+	return AD_DURATION_SEC if ad else BASE_DURATION_SEC
 const ORDER := ["basic", "rare", "legendary"]
 
 static func effect(tier: String) -> Dictionary:

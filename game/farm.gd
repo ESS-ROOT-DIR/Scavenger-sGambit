@@ -1846,7 +1846,7 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.food_stock[food_tier] = int(meta.food_stock[food_tier]) - 1
 				meta.active_food = food_tier
 				meta.active_food_death_only = meta.meal_double_ready
-				meta.active_food_until = int(Time.get_unix_time_from_system()) + (Foods.AD_DURATION_SEC if meta.meal_double_ready else Foods.BASE_DURATION_SEC)
+				meta.active_food_until = int(Time.get_unix_time_from_system()) + Foods.duration_sec(meta.endless_food_bonus, meta.meal_double_ready)
 				meta.meal_double_ready = false
 				meta.save_meta()
 				bag_panel.visible = false

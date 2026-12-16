@@ -23,7 +23,9 @@ claims left today before any tap:
 - Farm meal duration: `▶ Ad: triple meal duration` (2/day).
   Food eaten only at the farm, 25 minute clock, match-only.
   Ad extends to 75 minutes and then only death removes it.
-  Stats never double; best food gives best stats.
+  Stats never double; best food gives best stats. Endless
+  achievement (~1h skilled feat) adds the same length bonus
+  permanently: food 75 min base, ad triples to 225.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
   decided. Nothing inside a live match, nothing on death.
