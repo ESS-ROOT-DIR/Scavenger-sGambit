@@ -1612,6 +1612,16 @@ func _archetype_row(id: String) -> Dictionary:
 func _show_class_select() -> void:
 	if _terrain == null:
 		build_act(act)
+	if _layer.get_node_or_null("TitleArt") == null:
+		var art := TextureRect.new()
+		art.name = "TitleArt"
+		art.texture = load("res://assets/title_art.png")
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_layer.add_child(art)
+		_layer.move_child(art, 0)
 	_open_panel("Scavenger's Gambit - Play Matches / Classes\nSoul Shards: %d   Runs: %d   Best act: %d" % [
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
@@ -1630,6 +1640,7 @@ func _show_class_select() -> void:
 		_show_endless_prize_popup()
 		return
 	_panel_button("God / Seeds / Difficulty", true, _show_match_settings)
+	_panel_button("Ad: Watch for +50 shards (not wired yet)", false, func() -> void: pass)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 ## Morning congrats popup: ten total Nightmare endless days
