@@ -83,6 +83,7 @@ var crop_nodes: Array = []    ## Node3D or null per plot
 var crop_stage: Array = []    ## stage string currently built per plot
 var crop_refs: Array = []     ## PlotStageVisuals refs per plot
 var fert_nodes: Array = []    ## white fertilizer stones per plot or null
+var pest_nodes: Array = []    ## pest marker per plot or null
 var timer_bars: Array = []    ## floating 24h clock bar per plot
 var pond_refs: Dictionary = {}
 var pond
@@ -196,7 +197,11 @@ func _apply_weather_to_plots() -> void:
 	if rain_boosted > 0.001:
 		bits.append("Rain cut grow time by %d%% while you were gone." % int(rain_boosted * 100.0))
 	if pested > 0:
-		bits.append("Pests on %d plot(s). Tend to clear." % pested)
+		var names: Array = []
+		for j in meta.farm_plots.size():
+			if meta.farm_plots[j].get("pest") is Dictionary:
+				names.append(str(j + 1))
+		bits.append("🐛 Pests on plot(s) %s. Tend to clear." % ", ".join(names))
 	if weather == "storm":
 		bits.append("Storm day. Plots stall, rare fish bite.")
 	_weather_note = " ".join(bits)
@@ -328,6 +333,7 @@ func _build_field() -> void:
 		crop_refs.append({})
 		timer_bars.append({})
 		fert_nodes.append(null)
+		pest_nodes.append(null)
 	_build_fence()
 
 ## Fence round the beds with a gate gap facing the spawn side.
@@ -1024,6 +1030,9 @@ func _process(delta: float) -> void:
 			tool.visible = false ## pole never sticks after fishing
 			tool_t = 0.0
 	_animate_bobber()
+	for j in pest_nodes.size():
+		if pest_nodes[j]:
+			pest_nodes[j].position.y = plot_pos[j].y + 1.15 + sin(_t * 3.0 + j) * 0.07
 	_refresh_pond_prompt()
 	_update_tend(delta)
 	_update_tool(delta)
@@ -1156,9 +1165,31 @@ func _refresh_fertilizer_stones(i: int) -> void:
 		root.add_child(stone)
 	fert_nodes[i] = root
 
+const PEST_ICONS := {"aphids": "🐛", "blight": "🍂", "moles": "🦫"}
+## Pest marker floating over the exact plot, kind icon + number,
+## so which plot is never a guess.
+func _refresh_pest_marker(i: int) -> void:
+	var plot: Dictionary = meta.farm_plots[i]
+	var pest = plot.get("pest")
+	if pest is Dictionary and not pest_nodes[i]:
+		var label := Label3D.new()
+		label.text = "%s %d" % [PEST_ICONS.get(str(pest.kind), "🐛"), i + 1]
+		label.font_size = 96
+		label.pixel_size = 0.004
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.position = plot_pos[i] + Vector3(0, 1.15, 0)
+		label.modulate = Color(1.0, 0.85, 0.3)
+		label.outline_size = 12
+		add_child(label)
+		pest_nodes[i] = label
+	elif not (pest is Dictionary) and pest_nodes[i]:
+		pest_nodes[i].queue_free()
+		pest_nodes[i] = null
+
 func _refresh_crops() -> void:
 	for i in crop_nodes.size():
 		_refresh_fertilizer_stones(i)
+		_refresh_pest_marker(i)
 		var plot: Dictionary = meta.farm_plots[i]
 		var want := PlotStages.stage_for(plot)
 		if want == crop_stage[i] and crop_nodes[i]:
