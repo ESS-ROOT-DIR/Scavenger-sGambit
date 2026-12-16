@@ -152,14 +152,17 @@ func _enrich(event: Dictionary) -> Dictionary:
 		"cast":
 			outcome["message"] = "Waiting for a bite..."
 		"bite":
-			outcome["message"] = "Bite! Tap Use!"
+			outcome["message"] = "!! BITE !! Tap Interact to set the hook!"
 		"fish_on":
 			outcome["message"] = "Fish on! Hold Use to reel!"
 		"reeling":
-			outcome["message"] = "It is fighting! Ease off!" \
+			var shore := int(event.get("shore_pct", 20.0))
+			outcome["message"] = \
+				"RED LINE! Release! Shore %d%%" % shore \
+				if float(event.get("tension", 0.0)) >= 70.0 \
+				else "Fish pulling! Hold! Shore %d%%" % shore \
 				if bool(event.get("struggling", false)) \
-				else "Reeling... %d%%" % int(
-					float(event.get("reel_progress", 0.0)) * 100.0)
+				else "Reeling to shore... %d%%" % shore
 		"scared":
 			outcome["message"] = "Scared it off. Bait kept."
 		"cancelled":

@@ -48,14 +48,18 @@ static func weather_for(world_seed: int, day: int, season: String = "") -> Strin
 	return "clear"
 
 ## Game runs its own schedule, starts morning (Micheal): first
-## launch maps to 08:00 game time whatever the real clock says,
-## then advances 1:1 with real time from there.
+## launch maps to 08:00 game time whatever the real clock says.
+## One game day = 2 real hours, 12 game days per real day, so a
+## season is 84 game days inside one real week.
 const GAME_MORNING_HOUR := 8
+const GAME_TIME_SCALE := 12
+const GAME_DAYS_PER_SEASON := 84
 static func game_unix(real_now: int, start_unix: int) -> int:
 	if start_unix <= 0:
 		return real_now
 	var start_day := day_index(start_unix) * DAY_SEC
-	return start_day + GAME_MORNING_HOUR * 3600 + (real_now - start_unix)
+	return start_day + GAME_MORNING_HOUR * 3600 \
+		+ (real_now - start_unix) * GAME_TIME_SCALE
 
 static func game_hour(real_now: int, start_unix: int) -> float:
 	var g := game_unix(real_now, start_unix)

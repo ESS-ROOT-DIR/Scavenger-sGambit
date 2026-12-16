@@ -731,6 +731,11 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 	add_child(tool)
 
 func _update_tool(delta: float) -> void:
+	if pond != null and pond.state() != "idle":
+		if tool == null or tool_name != "fishing_rod" \
+				or not tool.visible:
+			_show_tool("fishing_rod", 999.0)
+		tool_t = 999.0
 	if tool == null or tool_t <= 0.0:
 		return
 	tool_t -= delta
@@ -918,8 +923,18 @@ func _process(delta: float) -> void:
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
 		_calendar_minute = minute
+		var real_now := int(Time.get_unix_time_from_system())
 		phase = FarmWeather.phase_of(FarmWeather.game_hour(
-			int(Time.get_unix_time_from_system()), meta.season_start_unix))
+			real_now, meta.season_start_unix))
+		# Game day turns every 2 real hours, even standing here.
+		var new_day := FarmWeather.day_index(FarmWeather.game_unix(
+			real_now, meta.season_start_unix))
+		if new_day != farm_day:
+			farm_day = new_day
+			weather = FarmWeather.weather_for(meta.world_seed, farm_day)
+			_apply_weather_to_plots()
+			if _weather_note != "":
+				_last_say = _weather_note
 		if status and _last_say != "":
 			_say(_last_say)
 	if pond != null and pond.state() != "idle":
@@ -999,11 +1014,17 @@ const WEATHER_ICONS := {"clear": "🌤️", "rain": "🌧️", "fog": "🌫️",
 func _calendar_line() -> String:
 	var now := int(Time.get_unix_time_from_system())
 	var game_now := FarmWeather.game_unix(now, meta.season_start_unix)
-	var clock := SeasonClock.at(game_now)
+	# Season turns on the real week; day counts game days, 1..84.
+	var clock := SeasonClock.at(now)
+	var season_game_start := FarmWeather.game_unix(
+		meta.season_start_unix, meta.season_start_unix) \
+		+ int(clock.week) * FarmWeather.GAME_DAYS_PER_SEASON * FarmWeather.DAY_SEC
+	var day_in_season := clampi((game_now - season_game_start) / FarmWeather.DAY_SEC + 1,
+		1, FarmWeather.GAME_DAYS_PER_SEASON)
 	var t := Time.get_datetime_dict_from_unix_time(game_now)
 	return "%s %s · Day %d · %02d:%02d %s %s · %s %s · Mail %d" % [
 		str(clock.season).capitalize(), clock.month_name,
-		int(clock.day_in_season), int(t.hour), int(t.minute),
+		day_in_season, int(t.hour), int(t.minute),
 		PHASE_ICONS.get(phase, ""), phase.capitalize(),
 		WEATHER_ICONS.get(weather, ""), weather.capitalize(),
 		Mailbox.unread_count(meta.mail)]
@@ -1262,6 +1283,15 @@ func _apply_pond(outcome: Dictionary) -> void:
 func _refresh_pond_prompt() -> void:
 	if hud_prompt == null or pond == null or layout.is_empty():
 		return
+	if pond.state() == "bite" and hud_prompt:
+		hud_prompt.text = "!! BITE !! TAP INTERACT !!"
+		hud_prompt.add_theme_color_override("font_color",
+			Color(1.0, 0.85, 0.2) if int(_t * 6.0) % 2 == 0
+			else Color(1.0, 0.2, 0.15))
+		hud_prompt.add_theme_font_size_override("font_size", 36)
+		return
+	if hud_prompt:
+		hud_prompt.add_theme_font_size_override("font_size", 24)
 	var hud: Dictionary = PondHud.hud_state(
 		PondContext.context_at(player.position, layout),
 		meta.water_can, meta.water_can_capacity(),
@@ -1710,7 +1740,10 @@ func _animate_bobber() -> void:
 	var pier: Dictionary = layout.get("pier", {})
 	var landing: Vector2 = pier.get("landing", Vector2.ZERO)
 	var dir: Vector2 = pier.get("dir", Vector2(-1, 0))
-	var at: Vector2 = landing + dir * 6.5
+	var shore: float = pond.session.shore_pct \
+		if st == "reeling" else 20.0
+	var at: Vector2 = landing + dir * lerpf(7.5, 3.2,
+		shore / 100.0)
 	var bob := sin(_t * 2.2) * 0.05
 	if st == "bite":
 		bob = -0.22 + sin(_t * 18.0) * 0.04

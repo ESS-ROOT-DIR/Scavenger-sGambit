@@ -48,7 +48,8 @@ var _rng: RandomNumberGenerator
 var _sweep_t_ms := 0.0
 var _wait_left_ms := 0.0
 var _bite_t_ms := 0.0
-var reel_progress := 0.0 ## 0..1 while reeling
+var reel_progress := 0.2 ## shore percent / 100, starts at 20
+var shore_pct := 20.0 ## 100 = fish at shore caught, 0 = lost
 var reel_seconds := 0.0 ## total hold time this fish needs
 var tension := 0.0 ## 0..100, holding through a struggle spikes it
 var struggling := false
@@ -196,7 +197,8 @@ func _start_reel() -> Dictionary:
 	var rarity := clampi(int(Fishing.FISH[fish_id]["rarity"]), 0, 2)
 	reel_seconds = minf(REEL_BASE_SEC[rarity]
 		* _rng.randf_range(0.7, 1.5), REEL_MAX_SEC)
-	reel_progress = 0.0
+	shore_pct = 20.0
+	reel_progress = 0.2
 	tension = 0.0
 	struggling = false
 	_holding = false
@@ -227,21 +229,30 @@ func _tick_reel(step: float) -> Dictionary:
 	# Best fish on the worst rod: line loads faster than it can
 	# shed, so perfect play still snaps. Rod upgrades flip it.
 	var rarity := clampi(int(Fishing.FISH[fish_id]["rarity"]), 0, 2)
-	var struggle_load: float = [30.0, 70.0, 120.0][rarity]
-	var calm_load: float = [4.0, 9.0, 16.0][rarity]
-	var shed: float = [34.0, 26.0, 18.0][rarity] * speed
+	var struggle_load: float = [30.0, 80.0, 155.0][rarity]
+	var calm_load: float = [4.0, 11.0, 23.0][rarity]
+	var shed: float = [34.0, 24.0, 14.0][rarity] * speed
+	# Give and take in real time: holding pulls the fish toward
+	# shore, releasing (red line, must ease) lets it pull back.
+	# Holding again stops the pull. 100 shore = caught, 0 = lost.
 	if _holding:
-		reel_progress += step / 1000.0 * speed / reel_seconds
+		shore_pct += step / 1000.0 * speed * speed * 80.0 / reel_seconds
 		tension += step / 1000.0 * (struggle_load if struggling
 			else calm_load) / (speed * speed)
 	else:
-		reel_progress = maxf(reel_progress
-			- step / 1000.0 * [0.008, 0.02, 0.045][rarity], 0.0)
+		var pull: float = [1.0, 2.0, 3.0][rarity] \
+			* (2.0 if struggling else 1.0)
+		shore_pct -= step / 1000.0 * pull
 		tension = maxf(tension - step / 1000.0 * shed, 0.0)
+	shore_pct = clampf(shore_pct, 0.0, 100.0)
+	reel_progress = shore_pct / 100.0
 	if tension >= 100.0:
-		return _resolve(false)
-	if reel_progress >= 1.0:
+		return _resolve(false) ## line snaps
+	if shore_pct >= 100.0:
 		return _resolve(true)
+	if shore_pct <= 0.0:
+		return _resolve(false) ## fish pulled free
 	return {"event": "reeling", "state": state,
-		"reel_progress": reel_progress, "tension": tension,
-		"struggling": struggling}
+		"reel_progress": reel_progress, "shore_pct": shore_pct,
+		"tension": tension, "struggling": struggling,
+		"break_risk": tension / 100.0}

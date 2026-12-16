@@ -112,5 +112,26 @@ func _init() -> void:
 		twig_caught == 0 and reed_caught > 0,
 		[twig_caught, reed_caught])
 
+	# Give and take: shore starts 20, release pulls back, hold stops.
+	var gt = _session(3, "reed")
+	guard = 0
+	while gt.state == "waiting" and guard < 400:
+		gt.tick(100.0)
+		guard += 1
+	gt.press_use()
+	check("shore percent starts at 20", gt.shore_pct == 20.0,
+		gt.shore_pct)
+	gt.set_holding(false)
+	for i in 20:
+		gt.tick(100.0)
+	var pulled: float = gt.shore_pct
+	check("positive control: releasing lets fish pull shore down",
+		pulled < 20.0, pulled)
+	gt.set_holding(true)
+	for i in 20:
+		gt.tick(100.0)
+	check("positive control: holding again stops pull, gains shore",
+		gt.shore_pct > pulled, [pulled, gt.shore_pct])
+
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
