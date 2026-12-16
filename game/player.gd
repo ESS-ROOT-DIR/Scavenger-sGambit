@@ -3,6 +3,7 @@ extends CharacterBody3D
 const BodySkin := preload("res://addons/skins/skin.gd")
 const ClassSignatures := preload("res://addons/anim/class_signatures.gd")
 const Haptics := preload("res://addons/anim/haptics.gd")
+const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -70,7 +71,10 @@ var _lunge := Vector3.ZERO
 
 func _init() -> void:
 	floor_max_angle = deg_to_rad(26.0)
-	floor_snap_length = 0.9
+	floor_snap_length = 1.2
+	floor_block_on_wall = false
+	floor_constant_speed = true
+	safe_margin = 0.08
 	collision_layer = 2
 	collision_mask = 1
 	var shape := CollisionShape3D.new()
@@ -84,7 +88,15 @@ func _init() -> void:
 	_visual.position.y = 0.85
 	add_child(_visual)
 	BodySkin.set_quality("ultra")
-	BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
+	var rig = BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
+	# Walk arm/leg swing everywhere, farm included. Main used to
+	# add this, so farm PC glided with frozen limbs.
+	var anim: Node = LimbAnim.new()
+	anim.name = "LimbAnim"
+	anim.show_held = false
+	anim.body = self
+	anim.rig = rig
+	add_child(anim)
 	var signatures: Node = ClassSignatures.new()
 	signatures.name = "ClassSignatures"
 	add_child(signatures)

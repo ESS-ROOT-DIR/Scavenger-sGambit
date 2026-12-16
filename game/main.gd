@@ -271,14 +271,17 @@ func _ready() -> void:
 	_player_attacker.position.y = 1.2
 	_player_attacker.weapon = _abilities.weapons[0]
 	_player.add_child(_player_attacker)
-	var anim: Node = LimbAnim.new()
-	anim.name = "LimbAnim"
-	anim.show_held = false
-	anim.body = _player
-	for child in _player.get_children():
-		if child is Node3D and child.has_node("Rig"):
-			anim.rig = child.get_node("Rig")
-	_player.add_child(anim)
+	# Player builds its own LimbAnim now (farm walk fix); reuse it.
+	var anim: Node = _player.get_node_or_null("LimbAnim")
+	if anim == null:
+		anim = LimbAnim.new()
+		anim.name = "LimbAnim"
+		anim.show_held = false
+		anim.body = _player
+		for child in _player.get_children():
+			if child is Node3D and child.has_node("Rig"):
+				anim.rig = child.get_node("Rig")
+		_player.add_child(anim)
 	_player_attacker.attacked.connect(func(weapon: Resource) -> void: anim.play(weapon))
 	_player.add_to_group("targets")
 	_player.add_to_group("collectors")

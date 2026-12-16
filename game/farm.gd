@@ -380,6 +380,11 @@ func _build_ui() -> void:
 	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
 	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void: cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
+	var test_b := Button.new()
+	test_b.text = "Test Mode"
+	test_b.position = Vector2(1120, 20)
+	test_b.pressed.connect(_toggle_test_mode)
+	ui.add_child(test_b)
 	var b := Button.new()
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)
@@ -432,6 +437,52 @@ func _refresh_slots() -> void:
 		slot.add_theme_stylebox_override("hover", style)
 		slot.add_theme_stylebox_override("pressed", style)
 		slot.add_theme_color_override("font_color", Color.WHITE)
+
+var _test_mode := false
+var _pc_marker: MeshInstance3D
+## PC visible/acquired test mode: gold ring + label over the PC,
+## resources acquired (seeds/water/meals/bait full), daylight.
+func _toggle_test_mode() -> void:
+	_test_mode = not _test_mode
+	if _test_mode:
+		meta.seeds = maxi(meta.seeds, 99)
+		meta.water_can = meta.water_can_capacity()
+		meta.meals = maxi(meta.meals, 9)
+		meta.bait = maxi(meta.bait, 99)
+		if _pc_marker == null:
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.55
+			torus.outer_radius = 0.7
+			torus.rings = 24
+			torus.ring_segments = 6
+			_pc_marker = MeshInstance3D.new()
+			_pc_marker.mesh = torus
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(1, 0.85, 0.25)
+			mat.emission_enabled = true
+			mat.emission = Color(1, 0.75, 0.2)
+			mat.emission_energy_multiplier = 1.5
+			_pc_marker.material_override = mat
+			_pc_marker.position.y = 0.08
+			player.add_child(_pc_marker)
+			var tag := Label3D.new()
+			tag.text = "PC"
+			tag.position.y = 2.3
+			tag.font_size = 64
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.modulate = Color(1, 0.9, 0.4)
+			tag.outline_size = 10
+			player.add_child(tag)
+			_pc_marker.set_meta("tag", tag)
+		_pc_marker.visible = true
+		(_pc_marker.get_meta("tag") as Node3D).visible = true
+		_say("Test mode ON: PC marked, resources acquired")
+	else:
+		if _pc_marker:
+			_pc_marker.visible = false
+			(_pc_marker.get_meta("tag") as Node3D).visible = false
+		_say("Test mode OFF")
+	_refresh_slots()
 
 func _process(delta: float) -> void:
 	_t += delta
