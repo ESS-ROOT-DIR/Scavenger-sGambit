@@ -17,6 +17,7 @@ var shop_b: Button
 var ad_gold_b: Button
 var ad_gems_b: Button
 var ad_boost_b: Button
+var ad_fishing_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
@@ -593,6 +594,11 @@ func _build_ui() -> void:
 	ad_boost_b.add_theme_font_size_override("font_size", 20)
 	ad_boost_b.pressed.connect(func() -> void: _on_ad_hook("farm_boost"))
 	ui.add_child(ad_boost_b)
+	ad_fishing_b = Button.new()
+	ad_fishing_b.position = Vector2(980, 214)
+	ad_fishing_b.add_theme_font_size_override("font_size", 20)
+	ad_fishing_b.pressed.connect(func() -> void: _on_ad_hook("farm_fishing"))
+	ui.add_child(ad_fishing_b)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
 	test_b.position = Vector2(1120, 70)
@@ -755,7 +761,9 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = (("Boost on: full can, half tend, 10 min. +%d shards." % int(result.get("shards", 0)))
+		hud_prompt.text = (("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
+			if str(result["currency"]) == "fishing_boost"
+			else ("Boost on: full can, half tend, 10 min. +%d shards." % int(result.get("shards", 0)))
 			if str(result["currency"]) == "boost"
 			else "+%d %s +%d shards from ad reward." % [
 			int(result["amount"]), str(result["currency"]),
@@ -781,6 +789,8 @@ func _refresh_hud() -> void:
 		ad_gems_b.text = meta.ad_button_label("farm_gems")
 	if ad_boost_b:
 		ad_boost_b.text = meta.ad_button_label("farm_boost")
+	if ad_fishing_b:
+		ad_fishing_b.text = meta.ad_button_label("farm_fishing")
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -1405,6 +1415,7 @@ func _on_button(kind: String) -> void:
 					meta.water_can, meta.water_can_capacity()])
 			"fish_press":
 				_show_tool("fishing_rod", 2.0)
+				pond.session.max_wait_mult = 0.5 if meta.ad_fishing_active() else 1.0
 				_apply_pond(pond.press_use(phase))
 			"fish_cancel":
 				_apply_pond(pond.cancel())

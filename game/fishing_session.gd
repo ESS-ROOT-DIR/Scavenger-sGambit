@@ -36,6 +36,8 @@ const HERBS_PER_BAIT_BATCH := 2
 const BAIT_PER_BATCH := 3
 
 var state := "idle" ## idle | sweeping | waiting | bite | reeling
+## Ad fishing boost: 0.5 halves the max bite wait (30s to 15s).
+var max_wait_mult := 1.0
 var quality := ""
 var phase := "day"
 var fish_id := "" ## rolled at the bite; caller UI should not show it early
@@ -163,7 +165,8 @@ func cancel() -> Dictionary:
 func _lock_cast() -> Dictionary:
 	var error_ms := _sweep_t_ms - SWEEP_MS * 0.5
 	quality = Gear.quality_from_error(error_ms, rod_id)
-	_wait_left_ms = _rng.randf_range(BITE_MIN_MS, BITE_MAX_MS) \
+	_wait_left_ms = _rng.randf_range(BITE_MIN_MS,
+			maxf(BITE_MIN_MS, BITE_MAX_MS * max_wait_mult)) \
 		* Gear.bite_wait_mult(bait_id) \
 		* float(ROD_WAIT_MULT.get(rod_id, 1.0))
 	state = "waiting"

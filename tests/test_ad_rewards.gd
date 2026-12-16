@@ -61,5 +61,9 @@ func _init() -> void:
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16")
 		== "▶ Ad: 10 min boost, full can + half tend +1 💎 shards (2 left today)",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16"))
+	var rf := AdRewards.claim(s3, "farm_fishing", "farm", "f1", 500000, "2026-12-16", true)
+	check("fishing boost grants 1800s plus shard",
+		rf["ok"] and rf["currency"] == "fishing_boost"
+		and rf["amount"] == 1800 and rf["shards"] == 1, rf)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

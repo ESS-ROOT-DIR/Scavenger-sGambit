@@ -17,6 +17,9 @@ claims left today before any tap:
   Water can stays full for ten minutes with the real count
   cached in meta and restored at expiry; tend time cut 50%
   from seasonal base, never stacked past half base.
+- Farm fishing boost: `▶ Ad: 30 min fishing` (2/day, 1h
+  cooldown). Max bite wait cut 50%, 30s cap to 15s before
+  rod and bait multipliers.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
   decided. Nothing inside a live match, nothing on death.
@@ -27,7 +30,7 @@ claims left today before any tap:
 Ad gems total 44/day max, under one good match of placement
 payouts. Generous rewards stay soft (gold). Grants are gold or
 gems plus a small shard trickle (farm hooks +1, results +2,
-20/day max; charter rule 3 amended 2026-12-16): never power,
+22/day max; charter rule 3 amended 2026-12-16): never power,
 never friendship,
 never farm speed-ups (charter rules 1-5).
 

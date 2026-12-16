@@ -9,7 +9,7 @@ built under, and the test suite enforces them.
    Real money buys looks and small conveniences, never progress.
 3. Soul Shards are earned only and never sold. No offer or pack
    grants them. One capped exception (Micheal 2026-12-16):
-   rewarded ads grant a small shard trickle, 20/day max.
+   rewarded ads grant a small shard trickle, 22/day max.
 4. The farm is for relaxing. We never sell speed-ups, never sell
    offline-growth caps, never put a timer between you and your plants.
 5. Friendship is never for sale. No buying hearts, gifts, or rival favor.
