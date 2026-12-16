@@ -57,6 +57,25 @@ func _show_menu() -> void:
 	var endless := _btn("✨ Endless ✨", true)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
+	var diffs := VBoxContainer.new()
+	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	diffs.position = Vector2(-384, 24)
+	diffs.add_theme_constant_override("separation", 12)
+	add_child(diffs)
+	for di in 4:
+		var unlocked: bool = _meta.difficulty_unlocked(di)
+		var db := _btn(Meta.DIFFICULTY_NAMES[di], true)
+		db.custom_minimum_size = Vector2(0, 64)
+		db.size_flags_horizontal = Control.SIZE_SHRINK_END
+		if not unlocked:
+			db.icon = load("res://assets/icons/lock.png")
+		db.disabled = not unlocked
+		db.pressed.connect(func() -> void:
+			_meta.difficulty = di
+			_meta.save_meta()
+			diffs.queue_free()
+			_show_menu())
+		diffs.add_child(db)
 	var back := _btn("Back")
 	back.custom_minimum_size = Vector2(0, 64)
 	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)

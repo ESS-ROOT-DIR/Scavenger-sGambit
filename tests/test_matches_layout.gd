@@ -21,6 +21,8 @@ func _init() -> void:
 		"seed random never 000001": src.contains("randi_range(100000,"),
 		"acts endless side by side": src.contains("HBoxContainer"),
 		"back bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
+		"difficulty gold top right menu": src.contains("PRESET_TOP_RIGHT"),
+		"same class screen acts endless": src.contains("_show_classes(false)") and src.contains("_show_classes(true)"),
 	}
 	var fails := 0
 	for name in checks:

@@ -50,14 +50,17 @@ func _init() -> void:
 
 	# All three settings surfaces carry the fat bar.
 	var settings: Control = SettingsUI.new()
+	settings.size = Vector2(1280, 720)
 	root.add_child(settings)
 	settings.bind(SettingsRes.new())
 	settings.open()
 	var keyboard: Control = BindingsUI.new()
+	keyboard.size = Vector2(1280, 720)
 	root.add_child(keyboard)
 	keyboard.bind(Bindings.new())
 	keyboard.open()
 	var gamepad: Control = GamepadBindingsUI.new()
+	gamepad.size = Vector2(1280, 720)
 	root.add_child(gamepad)
 	gamepad.bind(GamepadLayout.new())
 	gamepad.open()
@@ -69,6 +72,15 @@ func _init() -> void:
 		check(pair[0] + " bar exists", b != null)
 		check(pair[0] + " bar fat 48",
 			b != null and b.custom_minimum_size.x == 48.0)
+		# Scrolling really moves this surface's content.
+		var sc: ScrollContainer = null
+		for child in pair[1].find_children("*", "ScrollContainer", true, false):
+			sc = child
+		if sc != null and b != null and b.max_value > 50.0:
+			b.value = 120.0
+			await process_frame
+			check(pair[0] + " scroll moves content", sc.scroll_vertical >= 100)
+			b.value = 0.0
 
 	print("test_fat_scrollbar: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)
