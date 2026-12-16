@@ -510,22 +510,22 @@ func _build_hoe() -> void:
 	hoe.visible = false
 	var handle := MeshInstance3D.new()
 	var handle_mesh := CylinderMesh.new()
-	handle_mesh.top_radius = 0.035
-	handle_mesh.bottom_radius = 0.045
-	handle_mesh.height = 1.5
+	handle_mesh.top_radius = 0.05
+	handle_mesh.bottom_radius = 0.06
+	handle_mesh.height = 1.9
 	handle.mesh = handle_mesh
 	handle.material_override = Textures.material(
 		"bark", Color(0.55, 0.38, 0.2), 0.8)
-	handle.position = Vector3(0, -0.55, 0)
+	handle.position = Vector3(0, -0.7, 0)
 	hoe.add_child(handle)
 	var blade := MeshInstance3D.new()
 	var blade_mesh := BoxMesh.new()
-	blade_mesh.size = Vector3(0.42, 0.3, 0.06)
+	blade_mesh.size = Vector3(0.55, 0.38, 0.07)
 	blade.mesh = blade_mesh
 	blade.material_override = Textures.material(
 		"metal", Color(0.6, 0.62, 0.68), 0.8)
-	blade.position = Vector3(0, -1.32, 0.14)
-	blade.rotation.x = 0.5
+	blade.position = Vector3(0, -1.68, -0.16)
+	blade.rotation.x = -0.5
 	hoe.add_child(blade)
 	add_child(hoe)
 
@@ -567,10 +567,13 @@ func _update_tend(delta: float) -> void:
 	tend_t += delta
 	hud_hoe.value = tend_t
 	var swing := sin(tend_t * 2.5)
-	hoe.position = player.position + Vector3(0, 1.55, 0) \
-		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55 \
-		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.38
-	hoe.rotation = Vector3(-0.5 + swing * 0.75, player.facing_yaw, 0)
+	# Hoe lives in front of the player, blade far toward the
+	# plot, pulling back toward him. Positive rotation.x sends
+	# the blade forward; negative dragged it through his body.
+	hoe.position = player.position + Vector3(0, 1.45, 0) \
+		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.8 \
+		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.55
+	hoe.rotation = Vector3(0.65 + swing * 0.5, player.facing_yaw, 0)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
 		tend_plot = -1

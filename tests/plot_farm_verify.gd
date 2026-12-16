@@ -98,11 +98,11 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "half"
 		and int(farm.meta.farm_plots[0].get("tend_cuts", 0)) == 4,
 		farm.meta.farm_plots[0])
-	farm._on_button("Use")
-	farm._update_tend(31.0)
 	check("bar fill grows with tend cuts",
 		farm.timer_bars[0]["fill"].scale.x > 1.0,
 		farm.timer_bars[0]["fill"].scale.x)
+	farm._on_button("Use")
+	farm._update_tend(31.0)
 	check("fifth tend finishes clock to full",
 		farm.meta.farm_plots[0].state == "full",
 		farm.meta.farm_plots[0])
