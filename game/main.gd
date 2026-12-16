@@ -126,6 +126,7 @@ var _portal_open := false
 var _run_over := false
 var _gambit: Dictionary = {}
 var _extracted := false
+var _meat_hot_left := 0.0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
@@ -213,6 +214,7 @@ const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const CritTable := preload("res://game/crit_table.gd")
+const HealRules := preload("res://game/heal_rules.gd")
 const GambitOutcome := preload("res://game/gambit_outcome.gd")
 const Gambit := preload("res://game/gambit.gd")
 
@@ -1183,6 +1185,8 @@ func _process(delta: float) -> void:
 		get_tree().paused = want_paused
 		if not want_paused:
 			_player.facing_yaw = _cam_yaw
+	if not want_paused:
+		_tick_meat_hot(delta)
 	if _hotbar:
 		_hotbar.visible = not want_paused and _started
 	if _hud:
@@ -1912,6 +1916,8 @@ func _toggle_bag_panel() -> void:
 	_open_panel("Bag", "bag")
 	for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
 		_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
+	_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), _bag.count("bandage") > 0, _use_bandage)
+	_panel_button("Eat cooked meat: 50%% heal over 12s (x%d)" % _bag.count("cooked_meat"), _bag.count("cooked_meat") > 0, _use_cooked_meat)
 
 func _toggle_use_panel() -> void:
 	if _panel.visible and _panel_id == "use":
@@ -2015,10 +2021,26 @@ func _use_bandage() -> void:
 	if _bag.remove("bandage", 1):
 		var heal_mult := 1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0)
 		_player_health.health = minf(_max_health,
-		_player_health.health + _max_health * 0.2 * heal_mult)
+		_player_health.health + HealRules.bandage_heal(_max_health, heal_mult))
 		_health = _player_health.health
-		_show_toast("Bandaged.")
+		_show_toast("Bandaged +20%.")
 	_panel.visible = false
+
+func _use_cooked_meat() -> void:
+	if _bag.remove("cooked_meat", 1):
+		_meat_hot_left = HealRules.MEAT_SECONDS
+		_show_toast("Eating: 50% heal over 12s.")
+	_panel.visible = false
+
+func _tick_meat_hot(delta: float) -> void:
+	if _meat_hot_left <= 0.0 or _run_over:
+		return
+	var step := minf(delta, _meat_hot_left)
+	_meat_hot_left -= step
+	var heal_mult := 1.0 + _effect("heal_mult")
+	_player_health.health = minf(_max_health,
+		_player_health.health + HealRules.meat_tick(_max_health, step, heal_mult))
+	_health = _player_health.health
 
 func _effect(name: String) -> float:
 	var total: float = _skill_tree.effect_total(name)
