@@ -204,6 +204,14 @@ func _burst_at(at: Vector3, color: Color, amount: int, speed: float) -> void:
 func _muzzle_flash() -> void:
 	_burst_at(global_position, trail_color(_visual_kind), 8, 2.5)
 
+## Distance from a point to a segment. Pure, pin-testable.
+static func segment_distance(point: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var t := 0.0
+	if ab.length_squared() > 0.0001:
+		t = clampf((point - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return point.distance_to(a + ab * t)
+
 func _physics_process(delta: float) -> void:
 	_pulse += delta
 	if _spin_node != null and _visual_kind == "chakram":
@@ -222,6 +230,27 @@ func _physics_process(delta: float) -> void:
 			health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
 		queue_free()
 		return
+	# Vertical tolerance: a thin ray threads under/over a flying
+	# bat whose capsule center sits off the aim line. Bodies with
+	# Health within 1.0m of the swept segment count as hit.
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.1
+	var shape_query := PhysicsShapeQueryParameters3D.new()
+	shape_query.shape = sphere
+	shape_query.transform = Transform3D(Basis(), next)
+	shape_query.collision_mask = 0xFFFFFFFF
+	shape_query.exclude = _exclude
+	for hit in get_world_3d().direct_space_state.intersect_shape(shape_query, 8):
+		var body: Node3D = hit.collider
+		var body_health: Node = body.get_node_or_null("Health")
+		if body_health == null or (_team != "" and body_health.team == _team):
+			continue
+		if segment_distance(body.global_position + Vector3(0, 0.6, 0),
+				global_position, next) <= 1.0:
+			_burst_at(next, trail_color(_visual_kind), 12, 3.5)
+			body_health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
+			queue_free()
+			return
 	global_position = next
 	if _velocity.length() > 0.1 and absf(_velocity.normalized().y) < 0.99:
 		look_at(next + _velocity)

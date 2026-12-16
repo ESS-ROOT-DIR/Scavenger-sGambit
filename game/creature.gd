@@ -104,7 +104,7 @@ func setup(creature_kind: String) -> void:
 ## Bat flight height above ground: roost high by day (brain off),
 ## hunt low at dusk/night (brain on). Main toggles brain by phase.
 static func bat_flight_height(hunting: bool) -> float:
-	return 1.6 if hunting else 5.0
+	return 1.2 if hunting else 5.0
 
 func _process(delta: float) -> void:
 	if kind == "bat":
