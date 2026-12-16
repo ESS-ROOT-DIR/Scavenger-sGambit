@@ -29,7 +29,7 @@ func _init() -> void:
 	check("dev impression rejected outside dev mode", not r["ok"], r)
 	r = AdRewards.claim(s, "farm_gold", "farm", "dev:x", 200000, "2026-12-16", true)
 	check("dev click grants through same gate",
-		r["ok"] and r["amount"] == 250, r)
+		r["ok"] and r["amount"] == 25, r)
 	r = AdRewards.claim(s, "farm_gold", "farm", "imp9", 150000, "2026-12-16")
 	check("clock rollback rejects", not r["ok"], r)
 	# Daily cap: results_gems cap 3, no cooldown.
@@ -50,7 +50,7 @@ func _init() -> void:
 	check("all placements charter-clean", charter_ok)
 	check("button states exact reward and left",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16")
-		== "▶ Ad: +500 🪙 gold +2 💎 shards (3 left today)",
+		== "▶ Ad: +50 🪙 gold +2 💎 shards (3 left today)",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

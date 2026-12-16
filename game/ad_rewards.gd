@@ -18,11 +18,11 @@ extends RefCounted
 ## the client half and never grants on its own say-so in release.
 
 const PLACEMENTS := {
-	"farm_gold": {"context": "farm", "currency": "gold", "amount": 250, "shards": 1,
+	"farm_gold": {"context": "farm", "currency": "gold", "amount": 25, "shards": 1,
 		"daily_cap": 3, "cooldown_sec": 3600},
 	"farm_gems": {"context": "farm", "currency": "gems", "amount": 10, "shards": 1,
 		"daily_cap": 2, "cooldown_sec": 3600},
-	"results_gold": {"context": "results", "currency": "gold", "amount": 500, "shards": 2,
+	"results_gold": {"context": "results", "currency": "gold", "amount": 50, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},
 	"results_gems": {"context": "results", "currency": "gems", "amount": 8, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},

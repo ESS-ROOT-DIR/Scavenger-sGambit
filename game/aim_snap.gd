@@ -28,7 +28,11 @@ const SNAP_PROJECTILE_DOT := 0.866  # cos 30 deg
 const SNAP_MELEE_DOT := 0.643  # cos 50 deg
 const MOUSE_DOT := 0.9976  # cos 4 deg
 const LEAD_FACTOR := 0.5
-const LEAD_CAP := 1.2
+## Tiny means tiny (Micheal): 1.2m cap bent bow aim 0.116 off
+## axis at 10m against a strafing rival, scaffold pin red.
+## 0.35m keeps aim forward; projectile segment tolerance 1.0m
+## covers the rest.
+const LEAD_CAP := 0.35
 ## Angle-weighted score shrinks distances (dead ahead 0.35x),
 ## so melee rival bonus is 0.2 here to match AimCone's effective
 ## 0.5 unweighted: bat in face still beats far rival.

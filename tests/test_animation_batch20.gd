@@ -39,5 +39,13 @@ func _init() -> void:
 	check("aimsnap melee bat still beats rival",
 		AimSnap.select("touch", origin, forward, 2.2,
 			[bat, rival_melee], [rival_melee], true) == bat)
+	var bow: Resource = load("res://data/weapons/bow.tres")
+	var strafing := CharacterBody3D.new()
+	strafing.velocity = Vector3(-5.6, 0, 0)
+	strafing.global_position = Vector3(0, 0, -10)
+	root.add_child(strafing)
+	var lead: Vector3 = AimSnap.lead_offset("touch", origin, strafing, bow)
+	check("bow lead tiny capped", lead.length() <= 0.35, lead)
+	check("bow lead keeps aim forward", absf(lead.x) / 10.0 < 0.1, lead)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
