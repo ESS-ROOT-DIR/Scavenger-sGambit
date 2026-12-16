@@ -47,6 +47,20 @@ static func weather_for(world_seed: int, day: int, season: String = "") -> Strin
 			return kind
 	return "clear"
 
+## Game runs its own schedule, starts morning (Micheal): first
+## launch maps to 08:00 game time whatever the real clock says,
+## then advances 1:1 with real time from there.
+const GAME_MORNING_HOUR := 8
+static func game_unix(real_now: int, start_unix: int) -> int:
+	if start_unix <= 0:
+		return real_now
+	var start_day := day_index(start_unix) * DAY_SEC
+	return start_day + GAME_MORNING_HOUR * 3600 + (real_now - start_unix)
+
+static func game_hour(real_now: int, start_unix: int) -> float:
+	var g := game_unix(real_now, start_unix)
+	return float(g % DAY_SEC) / 3600.0
+
 ## Rain is a shower, not a 24h state: a rain day carries a seeded
 ## window of 3-10 hours. Bonus accrues per rain hour overlapped,
 ## so a week of rain is many small credits, never one weird lump,

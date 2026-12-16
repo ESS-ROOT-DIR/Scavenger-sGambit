@@ -39,7 +39,8 @@ func tend_seconds() -> float:
 	# speeds or slows the tend. Spring rain flies, winter storm drags.
 	# Normalized to spring clear day: normal hoe exactly 30s
 	# in spring sun; rain speeds it, winter storm drags it.
-	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, phase)
+	# Night never affects hoeing (Micheal): phase excluded.
+	var rate := clampf(Growth.rate(FarmWeather.season_of_day(farm_day), weather, "day")
 		/ Growth.rate("spring", "clear", "day"), 0.5, 2.0)
 	return minf(base / rate, 45.0)
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
@@ -107,10 +108,10 @@ func _ready() -> void:
 	if meta.season_start_unix <= 0:
 		meta.season_start_unix = now
 	SeasonClock.set_spring_start(meta.season_start_unix)
-	farm_day = FarmWeather.day_index(now)
+	var game_now := FarmWeather.game_unix(now, meta.season_start_unix)
+	farm_day = FarmWeather.day_index(game_now)
 	weather = FarmWeather.weather_for(meta.world_seed, farm_day)
-	var clock := Time.get_time_dict_from_system()
-	var hour := float(clock.hour) + float(clock.minute) / 60.0
+	var hour := FarmWeather.game_hour(now, meta.season_start_unix)
 	phase = FarmWeather.phase_of(hour)
 	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
 		FarmWeather.weather_for(meta.world_seed, farm_day + 1))
@@ -147,6 +148,7 @@ func _apply_weather_to_plots() -> void:
 	var pested := 0
 	var rain_boosted := 0.0
 	var now_unix := int(Time.get_unix_time_from_system())
+	var game_now := FarmWeather.game_unix(now_unix, meta.season_start_unix)
 	for i in meta.farm_plots.size():
 		var plot: Dictionary = meta.farm_plots[i]
 		# Rain bonus by the hour, offline included: a rain day is
@@ -157,14 +159,15 @@ func _apply_weather_to_plots() -> void:
 			var from_unix := maxi(int(plot.get("half_at", now_unix)),
 				int(plot.get("rain_credited_unix", 0)))
 			var hours := FarmWeather.rain_hours_between(
-				int(meta.world_seed), from_unix, now_unix)
+				int(meta.world_seed),
+				FarmWeather.game_unix(from_unix, meta.season_start_unix), game_now)
 			var bonus := minf(float(plot.get("rain_bonus", 0.0))
 				+ hours * PlotStages.RAIN_CUT_PER_HOUR, PlotStages.RAIN_CUT_CAP)
 			rain_boosted += bonus - float(plot.get("rain_bonus", 0.0))
 			plot["rain_bonus"] = bonus
 			plot["rain_credited_unix"] = now_unix
 		if str(plot.state) == "seeded" and FarmWeather.rain_hours_between(
-				int(meta.world_seed), farm_day * FarmWeather.DAY_SEC, now_unix) > 0.0:
+				int(meta.world_seed), farm_day * FarmWeather.DAY_SEC, game_now) > 0.0:
 			plot.state = "watered"
 			plot["watered"] = true
 			watered += 1
@@ -907,8 +910,8 @@ func _process(delta: float) -> void:
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
 		_calendar_minute = minute
-		var t := Time.get_time_dict_from_system()
-		phase = FarmWeather.phase_of(float(t.hour) + float(t.minute) / 60.0)
+		phase = FarmWeather.phase_of(FarmWeather.game_hour(
+			int(Time.get_unix_time_from_system()), meta.season_start_unix))
 		if status and _last_say != "":
 			_say(_last_say)
 	if pond != null and pond.state() != "idle":
@@ -987,8 +990,9 @@ const WEATHER_ICONS := {"clear": "🌤️", "rain": "🌧️", "fog": "🌫️",
 ## Farm calendar: season, month, day, clock, phase icon, weather.
 func _calendar_line() -> String:
 	var now := int(Time.get_unix_time_from_system())
-	var clock := SeasonClock.at(now)
-	var t := Time.get_time_dict_from_system()
+	var game_now := FarmWeather.game_unix(now, meta.season_start_unix)
+	var clock := SeasonClock.at(game_now)
+	var t := Time.get_datetime_dict_from_unix_time(game_now)
 	return "%s %s · Day %d · %02d:%02d %s %s · %s %s · Mail %d" % [
 		str(clock.season).capitalize(), clock.month_name,
 		int(clock.day_in_season), int(t.hour), int(t.minute),
@@ -1169,7 +1173,7 @@ func _on_button(kind: String) -> void:
 					plot["rain_credited_day"] = -1
 					plot["grow_span"] = PlotStages.HALF_GROW_SECONDS / 2
 					_say("Planted plot %d. Sprinkler and auto tender on it: 12h clock running." % (i + 1))
-				elif FarmWeather.is_raining_at(int(meta.world_seed), int(Time.get_unix_time_from_system())):
+				elif FarmWeather.is_raining_at(int(meta.world_seed), FarmWeather.game_unix(int(Time.get_unix_time_from_system()), meta.season_start_unix)):
 					# Planting in the rain: sky waters it, stage up.
 					plot.state = PlotStages.advance("seeded", "water")
 					plot["watered"] = true
