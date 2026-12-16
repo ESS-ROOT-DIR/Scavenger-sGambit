@@ -346,7 +346,7 @@ func _ready() -> void:
 	_gem_hud.anchor_right = 1.0
 	_gem_hud.offset_left = -166
 	_gem_hud.offset_right = -16
-	_gem_hud.offset_top = 172
+	_gem_hud.offset_top = 118
 	_gem_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gem_hud.add_theme_font_size_override("font_size", 26)
 	_gem_hud.add_theme_color_override("font_color", Color(0.78, 0.45, 1.0))
