@@ -2226,7 +2226,7 @@ func _action_label() -> String:
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		return "BOOT"
 	if player.position.distance_to(mailbox_pos) < 2.5:
-		return "READ"
+		return "READ | SEND"
 	var ctx := PondContext.context_at(player.position, layout)
 	if ctx == "dock":
 		return "CAST"

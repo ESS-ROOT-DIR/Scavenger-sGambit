@@ -27,7 +27,7 @@ var interact_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
 var profile := "match"
 ## Farm Action task label, set by farm each frame.
-var action_label := "Action"
+var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
 
