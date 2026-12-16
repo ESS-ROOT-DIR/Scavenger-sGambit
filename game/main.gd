@@ -217,6 +217,7 @@ const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "hea
 const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 # Skill level gates for this game, keyed by skill id, never title:
 # a rename must not silently drop a gate. Unlisted skills open at 1.
+const SkillMatrix := preload("res://game/skill_matrix.gd")
 const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
@@ -1832,7 +1833,7 @@ func _toggle_skill_panel() -> void:
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
 	_open_panel("Skills  (points: %d) - unbought first" % _skill_tree.points, "skill")
-	var skills: Array = _skill_tree.available()
+	var skills: Array = _skill_tree.available().filter(func(sk): return SkillMatrix.allowed(_class_id, str(sk.id)))
 	skills.sort_custom(func(a: Resource, b: Resource) -> bool:
 		return not _skill_tree.is_unlocked(a.id) and _skill_tree.is_unlocked(b.id))
 	var owned_header_done := false
@@ -1850,7 +1851,7 @@ func _toggle_skill_panel() -> void:
 	_panel_close()
 
 func _skill_gate(skill: Resource) -> int:
-	return HeroLevelGates.gate_for(str(skill.id))
+	return SkillMatrix.level_for(str(skill.id))
 
 ## Lit means act: a point banked for a gated skill is not ready.
 func _skill_ready() -> bool:
