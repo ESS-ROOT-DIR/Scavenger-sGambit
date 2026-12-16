@@ -65,6 +65,7 @@ func _ready() -> void:
 	_quality.add_item("Maximum quality", 2)
 	qrow.add_child(_quality)
 	var drow := HBoxContainer.new()
+	drow.visible = false
 	box.add_child(drow)
 	var dlabel := Label.new()
 	dlabel.text = "Difficulty"
