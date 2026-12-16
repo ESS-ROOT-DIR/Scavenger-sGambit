@@ -89,6 +89,15 @@ func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 	if w.mode == "melee":
 		_swing_side = -_swing_side
 		var delay := contact_delay(w)
+		# Stab weapons thrust, they do not swoosh: no arc VFX and
+		# damage arc is narrow (dagger arc_degrees 35, not 100).
+		if str(w.get("title")) in ["Dagger"]:
+			if delay <= 0.0:
+				_melee(direction, w, scale)
+			else:
+				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale})
+			attacked.emit(w)
+			return
 		var arc: Node3D = MeleeArc.new()
 		arc.name = "MeleeArc"
 		arc.setup(w, direction, _swing_side, delay + 0.1)

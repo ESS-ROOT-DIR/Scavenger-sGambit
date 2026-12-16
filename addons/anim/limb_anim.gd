@@ -193,8 +193,13 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles[arm] = 1.6 * hit
 				push[arm] = -0.2 * hit
 			"stab":
-				angles["ArmR"] = 1.5 * hit
-				push["ArmR"] = -0.35 * hit
+				# Thrust, not swing: arm snaps to horizontal, pushes
+				# straight forward, retracts. No arc in the motion.
+				var thrust: float = ease.call(minf(p / 0.35, 1.0)) \
+					* (1.0 - ease.call(clampf((p - 0.55) / 0.45, 0.0, 1.0)))
+				angles["ArmR"] = PI * 0.5 * thrust
+				push["ArmR"] = -0.45 * thrust
+				angles["Head"] = 0.15 * thrust
 			"chop":
 				# Windup, strike, eased recovery to neutral: no snap
 				# from 0.3 back to walk at p=1.

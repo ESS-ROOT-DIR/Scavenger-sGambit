@@ -10,6 +10,7 @@ kind = "slash"
 damage = 6.0
 cooldown = 0.10
 reach = 1.8
+arc_degrees = 35.0
 knockback = 1.0
 back_attack_mult = 6.0
 preferred = true
