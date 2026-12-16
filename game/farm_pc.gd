@@ -5,10 +5,16 @@ extends Node3D
 ## RUN launches the cartridge in the arcade runner with
 ## touch controls, BACK returns game -> terminal -> farm.
 ##
+## The PC is hidden until acquired (epic friend gift):
+## before that the desk holds only the empty ghost slot,
+## no interactable, no prompt, terminal unreachable.
+## acquire() reveals it when the gift lands.
+##
 ## One call from farm.gd when it wires the interior:
 ##   var pc := FarmPc.new()
 ##   add_child(pc)
-##   pc.setup(interior_refs, owned_cart_ids, free_play)
+##   pc.setup(interior_refs, owned_cart_ids, free_play,
+##       meta.has_home_pc)
 ## setup(null, ...) builds its own interior for the demo
 ## scene game/farm_pc.tscn. farm.gd itself is Claude's
 ## lane; nothing here edits it.
@@ -16,6 +22,7 @@ extends Node3D
 signal pc_opened
 signal pc_closed
 signal game_launched(game_id: String)
+signal pc_acquired
 
 const Interior := preload(
 	"res://game/farm_interior_visuals.gd")
@@ -35,6 +42,7 @@ var owned_ids: Array = []
 var free_play := false
 var players := 1
 var ai_partner := true
+var acquired := false
 
 var _interior: Dictionary
 var _interactable: Node3D
@@ -47,17 +55,20 @@ var _prev_frame: Dictionary
 var _prev_frame2: Dictionary
 
 func setup(interior_refs: Variant = null,
-		p_owned: Array = [], p_free_play := false) -> void:
+		p_owned: Array = [], p_free_play := false,
+		p_acquired := false) -> void:
 	if _interactable != null:
 		return
 	owned_ids = p_owned
 	free_play = p_free_play
+	acquired = p_acquired
 	if interior_refs is Dictionary \
 			and not interior_refs.is_empty():
 		_interior = interior_refs
 	else:
 		_interior = Interior.build(self,
-			{"pc_state": "installed", "phase": "night"})
+			{"pc_state": "installed" if acquired
+				else "empty", "phase": "night"})
 	_make_screen_green()
 	_interactable = Interactable.new()
 	_interactable.name = "PcInteractable"
@@ -75,6 +86,7 @@ func setup(interior_refs: Variant = null,
 	_prompt.font_size = 48
 	_prompt.modulate = Color(0.45, 1.0, 0.55)
 	add_child(_prompt)
+	_apply_acquired()
 	_bindings = Bindings.new()
 	_bindings.load_bindings()
 	_prev_frame = ArcadeInput.empty_frame()
@@ -114,8 +126,34 @@ func _build_overlays() -> void:
 	_terminal.launch_requested.connect(launch_game)
 	_terminal.closed.connect(_on_terminal_closed)
 
+## Hidden until acquired: no prompt, no interact, and the
+## interactable leaves the group so farm scans skip it.
+func _apply_acquired() -> void:
+	if _prompt:
+		_prompt.visible = acquired and mode == "farm"
+	if _interactable:
+		_interactable.visible = acquired
+		if acquired:
+			_interactable.add_to_group("interactables")
+		else:
+			_interactable.remove_from_group("interactables")
+
+## The gift lands: swap the ghost slot for the real PC.
+func acquire() -> void:
+	if acquired:
+		return
+	acquired = true
+	var old_root: Node = _interior.get("root")
+	if old_root:
+		old_root.queue_free()
+	_interior = Interior.build(self,
+		{"pc_state": "installed", "phase": "night"})
+	_make_screen_green()
+	_apply_acquired()
+	pc_acquired.emit()
+
 func open_terminal() -> void:
-	if mode != "farm":
+	if mode != "farm" or not acquired:
 		return
 	mode = "terminal"
 	_prompt.visible = false
@@ -168,7 +206,8 @@ func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
 		clampi(dir.y, -1, 1))
 	out["axis"] = Vector2(out["dir"])
 	for key in ["a", "b", "a_pressed", "b_pressed",
-			"start", "pause"]:
+			"start", "start_pressed", "select",
+			"select_pressed", "pause"]:
 		out[key] = bool(a.get(key, false)) \
 			or bool(b.get(key, false))
 	return out
@@ -203,4 +242,4 @@ func _ready() -> void:
 	# Demo scene entry; farm.gd calls setup() itself with
 	# the real interior and owned cartridges.
 	if _interactable == null:
-		setup(null, [], true)
+		setup(null, [], true, true)

@@ -1,6 +1,7 @@
 extends Control
-## Touch controls for cartridges: d-pad bottom-left, A/B
-## bottom-right, BACK top-right. Produces the canonical
+## Touch controls for cartridges: d-pad bottom-left,
+## SELECT/START bottom middle, A/B bottom-right,
+## BACK top-right. Produces the canonical
 ## arcade frame with pressed edges, same shape bindings
 ## produce, so sims cannot tell hands from keys. Mouse
 ## works through touch emulation. Pattern follows
@@ -18,8 +19,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prev = ArcadeInput.empty_frame()
 
-func buttons() -> Dictionary:
-	var s := get_viewport_rect().size
+func buttons(view_size := Vector2.ZERO) -> Dictionary:
+	var s := view_size if view_size != Vector2.ZERO \
+		else get_viewport_rect().size
 	var r := clampf(minf(s.x, s.y) * 0.075, 34.0, 64.0)
 	var pad := Vector2(r * 2.6, s.y - r * 2.6)
 	return {
@@ -27,6 +29,10 @@ func buttons() -> Dictionary:
 		"down": [pad + Vector2(0, r * 1.5), r],
 		"left": [pad + Vector2(-r * 1.5, 0), r],
 		"right": [pad + Vector2(r * 1.5, 0), r],
+		"select": [Vector2(s.x * 0.5 - r * 1.5,
+			s.y - r * 1.3), r * 0.85],
+		"start": [Vector2(s.x * 0.5 + r * 1.5,
+			s.y - r * 1.3), r * 0.85],
 		"b": [Vector2(s.x - r * 3.4, s.y - r * 1.8), r * 1.15],
 		"a": [Vector2(s.x - r * 1.7, s.y - r * 3.2), r * 1.15],
 		"back": [Vector2(s.x - r * 1.4, r * 1.4), r * 0.8],
@@ -50,7 +56,7 @@ func _draw() -> void:
 			"back": "BACK"}.get(name, name)
 		draw_string(font, at + Vector2(-r, 8), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2,
-			18 if name == "back" else 24,
+			15 if name in ["back", "select", "start"] else 24,
 			Color(1, 1, 1, 0.9))
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,6 +90,8 @@ func frame() -> Dictionary:
 		"left": "left" in names, "right": "right" in names,
 		"up": "up" in names, "down": "down" in names,
 		"a": "a" in names, "b": "b" in names,
+		"select": "select" in names,
+		"start": "start" in names,
 		"axis": Vector2(
 			(1.0 if "right" in names else 0.0)
 				- (1.0 if "left" in names else 0.0),

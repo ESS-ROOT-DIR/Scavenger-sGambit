@@ -3,8 +3,10 @@ extends Control
 ## Draws pc_terminal.render() lines in phosphor green with
 ## scanlines and a soft glow, flashing C:\> cursor included
 ## in the text. Touch: tap a row to select, tap again or
-## RUN to play, BACK leaves. Keys: E/D or arrows, Enter,
-## Esc. Mouse works through touch emulation.
+## RUN to play, BACK leaves. Arrow keys move, typing
+## filters the list, Enter runs, Esc leaves. Mock
+## on-screen keyboard along the bottom for touch; mouse
+## works through touch emulation.
 
 signal launch_requested(game_id: String)
 signal closed
@@ -20,6 +22,12 @@ const MARGIN := Vector2(48, 40)
 var state: Dictionary
 var _time := 0.0
 var _buttons: Array = []  # {rect, label, action}
+const KEY_ROWS := [
+	["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+	["A", "S", "D", "F", "G", "H", "J", "K", "L", "BKSP"],
+	["Z", "X", "C", "V", "B", "N", "M", "_", "▲", "▼"],
+	["ESC", "SPACE", "ENTER"],
+]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,7 +56,7 @@ func _row_rects() -> Array:
 	var size := _font_size()
 	var line_h := LINE_H * float(size) / 20.0
 	var first := Terminal.BOOT_LINES.size()
-	for i in state["entries"].size():
+	for i in Terminal.visible_entries(state).size():
 		out.append(Rect2(MARGIN.x,
 			MARGIN.y + float(first + i) * line_h - line_h * 0.8,
 			get_viewport_rect().size.x - MARGIN.x * 2.0,
@@ -58,15 +66,27 @@ func _row_rects() -> Array:
 func _layout_buttons() -> void:
 	_buttons = []
 	var s := get_viewport_rect().size
-	var labels := [["▲", "up"], ["▼", "down"],
-		["RUN", "run"], ["BACK", "back"]]
-	var w := 120.0
-	for i in labels.size():
-		_buttons.append({
-			"rect": Rect2(s.x - MARGIN.x
-				- float(labels.size() - i) * (w + 14.0),
-				s.y - 84.0, w, 56.0),
-			"label": labels[i][0], "action": labels[i][1]})
+	var kb_h := 232.0
+	var row_h := kb_h / float(KEY_ROWS.size())
+	for r in KEY_ROWS.size():
+		var row: Array = KEY_ROWS[r]
+		var weights: Array = []
+		var total := 0.0
+		for key in row:
+			var w := 3.0 if key in ["SPACE"] else \
+				1.6 if key in ["BKSP", "ENTER", "ESC"] else 1.0
+			weights.append(w)
+			total += w
+		var x := MARGIN.x
+		var avail := s.x - MARGIN.x * 2.0
+		for i in row.size():
+			var w := avail * float(weights[i]) / total
+			_buttons.append({
+				"rect": Rect2(x + 3.0,
+					s.y - kb_h + float(r) * row_h + 3.0,
+					w - 6.0, row_h - 6.0),
+				"label": row[i], "action": "key:" + row[i]})
+			x += w
 
 func _draw() -> void:
 	var s := get_viewport_rect().size
@@ -117,6 +137,9 @@ func _activate() -> void:
 	queue_redraw()
 
 func _do(action: String) -> void:
+	if action.begins_with("key:"):
+		_press_key(action.trim_prefix("key:"))
+		return
 	match action:
 		"up":
 			Terminal.move(state, -1)
@@ -129,6 +152,26 @@ func _do(action: String) -> void:
 			visible = false
 			closed.emit()
 			return
+	queue_redraw()
+
+func _press_key(key: String) -> void:
+	match key:
+		"BKSP":
+			Terminal.backspace(state)
+		"ENTER":
+			_activate()
+			return
+		"ESC":
+			_do("back")
+			return
+		"SPACE":
+			Terminal.type_char(state, " ")
+		"▲":
+			Terminal.move(state, -1)
+		"▼":
+			Terminal.move(state, 1)
+		_:
+			Terminal.type_char(state, key)
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -157,11 +200,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed \
 			and not event.echo:
 		match event.physical_keycode:
-			KEY_E, KEY_UP, KEY_W:
+			KEY_UP:
 				_do("up")
-			KEY_D, KEY_DOWN, KEY_S:
+			KEY_DOWN:
 				_do("down")
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_R:
+			KEY_ENTER, KEY_KP_ENTER:
 				_do("run")
-			KEY_ESCAPE, KEY_Q:
+			KEY_ESCAPE:
 				_do("back")
+			KEY_BACKSPACE:
+				Terminal.backspace(state)
+				queue_redraw()
+			_:
+				if event.unicode >= 32 \
+						and event.unicode < 127:
+					Terminal.type_char(state,
+						char(event.unicode))
+					queue_redraw()

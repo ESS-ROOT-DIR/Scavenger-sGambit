@@ -13,9 +13,10 @@ extends RefCounted
 ##   dir        Vector2i, each axis -1, 0, or 1
 ##   axis       Vector2, -1..1, for paddle / stick profiles
 ##   a, b       action buttons held
-##   start      start / confirm held
+##   start      start / confirm held (bottom middle)
+##   select     select held (bottom middle, beside start)
 ##   pause      pause held
-##   a_pressed, b_pressed, start_pressed, pause_pressed,
+##   a_pressed, b_pressed, start_pressed, select_pressed,
 ##   dir_changed  edge events vs the previous frame
 
 const DEADZONE := 0.25
@@ -23,9 +24,11 @@ const BUFFER_FRAMES := 8
 
 static func empty_frame() -> Dictionary:
 	return {"dir": Vector2i.ZERO, "axis": Vector2.ZERO,
-		"a": false, "b": false, "start": false, "pause": false,
+		"a": false, "b": false, "start": false, "select": false,
+		"pause": false,
 		"a_pressed": false, "b_pressed": false,
-		"start_pressed": false, "pause_pressed": false,
+		"start_pressed": false, "select_pressed": false,
+		"pause_pressed": false,
 		"dir_changed": false}
 
 ## raw keys, all optional bools unless noted:
@@ -69,6 +72,7 @@ static func normalize(raw: Dictionary) -> Dictionary:
 	frame["a"] = bool(raw.get("a", false))
 	frame["b"] = bool(raw.get("b", false))
 	frame["start"] = bool(raw.get("start", false))
+	frame["select"] = bool(raw.get("select", false))
 	frame["pause"] = bool(raw.get("pause", false))
 	return frame
 
@@ -78,7 +82,7 @@ static func normalize(raw: Dictionary) -> Dictionary:
 static func with_edges(prev: Dictionary,
 		frame: Dictionary) -> Dictionary:
 	var out := frame.duplicate()
-	for key in ["a", "b", "start", "pause"]:
+	for key in ["a", "b", "start", "select", "pause"]:
 		out[key + "_pressed"] = bool(frame.get(key, false)) \
 			and not bool(prev.get(key, false))
 	out["dir_changed"] = frame.get("dir", Vector2i.ZERO) \

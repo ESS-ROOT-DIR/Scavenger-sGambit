@@ -123,3 +123,17 @@ BACK, producing the same canonical frame as bindings
 (merged with keys, P2 arrows still live). BACK chain:
 game -> terminal -> farm, prompt restored. Pins:
 `tests/test_farm_pc.gd`, 20 PASS.
+
+Update 2026-12-15 later: PC hidden until acquired. Before
+the epic gift, desk holds only the empty ghost slot, no
+interactable in the group, no prompt, terminal unreachable;
+`acquire()` swaps in the installed PC and reveals prompt.
+DOS list populates from owned cartridges only (unowned do
+not list; empty shelf reads NO CARTRIDGES FOUND. INSERT
+CARTRIDGE). Arrow keys move; typing filters by title with
+the typed text after C:\>; mock on-screen QWERTY keyboard
+along the terminal bottom (BKSP/SPACE/ENTER/ESC/arrows)
+feeds the same type_char path as physical keys. In-game
+touch layout: d-pad bottom-left, SELECT/START bottom
+middle (select added to the canonical frame with edges),
+A/B bottom-right, BACK top-right.
