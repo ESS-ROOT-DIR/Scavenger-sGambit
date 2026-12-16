@@ -21,6 +21,8 @@ var tool: Node3D
 var tool_name := ""
 var tool_t := 0.0
 var tend_plot := -1
+var tend_anchor := Vector3.ZERO
+const TEND_TOLERANCE := 2.5 ## tiny move/spin ok, farther stops
 var tend_t := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
@@ -717,6 +719,7 @@ func _update_tool(delta: float) -> void:
 ## stage advances when the bar completes. Watch it happen.
 func _start_tend(i: int) -> void:
 	tend_plot = i
+	tend_anchor = player.position
 	tend_t = 0.0
 	hoe.visible = true
 	hud_hoe.visible = true
@@ -761,6 +764,15 @@ func _swing_arms(swing: float) -> void:
 
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
+		return
+	# Tiny move or spin keeps tending; walking away stops it.
+	var drift := Vector2(player.position.x - tend_anchor.x,
+		player.position.z - tend_anchor.z).length()
+	if drift > TEND_TOLERANCE:
+		tend_plot = -1
+		hoe.visible = false
+		hud_hoe.visible = false
+		_say("Tending stopped, walked away from the plot.")
 		return
 	tend_t += delta
 	hud_hoe.value = tend_t

@@ -316,5 +316,18 @@ func _init() -> void:
 			node.pressed.emit()
 	check("dev crop click seed arrives too",
 		int(farm.meta.seed_stock["shadow_cap"]) == shadow_seeds + 1)
+	# Tend tolerance: tiny move/spin continues, far stops.
+	farm.meta.farm_plots[0] = {"state": "watered", "seed_kind": "herb", "watered": true}
+	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)
+	farm._start_tend(0)
+	farm.player.position += Vector3(0.6, 0, 0.4)
+	farm.player.facing_yaw += PI
+	farm._update_tend(0.5)
+	check("tiny move and spin keeps tending", farm.tend_plot == 0)
+	farm.player.position += Vector3(4.0, 0, 0)
+	farm._update_tend(0.5)
+	check("walking far stops tending",
+		farm.tend_plot == -1 and not farm.hoe.visible
+		and farm.meta.farm_plots[0].state == "watered")
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
