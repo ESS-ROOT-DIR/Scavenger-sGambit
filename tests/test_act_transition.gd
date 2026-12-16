@@ -12,6 +12,8 @@ func _init() -> void:
 	checks.append(main._world.get_child_count() == 0)
 	for i in 34: main._tick_act_transition(1.0) # huge hitch deltas clamped
 	checks.append(main.act == 1 and main._nodes.size() == 110)
+	print("audit world_children=", main._world.get_child_count(), " nodes=", main._nodes.size(), " creatures=", main._creatures.size(), " rivals=", main._rivals.size())
+	checks.append(main._world.get_child_count() > 0 and main._creatures.size() > 0 and main._rivals.size() == 7)
 	for i in 30: main._tick_act_transition(0.04)
 	checks.append(main._countdown_label.visible and main._countdown_label.text == "3")
 	for i in 30: main._tick_act_transition(0.04)

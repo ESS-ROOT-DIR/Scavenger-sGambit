@@ -690,7 +690,13 @@ func _tick_act_transition(delta: float) -> bool:
 	if stage != _transition_stage:
 		_transition_stage = stage
 		if stage == 1:
-			build_act(_pending_act) # hotload map + actors
+			build_act(_pending_act) # map first, actors inert
+			for rival in _rivals:
+				rival.process_mode = Node.PROCESS_MODE_DISABLED
+				if rival.brain: rival.brain.enabled = false
+			for creature in _creatures:
+				creature.process_mode = Node.PROCESS_MODE_DISABLED
+				if creature.brain: creature.brain.enabled = false
 		elif stage == 2:
 			Textures.release_stale()
 			Textures.poll_async()
@@ -698,9 +704,7 @@ func _tick_act_transition(delta: float) -> bool:
 			_cleanup_between_acts_transients_only()
 	if _countdown_label:
 		if _transition_left > 3.0:
-			_countdown_label.text = "Preparing..."
-			_countdown_label.add_theme_font_size_override("font_size", 64)
-			_countdown_label.visible = true
+			_countdown_label.visible = false
 		elif _transition_left > 0.0:
 			_countdown_label.text = str(int(ceil(_transition_left)))
 			_countdown_label.add_theme_font_size_override("font_size", 160)
@@ -713,8 +717,10 @@ func _tick_act_transition(delta: float) -> bool:
 		_transition_stage = -1
 		elapsed = 0.0
 		for rival in _rivals:
+			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			if rival.brain: rival.brain.enabled = true
 		for creature in _creatures:
+			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
 		if _countdown_label:
 			_countdown_label.visible = false
