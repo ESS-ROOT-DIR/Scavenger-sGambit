@@ -77,7 +77,7 @@ static func button_label(state: Dictionary, placement_id: String,
 			int(p["amount"]) / 60, int(p.get("shards", 0)),
 			claims_left(state, placement_id, day_key)]
 	if str(p["currency"]) == "boost":
-		return "▶ Ad: %d min boost, full can + half tend +%d 💎 shards (%d left today)" % [
+		return "▶ Ad: %d min boost, full can, water -2s + half tend +%d 💎 shards (%d left today)" % [
 			int(p["amount"]) / 60, int(p.get("shards", 0)),
 			claims_left(state, placement_id, day_key)]
 	var icon := "◆" if str(p["currency"]) == "gems" else "🪙"

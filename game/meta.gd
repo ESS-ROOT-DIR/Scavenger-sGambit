@@ -121,7 +121,12 @@ func water_can_capacity() -> int:
 	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
 
 func water_seconds() -> float:
-	return WATER_SECONDS[clampi(can_tier, 0, WATER_SECONDS.size() - 1)]
+	var seconds: float = WATER_SECONDS[clampi(can_tier, 0, WATER_SECONDS.size() - 1)]
+	if ad_boost_active():
+		# Ad boost: watering 2s faster, on top of infinite can
+		# and tend speed. Floor keeps legendary can positive.
+		seconds = maxf(0.5, seconds - 2.0)
+	return seconds
 var embers := 0
 var fertilizer := 0 ## bags; one per plot cuts grow clock 20%
 var mail: Array = []

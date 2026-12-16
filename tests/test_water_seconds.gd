@@ -11,6 +11,12 @@ func _init() -> void:
 	check(meta.water_seconds() == 8.0 and meta.water_can_capacity() == 9, "shop can 8s capacity 9")
 	meta.can_tier = 2
 	check(meta.water_seconds() == 2.0 and meta.water_can_capacity() == 36, "legendary gift can 2s capacity 36")
+	meta.can_tier = 0
+	meta.ad_boost_until = int(Time.get_unix_time_from_system()) + 600
+	check(meta.water_seconds() == 8.0, "ad boost base watering 10-2=8s")
+	meta.can_tier = 2
+	check(meta.water_seconds() == 0.5, "ad boost legendary floored 0.5s")
+	meta.ad_boost_until = 0
 	var farm = load("res://game/farm.tscn").instantiate()
 	root.add_child(farm)
 	await process_frame
