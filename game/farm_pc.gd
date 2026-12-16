@@ -241,5 +241,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ready() -> void:
 	# Demo scene entry; farm.gd calls setup() itself with
 	# the real interior and owned cartridges.
-	if _interactable == null:
+	# Only the demo scene autostarts; farm setup() owns real wiring,
+	# terminal loads hidden and stays hidden until interact.
+	if _interactable == null and get_parent() is Window:
 		setup(null, [], true, true)

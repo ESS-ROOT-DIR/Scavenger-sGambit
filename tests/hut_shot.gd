@@ -14,5 +14,5 @@ func _init() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("/tmp/hut_shot.png")
 	print("HUT SHOT pc_acquired=", farm.farm_pc.acquired,
-		" terminal_visible=", farm.farm_pc._terminal.visible)
+		" mode=", farm.farm_pc.mode)
 	quit(0)

@@ -32,7 +32,9 @@ const KEY_ROWS := [
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if state.is_empty():
-		open([], true)
+		# Hidden load: state ready, screen stays dark until open().
+		state = Terminal.new_state([], true)
+		visible = false
 
 func open(owned_ids: Array, free_play := false) -> void:
 	state = Terminal.new_state(owned_ids, free_play)
