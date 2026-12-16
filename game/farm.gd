@@ -787,13 +787,14 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		tool.add_child(spout)
 	elif name == "fishing_rod":
 		var rod := CylinderMesh.new()
-		rod.top_radius = 0.015
-		rod.bottom_radius = 0.04
-		rod.height = 2.4
+		rod.top_radius = 0.025
+		rod.bottom_radius = 0.05
+		rod.height = 2.6
 		body.mesh = rod
 		body.material_override = Textures.material("bark", Color(0.4, 0.28, 0.16), 0.8)
-		body.position = Vector3(0, 0.6, -0.6)
-		body.rotation.x = -0.7
+		# Rod axis forward, parallel to ground at rest.
+		body.position = Vector3(0, 0, -1.0)
+		body.rotation.x = PI / 2.0
 	else:
 		var pouch := SphereMesh.new()
 		pouch.radius = 0.2
@@ -832,7 +833,7 @@ func _update_tool(delta: float) -> void:
 			1.0 if holding else 0.0, delta * 2.2)
 		var bend: float = pond.session.tension / 100.0 * 0.35 \
 			if pond.state() == "reeling" else 0.0
-		tool.rotation.x = lerpf(0.85, -0.72, _pole_lift) + bend
+		tool.rotation.x = lerpf(0.0, 1.45, _pole_lift) - bend ## 0 parallel ground, 1.45 pulled up ~90
 	for arm_name in ["ArmL", "ArmR"]:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
@@ -1022,6 +1023,10 @@ func _process(delta: float) -> void:
 		if status and _last_say != "":
 			_say(_last_say)
 	if pond != null and pond.state() != "idle":
+		# Face the water, pole over the pond, never inland.
+		var pier_dir: Vector2 = layout.get("pier", {}).get(
+			"dir", Vector2(-1, 0))
+		player.facing_yaw = atan2(-pier_dir.x, -pier_dir.y)
 		if _fish_anchor == Vector3.INF:
 			_fish_anchor = player.position
 		elif player.position.distance_to(_fish_anchor) > 2.5:
@@ -1934,7 +1939,7 @@ func _animate_fishing_juice(st: String) -> void:
 			# Line starts exactly at the pole tip, follows the lift.
 			var tip := player.position + Vector3(0, 2.6, 0)
 			if tool and tool_name == "fishing_rod" and tool.visible:
-				tip = tool.global_transform * Vector3(0, 1.52, -1.37)
+				tip = tool.global_transform * Vector3(0, 0, -2.3)
 			var tension: float = pond.session.tension / 100.0 \
 				if st == "reeling" else 0.0
 			var mid := tip.lerp(bobber.position, 0.5)
