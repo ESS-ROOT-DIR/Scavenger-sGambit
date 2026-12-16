@@ -221,12 +221,12 @@ func _init() -> void:
 		and g2.set.is_empty() and not g3.granted
 		and Epic.best_rod(m.has_epic_rod, false, "twig") == "epic")
 	var hw_ladder := Epic.rod_ladder()
-	var drops := 0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 424242
+	var hw_drops := 0
+	var hw_rng := RandomNumberGenerator.new()
+	hw_rng.seed = 424242
 	for i in 200000:
-		if Epic.heartwood_harvest("heartwood", rng.randf(), false).ok:
-			drops += 1
+		if Epic.heartwood_harvest("heartwood", hw_rng.randf(), false).ok:
+			hw_drops += 1
 	check("heartwood truth: between shop and gift, seeded rate",
 		hw_ladder.heartwood.hook_bonus_ms > hw_ladder.ironwood.hook_bonus_ms
 		and hw_ladder.heartwood.hook_bonus_ms < hw_ladder.epic.hook_bonus_ms
@@ -236,8 +236,8 @@ func _init() -> void:
 			< Epic.bite_wait_mult("ironwood")
 		and Epic.bite_wait_mult("heartwood")
 			> Epic.bite_wait_mult("epic")
-		and drops >= 600 and drops <= 1400
+		and hw_drops >= 600 and hw_drops <= 1400
 		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok,
-		drops)
+		hw_drops)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -669,6 +669,10 @@ func _cleanup_between_acts() -> void:
 	for disc in _blob_shadows.duplicate():
 		_free_now(disc)
 	_blob_shadows.clear()
+	# Duplicate character bodies parented to main, not tracked.
+	for child in get_children().duplicate():
+		if child != _player and child not in _rivals and child.get_script() != null and str(child.get_script().resource_path).ends_with("rival.gd"):
+			_free_now(child)
 	# Projectiles/particles parented to main, not tracked in arrays.
 	for child in get_children().duplicate():
 		var path := ""
