@@ -91,9 +91,8 @@ func _init() -> void:
 		farm.buttons)
 	layout.set_profile("match")
 	var match_lay: Dictionary = layout.layout(land)
-	check("farm Action is attack-size, Bag/Craft small",
-		farm.buttons.interact.radius == match_lay.buttons.attack.radius
-		and farm.buttons.interact.center == match_lay.buttons.attack.center
+	check("farm Action bigger than attack, Bag/Craft small",
+		farm.buttons.interact.radius > match_lay.buttons.attack.radius
 		and farm.buttons.bag.radius == farm.buttons.crafting.radius
 		and farm.buttons.bag.radius < farm.buttons.interact.radius,
 		[farm.buttons, match_lay.buttons.attack])

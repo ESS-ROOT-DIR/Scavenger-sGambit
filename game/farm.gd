@@ -1194,6 +1194,9 @@ func _process(delta: float) -> void:
 		if pest_nodes[j]:
 			pest_nodes[j].position.y = plot_pos[j].y + 1.15 + sin(_t * 3.0 + j) * 0.07
 	_refresh_pond_prompt()
+	if touch:
+		touch.action_label = _action_label()
+		touch.queue_redraw()
 	_update_tend(delta)
 	_update_tool(delta)
 	_clock_tick += delta
@@ -2205,3 +2208,39 @@ func _pond_haptics(st: String) -> void:
 		# Hotter line, faster and harder pulses.
 		Input.vibrate_handheld(int(30.0 + tension * 0.7))
 		_haptic_t = lerpf(0.45, 0.12, tension / 100.0)
+
+## Action button names the task it will do right now.
+func _action_label() -> String:
+	if pond != null and pond.state() != "idle":
+		match pond.state():
+			"sweeping":
+				return "SET"
+			"waiting":
+				return "DRAG"
+			"bite":
+				return "SET"
+			"reeling":
+				return "REEL"
+	if farm_pc != null and farm_pc.mode == "farm" \
+			and player.position.distance_to(
+				farm_pc.to_global(farm_pc.DESK)) < 3.5:
+		return "BOOT"
+	if player.position.distance_to(mailbox_pos) < 2.5:
+		return "READ"
+	var ctx := PondContext.context_at(player.position, layout)
+	if ctx == "dock":
+		return "CAST"
+	if ctx == "water":
+		return "FILL"
+	var i := _nearest_plot()
+	if i >= 0:
+		match PlotStages.stage_for(meta.farm_plots[i]):
+			"empty":
+				return "PLANT"
+			"seeded":
+				return "WATER"
+			"watered", "half":
+				return "TEND"
+			"full":
+				return "PICK"
+	return "JUMP"

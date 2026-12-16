@@ -26,6 +26,10 @@ var attack_held := false
 var interact_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
 var profile := "match"
+## Farm Action task label, set by farm each frame.
+var action_label := "Action"
+var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
+var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
 
 var _fingers := {}  # touch index -> role
 var _finger_pos := {}
@@ -36,7 +40,7 @@ const STICK_RADIUS := 95.0
 ## Farm profile (Micheal 2026-12-16): single center Action
 ## does all use/interact; right side Bag + Crafting stacked.
 const FARM_BUTTONS := {
-	"interact": {"label": "Action", "radius": 62.0, "offset": Vector2(-240, -110)},
+	"interact": {"label": "Action", "radius": 72.0, "offset": Vector2(-250, -120)},
 	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
 	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
 }
@@ -91,9 +95,18 @@ func _draw() -> void:
 				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
 		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
 		var label: String = specs[name]["label"]
+		if profile == "farm" and name in ["bag", "crafting"]:
+			# Proper PNG art, same size both buttons.
+			var icon: Texture2D = _bag_icon if name == "bag" else _craft_icon
+			draw_texture_rect(icon,
+				Rect2(at - Vector2(r, r) * 0.92, Vector2(r, r) * 1.84),
+				false, Color(1, 1, 1, 0.75 if pressed else 1.0))
+			continue
+		if profile == "farm" and name == "interact":
+			label = action_label
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
-			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(21 * f),
-			Color(1, 1, 1, 0.92))
+			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(24 * f),
+			Color(1, 1, 1, 0.95))
 	if "move" in _fingers.values():
 		var sr := STICK_RADIUS * f
 		draw_arc(_origin, sr + 2.0 * f, 0, TAU, 40, Color(0, 0, 0, 0.45), 5.0 * f)
