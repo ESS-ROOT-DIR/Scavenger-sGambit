@@ -3634,7 +3634,7 @@ func _end_run(victory: bool) -> void:
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
 	_panel_button("Leave match - Hub", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
-	_panel_button("Restart - choose archetype/seed", true, _reset_run.bind(true))
+	_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().change_scene_to_file("res://game/matches.tscn"))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
 	# Rewarded ad hooks on the results page only, never in a live
