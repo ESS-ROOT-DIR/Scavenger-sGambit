@@ -39,6 +39,7 @@ const RelicSynergy := preload("res://game/relic_synergy.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const AimCone := preload("res://game/aim_cone.gd")
 const AimSnap := preload("res://game/aim_snap.gd")
+const AimDevice := preload("res://game/aim_device.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
 const MatchLoops := preload("res://game/match_loops.gd")
 
@@ -153,8 +154,7 @@ var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
 var _bindings_ui: Control
-var _aim_device := "touch"
-var _mouse_pos := Vector2.ZERO
+var _aim := AimDevice.new()
 var _equipped: Resource
 var _player_health: Node
 var _player_attacker: Node3D
@@ -424,7 +424,7 @@ func _ready() -> void:
 		_player.press_jump())
 	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(func() -> void:
-		_aim_device = "touch"
+		_aim.set_touch()
 		_on_attack())
 	_touch.craft_pressed.connect(_toggle_craft_panel)
 	_touch.interact_pressed.connect(_toggle_use_panel)
@@ -1484,8 +1484,7 @@ func _process(delta: float) -> void:
 		var look: Vector2 = _pad.look_vector(Vector2(
 			Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
 			Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)))
-		if look.length() > 0.01:
-			_aim_device = "pad"
+		_aim.feed_stick(look)
 		_cam_yaw -= look.x * delta * 2.4
 		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
 	_player.move_input = input.limit_length(1.0) if (_started or _farm_mode) and not _run_over else Vector2.ZERO
@@ -1565,15 +1564,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not InputCompliance.gameplay_allowed(_panel != null and _panel.visible, _bindings_ui != null and _bindings_ui.visible):
 		return
 	# Last device wins the aim profile (snap vs mouse exact).
-	if event is InputEventMouseButton or event is InputEventMouseMotion:
-		_aim_device = "mouse"
-		_mouse_pos = event.position
-	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		_aim_device = "pad"
-	elif event is InputEventScreenTouch:
-		_aim_device = "touch"
-	elif event is InputEventKey and event.pressed:
-		_aim_device = "keyboard"
+	# Motion only tracks cursor; button/key/stick flip device.
+	_aim.feed(event)
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_cam_yaw -= event.relative.x * 0.0025
 		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
@@ -2199,16 +2191,6 @@ func _show_farm() -> void:
 		_meta.potions -= 1
 		_meta.save_meta()
 		_apply_potion())
-	_panel_button("Cast line at the pond (good cast)", true, func() -> void:
-		var hour: int = Time.get_datetime_dict_from_system()["hour"]
-		var caught := Fishing.pick_fish(_meta.next_cast_rng(), Fishing.farm_phase(hour), "good")
-		if caught == "":
-			_show_toast("Nothing bit.")
-		else:
-			_meta.add_fish(caught)
-			_show_toast("Caught a %s. Fish: %d" % [Fishing.FISH[caught]["title"], _meta.fish_total()])
-		_meta.save_meta()
-		_show_farm())
 	_panel_button("Build Furnace (4 iron from matches)", not _meta.furnace and _bag.count("iron_ore") >= 4, func() -> void:
 		_bag.remove("iron_ore", 4)
 		_meta.furnace = true
@@ -2755,12 +2737,12 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		if creature.alive and creature.kind != "turret":
 			candidates.append(creature)
 	var melee := str(weapon.mode) == "melee"
-	if AimSnap.profile_for(_aim_device) == "mouse" and _camera:
+	if AimSnap.profile_for(_aim.device) == "mouse" and _camera:
 		# PC exact: tight cone around the cursor ray, else the
 		# shot goes exactly at the clicked point. No lead.
-		var ray_origin := _camera.project_ray_origin(_mouse_pos)
-		var ray_dir := _camera.project_ray_normal(_mouse_pos)
-		var pick_m := AimSnap.select(_aim_device, _player.global_position,
+		var ray_origin := _camera.project_ray_origin(_aim.mouse_pos)
+		var ray_dir := _camera.project_ray_normal(_aim.mouse_pos)
+		var pick_m := AimSnap.select(_aim.device, _player.global_position,
 			ray_dir, float(weapon.reach), candidates, _rivals, melee)
 		if pick_m != null:
 			_snap_facing(pick_m.global_position)
@@ -2772,13 +2754,13 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		return _player_attacker.lead(point, weapon)
 	# Touch / pad / keyboard: snap to a target in the cone,
 	# tiny lead inside it, facing snaps with the shot.
-	var pick := AimSnap.select(_aim_device, _player.global_position,
+	var pick := AimSnap.select(_aim.device, _player.global_position,
 		forward, float(weapon.reach), candidates, _rivals, melee)
 	if pick == null:
 		return (forward + Vector3.UP * 0.06).normalized()
 	_snap_facing(pick.global_position)
 	return _player_attacker.lead(pick.global_position + Vector3(0, 0.8, 0)
-		+ AimSnap.lead_offset(_aim_device, _player.global_position,
+		+ AimSnap.lead_offset(_aim.device, _player.global_position,
 			pick, weapon), weapon)
 
 func _snap_facing(point: Vector3) -> void:
