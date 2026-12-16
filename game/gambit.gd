@@ -13,7 +13,7 @@ extends RefCounted
 ## rewards with a carried fraction, never per-event rounding.
 
 const PUSH_INTEREST := 0.25
-const DEATH_LOSS := 0.5
+const DEATH_LOSS := 0.0  # shards keep all death/disconnect, season only wipe
 const SOURCE_CAPS := {"node": 40, "craft": 15}
 const RIVAL_KILL_PAY := [5, 2, 1, 0]
 
@@ -81,7 +81,7 @@ static func push(state: Dictionary) -> int:
 	state["rival_kills_this_act"] = {}
 	return int(state["unbanked"])
 
-## Death: half the unbanked pile is lost, the rest banks.
+## Death: whole unbanked pile banks, nothing lost.
 ## Returns {"lost": n, "banked": n}.
 static func death(state: Dictionary) -> Dictionary:
 	var pile := int(state["unbanked"])

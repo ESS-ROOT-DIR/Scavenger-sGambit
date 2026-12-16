@@ -50,9 +50,9 @@ func _init() -> void:
 		out["applied"] and out["advance_act"] and not out["run_ends"]
 		and out["unbanked_after"] == 100 and s["unbanked"] == 100
 		and s["banked"] == 0, out)
-	check("pushed pile death loss grows with interest",
+	check("pushed pile death loss zero, shards keep",
 		Portal.presentation(s, {"act": 2, "acts_total": 4})["death_loss"]
-			== 50)
+			== 0)
 	# Final act: push disabled, decide refuses without mutating.
 	var final_ctx := {"act": 3, "acts_total": 4}
 	var final_view := Portal.presentation(_state(50), final_ctx)

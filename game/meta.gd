@@ -9,6 +9,8 @@ const SAVE_VERSION := 5
 const RivalState := preload("res://game/rival_state.gd")
 const Fishing := preload("res://game/fishing.gd")
 const CartScores := preload("res://game/cartridge_scores.gd")
+const SeasonClock := preload("res://game/season_clock.gd")
+const PrestigeGate := preload("res://game/prestige_gate.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"title": "Supply Cache", "cost": 180,
@@ -34,6 +36,8 @@ const UNLOCKS := {
 }
 
 var shards := 0
+var unbanked_shards := 0
+var season_week := ""
 ## Run economy (docs/RUN_ECONOMY.md): gold is soft home currency
 ## from converted materials, gems are premium. Shards stay earned.
 var gold := 0
@@ -125,12 +129,35 @@ func load_meta() -> void:
 		save_meta()
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not parsed is Dictionary and FileAccess.file_exists(PATH + ".bak"):
+		parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".bak"))
 	if parsed is Dictionary:
 		apply_parsed(parsed)
+		_apply_weekly_season()
 		if int(parsed.get("version", 0)) < SAVE_VERSION:
 			save_meta()
 	else:
 		ensure_rivals()
+## Weekly season: shards gone, friendships/nemesis reroll.
+## Everything else accumulates. Disconnect/death never wipe.
+func _apply_weekly_season() -> void:
+	var current := SeasonClock.progress_key(
+		int(Time.get_unix_time_from_system()))
+	if season_week == "":
+		season_week = current
+		save_meta()
+		return
+	if season_week == current:
+		return
+	var cycle := SeasonClock.week_index(
+		int(Time.get_unix_time_from_system()))
+	shards = 0
+	unbanked_shards = 0
+	rival_state = RivalState.build(
+		PrestigeGate.cycle_seed(world_seed, cycle), {})
+	season_week = current
+	save_meta()
+
 func ensure_rivals(roll: int = 0) -> void:
 	if world_seed == 0:
 		world_seed = roll if roll != 0 else maxi(1, randi())
@@ -144,6 +171,8 @@ func rival(name: String) -> Dictionary:
 ## migration can be tested without touching disk.
 func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	shards = int(parsed.get("shards", 0))
+	unbanked_shards = maxi(0, int(parsed.get("unbanked_shards", 0)))
+	season_week = str(parsed.get("season_week", ""))
 	gold = maxi(0, int(parsed.get("gold", 0)))
 	gems = maxi(0, int(parsed.get("gems", 0)))
 	runs = int(parsed.get("runs", 0))
@@ -298,11 +327,16 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
+	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(to_dict()))
+		file.store_string(text)
+	# Failsafe cache: same save mirrored, load falls back to it.
+	var bak := FileAccess.open(PATH + ".bak", FileAccess.WRITE)
+	if bak:
+		bak.store_string(text)
 
 func earn(amount: int) -> void:
 	shards += amount

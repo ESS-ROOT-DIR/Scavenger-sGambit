@@ -1603,6 +1603,7 @@ func _start_run(class_id: String) -> void:
 	_meta.last_class = class_id
 	_player.set_class(class_id)
 	_gambit = Gambit.new_state()
+	_gambit["unbanked"] = _meta.unbanked_shards
 	_extracted = false
 	_meta.runs += 1
 	_meta.save_meta()
@@ -2711,6 +2712,7 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 func _earn_shards(amount: int, source: String = "misc") -> void:
 	if _gambit.is_empty():
 		_gambit = Gambit.new_state()
+	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
 	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) \
 		+ float(get_meta("shard_remainder", 0.0))
@@ -3435,6 +3437,7 @@ func _end_run(victory: bool) -> void:
 		if int(died["lost"]) > 0:
 			_show_toast("Death: lost %d unbanked shards, banked %d." % [
 				int(died["lost"]), int(died["bank_delta"])])
+	_meta.unbanked_shards = int(_gambit.get("unbanked", 0))
 	_meta.save_meta()
 	for id in forged:
 		_show_toast("Heirloom forged: %s - %s" % [Meta.HEIRLOOMS[id]["title"],

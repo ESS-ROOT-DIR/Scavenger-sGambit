@@ -27,8 +27,8 @@ func _init() -> void:
 		and extract["run_ends"]
 		and not extract["counts_as_victory"], extract)
 	var death := Outcome.settle(_state(137), "death")
-	check("death loses floor half and no more",
-		death["lost"] == 68 and death["bank_delta"] == 69
+	check("death keeps all shards, season only wipe",
+		death["lost"] == 0 and death["bank_delta"] == 137
 		and death["lost"] + death["bank_delta"] == 137, death)
 	var push := Outcome.settle(_state(100), "push")
 	check("push actually adds 25 percent, run continues",
