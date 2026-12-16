@@ -84,6 +84,10 @@ func _init() -> void:
 		and farm.tend_plot == -1 and not farm.hoe.visible
 		and not farm.hud_hoe.visible, farm.meta.farm_plots[0])
 	# Clock starts at half. Tends cut 20% each: five finish it.
+	check("timer bar floats over half plant",
+		not farm.timer_bars[0].is_empty()
+		and farm.timer_bars[0]["label"].text == "24h left",
+		farm.timer_bars[0])
 	check("half starts the clock",
 		int(farm.meta.farm_plots[0].get("half_at", 0)) > 0,
 		farm.meta.farm_plots[0])
@@ -96,6 +100,9 @@ func _init() -> void:
 		farm.meta.farm_plots[0])
 	farm._on_button("Use")
 	farm._update_tend(31.0)
+	check("bar fill grows with tend cuts",
+		farm.timer_bars[0]["fill"].scale.x > 1.0,
+		farm.timer_bars[0]["fill"].scale.x)
 	check("fifth tend finishes clock to full",
 		farm.meta.farm_plots[0].state == "full",
 		farm.meta.farm_plots[0])
@@ -105,5 +112,31 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "empty"
 		and farm.meta.farm_herbs == herbs_before + 2,
 		farm.meta.farm_plots[0])
+	# Epic hoe halves tend time; bucket tiers 3/9/24.
+	check("base tend 30s", farm.tend_seconds() == 30.0)
+	farm.meta.has_epic_hoe = true
+	check("epic hoe tend 15s", farm.tend_seconds() == 15.0)
+	farm.meta.has_epic_hoe = false
+	farm.meta.can_tier = 0
+	check("base bucket 3", farm.meta.water_can_capacity() == 3)
+	farm.meta.can_tier = 1
+	check("big bucket 9", farm.meta.water_can_capacity() == 9)
+	farm.meta.can_tier = 2
+	check("epic bucket 24", farm.meta.water_can_capacity() == 24)
+	farm.meta.can_tier = 0
+	# Sprinkler + auto tender: plant goes straight to half, 12h.
+	farm.meta.has_sprinkler = true
+	farm.meta.seeds = 5
+	farm.meta.water_can = 0
+	farm._on_button("Use")
+	var sp: Dictionary = farm.meta.farm_plots[0]
+	check("sprinkler plant straight to half, no water spent",
+		sp.state == "half" and farm.meta.water_can == 0, sp)
+	check("sprinkler clock 12h",
+		int(sp.get("grow_span", 0)) == 43200, sp)
+	check("sprinkler bar says 12h",
+		farm.timer_bars[0]["label"].text == "12h left",
+		farm.timer_bars[0]["label"].text)
+	farm.meta.has_sprinkler = false
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -20,6 +20,11 @@ var tend_plot := -1
 var tend_t := 0.0
 var _clock_tick := 0.0
 const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
+const BIG_BUCKET_EMBERS := 50
+
+## Epic hoe halves tend time: 30s -> 15s.
+func tend_seconds() -> float:
+	return TEND_SECONDS * (0.5 if meta.has_epic_hoe else 1.0)
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 var touch
@@ -43,6 +48,7 @@ var plot_pos: Array = []      ## Vector3 per plot, ground height included
 var crop_nodes: Array = []    ## Node3D or null per plot
 var crop_stage: Array = []    ## stage string currently built per plot
 var crop_refs: Array = []     ## PlotStageVisuals refs per plot
+var timer_bars: Array = []    ## floating 24h clock bar per plot
 var pond_refs: Dictionary = {}
 var interior_refs: Dictionary = {}
 var farm_pc: Node3D
@@ -197,6 +203,7 @@ func _build_field() -> void:
 		crop_nodes.append(null)
 		crop_stage.append("")
 		crop_refs.append({})
+		timer_bars.append({})
 	_build_fence()
 
 ## Fence round the beds with a gate gap facing the spawn side.
@@ -529,7 +536,7 @@ func _start_tend(i: int) -> void:
 	tend_t = 0.0
 	hoe.visible = true
 	hud_hoe.visible = true
-	hud_hoe.max_value = TEND_SECONDS
+	hud_hoe.max_value = tend_seconds()
 	hud_hoe.value = 0.0
 	var to_plot: Vector3 = plot_pos[i] - player.position
 	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
@@ -550,6 +557,9 @@ func _update_growth_clock() -> void:
 	if changed:
 		meta.save_meta()
 		_refresh_crops()
+	for i in timer_bars.size():
+		if not timer_bars[i].is_empty():
+			_refresh_timer_bar(i)
 
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
@@ -561,7 +571,7 @@ func _update_tend(delta: float) -> void:
 		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55 \
 		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.38
 	hoe.rotation = Vector3(-0.5 + swing * 0.75, player.facing_yaw, 0)
-	if tend_t >= TEND_SECONDS:
+	if tend_t >= tend_seconds():
 		var i := tend_plot
 		tend_plot = -1
 		hoe.visible = false
@@ -588,6 +598,7 @@ func _update_tend(delta: float) -> void:
 		meta.farm_plots[i] = plot
 		meta.save_meta()
 		_refresh_crops()
+		_refresh_timer_bar(i)
 		_refresh_hud()
 
 var _test_mode := false
@@ -685,11 +696,13 @@ func _process(delta: float) -> void:
 	for i in crop_refs.size():
 		if not crop_refs[i].is_empty():
 			PlotStages.animate(crop_refs[i], _t)
+		if i < timer_bars.size() and not timer_bars[i].is_empty():
+			var bar_root: Node3D = timer_bars[i]["root"]
+			bar_root.look_at(cam.position, Vector3.UP)
 	if not pond_refs.is_empty():
 		FarmVisuals.animate_pond(pond_refs, _t)
 	if not interior_refs.is_empty():
 		FarmInterior.animate(interior_refs, _t)
-	# Timers OFF: no clock refresh. Stages change on action only.
 
 ## Pull camera inside walls/roofs so interiors are visible.
 var _cam_pos := Vector3.ZERO
@@ -724,6 +737,24 @@ func _refresh_crops() -> void:
 		var refs := PlotStages.build(self, want, plot_pos[i])
 		crop_nodes[i] = refs["root"]
 		crop_refs[i] = refs
+		_refresh_timer_bar(i)
+
+## Floating bar over half-grown plants only: fill is the 24h
+## clock (tend cuts included), label is real time left.
+func _refresh_timer_bar(i: int) -> void:
+	var plot: Dictionary = meta.farm_plots[i]
+	var half := str(plot.get("state", "")) == "half"
+	if not half:
+		if not timer_bars[i].is_empty():
+			timer_bars[i]["root"].queue_free()
+			timer_bars[i] = {}
+		return
+	if timer_bars[i].is_empty():
+		timer_bars[i] = PlotStages.build_timer_bar(self, plot_pos[i])
+	timer_bars[i]["span"] = int(plot.get("grow_span",
+		PlotStages.HALF_GROW_SECONDS))
+	PlotStages.set_timer_bar(timer_bars[i], PlotStages.clock_progress(
+		plot, int(Time.get_unix_time_from_system())))
 
 func _nearest_plot() -> int:
 	var best := -1
@@ -785,8 +816,19 @@ func _on_button(kind: String) -> void:
 				plot["seed_kind"] = hand_seed
 				plot.planted_at = int(Time.get_unix_time_from_system())
 				plot["watered"] = false
-				_say("Seeded plot %d with %s (seeds %d). Water it." % [
-					i + 1, hand_seed.replace("_", " "), meta.seeds])
+				if meta.has_sprinkler:
+					# Legendary sprinkler + auto tender: watering and
+					# stage-one tend done for you, timer starts at
+					# once, total grow halved to 12h. Just plant.
+					plot.state = "half"
+					plot["watered"] = true
+					plot["half_at"] = int(Time.get_unix_time_from_system())
+					plot["tend_cuts"] = 0
+					plot["grow_span"] = PlotStages.HALF_GROW_SECONDS / 2
+					_say("Planted plot %d. Sprinkler and auto tender on it: 12h clock running." % (i + 1))
+				else:
+					_say("Seeded plot %d with %s (seeds %d). Water it." % [
+						i + 1, hand_seed.replace("_", " "), meta.seeds])
 		elif stage == "seeded":
 			if meta.water_can <= 0:
 				_say("Can is empty. Refill at the pond.")
@@ -851,6 +893,21 @@ func _show_bag() -> void:
 		meta.water_can, meta.water_can_capacity()]
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
+	if meta.can_tier == 0 and not meta.has_epic_hoe:
+		var bucket_b := Button.new()
+		bucket_b.text = "🪣 Buy big water bucket (9 charges) — %d embers (have %d)" % [
+			BIG_BUCKET_EMBERS, meta.embers]
+		bucket_b.pressed.connect(func() -> void:
+			if meta.embers < BIG_BUCKET_EMBERS:
+				_say("Need %d embers for the big bucket. Fish for embers." % BIG_BUCKET_EMBERS)
+				return
+			meta.embers -= BIG_BUCKET_EMBERS
+			meta.can_tier = 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_refresh_hud()
+			_say("Big bucket yours: 9 charges. Refill at the pond."))
+		vbox.add_child(bucket_b)
 	if meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals

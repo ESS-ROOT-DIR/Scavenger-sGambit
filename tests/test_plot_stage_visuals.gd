@@ -109,5 +109,23 @@ func _init() -> void:
 		unknown["stage"] == "empty"
 		and FarmVisuals.count_meshes(unknown["root"]) == counts["empty"])
 	host.queue_free()
+	# Floating timer bar: fill tracks progress, label counts down.
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var bar := Plots.build_timer_bar(holder, Vector3.ZERO)
+	Plots.set_timer_bar(bar, 0.0)
+	var fill0: float = bar["fill"].scale.x
+	check("bar empty at clock start", fill0 < 0.01, fill0)
+	check("bar label 24h at start", bar["label"].text == "24h left",
+		bar["label"].text)
+	Plots.set_timer_bar(bar, 0.5)
+	check("bar half full at 50 percent",
+		absf(bar["fill"].scale.x - Plots.BAR_WIDTH * 0.5) < 0.001,
+		bar["fill"].scale.x)
+	check("bar label 12h at half", bar["label"].text == "12h left",
+		bar["label"].text)
+	Plots.set_timer_bar(bar, 0.8)
+	check("bar label counts tend cuts", bar["label"].text == "5h left",
+		bar["label"].text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
