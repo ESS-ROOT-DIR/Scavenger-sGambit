@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 226,
+ "file_count": 255,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 8336,
-   "bytes": 251323
+   "lines": 8957,
+   "bytes": 268569
   },
   {
    "path": "INDEX.md",
@@ -114,6 +114,245 @@
     "Store Charter"
    ],
    "doc": "Scavenger's Gambit is a game first. We want to earn a living from it without taking advantage of anyone. These are the rules the store is built under, and the test suite enforces them."
+  },
+  {
+   "path": "game/ascension.gd",
+   "kind": "gd",
+   "lines": 128,
+   "bytes": 5121,
+   "functions": [
+    {
+     "name": "tier_table",
+     "line": 25,
+     "args": "tier: int",
+     "doc": "Per-tier scaling. Enemy stats grow slower than rewards early, eco pace is the real pressure: rivals gear faster every tier."
+    },
+    {
+     "name": "combined",
+     "line": 41,
+     "args": "difficulty: int, tier: int",
+     "doc": "Combined with meta difficulty: difficulty sets the base table, ascension stacks multiplicatively on top."
+    },
+    {
+     "name": "rival_brain_base",
+     "line": 56,
+     "args": "tier: int",
+     "doc": "Rival Brain utilities at a tier, phase multipliers from run_config applied by the caller on top of these bases."
+    },
+    {
+     "name": "max_unlocked",
+     "line": 71,
+     "args": "record: Dictionary",
+     "doc": "Unlock gating from plain inputs: {\"hell_victories\": int, \"ascension_wins\": {tier: wins}, \"prestige_tier\": int} Ascension 1 opens on a Hell victory. Each tier win opens the next. Prestige caps the climb: cap = 2 + 2 per prestige tier, so deep ascension needs the prestige record behind it."
+    },
+    {
+     "name": "tier_unlocked",
+     "line": 83,
+     "args": "record: Dictionary, tier: int"
+    },
+    {
+     "name": "next_gate_text",
+     "line": 86,
+     "args": "record: Dictionary"
+    },
+    {
+     "name": "serialize",
+     "line": 102,
+     "args": "state: Dictionary",
+     "doc": "Serialize/clean for meta to persist later: {\"ascension\": int, \"ascension_wins\": {\"1\": wins, ...}}"
+    },
+    {
+     "name": "clean",
+     "line": 107,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "record_win",
+     "line": 121,
+     "args": "state: Dictionary, tier: int",
+     "doc": "Record a win at a tier into a state dict (caller persists)."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "MAX_TIER",
+    "BASE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Ascension tiers: difficulty past Hell, as pure data. Caller applies the multipliers; this module never touches a save. Tier 0 is identity, pinned exactly against the shipped game: meta.gd difficulty table (enemy HP 1+0.3/d, damage 1+0.2/d, rewards 1+0.75/d), main.gd rival Brain base (u_farm 55, u_fight 25, sight 25, aggression 0.75, tech rush 1.6 for 60s), run_config.gd phase multipliers (read-only reference, no difficulty numbers live there).  Mismatches flagged plainly: rival eco pace is NOT difficulty scaled in main.gd today (u_farm is phase x tech rush only), so eco_mult here is a new axis, not a restatement. Gambit.gd duplicates meta's reward formula; ascension reward_mult stacks on top of difficulty reward, it does not replace it. Shipped base numbers, tier 0 identity. Per-tier scaling. Enemy stats grow slower than rewards early, eco pace is the real pressure: rivals gear faster every tier."
+  },
+  {
+   "path": "game/backpack_grid.gd",
+   "kind": "gd",
+   "lines": 262,
+   "bytes": 8665,
+   "functions": [
+    {
+     "name": "set_bag",
+     "line": 34,
+     "args": "new_bag: RefCounted"
+    },
+    {
+     "name": "set_viewport",
+     "line": 38,
+     "args": "size: Vector2"
+    },
+    {
+     "name": "entries",
+     "line": 43,
+     "args": "",
+     "doc": "Current grid entries from the bag under sort/filter/search."
+    },
+    {
+     "name": "focused_entry",
+     "line": 48,
+     "args": ""
+    },
+    {
+     "name": "focused_id",
+     "line": 54,
+     "args": ""
+    },
+    {
+     "name": "layout_for",
+     "line": 60,
+     "args": "viewport: Vector2, entry_count: int",
+     "doc": "Layout math for a viewport and entry count. Portrait gets 4 columns, landscape 6 (the bag grid rule); cells shrink to fit the panel, rows beyond the panel height scroll."
+    },
+    {
+     "name": "layout",
+     "line": 77,
+     "args": ""
+    },
+    {
+     "name": "cell_rect",
+     "line": 81,
+     "args": "index: int",
+     "doc": "Rect of one cell in viewport coordinates, honoring scroll."
+    },
+    {
+     "name": "_clamp_focus",
+     "line": 92,
+     "args": ""
+    },
+    {
+     "name": "_ensure_visible",
+     "line": 97,
+     "args": ""
+    },
+    {
+     "name": "_refocus",
+     "line": 110,
+     "args": "keep_id: String",
+     "doc": "Keep focus on the same item across a view change when it is still visible; otherwise clamp into range."
+    },
+    {
+     "name": "set_sort",
+     "line": 119,
+     "args": "new_sort: String"
+    },
+    {
+     "name": "cycle_sort",
+     "line": 127,
+     "args": ""
+    },
+    {
+     "name": "set_category",
+     "line": 131,
+     "args": "new_category: String"
+    },
+    {
+     "name": "cycle_category",
+     "line": 139,
+     "args": ""
+    },
+    {
+     "name": "set_query",
+     "line": 143,
+     "args": "new_query: String"
+    },
+    {
+     "name": "set_include_empty",
+     "line": 148,
+     "args": "on: bool"
+    },
+    {
+     "name": "key_direction",
+     "line": 154,
+     "args": "key: String",
+     "doc": "Direction for a key name, ESDF primary. \"\" means not a move key."
+    },
+    {
+     "name": "move",
+     "line": 168,
+     "args": "dir: Vector2i",
+     "doc": "Move focus by a grid direction, wrapping. In assign mode, left/right move the hotbar slot choice instead."
+    },
+    {
+     "name": "move_key",
+     "line": 188,
+     "args": "key: String"
+    },
+    {
+     "name": "tap_cell",
+     "line": 197,
+     "args": "index: int",
+     "doc": "Touch: tap a cell index, or a viewport point hit-tested against cell rects. Returns the focused index, -1 on a miss."
+    },
+    {
+     "name": "tap_at",
+     "line": 204,
+     "args": "point: Vector2"
+    },
+    {
+     "name": "press_focused",
+     "line": 212,
+     "args": "",
+     "doc": "Confirm on the focused cell: enter assign mode when the item can go on the hotbar, explain when it cannot."
+    },
+    {
+     "name": "confirm_assign",
+     "line": 229,
+     "args": "",
+     "doc": "Finish assign mode: the bag's assign_to_hotbar outcome, ready for farm_hotbar_state.assign(outcome.slot, outcome.item). Success exits assign mode; failure stays in it."
+    },
+    {
+     "name": "cancel_assign",
+     "line": 239,
+     "args": ""
+    },
+    {
+     "name": "quick_assign",
+     "line": 244,
+     "args": "slot: int",
+     "doc": "One-tap assign of the focused item to a slot, no mode."
+    },
+    {
+     "name": "to_dict",
+     "line": 251,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 255,
+     "args": "data: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SORTS",
+    "CATEGORIES",
+    "GAP",
+    "HEADER_H",
+    "MIN_CELL",
+    "MAX_CELL"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Backpack grid UI state, pure: no rendering, no nodes. Sits over bag_state entries and owns what the panel needs before paint: layout math for a viewport, focus movement (touch + ESDF/WASD), sort/filter/search state feeding bag.entries, and assign mode that ends in a bag.assign_to_hotbar outcome the scene applies to farm_hotbar_state.  Keys: ESDF is primary (E up, S left, D down, F right, Micheal's layout), WASD is fallback only where it does not collide (W up, A left; S and D already mean left/down in ESDF), arrows always work. Focus wraps: left/right across the whole grid, up/down within the column, partial last rows clamp to the last cell."
   },
   {
    "path": "game/bag_state.gd",
@@ -307,6 +546,111 @@
    "doc": "Biome identity as data + pure helpers, outside main.gd so acts 2-4 (ruin/wastes/sanctum) can wire without a main.gd collision.  Consistency contract: meadow/forest/desert/snow values below are copied exactly from where they already live today: TINTS            <- game/main.gd BIOME_TINTS STRUCTURE_WEIGHTS<- addons/procgen/platform.gd BIOMES.structures PLATFORM         <- platform.gd BIOMES ground/stone_color/surface/foes HEIGHTMAP        <- addons/heightmap/heightmap.gd BIOMES GROUND_KIND      <- main.gd _ground_material PATH_COLOR       <- main.gd build_act path_color tests/test_biome_identity.gd pins every copied value against its source, so a divergent edit on either side fails loudly. ruin/wastes/sanctum rows are new design data; until schema wires them, resolve() maps them to their scaffold biome. Structure kinds that need map context (main.gd STRUCTURE_EXCLUDE). Platform BIOMES rows (ground/stone_color/surface/foes). Existing four copied; new three follow their scaffold's foe list with identity shifts, ready to paste into platform.gd BIOMES. Heightmap BIOMES rows. Existing four copied; new three start from their scaffold shaping with identity nudges (ruin sunken and valley-ca"
   },
   {
+   "path": "game/biome_sky.gd",
+   "kind": "gd",
+   "lines": 109,
+   "bytes": 5803,
+   "functions": [
+    {
+     "name": "_mul",
+     "line": 65,
+     "args": "c: Color, t: Color"
+    },
+    {
+     "name": "palette",
+     "line": 70,
+     "args": "biome: String, phase: String",
+     "doc": "Full palette snapshot for biome + phase, same keys main.gd _phase_snapshot returns plus derived sky colours."
+    },
+    {
+     "name": "blend",
+     "line": 86,
+     "args": "a: Dictionary, b: Dictionary, t: float",
+     "doc": "Smoothstep blend, pure math identical to main.gd _blend_phase (plus sky keys). t clamps 0..1; endpoints exact."
+    },
+    {
+     "name": "luminance",
+     "line": 108,
+     "args": "c: Color",
+     "doc": "Perceived luminance, for darkness ordering checks."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BiomeIdentity",
+    "PHASES",
+    "BASE_PHASE",
+    "PHASE_FOG",
+    "BOOT_SKY",
+    "SKY_TOP_DARKEN",
+    "SKY_HORIZON_LIGHTEN",
+    "BIOME_TINT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/biome_identity.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Biome sky/phase palettes as data + pure helpers, consistent with biome_identity.gd (fog_mult) and biome_surfaces.gd. Per-biome day/dusk/night/eclipse sky, fog, sun, ambient.  Shipped truth today is biome-blind: main.gd PHASE_LIGHT + PHASE_FOG drive every act, sky_top = bg.darkened(0.25), sky_horizon = bg.lightened(0.2), fog colour = bg. Those values are copied exactly into BASE_PHASE and pinned in tests/test_biome_sky.gd. palette(\"meadow\", phase) reproduces the shipped snapshot exactly. Other biomes apply BIOME_TINT shifts on top; those shifts are new design data, not shipped behaviour, until schema wires palette() into _phase_snapshot.  KNOWN MISMATCHES flagged, not invented over: 1. Boot sky colours in main _ready (top 0.25,0.5,0.9 horizon 0.75,0.85,0.95) differ from day-phase derived sky (bg 0.35,0.5,0.68 darkened/lightened). First _update_phase overwrites them, so boot colours are dead after frame one. 2. Boot fog_density 0.005 differs from day PHASE_FOG 0.003; same overwrite story. 3. background_color is set every phase but background_mode is BG_SKY, so bg never shows directly; it only feeds fog colour and sky derivation. Exact copy of main.gd PHASE_LIGHT. Exact copy of main.g"
+  },
+  {
+   "path": "game/biome_surfaces.gd",
+   "kind": "gd",
+   "lines": 184,
+   "bytes": 8621,
+   "functions": [
+    {
+     "name": "ground_kind",
+     "line": 125,
+     "args": "biome: String"
+    },
+    {
+     "name": "zone_ground_kind",
+     "line": 128,
+     "args": "biome: String"
+    },
+    {
+     "name": "structure_kind",
+     "line": 134,
+     "args": "biome: String, piece_hash: int",
+     "doc": "Structure kind for a piece hash, mirroring platform _surface: third kind when hash % 3 == 0, else primary. Unknown biome returns \"brick\", exactly as platform does today."
+    },
+    {
+     "name": "scatter_entry",
+     "line": 143,
+     "args": "biome: String, variant: int",
+     "doc": "Scatter [shape, kind] for a variant roll (hash % 4), mirroring platform _scatter. Unknown biome falls back to meadow, as platform does."
+    },
+    {
+     "name": "kinds_for",
+     "line": 155,
+     "args": "biome: String",
+     "doc": "Every texture kind a biome can request, for warm_async lists. Sorted, deduplicated. Positive control: kinds all exist in textures KINDS (pinned in tests)."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BiomeIdentity",
+    "GROUND_KIND",
+    "ZONE_GROUND_KIND",
+    "GROUND_SCALE",
+    "STRUCTURE_MIX",
+    "STRUCTURE_SURFACE",
+    "SCATTER",
+    "NODE_KINDS",
+    "WEATHER_MOD",
+    "BIOME_WEATHER_STATE",
+    "STATE_MOD",
+    "PHASE_MOD"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/biome_identity.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Biome surface/texture mapping as data + pure helpers, consistent with game/biome_identity.gd. Ground, structure, scatter, node, and shrine texture kinds per biome including ruin/wastes/sanctum, plus phase/weather surface modifiers (wet/snow/ash) as data.  Shipped-biome values are copied from their current sources and pinned in tests/test_biome_surfaces.gd: GROUND_KIND       main.gd _ground_material (terrain material) ZONE_GROUND_KIND  platform.gd _ground_kind (zone tint quads) STRUCTURE_MIX     platform.gd _surface (primary + 1-in-3 third) STRUCTURE_SURFACE platform.gd BIOMES.surface field SCATTER           platform.gd _scatter variant table NODE_KINDS        main.gd _make_node / _spires / shrine ROUGHNESS         textures.gd ROUGHNESS (via helper, not copied)  KNOWN MISMATCHES in shipped sources, flagged not papered over: 1. forest ground: main terrain uses \"dirt\", platform zone quads use \"grass\". Both recorded; schema picks one when wiring. 2. meadow structure: BIOMES.surface says \"brick\" but _surface never returns it (cobble third, else stone). The field is dead for every shipped biome because _surface matches all four explicitly; it only fires for unknown biomes, which return \""
+  },
+  {
    "path": "game/creature.gd",
    "kind": "gd",
    "lines": 116,
@@ -358,74 +702,137 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 282,
-   "bytes": 11986,
+   "lines": 452,
+   "bytes": 16528,
    "functions": [
     {
      "name": "_ready",
-     "line": 18,
+     "line": 36,
      "args": ""
     },
     {
+     "name": "_build_sky",
+     "line": 62,
+     "args": "hour: float"
+    },
+    {
+     "name": "_build_world",
+     "line": 77,
+     "args": ""
+    },
+    {
+     "name": "_build_bounds",
+     "line": 98,
+     "args": "",
+     "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
+    },
+    {
+     "name": "_build_pond",
+     "line": 111,
+     "args": ""
+    },
+    {
+     "name": "_build_pier",
+     "line": 128,
+     "args": "",
+     "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush."
+    },
+    {
+     "name": "_build_field",
+     "line": 145,
+     "args": ""
+    },
+    {
+     "name": "_build_fence",
+     "line": 159,
+     "args": "",
+     "doc": "Fence round the beds with a gate gap facing the spawn side."
+    },
+    {
+     "name": "_fence_run",
+     "line": 173,
+     "args": "a: Vector2, b: Vector2"
+    },
+    {
+     "name": "_build_mailbox",
+     "line": 190,
+     "args": ""
+    },
+    {
+     "name": "_tree",
+     "line": 197,
+     "args": "at: Vector3, s: float"
+    },
+    {
+     "name": "_rock",
+     "line": 229,
+     "args": "at: Vector3, s: float, yaw: float"
+    },
+    {
      "name": "_box",
-     "line": 127,
+     "line": 251,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
+     "name": "_water_mat",
+     "line": 272,
+     "args": "color: Color"
+    },
+    {
+     "name": "_build_player",
+     "line": 282,
+     "args": ""
+    },
+    {
+     "name": "_build_ui",
+     "line": 289,
+     "args": ""
+    },
+    {
      "name": "_process",
-     "line": 149,
+     "line": 319,
      "args": "delta: float"
     },
     {
      "name": "_say",
-     "line": 165,
+     "line": 343,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 167,
-     "args": ""
+     "line": 349,
+     "args": "",
+     "doc": "Beds always show. A crop is built only when its stage changes: empty plots show bare bed, tilled shows the seeded mound, growing and ready read the stage from the plot and the clock."
     },
     {
      "name": "_nearest_plot",
-     "line": 172,
+     "line": 373,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 181,
+     "line": 383,
      "args": "kind: String"
     },
     {
-     "name": "_water_mat",
-     "line": 228,
-     "args": "color: Color"
-    },
-    {
      "name": "_show_bag",
-     "line": 237,
+     "line": 431,
      "args": ""
-    },
-    {
-     "name": "_sphere",
-     "line": 260,
-     "args": "pos: Vector3, r: float, color: Color"
-    },
-    {
-     "name": "_cattail",
-     "line": 280,
-     "args": "pos: Vector3"
     }
    ],
    "signals": [],
    "consts": [
     "FarmWeather",
-    "Mailbox"
+    "FarmLayout",
+    "FarmVisuals",
+    "Mailbox",
+    "Textures"
    ],
    "exports": [],
    "refs": [
     "res://addons/skins/textures.gd",
     "res://assets/icons/%s.png",
+    "res://game/farm_layout.gd",
     "res://game/farm_visuals.gd",
     "res://game/farm_weather.gd",
     "res://game/mailbox.gd",
@@ -433,7 +840,8 @@
     "res://game/player.gd",
     "res://game/touch_controls.gd"
    ],
-   "extends": "Node3D"
+   "extends": "Node3D",
+   "doc": "Homestead Farm scene. The ground is the shared Heightmap (see farm_layout.gd for the pads, plot grid, pond and pier); this file dresses it, wires the player, and runs the plot/fishing/mail interactions. Everything sits on terrain height queries, there are no hand-placed ground boxes and no player y patches."
   },
   {
    "path": "game/farm.tscn",
@@ -443,6 +851,54 @@
    "refs": [
     "res://game/farm.gd"
    ]
+  },
+  {
+   "path": "game/farm_growth_weather.gd",
+   "kind": "gd",
+   "lines": 89,
+   "bytes": 3746,
+   "functions": [
+    {
+     "name": "season_mult",
+     "line": 16,
+     "args": "season: String"
+    },
+    {
+     "name": "weather_mult",
+     "line": 21,
+     "args": "weather: String"
+    },
+    {
+     "name": "phase_mult",
+     "line": 24,
+     "args": "phase: String"
+    },
+    {
+     "name": "rate",
+     "line": 29,
+     "args": "season: String, weather: String, phase: String",
+     "doc": "The one rate. Spring rain day = 1.25 x 1.5 x 1.0 = 1.875. Winter storm night = 0.6 x 0.5 x 0.6 = 0.18. Hard season is hard."
+    },
+    {
+     "name": "rate_for_day",
+     "line": 34,
+     "args": "world_seed: int, day: int, phase: String = \"day\"",
+     "doc": "Rate for a farm day at a phase, weather and season derived seeded from the day, same derivation the farm scene shows."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SeasonClock",
+    "FarmWeather",
+    "PHASE_MULT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm growth rate: season x weather x phase, one pure helper. Season multiplier reads SeasonClock.EFFECTS verbatim, weather multiplier reads FarmWeather.effects, so this module owns no numbers of its own except phase. Caller applies; no nodes, no save state. The growth call site in farm.gd is Claude's to wire: replace instant-ready watering with progress()/ready_at() over planted_at, and read rate_for_day() for offline herb ticks. Crops grow in daylight. Night is not zero, roots still work."
   },
   {
    "path": "game/farm_hotbar_state.gd",
@@ -566,6 +1022,137 @@
    "doc": "Farm 3-slot hotbar state, pure: no nodes, no meta, no scene. The farm scene owns rendering and applying outcomes; this owns select / assign / use semantics so they can be pinned headless.  Model: three slots hold item ids (\"\" = empty), one slot is selected, tap selects and never consumes, the Use button calls use(context) and applies the returned outcome. Counts are a synced view of farm stock: the scene calls set_counts() from meta, use() decrements here and reports the consume delta, and the scene applies that delta to meta (meta stays source of truth) and re-syncs. A slot whose count hits zero stays assigned so a harvest or bag refill lights it back up.  Context is data the scene supplies, e.g. {\"target\": \"plot\", \"plot_state\": \"tilled\"} or {\"target\": \"self\"}. Outcomes are data too: {ok, action, item, slot, consume, count_after, reason, feedback}. Failed uses consume nothing and always carry feedback, so Use is never a dead button. kind drives use semantics: seed plants a plot, tool works a plot without consuming, meal/potion are self consumables."
   },
   {
+   "path": "game/farm_layout.gd",
+   "kind": "gd",
+   "lines": 149,
+   "bytes": 5900,
+   "functions": [
+    {
+     "name": "plot_cols",
+     "line": 33,
+     "args": "plot_count: int"
+    },
+    {
+     "name": "plot_positions",
+     "line": 38,
+     "args": "plot_count: int",
+     "doc": "Plot centers, row-major, centered on FIELD_AT. Index matches meta.farm_plots, so plot i is always the same bed."
+    },
+    {
+     "name": "field_half",
+     "line": 51,
+     "args": "plot_count: int",
+     "doc": "Half extent of the bed grid, edge of the outermost bed included."
+    },
+    {
+     "name": "hut_at",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "forge_at",
+     "line": 61,
+     "args": ""
+    },
+    {
+     "name": "build",
+     "line": 66,
+     "args": "seed_value: int, plot_count: int",
+     "doc": "Terrain plus everything that must be true of it. Returns {terrain, plots, field_half, water_r, pier, pads, keepouts}."
+    },
+    {
+     "name": "_water_radius",
+     "line": 103,
+     "args": "t: RefCounted",
+     "doc": "Radius where the basin climbs back above the waterline, worst case over eight bearings, so the water disc never leaves a dry hole inside it and never floods far past the shore."
+    },
+    {
+     "name": "_keepout",
+     "line": 119,
+     "args": "keepouts: Array, p: Vector2"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Heightmap",
+    "FarmVisuals",
+    "SIZE",
+    "DATUM",
+    "SPAWN_AT",
+    "MAILBOX_AT",
+    "FIELD_AT",
+    "PLOT_SPACING",
+    "PLOT_SIZE",
+    "STRUCT_PAD_R",
+    "STRUCT_PAD_FEATHER",
+    "POND_AT",
+    "POND_PAD_R",
+    "POND_FEATHER",
+    "POND_FLOOR",
+    "WATER_Y",
+    "PIER_TOP",
+    "PIER_LENGTH",
+    "PIER_WIDTH"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/heightmap/heightmap.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm layout: the homestead ground, built on the shared Heightmap. Pure, no scene: farm.gd asks for a layout and dresses it, the suite pins it without instancing a Node. Every built thing sits on a flattened pad at DATUM (world y 0), the same trick Platform.terrain_for uses, so structure y offsets are zero and nothing floats. The pond is a pad too, just a negative one: the heightmap carves the basin, water is a disc at WATER_Y, and the pier landing is a small dry pad above it."
+  },
+  {
+   "path": "game/farm_pests.gd",
+   "kind": "gd",
+   "lines": 119,
+   "bytes": 5096,
+   "functions": [
+    {
+     "name": "risk",
+     "line": 42,
+     "args": "season: String, weather: String, phase: String"
+    },
+    {
+     "name": "_rng",
+     "line": 47,
+     "args": "world_seed: int, plot_id: int, day: int"
+    },
+    {
+     "name": "severity_after",
+     "line": 90,
+     "args": "event: Dictionary, days_untreated: int",
+     "doc": "Untreated, severity climbs one step every other day to the cap. Caller passes days since the event landed."
+    },
+    {
+     "name": "remedy_outcome",
+     "line": 98,
+     "args": "event: Dictionary, remedy: String",
+     "doc": "Remedy outcome as data. Right tool clears; wrong tool drops severity one (and clears at severity 1, brute force works, slowly). Caller applies to plot state and consumes the item."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "SeasonClock",
+    "FarmWeather",
+    "SEASON_RISK",
+    "WEATHER_MULT",
+    "PHASE_MULT",
+    "SALT",
+    "KIND_WEIGHTS",
+    "KINDS",
+    "SEVERITY",
+    "REMEDIES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Crop pest/blight events: pure seeded logic, caller applies. Risk per plot per day from season x weather x phase. Season and weather names read season_clock / farm_weather tables; pins fail loudly if those tables rename anything this module keys on. No nodes, no save state: an event is data, the farm scene (call site is Claude's, in farm.gd) shows it, stores it on the plot, and applies remedy outcomes to plot state. Base daily risk per plot. Wet warm seasons breed trouble; winter mostly kills it off. That asymmetry is the design. Event kinds by favored weather: blight loves wet, aphids love warm clear, moles do not care. Weights per weather. Untreated daily growth penalty and harvest yield loss by severity. Right remedy clears, wrong remedy only knocks severity down one."
+  },
+  {
    "path": "game/farm_rules.gd",
    "kind": "gd",
    "lines": 9,
@@ -585,6 +1172,116 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted"
+  },
+  {
+   "path": "game/farm_season_decor.gd",
+   "kind": "gd",
+   "lines": 285,
+   "bytes": 11682,
+   "functions": [
+    {
+     "name": "_cone",
+     "line": 29,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 37,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "_box",
+     "line": 45,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "animate",
+     "line": 86,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Sway/flutter everything the builder registered. Deterministic in t; safe on the plain fallback refs."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "FarmVisuals",
+    "SEASONS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Seasonal farm decor: one decor set per season, plain string input matching season_clock names (spring/summer/autumn/ winter), no coupling to the clock. Unknown season falls back plainly: an empty root, no decor, no crash. Same conventions as farm_visuals: explicit Textures kinds, deterministic seed, builder returns refs, animate helper runs the motion.  The one call in farm.gd later: var decor := FarmSeasonDecor.build(self, season) # per frame: FarmSeasonDecor.animate(decor, t)"
+  },
+  {
+   "path": "game/farm_upgrade_visuals.gd",
+   "kind": "gd",
+   "lines": 374,
+   "bytes": 15339,
+   "functions": [
+    {
+     "name": "clamp_tier",
+     "line": 19,
+     "args": "tier: int"
+    },
+    {
+     "name": "_cone",
+     "line": 33,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 41,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "_box",
+     "line": 49,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "_glow",
+     "line": 54,
+     "args": "color: Color, energy: float"
+    },
+    {
+     "name": "animate",
+     "line": 119,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Banner sway + glow pulse. Safe on tier-0 refs."
+    },
+    {
+     "name": "_local",
+     "line": 128,
+     "args": "at: Vector2, facing: float, offset: Vector2"
+    },
+    {
+     "name": "_hut",
+     "line": 132,
+     "args": "root: Node3D, refs: Dictionary, at: Vector2, tier: int"
+    },
+    {
+     "name": "_fence",
+     "line": 262,
+     "args": "root: Node3D, refs: Dictionary, fence: Rect2, tier: int"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "FarmVisuals",
+    "STRUCTURES",
+    "MAX_TIER"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm structure upgrade visuals: tiered dressing for hut, forge, fence, pond. Plain int tiers 0-3 per structure, cumulative (tier 2 includes tier 1). Out-of-range tiers clamp plainly, unknown keys ignored, missing keys are tier 0. Pure visual: what a tier costs or unlocks is main lane's call.  The one call in farm.gd later: var upgrades := FarmUpgradeVisuals.build(self, {\"hut\": 1, \"forge\": 2, \"fence\": 1, \"pond\": 3}) # per frame: FarmUpgradeVisuals.animate(upgrades, t)"
   },
   {
    "path": "game/farm_visits.gd",
@@ -870,6 +1567,103 @@
    ],
    "extends": "RefCounted",
    "doc": "Farm clock, day/night phase, seeded weather. Pure rules, no scene. Weather derives from (world_seed, farm day): deterministic, forecastable, zero save bloat. Time gates ride the player clock like offline growth. Base weighted weather table: clear 50, rain 25, fog 15, storm 10. Seasonal selection reads SeasonClock.EFFECTS weather_bias instead; this table is only the fallback for an unknown season string."
+  },
+  {
+   "path": "game/fish_cooking.gd",
+   "kind": "gd",
+   "lines": 200,
+   "bytes": 7673,
+   "functions": [
+    {
+     "name": "recipe_ok",
+     "line": 45,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "meal_value",
+     "line": 49,
+     "args": "fish_id: String",
+     "doc": "Meal count comes from fish_log, always."
+    },
+    {
+     "name": "recipe_tier",
+     "line": 52,
+     "args": "fish_id: String"
+    },
+    {
+     "name": "pantry_count",
+     "line": 55,
+     "args": "recipe_id: String"
+    },
+    {
+     "name": "pantry_total",
+     "line": 58,
+     "args": ""
+    },
+    {
+     "name": "confirm_cook",
+     "line": 85,
+     "args": "quote: Dictionary",
+     "doc": "Record meals the caller has already taken fish for."
+    },
+    {
+     "name": "eat",
+     "line": 101,
+     "args": "recipe_id: String"
+    },
+    {
+     "name": "_buff_for",
+     "line": 118,
+     "args": "recipe_id: String"
+    },
+    {
+     "name": "clear_buff",
+     "line": 127,
+     "args": "",
+     "doc": "Act end (or death) clears the buff. Returns what expired."
+    },
+    {
+     "name": "has_buff",
+     "line": 132,
+     "args": ""
+    },
+    {
+     "name": "recipe_rows",
+     "line": 137,
+     "args": "fish_stock: Dictionary"
+    },
+    {
+     "name": "serialize",
+     "line": 164,
+     "args": ""
+    },
+    {
+     "name": "apply_parsed",
+     "line": 173,
+     "args": "raw: Variant",
+     "doc": "Clean a parsed save fragment. Unknown recipes drop from the pantry; the active buff is rebuilt from the recipe table, never trusted from the save, so a tampered strength cannot survive."
+    },
+    {
+     "name": "_clean_count",
+     "line": 197,
+     "args": "raw: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "FishLog",
+    "VERSION",
+    "BUFF_KINDS",
+    "RECIPES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fish_log.gd",
+    "res://game/fishing.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Fish cooking and meal buffs, caller-applies style. No nodes, no clock, no meta. This module owns recipes, the cooked-meal pantry, and the one active meal buff; the caller owns fish stock and applying buff numbers to the player.  Meal counts are single-sourced from fish_log.gd meal_value, never restated here. Buff kinds match the existing meal affixes: damage is of_embers, heal is of_the_furnace, haste joins them. One meal buff at a time, scope one act, eating replaces.  Ember Koi never cooks, at any tier. It is embers and a trophy; there is deliberately no koi recipe to misclick. Pinned in tests/test_fish_cooking.gd. One recipe per cookable species. Recipe tier is the fish_log meal value (1 commons, 2 carp/eel, 3 catfish), read at runtime, so the conversion numbers live in exactly one place. strength_pct is the buff the caller applies for duration_acts; heal_pct is the instant heal on eating, base meal heal included."
   },
   {
    "path": "game/fish_log.gd",
@@ -1193,6 +1987,128 @@
    "doc": "One pond fishing session: cast sweep, bite wait, hook window. Pure-ish state machine. No nodes, no clock, no meta. The caller (farm scene) owns bait, fish stock, embers, and saving; this session only reports what happened through result dictionaries: event: none | cast | scared | bite | caught | lost | cancelled bait_spent: true only when a real bite resolved, caught or lost. Early taps, cancels before the bite, and walk-aways are free. fish_id, quality, embers_gained, casts_since_koi: on resolution. Time is fed in by tick(delta_ms), so a seed plus the same inputs always reproduce the same session. Rules (species, weights, hook windows) come from fishing.gd; this file owns timing and pity. Bait economy: cheap and everywhere, gates sessions not fun. Harvesting a plot digs up a worm; herbs craft crumb bait."
   },
   {
+   "path": "game/fishing_shop.gd",
+   "kind": "gd",
+   "lines": 212,
+   "bytes": 8106,
+   "functions": [
+    {
+     "name": "confirm_purchase",
+     "line": 38,
+     "args": "rod_id: String",
+     "doc": "Record a purchase the caller has already paid for. Equips the new rod, because buying a rod and not holding it is a trap. Refuses unknown or already-owned rods so a double confirm is harmless."
+    },
+    {
+     "name": "owns_rod",
+     "line": 48,
+     "args": "rod_id: String"
+    },
+    {
+     "name": "equip_rod",
+     "line": 53,
+     "args": "rod_id: String"
+    },
+    {
+     "name": "equip_bait",
+     "line": 63,
+     "args": "bait_id: String",
+     "doc": "Bait can be selected at zero stock; the cast gate is cast_loadout plus the session's own bait check, not the selection."
+    },
+    {
+     "name": "bait_count",
+     "line": 70,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "cast_loadout",
+     "line": 74,
+     "args": "",
+     "doc": "What the pond hands fishing_session.start_cast."
+    },
+    {
+     "name": "spend_bait",
+     "line": 81,
+     "args": "bait_id: String = \"\"",
+     "doc": "Spend one bait after the session reports bait_spent. Refuses at zero so stock can never go negative through a double report."
+    },
+    {
+     "name": "add_bait",
+     "line": 94,
+     "args": "bait_id: String, amount: int"
+    },
+    {
+     "name": "quote_crumb",
+     "line": 104,
+     "args": "herbs_available: int, batches: int = 1",
+     "doc": "Crumb from herbs, numbers from fishing_session.craft_bait."
+    },
+    {
+     "name": "quote_glow_grub",
+     "line": 115,
+     "args": "eels_available: int, batches: int = 1",
+     "doc": "Glow grub from eels, numbers from fishing_gear.craft_glow_grub."
+    },
+    {
+     "name": "quote_harvest_worms",
+     "line": 126,
+     "args": "plots_harvested: int",
+     "doc": "Worms dug while harvesting plots, yield from fishing_session."
+    },
+    {
+     "name": "apply_quote",
+     "line": 131,
+     "args": "quote: Dictionary",
+     "doc": "Apply a quote the caller has paid ingredients for."
+    },
+    {
+     "name": "rod_rows",
+     "line": 139,
+     "args": "shards: int, furnace_built: bool"
+    },
+    {
+     "name": "bait_rows",
+     "line": 153,
+     "args": ""
+    },
+    {
+     "name": "serialize",
+     "line": 164,
+     "args": ""
+    },
+    {
+     "name": "apply_parsed",
+     "line": 172,
+     "args": "raw: Variant",
+     "doc": "Clean a parsed save fragment. Twig is always owned, unknown rods and bait drop, equipped rod must be owned (else best owned rod), equipped bait must be known (else worm)."
+    },
+    {
+     "name": "seed_legacy_bait",
+     "line": 203,
+     "args": "legacy_count: int",
+     "doc": "Migration floor: meta's legacy untyped bait count becomes worms. No-op once any bait stock exists."
+    },
+    {
+     "name": "_clean_count",
+     "line": 209,
+     "args": "raw: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Gear",
+    "Session",
+    "VERSION",
+    "STARTER_WORMS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing_gear.gd",
+    "res://game/fishing_session.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Fishing shop and bait-crafting state, caller-applies style. No nodes, no clock, no meta. This module owns rod ownership, equip selection, and bait stock; the caller owns shards, herbs, eels, and saving, and spends them only after a verdict here says ok.  Every number is single-sourced: rod costs and gates from fishing_gear.gd can_buy_rod, crumb and harvest yields from fishing_session.gd, glow grub yield from fishing_gear.gd. This file adds state and verdicts, never new prices. Pinned in tests/test_fishing_shop.gd. --- Rod purchase: verdict first, caller spends, then confirm --- Record a purchase the caller has already paid for. Equips the new rod, because buying a rod and not holding it is a trap. Refuses unknown or already-owned rods so a double confirm is harmless."
+  },
+  {
    "path": "game/gambit.gd",
    "kind": "gd",
    "lines": 103,
@@ -1261,6 +2177,62 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "The Gambit: unbanked run shards. Pure state machine over a plain Dictionary, so main.gd, tests, and a future save migration all drive the same rules. Shards earned in a run sit unbanked. At the portal the player chooses: Extract (bank everything, run ends safe) or Push (carry unbanked into the next act at +25% interest, still at risk). Death loses half the unbanked pile. Victory banks everything. That choice is the game in the name.  Faucet caps keep farming from outpaying fighting: node shards cap 40/act, craft shards 15/act, rival repeat kills in one act pay 5/2/1/0 because rivals respawn. Difficulty multiplies rewards with a carried fraction, never per-event rounding."
+  },
+  {
+   "path": "game/heirlooms.gd",
+   "kind": "gd",
+   "lines": 147,
+   "bytes": 6173,
+   "functions": [
+    {
+     "name": "new_state",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "count_of",
+     "line": 59,
+     "args": "state: Dictionary, family: String"
+    },
+    {
+     "name": "has",
+     "line": 62,
+     "args": "state: Dictionary, family: String"
+    },
+    {
+     "name": "progress",
+     "line": 95,
+     "args": "state: Dictionary",
+     "doc": "Display rows for farm/craft panels: every family, count, need, forged title, and whether the effect is real yet."
+    },
+    {
+     "name": "prestige_keep_keys",
+     "line": 122,
+     "args": "",
+     "doc": "Prestige compatibility: prestige.gd reset_plan keeps \"farm_storage\" and \"heirlooms\" \u2014 exactly this state's keys, so a prestige cycle carries heirloom history untouched."
+    },
+    {
+     "name": "serialize",
+     "line": 126,
+     "args": "state: Dictionary",
+     "doc": "Serialize for meta to persist: same shape, deep-copied."
+    },
+    {
+     "name": "clean",
+     "line": 133,
+     "args": "raw: Variant",
+     "doc": "Clean a loaded state: known families only, positive counts, forged list deduped. A forged heirloom whose count is below need is kept (forge is forever; counts are a record)."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FAMILIES",
+    "NEVER_STACK"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Heirlooms per docs/HEIRLOOMS.md (locked 2026-12-15). Pure caller-applies module over a state Dictionary shaped exactly like meta's fields, so meta can persist it later unchanged: {\"farm_storage\": {family: count}, \"heirlooms\": [family, ...]} Craft a weapon, win carrying it, it stacks at the farm; five trips (three for Armory epics) forge the family heirloom once, forever. Death brings nothing home. Storage is a record, not a currency: counts keep rising after the forge, nothing spends.  Doc/code state, stated plainly: the table below matches meta.gd HEIRLOOMS exactly. Only Widowmaker's effect is wired in main.gd today; the rest are named and counted, effects landing one at a time. The \"wired\" flag carries that truth so UI never promises an effect that is not real. The doc defines no equip slot: an heirloom is passive when its family is in hand (Widowmaker checks the dagger), so active_effect() models family-match, nothing invented beyond it. Natural weapons and defenses never stack, per doc pins."
   },
   {
    "path": "game/hub.gd",
@@ -2051,6 +3023,144 @@
    "refs": [
     "res://game/main.gd"
    ]
+  },
+  {
+   "path": "game/menu_stack.gd",
+   "kind": "gd",
+   "lines": 226,
+   "bytes": 7739,
+   "functions": [
+    {
+     "name": "spec",
+     "line": 37,
+     "args": "panel_id: String"
+    },
+    {
+     "name": "register_panel",
+     "line": 42,
+     "args": "panel_id: String, panel_spec: Dictionary"
+    },
+    {
+     "name": "_spec",
+     "line": 45,
+     "args": "panel_id: String"
+    },
+    {
+     "name": "is_known",
+     "line": 50,
+     "args": "panel_id: String"
+    },
+    {
+     "name": "depth",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "top_id",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "is_open",
+     "line": 59,
+     "args": "panel_id: String"
+    },
+    {
+     "name": "stack_ids",
+     "line": 65,
+     "args": ""
+    },
+    {
+     "name": "visibility",
+     "line": 74,
+     "args": "",
+     "doc": "What the scene applies after every operation: hotbar hides while a hiding panel is anywhere in the stack, buttons stay, world pauses while a pausing panel is open."
+    },
+    {
+     "name": "_index_of",
+     "line": 97,
+     "args": "panel_id: String"
+    },
+    {
+     "name": "open",
+     "line": 105,
+     "args": "panel_id: String, item_count: int = 0",
+     "doc": "Open a panel on top. Already in the stack: pop back to it, never duplicate. A locked top refuses new panels over it."
+    },
+    {
+     "name": "toggle",
+     "line": 128,
+     "args": "panel_id: String, item_count: int = 0",
+     "doc": "The modal toggle rule: same button opens, same button closes. Toggling a panel buried in the stack pops back to it."
+    },
+    {
+     "name": "back",
+     "line": 135,
+     "args": "",
+     "doc": "Back pops exactly one panel. Locked top refuses; empty stack is a clean no-op the scene can ignore (or quit on)."
+    },
+    {
+     "name": "close",
+     "line": 146,
+     "args": "panel_id: String",
+     "doc": "Close a named panel and everything above it."
+    },
+    {
+     "name": "close_all",
+     "line": 154,
+     "args": ""
+    },
+    {
+     "name": "set_item_count",
+     "line": 162,
+     "args": "panel_id: String, item_count: int",
+     "doc": "Scene tells the stack how many focusable rows the top panel (or a named open panel) currently has."
+    },
+    {
+     "name": "focus",
+     "line": 171,
+     "args": ""
+    },
+    {
+     "name": "set_focus",
+     "line": 174,
+     "args": "index: int"
+    },
+    {
+     "name": "move",
+     "line": 184,
+     "args": "dir: Vector2i",
+     "doc": "Focus movement within the top panel's item count. Panels are lists: up/down step one row, left/right step one row too (single column), everything wraps."
+    },
+    {
+     "name": "move_key",
+     "line": 195,
+     "args": "key: String"
+    },
+    {
+     "name": "to_dict",
+     "line": 202,
+     "args": ""
+    },
+    {
+     "name": "from_dict",
+     "line": 210,
+     "args": "data: Variant",
+     "doc": "Load a saved stack, sanitizing: unknown panels drop, duplicates keep the first, focus clamps to item count."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BackpackGrid",
+    "PANELS",
+    "DEFAULT_SPEC"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/backpack_grid.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Modal menu stack, pure: no rendering, no nodes. Panels are data, the scene paints the top one and applies visibility().  The modal rule already in the game, as data: while any panel is open the world pauses, touch buttons stay visible, and only the hotbar hides. The same button that opened a panel toggles it closed. Back pops one panel; close_all empties the stack. Opening a panel already in the stack pops back to it instead of duplicating it. Locked panels (class select, summary) cannot be backed out of or toggled over; the scene closes them explicitly when the flow moves on.  Focus lives per stack entry, so backing out of Bag returns Pause focus where it was. Keys reuse backpack_grid's ESDF mapping so the two never diverge. Every panel follows the modal rule unless its spec overrides."
   },
   {
    "path": "game/meta.gd",
@@ -4763,6 +5873,89 @@
    "doc": "Haptic vocabulary: one pattern table, one trigger call. Scene code calls Haptics.play(\"slam\") and never touches Input.vibrate_handheld directly. No-op safe on desktop/headless: vibration only fires on mobile features, recording always works so pins can verify patterns without hardware. name -> [duration_ms, amplitude 0..1]"
   },
   {
+   "path": "addons/anim/impact_feedback.gd",
+   "kind": "gd",
+   "lines": 110,
+   "bytes": 3421,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 37,
+     "args": "seed_value: int = 12345"
+    },
+    {
+     "name": "stats",
+     "line": 40,
+     "args": ""
+    },
+    {
+     "name": "event_data",
+     "line": 46,
+     "args": "name: String"
+    },
+    {
+     "name": "trigger",
+     "line": 51,
+     "args": "name: String, strength: float = 1.0",
+     "doc": "Fire an impact event. Hit-stop extends to the longest pending freeze, never stacks additively. Trauma accumulates, capped 1."
+    },
+    {
+     "name": "time_scale",
+     "line": 71,
+     "args": "",
+     "doc": "Engine.time_scale the scene should apply this frame."
+    },
+    {
+     "name": "frozen",
+     "line": 74,
+     "args": ""
+    },
+    {
+     "name": "trauma",
+     "line": 77,
+     "args": ""
+    },
+    {
+     "name": "shake_offset",
+     "line": 81,
+     "args": "",
+     "doc": "Current camera offset. Zero when reduced motion or trauma spent."
+    },
+    {
+     "name": "shake_roll",
+     "line": 84,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 87,
+     "args": "delta: float"
+    },
+    {
+     "name": "tick",
+     "line": 92,
+     "args": "delta: float",
+     "doc": "Advance hit-stop and trauma. Hit-stop ticks in real time: the caller passes unscaled delta, or the freeze would feed itself."
+    },
+    {
+     "name": "reset",
+     "line": 104,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "EVENTS",
+    "TRAUMA_DECAY",
+    "MAX_OFFSET",
+    "HIT_STOP_SCALE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Impact feedback: hit-stop plus trauma camera shake, as data. Scene wiring in main.gd: var impact := ImpactFeedback.new(); add_child(impact) impact.trigger(\"crit\")                 # at the event site Engine.time_scale = impact.time_scale()  # once per frame cam.position += impact.shake_offset()    # after camera placement Own seeded RNG: visual shake must never roll the world RNG, or camera motion would shift seeded fights. event -> [hit_stop_seconds, trauma_added]"
+  },
+  {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
    "lines": 364,
@@ -4857,6 +6050,91 @@
    "exports": [],
    "refs": [],
    "extends": "EditorPlugin"
+  },
+  {
+   "path": "addons/anim/vfx_pool.gd",
+   "kind": "gd",
+   "lines": 156,
+   "bytes": 5109,
+   "functions": [
+    {
+     "name": "stats",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "ring_scale",
+     "line": 26,
+     "args": "radius: float, t: float",
+     "doc": "Ring scale rule: radius grows in XZ only, thickness stays thin. The old uniform Vector3(r, r, r) fattened the torus as it grew."
+    },
+    {
+     "name": "burst",
+     "line": 30,
+     "args": "at: Vector3, color: Color, amount: int, speed: float"
+    },
+    {
+     "name": "ring",
+     "line": 47,
+     "args": "at: Vector3, color: Color, radius: float"
+    },
+    {
+     "name": "acquire",
+     "line": 58,
+     "args": "kind: String"
+    },
+    {
+     "name": "release",
+     "line": 76,
+     "args": "node: Node3D"
+    },
+    {
+     "name": "_live_count",
+     "line": 84,
+     "args": "kind: String"
+    },
+    {
+     "name": "_track",
+     "line": 91,
+     "args": "node: Node3D, kind: String, life: float, color: Color, radius: float"
+    },
+    {
+     "name": "_retire",
+     "line": 95,
+     "args": "entry: Dictionary"
+    },
+    {
+     "name": "_process",
+     "line": 103,
+     "args": "delta: float"
+    },
+    {
+     "name": "tick",
+     "line": 107,
+     "args": "delta: float",
+     "doc": "Advance lifetimes. Separate from _process so pins can drive time."
+    },
+    {
+     "name": "_make_burst",
+     "line": 121,
+     "args": ""
+    },
+    {
+     "name": "_make_ring",
+     "line": 144,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "CAPS",
+    "BURST_LIFE",
+    "RING_LIFE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Node",
+   "doc": "Pooled burst/ring VFX. Scene wiring is two call sites: var vfx := VfxPool.new(); add_child(vfx) vfx.burst(at, color, amount, speed)   # replaces _burst body vfx.ring(at, color, radius)           # replaces _ring body Nodes are reused, capped per kind, oldest live entry is recycled when the cap is hit, and stats prove pooling actually happens."
   },
   {
    "path": "addons/hero_controller/abilities.gd",
@@ -8333,6 +9611,126 @@
    "doc": "Animation batch 5 pins: haptics helper, Monk whiff, pose snaps. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch5.gd"
   },
   {
+   "path": "tests/test_animation_batch6.gd",
+   "kind": "gd",
+   "lines": 76,
+   "bytes": 2906,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "VfxPool"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/vfx_pool.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 6 pins: VFX pool reuse/cap/expiry, ring XZ rule. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch6.gd"
+  },
+  {
+   "path": "tests/test_animation_batch7.gd",
+   "kind": "gd",
+   "lines": 89,
+   "bytes": 3009,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ImpactFeedback"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/impact_feedback.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Animation batch 7 pins: impact feedback hit-stop + trauma shake. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch7.gd"
+  },
+  {
+   "path": "tests/test_ascension.gd",
+   "kind": "gd",
+   "lines": 97,
+   "bytes": 4161,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Ascension",
+    "Meta",
+    "RunConfig"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/ascension.gd",
+    "res://game/meta.gd",
+    "res://game/run_config.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Ascension pins, standalone. Tier 0 pinned against shipped numbers in meta.gd/main.gd/run_config.gd (read-only). Run: godot --headless -s tests/test_ascension.gd"
+  },
+  {
+   "path": "tests/test_backpack_grid.gd",
+   "kind": "gd",
+   "lines": 177,
+   "bytes": 7355,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BagState",
+    "BackpackGrid",
+    "FarmHotbarState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/backpack_grid.gd",
+    "res://game/bag_state.gd",
+    "res://game/farm_hotbar_state.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure backpack grid UI state over bag_state. Positive controls included: focus actually moves and wraps, assign actually lands on the hotbar state. Run: godot --headless --fixed-fps 60 -s tests/test_backpack_grid.gd"
+  },
+  {
    "path": "tests/test_bag_state.gd",
    "kind": "gd",
    "lines": 132,
@@ -8419,6 +9817,141 @@
    "doc": "Biome identity pins: copied values match their sources exactly, new act biomes offer their signature kinds, picks deterministic. Run: godot --headless --fixed-fps 60 -s tests/test_biome_identity.gd"
   },
   {
+   "path": "tests/test_biome_sky.gd",
+   "kind": "gd",
+   "lines": 124,
+   "bytes": 5282,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "_test_shipped_exact",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "_test_palettes",
+     "line": 60,
+     "args": ""
+    },
+    {
+     "name": "_test_blend",
+     "line": 96,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BiomeSky",
+    "BiomeIdentity",
+    "MainScript"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/biome_identity.gd",
+    "res://game/biome_sky.gd",
+    "res://game/main.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Biome sky pins: shipped values exact, interpolation moves, night darker than day per biome. Run: godot --headless --fixed-fps 60 -s tests/test_biome_sky.gd"
+  },
+  {
+   "path": "tests/test_biome_surfaces.gd",
+   "kind": "gd",
+   "lines": 142,
+   "bytes": 6500,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_test_sources",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "_test_kinds_exist",
+     "line": 75,
+     "args": ""
+    },
+    {
+     "name": "_test_helpers",
+     "line": 96,
+     "args": ""
+    },
+    {
+     "name": "_test_modifiers",
+     "line": 112,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "BiomeSurfaces",
+    "BiomeIdentity",
+    "Platform",
+    "Textures",
+    "FarmWeather"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/procgen/platform.gd",
+    "res://addons/skins/textures.gd",
+    "res://game/biome_identity.gd",
+    "res://game/biome_surfaces.gd",
+    "res://game/farm_weather.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Biome surface pins: shipped values match sources, kinds exist, modifiers behave. Run: godot --headless --fixed-fps 60 -s tests/test_biome_surfaces.gd"
+  },
+  {
+   "path": "tests/test_farm_growth_weather.gd",
+   "kind": "gd",
+   "lines": 62,
+   "bytes": 3151,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Growth",
+    "SeasonClock",
+    "FarmWeather"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_growth_weather.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins: game/farm_growth_weather.gd Run: godot --headless -s tests/test_farm_growth_weather.gd"
+  },
+  {
    "path": "tests/test_farm_hotbar_state.gd",
    "kind": "gd",
    "lines": 116,
@@ -8445,6 +9978,108 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure farm 3-slot hotbar state. Run: godot --headless --fixed-fps 60 -s tests/test_farm_hotbar_state.gd"
+  },
+  {
+   "path": "tests/test_farm_pests.gd",
+   "kind": "gd",
+   "lines": 69,
+   "bytes": 2970,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Pests",
+    "SeasonClock",
+    "FarmWeather"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_pests.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins: game/farm_pests.gd Run: godot --headless -s tests/test_farm_pests.gd"
+  },
+  {
+   "path": "tests/test_farm_season_decor.gd",
+   "kind": "gd",
+   "lines": 70,
+   "bytes": 2699,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_named",
+     "line": 15,
+     "args": "root: Node, part_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Decor",
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_season_decor.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Seasonal farm decor pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_farm_season_decor.gd"
+  },
+  {
+   "path": "tests/test_farm_upgrade_visuals.gd",
+   "kind": "gd",
+   "lines": 75,
+   "bytes": 2950,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_named",
+     "line": 15,
+     "args": "root: Node, part_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Upgrades",
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_upgrade_visuals.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm upgrade visuals pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_farm_upgrade_visuals.gd"
   },
   {
    "path": "tests/test_farm_visits.gd",
@@ -8514,6 +10149,71 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm visuals pins: crop variety palettes + seasonal tinting. Standalone until schema wires it into the scaffold suite. Run: godot --headless --fixed-fps 60 -s tests/test_farm_visuals.gd"
+  },
+  {
+   "path": "tests/test_fish_cooking.gd",
+   "kind": "gd",
+   "lines": 184,
+   "bytes": 7560,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    },
+    {
+     "name": "_test_single_source",
+     "line": 29,
+     "args": "",
+     "doc": "Meal numbers live in fish_log and nowhere else."
+    },
+    {
+     "name": "_test_koi_never_cooks",
+     "line": 65,
+     "args": ""
+    },
+    {
+     "name": "_test_cooking",
+     "line": 83,
+     "args": ""
+    },
+    {
+     "name": "_test_eating",
+     "line": 104,
+     "args": ""
+    },
+    {
+     "name": "_test_rows",
+     "line": 134,
+     "args": ""
+    },
+    {
+     "name": "_test_serialize_clean",
+     "line": 154,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "FishLog",
+    "Cooking"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fish_cooking.gd",
+    "res://game/fish_log.gd",
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Fish cooking and meal buff pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fish_cooking.gd"
   },
   {
    "path": "tests/test_fish_log.gd",
@@ -8637,6 +10337,93 @@
    "doc": "Rod and bait tier pins. Separate from test_scaffold.gd on purpose: schema owns that file this round. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_gear.gd"
   },
   {
+   "path": "tests/test_fishing_shop.gd",
+   "kind": "gd",
+   "lines": 175,
+   "bytes": 7376,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "_test_purchase",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "_test_equip_and_spend",
+     "line": 57,
+     "args": ""
+    },
+    {
+     "name": "_test_crafting",
+     "line": 87,
+     "args": ""
+    },
+    {
+     "name": "_test_rows",
+     "line": 122,
+     "args": ""
+    },
+    {
+     "name": "_test_serialize_clean",
+     "line": 140,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Gear",
+    "Session",
+    "Shop"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing_gear.gd",
+    "res://game/fishing_session.gd",
+    "res://game/fishing_shop.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Fishing shop and bait-crafting pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_shop.gd"
+  },
+  {
+   "path": "tests/test_heirlooms.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 3805,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Heirlooms",
+    "Prestige"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/heirlooms.gd",
+    "res://game/prestige.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Heirloom pins per docs/HEIRLOOMS.md, standalone. Run: godot --headless -s tests/test_heirlooms.gd"
+  },
+  {
    "path": "tests/test_interaction.gd",
    "kind": "gd",
    "lines": 88,
@@ -8670,6 +10457,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the vendored quest interactables (addons/quest/). Separate from test_scaffold.gd so the farm wiring can land without touching the scaffold floor. Run: godot --headless --fixed-fps 60 -s tests/test_interaction.gd"
+  },
+  {
+   "path": "tests/test_menu_stack.gd",
+   "kind": "gd",
+   "lines": 165,
+   "bytes": 6439,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "MenuStack"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/menu_stack.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure modal menu stack. Positive controls included: back actually pops one panel, hotbar visibility actually flips, buttons stay throughout. Run: godot --headless --fixed-fps 60 -s tests/test_menu_stack.gd"
   },
   {
    "path": "tests/test_scaffold.gd",

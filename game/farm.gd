@@ -1,22 +1,41 @@
 extends Node3D
+## Homestead Farm scene. The ground is the shared Heightmap (see
+## farm_layout.gd for the pads, plot grid, pond and pier); this file
+## dresses it, wires the player, and runs the plot/fishing/mail
+## interactions. Everything sits on terrain height queries, there are
+## no hand-placed ground boxes and no player y patches.
 var player: CharacterBody3D
 var cam: Camera3D
 var meta = preload("res://game/meta.gd").new()
 var status: Label
 var selected := 0
 var slots := ["Seed", "Water", "Meal"]
-var crops: Array = []
 var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
 const FarmWeather := preload("res://game/farm_weather.gd")
+const FarmLayout := preload("res://game/farm_layout.gd")
+const FarmVisuals := preload("res://game/farm_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const Textures := preload("res://addons/skins/textures.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
 var mailbox_pos := Vector3(3, 0, 12)
+var layout: Dictionary = {}
+var terrain: RefCounted
+var plot_pos: Array = []      ## Vector3 per plot, ground height included
+var crop_nodes: Array = []    ## Node3D or null per plot
+var crop_stage: Array = []    ## stage currently built per plot, -1 none
+var pond_refs: Dictionary = {}
+var pond_pos := Vector3.ZERO
+var ui: CanvasLayer
+var _t := 0.0
+var _refresh_clock := 0.0
+
 func _ready() -> void:
 	meta.load_meta()
+	Textures.set_quality("best")
 	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 	while meta.farm_plots.size() < meta.plot_count:
@@ -34,9 +53,17 @@ func _ready() -> void:
 			if str(p.get("state", "")) == "growing":
 				p.state = "ready"
 	meta.save_meta()
+	_build_sky(hour)
+	_build_world()
+	_build_player()
+	_build_ui()
+	_refresh_crops()
+
+func _build_sky(hour: float) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(FarmWeather.sun_pitch(hour), -30, 0)
 	sun.light_energy = FarmWeather.sun_energy(weather, phase)
+	sun.shadow_enabled = true
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -44,44 +71,227 @@ func _ready() -> void:
 	e.background_color = FarmWeather.sky_color(weather, phase)
 	env.environment = e
 	add_child(env)
-	_box(Vector3(10,-0.5,0), Vector3(40,1,60), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-20,-0.5,16), Vector3(20,1,28), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-14,-0.5,0), Vector3(8,1,4), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-17,-0.5,-3), Vector3(14,1,2), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-12,-0.5,-1), Vector3(4,1,2), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-15,-0.5,-5), Vector3(6,1,2), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(-20,-0.5,-9), Vector3(10,1,2), Color(0.3,0.65,0.3), true, "grass")
-	_box(Vector3(0,-0.8,0), Vector3(60,0.2,60), Color(0.01,0.05,0.2), true, "water")
-	_box(Vector3(0,-0.35,0), Vector3(60,0.1,60), Color(0.3,0.65,0.95), false, "water")
-	for i in 3:
-		_box(Vector3(-14.5, -0.05, -8.0 + i * 1.5), Vector3(2.6, 0.25, 1.6), Color(0.55,0.38,0.22), true, "plank")
-	_box(Vector3(-15.9, 0.45, -6.5), Vector3(0.18, 0.18, 4.2), Color(0.45,0.3,0.18), false, "bark")
-	_box(Vector3(-13.1, 0.45, -6.5), Vector3(0.18, 0.18, 4.2), Color(0.45,0.3,0.18), false, "bark")
-	_box(Vector3(-10,-0.45,-2), Vector3(3,0.3,3), Color(0.3,0.6,0.3), true, "grass")
-	_box(Vector3(-9,-0.2,1), Vector3(3,0.4,3), Color(0.3,0.62,0.3), true, "grass")
-	_box(Vector3(18,0.25,-8), Vector3(22,0.5,18), Color(0.32,0.66,0.3), true, "grass")
-	_box(Vector3(8,0.12,-8), Vector3(4,0.25,10), Color(0.32,0.66,0.3), true, "grass")
-	for p in [Vector3(-13,-0.5,-11),Vector3(-19,-0.55,-4),Vector3(-8,-0.45,-13),Vector3(-24,-0.6,-16),Vector3(-16,-0.5,0)]:
-		_sphere(p, 0.9, Color(0.5,0.52,0.55))
-	for i in 14:
-		var a := float(i) * 0.9
-		_cattail(Vector3(-22 + sin(a) * 5.0, -0.4, -20 + cos(a) * 4.0))
-		_box(Vector3(-27 + (i % 5) * 2.4 + sin(i*2.3), -0.28, -26 + (i / 5) * 3.0 + cos(i*1.7)), Vector3(1.1,0.06,1.1), Color(0.2,0.6,0.28), false, "leaf")
-	_box(Vector3(12,0.68,-8), Vector3(6,0.36,6), Color(0.4,0.25,0.12), true)
-	preload("res://game/farm_visuals.gd").build_structures(self, {"hut_at": Vector2(20,12), "forge_at": Vector2(20,2), "dock_at": null, "furnace_built": meta.furnace})
-	_box(mailbox_pos + Vector3(0,0.5,0), Vector3(0.18,1.0,0.18), Color(0.45,0.3,0.18))
-	_box(mailbox_pos + Vector3(0,1.15,0), Vector3(0.9,0.55,0.6),
-		Color(0.85,0.2,0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35,0.4,0.5))
+
+# --- world ---------------------------------------------------------
+
+func _build_world() -> void:
+	layout = FarmLayout.build(int(meta.world_seed), meta.plot_count)
+	terrain = layout["terrain"]
+	var ground_mat: StandardMaterial3D = Textures.material("grass", Color.WHITE, 0.32).duplicate()
+	ground_mat.vertex_color_use_as_albedo = true
+	terrain.build(self, ground_mat)
+	_build_bounds()
+	_build_pond()
+	_build_pier()
+	_build_field()
+	FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
+		"forge_at": FarmLayout.forge_at(), "dock_at": null,
+		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
+	_build_mailbox()
+	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
+		if item["kind"] == "tree":
+			_tree(item["at"], float(item["scale"]))
+		else:
+			_rock(item["at"], float(item["scale"]), float(item["yaw"]))
+
+## The map is 80m with a flat rim; invisible walls keep the player on it.
+func _build_bounds() -> void:
+	var edge := FarmLayout.SIZE * 0.5 - 1.0
+	for side in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		var along := Vector3(absf(side.z), 0, absf(side.x))
+		shape.size = Vector3(1, 12, 1) + along * (FarmLayout.SIZE - 1.0)
+		col.shape = shape
+		body.add_child(col)
+		body.position = side * (edge + 0.5) + Vector3(0, 5, 0)
+		add_child(body)
+
+func _build_pond() -> void:
+	var water_r: float = layout["water_r"]
+	pond_pos = Vector3(FarmLayout.POND_AT.x, FarmLayout.WATER_Y, FarmLayout.POND_AT.y)
+	var water := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = water_r + 0.3
+	disc.bottom_radius = water_r + 0.3
+	disc.height = 0.05
+	disc.radial_segments = 40
+	water.mesh = disc
+	water.material_override = _water_mat(Color(0.3, 0.65, 0.95))
+	water.position = pond_pos
+	add_child(water)
+	pond_refs = FarmVisuals.dress_pond(self, pond_pos, water_r, int(meta.world_seed))
+
+## Short plank pier from the dry landing pad out over the water.
+## Its top matches the pad height, so the walk on is flush.
+func _build_pier() -> void:
+	var pier: Dictionary = layout["pier"]
+	var landing: Vector2 = pier["landing"]
+	var dir: Vector2 = pier["dir"]
+	var length: float = pier["length"]
+	var width: float = pier["width"]
+	var start := landing - dir * 0.8
+	var mid := start + dir * (length * 0.5)
+	_box(Vector3(mid.x, FarmLayout.PIER_TOP - 0.125, mid.y),
+		Vector3(length, 0.25, width), Color(0.55, 0.38, 0.22), true, "plank")
+	for k in 3:
+		var at := start + dir * (length * float(k) / 2.0)
+		for side in [-1.0, 1.0]:
+			var post_h: float = FarmLayout.PIER_TOP - FarmLayout.POND_FLOOR + 0.7
+			_box(Vector3(at.x, FarmLayout.POND_FLOOR + post_h * 0.5, at.y + side * (width * 0.5 - 0.1)),
+				Vector3(0.22, post_h, 0.22), Color(0.45, 0.3, 0.18), false, "bark")
+
+func _build_field() -> void:
+	var positions: Array = layout["plots"]
+	for i in positions.size():
+		var p: Vector2 = positions[i]
+		var y: float = terrain.height_at(p.x, p.y)
+		var bed := FarmVisuals.build_plot_bed(Vector2(FarmLayout.PLOT_SIZE, FarmLayout.PLOT_SIZE))
+		bed.position = Vector3(p.x, y, p.y)
+		add_child(bed)
+		plot_pos.append(Vector3(p.x, y, p.y))
+		crop_nodes.append(null)
+		crop_stage.append(-1)
+	_build_fence()
+
+## Fence round the beds with a gate gap facing the spawn side.
+func _build_fence() -> void:
+	var f: float = float(layout["field_half"]) + 0.9
+	var c := FarmLayout.FIELD_AT
+	var x0 := c.x - f
+	var x1 := c.x + f
+	var z0 := c.y - f
+	var z1 := c.y + f
+	var gap := 1.2
+	_fence_run(Vector2(x0, z0), Vector2(x1, z0))
+	_fence_run(Vector2(x0, z0), Vector2(x0, z1))
+	_fence_run(Vector2(x1, z0), Vector2(x1, z1))
+	_fence_run(Vector2(x0, z1), Vector2(c.x - gap, z1))
+	_fence_run(Vector2(c.x + gap, z1), Vector2(x1, z1))
+
+func _fence_run(a: Vector2, b: Vector2) -> void:
+	var length := a.distance_to(b)
+	if length < 0.1:
+		return
+	var posts := maxi(2, int(ceil(length / 1.2)) + 1)
+	for k in posts:
+		var p := a.lerp(b, float(k) / float(posts - 1))
+		var y: float = terrain.height_at(p.x, p.y)
+		_box(Vector3(p.x, y + 0.5, p.y), Vector3(0.14, 1.0, 0.14), Color(0.85, 0.8, 0.7), false, "plank")
+	var mid := (a + b) * 0.5
+	var y_mid: float = terrain.height_at(mid.x, mid.y)
+	var yaw := atan2(-(b.y - a.y), b.x - a.x)
+	for rail_y in [0.45, 0.85]:
+		var rail := _box(Vector3(mid.x, y_mid + rail_y, mid.y), Vector3(length, 0.07, 0.06),
+			Color(0.8, 0.75, 0.65), false, "plank")
+		rail.rotation.y = yaw
+
+func _build_mailbox() -> void:
+	var y: float = terrain.height_at(mailbox_pos.x, mailbox_pos.z)
+	mailbox_pos.y = y
+	_box(Vector3(mailbox_pos.x, y + 0.5, mailbox_pos.z), Vector3(0.18, 1.0, 0.18), Color(0.45, 0.3, 0.18), false, "bark")
+	_box(Vector3(mailbox_pos.x, y + 1.15, mailbox_pos.z), Vector3(0.9, 0.55, 0.6),
+		Color(0.85, 0.2, 0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35, 0.4, 0.5), false, "stone")
+
+func _tree(at: Vector3, s: float) -> void:
+	var trunk_h := 2.2 * s
+	var trunk := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.16 * s
+	tm.bottom_radius = 0.26 * s
+	tm.height = trunk_h
+	tm.radial_segments = 8
+	trunk.mesh = tm
+	trunk.material_override = Textures.material("bark", Color(0.45, 0.32, 0.2), 0.8)
+	trunk.position = at + Vector3(0, trunk_h * 0.5, 0)
+	add_child(trunk)
+	var leaf_mat := Textures.material("leaf", Color(0.28, 0.58, 0.28), 0.8)
+	for k in 3:
+		var crown := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = (1.25 - float(k) * 0.28) * s
+		sm.height = sm.radius * 1.7
+		crown.mesh = sm
+		crown.material_override = leaf_mat
+		crown.position = at + Vector3(0, trunk_h + float(k) * 0.8 * s - 0.2, 0)
+		add_child(crown)
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.28 * s
+	shape.height = trunk_h
+	col.shape = shape
+	body.add_child(col)
+	body.position = at + Vector3(0, trunk_h * 0.5, 0)
+	add_child(body)
+
+func _rock(at: Vector3, s: float, yaw: float) -> void:
+	var r := 0.7 * s
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.3
+	sm.radial_segments = 10
+	sm.rings = 6
+	m.mesh = sm
+	m.material_override = Textures.material("stone", Color(0.5, 0.52, 0.55), 0.8)
+	m.position = at + Vector3(0, r * 0.25, 0)
+	m.rotation.y = yaw
+	add_child(m)
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = r * 0.85
+	col.shape = shape
+	body.add_child(col)
+	body.position = at + Vector3(0, r * 0.2, 0)
+	add_child(body)
+
+func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	m.mesh = box
+	m.position = pos
+	if kind == "":
+		kind = "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
+	m.material_override = Textures.material(kind, color, 0.8)
+	add_child(m)
+	if solid:
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		col.shape = shape
+		body.add_child(col)
+		body.position = pos
+		add_child(body)
+	return m
+
+func _water_mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.75)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.metallic = 0.4
+	mat.roughness = 0.15
+	return mat
+
+# --- player, camera, ui --------------------------------------------
+
+func _build_player() -> void:
 	player = preload("res://game/player.gd").new()
-	player.position = Vector3(0,0.1,8)
+	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 	add_child(player)
 	cam = Camera3D.new()
 	add_child(cam)
-	var layer := CanvasLayer.new()
-	add_child(layer)
+
+func _build_ui() -> void:
+	ui = CanvasLayer.new()
+	add_child(ui)
 	touch = preload("res://game/touch_controls.gd").new()
 	touch.profile = "farm"
-	layer.add_child(touch)
+	ui.add_child(touch)
 	touch.attack_pressed.connect(func() -> void: _on_button("Use"))
 	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
 	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
@@ -91,26 +301,7 @@ func _ready() -> void:
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)
 	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
-	layer.add_child(b)
-	for i in 13:
-		var x := 8.8 + i * 0.53
-		_box(Vector3(x, 0.5, -11.2), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
-		_box(Vector3(x, 0.5, -4.8), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
-		var z := -11.2 + i * 0.53
-		_box(Vector3(8.8, 0.5, z), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
-		_box(Vector3(15.2, 0.5, z), Vector3(0.18, 1.0, 0.18), Color(0.85,0.8,0.7), false)
-	for i in 9:
-		var crop := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.05
-		cone.bottom_radius = 0.35
-		cone.height = 1.0
-		crop.mesh = cone
-		crop.material_override = preload("res://addons/skins/textures.gd").material("leaf", Color(0.25,0.75,0.3), 0.8)
-		crop.position = Vector3(10.5 + (i % 3) * 1.5, 1.3, -9.5 + (i / 3) * 1.5)
-		add_child(crop)
-		crops.append(crop)
-	_refresh_crops()
+	ui.add_child(b)
 	for i in 3:
 		var slot := Button.new()
 		slot.text = slots[i]
@@ -118,66 +309,77 @@ func _ready() -> void:
 		slot.size = Vector2(100, 70)
 		var idx := i
 		slot.pressed.connect(func() -> void: selected = idx; _say("Selected " + slots[idx] + " stays selected"))
-		layer.add_child(slot)
+		ui.add_child(slot)
 	var label := Label.new()
 	label.text = "Homestead Farm\nDay %d  %s  %s  Mail %d" % [farm_day, phase, weather, Mailbox.unread_count(meta.mail)]
 	status = label
 	label.position = Vector2(20,70)
-	layer.add_child(label)
-func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") -> void:
-	var m := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	m.mesh = box
-	m.position = pos
-	var Textures = preload("res://addons/skins/textures.gd")
-	Textures.set_quality("best")
-	if kind == "":
-		kind = "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
-	m.material_override = _water_mat(color) if kind == "water" else Textures.material(kind, color, 0.8)
-	add_child(m)
-	if not solid:
-		return
-	var body := StaticBody3D.new()
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	col.shape = shape
-	body.add_child(col)
-	body.position = pos
-	add_child(body)
+	ui.add_child(label)
+
 func _process(delta: float) -> void:
+	_t += delta
 	var input: Vector2 = touch.stick if touch else Vector2.ZERO
 	player.move_input = Vector2(input.x, -input.y)
 	player.move_yaw = cam_yaw
 	if input.length() > 0.1:
 		var wish: Vector3 = player._wish_dir()
 		player.facing_yaw = atan2(-wish.x, -wish.z)
-	if (player.position.x > -12.0 or player.position.z > -3.5) and player.position.x < -8.0 and player.position.z < 0.0:
-		player.position.y = maxf(player.position.y, -0.05)
-	if absf(player.position.x+14.5)<1.8 and player.position.z > -10.0 and player.position.z < -3.0:
-		player.position.y = maxf(player.position.y, 0.2)
-	if absf(player.position.x-12)<3.6 and absf(player.position.z+8)<3.6:
-		player.position.y = maxf(player.position.y, 1.25)
+	if player.position.y < -6.0:
+		player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
+		player.velocity = Vector3.ZERO
 	cam.position = player.position + Vector3(sin(cam_yaw), 0.8, cos(cam_yaw)) * cam_dist
 	cam.look_at(player.position + Vector3.UP)
+	for i in crop_nodes.size():
+		if crop_nodes[i]:
+			FarmVisuals.animate_crop(crop_nodes[i], _t, float(i) * 1.7)
+	if not pond_refs.is_empty():
+		FarmVisuals.animate_pond(pond_refs, _t)
+	# Growth stages follow the clock, so re-read them now and then.
+	_refresh_clock += delta
+	if _refresh_clock >= 5.0:
+		_refresh_clock = 0.0
+		_refresh_crops()
 
 func _say(t: String) -> void:
 	status.text = "Homestead Farm\n" + t
+
+## Beds always show. A crop is built only when its stage changes:
+## empty plots show bare bed, tilled shows the seeded mound, growing
+## and ready read the stage from the plot and the clock.
 func _refresh_crops() -> void:
-	for i in crops.size():
-		var st := str(meta.farm_plots[i].get("state", "empty"))
-		crops[i].visible = st in ["growing", "ready"]
-		crops[i].scale = Vector3.ONE * (1.4 if st == "ready" else 0.7)
+	var now := int(Time.get_unix_time_from_system())
+	for i in crop_nodes.size():
+		var plot: Dictionary = meta.farm_plots[i]
+		var st := str(plot.get("state", "empty"))
+		var want := -1
+		if st == "tilled":
+			want = 0
+		elif st in ["growing", "ready"]:
+			want = FarmVisuals.stage_for_plot(plot, now)
+		if want == crop_stage[i]:
+			continue
+		if crop_nodes[i]:
+			crop_nodes[i].queue_free()
+			crop_nodes[i] = null
+		crop_stage[i] = want
+		if want < 0:
+			continue
+		var crop := FarmVisuals.build_crop(want)
+		crop.position = plot_pos[i] + Vector3(0, 0.36, 0)
+		crop.set_meta("base_y", crop.position.y)
+		add_child(crop)
+		crop_nodes[i] = crop
+
 func _nearest_plot() -> int:
 	var best := -1
 	var bd := 2.2
-	for i in crops.size():
-		var d := player.position.distance_to(crops[i].position)
+	for i in plot_pos.size():
+		var d := Vector2(player.position.x - plot_pos[i].x, player.position.z - plot_pos[i].z).length()
 		if d < bd:
 			bd = d
 			best = i
 	return best
+
 func _on_button(kind: String) -> void:
 	if kind == "Bag":
 		_show_bag()
@@ -190,7 +392,7 @@ func _on_button(kind: String) -> void:
 		else:
 			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
 				str(m.body), Mailbox.unread_count(meta.mail)])
-	elif player.position.distance_to(Vector3(-18, 0, -14)) < 12.0:
+	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
 		if meta.bait <= 0:
 			_say("No bait")
 			return
@@ -225,14 +427,6 @@ func _on_button(kind: String) -> void:
 		_say("%s, %s. Mailbox by the hut path, %d unread." % [phase, weather, Mailbox.unread_count(meta.mail)])
 	meta.save_meta()
 
-func _water_mat(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.75)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.metallic = 0.4
-	mat.roughness = 0.15
-	return mat
-
 var bag_panel: PanelContainer
 func _show_bag() -> void:
 	if bag_panel:
@@ -255,28 +449,4 @@ func _show_bag() -> void:
 		lab.text = "%s x%d" % [spec[0], spec[1]]
 		cell.add_child(lab)
 		grid.add_child(cell)
-	get_child(get_child_count() - 1).add_child(bag_panel)
-
-func _sphere(pos: Vector3, r: float, color: Color) -> void:
-	var m := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 1.4
-	m.mesh = sm
-	m.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.95
-	m.material_override = mat
-	add_child(m)
-	var body := StaticBody3D.new()
-	var col := CollisionShape3D.new()
-	var shape := SphereShape3D.new()
-	shape.radius = r
-	col.shape = shape
-	body.add_child(col)
-	body.position = pos
-	add_child(body)
-func _cattail(pos: Vector3) -> void:
-	_box(pos + Vector3(0,0.7,0), Vector3(0.08,1.4,0.08), Color(0.25,0.55,0.25), false, "leaf")
-	_box(pos + Vector3(0,1.45,0), Vector3(0.16,0.5,0.16), Color(0.4,0.25,0.12), false, "bark")
+	ui.add_child(bag_panel)
