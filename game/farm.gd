@@ -406,7 +406,9 @@ func _build_ui() -> void:
 	touch.attack_pressed.connect(func() -> void: _on_button("Use"))
 	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
 	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
-	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void: cam_yaw -= rel.x * 0.005)
+	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void:
+		if farm_pc == null or farm_pc.mode == "farm":
+			cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
@@ -520,8 +522,16 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var pc_open: bool = farm_pc != null and farm_pc.mode != "farm"
-	var input: Vector2 = Vector2.ZERO if pc_open else (touch.stick if touch else Vector2.ZERO)
+	var pc_open: bool = farm_pc != null \
+		and farm_pc.mode != "farm"
+	# Separate scene feel: farm UI/buttons/touch fully
+	# gone while PC open, restored on exit.
+	if ui and ui.visible == pc_open:
+		ui.visible = not pc_open
+	if touch and touch.visible == pc_open:
+		touch.visible = not pc_open
+	var input: Vector2 = Vector2.ZERO if pc_open \
+		else (touch.stick if touch else Vector2.ZERO)
 	player.move_input = Vector2(input.x, -input.y)
 	player.move_yaw = cam_yaw
 	if input.length() > 0.1:
@@ -599,7 +609,11 @@ func _nearest_plot() -> int:
 	return best
 
 func _on_button(kind: String) -> void:
-	if kind in ["Interact", "Use"] and farm_pc and farm_pc.mode == "farm" and player.position.distance_to(farm_pc.to_global(farm_pc.DESK)) < 9.0:
+	# Near the house PC, Interact/Use opens the computer.
+	if kind in ["Interact", "Use"] and farm_pc \
+			and farm_pc.mode == "farm" \
+			and player.position.distance_to(
+				farm_pc.to_global(farm_pc.DESK)) < 9.0:
 		farm_pc.open_terminal()
 		return
 	if kind == "Bag":

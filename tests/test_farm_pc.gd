@@ -123,8 +123,10 @@ func _farm_pc_chain() -> void:
 	check("boot finish launches Bubble Trappers",
 		scene.mode == "game")
 	var touch = scene.get_node("PcOverlay/ArcadeTouch")
-	check("touch controls up in game",
-		touch.visible)
+	check("flagship Bubble scene up in game",
+		scene.get_node("PcOverlay/BubbleFlagship").visible)
+	check("full-screen backdrop up in game",
+		scene.get_node("PcOverlay/PcBackdrop").visible)
 	touch.hold("right", true)
 	touch.hold("a", true)
 	var frame: Dictionary = touch.frame()

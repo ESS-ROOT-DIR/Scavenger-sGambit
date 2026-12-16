@@ -1150,7 +1150,7 @@ func _process(delta: float) -> void:
 	if _hud:
 		_hud.visible = _started or _farm_mode
 	if _touch:
-		_touch.visible = (_started or _farm_mode) and InputCompliance.gameplay_allowed(want_paused, _bindings_ui != null and _bindings_ui.visible)
+		_touch.visible = (_started or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
 	if _world:
 		_world.visible = _started
 	if _minimap:
