@@ -23,6 +23,7 @@ const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Draft := preload("res://addons/draft/draft.gd")
 const Meta := preload("res://game/meta.gd")
+const RunEconomy := preload("res://game/run_economy.gd")
 const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
@@ -121,7 +122,7 @@ var _panel_box: VBoxContainer
 var _rng := RandomNumberGenerator.new()
 var _portal_open := false
 var _run_over := false
-var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
+var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
 var _shrine_rune_mat: StandardMaterial3D
@@ -163,6 +164,8 @@ var _farming := false
 var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
 var _xp_orbs: Array = []
+var _gem_drops: Array = []
+var _gem_hud: Label
 var _blob_shadows: Array = []
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
@@ -315,6 +318,19 @@ func _ready() -> void:
 	_hud.add_theme_constant_override("shadow_offset_x", 2)
 	_hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud)
+	_gem_hud = Label.new()
+	_gem_hud.anchor_left = 1.0
+	_gem_hud.anchor_right = 1.0
+	_gem_hud.offset_left = -166
+	_gem_hud.offset_right = -16
+	_gem_hud.offset_top = 172
+	_gem_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gem_hud.add_theme_font_size_override("font_size", 26)
+	_gem_hud.add_theme_color_override("font_color", Color(0.78, 0.45, 1.0))
+	_gem_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_gem_hud.add_theme_constant_override("shadow_offset_x", 2)
+	_gem_hud.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(_gem_hud)
 	_minimap = preload("res://game/minimap.gd").new()
 	_minimap.main = self
 	_minimap.anchor_left = 1.0
@@ -984,6 +1000,9 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 			bag.add(node.item, int(node.get_meta("tier", 1)))
 			if from == _player:
 				_stats["farmed"] += 1
+				if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
+						int(node.get_meta("tier", 1))), _rng):
+					_spawn_gem_drop(node.global_position)
 				_gain_xp(1, node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
 					"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
@@ -1129,11 +1148,16 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
-	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
+	if _gem_hud:
+		_gem_hud.visible = _started or _farm_mode
+		_gem_hud.text = "◆ %d" % _meta.gems
+		var pulse := 1.0 + 0.08 * sin(Time.get_ticks_msec() / 280.0)
+		_gem_hud.scale = Vector2(pulse, pulse)
+	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d  gold %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
 		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
 		RunConfig.seed_code(run_seed), objective,
 		CLASSES[_class_id]["title"], int(ceil(_health)), int(_max_health),
-		str(_best_weapon().title), _level, _meta.shards,
+		str(_best_weapon().title), _level, _meta.shards, _meta.gold,
 		_bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"),
 		_bag.count("herb"), _bag.count("rope"), _bag.count("bandage"),
 		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
@@ -2425,6 +2449,8 @@ func _on_rival_died(rival: Node3D) -> void:
 		bat.health_node.died.connect(_on_creature_died.bind(bat))
 		_creatures.append(bat)
 	if rival.health_node.last_attacker == _player:
+		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
+			_spawn_gem_drop(rival.global_position)
 		_healer_kill_grace(rival.global_position)
 		_gain_xp(25, rival.global_position)
 		_earn_shards(5)
@@ -2446,6 +2472,8 @@ func _on_creature_died(creature: Node3D) -> void:
 	if _sound:
 		_sound.play_at("die", creature.global_position)
 	if creature.health_node.last_attacker == _player:
+		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(false), _rng):
+			_spawn_gem_drop(creature.global_position)
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2)
@@ -2671,6 +2699,97 @@ func _tick_rivals(delta: float) -> void:
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
+## Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted
+## violet octahedron, white-hot core, halo ring, orbiting
+## sparkles, spinning and bobbing. Ground drop, never
+## instant-banked; walk over it to bank one gem.
+func _spawn_gem_drop(at: Vector3) -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = at + Vector3(0, 0.9, 0)
+	var gem := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.42, 0.72, 0.42)
+	gem.mesh = prism
+	gem.rotation_degrees = Vector3(0, 45, 0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.62, 0.25, 1.0)
+	mat.emission_enabled = true
+	mat.emission = Color(0.55, 0.2, 1.0)
+	mat.emission_energy_multiplier = 1.6
+	mat.metallic = 0.35
+	mat.roughness = 0.15
+	gem.material_override = mat
+	root.add_child(gem)
+	var core := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.11
+	sphere.height = 0.22
+	core.mesh = sphere
+	var core_mat := StandardMaterial3D.new()
+	core_mat.albedo_color = Color(1, 0.95, 1)
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(1, 0.9, 1)
+	core_mat.emission_energy_multiplier = 2.5
+	core.material_override = core_mat
+	root.add_child(core)
+	var halo := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.34
+	torus.outer_radius = 0.42
+	halo.mesh = torus
+	halo.rotation_degrees = Vector3(90, 0, 0)
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.albedo_color = Color(0.85, 0.6, 1.0, 0.75)
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.emission_enabled = true
+	halo_mat.emission = Color(0.7, 0.4, 1.0)
+	halo.material_override = halo_mat
+	root.add_child(halo)
+	var sparkles: Array = []
+	for i in 6:
+		var sp := MeshInstance3D.new()
+		var ss := SphereMesh.new()
+		ss.radius = 0.035
+		ss.height = 0.07
+		sp.mesh = ss
+		sp.material_override = core_mat
+		root.add_child(sp)
+		sparkles.append(sp)
+	_gem_drops.append({"node": root, "gem": gem, "halo": halo,
+		"sparkles": sparkles, "t": _rng.randf() * TAU})
+	if _sound:
+		_sound.play_at("pickup", at)
+	_popup(at + Vector3(0, 2.4, 0), "◆", Color(0.85, 0.55, 1.0))
+
+func _tick_gem_drops(delta: float) -> void:
+	for entry in _gem_drops.duplicate():
+		var root: Node3D = entry["node"]
+		if not is_instance_valid(root):
+			_gem_drops.erase(entry)
+			continue
+		entry["t"] = float(entry["t"]) + delta
+		var t: float = entry["t"]
+		var ground: float = _terrain.height_at(
+			root.global_position.x, root.global_position.z) + 0.9
+		root.global_position.y = ground + 0.18 * sin(t * 2.6)
+		(entry["gem"] as Node3D).rotate_y(delta * 2.8)
+		(entry["halo"] as Node3D).rotate_z(delta * 1.4)
+		var sparkles: Array = entry["sparkles"]
+		for i in sparkles.size():
+			var a := t * 3.2 + TAU * float(i) / float(sparkles.size())
+			(sparkles[i] as Node3D).position = Vector3(
+				cos(a) * 0.5, 0.22 * sin(t * 4.0 + float(i)), sin(a) * 0.5)
+		if _started and not _run_over and root.global_position.distance_to(
+				_player.global_position + Vector3(0, 0.9, 0)) < 1.5:
+			_meta.earn_gems(1)
+			_stats["gems"] += 1
+			_show_toast("◆ +1 gem (bank: %d)" % _meta.gems)
+			if _sound:
+				_sound.play("pickup")
+			root.queue_free()
+			_gem_drops.erase(entry)
+
 func _collect_xp(amount: int) -> void:
 	_xp += amount
 	while _xp >= 20 * _level:
@@ -2682,6 +2801,7 @@ func _collect_xp(amount: int) -> void:
 		_sound.play("pickup")
 
 func _tick_orbitals(delta: float) -> void:
+	_tick_gem_drops(delta)
 	for entry in _xp_orbs.duplicate():
 		var orb: MeshInstance3D = entry["node"]
 		var dist := orb.global_position.distance_to(_player.global_position)
@@ -3026,6 +3146,29 @@ func _end_run(victory: bool) -> void:
 	for weapon in _abilities.weapons:
 		carried.append(weapon.resource_path.get_file().get_basename())
 	var forged: Array = _meta.bring_home(carried, victory)
+	# Run economy: unused materials convert to gold home on a win,
+	# duplicate family weapons melt to gold (one counts per trip).
+	var gold_home := 0
+	if victory:
+		var material_tiers := {"wood": 1, "stone": 1, "herb": 1,
+			"iron_ore": 2, "hide": 2, "meat": 2, "rope": 2,
+			"bandage": 2, "cooked_meat": 3}
+		var haul: Array = []
+		for id in material_tiers:
+			if _bag.count(id) > 0:
+				haul.append({"tier": int(material_tiers[id]),
+					"count": _bag.count(id)})
+		gold_home += RunEconomy.convert_home(haul, true)
+		var seen_families := {}
+		for id in carried:
+			if id in Meta.HEIRLOOMS:
+				if seen_families.has(id):
+					gold_home += RunEconomy.duplicate_weapon_gold(
+						4 if int(Meta.HEIRLOOMS[id]["need"]) == 3 else 2)
+				seen_families[id] = true
+		if gold_home > 0:
+			_meta.earn_gold(gold_home)
+			_stats["gold"] += gold_home
 	if not victory:
 		_meta.loadout.clear()
 	_meta.save_meta()
@@ -3042,9 +3185,10 @@ func _end_run(victory: bool) -> void:
 			if id in Meta.HEIRLOOMS:
 				home_bits.append("%s %d/%d" % [id, _meta.storage_count(id),
 					int(Meta.HEIRLOOMS[id]["need"])])
-	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nBrought home: %s\nTime: %d:%02d\nSeed: %s" % [
+	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nGold home: %d (bank: %d)  ◆ gems found: %d (bank: %d)\nBrought home: %s\nTime: %d:%02d\nSeed: %s" % [
 		_stats["acts"], _stats["kills"], _stats["crafted"], _stats["farmed"],
 		_stats["shards"], _meta.shards,
+		_stats["gold"], _meta.gold, _stats["gems"], _meta.gems,
 		", ".join(home_bits) if not home_bits.is_empty() else "nothing",
 		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed)]

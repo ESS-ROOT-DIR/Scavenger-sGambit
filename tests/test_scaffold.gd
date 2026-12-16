@@ -838,8 +838,8 @@ func _test_brain() -> void:
 		by_id[str(skill.id)] = skill
 	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 1
 		and main._skill_gate(by_id["vitality2"]) == 3
-		and main._skill_gate(by_id["bulwark"]) == 4
-		and main._skill_gate(by_id["second_wind2"]) == 6)
+		and main._skill_gate(by_id["bulwark"]) == 10
+		and main._skill_gate(by_id["second_wind2"]) == 14)
 	main._level = 1
 	main._skill_tree.add_points(99)
 	main._unlock_skill(by_id["vitality"])
@@ -857,9 +857,9 @@ func _test_brain() -> void:
 	main._unlock_skill(by_id["bulwark"])
 	check("bulwark still refused at level 3",
 		not main._skill_tree.is_unlocked("bulwark"))
-	main._level = 4
+	main._level = 10
 	main._unlock_skill(by_id["bulwark"])
-	check("bulwark opens at level 4", main._skill_tree.is_unlocked("bulwark"))
+	check("bulwark opens at level 10", main._skill_tree.is_unlocked("bulwark"))
 	check("hotbar is Hero port with touch slots",
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",

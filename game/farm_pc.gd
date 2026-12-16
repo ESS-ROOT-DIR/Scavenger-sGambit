@@ -38,6 +38,10 @@ const BubbleScene := preload(
 	"res://game/bubble_trappers_scene.gd")
 const BrickScene := preload(
 	"res://game/brick_paddle_scene.gd")
+const FormationScene := preload(
+	"res://game/formation_strike_scene.gd")
+const RockfallScene := preload(
+	"res://game/rockfall_blaster_scene.gd")
 
 ## Desk position inside farm_interior_visuals.
 const DESK := Vector3(1.55, 1.2, -2.15)
@@ -61,6 +65,8 @@ var _prev_frame2: Dictionary
 var _boot: Control
 var _bubble: Node2D
 var _brick: Node2D
+var _formation: Node2D
+var _rockfall: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
@@ -191,9 +197,25 @@ func _build_overlays() -> void:
 	_brick = BrickScene.new()
 	_brick.name = "BrickFlagship"
 	_brick.visible = false
+			_formation.visible = false
+			_rockfall.visible = false
 	layer.add_child(_brick)
 	_brick.back_requested.connect(back)
 	_brick.game_finished.connect(
+		func(_summary: Dictionary) -> void: back())
+	_formation = FormationScene.new()
+	_formation.name = "FormationFlagship"
+	_formation.visible = false
+	layer.add_child(_formation)
+	_formation.back_requested.connect(back)
+	_formation.game_finished.connect(
+		func(_summary: Dictionary) -> void: back())
+	_rockfall = RockfallScene.new()
+	_rockfall.name = "RockfallFlagship"
+	_rockfall.visible = false
+	layer.add_child(_rockfall)
+	_rockfall.back_requested.connect(back)
+	_rockfall.game_finished.connect(
 		func(_summary: Dictionary) -> void: back())
 	_touch = Touch.new()
 	_touch.name = "ArcadeTouch"
@@ -285,6 +307,12 @@ func _on_boot_finished() -> void:
 	elif _pending_game == "brick_paddle":
 		_brick.visible = true
 		_brick.start(seed_value)
+	elif _pending_game == "formation_strike":
+		_formation.visible = true
+		_formation.start(seed_value)
+	elif _pending_game == "rockfall_blaster":
+		_rockfall.visible = true
+		_rockfall.start(seed_value)
 	else:
 		_runner.visible = true
 		_touch.visible = true
@@ -313,6 +341,8 @@ func _on_terminal_closed() -> void:
 	_backdrop.visible = false
 	_bubble.visible = false
 	_brick.visible = false
+	_formation.visible = false
+	_rockfall.visible = false
 	_prompt.visible = acquired
 	if _ring:
 		_ring.visible = acquired

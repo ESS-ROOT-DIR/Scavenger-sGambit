@@ -33,6 +33,10 @@ const UNLOCKS := {
 }
 
 var shards := 0
+## Run economy (docs/RUN_ECONOMY.md): gold is soft home currency
+## from converted materials, gems are premium. Shards stay earned.
+var gold := 0
+var gems := 0
 var runs := 0
 var best_act := 0
 var unlocks: Array = []
@@ -122,6 +126,8 @@ func rival(name: String) -> Dictionary:
 ## migration can be tested without touching disk.
 func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	shards = int(parsed.get("shards", 0))
+	gold = maxi(0, int(parsed.get("gold", 0)))
+	gems = maxi(0, int(parsed.get("gems", 0)))
 	runs = int(parsed.get("runs", 0))
 	best_act = int(parsed.get("best_act", 0))
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
@@ -189,6 +195,8 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 
 func wipe(roll: int = 0, persist: bool = true) -> void:
 	shards = 0
+	gold = 0
+	gems = 0
 	runs = 0
 	best_act = 0
 	unlocks = []
@@ -213,7 +221,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "owned_cartridges": owned_cartridges, "embers": embers, "mail": mail, "season_progress": season_progress}
+	return {"shards": shards, "gold": gold, "gems": gems, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "seeds": seeds, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "owned_cartridges": owned_cartridges, "embers": embers, "mail": mail, "season_progress": season_progress}
 func save_meta() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
@@ -222,6 +230,28 @@ func save_meta() -> void:
 func earn(amount: int) -> void:
 	shards += amount
 	save_meta()
+
+func earn_gold(amount: int) -> void:
+	gold += maxi(0, amount)
+	save_meta()
+
+func earn_gems(amount: int) -> void:
+	gems += maxi(0, amount)
+	save_meta()
+
+func spend_gold(cost: int) -> bool:
+	if cost < 0 or gold < cost:
+		return false
+	gold -= cost
+	save_meta()
+	return true
+
+func spend_gems(cost: int) -> bool:
+	if cost < 0 or gems < cost:
+		return false
+	gems -= cost
+	save_meta()
+	return true
 
 func has_unlock(id: String) -> bool:
 	return id in unlocks
@@ -362,10 +392,12 @@ func bring_home(weapon_ids: Array, victory: bool) -> Array:
 	var forged: Array = []
 	if not victory:
 		return forged
+	var counted := {}
 	for id in weapon_ids:
 		var key := str(id)
-		if key not in HEIRLOOMS:
+		if key not in HEIRLOOMS or counted.has(key):
 			continue
+		counted[key] = true
 		farm_storage[key] = storage_count(key) + 1
 		if storage_count(key) >= int(HEIRLOOMS[key]["need"]) and key not in heirlooms:
 			heirlooms.append(key)

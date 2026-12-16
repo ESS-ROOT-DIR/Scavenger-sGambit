@@ -1,0 +1,57 @@
+# Run economy: farming always pays
+
+Ported from the Hero3D economy front (2026-12-15), shaped by the
+Store Charter. Policy lives in `game/run_economy.gd`, pure and
+pinned; the match and meta layers apply it.
+
+## Three currencies, never mixed
+
+- **Gold** is the soft home currency. Unused materials convert to
+  gold when brought home from a won run: tier 1 pays 1, tier 2
+  pays 3, tier 3 pays 8, tier 4 pays 20, tier 5 pays 50, per
+  unit. Farming is always worth something, even when the craft
+  never happened. Death brings no materials home, so death
+  converts nothing. Bag capacity is the anti-farm cap.
+- **Gems** are premium. The title store sells them for cosmetics
+  and convenience only (charter rules 1-2), packs are bulk deals
+  with stated rates rounded down in the player's favor, top pack
+  under $8. In a run they are a trickle: tier 3 harvests drop a
+  gem 1% of the time, tier 4 at 2.5%, tier 5 at 5%. Tier 1 and 2
+  never drop gems, so early farming cannot be gem-farmed.
+  Enemies carry a tiny 0.5% chance, elites and rivals 3%. A good
+  run finds about a gem, not a pack.
+- **Soul Shards** stay earned-only meta progression. No pack, ad,
+  or conversion ever grants them (charter rule 3). Gold and gems
+  never convert into shards.
+
+## The gem
+
+Purple diamond, its own flagship presentation, sexier than the
+Hero3D original it descends from: faceted violet octahedron with
+a white-hot core, spinning, shining, sparkles orbiting, halo
+ring, pulse that quickens as it despawns. Ground drop, never
+instant-banked, excluded from auto-sell and material conversion.
+HUD shows the animated icon and number only, no words. Its own
+falling ping on drop and rising chime on pickup. Purple reads as
+Scavenger's at a glance and never confuses with gold or shards.
+
+## Shops tie together
+
+- Farm shop takes **gold**: seeds, consumables, convenience.
+  The run feeds it through material conversion.
+- Title store takes **gems**: cosmetics and convenience, exact
+  grants listed, no power, no pressure (charter).
+- Meta unlocks take **shards**: earned by playing, full stop.
+- One wallet/ledger underneath (vendored economy addon), source
+  tags per faucet (`convert`, `gem_drop`, `iap`, `ad`), so
+  faucet/sink balance is measurable instead of guessed.
+
+## Heirlooms
+
+One weapon per family per run counts toward the heirloom, as
+locked in HEIRLOOMS.md. Counting per act/level was considered
+and rejected: one strong run could forge an heirloom, and the
+habit across runs is the point. Instead, a duplicate family
+weapon brought home the same run melts to gold at four times its
+tier value, so crafting extras still pays and nothing brought
+home is ever worthless.
