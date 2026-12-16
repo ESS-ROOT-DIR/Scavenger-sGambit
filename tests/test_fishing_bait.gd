@@ -108,10 +108,10 @@ func _test_stock_and_rows() -> void:
 	var ids: Array = []
 	for row in rows:
 		ids.append(row.id)
-	check("shop rows follow bait order with stock and ember prices",
+	check("shop rows follow bait order with stock and prices",
 		ids == Bait.ORDER
 		and rows[0].stock == 10 and rows[1].stock == 3
-		and rows[3].price_embers > rows[0].price_embers, rows)
+		and rows[3].price > rows[0].price and rows[0].currency == "gold" and rows[3].currency == "embers", rows)
 	check("shop rows name what each bait is actually for",
 		rows[3].best_for == ["ember_koi"]
 		and rows[1].best_for.has("minnow")

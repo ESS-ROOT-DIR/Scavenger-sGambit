@@ -51,12 +51,13 @@ func _test_rows_single_source() -> void:
 		and rods[1].can_buy and not rods[1].locked
 		and rods[2].locked and rods[2].reason == "needs_furnace",
 		rods)
-	var baits: Array = ui.bait_rows({"shards": 0, "embers": 3})
+	var baits: Array = ui.bait_rows({"shards": 0, "gold": 3,
+		"embers": 3})
 	var bait_ids: Array = []
 	var bait_prices_match := true
 	for row in baits:
 		bait_ids.append(row.id)
-		if row.price_embers != int(Bait.BAITS[row.id]["price_embers"]):
+		if row.price != int(Bait.BAITS[row.id]["price"]) or row.currency != str(Bait.BAITS[row.id]["currency"]):
 			bait_prices_match = false
 	check("bait rows are bait-table kinds at bait-table prices",
 		bait_ids == Bait.ORDER and bait_prices_match, baits)
@@ -67,22 +68,28 @@ func _test_rows_single_source() -> void:
 func _test_buy() -> void:
 	var pond = Adapter.new(5, {"bait_stock": {"worm": 1}})
 	var ui = Selection.new(pond)
-	var wallet := {"shards": 50, "embers": 30}
-	var bought: Dictionary = ui.buy_bait("koi_lure", 1, wallet)
-	check("positive control: buy actually adds stock and spends",
-		bought.ok and bought.embers_spent
-			== int(Bait.BAITS["koi_lure"]["price_embers"])
-		and bought.wallet_after.embers
-			== 30 - int(Bait.BAITS["koi_lure"]["price_embers"])
-		and pond.bait_count("koi_lure") == 1
-		and wallet.embers == 30, bought)
-	var broke: Dictionary = ui.buy_bait("koi_lure", 2,
-		{"shards": 0, "embers": 10})
-	check("positive control: insufficient embers refuses unchanged",
-		not broke.ok and broke.reason == "needs_embers"
-		and broke.embers_spent == 0
-		and broke.wallet_after.embers == 10
-		and pond.bait_count("koi_lure") == 1, broke)
+	var wallet := {"shards": 50, "gold": 20, "embers": 30}
+	var bought: Dictionary = ui.buy_bait("worm", 5, wallet)
+	check("positive control: gold buy actually adds stock and spends",
+		bought.ok and bought.currency == "gold"
+		and bought.spent == 5 * int(Bait.BAITS["worm"]["price"])
+		and bought.wallet_after.gold
+			== 20 - 5 * int(Bait.BAITS["worm"]["price"])
+		and pond.bait_count("worm") == 6
+		and wallet.gold == 20, bought)
+	var lure: Dictionary = ui.buy_bait("koi_lure", 1, wallet)
+	check("koi lure still buys with embers, not gold",
+		lure.ok and lure.currency == "embers"
+		and lure.wallet_after.embers
+			== 30 - int(Bait.BAITS["koi_lure"]["price"])
+		and pond.bait_count("koi_lure") == 1, lure)
+	var broke: Dictionary = ui.buy_bait("worm", 5,
+		{"shards": 0, "gold": 3, "embers": 999})
+	check("positive control: insufficient gold refuses unchanged",
+		not broke.ok and broke.reason == "needs_gold"
+		and broke.spent == 0
+		and broke.wallet_after.gold == 3
+		and pond.bait_count("worm") == 6, broke)
 	var rod: Dictionary = ui.buy_rod("reed", wallet, false)
 	check("positive control: rod buy spends shards and selects it",
 		rod.ok and rod.shards_spent

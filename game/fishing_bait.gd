@@ -19,16 +19,20 @@ const STOCK_CAP := 999
 const ORDER := ["worm", "bread", "glow_grub", "koi_lure"]
 
 ## gear_id maps a bait onto the gear table where one exists.
-## price_embers is the shop price in fishing currency.
+## Everyday bait costs gold, the soft home currency Micheal earns
+## from runs, so he can always buy his way back to fishing. The
+## koi lure stays ember-priced: trophy bait for trophy fish.
 const BAITS := {
-	"worm": {"title": "Worm", "gear_id": "worm", "price_embers": 1,
-		"source": "plot harvests"},
-	"bread": {"title": "Bread", "gear_id": "crumb", "price_embers": 2,
-		"source": "crafted from herbs"},
+	"worm": {"title": "Worm", "gear_id": "worm", "currency": "gold",
+		"price": 2, "source": "plot harvests or buy"},
+	"bread": {"title": "Bread", "gear_id": "crumb", "currency": "gold",
+		"price": 5, "source": "crafted from herbs or buy"},
 	"glow_grub": {"title": "Glow Grub", "gear_id": "glow_grub",
-		"price_embers": 6, "source": "crafted from eels"},
+		"currency": "gold", "price": 15,
+		"source": "crafted from eels or buy"},
 	"koi_lure": {"title": "Koi Lure", "gear_id": "",
-		"price_embers": 25, "source": "ember-forged at the furnace"},
+		"currency": "embers", "price": 25,
+		"source": "ember-forged at the furnace"},
 }
 const KOI_LURE_KOI_MULT := 4.0
 const KOI_LURE_COMMON_MULT := 0.5
@@ -132,7 +136,8 @@ func shop_rows() -> Array:
 				best.append(fish_id)
 		out.append({"id": bait_id,
 			"title": str(BAITS[bait_id]["title"]),
-			"price_embers": int(BAITS[bait_id]["price_embers"]),
+			"currency": str(BAITS[bait_id]["currency"]),
+			"price": int(BAITS[bait_id]["price"]),
 			"source": str(BAITS[bait_id]["source"]),
 			"stock": stock_count(bait_id),
 			"bite_wait_mult": bite_wait_mult(bait_id),

@@ -5,7 +5,7 @@ extends RefCounted
 ##    reach + 0.6: a bat at 1.6m with fists (reach 1.5) was dropped
 ##    by selection, swing went flat forward, whiff.
 ## 2. Rival priority was -100 score: any rival in cone stole aim
-##    from a bat in the player's face. Capped at 3m now.
+##    from a bat in the player's face. Capped at 0.5m now.
 ## Cone itself is clean: dot >= 0.5 is a 60 degree half-angle and
 ## vertical is excluded, so hunt height never drops a bat.
 ## Call site in main.gd, replacing _player_aim body:
@@ -17,7 +17,7 @@ extends RefCounted
 
 const CONE_DOT := 0.5
 const MELEE_REACH_BONUS := 0.6
-const RIVAL_BONUS := 3.0
+const RIVAL_BONUS := 0.5
 
 static func in_cone(origin: Vector3, forward: Vector3,
 		target_pos: Vector3, reach: float, melee: bool = true) -> bool:

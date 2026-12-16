@@ -10,8 +10,9 @@ extends RefCounted
 ## prices from fishing_bait.gd. No price is restated here, pinned
 ## in tests/test_fishing_selection.gd.
 ##
-## Currencies stay in their lanes: rods cost Soul Shards, bait
-## costs Embers. Wallet is {shards, embers} as meta holds them.
+## Currencies stay in their lanes: rods cost Soul Shards, everyday
+## bait costs gold (soft home currency), koi lure costs Embers.
+## Wallet is {shards, gold, embers} as meta holds them.
 
 const Gear := preload("res://game/fishing_gear.gd")
 const Shop := preload("res://game/fishing_shop.gd")
@@ -50,21 +51,22 @@ func rod_rows(wallet: Dictionary, furnace_built: bool) -> Array:
 		row["price_shards"] = int(row["cost_shards"])
 	return rows
 
-## Bait rows for UI: all four kinds, ember price, live stock from
-## the pond adapter (the stock owner), what each bait is for.
+## Bait rows for UI: all four kinds, price and currency, live
+## stock from the pond adapter (the stock owner).
 func bait_rows(wallet: Dictionary) -> Array:
-	var embers := maxi(int(wallet.get("embers", 0)), 0)
 	var out: Array = []
 	for bait_id in Bait.ORDER:
-		var price := int(Bait.BAITS[bait_id]["price_embers"])
+		var currency := str(Bait.BAITS[bait_id]["currency"])
+		var price := int(Bait.BAITS[bait_id]["price"])
 		out.append({"id": bait_id,
 			"title": str(Bait.BAITS[bait_id]["title"]),
-			"price_embers": price,
+			"currency": currency, "price": price,
 			"source": str(Bait.BAITS[bait_id]["source"]),
 			"stock": pond.bait_count(bait_id) if pond != null else 0,
 			"selected": pond != null \
 				and pond.selected_bait == bait_id,
-			"can_afford": embers >= price})
+			"can_afford": maxi(int(wallet.get(currency, 0)), 0)
+				>= price})
 	return out
 
 ## Buy a rod. Verdict through the shop, caller applies
@@ -94,35 +96,39 @@ func buy_rod(rod_id: String, wallet: Dictionary,
 		"wallet_after": after, "selected_rod": rod_id,
 		"message": "Bought %s" % str(Gear.RODS[rod_id]["title"])}
 
-## Buy bait with embers. Stock lands in the pond adapter, caller
-## applies wallet_after. Insufficient embers refuses unchanged.
+## Buy bait in its own currency: gold for everyday bait, embers
+## for the koi lure. Stock lands in the pond adapter, caller
+## applies wallet_after. Insufficient funds refuses unchanged.
 func buy_bait(bait_id: String, count: int,
 		wallet: Dictionary) -> Dictionary:
 	if not Bait.bait_ok(bait_id):
 		return {"ok": false, "reason": "unknown_bait",
-			"bait_id": bait_id, "embers_spent": 0,
+			"bait_id": bait_id, "spent": 0, "currency": "",
 			"wallet_after": wallet.duplicate(),
 			"stock": pond.bait_count(bait_id) if pond != null else 0,
 			"message": ""}
+	var currency := str(Bait.BAITS[bait_id]["currency"])
 	var n := maxi(count, 0)
-	var price := int(Bait.BAITS[bait_id]["price_embers"]) * n
-	var embers := maxi(int(wallet.get("embers", 0)), 0)
-	if n == 0 or embers < price:
+	var price := int(Bait.BAITS[bait_id]["price"]) * n
+	var funds := maxi(int(wallet.get(currency, 0)), 0)
+	if n == 0 or funds < price:
 		return {"ok": false,
-			"reason": "needs_embers" if n > 0 else "no_count",
-			"bait_id": bait_id, "embers_spent": 0,
+			"reason": "needs_" + currency if n > 0 else "no_count",
+			"bait_id": bait_id, "spent": 0, "currency": currency,
 			"wallet_after": wallet.duplicate(),
 			"stock": pond.bait_count(bait_id) if pond != null else 0,
-			"message": "Need %d embers" % price if n > 0 else ""}
+			"message": "Need %d %s" % [price, currency]
+				if n > 0 else ""}
 	if pond != null:
 		pond.bait_stock.add(bait_id, n)
 	var after := wallet.duplicate()
-	after["embers"] = embers - price
+	after[currency] = funds - price
 	return {"ok": true, "reason": "", "bait_id": bait_id,
-		"count": n, "embers_spent": price, "wallet_after": after,
+		"count": n, "spent": price, "currency": currency,
+		"wallet_after": after,
 		"stock": pond.bait_count(bait_id) if pond != null else n,
-		"message": "Bought %d %s" % [n,
-			str(Bait.BAITS[bait_id]["title"])]}
+		"message": "Bought %d %s for %d %s" % [n,
+			str(Bait.BAITS[bait_id]["title"]), price, currency]}
 
 ## Select an owned rod; feeds the adapter so the next cast uses it.
 func select_rod(rod_id: String) -> Dictionary:

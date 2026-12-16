@@ -35,6 +35,7 @@ const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const PondContext := preload("res://game/pond_context.gd")
 const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
@@ -788,20 +789,29 @@ func _on_button(kind: String) -> void:
 		else:
 			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
 				str(m.body), Mailbox.unread_count(meta.mail)])
-	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
-		if meta.water_can < meta.water_can_capacity():
-			# Filling the can is its own action: no bait spent,
-			# no fish caught. Fallthrough here drove bait negative.
-			meta.water_can = meta.water_can_capacity()
-			_say("Filled watering can at the pond (%d/%d)" % [meta.water_can, meta.water_can_capacity()])
-		elif meta.bait <= 0:
-			meta.bait = 0
-			_say("No bait")
-		else:
-			meta.bait = maxi(meta.bait - 1, 0)
-			meta.fish_casts += 1
-			meta.fish_stock["minnow"] = int(meta.fish_stock.get("minnow", 0)) + 1
-			_say("Caught Minnow bait %d" % meta.bait)
+	elif PondContext.context_at(player.position, layout) != "away":
+		# Position is the interface (Micheal): in the water fills
+		# the can, dock is the only fishing spot, shore hints.
+		var pond_action: Dictionary = PondContext.action_for(
+			PondContext.context_at(player.position, layout), kind)
+		match str(pond_action.get("action", "none")):
+			"fill_can":
+				meta.water_can = meta.water_can_capacity()
+				_say("Filled watering can (%d/%d)" % [
+					meta.water_can, meta.water_can_capacity()])
+			"fish_press":
+				if meta.bait <= 0:
+					meta.bait = 0
+					_say("No bait. Buy worms in the bag.")
+				else:
+					meta.bait = maxi(meta.bait - 1, 0)
+					meta.fish_casts += 1
+					meta.fish_stock["minnow"] = int(
+						meta.fish_stock.get("minnow", 0)) + 1
+					_say("Caught Minnow bait %d" % meta.bait)
+			_:
+				_say(str(pond_action.get("hint",
+					"Wade in to fill the can, dock to fish")))
 	elif i >= 0:
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)
@@ -896,6 +906,18 @@ func _show_bag() -> void:
 		meta.water_can, meta.water_can_capacity()]
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
+	var worms_b := Button.new()
+	worms_b.text = "🪱 Buy worms x10 — 20 gold (have %d gold, %d bait)" % [
+		meta.gold, meta.bait]
+	worms_b.pressed.connect(func() -> void:
+		if not meta.spend_gold(20):
+			_say("Need 20 gold for worms. Earn gold on runs.")
+			return
+		meta.bait += 10
+		meta.save_meta()
+		bag_panel.visible = false
+		_say("Bought 10 worms. Bait %d, gold %d." % [meta.bait, meta.gold]))
+	vbox.add_child(worms_b)
 	if meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
 		bucket_b.text = "🪣 Buy big water bucket (9 charges) — %d embers (have %d)" % [

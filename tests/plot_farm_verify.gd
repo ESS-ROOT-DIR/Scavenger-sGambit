@@ -138,5 +138,32 @@ func _init() -> void:
 		farm.timer_bars[0]["label"].text == "12h left",
 		farm.timer_bars[0]["label"].text)
 	farm.meta.has_sprinkler = false
+	# Pond context: water fills, dock fishes, shore hints.
+	var pier: Dictionary = farm.layout["pier"]
+	var dock_at: Vector2 = pier["landing"] + pier["dir"] * (float(pier["length"]) * 0.5)
+	farm.meta.bait = 3
+	farm.meta.water_can = 0
+	farm.player.position = Vector3(farm.pond_pos.x, 0.0, farm.pond_pos.z)
+	farm._on_button("Use")
+	check("in water fills can, no bait spent",
+		farm.meta.water_can == farm.meta.water_can_capacity()
+		and farm.meta.bait == 3, farm.meta.bait)
+	farm.player.position = Vector3(dock_at.x, 1.0, dock_at.y)
+	farm._on_button("Use")
+	check("dock fishes, spends one bait", farm.meta.bait == 2, farm.meta.bait)
+	farm.meta.water_can = 0
+	farm._on_button("Interact")
+	check("dock interact does not fill can", farm.meta.water_can == 0)
+	# Buy worms: gold minimum bait shop in bag.
+	farm.meta.gold = 25
+	farm._show_bag()
+	var bought := false
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Buy worms" in node.text:
+			node.pressed.emit()
+			bought = true
+	check("buy worms spends 20 gold, +10 bait",
+		bought and farm.meta.gold == 5 and farm.meta.bait == 12,
+		[farm.meta.gold, farm.meta.bait])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

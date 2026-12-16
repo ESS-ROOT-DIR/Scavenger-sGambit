@@ -189,12 +189,12 @@ var _healer_grace := 0
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock free in Normal."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
-	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Unlock 300 shards."},
+	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 300 shards."},
 	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
-	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Mastery: win a run as Mage."},
+	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 500 shards."},
 	"phantom": {"title": "Phantom", "desc": "Veilwalker. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
@@ -203,6 +203,7 @@ const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 # Skill level gates for this game, keyed by skill id, never title:
 # a rename must not silently drop a gate. Unlisted skills open at 1.
 const HeroLevelGates := preload("res://game/hero_level_gates.gd")
+const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
@@ -1446,6 +1447,28 @@ func _enter_farm() -> void:
 	_player.global_position = _terrain.ground_position(0.0, 8.0, 0.1)
 	_show_toast("Homestead: walk around, Craft button opens farm")
 
+## Archetype gates single source: archetype_unlocks rows over
+## meta state. Meta difficulty indices are old order
+## [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers
+## [Normal, Hard, Hell, Nightmare] for feat checks.
+func _archetype_rows() -> Array:
+	var wins := [0, 0, 0, 0]
+	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	for key in _meta.victories_by_difficulty:
+		var old_tier := int(key)
+		if remap.has(old_tier):
+			wins[remap[old_tier]] = int(
+				_meta.victories_by_difficulty[key])
+	var state := {"classes_won": _meta.classes_won,
+		"best_act": _meta.best_act, "victories_by_tier": wins}
+	return ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks)
+
+func _archetype_row(id: String) -> Dictionary:
+	for row in _archetype_rows():
+		if str(row["id"]) == id:
+			return row
+	return {}
+
 func _show_class_select() -> void:
 	if _terrain == null:
 		build_act(act)
@@ -1453,17 +1476,13 @@ func _show_class_select() -> void:
 		_meta.shards, _meta.runs, _meta.best_act], "class")
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
-		var locked: bool = not _dev_mode and id in ["climber", "mage", "bomber", "monk", "healer", "phantom"] and not _meta.has_unlock("class_" + id)
-		if id == "starfall":
-			locked = not _dev_mode and not _meta.mage_victory
+		var row := _archetype_row(id)
+		var locked: bool = not _dev_mode and not bool(row.get("owned", false))
 		var lock_text := ""
 		if locked:
-			if id == "monk" and not _meta.monk_gate_met():
-				lock_text = " [LOCKED: clear Act 3 + 300 shards]"
-			elif id == "starfall":
-				lock_text = " [LOCKED: win a run as Mage]"
-			else:
-				lock_text = " [LOCKED]"
+			lock_text = " [LOCKED: %s]" % (str(row["reason"])
+				if str(row["reason"]) != "" else
+				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
 	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
@@ -1890,14 +1909,23 @@ func _toggle_use_panel() -> void:
 					_grant_relic.bind(relic))
 	else:
 		_open_panel("Store - Soul Shards: %d" % _meta.shards, "use")
+		for row in _archetype_rows():
+			if str(row["id"]) in ["shield", "archer"]:
+				continue
+			_panel_button("Unlock %s (%d shards)%s%s" % [row["title"],
+				int(row["cost"]), "  owned" if row["owned"] else "",
+				"  [%s]" % str(row["reason"])
+					if str(row["reason"]) != "" else ""],
+				bool(row["can_unlock"]),
+				_buy_archetype.bind(str(row["id"])))
 		for id in Meta.UNLOCKS:
+			if id.begins_with("class_"):
+				continue
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
-			var gated: bool = id == "class_monk" and not _meta.monk_gate_met()
-			_panel_button("%s (%d shards): %s%s%s" % [info["title"], info["cost"],
-				info["desc"], "  owned" if owned else "",
-				"  [clear Act 3 first]" if gated and not owned else ""],
-				not owned and not gated and _meta.shards >= int(info["cost"]),
+			_panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
+				info["desc"], "  owned" if owned else ""],
+				not owned and _meta.shards >= int(info["cost"]),
 				_buy_unlock.bind(id))
 		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
 			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
@@ -1922,6 +1950,32 @@ func _grant_relic(relic: Resource) -> void:
 		_recompute_stats(false)
 		_show_toast("Relic: %s" % relic.title)
 	_panel.visible = false
+
+func _buy_archetype(id: String) -> void:
+	var wins := [0, 0, 0, 0]
+	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	for key in _meta.victories_by_difficulty:
+		if remap.has(int(key)):
+			wins[remap[int(key)]] = int(
+				_meta.victories_by_difficulty[key])
+	var state := {"classes_won": _meta.classes_won,
+		"best_act": _meta.best_act, "victories_by_tier": wins}
+	var outcome := ArchetypeUnlocks.buy(state, _meta.shards,
+		_meta.unlocks, id)
+	if bool(outcome.get("applied", false)):
+		_meta.shards = int(outcome["shards_after"])
+		var grant := str(outcome["unlock_id"])
+		if grant == "":
+			grant = "class_" + id
+		if grant not in _meta.unlocks:
+			_meta.unlocks.append(grant)
+		_meta.save_meta()
+		_show_toast("Unlocked %s" % id.capitalize())
+		_recompute_stats(false)
+	else:
+		_show_toast(str(outcome.get("reason", "Locked.")))
+	_toggle_use_panel()
+	_toggle_use_panel()
 
 func _buy_unlock(id: String) -> void:
 	if _meta.buy_unlock(id):
@@ -3142,9 +3196,12 @@ func _end_run(victory: bool) -> void:
 	_run_over = true
 	if victory:
 		_meta.record_victory()
-		if _class_id == "mage" and not _meta.mage_victory:
-			_meta.mage_victory = true
-			_show_toast("Starfall Arcanist unlocked: Mage mastery.")
+		var diff_key := str(_meta.difficulty)
+		_meta.victories_by_difficulty[diff_key] = int(
+			_meta.victories_by_difficulty.get(diff_key, 0)) + 1
+		if _class_id not in _meta.classes_won:
+			_meta.classes_won.append(_class_id)
+		_meta.save_meta()
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:
