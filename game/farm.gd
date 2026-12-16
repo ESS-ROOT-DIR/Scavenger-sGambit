@@ -80,6 +80,8 @@ var pond_refs: Dictionary = {}
 var pond
 var gear_ui
 var hud_prompt: Label
+var bobber: MeshInstance3D
+var reel_bar: ProgressBar
 var interior_refs: Dictionary = {}
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -557,6 +559,22 @@ func _build_ui() -> void:
 	hud_prompt.add_theme_color_override("font_shadow_color",
 		Color(0, 0, 0, 0.8))
 	ui.add_child(hud_prompt)
+	reel_bar = ProgressBar.new()
+	reel_bar.position = Vector2(430, 140)
+	reel_bar.size = Vector2(420, 20)
+	reel_bar.max_value = 1.0
+	reel_bar.visible = false
+	ui.add_child(reel_bar)
+	bobber = MeshInstance3D.new()
+	var bob_mesh := SphereMesh.new()
+	bob_mesh.radius = 0.16
+	bob_mesh.height = 0.32
+	bobber.mesh = bob_mesh
+	var bob_mat := StandardMaterial3D.new()
+	bob_mat.albedo_color = Color(1.0, 0.35, 0.45)
+	bobber.material_override = bob_mat
+	bobber.visible = false
+	add_child(bobber)
 	hud_water = ProgressBar.new()
 	hud_water.position = Vector2(430, 50)
 	hud_water.size = Vector2(420, 22)
@@ -875,7 +893,9 @@ func _toggle_test_mode() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if pond != null and pond.state() != "idle":
+		pond.set_holding(touch != null and touch.interact_held)
 		_apply_pond(pond.tick(delta * 1000.0))
+	_animate_bobber()
 	_refresh_pond_prompt()
 	_update_tend(delta)
 	_update_tool(delta)
@@ -1064,6 +1084,7 @@ func _on_button(kind: String) -> void:
 			pond.state() != "idle")
 		match str(pond_action.get("action", "none")):
 			"fill_can":
+				_show_tool("watering_can", 1.6)
 				meta.water_can = meta.water_can_capacity()
 				_say("Filled watering can (%d/%d)" % [
 					meta.water_can, meta.water_can_capacity()])
@@ -1588,3 +1609,29 @@ func _show_bag(mode: String = "bag") -> void:
 				_say("Creative granted: %s (re-enter farm to see structures)" % gear_id))
 			gear_grid.add_child(gear_b)
 	ui.add_child(bag_panel)
+
+## Bobber: gentle bob while waiting, dunk on bite, thrash while
+## reeling. Reel bar shows hold progress.
+func _animate_bobber() -> void:
+	if bobber == null or pond == null:
+		return
+	var st: String = pond.state()
+	bobber.visible = st in ["waiting", "bite", "reeling"]
+	if reel_bar:
+		reel_bar.visible = st == "reeling"
+		if st == "reeling":
+			reel_bar.value = pond.session.reel_progress
+	if not bobber.visible:
+		return
+	var pier: Dictionary = layout.get("pier", {})
+	var landing: Vector2 = pier.get("landing", Vector2.ZERO)
+	var dir: Vector2 = pier.get("dir", Vector2(-1, 0))
+	var at: Vector2 = landing + dir * 6.5
+	var bob := sin(_t * 2.2) * 0.05
+	if st == "bite":
+		bob = -0.22 + sin(_t * 18.0) * 0.04
+	elif st == "reeling":
+		bob = sin(_t * 9.0) * 0.12
+		at += Vector2(sin(_t * 5.0), cos(_t * 4.0)) * 0.25
+	bobber.position = Vector3(at.x, FarmLayout.WATER_Y + 0.08 + bob,
+		at.y)

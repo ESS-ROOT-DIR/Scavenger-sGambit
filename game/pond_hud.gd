@@ -47,6 +47,9 @@ static func hud_state(context: String, can_charges: int,
 			"bite":
 				out["prompt"] = "Bite! Tap Use!"
 				out["use_label"] = "Hook!"
+			"reeling":
+				out["prompt"] = "Fish on! Hold Use to reel"
+				out["use_label"] = "Reel"
 		out["interact_label"] = "Reel in"
 		return out
 

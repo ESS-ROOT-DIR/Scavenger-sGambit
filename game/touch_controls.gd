@@ -23,6 +23,7 @@ signal zoom_changed(amount: float)
 
 var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
+var interact_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
 var profile := "match"
 
@@ -129,6 +130,7 @@ func press_at(index: int, at: Vector2) -> void:
 				"craft":
 					craft_pressed.emit()
 				"interact":
+					interact_held = true
 					interact_pressed.emit()
 				"skill":
 					skill_pressed.emit()
@@ -173,4 +175,6 @@ func lift(index: int) -> void:
 			stick = Vector2.ZERO
 		"attack":
 			attack_held = false
+		"interact":
+			interact_held = false
 	_fingers.erase(index)

@@ -54,13 +54,22 @@ func _run() -> void:
 	check("second tap locks cast into waiting",
 		farm.pond.state() == "waiting", farm.pond.state())
 	var guard := 0
-	while farm.pond.state() == "waiting" and guard < 100:
+	while farm.pond.state() == "waiting" and guard < 400:
 		farm._apply_pond(farm.pond.tick(100.0))
 		guard += 1
 	check("bite arrives on the dock", farm.pond.state() == "bite",
 		farm.pond.state())
-	farm._on_button("Use") # hook
-	check("hook resolves, exactly one bait spent, fish stocked",
+	farm._on_button("Use") # hook -> fish on, hold to reel
+	check("hook puts fish on, reeling state",
+		farm.pond.state() == "reeling", farm.pond.state())
+	farm.pond.set_holding(true)
+	guard = 0
+	while farm.pond.state() == "reeling" and guard < 400:
+		# Ease off during struggles like a player would.
+		farm.pond.set_holding(not farm.pond.session.struggling)
+		farm._apply_pond(farm.pond.tick(100.0))
+		guard += 1
+	check("hold-reel resolves, exactly one bait spent, fish stocked",
 		farm.pond.state() == "idle"
 		and farm.pond.bait_count("worm") == 4
 		and farm.meta.fish_total() >= 1,

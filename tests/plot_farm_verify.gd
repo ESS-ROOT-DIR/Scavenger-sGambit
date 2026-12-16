@@ -329,5 +329,12 @@ func _init() -> void:
 	check("walking far stops tending",
 		farm.tend_plot == -1 and not farm.hoe.visible
 		and farm.meta.farm_plots[0].state == "watered")
+	farm.meta.water_can = 0
+	farm.player.position = Vector3(farm.pond_pos.x, 0.0, farm.pond_pos.z)
+	farm._on_button("Use")
+	check("fill shows watering can visual",
+		farm.tool.visible and farm.tool_name == "watering_can"
+		and farm.meta.water_can == farm.meta.water_can_capacity(),
+		farm.tool_name)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

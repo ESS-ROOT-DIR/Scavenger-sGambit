@@ -47,6 +47,9 @@ func _init(seed_value: int = 1, saved: Dictionary = {}) -> void:
 	if saved.has("fish_log"):
 		fish_log.apply_parsed(saved["fish_log"])
 
+func set_holding(held: bool) -> void:
+	session.set_holding(held)
+
 func state() -> String:
 	return session.state
 
@@ -150,6 +153,13 @@ func _enrich(event: Dictionary) -> Dictionary:
 			outcome["message"] = "Waiting for a bite..."
 		"bite":
 			outcome["message"] = "Bite! Tap Use!"
+		"fish_on":
+			outcome["message"] = "Fish on! Hold Use to reel!"
+		"reeling":
+			outcome["message"] = "It is fighting! Ease off!" \
+				if bool(event.get("struggling", false)) \
+				else "Reeling... %d%%" % int(
+					float(event.get("reel_progress", 0.0)) * 100.0)
 		"scared":
 			outcome["message"] = "Scared it off. Bait kept."
 		"cancelled":

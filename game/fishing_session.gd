@@ -15,8 +15,15 @@ const Fishing := preload("res://game/fishing.gd")
 const Gear := preload("res://game/fishing_gear.gd")
 
 const SWEEP_MS := 1200.0 ## cast marker edge to edge; centre is perfect
-const BITE_MIN_MS := 1500.0
-const BITE_MAX_MS := 4500.0
+## Sexy fishing (Micheal 2026-12-16): long anticipatory bite
+## wait, better rods shorten it; fish-on means hold to reel,
+## bigger fish reel longer up to 30s, rod upgrades reel faster.
+const BITE_MIN_MS := 5000.0
+const BITE_MAX_MS := 30000.0
+const ROD_WAIT_MULT := {"twig": 1.0, "reed": 0.7, "ironwood": 0.45}
+const ROD_REEL_SPEED := {"twig": 1.0, "reed": 1.35, "ironwood": 1.8}
+const REEL_BASE_SEC := [4.0, 10.0, 20.0] ## by fish rarity
+const REEL_MAX_SEC := 30.0
 const PITY_AFTER := 30 ## resolved casts without a koi stir the pond
 const PITY_MULT := 3.0 ## koi weight multiplier while stirred
 const EMBERS_KOI := 5 ## a koi pays embers; other fish are meal stock
@@ -28,7 +35,7 @@ const BAIT_PER_HARVEST := 1
 const HERBS_PER_BAIT_BATCH := 2
 const BAIT_PER_BATCH := 3
 
-var state := "idle" ## idle | sweeping | waiting | bite
+var state := "idle" ## idle | sweeping | waiting | bite | reeling
 var quality := ""
 var phase := "day"
 var fish_id := "" ## rolled at the bite; caller UI should not show it early
@@ -41,6 +48,13 @@ var _rng: RandomNumberGenerator
 var _sweep_t_ms := 0.0
 var _wait_left_ms := 0.0
 var _bite_t_ms := 0.0
+var reel_progress := 0.0 ## 0..1 while reeling
+var reel_seconds := 0.0 ## total hold time this fish needs
+var tension := 0.0 ## 0..100, holding through a struggle spikes it
+var struggling := false
+var _holding := false
+var _struggle_t_ms := 0.0
+var _next_struggle_ms := 0.0
 
 func _init(rng: RandomNumberGenerator, saved_casts_since_koi: int = 0) -> void:
 	_rng = rng
@@ -108,6 +122,8 @@ func tick(delta_ms: float) -> Dictionary:
 			_bite_t_ms += step
 			if _bite_t_ms > Gear.hook_window_ms(fish_id, rod_id):
 				return _resolve(false)
+		"reeling":
+			return _tick_reel(step)
 	return {"event": "none", "state": state}
 
 ## The Use button. Locks the sweep, scares fish on an early tap,
@@ -121,7 +137,13 @@ func press_use() -> Dictionary:
 			return {"event": "scared", "state": state, "bait_spent": false,
 				"casts_since_koi": casts_since_koi}
 		"bite":
-			return _resolve(Gear.hook_ok(fish_id, _bite_t_ms, rod_id))
+			if not Gear.hook_ok(fish_id, _bite_t_ms, rod_id):
+				return _resolve(false)
+			return _start_reel()
+		"reeling":
+			_holding = true
+			return {"event": "reeling", "state": state,
+				"reel_progress": reel_progress}
 	return {"event": "none", "state": state}
 
 ## The Interact button / walk away. Free before the bite; once a fish
@@ -129,7 +151,7 @@ func press_use() -> Dictionary:
 func cancel() -> Dictionary:
 	if state == "idle":
 		return {"event": "none", "state": state}
-	var bait_spent := state == "bite"
+	var bait_spent := state in ["bite", "reeling"]
 	if bait_spent:
 		_count_resolved_cast()
 	state = "idle"
@@ -139,7 +161,9 @@ func cancel() -> Dictionary:
 func _lock_cast() -> Dictionary:
 	var error_ms := _sweep_t_ms - SWEEP_MS * 0.5
 	quality = Gear.quality_from_error(error_ms, rod_id)
-	_wait_left_ms = _rng.randf_range(BITE_MIN_MS, BITE_MAX_MS) * Gear.bite_wait_mult(bait_id)
+	_wait_left_ms = _rng.randf_range(BITE_MIN_MS, BITE_MAX_MS) \
+		* Gear.bite_wait_mult(bait_id) \
+		* float(ROD_WAIT_MULT.get(rod_id, 1.0))
 	state = "waiting"
 	return {"event": "cast", "state": state, "quality": quality,
 		"error_ms": error_ms, "pity_active": pity_active()}
@@ -164,3 +188,48 @@ func _count_resolved_cast(caught: bool = false) -> void:
 		casts_since_koi = 0
 	else:
 		casts_since_koi += 1
+
+## Fish on: hold to reel. Bigger fish need longer holds, up to
+## 30s; rod upgrades reel faster and ease tension.
+func _start_reel() -> Dictionary:
+	var rarity := clampi(int(Fishing.FISH[fish_id]["rarity"]), 0, 2)
+	reel_seconds = minf(REEL_BASE_SEC[rarity]
+		* _rng.randf_range(0.7, 1.5), REEL_MAX_SEC)
+	reel_progress = 0.0
+	tension = 0.0
+	struggling = false
+	_holding = false
+	_struggle_t_ms = 0.0
+	_next_struggle_ms = _rng.randf_range(2000.0, 4000.0)
+	state = "reeling"
+	return {"event": "fish_on", "state": state, "fish_id": fish_id,
+		"rarity": rarity, "reel_seconds": reel_seconds,
+		"bait_spent": false}
+
+func set_holding(held: bool) -> void:
+	_holding = held
+
+func _tick_reel(step: float) -> Dictionary:
+	_struggle_t_ms += step
+	if struggling and _struggle_t_ms >= 800.0:
+		struggling = false
+		_struggle_t_ms = 0.0
+		_next_struggle_ms = _rng.randf_range(2000.0, 4000.0)
+	elif not struggling and _struggle_t_ms >= _next_struggle_ms:
+		struggling = true
+		_struggle_t_ms = 0.0
+	var speed := float(ROD_REEL_SPEED.get(rod_id, 1.0))
+	if _holding:
+		reel_progress += step / 1000.0 * speed / reel_seconds
+		tension += step / 1000.0 * (45.0 if struggling else 6.0) / speed
+	else:
+		reel_progress = maxf(reel_progress
+			- step / 1000.0 * 0.01, 0.0)
+		tension = maxf(tension - step / 1000.0 * 30.0, 0.0)
+	if tension >= 100.0:
+		return _resolve(false)
+	if reel_progress >= 1.0:
+		return _resolve(true)
+	return {"event": "reeling", "state": state,
+		"reel_progress": reel_progress, "tension": tension,
+		"struggling": struggling}
