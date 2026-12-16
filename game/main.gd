@@ -696,6 +696,7 @@ func _cleanup_between_acts() -> void:
 		_player._lunge = Vector3.ZERO
 	for rival in _rivals:
 		rival.velocity = Vector3.ZERO
+		rival.visible = false # cached body, hidden until placed
 		if rival.brain:
 			rival.brain._cached_foe = null
 	Textures.release_stale()
