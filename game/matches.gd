@@ -176,6 +176,7 @@ func _show_classes(endless: bool) -> void:
 		b.pressed.connect(func() -> void:
 			_meta.last_class = class_id
 			_meta.run_endless = endless
+			_meta.world_seed = _seed
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
 		grid.add_child(b)

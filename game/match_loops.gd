@@ -24,3 +24,10 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 	var row: Array = LAST_HIT[kind]
 	return {"id": str(row[1]), "label": str(row[2]),
 		"chance": float(row[0])}
+
+## Ironwood (tier-3 tree) share of tier rolls by act: IS
+## Act1, very low, Micheal never sees it (2026-12-16
+## correction). Scatter also guarantees at least one.
+const IRONWOOD_SHARE := [0.25, 0.10, 0.08, 0.06]
+static func ironwood_share(act: int) -> float:
+	return IRONWOOD_SHARE[clampi(act, 0, 3)]

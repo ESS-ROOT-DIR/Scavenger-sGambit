@@ -79,7 +79,7 @@ func _run() -> void:
 		and farm.meta.bait == 4, farm.meta.bait_stock)
 
 	# Bag buys bait with gold through the selection rows.
-	farm.meta.gold = 20
+	farm.meta.gold = 200 ## worm 20g x5 after economy x10
 	var bought: Dictionary = farm.gear_ui.buy_bait("worm", 5,
 		{"shards": farm.meta.shards, "gold": farm.meta.gold,
 		"embers": farm.meta.embers})

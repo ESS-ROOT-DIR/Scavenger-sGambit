@@ -12,7 +12,7 @@ func _init() -> void:
 		"no single difficulty button": not src.contains('_btn("Difficulty")'),
 		"no ad button": not src.contains("Ad:"),
 		"no God combined": not src.contains("God / Seeds"),
-		"class uniform 460x72": src.contains("Vector2(460, 72)"),
+		"class uniform 320x56": src.contains("Vector2(320, 56)"),
 		"lock icon asset": src.contains('assets/icons/lock.png'),
 		"no lock glyph": not src.contains("🔒"),
 		"dev shrink": src.contains("SIZE_SHRINK_END"),
@@ -24,11 +24,11 @@ func _init() -> void:
 		"difficulty gold top right menu": src.contains("PRESET_TOP_RIGHT"),
 		"no gold fill": not src.contains("0.45, 0.32, 0.05"),
 		"responsive center": src.contains("CenterContainer"),
-		"difficulty width half": src.contains("Vector2(220, 56)"),
+		"difficulty gold standard": src.contains("Vector2(320, 56)"),
 		"same class screen acts endless": src.contains("_show_classes(false)") and src.contains("_show_classes(true)"),
 		"overlays cleared on transition": src.contains("_add_overlay(diffs)") and src.contains("_add_overlay(back)") and src.contains("_add_overlay(stack)") and src.contains("_overlays.clear()"),
 		"pressed fades no arrow no purple": src.contains('add_theme_stylebox_override("pressed", faded)'),
-		"difficulty display order normal hard hell nightmare": src.contains("for di in [0, 1, 3, 2]:"),
+		"difficulty display order normal hard hell nightmare": src.contains("for di in [0, 1, 2, 3]:"),
 	}
 	var fails := 0
 	for name in checks:

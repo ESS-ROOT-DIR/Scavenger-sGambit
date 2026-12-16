@@ -273,6 +273,8 @@ func _ready() -> void:
 	_meta = Meta.new()
 	_meta.load_meta()
 	_endless = _meta.run_endless
+	if _meta.world_seed > 0:
+		run_seed = _meta.world_seed
 	_class_id = _meta.last_class
 	_world = Node3D.new()
 	_world.name = "World"
@@ -932,7 +934,9 @@ func _scatter(act_seed: int) -> void:
 			continue
 		var roll := rng.randf()
 		var kind := "tree"
-		var iron_chance: float = [0.04, 0.10, 0.16, 0.22][act]
+		# Act1 iron halved again (Micheal 2026-12-16 too much):
+		# band width 2% of 110 nodes, about 2 iron in Act1.
+		var iron_chance: float = [0.02, 0.10, 0.16, 0.22][act]
 		if roll < 0.01 + 0.005 * _meta.difficulty:
 			kind = "gold"
 		elif roll < iron_chance + 0.01:
@@ -944,13 +948,40 @@ func _scatter(act_seed: int) -> void:
 		var node := _make_node(kind, x, z, rng)
 		var tier_chance: float = [0.02, 0.10, 0.25, 0.45][act]
 		if kind in ["tree", "iron", "rock"] and rng.randf() < tier_chance:
-			var tier := 3 if rng.randf() < [0.0, 0.05, 0.15, 0.30][act] else 2
+			var tier := 3 if rng.randf() < MatchLoops.ironwood_share(act) else 2
 			node.set_meta("tier", tier)
+			if kind == "tree" and tier == 3:
+				# Ironwood: rust-red canopy, rare Act1.
+				node.set_meta("ironwood", true)
+				for child in node.get_children():
+					if child is MeshInstance3D and child.position.y > 2.0:
+						child.material_override = Textures.material(
+							"leaf", Color(0.62, 0.25, 0.16), 0.9)
 			node.scale *= 1.6 if tier == 2 else 2.2
 			node.health_node.max_health *= tier
 			node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
+	# Ironwood guarantee: at least one per map, every act.
+	# Rare is fine, absent is the bug Micheal reported.
+	var has_ironwood := false
+	for node in _nodes:
+		if node.has_meta("ironwood"):
+			has_ironwood = true
+	if not has_ironwood:
+		var trees: Array = _nodes.filter(
+			func(n: Node) -> bool: return n.kind == "tree")
+		if not trees.is_empty():
+			var pick: Node3D = trees[rng.randi_range(0, trees.size() - 1)]
+			pick.set_meta("tier", 3)
+			pick.set_meta("ironwood", true)
+			pick.scale *= 2.2
+			pick.health_node.max_health *= 3.0
+			pick.health_node.health = pick.health_node.max_health
+			for child in pick.get_children():
+				if child is MeshInstance3D and child.position.y > 2.0:
+					child.material_override = Textures.material(
+						"leaf", Color(0.62, 0.25, 0.16), 0.9)
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
@@ -1115,7 +1146,7 @@ func _on_node_died(node: Node3D) -> void:
 	node.respawn_left = node.RESPAWN_SECONDS
 	if node.health_node.last_attacker == _player:
 		_earn_shards(1, "node")
-		var toast := "%s depleted. +1 shard" % node.kind.capitalize()
+		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
 		# Last hit occasionally pays farm stock: ore worm,
 		# tree glow grub, rock fertilizer (match_loops.gd).
 		var loop_drop: Dictionary = MatchLoops.last_hit_drop(

@@ -29,20 +29,28 @@ static func _lane_speed(row: int, level: int) -> float:
 	return Grid.lane_velocity(row, level, 1.6)
 
 ## Log spans on a river row at time t: [start, length] cells.
-static func _logs(row: int, level: int, t: float) -> Array:
+static func _phase(seed_value: int, row: int) -> float:
+	return float(abs(hash([seed_value * 31, row])) % 1000) \
+		/ 1000.0 * 6.0
+
+static func _logs(row: int, level: int, t: float,
+		seed_value := 0) -> Array:
 	var speed := _lane_speed(row, level)
 	var out: Array = []
 	for i in 3:
-		var start := fposmod(i * 6.0 + t * speed,
+		var start := fposmod(i * 6.0 + _phase(seed_value, row)
+			+ t * speed,
 			float(COLS + 6)) - 3.0
 		out.append([start, 3.0 + float(row % 2)])
 	return out
 
-static func _cars(row: int, level: int, t: float) -> Array:
+static func _cars(row: int, level: int, t: float,
+		seed_value := 0) -> Array:
 	var speed := _lane_speed(row, level) * 1.4
 	var out: Array = []
 	for i in 3:
-		var start := fposmod(i * 7.0 + t * speed,
+		var start := fposmod(i * 7.0 + _phase(seed_value, row + 40)
+			+ t * speed,
 			float(COLS + 4)) - 2.0
 		out.append([start, 2.0])
 	return out
@@ -119,7 +127,7 @@ static func tick(state: Dictionary, frames: Array,
 	# River: must stand on a log, and ride it.
 	if row >= 1 and row <= 5:
 		var on_log := false
-		for log_span in _logs(row, int(state["level"]), t):
+		for log_span in _logs(row, int(state["level"]), t, int(state["seed"])):
 			if state["pos"].x >= float(log_span[0]) \
 					and state["pos"].x < float(log_span[0]) \
 						+ float(log_span[1]):
@@ -135,7 +143,7 @@ static func tick(state: Dictionary, frames: Array,
 			return {"state": state, "events": events}
 	# Road: cars kill.
 	if row >= 7 and row <= 11:
-		for car in _cars(row, int(state["level"]), t):
+		for car in _cars(row, int(state["level"]), t, int(state["seed"])):
 			if state["pos"].x >= float(car[0]) \
 					and state["pos"].x < float(car[0]) \
 						+ float(car[1]):
@@ -157,7 +165,7 @@ static func presentation(state: Dictionary) -> Dictionary:
 			"size": Vector2(COLS * CELL, CELL),
 			"color": color})
 	for row in range(1, 6):
-		for log_span in _logs(row, int(state["level"]), t):
+		for log_span in _logs(row, int(state["level"]), t, int(state["seed"])):
 			draw.append({"kind": "rect",
 				"pos": Vector2(float(log_span[0]) * CELL,
 					row * CELL + 6),
@@ -165,7 +173,7 @@ static func presentation(state: Dictionary) -> Dictionary:
 					CELL - 12),
 				"color": "log"})
 	for row in range(7, 12):
-		for car in _cars(row, int(state["level"]), t):
+		for car in _cars(row, int(state["level"]), t, int(state["seed"])):
 			draw.append({"kind": "rect",
 				"pos": Vector2(float(car[0]) * CELL,
 					row * CELL + 8),
@@ -185,3 +193,16 @@ static func presentation(state: Dictionary) -> Dictionary:
 	return {"draw": draw, "scores": [int(state["score"])],
 		"level": int(state["level"]),
 		"over": bool(state.get("over", false))}
+
+
+static func reset(state: Dictionary) -> Dictionary:
+	return new_game(int(state.get("seed", 1)),
+		str(state.get("difficulty", "normal")))
+
+static func lane_pattern(seed_value: int) -> Array:
+	var out: Array = []
+	for row in range(1, 6):
+		out.append(_logs(row, 1, 0.0, seed_value))
+	for row in range(7, 12):
+		out.append(_cars(row, 1, 0.0, seed_value))
+	return out
