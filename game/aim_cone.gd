@@ -18,6 +18,11 @@ extends RefCounted
 const CONE_DOT := 0.5
 const MELEE_REACH_BONUS := 0.6
 const RIVAL_BONUS := 0.5
+## Ranged keeps the old rival priority: bow aim at a rival 10m out
+## must not be stolen by a creature near the player (scaffold pin
+## "bow aims forward at rival"). Melee keeps nearest-wins so a bat
+## in the face beats a far rival.
+const RANGED_RIVAL_BONUS := 100.0
 
 static func in_cone(origin: Vector3, forward: Vector3,
 		target_pos: Vector3, reach: float, melee: bool = true) -> bool:
@@ -30,10 +35,11 @@ static func in_cone(origin: Vector3, forward: Vector3,
 	return to.normalized().dot(forward) >= CONE_DOT
 
 static func score(origin: Vector3, target_pos: Vector3,
-		is_rival: bool) -> float:
+		is_rival: bool, melee: bool = true) -> float:
 	var to := target_pos - origin
 	to.y = 0.0
-	return to.length() - (RIVAL_BONUS if is_rival else 0.0)
+	var bonus := RIVAL_BONUS if melee else RANGED_RIVAL_BONUS
+	return to.length() - (bonus if is_rival else 0.0)
 
 ## Nearest wins, rival bonus capped. Candidates are Node3D with
 ## global_position; rivals is the rival array for priority.
@@ -44,7 +50,7 @@ static func select(origin: Vector3, forward: Vector3, reach: float,
 	for foe in candidates:
 		if not in_cone(origin, forward, foe.global_position, reach, melee):
 			continue
-		var s := score(origin, foe.global_position, foe in rivals)
+		var s := score(origin, foe.global_position, foe in rivals, melee)
 		if s < best_score:
 			best_score = s
 			best = foe
