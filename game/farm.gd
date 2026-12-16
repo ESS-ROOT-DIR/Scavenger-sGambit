@@ -32,8 +32,8 @@ const SHOP_HOE_GOLD := 100
 const SHOP_HOE_SHARDS := 40
 
 ## Tend ladder (Micheal): base hoe by season, spring 40s,
-## summer 30s, autumn 35s, winter 45s. Shop hoe scales 25/30,
-## epic gift hoe half. Weather nudges it, rain faster, storm
+## summer 30s, autumn 35s, winter 45s. Shop hoe flat -10s all
+## seasons, legendary epic hoe -50% base. Weather nudges it, rain faster, storm
 ## slower. Night never affects hoeing: phase excluded.
 const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
 	"autumn": 35.0, "winter": 45.0}
@@ -43,7 +43,7 @@ func tend_seconds() -> float:
 	if meta.has_epic_hoe:
 		base *= 0.5
 	elif meta.hoe_tier >= 1:
-		base *= 25.0 / 30.0
+		base -= 10.0
 	var weather_mult := clampf(Growth.weather_mult(weather), 0.75, 1.5)
 	return base / weather_mult
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
