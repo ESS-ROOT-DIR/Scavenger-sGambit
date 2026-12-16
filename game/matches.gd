@@ -46,7 +46,7 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 18)
 	center.add_child(_root)
-	_show_menu()
+	_show_classes(_meta.run_endless) if _meta.death_return else _show_menu()
 
 
 func _add_lock(btn: Button) -> void:
@@ -176,6 +176,7 @@ func _show_classes(endless: bool) -> void:
 		b.pressed.connect(func() -> void:
 			_meta.last_class = class_id
 			_meta.run_endless = endless
+			_meta.death_return = false
 			_meta.world_seed = _seed
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))

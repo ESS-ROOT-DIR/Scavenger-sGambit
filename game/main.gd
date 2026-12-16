@@ -3661,7 +3661,13 @@ func _end_run(victory: bool) -> void:
 	for id in forged:
 		_show_toast("Heirloom forged: %s - %s" % [Meta.HEIRLOOMS[id]["title"],
 			Meta.HEIRLOOMS[id]["effect"]])
-	_open_panel("Victory. The Apex falls." if victory else "Extracted safe." if _extracted else "Run over.", "summary")
+	if not victory and not _extracted:
+		_meta.death_return = true
+		_meta.save_meta()
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://game/matches.tscn")
+		return
+	_open_panel("Victory. The Apex falls." if victory else "Extracted safe.", "summary")
 	var summary := Label.new()
 	var home_bits: Array[String] = []
 	if victory:
