@@ -205,7 +205,7 @@ const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
 	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
-	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
+	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
 	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
@@ -485,7 +485,14 @@ func _load_catalogs() -> void:
 func _on_dash() -> void:
 	if _player._dash_cooldown > 0.0:
 		return
-	_player.press_dash()
+	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
+		return
+	if _class_id == "mage":
+		# True blink: consume cooldown, no travelling dash to lag behind.
+		if not _player.consume_dash():
+			return
+	else:
+		_player.press_dash()
 	_class_dash_tech()
 	if _class_id == "shield":
 		# Ground pound lands when the dash ends.
@@ -532,7 +539,8 @@ func _class_dash_tech() -> void:
 	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-		var dest := from + dir * (8.0 if _class_id == "starfall" else 6.0)
+		var blink_distance: float = 8.0 if _class_id == "starfall" else 14.0 * 0.18 * 3.0
+		var dest: Vector3 = from + dir * blink_distance
 		dest.x = clampf(dest.x, -52.0, 52.0)
 		dest.z = clampf(dest.z, -52.0, 52.0)
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
@@ -2361,7 +2369,9 @@ func _recompute_stats(full_heal: bool) -> void:
 	_health = _player_health.health
 	_player.float_mult = 0.12 if _class_id == "archer" else 0.25
 	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
-	_player.dash_time_mult = 2.0 if _class_id == "monk" else 1.0
+	_player.dash_time_mult = 2.0 if _class_id in ["monk", "archer"] else 1.0
+	_player.dash_reverse = _class_id == "archer"
+	_player.dash_up_walls = _class_id == "climber"
 	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
 	var climb_rule := ClimbRules.rule_for(_class_id)
 	_player.allow_climb = bool(climb_rule["can_climb"])

@@ -64,6 +64,8 @@ var speed_mult := 1.0
 var dash_cooldown_mult := 1.0
 var dash_time_mult := 1.0
 var dash_speed_mult := 1.0
+var dash_reverse := false ## Archer: leap backward from facing
+var dash_up_walls := false ## Climber: dash is vertical, wall only
 var _dash_left := 0.0
 var _dash_cooldown := 0.0
 var _attack_cooldown := 0.0
@@ -125,16 +127,25 @@ func press_jump() -> void:
 ## Dash in the current move direction, or facing when standing.
 ## Dashing at landing negates fall damage once fall damage exists;
 ## the flag is here so that rule has one home.
-func press_dash() -> void:
+func consume_dash() -> bool:
 	if _dash_cooldown > 0.0:
-		return
-	var dir := _wish_dir()
-	if dir.length() < 0.1:
-		dir = Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
-	_dash_dir = dir.normalized()
+		return false
 	Haptics.play("dash")
-	_dash_left = DASH_TIME * dash_time_mult
 	_dash_cooldown = DASH_COOLDOWN * dash_cooldown_mult
+	return true
+
+func press_dash() -> void:
+	if not consume_dash():
+		return
+	if dash_up_walls:
+		# Keep pressure into the wall while the dash carries upward.
+		_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
+	else:
+		var dir := -facing if dash_reverse else _wish_dir()
+		if dir.length() < 0.1:
+			dir = facing
+		_dash_dir = dir.normalized()
+	_dash_left = DASH_TIME * dash_time_mult
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
@@ -169,6 +180,8 @@ func _physics_process(delta: float) -> void:
 		_dash_left -= delta
 		velocity.x = _dash_dir.x * DASH_SPEED * dash_speed_mult
 		velocity.z = _dash_dir.z * DASH_SPEED * dash_speed_mult
+		if _dash_dir.y > 0.0:
+			velocity.y = _dash_dir.y * DASH_SPEED * dash_speed_mult
 	else:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
