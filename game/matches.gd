@@ -67,7 +67,16 @@ func _show_menu() -> void:
 	add_child(diffs)
 	for di in 4:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
-		var db := _btn(Meta.DIFFICULTY_NAMES[di], di == _meta.difficulty)
+		var db := _btn(("▶ " if di == _meta.difficulty else "") + Meta.DIFFICULTY_NAMES[di])
+		if di == _meta.difficulty:
+			var pst := StyleBoxFlat.new()
+			pst.bg_color = Color(0.16, 0.10, 0.28, 0.95)
+			pst.border_color = Color(1.0, 0.85, 0.3)
+			pst.set_border_width_all(4)
+			pst.set_corner_radius_all(10)
+			db.add_theme_stylebox_override("normal", pst)
+			db.add_theme_stylebox_override("pressed", pst)
+			db.add_theme_stylebox_override("hover", pst)
 		db.custom_minimum_size = Vector2(0, 64)
 		db.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if not unlocked:
