@@ -554,8 +554,11 @@ func _build_hoe() -> void:
 	blade.mesh = blade_mesh
 	blade.material_override = Textures.material(
 		"metal", Color(0.6, 0.62, 0.68), 0.8)
-	blade.position = Vector3(0, -1.68, -0.16)
-	blade.rotation.x = -1.15
+	# Blade hangs off the handle end toward the user, cutting edge
+	# down/back, near-perpendicular to the handle. The old -1.15 rad
+	# tilt folded it acute against the handle, upside down in video.
+	blade.position = Vector3(0, -1.72, 0.14)
+	blade.rotation.x = 0.35
 	hoe.add_child(blade)
 	add_child(hoe)
 
@@ -594,10 +597,16 @@ func _update_growth_clock() -> void:
 ## Arms move with the hoe while tending (Micheal video note).
 ## Farm processes after LimbAnim so the pose sticks.
 func _swing_arms(swing: float) -> void:
-	for arm_name in ["ArmL", "ArmR"]:
+	# Arm joint positive X reaches forward (LimbAnim bow pose is
+	# +PI/2). Negative X folded both arms behind his back.
+	# Staggered grips: left hand high on the handle, right low,
+	# both reaching forward and pulling with the swing.
+	var grips := {"ArmL": [1.05, -0.18], "ArmR": [0.75, 0.18]}
+	for arm_name in grips:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
-			arm.rotation.x = -0.9 - swing * 0.45
+			arm.rotation.x = grips[arm_name][0] + swing * 0.30
+			arm.rotation.z = grips[arm_name][1]
 
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
@@ -613,7 +622,7 @@ func _update_tend(delta: float) -> void:
 		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.45
 	# Blade stays down at the soil, far then pulled toward feet.
 	# The old arc lifted it overhead: upside down in his video.
-	hoe.rotation = Vector3(0.62 + swing * 0.28, player.facing_yaw, 0)
+	hoe.rotation = Vector3(0.45 + swing * 0.22, player.facing_yaw, 0)
 	_swing_arms(swing)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
