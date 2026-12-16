@@ -3,13 +3,11 @@ extends RefCounted
 ## Costs single-sourced from meta.gd UNLOCKS at runtime (read, not
 ## copied); free classes and Starfall have no store entry.
 ##
-## LOCKED gates: Shield/Archer free; Monk 300 + clear Act 3
-## (meta.monk_gate_met); Starfall win a Mage match (schema,
-## Micheal's example tonight), no shard cost.
-## PROVISIONAL feats, flagged plainly, Micheal has not ruled:
-## Bomber reach Act 2, Mage reach Act 3, Healer win any match,
-## Phantom beat Hard. Climber shards only. Each feat is explicit
-## data below so a ruling changes one line, not logic.
+## LOCKED gates (Micheal, 2026-12-15 night): first unlockable
+## during Normal at no shard cost (Climber); beat Hard unlocks
+## two more (Bomber, Mage); beat Hell two more (Healer,
+## Phantom); beat Nightmare unlocks Monk. Starfall win a Mage
+## match, no shard cost. Shard costs otherwise from meta UNLOCKS.
 ##
 ## Feat state: {"classes_won": [ids], "best_act": int (act+1 at
 ## build, meta convention), "victories_by_tier": [N,H,Hell,NM]}
@@ -22,23 +20,24 @@ const ARCHETYPES := {
 	"shield": {"title": "Shield", "unlock_id": "", "feat": {}},
 	"archer": {"title": "Archer", "unlock_id": "", "feat": {}},
 	"climber": {"title": "Climber", "unlock_id": "class_climber",
-		"feat": {}},
+		"cost_override": 0, "feat": {}},
 	"bomber": {"title": "Bomber", "unlock_id": "class_bomber",
-		"feat": {"kind": "reach_act", "act": 2, "provisional": true}},
+		"feat": {"kind": "beat_difficulty", "tier": 1}},
 	"mage": {"title": "Mage", "unlock_id": "class_mage",
-		"feat": {"kind": "reach_act", "act": 3, "provisional": true}},
+		"feat": {"kind": "beat_difficulty", "tier": 1}},
 	"healer": {"title": "Healer", "unlock_id": "class_healer",
-		"feat": {"kind": "win_any", "provisional": true}},
+		"feat": {"kind": "beat_difficulty", "tier": 2}},
 	"phantom": {"title": "Phantom", "unlock_id": "class_phantom",
-		"feat": {"kind": "beat_difficulty", "tier": 1,
-			"provisional": true}},
+		"feat": {"kind": "beat_difficulty", "tier": 2}},
 	"monk": {"title": "Monk", "unlock_id": "class_monk",
-		"feat": {"kind": "reach_act", "act": 4}},
+		"feat": {"kind": "beat_difficulty", "tier": 3}},
 	"starfall": {"title": "Starfall", "unlock_id": "",
 		"feat": {"kind": "win_as", "class_id": "mage"}},
 }
 
 static func cost_of(archetype: String) -> int:
+	if ARCHETYPES.get(archetype, {}).has("cost_override"):
+		return int(ARCHETYPES[archetype]["cost_override"])
 	var unlock_id := str(ARCHETYPES.get(archetype, {}).get(
 		"unlock_id", ""))
 	if unlock_id == "" or unlock_id not in Meta.UNLOCKS:

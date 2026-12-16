@@ -25,12 +25,12 @@ func _init() -> void:
 	var costs_ok := true
 	for id in Unlocks.ARCHETYPES:
 		var unlock_id := str(Unlocks.ARCHETYPES[id]["unlock_id"])
-		if unlock_id != "":
+		if unlock_id != "" and id != "climber":
 			costs_ok = costs_ok and Unlocks.cost_of(id) \
 				== int(Meta.UNLOCKS[unlock_id]["cost"])
 	check("costs single-sourced from meta UNLOCKS", costs_ok)
 	check("gate table prices as schema stated",
-		Unlocks.cost_of("climber") == 120
+		Unlocks.cost_of("climber") == 0
 		and Unlocks.cost_of("bomber") == 150
 		and Unlocks.cost_of("mage") == 180
 		and Unlocks.cost_of("healer") == 200
@@ -43,9 +43,9 @@ func _init() -> void:
 		_row(rows, "shield")["owned"]
 		and _row(rows, "archer")["owned"])
 	check("locked rows carry human reasons",
-		str(_row(rows, "monk")["reason"]).contains("Act 3")
+		str(_row(rows, "monk")["reason"]).contains("Nightmare")
 		and str(_row(rows, "starfall")["reason"]).contains("Mage")
-		and str(_row(rows, "climber")["reason"]).contains("120"))
+		and _row(rows, "climber")["can_unlock"])
 	# Positive control: shards alone do NOT open feat gates.
 	var rich := Unlocks.rows(fresh, 99999, [])
 	check("shards alone do not open feat gates",
@@ -55,7 +55,7 @@ func _init() -> void:
 		and _row(rich, "climber")["can_unlock"])
 	# Positive control: feat + shards actually unlocks.
 	var veteran := {"classes_won": ["mage"], "best_act": 4,
-		"victories_by_tier": [1, 1, 0, 0]}
+		"victories_by_tier": [1, 1, 1, 1]}
 	var vrows := Unlocks.rows(veteran, 300, [])
 	check("feat plus shards unlocks Monk and Starfall owned",
 		_row(vrows, "monk")["can_unlock"]
@@ -69,13 +69,26 @@ func _init() -> void:
 		not Unlocks.buy(fresh, 99999, [], "monk")["applied"])
 	check("buy refused when poor",
 		not Unlocks.buy(veteran, 10, [], "monk")["applied"])
-	check("provisional feats flagged, locked feats not",
-		_row(rows, "bomber")["provisional_feat"]
-		and _row(rows, "phantom")["provisional_feat"]
-		and not _row(rows, "monk")["provisional_feat"]
-		and not _row(rows, "starfall")["provisional_feat"])
+	check("no provisional feats remain after ruling",
+		rows.all(func(r: Dictionary) -> bool:
+			return not r["provisional_feat"]))
+	check("difficulty ladder gates two per tier",
+		not _row(Unlocks.rows(fresh, 9999, []), "bomber")["can_unlock"]
+		and _row(Unlocks.rows({"classes_won": [], "best_act": 0,
+			"victories_by_tier": [1, 1, 0, 0]}, 9999, []),
+			"mage")["can_unlock"]
+		and not _row(Unlocks.rows({"classes_won": [], "best_act": 0,
+			"victories_by_tier": [1, 1, 0, 0]}, 9999, []),
+			"healer")["can_unlock"]
+		and _row(Unlocks.rows({"classes_won": [], "best_act": 0,
+			"victories_by_tier": [1, 1, 1, 0]}, 9999, []),
+			"phantom")["can_unlock"]
+		and not _row(Unlocks.rows({"classes_won": [], "best_act": 0,
+			"victories_by_tier": [1, 1, 1, 0]}, 9999, []),
+			"monk")["can_unlock"])
 	# Difficulty walk derived from difficulty_gates.
-	var drows := Unlocks.difficulty_rows(veteran, 1)
+	var drows := Unlocks.difficulty_rows(
+		{"victories_by_tier": [1, 1, 0, 0]}, 1)
 	check("difficulty walk Normal Hard Hell Nightmare derived",
 		drows.size() == 4
 		and drows[2]["name"] == DifficultyGates.TIERS[2]

@@ -74,7 +74,7 @@ static func _glow(color: Color, energy: float) -> StandardMaterial3D:
 ## Build the interior. opts: pc_state, phase, origin, seed.
 ## Returns {root, pc_state, phase, lamp, screen, bounds}.
 static func build(parent: Node, opts: Dictionary = {}) -> Dictionary:
-	Textures.set_quality("best")
+	Textures.set_quality("ultra")
 	var pc_state := normalize_pc_state(str(opts.get("pc_state", "empty")))
 	var phase := normalize_phase(str(opts.get("phase", "day")))
 	var origin: Vector3 = opts.get("origin", Vector3.ZERO)
@@ -84,7 +84,8 @@ static func build(parent: Node, opts: Dictionary = {}) -> Dictionary:
 	parent.add_child(root)
 	var refs := {"root": root, "pc_state": pc_state, "phase": phase,
 		"lamp": null, "screen": null, "bounds": bounds(origin)}
-	_shell(root, phase)
+	if bool(opts.get("shell", true)):
+		_shell(root, phase) # farm hut already has walls: no double room
 	_bed(root)
 	_table(root, refs)
 	_shelf(root)

@@ -18,6 +18,8 @@ const FarmWeather := preload("res://game/farm_weather.gd")
 const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const FarmInterior := preload("res://game/farm_interior_visuals.gd")
+const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 var farm_day := 0
 var weather := "clear"
@@ -29,6 +31,8 @@ var plot_pos: Array = []      ## Vector3 per plot, ground height included
 var crop_nodes: Array = []    ## Node3D or null per plot
 var crop_stage: Array = []    ## stage currently built per plot, -1 none
 var pond_refs: Dictionary = {}
+var interior_refs: Dictionary = {}
+var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
 var _t := 0.0
@@ -91,6 +95,7 @@ func _build_world() -> void:
 	FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
+	_build_hut_interior()
 	_build_mailbox()
 	_build_dressing()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
@@ -130,6 +135,20 @@ func _build_pond() -> void:
 
 ## Short plank pier from the dry landing pad out over the water.
 ## Its top matches the pad height, so the walk on is flush.
+## Hut interior inside the existing hut shell, no double room:
+## furniture + PC desk only, terminal loads hidden until used.
+func _build_hut_interior() -> void:
+	var hut := FarmLayout.hut_at()
+	var origin := Vector3(hut.x, 0.05, hut.y)
+	interior_refs = FarmInterior.build(self, {
+		"pc_state": "installed" if meta.has_home_pc else "empty",
+		"phase": phase, "origin": origin, "shell": false})
+	farm_pc = FarmPc.new()
+	farm_pc.position = origin
+	add_child(farm_pc)
+	farm_pc.setup(interior_refs, meta.owned_cartridges, false,
+		meta.has_home_pc)
+
 func _build_pier() -> void:
 	var pier: Dictionary = layout["pier"]
 	var landing: Vector2 = pier["landing"]
@@ -476,7 +495,11 @@ func _toggle_test_mode() -> void:
 			_pc_marker.set_meta("tag", tag)
 		_pc_marker.visible = true
 		(_pc_marker.get_meta("tag") as Node3D).visible = true
-		_say("Test mode ON: PC marked, resources acquired")
+		if farm_pc and not farm_pc.acquired:
+			meta.has_home_pc = true
+			farm_pc.acquire()
+			interior_refs = farm_pc._interior
+		_say("Test mode ON: PC marked, home PC acquired, resources acquired")
 	else:
 		if _pc_marker:
 			_pc_marker.visible = false
@@ -504,6 +527,8 @@ func _process(delta: float) -> void:
 			FarmVisuals.animate_crop(crop_nodes[i], _t, float(i) * 1.7)
 	if not pond_refs.is_empty():
 		FarmVisuals.animate_pond(pond_refs, _t)
+	if not interior_refs.is_empty():
+		FarmInterior.animate(interior_refs, _t)
 	# Growth stages follow the clock, so re-read them now and then.
 	_refresh_clock += delta
 	if _refresh_clock >= 5.0:
