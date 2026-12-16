@@ -1,12 +1,12 @@
 {
  "root": ".",
- "file_count": 295,
+ "file_count": 297,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 10772,
-   "bytes": 320888
+   "lines": 12727,
+   "bytes": 378854
   },
   {
    "path": "INDEX.md",
@@ -1015,10 +1015,79 @@
    "doc": "Crop, cooking, and alchemy progression. Pure logic, no nodes, no meta writes: callers own state and persistence.  Design law (Micheal, via schema): plant on a weekly rhythm, crops NEVER sour or rot, harvest when you get there. A crop left standing a month is still a full harvest; patience past ready only adds a small capped bonus, never a penalty. Seed rarity lineage: harvested seeds carry generation and can climb rarity, so a line you tend gets better over weeks. Yield and potency multiplier per rarity tier. Chance a returned seed climbs one rarity tier, by parent tier. Legendary lines hold their tier; they never fall. Patience bonus: +4% yield per full day past ready, cap +40%. Six crops, same kinds as farm_visuals palettes. grow_hours fits inside one week so a Friday planting is harvestable before the next Friday. favored_season matches season_clock names; planting in it speeds growth, never required. Recipes: cooking makes meals, alchemy makes potions/poisons. Ingredients are crop kinds; product names feed loadout later."
   },
   {
+   "path": "game/difficulty_gates.gd",
+   "kind": "gd",
+   "lines": 124,
+   "bytes": 4922,
+   "functions": [
+    {
+     "name": "scaling",
+     "line": 27,
+     "args": "tier: int",
+     "doc": "Scaling at a tier. scope is always \"match\": farm, fishing, mailbox, and rival farms read none of this."
+    },
+    {
+     "name": "max_unlocked",
+     "line": 40,
+     "args": "record: Dictionary",
+     "doc": "Unlock state from plain inputs: {\"victories_by_tier\": [wins at Normal, Hard, Hell, Nightmare]} Tier 0 always open. Tier t opens on a victory at t-1. No skipping: beating Normal twice never opens Hell."
+    },
+    {
+     "name": "unlocked",
+     "line": 50,
+     "args": "record: Dictionary, tier: int"
+    },
+    {
+     "name": "gate_text",
+     "line": 53,
+     "args": "record: Dictionary"
+    },
+    {
+     "name": "record_victory",
+     "line": 91,
+     "args": "record: Dictionary, tier: int",
+     "doc": "Record a victory at a tier (caller persists). Returns the newly unlocked tier, or -1 when nothing opened."
+    },
+    {
+     "name": "old_to_new",
+     "line": 105,
+     "args": "old_index: int",
+     "doc": "Old save index -> new index, by name. Old 2 Nightmare -> new 3; old 3 Hell -> new 2. Run once on load during wiring."
+    },
+    {
+     "name": "serialize",
+     "line": 109,
+     "args": "record: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 113,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "_clean_wins",
+     "line": 119,
+     "args": "raw: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "TIERS",
+    "OLD_ORDER"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/meta.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Difficulty Diablo gates (Micheal, 2026-12-15): Normal -> Hard -> Hell -> Nightmare. Beat the previous difficulty to unlock the next. Locked tiers show locked in settings, never selectable. Scaling is match-only: enemy stats, rewards, XP. The farm never reflects difficulty \u2014 no farm multiplier exists here on purpose.  AUDIT vs shipped code, plainly: meta.gd today orders tiers [Normal, Hard, Nightmare, Hell] and gates them on Act 2 clear / any victory / Act 3 on Nightmare. The Diablo order swaps Hell and Nightmare and gates on beating the previous tier. Existing saves store difficulty as an index, so index 2 means Nightmare in old saves and Hell in new ones: old_to_new() remaps by name, and wiring MUST run it once on load or veteran saves silently change difficulty. XP is not difficulty-scaled in main.gd today (_gain_xp flat); xp_mult is a new axis. Enemy/reward numbers single-source from meta.gd formulas. Scaling at a tier. scope is always \"match\": farm, fishing, mailbox, and rival farms read none of this."
+  },
+  {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 587,
-   "bytes": 21652,
+   "lines": 598,
+   "bytes": 22175,
    "functions": [
     {
      "name": "_ready",
@@ -1148,7 +1217,7 @@
     },
     {
      "name": "_show_bag",
-     "line": 566,
+     "line": 577,
      "args": ""
     }
    ],
@@ -3710,169 +3779,174 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 362,
-   "bytes": 13964,
+   "lines": 369,
+   "bytes": 14443,
    "functions": [
     {
+     "name": "water_can_capacity",
+     "line": 75,
+     "args": ""
+    },
+    {
      "name": "load_meta",
-     "line": 93,
+     "line": 98,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 105,
+     "line": 110,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 109,
+     "line": 114,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 116,
+     "line": 121,
      "args": "parsed: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 168,
+     "line": 175,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 179,
+     "line": 186,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 204,
+     "line": 211,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 206,
+     "line": 213,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 211,
+     "line": 218,
      "args": "amount: int"
     },
     {
      "name": "has_unlock",
-     "line": 215,
+     "line": 222,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 218,
+     "line": 225,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 237,
+     "line": 244,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 240,
+     "line": 247,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 243,
+     "line": 250,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 246,
+     "line": 253,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 255,
+     "line": 262,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 259,
+     "line": 266,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 263,
+     "line": 270,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 269,
+     "line": 276,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 274,
+     "line": 281,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 284,
+     "line": 291,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 290,
+     "line": 297,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 298,
+     "line": 305,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 301,
+     "line": 308,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 307,
+     "line": 314,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 312,
+     "line": 319,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 323,
+     "line": 330,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 332,
+     "line": 339,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 340,
+     "line": 347,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 343,
+     "line": 350,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 350,
+     "line": 357,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -3884,6 +3958,7 @@
     "RivalState",
     "Fishing",
     "UNLOCKS",
+    "WATER_CAN_TIERS",
     "HEIRLOOMS",
     "DIFFICULTY_NAMES"
    ],
@@ -3893,7 +3968,7 @@
     "res://game/rival_state.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Difficulty gates: Hard after clearing Act 2, Nightmare after a victory, Hell after clearing Act 3 on Nightmare. The unlocked ceiling persists so a legacy save that already selected a tier keeps it; progress only ever raises the ceiling. Farm storage: crafted weapons brought home from won runs, counted per family. Craft a dagger every run, come home with it every run, and the farm stack grows until it forges the family heirloom. need = copies brought home to forge the heirloom. Cheap families take five trips; epic families take three, because each trip already cost an Armory blueprint and rare materials."
+   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Difficulty gates: Hard after clearing Act 2, Nightmare after a victory, Hell after clearing Act 3 on Nightmare. The unlocked ceiling persists so a legacy save that already selected a tier keeps it; progress only ever raises the ceiling. Farm storage: crafted weapons brought home from won runs, counted per family. Craft a dagger every run, come home with it every run, and the farm stack grows until it forges the family heirloom."
   },
   {
    "path": "game/meta_state.gd",
@@ -11508,6 +11583,36 @@
    ],
    "extends": "SceneTree",
    "doc": "Crop progression pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_crop_progression.gd"
+  },
+  {
+   "path": "tests/test_difficulty_gates.gd",
+   "kind": "gd",
+   "lines": 80,
+   "bytes": 3320,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Gates",
+    "Meta"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/difficulty_gates.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Difficulty Diablo gate pins, standalone. Run: godot --headless -s tests/test_difficulty_gates.gd"
   },
   {
    "path": "tests/test_farm_growth_weather.gd",
