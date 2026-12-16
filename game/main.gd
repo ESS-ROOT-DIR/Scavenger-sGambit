@@ -677,8 +677,16 @@ func _begin_act_transition(next_act: int) -> void:
 	_player.velocity = Vector3.ZERO
 	_cleanup_between_acts()
 	for rival in _rivals:
+		rival.velocity = Vector3.ZERO
+		rival.collision_layer = 0
+		rival.collision_mask = 0
+		rival.process_mode = Node.PROCESS_MODE_DISABLED
 		if rival.brain: rival.brain.enabled = false
 	for creature in _creatures:
+		creature.velocity = Vector3.ZERO
+		creature.collision_layer = 0
+		creature.collision_mask = 0
+		creature.process_mode = Node.PROCESS_MODE_DISABLED
 		if creature.brain: creature.brain.enabled = false
 	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 
@@ -692,9 +700,15 @@ func _tick_act_transition(delta: float) -> bool:
 		if stage == 1:
 			build_act(_pending_act) # map first, actors inert
 			for rival in _rivals:
+				rival.velocity = Vector3.ZERO
+				rival.collision_layer = 0
+				rival.collision_mask = 0
 				rival.process_mode = Node.PROCESS_MODE_DISABLED
 				if rival.brain: rival.brain.enabled = false
 			for creature in _creatures:
+				creature.velocity = Vector3.ZERO
+				creature.collision_layer = 0
+				creature.collision_mask = 0
 				creature.process_mode = Node.PROCESS_MODE_DISABLED
 				if creature.brain: creature.brain.enabled = false
 		elif stage == 2:
@@ -717,9 +731,17 @@ func _tick_act_transition(delta: float) -> bool:
 		_transition_stage = -1
 		elapsed = 0.0
 		for rival in _rivals:
+			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.2)
+			rival.velocity = Vector3.ZERO
+			rival.collision_layer = 4
+			rival.collision_mask = 1
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			if rival.brain: rival.brain.enabled = true
 		for creature in _creatures:
+			creature.global_position = _terrain.ground_position(creature.global_position.x, creature.global_position.z, 5.0 if creature.kind == "bat" else 0.1)
+			creature.velocity = Vector3.ZERO
+			creature.collision_layer = 8
+			creature.collision_mask = 1
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
 		if _countdown_label:
