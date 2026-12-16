@@ -1,14 +1,17 @@
 extends Control
-## Matches page: own scene like title. Top buttons Acts / Endless
-## (sexy gold) / God-Seeds-Difficulty / Ad / Back. Archetype
-## scroll contains ONLY archetypes, short names, gold buttons.
+## Matches HUD, Micheal exact 2026-12-16: Acts, Endless,
+## Difficulty buttons, period. Acts screen: seed button, dev
+## toggle OFF/GOD/ASCENDED, class buttons with lock icon.
+## Endless screen: same. Difficulty screen: difficulty buttons
+## with lock icon.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 var _meta
-var _scroll: GridContainer
-var _mode := "acts"
+var _root: VBoxContainer
+var _dev := 0
+var _seed := 0
 
-func _gold_button(text: String, gold: bool = false) -> Button:
+func _btn(text: String, gold: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
 	var st := StyleBoxFlat.new()
@@ -17,74 +20,68 @@ func _gold_button(text: String, gold: bool = false) -> Button:
 	st.set_border_width_all(3 if gold else 2)
 	st.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("normal", st)
-	b.add_theme_font_size_override("font_size", 26)
-	b.custom_minimum_size = Vector2(420, 60)
+	b.add_theme_font_size_override("font_size", 28)
+	b.custom_minimum_size = Vector2(460, 72)
 	return b
 
 func _ready() -> void:
 	_meta = Meta.new()
 	_meta.load_meta()
+	_seed = randi_range(100000, 1073741823)
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
-	var top := HBoxContainer.new()
-	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	top.position = Vector2(-440, 24)
-	add_child(top)
-	var acts := _gold_button("Acts", _mode == "acts")
-	acts.custom_minimum_size = Vector2(200, 60)
-	acts.pressed.connect(func() -> void: _mode = "acts"; _refresh())
-	top.add_child(acts)
-	var endless := _gold_button("✨ Endless ✨", true)
-	endless.custom_minimum_size = Vector2(240, 60)
-	endless.pressed.connect(func() -> void: _mode = "endless"; _refresh())
-	top.add_child(endless)
-	var god := _gold_button("God / Seeds / Difficulty")
-	god.custom_minimum_size = Vector2(380, 60)
-	god.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://game/main.tscn"))
-	top.add_child(god)
-	_scroll = GridContainer.new()
-	_scroll.columns = 3
-	_scroll.set_anchors_preset(Control.PRESET_CENTER)
-	_scroll.position = Vector2(-660, -215)
-	add_child(_scroll)
-	var diffs := HBoxContainer.new()
-	diffs.set_anchors_preset(Control.PRESET_CENTER)
-	diffs.position = Vector2(-760, 250)
-	add_child(diffs)
-	for di in 4:
-		var unlocked: bool = _meta.difficulty_unlocked(di)
-		var db := _gold_button(Meta.DIFFICULTY_NAMES[di] + ("" if unlocked else " 🔒"))
-		db.custom_minimum_size = Vector2(400, 64)
-		db.add_theme_font_size_override("font_size", 22)
-		db.disabled = not unlocked
-		db.pressed.connect(func() -> void:
-			_meta.difficulty = di
-			_meta.save_meta())
-		diffs.add_child(db)
-	var bottom := HBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.position = Vector2(-440, -84)
-	add_child(bottom)
-	var ad := _gold_button("Ad: +50 shards")
-	ad.custom_minimum_size = Vector2(300, 60)
-	ad.disabled = true
-	bottom.add_child(ad)
-	var back := _gold_button("Back")
-	back.custom_minimum_size = Vector2(200, 60)
+	_root = VBoxContainer.new()
+	_root.set_anchors_preset(Control.PRESET_CENTER)
+	_root.position = Vector2(-720, -330)
+	_root.add_theme_constant_override("separation", 18)
+	add_child(_root)
+	_show_menu()
+
+func _clear() -> void:
+	for child in _root.get_children():
+		child.queue_free()
+
+func _show_menu() -> void:
+	_clear()
+	var acts := _btn("Acts")
+	acts.pressed.connect(func() -> void: _show_classes(false))
+	_root.add_child(acts)
+	var endless := _btn("✨ Endless ✨", true)
+	endless.pressed.connect(func() -> void: _show_classes(true))
+	_root.add_child(endless)
+	var diff := _btn("Difficulty")
+	diff.pressed.connect(_show_difficulty)
+	_root.add_child(diff)
+	var back := _btn("Back")
 	back.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://game/hub.tscn"))
-	bottom.add_child(back)
-	_refresh()
+	_root.add_child(back)
 
-func _refresh() -> void:
-	for child in _scroll.get_children():
-		child.queue_free()
-	var box := _scroll
+func _show_classes(endless: bool) -> void:
+	_clear()
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	_root.add_child(top)
+	var seed_btn := _btn("Seed: %d" % _seed)
+	seed_btn.pressed.connect(func() -> void:
+		_seed = randi_range(100000, 1073741823)
+		_show_classes(endless))
+	top.add_child(seed_btn)
+	var dev_names := ["Dev: OFF", "Dev: GOD", "Dev: ASCENDED"]
+	var dev_btn := _btn(dev_names[_dev], _dev > 0)
+	dev_btn.pressed.connect(func() -> void:
+		_dev = (_dev + 1) % 3
+		_show_classes(endless))
+	top.add_child(dev_btn)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 18)
+	_root.add_child(grid)
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
 	for key in _meta.victories_by_difficulty:
@@ -93,16 +90,39 @@ func _refresh() -> void:
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
-		var owned: bool = bool(row.get("owned", false))
+		var owned: bool = bool(row.get("owned", false)) or _dev > 0
 		var label := str(row["id"]).capitalize()
+		var b := _btn(label, endless and owned)
 		if not owned:
-			label += "  🔒 %s" % str(row.get("reason", ""))
-		var b := _gold_button(label, _mode == "endless" and owned)
-		b.custom_minimum_size = Vector2(420, 110)
+			b.icon = load("res://assets/icons/lock.png")
+		b.custom_minimum_size = Vector2(460, 110)
 		b.disabled = not owned
 		var class_id := str(row["id"])
 		b.pressed.connect(func() -> void:
 			_meta.last_class = class_id
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
-		box.add_child(b)
+		grid.add_child(b)
+	var back := _btn("Back")
+	back.pressed.connect(_show_menu)
+	_root.add_child(back)
+
+func _show_difficulty() -> void:
+	_clear()
+	for di in 4:
+		var unlocked: bool = _meta.difficulty_unlocked(di)
+		var label: String = Meta.DIFFICULTY_NAMES[di]
+		if di == _meta.difficulty:
+			label = "▶ " + label
+		var b := _btn(label)
+		if not unlocked:
+			b.icon = load("res://assets/icons/lock.png")
+		b.disabled = not unlocked
+		b.pressed.connect(func() -> void:
+			_meta.difficulty = di
+			_meta.save_meta()
+			_show_difficulty())
+		_root.add_child(b)
+	var back := _btn("Back")
+	back.pressed.connect(_show_menu)
+	_root.add_child(back)
