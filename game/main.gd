@@ -2013,7 +2013,13 @@ func _toggle_craft_panel() -> void:
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
 	_open_panel("Craft", "craft")
+	if _class_id == "archer":
+		var bow_recipe: Resource = load("res://data/recipes/bow.tres")
+		_panel_button("Ironwood Bow  (ironwood %d/2, rope %d/2)" % [_bag.count("ironwood"), _bag.count("rope")],
+			_crafting.can_craft(bow_recipe, _bag, _player), _craft_recipe.bind(bow_recipe))
 	for recipe in _recipes:
+		if _class_id == "archer" and recipe.id == "bow":
+			continue
 		if recipe.id == "rope" and _class_id in ["shield", "monk"]:
 			continue
 		if recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename()):
