@@ -336,5 +336,10 @@ func _init() -> void:
 		farm.tool.visible and farm.tool_name == "watering_can"
 		and farm.meta.water_can == farm.meta.water_can_capacity(),
 		farm.tool_name)
+	var scrolls: Array = farm.bag_panel.find_children("", "ScrollContainer", true, false)
+	check("fat finger scroller present",
+		scrolls.size() == 1
+		and scrolls[0].get_v_scroll_bar().custom_minimum_size.x >= 40,
+		scrolls.size())
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

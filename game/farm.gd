@@ -1278,10 +1278,20 @@ func _show_bag(mode: String = "bag") -> void:
 	if bag_panel:
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
-	bag_panel.position = Vector2(340, 90)
-	bag_panel.size = Vector2(600, 520)
+	bag_panel.position = Vector2(290, 60)
+	bag_panel.size = Vector2(700, 600)
+	# Fat finger sidebar scroller: everything reachable, big bar.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var fat_bar := scroll.get_v_scroll_bar()
+	fat_bar.custom_minimum_size.x = 44
+	fat_bar.add_theme_constant_override("grabber_thickness", 40)
+	bag_panel.add_child(scroll)
 	var vbox := VBoxContainer.new()
-	bag_panel.add_child(vbox)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 10)
+	scroll.add_child(vbox)
 	var title := Label.new()
 	title.text = "🛒 Shop. 🪙 %d gold  💎 %d shards  🔥 %d embers" % [meta.gold, meta.shards, meta.embers] if mode == "shop" else "🔨 Crafting. Spend farm stock, make farm goods." if mode == "craft" else "🎒 Bag. Click a seed: it stays in your hand."
 	title.add_theme_font_size_override("font_size", 22)
@@ -1514,6 +1524,8 @@ func _show_bag(mode: String = "bag") -> void:
 		dev_items.append(["🔥 embers +10", "embers", ""])
 		for item in dev_items:
 			var dev_b := Button.new()
+			dev_b.custom_minimum_size = Vector2(150, 56)
+			dev_b.add_theme_font_size_override("font_size", 19)
 			dev_b.text = "+1 " + str(item[0])
 			var cat: String = item[1]
 			var id: String = item[2]
@@ -1579,6 +1591,8 @@ func _show_bag(mode: String = "bag") -> void:
 			["🐟 Catfish Feast", "damage +15%"]]
 		for item in foods:
 			var food_b := Button.new()
+			food_b.custom_minimum_size = Vector2(205, 56)
+			food_b.add_theme_font_size_override("font_size", 19)
 			food_b.text = str(item[0])
 			var buff: String = item[1]
 			var food_name: String = item[0]
@@ -1608,6 +1622,8 @@ func _show_bag(mode: String = "bag") -> void:
 			["🧹 Reset gear", "reset_gear"]]
 		for item in gear_items:
 			var gear_b := Button.new()
+			gear_b.custom_minimum_size = Vector2(205, 56)
+			gear_b.add_theme_font_size_override("font_size", 19)
 			gear_b.text = str(item[0])
 			var gear_id: String = item[1]
 			gear_b.pressed.connect(func() -> void:
