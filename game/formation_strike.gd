@@ -110,12 +110,14 @@ static func tick(state: Dictionary, frames: Array,
 				e["mode"] = "beam"
 				e["t"] = 0.0
 				e["from"] = e["pos"]
+				e["beam_x"] = float(state["ship_x"])
 				e["captor"] = true
 			elif _rand(state) < dt * 0.012 \
 					* float(state["level"]):
 				e["mode"] = "dive"
 				e["t"] = 0.0
 				e["from"] = e["pos"]
+				e["target_x"] = float(state["ship_x"])
 			elif _rand(state) < dt * 0.05:
 				state["enemy_bullets"].append({
 					"pos": e["pos"] + Vector2(0, 16),
@@ -123,7 +125,9 @@ static func tick(state: Dictionary, frames: Array,
 		elif e["mode"] == "beam":
 			e["t"] = float(e["t"]) + dt
 			var bt := float(e["t"])
-			var hover := Vector2(state["ship_x"], 300)
+			if not e.has("beam_x"):
+				e["beam_x"] = float(state["ship_x"])
+			var hover := Vector2(float(e["beam_x"]), 300)
 			if bt < 1.2:
 				e["pos"] = Vector2(e["from"]).lerp(
 					hover, bt / 1.2)
@@ -149,7 +153,10 @@ static func tick(state: Dictionary, frames: Array,
 			if t >= 1.0:
 				e["mode"] = "formation"
 			else:
-				var target := Vector2(state["ship_x"], SHIP_Y)
+				if not e.has("target_x"):
+					e["target_x"] = float(state["ship_x"])
+				var target := Vector2(
+					float(e["target_x"]), SHIP_Y)
 				var swoop := sin(t * PI)
 				e["pos"] = Vector2(e["from"]).lerp(
 					target, t * t) + Vector2(
