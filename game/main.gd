@@ -194,11 +194,7 @@ const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "hea
 const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 # Skill level gates for this game, keyed by skill id, never title:
 # a rename must not silently drop a gate. Unlisted skills open at 1.
-const SKILL_LEVEL_GATES := {
-	"vitality2": 3, "sharpness2": 3, "swift2": 3, "deadly_eye2": 3,
-	"bulwark": 4, "second_wind": 4, "killer_blow": 4, "offhand": 4,
-	"second_wind2": 6,
-}
+const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
@@ -1576,7 +1572,7 @@ func _toggle_skill_panel() -> void:
 	_panel_close()
 
 func _skill_gate(skill: Resource) -> int:
-	return int(SKILL_LEVEL_GATES.get(str(skill.id), 1))
+	return HeroLevelGates.gate_for(str(skill.id))
 
 ## Lit means act: a point banked for a gated skill is not ready.
 func _skill_ready() -> bool:
