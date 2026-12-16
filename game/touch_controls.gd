@@ -47,6 +47,7 @@ var _action_icons := {
 var _skills_icon: Texture2D = preload("res://assets/icons/skills_button.png")
 var _jump_icon: Texture2D = preload("res://assets/icons/jump_button.png")
 var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
+var _attack_archer_icon: Texture2D = preload("res://assets/icons/attack_archer.png")
 var _dash_icon: Texture2D = preload("res://assets/icons/dash_button.png")
 ## Dash button image is the class dash replacement, purple
 ## border really faded/melded like farm. Skill button generic
@@ -149,7 +150,7 @@ func _draw() -> void:
 		var label: String = specs[name]["label"]
 		if profile != "farm" and name in ["craft", "skill", "jump", "attack", "dash"]:
 			# Painted icon art, no text label, image tells story.
-			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" else preload("res://assets/icons/bow.png") if name == "attack" and skill_class == "archer" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
+			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" else _attack_archer_icon if name == "attack" and skill_class == "archer" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
 			var lit: bool = cooldown_style == "off" or float(cooldowns.get(name, 1.0)) >= 1.0
 			draw_texture_rect(icon2, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				false, Color(1.25, 1.25, 1.0, 1.0) if lit else Color(0.55, 0.55, 0.6, 0.85))
