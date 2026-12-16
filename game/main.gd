@@ -2069,7 +2069,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 1.3 if _class_id == "shield" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") else 1.0) \
 		* clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)
-	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.15 if _class_id == "archer" else 0.10 if _class_id == "phantom" else 0.0)
+	_abilities.crit_chance = 0.10 + _effect("crit_chance") + (0.05 if _equipped != null and str(_equipped.title) == "Dagger" else 0.0) + (0.15 if _class_id == "archer" else 0.10 if _class_id == "phantom" else 0.0)
 	_abilities.crit_mult = 2.0 + _effect("crit_mult")
 	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 1.5 if _class_id == "phantom" else 0.0)
 	_abilities.projectile_speed_scale = (1.5 if _class_id in ["mage", "archer", "starfall"] else 1.0) * (1.0 + _effect("projectile_speed"))
