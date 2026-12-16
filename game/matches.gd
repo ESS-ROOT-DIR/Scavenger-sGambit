@@ -6,6 +6,7 @@ extends Control
 ## with lock icon.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
+const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 var _meta
 var _root: VBoxContainer
 var _dev := 0
@@ -128,6 +129,15 @@ func _show_shard_shop() -> void:
 	var head := _btn("Soul Shards: %d" % _meta.shards)
 	head.disabled = true
 	_root.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(620, 500)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	FatScrollbar.apply(scroll)
+	_root.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
 	var wins := [0, 0, 0, 0]
 	for key in _meta.victories_by_difficulty:
 		if int(key) >= 0 and int(key) < 4:
@@ -149,7 +159,9 @@ func _show_shard_shop() -> void:
 				if grant not in _meta.unlocks: _meta.unlocks.append(grant)
 				_meta.save_meta()
 			_show_shard_shop())
-		_root.add_child(b)
+		if b.disabled and not bool(row["owned"]):
+			_add_lock(b)
+		list.add_child(b)
 	for id in Meta.UNLOCKS:
 		if id.begins_with("class_"):
 			continue
@@ -164,7 +176,9 @@ func _show_shard_shop() -> void:
 		b2.pressed.connect(func() -> void:
 			_meta.buy_unlock(uid)
 			_show_shard_shop())
-		_root.add_child(b2)
+		if b2.disabled and not owned:
+			_add_lock(b2)
+		list.add_child(b2)
 	var back := _btn("Back")
 	back.pressed.connect(func() -> void: _show_menu())
 	_root.add_child(back)

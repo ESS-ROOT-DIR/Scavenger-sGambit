@@ -46,6 +46,24 @@ var _action_icons := {
 }
 var _skills_icon: Texture2D = preload("res://assets/icons/skills_button.png")
 var _jump_icon: Texture2D = preload("res://assets/icons/jump_button.png")
+var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
+var _dash_icon: Texture2D = preload("res://assets/icons/dash_button.png")
+## Dash button image is the class dash replacement, purple
+## border really faded/melded like farm. Skill button generic
+## craft/bag style. Farm-action
+## painted style, craft/bag dark gold-rim family.
+var skill_class := "shield"
+var _skill_icons := {
+	"shield": preload("res://assets/icons/skill_shield.png"),
+	"archer": preload("res://assets/icons/skill_archer.png"),
+	"mage": preload("res://assets/icons/skill_mage.png"),
+	"monk": preload("res://assets/icons/skill_monk.png"),
+	"climber": preload("res://assets/icons/skill_climber.png"),
+	"bomber": preload("res://assets/icons/skill_bomber.png"),
+	"healer": preload("res://assets/icons/skill_healer.png"),
+	"starfall": preload("res://assets/icons/skill_starfall.png"),
+	"phantom": preload("res://assets/icons/skill_phantom.png"),
+}
 var cooldown_style := "both" ## arc, fill, both, off (configurable)
 var cooldown_ready_color := Color(0.4, 1.0, 0.5, 0.95)
 var cooldown_charging_color := Color(1.0, 0.75, 0.3, 0.95)
@@ -101,7 +119,7 @@ func _draw() -> void:
 		var at: Vector2 = all[name][0]
 		var r: float = all[name][1]
 		var pressed: bool = name in _fingers.values()
-		if profile != "farm":
+		if profile != "farm" and name not in ["craft", "skill", "jump", "attack", "dash"]:
 			draw_circle(at, r, Color(0, 0, 0, 0.45))
 			draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
 			draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
@@ -119,10 +137,11 @@ func _draw() -> void:
 				draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
 		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
 		var label: String = specs[name]["label"]
-		if profile != "farm" and name in ["craft", "skill", "jump"]:
-			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon
+		if profile != "farm" and name in ["craft", "skill", "jump", "attack", "dash"]:
+			# Painted icon art, no text label, image tells story.
+			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
 			var lit: bool = float(cooldowns.get(name, 1.0)) >= 1.0
-			draw_texture_rect(icon2, Rect2(at - Vector2(r, r) * 0.92, Vector2(r, r) * 1.84),
+			draw_texture_rect(icon2, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				false, Color(1.25, 1.25, 1.0, 1.0) if lit else Color(0.55, 0.55, 0.6, 0.85))
 			continue
 		if profile == "farm" and name in ["bag", "crafting"]:

@@ -1391,6 +1391,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
 	_touch.cooldowns["skill"] = 1.0 if _skill_ready() else 0.0
+	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
 		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
