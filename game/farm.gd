@@ -607,7 +607,7 @@ func _refresh_hud() -> void:
 	if hud_seed:
 		hud_seed.text = "%s %s seed in hand  ×%d" % [
 			SEED_ICONS.get(hand_seed, "🌱"),
-			hand_seed.replace("_", " ").capitalize(), meta.seeds]
+			hand_seed.replace("_", " ").capitalize(), int(meta.seed_stock.get(hand_seed, 0))]
 	if hud_water:
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
@@ -1072,11 +1072,12 @@ func _on_button(kind: String) -> void:
 		if tend_plot >= 0:
 			_say("Tending...")
 		elif stage == "empty":
-			if meta.seeds <= 0:
-				_say("No seeds. Pick a seed in the bag.")
+			if int(meta.seed_stock.get(hand_seed, 0)) <= 0:
+				_say("No %s seeds. Buy seeds in the shop." % hand_seed.replace("_", " "))
 			else:
 				_show_tool("seed_scatter")
-				meta.seeds -= 1
+				meta.seed_stock[hand_seed] = int(meta.seed_stock[hand_seed]) - 1
+				meta.seeds = maxi(meta.seeds - 1, 0)
 				plot.state = PlotStages.advance(stage, "plant")
 				plot["seed_kind"] = hand_seed
 				plot.planted_at = int(Time.get_unix_time_from_system())
@@ -1104,7 +1105,7 @@ func _on_button(kind: String) -> void:
 						i + 1, hand_seed.replace("_", " ")])
 				else:
 					_say("Seeded plot %d with %s (seeds %d). Water it." % [
-						i + 1, hand_seed.replace("_", " "), meta.seeds])
+						i + 1, hand_seed.replace("_", " "), int(meta.seed_stock.get(hand_seed, 0))])
 		elif stage == "seeded":
 			if meta.water_can <= 0:
 				_say("Can is empty. Refill at the pond.")
@@ -1140,6 +1141,7 @@ func _on_button(kind: String) -> void:
 			pond.bait_stock.add("worm", 1)
 			_sync_bait()
 			var got := randi_range(0, 3)
+			meta.seed_stock[crop_kind] = int(meta.seed_stock.get(crop_kind, 0)) + got
 			meta.seeds += got
 			_say("Picked +%d %s +%d seeds +1 worm. Plot empty." % [
 				yield_n, crop_kind.replace("_", " "), got])
@@ -1215,7 +1217,7 @@ func _show_bag(mode: String = "bag") -> void:
 		seed_b.add_theme_font_size_override("font_size", 20)
 		seed_b.text = "%s %s\nseeds ×%d%s" % [
 			SEED_ICONS.get(kind, "🌱"),
-			kind.replace("_", " ").capitalize(), meta.seeds,
+			kind.replace("_", " ").capitalize(), int(meta.seed_stock.get(kind, 0)),
 			"  IN HAND" if kind == hand_seed else ""]
 		var picked: String = kind
 		seed_b.pressed.connect(func() -> void:
@@ -1231,6 +1233,31 @@ func _show_bag(mode: String = "bag") -> void:
 		meta.water_can, meta.water_can_capacity()]
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
+	if mode == "shop":
+		var seed_prices := {"herb": 5, "swift_mint": 8, "frost_mint": 8,
+			"gold_wheat": 10, "ember_pepper": 12, "shadow_cap": 15}
+		for kind in SEED_TYPES:
+			var seed_buy := Button.new()
+			var price: int = seed_prices[kind]
+			seed_buy.text = "%s Buy %s seeds x5 — %d gold (have %d)" % [
+				SEED_ICONS[kind], kind.replace("_", " ").capitalize(),
+				price, int(meta.seed_stock.get(kind, 0))]
+			var buy_kind: String = kind
+			seed_buy.pressed.connect(func() -> void:
+				if meta.gold < price:
+					_say("Need %d gold for %s seeds." % [price, buy_kind])
+					return
+				meta.gold -= price
+				meta.seed_stock[buy_kind] = int(meta.seed_stock.get(buy_kind, 0)) + 5
+				meta.seeds += 5
+				hand_seed = buy_kind
+				meta.save_meta()
+				bag_panel.visible = false
+				_refresh_hud()
+				_say("+5 %s seeds in bag, in hand now (%d)." % [
+					buy_kind.replace("_", " "),
+					int(meta.seed_stock[buy_kind])]))
+			vbox.add_child(seed_buy)
 	for row in (gear_ui.bait_rows({"shards": meta.shards,
 			"gold": meta.gold, "embers": meta.embers}) if mode == "shop" else []):
 		var bait_b := Button.new()
@@ -1415,6 +1442,8 @@ func _show_bag(mode: String = "bag") -> void:
 				match cat:
 					"crop":
 						meta.crop_stock[id] = int(meta.crop_stock.get(id, 0)) + 1
+						meta.seed_stock[id] = int(meta.seed_stock.get(id, 0)) + 1
+						meta.seeds += 1
 						if id == "herb":
 							meta.farm_herbs += 1
 					"fish":
@@ -1433,6 +1462,7 @@ func _show_bag(mode: String = "bag") -> void:
 						pond.bait_stock.add(id, 1)
 						_sync_bait()
 					"seed":
+						meta.seed_stock[hand_seed] = int(meta.seed_stock.get(hand_seed, 0)) + 1
 						meta.seeds += 1
 					"meal":
 						meta.meals += 1

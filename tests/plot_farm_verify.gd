@@ -19,6 +19,7 @@ func _init() -> void:
 		await process_frame
 	# Fresh spawn has nothing; test stocks up explicitly.
 	farm.meta.seeds = 99
+	farm.meta.seed_stock = {"herb": 99, "ember_pepper": 99, "gold_wheat": 99}
 	farm.meta.gold = 500
 	farm.meta.shards = 500
 	farm.meta.embers = 100
@@ -193,7 +194,8 @@ func _init() -> void:
 		and farm.pond.bait_count("worm") == worms_before + 1,
 		farm.meta.crop_stock)
 	farm.meta.fish_stock["eel"] = 1
-	farm._show_bag()
+	farm.bag_panel.visible = false
+	farm._show_bag("craft")
 	for node in farm.bag_panel.find_children("", "Button", true, false):
 		if "Bake bread" in node.text:
 			node.pressed.emit()
@@ -201,7 +203,8 @@ func _init() -> void:
 		farm.pond.bait_count("bread") == 3
 		and int(farm.meta.crop_stock.get("gold_wheat", 0)) == 1,
 		farm.pond.bait_count("bread"))
-	farm._show_bag()
+	farm.bag_panel.visible = false
+	farm._show_bag("craft")
 	for node in farm.bag_panel.find_children("", "Button", true, false):
 		if "glow grub" in node.text:
 			node.pressed.emit()
@@ -293,5 +296,25 @@ func _init() -> void:
 	check("food click meal + buff",
 		farm.meta.meals == meals_before + 1
 		and farm.meta.meal_affix == "damage +12%", farm.meta.meal_affix)
+	# Seed stock per kind: shop buy arrives in bag, dev arrives.
+	farm.meta.gold = 100
+	farm.meta.seed_stock["shadow_cap"] = 0
+	farm.bag_panel.visible = false
+	farm._show_bag("shop")
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if "Buy Shadow Cap seeds" in node.text:
+			node.pressed.emit()
+	check("shop seeds arrive in bag stock",
+		int(farm.meta.seed_stock.get("shadow_cap", 0)) == 5
+		and farm.hand_seed == "shadow_cap"
+		and "×5" in farm.hud_seed.text, farm.hud_seed.text)
+	farm.bag_panel.visible = false
+	farm._show_bag()
+	var shadow_seeds: int = int(farm.meta.seed_stock["shadow_cap"])
+	for node in farm.bag_panel.find_children("", "Button", true, false):
+		if node.text == "+1 🍄 shadow_cap":
+			node.pressed.emit()
+	check("dev crop click seed arrives too",
+		int(farm.meta.seed_stock["shadow_cap"]) == shadow_seeds + 1)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
