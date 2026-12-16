@@ -240,12 +240,21 @@ func _test_main_scene() -> void:
 	main._bag.add(main._items["wood"], 9)
 	main._bag.add(main._items["stone"], 9)
 	main._bag.add(main._items["rope"], 2)
+	# Default class Shield cannot build dagger (weapon
+	# restrictions ruling: tank no dagger/bow), so the pin
+	# crafts a weapon Shield can build. Restricted craft must
+	# not displace equipped gear either.
 	for recipe in main._recipes:
 		if recipe.id == "dagger":
 			main._craft_recipe(recipe)
-	check("crafted weapon auto-equips", str(main._best_weapon().title) == "Dagger")
+	check("restricted craft does not equip",
+		str(main._best_weapon().title) != "Dagger")
+	for recipe in main._recipes:
+		if recipe.id == "wooden_sword":
+			main._craft_recipe(recipe)
+	check("crafted weapon auto-equips", str(main._best_weapon().title) == "Wooden Sword")
 	main._cycle_weapon()
-	check("weapon cycle switches", str(main._best_weapon().title) != "Dagger")
+	check("weapon cycle switches", str(main._best_weapon().title) != "Wooden Sword")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	check("panel anchored on screen", main._panel.anchor_left == 0.5
 		and main._panel.offset_right - main._panel.offset_left <= 520.0

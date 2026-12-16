@@ -1626,21 +1626,10 @@ func _show_class_select() -> void:
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
 	_panel_button("Endless: %s (acts loop harder, rewards scale)" % ("ON" if _endless else "OFF"), true, func() -> void: _endless = not _endless; _show_class_select())
-	_panel_button("Dev Mode: %s (GOD / ASCENDED pick any class, any difficulty)" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF")), true, func() -> void: _toggle_dev_mode(); _show_class_select())
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
-	var seed_input := LineEdit.new()
-	seed_input.placeholder_text = "Seed (optional, blank = auto)"
-	seed_input.text = RunConfig.seed_code(run_seed)
-	seed_input.custom_minimum_size = Vector2(0, 52)
-	_panel_box.add_child(seed_input)
-	_panel_button("Use Seed / Auto-Gen + Jump In", true, func() -> void:
-		var parsed := RunConfig.parse_seed_code(seed_input.text.strip_edges())
-		run_seed = parsed if parsed > 1 else randi_range(100000, 1073741823)
-		build_act(act)
-		_start_run(_class_id))
-	_panel_button("Settings: Dev Mode / Seed / Difficulty", true, _show_match_settings)
+	_panel_button("God / Seeds / Difficulty", true, _show_match_settings)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 ## Morning congrats popup: ten total Nightmare endless days
