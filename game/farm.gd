@@ -90,6 +90,13 @@ var gear_ui
 var hud_prompt: Label
 var bobber: MeshInstance3D
 var reel_bar: ProgressBar
+var fish_shadow: MeshInstance3D
+var fish_jump: MeshInstance3D
+var line_mesh: MeshInstance3D
+var ripples: Array = []
+var catch_label: Label
+var _catch_t := 0.0
+var _ripple_t := 0.0
 var _haptic_t := 0.0
 var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
@@ -592,6 +599,65 @@ func _build_ui() -> void:
 	bobber.material_override = bob_mat
 	bobber.visible = false
 	add_child(bobber)
+	# Fishing juice: shadow circling the bobber, jumping fish on
+	# struggles, expanding ripples, a real line rod-tip to bobber,
+	# and a catch celebration label.
+	fish_shadow = MeshInstance3D.new()
+	var shadow_mesh := SphereMesh.new()
+	shadow_mesh.radius = 0.45
+	shadow_mesh.height = 0.18
+	fish_shadow.mesh = shadow_mesh
+	var shadow_mat := StandardMaterial3D.new()
+	shadow_mat.albedo_color = Color(0.05, 0.15, 0.25, 0.55)
+	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fish_shadow.material_override = shadow_mat
+	fish_shadow.visible = false
+	add_child(fish_shadow)
+	fish_jump = MeshInstance3D.new()
+	var jump_mesh := SphereMesh.new()
+	jump_mesh.radius = 0.22
+	jump_mesh.height = 0.44
+	fish_jump.mesh = jump_mesh
+	fish_jump.scale = Vector3(0.6, 0.7, 1.8)
+	var jump_mat := StandardMaterial3D.new()
+	jump_mat.albedo_color = Color(0.75, 0.85, 0.9)
+	jump_mat.metallic = 0.6
+	fish_jump.material_override = jump_mat
+	fish_jump.visible = false
+	add_child(fish_jump)
+	line_mesh = MeshInstance3D.new()
+	line_mesh.mesh = ImmediateMesh.new()
+	var line_mat := StandardMaterial3D.new()
+	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_mat.vertex_color_use_as_albedo = true
+	line_mesh.material_override = line_mat
+	line_mesh.visible = false
+	add_child(line_mesh)
+	for i in 3:
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.95
+		torus.outer_radius = 1.0
+		ring.mesh = torus
+		var ring_mat := StandardMaterial3D.new()
+		ring_mat.albedo_color = Color(0.8, 0.95, 1.0, 0.5)
+		ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ring.material_override = ring_mat
+		ring.visible = false
+		add_child(ring)
+		ripples.append(ring)
+	catch_label = Label.new()
+	catch_label.position = Vector2(340, 200)
+	catch_label.size = Vector2(600, 60)
+	catch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	catch_label.add_theme_font_size_override("font_size", 40)
+	catch_label.add_theme_color_override("font_color",
+		Color(1.0, 0.9, 0.3))
+	catch_label.add_theme_color_override("font_shadow_color",
+		Color(0, 0, 0, 0.9))
+	catch_label.visible = false
+	ui.add_child(catch_label)
 	hud_water = ProgressBar.new()
 	hud_water.position = Vector2(430, 50)
 	hud_water.size = Vector2(420, 22)
@@ -1265,6 +1331,10 @@ func _apply_pond(outcome: Dictionary) -> void:
 		return
 	var event := str(outcome.get("event", ""))
 	if event == "caught":
+		_catch_t = 2.5
+		if catch_label:
+			catch_label.text = str(outcome.get("message", "Caught!"))
+			catch_label.visible = true
 		meta.add_fish(str(outcome.get("fish_id", "")))
 		meta.embers += int(outcome.get("embers_gained", 0))
 	if bool(outcome.get("bait_spent", false)):
@@ -1745,6 +1815,8 @@ func _animate_bobber() -> void:
 	var at: Vector2 = landing + dir * lerpf(7.5, 3.2,
 		shore / 100.0)
 	var bob := sin(_t * 2.2) * 0.05
+	if st == "waiting" and sin(_t * 0.9) > 0.92:
+		bob -= 0.1 ## nibble tease, not the bite
 	if st == "bite":
 		bob = -0.22 + sin(_t * 18.0) * 0.04
 	elif st == "reeling":
@@ -1752,6 +1824,75 @@ func _animate_bobber() -> void:
 		at += Vector2(sin(_t * 5.0), cos(_t * 4.0)) * 0.25
 	bobber.position = Vector3(at.x, FarmLayout.WATER_Y + 0.08 + bob,
 		at.y)
+	_animate_fishing_juice(st)
+
+## Shadow, jump, ripples, line, rod bend, catch label decay.
+func _animate_fishing_juice(st: String) -> void:
+	var delta := get_process_delta_time()
+	if _catch_t > 0.0:
+		_catch_t -= delta
+		if catch_label:
+			catch_label.position.y = 200.0 - (2.5 - _catch_t) * 18.0
+			catch_label.visible = _catch_t > 0.0
+	if fish_shadow:
+		fish_shadow.visible = bobber.visible
+		if bobber.visible:
+			var orbit := 1.1 if st == "waiting" else 0.45
+			var speed := 0.8 if st == "waiting" else 3.2
+			fish_shadow.position = bobber.position + Vector3(
+				cos(_t * speed) * orbit, -0.12,
+				sin(_t * speed) * orbit)
+			fish_shadow.rotation.y = -_t * speed
+	if fish_jump:
+		var jumping: bool = st == "reeling" \
+			and pond.session.struggling
+		fish_jump.visible = jumping
+		if jumping:
+			var arc := absf(sin(_t * 7.0))
+			fish_jump.position = bobber.position + Vector3(
+				sin(_t * 5.0) * 0.5, arc * 0.9, cos(_t * 4.0) * 0.5)
+			fish_jump.rotation.x = cos(_t * 7.0) * 0.9
+	_ripple_t -= delta
+	if bobber.visible and _ripple_t <= 0.0:
+		_ripple_t = 0.7 if st == "reeling" else 1.4
+		for ring in ripples:
+			if not ring.visible:
+				ring.visible = true
+				ring.position = Vector3(bobber.position.x,
+					FarmLayout.WATER_Y + 0.03, bobber.position.z)
+				ring.scale = Vector3.ONE * 0.25
+				break
+	for ring in ripples:
+		if ring.visible:
+			ring.scale += Vector3.ONE * delta * 1.4
+			var mat: StandardMaterial3D = ring.material_override
+			mat.albedo_color.a = maxf(0.5 - ring.scale.x * 0.22, 0.0)
+			if ring.scale.x > 2.4:
+				ring.visible = false
+	if line_mesh:
+		line_mesh.visible = bobber.visible
+		if bobber.visible:
+			var tip := player.position + Vector3(0, 2.6, 0) \
+				+ Vector3(-sin(player.facing_yaw), 0,
+					-cos(player.facing_yaw)) * 1.4
+			var tension: float = pond.session.tension / 100.0 \
+				if st == "reeling" else 0.0
+			var mid := tip.lerp(bobber.position, 0.5)
+			mid.y -= lerpf(0.7, 0.05, tension) ## slack sags, loaded straight
+			var col := Color(0.95, 0.95, 0.95).lerp(
+				Color(1.0, 0.15, 0.1), tension)
+			var im := line_mesh.mesh as ImmediateMesh
+			im.clear_surfaces()
+			im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+			im.surface_set_color(col)
+			im.surface_add_vertex(tip)
+			im.surface_set_color(col)
+			im.surface_add_vertex(mid)
+			im.surface_set_color(col)
+			im.surface_add_vertex(bobber.position)
+			im.surface_end()
+			if tool and tool_name == "fishing_rod":
+				tool.rotation.x += tension * 0.45 ## rod bends under load
 
 ## Haptics: bite double-buzz, tension pulses quicken as the line
 ## loads, snap is one long buzz, catch a short happy one.

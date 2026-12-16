@@ -383,12 +383,12 @@ func _test_fishing() -> void:
 	check("negative reaction never hooks", not Fishing.hook_ok("minnow", -1.0))
 	check("unknown fish never hooks", not Fishing.hook_ok("ghost", 10.0))
 	var legacy := Meta.new()
-	legacy.apply_parsed({"fish": 3})
+	legacy.apply_parsed({"fish": 3, "farm_wipe_v": 2})
 	check("legacy fish count migrates to minnows",
 		legacy.fish_total() == 3 and int(legacy.fish_stock.get("minnow", 0)) == 3,
 		legacy.fish_stock)
 	var stock := Meta.new()
-	stock.apply_parsed({"fish_stock": {"eel": 2, "ghost": 5, "carp": 0}, "fish": 99, "version": 2})
+	stock.apply_parsed({"fish_stock": {"eel": 2, "ghost": 5, "carp": 0}, "fish": 99, "version": 2, "farm_wipe_v": 2})
 	check("saved stock drops unknown ids and empty entries",
 		stock.fish_total() == 2 and not stock.fish_stock.has("ghost") and not stock.fish_stock.has("carp"),
 		stock.fish_stock)
@@ -422,7 +422,17 @@ func _drive_cast(session, sweep_ms: float, hook_delay_ms: float) -> Dictionary:
 	if str(bite.get("event", "")) != "bite":
 		return bite
 	session.tick(hook_delay_ms)
-	return session.press_use()
+	var hooked: Dictionary = session.press_use()
+	if str(hooked.get("event", "")) != "fish_on":
+		return hooked
+	var guard := 0
+	var result := {}
+	while session.state == "reeling" and guard < 900:
+		session.set_holding(not session.struggling
+			and session.tension < 85.0)
+		result = session.tick(50.0)
+		guard += 1
+	return result
 
 func _test_fishing_session() -> void:
 	var s = _session(11)
@@ -469,7 +479,7 @@ func _test_fishing_session() -> void:
 		bite.event == "bite" and bite.hook_window_ms >= 250.0, bite)
 	s2.tick(float(bite.hook_window_ms))
 	check("hook at exactly the window edge still lands",
-		s2.press_use().event == "caught")
+		s2.press_use().event == "fish_on")
 	var s3 = _session(15)
 	s3.start_cast("day", 3)
 	s3.tick(600.0)
@@ -521,12 +531,20 @@ func _test_fishing_session() -> void:
 	var koi_result: Dictionary = {}
 	for seed_value in 500:
 		var attempt = _session(seed_value, FishingSession.PITY_AFTER)
-		attempt.start_cast("dusk", 5)
+		# Best fish needs a real rod (Micheal 2026-12-16): ironwood.
+		attempt.start_cast("dusk", 5, "ironwood")
 		attempt.tick(600.0)
 		attempt.press_use()
 		attempt.tick(FishingSession.BITE_MAX_MS)
 		attempt.tick(50.0)
-		var result: Dictionary = attempt.press_use()
+		var hooked: Dictionary = attempt.press_use()
+		var result: Dictionary = hooked
+		var reel_guard := 0
+		while attempt.state == "reeling" and reel_guard < 900:
+			attempt.set_holding(not attempt.struggling
+				and attempt.tension < 85.0)
+			result = attempt.tick(50.0)
+			reel_guard += 1
 		if result.event == "caught" and result.fish_id == "ember_koi":
 			koi_result = result
 			break
