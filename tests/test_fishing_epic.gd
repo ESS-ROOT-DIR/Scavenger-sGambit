@@ -6,6 +6,7 @@ const Epic := preload("res://game/fishing_epic.gd")
 const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
+const Market := preload("res://game/fish_market.gd")
 
 var failures := 0
 
@@ -165,5 +166,32 @@ func _init() -> void:
 		and Epic.tier4_roll("epic", 0.9).fish_id == "gloom_sturgeon"
 		and Epic.tier4_rate("epic") > Epic.tier4_rate("heartwood")
 		and Epic.tier4_rate("twig") == 0.0)
+	check("sell prices tabled, tier4 priced, koi refuses",
+		Market.sell_price("minnow") == 2
+		and Market.sell_price("perch") == 2
+		and Market.sell_price("carp") == 6
+		and Market.sell_price("eel") == 6
+		and Market.sell_price("catfish") == 10
+		and Market.sell_price("ember_koi") == 0
+		and Epic.tier4_sell_price("nightmare_pike") == 12
+		and Epic.tier4_sell_price("gloom_sturgeon") == 14
+		and Epic.tier4_sell_price("minnow") == 0
+		and Market.unit_price("eel", -1) == Market.sell_price("eel"))
+	var day := 20000
+	var feat := Market.featured_species(day)
+	var others_ok := true
+	for fish_id in Market.sellable_species():
+		if fish_id != feat and Market.unit_price(fish_id, day) \
+				!= Market.sell_price(fish_id):
+			others_ok = false
+	var seen := {}
+	for d in range(day, day + 60):
+		seen[Market.featured_species(d)] = true
+	check("featured x2 exact, others unchanged, rotates, no forge",
+		Market.unit_price(feat, day) == Market.sell_price(feat) * 2
+		and others_ok and seen.size() >= 3
+		and not seen.has("ember_koi")
+		and Market.unit_price("ember_koi", day) == 0,
+		[feat, seen.keys()])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

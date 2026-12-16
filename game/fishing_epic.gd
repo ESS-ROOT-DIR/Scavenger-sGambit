@@ -209,3 +209,13 @@ static func tier4_rate(rod_id: String) -> float:
 	if not tier4_reachable(rod_id):
 		return 0.0
 	return reel_speed(rod_id) / bite_wait_mult(rod_id)
+
+## Tier-4 sell prices, same derived shape as fish_market:
+## meal_value x2 + rarity x2. Meal values PLACEHOLDER Micheal
+## call. No storm/night multiplier exists anywhere in pricing.
+const TIER4_MEAL_VALUE := {"nightmare_pike": 4, "gloom_sturgeon": 5}
+static func tier4_sell_price(fish_id: String) -> int:
+	if not TIER4_FISH.has(fish_id):
+		return 0
+	return int(TIER4_MEAL_VALUE[fish_id]) * 2 \
+		+ int(TIER4_FISH[fish_id]["rarity"]) * 2

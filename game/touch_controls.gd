@@ -193,6 +193,10 @@ func _input(event: InputEvent) -> void:
 
 ## Public so tests can drive the controls without a touchscreen.
 func press_at(index: int, at: Vector2) -> void:
+	# Finger index reuse mid-hold must not leave the old role
+	# stuck (attack_held with no finger on attack).
+	if _fingers.has(index):
+		lift(index)
 	_finger_pos[index] = at
 	var all := buttons()
 	for name in all:
@@ -245,6 +249,18 @@ func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
 				stick = Vector2.ZERO
 		"look":
 			look_dragged.emit(relative, at)
+
+## Device switch / panel close: drop every held role so no
+## movement or action sticks. Call site packet for main:
+## on aim device change away from touch, _touch.release_all().
+func release_all() -> void:
+	_fingers.clear()
+	_finger_pos.clear()
+	_pinch_dist = 0.0
+	stick = Vector2.ZERO
+	attack_held = false
+	interact_held = false
+	queue_redraw()
 
 func lift(index: int) -> void:
 	_finger_pos.erase(index)

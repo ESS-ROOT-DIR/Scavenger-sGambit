@@ -49,5 +49,35 @@ func _init() -> void:
 	farm.meta.farm_plots[1]["fertilized"] = false
 	farm._refresh_fertilizer_stones(1)
 	check("no stones unfertilized", farm.fert_nodes[1] == null)
+	# Ready ring/prompt only at full; harvest clears same frame.
+	for stage in ["empty", "seeded", "watered", "half"]:
+		check("no ready ring " + stage, not sigs[stage].contains("ReadyRing"))
+	check("ready ring at full", sigs["full"].contains("ReadyRing"))
+	check("half neither ring nor buds", not sigs["half"].contains("ReadyRing")
+		and not sigs["half"].contains("Bud"))
+	var harvested := PlotStages.advance("full", "harvest")
+	var after := PlotStages.build(host, harvested)
+	check("harvest clears ring same frame", harvested == "empty"
+		and not sig(after["root"]).contains("ReadyRing"))
+	check("harvested identical fresh empty", sig(after["root"]) == sigs["empty"])
+	# Watered soil truth: wet sheen material + droplets only
+	# watered; dry stages distinct; drying returns dry sig.
+	var soil_mats := {}
+	for stage in ["empty", "seeded", "watered", "half", "full"]:
+		var r := PlotStages.build(host, stage)
+		for c in r["root"].get_children():
+			if c.name.split("@")[0] == "Soil":
+				soil_mats[stage] = c.material_override
+	check("watered soil wet sheen", soil_mats["watered"].metallic >= 0.4
+		and soil_mats["watered"].roughness <= 0.3)
+	check("dry soil no sheen", soil_mats["seeded"].metallic < 0.4
+		and soil_mats["empty"].metallic < 0.4)
+	check("droplets only watered", sigs["watered"].contains("Droplet")
+		and not sigs["seeded"].contains("Droplet")
+		and not sigs["half"].contains("Droplet"))
+	var dried := PlotStages.build(host, "seeded")
+	check("drying returns dry signature", sig(dried["root"]) == sigs["seeded"])
+	check("identical dry/watered would fail control",
+		sigs["seeded"] != sigs["watered"])
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(1 if fails else 0)

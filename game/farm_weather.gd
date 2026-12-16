@@ -147,12 +147,15 @@ static func phase_of(hour: float) -> String:
 
 ## Mechanical effects, not cosmetic. Fishing/plots/critters read these.
 static func effects(weather: String, phase: String) -> Dictionary:
+	if weather not in WEATHER_ORDER:
+		push_error("FarmWeather.effects: unknown weather id '%s'" % weather)
 	var growth := 1.0
 	if weather == "rain":
 		growth = 1.5
 	elif weather == "storm":
 		growth = 0.5
 	return {
+		"valid": weather in WEATHER_ORDER,
 		"growth_mult": growth,
 		"auto_water": weather == "rain",
 		"rare_fish": weather == "storm" or phase == "night",

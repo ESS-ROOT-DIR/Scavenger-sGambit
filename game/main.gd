@@ -2006,6 +2006,7 @@ func _start_run(class_id: String) -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = true
+	_trap_tier = _meta.trap_tier
 	for rival in _rivals:
 		rival.brain.enabled = true
 	for creature in _creatures:
@@ -2039,9 +2040,9 @@ func _toggle_craft_panel() -> void:
 		_panel_button("Ironwood Bow  (ironwood %d/2, rope %d/2, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("rope")],
 			_weapon_tiers.get("bow", 0) >= 1 and _crafting.can_craft(ironwood_recipe, _bag, _player), _craft_recipe.bind(ironwood_recipe))
 	if _class_id == "archer":
-		_panel_button("Rope Trap  (rope %d/3, slow 60%% 1s, cd30)" % _bag.count("rope"), _trap_tier < 1 and _bag.count("rope") >= 3, func() -> void: _bag.remove("rope", 3); _trap_tier = 1; _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Iron Trap  (iron %d/3, rope %d/1, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("rope")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("rope") >= 1, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("rope", 1); _trap_tier = 2; _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Mithril Trap  (mithril %d/1, rope %d/1, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("rope")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("rope") >= 1, func() -> void: _bag.remove("mithril", 1); _bag.remove("rope", 1); _trap_tier = 3; _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Rope Trap  (rope %d/3, slow 60%% 1s, cd30)" % _bag.count("rope"), _trap_tier < 1 and _bag.count("rope") >= 3, func() -> void: _bag.remove("rope", 3); _trap_tier = 1; _meta.trap_tier = 1; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Iron Trap  (iron %d/3, rope %d/1, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("rope")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("rope") >= 1, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("rope", 1); _trap_tier = 2; _meta.trap_tier = 2; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Mithril Trap  (mithril %d/1, rope %d/1, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("rope")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("rope") >= 1, func() -> void: _bag.remove("mithril", 1); _bag.remove("rope", 1); _trap_tier = 3; _meta.trap_tier = 3; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
 	for recipe in _recipes:
 		if _class_id == "archer" and recipe.id == "bow":
 			continue
