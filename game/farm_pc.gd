@@ -168,6 +168,7 @@ func _build_overlays() -> void:
 	_backdrop = ColorRect.new()
 	_backdrop.name = "PcBackdrop"
 	_backdrop.color = Color(0.01, 0.03, 0.02)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT)
 	_backdrop.visible = false

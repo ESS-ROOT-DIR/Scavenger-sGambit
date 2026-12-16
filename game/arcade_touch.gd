@@ -59,7 +59,11 @@ func _draw() -> void:
 			15 if name in ["back", "select", "start"] else 24,
 			Color(1, 1, 1, 0.9))
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	# _input, not unhandled: full-screen backdrops and
+	# overlays must never eat cartridge buttons.
+	if not visible:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_press(event.index, event.position)

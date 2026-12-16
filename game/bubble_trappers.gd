@@ -96,7 +96,9 @@ static func _load_level(state: Dictionary, level: int) -> void:
 	var extra: int = (state["players"].size() - 1) * 2
 	var spawns: Array = data["enemies"].duplicate()
 	for i in extra:
-		spawns.append([140 + i * 220, 560,
+		# Top platforms, never on player spawn (was
+		# 140,560: 20px from P1, instant downed).
+		spawns.append([220 + i * 320, 150,
 			"hopper" if i % 2 else "walker"])
 	var speed := 55.0 * pow(1.05, float(level - 1))
 	for i in spawns.size():
@@ -111,7 +113,7 @@ static func _load_level(state: Dictionary, level: int) -> void:
 			p["pos"] = Vector2(160 + int(p["index"]) * 448, 560)
 			p["vel"] = Vector2.ZERO
 			p["state"] = "alive"
-			p["invuln"] = 1.0
+			p["invuln"] = 2.0
 
 static func _rand(state: Dictionary) -> float:
 	var n := int(state["rand_counter"])
