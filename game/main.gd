@@ -1520,6 +1520,14 @@ func _enter_farm() -> void:
 ## meta state. Meta difficulty indices are old order
 ## [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers
 ## [Normal, Hard, Hell, Nightmare] for feat checks.
+func _diablo_wins() -> Array:
+	var wins := [0, 0, 0, 0]
+	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	for key in _meta.victories_by_difficulty:
+		if remap.has(int(key)):
+			wins[remap[int(key)]] = int(_meta.victories_by_difficulty[key])
+	return wins
+
 func _archetype_rows() -> Array:
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
@@ -2027,9 +2035,12 @@ func _toggle_use_panel() -> void:
 				continue
 			var info: Dictionary = Meta.UNLOCKS[id]
 			var owned: bool = _meta.has_unlock(id)
-			var afford: bool = not owned and _meta.shards >= int(info["cost"])
+			var feat_tier := int(info.get("feat_tier", -1))
+			var wins: Array = _diablo_wins()
+			var feat_ok: bool = feat_tier < 0 or (feat_tier < wins.size() and int(wins[feat_tier]) >= 1)
+			var afford: bool = not owned and feat_ok and _meta.shards >= int(info["cost"])
 			var store_btn := _panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
-				info["desc"], "  owned" if owned else ""],
+				info["desc"], "  owned" if owned else "  [Beat %s]" % ["Normal", "Hard", "Hell"][feat_tier] if not feat_ok else ""],
 				afford, _buy_unlock.bind(id))
 			if afford:
 				store_btn.modulate = Color(0.55, 1.0, 0.6)

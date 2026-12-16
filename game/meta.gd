@@ -13,17 +13,17 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const PrestigeGate := preload("res://game/prestige_gate.gd")
 
 const UNLOCKS := {
-	"supply_cache": {"title": "Supply Cache", "cost": 180,
+	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 180,
 		"desc": "Start each run with 3 wood and 2 stone."},
-	"iron_skin": {"title": "Iron Skin", "cost": 300,
+	"iron_skin": {"feat_tier": -1, "title": "Iron Skin", "cost": 300,
 		"desc": "+15 max health every run."},
-	"swift_boots": {"title": "Swift Boots", "cost": 300,
+	"swift_boots": {"feat_tier": 0, "title": "Swift Boots", "cost": 300,
 		"desc": "Dash cooldown 30% shorter."},
-	"herbalist": {"title": "Herbalist", "cost": 75,
+	"herbalist": {"feat_tier": 0, "title": "Herbalist", "cost": 75,
 		"desc": "Start each run with 2 herbs and a bandage."},
-	"armory": {"title": "The Armory", "cost": 180,
+	"armory": {"feat_tier": 1, "title": "The Armory", "cost": 180,
 		"desc": "Unlock epic blueprints: Arc Staff, Greatsword, Chakram, Repeater."},
-	"companion": {"title": "Companion Forge", "cost": 240,
+	"companion": {"feat_tier": 1, "title": "Companion Forge", "cost": 240,
 		"desc": "An orbiting familiar auto-fires at nearby foes."},
 	"class_climber": {"title": "Unlock Climber", "cost": 120, "desc": "Playable Climber Stalker class."},
 	"class_mage": {"title": "Unlock Mage", "cost": 180, "desc": "Playable Mage Arcanist class."},
@@ -31,7 +31,7 @@ const UNLOCKS := {
 	"class_monk": {"title": "Unlock Monk", "cost": 300, "desc": "Playable Monk class. Fists only, mob farmer. Late gate: clear Act 3 first."},
 	"class_healer": {"title": "Unlock Healer", "cost": 200, "desc": "Playable Healer class. Sanctuary dash heals you and burns foes."},
 	"class_phantom": {"title": "Unlock Phantom", "cost": 240, "desc": "Playable Phantom class. Dash vanishes; strike from the veil."},
-	"shrine_mastery": {"title": "Shrine Mastery", "cost": 150,
+	"shrine_mastery": {"feat_tier": 2, "title": "Shrine Mastery", "cost": 150,
 		"desc": "Reroll a relic draft once per act."},
 }
 
