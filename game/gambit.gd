@@ -9,7 +9,8 @@ extends RefCounted
 ## Faucet caps keep farming from outpaying fighting: node shards
 ## cap 40/act, craft shards 15/act, rival repeat kills in one act
 ## pay 5/2/1/0 because rivals respawn. Difficulty multiplies
-## rewards with a carried fraction, never per-event rounding.
+## rewards and every earn bumps up to the nearest whole shard,
+## no remainder carrying (Micheal, 2026-12-16 04:16 ET).
 
 const PUSH_INTEREST := 0.25
 const DEATH_LOSS := 0.0  # shards keep all death/disconnect, season only wipe
@@ -38,10 +39,9 @@ static func earn(state: Dictionary, base: int, source: String,
 		if allowed <= 0:
 			return 0
 		state["source_this_act"][source] = used + allowed
-	var exact := allowed * reward_mult(difficulty) \
-		+ float(state.get("remainder", 0.0))
-	var paid := int(floor(exact))
-	state["remainder"] = exact - paid
+	var exact := allowed * reward_mult(difficulty)
+	var paid := int(ceil(exact))
+	state["remainder"] = 0.0
 	state["unbanked"] = int(state["unbanked"]) + paid
 	state["by_source"][source] = int(
 		state["by_source"].get(source, 0)) + paid

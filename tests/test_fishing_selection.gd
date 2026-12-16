@@ -20,11 +20,23 @@ func _full_cast(pond, phase: String = "day") -> Dictionary:
 	if not started.get("ok", false):
 		return started
 	pond.tick(600.0)
-	pond.press_use(phase)
-	for i in 200:
+	pond.press_use(phase) ## lock the sweep, perfect centre
+	for i in 700:
 		var event: Dictionary = pond.tick(50.0)
 		if str(event.get("event", "")) == "bite":
-			return pond.press_use(phase)
+			var hooked: Dictionary = pond.press_use(phase)
+			if str(hooked.get("event", "")) != "fish_on":
+				return hooked
+			var guard := 0
+			var result := {}
+			while pond.state() == "reeling" and guard < 900:
+				pond.set_holding(not pond.session.struggling
+					and pond.session.tension < 85.0)
+				result = pond.tick(50.0)
+				guard += 1
+			if not result.has("fish_id"):
+				result["fish_id"] = hooked.get("fish_id", "")
+			return result
 	return {"ok": false, "event": "never_bit"}
 
 func _init() -> void:

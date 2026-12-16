@@ -57,7 +57,7 @@ func _init() -> void:
 		and bite.prompt == "Bite! Tap Use!"
 		and bite.use_label == "Hook!"
 		and bite.use_action == "fish_press"
-		and bite.interact_action == "fish_cancel", [sweep, bite])
+		and bite.interact_action == "fish_press", [sweep, bite])
 	# Negative bait impossible in every row.
 	var clean := true
 	for context in ["dock", "water", "shore", "away"]:

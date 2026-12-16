@@ -45,8 +45,8 @@ static func settle(state: Dictionary, kind: String,
 	out["state_after"] = work
 	return out
 
-## Featured-act earn preview: base shards with season bonus,
-## fractional remainder carried by caller like difficulty.
+## Featured-act earn preview: base shards with season bonus;
+## caller ceils to a whole shard, no remainder carried.
 static func featured_earn(base: int, unix_sec: int,
 		act: int) -> float:
 	return base * SeasonClock.act_bonus_mult(unix_sec, act)

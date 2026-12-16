@@ -23,10 +23,22 @@ func _full_cast(pond, phase: String = "day") -> Dictionary:
 		return started
 	pond.tick(600.0)
 	pond.press_use(phase) ## lock the sweep, perfect centre
-	for i in 200:
+	for i in 700:
 		var event: Dictionary = pond.tick(50.0)
 		if str(event.get("event", "")) == "bite":
-			return pond.press_use(phase)
+			var hooked: Dictionary = pond.press_use(phase)
+			if str(hooked.get("event", "")) != "fish_on":
+				return hooked
+			var guard := 0
+			var result := {}
+			while pond.state() == "reeling" and guard < 900:
+				pond.set_holding(not pond.session.struggling
+					and pond.session.tension < 85.0)
+				result = pond.tick(50.0)
+				guard += 1
+			if not result.has("fish_id"):
+				result["fish_id"] = hooked.get("fish_id", "")
+			return result
 	return {"ok": false, "event": "never_bit"}
 
 func _init() -> void:
@@ -86,7 +98,7 @@ func _test_bait_law() -> void:
 	pond.press_use("day")
 	pond.tick(600.0)
 	pond.press_use("day")
-	for i in 200:
+	for i in 700:
 		if str(pond.tick(50.0).get("event", "")) == "bite":
 			break
 	var cancelled: Dictionary = pond.cancel()
@@ -142,6 +154,7 @@ func _test_lure_and_pity() -> void:
 		var candidate = Adapter.new(seed_value,
 			{"bait_stock": {"koi_lure": 1}, "casts_since_koi": 30})
 		candidate.select_bait("koi_lure")
+		candidate.select_rod("ironwood")
 		var outcome := _full_cast(candidate)
 		if str(outcome.get("fish_id", "")) == "ember_koi":
 			koi_pond = candidate

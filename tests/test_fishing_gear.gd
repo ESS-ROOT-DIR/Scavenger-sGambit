@@ -181,22 +181,11 @@ func _test_session_gear() -> void:
 		bite.event == "bite"
 		and bite.hook_window_ms == float(Fishing.FISH[base.fish_id]["hook_ms"]),
 		bite)
-	# A caught koi on base gear reports cinder tier and original payout.
-	var koi_result: Dictionary = {}
-	for seed_value in 500:
-		var attempt = FishingSession.new(_rng(seed_value),
-			FishingSession.PITY_AFTER)
-		attempt.start_cast("dusk", 5)
-		attempt.tick(600.0)
-		attempt.press_use()
-		attempt.tick(FishingSession.BITE_MAX_MS)
-		attempt.tick(50.0)
-		var result: Dictionary = attempt.press_use()
-		if result.event == "caught" and result.fish_id == "ember_koi":
-			koi_result = result
-			break
+	# Base gear caps koi at cinder, perfect pays original 10.
+	# (Twig cannot land one now: best fish impossible worst rod.)
+	var cap_ok := true
+	for seed_value in 200:
+		if Gear.roll_koi_tier(_rng(seed_value), "twig", true) != "cinder":
+			cap_ok = false
 	check("base gear koi is cinder and pays the original 10 on perfect",
-		not koi_result.is_empty() and koi_result.koi_tier == "cinder"
-		and koi_result.embers_gained == 10
-		and koi_result.rod_id == "twig" and koi_result.bait_id == "worm",
-		koi_result)
+		cap_ok and Gear.embers_for_tier("cinder", "perfect") == 10)

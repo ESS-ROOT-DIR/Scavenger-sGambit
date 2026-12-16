@@ -2747,8 +2747,8 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		_shake = 0.35
 		_beep(110.0, 0.12)
 
-## Shards earn into the unbanked gambit pile, never straight to
-## bank. Featured season act pays x1.5 (remainder carried).
+## Shards bank the second they are earned, no pile at risk.
+## Featured season act pays x1.5; every earn ceils, no remainder.
 func _earn_shards(amount: int, source: String = "misc") -> void:
 	if _gambit.is_empty():
 		_gambit = Gambit.new_state()

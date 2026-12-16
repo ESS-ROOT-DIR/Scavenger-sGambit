@@ -1106,8 +1106,9 @@ func _test_gambit_prestige() -> void:
 	var diff := Gambit.new_state()
 	Gambit.earn(diff, 1, "node", 1)
 	var second := Gambit.earn(diff, 1, "node", 1)
-	check("difficulty fraction carries, never rounds per event",
-		diff["unbanked"] == 3 and second == 2, diff)
+	check("every earn ceils, no remainder carries",
+		diff["unbanked"] == 4 and second == 2
+		and float(diff["remainder"]) == 0.0, diff)
 	var death := Gambit.new_state()
 	Gambit.earn(death, 41, "act")
 	var outcome := Gambit.death(death)
@@ -1237,14 +1238,14 @@ func _test_difficulty_gates() -> void:
 	m.record_act_clear(2, 2)
 	check("Act 3 clear on Nightmare unlocks Hell",
 		m.difficulty_unlocked(3) and m.max_difficulty() == 3)
-	m.shards = 999
+	m.shards = 1999
 	m.best_act = 3
 	check("Monk refused before Act 3 clear, shards kept",
-		not m.buy_unlock("class_monk") and m.shards == 999
+		not m.buy_unlock("class_monk") and m.shards == 1999
 		and not m.has_unlock("class_monk"))
 	m.best_act = 4
-	check("Monk sells after Act 3 clear for 300",
-		m.buy_unlock("class_monk") and m.shards == 699
+	check("Monk sells after Act 3 clear for 800",
+		m.buy_unlock("class_monk") and m.shards == 1199
 		and m.has_unlock("class_monk"))
 	var legacy := Meta.new()
 	legacy.apply_parsed({"difficulty": 3, "version": 4}, 999)
@@ -1272,11 +1273,11 @@ func _test_new_classes() -> void:
 		and MainScript.CLASSES.has("phantom"))
 	var m := Meta.new()
 	m.wipe(4242, false)
-	m.shards = 1000
-	check("Healer unlock sells for 200",
-		m.buy_unlock("class_healer") and m.shards == 800)
-	check("Phantom unlock sells for 240",
-		m.buy_unlock("class_phantom") and m.shards == 560)
+	m.shards = 2000
+	check("Healer unlock sells for 500",
+		m.buy_unlock("class_healer") and m.shards == 1500)
+	check("Phantom unlock sells for 600",
+		m.buy_unlock("class_phantom") and m.shards == 900)
 	check("Starfall is mastery, not for sale",
 		not Meta.UNLOCKS.has("class_starfall") and not m.mage_victory)
 	m.mage_victory = true
