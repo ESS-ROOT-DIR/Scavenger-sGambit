@@ -16,6 +16,7 @@ var hud_seed: Label
 var shop_b: Button
 var ad_gold_b: Button
 var ad_gems_b: Button
+var ad_boost_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
@@ -47,7 +48,12 @@ func tend_seconds() -> float:
 	elif meta.hoe_tier >= 1:
 		base -= 10.0
 	var weather_mult := clampf(Growth.weather_mult(weather), 0.75, 1.5)
-	return base / weather_mult
+	var seconds := base / weather_mult
+	if meta.ad_boost_active():
+		# Ad boost: tend cut 50% from base, never stacked past it.
+		var seasonal := float(TEND_BY_SEASON.get(season, 40.0))
+		seconds = minf(seconds, seasonal * 0.5 / weather_mult)
+	return seconds
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
@@ -582,6 +588,11 @@ func _build_ui() -> void:
 	ad_gems_b.add_theme_font_size_override("font_size", 20)
 	ad_gems_b.pressed.connect(func() -> void: _on_ad_hook("farm_gems"))
 	ui.add_child(ad_gems_b)
+	ad_boost_b = Button.new()
+	ad_boost_b.position = Vector2(980, 166)
+	ad_boost_b.add_theme_font_size_override("font_size", 20)
+	ad_boost_b.pressed.connect(func() -> void: _on_ad_hook("farm_boost"))
+	ui.add_child(ad_boost_b)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
 	test_b.position = Vector2(1120, 70)
@@ -744,7 +755,9 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = ("+%d %s +%d shards from ad reward." % [
+		hud_prompt.text = (("Boost on: full can, half tend, 10 min. +%d shards." % int(result.get("shards", 0)))
+			if str(result["currency"]) == "boost"
+			else "+%d %s +%d shards from ad reward." % [
 			int(result["amount"]), str(result["currency"]),
 			int(result.get("shards", 0))]) \
 			if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])
@@ -752,6 +765,7 @@ func _on_ad_hook(placement_id: String) -> void:
 
 ## Top HUD: seed in hand with count, blue water bar, hoe timer.
 func _refresh_hud() -> void:
+	meta.ad_boost_tick()
 	if hud_seed:
 		hud_seed.text = "%s %s seed in hand  ×%d" % [
 			SEED_ICONS.get(hand_seed, "🌱"),
@@ -765,6 +779,8 @@ func _refresh_hud() -> void:
 		ad_gold_b.text = meta.ad_button_label("farm_gold")
 	if ad_gems_b:
 		ad_gems_b.text = meta.ad_button_label("farm_gems")
+	if ad_boost_b:
+		ad_boost_b.text = meta.ad_button_label("farm_boost")
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -1440,11 +1456,13 @@ func _on_button(kind: String) -> void:
 					_say("Seeded plot %d with %s (seeds %d). Water it." % [
 						i + 1, hand_seed.replace("_", " "), int(meta.seed_stock.get(hand_seed, 0))])
 		elif stage == "seeded":
+			meta.ad_boost_tick()
 			if meta.water_can <= 0:
 				_say("Can is empty. Refill at the pond.")
 			else:
 				_show_tool("watering_can")
-				meta.water_can -= 1
+				if not meta.ad_boost_active():
+					meta.water_can -= 1
 				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true
 				_say("Watered plot %d. Tend it with the hoe." % (i + 1))

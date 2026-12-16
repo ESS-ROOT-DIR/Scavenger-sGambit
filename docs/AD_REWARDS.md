@@ -13,6 +13,10 @@ claims left today before any tap:
 
 - Farm HUD: `▶ Ad: +25 gold` (3/day, 1h cooldown) and
   `▶ Ad: +10 ◆ gems` (2/day, 1h cooldown).
+- Farm HUD boost: `▶ Ad: 10 min boost` (3/day, 30m cooldown).
+  Water can stays full for ten minutes with the real count
+  cached in meta and restored at expiry; tend time cut 50%
+  from seasonal base, never stacked past half base.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
   `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
   decided. Nothing inside a live match, nothing on death.
@@ -23,7 +27,7 @@ claims left today before any tap:
 Ad gems total 44/day max, under one good match of placement
 payouts. Generous rewards stay soft (gold). Grants are gold or
 gems plus a small shard trickle (farm hooks +1, results +2,
-17/day max; charter rule 3 amended 2026-12-16): never power,
+20/day max; charter rule 3 amended 2026-12-16): never power,
 never friendship,
 never farm speed-ups (charter rules 1-5).
 

@@ -39,6 +39,7 @@ const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const AimCone := preload("res://game/aim_cone.gd")
 const AimSnap := preload("res://game/aim_snap.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
+const MatchLoops := preload("res://game/match_loops.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -1096,7 +1097,22 @@ func _on_node_died(node: Node3D) -> void:
 	node.respawn_left = node.RESPAWN_SECONDS
 	if node.health_node.last_attacker == _player:
 		_earn_shards(1, "node")
-		_show_toast("%s depleted. +1 shard" % node.kind.capitalize())
+		var toast := "%s depleted. +1 shard" % node.kind.capitalize()
+		# Last hit occasionally pays farm stock: ore worm,
+		# tree glow grub, rock fertilizer (match_loops.gd).
+		var loop_drop: Dictionary = MatchLoops.last_hit_drop(
+			node.kind, _rng.randf())
+		if not loop_drop.is_empty():
+			if str(loop_drop.id) == "fertilizer":
+				_meta.fertilizer += 1
+			else:
+				_meta.bait_stock[loop_drop.id] = int(
+					_meta.bait_stock.get(loop_drop.id, 0)) + 1
+				if str(loop_drop.id) == "worm":
+					_meta.bait += 1
+			_meta.save_meta()
+			toast += "  +%s for the farm" % loop_drop.label
+		_show_toast(toast)
 
 ## Rock spires on the steep country: chaos silhouette where the
 ## slope contract already says climb or go around. Scenery, not

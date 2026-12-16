@@ -44,6 +44,8 @@ var season_week := ""
 var gold := 0
 var gems := 0
 var ad_state: Dictionary = {}
+var ad_boost_until := 0
+var ad_boost_cached_water := -1
 var runs := 0
 var best_act := 0
 var unlocks: Array = []
@@ -179,6 +181,8 @@ func apply_parsed(parsed: Dictionary, roll: int = 0) -> void:
 	gold = maxi(0, int(parsed.get("gold", 0)))
 	gems = maxi(0, int(parsed.get("gems", 0)))
 	ad_state = parsed.get("ad_state", {}) if parsed.get("ad_state", {}) is Dictionary else {}
+	ad_boost_until = int(parsed.get("ad_boost_until", 0))
+	ad_boost_cached_water = int(parsed.get("ad_boost_cached_water", -1))
 	runs = int(parsed.get("runs", 0))
 	best_act = int(parsed.get("best_act", 0))
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
@@ -305,6 +309,8 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	gold = 0
 	gems = 0
 	ad_state = {}
+	ad_boost_until = 0
+	ad_boost_cached_water = -1
 	runs = 0
 	best_act = 0
 	unlocks = []
@@ -347,7 +353,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 		save_meta()
 
 func to_dict() -> Dictionary:
-	return {"shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "has_epic_rod": has_epic_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
@@ -397,11 +403,31 @@ func claim_ad_reward(placement_id: String, context: String,
 	if bool(result["ok"]):
 		if str(result["currency"]) == "gems":
 			gems += int(result["amount"])
+		elif str(result["currency"]) == "boost":
+			# Cache the real water count like shards are cached:
+			# can reads full for the boost, count restored after.
+			if ad_boost_cached_water < 0:
+				ad_boost_cached_water = water_can
+			ad_boost_until = now + int(result["amount"])
+			water_can = water_can_capacity()
 		else:
 			gold += int(result["amount"])
 		shards += int(result.get("shards", 0))
 		save_meta()
 	return result
+
+func ad_boost_active() -> bool:
+	return int(Time.get_unix_time_from_system()) < ad_boost_until
+
+## Restore the cached water count once the boost lapses.
+func ad_boost_tick() -> bool:
+	if ad_boost_cached_water >= 0 and not ad_boost_active():
+		water_can = clampi(ad_boost_cached_water, 0, water_can_capacity())
+		ad_boost_cached_water = -1
+		ad_boost_until = 0
+		save_meta()
+		return true
+	return false
 
 func ad_button_label(placement_id: String) -> String:
 	if ad_state.is_empty():

@@ -5,7 +5,7 @@ extends RefCounted
 ## exact reward and claims left before the tap. Grants are gold or
 ## gems plus a small shard trickle (Micheal 2026-12-16): never
 ## power, never friendship. Shards stay unsold; ads are the one
-## capped exception, 17/day max across every hook.
+## capped exception, 20/day max across every hook.
 ##
 ## Anti-cheat, never cheat: only the ad SDK rewarded callback may
 ## claim, with its impression id. Impressions grant exactly once,
@@ -22,6 +22,11 @@ const PLACEMENTS := {
 		"daily_cap": 3, "cooldown_sec": 3600},
 	"farm_gems": {"context": "farm", "currency": "gems", "amount": 10, "shards": 1,
 		"daily_cap": 2, "cooldown_sec": 3600},
+	# Ten minute farm boost (Micheal 2026-12-16): water can stays
+	# full with the real count cached and restored at expiry,
+	# tend time cut 50% from base. Amount is boost seconds.
+	"farm_boost": {"context": "farm", "currency": "boost", "amount": 600,
+		"shards": 1, "daily_cap": 3, "cooldown_sec": 1800},
 	"results_gold": {"context": "results", "currency": "gold", "amount": 50, "shards": 2,
 		"daily_cap": 3, "cooldown_sec": 0},
 	"results_gems": {"context": "results", "currency": "gems", "amount": 8, "shards": 2,
@@ -38,7 +43,7 @@ static func new_state() -> Dictionary:
 
 static func placement_ok(p: Dictionary) -> bool:
 	return str(p.get("context", "")) in ALLOWED_CONTEXTS \
-		and str(p.get("currency", "")) in ["gold", "gems"] \
+		and str(p.get("currency", "")) in ["gold", "gems", "boost"] \
 		and int(p.get("amount", 0)) > 0 \
 		and int(p.get("daily_cap", 0)) > 0
 
@@ -56,6 +61,10 @@ static func button_label(state: Dictionary, placement_id: String,
 	var p: Dictionary = PLACEMENTS.get(placement_id, {})
 	if p.is_empty():
 		return ""
+	if str(p["currency"]) == "boost":
+		return "▶ Ad: %d min boost, full can + half tend +%d 💎 shards (%d left today)" % [
+			int(p["amount"]) / 60, int(p.get("shards", 0)),
+			claims_left(state, placement_id, day_key)]
 	var icon := "◆" if str(p["currency"]) == "gems" else "🪙"
 	return "▶ Ad: +%d %s %s +%d 💎 shards (%d left today)" % [
 		int(p["amount"]), icon, str(p["currency"]), int(p.get("shards", 0)),

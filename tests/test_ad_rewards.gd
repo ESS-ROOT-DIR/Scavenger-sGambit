@@ -52,5 +52,14 @@ func _init() -> void:
 		AdRewards.button_label(s2, "results_gold", "2026-12-16")
 		== "▶ Ad: +50 🪙 gold +2 💎 shards (3 left today)",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16"))
+	var s3 := AdRewards.new_state()
+	var rb := AdRewards.claim(s3, "farm_boost", "farm", "b1", 400000, "2026-12-16", true)
+	check("boost hook grants 600s plus shard",
+		rb["ok"] and rb["currency"] == "boost" and rb["amount"] == 600
+		and rb["shards"] == 1, rb)
+	check("boost button states the deal",
+		AdRewards.button_label(s3, "farm_boost", "2026-12-16")
+		== "▶ Ad: 10 min boost, full can + half tend +1 💎 shards (2 left today)",
+		AdRewards.button_label(s3, "farm_boost", "2026-12-16"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
