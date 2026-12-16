@@ -46,5 +46,9 @@ func _init() -> void:
 		and main_text.contains("Color(0.65, 0.3, 1.0)"))
 	check("extract sells materials death risk only",
 		main_text.contains("if victory or _extracted:"))
+	var summary_at := main_text.find("_panel_box.add_child(summary)")
+	var leave_at := main_text.find("Leave match - Hub")
+	check("death summary label before buttons, not clipped",
+		summary_at > 0 and leave_at > summary_at)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

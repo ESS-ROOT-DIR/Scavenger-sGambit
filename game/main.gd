@@ -3412,12 +3412,13 @@ func _end_run(victory: bool) -> void:
 		", ".join(home_bits) if not home_bits.is_empty() else "nothing",
 		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed)]
-	summary.add_theme_font_size_override("font_size", 22)
+	summary.add_theme_font_size_override("font_size", 18)
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_box.add_child(summary)
 	_panel_button("Leave match - Hub", true, func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_panel_button("Respawn - choose archetype/seed", true, _reset_run.bind(true))
 	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
 		_reset_run.bind(false))
-	_panel_box.add_child(summary)
 
 func _reset_run(new_seed: bool) -> void:
 	if new_seed:
