@@ -23,8 +23,8 @@ func _init() -> void:
 		Loops.last_hit_drop("rock", 0.0).id == "fertilizer"
 		and Loops.last_hit_drop("herb", 0.0).is_empty()
 		and Loops.last_hit_drop("unknown", 0.0).is_empty())
-	check("ironwood present Act1 rare, share falls later",
-		Loops.ironwood_share(0) > 0.0
-		and Loops.ironwood_share(0) > Loops.ironwood_share(3))
+	check("ironwood Act1 rare share 0.01, rises later",
+		Loops.ironwood_share(0) == 0.01
+		and Loops.ironwood_share(0) < Loops.ironwood_share(3))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

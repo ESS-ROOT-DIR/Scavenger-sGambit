@@ -475,7 +475,7 @@ func _ready() -> void:
 		_show_class_select()
 
 func _load_catalogs() -> void:
-	for id in ["wood", "stone", "iron_ore", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
+	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
@@ -946,17 +946,21 @@ func _scatter(act_seed: int) -> void:
 		elif roll < iron_chance + 0.32:
 			kind = "herb"
 		var node := _make_node(kind, x, z, rng)
-		var tier_chance: float = [0.02, 0.10, 0.25, 0.45][act]
-		if kind in ["tree", "iron", "rock"] and rng.randf() < tier_chance:
+		var tier_chance: float = MatchLoops.tier_chance(act)
+		if kind in ["tree", "iron", "rock", "herb"] and rng.randf() < tier_chance:
 			var tier := 3 if rng.randf() < MatchLoops.ironwood_share(act) else 2
 			node.set_meta("tier", tier)
-			if kind == "tree" and tier == 3:
-				# Ironwood: rust-red canopy, rare Act1.
-				node.set_meta("ironwood", true)
+			node.item = _items[MatchLoops.tier_item(kind, tier)]
+			if kind == "tree" and tier >= 2:
+				# Ironwood rust-red, heartwood pale gold.
+				node.set_meta("ironwood" if tier == 2 else "heartwood", true)
 				for child in node.get_children():
 					if child is MeshInstance3D and child.position.y > 2.0:
 						child.material_override = Textures.material(
-							"leaf", Color(0.62, 0.25, 0.16), 0.9)
+							"leaf", Color(0.62, 0.25, 0.16) if tier == 2
+							else Color(0.95, 0.75, 0.35), 0.9)
+			if tier >= 3 and kind in ["iron", "rock"]:
+				node.set_meta("mithril", true)
 			node.scale *= 1.6 if tier == 2 else 2.2
 			node.health_node.max_health *= tier
 			node.health_node.health = node.health_node.max_health
@@ -973,10 +977,11 @@ func _scatter(act_seed: int) -> void:
 			func(n: Node) -> bool: return n.kind == "tree")
 		if not trees.is_empty():
 			var pick: Node3D = trees[rng.randi_range(0, trees.size() - 1)]
-			pick.set_meta("tier", 3)
+			pick.set_meta("tier", 2)
 			pick.set_meta("ironwood", true)
-			pick.scale *= 2.2
-			pick.health_node.max_health *= 3.0
+			pick.item = _items["ironwood"]
+			pick.scale *= 1.6
+			pick.health_node.max_health *= 2.0
 			pick.health_node.health = pick.health_node.max_health
 			for child in pick.get_children():
 				if child is MeshInstance3D and child.position.y > 2.0:
@@ -1137,7 +1142,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 				_popup(node.global_position + Vector3(0, 2.2, 0),
 					("+%d 🪙 gold" % RunEconomy.GOLD_ORE_INSTANT_COINS)
 					if node.kind == "gold"
-					else "+1 %s" % node.item.title,
+					else "+%d %s" % [int(node.get_meta("tier", 1)), node.item.title],
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
 					else Color(0.7, 1.0, 0.7))
 

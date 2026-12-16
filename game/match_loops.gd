@@ -31,3 +31,24 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 const IRONWOOD_SHARE := [0.25, 0.10, 0.08, 0.06]
 static func ironwood_share(act: int) -> float:
 	return IRONWOOD_SHARE[clampi(act, 0, 3)]
+
+## Resource families, three tiers each (Micheal ruling):
+## wood/ironwood/heartwood, stone/iron/mithril, herb
+## scales yield. Gold is its own low band, shop gold.
+static func tier_item(kind: String, tier: int) -> String:
+	match kind:
+		"tree":
+			return ["wood", "ironwood", "heartwood"][clampi(tier, 1, 3) - 1]
+		"rock":
+			return "mithril" if tier >= 3 else "stone"
+		"iron":
+			return "mithril" if tier >= 3 else "iron_ore"
+		"gold":
+			return "gold_ore"
+		"herb":
+			return "herb"
+	return kind
+## Tier-roll chance by act for tree/rock/iron/herb nodes.
+const TIER_CHANCE := [0.02, 0.10, 0.25, 0.45]
+static func tier_chance(act: int) -> float:
+	return TIER_CHANCE[clampi(act, 0, 3)]
