@@ -7,11 +7,11 @@ func _ready() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
-	var box := VBoxContainer.new()
+	var box := HBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-160, -86) # down 1.5 button heights (84)
-	box.size = Vector2(320, 216)
-	box.add_theme_constant_override("separation", 24) # even gaps
+	box.position = Vector2(-484, -86) # horizontal, down 1.5 button heights
+	box.size = Vector2(968, 56)
+	box.add_theme_constant_override("separation", 4) # same gap as hub buttons
 	add_child(box)
 	for label in ["Continue", "New Game", "Settings"]:
 		var b := Button.new()

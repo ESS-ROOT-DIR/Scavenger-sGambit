@@ -101,9 +101,12 @@ func _draw() -> void:
 		var at: Vector2 = all[name][0]
 		var r: float = all[name][1]
 		var pressed: bool = name in _fingers.values()
-		draw_circle(at, r, Color(0, 0, 0, 0.45))
-		draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
-		draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
+		if profile != "farm":
+			draw_circle(at, r, Color(0, 0, 0, 0.45))
+			draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
+			draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
+		# Farm buttons: icon art only, no black disc/crescent,
+		# orange-gold border diffused into the background.
 		if cooldowns.has(name) and cooldown_style != "off":
 			var frac: float = clampf(float(cooldowns[name]), 0.0, 1.0)
 			var ready: bool = frac >= 1.0
@@ -133,7 +136,7 @@ func _draw() -> void:
 			label = action_label
 			var aicon: Texture2D = _action_icons.get(label, _action_icons["JUMP"])
 			draw_texture_rect(aicon,
-				Rect2(at - Vector2(r * 1.14, r * 1.02), Vector2(r, r) * 2.04),
+				Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
 				false, Color(1, 1, 1, 0.8 if pressed else 1.0))
 			draw_string(font, at + Vector2(-r, r * 0.78), label,
 				HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(20 * f),
