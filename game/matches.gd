@@ -5,7 +5,7 @@ extends Control
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 var _meta
-var _scroll: ScrollContainer
+var _scroll: GridContainer
 var _mode := "acts"
 
 func _gold_button(text: String, gold: bool = false) -> Button:
@@ -47,13 +47,25 @@ func _ready() -> void:
 	god.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://game/main.tscn"))
 	top.add_child(god)
-	_scroll = ScrollContainer.new()
+	_scroll = GridContainer.new()
+	_scroll.columns = 3
 	_scroll.set_anchors_preset(Control.PRESET_CENTER)
-	_scroll.position = Vector2(-260, -215)
-	_scroll.size = Vector2(520, 430)
-	_scroll.get_v_scroll_bar().custom_minimum_size.x = 48
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.position = Vector2(-660, -215)
 	add_child(_scroll)
+	var diffs := HBoxContainer.new()
+	diffs.set_anchors_preset(Control.PRESET_CENTER)
+	diffs.position = Vector2(-760, 250)
+	add_child(diffs)
+	for di in 4:
+		var unlocked: bool = _meta.difficulty_unlocked(di)
+		var db := _gold_button(Meta.DIFFICULTY_NAMES[di] + ("" if unlocked else " 🔒"))
+		db.custom_minimum_size = Vector2(400, 64)
+		db.add_theme_font_size_override("font_size", 22)
+		db.disabled = not unlocked
+		db.pressed.connect(func() -> void:
+			_meta.difficulty = di
+			_meta.save_meta())
+		diffs.add_child(db)
 	var bottom := HBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.position = Vector2(-440, -84)
@@ -72,8 +84,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	for child in _scroll.get_children():
 		child.queue_free()
-	var box := VBoxContainer.new()
-	_scroll.add_child(box)
+	var box := _scroll
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
 	for key in _meta.victories_by_difficulty:
@@ -87,6 +98,7 @@ func _refresh() -> void:
 		if not owned:
 			label += "  🔒 %s" % str(row.get("reason", ""))
 		var b := _gold_button(label, _mode == "endless" and owned)
+		b.custom_minimum_size = Vector2(420, 110)
 		b.disabled = not owned
 		var class_id := str(row["id"])
 		b.pressed.connect(func() -> void:
