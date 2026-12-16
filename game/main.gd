@@ -163,6 +163,8 @@ var _bindings_ui: Control
 var _aim := AimDevice.new()
 var _equipped: Resource
 var _weapon_tiers := {}
+var _trap_tier := 0
+var _trap_cooldown := 0.0
 var _player_health: Node
 var _player_attacker: Node3D
 var _sound: Node
@@ -427,8 +429,11 @@ func _ready() -> void:
 	_touch.name = "TouchControls"
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void:
-		_monk_uppercut()
-		_player.press_jump())
+		if _class_id == "archer":
+			_archer_trap()
+		else:
+			_monk_uppercut()
+			_player.press_jump())
 	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(func() -> void:
 		_aim.set_touch()
@@ -496,6 +501,16 @@ func _load_catalogs() -> void:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
+
+func _archer_trap() -> void:
+	if _trap_tier <= 0 or _trap_cooldown > 0.0:
+		return
+	var rows := [[0.6, 1.0, 30.0], [0.8, 2.0, 25.0], [1.0, 3.0, 20.0]]
+	var row: Array = rows[_trap_tier - 1]
+	_trap_cooldown = float(row[2])
+	_class_zones.append({"pos": _player.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": float(row[0]), "slow_time": float(row[1])})
+	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
+	_popup(_player.global_position + Vector3(0, 2.6, 0), "TRAP", Color(0.8, 0.6, 0.3))
 
 func _on_dash() -> void:
 	if _player._dash_cooldown > 0.0:
@@ -1648,8 +1663,11 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode or _phantom_veil > 0.0
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
-		_monk_uppercut()
-		_player.press_jump()
+		if _class_id == "archer":
+			_archer_trap()
+		else:
+			_monk_uppercut()
+			_player.press_jump()
 		if _sound:
 			_sound.play("jump")
 	if _started and not _run_over and Input.is_action_just_pressed("dash"):
@@ -2020,6 +2038,10 @@ func _toggle_craft_panel() -> void:
 		var ironwood_recipe: Resource = load("res://data/recipes/ironwood_bow.tres")
 		_panel_button("Ironwood Bow  (ironwood %d/2, rope %d/2, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("rope")],
 			_weapon_tiers.get("bow", 0) >= 1 and _crafting.can_craft(ironwood_recipe, _bag, _player), _craft_recipe.bind(ironwood_recipe))
+	if _class_id == "archer":
+		_panel_button("Rope Trap  (rope %d/3, slow 60%% 1s, cd30)" % _bag.count("rope"), _trap_tier < 1 and _bag.count("rope") >= 3, func() -> void: _bag.remove("rope", 3); _trap_tier = 1; _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Iron Trap  (iron %d/3, rope %d/1, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("rope")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("rope") >= 1, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("rope", 1); _trap_tier = 2; _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Mithril Trap  (mithril %d/1, rope %d/1, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("rope")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("rope") >= 1, func() -> void: _bag.remove("mithril", 1); _bag.remove("rope", 1); _trap_tier = 3; _toggle_craft_panel(); _toggle_craft_panel())
 	for recipe in _recipes:
 		if _class_id == "archer" and recipe.id == "bow":
 			continue
@@ -2719,6 +2741,7 @@ func _healer_kill_grace(at: Vector3) -> void:
 
 func _tick_new_classes(delta: float) -> void:
 	_phantom_veil = maxf(_phantom_veil - delta, 0.0)
+	_trap_cooldown = maxf(_trap_cooldown - delta, 0.0)
 	for i in range(_class_zones.size() - 1, -1, -1):
 		var zone: Dictionary = _class_zones[i]
 		zone["left"] = float(zone["left"]) - delta
@@ -2726,6 +2749,11 @@ func _tick_new_classes(delta: float) -> void:
 			_class_zones.remove_at(i)
 			continue
 		_class_zones[i] = zone
+		if str(zone["kind"]) == "trap":
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
+					foe.set_meta("slow_left", float(zone["slow_time"]))
+					foe.set_meta("slow_amount", float(zone["slow"]))
 		if str(zone["kind"]) == "sanctuary":
 			if _in_class_zone("sanctuary", _player.global_position):
 				var heal := _max_health * 0.03 * delta
@@ -4158,7 +4186,7 @@ func _tick_creatures(_delta: float) -> void:
 				body.brain.enabled = true
 		if float(body.get_meta("slow_left", 0.0)) > 0.0:
 			body.set_meta("slow_left", float(body.get_meta("slow_left", 0.0)) - _delta)
-			body.velocity *= 0.5
+			body.velocity *= 1.0 - float(body.get_meta("slow_amount", 0.5))
 	for creature in _creatures:
 		var never: bool = (creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom")
 		if never and creature.brain:
