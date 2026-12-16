@@ -20,12 +20,12 @@ extends RefCounted
 ## a tiny chance. A good run finds about a gem, not a pack.
 
 ## Gold per unused material unit, by item tier.
-const GOLD_BY_TIER := {1: 10, 2: 30, 3: 80, 4: 200, 5: 500}
+const GOLD_BY_TIER := {1: 1, 2: 3, 3: 8, 4: 20, 5: 50}
 
 ## Gold ore pays instantly on yield, with the XP (Micheal
-## 2026-12-16): 100 coins straight to the bank, no bag item
+## 2026-12-16): 10 coins straight to the bank, no bag item
 ## to sell later, no double dip at act end.
-const GOLD_ORE_INSTANT_COINS := 100
+const GOLD_ORE_INSTANT_COINS := 10
 
 ## Premium gem drop chance per harvest, by node/item tier.
 const GEM_CHANCE_BY_TIER := {1: 0.0, 2: 0.0, 3: 0.05, 4: 0.08, 5: 0.12}
