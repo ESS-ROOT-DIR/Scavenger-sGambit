@@ -25,10 +25,12 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 	return {"id": str(row[1]), "label": str(row[2]),
 		"chance": float(row[0])}
 
-## Ironwood (tier-3 tree) share of tier rolls by act: IS
-## Act1, very low, Micheal never sees it (2026-12-16
-## correction). Scatter also guarantees at least one.
-const IRONWOOD_SHARE := [0.25, 0.10, 0.08, 0.06]
+## Top-tier (tier-3) share of tier rolls by act. Ironwood
+## is tier-2 and IS supposed to be Act1 rare (Micheal
+## correction 2026-12-16, not never Act1): tier chance
+## Act1 is 2% and scatter guarantees at least one
+## ironwood tree per map, so rare never means absent.
+const IRONWOOD_SHARE := [0.01, 0.02, 0.04, 0.06]
 static func ironwood_share(act: int) -> float:
 	return IRONWOOD_SHARE[clampi(act, 0, 3)]
 
