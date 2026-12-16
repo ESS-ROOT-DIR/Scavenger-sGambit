@@ -1635,7 +1635,7 @@ func _show_class_select() -> void:
 				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
-	_panel_button("Endless: %s (acts loop harder, rewards scale)" % ("ON" if _endless else "OFF"), true, func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else "▶ Acts: four acts, Apex finale", true, func() -> void: _endless = not _endless; _show_class_select())
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
