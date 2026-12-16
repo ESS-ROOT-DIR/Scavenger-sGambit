@@ -142,3 +142,26 @@ static func heartwood_harvest(kind: String, roll: float,
 	var verdict := heartwood_drop_roll(roll, owned)
 	verdict["has_heartwood_rod"] = owned or bool(verdict["ok"])
 	return verdict
+
+## Ally gift isolation: only friendly disposition at ally tier
+## 800+ grants (gift_grants law). Never charges currency.
+static func epic_gift_from(entry: Dictionary, owned: bool,
+		wallet: Dictionary) -> Dictionary:
+	var base := {"has_epic_rod": owned,
+		"gold_after": maxi(int(wallet.get("gold", 0)), 0),
+		"shards_after": maxi(int(wallet.get("shards", 0)), 0)}
+	var disp := str(entry.get("disposition", "enemy"))
+	if disp == "nemesis":
+		base.merge({"ok": false, "reason": "nemesis_never_grants"})
+		return base
+	if disp != "friendly":
+		base.merge({"ok": false, "reason": "not_friendly_disposition"})
+		return base
+	if int(entry.get("friendship", 0)) < 800:
+		base.merge({"ok": false, "reason": "below_ally_tier"})
+		return base
+	if owned:
+		base.merge({"ok": false, "reason": "already_owned"})
+		return base
+	base.merge({"ok": true, "reason": "", "has_epic_rod": true}, true)
+	return base

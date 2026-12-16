@@ -162,6 +162,7 @@ var _pad: RefCounted
 var _bindings_ui: Control
 var _aim := AimDevice.new()
 var _equipped: Resource
+var _weapon_tiers := {}
 var _player_health: Node
 var _player_attacker: Node3D
 var _sound: Node
@@ -2078,7 +2079,16 @@ func _craft_recipe(recipe: Resource) -> void:
 			return
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
-			_equipped = recipe.output_weapon
+			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
+			var tier := mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
+			_weapon_tiers[wid2] = tier
+			# Upgrade consumes previous tier: replace, never duplicate.
+			_abilities.weapons = _abilities.weapons.filter(func(w): return w != recipe.output_weapon)
+			var upgraded: Resource = recipe.output_weapon.duplicate()
+			upgraded.damage = float(recipe.output_weapon.damage) * [1.0, 1.5, 2.2][tier - 1]
+			upgraded.title = str(recipe.output_weapon.title) + ["", " II", " III"][tier - 1]
+			_abilities.weapons.append(upgraded)
+			_equipped = upgraded
 			_refresh_player_weapon()
 			_refresh_hotbar()
 		_gain_xp(6)
@@ -2821,6 +2831,8 @@ func _auto_farm() -> void:
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
+	if str(tool.title) == "Fists" and _class_id != "monk" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
+		return # fists only pine and stone
 	if _class_id == "monk":
 		# Fists of Fury: fists count as tool and weapon.
 		tool = _abilities.weapons[0]
@@ -2831,7 +2843,7 @@ func _auto_farm() -> void:
 		_equipped = tool
 		_refresh_player_weapon()
 		_refresh_hotbar()
-	_farm_cooldown = 0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" else 0.55
+	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
 	_player_attacker.weapon = tool
 	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
 	var dir: Vector3 = node.global_position - _player.global_position
@@ -3790,10 +3802,7 @@ func _sell_all_barehanded() -> void:
 	if gold > 0:
 		_meta.earn_gold(gold)
 		_stats["gold"] += gold
-		_show_toast("Act win: sold all for %d gold. Barehanded next." % gold)
-	_abilities.weapons.clear()
-	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
-	_equipped = null
+		_show_toast("Act win: materials sold for %d gold. Tools and weapons keep building." % gold)
 	_refresh_player_weapon()
 	_refresh_hotbar()
 

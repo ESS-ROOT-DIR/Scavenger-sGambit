@@ -125,5 +125,16 @@ func _init() -> void:
 		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok
 		and Epic.heartwood_harvest("heartwood", 0.0, true).has_heartwood_rod
 		and drops > 600 and drops < 1400, drops)
+	var ally := {"disposition": "friendly", "friendship": 800}
+	var granted := Epic.epic_gift_from(ally, false, {"gold": 0, "shards": 0})
+	check("ally gift grants free, others refuse, re-grant no-op",
+		granted.ok and granted.has_epic_rod
+		and granted.gold_after == 0 and granted.shards_after == 0
+		and not Epic.epic_gift_from({"disposition": "enemy", "friendship": 999}, false, {}).ok
+		and not Epic.epic_gift_from({"disposition": "nemesis", "friendship": 999}, false, {}).ok
+		and not Epic.epic_gift_from({"disposition": "neutral", "friendship": 999}, false, {}).ok
+		and not Epic.epic_gift_from({"disposition": "friendly", "friendship": 799}, false, {}).ok
+		and not Epic.epic_gift_from(ally, true, {}).ok
+		and int(Gear.RODS["ironwood"]["cost_shards"]) > 0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -13,7 +13,7 @@ extends Control
 signal slot_used(index: int, item_id: String)
 signal consumable_requested(item_id: String)
 
-const SLOT_COUNT := 10
+const SLOT_COUNT := 4
 const ItemIcon := preload("res://addons/ui/item_icon.gd")
 const IconArt := preload("res://addons/ui/icon_art.gd")
 
@@ -133,6 +133,8 @@ func _auto_assign() -> void:
 				if w == null:
 					continue
 				var wid := str(w.title).to_lower()
+				if wid == "fists":
+					continue # inherent, no icon
 				if not _slots.has(wid):
 					_place_first_free(wid, 0)
 
@@ -421,8 +423,7 @@ func _apply_layout() -> void:
 	var total := SLOT_COUNT * slot + (SLOT_COUNT - 1) * gap
 	# Shifted left so the bar clears the right-thumb button
 	# cluster instead of running underneath it.
-	var x := minf((s.x - total) * 0.5, s.x - 440.0 * f - total)
-	x = maxf(x, 12.0 * f)
+	var x := (s.x - total) * 0.5 # 1-4 centered
 	var y := s.y - slot - 16.0 * f
 	for i in range(_buttons.size()):
 		var button: Control = _buttons[i]
@@ -430,7 +431,7 @@ func _apply_layout() -> void:
 		button.size = Vector2(slot, slot)
 	for i in range(_touch_buttons.size()):
 		var touch: Control = _touch_buttons[i]
-		touch.position = Vector2(x + (7 + i) * (slot + gap), y - slot - gap)
+		touch.position = Vector2(x + (4 + i) * (slot + gap), y) # same plane
 		touch.size = Vector2(slot, slot)
 
 func _notification(what: int) -> void:
