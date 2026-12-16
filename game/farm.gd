@@ -144,16 +144,17 @@ func _build_hut_interior() -> void:
 	var hut := FarmLayout.hut_at()
 	var origin := Vector3(hut.x, 0.05, hut.y)
 	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
+	meta.has_home_pc = true
 	interior_refs = FarmInterior.build(self, {
-		"pc_state": "installed" if meta.has_home_pc else "empty",
+		"pc_state": "installed",
 		"phase": phase, "origin": origin, "shell": false,
 		"yaw": hut_yaw})
 	farm_pc = FarmPc.new()
 	farm_pc.position = origin
 	farm_pc.rotation.y = hut_yaw
 	add_child(farm_pc)
-	farm_pc.setup(interior_refs, meta.owned_cartridges, false,
-		meta.has_home_pc)
+	farm_pc.setup(interior_refs, meta.owned_cartridges,
+		meta.owned_cartridges.is_empty(), true)
 
 func _build_pier() -> void:
 	var pier: Dictionary = layout["pier"]
