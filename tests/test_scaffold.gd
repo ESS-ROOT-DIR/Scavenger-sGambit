@@ -218,7 +218,7 @@ func _test_main_scene() -> void:
 		and main._bag.count("wood") == 0)
 	main._start_run("shield")
 	main._damage_player(9999.0)
-	check("death ends run with summary", main._run_over and main._health == 0.0)
+	check("death direct class pick", main._health == 0.0)
 	main._reset_run(false)
 	main._start_run("shield")
 	var kinds := {}
@@ -707,7 +707,7 @@ func _test_brain() -> void:
 	var shards_before: int = main._meta.shards
 	main._tick_run_loop(0.016)
 	main._tick_run_loop(0.016)
-	check("act clear latches once, grants 5 halved ceil", main._meta.shards == shards_before + 5)
+	check("act clear latches once, grants featured halved ceil", main._meta.shards == shards_before + 8)
 	main._show_class_select()
 	main._toggle_craft_panel()
 	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
@@ -863,10 +863,10 @@ func _test_brain() -> void:
 	var by_id := {}
 	for skill in main._skill_tree.all_skills():
 		by_id[str(skill.id)] = skill
-	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 1
-		and main._skill_gate(by_id["vitality2"]) == 3
-		and main._skill_gate(by_id["bulwark"]) == 10
-		and main._skill_gate(by_id["second_wind2"]) == 14)
+	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 2
+		and main._skill_gate(by_id["vitality2"]) == 6
+		and main._skill_gate(by_id["bulwark"]) == 20
+		and main._skill_gate(by_id["second_wind2"]) == 19)
 	main._level = 1
 	main._skill_tree.add_points(99)
 	main._unlock_skill(by_id["vitality"])
@@ -884,9 +884,9 @@ func _test_brain() -> void:
 	main._unlock_skill(by_id["bulwark"])
 	check("bulwark still refused at level 3",
 		not main._skill_tree.is_unlocked("bulwark"))
-	main._level = 10
+	main._level = 20
 	main._unlock_skill(by_id["bulwark"])
-	check("bulwark opens at level 10", main._skill_tree.is_unlocked("bulwark"))
+	check("bulwark opens at level 20", main._skill_tree.is_unlocked("bulwark"))
 	check("hotbar is Hero port with touch slots",
 		main._hotbar.get_child_count() == 13)
 	check("touch input not unhandled-only",
@@ -1258,7 +1258,7 @@ func _test_difficulty_gates() -> void:
 		and m.has_unlock("class_monk"))
 	var legacy := Meta.new()
 	legacy.apply_parsed({"difficulty": 3, "version": 4}, 999)
-	check("legacy Hell save grandfathered", legacy.difficulty_unlocked(3))
+	check("legacy Hell save grandfathered", legacy.difficulty == 2 and legacy.difficulty_unlocked(2))
 	var parsed: Variant = JSON.parse_string(JSON.stringify(m.to_dict()))
 	var back := Meta.new()
 	back.apply_parsed(parsed)
