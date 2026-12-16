@@ -76,7 +76,7 @@ func _init() -> void:
 		[epic_caught, twig_caught])
 	# Tier-4 rows resolve, unknown falls back plainly.
 	check("tier-4 row resolves with epic rod and nightmare fish",
-		Epic.tier_row(4)["rods"] == ["epic"]
+		Epic.tier_row(4)["rods"].is_empty()
 		and Epic.tier_row(4)["fish_pool"].size() == 2
 		and Epic.fish_tier("nightmare_pike") == 4
 		and Epic.fish_tier("ember_koi") == 3)
@@ -85,16 +85,13 @@ func _init() -> void:
 		and int(Epic.tier_row(99)["tier"]) == 0
 		and Epic.fish_tier("ghost") == -1
 		and Epic.species_row("ghost").is_empty())
-	# Purchase verdict gates.
-	var locked := Epic.epic_purchase_verdict({}, {"shards": 999}, true)
-	var broke := Epic.epic_purchase_verdict(
-		{"victories_by_tier": [1, 1, 1, 1]}, {"shards": 10}, true)
-	var bought := Epic.epic_purchase_verdict(
-		{"victories_by_tier": [1, 1, 1, 1]}, {"shards": 500}, true)
-	check("epic purchase gated by nightmare, then shards, then ok",
-		not locked.ok and locked.reason == "beat_nightmare"
-		and not broke.ok and broke.reason == "needs_shards"
-		and bought.ok and bought.shards_after == 200
-		and bool(bought.price_placeholder), [locked, broke, bought])
+	# Gift, not purchase: no price, re-grant no-op.
+	var gifted := Epic.epic_gift_verdict(false)
+	var regift := Epic.epic_gift_verdict(true)
+	check("epic rod is gift only, no price, re-grant no-op",
+		gifted.ok and gifted.gift_id == "epic_fishing_rod"
+		and not regift.ok and regift.reason == "already_owned"
+		and int(Epic.EPIC_ROD["cost_shards"]) == 0
+		and bool(Epic.EPIC_ROD["gift_only"]), [gifted, regift])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

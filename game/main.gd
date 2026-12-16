@@ -110,6 +110,10 @@ var _crafting: Node
 var _skill_tree: Node
 var _class_id := "shield"
 var _started := false
+var _transition_left := 0.0
+var _transition_stage := -1
+var _pending_act := 0
+var _countdown_label: Label
 var _farm_mode := false
 var _health := 100.0
 var _max_health := 100.0
@@ -468,6 +472,14 @@ func _ready() -> void:
 	pause_btn.offset_bottom = 232
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
+	_countdown_label = Label.new()
+	_countdown_label.set_anchors_preset(Control.PRESET_CENTER)
+	_countdown_label.position = Vector2(-100, -120)
+	_countdown_label.size = Vector2(200, 200)
+	_countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_countdown_label.add_theme_font_size_override("font_size", 160)
+	_countdown_label.visible = false
+	layer.add_child(_countdown_label)
 	build_act(act)
 	if _class_id != "":
 		_start_run(_class_id)
@@ -653,6 +665,54 @@ func _cleanup_between_acts() -> void:
 		if rival.brain:
 			rival.brain._cached_foe = null
 	Textures.release_stale()
+
+
+## 5s act transition: cleanup, prepare, hotload map/actors/
+## textures/skins/images, launch cleanup. 3/2/1 shown, zero never.
+func _begin_act_transition(next_act: int) -> void:
+	_pending_act = next_act
+	_transition_left = 5.0
+	_transition_stage = 0
+	_player.move_input = Vector2.ZERO
+	_player.velocity = Vector3.ZERO
+	_cleanup_between_acts()
+	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
+
+func _tick_act_transition(delta: float) -> bool:
+	if _transition_stage < 0:
+		return false
+	_transition_left -= delta
+	var stage := clampi(int(5.0 - _transition_left), 0, 4)
+	if stage != _transition_stage:
+		_transition_stage = stage
+		if stage == 1:
+			build_act(_pending_act) # hotload map + actors
+		elif stage == 2:
+			Textures.release_stale()
+			Textures.poll_async()
+		elif stage == 3:
+			_cleanup_between_acts_transients_only()
+	if _countdown_label:
+		if _transition_left <= 3.0 and _transition_left > 0.0:
+			_countdown_label.text = str(int(ceil(_transition_left)))
+			_countdown_label.visible = true
+		else:
+			_countdown_label.visible = false
+	_player.move_input = Vector2.ZERO
+	_player.velocity = Vector3.ZERO
+	if _transition_left <= 0.0:
+		_transition_stage = -1
+		if _countdown_label:
+			_countdown_label.visible = false
+	return true
+
+func _cleanup_between_acts_transients_only() -> void:
+	for arr in [_popups, _vfx, _pending_hits]:
+		for entry in arr.duplicate():
+			if entry is Dictionary:
+				_free_now(entry.get("node"))
+				_free_now(entry.get("tracer"))
+		arr.clear()
 
 ## Build one act: terrain from the derived seed, spawn ring pads,
 ## shrine pad at center, rivals on their pads, seeded scatter.
@@ -1242,6 +1302,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 func _on_node_died(node: Node3D) -> void:
 	node.visible = false
 	node.respawn_left = node.RESPAWN_SECONDS
+		node.set_process(true)
 	if node.health_node.last_attacker == _player:
 		_earn_shards(1, "node")
 		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
@@ -1451,6 +1512,9 @@ func _process(delta: float) -> void:
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
 		# facing snaps to the look direction once, on unpause.
+		_update_camera(Vector3.ZERO)
+		return
+	if _tick_act_transition(delta):
 		_update_camera(Vector3.ZERO)
 		return
 	if _started and not _run_over:
@@ -3632,7 +3696,7 @@ func _advance_act() -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_sell_all_barehanded()
-	build_act(act + 1)
+	_begin_act_transition(act + 1)
 
 ## Act win: sell all materials for gold, next act barehanded.
 ## Level, skills, relics, shards stay till dead/season.

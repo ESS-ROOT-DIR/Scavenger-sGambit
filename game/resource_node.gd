@@ -46,6 +46,7 @@ func depleted() -> bool:
 
 func _ready() -> void:
 	_base_scale = scale
+	set_process(false) # idle nodes cost zero per frame
 
 func _process(delta: float) -> void:
 	if depleted() and respawn_left > 0.0:
@@ -57,6 +58,10 @@ func _process(delta: float) -> void:
 		_shake = maxf(_shake - delta * 6.0, 0.0)
 		var wobble := 1.0 + sin(_shake * 22.0) * 0.05 * _shake
 		scale = _base_scale * Vector3(wobble, 2.0 - wobble, wobble)
+	if _shake <= 0.0 and not (depleted() and respawn_left > 0.0):
+		scale = _base_scale
+		set_process(false)
 
 func shake() -> void:
 	_shake = 1.0
+	set_process(true)

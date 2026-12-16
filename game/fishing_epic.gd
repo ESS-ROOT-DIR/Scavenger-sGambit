@@ -5,9 +5,9 @@ extends RefCounted
 ## species shape matches fishing FISH. Nothing here duplicates
 ## those tables; schema merges these rows in at wiring time.
 ##
-## PRICES ARE PLACEHOLDERS for Micheal to tune, flagged in rows.
-## Economy law kept: gold everyday, Embers lure/trophy, shards
-## for rods. Ad gold untouched.
+## Micheal ruling 2026-12-16: best pole is an epic GIFT, not a
+## purchase. No price anywhere. Tier-4 fish price stays the
+## fish_tiers placeholder. Gift id matches gift_grants.gd.
 
 const Gear := preload("res://game/fishing_gear.gd")
 const Tiers := preload("res://game/fish_tiers.gd")
@@ -16,11 +16,12 @@ const Fishing := preload("res://game/fishing.gd")
 ## Next rung above Ironwood: hook +200, perfect +60, koi cap
 ## Phoenix (index 3), bite wait x0.30, reel speed 2.4.
 const EPIC_ROD_ID := "epic"
-const EPIC_ROD := {"title": "Epic Rod", "cost_shards": 300,
-	"requires_furnace": true, "hook_bonus_ms": 200,
+const EPIC_GIFT_ID := "epic_fishing_rod"
+const EPIC_ROD := {"title": "Epic Rod", "cost_shards": 0,
+	"gift_only": true, "gift_id": EPIC_GIFT_ID,
+	"requires_furnace": false, "hook_bonus_ms": 200,
 	"perfect_bonus_ms": 60, "koi_tier_cap": 3,
-	"bite_wait_mult": 0.30, "reel_speed": 2.4,
-	"price_placeholder": true}
+	"bite_wait_mult": 0.30, "reel_speed": 2.4}
 
 ## Tier 4 (beat Nightmare): epic rod + two nightmare fish.
 ## Species rows in fishing FISH shape; rarity stays 2 so the
@@ -32,7 +33,7 @@ const TIER4_FISH := {
 		"bite": "dusk", "pond_weight": 0.4, "hook_ms": 200},
 }
 const TIER4_ROW := {"tier": 4, "gate": "Nightmare",
-	"rods": [EPIC_ROD_ID], "baits": [],
+	"rods": [], "baits": [],
 	"fish_pool": ["nightmare_pike", "gloom_sturgeon"],
 	"price_gold": 600, "price_shards": 250,
 	"price_placeholder": true}
@@ -81,27 +82,13 @@ static func species_row(fish_id: String) -> Dictionary:
 		return TIER4_FISH[fish_id]
 	return Fishing.FISH.get(fish_id, {})
 
-## Purchase verdict for the epic rod, caller applies. Gate:
-## tier 4 open (beat Nightmare) + furnace + shards.
-static func epic_purchase_verdict(record: Dictionary,
-		wallet: Dictionary, has_furnace: bool) -> Dictionary:
-	var shards := maxi(int(wallet.get("shards", 0)), 0)
-	var base := {"rod_id": EPIC_ROD_ID,
-		"price_shards": int(EPIC_ROD["cost_shards"]),
-		"price_placeholder": true, "shards_after": shards}
-	if Tiers.max_open_tier(record) < 4:
-		base.merge({"ok": false, "reason": "beat_nightmare",
-			"message": "Beat Nightmare to unlock the Epic Rod"})
-		return base
-	if not has_furnace:
-		base.merge({"ok": false, "reason": "needs_furnace",
-			"message": "Epic Rod needs a built furnace"})
-		return base
-	if shards < int(EPIC_ROD["cost_shards"]):
-		base.merge({"ok": false, "reason": "needs_shards",
-			"message": "Need %d shards" % int(EPIC_ROD["cost_shards"])})
-		return base
-	base.merge({"ok": true, "reason": "",
-		"shards_after": shards - int(EPIC_ROD["cost_shards"]),
-		"message": "Epic Rod forged"}, true)
-	return base
+## Gift grant verdict, caller applies. No price, no gate:
+## a friendly rival at ally tier grants it (gift_grants law),
+## re-grant is a plain no-op.
+static func epic_gift_verdict(already_owned: bool) -> Dictionary:
+	if already_owned:
+		return {"ok": false, "reason": "already_owned",
+			"rod_id": EPIC_ROD_ID, "gift_id": EPIC_GIFT_ID,
+			"message": "Epic Rod already yours"}
+	return {"ok": true, "reason": "", "rod_id": EPIC_ROD_ID,
+		"gift_id": EPIC_GIFT_ID, "message": "Epic Rod gifted"}
