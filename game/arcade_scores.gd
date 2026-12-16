@@ -84,6 +84,26 @@ static func file_credit(state: Dictionary,
 		"plays": int(state["plays"][game_id]),
 		"playtime": float(state["playtime"][game_id])}
 
+## Persistence seam, ported not reinvented:
+## addons/services/leaderboard.gd already owns top-10 boards
+## on disk (user://leaderboard.json, atomic JSON, Play Games
+## backend seam). This module owns arcade rules the board
+## does not know: initials, qualifies, rank, playtime, daily
+## seed, tamper clamping. Filing a credit submits through
+## the leaderboard node; board name is the cartridge id.
+static func submit_to_leaderboard(leaderboard: Object,
+		summary: Dictionary, initials: String) -> bool:
+	if leaderboard == null \
+			or not leaderboard.has_method("submit"):
+		return false
+	var game_id := str(summary.get("game_id", ""))
+	var score := int(summary.get("score", 0))
+	if game_id.is_empty() or score <= 0:
+		return false
+	leaderboard.submit(game_id, score,
+		clean_initials(initials))
+	return true
+
 ## Daily challenge seed: same date string, same seed, every
 ## machine. Caller passes "YYYY-MM-DD" in the player's zone.
 static func daily_seed(date_string: String,

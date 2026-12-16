@@ -42,3 +42,15 @@ the next sync from the toolbox knows what diverged and why.
   2026-12-15 for farm mailbox/door/furnace/pond/plot prompts;
   quest log and dialogue not vendored. Pins in
   tests/test_interaction.gd.
+- Arcade PC lane (2026-12-15, port don't reinvent): vendored
+  addons/hero_controller_2d/ whole (motor, input, camera,
+  room_kit; identical in threedassests and GodotSpike),
+  addons/input/ (bindings + bindings_ui), addons/services/
+  leaderboard.gd, addons/ui/game_flow.gd + pause_menu.gd +
+  death_screen.gd, data/feel_2d.tres. Local divergence, on
+  purpose: bindings.gd comes from threedassests, ESDF default
+  (S/F/E/D, attack R, interact G); the GodotSpike copy
+  defaults WASD and has no interact. Flagged to schema, the
+  assets repo copy is the one that diverged. game/
+  arcade_gym_2d.gd/.tscn port demo/gym_2d; tests/
+  test_2d_port.gd ports hero3d test_2d, 12/12 green.

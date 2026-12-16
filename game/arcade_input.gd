@@ -116,6 +116,51 @@ static func menu_repeat(held_frames: int) -> bool:
 		return false
 	return (held_frames - 18) % 6 == 0
 
+## Ported-stack adapter: key mapping is NOT reinvented here.
+## addons/input/bindings.gd owns the keys (ESDF default:
+## move S/F/E/D, jump Space, attack R, interact G, secondary
+## K, dash Shift, arrows on turn_*). This only translates
+## action states into the raw shape normalize() eats.
+## a = jump or attack, b = secondary or dash,
+## start = interact, pause = ui_cancel.
+static func raw_from_action_states(states: Dictionary) -> Dictionary:
+	return {
+		"left": bool(states.get("move_left", false))
+			or bool(states.get("turn_left", false)),
+		"right": bool(states.get("move_right", false))
+			or bool(states.get("turn_right", false)),
+		"up": bool(states.get("move_up", false))
+			or bool(states.get("turn_up", false)),
+		"down": bool(states.get("move_down", false))
+			or bool(states.get("turn_down", false)),
+		"a": bool(states.get("jump", false))
+			or bool(states.get("attack", false)),
+		"b": bool(states.get("secondary", false))
+			or bool(states.get("dash", false)),
+		"start": bool(states.get("interact", false)),
+		"pause": bool(states.get("pause", false)),
+	}
+
+## Gather live action states through a bindings resource
+## (addons/input/bindings.gd). extra_raw merges touch stick,
+## swipe, and gamepad axis from the scene layer.
+static func frame_from_bindings(prev: Dictionary,
+		bindings: Resource,
+		extra_raw: Dictionary = {}) -> Dictionary:
+	var states := {}
+	for action in ["move_left", "move_right", "move_up",
+			"move_down", "turn_left", "turn_right", "turn_up",
+			"turn_down", "jump", "attack", "secondary",
+			"dash", "interact"]:
+		var k: Key = bindings.key(action)
+		states[action] = k != KEY_NONE \
+			and Input.is_physical_key_pressed(k)
+	states["pause"] = Input.is_action_pressed("ui_cancel")
+	var raw := raw_from_action_states(states)
+	for key in extra_raw:
+		raw[key] = extra_raw[key]
+	return with_edges(prev, normalize(raw))
+
 ## Does a frame satisfy a catalog input profile? Used by the
 ## PC shell to warn when a cartridge needs a button the
 ## current control scheme has not bound.

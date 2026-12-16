@@ -101,6 +101,47 @@ ramp, score unit, and the shared modules it needs.
 Titles, art, layouts, and sounds must be ours. The loop is
 the study; nothing copied ships.
 
+## Ported Hero3D stack (port, don't reinvent)
+
+Indexed first (`repo_index.py find "2d"`): Hero3D already had
+a 2D sibling and most of the shell furniture. Vendored
+verbatim into this repo, recorded in VENDORED.md:
+
+- `addons/hero_controller_2d/` - motor (CharacterBody2D,
+  shared JumpLogic coyote/buffer/variable jump), touch +
+  keyboard + gamepad input, follow camera with look-ahead,
+  room_kit gray-box rooms. Stands under girder_climb,
+  bubble_trappers, lance_riders, stack_chef. Known gap from
+  its own README: climbing, dash, crouch are 3D-only, and
+  combat/projectile/Brain are 3D bodies, so ladders and 2D
+  projectiles are still new work, built on this motor.
+- `addons/input/bindings.gd` - owns the keys. ESDF default
+  from threedassests (S/F/E/D, attack R, interact G).
+  Divergence flagged: the GodotSpike copy defaults WASD with
+  no interact. `arcade_input.frame_from_bindings()` adapts
+  bindings into the canonical frame; no second key map.
+- `addons/services/leaderboard.gd` - owns top-10 boards on
+  disk, atomic JSON, Play Games backend seam.
+  `arcade_scores` keeps only arcade rules (initials,
+  qualifies, rank, playtime, daily seed, clamping) and
+  submits through it.
+- `addons/ui/game_flow.gd` + `pause_menu.gd` +
+  `death_screen.gd` - menu/playing/paused/over inside a
+  credit, tree pause, existing menus. Layering: pc_shell
+  owns the PC (shelf, insert, attract), game_flow owns the
+  credit's menus. Launch wires shell -> game_flow.start_game.
+- `data/feel_2d.tres`, `game/arcade_gym_2d.gd/.tscn` (port of
+  demo/gym_2d), `tests/test_2d_port.gd` (port of hero3d
+  test_2d, 12/12 green unchanged: run speed, jump height,
+  coyote, buffer, camera, room, touch jump).
+- Already vendored earlier and reused: nav_grid (patrol_ai
+  and ghost_ai path on it, 8-dir A*, no corner cutting),
+  jump_logic, hero_feel, UiScale, atomic_json, settings.
+
+What is genuinely new in this lane, because the index had
+none of it: the catalog, the canonical frame, grid/bounce/
+formation primitives, the session contract, the PC shell.
+
 ## Shared module build order
 
 Counted from the catalog (`module_demand()`), most-shared
@@ -132,7 +173,7 @@ initials, shelf) before any AI module exists.
   clock/pause/seeded random, descriptor contract
 - `game/arcade_scores.gd` - high scores, daily seed, clamping
 - `game/pc_shell.gd` - PC state machine and settings
-- `tests/test_arcade_pc.gd` - 53 pins, standalone:
+- `tests/test_arcade_pc.gd` - 58 pins, standalone:
   `godot --headless -s tests/test_arcade_pc.gd`
 
 All six modules are dependency-free RefCounted statics with

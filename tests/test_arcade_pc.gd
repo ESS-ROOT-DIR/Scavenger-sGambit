@@ -9,6 +9,9 @@ const Grid := preload("res://game/arcade_grid.gd")
 const Session := preload("res://game/arcade_session.gd")
 const Scores := preload("res://game/arcade_scores.gd")
 const Shell := preload("res://game/pc_shell.gd")
+const Bindings := preload("res://addons/input/bindings.gd")
+const Leaderboard := preload(
+	"res://addons/services/leaderboard.gd")
 
 var failures := 0
 
@@ -25,6 +28,7 @@ func _init() -> void:
 	_session()
 	_scores()
 	_shell()
+	_ported_stack()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
@@ -285,3 +289,38 @@ func _shell() -> void:
 	check("only settings persist, PC loads off",
 		loaded["state"] == "off"
 		and loaded["settings"]["volume"] == 1.0)
+
+## Ported Hero3D stack: bindings own the keys, leaderboard
+## owns the disk, arcade modules adapt instead of duplicating.
+func _ported_stack() -> void:
+	var bindings = Bindings.new()
+	check("ported bindings default to ESDF",
+		bindings.key("move_left") == KEY_S
+		and bindings.key("move_right") == KEY_F
+		and bindings.key("move_up") == KEY_E
+		and bindings.key("move_down") == KEY_D)
+	var raw := ArcadeInput.raw_from_action_states(
+		{"move_up": true, "attack": true, "interact": true})
+	var frame := ArcadeInput.normalize(raw)
+	check("bindings adapter maps ESDF actions to frame",
+		frame["dir"] == Vector2i(0, -1) and frame["a"]
+		and frame["start"] and not frame["b"])
+	var idle := ArcadeInput.frame_from_bindings(
+		ArcadeInput.empty_frame(), bindings)
+	check("live bindings frame is empty with no keys down",
+		idle["dir"] == Vector2i.ZERO and not idle["a"])
+	var board = Leaderboard.new()
+	var sent := Scores.submit_to_leaderboard(board,
+		{"game_id": "pellet_maze", "score": 700}, "mik")
+	check("credit submits through ported leaderboard",
+		sent and board.best("pellet_maze") == 700
+		and board.top("pellet_maze")[0]["name"] == "MIK")
+	check("zero score and missing board refuse cleanly",
+		not Scores.submit_to_leaderboard(board,
+			{"game_id": "pellet_maze", "score": 0}, "MIK")
+		and not Scores.submit_to_leaderboard(null,
+			{"game_id": "pellet_maze", "score": 5}, "MIK"))
+	board.free()
+	DirAccess.remove_absolute(
+		ProjectSettings.globalize_path(
+			"user://leaderboard.json"))

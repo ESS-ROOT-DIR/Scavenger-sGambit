@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/hero_controller/hero_feel.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+run_speed = 360.0
+acceleration = 2400.0
+air_acceleration = 1200.0
+jump_height = 140.0
+time_to_apex = 0.38
+fall_gravity_scale = 1.6
+jump_cut = 0.45
+coyote_time = 0.1
+jump_buffer = 0.12
+max_fall_speed = 900.0
+max_slope_degrees = 45.0
