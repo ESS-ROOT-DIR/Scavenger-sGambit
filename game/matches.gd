@@ -129,21 +129,24 @@ func _show_classes(endless: bool) -> void:
 	_add_overlay(stack)
 	var dev_names := ["Dev: OFF", "Dev: GOD", "Dev: ASCENDED"]
 	var dev_btn := _btn(dev_names[_dev], _dev > 0)
-	dev_btn.custom_minimum_size = Vector2(0, 64)
+	dev_btn.custom_minimum_size = Vector2(0, 48)
+	dev_btn.add_theme_font_size_override("font_size", 20)
 	dev_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	dev_btn.pressed.connect(func() -> void:
 		_dev = (_dev + 1) % 3
 		_show_classes(endless))
 	stack.add_child(dev_btn)
 	var seed_btn := _btn("Seed: %d" % _seed)
-	seed_btn.custom_minimum_size = Vector2(0, 64)
+	seed_btn.custom_minimum_size = Vector2(0, 48)
+	seed_btn.add_theme_font_size_override("font_size", 20)
 	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	seed_btn.pressed.connect(func() -> void:
 		_seed = randi_range(100000, 999999)
 		_show_classes(endless))
 	stack.add_child(seed_btn)
 	var back_btn := _btn("Back")
-	back_btn.custom_minimum_size = Vector2(0, 64)
+	back_btn.custom_minimum_size = Vector2(0, 48)
+	back_btn.add_theme_font_size_override("font_size", 20)
 	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	back_btn.pressed.connect(func() -> void:
 		_show_menu())
@@ -166,7 +169,7 @@ func _show_classes(endless: bool) -> void:
 		var b := _btn(label, endless and owned)
 		if not owned:
 			_add_lock(b)
-		b.custom_minimum_size = Vector2(360, 60)
+		b.custom_minimum_size = Vector2(240, 56)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
 		var class_id := str(row["id"])
