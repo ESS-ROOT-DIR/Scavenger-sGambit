@@ -1048,7 +1048,11 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	if from != null and is_instance_valid(from):
 		var bag: Node = from.get_node_or_null("Inventory")
 		if bag:
-			bag.add(node.item, int(node.get_meta("tier", 1)))
+			if node.kind == "gold" and from == _player:
+				_meta.earn_gold(RunEconomy.GOLD_ORE_INSTANT_COINS)
+				_stats["gold"] += RunEconomy.GOLD_ORE_INSTANT_COINS
+			else:
+				bag.add(node.item, int(node.get_meta("tier", 1)))
 			if from == _player:
 				_stats["farmed"] += 1
 				if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
@@ -1056,7 +1060,11 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 					_spawn_gem_drop(node.global_position)
 				_gain_xp(1, node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
-					"+1 %s" % node.item.title, Color(0.7, 1.0, 0.7))
+					("+%d 🪙 gold" % RunEconomy.GOLD_ORE_INSTANT_COINS)
+					if node.kind == "gold"
+					else "+1 %s" % node.item.title,
+					Color(1.0, 0.85, 0.3) if node.kind == "gold"
+					else Color(0.7, 1.0, 0.7))
 
 func _on_node_died(node: Node3D) -> void:
 	node.visible = false
