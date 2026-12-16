@@ -16,6 +16,8 @@ signal attack_pressed
 signal craft_pressed
 signal interact_pressed
 signal skill_pressed
+signal bag_pressed
+signal crafting_pressed
 signal look_dragged(relative: Vector2, at: Vector2)
 signal zoom_changed(amount: float)
 
@@ -30,6 +32,13 @@ var _origin := Vector2.ZERO
 var _pinch_dist := 0.0
 
 const STICK_RADIUS := 95.0
+## Farm profile (Micheal 2026-12-16): single center Interact
+## does all use/interact; right side Bag + Crafting stacked.
+const FARM_BUTTONS := {
+	"interact": {"label": "Interact", "radius": 62.0, "offset": Vector2(-240, -110)},
+	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
+	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
+}
 const BUTTONS := {
 	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
 	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-110, -110)},
@@ -55,7 +64,7 @@ func buttons() -> Dictionary:
 	var out := {}
 	var specs := BUTTONS
 	if profile == "farm":
-		specs = {"attack": {"label": "Use", "radius": 62.0, "offset": Vector2(-240, -110)}, "interact": {"label": "Interact", "radius": 48.0, "offset": Vector2(-110, -110)}, "craft": {"label": "Bag", "radius": 48.0, "offset": Vector2(-370, -110)}}
+		specs = FARM_BUTTONS
 	for name in specs:
 		var spec: Dictionary = specs[name]
 		out[name] = [s + spec["offset"] * f, float(spec["radius"]) * f]
@@ -79,7 +88,8 @@ func _draw() -> void:
 				Color(0.4, 1.0, 0.5, 0.95) if ready else Color(1.0, 0.75, 0.3, 0.95), 6.0 * f)
 			if not ready:
 				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
-		var label: String = ("Use" if profile == "farm" and name == "attack" else "Interact" if profile == "farm" and name == "interact" else "Bag" if profile == "farm" and name == "craft" else BUTTONS[name]["label"])
+		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
+		var label: String = specs[name]["label"]
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(21 * f),
 			Color(1, 1, 1, 0.92))
@@ -122,6 +132,10 @@ func press_at(index: int, at: Vector2) -> void:
 					interact_pressed.emit()
 				"skill":
 					skill_pressed.emit()
+				"bag":
+					bag_pressed.emit()
+				"crafting":
+					crafting_pressed.emit()
 			return
 	var size := get_viewport_rect().size
 	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():

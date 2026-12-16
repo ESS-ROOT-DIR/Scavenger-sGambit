@@ -516,9 +516,11 @@ func _build_ui() -> void:
 	touch = preload("res://game/touch_controls.gd").new()
 	touch.profile = "farm"
 	ui.add_child(touch)
-	touch.attack_pressed.connect(func() -> void: _on_button("Use"))
+	# Single center Interact does all use/interact; right side
+	# Bag + Crafting (Micheal 2026-12-16).
 	touch.interact_pressed.connect(func() -> void: _on_button("Interact"))
-	touch.craft_pressed.connect(func() -> void: _on_button("Bag"))
+	touch.bag_pressed.connect(func() -> void: _on_button("Bag"))
+	touch.crafting_pressed.connect(func() -> void: _on_button("Crafting"))
 	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void:
 		if farm_pc == null or farm_pc.mode == "farm":
 			cam_yaw -= rel.x * 0.005)
@@ -1011,23 +1013,26 @@ func _nearest_plot() -> int:
 	return best
 
 func _on_button(kind: String) -> void:
+	if kind == "Use":
+		kind = "Interact"  # legacy alias, one button now
 	# PC open: farm buttons never hoe/plant/tend.
 	if farm_pc and farm_pc.mode != "farm":
 		return
 	# Near the house PC, Interact/Use opens the computer.
-	if kind in ["Interact", "Use"] and farm_pc \
+	if kind == "Interact" and farm_pc \
 			and farm_pc.mode == "farm" \
 			and player.position.distance_to(
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		farm_pc.open_terminal()
 		return
 	if kind == "Bag":
-		_show_bag()
+		_show_bag("bag")
 		return
-	if pond != null and pond.state() != "idle" \
-			and kind in ["Use", "Interact"]:
-		_apply_pond(pond.press_use(phase) if kind == "Use"
-			else pond.cancel())
+	if kind == "Crafting":
+		_show_bag("craft")
+		return
+	if pond != null and pond.state() != "idle" and kind == "Interact":
+		_apply_pond(pond.press_use(phase))
 		meta.save_meta()
 		_refresh_hud()
 		return
@@ -1047,7 +1052,8 @@ func _on_button(kind: String) -> void:
 			pond.state() != "idle")
 		match str(pond_action.get("action", "none")):
 			"fill_can":
-						_say("Filled watering can (%d/%d)" % [
+				meta.water_can = meta.water_can_capacity()
+				_say("Filled watering can (%d/%d)" % [
 					meta.water_can, meta.water_can_capacity()])
 			"fish_press":
 				_show_tool("fishing_rod", 2.0)
@@ -1108,7 +1114,7 @@ func _on_button(kind: String) -> void:
 				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true
 				_say("Watered plot %d. Tend it with the hoe." % (i + 1))
-		elif stage in ["watered", "half"] and kind == "Use" \
+		elif stage in ["watered", "half"] and kind == "Interact" \
 				and meta.fertilizer > 0 and not bool(plot.get("fertilized", false)):
 			meta.fertilizer -= 1
 			plot["fertilized"] = true
@@ -1182,10 +1188,12 @@ func _sync_bait() -> void:
 	meta.bait = pond.bait_count("worm")
 
 var bag_panel: PanelContainer
+var bag_panel_mode := ""
 func _show_bag(mode: String = "bag") -> void:
-	if bag_panel and bag_panel.visible:
+	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
 		return
+	bag_panel_mode = mode
 	if bag_panel:
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
@@ -1194,7 +1202,7 @@ func _show_bag(mode: String = "bag") -> void:
 	var vbox := VBoxContainer.new()
 	bag_panel.add_child(vbox)
 	var title := Label.new()
-	title.text = "🛒 Shop. 🪙 %d gold  💎 %d shards  🔥 %d embers" % [meta.gold, meta.shards, meta.embers] if mode == "shop" else "🎒 Bag. Click a seed: it stays in your hand."
+	title.text = "🛒 Shop. 🪙 %d gold  💎 %d shards  🔥 %d embers" % [meta.gold, meta.shards, meta.embers] if mode == "shop" else "🔨 Crafting. Spend farm stock, make farm goods." if mode == "craft" else "🎒 Bag. Click a seed: it stays in your hand."
 	title.add_theme_font_size_override("font_size", 22)
 	vbox.add_child(title)
 	var grid := GridContainer.new()
@@ -1266,7 +1274,7 @@ func _show_bag(mode: String = "bag") -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
-	if mode == "bag":
+	if mode == "craft":
 		vbox.add_child(bread_b)
 	var grub_b := Button.new()
 	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
@@ -1281,8 +1289,36 @@ func _show_bag(mode: String = "bag") -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
-	if mode == "bag":
+	if mode == "craft":
 		vbox.add_child(grub_b)
+	if mode == "craft":
+		var brew_b := Button.new()
+		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d potions)" % [meta.farm_herbs, meta.potions]
+		brew_b.pressed.connect(func() -> void:
+			if meta.farm_herbs < 3:
+				_say("Need 3 herbs to brew an elixir.")
+				return
+			meta.farm_herbs -= 3
+			meta.potions += 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_say("Brewed a battle elixir. Potions %d." % meta.potions))
+		vbox.add_child(brew_b)
+		var cook_b := Button.new()
+		cook_b.text = "🍲 Cook meal at furnace — 1 fish (furnace %s, fish %d, meals %d)" % ["built" if meta.furnace else "not built", meta.fish_total(), meta.meals]
+		cook_b.pressed.connect(func() -> void:
+			if not meta.furnace:
+				_say("Build the furnace first, then cook fish into meals.")
+				return
+			if meta.fish_total() <= 0:
+				_say("No fish to cook. Catch one on the dock.")
+				return
+			meta.take_fish()
+			meta.meals += 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_say("Cooked a meal. Meals %d." % meta.meals))
+		vbox.add_child(cook_b)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Gold + shards, reasonable both.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
@@ -1336,7 +1372,7 @@ func _show_bag(mode: String = "bag") -> void:
 		meta.fertilizer += 1
 		meta.save_meta()
 		bag_panel.visible = false
-		_say("Fertilizer bag yours (%d). Use button on a watered plot." % meta.fertilizer))
+		_say("Fertilizer bag yours (%d). Interact on a watered plot." % meta.fertilizer))
 	if mode == "shop":
 		vbox.add_child(fert_b)
 	if mode == "bag" and meta.meals > 0:

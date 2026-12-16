@@ -1,8 +1,7 @@
 extends RefCounted
 ## Pond context: where you stand decides what the button does.
 ## Micheal's ruling 2026-12-16: the bottom buttons are gone, so
-## position is the interface. Standing in the water, Use or
-## Interact fills the watering can. Standing on the dock is the
+## position is the interface. Standing in the water, Interact fills the watering can. Standing on the dock is the
 ## only way to fish. Shore and everywhere else do neither.
 ##
 ## Pure functions over farm_layout geometry. The farm passes the
@@ -44,29 +43,27 @@ static func _on_dock(flat: Vector2, layout: Dictionary) -> bool:
 	return along >= -DOCK_MARGIN and along <= length + DOCK_MARGIN \
 		and across <= width * 0.5 + DOCK_MARGIN
 
-## What a button press means here. fishing_active is the adapter
-## state not being idle: mid-cast, Use is the timing tap and
-## Interact reels in, wherever the player has drifted.
+## What a button press means here. Single center Interact does
+## all use/interact (Micheal 2026-12-16); "Use" stays as a
+## legacy alias so old callers/tests mean the same press.
+## Mid-cast, Interact is the timing tap wherever drifted.
 static func action_for(context: String, button: String,
 		fishing_active: bool = false) -> Dictionary:
+	if button == "Use":
+		button = "Interact"
 	if fishing_active:
-		if button == "Use":
-			return {"action": "fish_press", "context": context}
 		if button == "Interact":
-			return {"action": "fish_cancel", "context": context}
+			return {"action": "fish_press", "context": context}
 		return {"action": "none", "context": context}
 	match context:
 		"water":
-			if button in ["Use", "Interact"]:
+			if button == "Interact":
 				return {"action": "fill_can", "context": context}
 		"dock":
-			if button == "Use":
-				return {"action": "fish_press", "context": context}
 			if button == "Interact":
-				return {"action": "none", "context": context,
-					"hint": "Use to cast"}
+				return {"action": "fish_press", "context": context}
 		"shore":
-			if button in ["Use", "Interact"]:
+			if button == "Interact":
 				return {"action": "none", "context": context,
 					"hint": "Wade in to fill the can, dock to fish"}
 	return {"action": "none", "context": context}
@@ -78,9 +75,9 @@ static func prompt_for(context: String, can_full: bool = false,
 		return ""
 	match context:
 		"water":
-			return "Can full" if can_full else "Use: fill watering can"
+			return "Can full" if can_full else "Interact: fill watering can"
 		"dock":
-			return "Use: fish"
+			return "Interact: fish"
 		"shore":
 			return "Wade in to fill the can, dock to fish"
 	return ""

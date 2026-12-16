@@ -40,30 +40,27 @@ func _init() -> void:
 		PondContext.context_at(Vector3(pond.x, 2.0, pond.y),
 			layout) != "water")
 
-	check("positive control: in water, either button fills the can",
-		PondContext.action_for("water", "Use").action == "fill_can"
-		and PondContext.action_for("water",
-			"Interact").action == "fill_can")
-	check("positive control: on the dock, Use fishes",
-		PondContext.action_for("dock", "Use").action == "fish_press")
+	check("positive control: in water, Interact fills the can",
+		PondContext.action_for("water", "Interact").action == "fill_can"
+		and PondContext.action_for("water", "Use").action == "fill_can")
+	check("positive control: on the dock, Interact fishes",
+		PondContext.action_for("dock", "Interact").action == "fish_press")
 	check("in water never fishes, dock never fills",
-		PondContext.action_for("water", "Use").action != "fish_press"
-		and PondContext.action_for("dock", "Use").action != "fill_can"
-		and PondContext.action_for("dock",
-			"Interact").action == "none")
+		PondContext.action_for("water", "Interact").action != "fish_press"
+		and PondContext.action_for("dock", "Interact").action != "fill_can")
 	check("shore does neither and says why",
 		PondContext.action_for("shore", "Use").action == "none"
 		and PondContext.action_for("shore", "Use").has("hint")
 		and PondContext.action_for("away", "Use").action == "none")
-	check("mid-cast buttons stay fishing wherever you drift",
-		PondContext.action_for("water", "Use", true).action
+	check("mid-cast Interact stays the timing tap wherever you drift",
+		PondContext.action_for("water", "Interact", true).action
 			== "fish_press"
 		and PondContext.action_for("away", "Interact",
-			true).action == "fish_cancel")
+			true).action == "fish_press")
 	check("prompts name the one thing each place does",
-		PondContext.prompt_for("water") == "Use: fill watering can"
+		PondContext.prompt_for("water") == "Interact: fill watering can"
 		and PondContext.prompt_for("water", true) == "Can full"
-		and PondContext.prompt_for("dock") == "Use: fish"
+		and PondContext.prompt_for("dock") == "Interact: fish"
 		and PondContext.prompt_for("away") == "")
 
 	print("failures: ", failures)

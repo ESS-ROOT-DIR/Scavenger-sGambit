@@ -31,10 +31,12 @@ const BUTTONS := {
 	"interact": {"label": "Shards", "radius": 48.0, "offset": Vector2(-110, -240)},
 	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-370, -240)},
 }
+## Farm: single center Interact (all use/interact), right
+## Bag + Crafting stacked. Matches touch_controls FARM_BUTTONS.
 const FARM_BUTTONS := {
-	"attack": {"label": "Use", "radius": 62.0, "offset": Vector2(-240, -110)},
-	"interact": {"label": "Interact", "radius": 48.0, "offset": Vector2(-110, -110)},
-	"craft": {"label": "Bag", "radius": 48.0, "offset": Vector2(-370, -110)},
+	"interact": {"label": "Interact", "radius": 62.0, "offset": Vector2(-240, -110)},
+	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
+	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
 }
 
 var preset := "default"

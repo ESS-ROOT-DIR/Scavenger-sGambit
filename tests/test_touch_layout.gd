@@ -76,15 +76,27 @@ func _init() -> void:
 		safe_lefty.buttons.jump)
 	layout.set_preset("default")
 
-	# Farm profile trio with shipped labels.
+	# Farm profile: single center Interact, right Bag + Crafting.
 	layout.set_profile("farm")
 	var farm: Dictionary = layout.layout(land)
-	check("farm profile Use Interact Bag",
+	check("farm profile center Interact right Bag Crafting",
 		farm.buttons.size() == 3
-		and farm.buttons.attack.label == "Use"
 		and farm.buttons.interact.label == "Interact"
-		and farm.buttons.craft.label == "Bag", farm.buttons)
+		and farm.buttons.bag.label == "Bag"
+		and farm.buttons.crafting.label == "Crafting"
+		and farm.buttons.interact.center.x < farm.buttons.bag.center.x
+		and farm.buttons.crafting.center.x == farm.buttons.bag.center.x
+		and farm.buttons.crafting.center.y < farm.buttons.bag.center.y
+		and farm.buttons.interact.radius > farm.buttons.bag.radius,
+		farm.buttons)
 	layout.set_profile("match")
+	var match_lay: Dictionary = layout.layout(land)
+	check("farm Interact is attack-size, Bag/Craft small",
+		farm.buttons.interact.radius == match_lay.buttons.attack.radius
+		and farm.buttons.interact.center == match_lay.buttons.attack.center
+		and farm.buttons.bag.radius == farm.buttons.crafting.radius
+		and farm.buttons.bag.radius < farm.buttons.interact.radius,
+		[farm.buttons, match_lay.buttons.attack])
 
 	# Positive control: no preset/profile/orientation overlaps
 	# the hotbar zone, and buttons never overlap each other.
