@@ -698,7 +698,7 @@ func _test_brain() -> void:
 	var shards_before: int = main._meta.shards
 	main._tick_run_loop(0.016)
 	main._tick_run_loop(0.016)
-	check("act clear latches once", main._meta.shards == shards_before + 10)
+	check("act clear latches once, grants 5 halved ceil", main._meta.shards == shards_before + 5)
 	main._show_class_select()
 	main._toggle_craft_panel()
 	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
