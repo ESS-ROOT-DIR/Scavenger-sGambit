@@ -27,7 +27,7 @@ const ADVANCE := {
 	"full": {"harvest": "empty"},
 }
 ## Half-grown clock: real seconds from half to full untouched.
-const HALF_GROW_SECONDS := 600
+const HALF_GROW_SECONDS := 24 * 3600  ## Micheal: 24 hours
 ## Each tend at half cuts this fraction of the whole clock.
 const TEND_CUT := 0.2
 const PLOT_SIZE := 1.4

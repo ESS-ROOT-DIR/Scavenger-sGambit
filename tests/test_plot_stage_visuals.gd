@@ -37,7 +37,7 @@ func _init() -> void:
 	check("clock starts at zero at half",
 		Plots.clock_progress(half_plot, 1000) == 0.0)
 	check("clock runs on real time",
-		absf(Plots.clock_progress(half_plot, 1000 + 300) - 0.5) < 0.001)
+		absf(Plots.clock_progress(half_plot, 1000 + 43200) - 0.5) < 0.001)
 	half_plot["tend_cuts"] = 2
 	check("each tend cuts 20 percent",
 		absf(Plots.clock_progress(half_plot, 1000) - 0.4) < 0.001)

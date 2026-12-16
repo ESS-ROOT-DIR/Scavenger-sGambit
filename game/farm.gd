@@ -19,7 +19,7 @@ var hoe: Node3D
 var tend_plot := -1
 var tend_t := 0.0
 var _clock_tick := 0.0
-const TEND_SECONDS := 2.4
+const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
 var touch
@@ -556,7 +556,7 @@ func _update_tend(delta: float) -> void:
 		return
 	tend_t += delta
 	hud_hoe.value = tend_t
-	var swing := sin(tend_t / TEND_SECONDS * PI * 4.0)
+	var swing := sin(tend_t * 2.5)
 	hoe.position = player.position + Vector3(0, 1.55, 0) \
 		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.55 \
 		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.38

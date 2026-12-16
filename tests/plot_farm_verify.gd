@@ -78,7 +78,7 @@ func _init() -> void:
 	var img := root.get_texture().get_image()
 	img.save_png("res://tests/shots/farm_redesign_tend.png")
 	print("FARM REDESIGN SHOT saved ", img.get_size())
-	farm._update_tend(2.0)
+	farm._update_tend(31.0)
 	check("tend completes to half, hoe away",
 		farm.meta.farm_plots[0].state == "half"
 		and farm.tend_plot == -1 and not farm.hoe.visible
@@ -89,13 +89,13 @@ func _init() -> void:
 		farm.meta.farm_plots[0])
 	for cut in 4:
 		farm._on_button("Use")
-		farm._update_tend(3.0)
+		farm._update_tend(31.0)
 	check("four tend cuts not yet full",
 		farm.meta.farm_plots[0].state == "half"
 		and int(farm.meta.farm_plots[0].get("tend_cuts", 0)) == 4,
 		farm.meta.farm_plots[0])
 	farm._on_button("Use")
-	farm._update_tend(3.0)
+	farm._update_tend(31.0)
 	check("fifth tend finishes clock to full",
 		farm.meta.farm_plots[0].state == "full",
 		farm.meta.farm_plots[0])
