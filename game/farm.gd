@@ -33,6 +33,10 @@ func tend_seconds() -> float:
 	return 25.0 if meta.hoe_tier >= 1 else TEND_SECONDS
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
+## Per-seed HUD icon: bag click swaps the icon up top.
+const SEED_ICONS := {"herb": "🌿", "swift_mint": "💨",
+	"frost_mint": "❄️", "gold_wheat": "🌾",
+	"ember_pepper": "🌶️", "shadow_cap": "🍄"}
 var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
@@ -521,7 +525,8 @@ func _build_ui() -> void:
 ## Top HUD: seed in hand with count, blue water bar, hoe timer.
 func _refresh_hud() -> void:
 	if hud_seed:
-		hud_seed.text = "🌱 %s seed in hand  ×%d" % [
+		hud_seed.text = "%s %s seed in hand  ×%d" % [
+			SEED_ICONS.get(hand_seed, "🌱"),
 			hand_seed.replace("_", " ").capitalize(), meta.seeds]
 	if hud_water:
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
@@ -972,7 +977,8 @@ func _show_bag() -> void:
 		var seed_b := Button.new()
 		seed_b.custom_minimum_size = Vector2(185, 74)
 		seed_b.add_theme_font_size_override("font_size", 20)
-		seed_b.text = "🌱 %s\nseeds ×%d%s" % [
+		seed_b.text = "%s %s\nseeds ×%d%s" % [
+			SEED_ICONS.get(kind, "🌱"),
 			kind.replace("_", " ").capitalize(), meta.seeds,
 			"  IN HAND" if kind == hand_seed else ""]
 		var picked: String = kind

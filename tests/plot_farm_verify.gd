@@ -227,11 +227,11 @@ func _init() -> void:
 	# Bag seed click swaps top HUD icon.
 	farm._show_bag()
 	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if "Gold wheat" in node.text:
+		if "Gold Wheat" in node.text:
 			node.pressed.emit()
 	check("bag click swaps HUD seed icon",
 		farm.hand_seed == "gold_wheat"
 		and "🌾" in farm.hud_seed.text
-		and "Gold wheat" in farm.hud_seed.text, farm.hud_seed.text)
+		and "Gold Wheat" in farm.hud_seed.text, farm.hud_seed.text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
