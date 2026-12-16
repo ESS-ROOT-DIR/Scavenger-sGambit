@@ -1,9 +1,43 @@
 extends Control
+## Main HUD settings scene (title + hub Settings buttons land
+## here). Hero SettingsUI for sliders/quality, Hero BindingsUI
+## for configurable key bindings, applied live through
+## game/input_compliance.gd. While bindings are open the
+## settings panel underneath is hidden: nothing outside the
+## open panel may be hit.
 const SettingsRes := preload("res://addons/save/settings.gd")
 const SettingsUI := preload("res://addons/save/settings_ui.gd")
+const ControlsPanel := preload("res://game/controls_panel.gd")
+const InputCompliance := preload("res://game/input_compliance.gd")
+
+var _ui: Control
+var _bindings_ui: Control
+var _bindings: Resource
+var _pad: RefCounted
+
 func _ready() -> void:
-	var ui = SettingsUI.new()
-	add_child(ui)
-	ui.bind(SettingsRes.new())
-	ui.closed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
-	ui.open()
+	_bindings = InputCompliance.load_bindings()
+	_pad = InputCompliance.load_pad()
+	InputCompliance.apply_all(_bindings, _pad)
+	_ui = SettingsUI.new()
+	add_child(_ui)
+	_ui.bind(SettingsRes.new())
+	_ui.closed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_ui.controls_requested.connect(_open_controls)
+	_bindings_ui = ControlsPanel.new()
+	add_child(_bindings_ui)
+	_bindings_ui.bind(_bindings, _pad)
+	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
+	_bindings_ui.closed.connect(_close_controls)
+	_ui.open()
+
+func _open_controls() -> void:
+	_ui.visible = false
+	_bindings_ui.open()
+
+func _close_controls() -> void:
+	# BindingsUI saves each rebind at once; apply so the new
+	# keys are live before the player leaves settings.
+	InputCompliance.apply_all(_bindings, _pad)
+	_ui.visible = true
+	_ui.open()

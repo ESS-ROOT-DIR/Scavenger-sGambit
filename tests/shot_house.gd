@@ -11,9 +11,13 @@ func _init() -> void:
 	var at: Vector2 = layout.hut_at()
 	print("HUT ", at, " pc acquired ", scene.farm_pc.acquired, " mode ", scene.farm_pc.mode)
 	scene._toggle_test_mode()
-	scene.player.position = Vector3(at.x + 0.6, 0.4, at.y - 0.4)
+	var visuals = load("res://game/farm_visuals.gd")
+	var yaw: float = visuals.facing_toward(at, Vector2.ZERO)
+	var local := Vector2(0.3, 1.9).rotated(yaw)
+	scene.player.position = Vector3(at.x + local.x, 0.4, at.y + local.y)
+	print("YAW ", yaw, " pc_rot ", scene.farm_pc.rotation.y)
 	scene.player.velocity = Vector3.ZERO
-	scene.cam_yaw = -0.75
+	scene.cam_yaw = yaw
 	scene.cam_dist = 7.0
 	for i in 40:
 		await process_frame

@@ -16,6 +16,8 @@ const Heightmap := preload("res://addons/heightmap/heightmap.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const Player := preload("res://game/player.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
+const InputCompliance := preload("res://game/input_compliance.gd")
+const ControlsPanel := preload("res://game/controls_panel.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
 const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
@@ -135,6 +137,9 @@ var _creatures: Array = []
 var _hotbar: Control
 var _player_weapon_node: Node3D
 var _q_was := false
+var _bindings: Resource
+var _pad: RefCounted
+var _bindings_ui: Control
 var _equipped: Resource
 var _player_health: Node
 var _player_attacker: Node3D
@@ -364,6 +369,15 @@ func _ready() -> void:
 	_sound.bank = bank
 	add_child(_sound)
 	_build_panel(layer)
+	_bindings_ui = ControlsPanel.new()
+	_bindings_ui.name = "BindingsUI"
+	_bindings_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(_bindings_ui)
+	_bindings_ui.bind(_bindings, _pad)
+	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
+	_bindings_ui.closed.connect(func() -> void:
+		InputCompliance.apply_all(_bindings, _pad)
+		_show_settings_panel())
 	_build_hotbar(layer)
 	_pause_btn = Button.new()
 	var pause_btn := _pause_btn
@@ -481,21 +495,14 @@ func _parse_args() -> void:
 		elif arg.begins_with("--act="):
 			act = clampi(int(arg.trim_prefix("--act=")) - 1, 0, RunConfig.ACTS.size() - 1)
 
+## Input compliance (PC/phone/console): Hero Bindings (ESDF
+## primary, WASD/arrows fallback where free) + GamepadLayout pad
+## + mouse, mapped onto InputMap by game/input_compliance.gd.
+## Rebind in Settings > Controls; applied live on close.
 func _ensure_input_actions() -> void:
-	var keys := {
-		"move_forward": [KEY_E, KEY_W, KEY_UP], "move_back": [KEY_D, KEY_S, KEY_DOWN],
-		"move_left": [KEY_S, KEY_A, KEY_LEFT], "move_right": [KEY_F, KEY_RIGHT],
-		"jump": [KEY_SPACE], "dash": [KEY_SHIFT],
-		"interact": [KEY_G], "craft": [KEY_C], "attack": [KEY_R],
-	}
-	for action in keys:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		for key in keys[action]:
-			var event := InputEventKey.new()
-			event.physical_keycode = key
-			if not InputMap.action_has_event(action, event):
-				InputMap.action_add_event(action, event)
+	_bindings = InputCompliance.load_bindings()
+	_pad = InputCompliance.load_pad()
+	InputCompliance.apply_all(_bindings, _pad)
 
 ## Build one act: terrain from the derived seed, spawn ring pads,
 ## shrine pad at center, rivals on their pads, seeded scatter.
@@ -1143,7 +1150,7 @@ func _process(delta: float) -> void:
 	if _hud:
 		_hud.visible = _started or _farm_mode
 	if _touch:
-		_touch.visible = _started or _farm_mode
+		_touch.visible = (_started or _farm_mode) and InputCompliance.gameplay_allowed(want_paused, _bindings_ui != null and _bindings_ui.visible)
 	if _world:
 		_world.visible = _started
 	if _minimap:
@@ -1157,6 +1164,9 @@ func _process(delta: float) -> void:
 	if _dash_bar:
 		_dash_bar.visible = _started
 	Textures.poll_async()
+	if Input.is_action_just_pressed("pause") and _started and not (_bindings_ui != null and _bindings_ui.visible):
+		_toggle_pause_panel()
+		want_paused = _panel != null and _panel.visible
 	if want_paused:
 		# Camera only. Character does not spin, time does not flow:
 		# facing snaps to the look direction once, on unpause.
@@ -1189,6 +1199,13 @@ func _process(delta: float) -> void:
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
 	# Stick y is down-screen; move_input y is forward.
 	input += Vector2(_touch.stick.x, -_touch.stick.y)
+	# Console look: right stick through the pad deadzone curve.
+	if _pad:
+		var look: Vector2 = _pad.look_vector(Vector2(
+			Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
+			Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)))
+		_cam_yaw -= look.x * delta * 2.4
+		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
 	_player.move_input = input.limit_length(1.0) if (_started or _farm_mode) and not _run_over else Vector2.ZERO
 	# Joystick turns the camera: it swings in behind where you run,
 	# so attacking and turning never fight for the same thumb.
@@ -1220,15 +1237,21 @@ func _process(delta: float) -> void:
 		_toggle_craft_panel()
 	if Input.is_action_just_pressed("interact"):
 		_toggle_use_panel()
-	if Input.is_key_pressed(KEY_Q) and not _q_was:
+	if Input.is_action_just_pressed("hotbar_cycle") or Input.is_action_just_pressed("hotbar_prev"):
 		_cycle_weapon()
 		_refresh_player_weapon()
 		_refresh_hotbar()
 		_show_toast("Weapon: %s" % _best_weapon().title)
-	_q_was = Input.is_key_pressed(KEY_Q)
-	if Input.is_key_pressed(KEY_G) and not bool(get_meta("g_was", false)):
+	if Input.is_action_just_pressed("bag"):
+		_toggle_bag_panel()
+	if Input.is_action_just_pressed("skills"):
+		_toggle_skill_panel()
+	if Input.is_action_just_pressed("shards"):
+		_toggle_use_panel()
+	# Dev toggle moved off G: G is interact, both fired together.
+	if OS.is_debug_build() and Input.is_key_pressed(KEY_F9) and not bool(get_meta("g_was", false)):
 		_toggle_dev_mode()
-	set_meta("g_was", Input.is_key_pressed(KEY_G))
+	set_meta("g_was", Input.is_key_pressed(KEY_F9))
 	if OS.is_debug_build():
 		for i in RunConfig.ACTS.size():
 			if Input.is_key_pressed(KEY_1 + i) and act != i:
@@ -1257,6 +1280,8 @@ func _update_camera(shake_offset: Vector3) -> void:
 	_camera.look_at(target)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not InputCompliance.gameplay_allowed(_panel != null and _panel.visible, _bindings_ui != null and _bindings_ui.visible):
+		return
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_cam_yaw -= event.relative.x * 0.0025
 		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
@@ -1622,6 +1647,7 @@ func _show_settings_panel() -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
 		_show_settings_panel())
+	_panel_button("Controls / Key Bindings", true, func() -> void: _bindings_ui.open())
 	_panel_button("Back", true, _toggle_pause_panel)
 
 func _build_homestead() -> void:

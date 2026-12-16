@@ -1,12 +1,12 @@
 {
- "root": ".",
- "file_count": 371,
+ "root": "/home/hatch/workspace/scavengers-gambit",
+ "file_count": 408,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 16047,
-   "bytes": 468729
+   "lines": 17695,
+   "bytes": 513305
   },
   {
    "path": "INDEX.md",
@@ -73,15 +73,17 @@
   {
    "path": "docs/BUBBLE_TRAPPERS.md",
    "kind": "md",
-   "lines": 139,
-   "bytes": 6020,
+   "lines": 174,
+   "bytes": 7610,
    "headings": [
     "Bubble Trappers + first playable wave",
     "The game",
     "Multiplayer design",
     "First playable wave",
     "Still open",
-    "Farm house PC"
+    "Farm house PC",
+    "Flagship scene",
+    "ESS ROOT boot ident + DOS check"
    ],
    "doc": "Priority cartridge, built first. Local only, no push."
   },
@@ -609,7 +611,7 @@
    "path": "game/arcade_touch.gd",
    "kind": "gd",
    "lines": 112,
-   "bytes": 3462,
+   "bytes": 3474,
    "functions": [
     {
      "name": "_ready",
@@ -1397,6 +1399,161 @@
    "doc": "Bubble Trappers: single-screen co-op platformer, the priority cartridge. Pure deterministic sim implementing the arcade_session contract (descriptor / new_game / tick / presentation). No scene, no bodies: state is plain data, snapshot() is JSON-safe, so the host can broadcast it and clients send input frames only (docs/BUBBLE_TRAPPERS.md).  Loop: blow bubbles, trap critters, pop the bubble before they escape angry, eat the fruit that drops, clear the room. 1-2 players local or online, optional AI partner. Downed players float in a rescue bubble; a partner touch revives, the timer running out costs a life. Platforms are one-way: jump up through, land on top. Rects are [x, y, w, h] pixels. Enemies: [x, y, kind]."
   },
   {
+   "path": "game/bubble_trappers_scene.gd",
+   "kind": "gd",
+   "lines": 519,
+   "bytes": 17604,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 57,
+     "args": ""
+    },
+    {
+     "name": "_round_texture",
+     "line": 76,
+     "args": "kind: String",
+     "doc": "Circular-masked copy of a procedural texture so bodies read round, not square-cornered."
+    },
+    {
+     "name": "start",
+     "line": 91,
+     "args": "p_players: int, p_ai: bool, p_seed: int"
+    },
+    {
+     "name": "state",
+     "line": 106,
+     "args": ""
+    },
+    {
+     "name": "demo_stage",
+     "line": 111,
+     "args": "",
+     "doc": "Deterministic staged moment for screenshots and pins: both trappers, a trapped critter mid-chain, fruit out."
+    },
+    {
+     "name": "_spawn_burst",
+     "line": 144,
+     "args": "at: Vector2, color: Color, count: int"
+    },
+    {
+     "name": "_handle_events",
+     "line": 152,
+     "args": "events: Array"
+    },
+    {
+     "name": "step",
+     "line": 182,
+     "args": "frames: Array, dt: float",
+     "doc": "One deterministic step; physics calls it, pins call it."
+    },
+    {
+     "name": "toggle_pause",
+     "line": 195,
+     "args": ""
+    },
+    {
+     "name": "_physics_process",
+     "line": 202,
+     "args": "delta: float"
+    },
+    {
+     "name": "_gamepad_raw",
+     "line": 226,
+     "args": ""
+    },
+    {
+     "name": "_merge",
+     "line": 240,
+     "args": "a: Dictionary, b: Dictionary"
+    },
+    {
+     "name": "_p2_frame",
+     "line": 253,
+     "args": ""
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 267,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_origin_scale",
+     "line": 273,
+     "args": ""
+    },
+    {
+     "name": "_palette",
+     "line": 279,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 283,
+     "args": ""
+    },
+    {
+     "name": "_draw_hud",
+     "line": 381,
+     "args": "view: Vector2, s: float"
+    },
+    {
+     "name": "_draw_player",
+     "line": 407,
+     "args": "at: Vector2, s: float, p: Dictionary"
+    },
+    {
+     "name": "_draw_enemy",
+     "line": 460,
+     "args": "at: Vector2, s: float, e: Dictionary"
+    },
+    {
+     "name": "_draw_bubble",
+     "line": 493,
+     "args": "at: Vector2, s: float, b: Dictionary"
+    },
+    {
+     "name": "_draw_fruit",
+     "line": 509,
+     "args": "at: Vector2, s: float"
+    }
+   ],
+   "signals": [
+    "back_requested",
+    "game_finished"
+   ],
+   "consts": [
+    "Bubble",
+    "Session",
+    "ArcadeInput",
+    "Bindings",
+    "Touch",
+    "Textures",
+    "BOARD",
+    "PALETTES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://addons/skins/textures.gd",
+    "res://game/arcade_input.gd",
+    "res://game/arcade_session.gd",
+    "res://game/arcade_touch.gd",
+    "res://game/bubble_trappers.gd"
+   ],
+   "extends": "Node2D",
+   "doc": "Bubble Trappers flagship scene: textured presentation over the pure sim. Procedural textures from addons/skins/textures.gd (brick platforms, scale/fur critters, plank floor), gradient night-garden backdrop, particles on pop/trap/fruit, full HUD, pause and game over overlays. Controls complete: P1 ESDF through bindings, P2 arrows + comma/period, touch d-pad left / SELECT-START bottom middle / A-B right, gamepad stick + buttons, START or SELECT pauses, BACK/Esc leaves. Sim stays authoritative; this node draws and gathers."
+  },
+  {
+   "path": "game/bubble_trappers_scene.tscn",
+   "kind": "tscn",
+   "lines": 6,
+   "bytes": 183,
+   "refs": [
+    "res://game/bubble_trappers_scene.gd"
+   ]
+  },
+  {
    "path": "game/camera_framing.gd",
    "kind": "gd",
    "lines": 151,
@@ -1477,6 +1634,104 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Interior camera framing, pure: no nodes, no rendering. Micheal's ask: entering a building zooms to inside, anywhere in the game including farm. The scene feeds player position and building bounds as data; this derives target zoom, pitch, target height, and roof fade, smoothed by tick(delta), and the scene applies the outcome. The existing ray pull-in in main/farm stays as the collision backstop under this.  Shipped camera values it respects: outdoor distance default 6 clamped 6..30, pitch default 0.55 clamped 0.08..1.35, drag 0.0025 rad/px scaled by settings camera_sensitivity. Reduced motion cuts the transition instead of animating it.  Hysteresis: enter the moment the player is inside bounds, exit only once they are EXIT_MARGIN beyond bounds, so standing in a doorway never flickers the framing. Read settings_state values read-only (duck-typed get_value), or pass a plain dict of the same keys."
+  },
+  {
+   "path": "game/cartridge_saves.gd",
+   "kind": "gd",
+   "lines": 274,
+   "bytes": 9254,
+   "functions": [
+    {
+     "name": "known_ids",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "is_known",
+     "line": 33,
+     "args": "id: String"
+    },
+    {
+     "name": "title_of",
+     "line": 36,
+     "args": "id: String"
+    },
+    {
+     "name": "new_state",
+     "line": 43,
+     "args": ""
+    },
+    {
+     "name": "clean_label",
+     "line": 46,
+     "args": "raw: String"
+    },
+    {
+     "name": "_slots",
+     "line": 53,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "_clean_data",
+     "line": 66,
+     "args": "raw: Variant"
+    },
+    {
+     "name": "filled_count",
+     "line": 166,
+     "args": "state: Dictionary, id: String"
+    },
+    {
+     "name": "_dos_name",
+     "line": 169,
+     "args": "title: String"
+    },
+    {
+     "name": "_clock",
+     "line": 178,
+     "args": "playtime: float"
+    },
+    {
+     "name": "slot_rows",
+     "line": 185,
+     "args": "state: Dictionary, id: String",
+     "doc": "DOS-formatted slot rows as data for the terminal, one row per slot in order. Empty slots read EMPTY, never a fake 0% save."
+    },
+    {
+     "name": "card_rows",
+     "line": 213,
+     "args": "state: Dictionary, ids: Array",
+     "doc": "One DOS row per cartridge summarizing its card, for the terminal list: filled slots out of 3, best progress."
+    },
+    {
+     "name": "serialize",
+     "line": 233,
+     "args": "state: Dictionary"
+    },
+    {
+     "name": "clean",
+     "line": 241,
+     "args": "raw: Variant",
+     "doc": "Tamper clamping: unknown cart ids dropped, slot indices 0..2 only, label/playtime/progress/day clamped, data plain-shaped and key-capped. A slot that cleans to nothing recognizable still keeps its clamped fields; emptiness is absence, never a stored marker."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Cartridges",
+    "Catalog",
+    "SLOTS",
+    "LABEL_LEN",
+    "MAX_PLAYTIME",
+    "MAX_DATA_KEYS",
+    "MAX_DAY"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_catalog.gd",
+    "res://game/cartridges.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Cartridge memory-card saves. Pure caller-applies module over arcade_catalog + cartridges: single-source ids, a save can only land on a known cartridge, unknown ids drop everywhere including clean() on a tampered card.  Per cartridge: 3 slots. A slot is either EMPTY (no entry at all, reads empty, never zero-progress) or filled: {\"label\", \"playtime\", \"progress\", \"updated_day\", \"data\"} where data is the game's own plain save dict, carried opaque and size-capped. save/load/delete return outcomes; the caller applies them (DOS flash, scene swap, disk write via serialize())."
   },
   {
    "path": "game/cartridge_scores.gd",
@@ -1616,6 +1871,74 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Collectible 2D cartridges for the in-game PC (locked design, docs/RIVAL_FARMS.md 2026-12-15: \"Cartridges home PC collect/trade mini games\"). Pure caller-applies module: catalog as data, collection state, duplicate trade-later flag (no trading logic yet), seeded deterministic drop rolls.  Flagged plainly: the locked doc is one line. Titles below are provisional data for schema/Micheal to rename; the structure (rarity, source gating, duplicates) is the locked part. Sources: shrine drops common/rare, rival gifts reach epic, season rewards reach legendary. A source can never roll above its rarity ceiling \u2014 gated cartridges stay gated. Rarity weights per source, index matches RARITIES. Zero means the source cannot reach that rarity at all."
+  },
+  {
+   "path": "game/controls_panel.gd",
+   "kind": "gd",
+   "lines": 99,
+   "bytes": 3080,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 25,
+     "args": ""
+    },
+    {
+     "name": "bind",
+     "line": 60,
+     "args": "bindings: Resource, pad: RefCounted"
+    },
+    {
+     "name": "open",
+     "line": 64,
+     "args": ""
+    },
+    {
+     "name": "close",
+     "line": 68,
+     "args": ""
+    },
+    {
+     "name": "show_tab",
+     "line": 74,
+     "args": "tab: String"
+    },
+    {
+     "name": "current_tab",
+     "line": 85,
+     "args": ""
+    },
+    {
+     "name": "gamepad_ui",
+     "line": 88,
+     "args": ""
+    },
+    {
+     "name": "keyboard_ui",
+     "line": 91,
+     "args": ""
+    },
+    {
+     "name": "_on_panel_closed",
+     "line": 94,
+     "args": ""
+    }
+   ],
+   "signals": [
+    "closed",
+    "changed"
+   ],
+   "consts": [
+    "BindingsUI",
+    "GamepadBindingsUI"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings_ui.gd",
+    "res://game/gamepad_bindings_ui.gd"
+   ],
+   "extends": "Control",
+   "doc": "The Controls surface: Hero BindingsUI (keyboard, ESDF primary) and GamepadBindingsUI (pad remap) behind two tabs, one open()/close() for both settings surfaces (title/hub settings scene and the in-match HUD settings panel). bind(bindings, pad). Keyboard rebinds save inside BindingsUI; pad changes emit changed. Either way the caller re-applies InputCompliance.apply_all on changed and closed, so new bindings are live before the player leaves settings. Only one tab is visible at a time; nothing underneath the open panel may be hit."
   },
   {
    "path": "game/creature.gd",
@@ -1804,151 +2127,228 @@
    "doc": "Difficulty Diablo gates (Micheal, 2026-12-15): Normal -> Hard -> Hell -> Nightmare. Beat the previous difficulty to unlock the next. Locked tiers show locked in settings, never selectable. Scaling is match-only: enemy stats, rewards, XP. The farm never reflects difficulty \u2014 no farm multiplier exists here on purpose.  AUDIT vs shipped code, plainly: meta.gd today orders tiers [Normal, Hard, Nightmare, Hell] and gates them on Act 2 clear / any victory / Act 3 on Nightmare. The Diablo order swaps Hell and Nightmare and gates on beating the previous tier. Existing saves store difficulty as an index, so index 2 means Nightmare in old saves and Hell in new ones: old_to_new() remaps by name, and wiring MUST run it once on load or veteran saves silently change difficulty. XP is not difficulty-scaled in main.gd today (_gain_xp flat); xp_mult is a new axis. Enemy/reward numbers single-source from meta.gd formulas. Scaling at a tier. scope is always \"match\": farm, fishing, mailbox, and rival farms read none of this."
   },
   {
+   "path": "game/ess_root_boot.gd",
+   "kind": "gd",
+   "lines": 186,
+   "bytes": 5669,
+   "functions": [
+    {
+     "name": "phase_at",
+     "line": 23,
+     "args": "t: float",
+     "doc": "Pure timeline: grow 0-0.9, letters 0.7-1.5, shine 1.4-2.0, hold, fade 2.25-2.6."
+    },
+    {
+     "name": "chime_wav",
+     "line": 34,
+     "args": "",
+     "doc": "Original chime: root-deep swell, then a bright four-note rise (E G B E), soft decay. Generated PCM."
+    },
+    {
+     "name": "_ready",
+     "line": 66,
+     "args": ""
+    },
+    {
+     "name": "play",
+     "line": 73,
+     "args": ""
+    },
+    {
+     "name": "stage",
+     "line": 83,
+     "args": "t: float",
+     "doc": "Stage an exact moment (screenshots, pins)."
+    },
+    {
+     "name": "skip",
+     "line": 89,
+     "args": ""
+    },
+    {
+     "name": "_finish",
+     "line": 93,
+     "args": ""
+    },
+    {
+     "name": "_process",
+     "line": 100,
+     "args": "delta: float"
+    },
+    {
+     "name": "_gui_input",
+     "line": 109,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_unhandled_input",
+     "line": 114,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_draw",
+     "line": 119,
+     "args": ""
+    }
+   ],
+   "signals": [
+    "finished"
+   ],
+   "consts": [
+    "DURATION",
+    "SAMPLE_RATE"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "ESS ROOT boot logo: original loading ident before every cartridge game, in the spirit of a console boot screen. A root system grows under a ring, ESS ROOT letters rise, a shine sweeps, a procedural chime plays (generated AudioStreamWAV, no audio files), then finished emits and the caller launches the game. Any key/tap skips.  Timeline is a pure function of t (phase_at), so pins and screenshots stage exact moments. Pure timeline: grow 0-0.9, letters 0.7-1.5, shine 1.4-2.0, hold, fade 2.25-2.6."
+  },
+  {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 674,
-   "bytes": 24782,
+   "lines": 692,
+   "bytes": 25720,
    "functions": [
     {
      "name": "_ready",
-     "line": 41,
+     "line": 43,
      "args": ""
     },
     {
      "name": "_build_sky",
-     "line": 67,
+     "line": 70,
      "args": "hour: float"
     },
     {
      "name": "_build_world",
-     "line": 85,
+     "line": 88,
      "args": ""
     },
     {
      "name": "_build_bounds",
-     "line": 108,
+     "line": 111,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 121,
+     "line": 124,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 140,
+     "line": 143,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 152,
+     "line": 158,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 169,
+     "line": 175,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 183,
+     "line": 187,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_fence_run",
-     "line": 197,
+     "line": 201,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 214,
+     "line": 218,
      "args": ""
     },
     {
      "name": "_build_dressing",
-     "line": 223,
+     "line": 227,
      "args": "",
      "doc": "Sexy farm dressing: grass tufts, flowers, bushes, path stones, extra trees round the rim. Seeded, keepouts respected by hand."
     },
     {
      "name": "_tree",
-     "line": 297,
+     "line": 301,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 329,
+     "line": 333,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 351,
+     "line": 355,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 372,
+     "line": 376,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 382,
+     "line": 386,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 391,
+     "line": 395,
      "args": ""
     },
     {
      "name": "_refresh_slots",
-     "line": 432,
+     "line": 436,
      "args": "",
      "doc": "Seed/Water/Meal hotbar: coloured, counted, selected glows."
     },
     {
      "name": "_toggle_test_mode",
-     "line": 464,
+     "line": 468,
      "args": "",
      "doc": "PC visible/acquired test mode: gold ring + label over the PC, resources acquired (seeds/water/meals/bait full), daylight."
     },
     {
      "name": "_process",
-     "line": 510,
+     "line": 516,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 540,
+     "line": 553,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 553,
+     "line": 566,
      "args": "t: String"
     },
     {
      "name": "_refresh_crops",
-     "line": 559,
+     "line": 571,
      "args": "",
-     "doc": "Beds always show. A crop is built only when its stage changes: empty plots show bare bed, tilled shows the seeded mound, growing and ready read the stage from the plot and the clock."
+     "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes."
     },
     {
      "name": "_nearest_plot",
-     "line": 583,
+     "line": 585,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 593,
+     "line": 595,
      "args": "kind: String"
     },
     {
      "name": "_show_bag",
-     "line": 653,
+     "line": 671,
      "args": ""
     }
    ],
@@ -1957,6 +2357,7 @@
     "FarmWeather",
     "FarmLayout",
     "FarmVisuals",
+    "PlotStages",
     "Mailbox",
     "FarmInterior",
     "FarmPc",
@@ -1974,6 +2375,7 @@
     "res://game/mailbox.gd",
     "res://game/meta.gd",
     "res://game/player.gd",
+    "res://game/plot_stage_visuals.gd",
     "res://game/touch_controls.gd"
    ],
    "extends": "Node3D",
@@ -2209,8 +2611,8 @@
   {
    "path": "game/farm_interior_visuals.gd",
    "kind": "gd",
-   "lines": 277,
-   "bytes": 11499,
+   "lines": 280,
+   "bytes": 11672,
    "functions": [
     {
      "name": "normalize_pc_state",
@@ -2256,33 +2658,33 @@
     },
     {
      "name": "animate",
-     "line": 97,
+     "line": 100,
      "args": "refs: Dictionary, t: float",
      "doc": "Lamp flicker and PC screen glow. Deterministic in t; safe in the empty-slot state (screen is null, lamp still flickers)."
     },
     {
      "name": "_shell",
-     "line": 110,
+     "line": 113,
      "args": "root: Node3D, phase: String"
     },
     {
      "name": "_bed",
-     "line": 139,
+     "line": 142,
      "args": "root: Node3D"
     },
     {
      "name": "_table",
-     "line": 158,
+     "line": 161,
      "args": "root: Node3D, refs: Dictionary"
     },
     {
      "name": "_shelf",
-     "line": 188,
+     "line": 191,
      "args": "root: Node3D"
     },
     {
      "name": "_pc_desk",
-     "line": 216,
+     "line": 219,
      "args": "root: Node3D, refs: Dictionary, pc_state: String"
     }
    ],
@@ -2447,76 +2849,87 @@
   {
    "path": "game/farm_pc.gd",
    "kind": "gd",
-   "lines": 247,
-   "bytes": 7501,
+   "lines": 365,
+   "bytes": 11308,
    "functions": [
     {
      "name": "_make_screen_green",
-     "line": 97,
+     "line": 146,
      "args": "",
      "doc": "The installed screen glows DOS green now, not blue."
     },
     {
      "name": "_build_overlays",
-     "line": 108,
+     "line": 157,
      "args": ""
     },
     {
      "name": "_apply_acquired",
-     "line": 131,
+     "line": 196,
      "args": "",
      "doc": "Hidden until acquired: no prompt, no interact, and the interactable leaves the group so farm scans skip it."
     },
     {
      "name": "acquire",
-     "line": 142,
+     "line": 211,
      "args": "",
      "doc": "The gift lands: swap the ghost slot for the real PC."
     },
     {
      "name": "open_terminal",
-     "line": 155,
+     "line": 224,
      "args": ""
     },
     {
      "name": "launch_game",
-     "line": 163,
-     "args": "game_id: String"
+     "line": 233,
+     "args": "game_id: String",
+     "doc": "Every cartridge boots through the ESS ROOT ident first."
+    },
+    {
+     "name": "_on_boot_finished",
+     "line": 239,
+     "args": ""
     },
     {
      "name": "back",
-     "line": 173,
+     "line": 250,
      "args": "",
      "doc": "BACK chain: game -> terminal -> farm."
     },
     {
      "name": "_on_terminal_closed",
-     "line": 184,
+     "line": 261,
      "args": ""
     },
     {
+     "name": "_process",
+     "line": 270,
+     "args": "_delta: float"
+    },
+    {
      "name": "_physics_process",
-     "line": 191,
+     "line": 292,
      "args": "delta: float"
     },
     {
      "name": "_merge",
-     "line": 202,
+     "line": 303,
      "args": "a: Dictionary, b: Dictionary"
     },
     {
      "name": "_p2_frame",
-     "line": 215,
+     "line": 316,
      "args": ""
     },
     {
      "name": "_unhandled_input",
-     "line": 229,
+     "line": 330,
      "args": "event: InputEvent"
     },
     {
      "name": "_ready",
-     "line": 241,
+     "line": 359,
      "args": ""
     }
    ],
@@ -2534,6 +2947,7 @@
     "Touch",
     "ArcadeInput",
     "Bindings",
+    "Boot",
     "DESK"
    ],
    "exports": [],
@@ -2543,6 +2957,7 @@
     "res://game/arcade_input.gd",
     "res://game/arcade_runner.gd",
     "res://game/arcade_touch.gd",
+    "res://game/ess_root_boot.gd",
     "res://game/farm_interior_visuals.gd",
     "res://game/pc_terminal_ui.gd"
    ],
@@ -3461,6 +3876,80 @@
    "doc": "Fishing rules as pure functions: the pond table, bite windows, cast quality, the catch roll, and the hook window. No nodes, no clock, no match state. Callers pass the farm phase and an RNG, so a save plus its inputs always reproduce the same catch. Fixed order. Iteration order is part of determinism: never sort it. bite: any | day | dusk | night. The farm has no dawn phase, so the Catfish window is dusk only. Cast timing error, in milliseconds off the centre of the bar. Farm clock: real time of day. Match phases never feed the pond."
   },
   {
+   "path": "game/fishing_bait.gd",
+   "kind": "gd",
+   "lines": 159,
+   "bytes": 5735,
+   "functions": [
+    {
+     "name": "bait_ok",
+     "line": 38,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "attraction",
+     "line": 45,
+     "args": "bait_id: String, fish_id: String",
+     "doc": "Attraction multiplier on a species' pond weight. Unknown bait or species falls back plainly to 1.0, never to a bonus. Wrong bait does not help: bread does nothing for koi, and a koi lure halves the commons it is not meant for."
+    },
+    {
+     "name": "bite_wait_mult",
+     "line": 56,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "stock_count",
+     "line": 95,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "add",
+     "line": 98,
+     "args": "bait_id: String, count: int = 1"
+    },
+    {
+     "name": "consume",
+     "line": 109,
+     "args": "bait_id: String",
+     "doc": "Consume one bait for a cast. Refuses at zero; stock never goes negative. Outcome says what remains so the pond can warn on the last bait before it is gone."
+    },
+    {
+     "name": "shop_rows",
+     "line": 121,
+     "args": "",
+     "doc": "Shop rows as data, bait order, with the species each bait is actually for derived from the attraction table."
+    },
+    {
+     "name": "serialize",
+     "line": 144,
+     "args": ""
+    },
+    {
+     "name": "apply_parsed",
+     "line": 147,
+     "args": "raw: Variant"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "VERSION",
+    "STOCK_CAP",
+    "ORDER",
+    "BAITS",
+    "KOI_LURE_KOI_MULT",
+    "KOI_LURE_COMMON_MULT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Fishing bait system: kinds, per-species attraction, stock consume outcomes, shop rows as data. Pure caller-applies module: no nodes, no clock, no meta. The pond asks what a bait does, consumes through here, and persists serialize() in meta later.  Existing baits delegate to fishing_gear.gd so attraction cannot drift from the cast roll: worm is base, bread is the gear table's crumb under its kitchen name, glow grub is gear's glow grub. Koi lure is the new kind: it exists for one fish and actively puts the commons off. Species and rarity single-sourced from fishing.gd, pinned in tests/test_fishing_bait.gd. gear_id maps a bait onto the gear table where one exists. price_embers is the shop price in fishing currency."
+  },
+  {
    "path": "game/fishing_gear.gd",
    "kind": "gd",
    "lines": 190,
@@ -3534,6 +4023,127 @@
    ],
    "extends": "RefCounted",
    "doc": "Rod and bait tier tables as pure functions. No nodes, no clock, no meta: the caller owns ownership, stock, and saving, this file only answers what a rod or bait does to a cast.  Compatibility contract: base gear (Twig rod, Worm bait) changes nothing. Gear.pick_fish with worm bait and no pity reproduces Fishing.pick_fish roll for roll for the same seed, hook windows and cast quality match fishing.gd exactly. Pinned in tests/test_fishing_gear.gd so the tables cannot drift. Fixed order. Iteration order is part of determinism: never sort it. koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap: it only rolls on an Ironwood rod with a perfect cast. weight_mult applies per species through weight_mult(): crumb favours commons, glow grub favours the night and trophy fish. Sources: worm from plot harvests, crumb crafted from herbs, glow grub crafted from eels. Tier odds inside a koi catch, before rod cap renormalises them. Embers are fishing-only currency; a perfect cast doubles payout, which keeps base Twig/Cinder at the session's original 5 / 10."
+  },
+  {
+   "path": "game/fishing_pond_adapter.gd",
+   "kind": "gd",
+   "lines": 213,
+   "bytes": 7813,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 38,
+     "args": "seed_value: int = 1, saved: Dictionary = {}",
+     "doc": "saved: {casts_since_koi, bait_stock, fish_log} fragments from meta, any may be missing. Negative stock clamps on the way in."
+    },
+    {
+     "name": "state",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "casts_since_koi",
+     "line": 53,
+     "args": ""
+    },
+    {
+     "name": "pity_active",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "bait_count",
+     "line": 59,
+     "args": "bait_id: String = \"\""
+    },
+    {
+     "name": "select_bait",
+     "line": 63,
+     "args": "bait_id: String"
+    },
+    {
+     "name": "select_rod",
+     "line": 69,
+     "args": "next_rod: String"
+    },
+    {
+     "name": "koi_odds",
+     "line": 76,
+     "args": "phase: String, quality: String = \"good\"",
+     "doc": "Koi odds right now for the selected bait, pity included."
+    },
+    {
+     "name": "press_use",
+     "line": 87,
+     "args": "phase: String",
+     "doc": "The Use button at the pond. Idle starts a cast, sweeping locks it, waiting scares the fish free, bite hooks. One call for all."
+    },
+    {
+     "name": "tick",
+     "line": 93,
+     "args": "delta_ms: float",
+     "doc": "Per-frame advance. Bite arrival and hook expiry come back here."
+    },
+    {
+     "name": "cancel",
+     "line": 97,
+     "args": "",
+     "doc": "Interact / walk away. Free before the bite, bait once on it."
+    },
+    {
+     "name": "fill_can",
+     "line": 103,
+     "args": "",
+     "doc": "Filling the watering can. Explicitly not fishing: no bait spent, no cast started, no fish. The pond branch applies the water and stops."
+    },
+    {
+     "name": "_start_cast",
+     "line": 108,
+     "args": "phase: String"
+    },
+    {
+     "name": "_enrich",
+     "line": 131,
+     "args": "event: Dictionary",
+     "doc": "Turn a session event into a pond outcome: charge bait once, record the log entry, name the fish, write the message."
+    },
+    {
+     "name": "_caught_message",
+     "line": 171,
+     "args": "outcome: Dictionary"
+    },
+    {
+     "name": "_repick_for_lure",
+     "line": 185,
+     "args": "outcome: Dictionary",
+     "doc": "Koi lure attraction lives in fishing_bait.gd, past the gear table, so the bite species re-picks through it with pity."
+    },
+    {
+     "name": "serialize",
+     "line": 208,
+     "args": "",
+     "doc": "Fragments meta persists between visits."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "Session",
+    "Bait",
+    "FishLog",
+    "VERSION"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fish_log.gd",
+    "res://game/fishing.gd",
+    "res://game/fishing_bait.gd",
+    "res://game/fishing_gear.gd",
+    "res://game/fishing_session.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Pond adapter: fishing ready to wire in one call. Wraps the session state machine, gear tables, bait stock, and fish log behind three pond calls (press_use, tick, cancel) that return plain outcome dictionaries the pond branch applies verbatim: message to say, bait stock after, embers gained, fish to stock, pity counter to save. No nodes, no clock, no meta.  Bait law, learned the hard way: bait is spent once per resolved cast, never per can fill, and stock can never go negative. fill_can() is an explicit no-bait outcome so the pond branch cannot fall through into a catch again.  Species and bait ids single-sourced from fishing.gd, fishing_gear.gd, and fishing_bait.gd. Bread maps onto the gear table's crumb; koi lure re-picks the bite species through the bait attraction table because the gear table predates it. Pinned in tests/test_fishing_pond_adapter.gd. saved: {casts_since_koi, bait_stock, fish_log} fragments from meta, any may be missing. Negative stock clamps on the way in."
   },
   {
    "path": "game/fishing_session.gd",
@@ -3836,6 +4446,121 @@
    "doc": "Gambit portal decision: Extract vs Push presentation and outcome, pure and caller-applies. Every number comes from gambit.gd (extract_value, push_value, DEATH_LOSS, push_breakeven_survival) \u2014 no formula is restated here, so the panel can never promise a number the state machine won't pay.  Known duplication, flagged: gambit.gd reward_mult duplicates meta.gd's difficulty reward formula. This module never calls either; portal numbers are pile arithmetic only, so the duplication does not touch the decision. Whoever wires earning picks one reward source. Presentation data for the portal panel. context: {\"act\": int (0-based), \"acts_total\": int} Final act portal is the victory door: Push is disabled, Extract is the win. An empty pile still offers Push (interest on zero is zero, said plainly) because advancing is the point. Apply the player's choice through gambit.gd and return the outcome the scene acts on. Unknown or disabled choices change nothing and say so. Extract ends the run; Push advances."
   },
   {
+   "path": "game/gamepad_bindings_ui.gd",
+   "kind": "gd",
+   "lines": 276,
+   "bytes": 8521,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 39,
+     "args": ""
+    },
+    {
+     "name": "bind",
+     "line": 111,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "open",
+     "line": 115,
+     "args": ""
+    },
+    {
+     "name": "close",
+     "line": 119,
+     "args": ""
+    },
+    {
+     "name": "waiting_action",
+     "line": 125,
+     "args": ""
+    },
+    {
+     "name": "feedback_text",
+     "line": 128,
+     "args": ""
+    },
+    {
+     "name": "start_capture",
+     "line": 131,
+     "args": "action: String"
+    },
+    {
+     "name": "cancel_capture",
+     "line": 141,
+     "args": "",
+     "doc": "Cancel leaves the mapping exactly as it was. No save, no changed signal."
+    },
+    {
+     "name": "reset_defaults",
+     "line": 149,
+     "args": ""
+    },
+    {
+     "name": "_confirm_swap",
+     "line": 162,
+     "args": ""
+    },
+    {
+     "name": "_accept",
+     "line": 171,
+     "args": "result: Dictionary"
+    },
+    {
+     "name": "_on_deadzone_changed",
+     "line": 177,
+     "args": "value: float"
+    },
+    {
+     "name": "_input",
+     "line": 184,
+     "args": "event: InputEvent"
+    },
+    {
+     "name": "_control_for_button",
+     "line": 218,
+     "args": "button_index: int"
+    },
+    {
+     "name": "_control_for_axis",
+     "line": 224,
+     "args": "axis: int"
+    },
+    {
+     "name": "_refresh",
+     "line": 230,
+     "args": ""
+    },
+    {
+     "name": "_apply_scale",
+     "line": 253,
+     "args": ""
+    },
+    {
+     "name": "_fit_panel",
+     "line": 266,
+     "args": "vp: Vector2, f: float"
+    }
+   ],
+   "signals": [
+    "closed",
+    "changed"
+   ],
+   "consts": [
+    "GamepadLayout",
+    "InputCompliance",
+    "CONTROL_NAMES"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/gamepad_layout.gd",
+    "res://game/input_compliance.gd"
+   ],
+   "extends": "Control",
+   "doc": "The gamepad remap panel, Hero BindingsUI pattern: bind(pad), open(), close(), one row per action with its current control. Tap a control button, press a pad button (or pull a trigger) to remap. Capture cancels with Esc or the Cancel button and leaves the mapping untouched. A control already driving another action refuses plainly and offers Swap; nothing changes until Swap is tapped. Every accepted change saves user://gamepad.json at once and emits changed so the caller re-applies InputMap live. Defaults restores GamepadLayout defaults (bindings and deadzone) and saves."
+  },
+  {
    "path": "game/gamepad_layout.gd",
    "kind": "gd",
    "lines": 185,
@@ -3905,6 +4630,88 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Gamepad mapping, pure: no nodes, no InputMap edits. Default pad bindings as data matching existing actions, ESDF keyboard parity table, remap outcomes the caller applies, and the move-stick deadzone curve.  Shipped keyboard, checked read-only in main.gd _ensure_input_actions: move ESDF with WASD/arrows fallback, jump Space, dash Shift, interact G, craft C, attack R, Q hotbar cycle. FLAGS: S is bound to both move_back and move_left in shipped code; G doubles as dev-mode toggle; bag/pause/skills/shards have no keyboard action yet (touch only), so their parity keys below are proposed, marked so. No shipped gamepad bindings exist; these defaults are new data for the caller to apply to InputMap.  Control names are Godot joypad vocabulary; BUTTON_INDEX and AXIS_INDEX give the caller the engine constants as data. action -> default pad control. Farm reads attack as Use, craft as Bag, same aliasing as the touch farm profile. Menu context reuses face buttons; conflicts only count within a context. ESDF parity: shipped keys verbatim, proposed marked."
+  },
+  {
+   "path": "game/greenhouse_visuals.gd",
+   "kind": "gd",
+   "lines": 279,
+   "bytes": 10601,
+   "functions": [
+    {
+     "name": "normalize_state",
+     "line": 19,
+     "args": "state: String"
+    },
+    {
+     "name": "bounds",
+     "line": 22,
+     "args": "at: Vector3 = Vector3.ZERO"
+    },
+    {
+     "name": "_cone",
+     "line": 36,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 44,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "_box",
+     "line": 52,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "_glow",
+     "line": 57,
+     "args": "color: Color, energy: float"
+    },
+    {
+     "name": "_glass",
+     "line": 65,
+     "args": "alpha: float"
+    },
+    {
+     "name": "build",
+     "line": 75,
+     "args": "parent: Node, opts: Dictionary = {}",
+     "doc": "Build the greenhouse. opts: state, at, seed. Returns {root, state, glow, condensation, sway, bounds}."
+    },
+    {
+     "name": "animate",
+     "line": 96,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Lamp glow pulse, condensation shimmer, sprout sway. Deterministic in t; safe on the locked ghost."
+    },
+    {
+     "name": "_foundation",
+     "line": 111,
+     "args": "root: Node3D, state: String"
+    },
+    {
+     "name": "_frame_edges",
+     "line": 124,
+     "args": "root: Node3D, mat: Material, part: String"
+    },
+    {
+     "name": "_ghost",
+     "line": 149,
+     "args": "root: Node3D"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "STATES",
+    "SIZE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Greenhouse visuals: glass panels, frame, planter rows inside, condensation and lamp glow. Locked state is a ghost outline on a foundation slab, like the PC desk slot: promised space, nothing glowing. Built state is the real thing. Plain string state; unknown falls back to locked. Pure visual, headless-safe.  The one call in farm.gd later: var greenhouse := GreenhouseVisuals.build(self, {\"state\": \"built\" if meta.has_greenhouse else \"locked\", \"at\": greenhouse_pos}) # per frame: GreenhouseVisuals.animate(greenhouse, t)"
   },
   {
    "path": "game/heirlooms.gd",
@@ -4028,7 +4835,7 @@
    "path": "game/hub.gd",
    "kind": "gd",
    "lines": 48,
-   "bytes": 1943,
+   "bytes": 1997,
    "functions": [
     {
      "name": "_ready",
@@ -4063,6 +4870,160 @@
     "grow_horizontal": "2",
     "grow_vertical": "2"
    }
+  },
+  {
+   "path": "game/input_buffer.gd",
+   "kind": "gd",
+   "lines": 126,
+   "bytes": 3998,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 28,
+     "args": ""
+    },
+    {
+     "name": "is_known",
+     "line": 31,
+     "args": "action: String"
+    },
+    {
+     "name": "set_window",
+     "line": 34,
+     "args": "action: String, seconds: float"
+    },
+    {
+     "name": "window_for",
+     "line": 40,
+     "args": "action: String"
+    },
+    {
+     "name": "press",
+     "line": 44,
+     "args": "action: String",
+     "doc": "Remember a press now. Returns false for unknown actions."
+    },
+    {
+     "name": "age",
+     "line": 50,
+     "args": "action: String"
+    },
+    {
+     "name": "is_buffered",
+     "line": 55,
+     "args": "action: String"
+    },
+    {
+     "name": "remaining",
+     "line": 58,
+     "args": "action: String"
+    },
+    {
+     "name": "consume",
+     "line": 67,
+     "args": "action: String, ready: bool = true",
+     "doc": "Fire a buffered press if it is still inside its window. Consume-once: firing clears the slot, and an expired press is cleared too so it can never fire late. ready=false lets the scene poll without spending the press."
+    },
+    {
+     "name": "clear",
+     "line": 78,
+     "args": "action: String = \"\""
+    },
+    {
+     "name": "tick",
+     "line": 86,
+     "args": "delta: float, grounded: bool = true",
+     "doc": "Advance the clock, expire stale presses, track grounded for coyote time. Returns the actions that expired this tick."
+    },
+    {
+     "name": "can_jump",
+     "line": 103,
+     "args": "",
+     "doc": "Coyote: grounded, or left the ground within the grace."
+    },
+    {
+     "name": "coyote_remaining",
+     "line": 106,
+     "args": ""
+    },
+    {
+     "name": "consume_jump",
+     "line": 115,
+     "args": "",
+     "doc": "Buffered jump meets coyote ground: fires once when a jump press is inside its window and the feet (or grace) allow it, spending both so neither can double-fire. Air jumps are the player's own count and stay outside this helper."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "WINDOWS",
+    "COYOTE_TIME"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Input buffering, pure: no nodes, no InputMap edits. A press slightly early is remembered for its action's window and fires when the scene says the window opened (landed, cooldown done, target in range), exactly once. Stateless by tick: nothing here needs saving, tick(delta) is the only clock.  Windows: jump 0.12s and coyote 0.10s are the shipped HeroFeel values (addons/hero_controller/hero_feel.gd, jump_logic.gd). Attack/dash 0.15s and interact/craft 0.20s are new defaults in the same feel family. One slot per action, latest press wins; a buffered press never stacks into a double-fire."
+  },
+  {
+   "path": "game/input_compliance.gd",
+   "kind": "gd",
+   "lines": 137,
+   "bytes": 6217,
+   "functions": [
+    {
+     "name": "load_bindings",
+     "line": 51,
+     "args": ""
+    },
+    {
+     "name": "load_pad",
+     "line": 56,
+     "args": ""
+    },
+    {
+     "name": "save_pad",
+     "line": 62,
+     "args": "pad: RefCounted"
+    },
+    {
+     "name": "gameplay_allowed",
+     "line": 68,
+     "args": "panel_open: bool, bindings_open: bool",
+     "doc": "Pure gate: gameplay input is dead while any modal (panel or bindings remap) is open. Micheal, 2026-12-15: nothing outside the open settings may be hit."
+    },
+    {
+     "name": "apply_all",
+     "line": 74,
+     "args": "bindings: Resource, pad: RefCounted",
+     "doc": "Rebuild every schema action in InputMap from the current bindings + pad layout. Idempotent; safe to call after a remap closes. Returns the applied summary for pins/report."
+    },
+    {
+     "name": "_add_key",
+     "line": 121,
+     "args": "action: String, k: int"
+    },
+    {
+     "name": "_add_pad",
+     "line": 126,
+     "args": "action: String, control: String"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Bindings",
+    "GamepadLayout",
+    "AtomicJson",
+    "PAD_PATH",
+    "DEADZONE",
+    "SCHEMA"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://addons/save/atomic_json.gd",
+    "res://game/gamepad_layout.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Input compliance: one schema, every device, caller applies. PC / phone / console parity for Scavenger's Gambit.  Ported, not reinvented: keyboard primaries come from the Hero Bindings resource (addons/input/bindings.gd, ESDF default, persisted user://bindings.json, remapped by BindingsUI); pad defaults/remap/deadzone come from game/gamepad_layout.gd (persisted user://gamepad.json); touch stays game/touch_controls.gd. This module only maps those onto InputMap actions the game already reads, plus the actions that were touch-only (bag/pause/skills/shards/hotbar).  ESDF is primary. WASD/arrows are fallback and are added only where the key is not already a primary for another action: S is ESDF-left so it cannot also be WASD-back, D is ESDF-back so it cannot also be WASD-right. Rebind the primary away and the fallback fills in on the next apply. Mouse: left button attacks, right-drag looks, wheel zooms (main.gd). Pad: left stick moves (axis events below), right stick looks (main.gd reads it through GamepadLayout's deadzone curve). action -> {binding: Bindings key name or \"\", fallback: keys added when free, pad: GamepadLayout action or \"\", mouse: button index or -1, axis: [joy axis, sign]"
   },
   {
    "path": "game/mailbox.gd",
@@ -4119,618 +5080,619 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 3296,
-   "bytes": 136040,
+   "lines": 3324,
+   "bytes": 137738,
    "functions": [
     {
      "name": "_ready",
-     "line": 210,
+     "line": 215,
      "args": ""
     },
     {
      "name": "_load_catalogs",
-     "line": 382,
+     "line": 396,
      "args": ""
     },
     {
      "name": "_on_dash",
-     "line": 390,
+     "line": 404,
      "args": ""
     },
     {
      "name": "_class_dash_tech",
-     "line": 422,
+     "line": 436,
      "args": "",
      "doc": "Terrain is the final boss; every class beats it different. Climber gradients, Archer glide, Monk/Climber air jumps already landed. Shield slams the landing, Mage dash blinks, Bomber dash rocket-jumps. Dash cooldown is the gate for all three."
     },
     {
      "name": "_shield_slam",
-     "line": 456,
+     "line": 470,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 466,
+     "line": 480,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 469,
+     "line": 483,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 473,
+     "line": 487,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 484,
-     "args": ""
+     "line": 502,
+     "args": "",
+     "doc": "Input compliance (PC/phone/console): Hero Bindings (ESDF primary, WASD/arrows fallback where free) + GamepadLayout pad + mouse, mapped onto InputMap by game/input_compliance.gd. Rebind in Settings > Controls; applied live on close."
     },
     {
      "name": "build_act",
-     "line": 502,
+     "line": 509,
      "args": "new_act: int",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_structures",
-     "line": 583,
+     "line": 590,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads, six per act, picked by seeded biome weights (Platform.BIOMES) so the same seed rebuilds the same act and desert/snow acts grow their signature kinds (pyramid, igloo, treehouse, graveyard). Context kinds that need water or a crossing are rerolled. Climbable walls"
     },
     {
      "name": "_build_shrine",
-     "line": 640,
+     "line": 647,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 754,
+     "line": 761,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_relics_by_id",
-     "line": 790,
+     "line": 797,
      "args": ""
     },
     {
      "name": "_apply_rival_relics",
-     "line": 800,
+     "line": 807,
      "args": "i: int, base_hp: float",
      "doc": "A rival's drafted relics, applied to the body: HP from base plus relic and synergy effects, damage scale from difficulty plus relic damage, Brain dash/kite from tag bias. Health fraction is preserved so reapplying never heals or wounds by itself."
     },
     {
      "name": "_scatter",
-     "line": 822,
+     "line": 829,
      "args": "act_seed: int"
     },
     {
      "name": "_make_node",
-     "line": 862,
+     "line": 869,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 961,
+     "line": 968,
      "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 984,
+     "line": 991,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 995,
+     "line": 1002,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 1025,
+     "line": 1032,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_phase_snapshot",
-     "line": 1037,
+     "line": 1044,
      "args": "name: String",
      "doc": "Phase visuals blend over seconds instead of snapping. Gameplay phase (RunConfig multipliers, Brain sight) switches instantly; only light lags. Eclipse blends fast, it should feel like an event."
     },
     {
      "name": "_apply_phase_light",
-     "line": 1044,
+     "line": 1051,
      "args": "snap: Dictionary"
     },
     {
      "name": "_blend_phase",
-     "line": 1058,
+     "line": 1065,
      "args": "a: Dictionary, b: Dictionary, t: float"
     },
     {
      "name": "_update_phase",
-     "line": 1068,
+     "line": 1075,
      "args": "force: bool = false, delta: float = 0.0"
     },
     {
      "name": "_process",
-     "line": 1134,
+     "line": 1141,
      "args": "delta: float"
     },
     {
      "name": "_update_camera",
-     "line": 1242,
+     "line": 1265,
      "args": "shake_offset: Vector3"
     },
     {
      "name": "_unhandled_input",
-     "line": 1259,
+     "line": 1282,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 1271,
+     "line": 1296,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 1313,
+     "line": 1338,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 1330,
+     "line": 1355,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 1343,
+     "line": 1368,
      "args": ""
     },
     {
      "name": "_show_main_menu",
-     "line": 1346,
+     "line": 1371,
      "args": ""
     },
     {
      "name": "_show_hub",
-     "line": 1375,
+     "line": 1400,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 1383,
+     "line": 1408,
      "args": ""
     },
     {
      "name": "_show_class_select",
-     "line": 1396,
+     "line": 1421,
      "args": ""
     },
     {
      "name": "_show_match_settings",
-     "line": 1419,
+     "line": 1444,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 1434,
+     "line": 1461,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 1461,
+     "line": 1488,
      "args": "class_id: String"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 1487,
+     "line": 1514,
      "args": ""
     },
     {
      "name": "_place_turret",
-     "line": 1517,
+     "line": 1544,
      "args": ""
     },
     {
      "name": "_place_trap",
-     "line": 1532,
+     "line": 1559,
      "args": ""
     },
     {
      "name": "_craft_recipe",
-     "line": 1547,
+     "line": 1574,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 1561,
+     "line": 1588,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 1574,
+     "line": 1601,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 1578,
+     "line": 1605,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 1584,
+     "line": 1611,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 1595,
+     "line": 1622,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 1607,
+     "line": 1634,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 1625,
+     "line": 1653,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 1663,
+     "line": 1691,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 1673,
+     "line": 1701,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 1677,
+     "line": 1705,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_meal",
-     "line": 1684,
+     "line": 1712,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 1707,
+     "line": 1735,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 1719,
+     "line": 1747,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 1730,
+     "line": 1758,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 1806,
+     "line": 1834,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 1814,
+     "line": 1842,
      "args": ""
     },
     {
      "name": "_synergy_note",
-     "line": 1851,
+     "line": 1879,
      "args": "relic_id: String",
      "doc": "Draft button suffix: what this pick does to your tag counts."
     },
     {
      "name": "_grant_relic",
-     "line": 1864,
+     "line": 1892,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_unlock",
-     "line": 1870,
+     "line": 1898,
      "args": "id: String"
     },
     {
      "name": "_use_bandage",
-     "line": 1877,
+     "line": 1905,
      "args": ""
     },
     {
      "name": "_effect",
-     "line": 1886,
+     "line": 1914,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 1896,
+     "line": 1924,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 1948,
+     "line": 1976,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 1979,
+     "line": 2007,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 1991,
+     "line": 2019,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 1998,
+     "line": 2026,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 2007,
+     "line": 2035,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 2013,
+     "line": 2041,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 2020,
+     "line": 2048,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 2027,
+     "line": 2055,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 2038,
+     "line": 2066,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 2101,
+     "line": 2129,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 2109,
+     "line": 2137,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 2122,
+     "line": 2150,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 2138,
+     "line": 2166,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 2180,
+     "line": 2208,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 2210,
+     "line": 2238,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_body_anim",
-     "line": 2236,
+     "line": 2264,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 2239,
+     "line": 2267,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 2247,
+     "line": 2275,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 2258,
+     "line": 2286,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 2288,
+     "line": 2316,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 2305,
+     "line": 2333,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 2308,
+     "line": 2336,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 2376,
+     "line": 2404,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 2410,
+     "line": 2438,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 2428,
+     "line": 2456,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 2439,
+     "line": 2467,
      "args": "amount: int"
     },
     {
      "name": "_damage_player",
-     "line": 2446,
+     "line": 2474,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 2454,
+     "line": 2482,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 2541,
+     "line": 2569,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 2556,
+     "line": 2584,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 2568,
+     "line": 2596,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 2598,
+     "line": 2626,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 2608,
+     "line": 2636,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 2646,
+     "line": 2674,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 2656,
+     "line": 2684,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 2873,
+     "line": 2901,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 2893,
+     "line": 2921,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 2936,
+     "line": 2964,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 2942,
+     "line": 2970,
      "args": ""
     },
     {
      "name": "_on_player_died",
-     "line": 2971,
+     "line": 2999,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 2987,
+     "line": 3015,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 3030,
+     "line": 3058,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 3078,
+     "line": 3106,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 3092,
+     "line": 3120,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 3112,
+     "line": 3140,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 3136,
+     "line": 3164,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 3146,
+     "line": 3174,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 3150,
+     "line": 3178,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 3157,
+     "line": 3185,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 3177,
+     "line": 3205,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 3192,
+     "line": 3220,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 3228,
+     "line": 3256,
      "args": "_delta: float"
     }
    ],
@@ -4740,6 +5702,8 @@
     "Textures",
     "Player",
     "TouchControls",
+    "InputCompliance",
+    "ControlsPanel",
     "Inventory",
     "Crafting",
     "SkillTree",
@@ -4796,10 +5760,12 @@
     "res://data/skills/%s.tres",
     "res://data/weapons/fists.tres",
     "res://data/weapons/sword.tres",
+    "res://game/controls_panel.gd",
     "res://game/creature.gd",
     "res://game/farm_rules.gd",
     "res://game/fishing.gd",
     "res://game/hero_level_gates.gd",
+    "res://game/input_compliance.gd",
     "res://game/meta.gd",
     "res://game/minimap.gd",
     "res://game/player.gd",
@@ -4990,7 +5956,7 @@
    "path": "game/meta.gd",
    "kind": "gd",
    "lines": 373,
-   "bytes": 14731,
+   "bytes": 14758,
    "functions": [
     {
      "name": "water_can_capacity",
@@ -5703,6 +6669,78 @@
    "doc": "Scaffold player body: walk, jump, dash on heightmap terrain. Everyone starts with fists; weapons, crafting, and classes land on top of this body, they do not replace it.  Slope contract: floor_max_angle sits just past the walkable gradient (0.45, about 24 degrees), so climbable slopes block until the climb system exists. A slope the Brain may not path over is a slope the player may not stroll up either. Class trim: swap to the class skin/colour and retarget the animator rig. Main calls this once at run start."
   },
   {
+   "path": "game/plot_stage_visuals.gd",
+   "kind": "gd",
+   "lines": 242,
+   "bytes": 8470,
+   "functions": [
+    {
+     "name": "normalize_stage",
+     "line": 30,
+     "args": "stage: String"
+    },
+    {
+     "name": "advance",
+     "line": 33,
+     "args": "stage: String, action: String"
+    },
+    {
+     "name": "_cone",
+     "line": 77,
+     "args": "r_bottom: float, r_top: float, height: float"
+    },
+    {
+     "name": "_ball",
+     "line": 85,
+     "args": "radius: float, squash: float = 1.0"
+    },
+    {
+     "name": "_box",
+     "line": 93,
+     "args": "size: Vector3"
+    },
+    {
+     "name": "_glow",
+     "line": 98,
+     "args": "color: Color, energy: float"
+    },
+    {
+     "name": "animate",
+     "line": 135,
+     "args": "refs: Dictionary, t: float",
+     "doc": "Full grown bobs bright, collectible language. Other stages hold still. Deterministic in t, safe on every stage."
+    },
+    {
+     "name": "_bed",
+     "line": 141,
+     "args": "root: Node3D, stage: String"
+    },
+    {
+     "name": "_seeded",
+     "line": 172,
+     "args": "root: Node3D"
+    },
+    {
+     "name": "_watered",
+     "line": 180,
+     "args": "root: Node3D"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "STAGES",
+    "ADVANCE",
+    "PLOT_SIZE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Plot stage visuals, Micheal's read: empty looks empty, then seeded, watered, half grown, full grown, and harvest clears back to empty. Timers OFF for now: stages advance by action, instant and checkable. When timers come back, stage_for() with timers_on maps clock progress onto the same five looks, so the art does not change, only what drives it.  The one call in farm.gd later, per plot on state change: var plot_vis := PlotStageVisuals.build(self, stage, at) # per frame, full grown bob: PlotStageVisuals.animate(plot_vis, t) Stage comes from PlotStageVisuals.advance(stage, action) with actions plant/water/tend/harvest, or stage_for(plot) for the legacy meta states. Instant action ladder, timers off. Anything not listed holds its stage plainly; harvest only clears a full plot."
+  },
+  {
    "path": "game/prestige.gd",
    "kind": "gd",
    "lines": 114,
@@ -6099,6 +7137,38 @@
    "extends": "RefCounted"
   },
   {
+   "path": "game/rival_visit_plan.gd",
+   "kind": "gd",
+   "lines": 97,
+   "bytes": 4138,
+   "functions": [
+    {
+     "name": "_display_kind",
+     "line": 21,
+     "args": "plan: Dictionary"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "RivalState",
+    "RivalFarms",
+    "FarmWeather",
+    "FarmVisits",
+    "Mailbox",
+    "KINDS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_visits.gd",
+    "res://game/farm_weather.gd",
+    "res://game/mailbox.gd",
+    "res://game/rival_farms.gd",
+    "res://game/rival_state.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Rival visit plan: next-7-days display rows over rival_state / rival_farms / farm_weather, executing farm_visits gating. Kinds in player words: gift (friendly truce+), pass_by (neutral gate note / tint sighting), challenge (nemesis trap/sabotage), hate_mail (nemesis theft/hate mail). Storm postpones body visits to the next non-storm day in the window instead of deleting the drama; nemesis evidence is never postponed, storm is cover. Seeded deterministic, no state to save. Caller applies/displays. Call sites: Claude's farm.gd (spawn body on today's row, credit gift), hub/mailbox panel (show week rows, enqueue mailbox_line)."
+  },
+  {
    "path": "game/river_crossing.gd",
    "kind": "gd",
    "lines": 187,
@@ -6446,26 +7516,41 @@
   {
    "path": "game/settings.gd",
    "kind": "gd",
-   "lines": 9,
-   "bytes": 337,
+   "lines": 43,
+   "bytes": 1579,
    "functions": [
     {
      "name": "_ready",
-     "line": 4,
+     "line": 18,
+     "args": ""
+    },
+    {
+     "name": "_open_controls",
+     "line": 34,
+     "args": ""
+    },
+    {
+     "name": "_close_controls",
+     "line": 38,
      "args": ""
     }
    ],
    "signals": [],
    "consts": [
     "SettingsRes",
-    "SettingsUI"
+    "SettingsUI",
+    "ControlsPanel",
+    "InputCompliance"
    ],
    "exports": [],
    "refs": [
     "res://addons/save/settings.gd",
-    "res://addons/save/settings_ui.gd"
+    "res://addons/save/settings_ui.gd",
+    "res://game/controls_panel.gd",
+    "res://game/input_compliance.gd"
    ],
-   "extends": "Control"
+   "extends": "Control",
+   "doc": "Main HUD settings scene (title + hub Settings buttons land here). Hero SettingsUI for sliders/quality, Hero BindingsUI for configurable key bindings, applied live through game/input_compliance.gd. While bindings are open the settings panel underneath is hidden: nothing outside the open panel may be hit."
   },
   {
    "path": "game/settings.tscn",
@@ -6782,6 +7867,98 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Touch layout presets, pure: no nodes, no rendering. Joystick and button anchor layouts as data; the scene applies the outcome rects to touch_controls/hotbar.  Default preset is shipped geometry, checked read-only: touch_controls.gd button offsets/radii from bottom-right, scale clamp(min_side/720, 0.55, 1.6), stick radius 95 floating in the left half below 35% height; hotbar.gd slot 45 (x1.4 landscape), gap 6, shifted left to clear the thumb cluster, three touch slots above 8/9/0. Farm profile is the shipped Use/Interact/Bag trio.  Lefty mirrors everything horizontally (settings_state touch_layout \"mirrored\"); compact pulls the cluster tighter to the corner at 0.8 scale (no settings option yet, direct set_preset only). Safe-area insets shrink the usable rect before anchoring, so notches and gesture bars never sit on a button. The hotbar zone lifts above the cluster when the shipped position would run under it (portrait), so layouts never overlap the hotbar zone."
+  },
+  {
+   "path": "game/unlock_progress.gd",
+   "kind": "gd",
+   "lines": 92,
+   "bytes": 3365,
+   "functions": [
+    {
+     "name": "_feat_state",
+     "line": 16,
+     "args": "meta: Dictionary"
+    },
+    {
+     "name": "view",
+     "line": 25,
+     "args": "meta: Dictionary",
+     "doc": "Full progress view: archetype rows with exact missing requirement, nearest unlock highlighted, difficulty walk, skill gates opening next."
+    },
+    {
+     "name": "_missing",
+     "line": 46,
+     "args": "row: Dictionary, shards: int",
+     "doc": "Exact missing requirement in plain words, \"\" when unlockable or owned. Feat first, then shards: money never masks mastery."
+    },
+    {
+     "name": "_nearest",
+     "line": 58,
+     "args": "rows: Array, shards: int",
+     "doc": "Nearest unlock: unlockable now first (cheapest), else feat-met closest shard gap, else earliest feat in gate order. Owned never counts. \"\" when everything is owned."
+    },
+    {
+     "name": "next_goal_line",
+     "line": 78,
+     "args": "meta: Dictionary",
+     "doc": "One-line next goal for hub/HUD: nearest archetype or the difficulty gate, whichever the player can act on first."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ArchetypeUnlocks",
+    "DifficultyGates",
+    "HeroLevelGates"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/archetype_unlocks.gd",
+    "res://game/difficulty_gates.gd",
+    "res://game/hero_level_gates.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Unlock progress / next-goal rows. Display data only, caller renders. Single source: archetype gates from archetype_unlocks, difficulty walk from difficulty_gates, skill gates from hero_level_gates. No numbers restated.  Input meta state: {\"victories_by_tier\": [N,H,Hell,NM], \"classes_won\": [ids], \"best_act\": int, \"shards\": int, \"hero_level\": int, \"owned\": [archetype or unlock ids]}"
+  },
+  {
+   "path": "game/world_landmarks.gd",
+   "kind": "gd",
+   "lines": 102,
+   "bytes": 3757,
+   "functions": [
+    {
+     "name": "kinds_for",
+     "line": 46,
+     "args": "biome: String"
+    },
+    {
+     "name": "_spacing_ok",
+     "line": 85,
+     "args": "rows: Array, pos: Vector2, angle: float"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ActBiomes",
+    "BiomeIdentity",
+    "RunConfig",
+    "COUNT",
+    "BAND_MIN",
+    "BAND_MAX",
+    "MIN_SPACING",
+    "MIN_ANGLE",
+    "SPAWN_CLEAR",
+    "PORTAL_CLEAR",
+    "WILD",
+    "ICONS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/act_biomes.gd",
+    "res://game/biome_identity.gd",
+    "res://game/run_config.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Seeded world landmarks as pure data over act_biomes and biome_identity. Per act+seed deterministic landmark rows: kind per biome, position ring/distance band from spawn, scale, minimap icon id, lore line key. No nodes, no terrain.  Spacing: landmarks live in the 30-44m band, outside spawn ring and structure ring (24m) and shrine/portal center, at least MIN_SPACING apart and MIN_ANGLE apart so they never cluster. Unknown biome falls back to meadow plainly.  Call sites: main build_act after _build_structures (place kind at row position/scale), minimap draw loop (icon id at row position), lore toast on first approach (lore_key). Nothing here renders. Landmark kinds per biome: signature kinds single-sourced from biome_identity, plus one wild kind each."
   },
   {
    "path": "addons/heightmap/README.md",
@@ -11377,52 +12554,52 @@
   {
    "path": "addons/save/settings_ui.gd",
    "kind": "gd",
-   "lines": 225,
-   "bytes": 7568,
+   "lines": 232,
+   "bytes": 7803,
    "functions": [
     {
      "name": "_ready",
-     "line": 24,
+     "line": 25,
      "args": ""
     },
     {
      "name": "bind",
-     "line": 139,
+     "line": 146,
      "args": "settings: Resource"
     },
     {
      "name": "open",
-     "line": 143,
+     "line": 150,
      "args": ""
     },
     {
      "name": "close",
-     "line": 147,
+     "line": 154,
      "args": ""
     },
     {
      "name": "_slider",
-     "line": 151,
+     "line": 158,
      "args": "box: VBoxContainer, text: String, low: float, high: float, step: float"
     },
     {
      "name": "_refresh",
-     "line": 167,
+     "line": 174,
      "args": ""
     },
     {
      "name": "_save",
-     "line": 180,
+     "line": 187,
      "args": ""
     },
     {
      "name": "_apply_scale",
-     "line": 195,
+     "line": 202,
      "args": ""
     },
     {
      "name": "_fit_panel",
-     "line": 213,
+     "line": 220,
      "args": "vp: Vector2, f: float",
      "doc": "Size the panel to the content, mostly clamped to the viewport (the 120*f height floor can exceed a short viewport, and a narrow viewport makes the width negative), after the fonts and controls are set, so the measurement sees the new sizes. The panel is centered; the ScrollContainer scrolls whatever"
     }
@@ -11430,7 +12607,8 @@
    "signals": [
     "closed",
     "applied",
-    "locale_requested"
+    "locale_requested",
+    "controls_requested"
    ],
    "consts": [],
    "exports": [],
@@ -13494,6 +14672,197 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/plot_farm_verify.gd",
+   "kind": "gd",
+   "lines": 75,
+   "bytes": 2957,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm plot wiring verify: drive the real farm buttons through empty -> seeded -> watered -> half -> full -> harvest empty, then screenshot the five stages in the farm field. xvfb-run godot --resolution 1600x900 -s tests/plot_farm_verify.gd"
+  },
+  {
+   "path": "tests/plot_stages_shot.gd",
+   "kind": "gd",
+   "lines": 57,
+   "bytes": 2110,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 9,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Plots",
+    "Textures"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd",
+    "res://game/plot_stage_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Plot stages screenshot: all five stages in a row, labeled. xvfb-run godot --resolution 1600x900 -s tests/plot_stages_shot.gd Saves tests/shots/plot_stages.png"
+  },
+  {
+   "path": "tests/shot_boot.gd",
+   "kind": "gd",
+   "lines": 18,
+   "bytes": 546,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Boot"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/ess_root_boot.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot tool: ESS ROOT boot ident mid-animation. xvfb-run godot --resolution 1280x720 -s tests/shot_boot.gd"
+  },
+  {
+   "path": "tests/shot_bubble.gd",
+   "kind": "gd",
+   "lines": 19,
+   "bytes": 611,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Screenshot tool: stage the flagship, save a PNG, quit. Run under Xvfb (not --headless): xvfb-run godot --resolution 1280x720 -s tests/shot_bubble.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/bubble_trappers_scene.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot tool: stage the flagship, save a PNG, quit. Run under Xvfb (not --headless): xvfb-run godot --resolution 1280x720 -s tests/shot_bubble.gd"
+  },
+  {
+   "path": "tests/shot_dos.gd",
+   "kind": "gd",
+   "lines": 23,
+   "bytes": 754,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Screenshot tool: farm PC DOS terminal, save PNG, quit. xvfb-run godot --resolution 1280x720 -s tests/shot_dos.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm_pc.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot tool: farm PC DOS terminal, save PNG, quit. xvfb-run godot --resolution 1280x720 -s tests/shot_dos.gd"
+  },
+  {
+   "path": "tests/shot_gamepad_bindings.gd",
+   "kind": "gd",
+   "lines": 31,
+   "bytes": 958,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Screenshot tool: Controls surface, gamepad tab, mid-conflict so the refusal + Swap offer are visible eyes-on. xvfb-run godot --resolution 1280x720 -s tests/shot_gamepad_bindings.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/settings.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot tool: Controls surface, gamepad tab, mid-conflict so the refusal + Swap offer are visible eyes-on. xvfb-run godot --resolution 1280x720 -s tests/shot_gamepad_bindings.gd"
+  },
+  {
+   "path": "tests/shot_house.gd",
+   "kind": "gd",
+   "lines": 31,
+   "bytes": 1253,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Screenshot: farm house interior, player at PC desk. xvfb-run godot --resolution 1280x720 -s tests/shot_house.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/farm_layout.gd",
+    "res://game/farm_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot: farm house interior, player at PC desk. xvfb-run godot --resolution 1280x720 -s tests/shot_house.gd"
+  },
+  {
+   "path": "tests/shot_settings_input.gd",
+   "kind": "gd",
+   "lines": 24,
+   "bytes": 779,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Screenshot tool: main HUD settings + Controls/key bindings. xvfb-run godot --resolution 1280x720 -s tests/shot_settings_input.gd Writes docs/shots/settings_input.png and docs/shots/settings_controls.png (SHOT_DIR overrides)."
+    },
+    {
+     "name": "_save",
+     "line": 21,
+     "args": "path: String"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/settings.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Screenshot tool: main HUD settings + Controls/key bindings. xvfb-run godot --resolution 1280x720 -s tests/shot_settings_input.gd Writes docs/shots/settings_input.png and docs/shots/settings_controls.png (SHOT_DIR overrides)."
+  },
+  {
    "path": "tests/test_2d_port.gd",
    "kind": "gd",
    "lines": 107,
@@ -14479,6 +15848,34 @@
    "doc": "Biome surface pins: shipped values match sources, kinds exist, modifiers behave. Run: godot --headless --fixed-fps 60 -s tests/test_biome_surfaces.gd"
   },
   {
+   "path": "tests/test_bubble_scene.gd",
+   "kind": "gd",
+   "lines": 78,
+   "bytes": 2817,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 24,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "DT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/bubble_trappers_scene.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Bubble Trappers flagship scene pins: staging, stepping, pause, particles, controls merge, game finished signal. Screenshot: tests/shot_bubble.gd under Xvfb. Run: godot --headless -s tests/test_bubble_scene.gd"
+  },
+  {
    "path": "tests/test_bubble_trappers.gd",
    "kind": "gd",
    "lines": 207,
@@ -14579,6 +15976,58 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure interior camera framing. Positive controls included: entering actually zooms in, exiting actually restores the player's outdoor zoom, and hysteresis actually prevents doorway flicker. Run: godot --headless --fixed-fps 60 -s tests/test_camera_framing.gd"
+  },
+  {
+   "path": "tests/test_cartridge_saves.gd",
+   "kind": "gd",
+   "lines": 209,
+   "bytes": 7718,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 20,
+     "args": ""
+    },
+    {
+     "name": "_ids",
+     "line": 28,
+     "args": ""
+    },
+    {
+     "name": "_save_load_delete",
+     "line": 46,
+     "args": ""
+    },
+    {
+     "name": "_dos_rows",
+     "line": 136,
+     "args": ""
+    },
+    {
+     "name": "_clean",
+     "line": 171,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Saves",
+    "Cartridges",
+    "Catalog"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/arcade_catalog.gd",
+    "res://game/cartridge_saves.gd",
+    "res://game/cartridges.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Cartridge saves pins: single-source ids, save actually fills, overwrite actually replaces, delete actually empties, empty reads empty not zero-progress, DOS rows, serialize/clean tamper clamping, unknown ids dropped. Run: godot --headless -s tests/test_cartridge_saves.gd"
   },
   {
    "path": "tests/test_cartridge_scores.gd",
@@ -14724,6 +16173,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Difficulty Diablo gate pins, standalone. Run: godot --headless -s tests/test_difficulty_gates.gd"
+  },
+  {
+   "path": "tests/test_ess_root_boot.gd",
+   "kind": "gd",
+   "lines": 47,
+   "bytes": 1611,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Boot"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/ess_root_boot.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "ESS ROOT boot pins: timeline phases, chime PCM, play/skip/finish, farm PC boots before launch. Run: godot --headless -s tests/test_ess_root_boot.gd"
   },
   {
    "path": "tests/test_farm_forecast.gd",
@@ -14894,8 +16371,8 @@
   {
    "path": "tests/test_farm_pc.gd",
    "kind": "gd",
-   "lines": 190,
-   "bytes": 6573,
+   "lines": 216,
+   "bytes": 7508,
    "functions": [
     {
      "name": "check",
@@ -14909,17 +16386,22 @@
     },
     {
      "name": "_terminal_model",
-     "line": 23,
+     "line": 24,
      "args": ""
     },
     {
      "name": "_farm_pc_chain",
-     "line": 95,
+     "line": 96,
      "args": ""
     },
     {
      "name": "_hidden_until_acquired",
-     "line": 158,
+     "line": 162,
+     "args": ""
+    },
+    {
+     "name": "_click_reachable",
+     "line": 197,
      "args": ""
     }
    ],
@@ -15354,6 +16836,63 @@
    "doc": "Fish trophy record pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fish_trophies.gd"
   },
   {
+   "path": "tests/test_fishing_bait.gd",
+   "kind": "gd",
+   "lines": 141,
+   "bytes": 5670,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    },
+    {
+     "name": "_test_single_source",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "_test_attraction",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "_test_odds",
+     "line": 70,
+     "args": ""
+    },
+    {
+     "name": "_test_stock_and_rows",
+     "line": 90,
+     "args": ""
+    },
+    {
+     "name": "_test_serialize_clean",
+     "line": 121,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "Bait"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_bait.gd",
+    "res://game/fishing_gear.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Fishing bait system pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_bait.gd"
+  },
+  {
    "path": "tests/test_fishing_gear.gd",
    "kind": "gd",
    "lines": 202,
@@ -15415,6 +16954,66 @@
    ],
    "extends": "SceneTree",
    "doc": "Rod and bait tier pins. Separate from test_scaffold.gd on purpose: schema owns that file this round. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_gear.gd"
+  },
+  {
+   "path": "tests/test_fishing_pond_adapter.gd",
+   "kind": "gd",
+   "lines": 170,
+   "bytes": 6529,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_full_cast",
+     "line": 20,
+     "args": "pond, phase: String = \"day\"",
+     "doc": "One full cast through the one-call surface: start, lock at the sweep centre, wait for the bite, hook instantly."
+    },
+    {
+     "name": "_init",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "_test_one_call_cast",
+     "line": 40,
+     "args": ""
+    },
+    {
+     "name": "_test_bait_law",
+     "line": 65,
+     "args": ""
+    },
+    {
+     "name": "_test_lure_and_pity",
+     "line": 108,
+     "args": ""
+    },
+    {
+     "name": "_test_serialize",
+     "line": 156,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Fishing",
+    "Gear",
+    "Bait",
+    "Adapter"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/fishing.gd",
+    "res://game/fishing_bait.gd",
+    "res://game/fishing_gear.gd",
+    "res://game/fishing_pond_adapter.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pond adapter pins, positive controls included. Separate from test_scaffold.gd on purpose: schema owns that file. Run: godot --headless --fixed-fps 60 -s tests/test_fishing_pond_adapter.gd"
   },
   {
    "path": "tests/test_fishing_shop.gd",
@@ -15509,6 +17108,52 @@
    "doc": "Gambit portal pins, standalone. Numbers pinned against gambit.gd itself, never restated. Run: godot --headless -s tests/test_gambit_portal.gd"
   },
   {
+   "path": "tests/test_gamepad_bindings_ui.gd",
+   "kind": "gd",
+   "lines": 142,
+   "bytes": 5524,
+   "functions": [
+    {
+     "name": "check",
+     "line": 17,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "press_button",
+     "line": 24,
+     "args": "ui: Control, button: int"
+    },
+    {
+     "name": "has_joy_button",
+     "line": 30,
+     "args": "action: String, button: int"
+    },
+    {
+     "name": "_init",
+     "line": 36,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GamepadBindingsUI",
+    "ControlsPanel",
+    "GamepadLayout",
+    "Bindings",
+    "InputCompliance"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/controls_panel.gd",
+    "res://game/gamepad_bindings_ui.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/input_compliance.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Gamepad remap UI pins. Positive controls: a captured press really changes the applied pad action in InputMap, a conflict really refuses then swap really trades, cancel really leaves the mapping untouched, defaults really restore. Drives the real panel with synthetic pad events. Run: godot --headless -s tests/test_gamepad_bindings_ui.gd"
+  },
+  {
    "path": "tests/test_gamepad_layout.gd",
    "kind": "gd",
    "lines": 136,
@@ -15535,6 +17180,41 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure gamepad mapping. Positive controls included: inside deadzone is actually zero, full tilt is actually 1.0, remap conflict actually flagged. Run: godot --headless --fixed-fps 60 -s tests/test_gamepad_layout.gd"
+  },
+  {
+   "path": "tests/test_greenhouse_visuals.gd",
+   "kind": "gd",
+   "lines": 93,
+   "bytes": 3736,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_named",
+     "line": 15,
+     "args": "root: Node, part_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Greenhouse",
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_visuals.gd",
+    "res://game/greenhouse_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Greenhouse visuals pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_greenhouse_visuals.gd"
   },
   {
    "path": "tests/test_heirlooms.gd",
@@ -15593,6 +17273,81 @@
    ],
    "extends": "SceneTree",
    "doc": "Hero level gate pins, standalone. Run: godot --headless -s tests/test_hero_level_gates.gd"
+  },
+  {
+   "path": "tests/test_input_buffer.gd",
+   "kind": "gd",
+   "lines": 105,
+   "bytes": 3942,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "InputBuffer"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/input_buffer.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pins for the pure input buffer. Positive controls included: press inside window actually fires, after expiry actually does not, consume clears so no double-fire, coyote allows late jump in grace, denies after. Run: godot --headless --fixed-fps 60 -s tests/test_input_buffer.gd"
+  },
+  {
+   "path": "tests/test_input_compliance.gd",
+   "kind": "gd",
+   "lines": 128,
+   "bytes": 5548,
+   "functions": [
+    {
+     "name": "check",
+     "line": 15,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "keys_of",
+     "line": 22,
+     "args": "action: String"
+    },
+    {
+     "name": "has_joy_button",
+     "line": 29,
+     "args": "action: String, button: int"
+    },
+    {
+     "name": "has_joy_axis",
+     "line": 35,
+     "args": "action: String, axis: int, sign: float"
+    },
+    {
+     "name": "_init",
+     "line": 42,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "InputCompliance",
+    "Bindings",
+    "GamepadLayout"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/input_compliance.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Input compliance pins: ESDF primary, WASD fallback where free, configurable bindings applied live, pad + mouse + touch-schema parity, modal gate. Positive controls: a rebind really moves the InputMap key, a pad remap conflict really refuses and swap really trades. Run: godot --headless -s tests/test_input_compliance.gd"
   },
   {
    "path": "tests/test_interaction.gd",
@@ -15775,6 +17530,73 @@
    "doc": "Panel readability pins. Run: godot --headless --fixed-fps 60 -s tests/test_panel_readability.gd"
   },
   {
+   "path": "tests/test_plot_stage_visuals.gd",
+   "kind": "gd",
+   "lines": 99,
+   "bytes": 4394,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_named",
+     "line": 15,
+     "args": "root: Node, part_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 21,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Plots",
+    "FarmVisuals"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_visuals.gd",
+    "res://game/plot_stage_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Plot stage visuals pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_plot_stage_visuals.gd"
+  },
+  {
+   "path": "tests/test_pond_bait_regression.gd",
+   "kind": "gd",
+   "lines": 70,
+   "bytes": 2229,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 13,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Regression: filling the watering can at the pond spent bait and caught a minnow, driving bait negative (Micheal, 2026-12-15). Run: godot --headless --fixed-fps 60 -s tests/test_pond_bait_regression.gd"
+  },
+  {
    "path": "tests/test_prestige_gate.gd",
    "kind": "gd",
    "lines": 107,
@@ -15837,6 +17659,45 @@
    ],
    "extends": "SceneTree",
    "doc": "Standalone pins: game/rival_farms.gd Run: godot --headless -s tests/test_rival_farms.gd"
+  },
+  {
+   "path": "tests/test_rival_visit_plan.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 3606,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_ally_state",
+     "line": 15,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Plan",
+    "RivalState",
+    "RivalFarms",
+    "FarmWeather"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_weather.gd",
+    "res://game/rival_farms.gd",
+    "res://game/rival_state.gd",
+    "res://game/rival_visit_plan.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Standalone pins: game/rival_visit_plan.gd Run: godot --headless -s tests/test_rival_visit_plan.gd"
   },
   {
    "path": "tests/test_scaffold.gd",
@@ -16214,6 +18075,82 @@
    ],
    "extends": "SceneTree",
    "doc": "Pins for the pure touch layout presets. Positive controls included: lefty actually mirrors, safe-area insets actually move anchors, no layout overlaps the hotbar. Run: godot --headless --fixed-fps 60 -s tests/test_touch_layout.gd"
+  },
+  {
+   "path": "tests/test_unlock_progress.gd",
+   "kind": "gd",
+   "lines": 89,
+   "bytes": 3665,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_row",
+     "line": 18,
+     "args": "view: Dictionary, id: String"
+    },
+    {
+     "name": "_meta",
+     "line": 24,
+     "args": "wins: Array, shards: int"
+    },
+    {
+     "name": "_init",
+     "line": 29,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Progress",
+    "ArchetypeUnlocks",
+    "DifficultyGates",
+    "HeroLevelGates"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/archetype_unlocks.gd",
+    "res://game/difficulty_gates.gd",
+    "res://game/hero_level_gates.gd",
+    "res://game/unlock_progress.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Unlock progress pins, standalone. Run: godot --headless -s tests/test_unlock_progress.gd"
+  },
+  {
+   "path": "tests/test_world_landmarks.gd",
+   "kind": "gd",
+   "lines": 61,
+   "bytes": 2428,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "WorldLandmarks",
+    "BiomeIdentity",
+    "ActBiomes"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/act_biomes.gd",
+    "res://game/biome_identity.gd",
+    "res://game/world_landmarks.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "World landmarks pins. Run: godot --headless --fixed-fps 60 -s tests/test_world_landmarks.gd"
   },
   {
    "path": "tests/walk_check.gd",

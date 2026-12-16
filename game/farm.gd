@@ -17,6 +17,7 @@ var cam_dist := 6.0
 const FarmWeather := preload("res://game/farm_weather.gd")
 const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
 const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
@@ -29,7 +30,8 @@ var layout: Dictionary = {}
 var terrain: RefCounted
 var plot_pos: Array = []      ## Vector3 per plot, ground height included
 var crop_nodes: Array = []    ## Node3D or null per plot
-var crop_stage: Array = []    ## stage currently built per plot, -1 none
+var crop_stage: Array = []    ## stage string currently built per plot
+var crop_refs: Array = []     ## PlotStageVisuals refs per plot
 var pond_refs: Dictionary = {}
 var interior_refs: Dictionary = {}
 var farm_pc: Node3D
@@ -53,10 +55,11 @@ func _ready() -> void:
 	phase = FarmWeather.phase_of(hour)
 	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
 		FarmWeather.weather_for(meta.world_seed, farm_day + 1))
-	if FarmWeather.effects(weather, phase).auto_water:
-		for p in meta.farm_plots:
-			if str(p.get("state", "")) == "growing":
-				p.state = "ready"
+	# Timers OFF: stages advance by action only. Legacy clock
+	# states normalize onto the five stage looks on entry, so a
+	# crop stuck "growing" becomes seeded/watered and can move.
+	for p in meta.farm_plots:
+		p.state = PlotStages.stage_for(p)
 	meta.save_meta()
 	_build_sky(hour)
 	_build_world()
@@ -140,11 +143,14 @@ func _build_pond() -> void:
 func _build_hut_interior() -> void:
 	var hut := FarmLayout.hut_at()
 	var origin := Vector3(hut.x, 0.05, hut.y)
+	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
 	interior_refs = FarmInterior.build(self, {
 		"pc_state": "installed" if meta.has_home_pc else "empty",
-		"phase": phase, "origin": origin, "shell": false})
+		"phase": phase, "origin": origin, "shell": false,
+		"yaw": hut_yaw})
 	farm_pc = FarmPc.new()
 	farm_pc.position = origin
+	farm_pc.rotation.y = hut_yaw
 	add_child(farm_pc)
 	farm_pc.setup(interior_refs, meta.owned_cartridges, false,
 		meta.has_home_pc)
@@ -171,12 +177,10 @@ func _build_field() -> void:
 	for i in positions.size():
 		var p: Vector2 = positions[i]
 		var y: float = terrain.height_at(p.x, p.y)
-		var bed := FarmVisuals.build_plot_bed(Vector2(FarmLayout.PLOT_SIZE, FarmLayout.PLOT_SIZE))
-		bed.position = Vector3(p.x, y, p.y)
-		add_child(bed)
 		plot_pos.append(Vector3(p.x, y, p.y))
 		crop_nodes.append(null)
-		crop_stage.append(-1)
+		crop_stage.append("")
+		crop_refs.append({})
 	_build_fence()
 
 ## Fence round the beds with a gate gap facing the spawn side.
@@ -522,8 +526,11 @@ func _process(delta: float) -> void:
 		player.velocity = Vector3.ZERO
 	var target := player.position + Vector3(0, 1.4, 0)
 	var hut := FarmLayout.hut_at()
-	var inside_house := absf(player.position.x - hut.x) < 4.6 \
-		and absf(player.position.z - hut.y) < 4.0
+	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
+	var local := Vector2(player.position.x - hut.x,
+		player.position.z - hut.y).rotated(-hut_yaw)
+	var inside_house := absf(local.x) < 4.6 \
+		and absf(local.y) < 4.0
 	var eff_dist := minf(cam_dist, 3.4) if inside_house \
 		else cam_dist
 	var eff_height := 0.42 if inside_house else 0.8
@@ -532,18 +539,14 @@ func _process(delta: float) -> void:
 		* eff_dist
 	cam.position = _camera_clear(target, desired, delta)
 	cam.look_at(target)
-	for i in crop_nodes.size():
-		if crop_nodes[i]:
-			FarmVisuals.animate_crop(crop_nodes[i], _t, float(i) * 1.7)
+	for i in crop_refs.size():
+		if not crop_refs[i].is_empty():
+			PlotStages.animate(crop_refs[i], _t)
 	if not pond_refs.is_empty():
 		FarmVisuals.animate_pond(pond_refs, _t)
 	if not interior_refs.is_empty():
 		FarmInterior.animate(interior_refs, _t)
-	# Growth stages follow the clock, so re-read them now and then.
-	_refresh_clock += delta
-	if _refresh_clock >= 5.0:
-		_refresh_clock = 0.0
-		_refresh_crops()
+	# Timers OFF: no clock refresh. Stages change on action only.
 
 ## Pull camera inside walls/roofs so interiors are visible.
 var _cam_pos := Vector3.ZERO
@@ -563,32 +566,21 @@ func _camera_clear(target: Vector3, desired: Vector3, delta: float) -> Vector3:
 func _say(t: String) -> void:
 	status.text = "Homestead Farm\n" + t
 
-## Beds always show. A crop is built only when its stage changes:
-## empty plots show bare bed, tilled shows the seeded mound, growing
-## and ready read the stage from the plot and the clock.
+## One plot visual per stage, bed included: empty looks empty,
+## seeded, watered, half, full. Rebuilt only when stage changes.
 func _refresh_crops() -> void:
-	var now := int(Time.get_unix_time_from_system())
 	for i in crop_nodes.size():
 		var plot: Dictionary = meta.farm_plots[i]
-		var st := str(plot.get("state", "empty"))
-		var want := -1
-		if st == "tilled":
-			want = 0
-		elif st in ["growing", "ready"]:
-			want = FarmVisuals.stage_for_plot(plot, now)
-		if want == crop_stage[i]:
+		var want := PlotStages.stage_for(plot)
+		if want == crop_stage[i] and crop_nodes[i]:
 			continue
 		if crop_nodes[i]:
 			crop_nodes[i].queue_free()
 			crop_nodes[i] = null
 		crop_stage[i] = want
-		if want < 0:
-			continue
-		var crop := FarmVisuals.build_crop(want)
-		crop.position = plot_pos[i] + Vector3(0, 0.36, 0)
-		crop.set_meta("base_y", crop.position.y)
-		add_child(crop)
-		crop_nodes[i] = crop
+		var refs := PlotStages.build(self, want, plot_pos[i])
+		crop_nodes[i] = refs["root"]
+		crop_refs[i] = refs
 
 func _nearest_plot() -> int:
 	var best := -1
@@ -614,44 +606,60 @@ func _on_button(kind: String) -> void:
 				str(m.body), Mailbox.unread_count(meta.mail)])
 	elif player.position.distance_to(pond_pos) < float(layout["water_r"]) + 5.0:
 		if selected == 1:
+			# Filling the can is its own action: no bait spent,
+			# no fish caught. Fallthrough here drove bait negative.
 			meta.water_can = meta.water_can_capacity()
 			_say("Filled watering can at the pond (%d/%d)" % [meta.water_can, meta.water_can_capacity()])
 		elif meta.bait <= 0:
+			meta.bait = 0
 			_say("No bait")
-			return
-		meta.bait -= 1
-		meta.fish_casts += 1
-		meta.fish_stock["minnow"] = int(meta.fish_stock.get("minnow", 0)) + 1
-		_say("Caught Minnow bait %d" % meta.bait)
+		else:
+			meta.bait = maxi(meta.bait - 1, 0)
+			meta.fish_casts += 1
+			meta.fish_stock["minnow"] = int(meta.fish_stock.get("minnow", 0)) + 1
+			_say("Caught Minnow bait %d" % meta.bait)
 	elif i >= 0:
 		var plot: Dictionary = meta.farm_plots[i]
-		if kind == "Interact" and str(plot.state) == "empty":
-			plot.state = "tilled"
-			_say("Tilled plot %d" % (i + 1))
-		elif kind == "Use" and selected == 0 and str(plot.state) in ["empty", "tilled"] and meta.seeds > 0:
-			meta.seeds -= 1
-			plot.state = "growing"
-			plot.planted_at = int(Time.get_unix_time_from_system())
-			_say("Planted plot %d seeds %d" % [i + 1, meta.seeds])
-		elif kind == "Use" and selected == 1 and str(plot.state) == "growing":
+		var stage := PlotStages.stage_for(plot)
+		# Timers OFF, motions instant: plant, water, tend, tend,
+		# harvest clears to empty. Water slot and Interact tend
+		# both advance watered/half so it is checkable either way.
+		if kind == "Use" and selected == 0 and stage == "empty":
+			if meta.seeds <= 0:
+				_say("No seeds")
+			else:
+				meta.seeds -= 1
+				plot.state = PlotStages.advance(stage, "plant")
+				plot.planted_at = int(Time.get_unix_time_from_system())
+				plot["watered"] = false
+				_say("Seeded plot %d (seeds %d). Water it." % [i + 1, meta.seeds])
+		elif kind == "Use" and selected == 1 and stage in ["seeded", "watered", "half"]:
 			if meta.water_can <= 0:
 				_say("Can is empty. Fill it at the pond.")
-			elif bool(plot.get("watered", false)):
-				_say("Plot %d already watered" % (i + 1))
 			else:
 				meta.water_can -= 1
+				plot.state = PlotStages.advance(stage, "water")
 				plot["watered"] = true
-				# Watering pulls growth forward a quarter, never instant.
-				plot.planted_at = int(plot.planted_at) - 900
-				_say("Watered plot %d (can %d/%d)" % [i + 1, meta.water_can, meta.water_can_capacity()])
-		elif kind == "Interact" and str(plot.state) == "ready":
-			plot.state = "empty"
+				_say("Plot %d %s (can %d/%d)" % [i + 1, plot.state,
+					meta.water_can, meta.water_can_capacity()])
+		elif kind == "Interact" and stage in ["watered", "half"]:
+			plot.state = PlotStages.advance(stage, "tend")
+			_say("Plot %d %s" % [i + 1, plot.state])
+		elif kind == "Interact" and stage == "full":
+			plot.state = PlotStages.advance(stage, "harvest")
+			plot["watered"] = false
 			meta.farm_herbs += 2
 			var got := randi_range(0, 3)
 			meta.seeds += got
-			_say("Harvested +2 herbs +%d seeds (seeds %d)" % [got, meta.seeds])
+			_say("Harvested +2 herbs +%d seeds (seeds %d). Plot empty." % [got, meta.seeds])
+		elif stage == "empty":
+			_say("Plot %d empty. Select Seed and Use to plant." % (i + 1))
+		elif stage == "seeded":
+			_say("Plot %d seeded. Select Water and Use." % (i + 1))
+		elif stage == "full":
+			_say("Plot %d full grown. Interact to harvest." % (i + 1))
 		else:
-			_say("Plot %d %s" % [i + 1, str(plot.state)])
+			_say("Plot %d %s. Tend or water it." % [i + 1, stage])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
 	else:

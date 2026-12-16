@@ -7,6 +7,7 @@ extends Control
 signal closed
 signal applied
 signal locale_requested(code: String)
+signal controls_requested
 
 var _settings: Resource
 var _sfx: HSlider
@@ -49,6 +50,11 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	var controls := Button.new()
+	controls.name = "Controls"
+	controls.text = "Controls / Key Bindings"
+	controls.pressed.connect(func(): controls_requested.emit())
+	box.add_child(controls)
 	_sfx = _slider(box, "SFX volume", 0.0, 1.0, 0.05)
 	_music = _slider(box, "Music volume", 0.0, 1.0, 0.05)
 	_sens = _slider(box, "Sensitivity", 0.25, 2.0, 0.05)

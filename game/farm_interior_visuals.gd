@@ -17,7 +17,7 @@ const Textures := preload("res://addons/skins/textures.gd")
 
 const PC_STATES := ["empty", "installed"]
 const PHASES := ["dawn", "day", "dusk", "night"]
-const ROOM_SIZE := Vector3(8.0, 3.4, 7.0)
+const ROOM_SIZE := Vector3(6.0, 3.4, 6.0)  # fits hut walls at +-3
 
 static func normalize_pc_state(state: String) -> String:
 	return state if state in PC_STATES else "empty"
@@ -81,6 +81,9 @@ static func build(parent: Node, opts: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "HutInterior"
 	root.position = origin
+	# Rotate with the hut shell: open front faces the door,
+	# furniture fits inside instead of spun across walls.
+	root.rotation.y = float(opts.get("yaw", 0.0))
 	parent.add_child(root)
 	var refs := {"root": root, "pc_state": pc_state, "phase": phase,
 		"lamp": null, "screen": null, "bounds": bounds(origin)}
@@ -122,7 +125,7 @@ static func _shell(root: Node3D, phase: String) -> void:
 		Vector3(hw, ROOM_SIZE.y * 0.5, 0), "RightWall")
 	var rug := _mesh(root, _cone(1.7, 1.7, 0.04),
 		Textures.material("cloth", Color(0.62, 0.3, 0.34), 0.8),
-		Vector3(0.4, 0.03, 0.6), "Rug")
+		Vector3(0.25, 0.03, 0.35), "Rug")
 	rug.scale = Vector3(1.25, 1.0, 0.9)
 	# Window on the back wall, sky color by phase.
 	var sky := {"dawn": Color(0.98, 0.72, 0.5), "day": Color(0.62, 0.82, 0.98),
@@ -138,38 +141,38 @@ static func _shell(root: Node3D, phase: String) -> void:
 
 static func _bed(root: Node3D) -> void:
 	var bark := Textures.material("bark", Color(0.44, 0.31, 0.19), 0.8)
-	var at := Vector3(-2.9, 0, -1.7)
-	_mesh(root, _box(Vector3(1.5, 0.32, 3.0)), bark,
+	var at := Vector3(-1.95, 0, -1.15)
+	_mesh(root, _box(Vector3(1.3, 0.32, 2.6)), bark,
 		at + Vector3(0, 0.3, 0), "BedFrame")
 	_mesh(root, _box(Vector3(1.5, 0.95, 0.14)), bark,
-		at + Vector3(0, 0.72, -1.48), "BedHeadboard")
-	_mesh(root, _box(Vector3(1.38, 0.26, 2.85)),
+		at + Vector3(0, 0.72, -1.28), "BedHeadboard")
+	_mesh(root, _box(Vector3(1.18, 0.26, 2.45)),
 		Textures.material("cloth", Color(0.92, 0.88, 0.8), 0.8),
 		at + Vector3(0, 0.58, 0), "Mattress")
-	var blanket := _mesh(root, _box(Vector3(1.44, 0.14, 1.95)),
+	var blanket := _mesh(root, _box(Vector3(1.24, 0.14, 1.7)),
 		Textures.material("cloth", Color(0.34, 0.5, 0.72), 0.8),
 		at + Vector3(0, 0.74, 0.42), "Blanket")
 	blanket.rotation.x = 0.03
 	var pillow := _mesh(root, _ball(0.42, 0.42),
 		Textures.material("cloth", Color(0.96, 0.94, 0.9), 0.8),
-		at + Vector3(0, 0.78, -1.12), "Pillow")
+		at + Vector3(0, 0.78, -0.95), "Pillow")
 	pillow.scale = Vector3(1.35, 1.0, 0.85)
 
 static func _table(root: Node3D, refs: Dictionary) -> void:
 	var plank := Textures.material("plank", Color(0.58, 0.42, 0.26), 0.8)
-	var at := Vector3(0.5, 0, 1.5)
-	_mesh(root, _box(Vector3(2.2, 0.12, 1.25)), plank,
+	var at := Vector3(-1.55, 0, 1.45)
+	_mesh(root, _box(Vector3(1.7, 0.12, 1.0)), plank,
 		at + Vector3(0, 0.92, 0), "TableTop")
-	for dx in [-0.95, 0.95]:
-		for dz in [-0.48, 0.48]:
+	for dx in [-0.72, 0.72]:
+		for dz in [-0.38, 0.38]:
 			_mesh(root, _cone(0.06, 0.05, 0.9), plank,
 				at + Vector3(dx, 0.45, dz), "TableLeg")
 	for side in [-1.0, 1.0]:
-		var chair_at := at + Vector3(side * 0.55, 0, 1.05)
+		var chair_at := at + Vector3(side * 1.15, 0, 0)
 		_mesh(root, _box(Vector3(0.55, 0.09, 0.55)), plank,
 			chair_at + Vector3(0, 0.52, 0), "ChairSeat")
 		_mesh(root, _box(Vector3(0.55, 0.8, 0.08)), plank,
-			chair_at + Vector3(0, 0.95, 0.26), "ChairBack")
+			chair_at + Vector3(side * 0.26, 0.95, 0), "ChairBack")
 	# Oil lamp on the table: the flicker source.
 	var metal := Textures.material("metal", Color(0.5, 0.42, 0.3), 0.8)
 	_mesh(root, _cone(0.17, 0.11, 0.16), metal,
@@ -188,13 +191,13 @@ static func _table(root: Node3D, refs: Dictionary) -> void:
 static func _shelf(root: Node3D) -> void:
 	# Forge-side shelf: right wall, jars and potion bottles.
 	var plank := Textures.material("plank", Color(0.55, 0.4, 0.25), 0.8)
-	var x := ROOM_SIZE.x * 0.5 - 0.42
+	var x := 2.45
 	for level in 3:
 		var y := 0.85 + float(level) * 0.78
-		_mesh(root, _box(Vector3(0.6, 0.09, 3.4)), plank,
-			Vector3(x, y, -0.8), "ShelfBoard")
+		_mesh(root, _box(Vector3(0.55, 0.09, 2.6)), plank,
+			Vector3(x, y, 0.35), "ShelfBoard")
 		for i in 4:
-			var z := -2.15 + float(i) * 0.85 + float(level) * 0.18
+			var z := -0.65 + float(i) * 0.62 + float(level) * 0.14
 			if (i + level) % 2 == 0:
 				_mesh(root, _cone(0.16, 0.13, 0.42),
 					Textures.material("cloth",
@@ -209,16 +212,16 @@ static func _shelf(root: Node3D) -> void:
 				_mesh(root, _cone(0.045, 0.06, 0.18),
 					Textures.material("bark", Color(0.6, 0.45, 0.28), 0.8),
 					Vector3(x, y + 0.48, z), "ShelfCork")
-	for side in [-1.62, 1.62]:
+	for side in [-1.25, 1.25]:
 		_mesh(root, _box(Vector3(0.6, 2.5, 0.1)), plank,
-			Vector3(x, 1.25, -0.8 + side), "ShelfSide")
+			Vector3(x, 1.25, 0.35 + side), "ShelfSide")
 
 static func _pc_desk(root: Node3D, refs: Dictionary, pc_state: String) -> void:
 	var plank := Textures.material("plank", Color(0.5, 0.38, 0.24), 0.8)
-	var at := Vector3(2.35, 0, -2.75)
-	_mesh(root, _box(Vector3(2.3, 0.11, 1.05)), plank,
+	var at := Vector3(1.55, 0, -2.15)
+	_mesh(root, _box(Vector3(1.9, 0.11, 0.9)), plank,
 		at + Vector3(0, 0.95, 0), "DeskTop")
-	for dx in [-1.02, 1.02]:
+	for dx in [-0.85, 0.85]:
 		_mesh(root, _box(Vector3(0.12, 0.95, 0.95)), plank,
 			at + Vector3(dx, 0.48, 0), "DeskSide")
 	if pc_state == "empty":
@@ -265,7 +268,7 @@ static func _pc_desk(root: Node3D, refs: Dictionary, pc_state: String) -> void:
 		at + Vector3(0.82, 0.5, 0.4), "TowerLightStrip")
 	_mesh(root, _ball(0.09, 0.55), dark,
 		at + Vector3(0.45, 1.04, 0.2), "Mouse")
-	var chair_at := at + Vector3(-0.25, 0, 1.05)
+	var chair_at := at + Vector3(-0.25, 0, 0.85)
 	_mesh(root, _box(Vector3(0.62, 0.1, 0.6)),
 		Textures.material("cloth", Color(0.3, 0.3, 0.38), 0.8),
 		chair_at + Vector3(0, 0.55, 0), "DeskChairSeat")
