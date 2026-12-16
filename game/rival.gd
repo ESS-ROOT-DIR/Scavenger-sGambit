@@ -44,7 +44,8 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 26.0
 	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
-	abilities.can_climb = true
+	# Climb is class-specific: only the Climber rival scales walls.
+	abilities.can_climb = SKIN_IDS[skin_index % SKIN_IDS.size()] == "climber"
 	abilities.weapons.clear()
 	abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	collision_layer = 4

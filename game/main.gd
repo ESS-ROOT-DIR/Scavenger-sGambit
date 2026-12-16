@@ -189,13 +189,13 @@ var _healer_grace := 0
 const CLASSES := {
 	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
 	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards in Normal."},
+	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 120 shards in Normal."},
 	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 6m, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
 	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 300 shards."},
 	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 500 shards."},
-	"phantom": {"title": "Phantom", "desc": "Veilwalker. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"phantom": {"title": "Phantom", "desc": "Veilwalker. Veil-cling wall climb. Dash vanishes 2.5s, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -204,6 +204,7 @@ const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
 # a rename must not silently drop a gate. Unlisted skills open at 1.
 const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
+const ClimbRules := preload("res://game/climb_rules.gd")
 
 const PHASE_LIGHT := {
 	"day": {"sun": 1.05, "sun_color": Color(1.0, 0.97, 0.9), "sun_rot": Vector3(-32, -30, 0),
@@ -2034,7 +2035,10 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
 	_player.dash_time_mult = 2.0 if _class_id == "monk" else 1.0
 	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
-	_player.floor_max_angle = deg_to_rad(45.0 if _class_id == "climber" else 26.0)
+	var climb_rule := ClimbRules.rule_for(_class_id)
+	_player.allow_climb = bool(climb_rule["can_climb"])
+	_player.climb_speed = float(climb_rule["climb_speed"])
+	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 1.3 if _class_id == "shield" else 1.0) \

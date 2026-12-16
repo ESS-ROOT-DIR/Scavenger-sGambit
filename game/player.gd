@@ -23,7 +23,8 @@ const DASH_COOLDOWN := 1.0
 
 var move_input := Vector2.ZERO
 var climbing := false
-var allow_climb := true ## farm sets false: slopes/ramps yes, walls no
+var allow_climb := false ## class-gated: Climber/Phantom only, farm always false
+var climb_speed := 3.0
 var dashing := false  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var spin_offset := 0.0
@@ -163,7 +164,7 @@ func _physics_process(delta: float) -> void:
 			var collider := get_slide_collision(i).get_collider()
 			if collider != null and collider.is_in_group("climbable"):
 				climbing = true
-				velocity.y = 3.0
+				velocity.y = climb_speed
 	if _dash_left > 0.0:
 		_dash_left -= delta
 		velocity.x = _dash_dir.x * DASH_SPEED * dash_speed_mult
