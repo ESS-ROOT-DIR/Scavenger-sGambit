@@ -3097,6 +3097,28 @@ func _try_attack() -> void:
 	if not _started or _run_over or _transition_stage >= 0 or _attack_cooldown > 0.0:
 		return
 	var weapon: Resource = _best_weapon()
+	if _class_id == "healer" and str(weapon.title) != "Fists":
+		_attack_cooldown = 0.1
+		var dps := float(weapon.damage) / maxf(float(weapon.cooldown), 0.01)
+		var tick := dps * 0.1
+		var fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
+		var best_foe: Node3D = null
+		var best_dot := 0.7
+		for foe in _foe_candidates(_player):
+			var to_foe: Vector3 = foe.global_position - _player.global_position
+			if to_foe.length() < 14.0 and fwd.dot(to_foe.normalized()) > best_dot:
+				best_dot = fwd.dot(to_foe.normalized())
+				best_foe = foe
+		for creature in _creatures:
+			if is_instance_valid(creature) and creature.kind == "rat":
+				var to_rat: Vector3 = creature.global_position - _player.global_position
+				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
+					creature.set_meta("charmed", true)
+					_popup(creature.global_position + Vector3(0, 1.5, 0), "CHARMED", Color(1.0, 0.85, 0.3))
+		if best_foe != null:
+			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
+			_ring(best_foe.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.75, 0.25), 0.6)
+		return
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
 	var class_damage := 0.0
@@ -4486,6 +4508,19 @@ func _tick_creatures(_delta: float) -> void:
 				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
 			body.velocity *= 1.0 - slow_amt
 	for creature in _creatures:
+		if bool(creature.get_meta("charmed", false)):
+			var nearest: Node3D = null
+			var nd := 999.0
+			for rival in _rivals:
+				if is_instance_valid(rival) and creature.global_position.distance_to(rival.global_position) < nd:
+					nd = creature.global_position.distance_to(rival.global_position)
+					nearest = rival
+			if nearest != null:
+				creature.velocity = (nearest.global_position - creature.global_position).normalized() * 6.0
+				if nd < 1.5 and float(creature.get_meta("charm_cd", 0.0)) <= 0.0:
+					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
+					creature.set_meta("charm_cd", 0.5)
+			creature.set_meta("charm_cd", float(creature.get_meta("charm_cd", 0.0)) - _delta)
 		var never: bool = (creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom")
 		if never and creature.brain:
 			creature.brain.enabled = false
