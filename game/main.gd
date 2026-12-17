@@ -441,6 +441,12 @@ func _ready() -> void:
 	xp_bg.set_corner_radius_all(4)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	layer.add_child(_xp_bar)
+	var xp_level_label := Label.new()
+	xp_level_label.name = "xp_level_label"
+	xp_level_label.position = Vector2(218, 70)
+	xp_level_label.text = "Lv1"
+	layer.add_child(xp_level_label)
+	set_meta("xp_level_label", xp_level_label)
 	_dash_bar = ProgressBar.new()
 	_dash_bar.position = Vector2(16, 194)
 	_dash_bar.size = Vector2(160, 14)
@@ -1713,6 +1719,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _xp_bar:
 		_xp_bar.max_value = 50 * _level
 		_xp_bar.value = _xp
+		var xp_label: Label = get_meta("xp_level_label", null)
+		if xp_label: xp_label.text = "Lv%d" % _level
 	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _class_id == "mage":
@@ -2833,7 +2841,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.armor = _abilities.armor
 	_player_health.dodge_chance = 0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
-	var shield_want := _effect("shield") + (20.0 if _class_id in ["mage", "shield"] else 0.0)
+	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
