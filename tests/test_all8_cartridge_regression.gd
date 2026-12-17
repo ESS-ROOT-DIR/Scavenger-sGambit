@@ -44,6 +44,12 @@ func _init() -> void:
 		check(id + " boots flagship", game.visible
 			and scene.farm_pc.mode == "game",
 			scene.farm_pc.mode)
+		var others_visible := 0
+		for other in GAMES:
+			if other[1] != pair[1] and scene.farm_pc 					.get_node("PcOverlay/" + other[1]).visible:
+				others_visible += 1
+		check(id + " wrong cartridge not visible",
+			others_visible == 0, others_visible)
 		# Game over records score.
 		game.game_finished.emit(
 			{"game_id": id, "score": 500})

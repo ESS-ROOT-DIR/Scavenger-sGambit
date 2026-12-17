@@ -275,5 +275,9 @@ func _init() -> void:
 		and not Epic.tier4_roll("ironwood", 0.0).ok
 		and Epic.HEARTWOOD_DROP_CHANCE == 0.005,
 		[hw_hits, ep_hits])
+	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
+	check("CALLER PENDING heartwood drop rolled on harvest",
+		main_src.contains("heartwood_harvest")
+		or farm_src.contains("heartwood_harvest"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

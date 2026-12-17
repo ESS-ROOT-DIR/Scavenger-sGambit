@@ -41,6 +41,7 @@ const AimSnap := preload("res://game/aim_snap.gd")
 const AimDevice := preload("res://game/aim_device.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
 const MatchLoops := preload("res://game/match_loops.gd")
+const ResourceDrops := preload("res://game/resource_drops.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -1422,6 +1423,17 @@ func _on_node_died(node: Node3D) -> void:
 					_meta.bait += 1
 			_meta.save_meta()
 			toast += "  +%s for the farm" % loop_drop.label
+		if node.has_meta("heartwood"):
+			# Placeholder 0.5% pole, Micheal tunes.
+			var drop := ResourceDrops.roll("heartwood", _rng, _meta.has_unlock("armory"))
+			if drop == "heartwood_pole" and not _meta.has_heartwood_rod:
+				_meta.has_heartwood_rod = true
+				_meta.save_meta()
+				toast += "  Heartwood Rod!"
+			elif drop != "":
+				_meta.bait_stock[drop] = int(_meta.bait_stock.get(drop, 0)) + 1
+				_meta.save_meta()
+				toast += "  +%s" % drop.replace("_", " ")
 		_show_toast(toast)
 
 ## Rock spires on the steep country: chaos silhouette where the
