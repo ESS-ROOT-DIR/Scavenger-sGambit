@@ -69,6 +69,7 @@ const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const FarmForecast := preload("res://game/farm_forecast.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
@@ -1543,8 +1544,9 @@ func _on_button(kind: String) -> void:
 	var i := _nearest_plot()
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		var m := Mailbox.read_next(meta.mail)
+		var fc := FarmForecast.tomorrow(meta.world_seed, farm_day)
 		if m.is_empty():
-			_say("Mailbox empty. %s, %s." % [phase, weather])
+			_say("Mailbox empty. %s, %s. Tomorrow: %s." % [phase, weather, str(fc.get("weather", "?"))])
 		else:
 			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
 				str(m.body), Mailbox.unread_count(meta.mail)])

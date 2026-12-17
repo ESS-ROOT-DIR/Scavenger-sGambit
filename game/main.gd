@@ -1435,7 +1435,7 @@ func _on_node_died(node: Node3D) -> void:
 				_meta.has_heartwood_rod = true
 				_meta.save_meta()
 				toast += "  Heartwood Rod!"
-			elif drop != "":
+			elif drop != "" and drop != "heartwood_pole":
 				_meta.bait_stock[drop] = int(_meta.bait_stock.get(drop, 0)) + 1
 				_meta.save_meta()
 				toast += "  +%s" % drop.replace("_", " ")

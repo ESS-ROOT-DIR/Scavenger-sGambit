@@ -10,6 +10,7 @@ const Market := preload("res://game/fish_market.gd")
 const Gifts := preload("res://game/gift_grants.gd")
 const FishLog := preload("res://game/fish_log.gd")
 const Adapter := preload("res://game/fishing_pond_adapter.gd")
+const Cooking := preload("res://game/fish_cooking.gd")
 
 var failures := 0
 
@@ -281,5 +282,13 @@ func _init() -> void:
 		and main_src.contains(
 			'drop == "heartwood_pole" and not _meta.has_heartwood_rod')
 		and main_src.contains("_meta.has_heartwood_rod = true"))
+	var conv: Dictionary = FishLog.convert_stock(
+		{"nightmare_pike": 2, "gloom_sturgeon": 1, "catfish": 1})
+	check("tier4 meal merge: converts 4/5, no recipe buff double",
+		int(conv.meals) == 2 * 4 + 5 + 3
+		and not Cooking.recipe_ok("nightmare_pike")
+		and not Cooking.recipe_ok("gloom_sturgeon")
+		and Cooking.recipe_ok("catfish"),
+		conv)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
