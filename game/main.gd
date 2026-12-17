@@ -4538,7 +4538,7 @@ func _spawn_creatures(act_seed: int) -> void:
 			_creatures.append(creature)
 
 func _tick_creatures(_delta: float) -> void:
-	_player.visible = _started and not (_class_id == "phantom" and _phantom_veil > 0.0)
+	_player.visible = _started
 	for body in _rivals + _creatures:
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
