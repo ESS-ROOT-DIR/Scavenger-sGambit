@@ -4446,6 +4446,26 @@ func _equip_weapon(weapon: Resource) -> void:
 	_refresh_hotbar()
 	_show_toast("Weapon: %s" % weapon.title)
 
+func _refresh_armor_mesh() -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	var old := _player.get_node_or_null("ArmorMesh")
+	if old:
+		old.queue_free()
+	var armor_id := str(get_meta("armor_id", ""))
+	if armor_id == "":
+		return
+	var mesh := MeshInstance3D.new()
+	mesh.name = "ArmorMesh"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.7, 0.8, 0.45)
+	mesh.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.45, 0.3, 0.18) if "leather" in armor_id else Color(0.6, 0.62, 0.68)
+	mesh.material_override = mat
+	mesh.position = Vector3(0, 1.15, 0)
+	_player.add_child(mesh)
+
 func _refresh_player_weapon() -> void:
 	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):
 		_player_weapon_node.queue_free()
