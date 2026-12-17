@@ -4247,8 +4247,20 @@ func _tick_creatures(_delta: float) -> void:
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
-		if _class_id == "bomber" and creature.kind in ["rat", "rabbit"] and creature.alive and creature.global_position.distance_to(_player.global_position) < 4.0:
-			creature.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+	# Bomber firecracker: single nearest rat/rabbit, no AoE.
+	if _class_id == "bomber":
+		var target = null
+		var best := 4.0
+		for creature in _creatures:
+			if creature.kind in ["rat", "rabbit"] and creature.alive:
+				var d: float = creature.global_position.distance_to(_player.global_position)
+				if d < best:
+					best = d
+					target = creature
+		if target != null:
+			_popup(target.global_position + Vector3(0, 1.6, 0), "POP!", Color(1.0, 0.55, 0.15))
+			_sound.play_at("hit", target.global_position)
+			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2:
