@@ -1,5 +1,5 @@
 {
-  "count": 79,
+  "count": 83,
   "target": 100,
   "icons": [
     "acolyte_staff",
@@ -44,11 +44,14 @@
     "herb",
     "hide",
     "iron",
+    "iron_chakram",
     "ironwood_bow",
+    "ironwood_staff",
     "jump_button",
     "jump_healer",
     "lock",
     "meat",
+    "mithril_chakram",
     "mithril_double_daggers",
     "mithril_rocket",
     "pickaxe",
@@ -80,13 +83,10 @@
     "trap",
     "turret",
     "wood",
+    "wooden_staff",
     "wooden_sword"
   ],
   "future_queue": [
-    "ironwood_staff",
-    "wooden_staff",
-    "iron_chakram",
-    "mithril_chakram",
     "stone_chakram",
     "stone_dagger",
     "iron_dagger",
