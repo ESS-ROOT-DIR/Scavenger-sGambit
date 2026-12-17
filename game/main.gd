@@ -703,9 +703,11 @@ func _class_dash_tech() -> void:
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
 		if _class_id == "starfall":
 			for anchor in _structure_anchors:
-				if Vector2(dest.x, dest.z).distance_to(anchor) < 8.0:
-					dest = from
-					break
+				for step in range(1, 9):
+					var sample: Vector3 = from.lerp(dest, float(step) / 8.0)
+					if Vector2(sample.x, sample.z).distance_to(anchor) < 8.0:
+						dest = from
+						break
 		_burst(from + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_player.global_position = dest
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
