@@ -137,7 +137,12 @@ func _auto_assign() -> void:
 					if _slots[0] == "":
 						_slots[0] = "fists"
 					continue
-				_slots[0] = wid # upgraded weapon replaces fists slot1
+				if wid == "axe":
+					_slots[1] = "axe"
+				elif wid == "pickaxe":
+					_slots[2] = "pickaxe"
+				else:
+					_slots[0] = wid.replace(" ", "_") # weapon slot1
 
 func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
 	for i in range(from_index, to_index):
