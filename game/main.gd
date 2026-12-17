@@ -563,8 +563,9 @@ func _bomber_big_bomb() -> void:
 		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 6.0)
 		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(pos) < 6.0:
-				foe.health_node.take_hit({"damage": 60.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true}))
+			var bomb_dist: float = foe.global_position.distance_to(pos)
+			if bomb_dist < 6.0:
+				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true}))
 
 func _on_dash() -> void:
 	if _player._dash_cooldown > 0.0:
