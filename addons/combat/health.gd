@@ -160,7 +160,7 @@ func take_hit(hit: Dictionary) -> float:
 			get_parent().add_child(se)
 		se.apply_stack("poison", 1.0, 5.0, from if from != null and is_instance_valid(from) else null, 5)
 	var pre_armor := amount
-	amount = maxf(amount - armor, 0.0)
+	amount = maxf(amount - armor, 1.0) if amount > 0.0 else 0.0
 	# The shield soaks first, then overheal, then health. The amount
 	# reported is what got through to health. A fully soaked hit emits
 	# damaged(0), which hit_feedback ignores: no flash, number, or
