@@ -64,9 +64,15 @@ static func identity(class_id: String) -> Dictionary:
 static func _piece(size: Vector3, pos: Vector3, color: Color,
 		rot := Vector3.ZERO) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
+	# Rounded organic forms, Micheal: capsule/sphere bevels,
+	# not mechanical blocky boxes. Sphere scaled to piece size.
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	sphere.radial_segments = 24
+	sphere.rings = 16
+	mesh.mesh = sphere
+	mesh.scale = size
 	var mat := StandardMaterial3D.new()
 	# Fidelity materials, Micheal: proper shading not finger
 	# painting. Metallic/roughness by luminance, AO-friendly
