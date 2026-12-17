@@ -240,7 +240,8 @@ func _show_classes(endless: bool) -> void:
 	shard_tally.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	shard_tally.position = Vector2(-160, 16)
 	shard_tally.disabled = true
-	_root.add_child(shard_tally)
+	shard_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_overlay(shard_tally)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
