@@ -1688,7 +1688,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _gem_hud:
 		_gem_box.visible = _started or _farm_mode
 		_gem_hud.text = str(_meta.gems)
-	_hud.text = "Act %d  %s  %ds" % [act + 1, CLASSES[_class_id]["title"], maxi(0, 300 - int(elapsed))]
+	_hud.text = "Act %d  %s  %ds" % [act + 1, info["name"], maxi(0, 300 - int(elapsed))]
 
 func _physics_process(delta: float) -> void:
 	# Heal ticks on physics frames so HoT actually heals at a
@@ -1696,7 +1696,48 @@ func _physics_process(delta: float) -> void:
 	if _started and not _run_over:
 		_tick_meat_hot(delta)
 
+func _auto_craft_tick() -> void:
+	if not _started or _run_over or _transition_stage >= 0:
+		return
+	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage
+	var priority := ["axe", "pickaxe"]
+	var CW := load("res://game/class_weapons.gd")
+	for wid in CW.LINES.get(_class_id, []):
+		priority.append(wid)
+	# Armor before bandage: cloth from herbs first
+	var armor_step := int(get_meta("armor_step", 0))
+	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
+	if armor_step < armor_line.size():
+		var armor_id: String = armor_line[armor_step]
+		var costs: Dictionary = CW.ARMOR_RECIPES[armor_id]
+		if armor_id == "cloth_armor" and _bag.count("cloth") < 3 and _bag.count("herb") >= 2:
+			for recipe in _recipes:
+				if recipe.id == "cloth" and _crafting.can_craft(recipe, _bag, _player):
+					_craft_recipe(recipe)
+					return
+		var afford := true
+		for cid in costs:
+			if _bag.count(cid) < int(costs[cid]): afford = false
+		if afford:
+			for cid in costs: _bag.remove(cid, int(costs[cid]))
+			set_meta("armor_step", armor_step + 1)
+			set_meta("armor_id", armor_id)
+			if _hotbar: _hotbar.set_slot(3, armor_id)
+			_player_health.armor = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1]
+			return
+	priority.append_array(["cooked_meat", "bandage"])
+	for pid in priority:
+		for recipe in _recipes:
+			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
+				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return str(w.title).to_lower().replace(" ", "_") == pid):
+					continue
+				_craft_recipe(recipe)
+				return
+
 func _process(delta: float) -> void:
+	if int(Time.get_ticks_msec() / 1000) != int(get_meta("auto_craft_sec", -1)):
+		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 1000))
+		_auto_craft_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
 	for body in [_player] + _rivals + _creatures:
 		if is_instance_valid(body):
