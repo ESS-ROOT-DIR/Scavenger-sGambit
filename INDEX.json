@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 841,
+ "file_count": 865,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30579,
-   "bytes": 819572
+   "lines": 30643,
+   "bytes": 821119
   },
   {
    "path": "INDEX.md",
@@ -118,8 +118,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 30480,
-   "bytes": 817309
+   "lines": 30643,
+   "bytes": 821119
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -7039,8 +7039,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4669,
-   "bytes": 197689,
+   "lines": 4667,
+   "bytes": 197499,
    "functions": [
     {
      "name": "_notification",
@@ -7458,373 +7458,373 @@
     },
     {
      "name": "_synergy_note",
-     "line": 2673,
+     "line": 2671,
      "args": "relic_id: String",
      "doc": "Draft button suffix: what this pick does to your tag counts."
     },
     {
      "name": "_grant_relic",
-     "line": 2686,
+     "line": 2684,
      "args": "relic: Resource"
     },
     {
      "name": "_buy_archetype",
-     "line": 2692,
+     "line": 2690,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 2718,
+     "line": 2716,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 2729,
+     "line": 2727,
      "args": ""
     },
     {
      "name": "_start_consumable_gcd",
-     "line": 2732,
+     "line": 2730,
      "args": ""
     },
     {
      "name": "_use_bandage",
-     "line": 2737,
+     "line": 2735,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 2750,
+     "line": 2748,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 2760,
+     "line": 2758,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 2770,
+     "line": 2768,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 2780,
+     "line": 2778,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 2843,
+     "line": 2841,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 2889,
+     "line": 2887,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 2901,
+     "line": 2899,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 2908,
+     "line": 2906,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 2919,
+     "line": 2917,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 2925,
+     "line": 2923,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 2932,
+     "line": 2930,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 2939,
+     "line": 2937,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 2950,
+     "line": 2948,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 3024,
+     "line": 3022,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 3032,
+     "line": 3030,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 3045,
+     "line": 3043,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 3061,
+     "line": 3059,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 3107,
+     "line": 3105,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 3164,
+     "line": 3162,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 3199,
+     "line": 3197,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 3205,
+     "line": 3203,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 3208,
+     "line": 3206,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 3216,
+     "line": 3214,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 3227,
+     "line": 3225,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 3245,
+     "line": 3243,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 3275,
+     "line": 3273,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 3292,
+     "line": 3290,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 3295,
+     "line": 3293,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 3373,
+     "line": 3371,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 3383,
+     "line": 3381,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 3421,
+     "line": 3419,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 3446,
+     "line": 3444,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 3466,
+     "line": 3464,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 3488,
+     "line": 3486,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 3496,
+     "line": 3494,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 3583,
+     "line": 3581,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 3598,
+     "line": 3596,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 3610,
+     "line": 3608,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 3640,
+     "line": 3638,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 3650,
+     "line": 3648,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 3736,
+     "line": 3734,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 3795,
+     "line": 3793,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 3827,
+     "line": 3825,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 3843,
+     "line": 3841,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 4070,
+     "line": 4068,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 4090,
+     "line": 4088,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 4113,
+     "line": 4111,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 4146,
+     "line": 4144,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 4152,
+     "line": 4150,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 4183,
+     "line": 4181,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
     },
     {
      "name": "_on_player_died",
-     "line": 4204,
+     "line": 4202,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 4223,
+     "line": 4221,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4330,
+     "line": 4328,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4378,
+     "line": 4376,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4392,
+     "line": 4390,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4412,
+     "line": 4410,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4436,
+     "line": 4434,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4451,
+     "line": 4449,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4455,
+     "line": 4453,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 4462,
+     "line": 4460,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4482,
+     "line": 4480,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4502,
+     "line": 4500,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4517,
+     "line": 4515,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4553,
+     "line": 4551,
      "args": "_delta: float"
     }
    ],
@@ -9979,8 +9979,8 @@
   {
    "path": "game/river_crossing_scene.gd",
    "kind": "gd",
-   "lines": 211,
-   "bytes": 6855,
+   "lines": 264,
+   "bytes": 8410,
    "functions": [
     {
      "name": "_ready",
@@ -10013,13 +10013,18 @@
      "args": "at: Vector2, color: Color, count: int"
     },
     {
-     "name": "_input",
+     "name": "_physics_process",
      "line": 89,
+     "args": "delta: float"
+    },
+    {
+     "name": "_input",
+     "line": 142,
      "args": "event: InputEvent"
     },
     {
      "name": "_draw",
-     "line": 108,
+     "line": 161,
      "args": ""
     }
    ],
@@ -10608,8 +10613,8 @@
   {
    "path": "game/serpent_trail_scene.gd",
    "kind": "gd",
-   "lines": 181,
-   "bytes": 6027,
+   "lines": 234,
+   "bytes": 7581,
    "functions": [
     {
      "name": "_ready",
@@ -10642,13 +10647,18 @@
      "args": "at: Vector2, color: Color, count: int"
     },
     {
-     "name": "_input",
+     "name": "_physics_process",
      "line": 90,
+     "args": "delta: float"
+    },
+    {
+     "name": "_input",
+     "line": 143,
      "args": "event: InputEvent"
     },
     {
      "name": "_draw",
-     "line": 109,
+     "line": 162,
      "args": ""
     }
    ],
@@ -21809,8 +21819,8 @@
   {
    "path": "tests/test_animation_batch59.gd",
    "kind": "gd",
-   "lines": 31,
-   "bytes": 1239,
+   "lines": 29,
+   "bytes": 1237,
    "functions": [
     {
      "name": "check",
@@ -21862,7 +21872,7 @@
    "path": "tests/test_animation_batch60.gd",
    "kind": "gd",
    "lines": 34,
-   "bytes": 1254,
+   "bytes": 1227,
    "functions": [
     {
      "name": "check",
@@ -24773,8 +24783,8 @@
   {
    "path": "tests/test_farm_touch_targets.gd",
    "kind": "gd",
-   "lines": 46,
-   "bytes": 1914,
+   "lines": 53,
+   "bytes": 2216,
    "functions": [
     {
      "name": "check",
@@ -28881,6 +28891,29 @@
    "doc": "Harvest seed drop pins: occasionally, not self-sustaining. Run: godot --headless --fixed-fps 60 -s tests/test_seed_drop.gd"
   },
   {
+   "path": "tests/test_serpent_river_tick_truth.gd",
+   "kind": "gd",
+   "lines": 25,
+   "bytes": 826,
+   "functions": [
+    {
+     "name": "check",
+     "line": 3,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree"
+  },
+  {
    "path": "tests/test_settings_state.gd",
    "kind": "gd",
    "lines": 157,
@@ -30496,6 +30529,42 @@
    "bytes": 401
   },
   {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ar-1797534843.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ar-1797534920.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-at-1797534918.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-be-1797535031.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-bl-1797534956.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-cr-1797534843.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
    "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534758.json",
    "kind": "json",
    "lines": 12,
@@ -30503,6 +30572,108 @@
   },
   {
    "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534759.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534882.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-du-1797534844.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534807.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534843.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534882.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-hy-1797534998.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ju-1797534806.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ju-1797534882.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-li-1797534998.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-me-1797534958.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-op-1797534807.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-se-1797534808.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-sk-1797534883.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ve-1797534957.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-vu-1797534919.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-wu-1797534959.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-square-painted-icon-purple-gold-frame-ze-1797534919.json",
    "kind": "json",
    "lines": 12,
    "bytes": 402

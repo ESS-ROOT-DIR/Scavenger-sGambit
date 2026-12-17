@@ -22,7 +22,7 @@ func _init() -> void:
 	check("leap cd meta 10s set", main.contains("leap_cd")
 		and main.contains("+ 10.0"))
 	check("leap fader jump sweep shield",
-		main.contains("leap_cd\") - Time") or main.contains("leap_cd\") -"),
+		main.contains("leap_cd\", 0.0)) - Time"),
 		"no shield branch in cooldowns jump fader main:1685")
 	check("bubble not self-attached only",
 		not player.contains("bubble.name = \"ShieldBubble\""),
