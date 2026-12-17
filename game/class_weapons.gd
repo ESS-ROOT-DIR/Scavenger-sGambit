@@ -30,3 +30,7 @@ static func reduced(damage: float, armor_tier: int) -> float:
 
 const HITS := {"mithril_double_daggers": 2}
 const ARMOR_VALUES := [0.0, 1.0, 2.0, 4.0, 7.0]
+
+const BLAST_RESIST := {"cloth_armor": 0.02, "leather_armor": 0.10, "iron_armor": 0.25, "mithril_armor": 0.50}
+static func blast_reduced(damage: float, armor_id: String) -> float:
+	return damage * (1.0 - float(BLAST_RESIST.get(armor_id, 0.0)))

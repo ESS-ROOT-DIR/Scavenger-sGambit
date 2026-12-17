@@ -1658,6 +1658,9 @@ func _process(delta: float) -> void:
 	if _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		_player.velocity.x *= 1.30
 		_player.velocity.z *= 1.30
+		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= Time.get_ticks_msec() / 1000.0:
+			set_meta("fire_trail_next", Time.get_ticks_msec() / 1000.0 + 0.15)
+			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2, "kind": "fire"})
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -2873,6 +2876,11 @@ func _tick_new_classes(delta: float) -> void:
 			_class_zones.remove_at(i)
 			continue
 		_class_zones[i] = zone
+		if str(zone["kind"]) == "fire":
+			_burst(zone["pos"] + Vector3(0, 0.5, 0), Color(1.0, 0.45, 0.1), 2, 3.0)
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
+					foe.health_node.take_hit({"damage": 6.0 * delta, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 		if str(zone["kind"]) == "trap":
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
