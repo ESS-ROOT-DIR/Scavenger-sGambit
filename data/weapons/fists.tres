@@ -10,6 +10,6 @@ mode = "melee"
 kind = "blunt"
 damage = 3.0
 cooldown = 0.2
-reach = 1.5
+reach = 2.5
 knockback = 1.0
 back_attack_mult = 2.0
