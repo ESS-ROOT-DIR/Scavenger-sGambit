@@ -16,7 +16,7 @@ const DifficultyMigration := preload("res://game/difficulty_migration.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
-		"desc": "Start each run with 3 wood and 2 stone."},
+		"desc": "Start each run with 7 wood, 6 grasses, 4 stone and 1 meat."},
 	"iron_skin": {"feat_tier": -1, "title": "Iron Skin", "cost": 600,
 		"desc": "+15 max health every run."},
 	"swift_boots": {"feat_tier": 0, "title": "Swift Boots", "cost": 600,

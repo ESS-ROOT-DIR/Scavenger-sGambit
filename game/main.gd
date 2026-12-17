@@ -439,8 +439,7 @@ func _ready() -> void:
 	_dash_bar.max_value = 1
 	_dash_bar.value = 1
 	_dash_bar.show_percentage = false
-	_dash_bar.visible = false
-	layer.add_child(_dash_bar)
+	# dash bar removed permanently
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
@@ -1788,7 +1787,7 @@ func _process(delta: float) -> void:
 	if _xp_bar:
 		_xp_bar.visible = _started
 	if _dash_bar:
-		_dash_bar.visible = false
+		pass # dash bar removed
 	Textures.poll_async()
 	if Input.is_action_just_pressed("pause") and _started and not (_bindings_ui != null and _bindings_ui.visible):
 		_toggle_pause_panel()
@@ -2201,8 +2200,10 @@ func _start_run(class_id: String) -> void:
 	if _sound:
 		_sound.play("click")
 	if _meta.has_unlock("supply_cache"):
-		_bag.add(_items["wood"], 3)
-		_bag.add(_items["stone"], 2)
+		_bag.add(_items["wood"], 7)
+		_bag.add(_items["herb"], 6)
+		_bag.add(_items["stone"], 4)
+		_bag.add(_items["meat"], 1)
 	if not _meta.loadout.is_empty():
 		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
 	if _meta.has_unlock("herbalist"):

@@ -134,10 +134,10 @@ func _auto_assign() -> void:
 					continue
 				var wid := str(w.title).to_lower()
 				if wid == "fists":
-					_slots[0] = "fists" # slot1 literal always
+					if _slots[0] == "":
+						_slots[0] = "fists"
 					continue
-				if not _slots.has(wid):
-					_place_first_free(wid, 1, 3) # weapons shift, slot4 armor
+				_slots[0] = wid # upgraded weapon replaces fists slot1
 
 func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
 	for i in range(from_index, to_index):
@@ -152,8 +152,7 @@ func set_slot(index: int, item_id: String) -> void:
 		return
 	if index == 3 and not item_id.ends_with("_armor"):
 		return # slot4 armor only
-	if index == 0 and item_id != "fists":
-		return # slot1 fists literal
+	pass # slot1 weapon
 	_slots[index] = item_id
 	_refresh()
 

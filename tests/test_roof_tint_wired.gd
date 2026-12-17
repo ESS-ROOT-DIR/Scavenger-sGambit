@@ -2,6 +2,7 @@ extends SceneTree
 ## Roof tint wired structures truth, standalone.
 const FarmWeather := preload("res://game/farm_weather.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
+const Accum := preload("res://game/season_accumulation.gd")
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -18,10 +19,13 @@ func _init() -> void:
 	box.material = mat
 	cap.mesh = box
 	farm.add_child(cap)
+	farm.meta.world_seed = 4242
+	farm.farm_day = FarmWeather.spring_start_day() + 252 + 40
 	farm._apply_roof_tint("winter", 40)
-	check("winter cap visible full", cap.visible and cap.scale.y == 1.0)
-	farm._apply_roof_tint("winter", 5)
-	check("cover ramp half scale", absf(cap.scale.y - 0.5) < 0.001, cap.scale.y)
+	var expected := Accum.snow_cover(4242, farm.farm_day - 40, 40)
+	check("winter cap scale accumulation cover",
+		absf(cap.scale.y - maxf(expected, 0.02)) < 0.001, [cap.scale.y, expected])
+	check("accumulation persisted meta", farm.meta.season_accum.has("snow_cover"))
 	farm._apply_roof_tint("spring", 40)
 	check("spring cap hidden", not cap.visible)
 	farm.free()
