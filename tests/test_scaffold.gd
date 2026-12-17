@@ -872,10 +872,10 @@ func _test_brain() -> void:
 	var by_id := {}
 	for skill in main._skill_tree.all_skills():
 		by_id[str(skill.id)] = skill
-	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 2
-		and main._skill_gate(by_id["vitality2"]) == 6
-		and main._skill_gate(by_id["bulwark"]) == 20
-		and main._skill_gate(by_id["second_wind2"]) == 19)
+	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 1
+		and main._skill_gate(by_id["vitality2"]) == 4
+		and main._skill_gate(by_id["bulwark"]) == 10
+		and main._skill_gate(by_id["second_wind2"]) == 9)
 	main._level = 1
 	main._skill_tree.add_points(99)
 	main._unlock_skill(by_id["vitality"])
@@ -1245,18 +1245,17 @@ func _test_difficulty_gates() -> void:
 		m.max_difficulty() == 0 and m.cycle_difficulty() == 0
 		and not m.difficulty_unlocked(1))
 	m.best_act = 3
-	check("clearing Act 2 unlocks Hard, cycle wraps at ceiling",
-		m.difficulty_unlocked(1) and m.cycle_difficulty() == 1
-		and m.cycle_difficulty() == 0 and not m.difficulty_unlocked(2))
+	check("act progress alone never unlocks Hard",
+		not m.difficulty_unlocked(1) and m.cycle_difficulty() == 0)
 	m.record_victory()
-	check("victory unlocks Nightmare, not Hell",
-		m.difficulty_unlocked(2) and not m.difficulty_unlocked(3))
+	check("beating Normal unlocks Hard only",
+		m.difficulty_unlocked(1) and not m.difficulty_unlocked(2))
 	m.record_act_clear(2, 0)
 	check("Act 3 clear on Normal does not unlock Hell",
 		not m.difficulty_unlocked(3))
 	m.record_act_clear(2, 2)
-	check("Act 3 clear on Nightmare unlocks Hell",
-		m.difficulty_unlocked(3) and m.max_difficulty() == 3)
+	check("act clear alone unlocks nothing more",
+		not m.difficulty_unlocked(2) and m.max_difficulty() == 1)
 	m.shards = 1999
 	m.best_act = 3
 	check("Monk refused before Act 3 clear, shards kept",
@@ -1268,13 +1267,13 @@ func _test_difficulty_gates() -> void:
 		and m.has_unlock("class_monk"))
 	var legacy := Meta.new()
 	legacy.apply_parsed({"difficulty": 3, "version": 4}, 999)
-	check("legacy Hell save grandfathered", legacy.difficulty == 2 and legacy.difficulty_unlocked(2))
+	check("legacy selected difficulty does not unlock", legacy.difficulty == 2 and not legacy.difficulty_unlocked(2))
 	var parsed: Variant = JSON.parse_string(JSON.stringify(m.to_dict()))
 	var back := Meta.new()
 	back.apply_parsed(parsed)
 	check("gates survive save round trip",
 		back.victories == 1 and back.nightmare_act3_clear
-		and back.max_difficulty() == 3 and back.has_unlock("class_monk"))
+		and back.max_difficulty() == 1 and back.has_unlock("class_monk"))
 	check("enemy scaling table Hell",
 		absf(Meta.enemy_hp_mult(3) - 1.9) < 0.001
 		and absf(Meta.enemy_damage_mult(3) - 1.6) < 0.001

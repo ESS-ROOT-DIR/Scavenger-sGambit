@@ -599,6 +599,8 @@ func record_act_clear(act_index: int, at_difficulty: int) -> void:
 
 func record_victory() -> void:
 	victories += 1
+	var diff_key := str(difficulty)
+	victories_by_difficulty[diff_key] = int(victories_by_difficulty.get(diff_key, 0)) + 1
 	_refresh_difficulty_ceiling()
 	save_meta()
 

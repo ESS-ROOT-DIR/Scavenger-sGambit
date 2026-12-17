@@ -3934,9 +3934,6 @@ func _end_run(victory: bool) -> void:
 		_gambit = won["state_after"]
 		_meta.earn(int(won["bank_delta"]))
 		_meta.record_victory()
-		var diff_key := str(_meta.difficulty)
-		_meta.victories_by_difficulty[diff_key] = int(
-			_meta.victories_by_difficulty.get(diff_key, 0)) + 1
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
 		_meta.save_meta()
@@ -4250,8 +4247,20 @@ func _tick_creatures(_delta: float) -> void:
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
-		if _class_id == "bomber" and creature.kind in ["rat", "rabbit"] and creature.alive and creature.global_position.distance_to(_player.global_position) < 4.0:
-			creature.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+	# Bomber firecracker: single nearest rat/rabbit, no AoE.
+	if _class_id == "bomber":
+		var target = null
+		var best := 4.0
+		for creature in _creatures:
+			if creature.kind in ["rat", "rabbit"] and creature.alive:
+				var d: float = creature.global_position.distance_to(_player.global_position)
+				if d < best:
+					best = d
+					target = creature
+		if target != null:
+			_popup(target.global_position + Vector3(0, 1.6, 0), "POP!", Color(1.0, 0.55, 0.15))
+			_sound.play_at("hit", target.global_position)
+			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2:

@@ -73,5 +73,8 @@ func _init() -> void:
 	check("dock only fishing", Pond.action_for("dock", "Interact")["action"] == "fish_press")
 	check("shore wrong-position control", Pond.action_for("shore", "Interact")["action"] == "none")
 	check("water no fishing", Pond.action_for("water", "Interact")["action"] != "fish_press")
+	var sp := {"state": "half", "half_at": 1000000, "grow_span": PlotStages.HALF_GROW_SECONDS / 2}
+	check("sprinkler 12h span half at 6h", absf(PlotStages.clock_progress(sp, 1000000 + 6 * 3600) - 0.5) < 0.001)
+	check("unseeded control no progress", PlotStages.clock_progress({"state": "empty"}, 1000000) == 0.0)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)
