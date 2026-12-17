@@ -3061,10 +3061,10 @@ func _try_attack() -> void:
 	if not _started or _run_over or _transition_stage >= 0 or _attack_cooldown > 0.0:
 		return
 	var weapon: Resource = _best_weapon()
-	if _class_id == "healer" and str(weapon.title) != "Fists":
+	if _class_id in ["healer", "mage"] and str(weapon.title) != "Fists":
 		_attack_cooldown = 0.1
 		var dps := float(weapon.damage) / maxf(float(weapon.cooldown), 0.01)
-		var tick := dps * 0.1
+		var tick := dps * 0.1 * (0.5 if _class_id == "mage" else 1.0)
 		var fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 		var best_foe: Node3D = null
 		var best_dot := 0.7
