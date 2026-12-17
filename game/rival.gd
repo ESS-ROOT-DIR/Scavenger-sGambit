@@ -54,7 +54,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	abilities.weapons.clear()
 	abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	collision_layer = 4
-	collision_mask = 15
+	collision_mask = 1
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35

@@ -52,7 +52,7 @@ func setup(creature_kind: String) -> void:
 		abilities.weapons.clear()
 		abilities.weapons.append(load("res://data/weapons/claws.tres"))
 	collision_layer = 8
-	collision_mask = 15
+	collision_mask = 1
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35

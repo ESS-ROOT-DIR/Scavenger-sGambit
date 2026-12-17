@@ -85,7 +85,7 @@ func _init() -> void:
 	floor_constant_speed = true
 	safe_margin = 0.08
 	collision_layer = 2
-	collision_mask = 15
+	collision_mask = 1
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
@@ -168,7 +168,7 @@ func press_dash() -> void:
 				global_position = anchor
 				velocity = Vector3.ZERO
 				collision_layer = 2
-				collision_mask = 15)
+				collision_mask = 1)
 		else:
 			_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
 	else:

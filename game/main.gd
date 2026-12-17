@@ -441,16 +441,7 @@ func _ready() -> void:
 	_touch.name = "TouchControls"
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
 	layer.add_child(_touch)
-	_touch.jump_pressed.connect(func() -> void:
-		if _class_id == "mage":
-			_mage_frost_nova()
-		elif _class_id == "bomber":
-			_bomber_big_bomb()
-		elif _class_id == "archer":
-			_archer_trap()
-		else:
-			_monk_uppercut()
-			_player.press_jump())
+	_touch.jump_pressed.connect(_on_jump)
 	_touch.dash_pressed.connect(_on_dash)
 	_touch.attack_pressed.connect(func() -> void:
 		_aim.set_touch()
@@ -527,6 +518,17 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 	get_tree().create_timer(duration).timeout.connect(func() -> void:
 		if _player.pose_flag == flag:
 			_player.pose_flag = "")
+
+func _on_jump() -> void:
+	if _class_id == "mage":
+		_mage_frost_nova()
+	elif _class_id == "bomber":
+		_bomber_big_bomb()
+	elif _class_id == "archer":
+		_archer_trap()
+	else:
+		_monk_uppercut()
+		_player.press_jump()
 
 func _archer_trap() -> void:
 	if _trap_tier <= 0 or _trap_cooldown > 0.0:
@@ -1649,7 +1651,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		_xp_bar.value = _xp
 	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
-	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
+	if _class_id == "mage":
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
+	elif _class_id == "archer":
+		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / 30.0, 0.0, 1.0)
+	elif _class_id == "monk":
+		_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	for recipe in _crafting.craftable(_recipes, _bag, _player):
@@ -1684,6 +1691,14 @@ func _physics_process(delta: float) -> void:
 		_tick_meat_hot(delta)
 
 func _process(delta: float) -> void:
+	# Horizontal body separation only: vertical pass-through, no head standing.
+	if _player:
+		for body in _rivals + _creatures:
+			if is_instance_valid(body):
+				var d: Vector3 = _player.global_position - body.global_position
+				d.y = 0.0
+				if d.length() > 0.001 and d.length() < 0.7 and absf(_player.global_position.y - body.global_position.y) < 1.2:
+					_player.global_position += d.normalized() * (0.7 - d.length())
 	if _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		_player.velocity.x *= 1.30
 		_player.velocity.z *= 1.30
@@ -1783,11 +1798,7 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode or _phantom_veil > 0.0
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
-		if _class_id == "archer":
-			_archer_trap()
-		else:
-			_monk_uppercut()
-			_player.press_jump()
+		_on_jump()
 		if _sound:
 			_sound.play("jump")
 	if _started and not _run_over and Input.is_action_just_pressed("dash"):
@@ -3801,7 +3812,9 @@ func _tick_orbitals(delta: float) -> void:
 			_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
 			_popup(_player.global_position + Vector3(0, 2.6, 0), "LANDING SLAM", Color(1.0, 0.8, 0.4))
 			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 2.5:
+				var foe_d: Vector3 = foe.global_position - _player.global_position
+				foe_d.y = 0.0
+				if foe_d.length() >= 0.7 and foe_d.length() < 2.5:
 					foe.health_node.take_hit({"damage": slam_dmg, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
