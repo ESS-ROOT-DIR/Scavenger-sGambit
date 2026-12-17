@@ -1230,7 +1230,7 @@ func _scatter(act_seed: int) -> void:
 			kind = "iron"
 		elif roll < iron_chance + 0.20:
 			kind = "rock"
-		elif roll < iron_chance + 0.32:
+		elif roll < iron_chance + 0.344:
 			kind = "herb"
 		var node := _make_node(kind, x, z, rng)
 		var tier_chance: float = MatchLoops.tier_chance(act)

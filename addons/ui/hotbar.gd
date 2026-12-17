@@ -149,6 +149,8 @@ func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT)
 func set_slot(index: int, item_id: String) -> void:
 	if index < 0 or index >= SLOT_COUNT:
 		return
+	if index == 3 and not item_id.ends_with("_armor"):
+		return # slot4 armor only
 	_slots[index] = item_id
 	_refresh()
 
@@ -210,6 +212,9 @@ func _on_touch_gui(index: int, event: InputEvent) -> void:
 			_touch_drag_moved = true
 
 func _on_slot_pressed(index: int) -> void:
+	if index == 3:
+		_selected = ""
+		return # armor tap no-op
 	if _selected != "":
 		# A bag item was tapped first: place it in this slot.
 		set_slot(index, _selected)
