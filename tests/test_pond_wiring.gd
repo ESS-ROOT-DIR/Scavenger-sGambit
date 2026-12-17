@@ -100,5 +100,30 @@ func _run() -> void:
 		and not farm.fish_shadow.visible and not farm.reel_bar.visible,
 		[farm.pond.state(), farm.tool.visible if farm.tool else false])
 
+	# Micheal: fish-shaped silhouette, ease-out pole angle.
+	var FarmScript := preload("res://game/farm.gd")
+	var a0: float = FarmScript.pole_angle(0.0)
+	var a1: float = FarmScript.pole_angle(0.25)
+	var a2: float = FarmScript.pole_angle(0.5)
+	var a3: float = FarmScript.pole_angle(0.75)
+	var a4: float = FarmScript.pole_angle(1.0)
+	check("pole angle ease-out monotonic fast early slow late",
+		a0 == 0.0 and a1 > a0 and a2 > a1 and a3 > a2 and a4 > a3
+		and (a1 - a0) > (a2 - a1) and (a2 - a1) > (a3 - a2)
+		and (a3 - a2) > (a4 - a3) and a4 > 1.4,
+		[a0, a1, a2, a3, a4])
+	check("fish shadow is silhouette body+tail+dorsal not circle",
+		farm.fish_shadow.get_child_count() >= 4,
+		farm.fish_shadow.get_child_count())
+	check("pole fight graded easy stands hard stays horizontal",
+		FarmScript.pole_angle(0.5, 0.0) > FarmScript.pole_angle(0.5, 0.5)
+		and FarmScript.pole_angle(0.5, 0.5) > FarmScript.pole_angle(0.5, 1.0)
+		and FarmScript.pole_angle(1.0, 0.0) > 1.4
+		and FarmScript.pole_angle(1.0, 1.0) < 0.7,
+		[FarmScript.pole_angle(0.5, 0.0), FarmScript.pole_angle(0.5, 1.0)])
+	var Layout := preload("res://game/farm_layout.gd")
+	check("bobber sinks below surface on bite, floats waiting",
+		FarmScript.bobber_y("bite", 0.0) < Layout.WATER_Y - 0.3
+		and FarmScript.bobber_y("waiting", 0.0) > Layout.WATER_Y)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

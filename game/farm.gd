@@ -89,6 +89,7 @@ const Textures := preload("res://addons/skins/textures.gd")
 const ToolPoses := preload("res://game/tool_poses.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
+const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 var farm_day := 0
@@ -110,7 +111,7 @@ var gear_ui
 var hud_prompt: Label
 var bobber: MeshInstance3D
 var reel_bar: ProgressBar
-var fish_shadow: MeshInstance3D
+var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
 var fish_jump: MeshInstance3D
 var line_mesh: MeshInstance3D
@@ -707,15 +708,40 @@ func _build_ui() -> void:
 	# Fishing juice: shadow circling the bobber, jumping fish on
 	# struggles, expanding ripples, a real line rod-tip to bobber,
 	# and a catch celebration label.
-	fish_shadow = MeshInstance3D.new()
-	var shadow_mesh := SphereMesh.new()
-	shadow_mesh.radius = 0.45
-	shadow_mesh.height = 0.18
-	fish_shadow.mesh = shadow_mesh
+	# Fish-shaped silhouette hunting the bobber: flattened body,
+	# forked tail fin, dorsal ridge. Not a circle.
+	fish_shadow = Node3D.new()
 	var shadow_mat := StandardMaterial3D.new()
-	shadow_mat.albedo_color = Color(0.05, 0.15, 0.25, 0.55)
+	shadow_mat.albedo_color = Color(0.03, 0.10, 0.20, 0.62)
 	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fish_shadow.material_override = shadow_mat
+	var body := MeshInstance3D.new()
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 0.30
+	body_mesh.height = 0.60
+	body.mesh = body_mesh
+	body.scale = Vector3(0.55, 0.16, 1.45) ## long body, nose +Z
+	body.material_override = shadow_mat
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fish_shadow.add_child(body)
+	for side in [-1.0, 1.0]:
+		var tail := MeshInstance3D.new()
+		var tail_mesh := PrismMesh.new()
+		tail_mesh.size = Vector3(0.30, 0.05, 0.38)
+		tail.mesh = tail_mesh
+		tail.position = Vector3(side * 0.16, 0, -0.52)
+		tail.rotation.y = side * 0.65
+		tail.material_override = shadow_mat
+		tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fish_shadow.add_child(tail)
+	var dorsal := MeshInstance3D.new()
+	var dorsal_mesh := PrismMesh.new()
+	dorsal_mesh.size = Vector3(0.05, 0.05, 0.42)
+	dorsal.mesh = dorsal_mesh
+	dorsal.position = Vector3(0, 0.02, -0.05)
+	dorsal.material_override = shadow_mat
+	dorsal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fish_shadow.add_child(dorsal)
+	fish_shadow.scale = Vector3.ONE * 1.25
 	fish_shadow.visible = false
 	add_child(fish_shadow)
 	fish_jump = MeshInstance3D.new()
@@ -1015,7 +1041,17 @@ func _update_tool(delta: float) -> void:
 			1.0 if holding else 0.0, delta * 4.4) ## double-time lift/settle
 		var bend: float = pond.session.tension / 100.0 * 0.35 \
 			if pond.state() == "reeling" else 0.0
-		tool.rotation.x = lerpf(0.0, 1.45, _pole_lift) - bend ## 0 parallel ground, 1.45 pulled up ~90
+		# Fight readout: rarity + live tension resist the lift.
+		var fight := 0.0
+		if pond.state() == "reeling":
+			var fid: String = pond.session.fish_id
+			var rarity := 2
+			if Fishing.FISH.has(fid):
+				rarity = int(Fishing.FISH[fid]["rarity"])
+			fight = clampf(rarity / 2.0 * 0.7
+				+ pond.session.tension / 100.0 * 0.3
+				+ (0.15 if pond.session.struggling else 0.0), 0.0, 1.0)
+		tool.rotation.x = pole_angle(_pole_lift, fight) - bend
 	for arm_name in ["ArmL", "ArmR"]:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
@@ -2247,19 +2283,34 @@ func _animate_bobber() -> void:
 		if st == "reeling" else 20.0
 	var at: Vector2 = landing + dir * lerpf(7.5, 3.2,
 		shore / 100.0)
-	var bob := sin(_t * 2.2) * 0.05
-	if st == "waiting" and sin(_t * 0.9) > 0.92:
-		bob -= 0.1 ## nibble tease, not the bite
-	if st == "bite":
-		bob = -0.22 + sin(_t * 18.0) * 0.04
-	elif st == "reeling":
-		bob = sin(_t * 9.0) * 0.12
+	if st == "reeling":
 		at += Vector2(sin(_t * 5.0), cos(_t * 4.0)) * 0.25
-	bobber.position = Vector3(at.x, FarmLayout.WATER_Y + 0.08 + bob,
-		at.y)
+	bobber.position = Vector3(at.x, bobber_y(st, _t), at.y)
 	_animate_fishing_juice(st)
 
 ## Shadow, jump, ripples, line, rod bend, catch label decay.
+## Ease-out cubic: angle rises quickly on first hold, then
+## grades slow approaching vertical. Monotonic, fast early.
+## fight 0 easy fish: pole stands to vertical. fight 1 hard:
+## resistance drags ceiling toward horizontal, rise slower.
+## Bite: fish hits, bobber sinks fully under and disappears.
+static func bobber_y(st: String, t: float) -> float:
+	if st == "bite":
+		return FarmLayout.WATER_Y - 0.38 + sin(t * 18.0) * 0.03
+	if st == "reeling":
+		return FarmLayout.WATER_Y + 0.08 + sin(t * 9.0) * 0.12
+	var bob := sin(t * 2.2) * 0.05
+	if st == "waiting" and sin(t * 0.9) > 0.92:
+		bob -= 0.1 ## nibble tease, not the bite
+	return FarmLayout.WATER_Y + 0.08 + bob
+
+static func pole_angle(lift: float, fight: float = 0.0) -> float:
+	var t := clampf(lift, 0.0, 1.0)
+	var f := clampf(fight, 0.0, 1.0)
+	var ceiling := 1.45 * (1.0 - 0.55 * f)
+	var eased := 1.0 - pow(1.0 - pow(t, 1.0 + f), 3.0)
+	return ceiling * eased
+
 func _animate_fishing_juice(st: String) -> void:
 	var delta := get_process_delta_time()
 	if _catch_t > 0.0:
@@ -2272,10 +2323,15 @@ func _animate_fishing_juice(st: String) -> void:
 		if bobber.visible:
 			var orbit := 1.1 if st == "waiting" else 0.45
 			var speed := 0.8 if st == "waiting" else 3.2
+			# Attack lunges: radius pulses in at the bobber on
+			# bite/reeling, silhouette nose-first.
+			if st == "bite" or st == "reeling":
+				orbit *= 0.55 + 0.45 * absf(sin(_t * 4.5))
+			var ang := _t * speed
 			fish_shadow.position = bobber.position + Vector3(
-				cos(_t * speed) * orbit, -0.12,
-				sin(_t * speed) * orbit)
-			fish_shadow.rotation.y = -_t * speed
+				cos(ang) * orbit, -0.12, sin(ang) * orbit)
+			# Heading along swim direction, tail wagging.
+			fish_shadow.rotation.y = -ang + sin(_t * 9.0) * 0.18
 	if fish_jump:
 		var jumping: bool = st == "reeling" \
 			and pond.session.struggling
@@ -2287,7 +2343,7 @@ func _animate_fishing_juice(st: String) -> void:
 			fish_jump.rotation.x = cos(_t * 7.0) * 0.9
 	_ripple_t -= delta
 	if bobber.visible and _ripple_t <= 0.0:
-		_ripple_t = 0.7 if st == "reeling" else 1.4
+		_ripple_t = 0.18 if st == "bite" else (0.7 if st == "reeling" else 1.4) ## splash rings on hit
 		for ring in ripples:
 			if not ring.visible:
 				ring.visible = true
