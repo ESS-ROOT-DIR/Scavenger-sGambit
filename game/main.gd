@@ -3180,7 +3180,19 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
 
+func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
+	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
+	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
+	_popup(pos + Vector3(0, 2.6, 0), "BOOM", Color(1.0, 0.5, 0.15))
+	for foe in _foe_candidates(source):
+		if foe != source and foe.global_position.distance_to(pos) < 3.5:
+			foe.health_node.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true})
+	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
+		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true})
+
 func _on_rival_died(rival: Node3D) -> void:
+	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
+		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	if act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
@@ -3943,6 +3955,8 @@ var _player_dying := false
 ## Player death fall: body falls for 0.6s before the summary panel.
 ## Input/physics stop now; the panel waits for the fall.
 func _on_player_died() -> void:
+	if _class_id == "bomber":
+		_bomber_death_boom(_player.global_position, _player)
 	if _touch: _touch.release_all()
 	if _run_over or _player_dying:
 		return
