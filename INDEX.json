@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30463,
-   "bytes": 816949
+   "lines": 30464,
+   "bytes": 816984
   },
   {
    "path": "INDEX.md",
@@ -6666,8 +6666,8 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 74,
-   "bytes": 2988,
+   "lines": 87,
+   "bytes": 3558,
    "functions": [
     {
      "name": "_ready",
@@ -6942,39 +6942,39 @@
   {
    "path": "game/mailbox.gd",
    "kind": "gd",
-   "lines": 94,
-   "bytes": 4193,
+   "lines": 95,
+   "bytes": 4274,
    "functions": [
     {
      "name": "unread_count",
-     "line": 30,
+     "line": 31,
      "args": "mail: Array"
     },
     {
      "name": "enqueue",
-     "line": 39,
+     "line": 40,
      "args": "mail: Array, sender: String, kind: String, day: int, body: String",
      "doc": "Returns true if the mail landed. Same sender same day is refused, which also makes daily generation idempotent across farm entries."
     },
     {
      "name": "read_next",
-     "line": 56,
+     "line": 57,
      "args": "mail: Array",
      "doc": "Oldest unread first; marks it read. Empty dict when box is clear."
     },
     {
      "name": "body_for",
-     "line": 63,
+     "line": 64,
      "args": "name: String, entry: Dictionary, day: int"
     },
     {
      "name": "kind_for",
-     "line": 71,
+     "line": 72,
      "args": "entry: Dictionary"
     },
     {
      "name": "daily",
-     "line": 80,
+     "line": 81,
      "args": "mail: Array, rival_state: Dictionary, day: int, tomorrow_weather: String",
      "doc": "Daily generation, called on farm entry. Forecast always; nemesis hate every third day; a rival at truce or better sends pun mail every other day. Returns how many landed. Idempotent per day."
     }
@@ -6984,7 +6984,8 @@
     "MAX_MAIL",
     "PUN_AT",
     "HATE",
-    "PUN"
+    "PUN",
+    "THANKS"
    ],
    "exports": [],
    "refs": [],
@@ -7024,7 +7025,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4588,
-   "bytes": 194288,
+   "bytes": 194300,
    "functions": [
     {
      "name": "_notification",
@@ -8626,8 +8627,8 @@
   {
    "path": "game/nemesis_act5.gd",
    "kind": "gd",
-   "lines": 48,
-   "bytes": 2468,
+   "lines": 57,
+   "bytes": 2670,
    "functions": [
     {
      "name": "offer",
@@ -8658,6 +8659,16 @@
      "name": "resolve_death",
      "line": 46,
      "args": "state: Dictionary"
+    },
+    {
+     "name": "strength_mult",
+     "line": 50,
+     "args": ""
+    },
+    {
+     "name": "aggression_reduction",
+     "line": 53,
+     "args": "disposition: String"
     }
    ],
    "signals": [],
@@ -9367,8 +9378,8 @@
   {
    "path": "game/prestige.gd",
    "kind": "gd",
-   "lines": 114,
-   "bytes": 4235,
+   "lines": 127,
+   "bytes": 4594,
    "functions": [
     {
      "name": "_wins_at",
@@ -9408,6 +9419,11 @@
      "line": 106,
      "args": "",
      "doc": "Prestige reset plan: what a prestige cycle keeps and resets. The farm, rivals, heirlooms, and class mastery are the player's history and stay. Shards, store unlocks, and difficulty ceiling reset so the climb is real. Caller applies; nothing here mutates."
+    },
+    {
+     "name": "dispositions",
+     "line": 116,
+     "args": "rivals: Array, friend: String, rng: RandomNumberGenerator"
     }
    ],
    "signals": [],
