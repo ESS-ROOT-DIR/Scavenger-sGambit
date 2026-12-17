@@ -122,6 +122,27 @@ static func attach(visual: Node3D, class_id: String) -> int:
 	visual.add_child(_piece(Vector3(0.62, 0.28, 0.44),
 		Vector3(0, -0.08, 0), id["primary"]))
 	pieces += 4
+	# Face detail pass: glowing accent eyes, brow, cheek blush,
+	# pretty at distance, gendered lashes for female roster.
+	visual.add_child(_piece(Vector3(0.09, 0.09, 0.05),
+		Vector3(-0.11, 0.98, -0.24), accent))
+	visual.add_child(_piece(Vector3(0.09, 0.09, 0.05),
+		Vector3(0.11, 0.98, -0.24), accent))
+	visual.add_child(_piece(Vector3(0.34, 0.05, 0.05),
+		Vector3(0, 1.08, -0.24), hair))
+	visual.add_child(_piece(Vector3(0.12, 0.07, 0.04),
+		Vector3(-0.18, 0.88, -0.23), Color(0.95, 0.55, 0.50)))
+	visual.add_child(_piece(Vector3(0.12, 0.07, 0.04),
+		Vector3(0.18, 0.88, -0.23), Color(0.95, 0.55, 0.50)))
+	pieces += 5
+	if long_hair:
+		visual.add_child(_piece(Vector3(0.13, 0.04, 0.04),
+			Vector3(-0.11, 1.04, -0.25), Color(0.10, 0.08, 0.10)))
+		visual.add_child(_piece(Vector3(0.13, 0.04, 0.04),
+			Vector3(0.11, 1.04, -0.25), Color(0.10, 0.08, 0.10)))
+		visual.add_child(_piece(Vector3(0.14, 0.05, 0.04),
+			Vector3(0, 0.80, -0.24), Color(0.85, 0.30, 0.38)))
+		pieces += 3
 	match str(id["gear"]):
 		"globe_crown":
 			visual.add_child(_piece(Vector3(0.55, 0.12, 0.55),
