@@ -3168,7 +3168,7 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		if pick_m != null:
 			_snap_facing(pick_m.global_position)
 			return _player_attacker.lead(
-				pick_m.global_position + Vector3(0, 0.8, 0), weapon)
+				pick_m.global_position + Vector3(0, 1.0, 0), weapon)
 		var point := AimSnap.click_point(ray_origin, ray_dir,
 			_player.global_position.y + 0.8)
 		_snap_facing(point)
@@ -3180,7 +3180,7 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	if pick == null:
 		return (forward + Vector3.UP * 0.06).normalized()
 	_snap_facing(pick.global_position)
-	return _player_attacker.lead(pick.global_position + Vector3(0, 0.8, 0)
+	return _player_attacker.lead(pick.global_position + Vector3(0, 1.0, 0)
 		+ AimSnap.lead_offset(_aim.device, _player.global_position,
 			pick, weapon), weapon)
 
