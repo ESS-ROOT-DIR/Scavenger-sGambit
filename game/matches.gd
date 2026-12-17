@@ -232,6 +232,15 @@ func _show_classes(endless: bool) -> void:
 	back_btn.pressed.connect(func() -> void:
 		_show_menu())
 	stack.add_child(back_btn)
+	var shard_tally := Button.new()
+	shard_tally.text = str(_meta.shards)
+	shard_tally.icon = load("res://assets/icons/soul_shard.png")
+	shard_tally.expand_icon = true
+	shard_tally.custom_minimum_size = Vector2(140, 56)
+	shard_tally.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	shard_tally.position = Vector2(-160, 16)
+	shard_tally.disabled = true
+	_root.add_child(shard_tally)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -254,6 +263,22 @@ func _show_classes(endless: bool) -> void:
 			b.expand_icon = true
 		if not owned:
 			_add_lock(b)
+		if bool(row.get("can_unlock", false)):
+			var smoke := CPUParticles2D.new()
+			smoke.name = "AffordableSmoke"
+			smoke.amount = 48
+			smoke.lifetime = 1.6
+			smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			smoke.emission_rect_extents = Vector2(160, 28)
+			smoke.direction = Vector2(0, -1)
+			smoke.spread = 180.0
+			smoke.initial_velocity_min = 12.0
+			smoke.initial_velocity_max = 36.0
+			smoke.scale_amount_min = 3.0
+			smoke.scale_amount_max = 7.0
+			smoke.color = Color(0.72, 0.4, 1.0, 0.75)
+			smoke.position = Vector2(160, 28)
+			b.add_child(smoke)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
