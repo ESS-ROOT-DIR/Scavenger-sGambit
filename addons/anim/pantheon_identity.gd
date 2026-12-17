@@ -68,11 +68,16 @@ static func _piece(size: Vector3, pos: Vector3, color: Color,
 	box.size = size
 	mesh.mesh = box
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	# Fidelity materials, Micheal: proper shading not finger
+	# painting. Metallic/roughness by luminance, AO-friendly
+	# darkened albedo, rim via emission complementary lift.
+	mat.albedo_color = color.darkened(0.08)
+	mat.metallic = 0.55 if color.get_luminance() > 0.45 else 0.15
+	mat.roughness = 0.38 if color.get_luminance() > 0.45 else 0.72
 	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 0.35
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.emission = color.lightened(0.25)
+	mat.emission_energy_multiplier = 0.18
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	mesh.material_override = mat
 	mesh.position = pos
 	mesh.rotation = rot
@@ -143,6 +148,13 @@ static func attach(visual: Node3D, class_id: String) -> int:
 		visual.add_child(_piece(Vector3(0.14, 0.05, 0.04),
 			Vector3(0, 0.80, -0.24), Color(0.85, 0.30, 0.38)))
 		pieces += 3
+	# Gradient shading: dark base strip + light highlight strip,
+	# complementary accent rim on shoulders.
+	visual.add_child(_piece(Vector3(0.60, 0.20, 0.42),
+		Vector3(0, 0.18, 0), id["primary"].darkened(0.35)))
+	visual.add_child(_piece(Vector3(0.60, 0.16, 0.42),
+		Vector3(0, 0.66, 0), id["primary"].lightened(0.30)))
+	pieces += 2
 	# Skin pass2: cape/mantle back layer, sash diagonal, trim hem.
 	visual.add_child(_piece(Vector3(0.62, 0.85, 0.08),
 		Vector3(0, 0.35, 0.30), id["primary"]))
