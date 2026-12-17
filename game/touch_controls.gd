@@ -157,7 +157,7 @@ func _draw() -> void:
 			continue
 		if profile == "farm" and name in ["bag", "crafting"]:
 			# Proper PNG art, same size both buttons.
-			var icon: Texture2D = _bag_icon if name == "bag" else _craft_icon
+			var icon: Texture2D = _bag_icon if name == "bag" else _skills_icon ## farm: one backpack + skill button
 			draw_texture_rect(icon,
 				Rect2(at - Vector2(r, r) * 0.92, Vector2(r, r) * 1.84),
 				false, Color(1, 1, 1, 0.75 if pressed else 1.0))

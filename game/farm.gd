@@ -446,7 +446,7 @@ func _build_world() -> void:
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
 	_build_hut_interior()
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
-	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed)})
+	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
 	_build_dressing()
 	_build_berry_bushes()
@@ -1550,7 +1550,7 @@ func _process(delta: float) -> void:
 			if old_root != null and is_instance_valid(old_root):
 				remove_child(old_root)
 				old_root.free()
-			decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed)})
+			decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 		var real_now := int(Time.get_unix_time_from_system())
 		phase = FarmWeather.phase_of(FarmWeather.game_hour(
 			real_now, meta.season_start_unix))

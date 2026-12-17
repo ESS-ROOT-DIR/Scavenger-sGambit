@@ -63,8 +63,8 @@ func _init() -> void:
 		"gift_field_unlocked": true, "gift_field_v": 3})
 	check("actual gift v2 stays unlocked", m9.gift_field_unlocked)
 	var tc = load("res://game/touch_controls.gd").new()
-	check("farm one backpack craft icon distinct",
-		tc._bag_icon != tc._craft_icon)
+	check("farm one backpack skill icon distinct",
+		tc._bag_icon != tc._skills_icon)
 	check("positive control duplicate icon detected",
 		tc._bag_icon == tc._bag_icon)
 	print("failures: ", failures)
