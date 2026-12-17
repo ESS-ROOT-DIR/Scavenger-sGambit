@@ -1,4 +1,5 @@
 extends Node3D
+const NemesisAct5 := preload("res://game/nemesis_act5.gd")
 ## Scavenger's Gambit composition root. One script wires the modules
 ## into a run: heightmap terrain, act clock and lighting, spawn ring,
 ## shrine pad, resource scatter, player body, camera, HUD.
@@ -3088,7 +3089,7 @@ func _try_attack() -> void:
 		if best_foe != null:
 			best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1)) if _class_id == "mage" else null
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
-			_ring(best_foe.global_position + Vector3(0, 0.5, 0), Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55), 0.6)
+			_burst(best_foe.global_position + Vector3(0, 0.5, 0), Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55), 12, 3.0)
 		return
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
