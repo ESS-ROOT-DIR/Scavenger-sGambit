@@ -1714,6 +1714,10 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	else:
 		objective = "Survive %ds, then reach the shrine portal" % int(
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
+	for rival in _rivals: # bubble_lifecycle
+		var bv = rival.get_node_or_null("bubble_visual")
+		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", "")) != "friend"):
+			bv.queue_free()
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
 	if _xp_bar:

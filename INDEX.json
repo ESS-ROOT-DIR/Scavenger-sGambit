@@ -7039,8 +7039,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4681,
-   "bytes": 198191,
+   "lines": 4694,
+   "bytes": 198695,
    "functions": [
     {
      "name": "_notification",
@@ -7514,317 +7514,317 @@
     },
     {
      "name": "_gain_xp",
-     "line": 2855,
+     "line": 2868,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 2901,
+     "line": 2914,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 2913,
+     "line": 2926,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_best_weapon",
-     "line": 2920,
+     "line": 2933,
      "args": ""
     },
     {
      "name": "_has_title",
-     "line": 2931,
+     "line": 2944,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 2937,
+     "line": 2950,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 2944,
+     "line": 2957,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 2951,
+     "line": 2964,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 2962,
+     "line": 2975,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 3036,
+     "line": 3049,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 3044,
+     "line": 3057,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 3057,
+     "line": 3070,
      "args": "radius: float, damage: float, label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 3073,
+     "line": 3086,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 3119,
+     "line": 3132,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 3176,
+     "line": 3189,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 3211,
+     "line": 3224,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 3217,
+     "line": 3230,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 3220,
+     "line": 3233,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 3228,
+     "line": 3241,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 3239,
+     "line": 3252,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 3257,
+     "line": 3270,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 3287,
+     "line": 3300,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 3304,
+     "line": 3317,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 3307,
+     "line": 3320,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 3385,
+     "line": 3398,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 3395,
+     "line": 3408,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 3433,
+     "line": 3446,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 3458,
+     "line": 3471,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 3478,
+     "line": 3491,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 3500,
+     "line": 3513,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 3508,
+     "line": 3521,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 3595,
+     "line": 3608,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 3610,
+     "line": 3623,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 3622,
+     "line": 3635,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 3652,
+     "line": 3665,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 3662,
+     "line": 3675,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 3748,
+     "line": 3761,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 3807,
+     "line": 3820,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 3839,
+     "line": 3852,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 3855,
+     "line": 3868,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 4082,
+     "line": 4095,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 4102,
+     "line": 4115,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 4125,
+     "line": 4138,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 4158,
+     "line": 4171,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 4164,
+     "line": 4177,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 4195,
+     "line": 4208,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
     },
     {
      "name": "_on_player_died",
-     "line": 4216,
+     "line": 4229,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 4235,
+     "line": 4248,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4342,
+     "line": 4355,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4390,
+     "line": 4403,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4404,
+     "line": 4417,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4424,
+     "line": 4437,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4448,
+     "line": 4461,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4463,
+     "line": 4476,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4467,
+     "line": 4480,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 4474,
+     "line": 4487,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4494,
+     "line": 4507,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4514,
+     "line": 4527,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4529,
+     "line": 4542,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4565,
+     "line": 4578,
      "args": "_delta: float"
     }
    ],
