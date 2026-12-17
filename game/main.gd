@@ -2867,6 +2867,10 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_xp -= 50 * _level
 		_level += 1
 		_skill_tree.add_points(1)
+		set_meta("auto_damage_mult", 1.0 + 0.25 * float(_level >= 2) + 0.25 * float(_level >= 6) + 1.0 * float(_level >= 10))
+		_max_health += 20.0
+		_player_health.max_health = _max_health
+		_player_health.health = minf(_max_health, _player_health.health + 20.0)
 		_show_toast("Level %d. Skill point earned." % _level)
 		_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 60, 8.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.3), 3.5)
