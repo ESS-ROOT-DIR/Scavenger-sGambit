@@ -112,3 +112,16 @@ static func reset_plan() -> Dictionary:
 			"difficulty_unlocked_max", "best_act"],
 		"note": "Prestige keeps history, resets power.",
 	}
+
+static func dispositions(rivals: Array, friend: String, rng: RandomNumberGenerator) -> Dictionary:
+	var out := {}
+	var pool := rivals.duplicate()
+	pool.erase(friend)
+	pool.shuffle()
+	out[friend] = "friend"
+	for i in range(mini(2, pool.size())):
+		out[pool[i]] = "neutral"
+	for rival in pool:
+		if not out.has(rival):
+			out[rival] = "aggressive"
+	return out
