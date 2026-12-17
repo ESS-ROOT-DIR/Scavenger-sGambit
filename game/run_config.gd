@@ -33,9 +33,9 @@ const PHASES := {
 ## says so on the HUD instead of silently falling back.
 const ACTS := [
 	{"name": "Overgrown Meadow", "biome": "meadow", "scaffold_biome": "meadow",
-		"schedule": [["day", 240.0], ["dusk", 60.0], ["night", 60.0]]},
+		"schedule": [["day", 180.0], ["dusk", 60.0], ["night", 60.0]]},
 	{"name": "Sunken Ruin", "biome": "ruin", "scaffold_biome": "forest",
-		"schedule": [["day", 60.0], ["dusk", 180.0], ["night", 90.0]]},
+		"schedule": [["day", 60.0], ["dusk", 150.0], ["night", 90.0]]},
 	{"name": "Ash Wastes", "biome": "wastes", "scaffold_biome": "desert",
 		"schedule": [["dusk", 60.0], ["night", 240.0]]},
 	{"name": "Apex Sanctum", "biome": "sanctum", "scaffold_biome": "snow",
