@@ -145,7 +145,8 @@ func _process(delta: float) -> void:
 func refresh_label() -> void:
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
-		_hp_fg.scale.x = maxf(frac, 0.001)
+		if _hp_fg.mesh is BoxMesh:
+			(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)
 		_hp_fg.visible = frac > 0.0
 
 func bite_damage() -> float:
