@@ -187,7 +187,7 @@ static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
 	if flat.length() > reach + 0.6:
 		return false
-	if absf(to.y - from.y) > reach + 1.8:
+	if absf(to.y - from.y) > reach + 2.5:
 		return false
 	if flat.length() < 0.05:
 		return true
