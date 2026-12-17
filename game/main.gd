@@ -1714,7 +1714,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if ResourceLoader.exists(pp):
 			portrait_node.texture = load(pp)
 	var remain := maxi(0, 300 - int(elapsed))
-		_hud.text = "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]
+	_hud.text = "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]
 
 func _physics_process(delta: float) -> void:
 	# Heal ticks on physics frames so HoT actually heals at a
