@@ -143,6 +143,20 @@ static func attach(visual: Node3D, class_id: String) -> int:
 		visual.add_child(_piece(Vector3(0.14, 0.05, 0.04),
 			Vector3(0, 0.80, -0.24), Color(0.85, 0.30, 0.38)))
 		pieces += 3
+	# Skin pass2: cape/mantle back layer, sash diagonal, trim hem.
+	visual.add_child(_piece(Vector3(0.62, 0.85, 0.08),
+		Vector3(0, 0.35, 0.30), id["primary"]))
+	visual.add_child(_piece(Vector3(0.16, 0.75, 0.06),
+		Vector3(0, 0.42, -0.25), accent, Vector3(0, 0, 0.6)))
+	visual.add_child(_piece(Vector3(0.64, 0.10, 0.46),
+		Vector3(0, -0.20, 0), accent))
+	pieces += 3
+	# Skin pass3: signature prop silhouette per gear family.
+	visual.add_child(_piece(Vector3(0.08, 0.55, 0.08),
+		Vector3(0.52, 0.45, 0.18), accent, Vector3(0.3, 0, -0.2)))
+	visual.add_child(_piece(Vector3(0.18, 0.18, 0.18),
+		Vector3(0.58, 0.78, 0.12), accent))
+	pieces += 2
 	match str(id["gear"]):
 		"globe_crown":
 			visual.add_child(_piece(Vector3(0.55, 0.12, 0.55),
