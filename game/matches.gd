@@ -97,8 +97,12 @@ func _show_menu() -> void:
 	shop.pressed.connect(func() -> void: _show_shard_shop())
 	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
-	diffs.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	diffs.position = Vector2(-344, 24)
+	diffs.anchor_left = 1.0
+	diffs.anchor_right = 1.0
+	diffs.offset_left = -344
+	diffs.offset_right = -24
+	diffs.offset_top = 24
+	diffs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	diffs.add_theme_constant_override("separation", 12)
 	_add_overlay(diffs)
 	for di in [0, 1, 2, 3]:
@@ -118,8 +122,16 @@ func _show_menu() -> void:
 		diffs.add_child(db)
 	var back := _btn("Back")
 	back.custom_minimum_size = Vector2(0, 64)
-	back.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	back.position = Vector2(-194, -88)
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.anchor_top = 1.0
+	back.anchor_bottom = 1.0
+	back.offset_left = -194
+	back.offset_right = -24
+	back.offset_top = -88
+	back.offset_bottom = -24
+	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	back.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://game/hub.tscn"))
 	_add_overlay(back)
