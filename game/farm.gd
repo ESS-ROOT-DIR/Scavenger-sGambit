@@ -369,16 +369,16 @@ func _build_weather_sfx() -> void:
 	sfx_vol = float(settings_res.get("sfx_volume"))
 	_rain_sfx = AudioStreamPlayer.new()
 	_rain_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
-	if ResourceLoader.exists("res://assets/audio/rain_loop.mp3"):
-		var stream = load("res://assets/audio/rain_loop.mp3")
+	if ResourceLoader.exists("res://assets/audio/SG_Rain.mp3"):
+		var stream = load("res://assets/audio/SG_Rain.mp3")
 		if stream is AudioStreamMP3:
 			stream.loop = true
 		_rain_sfx.stream = stream
 	add_child(_rain_sfx)
 	_thunder_sfx = AudioStreamPlayer.new()
 	_thunder_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
-	if ResourceLoader.exists("res://assets/audio/thunder.mp3"):
-		_thunder_sfx.stream = load("res://assets/audio/thunder.mp3")
+	if ResourceLoader.exists("res://assets/audio/SG_Lightning.mp3"):
+		_thunder_sfx.stream = load("res://assets/audio/SG_Lightning.mp3")
 	add_child(_thunder_sfx)
 
 ## Seasonal visuals: ground tint by season progress, snow/leaves

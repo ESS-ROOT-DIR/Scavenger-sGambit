@@ -18,8 +18,8 @@ func _init() -> void:
 	farm.phase = "night"
 	farm._build_sky(1.0)
 	check("clouds emitting storm", farm._cloud_fx.emitting)
-	check("rain sfx player hook", farm._rain_sfx != null)
-	check("thunder sfx player hook", farm._thunder_sfx != null)
+	check("rain sfx SG_Rain loaded loop", farm._rain_sfx.stream != null and farm._rain_sfx.stream.loop)
+	check("thunder sfx SG_Lightning loaded", farm._thunder_sfx.stream != null)
 	farm.weather = "clear"
 	farm._sky_fx(0.016)
 	check("clouds off clear", not farm._cloud_fx.emitting)

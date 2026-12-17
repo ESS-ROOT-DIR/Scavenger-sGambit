@@ -1690,6 +1690,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / 30.0, 0.0, 1.0)
 	elif _class_id == "monk":
 		_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
+	elif _class_id == "shield":
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	for recipe in _crafting.craftable(_recipes, _bag, _player):
