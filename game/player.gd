@@ -120,11 +120,12 @@ func _process(_delta: float) -> void:
 
 var air_jumps := 1
 var float_mult := 0.25
+var jump_speed_mult := 1.0
 var _air_jumps_left := 1
 func press_jump() -> void:
 	if is_on_floor():
 		_air_jumps_left = air_jumps
-		velocity.y = JUMP_SPEED
+		velocity.y = JUMP_SPEED * jump_speed_mult
 	elif _air_jumps_left > 0:
 		_air_jumps_left -= 1
 		velocity.y = JUMP_SPEED * 0.9
