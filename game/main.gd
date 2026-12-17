@@ -506,7 +506,7 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "cloth"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -2222,15 +2222,15 @@ func _toggle_craft_panel() -> void:
 	_open_panel("Craft", "craft")
 	if _class_id == "archer":
 		var bow_recipe: Resource = load("res://data/recipes/bow.tres")
-		_panel_button("Hunting Bow  (wood %d/2, rope %d/1)" % [_bag.count("wood"), _bag.count("rope")],
+		_panel_button("Hunting Bow  (wood %d/2, herb %d/3)" % [_bag.count("wood"), _bag.count("herb")],
 			_crafting.can_craft(bow_recipe, _bag, _player), _craft_recipe.bind(bow_recipe))
 		var ironwood_recipe: Resource = load("res://data/recipes/ironwood_bow.tres")
-		_panel_button("Ironwood Bow  (ironwood %d/2, rope %d/2, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("rope")],
+		_panel_button("Ironwood Bow  (ironwood %d/2, herb %d/6, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("herb")],
 			_weapon_tiers.get("bow", 0) >= 1 and _crafting.can_craft(ironwood_recipe, _bag, _player), _craft_recipe.bind(ironwood_recipe))
 	if _class_id == "archer":
-		_panel_button("Rope Trap  (rope %d/3, slow 60%% 1s, cd30)" % _bag.count("rope"), _trap_tier < 1 and _bag.count("rope") >= 3, func() -> void: _bag.remove("rope", 3); _trap_tier = 1; _meta.trap_tier = 1; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Iron Trap  (iron %d/3, rope %d/1, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("rope")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("rope") >= 1, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("rope", 1); _trap_tier = 2; _meta.trap_tier = 2; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Mithril Trap  (mithril %d/1, rope %d/1, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("rope")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("rope") >= 1, func() -> void: _bag.remove("mithril", 1); _bag.remove("rope", 1); _trap_tier = 3; _meta.trap_tier = 3; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Rope Trap  (herb %d/9, slow 60%% 1s, cd30)" % _bag.count("herb"), _trap_tier < 1 and _bag.count("herb") >= 9, func() -> void: _bag.remove("herb", 9); _trap_tier = 1; _meta.trap_tier = 1; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Iron Trap  (iron %d/3, herb %d/3, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("herb")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("herb") >= 3, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("herb", 3); _trap_tier = 2; _meta.trap_tier = 2; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
+		_panel_button("Mithril Trap  (mithril %d/1, herb %d/3, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("herb")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("herb") >= 3, func() -> void: _bag.remove("mithril", 1); _bag.remove("herb", 3); _trap_tier = 3; _meta.trap_tier = 3; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
 	for recipe in _recipes:
 		if _class_id == "archer" and recipe.id == "bow":
 			continue
@@ -2261,7 +2261,7 @@ func _toggle_craft_panel() -> void:
 	var armor_line: Array = armor_lines.get(_class_id, [])
 	if armor_step < armor_line.size():
 		var armor_id: String = armor_line[armor_step]
-		var armor_costs := {"cloth_armor": {"cloth": 3}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
+		var armor_costs := {"cloth_armor": {"herb": 6}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
 		var armor_flat := {"cloth_armor": 1.0, "leather_armor": 2.0, "iron_armor": 4.0, "mithril_armor": 7.0}
 		var armor_cost_text: Array[String] = []
 		for cid in armor_costs[armor_id]:
@@ -2296,7 +2296,7 @@ func _place_turret() -> void:
 var _traps: Array = []
 var _nav_grid: Resource
 func _place_trap() -> void:
-	if _bag.remove("wood", 2) and _bag.remove("rope", 1):
+	if _bag.remove("wood", 2) and _bag.remove("herb", 3):
 		var trap := MeshInstance3D.new()
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.8
