@@ -29,7 +29,7 @@ var profile := "match"
 ## Farm Action task label, set by farm each frame.
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
-var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
+var _craft_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _action_icons := {
 	"FILL": preload("res://assets/icons/action_fill.png"),
 	"WATER": preload("res://assets/icons/action_water.png"),
@@ -96,7 +96,7 @@ const BUTTONS := {
 	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
 	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-240, -240)},
 	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-370, -110)},
-	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-110, -240)},
+	"craft": {"label": "Backpack", "radius": 48.0, "offset": Vector2(-110, -240)},
 	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-110, -110)},
 }
 

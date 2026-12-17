@@ -2219,7 +2219,11 @@ func _toggle_craft_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Craft", "craft")
+	_open_panel("Backpack", "craft")
+	var tally := Label.new()
+	tally.text = "Grasses %d  Wood %d  Stone %d  Iron %d  Hide %d  Meat %d  Bandage %d  Worms %d  Grubs %d  Seeds %d" % [_bag.count("herb"), _bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"), _bag.count("hide"), _bag.count("meat"), _bag.count("bandage"), _bag.count("worm"), _bag.count("grub"), _bag.count("seed")]
+	tally.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(tally)
 	if _class_id == "archer":
 		var bow_recipe: Resource = load("res://data/recipes/bow.tres")
 		_panel_button("Hunting Bow  (wood %d/2, herb %d/3)" % [_bag.count("wood"), _bag.count("herb")],
