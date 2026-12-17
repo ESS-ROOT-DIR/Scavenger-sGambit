@@ -538,8 +538,28 @@ func _bomber_big_bomb() -> void:
 	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 30.0)
 	_pose("bomb_drop")
 	var pos := _player.global_position
+	var bomb_mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.7
+	sphere.height = 1.4
+	bomb_mesh.mesh = sphere
+	bomb_mesh.material_override = Textures.material("metal", Color(0.08, 0.08, 0.12), 0.3)
+	add_child(bomb_mesh)
+	bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
+	var fuse_label := Label3D.new()
+	fuse_label.text = "5"
+	fuse_label.font_size = 128
+	fuse_label.modulate = Color(1.0, 0.85, 0.3)
+	fuse_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(fuse_label)
+	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
+	for i in range(5, 0, -1):
+		get_tree().create_timer(5.0 - i).timeout.connect(func() -> void:
+			if is_instance_valid(fuse_label): fuse_label.text = str(i))
 	_popup(pos + Vector3(0, 2.0, 0), "BIG BOMB 5", Color(1.0, 0.5, 0.15))
 	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
+		if is_instance_valid(fuse_label): fuse_label.queue_free()
 		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 6.0)
 		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
 		for foe in _foe_candidates(_player):
@@ -632,8 +652,8 @@ func _class_dash_tech() -> void:
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 3.0:
-				foe.set_meta("slow_left", 3.0)
-				foe.set_meta("slow_amount", 0.5)
+				foe.set_meta("slow_left", 5.0)
+				foe.set_meta("slow_decay", true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
@@ -1596,6 +1616,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _xp_bar:
 		_xp_bar.max_value = 50 * _level
 		_xp_bar.value = _xp
+	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 30.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
@@ -4352,8 +4373,12 @@ func _tick_creatures(_delta: float) -> void:
 			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain:
 				body.brain.enabled = true
 		if float(body.get_meta("slow_left", 0.0)) > 0.0:
-			body.set_meta("slow_left", float(body.get_meta("slow_left", 0.0)) - _delta)
-			body.velocity *= 1.0 - float(body.get_meta("slow_amount", 0.5))
+			var slow_left := float(body.get_meta("slow_left", 0.0)) - _delta
+			body.set_meta("slow_left", slow_left)
+			var slow_amt := float(body.get_meta("slow_amount", 0.5))
+			if bool(body.get_meta("slow_decay", false)):
+				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
+			body.velocity *= 1.0 - slow_amt
 	for creature in _creatures:
 		var never: bool = (creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom")
 		if never and creature.brain:
