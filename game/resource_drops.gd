@@ -59,3 +59,7 @@ static func gold_payout(kind: String, rng: RandomNumberGenerator) -> int:
 		"heartwood":
 			return rng.randi_range(5, 15) if rng.randf() < 0.20 else 0
 	return 0
+
+static func nemesis_heart_chance(difficulty: int) -> float:
+	# Normal base double, doubles per difficulty, Nightmare max
+	return 0.001 * pow(2.0, clampi(difficulty, 0, 3))
