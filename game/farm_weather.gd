@@ -176,9 +176,9 @@ static func sky_color(weather: String, phase: String) -> Color:
 			base = Color(0.05, 0.08, 0.2)
 	match weather:
 		"rain":
-			base = base.lerp(Color(0.35, 0.4, 0.5), 0.55)
+			base = base.lerp(Color(0.22, 0.27, 0.38), 0.65)
 		"storm":
-			base = base.lerp(Color(0.15, 0.18, 0.28), 0.7)
+			base = base.lerp(Color(0.04, 0.05, 0.1), 0.85) # storm darker clouds/sky
 		"fog":
 			base = base.lerp(Color(0.75, 0.78, 0.8), 0.6)
 	return base

@@ -140,6 +140,9 @@ var _ground_mat: StandardMaterial3D
 var _season_fx: GPUParticles3D
 var _season_fx_kind := ""
 var _roof_nodes: Array = []
+var _cloud_fx: GPUParticles3D
+var _rain_sfx: AudioStreamPlayer
+var _thunder_sfx: AudioStreamPlayer
 var _gift_note := ""
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -326,6 +329,57 @@ func _build_rain_fx() -> void:
 	_rain_fx.draw_pass_1 = quad
 	_rain_fx.emitting = weather in ["rain", "storm"]
 	add_child(_rain_fx)
+	_build_cloud_fx()
+	_build_weather_sfx()
+
+## Dark storm clouds overhead, drifting, storm darkest.
+func _build_cloud_fx() -> void:
+	_cloud_fx = GPUParticles3D.new()
+	_cloud_fx.amount = 60
+	_cloud_fx.lifetime = 24.0
+	_cloud_fx.position = Vector3(0, 26, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(34, 1, 34)
+	pm.direction = Vector3(1, 0, 0.2)
+	pm.initial_velocity_min = 0.6
+	pm.initial_velocity_max = 1.2
+	pm.gravity = Vector3.ZERO
+	_cloud_fx.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(16, 7)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.08, 0.09, 0.14, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = mat
+	_cloud_fx.draw_pass_1 = quad
+	_cloud_fx.emitting = weather in ["rain", "storm", "fog"]
+	add_child(_cloud_fx)
+
+## Rain loop + thunder mp3 hooks, sfx slider volume. Files land
+## later (Micheal mp3s): rain_loop.mp3 / thunder.mp3, silent
+## until present, never crash.
+func _build_weather_sfx() -> void:
+	var sfx_vol := 0.8
+	var settings_res = load("res://addons/save/settings.gd").new()
+	if settings_res.has_method("load_settings"):
+		settings_res.load_settings()
+	sfx_vol = float(settings_res.get("sfx_volume"))
+	_rain_sfx = AudioStreamPlayer.new()
+	_rain_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
+	if ResourceLoader.exists("res://assets/audio/rain_loop.mp3"):
+		var stream = load("res://assets/audio/rain_loop.mp3")
+		if stream is AudioStreamMP3:
+			stream.loop = true
+		_rain_sfx.stream = stream
+	add_child(_rain_sfx)
+	_thunder_sfx = AudioStreamPlayer.new()
+	_thunder_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
+	if ResourceLoader.exists("res://assets/audio/thunder.mp3"):
+		_thunder_sfx.stream = load("res://assets/audio/thunder.mp3")
+	add_child(_thunder_sfx)
 
 ## Seasonal visuals: ground tint by season progress, snow/leaves
 ## falling particles, sound hook id ready for Micheal mp3s.
@@ -420,11 +474,25 @@ func _sky_fx(delta: float) -> void:
 		_season_fx.position = Vector3(
 			snappedf(player.position.x, snap2), 12.0,
 			snappedf(player.position.z, snap2))
+	if _cloud_fx:
+		_cloud_fx.emitting = weather in ["rain", "storm", "fog"]
+		if player:
+			_cloud_fx.position = Vector3(snappedf(player.position.x, 8.0),
+				26.0, snappedf(player.position.z, 8.0))
+	if _env_res:
+		_env_res.background_color = FarmWeather.sky_color(weather, phase)
+	if _rain_sfx and _rain_sfx.stream:
+		if weather in ["rain", "storm"] and not _rain_sfx.playing:
+			_rain_sfx.play()
+		elif weather not in ["rain", "storm"] and _rain_sfx.playing:
+			_rain_sfx.stop()
 	if weather == "storm":
 		_lightning_next -= delta
 		if _lightning_next <= 0.0:
 			_lightning_flash = 1.0
 			_lightning_next = randf_range(3.0, 9.0)
+			if _thunder_sfx and _thunder_sfx.stream:
+				_thunder_sfx.play()
 	_lightning_flash = maxf(0.0, _lightning_flash - delta * 6.0)
 	if _env_res:
 		var base := 0.12 if phase == "night" else 0.35

@@ -2867,13 +2867,15 @@ func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
 	return 0.55
 
 func _best_weapon() -> Resource:
-	if _equipped != null and _equipped in _abilities.weapons:
+	if _equipped != null and _equipped in _abilities.weapons and str(_equipped.kind) not in ["chop", "mine"]:
 		return _equipped
 	var best: Resource = null
 	for weapon in _abilities.weapons:
+		if str(weapon.kind) in ["chop", "mine"]:
+			continue
 		if best == null or float(weapon.damage) > float(best.damage):
 			best = weapon
-	return best
+	return best if best != null else _equipped
 
 func _has_title(abilities: Resource, title: String) -> bool:
 	for weapon in abilities.weapons:
