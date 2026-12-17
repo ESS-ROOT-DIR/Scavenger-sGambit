@@ -42,6 +42,7 @@ const AimDevice := preload("res://game/aim_device.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
 const MatchLoops := preload("res://game/match_loops.gd")
 const ResourceDrops := preload("res://game/resource_drops.gd")
+const WorldDetail := preload("res://game/world_detail.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -974,6 +975,7 @@ func _build_act_part(part: int) -> void:
 		2: # resources
 			_scatter(act_seed)
 			_spires(act_seed)
+			_world.add_child(WorldDetail.ground_overlay(_terrain, _biome, act_seed))
 		3: # actors
 			_spawn_creatures(act_seed)
 			_player.global_position = _terrain.ground_position(_spawns[0].x, _spawns[0].y, 0.2)
@@ -1396,6 +1398,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					branch.material_override = Textures.material("bark", tint["trunk"], 0.8)
 					branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					node.add_child(branch)
+			WorldDetail.tree_detail(node, tint)
 		"rock", "iron":
 			var rock := MeshInstance3D.new()
 			var sphere := SphereMesh.new()
@@ -1418,6 +1421,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					fleck.material_override = Textures.material("metal",
 						Color(0.9, 0.55, 0.3), 1.2)
 					node.add_child(fleck)
+			WorldDetail.rock_detail(node, tint, kind)
 		"herb":
 			for i in 5:
 				var sprig := MeshInstance3D.new()
