@@ -38,10 +38,12 @@ func _init() -> void:
 	check("center area one no plot", Layout.FIELD_AT not in pos)
 	check("center area two no plot", Layout.FIELD2_AT not in pos)
 	check("start one position", Layout.plot_positions(1).size() == 1)
-	check("first plot in new area",
-		pos[0].distance_to(Layout.FIELD2_AT) < 4.0)
-	check("ninth grandfathered in original area",
-		pos[8].distance_to(Layout.FIELD_AT) < 4.0)
+	check("first plot in right area from spawn",
+		pos[0].distance_to(Layout.FIELD_AT) < 4.0)
+	check("ninth grandfathered in left gift area",
+		pos[8].distance_to(Layout.FIELD2_AT) < 4.0)
+	check("new game fence is right area",
+		Layout.visible_field_centers(false, 1) == [Layout.FIELD_AT])
 	check("new game one fence",
 		Layout.visible_field_centers(false, 1).size() == 1)
 	check("gift unlock shows original fence",

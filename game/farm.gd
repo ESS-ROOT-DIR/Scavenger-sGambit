@@ -563,6 +563,17 @@ func _center_gadget(c: Vector2) -> void:
 	_box(Vector3(c.x, y + 1.85, c.y), Vector3(0.55, 0.22, 0.55),
 		Color(0.95, 0.75, 0.25), false, "plank")
 
+func _fence_banners(c: Vector2, f: float) -> void:
+	var cols := [Color(0.95,0.5,0.6), Color(0.55,0.85,0.95),
+		Color(0.95,0.85,0.35), Color(0.65,0.9,0.6)]
+	var corners := [Vector2(c.x-f,c.y-f), Vector2(c.x+f,c.y-f),
+		Vector2(c.x-f,c.y+f), Vector2(c.x+f,c.y+f)]
+	for i in corners.size():
+		var p: Vector2 = corners[i]
+		var y: float = terrain.height_at(p.x, p.y)
+		_box(Vector3(p.x, y + 1.35, p.y), Vector3(0.5, 0.65, 0.05),
+			cols[i % cols.size()], false, "cloth")
+
 func _fence_area(c: Vector2) -> void:
 	var f: float = float(layout["field_half"]) + 0.9
 	var x0 := c.x - f
@@ -575,6 +586,7 @@ func _fence_area(c: Vector2) -> void:
 	_fence_run(Vector2(x1, z0), Vector2(x1, z1))
 	_fence_run(Vector2(x0, z1), Vector2(c.x - gap, z1))
 	_fence_run(Vector2(c.x + gap, z1), Vector2(x1, z1))
+	_fence_banners(c, f)
 
 func _fence_run(a: Vector2, b: Vector2) -> void:
 	var length := a.distance_to(b)
@@ -673,6 +685,9 @@ func _build_dressing() -> void:
 		Color(0.75, 0.6, 0.95), Color(0.98, 0.95, 0.9)]
 	var centers := [FarmLayout.POND_AT, FarmLayout.FIELD_AT, FarmLayout.SPAWN_AT,
 		FarmLayout.hut_at(), FarmLayout.forge_at()]
+	var season := FarmWeather.season_of_day(farm_day)
+	var season_day := posmod(farm_day - FarmWeather.spring_start_day(), 84)
+	var flower_p := 0.18 * Accum.flower_density(season, season_day)
 	var placed := 0
 	var tries := 0
 	while placed < 420 and tries < 3000:
@@ -698,7 +713,7 @@ func _build_dressing() -> void:
 			m.mesh = cone
 			m.material_override = leaf if placed % 2 == 0 else leaf2
 			m.position = Vector3(p.x, y + cone.height * 0.5, p.y)
-		elif roll < 0.8: # flower
+		elif roll < 0.62 + flower_p: # flower, season density
 			var ball := SphereMesh.new()
 			ball.radius = 0.11
 			ball.height = 0.16
