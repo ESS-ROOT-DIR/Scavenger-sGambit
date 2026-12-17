@@ -47,7 +47,8 @@ static func _load_level(state: Dictionary, level: int) -> void:
 		state["enemies"].append({
 			"kind": kinds[i],
 			"pos": Vector2(80 + i * 200, ROWS_Y[i % 3]),
-			"stun": 0.0, "speed": 62.0
+			"stun": 0.0, "wander": 0.0, "wander_dir": 0,
+			"speed": 62.0
 				* pow(1.08, float(level - 1))})
 	state["chef"] = Vector2(384, ROWS_Y[4])
 	state["invuln"] = 1.5
@@ -113,7 +114,8 @@ static func tick(state: Dictionary, frames: Array,
 	for ing in state["ingredients"]:
 		if ing["done"] or ing["falling"]:
 			continue
-		if absf(chef.y - (float(ing["y"]) + 14.0)) < 6.0:
+		if int(ing["row"]) == row \
+				or absf(chef.y - (float(ing["y"]) + 14.0)) < 6.0:
 			for part in 4:
 				var px: float = ing["x"] - 54.0 + part * 36.0
 				if absf(chef.x - px) < 20.0:
@@ -196,8 +198,22 @@ static func tick(state: Dictionary, frames: Array,
 				pos.y += signf(chef.y - pos.y) \
 					* float(e["speed"]) * dt
 		else:
-			pos.x = move_toward(pos.x, chef.x,
-				float(e["speed"]) * dt)
+			# Random chance: sometimes wander off instead
+			# of beelining, so chef is not corner-locked.
+			e["wander"] = float(e.get("wander", 0.0)) - dt
+			if float(e["wander"]) <= 0.0:
+				e["wander"] = 1.2 + _rand(state) * 2.0
+				e["wander_dir"] = [-1, 0, 0, 1][
+					int(_rand(state) * 4.0) % 4] \
+					if _rand(state) < 0.35 else 0
+			if int(e.get("wander_dir", 0)) != 0:
+				pos.x = clampf(pos.x
+					+ int(e["wander_dir"])
+					* float(e["speed"]) * 0.8 * dt,
+					36.0, BOARD.x - 36.0)
+			else:
+				pos.x = move_toward(pos.x, chef.x,
+					float(e["speed"]) * dt)
 		e["pos"] = pos
 		if float(state["invuln"]) <= 0.0 \
 				and pos.distance_to(chef) < 30.0:

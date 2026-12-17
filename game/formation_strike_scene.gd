@@ -38,6 +38,8 @@ func _ready() -> void:
 	_bindings.load_bindings()
 	_prev_frame = ArcadeInput.empty_frame()
 	_touch = Touch.new()
+	_touch.a_label = "FIRE"
+	_touch.b_label = ""
 	_touch.visible = visible
 	add_child(_touch)
 	visibility_changed.connect(

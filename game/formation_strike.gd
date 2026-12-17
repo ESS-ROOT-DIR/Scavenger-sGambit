@@ -93,7 +93,7 @@ static func tick(state: Dictionary, frames: Array,
 					"vel": Vector2(0, -700)})
 		events.append({"kind": "sound", "name": "shoot"})
 	state["sway"] = float(state["sway"]) + dt
-	var sway_x := sin(float(state["sway"]) * 0.9) * 34.0
+	var sway_x := sin(float(state["sway"]) * 0.55) * 30.0
 	var descend := float(state["sway"]) * 2.2 \
 		* pow(1.08, float(state["level"]) - 1.0)
 	var alive := 0
@@ -112,16 +112,17 @@ static func tick(state: Dictionary, frames: Array,
 				e["from"] = e["pos"]
 				e["beam_x"] = float(state["ship_x"])
 				e["captor"] = true
-			elif _rand(state) < dt * 0.012 \
+			elif _rand(state) < dt * 0.005 \
 					* float(state["level"]):
 				e["mode"] = "dive"
 				e["t"] = 0.0
 				e["from"] = e["pos"]
 				e["target_x"] = float(state["ship_x"])
-			elif _rand(state) < dt * 0.05:
+			elif _rand(state) < dt * 0.016 \
+					* (0.7 + 0.3 * float(state["level"])):
 				state["enemy_bullets"].append({
 					"pos": e["pos"] + Vector2(0, 16),
-					"vel": Vector2(0, 240)})
+					"vel": Vector2(0, 175 + 15 * int(state["level"]))})
 		elif e["mode"] == "beam":
 			e["t"] = float(e["t"]) + dt
 			var bt := float(e["t"])
@@ -149,7 +150,7 @@ static func tick(state: Dictionary, frames: Array,
 				state["beam_left"] = 0.0
 		else:
 			e["t"] = float(e["t"]) + dt
-			var t := float(e["t"]) / 2.4
+			var t := float(e["t"]) / maxf(1.9, 3.4 - 0.18 * float(state["level"]))
 			if t >= 1.0:
 				e["mode"] = "formation"
 			else:

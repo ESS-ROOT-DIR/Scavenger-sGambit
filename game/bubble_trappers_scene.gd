@@ -63,6 +63,8 @@ func _ready() -> void:
 	# CanvasLayer ignores parent visibility and the
 	# controller leaked over the whole farm.
 	_touch = Touch.new()
+	_touch.a_label = "BLOW"
+	_touch.b_label = "JUMP"
 	_touch.visible = visible
 	add_child(_touch)
 	visibility_changed.connect(

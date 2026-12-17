@@ -11,6 +11,8 @@ signal back_pressed
 
 const ArcadeInput := preload("res://game/arcade_input.gd")
 
+var a_label := ""
+var b_label := ""
 var _held := {}  # touch index -> action name
 var _prev := {}
 
@@ -27,12 +29,13 @@ func buttons(view_size := Vector2.ZERO) -> Dictionary:
 	# too big and spread. D-pad cross tight in bottom
 	# left, A/B tight in bottom right.
 	var big := clampf(minf(s.x, s.y) * 0.080, 44.0, 60.0)
-	var pad := Vector2(big * 2.35, s.y - big * 2.35)
+	var pad_big := big * 1.15
+	var pad := Vector2(pad_big * 2.35, s.y - pad_big * 2.35)
 	return {
-		"up": [pad + Vector2(0, -big * 1.45), big],
-		"down": [pad + Vector2(0, big * 1.45), big],
-		"left": [pad + Vector2(-big * 1.45, 0), big],
-		"right": [pad + Vector2(big * 1.45, 0), big],
+		"up": [pad + Vector2(0, -pad_big * 1.45), pad_big],
+		"down": [pad + Vector2(0, pad_big * 1.45), pad_big],
+		"left": [pad + Vector2(-pad_big * 1.45, 0), pad_big],
+		"right": [pad + Vector2(pad_big * 1.45, 0), pad_big],
 		"select": [Vector2(s.x * 0.5 - r * 1.35,
 			s.y - r * 0.95), r * 0.68],
 		"start": [Vector2(s.x * 0.5 + r * 1.35,
@@ -89,6 +92,13 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, r * 3.2,
 			15 if name in ["back", "select", "start"] else 24,
 			Color(1, 1, 1, 0.9))
+		var helper: String = a_label if name == "a" \
+			else b_label if name == "b" else ""
+		if helper != "":
+			draw_string(font,
+				at + Vector2(-r * 1.6, -r - 8.0), helper,
+				HORIZONTAL_ALIGNMENT_CENTER, r * 3.2, 15,
+				Color(1, 1, 1, 0.55))
 
 func _input(event: InputEvent) -> void:
 	# _input, not unhandled: full-screen backdrops and
