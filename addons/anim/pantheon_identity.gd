@@ -112,6 +112,16 @@ static func attach(visual: Node3D, class_id: String) -> int:
 	visual.add_child(_piece(Vector3(0.16, 0.42, 0.16),
 		Vector3(0.42, 0.38, 0), det.get("skin", Color(0.85, 0.65, 0.5))))
 	pieces += 6
+	# Sexy pass richer: shoulder pads, chest emblem, trim skirt.
+	visual.add_child(_piece(Vector3(0.30, 0.18, 0.34),
+		Vector3(-0.40, 0.68, 0), accent))
+	visual.add_child(_piece(Vector3(0.30, 0.18, 0.34),
+		Vector3(0.40, 0.68, 0), accent))
+	visual.add_child(_piece(Vector3(0.20, 0.20, 0.06),
+		Vector3(0, 0.48, -0.24), accent))
+	visual.add_child(_piece(Vector3(0.62, 0.28, 0.44),
+		Vector3(0, -0.08, 0), id["primary"]))
+	pieces += 4
 	match str(id["gear"]):
 		"globe_crown":
 			visual.add_child(_piece(Vector3(0.55, 0.12, 0.55),

@@ -16,6 +16,8 @@ var health_node: Node
 var attacker: Node3D
 var brain: Node
 var _label: Label3D
+var _hp_bg: MeshInstance3D
+var _hp_fg: MeshInstance3D
 var _visual: Node3D
 
 const SPECS := {
@@ -95,13 +97,30 @@ func setup(creature_kind: String) -> void:
 	anim.rig = rig
 	add_child(anim)
 	attacker.attacked.connect(func(weapon: Resource) -> void: anim.play(weapon))
-	_label = Label3D.new()
-	_label.position.y = 2.0
-	_label.font_size = 38
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.modulate = Color(1, 0.9, 0.8, 0.9)
-	_label.outline_size = 8
-	add_child(_label)
+	# Micheal: no class IDs/names in matches, HP bar only over head.
+	_hp_bg = MeshInstance3D.new()
+	var bg_mesh := BoxMesh.new()
+	bg_mesh.size = Vector3(1.0, 0.12, 0.05)
+	_hp_bg.mesh = bg_mesh
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.albedo_color = Color(0.12, 0.12, 0.14, 0.85)
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_bg.material_override = bg_mat
+	_hp_bg.position.y = 2.0
+	add_child(_hp_bg)
+	_hp_fg = MeshInstance3D.new()
+	var fg_mesh := BoxMesh.new()
+	fg_mesh.size = Vector3(0.96, 0.08, 0.06)
+	_hp_fg.mesh = fg_mesh
+	var fg_mat := StandardMaterial3D.new()
+	fg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fg_mat.albedo_color = Color(0.35, 0.95, 0.40)
+	fg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_fg.material_override = fg_mat
+	_hp_fg.position.y = 2.0
+	add_child(_hp_fg)
 	add_to_group("targets")
 	refresh_label()
 
@@ -123,8 +142,10 @@ func _process(delta: float) -> void:
 			1.0 - exp(-delta * turn_rate))
 
 func refresh_label() -> void:
-	if _label:
-		_label.text = "%s %d" % [SPECS[kind]["title"], int(ceil(health))]
+	if _hp_fg:
+		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+		_hp_fg.scale.x = maxf(frac, 0.001)
+		_hp_fg.visible = frac > 0.0
 
 func bite_damage() -> float:
 	var base := float(attacker.weapon.damage) if attacker and attacker.weapon else 4.0

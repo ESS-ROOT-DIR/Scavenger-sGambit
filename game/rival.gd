@@ -20,6 +20,8 @@ var health_node: Node
 var attacker: Node3D
 var brain: Node
 var _label: Label3D
+var _hp_bg: MeshInstance3D
+var _hp_fg: MeshInstance3D
 var _visual: Node3D
 var _weapon_node: Node3D
 var _anim: Node
@@ -93,13 +95,30 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	_anim.rig = rig
 	add_child(_anim)
 	attacker.attacked.connect(func(weapon: Resource) -> void: _anim.play(weapon))
-	_label = Label3D.new()
-	_label.position.y = 2.15
-	_label.font_size = 42
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.modulate = Color(1, 1, 1, 0.92)
-	_label.outline_size = 8
-	add_child(_label)
+	# Micheal: no class IDs/names in matches, HP bar only over head.
+	_hp_bg = MeshInstance3D.new()
+	var bg_mesh := BoxMesh.new()
+	bg_mesh.size = Vector3(1.0, 0.12, 0.05)
+	_hp_bg.mesh = bg_mesh
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.albedo_color = Color(0.12, 0.12, 0.14, 0.85)
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_bg.material_override = bg_mat
+	_hp_bg.position.y = 2.15
+	add_child(_hp_bg)
+	_hp_fg = MeshInstance3D.new()
+	var fg_mesh := BoxMesh.new()
+	fg_mesh.size = Vector3(0.96, 0.08, 0.06)
+	_hp_fg.mesh = fg_mesh
+	var fg_mat := StandardMaterial3D.new()
+	fg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fg_mat.albedo_color = Color(0.35, 0.95, 0.40)
+	fg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_fg.material_override = fg_mat
+	_hp_fg.position.y = 2.15
+	add_child(_hp_fg)
 	add_to_group("targets")
 	add_to_group("collectors")
 	refresh_label()
@@ -121,8 +140,11 @@ func best_weapon() -> Resource:
 	return best
 
 func refresh_label() -> void:
-	if _label and abilities:
-		_label.text = "%s  %d HP" % [rival_name, int(ceil(health))]
+	# HP bar only, no name text. Bar follows head, fg scales fraction.
+	if _hp_fg:
+		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+		_hp_fg.scale.x = maxf(frac, 0.001)
+		_hp_fg.visible = frac > 0.0
 
 func refresh_weapon_visual() -> void:
 	var shown := str(best_weapon().title)
