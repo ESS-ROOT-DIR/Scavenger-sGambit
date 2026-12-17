@@ -287,7 +287,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	farm_carry_sec = int(parsed.get("farm_carry_sec", 0))
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
 	plot_count = clampi(int(parsed.get("plot_count", START_PLOTS)), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
-	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false)) or plot_count > 8
+	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false))
 	if farm_plots.size() > plot_count:
 		farm_plots = farm_plots.slice(0, plot_count)
 	bait = maxi(int(parsed.get("bait", 0)), 0)

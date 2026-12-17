@@ -40,10 +40,10 @@ static func field_centers() -> Array:
 
 ## New game: only right fenced area from spawn exists. Left area is
 ## gifted later as centerpiece, hidden until gift unlock.
-## Existing saves with grandfathered plots keep both fences.
+## Even existing saves: left hidden until gifted, no exception.
 static func visible_field_centers(gift_unlocked: bool,
 		plot_count: int) -> Array:
-	if gift_unlocked or plot_count > 8:
+	if gift_unlocked:
 		return [FIELD_AT, FIELD2_AT]
 	return [FIELD_AT]
 
@@ -51,7 +51,7 @@ static func visible_field_centers(gift_unlocked: bool,
 ## Center of each eight is decoration/gadget, never a plot.
 static func plot_positions(plot_count: int) -> Array:
 	var out: Array = []
-	var n := clampi(plot_count, 0, 16)
+	var n := clampi(plot_count, 0, 8) ## left plots hidden until gift; crop data preserved in meta
 	for i in n:
 		var center: Vector2 = FIELD_AT if i < 8 else FIELD2_AT
 		out.append(center + RING[i % 8] * PLOT_SPACING)

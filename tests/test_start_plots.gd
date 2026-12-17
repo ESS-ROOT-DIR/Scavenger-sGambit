@@ -34,22 +34,22 @@ func _init() -> void:
 	check("plot states trimmed to cap", m4.farm_plots.size() == 16)
 	# Layout: two areas eight each, centers never plots.
 	var pos: Array = Layout.plot_positions(16)
-	check("16 positions", pos.size() == 16)
+	check("visible positions cap 8 hidden left", pos.size() == 8)
 	check("center area one no plot", Layout.FIELD_AT not in pos)
 	check("center area two no plot", Layout.FIELD2_AT not in pos)
 	check("start one position", Layout.plot_positions(1).size() == 1)
 	check("first plot in right area from spawn",
 		pos[0].distance_to(Layout.FIELD_AT) < 4.0)
-	check("ninth grandfathered in left gift area",
-		pos[8].distance_to(Layout.FIELD2_AT) < 4.0)
+	check("no left positions before gift",
+		pos.all(func(p): return p.distance_to(Layout.FIELD2_AT) > 4.0))
 	check("new game fence is right area",
 		Layout.visible_field_centers(false, 1) == [Layout.FIELD_AT])
 	check("new game one fence",
 		Layout.visible_field_centers(false, 1).size() == 1)
 	check("gift unlock shows original fence",
 		Layout.visible_field_centers(true, 1).size() == 2)
-	check("existing expanded save keeps both fences",
-		Layout.visible_field_centers(false, 9).size() == 2)
+	check("existing expanded save left still hidden",
+		Layout.visible_field_centers(false, 16).size() == 1)
 	# Positive control: center would be detected.
 	check("positive control center detection",
 		Layout.FIELD_AT in [Layout.FIELD_AT])
