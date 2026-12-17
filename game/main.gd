@@ -657,6 +657,7 @@ func _class_dash_tech() -> void:
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "SANCTUARY", Color(0.4, 1.0, 0.55))
 	elif _class_id == "phantom":
 		_phantom_veil = 8.0
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "VANISH", Color(0.65, 0.7, 1.0))
 	elif _class_id in ["mage", "starfall"]:
@@ -1691,6 +1692,11 @@ func _physics_process(delta: float) -> void:
 		_tick_meat_hot(delta)
 
 func _process(delta: float) -> void:
+	# Invisible boundary walls: nobody leaves map / falls void.
+	for body in [_player] + _rivals + _creatures:
+		if is_instance_valid(body):
+			body.global_position.x = clampf(body.global_position.x, -52.0, 52.0)
+			body.global_position.z = clampf(body.global_position.z, -52.0, 52.0)
 	# Horizontal body separation only: vertical pass-through, no head standing.
 	if _player:
 		for body in _rivals + _creatures:
