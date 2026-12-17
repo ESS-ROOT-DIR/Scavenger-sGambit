@@ -19,8 +19,9 @@ func _init() -> void:
 	var health := FileAccess.get_file_as_string("res://addons/combat/health.gd")
 	check("armor crafted into slot4 (index3)",
 		main.contains("_hotbar.set_slot(3, armor_id)"))
-	check("weapons auto-place slots1-3 only",
-		hotbar.contains("_place_first_free(wid, 0, 3)"))
+	check("fists slot1 literal, weapons slots2-3",
+		hotbar.contains('_slots[0] = "fists"')
+		and hotbar.contains("_place_first_free(wid, 1, 3)"))
 	check("minimum1 poke landed",
 		health.contains("amount = maxf(amount - armor, 1.0)"))
 	# Reds: slot4 tap clears armor (bag count 0 path), bag
