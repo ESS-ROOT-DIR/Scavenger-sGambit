@@ -4,6 +4,7 @@ const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Pond := preload("res://game/pond_context.gd")
 const Tend := preload("res://game/tend_ladder.gd")
+const Berry := preload("res://game/berry_bushes.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 var fails := 0
 func check(name: String, ok: bool) -> void:
@@ -93,5 +94,9 @@ func _init() -> void:
 	var pested := {"state":"half","half_at":1000000,"pest":{"severity":3,"growth_mult":0.4}}
 	check("pest clock slows growth", PlotStages.clock_progress(pested,1000000+12*3600) < PlotStages.clock_progress(clean,1000000+12*3600))
 	check("pest sev3 exact 0.2", absf(PlotStages.clock_progress(pested,1000000+12*3600)-0.2)<0.001)
+	check("berry ripe fresh", Berry.ripe(0, 1000))
+	check("berry regrow blocks", not Berry.ripe(1000, 1000 + 3600))
+	check("berry regrown 4h", Berry.ripe(1000, 1000 + Berry.REGROW_SECONDS))
+	check("grub chance roll", Berry.pick_roll(0.1)["grub"] == true and Berry.pick_roll(0.5)["grub"] == false)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

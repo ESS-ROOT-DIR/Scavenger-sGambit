@@ -91,6 +91,7 @@ const GiftGrants := preload("res://game/gift_grants.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
+const BerryBushes := preload("res://game/berry_bushes.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
@@ -106,6 +107,7 @@ var crop_nodes: Array = []    ## Node3D or null per plot
 var crop_stage: Array = []    ## stage string currently built per plot
 var crop_refs: Array = []     ## PlotStageVisuals refs per plot
 var fert_nodes: Array = []    ## white fertilizer stones per plot or null
+var berry_nodes: Array = []
 var pest_nodes: Array = []    ## pest marker per plot or null
 var timer_bars: Array = []    ## floating 24h clock bar per plot
 var pond_refs: Dictionary = {}
@@ -435,6 +437,7 @@ func _build_world() -> void:
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed)})
 	_build_mailbox()
 	_build_dressing()
+	_build_berry_bushes()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
 		if item["kind"] == "tree":
 			_tree(item["at"], float(item["scale"]))
@@ -533,8 +536,23 @@ func _build_field() -> void:
 
 ## Fence round the beds with a gate gap facing the spawn side.
 func _build_fence() -> void:
+	for c in FarmLayout.field_centers():
+		_fence_area(c)
+		_center_gadget(c)
+
+## Center of each eight: decoration auto waterer/tender gadget,
+## never a plot. Visual post, tank, sprinkler head, gold orb.
+func _center_gadget(c: Vector2) -> void:
+	var y: float = terrain.height_at(c.x, c.y)
+	_box(Vector3(c.x, y + 0.5, c.y), Vector3(0.9, 1.0, 0.9),
+		Color(0.35, 0.55, 0.75), true, "plank")
+	_box(Vector3(c.x, y + 1.35, c.y), Vector3(0.18, 0.8, 0.18),
+		Color(0.6, 0.45, 0.25), false, "bark")
+	_box(Vector3(c.x, y + 1.85, c.y), Vector3(0.55, 0.22, 0.55),
+		Color(0.95, 0.75, 0.25), false, "plank")
+
+func _fence_area(c: Vector2) -> void:
 	var f: float = float(layout["field_half"]) + 0.9
-	var c := FarmLayout.FIELD_AT
 	var x0 := c.x - f
 	var x1 := c.x + f
 	var z0 := c.y - f
@@ -572,6 +590,66 @@ func _build_mailbox() -> void:
 
 ## Sexy farm dressing: grass tufts, flowers, bushes, path stones,
 ## extra trees round the rim. Seeded, keepouts respected by hand.
+
+func _build_berry_bushes() -> void:
+	berry_nodes.clear()
+	var now := int(Time.get_unix_time_from_system())
+	for idx in BerryBushes.SPOTS.size():
+		var p: Vector2 = BerryBushes.SPOTS[idx]
+		var y: float = terrain.height_at(p.x, p.y)
+		var root := Node3D.new()
+		root.position = Vector3(p.x, y, p.y)
+		var ball := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.7; sm.height = 1.0; sm.radial_segments = 10; sm.rings = 6
+		ball.mesh = sm
+		ball.material_override = Textures.material("leaf", Color(0.25,0.6,0.28), 0.8)
+		ball.position.y = 0.55
+		root.add_child(ball)
+		if BerryBushes.ripe(int(meta.berry_picked.get(str(idx), 0)), now):
+			for b in 8:
+				var berry := MeshInstance3D.new()
+				var bm := SphereMesh.new()
+				bm.radius = 0.09; bm.height = 0.18
+				berry.mesh = bm
+				var mat := StandardMaterial3D.new()
+				mat.albedo_color = Color(0.85,0.15,0.35)
+				mat.emission_enabled = true
+				mat.emission = Color(0.85,0.15,0.35)
+				mat.emission_energy_multiplier = 1.2
+				berry.material_override = mat
+				var a := TAU * float(b) / 8.0
+				berry.position = Vector3(cos(a)*0.65, 0.75 + sin(a*2.0)*0.2, sin(a)*0.65)
+				root.add_child(berry)
+		add_child(root)
+		berry_nodes.append(root)
+
+func _nearest_berry() -> int:
+	var best := -1
+	var bd := 2.2
+	for idx in berry_nodes.size():
+		var d: float = player.position.distance_to(berry_nodes[idx].position)
+		if d < bd:
+			bd = d; best = idx
+	return best
+
+func _pick_berry(idx: int) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	if not BerryBushes.ripe(int(meta.berry_picked.get(str(idx), 0)), now):
+		_say("Berries still regrowing.")
+		return
+	meta.berry_picked[str(idx)] = now
+	var r: Dictionary = BerryBushes.pick_roll(randf())
+	meta.crop_stock["berry"] = int(meta.crop_stock.get("berry", 0)) + int(r["berries"])
+	var extra := ""
+	if bool(r["grub"]):
+		pond.bait_stock.add("glow_grub", 1)
+		_sync_bait()
+		extra = " +1 glow grub!"
+	_say("Picked +2 berries.%s" % extra)
+	berry_nodes[idx].queue_free()
+	_build_berry_bushes()
+
 func _build_dressing() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(meta.world_seed) ^ 0xFA12
@@ -1736,6 +1814,11 @@ func _on_button(kind: String) -> void:
 		meta.save_meta()
 		_refresh_hud()
 		return
+	if kind == "Action" and _nearest_berry() >= 0:
+		_pick_berry(_nearest_berry())
+		meta.save_meta()
+		_refresh_hud()
+		return
 	var i := _nearest_plot()
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		var m := Mailbox.read_next(meta.mail)
@@ -2156,6 +2239,24 @@ func _show_bag(mode: String = "bag") -> void:
 			bag_panel.visible = false
 			_say("Shop hoe yours: tending takes 25s now."))
 		vbox.add_child(hoe_b)
+	if mode == "shop":
+		var plot_b := Button.new()
+		var price: int = meta.plot_price()
+		plot_b.text = "🌱 Buy farm plot (%d/16) — %s" % [meta.plot_count,
+			"max plots" if price < 0 else "%d gold" % price]
+		plot_b.pressed.connect(func() -> void:
+			if meta.plot_price() < 0:
+				_say("Max 16 plots: both fenced areas full.")
+				return
+			if not meta.buy_plot():
+				_say("Need %d gold for the next plot (have %d)." % [
+					meta.plot_price(), meta.gold])
+				return
+			meta.save_meta()
+			bag_panel.visible = false
+			_refresh_hud()
+			_say("Plot %d yours. Re-enter the farm to see the new bed." % meta.plot_count))
+		vbox.add_child(plot_b)
 	var fert_b := Button.new()
 	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers (have %d, bags %d)" % [meta.embers, meta.fertilizer]
 	fert_b.pressed.connect(func() -> void:
@@ -2348,7 +2449,7 @@ func _show_bag(mode: String = "bag") -> void:
 					"furnace":
 						meta.furnace = true
 					"plot":
-						meta.plot_count = mini(meta.plot_count + 1, 48)
+						meta.plot_count = mini(meta.plot_count + 1, 16)
 					"victory":
 						meta.victories += 1
 					"carts":
@@ -2576,6 +2677,8 @@ func _action_label() -> String:
 		return "CAST"
 	if ctx == "water":
 		return "FILL"
+	if _nearest_berry() >= 0:
+		return "PICK"
 	var i := _nearest_plot()
 	if i >= 0:
 		match PlotStages.stage_for(meta.farm_plots[i]):

@@ -30,28 +30,26 @@ const PIER_WIDTH := 1.8
 
 # --- plot grid -----------------------------------------------------
 
-static func plot_cols(plot_count: int) -> int:
-	return maxi(1, int(ceil(sqrt(float(maxi(plot_count, 1))))))
+const FIELD2_AT := Vector2(21, -8) ## second fenced area, gift expansion
+const RING := [Vector2(-1,-1), Vector2(0,-1), Vector2(1,-1),
+	Vector2(-1,0), Vector2(1,0),
+	Vector2(-1,1), Vector2(0,1), Vector2(1,1)] ## 3x3 minus center
 
-## Plot centers, row-major, centered on FIELD_AT. Index matches
-## meta.farm_plots, so plot i is always the same bed.
+static func field_centers() -> Array:
+	return [FIELD_AT, FIELD2_AT]
+
+## Plot centers: area one ring first eight, area two next eight.
+## Center of each eight is decoration/gadget, never a plot.
 static func plot_positions(plot_count: int) -> Array:
-	var cols := plot_cols(plot_count)
-	var rows := int(ceil(float(plot_count) / float(cols)))
 	var out: Array = []
-	for i in plot_count:
-		var col := i % cols
-		var row := i / cols
-		out.append(FIELD_AT + Vector2(
-			(float(col) - float(cols - 1) * 0.5) * PLOT_SPACING,
-			(float(row) - float(rows - 1) * 0.5) * PLOT_SPACING))
+	var n := clampi(plot_count, 0, 16)
+	for i in n:
+		var center: Vector2 = FIELD_AT if i < 8 else FIELD2_AT
+		out.append(center + RING[i % 8] * PLOT_SPACING)
 	return out
 
-## Half extent of the bed grid, edge of the outermost bed included.
-static func field_half(plot_count: int) -> float:
-	var cols := plot_cols(plot_count)
-	var rows := int(ceil(float(plot_count) / float(cols)))
-	return float(maxi(cols, rows) - 1) * PLOT_SPACING * 0.5 + PLOT_SIZE * 0.5 + 0.1
+static func field_half(_plot_count: int) -> float:
+	return PLOT_SPACING + PLOT_SIZE * 0.5 + 0.1
 
 # --- terrain -------------------------------------------------------
 
@@ -72,6 +70,7 @@ static func build(seed_value: int, plot_count: int) -> Dictionary:
 	var half := field_half(plot_count)
 	var field_r := half * 1.42 + 1.5
 	_pad(t, pads, FIELD_AT, field_r, 6.0, DATUM)
+	_pad(t, pads, FIELD2_AT, field_r, 6.0, DATUM)
 	_pad(t, pads, hut_at(), STRUCT_PAD_R, STRUCT_PAD_FEATHER, DATUM)
 	_pad(t, pads, forge_at(), STRUCT_PAD_R, STRUCT_PAD_FEATHER, DATUM)
 	_pad(t, pads, (SPAWN_AT + MAILBOX_AT) * 0.5, 6.0, 6.0, DATUM)
