@@ -657,7 +657,7 @@ func _class_dash_tech() -> void:
 				foe.set_meta("slow_decay", true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 2.0)
+		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 1.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
