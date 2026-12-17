@@ -2,6 +2,7 @@ extends SceneTree
 const FarmWeather := preload("res://game/farm_weather.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Pests := preload("res://game/farm_pests.gd")
+const Pond := preload("res://game/pond_context.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 var fails := 0
 func check(name: String, ok: bool) -> void:
@@ -68,5 +69,9 @@ func _init() -> void:
 	check("right remedy clears pest", Pests.remedy_outcome(ev, "hoe")["cleared"] == true)
 	check("ignored severity climbs", Pests.severity_after(ev, 4) == 3)
 	check("summer risk beats winter", Pests.risk("summer", "rain", "day") > Pests.risk("winter", "clear", "day"))
+	check("water fill position only", Pond.action_for("water", "Interact")["action"] == "fill_can")
+	check("dock only fishing", Pond.action_for("dock", "Interact")["action"] == "fish_press")
+	check("shore wrong-position control", Pond.action_for("shore", "Interact")["action"] == "none")
+	check("water no fishing", Pond.action_for("water", "Interact")["action"] != "fish_press")
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

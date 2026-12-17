@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 660,
+ "file_count": 665,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26865,
-   "bytes": 738093
+   "lines": 26891,
+   "bytes": 738714
   },
   {
    "path": "INDEX.md",
@@ -19768,6 +19768,30 @@
    "doc": "Batch 32 pins: extract/death-summary caller truth. No-caller positive control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch32.gd"
   },
   {
+   "path": "tests/test_animation_batch33.gd",
+   "kind": "gd",
+   "lines": 28,
+   "bytes": 1160,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 13,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Batch 33 pins: level-up / toast / xp-vacuum caller truth. No-caller positive control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch33.gd"
+  },
+  {
    "path": "tests/test_animation_batch4.gd",
    "kind": "gd",
    "lines": 95,
@@ -21296,6 +21320,30 @@
    "doc": "Crop progression pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_crop_progression.gd"
   },
   {
+   "path": "tests/test_dash_trap_input.gd",
+   "kind": "gd",
+   "lines": 40,
+   "bytes": 1526,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Dash/trap input truth: Archer trap replaces jump (touch + keyboard), Shield dash cooldown 5s, wrong-class control. Headless proves routing/cooldown state; phone feel his. Run: godot --headless -s tests/test_dash_trap_input.gd"
+  },
+  {
    "path": "tests/test_death_rare_truth.gd",
    "kind": "gd",
    "lines": 20,
@@ -21631,6 +21679,29 @@
     "res://game/cartridge_scores.gd",
     "res://game/pc_terminal.gd"
    ],
+   "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_endless_loop_truth.gd",
+   "kind": "gd",
+   "lines": 12,
+   "bytes": 516,
+   "functions": [
+    {
+     "name": "check",
+     "line": 3,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "_init",
+     "line": 6,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
    "extends": "SceneTree"
   },
   {
@@ -22694,8 +22765,8 @@
   {
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
-   "lines": 331,
-   "bytes": 14921,
+   "lines": 338,
+   "bytes": 15222,
    "functions": [
     {
      "name": "check",
@@ -23350,6 +23421,38 @@
    "doc": "Gambit portal pins, standalone. Numbers pinned against gambit.gd itself, never restated. Run: godot --headless -s tests/test_gambit_portal.gd"
   },
   {
+   "path": "tests/test_game_clock_truth.gd",
+   "kind": "gd",
+   "lines": 36,
+   "bytes": 1846,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 10,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmWeather",
+    "SeasonClock",
+    "Ladder"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd",
+    "res://game/tend_ladder.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Game clock truth, standalone."
+  },
+  {
    "path": "tests/test_gamepad_bindings_ui.gd",
    "kind": "gd",
    "lines": 142,
@@ -23587,6 +23690,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Healing slots input truth: 3 slots, 1s GCD sweep, tap during GCD no double-heal and no consume, positive control double-tap caught. Also pins current main red. Run: godot --headless -s tests/test_heal_slots.gd"
+  },
+  {
+   "path": "tests/test_healing_slot_truth.gd",
+   "kind": "gd",
+   "lines": 28,
+   "bytes": 1018,
+   "functions": [
+    {
+     "name": "check",
+     "line": 5,
+     "args": "cond: bool, label: String"
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HealRules"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/heal_rules.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Healing slot truth. Headless state/math only."
   },
   {
    "path": "tests/test_healing_slots_layout.gd",
@@ -26662,17 +26793,17 @@
   {
    "path": "tests/test_weather_visual_truth.gd",
    "kind": "gd",
-   "lines": 72,
-   "bytes": 4257,
+   "lines": 77,
+   "bytes": 4685,
    "functions": [
     {
      "name": "check",
-     "line": 7,
+     "line": 8,
      "args": "name: String, ok: bool"
     },
     {
      "name": "_init",
-     "line": 10,
+     "line": 11,
      "args": ""
     }
    ],
@@ -26681,6 +26812,7 @@
     "FarmWeather",
     "PlotStages",
     "Pests",
+    "Pond",
     "Decor"
    ],
    "exports": [],
@@ -26688,7 +26820,8 @@
     "res://game/farm_pests.gd",
     "res://game/farm_season_decor.gd",
     "res://game/farm_weather.gd",
-    "res://game/plot_stage_visuals.gd"
+    "res://game/plot_stage_visuals.gd",
+    "res://game/pond_context.gd"
    ],
    "extends": "SceneTree"
   },

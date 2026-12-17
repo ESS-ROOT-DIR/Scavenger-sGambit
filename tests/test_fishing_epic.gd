@@ -327,5 +327,12 @@ func _init() -> void:
 		and m4.take_fish() == "catfish"
 		and m4.take_fish() == "nightmare_pike"
 		and FishLog.meal_value("nightmare_pike") == 4)
+	check("epic gift-only heartwood drop-only shop buy fails",
+		Epic.rod_ladder().epic.gift_only
+		and int(Epic.rod_ladder().epic.cost_shards) == 0
+		and Epic.rod_ladder().heartwood.drop_only
+		and not GearMod.RODS.has("epic")
+		and not GearMod.RODS.has("heartwood")
+		and GearMod.RODS.has("ironwood"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
