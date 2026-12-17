@@ -1299,7 +1299,9 @@ func _process(delta: float) -> void:
 	_animate_bobber()
 	for j in pest_nodes.size():
 		if pest_nodes[j]:
-			pest_nodes[j].position.y = plot_pos[j].y + 1.15 + sin(_t * 3.0 + j) * 0.07
+			pest_nodes[j].position.y = plot_pos[j].y + 2.2 + sin(_t * 3.0 + j) * 0.12
+			var pulse := 1.0 + sin(_t * 5.0 + j) * 0.15
+			pest_nodes[j].scale = Vector3.ONE * pulse
 	_refresh_pond_prompt()
 	if touch:
 		touch.action_label = _action_label()
@@ -1456,9 +1458,10 @@ func _refresh_pest_marker(i: int) -> void:
 		var label := Label3D.new()
 		label.text = "%s %d" % [PEST_ICONS.get(str(pest.kind), "🐛"), i + 1]
 		label.font_size = 96
-		label.pixel_size = 0.004
+		label.pixel_size = 0.006
+		label.no_depth_test = true
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.position = plot_pos[i] + Vector3(0, 1.15, 0)
+		label.position = plot_pos[i] + Vector3(0, 2.2, 0) ## PEST_MARKER_Y above crop, HP-bar height
 		label.modulate = Color(1.0, 0.85, 0.3)
 		label.outline_size = 12
 		add_child(label)

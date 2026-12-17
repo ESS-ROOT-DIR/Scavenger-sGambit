@@ -7,7 +7,7 @@ extends RefCounted
 ## bounded by 110 nodes.
 
 const Textures := preload("res://addons/skins/textures.gd")
-const TUFTS := 600
+const TUFTS := 1200
 
 static func ground_overlay(terrain: RefCounted, biome: String,
 		seed_v: int) -> MultiMeshInstance3D:
