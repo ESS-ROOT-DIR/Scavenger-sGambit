@@ -52,13 +52,13 @@ func setup(creature_kind: String) -> void:
 		abilities.weapons.clear()
 		abilities.weapons.append(load("res://data/weapons/claws.tres"))
 	collision_layer = 8
-	collision_mask = 1
+	collision_mask = 15
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
-	capsule.height = 1.2
+	capsule.height = 3.2 if kind == "bat" else 1.2
 	shape.shape = capsule
-	shape.position.y = 0.6
+	shape.position.y = 1.6 if kind == "bat" else 0.6
 	add_child(shape)
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
