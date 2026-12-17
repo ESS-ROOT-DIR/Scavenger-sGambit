@@ -335,6 +335,8 @@ func open_terminal() -> void:
 
 ## Every cartridge boots through MDL image + LX video first.
 func launch_game(game_id: String) -> void:
+	if not free_play and game_id not in owned_ids:
+		return
 	mode = "boot"
 	_pending_game = game_id
 	_terminal.visible = false

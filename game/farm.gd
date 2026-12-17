@@ -2157,11 +2157,10 @@ func _show_bag(mode: String = "bag") -> void:
 					"victory":
 						meta.victories += 1
 					"carts":
-						meta.owned_cartridges = ["pond_hopper", "herb_dash",
-							"stick_fighter", "koi_keeper", "rival_racer",
-							"mail_runner", "nemesis_duel", "friendship_farm",
-							"winter_hearth", "eclipse_runner", "apex_arcade",
-							"starfall_saga"]
+						meta.owned_cartridges = ["bubble_trappers",
+							"formation_strike", "rockfall_blaster",
+							"stack_chef", "serpent_trail", "brick_paddle",
+							"paddle_duel", "river_crossing"]
 					"reset_gold":
 						meta.gold = 0
 					"reset_gear":
