@@ -10,6 +10,8 @@ func _init() -> void:
 	meta.farm_plots = [{"state": "half", "fertilized": true,
 		"pest": {"kind": "aphids", "severity": 2}}]
 	meta.fertilizer = 3
+	meta.farm_wipe_v = 99
+	meta.plot_count = 9
 	var meta2 = Meta.new()
 	meta2.apply_parsed(meta.to_dict())
 	check("fertilized flag persists", bool(meta2.farm_plots[0].fertilized))

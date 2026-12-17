@@ -2772,7 +2772,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "healer" else 8.0 if _class_id == "bomber" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 3.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "healer" else 8.0 if _class_id == "bomber" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
 		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,
