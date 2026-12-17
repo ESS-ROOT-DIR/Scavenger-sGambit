@@ -46,3 +46,6 @@ static func resolve_kill(state: Dictionary) -> Dictionary:
 static func resolve_death(state: Dictionary) -> Dictionary:
 	return {"died": true, "banked_shards_kept": int(state.get("banked_shards", 0)),
 		"loadout_lost": true, "ally_death": ally_for(state)["death"]}
+
+static func strength_mult() -> float:
+	return 1.5
