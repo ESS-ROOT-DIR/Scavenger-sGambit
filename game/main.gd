@@ -2175,7 +2175,7 @@ func _show_match_settings() -> void:
 		var unlocked_d: bool = _dev_mode or _meta.difficulty_unlocked(di)
 		_panel_button("%s Difficulty: %s%s" % ["▶" if di == d else "  ", Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
-	_panel_button("Back to Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Exit to Home", true, func() -> void: _meta.save_meta(); get_tree().paused = false; get_tree().change_scene_to_file("res://game/title.tscn"))
 
 func _toggle_dev_mode() -> void:
 	if not _dev_mode:
