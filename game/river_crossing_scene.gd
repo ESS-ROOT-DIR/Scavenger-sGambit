@@ -86,6 +86,59 @@ func _spawn_burst(at: Vector2, color: Color, count: int) -> void:
 				* (70.0 + float(i % 5) * 26.0),
 			"life": 0.5, "color": color})
 
+func _physics_process(delta: float) -> void:
+	if not visible or _state.is_empty():
+		return
+	_banner_left = maxf(0.0, _banner_left - delta)
+	var keep: Array = []
+	for p in _particles:
+		p["life"] = float(p["life"]) - delta
+		p["pos"] += p["vel"] * delta
+		p["vel"] = Vector2(p["vel"].x,
+			p["vel"].y + 500.0 * delta)
+		if float(p["life"]) > 0.0:
+			keep.append(p)
+	_particles = keep
+	var keys := ArcadeInput.frame_from_bindings(
+		_prev_frame, _bindings, {})
+	_prev_frame = keys
+	var touch_frame: Dictionary = _touch.frame()
+	var merged := keys.duplicate()
+	var dir := Vector2i(keys["dir"]) \
+		+ Vector2i(touch_frame["dir"])
+	merged["dir"] = Vector2i(clampi(dir.x, -1, 1),
+		clampi(dir.y, -1, 1))
+	merged["axis"] = Vector2(merged["dir"])
+	for key in ["a", "b", "a_pressed", "b_pressed",
+			"start", "start_pressed", "select",
+			"select_pressed"]:
+		merged[key] = bool(keys.get(key, false)) \
+			or bool(touch_frame.get(key, false))
+	pass
+	if merged.get("start_pressed", false) \
+			or merged.get("select_pressed", false):
+		paused = not paused
+	if paused or finished:
+		queue_redraw()
+		return
+	var out: Dictionary = Sim.tick(_state, [merged], delta)
+	_state = out["state"]
+	for e in out["events"]:
+		match str(e.get("kind", "")):
+			"score":
+				_spawn_burst(Vector2(360, 300),
+					Color(0.6, 1, 0.7), 14)
+			"level_clear":
+				_banner = "LEVEL %d" % int(_state["level"])
+				_banner_left = 1.4
+			"game_over":
+				finished = true
+				game_finished.emit({
+					"game_id": "river_crossing",
+					"score": int(_state["score"])})
+	pass
+	queue_redraw()
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
