@@ -96,6 +96,7 @@ var rival_state: Dictionary = {}
 ## and the farm stack grows until it forges the family heirloom.
 var farm_storage: Dictionary = {}
 var heirlooms: Array = []
+var adorned_armor: Array = [] # permanent tier3, nemesis tier4 separate
 var farm_plots: Array = []
 const START_PLOTS := 1 ## Micheal 2026-12-17: start one plot, buy more
 const MAX_PLOTS := 16 ## two fenced areas, eight each, center gadget
