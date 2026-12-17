@@ -536,7 +536,7 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 			_player.pose_flag = "")
 
 func _on_jump() -> void:
-	if _level < 5 and _class_id in ["mage", "bomber", "archer", "phantom", "starfall"]:
+	if _level < 5:
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "JUMP LV5", Color(1, 1, 1))
 		return
 	if _class_id == "mage":
