@@ -402,6 +402,18 @@ func weather_sound_id() -> String:
 func _sky_fx(delta: float) -> void:
 	if _rain_fx:
 		_rain_fx.emitting = weather in ["rain", "storm"]
+		# Emitter follows player snapped to grid: consistent
+		# density over heightmap, no gaps, no swimming/popping.
+		if player:
+			var snap := 4.0
+			_rain_fx.position = Vector3(
+				snappedf(player.position.x, snap), 14.0,
+				snappedf(player.position.z, snap))
+	if _season_fx and player:
+		var snap2 := 4.0
+		_season_fx.position = Vector3(
+			snappedf(player.position.x, snap2), 12.0,
+			snappedf(player.position.z, snap2))
 	if weather == "storm":
 		_lightning_next -= delta
 		if _lightning_next <= 0.0:
@@ -536,7 +548,7 @@ func _build_field() -> void:
 
 ## Fence round the beds with a gate gap facing the spawn side.
 func _build_fence() -> void:
-	for c in FarmLayout.field_centers():
+	for c in FarmLayout.visible_field_centers(meta.gift_field_unlocked, meta.plot_count):
 		_fence_area(c)
 		_center_gadget(c)
 
@@ -1283,9 +1295,13 @@ func _update_tool(delta: float) -> void:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
 			if tool_name == "fishing_rod" and pond != null:
-				# Hands move with the pole through the whole lift.
+				# Hands move with the pole through the whole lift:
+				# same eased angle the pole shows, not raw lift, so
+				# the grip never runs ahead of or lags the rod.
+				var grip_lift := clampf(tool.rotation.x, 0.0, 1.45) \
+					/ 1.45 if tool != null else _pole_lift
 				arm.rotation.x = (1.35 if arm_name == "ArmR"
-					else 1.15) + _pole_lift * 0.95
+					else 1.15) + grip_lift * 0.95
 			elif tool_name == "watering_can":
 				arm.rotation.x = 0.95 + swing * 0.1
 				arm.rotation.z = -0.35 if arm_name == "ArmL" else 0.35
@@ -2246,11 +2262,11 @@ func _show_bag(mode: String = "bag") -> void:
 	if mode == "shop":
 		var plot_b := Button.new()
 		var price: int = meta.plot_price()
-		plot_b.text = "🌱 Buy farm plot (%d/16) — %s" % [meta.plot_count,
+		plot_b.text = "🌱 Buy farm plot (%d/8) — %s" % [meta.plot_count,
 			"max plots" if price < 0 else "%d gold" % price]
 		plot_b.pressed.connect(func() -> void:
 			if meta.plot_price() < 0:
-				_say("Max 16 plots: both fenced areas full.")
+				_say("Max 8 plots in the fenced area.")
 				return
 			if not meta.buy_plot():
 				_say("Need %d gold for the next plot (have %d)." % [
@@ -2560,7 +2576,13 @@ static func pole_angle(lift: float, fight: float = 0.0) -> float:
 	var t := clampf(lift, 0.0, 1.0)
 	var f := clampf(fight, 0.0, 1.0)
 	var ceiling := 1.45 * (1.0 - 0.65 * f)
-	var eased := 1.0 - pow(1.0 - pow(t, 1.0 + f), 3.0)
+	# Ease in-out, not out: Micheal, 2026-12-17, pole reached
+	# vertical too fast and easy. Ease-out put it at ~51 degrees
+	# a quarter second into the hold; smoothstep keeps the first
+	# quarter of the lift under a fifth of the travel, so the
+	# rise reads graded across the whole hold.
+	var p := pow(t, 1.0 + f)
+	var eased := p * p * (3.0 - 2.0 * p)
 	return ceiling * eased
 
 func _animate_fishing_juice(st: String) -> void:

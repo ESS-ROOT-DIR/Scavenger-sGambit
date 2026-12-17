@@ -36,15 +36,24 @@ const RING := [Vector2(-1,-1), Vector2(0,-1), Vector2(1,-1),
 	Vector2(-1,1), Vector2(0,1), Vector2(1,1)] ## 3x3 minus center
 
 static func field_centers() -> Array:
-	return [FIELD_AT, FIELD2_AT]
+	return [FIELD2_AT, FIELD_AT]
 
-## Plot centers: area one ring first eight, area two next eight.
+## New game: only the new fenced area exists. Original area is
+## gifted later as centerpiece, hidden until gift unlock.
+## Existing saves with grandfathered plots keep both fences.
+static func visible_field_centers(gift_unlocked: bool,
+		plot_count: int) -> Array:
+	if gift_unlocked or plot_count > 8:
+		return [FIELD2_AT, FIELD_AT]
+	return [FIELD2_AT]
+
+## Plot centers: new area ring first eight; grandfathered next.
 ## Center of each eight is decoration/gadget, never a plot.
 static func plot_positions(plot_count: int) -> Array:
 	var out: Array = []
 	var n := clampi(plot_count, 0, 16)
 	for i in n:
-		var center: Vector2 = FIELD_AT if i < 8 else FIELD2_AT
+		var center: Vector2 = FIELD2_AT if i < 8 else FIELD_AT
 		out.append(center + RING[i % 8] * PLOT_SPACING)
 	return out
 

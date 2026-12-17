@@ -18,9 +18,9 @@ func _init() -> void:
 	m.gold = 25
 	check("buy second plot", m.buy_plot() and m.plot_count == 2 and m.gold == 0)
 	check("price escalates", m.plot_price() == 40)
-	m.plot_count = 16
+	m.plot_count = 8
 	m.gold = 99999
-	check("cap 16 refuses", m.plot_price() == -1 and not m.buy_plot())
+	check("cap 8 new area refuses", m.plot_price() == -1 and not m.buy_plot())
 	m.wipe(0, false)
 	check("wipe resets to 1 plot", m.plot_count == 1, m.plot_count)
 	var m3 = Meta.new()
@@ -38,8 +38,16 @@ func _init() -> void:
 	check("center area one no plot", Layout.FIELD_AT not in pos)
 	check("center area two no plot", Layout.FIELD2_AT not in pos)
 	check("start one position", Layout.plot_positions(1).size() == 1)
-	check("ninth plot in second area",
-		pos[8].distance_to(Layout.FIELD2_AT) < 4.0)
+	check("first plot in new area",
+		pos[0].distance_to(Layout.FIELD2_AT) < 4.0)
+	check("ninth grandfathered in original area",
+		pos[8].distance_to(Layout.FIELD_AT) < 4.0)
+	check("new game one fence",
+		Layout.visible_field_centers(false, 1).size() == 1)
+	check("gift unlock shows original fence",
+		Layout.visible_field_centers(true, 1).size() == 2)
+	check("existing expanded save keeps both fences",
+		Layout.visible_field_centers(false, 9).size() == 2)
 	# Positive control: center would be detected.
 	check("positive control center detection",
 		Layout.FIELD_AT in [Layout.FIELD_AT])

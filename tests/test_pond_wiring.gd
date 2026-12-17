@@ -100,17 +100,21 @@ func _run() -> void:
 		and not farm.fish_shadow.visible and not farm.reel_bar.visible,
 		[farm.pond.state(), farm.tool.visible if farm.tool else false])
 
-	# Micheal: fish-shaped silhouette, ease-out pole angle.
+	# Micheal: fish-shaped silhouette, graded pole angle.
+	# 2026-12-17: horizontal-to-vertical was too fast and easy;
+	# ease-out front-loaded the travel, so the pin now locks
+	# ease-in-out: slow start, half travel at half lift, soft top.
 	var FarmScript := preload("res://game/farm.gd")
 	var a0: float = FarmScript.pole_angle(0.0)
 	var a1: float = FarmScript.pole_angle(0.25)
 	var a2: float = FarmScript.pole_angle(0.5)
 	var a3: float = FarmScript.pole_angle(0.75)
 	var a4: float = FarmScript.pole_angle(1.0)
-	check("pole angle ease-out monotonic fast early slow late",
+	check("pole angle ease-in-out slow early graded late",
 		a0 == 0.0 and a1 > a0 and a2 > a1 and a3 > a2 and a4 > a3
-		and (a1 - a0) > (a2 - a1) and (a2 - a1) > (a3 - a2)
-		and (a3 - a2) > (a4 - a3) and a4 > 1.4,
+		and a1 < a4 * 0.2 and a2 > a4 * 0.45 and a2 < a4 * 0.55
+		and (a2 - a1) > (a1 - a0) and (a3 - a2) > (a4 - a3)
+		and a4 > 1.4,
 		[a0, a1, a2, a3, a4])
 	check("fish shadow is silhouette body+single-tail+dorsal not circle",
 		farm.fish_shadow.get_child_count() == 3,
