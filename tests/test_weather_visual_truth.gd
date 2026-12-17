@@ -54,5 +54,9 @@ func _init() -> void:
 	check("day336 spring wraps", FarmWeather.season_of_day(s0 + 336) == "spring")
 	check("wrong-day control", FarmWeather.season_of_day(s0 + 83) != FarmWeather.season_of_day(s0 + 84))
 	check("season length 84", FarmWeather.GAME_DAYS_PER_SEASON == 84)
+	var plot := {"state": "half", "half_at": 1000000}
+	check("offline 12h half progress", absf(PlotStages.clock_progress(plot, 1000000 + 12 * 3600) - 0.5) < 0.001)
+	check("offline week clamps full", PlotStages.clock_progress(plot, 1000000 + 7 * 24 * 3600) == 1.0)
+	check("over-cap equals 24h control", PlotStages.clock_progress(plot, 1000000 + 7 * 24 * 3600) == PlotStages.clock_progress(plot, 1000000 + 24 * 3600))
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

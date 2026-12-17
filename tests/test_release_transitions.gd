@@ -32,8 +32,8 @@ func _init() -> void:
 	# attack/stick survives into death panel until menu open.
 	var died := src.substr(src.find("func _on_player_died"))
 	died = died.substr(0, died.find("\nfunc "))
-	check("RED death path no release_all",
-		not died.contains("release_all"))
+	check("death path releases first (3050035)",
+		died.contains("if _touch: _touch.release_all()"))
 	# Scene change frees touch node (stuck dies with scene),
 	# but InputMap held keys survive scene change.
 	InputCompliance.apply_all(Bindings.new(), GamepadLayout.new())

@@ -299,5 +299,11 @@ func _init() -> void:
 		and farm_src.contains(
 			'return "REEL" if touch != null and touch.interact_held else "DRAG"')
 		and farm_src.contains('if ctx == "dock":\n\t\treturn "CAST"'))
+	var adapter_src := FileAccess.get_file_as_string(
+		"res://game/fishing_pond_adapter.gd")
+	check("rare_fish x2 rarity>=1 wired, farm feeds flag",
+		adapter_src.contains(
+			'if rare_fish and int(Fishing.FISH[fish_id]["rarity"]) >= 1:')
+		and farm_src.contains("pond.rare_fish = bool("))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
