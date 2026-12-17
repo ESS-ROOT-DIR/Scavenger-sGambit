@@ -2125,7 +2125,7 @@ func _enter_farm() -> void:
 ## [Normal, Hard, Hell, Nightmare] for feat checks.
 func _diablo_wins() -> Array:
 	var wins := [0, 0, 0, 0]
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in _meta.victories_by_difficulty:
 		if remap.has(int(key)):
 			wins[remap[int(key)]] = int(_meta.victories_by_difficulty[key])
@@ -2133,7 +2133,7 @@ func _diablo_wins() -> Array:
 
 func _archetype_rows() -> Array:
 	var wins := [0, 0, 0, 0]
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in _meta.victories_by_difficulty:
 		var old_tier := int(key)
 		if remap.has(old_tier):
@@ -2665,8 +2665,6 @@ func _toggle_use_panel() -> void:
 				store_btn.modulate = Color(0.55, 1.0, 0.6)
 			elif owned:
 				store_btn.modulate = Color(1.0, 0.85, 0.45)
-		for pack in [[100, "$0.99"], [550, "$4.99"], [1200, "$9.99"]]:
-			_panel_button("Buy %d Soul Shards - %s (store purchase not wired yet)" % [pack[0], pack[1]], false, func() -> void: pass)
 	_panel_close()
 
 ## Draft button suffix: what this pick does to your tag counts.
@@ -2691,7 +2689,7 @@ func _grant_relic(relic: Resource) -> void:
 
 func _buy_archetype(id: String) -> void:
 	var wins := [0, 0, 0, 0]
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in _meta.victories_by_difficulty:
 		if remap.has(int(key)):
 			wins[remap[int(key)]] = int(

@@ -49,7 +49,7 @@ static func wins_by_tier(record: Dictionary) -> Array:
 		return wins
 	var by_diff: Dictionary = record.get(
 		"victories_by_difficulty", {})
-	var remap := {0: 0, 1: 1, 2: 3, 3: 2}
+	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in by_diff:
 		var old_tier := int(key)
 		if remap.has(old_tier):
