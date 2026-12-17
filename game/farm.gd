@@ -587,16 +587,6 @@ func _fence_area(c: Vector2) -> void:
 	_fence_run(Vector2(x0, z1), Vector2(c.x - gap, z1))
 	_fence_run(Vector2(c.x + gap, z1), Vector2(x1, z1))
 	_fence_banners(c, f)
-	# Entrance banner up top over the gate gap.
-	var gy: float = terrain.height_at(c.x, z1)
-	for sx in [-gap, gap]:
-		_box(Vector3(c.x + sx, gy + 1.3, z1), Vector3(0.16, 2.6, 0.16),
-			Color(0.6, 0.45, 0.25), false, "bark")
-	_box(Vector3(c.x, gy + 2.45, z1), Vector3(gap * 2.0 + 0.4, 0.55, 0.06),
-		Color(0.85, 0.3, 0.35), false, "cloth")
-	_box(Vector3(c.x, gy + 2.45, z1 + 0.04), Vector3(gap * 2.0 - 0.2, 0.22, 0.03),
-		Color(0.95, 0.85, 0.35), false, "cloth")
-
 func _fence_run(a: Vector2, b: Vector2) -> void:
 	var length := a.distance_to(b)
 	if length < 0.1:

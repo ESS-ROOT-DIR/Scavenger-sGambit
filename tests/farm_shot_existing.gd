@@ -13,5 +13,5 @@ func _init() -> void:
 	var img := root.get_texture().get_image()
 	img.save_png("/tmp/farm_shot.png")
 	print("FARM SHOT existing gift=", farm.meta.gift_field_unlocked,
-		" plots=", farm.meta.plot_count, " visible=", farm.plot_pos.size())
+		" plots=", farm.meta.plot_count, " visible=", farm.plot_pos.size(), " berries=", farm.berry_nodes.size())
 	quit(0)
