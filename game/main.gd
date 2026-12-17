@@ -3641,12 +3641,12 @@ func _tick_orbitals(delta: float) -> void:
 		_orbitals.append(orb)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
-	if _class_id == "climber" and _started and not _run_over:
-		var fan: float = float(_player.get_meta("fan_left", 6.0)) - delta
+	if _class_id == "climber" and _skill_tree.is_unlocked("fan_of_knives") and _started and not _run_over:
+		var fan: float = float(_player.get_meta("fan_left", 30.0)) - delta
 		if fan <= 0.0:
-			_player.set_meta("fan_left", 6.0)
+			_player.set_meta("fan_left", 30.0)
 			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 8.0:
+				if foe.get("kind") not in ["rat", "rabbit"] and foe.global_position.distance_to(_player.global_position) < 8.0:
 					foe.health_node.take_hit({"damage": 14.0, "kind": "slash", "mode": "projectile", "team": "player", "from": _player, "chain": true})
 			_ring(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 8.0)
 			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
@@ -4247,20 +4247,8 @@ func _tick_creatures(_delta: float) -> void:
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
-	# Bomber firecracker: single nearest rat/rabbit, no AoE.
-	if _class_id == "bomber":
-		var target = null
-		var best := 4.0
-		for creature in _creatures:
-			if creature.kind in ["rat", "rabbit"] and creature.alive:
-				var d: float = creature.global_position.distance_to(_player.global_position)
-				if d < best:
-					best = d
-					target = creature
-		if target != null:
-			_popup(target.global_position + Vector3(0, 1.6, 0), "POP!", Color(1.0, 0.55, 0.15))
-			_sound.play_at("hit", target.global_position)
-			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+		if _class_id == "bomber" and creature.kind in ["rat", "rabbit"] and creature.alive and creature.global_position.distance_to(_player.global_position) < 4.0:
+			creature.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2:
