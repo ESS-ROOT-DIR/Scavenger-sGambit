@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ik6k7e419etko"
-path="res://.godot/imported/cooked_meat.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://udt1bbj4y215"
+path="res://.godot/imported/cooked_meat.png-21c0ec9924066a627f3c291bd051f62e.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/cooked_meat.png"
-dest_files=["res://.godot/imported/cooked_meat.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/cooked_meat.png-21c0ec9924066a627f3c291bd051f62e.ctex"]
 
 [params]
 

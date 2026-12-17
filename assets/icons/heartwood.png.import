@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://m3ac737tr0xiw"
-path="res://.godot/imported/heartwood.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://bh1qgxg23fb8m"
+path="res://.godot/imported/heartwood.png-189991651bd9cc60a7609885c0e7b8b2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/heartwood.png"
-dest_files=["res://.godot/imported/heartwood.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/heartwood.png-189991651bd9cc60a7609885c0e7b8b2.ctex"]
 
 [params]
 

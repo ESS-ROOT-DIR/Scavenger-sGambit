@@ -148,6 +148,12 @@ var _t := 0.0
 var _refresh_clock := 0.0
 
 func _ready() -> void:
+	var music := AudioStreamPlayer.new()
+	add_child(music)
+	if ResourceLoader.exists("res://assets/audio/SG_Farm.mp3"):
+		music.stream = load("res://assets/audio/SG_Farm.mp3")
+		music.play()
+		music.finished.connect(func(): get_tree().create_timer(30.0).timeout.connect(func(): music.play()))
 	process_priority = 100 ## after LimbAnim, arms pose sticks
 	meta.load_meta()
 	_apply_friend_gifts()

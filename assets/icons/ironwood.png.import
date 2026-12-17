@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://77xlxvpzl7kd3"
-path="res://.godot/imported/ironwood.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://cbom8gdy3lkby"
+path="res://.godot/imported/ironwood.png-4890ce5f4758c4c8cc6258985eeefe7f.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/ironwood.png"
-dest_files=["res://.godot/imported/ironwood.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/ironwood.png-4890ce5f4758c4c8cc6258985eeefe7f.ctex"]
 
 [params]
 

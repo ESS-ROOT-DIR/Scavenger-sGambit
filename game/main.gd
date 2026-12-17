@@ -471,6 +471,10 @@ func _ready() -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
 	_audio = AudioStreamPlayer.new()
 	add_child(_audio)
+	if ResourceLoader.exists("res://assets/audio/SG_Acts.mp3"):
+		_audio.stream = load("res://assets/audio/SG_Acts.mp3")
+		get_tree().create_timer(5.0).timeout.connect(func(): _audio.play())
+		_audio.finished.connect(func(): get_tree().create_timer(5.0).timeout.connect(func(): _audio.play()))
 	_sound = AudioManager.new()
 	var bank: Resource = SoundBank.new()
 	bank.make_placeholders()

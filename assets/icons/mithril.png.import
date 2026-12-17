@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eo4wivaaywkg2"
-path="res://.godot/imported/mithril.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://tp1wtc1fpopb"
+path="res://.godot/imported/mithril.png-fe9407ffcdfe0501439f894a9abcf6ef.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/mithril.png"
-dest_files=["res://.godot/imported/mithril.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/mithril.png-fe9407ffcdfe0501439f894a9abcf6ef.ctex"]
 
 [params]
 

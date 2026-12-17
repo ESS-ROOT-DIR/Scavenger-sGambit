@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://u3f9uwjkpc79i"
-path="res://.godot/imported/leather_gloves.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://brewwmxbvcuho"
+path="res://.godot/imported/leather_gloves.png-d0f7aab9fe1b43f555e8656fdbd685ef.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/leather_gloves.png"
-dest_files=["res://.godot/imported/leather_gloves.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/leather_gloves.png-d0f7aab9fe1b43f555e8656fdbd685ef.ctex"]
 
 [params]
 

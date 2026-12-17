@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rg7yh6azbr4m2"
-path="res://.godot/imported/mithril_knuckles.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://b0lh4xly1yml0"
+path="res://.godot/imported/mithril_knuckles.png-46a98df9a7a3fd926e9e4b073a67c2a2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/mithril_knuckles.png"
-dest_files=["res://.godot/imported/mithril_knuckles.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/mithril_knuckles.png-46a98df9a7a3fd926e9e4b073a67c2a2.ctex"]
 
 [params]
 

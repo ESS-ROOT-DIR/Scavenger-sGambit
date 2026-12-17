@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fjyal7h42rf04"
-path="res://.godot/imported/iron_dagger.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://boke05kvikkad"
+path="res://.godot/imported/iron_dagger.png-06f5dd1b37a225b51e6babf82af52089.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/iron_dagger.png"
-dest_files=["res://.godot/imported/iron_dagger.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/iron_dagger.png-06f5dd1b37a225b51e6babf82af52089.ctex"]
 
 [params]
 

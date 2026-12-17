@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://flwtgyvdbfb4r"
-path="res://.godot/imported/iron_knuckles.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://bqixuwx3p7gd0"
+path="res://.godot/imported/iron_knuckles.png-8c7ee729175cde16058c020110949097.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/iron_knuckles.png"
-dest_files=["res://.godot/imported/iron_knuckles.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/iron_knuckles.png-8c7ee729175cde16058c020110949097.ctex"]
 
 [params]
 

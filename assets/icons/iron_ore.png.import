@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xefj6xdz1n3ao"
-path="res://.godot/imported/iron_ore.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://d2d68nrq7nphu"
+path="res://.godot/imported/iron_ore.png-9a0fe95cbaa516f33c09bb32f01a4b60.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/iron_ore.png"
-dest_files=["res://.godot/imported/iron_ore.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/iron_ore.png-9a0fe95cbaa516f33c09bb32f01a4b60.ctex"]
 
 [params]
 
