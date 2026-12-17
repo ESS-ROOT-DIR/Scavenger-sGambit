@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 824,
+ "file_count": 825,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30230,
-   "bytes": 811592
+   "lines": 30258,
+   "bytes": 812195
   },
   {
    "path": "INDEX.md",
@@ -120,6 +120,27 @@
    "kind": "json",
    "lines": 23249,
    "bytes": 653873
+  },
+  {
+   "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
+   "kind": "md",
+   "lines": 436,
+   "bytes": 23651,
+   "headings": [
+    "Pantheon character sheets",
+    "Shared rules (all nine)",
+    "Atlas (shield, male tank)",
+    "Artemis (archer, female hunt)",
+    "Zephyr (climber, wind acrobat, gender nb in code)",
+    "Vulcan (bomber, male forge)",
+    "Merlin (mage, male wizard)",
+    "Vesta (healer, female hearth)",
+    "Lilith (phantom, female vampire)",
+    "Wukong (monk, male monkey)",
+    "Hyperion (starfall, male titan light)",
+    "Gaps and Micheal calls (no inventing, flagged only)"
+   ],
+   "doc": "Code truth audit, 2026-12-17. Source tree: `~/workspace/scavengers-gambit` (INDEX.json queried first: 824 files / 2,871 functions at audit time). Nothing below is invented design. Where a system is display-only, dormant, or contradictory, the sheet says so and the gap list at the end collects every call that is Micheal's to make."
   },
   {
    "path": "docs/RIVAL_FARMS.md",
@@ -7001,7 +7022,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4578,
-   "bytes": 193482,
+   "bytes": 193494,
    "functions": [
     {
      "name": "_notification",
@@ -12440,7 +12461,7 @@
    "path": "addons/combat/health.gd",
    "kind": "gd",
    "lines": 211,
-   "bytes": 9548,
+   "bytes": 9589,
    "functions": [
     {
      "name": "_ready",
@@ -18296,7 +18317,7 @@
     "speed": "30.0",
     "drop": "0.0",
     "back_attack_mult": "2.0",
-    "arc_degrees": "160.0",
+    "arc_degrees": "180.0",
     "knockback": "6.0"
    }
   },
@@ -18593,8 +18614,8 @@
   {
    "path": "data/weapons/sword.tres",
    "kind": "tres",
-   "lines": 15,
-   "bytes": 308,
+   "lines": 16,
+   "bytes": 328,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -18607,7 +18628,8 @@
     "reach": "2.5",
     "knockback": "3.0",
     "back_attack_mult": "2.0",
-    "preferred": "true"
+    "preferred": "true",
+    "arc_degrees": "180.0"
    }
   },
   {
@@ -18652,8 +18674,8 @@
   {
    "path": "data/weapons/wooden_sword.tres",
    "kind": "tres",
-   "lines": 14,
-   "bytes": 283,
+   "lines": 15,
+   "bytes": 303,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -18665,7 +18687,8 @@
     "cooldown": "0.5",
     "reach": "2.5",
     "knockback": "2.0",
-    "back_attack_mult": "2.0"
+    "back_attack_mult": "2.0",
+    "arc_degrees": "180.0"
    }
   },
   {
