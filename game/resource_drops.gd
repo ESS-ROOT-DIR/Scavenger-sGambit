@@ -7,7 +7,7 @@ const DROPS := {
 	"gold": [
 		{"id": "heart_of_mountain", "chance": 0.0005, "title": "Heart of the Mountain"},
 		{"id": "cartridge", "chance": 0.002, "title": "Cartridge"},
-		{"id": "gem", "chance": 0.01, "title": "Premium Gem"},
+		{"id": "gemstone", "chance": 0.50, "title": "Gemstone"},
 	],
 	"mithril": [
 		{"id": "epic_weapon_core", "chance": 0.01, "armory": true},
