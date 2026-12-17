@@ -3571,6 +3571,17 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
+		if is_instance_valid(rival):
+			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 20.0
+			var rlevel := int(rival.get_meta("level", 1))
+			while rlevel < 10 and rxp >= 50.0 * rlevel:
+				rxp -= 50.0 * rlevel
+				rlevel += 1
+				rival.max_health += 10.0
+				rival.health_node.max_health = rival.max_health
+			rival.set_meta("xp", rxp)
+			rival.set_meta("level", mini(rlevel, 10))
+	for rival in _rivals:
 		var flat := Vector2(rival.global_position.x, rival.global_position.z)
 		if flat.length() > 57.0:
 			var clamped := flat.normalized() * 57.0
