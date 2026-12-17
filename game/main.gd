@@ -2824,7 +2824,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.ambush = _effect("ambush") > 0.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_player_health.armor = _abilities.armor
-	_player_health.dodge_chance = 0.25 if _class_id in ["climber", "phantom"] else 0.0
+	_player_health.dodge_chance = 0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	var shield_want := _effect("shield") + (20.0 if _class_id in ["mage", "shield"] else 0.0)
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
