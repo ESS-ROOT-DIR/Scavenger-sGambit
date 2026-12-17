@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Stone Dagger"
+mode = "melee"
+kind = "slash"
+damage = 6
+cooldown = 0.35
+reach = 1.8
+arc_degrees = 35.0
+knockback = 1.0
+back_attack_mult = 4.0
+preferred = true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/combat/weapon.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Iron Chakram"
+mode = "projectile"
+kind = "slash"
+damage = 12
+cooldown = 0.55
+reach = 18.0
+arc_degrees = 35.0
+knockback = 1.0
+back_attack_mult = 4.0
+preferred = true

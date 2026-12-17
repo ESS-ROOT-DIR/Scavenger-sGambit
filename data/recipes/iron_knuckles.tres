@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/iron_knuckles.tres" id="w"]
+
+[resource]
+script = ExtResource("s")
+id = "iron_knuckles"
+title = "Iron Knuckles"
+inputs = {"iron_ore": 2, "hide": 1}
+output_weapon = ExtResource("w")
+output_amount = 1

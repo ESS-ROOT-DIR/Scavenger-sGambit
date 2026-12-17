@@ -504,7 +504,7 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "dagger", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "chakram", "repeater_crossbow"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -2094,6 +2094,17 @@ func _toggle_craft_panel() -> void:
 		_panel_button("%s  (%s)%s%s" % [recipe.title, ", ".join(costs), home_note, "  [class cannot build]" if restricted else ""],
 			not restricted and _crafting.can_craft(recipe, _bag, _player),
 			_craft_recipe.bind(recipe))
+	var armor_tier := int(get_meta("armor_tier", 0))
+	if armor_tier < 3:
+		var armor_names := ["Leather Armor (hide 3, armor 2)", "Iron Armor (iron 3, hide 1, armor 4, consumes Leather)", "Mithril Armor (mithril 1, iron 2, armor 7, consumes Iron)"]
+		_panel_button(armor_names[armor_tier], true, func() -> void:
+			var costs: Array = [{"hide": 3}, {"iron_ore": 3, "hide": 1}, {"mithril": 1, "iron_ore": 2}]
+			for id in costs[armor_tier]:
+				if _bag.count(id) < int(costs[armor_tier][id]): return
+			for id in costs[armor_tier]: _bag.remove(id, int(costs[armor_tier][id]))
+			set_meta("armor_tier", armor_tier + 1)
+			_player_health.armor += [2.0, 2.0, 3.0][armor_tier]
+			_toggle_craft_panel(); _toggle_craft_panel())
 	if _class_id == "bomber":
 		_panel_button("Place Turret (4 iron, 3 wood)", _bag.count("iron_ore") >= 4 and _bag.count("wood") >= 3, _place_turret)
 		_panel_button("Place Trap (2 wood, 1 rope)", _bag.count("wood") >= 2 and _bag.count("rope") >= 1, _place_trap)
@@ -3202,9 +3213,11 @@ func _on_creature_died(creature: Node3D) -> void:
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2, "creature")
-		_bag.add(_items["hide"], 1)
+		var hide_chance := 0.05 if creature.kind in ["rat", "rabbit"] else 0.40 if creature.kind == "beast" else 0.0
+		if _rng.randf() < hide_chance:
+			_bag.add(_items["hide"], 1)
 		_bag.add(_items["meat"], 1)
-		_show_toast("%s down. +hide +meat +2 shards" % creature.SPECS[creature.kind]["title"])
+		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_health = _player_health.health

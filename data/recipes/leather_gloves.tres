@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/weapons/leather_gloves.tres" id="w"]
+
+[resource]
+script = ExtResource("s")
+id = "leather_gloves"
+title = "Leather Gloves"
+inputs = {"hide": 2}
+output_weapon = ExtResource("w")
+output_amount = 1

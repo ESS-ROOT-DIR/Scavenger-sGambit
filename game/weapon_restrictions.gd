@@ -7,14 +7,14 @@ const TOOLS := ["fists", "axe", "pickaxe"]
 
 const ALLOWED := {
 	"shield": ["wooden_sword", "sword", "greatsword"],
-	"archer": ["bow", "repeater_crossbow"],
-	"climber": ["wooden_sword", "sword", "dagger", "chakram"],
-	"bomber": ["wooden_sword", "sword", "turret"],
-	"mage": ["wooden_sword", "dagger", "arc_staff"],
-	"healer": ["wooden_sword", "sword", "bow"],
-	"phantom": ["dagger", "chakram", "bow"],
-	"monk": [],
-	"starfall": ["dagger", "arc_staff", "chakram"],
+	"archer": ["bow", "ironwood_bow", "repeater_crossbow"],
+	"climber": ["stone_dagger", "iron_dagger", "mithril_double_daggers"],
+	"bomber": ["firecracker", "bomb", "cluster_bomb", "turret"],
+	"mage": ["wooden_staff", "arc_staff", "heartwood_staff"],
+	"healer": ["acolyte_staff", "ironwood_staff", "heartwood_staff"],
+	"phantom": ["stone_dagger", "iron_dagger", "mithril_double_daggers"],
+	"monk": ["leather_gloves", "iron_knuckles", "mithril_knuckles"],
+	"starfall": ["stone_chakram", "iron_chakram", "mithril_chakram"],
 }
 
 static func can_use(class_id: String, weapon_id: String) -> bool:
