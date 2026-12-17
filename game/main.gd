@@ -1677,7 +1677,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	for recipe in _crafting.craftable(_recipes, _bag, _player):
 		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
-	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
+	_touch.cooldowns["craft"] = 0.0
 	_touch.cooldowns["skill"] = (0.0 if int(Time.get_ticks_msec() / 300) % 2 == 0 else 1.0) if float(get_meta("skill_flash_until", 0.0)) > Time.get_ticks_msec() / 1000.0 else (1.0 if _skill_ready() else 0.0)
 	_touch.skill_class = _class_id
 	var can_buy := false
