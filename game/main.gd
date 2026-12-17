@@ -2165,6 +2165,10 @@ func _start_run(class_id: String) -> void:
 		_bag.add(_items["bandage"], 1)
 	_recompute_stats(true)
 	_show_toast("Everyone starts with fists. Walk up to a tree.")
+	if _class_id == "monk":
+		set_meta("armor_id", "leather_armor")
+		set_meta("armor_step", 2)
+		if _hotbar: _hotbar.set_slot(3, "leather_armor")
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
 func _toggle_craft_panel() -> void:
@@ -2305,25 +2309,15 @@ func _toggle_skill_panel() -> void:
 		bl.text = "%s Lv%d: %s" % ["[owned]" if _level >= lv else "[locked]", lv, AutoLevels.boost(_class_id, lv)]
 		bl.add_theme_font_size_override("font_size", 20)
 		_panel_box.add_child(bl)
+	if _class_id == "monk":
+		var pl := Label.new()
+		pl.text = "Passive: Born Leather (leather armor inherent)"
+		pl.add_theme_font_size_override("font_size", 20)
+		_panel_box.add_child(pl)
 	var rl := Label.new()
 	rl.text = "Relics: %s" % (", ".join(_meta.drafted_relics) if not _meta.drafted_relics.is_empty() else "none yet")
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
-	var skills: Array = _skill_tree.available().filter(func(sk): return SkillMatrix.allowed(_class_id, str(sk.id)))
-	skills.sort_custom(func(a: Resource, b: Resource) -> bool:
-		return not _skill_tree.is_unlocked(a.id) and _skill_tree.is_unlocked(b.id))
-	var owned_header_done := false
-	for skill in skills:
-		if _skill_tree.is_unlocked(skill.id) and not owned_header_done:
-			owned_header_done = true
-			var owned_head := Label.new()
-			owned_head.text = "Owned skills:"
-			owned_head.add_theme_font_size_override("font_size", 20)
-			_panel_box.add_child(owned_head)
-		var gate := _skill_gate(skill)
-		var owned: bool = _skill_tree.is_unlocked(skill.id)
-		_panel_button("%s%s (%d, Lv%d): %s" % ["[owned] " if owned else "", skill.title, skill.cost, gate, skill.description],
-			not owned and _skill_tree.can_unlock(skill) and _level >= gate, _unlock_skill.bind(skill))
 	_panel_close()
 
 func _skill_gate(skill: Resource) -> int:
