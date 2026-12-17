@@ -1560,7 +1560,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
 	if _xp_bar:
-		_xp_bar.max_value = 20 * _level
+		_xp_bar.max_value = 50 * _level
 		_xp_bar.value = _xp
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
@@ -2182,7 +2182,7 @@ func _toggle_skill_panel() -> void:
 	_panel_close()
 
 func _skill_gate(skill: Resource) -> int:
-	return SkillMatrix.level_for(str(skill.id))
+	return SkillMatrix.level_for(str(skill.id), _class_id)
 
 ## Lit means act: a point banked for a gated skill is not ready.
 func _skill_ready() -> bool:
@@ -2707,8 +2707,8 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_xp_orbs.append({"node": orb, "amount": chunk})
 	return
 	_xp += amount
-	while _xp >= 20 * _level:
-		_xp -= 20 * _level
+	while _level < 10 and _xp >= 50 * _level:
+		_xp -= 50 * _level
 		_level += 1
 		_skill_tree.add_points(1)
 		_show_toast("Level %d. Skill point earned." % _level)
@@ -3538,8 +3538,8 @@ func _tick_gem_drops(delta: float) -> void:
 
 func _collect_xp(amount: int) -> void:
 	_xp += amount
-	while _xp >= 20 * _level:
-		_xp -= 20 * _level
+	while _level < 10 and _xp >= 50 * _level:
+		_xp -= 50 * _level
 		_level += 1
 		_skill_tree.add_points(1)
 		_player_health.health = _max_health

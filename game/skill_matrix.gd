@@ -14,7 +14,15 @@ const DENY := {
 }
 static func allowed(class_id:String, skill_id:String) -> bool:
 	return skill_id in LEVELS and skill_id not in DENY.get(class_id, [])
-static func level_for(skill_id:String) -> int: return int(LEVELS.get(skill_id, 20))
+const CAP := 10
+static func level_for(skill_id:String, class_id:String = "") -> int:
+	if class_id == "":
+		return mini(CAP, int(LEVELS.get(skill_id, 20)))
+	var allowed_ids := skills_for(class_id)
+	var idx := allowed_ids.find(skill_id)
+	if idx < 0:
+		return CAP + 1
+	return mini(CAP, 1 + (idx * CAP) / allowed_ids.size())
 static func skills_for(class_id:String) -> Array:
 	var out=[]
 	for id in LEVELS: if allowed(class_id,id): out.append(id)
