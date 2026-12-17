@@ -150,7 +150,7 @@ func press_dash() -> void:
 			query.exclude = [self]
 			var hit := space.intersect_ray(query)
 			if not hit.is_empty() and hit.collider.is_in_group("climbable"):
-				anchor = hit.position + Vector3(0, 1.0, 0)
+				anchor = hit.position + facing * 1.2 + Vector3(0, 1.2, 0)
 				found = true
 		if found:
 			set_meta("grapple_anchor", anchor)
@@ -158,6 +158,8 @@ func press_dash() -> void:
 			collision_layer = 0
 			collision_mask = 0
 			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				global_position = anchor
+				velocity = Vector3.ZERO
 				collision_layer = 1
 				collision_mask = 1)
 		else:
