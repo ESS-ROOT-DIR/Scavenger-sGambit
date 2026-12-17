@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 645,
+ "file_count": 647,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26357,
-   "bytes": 727391
+   "lines": 26461,
+   "bytes": 729696
   },
   {
    "path": "INDEX.md",
@@ -6787,8 +6787,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4312,
-   "bytes": 180086,
+   "lines": 4316,
+   "bytes": 180196,
    "functions": [
     {
      "name": "_ready",
@@ -7431,108 +7431,108 @@
     },
     {
      "name": "_tick_orbitals",
-     "line": 3549,
+     "line": 3553,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 3767,
+     "line": 3771,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 3787,
+     "line": 3791,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 3810,
+     "line": 3814,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 3840,
+     "line": 3844,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 3846,
+     "line": 3850,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 3877,
+     "line": 3881,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
     },
     {
      "name": "_on_player_died",
-     "line": 3898,
+     "line": 3902,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 3914,
+     "line": 3918,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4024,
+     "line": 4028,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4072,
+     "line": 4076,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4086,
+     "line": 4090,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4106,
+     "line": 4110,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4130,
+     "line": 4134,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4145,
+     "line": 4149,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4149,
+     "line": 4153,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4156,
+     "line": 4160,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4176,
+     "line": 4180,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4191,
+     "line": 4195,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4227,
+     "line": 4231,
      "args": "_delta: float"
     }
    ],
@@ -19598,6 +19598,35 @@
    "doc": "Batch 27 pins: death-fall summary truth. Summary after 0.65s defer, not immediate, not stuck. Immediate control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch27.gd"
   },
   {
+   "path": "tests/test_animation_batch28.gd",
+   "kind": "gd",
+   "lines": 35,
+   "bytes": 1340,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_site_has_burst",
+     "line": 13,
+     "args": "lines: PackedStringArray, at: int"
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Batch 28 pins: level-up burst caller truth, both level sites. No-caller positive control: a site without trigger is caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch28.gd"
+  },
+  {
    "path": "tests/test_animation_batch3.gd",
    "kind": "gd",
    "lines": 128,
@@ -24078,6 +24107,40 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/test_panel_mailbox_equivalence.gd",
+   "kind": "gd",
+   "lines": 33,
+   "bytes": 1520,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 11,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ForecastPanel",
+    "Forecast",
+    "FarmWeather",
+    "SeasonClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_forecast.gd",
+    "res://game/farm_weather.gd",
+    "res://game/forecast_panel.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Panel vs live mailbox forecast equivalence, standalone."
+  },
+  {
    "path": "tests/test_panel_readability.gd",
    "kind": "gd",
    "lines": 58,
@@ -26234,8 +26297,8 @@
   {
    "path": "tests/test_weather_visual_truth.gd",
    "kind": "gd",
-   "lines": 43,
-   "bytes": 1901,
+   "lines": 51,
+   "bytes": 2520,
    "functions": [
     {
      "name": "check",

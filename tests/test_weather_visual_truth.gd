@@ -39,5 +39,13 @@ func _init() -> void:
 	if dry >= 0:
 		var hrs: float = FarmWeather.rain_hours_between(777, dry * FarmWeather.DAY_SEC, (dry + 1) * FarmWeather.DAY_SEC)
 		check("dry day zero rain hours", hrs == 0.0)
+	var st: Dictionary = FarmWeather.effects("storm", "day")
+	var rn: Dictionary = FarmWeather.effects("rain", "day")
+	var cl: Dictionary = FarmWeather.effects("clear", "day")
+	check("storm rare fish window", st["rare_fish"] == true)
+	check("rain no rare fish day", rn["rare_fish"] == false)
+	check("storm no auto water", st["auto_water"] == false and rn["auto_water"] == true)
+	check("storm growth halved rain boosted", st["growth_mult"] == 0.5 and rn["growth_mult"] == 1.5 and cl["growth_mult"] == 1.0)
+	check("storm sun dimmer than rain", FarmWeather.sun_energy("storm", "day") < FarmWeather.sun_energy("rain", "day"))
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)
