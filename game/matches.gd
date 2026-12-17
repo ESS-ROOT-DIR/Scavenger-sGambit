@@ -170,7 +170,7 @@ func _show_shard_shop() -> void:
 				if grant == "": grant = "class_" + cid
 				if grant not in _meta.unlocks: _meta.unlocks.append(grant)
 				_meta.save_meta()
-				b.text = "UNLOCKED: %s" % cid.capitalize()
+				b.text = "UNLOCKED: %s" % str(row["title"])
 				b.modulate = Color(1.4, 1.2, 0.6)
 				await get_tree().create_timer(0.8).timeout
 			_show_shard_shop())
@@ -246,7 +246,7 @@ func _show_classes(endless: bool) -> void:
 		"best_act": _meta.best_act, "victories_by_tier": wins}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
 		var owned: bool = bool(row.get("owned", false)) or _dev > 0
-		var label := str(row["id"]).capitalize()
+		var label := str(row["title"])
 		var b := _btn(label, endless and owned)
 		if not owned:
 			_add_lock(b)
