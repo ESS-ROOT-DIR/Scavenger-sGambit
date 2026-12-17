@@ -1776,6 +1776,7 @@ func _auto_craft_tick() -> void:
 			set_meta("armor_step", armor_step + 1)
 			set_meta("armor_id", armor_id)
 			if _hotbar: _hotbar.set_slot(3, armor_id)
+			_refresh_armor_mesh()
 			_player_health.armor = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1]
 			return
 	priority.append_array(["cooked_meat", "bandage"])
@@ -2266,6 +2267,7 @@ func _start_run(class_id: String) -> void:
 		set_meta("armor_id", "leather_armor")
 		set_meta("armor_step", 2)
 		if _hotbar: _hotbar.set_slot(3, "leather_armor")
+		_refresh_armor_mesh()
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
 func _craft_recipe(recipe: Resource) -> void:
