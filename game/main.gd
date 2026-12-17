@@ -400,8 +400,16 @@ func _ready() -> void:
 	_minimap.offset_top = 16
 	_minimap.offset_bottom = 166
 	layer.add_child(_minimap)
+	var portrait := TextureRect.new()
+	portrait.name = "ClassPortrait"
+	portrait.position = Vector2(16, 44)
+	portrait.size = Vector2(64, 64)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	layer.add_child(portrait)
+	set_meta("portrait_node", portrait)
 	_hp_bar = ProgressBar.new()
-	_hp_bar.position = Vector2(16, 44)
+	_hp_bar.position = Vector2(88, 44)
 	_hp_bar.size = Vector2(280, 26)
 	_hp_bar.min_value = 0
 	_hp_bar.max_value = 100
@@ -417,7 +425,7 @@ func _ready() -> void:
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	layer.add_child(_hp_bar)
 	_xp_bar = ProgressBar.new()
-	_xp_bar.position = Vector2(16, 74)
+	_xp_bar.position = Vector2(88, 74)
 	_xp_bar.size = Vector2(280, 12)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
@@ -1678,7 +1686,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 0.0
-	_touch.cooldowns["skill"] = (0.0 if int(Time.get_ticks_msec() / 300) % 2 == 0 else 1.0) if float(get_meta("skill_flash_until", 0.0)) > Time.get_ticks_msec() / 1000.0 else (1.0 if _skill_ready() else 0.0)
+	_touch.cooldowns["skill"] = (0.0 if int(Time.get_ticks_msec() / 300) % 2 == 0 else 1.0) if float(get_meta("skill_flash_until", 0.0)) > Time.get_ticks_msec() / 1000.0 else 0.0
 	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
@@ -1690,6 +1698,11 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _gem_hud:
 		_gem_box.visible = _started or _farm_mode
 		_gem_hud.text = str(_meta.gems)
+	var portrait_node: TextureRect = get_meta("portrait_node", null)
+	if portrait_node:
+		var pp := "res://assets/icons/portrait_%s.png" % CLASSES[_class_id]["title"].to_lower()
+		if ResourceLoader.exists(pp):
+			portrait_node.texture = load(pp)
 	_hud.text = "Act %d  %s  %ds" % [act + 1, info["name"], maxi(0, 300 - int(elapsed))]
 
 func _physics_process(delta: float) -> void:
@@ -3353,9 +3366,9 @@ func _on_creature_died(creature: Node3D) -> void:
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2, "creature")
-		var hide_chance := 0.05 if creature.kind in ["rat", "rabbit"] else 0.40 if creature.kind == "beast" else 0.0
+		var hide_chance := 0.40 if creature.kind in ["rat", "rabbit"] else 0.10 if creature.kind == "bat" else 1.0 if creature.kind == "beast" else 0.0
 		if _rng.randf() < hide_chance:
-			_bag.add(_items["hide"], 1)
+			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
