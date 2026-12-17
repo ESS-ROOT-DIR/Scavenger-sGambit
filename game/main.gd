@@ -2845,6 +2845,12 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
+	if _class_id == "shield":
+		for rival in _rivals:
+			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
+			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
+				rival.health_node.shield_max = maxf(rival.health_node.shield_max, 20.0)
+				rival.health_node.shield = maxf(rival.health_node.shield, 20.0) # friendly_bubble
 
 func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	# XP drops as green orbs, magnet to player, big splash worth chasing.
