@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 665,
+ "file_count": 666,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26891,
-   "bytes": 738714
+   "lines": 27024,
+   "bytes": 741441
   },
   {
    "path": "INDEX.md",
@@ -6787,8 +6787,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4320,
-   "bytes": 180289,
+   "lines": 4322,
+   "bytes": 180434,
    "functions": [
     {
      "name": "_ready",
@@ -7305,234 +7305,234 @@
     },
     {
      "name": "_try_attack",
-     "line": 2937,
+     "line": 2939,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 2967,
+     "line": 2969,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 3002,
+     "line": 3004,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 3008,
+     "line": 3010,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 3011,
+     "line": 3013,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 3019,
+     "line": 3021,
      "args": "body: Node3D"
     },
     {
      "name": "_burst",
-     "line": 3030,
+     "line": 3032,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ring",
-     "line": 3060,
+     "line": 3062,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 3077,
+     "line": 3079,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 3080,
+     "line": 3082,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_on_rival_died",
-     "line": 3148,
+     "line": 3150,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 3184,
+     "line": 3186,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 3207,
+     "line": 3209,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 3220,
+     "line": 3222,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 3242,
+     "line": 3244,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 3250,
+     "line": 3252,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 3337,
+     "line": 3339,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 3352,
+     "line": 3354,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 3364,
+     "line": 3366,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 3394,
+     "line": 3396,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 3404,
+     "line": 3406,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 3446,
+     "line": 3448,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 3505,
+     "line": 3507,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 3537,
+     "line": 3539,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 3553,
+     "line": 3555,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 3771,
+     "line": 3773,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 3791,
+     "line": 3793,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 3814,
+     "line": 3816,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 3847,
+     "line": 3849,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 3853,
+     "line": 3855,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 3884,
+     "line": 3886,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
     },
     {
      "name": "_on_player_died",
-     "line": 3905,
+     "line": 3907,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 3922,
+     "line": 3924,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4032,
+     "line": 4034,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4080,
+     "line": 4082,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4094,
+     "line": 4096,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4114,
+     "line": 4116,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4138,
+     "line": 4140,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4153,
+     "line": 4155,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4157,
+     "line": 4159,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4164,
+     "line": 4166,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4184,
+     "line": 4186,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4199,
+     "line": 4201,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4235,
+     "line": 4237,
      "args": "_delta: float"
     }
    ],
@@ -23774,6 +23774,29 @@
    ],
    "extends": "SceneTree",
    "doc": "Heirloom pins per docs/HEIRLOOMS.md, standalone. Run: godot --headless -s tests/test_heirlooms.gd"
+  },
+  {
+   "path": "tests/test_herb_cut.gd",
+   "kind": "gd",
+   "lines": 12,
+   "bytes": 555,
+   "functions": [
+    {
+     "name": "check",
+     "line": 3,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "_init",
+     "line": 6,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree"
   },
   {
    "path": "tests/test_hero_level_gates.gd",
