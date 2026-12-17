@@ -399,7 +399,7 @@ func _ready() -> void:
 	_minimap.offset_bottom = 166
 	layer.add_child(_minimap)
 	_hp_bar = ProgressBar.new()
-	_hp_bar.position = Vector2(16, 150)
+	_hp_bar.position = Vector2(16, 44)
 	_hp_bar.size = Vector2(280, 26)
 	_hp_bar.min_value = 0
 	_hp_bar.max_value = 100
@@ -415,7 +415,7 @@ func _ready() -> void:
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	layer.add_child(_hp_bar)
 	_xp_bar = ProgressBar.new()
-	_xp_bar.position = Vector2(16, 178)
+	_xp_bar.position = Vector2(16, 74)
 	_xp_bar.size = Vector2(280, 12)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
@@ -1688,14 +1688,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _gem_hud:
 		_gem_box.visible = _started or _farm_mode
 		_gem_hud.text = str(_meta.gems)
-	_hud.text = "Act %d: %s [%s]  %s  %ds  seed %s\n%s\n%s  %d/%d HP  %s  Lv%d  shards %d  gold %d\nWood %d  Stone %d  Iron %d  Herb %d  Rope %d  Bandage %d\nRivals armed %d/7%s" % [
-		act + 1, info["name"], biome_note, phase.capitalize(), int(elapsed),
-		RunConfig.seed_code(run_seed), objective,
-		CLASSES[_class_id]["title"], int(ceil(_health)), int(_max_health),
-		str(_best_weapon().title), _level, _meta.shards, _meta.gold,
-		_bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"),
-		_bag.count("herb"), _bag.count("rope"), _bag.count("bandage"),
-		armed, ("\n" + _toast) if _toast_left > 0.0 else ""]
+	_hud.text = "Act %d  %s  %ds" % [act + 1, CLASSES[_class_id]["title"], maxi(0, 300 - int(elapsed))]
 
 func _physics_process(delta: float) -> void:
 	# Heal ticks on physics frames so HoT actually heals at a
@@ -2312,9 +2305,9 @@ func _toggle_skill_panel() -> void:
 		return
 	_open_panel("Skills  Lv%d  auto-boosts reset each run" % _level, "skill")
 	var AutoLevels := load("res://game/auto_levels.gd")
-	for lv in range(2, 11):
+	for lv in range(2, _level + 1):
 		var bl := Label.new()
-		bl.text = "%s Lv%d: %s" % ["[owned]" if _level >= lv else "[locked]", lv, AutoLevels.boost(_class_id, lv)]
+		bl.text = "Lv%d: %s" % [lv, AutoLevels.boost(_class_id, lv)]
 		bl.add_theme_font_size_override("font_size", 20)
 		_panel_box.add_child(bl)
 	if _class_id == "monk":
