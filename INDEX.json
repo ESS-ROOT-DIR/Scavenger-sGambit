@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 830,
+ "file_count": 832,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30420,
-   "bytes": 816091
+   "lines": 30463,
+   "bytes": 816949
   },
   {
    "path": "INDEX.md",
@@ -7024,7 +7024,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4588,
-   "bytes": 194239,
+   "bytes": 194288,
    "functions": [
     {
      "name": "_notification",
@@ -16697,6 +16697,24 @@
    "extends": "EditorPlugin"
   },
   {
+   "path": "addons/status_effects/status_effects.gd",
+   "kind": "gd",
+   "lines": 4,
+   "bytes": 188,
+   "functions": [
+    {
+     "name": "apply_stack",
+     "line": 3,
+     "args": "kind: String, dps: float, duration: float, from: Node = null, cap: int = 5"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "Node"
+  },
+  {
    "path": "data/feel_2d.tres",
    "kind": "tres",
    "lines": 17,
@@ -22596,6 +22614,30 @@
     "res://data/weapons/greatsword.tres"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_bow_rope_chain.gd",
+   "kind": "gd",
+   "lines": 30,
+   "bytes": 1165,
+   "functions": [
+    {
+     "name": "check",
+     "line": 4,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 9,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Bow/rope crafting chain truth pins."
   },
   {
    "path": "tests/test_brick_scene.gd",
