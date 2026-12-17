@@ -9,6 +9,6 @@ mode = "melee"
 kind = "slash"
 damage = 8.0
 cooldown = 0.5
-reach = 2.0
+reach = 2.5
 knockback = 2.0
 back_attack_mult = 2.0
