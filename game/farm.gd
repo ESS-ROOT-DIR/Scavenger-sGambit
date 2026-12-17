@@ -1053,7 +1053,7 @@ func _start_water(i: int) -> void:
 	water_anchor = player.position
 	water_t = 0.0
 	water_start_unix = Time.get_unix_time_from_system()
-	_show_tool("watering_can")
+	_show_tool("watering_can", meta.water_seconds()) ## can stays in hands entire watering
 	hud_hoe.visible = true
 	hud_hoe.max_value = meta.water_seconds()
 	hud_hoe.value = 0.0
@@ -1069,6 +1069,8 @@ func _update_water(delta: float) -> void:
 	if drift > TEND_TOLERANCE:
 		water_plot = -1
 		hud_hoe.visible = false
+		tool_t = 0.0
+		if tool: tool.visible = false
 		_say("Watering stopped, walked away from the plot.")
 		return
 	water_t = maxf(water_t + delta,
@@ -1078,6 +1080,8 @@ func _update_water(delta: float) -> void:
 		var i := water_plot
 		water_plot = -1
 		hud_hoe.visible = false
+		tool_t = 0.0
+		if tool: tool.visible = false
 		var plot: Dictionary = meta.farm_plots[i]
 		if PlotStages.stage_for(plot) == "seeded":
 			plot.state = PlotStages.advance("seeded", "water")

@@ -85,5 +85,6 @@ func _init() -> void:
 	check("pest marker y 2.2 above crop", farm_src.contains("Vector3(0, 2.2, 0)"))
 	check("pest marker no depth buried", farm_src.contains("label.no_depth_test = true"))
 	check("pest marker bob pulse", farm_src.contains("sin(_t * 5.0"))
+	check("can spans watering duration", farm_src.contains('_show_tool("watering_can", meta.water_seconds())'))
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)
