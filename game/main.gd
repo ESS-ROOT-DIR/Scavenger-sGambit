@@ -211,15 +211,15 @@ var _phantom_veil := 0.0
 var _healer_grace := 0
 
 const CLASSES := {
-	"shield": {"title": "Shield Bulwark", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
-	"archer": {"title": "Archer Ranger", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
-	"climber": {"title": "Climber Stalker", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
-	"mage": {"title": "Mage Arcanist", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
-	"bomber": {"title": "Bomber Sapper", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
-	"monk": {"title": "Monk", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
-	"healer": {"title": "Healer", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
-	"starfall": {"title": "Starfall Arcanist", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Phantom", "desc": "Veilwalker. Veil-cling wall climb. Dash invisible 8s, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
+	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
+	"climber": {"title": "Hermes", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
+	"mage": {"title": "Hecate", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
+	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
+	"monk": {"title": "Ravana", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
+	"healer": {"title": "Eir", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
+	"starfall": {"title": "Astraea", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
+	"phantom": {"title": "Nyx", "desc": "Veilwalker. Veil-cling wall climb. Dash invisible 8s, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
