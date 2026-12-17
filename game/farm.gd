@@ -592,6 +592,8 @@ func _build_mailbox() -> void:
 ## extra trees round the rim. Seeded, keepouts respected by hand.
 
 func _build_berry_bushes() -> void:
+	for n in berry_nodes:
+		if is_instance_valid(n): n.queue_free()
 	berry_nodes.clear()
 	var now := int(Time.get_unix_time_from_system())
 	for idx in BerryBushes.SPOTS.size():
@@ -647,7 +649,6 @@ func _pick_berry(idx: int) -> void:
 		_sync_bait()
 		extra = " +1 glow grub!"
 	_say("Picked +2 berries.%s" % extra)
-	berry_nodes[idx].queue_free()
 	_build_berry_bushes()
 
 func _build_dressing() -> void:
@@ -946,12 +947,12 @@ func _build_ui() -> void:
 	var tail := MeshInstance3D.new()
 	var tail_mesh := CylinderMesh.new()
 	tail_mesh.top_radius = 0.0
-	tail_mesh.bottom_radius = 0.24
-	tail_mesh.height = 0.48
+	tail_mesh.bottom_radius = 0.15
+	tail_mesh.height = 0.30
 	tail_mesh.radial_segments = 12
 	tail.mesh = tail_mesh
-	tail.position = Vector3(0, 0, -0.58)
-	tail.rotation.x = -PI / 2.0 ## point back, base flares rear
+	tail.position = Vector3(0, 0, -0.52)
+	tail.rotation.x = PI / 2.0 ## point at body, wide edge rear
 	tail.scale = Vector3(1.0, 1.0, 0.18)
 	tail.material_override = shadow_mat
 	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1260,8 +1261,11 @@ func _update_tool(delta: float) -> void:
 		# degrees with bend. Release: settles back horizontal.
 		var holding: bool = pond.state() == "reeling" \
 			and touch != null and touch.interact_held
+		# Slow graded lift: ~1s of holding to vertical on an
+		# easy fish, fight ceiling keeps hard fish horizontal.
 		_pole_lift = move_toward(_pole_lift,
-			1.0 if holding else 0.0, delta * 4.4) ## double-time lift/settle
+			1.0 if holding else 0.0,
+			delta * (1.1 if holding else 2.2))
 		var bend: float = pond.session.tension / 100.0 * 0.35 \
 			if pond.state() == "reeling" else 0.0
 		# Fight readout: rarity + live tension resist the lift.
@@ -2555,7 +2559,7 @@ static func bobber_y(st: String, t: float) -> float:
 static func pole_angle(lift: float, fight: float = 0.0) -> float:
 	var t := clampf(lift, 0.0, 1.0)
 	var f := clampf(fight, 0.0, 1.0)
-	var ceiling := 1.45 * (1.0 - 0.55 * f)
+	var ceiling := 1.45 * (1.0 - 0.65 * f)
 	var eased := 1.0 - pow(1.0 - pow(t, 1.0 + f), 3.0)
 	return ceiling * eased
 
@@ -2633,6 +2637,11 @@ func _animate_fishing_juice(st: String) -> void:
 
 ## Haptics: bite double-buzz, tension pulses quicken as the line
 ## loads, snap is one long buzz, catch a short happy one.
+## [pulse_ms, interval_s] by tension: monotonic escalation.
+static func haptic_pulse(tension: float) -> Vector2:
+	var t := clampf(tension / 100.0, 0.0, 1.0)
+	return Vector2(20.0 + t * 110.0, lerpf(0.5, 0.08, t))
+
 func _pond_haptics(st: String) -> void:
 	if st != _last_pond_state:
 		if st == "bite":
@@ -2645,13 +2654,15 @@ func _pond_haptics(st: String) -> void:
 	if st != "reeling" or pond == null:
 		return
 	var tension: float = pond.session.tension
-	if tension < 35.0:
+	if tension < 15.0:
 		return
 	_haptic_t -= get_process_delta_time()
 	if _haptic_t <= 0.0:
-		# Hotter line, faster and harder pulses.
-		Input.vibrate_handheld(int(30.0 + tension * 0.7))
-		_haptic_t = lerpf(0.45, 0.12, tension / 100.0)
+		# Redder line, harder and faster pulses. Holding
+		# longer loads tension, so haptics escalate with it.
+		var pulse := haptic_pulse(tension)
+		Input.vibrate_handheld(int(pulse.x))
+		_haptic_t = pulse.y
 
 ## Action button names the task it will do right now.
 func _action_label() -> String:

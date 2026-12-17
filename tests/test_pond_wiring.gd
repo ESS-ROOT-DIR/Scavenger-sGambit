@@ -119,11 +119,15 @@ func _run() -> void:
 		FarmScript.pole_angle(0.5, 0.0) > FarmScript.pole_angle(0.5, 0.5)
 		and FarmScript.pole_angle(0.5, 0.5) > FarmScript.pole_angle(0.5, 1.0)
 		and FarmScript.pole_angle(1.0, 0.0) > 1.4
-		and FarmScript.pole_angle(1.0, 1.0) < 0.7,
+		and FarmScript.pole_angle(1.0, 1.0) < 0.6,
 		[FarmScript.pole_angle(0.5, 0.0), FarmScript.pole_angle(0.5, 1.0)])
 	var Layout := preload("res://game/farm_layout.gd")
 	check("bobber sinks below surface on bite, floats waiting",
 		FarmScript.bobber_y("bite", 0.0) < Layout.WATER_Y - 0.3
 		and FarmScript.bobber_y("waiting", 0.0) > Layout.WATER_Y)
+	check("haptics escalate with tension redder harder faster",
+		FarmScript.haptic_pulse(90).x > FarmScript.haptic_pulse(50).x
+		and FarmScript.haptic_pulse(50).x > FarmScript.haptic_pulse(20).x
+		and FarmScript.haptic_pulse(90).y < FarmScript.haptic_pulse(20).y)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
