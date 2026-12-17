@@ -128,11 +128,19 @@ static func attach(visual: Node3D, class_id: String) -> int:
 		"wind_scarf":
 			visual.add_child(_piece(Vector3(0.14, 0.70, 0.30),
 				Vector3(0.30, 0.75, 0.28), accent, Vector3(0.4, 0, -0.3)))
-			pieces += 1
+			visual.add_child(_piece(Vector3(0.52, 0.10, 0.52),
+				Vector3(0, 1.14, 0), accent))
+			visual.add_child(_piece(Vector3(0.10, 0.34, 0.06),
+				Vector3(-0.28, 1.30, 0), accent, Vector3(0, 0, 0.5)))
+			pieces += 3
 		"forge_goggles":
 			visual.add_child(_piece(Vector3(0.46, 0.14, 0.10),
 				Vector3(0, 1.02, -0.22), accent))
-			pieces += 1
+			visual.add_child(_piece(Vector3(0.40, 0.34, 0.12),
+				Vector3(0, 0.72, -0.24), hair))
+			visual.add_child(_piece(Vector3(0.56, 0.16, 0.44),
+				Vector3(0, 0.62, 0), accent))
+			pieces += 3
 		"wizard_hat":
 			visual.add_child(_piece(Vector3(0.70, 0.08, 0.70),
 				Vector3(0, 1.18, 0), id["primary"]))
@@ -162,5 +170,9 @@ static func attach(visual: Node3D, class_id: String) -> int:
 		"sun_halo":
 			visual.add_child(_piece(Vector3(0.62, 0.07, 0.62),
 				Vector3(0, 1.38, 0), accent))
-			pieces += 1
+			visual.add_child(_piece(Vector3(0.10, 0.30, 0.06),
+				Vector3(0, 1.58, 0), accent))
+			visual.add_child(_piece(Vector3(0.70, 0.50, 0.08),
+				Vector3(0, 0.55, 0.28), accent))
+			pieces += 3
 	return pieces

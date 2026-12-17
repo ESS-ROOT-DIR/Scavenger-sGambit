@@ -1794,13 +1794,13 @@ func _process(delta: float) -> void:
 		var wish: Vector3 = (rgt * input.x + fwd * input.y).normalized()
 		var target_yaw := atan2(-wish.x, -wish.z)
 		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.7, 1.0))
-		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 8.0, 1.0))
+		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 12.0, 1.0))
 	elif _started or _farm_mode:
 		# Standing: face where the camera looks, so attacks and
 		# retaliation read off the same clock. While running this
 		# must not run, or it drags facing back to the lagging
 		# camera every frame and the spin fights itself.
-		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 8.0, 1.0))
+		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 12.0, 1.0))
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode or _phantom_veil > 0.0
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
@@ -2213,7 +2213,13 @@ func _toggle_craft_panel() -> void:
 		var armor_id: String = armor_line[armor_step]
 		var armor_costs := {"cloth_armor": {"cloth": 3}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
 		var armor_flat := {"cloth_armor": 1.0, "leather_armor": 2.0, "iron_armor": 4.0, "mithril_armor": 7.0}
-		_panel_button("%s%s" % [armor_id.replace("_", " ").capitalize(), " (consumes previous)" if armor_step > 0 else ""], true, func() -> void:
+		var armor_cost_text: Array[String] = []
+		for cid in armor_costs[armor_id]:
+			armor_cost_text.append("%s %d/%d" % [cid, _bag.count(cid), int(armor_costs[armor_id][cid])])
+		var armor_afford := true
+		for cid in armor_costs[armor_id]:
+			if _bag.count(cid) < int(armor_costs[armor_id][cid]): armor_afford = false
+		_panel_button("%s  (%s)%s" % [armor_id.replace("_", " ").capitalize(), ", ".join(armor_cost_text), " (consumes previous)" if armor_step > 0 else ""], armor_afford, func() -> void:
 			for id in armor_costs[armor_id]:
 				if _bag.count(id) < int(armor_costs[armor_id][id]): return
 			for id in armor_costs[armor_id]: _bag.remove(id, int(armor_costs[armor_id][id]))
@@ -2222,9 +2228,6 @@ func _toggle_craft_panel() -> void:
 			if _hotbar: _hotbar.set_slot(3, armor_id)
 			_player_health.armor = armor_flat[armor_id]
 			_toggle_craft_panel(); _toggle_craft_panel())
-	if _class_id == "bomber":
-		_panel_button("Place Turret (4 iron, 3 wood)", _bag.count("iron_ore") >= 4 and _bag.count("wood") >= 3, _place_turret)
-		_panel_button("Place Trap (2 wood, 1 rope)", _bag.count("wood") >= 2 and _bag.count("rope") >= 1, _place_trap)
 	_panel_close()
 
 func _place_turret() -> void:

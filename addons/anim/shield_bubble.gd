@@ -72,6 +72,24 @@ func tint_for(class_id: String) -> Color:
 		_:
 			return Color(0.45, 0.75, 1.0)
 
+## Bubble fit per pantheon silhouette: Merlin hat tall, Atlas
+## globe crown, Lilith wings wide, Hyperion halo. Micheal:
+## Merlin bubble must fit body/hat, not clip it.
+func fit_for(class_id: String) -> Vector3:
+	match class_id:
+		"mage":
+			return Vector3(1.05, 1.45, 1.05)
+		"shield":
+			return Vector3(1.20, 1.30, 1.20)
+		"phantom":
+			return Vector3(1.55, 1.15, 1.05)
+		"starfall":
+			return Vector3(1.15, 1.35, 1.15)
+		"monk":
+			return Vector3(1.10, 1.15, 1.10)
+		_:
+			return Vector3.ONE
+
 func bubble_alpha() -> float:
 	return _mat.albedo_color.a if _mat != null else 0.0
 
@@ -103,7 +121,10 @@ func tick(delta: float) -> void:
 		return
 	var breathe := 1.0 + sin(_time * 2.2) * 0.02
 	var scale_factor := breathe * (1.0 + _pulse * 0.10 + _break_flash * 0.35)
-	_mesh.scale = Vector3.ONE * scale_factor
+	var fit_parent := get_parent()
+	var fit := fit_for(str(fit_parent.get("class_id")) if fit_parent != null and fit_parent.get("class_id") != null else "")
+	_mesh.scale = fit * scale_factor
+	_mesh.position.y = 1.0 * fit.y
 	var alpha := 0.10 + frac * 0.22 + _pulse * 0.30 + _break_flash * 0.45
 	var parent := get_parent()
 	var tint := tint_for(str(parent.get("class_id")) if parent != null and parent.get("class_id") != null else "")
