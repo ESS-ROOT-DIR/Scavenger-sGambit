@@ -3,6 +3,11 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const Prestige := preload("res://game/prestige.gd")
 const Meta := preload("res://game/meta.gd")
 func _ready() -> void:
+	var music := AudioStreamPlayer.new()
+	add_child(music)
+	if ResourceLoader.exists("res://assets/audio/SG_Main.mp3"):
+		music.stream = load("res://assets/audio/SG_Main.mp3")
+		music.play()
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
