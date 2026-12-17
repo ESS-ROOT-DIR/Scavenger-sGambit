@@ -599,8 +599,8 @@ func _on_dash() -> void:
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
 		return
-	if _class_id == "mage":
-		# True blink: consume cooldown, no travelling dash to lag behind.
+	if _class_id in ["mage", "healer"]:
+		# No travelling dash: blink / bubble heal in place.
 		if not _player.consume_dash():
 			return
 	else:
@@ -652,10 +652,18 @@ func _class_dash_tech() -> void:
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "DISENGAGE", Color(0.6, 1.0, 0.6))
 	elif _class_id == "healer":
-		_class_zones.append({"pos": _player.global_position, "left": 5.0,
-			"radius": 4.0, "kind": "sanctuary"})
-		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "SANCTUARY", Color(0.4, 1.0, 0.55))
+		var heal_amt := _max_health * 0.20
+		_player_health.health = minf(_max_health, _player_health.health + heal_amt)
+		_health = _player_health.health
+		_player_health.shield_max = maxf(_player_health.shield_max, 50.0)
+		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
+		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55), 64, 7.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "BUBBLE HEAL", Color(0.4, 1.0, 0.55))
+		for foe in _foe_candidates(_player):
+			var to_foe: Vector3 = foe.global_position - _player.global_position
+			if to_foe.length() < 4.5:
+				foe.velocity += to_foe.normalized() * 12.0
 	elif _class_id == "phantom":
 		_phantom_veil = 8.0
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
@@ -2803,7 +2811,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 8.0 if _class_id == "bomber" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "healer" else 8.0 if _class_id == "bomber" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
 		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,

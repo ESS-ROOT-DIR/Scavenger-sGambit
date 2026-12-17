@@ -406,6 +406,11 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	art.offset_bottom = -6
 	art.setup(item_id, color)
 	art.visible = true
+	var icon_path := "res://assets/icons/%s.png" % item_id.replace(" ", "_")
+	if ResourceLoader.exists(icon_path):
+		button.icon = load(icon_path)
+		button.expand_icon = true
+		art.visible = false
 	if item_id.ends_with("_armor"):
 		var tier := item_id.trim_suffix("_armor")
 		var path := "res://assets/icons/armor_%s.png" % tier
