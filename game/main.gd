@@ -207,6 +207,8 @@ var _elixir_haste := 0.0
 # "sanctuary" (Healer) or "starlight" (Starfall). Cleared per act
 # by build_act alongside the other act-scoped buffs.
 var _class_zones: Array = []
+var _traps: Array = []
+var _nav_grid: Variant = null
 var _star_timer := 8.0
 var _phantom_veil := 0.0
 var _healer_grace := 0
@@ -437,6 +439,7 @@ func _ready() -> void:
 	_dash_bar.max_value = 1
 	_dash_bar.value = 1
 	_dash_bar.show_percentage = false
+	_dash_bar.visible = false
 	layer.add_child(_dash_bar)
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
@@ -1785,7 +1788,7 @@ func _process(delta: float) -> void:
 	if _xp_bar:
 		_xp_bar.visible = _started
 	if _dash_bar:
-		_dash_bar.visible = _started
+		_dash_bar.visible = false
 	Textures.poll_async()
 	if Input.is_action_just_pressed("pause") and _started and not (_bindings_ui != null and _bindings_ui.visible):
 		_toggle_pause_panel()
@@ -2213,119 +2216,16 @@ func _start_run(class_id: String) -> void:
 		if _hotbar: _hotbar.set_slot(3, "leather_armor")
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
-func _toggle_craft_panel() -> void:
-	if _panel.visible and _panel_id == "craft":
-		_panel.visible = false
-		return
-	if _panel_id in ["class", "summary"] and _panel.visible:
-		return
-	_open_panel("Backpack", "craft")
-	var tally := Label.new()
-	tally.text = "Grasses %d  Wood %d  Stone %d  Iron %d  Hide %d  Meat %d  Bandage %d  Worms %d  Grubs %d  Seeds %d" % [_bag.count("herb"), _bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"), _bag.count("hide"), _bag.count("meat"), _bag.count("bandage"), _bag.count("worm"), _bag.count("grub"), _bag.count("seed")]
-	tally.add_theme_font_size_override("font_size", 20)
-	_panel_box.add_child(tally)
-	if _class_id == "archer":
-		var bow_recipe: Resource = load("res://data/recipes/bow.tres")
-		_panel_button("Hunting Bow  (wood %d/2, herb %d/3)" % [_bag.count("wood"), _bag.count("herb")],
-			_crafting.can_craft(bow_recipe, _bag, _player), _craft_recipe.bind(bow_recipe))
-		var ironwood_recipe: Resource = load("res://data/recipes/ironwood_bow.tres")
-		_panel_button("Ironwood Bow  (ironwood %d/2, herb %d/6, consumes Hunting Bow)" % [_bag.count("ironwood"), _bag.count("herb")],
-			_weapon_tiers.get("bow", 0) >= 1 and _crafting.can_craft(ironwood_recipe, _bag, _player), _craft_recipe.bind(ironwood_recipe))
-	if _class_id == "archer":
-		_panel_button("Rope Trap  (herb %d/9, slow 60%% 1s, cd30)" % _bag.count("herb"), _trap_tier < 1 and _bag.count("herb") >= 9, func() -> void: _bag.remove("herb", 9); _trap_tier = 1; _meta.trap_tier = 1; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Iron Trap  (iron %d/3, herb %d/3, slow 80%% 2s, cd25)" % [_bag.count("iron_ore"), _bag.count("herb")], _trap_tier == 1 and _bag.count("iron_ore") >= 3 and _bag.count("herb") >= 3, func() -> void: _bag.remove("iron_ore", 3); _bag.remove("herb", 3); _trap_tier = 2; _meta.trap_tier = 2; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
-		_panel_button("Mithril Trap  (mithril %d/1, herb %d/3, slow 100%% 3s, cd20)" % [_bag.count("mithril"), _bag.count("herb")], _trap_tier == 2 and _bag.count("mithril") >= 1 and _bag.count("herb") >= 3, func() -> void: _bag.remove("mithril", 1); _bag.remove("herb", 3); _trap_tier = 3; _meta.trap_tier = 3; _meta.save_meta(); _toggle_craft_panel(); _toggle_craft_panel())
-	for recipe in _recipes:
-		if _class_id == "archer" and recipe.id == "bow":
-			continue
-		if recipe.id == "rope" and _class_id in ["shield", "monk"]:
-			continue
-		if recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename()):
-			continue
-		if recipe.id in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"] \
-				and not _meta.has_unlock("armory"):
-			_panel_button("%s: locked in The Armory (meta)" % recipe.title, false, func() -> void: pass)
-			continue
-		var costs: Array[String] = []
-		for id in recipe.inputs:
-			costs.append("%s %d/%d" % [id, _bag.count(id), int(recipe.inputs[id])])
-		var owned: bool = recipe.output_weapon != null \
-			and recipe.output_weapon in _abilities.weapons
-		var home_note := ""
-		if owned and recipe.id in Meta.HEIRLOOMS:
-			home_note = "  owned - farm %d/%d%s" % [_meta.storage_count(recipe.id),
-				int(Meta.HEIRLOOMS[recipe.id]["need"]),
-				" heirloom forged" if _meta.has_heirloom(recipe.id) else ""]
-		var restricted := recipe.output_weapon != null and not WeaponRestrictions.can_use(_class_id, recipe.output_weapon.resource_path.get_file().get_basename())
-		_panel_button("%s  (%s)%s%s" % [recipe.title, ", ".join(costs), home_note, "  [class cannot build]" if restricted else ""],
-			not restricted and _crafting.can_craft(recipe, _bag, _player),
-			_craft_recipe.bind(recipe))
-	var armor_step := int(get_meta("armor_step", 0))
-	var armor_lines := {"mage": ["cloth_armor", "leather_armor"], "healer": ["cloth_armor", "leather_armor"], "starfall": ["cloth_armor", "leather_armor"], "phantom": ["cloth_armor", "leather_armor"], "climber": ["cloth_armor", "leather_armor"], "monk": ["cloth_armor", "leather_armor"], "archer": ["leather_armor", "iron_armor"], "bomber": ["leather_armor", "iron_armor"], "shield": ["iron_armor", "mithril_armor"]}
-	var armor_line: Array = armor_lines.get(_class_id, [])
-	if armor_step < armor_line.size():
-		var armor_id: String = armor_line[armor_step]
-		var armor_costs := {"cloth_armor": {"herb": 6}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
-		var armor_flat := {"cloth_armor": 1.0, "leather_armor": 2.0, "iron_armor": 4.0, "mithril_armor": 7.0}
-		var armor_cost_text: Array[String] = []
-		for cid in armor_costs[armor_id]:
-			armor_cost_text.append("%s %d/%d" % [cid, _bag.count(cid), int(armor_costs[armor_id][cid])])
-		var armor_afford := true
-		for cid in armor_costs[armor_id]:
-			if _bag.count(cid) < int(armor_costs[armor_id][cid]): armor_afford = false
-		_panel_button("%s  (%s)%s" % [armor_id.replace("_", " ").capitalize(), ", ".join(armor_cost_text), " (consumes previous)" if armor_step > 0 else ""], armor_afford, func() -> void:
-			for id in armor_costs[armor_id]:
-				if _bag.count(id) < int(armor_costs[armor_id][id]): return
-			for id in armor_costs[armor_id]: _bag.remove(id, int(armor_costs[armor_id][id]))
-			set_meta("armor_step", armor_step + 1)
-			set_meta("armor_id", armor_id)
-			if _hotbar: _hotbar.set_slot(3, armor_id)
-			_player_health.armor = armor_flat[armor_id]
-			_toggle_craft_panel(); _toggle_craft_panel())
-	_panel_close()
-
-func _place_turret() -> void:
-	if _bag.remove("iron_ore", 4) and _bag.remove("wood", 3):
-		var turret: Node3D = Creature.new()
-		turret.setup("turret")
-		turret.process_mode = Node.PROCESS_MODE_PAUSABLE
-		add_child(turret)
-		turret.global_position = _terrain.ground_position(_player.global_position.x + 1.5, _player.global_position.z, 0.1)
-		_wire_brain(turret)
-		turret.health_node.died.connect(_on_creature_died.bind(turret))
-		_creatures.append(turret)
-		_show_toast("Turret placed.")
-		_panel.visible = false
-
-var _traps: Array = []
-var _nav_grid: Resource
-func _place_trap() -> void:
-	if _bag.remove("wood", 2) and _bag.remove("herb", 3):
-		var trap := MeshInstance3D.new()
-		var disc := CylinderMesh.new()
-		disc.top_radius = 0.8
-		disc.bottom_radius = 0.8
-		disc.height = 0.15
-		trap.mesh = disc
-		trap.material_override = Textures.material("metal", Color(0.9, 0.4, 0.2), 0.4)
-		add_child(trap)
-		trap.global_position = _terrain.ground_position(_player.global_position.x, _player.global_position.z, 0.1)
-		_traps.append(trap)
-		_show_toast("Trap placed.")
-		_panel.visible = false
-
 func _craft_recipe(recipe: Resource) -> void:
 	if recipe.output_weapon != null:
 		var weapon_id: String = recipe.output_weapon.resource_path.get_file().get_basename()
 		if not WeaponRestrictions.can_use(_class_id, weapon_id):
-			_show_toast(WeaponRestrictions.reason(_class_id, weapon_id))
 			return
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
 			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
 			var tier := 2 if recipe.id == "ironwood_bow" else mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
 			_weapon_tiers[wid2] = tier
-			# Upgrade consumes previous tier: replace, never duplicate.
 			_abilities.weapons = _abilities.weapons.filter(func(w): return w != recipe.output_weapon)
 			var upgraded: Resource = recipe.output_weapon.duplicate()
 			upgraded.damage = float(recipe.output_weapon.damage) * [1.0, 1.5, 2.2][tier - 1]
@@ -2335,12 +2235,19 @@ func _craft_recipe(recipe: Resource) -> void:
 			_refresh_player_weapon()
 			_refresh_hotbar()
 		_gain_xp(6)
-		_earn_shards(1, "craft")
-		_stats["crafted"] += 1
-		_show_toast("Crafted %s" % recipe.title)
-		_sound.play("craft") if _sound else _beep(660.0, 0.1)
-		_toggle_craft_panel()
-		_toggle_craft_panel()
+
+func _toggle_craft_panel() -> void:
+	if _panel.visible and _panel_id == "craft":
+		_panel.visible = false
+		return
+	if _panel_id in ["class", "summary"] and _panel.visible:
+		return
+	_open_panel("Backpack", "craft")
+	var tally := Label.new()
+	tally.text = "Grasses %d\nWood %d\nStone %d\nIron %d\nHide %d\nMeat %d\nBandage %d\nWorms %d\nGrubs %d\nSeeds %d" % [_bag.count("herb"), _bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"), _bag.count("hide"), _bag.count("meat"), _bag.count("bandage"), _bag.count("worm"), _bag.count("grub"), _bag.count("seed")]
+	tally.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(tally)
+	_panel_close()
 
 func _toggle_skill_panel() -> void:
 	if _panel.visible and _panel_id == "skill":

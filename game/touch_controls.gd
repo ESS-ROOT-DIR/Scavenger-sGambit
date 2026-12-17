@@ -29,7 +29,7 @@ var profile := "match"
 ## Farm Action task label, set by farm each frame.
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
-var _craft_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
+var _craft_icon: Texture2D = preload("res://assets/icons/craft_button.png")
 var _action_icons := {
 	"FILL": preload("res://assets/icons/action_fill.png"),
 	"WATER": preload("res://assets/icons/action_water.png"),

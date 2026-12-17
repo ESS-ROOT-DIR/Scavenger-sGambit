@@ -319,6 +319,7 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 			return
 
 func _refresh() -> void:
+	_auto_assign()
 	for i in range(SLOT_COUNT):
 		var button: Button = _buttons[i]
 		var item_id: String = _slots[i]

@@ -25,13 +25,13 @@ func _init() -> void:
 	check("wipe resets to 1 plot", m.plot_count == 1, m.plot_count)
 	var m3 = Meta.new()
 	m3.apply_parsed({"farm_wipe_v": 2, "plot_count": 9, "farm_plots": []})
-	check("existing save migrates owned 9", m3.plot_count == 9, m3.plot_count)
+	check("existing save resets one plot", m3.plot_count == 1, m3.plot_count)
 	var m4 = Meta.new()
 	var many: Array = []
 	many.resize(99)
 	m4.apply_parsed({"farm_wipe_v": 2, "plot_count": 999, "farm_plots": many})
-	check("plot_count capped 16", m4.plot_count == 16, m4.plot_count)
-	check("plot states trimmed to cap", m4.farm_plots.size() == 16)
+	check("migration resets capped save one", m4.plot_count == 1, m4.plot_count)
+	check("plot states trimmed to one", m4.farm_plots.size() <= 1)
 	# Layout: two areas eight each, centers never plots.
 	var pos: Array = Layout.plot_positions(16)
 	check("visible positions cap 8 hidden left", pos.size() == 8)
@@ -39,11 +39,11 @@ func _init() -> void:
 	check("center area two no plot", Layout.FIELD2_AT not in pos)
 	check("start one position", Layout.plot_positions(1).size() == 1)
 	check("first plot in right area from spawn",
-		pos[0].distance_to(Layout.FIELD_AT) < 4.0)
+		pos[0].distance_to(Layout.FIELD2_AT) < 4.0)
 	check("no left positions before gift",
-		pos.all(func(p): return p.distance_to(Layout.FIELD2_AT) > 4.0))
+		pos.all(func(p): return p.distance_to(Layout.FIELD_AT) > 4.0))
 	check("new game fence is right area",
-		Layout.visible_field_centers(false, 1) == [Layout.FIELD_AT])
+		Layout.visible_field_centers(false, 1) == [Layout.FIELD2_AT])
 	check("new game one fence",
 		Layout.visible_field_centers(false, 1).size() == 1)
 	check("gift unlock shows original fence",
@@ -56,11 +56,16 @@ func _init() -> void:
 	var m8 = Meta.new()
 	m8.apply_parsed({"farm_wipe_v": 2, "plot_count": 16,
 		"gift_field_unlocked": true})
-	check("migration v2 forces gift false existing save",
-		not m8.gift_field_unlocked and m8.plot_count == 16)
+	check("migration v3 forces gift false one plot",
+		not m8.gift_field_unlocked and m8.plot_count == 1)
 	var m9 = Meta.new()
 	m9.apply_parsed({"farm_wipe_v": 2, "plot_count": 8,
-		"gift_field_unlocked": true, "gift_field_v": 2})
+		"gift_field_unlocked": true, "gift_field_v": 3})
 	check("actual gift v2 stays unlocked", m9.gift_field_unlocked)
+	var tc = load("res://game/touch_controls.gd").new()
+	check("farm one backpack craft icon distinct",
+		tc._bag_icon != tc._craft_icon)
+	check("positive control duplicate icon detected",
+		tc._bag_icon == tc._bag_icon)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -104,7 +104,7 @@ const PLOT_PRICES := [25, 40, 60, 85, 115, 150, 190, 240,
 	300, 375, 460, 560, 680, 820, 1000]
 var plot_count := START_PLOTS
 var gift_field_unlocked := false ## left fenced area, gifted later
-var gift_field_v := 2 ## v2 force-reset: grandfather migration set true
+var gift_field_v := 3 ## v3 swap spots, start one plot visible
 var bait := 0 ## legacy worm mirror for old UI
 var bait_stock: Dictionary = {} ## bait id -> count, adapter-owned
 var casts_since_koi := 0
@@ -288,9 +288,12 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	farm_carry_sec = int(parsed.get("farm_carry_sec", 0))
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
 	plot_count = clampi(int(parsed.get("plot_count", START_PLOTS)), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
-	gift_field_v = 2
+	gift_field_v = 3
 	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false)) \
-		if int(parsed.get("gift_field_v", 0)) >= 2 else false
+		if int(parsed.get("gift_field_v", 0)) >= 3 else false
+	if int(parsed.get("gift_field_v", 0)) < 3:
+		plot_count = START_PLOTS
+		farm_plots = farm_plots.slice(0, START_PLOTS)
 	if farm_plots.size() > plot_count:
 		farm_plots = farm_plots.slice(0, plot_count)
 	bait = maxi(int(parsed.get("bait", 0)), 0)
