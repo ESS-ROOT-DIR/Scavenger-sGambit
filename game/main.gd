@@ -2645,7 +2645,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	if _class_id == "shield":
 		_max_health += 40.0
 	elif _class_id == "climber":
-		_max_health -= 25.0
+		_max_health -= 10.0
 	elif _class_id == "mage":
 		_max_health -= 30.0
 	elif _class_id == "archer":
@@ -2694,6 +2694,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.ambush = _effect("ambush") > 0.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_player_health.armor = _abilities.armor
+	_player_health.dodge_chance = 0.25 if _class_id in ["climber", "phantom"] else 0.0
+	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	var shield_want := _effect("shield")
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
@@ -3224,6 +3226,9 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_health = _player_health.health
+	if bool(hit.get("dodged", false)):
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "DODGE", Color(0.7, 0.95, 1.0))
+		return
 	if amount > 0.0:
 		_blood(_player.global_position + Vector3(0, 1.2, 0), amount)
 		var player_anim := _body_anim(_player)

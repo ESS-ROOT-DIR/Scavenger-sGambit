@@ -36,7 +36,9 @@ var overheal_decay_scale := 1.0
 var shield_max := 0.0
 var _since_damage := 999.0
 var health := 0.0
-var invulnerable := false   ## a dash sets this while it lasts
+var invulnerable := false
+var dodge_chance := 0.0
+var back_damage_mult := 1.0   ## a dash sets this while it lasts
 ## Who dealt the last hit that actually hurt health. The kill credit
 ## reads it: a foe that died to another foe pays the hero nothing.
 var last_attacker: Node = null
@@ -69,6 +71,10 @@ func _physics_process(delta: float) -> void:
 ## damage, and a hit with no mode never counters.
 func take_hit(hit: Dictionary) -> float:
 	hit_attempted.emit(hit)
+	if dodge_chance > 0.0 and rng.randf() < dodge_chance:
+		hit["dodged"] = true
+		damaged.emit(0.0, hit)
+		return 0.0
 	if invulnerable or health <= 0.0:
 		return 0.0
 	# A body cannot hurt itself. Foes can hurt each other now (the
@@ -144,7 +150,7 @@ func take_hit(hit: Dictionary) -> float:
 			var fa: Resource = from.get("abilities")
 			if fa:
 				back_bonus = float(fa.get("back_attack_bonus"))
-			amount *= float(weapon.get("back_attack_mult")) + back_bonus
+			amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
 			hit["back"] = true
 	if weapon != null and str(weapon.get("title")).to_lower() == "blowgun":
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
