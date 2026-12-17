@@ -58,5 +58,9 @@ func _init() -> void:
 	check("offline 12h half progress", absf(PlotStages.clock_progress(plot, 1000000 + 12 * 3600) - 0.5) < 0.001)
 	check("offline week clamps full", PlotStages.clock_progress(plot, 1000000 + 7 * 24 * 3600) == 1.0)
 	check("over-cap equals 24h control", PlotStages.clock_progress(plot, 1000000 + 7 * 24 * 3600) == PlotStages.clock_progress(plot, 1000000 + 24 * 3600))
+	var fp := {"state": "half", "half_at": 1000000, "fertilized": true, "rain_bonus": 0.2}
+	check("rain20+fert20 stack", absf(PlotStages.clock_progress(fp, 1000000) - 0.4) < 0.001)
+	var up := {"state": "half", "half_at": 1000000, "rain_bonus": 0.2}
+	check("unfertilized control 20", absf(PlotStages.clock_progress(up, 1000000) - 0.2) < 0.001)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

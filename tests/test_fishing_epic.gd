@@ -3,13 +3,13 @@ extends SceneTree
 ## Run: godot --headless --fixed-fps 60 -s tests/test_fishing_epic.gd
 
 const Epic := preload("res://game/fishing_epic.gd")
-const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const Market := preload("res://game/fish_market.gd")
 const Gifts := preload("res://game/gift_grants.gd")
 const FishLog := preload("res://game/fish_log.gd")
 const Adapter := preload("res://game/fishing_pond_adapter.gd")
+const GearMod := preload("res://game/fishing_gear.gd")
 const Cooking := preload("res://game/fish_cooking.gd")
 
 var failures := 0
@@ -58,7 +58,7 @@ func _init() -> void:
 	var ladder := Epic.rod_ladder()
 	check("ladder keeps existing rods identical, epic on top",
 		ladder.size() == 5
-		and ladder["ironwood"] == Gear.RODS["ironwood"]
+		and ladder["ironwood"] == GearMod.RODS["ironwood"]
 		and int(ladder["epic"]["hook_bonus_ms"])
 			> int(ladder["ironwood"]["hook_bonus_ms"])
 		and int(ladder["epic"]["koi_tier_cap"]) == 3, ladder.keys())
@@ -141,7 +141,7 @@ func _init() -> void:
 		and not Epic.epic_gift_from({"disposition": "neutral", "friendship": 999}, false, {}).ok
 		and not Epic.epic_gift_from({"disposition": "friendly", "friendship": 799}, false, {}).ok
 		and not Epic.epic_gift_from(ally, true, {}).ok
-		and int(Gear.RODS["ironwood"]["cost_shards"]) > 0)
+		and int(GearMod.RODS["ironwood"]["cost_shards"]) > 0)
 	var meta = Meta.new()
 	meta.apply_parsed({"has_epic_rod": true, "farm_wipe_v": 2})
 	var saved: Dictionary = meta.to_dict()
@@ -305,5 +305,19 @@ func _init() -> void:
 		adapter_src.contains(
 			'if rare_fish and int(Fishing.FISH[fish_id]["rarity"]) >= 1:')
 		and farm_src.contains("pond.rare_fish = bool("))
+	var rare_hits := {"clear": 0, "storm": 0}
+	for bait in ["worm", "crumb", "glow_grub"]:
+		for mode in ["clear", "storm"]:
+			var pick_rng := RandomNumberGenerator.new()
+			pick_rng.seed = 99
+			for i in 20000:
+				var picked: String = GearMod.pick_fish(pick_rng, "day", "good", bait, 1.0,
+					2.0 if mode == "storm" else 1.0)
+				if picked in ["carp", "catfish", "ember_koi"]:
+					rare_hits[mode] += 1
+	check("rare shift every bait seeded, clear control lower",
+		rare_hits.storm > rare_hits.clear * 13 / 10
+		and adapter_src.contains("session.rare_mult = 2.0"),
+		rare_hits)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

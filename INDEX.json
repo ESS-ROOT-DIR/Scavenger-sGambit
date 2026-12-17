@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 656,
+ "file_count": 659,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26701,
-   "bytes": 734812
+   "lines": 26788,
+   "bytes": 736563
   },
   {
    "path": "INDEX.md",
@@ -5100,8 +5100,8 @@
   {
    "path": "game/fishing_gear.gd",
    "kind": "gd",
-   "lines": 190,
-   "bytes": 7157,
+   "lines": 192,
+   "bytes": 7217,
    "functions": [
     {
      "name": "rod_ok",
@@ -5142,12 +5142,12 @@
     },
     {
      "name": "embers_for_tier",
-     "line": 164,
+     "line": 166,
      "args": "tier_id: String, quality: String"
     },
     {
      "name": "craft_glow_grub",
-     "line": 186,
+     "line": 188,
      "args": "eels_available: int",
      "doc": "Returns {ok, eels_spent, bait_gained}. Caller applies to meta."
     }
@@ -5175,105 +5175,105 @@
   {
    "path": "game/fishing_pond_adapter.gd",
    "kind": "gd",
-   "lines": 239,
-   "bytes": 9015,
+   "lines": 243,
+   "bytes": 9116,
    "functions": [
     {
      "name": "_init",
-     "line": 43,
+     "line": 47,
      "args": "seed_value: int = 1, saved: Dictionary = {}",
      "doc": "saved: {casts_since_koi, bait_stock, fish_log} fragments from meta, any may be missing. Negative stock clamps on the way in."
     },
     {
      "name": "set_holding",
-     "line": 55,
+     "line": 59,
      "args": "held: bool"
     },
     {
      "name": "state",
-     "line": 58,
+     "line": 62,
      "args": ""
     },
     {
      "name": "casts_since_koi",
-     "line": 61,
+     "line": 65,
      "args": ""
     },
     {
      "name": "pity_active",
-     "line": 64,
+     "line": 68,
      "args": ""
     },
     {
      "name": "bait_count",
-     "line": 67,
+     "line": 71,
      "args": "bait_id: String = \"\""
     },
     {
      "name": "select_bait",
-     "line": 71,
+     "line": 75,
      "args": "bait_id: String"
     },
     {
      "name": "select_rod",
-     "line": 77,
+     "line": 81,
      "args": "next_rod: String"
     },
     {
      "name": "koi_odds",
-     "line": 84,
+     "line": 88,
      "args": "phase: String, quality: String = \"good\"",
      "doc": "Koi odds right now for the selected bait, pity included."
     },
     {
      "name": "press_use",
-     "line": 95,
+     "line": 99,
      "args": "phase: String",
      "doc": "The Use button at the pond. Idle starts a cast, sweeping locks it, waiting scares the fish free, bite hooks. One call for all."
     },
     {
      "name": "tick",
-     "line": 101,
+     "line": 105,
      "args": "delta_ms: float",
      "doc": "Per-frame advance. Bite arrival and hook expiry come back here."
     },
     {
      "name": "cancel",
-     "line": 105,
+     "line": 109,
      "args": "",
      "doc": "Interact / walk away. Free before the bite, bait once on it."
     },
     {
      "name": "fill_can",
-     "line": 111,
+     "line": 115,
      "args": "",
      "doc": "Filling the watering can. Explicitly not fishing: no bait spent, no cast started, no fish. The pond branch applies the water and stops."
     },
     {
      "name": "_start_cast",
-     "line": 116,
+     "line": 120,
      "args": "phase: String"
     },
     {
      "name": "_enrich",
-     "line": 139,
+     "line": 143,
      "args": "event: Dictionary",
      "doc": "Turn a session event into a pond outcome: charge bait once, record the log entry, name the fish, write the message."
     },
     {
      "name": "_caught_message",
-     "line": 195,
+     "line": 199,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_repick_for_lure",
-     "line": 209,
+     "line": 213,
      "args": "outcome: Dictionary",
      "doc": "Koi lure attraction lives in fishing_bait.gd, past the gear table, so the bite species re-picks through it with pity."
     },
     {
      "name": "serialize",
-     "line": 234,
+     "line": 238,
      "args": "",
      "doc": "Fragments meta persists between visits."
     }
@@ -5377,8 +5377,8 @@
   {
    "path": "game/fishing_session.gd",
    "kind": "gd",
-   "lines": 261,
-   "bytes": 10017,
+   "lines": 262,
+   "bytes": 10049,
    "functions": [
     {
      "name": "_init",
@@ -5398,63 +5398,63 @@
     },
     {
      "name": "pity_active",
-     "line": 77,
+     "line": 78,
      "args": ""
     },
     {
      "name": "pick_fish",
-     "line": 83,
+     "line": 84,
      "args": "",
      "doc": "Species roll delegates to fishing_gear.gd: base rod and worm bait reproduce Fishing.pick_fish exactly (pinned), bait and pity only scale weights."
     },
     {
      "name": "tick",
-     "line": 108,
+     "line": 109,
      "args": "delta_ms: float",
      "doc": "Advance time. Returns an event dictionary when something resolves: sweep auto-lock, bite arrival, or hook window expiry."
     },
     {
      "name": "press_use",
-     "line": 135,
+     "line": 136,
      "args": "",
      "doc": "The Use button. Locks the sweep, scares fish on an early tap, hooks on a bite."
     },
     {
      "name": "cancel",
-     "line": 155,
+     "line": 156,
      "args": "",
      "doc": "The Interact button / walk away. Free before the bite; once a fish is on, letting go costs the bait like a lost hook does."
     },
     {
      "name": "_lock_cast",
-     "line": 165,
+     "line": 166,
      "args": ""
     },
     {
      "name": "_resolve",
-     "line": 176,
+     "line": 177,
      "args": "caught: bool"
     },
     {
      "name": "_count_resolved_cast",
-     "line": 191,
+     "line": 192,
      "args": "caught: bool = false",
      "doc": "Pity counts resolved casts. Only a caught koi resets it; a lost koi keeps the pond stirred."
     },
     {
      "name": "_start_reel",
-     "line": 199,
+     "line": 200,
      "args": "",
      "doc": "Fish on: hold to reel. Bigger fish need longer holds, up to 30s; rod upgrades reel faster and ease tension."
     },
     {
      "name": "set_holding",
-     "line": 216,
+     "line": 217,
      "args": "held: bool"
     },
     {
      "name": "_tick_reel",
-     "line": 219,
+     "line": 220,
      "args": "step: float"
     }
    ],
@@ -19720,6 +19720,30 @@
    "doc": "Batch 30 pins: death/dash animation caller truth. No-caller positive control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch30.gd"
   },
   {
+   "path": "tests/test_animation_batch31.gd",
+   "kind": "gd",
+   "lines": 24,
+   "bytes": 1019,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 13,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Batch 31 pins: heal/draft-reveal caller truth. No-caller positive control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch31.gd"
+  },
+  {
    "path": "tests/test_animation_batch4.gd",
    "kind": "gd",
    "lines": 95,
@@ -21248,6 +21272,29 @@
    "doc": "Crop progression pins. Standalone until schema wires it in. Run: godot --headless --fixed-fps 60 -s tests/test_crop_progression.gd"
   },
   {
+   "path": "tests/test_death_rare_truth.gd",
+   "kind": "gd",
+   "lines": 20,
+   "bytes": 944,
+   "functions": [
+    {
+     "name": "check",
+     "line": 3,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "_init",
+     "line": 6,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree"
+  },
+  {
    "path": "tests/test_decor_caller_guard.gd",
    "kind": "gd",
    "lines": 15,
@@ -22623,8 +22670,8 @@
   {
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
-   "lines": 309,
-   "bytes": 14035,
+   "lines": 323,
+   "bytes": 14616,
    "functions": [
     {
      "name": "check",
@@ -22646,13 +22693,13 @@
    "signals": [],
    "consts": [
     "Epic",
-    "Gear",
     "Session",
     "Meta",
     "Market",
     "Gifts",
     "FishLog",
     "Adapter",
+    "GearMod",
     "Cooking"
    ],
    "exports": [],
@@ -24803,6 +24850,36 @@
    "doc": "Rare fish flag source truth, standalone."
   },
   {
+   "path": "tests/test_rare_fish_wording_truth.gd",
+   "kind": "gd",
+   "lines": 25,
+   "bytes": 1426,
+   "functions": [
+    {
+     "name": "check",
+     "line": 6,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 9,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmWeather",
+    "Forecast"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_forecast.gd",
+    "res://game/farm_weather.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Rare fish wording vs source truth, standalone."
+  },
+  {
    "path": "tests/test_release_transitions.gd",
    "kind": "gd",
    "lines": 60,
@@ -26561,8 +26638,8 @@
   {
    "path": "tests/test_weather_visual_truth.gd",
    "kind": "gd",
-   "lines": 62,
-   "bytes": 3451,
+   "lines": 66,
+   "bytes": 3791,
    "functions": [
     {
      "name": "check",
