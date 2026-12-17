@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Bomb"
+title = "Iron Bomb"
 mode = "projectile"
 kind = "slash"
 damage = 11

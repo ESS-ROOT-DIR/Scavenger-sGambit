@@ -436,7 +436,9 @@ func _ready() -> void:
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void:
-		if _class_id == "archer":
+		if _class_id == "bomber":
+			_bomber_big_bomb()
+		elif _class_id == "archer":
 			_archer_trap()
 		else:
 			_monk_uppercut()
@@ -519,6 +521,19 @@ func _archer_trap() -> void:
 	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
 	_popup(_player.global_position + Vector3(0, 2.6, 0), "TRAP", Color(0.8, 0.6, 0.3))
 
+func _bomber_big_bomb() -> void:
+	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+		return
+	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 30.0)
+	var pos := _player.global_position
+	_popup(pos + Vector3(0, 2.0, 0), "BIG BOMB 5", Color(1.0, 0.5, 0.15))
+	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 6.0)
+		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(pos) < 6.0:
+				foe.health_node.take_hit({"damage": 60.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true}))
+
 func _on_dash() -> void:
 	if _player._dash_cooldown > 0.0:
 		return
@@ -600,8 +615,10 @@ func _class_dash_tech() -> void:
 		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 48, 7.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 3.5:
-				foe.health_node.take_hit({"damage": 12.0, "kind": "blunt",
+			if foe.global_position.distance_to(_player.global_position) < 3.0:
+				foe.set_meta("slow_left", 3.0)
+				foe.set_meta("slow_amount", 0.5)
+				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
 		if _sound:
@@ -2678,7 +2695,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.26 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.05 if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "bomber" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
 		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,
@@ -4271,7 +4288,7 @@ func _tick_creatures(_delta: float) -> void:
 	# Bomber firecracker: single nearest rat/rabbit, no AoE.
 	if _class_id == "bomber":
 		var target = null
-		var best := 4.0
+		var best := 6.0
 		for creature in _creatures:
 			if creature.kind in ["rat", "rabbit"] and creature.alive:
 				var d: float = creature.global_position.distance_to(_player.global_position)
