@@ -235,6 +235,7 @@ const CritTable := preload("res://game/crit_table.gd")
 const HealRules := preload("res://game/heal_rules.gd")
 const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
 const LevelupBurst := preload("res://addons/anim/levelup_burst.gd")
+const FrostCrystals := preload("res://addons/anim/frost_crystals.gd")
 const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 const SummaryTimeline := preload("res://addons/anim/summary_timeline.gd")
 const VfxPool := preload("res://addons/anim/vfx_pool.gd")
@@ -541,10 +542,14 @@ func _mage_frost_nova() -> void:
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
 	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
 	_popup(_player.global_position + Vector3(0, 2.6, 0), "FROST NOVA", Color(0.6, 0.9, 1.0))
+	var frost := FrostCrystals.new()
+	add_child(frost)
+	frost.erupt(_player.global_position)
 	for foe in _foe_candidates(_player):
 		if foe.global_position.distance_to(_player.global_position) < 4.0:
 			foe.set_meta("slow_left", 3.0)
 			foe.set_meta("slow_amount", 1.0)
+			frost.attach_feet(foe, 3.0)
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
 func _bomber_big_bomb() -> void:
