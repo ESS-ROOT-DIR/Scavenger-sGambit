@@ -47,6 +47,10 @@ const SHOP_HOE_SHARDS := 40
 ## slower. Night never affects hoeing: phase excluded.
 const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
 	"autumn": 35.0, "winter": 45.0}
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and touch:
+		touch.release_all()
+
 func tend_seconds() -> float:
 	var season := FarmWeather.season_of_day(farm_day)
 	var seconds := TendLadder.seconds(season, weather, meta.hoe_tier, meta.has_epic_hoe)

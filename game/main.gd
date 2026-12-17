@@ -254,6 +254,10 @@ const PHASE_LIGHT := {
 		"bg": Color(0.10, 0.04, 0.10), "ambient": Color(0.35, 0.22, 0.32), "ambient_energy": 0.6},
 }
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _touch:
+		_touch.release_all()
+
 func _ready() -> void:
 	_parse_args()
 	# Best tier by default: measured cold boot 6.5s, warm 2.4s on the
@@ -1628,6 +1632,9 @@ func _physics_process(delta: float) -> void:
 		_tick_meat_hot(delta)
 
 func _process(delta: float) -> void:
+	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
+		set_meta("last_aim_device", str(_aim.device))
+		_touch.release_all()
 	# Single player: any open menu pauses the world.
 	var want_paused: bool = _panel != null and _panel.visible
 	if get_tree().paused != want_paused:
