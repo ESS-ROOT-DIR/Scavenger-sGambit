@@ -755,11 +755,11 @@ func _class_dash_tech() -> void:
 # heroic_leap ground_stomp shield_bash
 func _shield_slam() -> void:
 	_pose("shield_slam")
-	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 5.0)
+	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
 	_shake = maxf(_shake, 0.3)
 	for foe in _foe_candidates(_player):
-		if foe.global_position.distance_to(_player.global_position) < 5.0:
+		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
 			foe.set_meta("stun_left", 1.0)

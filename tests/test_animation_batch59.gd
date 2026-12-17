@@ -16,13 +16,11 @@ func _init() -> void:
 			main += line + "\n"
 	check("beam DOT tick damage", main.contains("\"kind\": \"beam\"")
 		and main.contains("_attack_cooldown = 0.1"))
-	check("beam ring impact read", main.contains(
-		"_ring(best_foe.global_position"))
+	check("beam cylinder call impact read", main.contains("_beam_cylinder(_player.global_position"))
 	check("beam visual mesh in attack path",
-		main.contains("beam_visual") or main.contains("_beam_mesh"),
+		main.contains("func _beam_cylinder") and main.contains("CylinderMesh"),
 		"tracer beam is orbital only main:3818")
-	check("beam DOT stack counter", main.contains("beam_stack")
-		or main.contains("beam_stacks"), "no stack state")
+	check("beam DOT stack counter", main.contains("merlin_dot_stacks"), "no stack state")
 	check("beam slow read", main.contains("beam_slow")
 		or main.contains("\"slow\""), "no beam slow")
 	check("impact scale hook present",
