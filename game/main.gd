@@ -3215,6 +3215,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 					_popup(_player.global_position + Vector3(0, 2.6, 0),
 						"WIDOWMAKER" if widowmaker else "RETALIATE", Color(1, 0.85, 0.4))
 					_player.press_attack()
+	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
+		var rate := 0.30 if str(body.get("kind")) == "bat" else 0.15
+		_player_health.health = minf(_max_health, _player_health.health + amount * rate)
+		_health = _player_health.health
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
 		_popup(body.global_position + Vector3(0, 2.4, 0), "SLOWED", Color(0.6, 0.85, 1.0))
@@ -3335,6 +3339,10 @@ func _on_creature_died(creature: Node3D) -> void:
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
+	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
+		_player_health.health = minf(_max_health, _player_health.health + amount)
+		_health = _player_health.health
+		return
 	_health = _player_health.health
 	if bool(hit.get("dodged", false)):
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "DODGE", Color(0.7, 0.95, 1.0))
