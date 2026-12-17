@@ -13,13 +13,20 @@ func _init() -> void:
 	var touch = farm.touch
 	var all: Dictionary = touch.buttons()
 	check(all.size() == 3, "farm cluster three targets")
+	var fired := {}
+	touch.bag_pressed.connect(func() -> void: fired["bag"] = true)
+	touch.crafting_pressed.connect(
+		func() -> void: fired["crafting"] = true)
+	touch.interact_pressed.connect(
+		func() -> void: fired["interact"] = true)
 	for name in all:
 		var d: float = 2.0 * float(all[name][1])
 		check(d >= 44.0, "%s hit diameter %.0f >= 44" % [name, d])
-		# Edge of hit circle actually registers.
+		# Edge registers: signal fires. Bag/crafting panel open
+		# release_all clears the finger, so assert the signal.
 		var edge: Vector2 = all[name][0] + Vector2(float(all[name][1]) - 1.0, 0)
 		touch.press_at(7, edge)
-		check(touch._fingers.get(7, "") == name,
+		check(bool(fired.get(name, false)),
 			"%s edge press registers" % name)
 		touch.lift(7)
 	# Stick zone left half lower area registers move.
