@@ -535,7 +535,7 @@ func _archer_trap() -> void:
 func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
-	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 30.0)
+	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 24.0)
 	_pose("bomb_drop")
 	var pos := _player.global_position
 	var bomb_mesh := MeshInstance3D.new()
@@ -657,6 +657,7 @@ func _class_dash_tech() -> void:
 				foe.set_meta("slow_decay", true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
+		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 2.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
@@ -1617,7 +1618,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _xp_bar:
 		_xp_bar.max_value = 50 * _level
 		_xp_bar.value = _xp
-	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 30.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
+	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0) if _class_id == "monk" else 1.0
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
@@ -1654,6 +1655,9 @@ func _physics_process(delta: float) -> void:
 		_tick_meat_hot(delta)
 
 func _process(delta: float) -> void:
+	if _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
+		_player.velocity.x *= 1.30
+		_player.velocity.z *= 1.30
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -2737,7 +2741,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
 	_player.speed_mult = (1.26 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.05 if _class_id == "archer" else 0.70 if _class_id == "bomber" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "bomber" else 1.0) \
+	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 8.0 if _class_id == "bomber" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
 		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	var crit := CritTable.row("player", _class_id,
