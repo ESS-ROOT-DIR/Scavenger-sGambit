@@ -136,7 +136,7 @@ func _auto_assign() -> void:
 				if wid == "fists":
 					continue # inherent, no icon
 				if not _slots.has(wid):
-					_place_first_free(wid, 0)
+					_place_first_free(wid, 0, 3) # slot4 armor
 
 func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
 	for i in range(from_index, to_index):

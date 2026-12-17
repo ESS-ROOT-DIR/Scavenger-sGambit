@@ -2172,6 +2172,8 @@ func _toggle_craft_panel() -> void:
 				if _bag.count(id) < int(armor_costs[armor_id][id]): return
 			for id in armor_costs[armor_id]: _bag.remove(id, int(armor_costs[armor_id][id]))
 			set_meta("armor_step", armor_step + 1)
+			set_meta("armor_id", armor_id)
+			if _hotbar: _hotbar.set_slot(3, armor_id)
 			_player_health.armor = armor_flat[armor_id]
 			_toggle_craft_panel(); _toggle_craft_panel())
 	if _class_id == "bomber":
