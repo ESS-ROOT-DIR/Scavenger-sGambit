@@ -126,6 +126,11 @@ var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
 var decor_refs: Dictionary = {}
 var _decor_season := ""
+var _sun: DirectionalLight3D
+var _env_res: Environment
+var _rain_fx: GPUParticles3D
+var _lightning_flash := 0.0
+var _lightning_next := 4.0
 var _gift_note := ""
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -261,6 +266,7 @@ func _apply_weather_to_plots() -> void:
 
 func _build_sky(hour: float) -> void:
 	var sun := DirectionalLight3D.new()
+	_sun = sun
 	sun.rotation_degrees = Vector3(FarmWeather.sun_pitch(hour), -30, 0)
 	sun.light_energy = FarmWeather.sun_energy(weather, phase)
 	sun.shadow_enabled = true
@@ -271,9 +277,58 @@ func _build_sky(hour: float) -> void:
 	e.background_color = FarmWeather.sky_color(weather, phase)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.62, 0.75)
-	e.ambient_light_energy = 0.55 if phase == "night" else 0.35
+	# Micheal: night 1am way too bright. Proper darkness,
+	# barely see besides flickering lights, still playable.
+	e.ambient_light_energy = 0.12 if phase == "night" else 0.35
+	_env_res = e
 	env.environment = e
 	add_child(env)
+	_build_rain_fx()
+
+## Rain visible falling day/night (Micheal): particle sheet over
+## the farm, emitting only while raining or storming.
+func _build_rain_fx() -> void:
+	_rain_fx = GPUParticles3D.new()
+	_rain_fx.amount = 900
+	_rain_fx.lifetime = 0.7
+	_rain_fx.position = Vector3(0, 14, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(28, 1, 28)
+	pm.direction = Vector3(0.12, -1, 0)
+	pm.initial_velocity_min = 16.0
+	pm.initial_velocity_max = 22.0
+	pm.gravity = Vector3.ZERO
+	_rain_fx.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.02, 0.4)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = mat
+	_rain_fx.draw_pass_1 = quad
+	_rain_fx.emitting = weather in ["rain", "storm"]
+	add_child(_rain_fx)
+
+## Per-frame sky fx: night ambient stays low, rain sheet follows
+## weather, storm lightning bright flash with fast decay.
+func _sky_fx(delta: float) -> void:
+	if _rain_fx:
+		_rain_fx.emitting = weather in ["rain", "storm"]
+	if weather == "storm":
+		_lightning_next -= delta
+		if _lightning_next <= 0.0:
+			_lightning_flash = 1.0
+			_lightning_next = randf_range(3.0, 9.0)
+	_lightning_flash = maxf(0.0, _lightning_flash - delta * 6.0)
+	if _env_res:
+		var base := 0.12 if phase == "night" else 0.35
+		_env_res.ambient_light_energy = base + _lightning_flash * 1.6
+	if _sun:
+		_sun.light_energy = FarmWeather.sun_energy(weather, phase) \
+			+ _lightning_flash * 2.5
 
 # --- world ---------------------------------------------------------
 
@@ -1285,6 +1340,7 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_sky_fx(delta)
 	# Calendar ticks each real minute; phase icon follows the sky.
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
