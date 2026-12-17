@@ -13,5 +13,5 @@ reach = 3.0
 speed = 30.0
 drop = 0.0
 back_attack_mult = 2.0
-arc_degrees = 160.0
+arc_degrees = 180.0
 knockback = 6.0

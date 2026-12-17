@@ -12,3 +12,4 @@ cooldown = 0.5
 reach = 2.5
 knockback = 2.0
 back_attack_mult = 2.0
+arc_degrees = 180.0

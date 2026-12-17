@@ -153,7 +153,7 @@ func take_hit(hit: Dictionary) -> float:
 				back_bonus = float(fa.get("back_attack_bonus"))
 			amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
 			hit["back"] = true
-	if weapon != null and str(weapon.get("title")).to_lower() == "blowgun":
+	if weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
 			se = load("res://addons/status_effects/status_effects.gd").new()

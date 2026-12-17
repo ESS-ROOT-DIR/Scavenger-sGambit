@@ -13,3 +13,4 @@ reach = 2.5
 knockback = 3.0
 back_attack_mult = 2.0
 preferred = true
+arc_degrees = 180.0
