@@ -1369,7 +1369,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 				_meta.earn_gold(RunEconomy.GOLD_ORE_INSTANT_COINS)
 				_stats["gold"] += RunEconomy.GOLD_ORE_INSTANT_COINS
 			else:
-				bag.add(node.item, int(node.get_meta("tier", 1)))
+				bag.add(node.item, int(node.get_meta("tier", 1)) + (1 if node.kind == "herb" else 0))
 			if from == _player:
 				_stats["farmed"] += 1
 				if node.kind == "herb":
@@ -2913,7 +2913,9 @@ func _auto_farm() -> void:
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
-	if str(tool.title) == "Fists" and _class_id != "monk" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
+	if node.kind == "herb":
+		tool = _abilities.weapons[0] # quick hand cut, any class
+	elif str(tool.title) == "Fists" and _class_id != "monk" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
 		return # fists only pine and stone
 	if _class_id == "monk":
 		# Fists of Fury: fists count as tool and weapon.
@@ -2925,7 +2927,7 @@ func _auto_farm() -> void:
 		_equipped = tool
 		_refresh_player_weapon()
 		_refresh_hotbar()
-	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
+	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
 	_player_attacker.weapon = tool
 	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
 	var dir: Vector3 = node.global_position - _player.global_position
