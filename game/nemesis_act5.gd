@@ -49,3 +49,9 @@ static func resolve_death(state: Dictionary) -> Dictionary:
 
 static func strength_mult() -> float:
 	return 1.5
+
+static func aggression_reduction(disposition: String) -> float:
+	match disposition:
+		"friend": return 0.30
+		"neutral": return 0.15
+		_: return 0.05
