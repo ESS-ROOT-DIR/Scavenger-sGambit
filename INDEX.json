@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 828,
+ "file_count": 830,
  "files": [
   {
    "path": "INDEX.json",
@@ -6666,8 +6666,8 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 69,
-   "bytes": 2800,
+   "lines": 74,
+   "bytes": 2988,
    "functions": [
     {
      "name": "_ready",
@@ -6683,6 +6683,7 @@
    ],
    "exports": [],
    "refs": [
+    "res://assets/audio/SG_Main.mp3",
     "res://assets/title_art.png",
     "res://game/meta.gd",
     "res://game/prestige.gd",
@@ -7023,7 +7024,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4583,
-   "bytes": 193824,
+   "bytes": 193908,
    "functions": [
     {
      "name": "_notification",
@@ -10995,8 +10996,8 @@
   {
    "path": "game/title.gd",
    "kind": "gd",
-   "lines": 70,
-   "bytes": 2656,
+   "lines": 75,
+   "bytes": 2844,
    "functions": [
     {
      "name": "_ready",
@@ -11005,7 +11006,7 @@
     },
     {
      "name": "_confirm_new_game",
-     "line": 36,
+     "line": 41,
      "args": ""
     }
    ],
@@ -11015,6 +11016,7 @@
    ],
    "exports": [],
    "refs": [
+    "res://assets/audio/SG_Home.mp3",
     "res://assets/title_art.png",
     "res://game/meta.gd"
    ],
@@ -21743,6 +21745,30 @@
    "doc": "Batch 58 audit: Atlas animation/impact truth. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch58.gd"
   },
   {
+   "path": "tests/test_animation_batch59.gd",
+   "kind": "gd",
+   "lines": 31,
+   "bytes": 1239,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Batch 59 audit: Merlin beam animation/impact truth. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch59.gd"
+  },
+  {
    "path": "tests/test_animation_batch6.gd",
    "kind": "gd",
    "lines": 76,
@@ -26924,6 +26950,30 @@
    ],
    "extends": "SceneTree",
    "doc": "Meta state umbrella pins, standalone. Run: godot --headless -s tests/test_meta_state.gd"
+  },
+  {
+   "path": "tests/test_music_wiring_truth.gd",
+   "kind": "gd",
+   "lines": 18,
+   "bytes": 998,
+   "functions": [
+    {
+     "name": "check",
+     "line": 4,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 7,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Music wiring truth, standalone."
   },
   {
    "path": "tests/test_nemesis_act5.gd",
