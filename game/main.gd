@@ -2763,7 +2763,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
-	_player.float_mult = 0.12 if _class_id in ["archer", "healer"] else 0.25
+	_player.float_mult = 0.12 if _class_id in ["archer", "healer"] else 0.5 if _class_id == "shield" else 0.25
 	_player.jump_speed_mult = 1.414 if _class_id in ["healer", "shield"] else 1.0
 	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
 	_player.dash_time_mult = 2.0 if _class_id in ["monk", "archer"] else 1.0
