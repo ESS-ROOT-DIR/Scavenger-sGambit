@@ -27,6 +27,7 @@ const PUN := {
 	"Orin": ["Our friendship is Orin-credible.", "I have taken a real shine to your farm."],
 }
 
+const THANKS := ["Thanks for watching my back.", "You saved me. I owe you one."]
 static func unread_count(mail: Array) -> int:
 	var n := 0
 	for m in mail:
