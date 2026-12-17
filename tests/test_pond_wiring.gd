@@ -112,8 +112,8 @@ func _run() -> void:
 		and (a1 - a0) > (a2 - a1) and (a2 - a1) > (a3 - a2)
 		and (a3 - a2) > (a4 - a3) and a4 > 1.4,
 		[a0, a1, a2, a3, a4])
-	check("fish shadow is silhouette body+tail+dorsal not circle",
-		farm.fish_shadow.get_child_count() >= 4,
+	check("fish shadow is silhouette body+single-tail+dorsal not circle",
+		farm.fish_shadow.get_child_count() == 3,
 		farm.fish_shadow.get_child_count())
 	check("pole fight graded easy stands hard stays horizontal",
 		FarmScript.pole_angle(0.5, 0.0) > FarmScript.pole_angle(0.5, 0.5)

@@ -709,7 +709,7 @@ func _build_ui() -> void:
 	# struggles, expanding ripples, a real line rod-tip to bobber,
 	# and a catch celebration label.
 	# Fish-shaped silhouette hunting the bobber: flattened body,
-	# forked tail fin, dorsal ridge. Not a circle.
+	# single tail, dorsal ridge. Not a circle.
 	fish_shadow = Node3D.new()
 	var shadow_mat := StandardMaterial3D.new()
 	shadow_mat.albedo_color = Color(0.03, 0.10, 0.20, 0.62)
@@ -723,16 +723,21 @@ func _build_ui() -> void:
 	body.material_override = shadow_mat
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fish_shadow.add_child(body)
-	for side in [-1.0, 1.0]:
-		var tail := MeshInstance3D.new()
-		var tail_mesh := PrismMesh.new()
-		tail_mesh.size = Vector3(0.30, 0.05, 0.38)
-		tail.mesh = tail_mesh
-		tail.position = Vector3(side * 0.16, 0, -0.52)
-		tail.rotation.y = side * 0.65
-		tail.material_override = shadow_mat
-		tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fish_shadow.add_child(tail)
+	# Single tail, Jesus-fish silhouette: one flat triangle
+	# behind the body, no fork, no pectoral fins.
+	var tail := MeshInstance3D.new()
+	var tail_mesh := CylinderMesh.new()
+	tail_mesh.top_radius = 0.0
+	tail_mesh.bottom_radius = 0.24
+	tail_mesh.height = 0.48
+	tail_mesh.radial_segments = 12
+	tail.mesh = tail_mesh
+	tail.position = Vector3(0, 0, -0.58)
+	tail.rotation.x = -PI / 2.0 ## point back, base flares rear
+	tail.scale = Vector3(1.0, 1.0, 0.18)
+	tail.material_override = shadow_mat
+	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fish_shadow.add_child(tail)
 	var dorsal := MeshInstance3D.new()
 	var dorsal_mesh := PrismMesh.new()
 	dorsal_mesh.size = Vector3(0.05, 0.05, 0.42)
