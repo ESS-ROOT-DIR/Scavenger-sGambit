@@ -3110,7 +3110,7 @@ func _try_attack() -> void:
 				best_dot = fwd.dot(to_foe.normalized())
 				best_foe = foe
 		for creature in _creatures:
-			if is_instance_valid(creature) and creature.kind == "rat":
+			if is_instance_valid(creature) and creature.kind == "beast":
 				var to_rat: Vector3 = creature.global_position - _player.global_position
 				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
 					creature.set_meta("charmed", true)
@@ -3261,6 +3261,12 @@ func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	if body in _creatures and body.kind == "beast" and amount > 0.0:
+		var attacker2: Variant = hit.get("from")
+		if attacker2 != null and is_instance_valid(attacker2) and body.brain:
+			body.brain.enabled = true
+			body.brain._cached_foe = attacker2
+			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
 	# Auto-retaliate: melee in hand, facing the attacker, in range.
 	if body == _player and _started and not _run_over:
 		var attacker: Variant = hit.get("from")
@@ -4596,7 +4602,7 @@ func _tick_creatures(_delta: float) -> void:
 		if not creature.alive:
 			continue
 		creature.refresh_label()
-		if creature.kind == "rat":
+		if creature.kind == "beast":
 			var cornered: bool = creature.health < creature.max_health * 0.35
 			creature.brain.behaviour = "hunt" if cornered else "flee"
 			creature.attacker.damage_scale = (3.0 if cornered else 1.0) * Meta.enemy_damage_mult(_meta.difficulty)
