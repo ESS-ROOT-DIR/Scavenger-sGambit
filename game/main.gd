@@ -542,6 +542,10 @@ func _on_jump() -> void:
 	elif _class_id == "archer":
 		_archer_trap()
 	else:
+		if _class_id == "shield":
+			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+				return
+			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + 10.0)
 		_monk_uppercut()
 		_player.press_jump()
 
