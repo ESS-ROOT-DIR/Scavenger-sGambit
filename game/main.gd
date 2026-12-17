@@ -440,7 +440,9 @@ func _ready() -> void:
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(func() -> void:
-		if _class_id == "bomber":
+		if _class_id == "mage":
+			_mage_frost_nova()
+		elif _class_id == "bomber":
 			_bomber_big_bomb()
 		elif _class_id == "archer":
 			_archer_trap()
@@ -531,6 +533,19 @@ func _archer_trap() -> void:
 	_class_zones.append({"pos": _player.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": float(row[0]), "slow_time": float(row[1])})
 	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
 	_popup(_player.global_position + Vector3(0, 2.6, 0), "TRAP", Color(0.8, 0.6, 0.3))
+
+func _mage_frost_nova() -> void:
+	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+		return
+	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + 20.0)
+	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
+	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
+	_popup(_player.global_position + Vector3(0, 2.6, 0), "FROST NOVA", Color(0.6, 0.9, 1.0))
+	for foe in _foe_candidates(_player):
+		if foe.global_position.distance_to(_player.global_position) < 4.0:
+			foe.set_meta("slow_left", 3.0)
+			foe.set_meta("slow_amount", 1.0)
+			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
 func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
