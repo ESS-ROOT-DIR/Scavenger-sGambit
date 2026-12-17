@@ -3418,6 +3418,9 @@ func _on_rival_died(rival: Node3D) -> void:
 		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
 		set_meta("nemesis_offer", nemesis_offer)
 		_show_toast("Extract or Face Nemesis")
+		_open_panel("Nemesis", "nemesis_choice")
+		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", "extract"); _show_toast("Extracted"))
+		_panel_button("Face Nemesis", true, func() -> void: set_meta("nemesis_choice", "face_nemesis"); _show_toast("Face Nemesis"))
 	_disable_body(rival)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
