@@ -162,6 +162,7 @@ func _ready() -> void:
 		"bait_stock": meta.bait_stock, "fish_log": meta.fish_log})
 	gear_ui = FishingSelection.new(pond, meta.fishing_shop)
 	pond.rod_id = FishingEpic.best_rod(meta.has_epic_rod, meta.has_heartwood_rod, pond.rod_id)
+	pond.rare_fish = bool(FarmWeather.effects(weather, phase).rare_fish)
 	meta.save_meta()
 	_build_sky(hour)
 	_build_world()

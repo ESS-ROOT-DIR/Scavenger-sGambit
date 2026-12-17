@@ -33,6 +33,7 @@ var session
 var bait_stock
 var fish_log
 var rod_id := "twig"
+var rare_fish := false
 var selected_bait := "worm"
 var _rng: RandomNumberGenerator
 var _bait_charged := false ## one bait charge per cast, hard cap
@@ -213,6 +214,8 @@ func _repick_for_lure(outcome: Dictionary) -> void:
 			session.phase, session.quality)
 		if fish_id == "ember_koi" and pity_active():
 			w *= Session.PITY_MULT
+		if rare_fish and int(Fishing.FISH[fish_id]["rarity"]) >= 1:
+			w *= 2.0
 		weights[fish_id] = w
 		total += w
 	if total <= 0.0:
