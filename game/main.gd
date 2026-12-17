@@ -701,7 +701,7 @@ func _class_dash_tech() -> void:
 			if to_foe.length() < 4.5:
 				foe.velocity += to_foe.normalized() * 12.0
 	elif _class_id == "phantom":
-		_phantom_veil = 8.0
+		_phantom_veil = 9999.0
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "VANISH", Color(0.65, 0.7, 1.0))
@@ -1900,7 +1900,7 @@ func _process(delta: float) -> void:
 		# camera every frame and the spin fights itself.
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 12.0, 1.0))
 	_player.move_yaw = _cam_yaw
-	_player_health.invulnerable = _player.dashing or _dev_mode or _phantom_veil > 0.0
+	_player_health.invulnerable = _player.dashing or _dev_mode
 	if _started and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
