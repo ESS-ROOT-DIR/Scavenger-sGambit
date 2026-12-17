@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bp062hc1l761j"
-path="res://.godot/imported/ironwood_bow.png-c72f8d2912d094d4842086055f1a8083.ctex"
+uid="uid://b22mrmg0r05jl"
+path="res://.godot/imported/ironwood_bow.png-b385d039b2128405c7f1cf4879c313a1.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/ironwood_bow.png"
-dest_files=["res://.godot/imported/ironwood_bow.png-c72f8d2912d094d4842086055f1a8083.ctex"]
+dest_files=["res://.godot/imported/ironwood_bow.png-b385d039b2128405c7f1cf4879c313a1.ctex"]
 
 [params]
 
