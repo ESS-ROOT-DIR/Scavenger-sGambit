@@ -630,7 +630,7 @@ func _on_dash() -> void:
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROUNDHOUSE", Color(1.0, 0.7, 0.3))
 	if _effect("dash_nova") > 0.0:
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 5.0:
+			if foe.global_position.distance_to(_player.global_position) < 7.5:
 				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
