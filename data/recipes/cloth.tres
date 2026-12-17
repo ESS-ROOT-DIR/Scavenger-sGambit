@@ -7,6 +7,6 @@
 script = ExtResource("s")
 id = "cloth"
 title = "Cloth"
-inputs = {"herb": 5}
+inputs = {"herb": 2}
 output = ExtResource("cloth")
 output_amount = 1

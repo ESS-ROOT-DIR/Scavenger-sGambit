@@ -2165,7 +2165,7 @@ func _toggle_craft_panel() -> void:
 	var armor_line: Array = armor_lines.get(_class_id, [])
 	if armor_step < armor_line.size():
 		var armor_id: String = armor_line[armor_step]
-		var armor_costs := {"cloth_armor": {"cloth": 2}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
+		var armor_costs := {"cloth_armor": {"cloth": 3}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
 		var armor_flat := {"cloth_armor": 1.0, "leather_armor": 2.0, "iron_armor": 4.0, "mithril_armor": 7.0}
 		_panel_button("%s%s" % [armor_id.replace("_", " ").capitalize(), " (consumes previous)" if armor_step > 0 else ""], true, func() -> void:
 			for id in armor_costs[armor_id]:
