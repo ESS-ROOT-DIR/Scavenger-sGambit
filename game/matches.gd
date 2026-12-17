@@ -32,6 +32,11 @@ func _btn(text: String, gold: bool = false) -> Button:
 	return b
 
 func _ready() -> void:
+	var music := AudioStreamPlayer.new()
+	add_child(music)
+	if ResourceLoader.exists("res://assets/audio/SG_Wait.mp3"):
+		music.stream = load("res://assets/audio/SG_Wait.mp3")
+		music.play()
 	_meta = Meta.new()
 	_meta.load_meta()
 	_seed = randi_range(100000, 999999)
