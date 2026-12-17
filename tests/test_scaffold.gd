@@ -50,6 +50,8 @@ func _init() -> void:
 	_test_textures()
 	await _test_touch_controls()
 	await _test_main_scene()
+	check("armor slot4 lines exist", load("res://game/class_weapons.gd").ARMOR_LINES.size() == 9)
+	check("cloth armor recipe herb6", load("res://game/class_weapons.gd").ARMOR_RECIPES["cloth_armor"]["herb"] == 6)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 

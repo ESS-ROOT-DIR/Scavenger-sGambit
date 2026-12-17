@@ -28235,8 +28235,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1580,
-   "bytes": 70689,
+   "lines": 1582,
+   "bytes": 70898,
    "functions": [
     {
      "name": "check",
@@ -28250,133 +28250,133 @@
     },
     {
      "name": "_test_run_config",
-     "line": 56,
+     "line": 58,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 74,
+     "line": 76,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 87,
+     "line": 89,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 100,
+     "line": 102,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 117,
+     "line": 119,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 131,
+     "line": 133,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 336,
+     "line": 338,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 433,
+     "line": 435,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 440,
+     "line": 442,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 460,
+     "line": 462,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 586,
+     "line": 588,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 595,
+     "line": 597,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 623,
+     "line": 625,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1084,
+     "line": 1086,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1114,
+     "line": 1116,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1186,
+     "line": 1188,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1250,
+     "line": 1252,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1296,
+     "line": 1298,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1319,
+     "line": 1321,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1361,
+     "line": 1363,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1372,
+     "line": 1374,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1381,
+     "line": 1383,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1450,
+     "line": 1452,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1488,
+     "line": 1490,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1524,
+     "line": 1526,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1551,
+     "line": 1553,
      "args": ""
     }
    ],
@@ -28417,6 +28417,7 @@
     "res://data/weapons/axe.tres",
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
+    "res://game/class_weapons.gd",
     "res://game/farm_rules.gd",
     "res://game/farm_visuals.gd",
     "res://game/farm_weather.gd",
