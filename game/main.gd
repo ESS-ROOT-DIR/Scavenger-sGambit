@@ -542,6 +542,18 @@ func _on_jump() -> void:
 		_bomber_big_bomb()
 	elif _class_id == "archer":
 		_archer_trap()
+	elif _class_id == "phantom":
+		if float(get_meta("lilith_blink_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+			return
+		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + 45.0)
+		var nearest: Node3D = null
+		for foe in _foe_candidates(_player):
+			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
+				nearest = foe
+		if nearest != null:
+			_player.global_position = nearest.global_position + Vector3(0, 0.5, 1.5)
+			nearest.set_meta("stun_left", 2.0)
+			_popup(_player.global_position + Vector3(0, 2.6, 0), "BACKSTAB", Color(0.65, 0.7, 1.0))
 	elif _class_id == "starfall":
 		_player.facing_yaw += PI
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
