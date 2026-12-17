@@ -2783,7 +2783,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.armor = _abilities.armor
 	_player_health.dodge_chance = 0.25 if _class_id in ["climber", "phantom"] else 0.0
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
-	var shield_want := _effect("shield")
+	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
+	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
 

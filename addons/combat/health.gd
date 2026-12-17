@@ -34,6 +34,7 @@ var shield := 0.0
 var overheal := 0.0
 var overheal_decay_scale := 1.0
 var shield_max := 0.0
+var shield_refill_delay := 15.0
 var _since_damage := 999.0
 var health := 0.0
 var invulnerable := false
@@ -59,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	_since_damage += delta
 	if overheal > 0.0:
 		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
-	if shield_max > 0.0 and shield < shield_max and _since_damage > 15.0 and health > 0.0:
+	if shield_max > 0.0 and shield < shield_max and _since_damage > shield_refill_delay and health > 0.0:
 		shield = minf(shield + 2.0 * delta, shield_max)
 
 ## hit = { damage, kind, mode, direction, knockback }

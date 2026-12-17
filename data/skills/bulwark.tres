@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "bulwark"
 title = "Bulwark"
-description = "Gain a 30 HP shield bubble. It soaks damage before health and refills after 15 s without taking damage."
+description = "Gain a 50 HP shield bubble. It soaks damage before health and refills after 10 s without taking damage."
 cost = 1
 prereqs = ["vitality"]
-effects = {"shield": 30.0}
+effects = {"shield": 50.0}
