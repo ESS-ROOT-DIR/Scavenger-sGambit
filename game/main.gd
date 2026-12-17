@@ -3099,7 +3099,9 @@ func _try_attack() -> void:
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
 	if _player_attacker.attack(_player_aim(weapon, forward)) and _sound:
-		_sound.play("shoot" if str(weapon.mode) == "projectile" else "swing")
+		_sound.play("firecracker_fuse" if str(weapon.title) == "Firecracker" else "bomb_fuse" if str(weapon.title) in ["Iron Bomb", "Cluster Bomb"] else "rocket_whoosh" if str(weapon.title) == "Mithril Rocket" else "shoot" if str(weapon.mode) == "projectile" else "swing")
+	if str(weapon.title) in ["Firecracker", "Iron Bomb", "Cluster Bomb", "Mithril Rocket"]:
+		_pose("bomb_drop", 0.35)
 	_player.press_attack()
 
 ## Player aim: nearest enemy inside a forward cone, else camera

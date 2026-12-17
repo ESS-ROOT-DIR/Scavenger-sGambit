@@ -33,10 +33,14 @@ var _pulse := 0.0
 ## Crossbow, none of which exist, so everything was a tracer box.
 static func visual_kind(title: String) -> String:
 	match title:
+		"Firecracker": return "firecracker"
+		"Iron Bomb", "Cluster Bomb": return "bomb"
+		"Mithril Rocket": return "rocket"
 		"Arc Staff": return "arc_orb"
-		"Chakram": return "chakram"
+		"Wooden Staff", "Heartwood Staff", "Acolyte Staff", "Ironwood Staff": return "staff_bolt"
+		"Chakram", "Stone Chakram", "Iron Chakram", "Mithril Chakram": return "chakram"
 		"Repeater Crossbow": return "bolt"
-		"Bow", "Shortbow": return "arrow"
+		"Bow", "Shortbow", "Ironwood Bow": return "arrow"
 		"Turret": return "shell"
 		"Sling": return "stone"
 		"Blowgun": return "dart"
@@ -45,6 +49,10 @@ static func visual_kind(title: String) -> String:
 
 static func trail_color(kind: String) -> Color:
 	match kind:
+		"firecracker": return Color(1.0, 0.25, 0.15)
+		"bomb": return Color(1.0, 0.65, 0.20)
+		"rocket": return Color(1.0, 0.45, 0.10)
+		"staff_bolt": return Color(0.45, 0.85, 0.55)
 		"arc_orb": return Color(0.7, 0.45, 1.0)
 		"chakram": return Color(0.85, 0.9, 1.0)
 		"bolt", "arrow", "dart": return Color(1.0, 0.9, 0.6)
@@ -86,6 +94,19 @@ func _ready() -> void:
 	var title := str(_weapon.get("title")) if _weapon != null else ""
 	_visual_kind = visual_kind(title)
 	match _visual_kind:
+		"firecracker":
+			_part(_box(Vector3(0.14, 0.14, 0.42)), Color(0.85, 0.12, 0.10))
+			_part(_ball(0.09), Color(1.0, 0.75, 0.25), Vector3(0, 0, 0.28))
+		"bomb":
+			_part(_ball(0.22), Color(0.08, 0.08, 0.12))
+			_part(_box(Vector3(0.05, 0.22, 0.05)), Color(0.55, 0.38, 0.20), Vector3(0, 0.26, 0))
+			_part(_ball(0.07), Color(1.0, 0.75, 0.25), Vector3(0, 0.40, 0))
+		"rocket":
+			_part(_box(Vector3(0.20, 0.20, 0.62)), Color(0.75, 0.78, 0.85))
+			_part(_ball(0.16), Color(0.85, 0.20, 0.15), Vector3(0, 0, -0.36))
+			_part(_ball(0.20), Color(1.0, 0.50, 0.10), Vector3(0, 0, 0.42))
+		"staff_bolt":
+			_spin_node = _part(_ball(0.14), Color(0.45, 0.85, 0.55))
 		"arc_orb":
 			_spin_node = _part(_ball(0.15), Color(0.7, 0.45, 1.0))
 			_part(_ball(0.08), Color(1, 1, 1))

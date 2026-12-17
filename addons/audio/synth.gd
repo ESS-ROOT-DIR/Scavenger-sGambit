@@ -79,6 +79,16 @@ static func preset(id: String) -> AudioStreamWAV:
 			return make({"wave": "square", "freq": 1000.0, "duration": 0.05, "volume": 0.3})
 		"shoot":
 			return make({"wave": "square", "freq": 900.0, "slide": 300.0, "duration": 0.1, "volume": 0.4})
+		"firecracker_fuse":
+			return make({"wave": "noise", "freq": 2400.0, "slide": 1800.0, "duration": 0.22, "volume": 0.35})
+		"firecracker_pop":
+			return make({"wave": "noise", "freq": 700.0, "slide": 120.0, "duration": 0.16, "volume": 0.65})
+		"bomb_fuse":
+			return make({"wave": "noise", "freq": 1600.0, "slide": 900.0, "duration": 0.45, "volume": 0.4})
+		"bomb_boom":
+			return make({"wave": "noise", "freq": 80.0, "slide": 28.0, "duration": 0.75, "volume": 0.9})
+		"rocket_whoosh":
+			return make({"wave": "saw", "freq": 220.0, "slide": 880.0, "duration": 0.45, "volume": 0.5})
 		"explode":
 			return make({"wave": "noise", "freq": 120.0, "slide": 40.0, "duration": 0.4, "volume": 0.7})
 		"jump":
