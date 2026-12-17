@@ -265,20 +265,13 @@ func _show_classes(endless: bool) -> void:
 		if not owned:
 			_add_lock(b)
 		if bool(row.get("can_unlock", false)):
-			var smoke := CPUParticles2D.new()
+			var smoke := ColorRect.new()
 			smoke.name = "AffordableSmoke"
-			smoke.amount = 48
-			smoke.lifetime = 1.6
-			smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-			smoke.emission_rect_extents = Vector2(160, 28)
-			smoke.direction = Vector2(0, -1)
-			smoke.spread = 180.0
-			smoke.initial_velocity_min = 12.0
-			smoke.initial_velocity_max = 36.0
-			smoke.scale_amount_min = 3.0
-			smoke.scale_amount_max = 7.0
-			smoke.color = Color(0.72, 0.4, 1.0, 0.75)
-			smoke.position = Vector2(160, 28)
+			smoke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			smoke.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://assets/shaders/affordable_smoke.gdshader")
+			smoke.material = mat
 			b.add_child(smoke)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
