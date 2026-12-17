@@ -319,5 +319,13 @@ func _init() -> void:
 		rare_hits.storm > rare_hits.clear * 13 / 10
 		and adapter_src.contains("session.rare_mult = 2.0"),
 		rare_hits)
+	var m4 = Meta.new()
+	m4.add_fish("nightmare_pike")
+	m4.add_fish("catfish")
+	check("tier4 catch stocks, take order, meal value path",
+		int(m4.fish_stock.nightmare_pike) == 1
+		and m4.take_fish() == "catfish"
+		and m4.take_fish() == "nightmare_pike"
+		and FishLog.meal_value("nightmare_pike") == 4)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

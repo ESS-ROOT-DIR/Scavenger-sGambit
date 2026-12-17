@@ -1,6 +1,7 @@
 extends SceneTree
 const FarmWeather := preload("res://game/farm_weather.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
+const Pests := preload("res://game/farm_pests.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 var fails := 0
 func check(name: String, ok: bool) -> void:
@@ -62,5 +63,10 @@ func _init() -> void:
 	check("rain20+fert20 stack", absf(PlotStages.clock_progress(fp, 1000000) - 0.4) < 0.001)
 	var up := {"state": "half", "half_at": 1000000, "rain_bonus": 0.2}
 	check("unfertilized control 20", absf(PlotStages.clock_progress(up, 1000000) - 0.2) < 0.001)
+	check("pest-free control remedy", Pests.remedy_outcome({}, "hoe")["cleared"] == true)
+	var ev := {"kind": "aphids", "severity": 2, "remedy": "hoe"}
+	check("right remedy clears pest", Pests.remedy_outcome(ev, "hoe")["cleared"] == true)
+	check("ignored severity climbs", Pests.severity_after(ev, 4) == 3)
+	check("summer risk beats winter", Pests.risk("summer", "rain", "day") > Pests.risk("winter", "clear", "day"))
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

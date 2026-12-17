@@ -68,5 +68,19 @@ func _init() -> void:
 	check("reset clean + ESDF", b2.validate().is_empty()
 		and b2.key("move_up") == KEY_E)
 
+	# No double-speed: diagonal/both-held vector capped.
+	var diag := Vector2(1, 1).limit_length(1.0)
+	check("diagonal capped at 1", is_equal_approx(diag.length(), 1.0))
+	var src := FileAccess.get_file_as_string("res://game/main.gd")
+	check("main limit_length on move input",
+		src.contains("input.limit_length(1.0)"))
+	# Unbound-key positive control: Z bound to nothing.
+	var bound_z := false
+	for action in InputMap.get_actions():
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventKey and ev.physical_keycode == KEY_Z:
+				bound_z = true
+	check("unbound Z drives nothing", not bound_z)
+
 	print("test_esdf_fallback: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

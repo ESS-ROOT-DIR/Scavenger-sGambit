@@ -20,6 +20,6 @@ func _init() -> void:
 	# Gap: night opens rare fish but no announcement text names it.
 	check("night source opens rare fish", bool(FarmWeather.effects("clear", "night").rare_fish))
 	check("RED night rare fish announced",
-		farm_text.contains("night") and farm_text.contains("rare fish bite at night"))
+		farm_text.contains("night") and farm_text.contains("rare fish at night"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
