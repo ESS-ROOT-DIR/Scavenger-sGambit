@@ -542,6 +542,11 @@ func _on_jump() -> void:
 		_bomber_big_bomb()
 	elif _class_id == "archer":
 		_archer_trap()
+	elif _class_id == "starfall":
+		_player.facing_yaw += PI
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "LIGHT CONE", Color(1.0, 0.9, 0.4))
+		_player.press_jump()
 	else:
 		if _class_id == "shield":
 			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
