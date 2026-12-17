@@ -3415,6 +3415,9 @@ func _on_rival_died(rival: Node3D) -> void:
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	if act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
+		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
+		set_meta("nemesis_offer", nemesis_offer)
+		_show_toast("Extract or Face Nemesis")
 	_disable_body(rival)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
