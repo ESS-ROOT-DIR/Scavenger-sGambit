@@ -7001,7 +7001,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4565,
-   "bytes": 192881,
+   "bytes": 192855,
    "functions": [
     {
      "name": "_notification",
@@ -15341,7 +15341,7 @@
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
    "lines": 479,
-   "bytes": 16838,
+   "bytes": 16877,
    "functions": [
     {
      "name": "_ready",
@@ -26195,8 +26195,8 @@
   {
    "path": "tests/test_hotbar_slot4.gd",
    "kind": "gd",
-   "lines": 37,
-   "bytes": 1483,
+   "lines": 38,
+   "bytes": 1534,
    "functions": [
     {
      "name": "check",

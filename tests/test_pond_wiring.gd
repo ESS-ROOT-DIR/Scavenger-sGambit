@@ -42,7 +42,7 @@ func _run() -> void:
 	check("dock zero bait refuses, bait stays zero",
 		farm.pond.state() == "idle"
 		and farm.pond.bait_count("worm") == 0
-		and farm.status.text.contains("No bait"), farm.status.text)
+		and farm.hud_prompt.text == "", farm.pond.state())
 
 	# Positive control: dock cast runs the real minigame.
 	farm.pond.bait_stock.apply_parsed({"stock": {"worm": 5}})
@@ -133,5 +133,9 @@ func _run() -> void:
 		FarmScript.haptic_pulse(90).x > FarmScript.haptic_pulse(50).x
 		and FarmScript.haptic_pulse(50).x > FarmScript.haptic_pulse(20).x
 		and FarmScript.haptic_pulse(90).y < FarmScript.haptic_pulse(20).y)
+	var farm_src := FileAccess.get_file_as_string("res://game/farm.gd")
+	check("no fishing texts bobber and fight bar only",
+		not farm_src.contains("BITE !! TAP")
+		and farm_src.contains('hud_prompt.text = ""'))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

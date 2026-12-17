@@ -1588,7 +1588,7 @@ func _process(delta: float) -> void:
 				ring.visible = false
 			if reel_bar:
 				reel_bar.visible = false
-			_say("Reeled in. Walked away from the dock.")
+			pass ## no fishing text
 		else:
 			pond.set_holding(touch != null and touch.interact_held)
 			_apply_pond(pond.tick(delta * 1000.0))
@@ -1985,10 +1985,7 @@ func _apply_pond(outcome: Dictionary) -> void:
 		return
 	var event := str(outcome.get("event", ""))
 	if event == "caught":
-		_catch_t = 2.5
-		if catch_label:
-			catch_label.text = str(outcome.get("message", "Caught!"))
-			catch_label.visible = true
+		_catch_t = 0.0 ## no caught text; bobber/bar only
 		meta.add_fish(str(outcome.get("fish_id", "")))
 		meta.embers += int(outcome.get("embers_gained", 0))
 	if bool(outcome.get("bait_spent", false)):
@@ -1998,30 +1995,14 @@ func _apply_pond(outcome: Dictionary) -> void:
 	meta.bait_stock = saved["bait_stock"]
 	meta.fish_log = saved["fish_log"]
 	meta.bait = pond.bait_count("worm")
-	var msg := str(outcome.get("message", ""))
-	if msg != "":
-		_say(msg)
+	# No fishing texts: bobber bobs and fight bar speak.
 	meta.save_meta()
 	_refresh_hud()
 
 func _refresh_pond_prompt() -> void:
-	if hud_prompt == null or pond == null or layout.is_empty():
-		return
-	if pond.state() == "bite" and hud_prompt:
-		hud_prompt.text = "!! BITE !! TAP ACTION !!"
-		hud_prompt.add_theme_color_override("font_color",
-			Color(1.0, 0.85, 0.2) if int(_t * 6.0) % 2 == 0
-			else Color(1.0, 0.2, 0.15))
-		hud_prompt.add_theme_font_size_override("font_size", 36)
-		return
+	# No fishing texts (waiting/caught/use): bobber + bar only.
 	if hud_prompt:
-		hud_prompt.add_theme_font_size_override("font_size", 24)
-	var hud: Dictionary = PondHud.hud_state(
-		PondContext.context_at(player.position, layout),
-		meta.water_can, meta.water_can_capacity(),
-		pond.bait_count(), pond.rod_id, pond.selected_bait,
-		pond.state())
-	hud_prompt.text = str(hud["prompt"])
+		hud_prompt.text = ""
 
 ## Keep meta bait mirrors in step with the pond adapter stock.
 func _sync_bait() -> void:
