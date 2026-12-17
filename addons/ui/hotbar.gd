@@ -405,7 +405,9 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	art.offset_right = -6
 	art.offset_bottom = -6
 	art.setup(item_id, color)
-	art.visible = true
+	# No collage fallback, Micheal: missing icon shows blank.
+	art.visible = false
+	button.icon = null
 	var icon_path := "res://assets/icons/%s.png" % item_id.replace(" ", "_")
 	if ResourceLoader.exists(icon_path):
 		button.icon = load(icon_path)
