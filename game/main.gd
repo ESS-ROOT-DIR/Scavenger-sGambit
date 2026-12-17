@@ -1664,7 +1664,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
-	_touch.cooldowns["skill"] = 1.0 if _skill_ready() else 0.0
+	_touch.cooldowns["skill"] = (0.0 if int(Time.get_ticks_msec() / 300) % 2 == 0 else 1.0) if float(get_meta("skill_flash_until", 0.0)) > Time.get_ticks_msec() / 1000.0 else (1.0 if _skill_ready() else 0.0)
 	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
@@ -2294,7 +2294,17 @@ func _toggle_skill_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Skills  (points: %d) - unbought first" % _skill_tree.points, "skill")
+	_open_panel("Skills  Lv%d  auto-boosts reset each run" % _level, "skill")
+	var AutoLevels := load("res://game/auto_levels.gd")
+	for lv in range(2, 11):
+		var bl := Label.new()
+		bl.text = "%s Lv%d: %s" % ["[owned]" if _level >= lv else "[locked]", lv, AutoLevels.boost(_class_id, lv)]
+		bl.add_theme_font_size_override("font_size", 20)
+		_panel_box.add_child(bl)
+	var rl := Label.new()
+	rl.text = "Relics: %s" % (", ".join(_meta.drafted_relics) if not _meta.drafted_relics.is_empty() else "none yet")
+	rl.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(rl)
 	var skills: Array = _skill_tree.available().filter(func(sk): return SkillMatrix.allowed(_class_id, str(sk.id)))
 	skills.sort_custom(func(a: Resource, b: Resource) -> bool:
 		return not _skill_tree.is_unlocked(a.id) and _skill_tree.is_unlocked(b.id))
@@ -2849,6 +2859,7 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 60, 8.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.3), 3.5)
 		_popup(_player.global_position + Vector3(0, 3.0, 0), "LEVEL %d" % _level, Color(1.0, 0.85, 0.3))
+		set_meta("skill_flash_until", Time.get_ticks_msec() / 1000.0 + 2.4)
 		var lb := LevelupBurst.new()
 		add_child(lb)
 		lb.trigger(_level)
@@ -3572,10 +3583,10 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
 		if is_instance_valid(rival):
-			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 20.0
+			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 2.0
 			var rlevel := int(rival.get_meta("level", 1))
-			while rlevel < 10 and rxp >= 50.0 * rlevel:
-				rxp -= 50.0 * rlevel
+			while rlevel < 10 and rxp >= 20.0 * rlevel:
+				rxp -= 20.0 * rlevel
 				rlevel += 1
 				rival.max_health += 10.0
 				rival.health_node.max_health = rival.max_health

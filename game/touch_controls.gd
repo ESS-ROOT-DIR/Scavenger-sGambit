@@ -94,10 +94,10 @@ const FARM_BUTTONS := {
 }
 const BUTTONS := {
 	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
-	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-110, -110)},
+	"jump": {"label": "Jump", "radius": 48.0, "offset": Vector2(-240, -240)},
 	"dash": {"label": "Dash", "radius": 48.0, "offset": Vector2(-370, -110)},
 	"craft": {"label": "Craft", "radius": 48.0, "offset": Vector2(-110, -240)},
-	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-240, -240)},
+	"skill": {"label": "Skills", "radius": 48.0, "offset": Vector2(-110, -110)},
 }
 
 func _ready() -> void:
