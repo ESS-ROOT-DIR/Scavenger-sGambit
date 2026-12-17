@@ -92,6 +92,7 @@ const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
+const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
@@ -131,6 +132,9 @@ var _env_res: Environment
 var _rain_fx: GPUParticles3D
 var _lightning_flash := 0.0
 var _lightning_next := 4.0
+var _ground_mat: StandardMaterial3D
+var _season_fx: GPUParticles3D
+var _season_fx_kind := ""
 var _gift_note := ""
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -312,6 +316,48 @@ func _build_rain_fx() -> void:
 	_rain_fx.emitting = weather in ["rain", "storm"]
 	add_child(_rain_fx)
 
+## Seasonal visuals: ground tint by season progress, snow/leaves
+## falling particles, sound hook id ready for Micheal mp3s.
+func _apply_season_visuals() -> void:
+	var season := FarmWeather.season_of_day(farm_day)
+	var season_day := posmod(farm_day - FarmWeather.spring_start_day(), 84)
+	if _ground_mat:
+		_ground_mat.albedo_color = SeasonVisuals.ground_tint(season, season_day)
+	var spec := SeasonVisuals.particles_for(season)
+	if str(spec.kind) == _season_fx_kind:
+		return
+	_season_fx_kind = str(spec.kind)
+	if _season_fx:
+		_season_fx.queue_free()
+		_season_fx = null
+	if int(spec.amount) <= 0:
+		return
+	_season_fx = GPUParticles3D.new()
+	_season_fx.amount = int(spec.amount)
+	_season_fx.lifetime = 6.0
+	_season_fx.position = Vector3(0, 12, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(28, 1, 28)
+	pm.direction = Vector3(0.25, -1, 0.1)
+	pm.initial_velocity_min = float(spec.speed) * 0.7
+	pm.initial_velocity_max = float(spec.speed) * 1.3
+	pm.gravity = Vector3.ZERO
+	_season_fx.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * float(spec.size)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = spec.color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = mat
+	_season_fx.draw_pass_1 = quad
+	add_child(_season_fx)
+
+func weather_sound_id() -> String:
+	return SeasonVisuals.sound_id(weather, FarmWeather.season_of_day(farm_day))
+
 ## Per-frame sky fx: night ambient stays low, rain sheet follows
 ## weather, storm lightning bright flash with fast decay.
 func _sky_fx(delta: float) -> void:
@@ -337,6 +383,8 @@ func _build_world() -> void:
 	terrain = layout["terrain"]
 	var ground_mat: StandardMaterial3D = Textures.material("grass", Color.WHITE, 0.32).duplicate()
 	ground_mat.vertex_color_use_as_albedo = true
+	_ground_mat = ground_mat
+	_apply_season_visuals()
 	terrain.build(self, ground_mat)
 	_build_bounds()
 	_build_pond()
@@ -1341,6 +1389,7 @@ func _toggle_test_mode() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_sky_fx(delta)
+	_apply_season_visuals()
 	# Calendar ticks each real minute; phase icon follows the sky.
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
