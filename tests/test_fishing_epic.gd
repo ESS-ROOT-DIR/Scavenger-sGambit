@@ -294,5 +294,10 @@ func _init() -> void:
 		main_src.contains('elif drop != "" and drop != "heartwood_pole":')
 		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok
 		and Epic.heartwood_harvest("heartwood", 0.0, false).ok)
+	check("CAST SET REEL DRAG order in farm label machine",
+		farm_src.contains('"sweeping":\n\t\t\t\treturn "SET"')
+		and farm_src.contains(
+			'return "REEL" if touch != null and touch.interact_held else "DRAG"')
+		and farm_src.contains('if ctx == "dock":\n\t\treturn "CAST"'))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

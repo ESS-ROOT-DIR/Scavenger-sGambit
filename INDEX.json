@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 647,
+ "file_count": 653,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26461,
-   "bytes": 729696
+   "lines": 26524,
+   "bytes": 731121
   },
   {
    "path": "INDEX.md",
@@ -2854,8 +2854,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 2376,
-   "bytes": 90499,
+   "lines": 2375,
+   "bytes": 90440,
    "functions": [
     {
      "name": "tend_seconds",
@@ -3120,30 +3120,30 @@
     },
     {
      "name": "_cleanup_fishing",
-     "line": 2186,
+     "line": 2185,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 2199,
+     "line": 2198,
      "args": ""
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 2252,
+     "line": 2251,
      "args": "st: String",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay."
     },
     {
      "name": "_pond_haptics",
-     "line": 2321,
+     "line": 2320,
      "args": "st: String",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one."
     },
     {
      "name": "_action_label",
-     "line": 2342,
+     "line": 2341,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -3688,8 +3688,8 @@
   {
    "path": "game/farm_pc.gd",
    "kind": "gd",
-   "lines": 500,
-   "bytes": 15554,
+   "lines": 502,
+   "bytes": 15611,
    "functions": [
     {
      "name": "_make_screen_green",
@@ -3732,48 +3732,48 @@
     },
     {
      "name": "_on_boot_finished",
-     "line": 343,
+     "line": 345,
      "args": ""
     },
     {
      "name": "back",
-     "line": 383,
+     "line": 385,
      "args": "",
      "doc": "BACK chain: game -> terminal -> farm."
     },
     {
      "name": "_on_terminal_closed",
-     "line": 402,
+     "line": 404,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 420,
+     "line": 422,
      "args": "_delta: float"
     },
     {
      "name": "_physics_process",
-     "line": 442,
+     "line": 444,
      "args": "delta: float"
     },
     {
      "name": "_merge",
-     "line": 453,
+     "line": 455,
      "args": "a: Dictionary, b: Dictionary"
     },
     {
      "name": "_p2_frame",
-     "line": 466,
+     "line": 468,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 480,
+     "line": 482,
      "args": "event: InputEvent"
     },
     {
      "name": "_ready",
-     "line": 494,
+     "line": 496,
      "args": ""
     }
    ],
@@ -19627,6 +19627,35 @@
    "doc": "Batch 28 pins: level-up burst caller truth, both level sites. No-caller positive control: a site without trigger is caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch28.gd"
   },
   {
+   "path": "tests/test_animation_batch29.gd",
+   "kind": "gd",
+   "lines": 28,
+   "bytes": 1129,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_has_caller",
+     "line": 13,
+     "args": "text: String, needle: String"
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Batch 29 pins: cartridge boot/DOS animation caller truth. No-caller positive control caught. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch29.gd"
+  },
+  {
    "path": "tests/test_animation_batch3.gd",
    "kind": "gd",
    "lines": 128,
@@ -21899,6 +21928,32 @@
    "doc": "Farm PC pins: DOS terminal text, flashing cursor, cartridge list honesty, interactable -> terminal -> game -> back -> back chain, touch frame. Run: godot --headless -s tests/test_farm_pc.gd"
   },
   {
+   "path": "tests/test_farm_pc_truth.gd",
+   "kind": "gd",
+   "lines": 46,
+   "bytes": 1564,
+   "functions": [
+    {
+     "name": "check",
+     "line": 4,
+     "args": "cond: bool, label: String"
+    },
+    {
+     "name": "_init",
+     "line": 7,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm PC truth post-guard. Headless state only."
+  },
+  {
    "path": "tests/test_farm_pests.gd",
    "kind": "gd",
    "lines": 69,
@@ -22513,8 +22568,8 @@
   {
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
-   "lines": 298,
-   "bytes": 13470,
+   "lines": 303,
+   "bytes": 13747,
    "functions": [
     {
      "name": "check",
@@ -23768,6 +23823,64 @@
    "doc": "Standalone pins: game/mailbox_digest.gd Run: godot --headless -s tests/test_mailbox_digest.gd"
   },
   {
+   "path": "tests/test_mailbox_forecast_accuracy.gd",
+   "kind": "gd",
+   "lines": 32,
+   "bytes": 1314,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 10,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Forecast",
+    "FarmWeather",
+    "SeasonClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_forecast.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Mailbox forecast accuracy current tree, standalone."
+  },
+  {
+   "path": "tests/test_mailbox_panel_truth.gd",
+   "kind": "gd",
+   "lines": 37,
+   "bytes": 1342,
+   "functions": [
+    {
+     "name": "check",
+     "line": 5,
+     "args": "cond: bool, label: String"
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Mailbox truth: forecast lines, READ only, input live. Headless: text/state only, no eyes on render."
+  },
+  {
    "path": "tests/test_mailbox_tomorrow_truth.gd",
    "kind": "gd",
    "lines": 30,
@@ -24601,6 +24714,45 @@
     "res://game/plot_stage_visuals.gd"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_release_transitions.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 2276,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "held",
+     "line": 21,
+     "args": "tc: Control"
+    },
+    {
+     "name": "_init",
+     "line": 24,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "TouchControls",
+    "Bindings",
+    "GamepadLayout",
+    "InputCompliance"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/input_compliance.gd",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "release_all across transitions: menu, countdown, death, scene change. Headless proves state paths; cannot prove phone digitizer or Micheal's confirmation (pending). Run: godot --headless -s tests/test_release_transitions.gd"
   },
   {
    "path": "tests/test_remap_persistence.gd",
@@ -26100,6 +26252,31 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/test_unlock_acquire_truth.gd",
+   "kind": "gd",
+   "lines": 39,
+   "bytes": 1277,
+   "functions": [
+    {
+     "name": "check",
+     "line": 3,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree"
+  },
+  {
    "path": "tests/test_unlock_progress.gd",
    "kind": "gd",
    "lines": 92,
@@ -26297,8 +26474,8 @@
   {
    "path": "tests/test_weather_visual_truth.gd",
    "kind": "gd",
-   "lines": 51,
-   "bytes": 2520,
+   "lines": 58,
+   "bytes": 3038,
    "functions": [
     {
      "name": "check",

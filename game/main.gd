@@ -3900,6 +3900,7 @@ var _player_dying := false
 ## Player death fall: body falls for 0.6s before the summary panel.
 ## Input/physics stop now; the panel waits for the fall.
 func _on_player_died() -> void:
+	if _touch: _touch.release_all()
 	if _run_over or _player_dying:
 		return
 	_player_dying = true
