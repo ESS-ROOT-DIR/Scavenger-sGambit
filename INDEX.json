@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 823,
+ "file_count": 824,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30220,
-   "bytes": 811364
+   "lines": 30230,
+   "bytes": 811592
   },
   {
    "path": "INDEX.md",
@@ -8226,247 +8226,247 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 719,
-   "bytes": 30004,
+   "lines": 720,
+   "bytes": 30076,
    "functions": [
     {
      "name": "water_can_capacity",
-     "line": 131,
+     "line": 132,
      "args": ""
     },
     {
      "name": "plot_price",
-     "line": 134,
+     "line": 135,
      "args": ""
     },
     {
      "name": "buy_plot",
-     "line": 141,
+     "line": 142,
      "args": ""
     },
     {
      "name": "water_seconds",
-     "line": 151,
+     "line": 152,
      "args": ""
     },
     {
      "name": "load_meta",
-     "line": 182,
+     "line": 183,
      "args": ""
     },
     {
      "name": "_apply_weekly_season",
-     "line": 203,
+     "line": 204,
      "args": "",
      "doc": "Weekly season: shards gone, friendships/nemesis reroll. Everything else accumulates. Disconnect/death never wipe."
     },
     {
      "name": "ensure_rivals",
-     "line": 226,
+     "line": 227,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 230,
+     "line": 231,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 237,
+     "line": 238,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 366,
+     "line": 367,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 377,
+     "line": 378,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 451,
+     "line": 452,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 453,
+     "line": 454,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 463,
+     "line": 464,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 467,
+     "line": 468,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 471,
+     "line": 472,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 475,
+     "line": 476,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 482,
+     "line": 483,
      "args": "cost: int"
     },
     {
      "name": "record_endless_day_survived",
-     "line": 527,
+     "line": 528,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 536,
+     "line": 537,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 544,
+     "line": 545,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 547,
+     "line": 548,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 551,
+     "line": 552,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_button_label",
-     "line": 560,
+     "line": 561,
      "args": "placement_id: String"
     },
     {
      "name": "has_unlock",
-     "line": 566,
+     "line": 567,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 569,
+     "line": 570,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 588,
+     "line": 589,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 591,
+     "line": 592,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 594,
+     "line": 595,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 597,
+     "line": 598,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 608,
+     "line": 609,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 611,
+     "line": 612,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 615,
+     "line": 616,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 621,
+     "line": 622,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 626,
+     "line": 627,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 636,
+     "line": 637,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 642,
+     "line": 643,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 652,
+     "line": 653,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 655,
+     "line": 656,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 662,
+     "line": 663,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 667,
+     "line": 668,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 678,
+     "line": 679,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 687,
+     "line": 688,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 695,
+     "line": 696,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 698,
+     "line": 699,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 705,
+     "line": 706,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -18292,7 +18292,7 @@
     "kind": "\"slash\"",
     "damage": "26.0",
     "cooldown": "1.1",
-    "reach": "2.8",
+    "reach": "3.0",
     "speed": "30.0",
     "drop": "0.0",
     "back_attack_mult": "2.0",
@@ -18663,7 +18663,7 @@
     "kind": "\"slash\"",
     "damage": "8.0",
     "cooldown": "0.5",
-    "reach": "2.0",
+    "reach": "2.5",
     "knockback": "2.0",
     "back_attack_mult": "2.0"
    }
@@ -21688,6 +21688,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Batch 57 pins: rounded organic skin forms. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch57.gd"
+  },
+  {
+   "path": "tests/test_animation_batch58.gd",
+   "kind": "gd",
+   "lines": 35,
+   "bytes": 1547,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Pantheon"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/pantheon_identity.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Batch 58 audit: Atlas animation/impact truth. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch58.gd"
   },
   {
    "path": "tests/test_animation_batch6.gd",
