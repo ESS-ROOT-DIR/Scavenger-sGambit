@@ -511,12 +511,19 @@ func _load_catalogs() -> void:
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
+func _pose(flag: String, duration: float = 0.45) -> void:
+	_player.pose_flag = flag
+	get_tree().create_timer(duration).timeout.connect(func() -> void:
+		if _player.pose_flag == flag:
+			_player.pose_flag = "")
+
 func _archer_trap() -> void:
 	if _trap_tier <= 0 or _trap_cooldown > 0.0:
 		return
 	var rows := [[0.6, 1.0, 30.0], [0.8, 2.0, 25.0], [1.0, 3.0, 20.0]]
 	var row: Array = rows[_trap_tier - 1]
 	_trap_cooldown = float(row[2])
+	_pose("trap_place")
 	_class_zones.append({"pos": _player.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": float(row[0]), "slow_time": float(row[1])})
 	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
 	_popup(_player.global_position + Vector3(0, 2.6, 0), "TRAP", Color(0.8, 0.6, 0.3))
@@ -525,6 +532,7 @@ func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
 	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 30.0)
+	_pose("bomb_drop")
 	var pos := _player.global_position
 	_popup(pos + Vector3(0, 2.0, 0), "BIG BOMB 5", Color(1.0, 0.5, 0.15))
 	get_tree().create_timer(5.0).timeout.connect(func() -> void:
@@ -546,6 +554,8 @@ func _on_dash() -> void:
 	else:
 		_player.press_dash()
 	_class_dash_tech()
+	if _class_id == "climber":
+		get_tree().create_timer(0.6).timeout.connect(func() -> void: _pose("climber_slam", 0.5))
 	if _class_id == "shield":
 		# Ground pound lands when the dash ends.
 		get_tree().create_timer(0.18).timeout.connect(_shield_slam)
@@ -580,6 +590,7 @@ func _on_dash() -> void:
 ## rocket-jumps. Dash cooldown is the gate for all three.
 func _class_dash_tech() -> void:
 	if _class_id == "archer":
+		_pose("disengage", 0.5)
 		var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 		for foe in _foe_candidates(_player):
 			var to_foe: Vector3 = foe.global_position - _player.global_position
@@ -611,6 +622,7 @@ func _class_dash_tech() -> void:
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
 		_popup(dest + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
 	elif _class_id == "bomber":
+		_pose("rocket_tuck", 0.6)
 		_player.velocity.y = 9.0
 		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 48, 7.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
@@ -625,6 +637,7 @@ func _class_dash_tech() -> void:
 			_sound.play_at("explode", _player.global_position)
 
 func _shield_slam() -> void:
+	_pose("shield_slam")
 	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 5.0)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
 	_shake = maxf(_shake, 0.3)

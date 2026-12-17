@@ -163,14 +163,28 @@ func _process(delta: float) -> void:
 	var attacker := body.get_node_or_null("Attacker")
 	if attacker and attacker.weapon:
 		show_weapon(str(attacker.weapon.get("title")))
-	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true)
+	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true, str(body.get("pose_flag")) if body.get("pose_flag") != null else "")
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
-func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false) -> void:
+func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = "") -> void:
 	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8
 	var angles := {"ArmL": -swing, "ArmR": swing, "LegL": swing, "LegR": -swing,
 		"LegFL": swing, "LegFR": -swing, "LegBL": -swing, "LegBR": swing}
-	if grappling:
+	if pose_flag != "":
+		match pose_flag:
+			"trap_place":  # crouch/set, arms down forward
+				angles.merge({"ArmL": 0.9, "ArmR": 0.9, "Head": 0.5, "LegL": 1.1, "LegR": 1.1}, true)
+			"disengage":  # scatter lean-back
+				angles.merge({"ArmL": -0.6, "ArmR": -0.6, "Head": -0.4, "LegL": -0.9, "LegR": 0.7}, true)
+			"bomb_drop":  # bend over bomb
+				angles.merge({"ArmL": 1.2, "ArmR": 1.2, "Head": 0.65, "LegL": 0.4, "LegR": 0.4}, true)
+			"rocket_tuck":  # knees tucked, arms down
+				angles.merge({"ArmL": -0.3, "ArmR": -0.3, "Head": 0.25, "LegL": 1.5, "LegR": 1.5}, true)
+			"shield_slam":  # overhead both arms
+				angles.merge({"ArmL": 3.0, "ArmR": 3.0, "Head": 0.2, "LegL": 0.6, "LegR": -0.4}, true)
+			"climber_slam":  # crater crouch, one fist down
+				angles.merge({"ArmL": 0.4, "ArmR": 1.6, "Head": 0.55, "LegL": 1.3, "LegR": 0.8}, true)
+	elif grappling:
 		# Grapple pull: both arms up reaching toward anchor, legs
 		# trailing split, distinct from dash swept-back arms.
 		angles.merge({"ArmL": 2.9, "ArmR": 2.9, "Head": 0.35, "LegL": -0.5, "LegR": 0.3,
