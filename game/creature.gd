@@ -130,6 +130,7 @@ static func bat_flight_height(hunting: bool) -> float:
 	return 1.2 if hunting else 5.0
 
 func _process(delta: float) -> void:
+	refresh_label()  # poll HP bar, damage path cannot miss update
 	if kind == "bat":
 		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
 	if _visual:

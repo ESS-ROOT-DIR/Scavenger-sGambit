@@ -124,6 +124,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	refresh_label()
 
 func _process(delta: float) -> void:
+	refresh_label()  # poll HP bar, damage path cannot miss update
 	if _visual:
 		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
 	# Motor facing is a vector; skin front is -z. Turn the visual
