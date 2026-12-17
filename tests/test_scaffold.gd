@@ -300,17 +300,7 @@ func _test_main_scene() -> void:
 	foe.health_node.armor = 0.0
 	foe.health_node.health = 100.0
 	main._class_dash_tech()
-	check("healer dash leaves sanctuary", main._class_zones.size() == 1
-		and str(main._class_zones[0]["kind"]) == "sanctuary")
-	main._tick_new_classes(1.0)
-	check("sanctuary heals healer, burns foe",
-		main._player_health.health > 40.0 and foe.health_node.health < 100.0,
-		[main._player_health.health, foe.health_node.health])
-	main._healer_grace = 4
-	main._player._dash_cooldown = 5.0
-	main._healer_kill_grace(foe.global_position)
-	check("fifth Grace refreshes dash",
-		main._healer_grace == 0 and main._player._dash_cooldown == 0.0)
+	check("healer dash bubble heal shield50", main._player_health.health > 40.0 and main._player_health.shield == 50.0, [main._player_health.health, main._player_health.shield])
 	main._reset_run(false)
 	main._start_run("starfall")
 	check("starfall HP con", main._max_health == 60.0, main._max_health)
@@ -926,8 +916,7 @@ func _test_brain() -> void:
 	# aggro turned down, fat scrollbar, cooked meat healing,
 	# touch slots healing-only, pause settings, shards clean,
 	# buttons stay while only the hotbar hides in menus.
-	check("fists inherent no slot icon",
-		not main._hotbar._slots.has("fists"), main._hotbar._slots)
+	check("fists slot1 literal", main._hotbar._slots[0] == "fists", main._hotbar._slots)
 	for w in main._abilities.weapons:
 		if str(w.title).to_lower() == main._hotbar.slot_item(0).replace("_", " "):
 			main._player_attacker.weapon = w

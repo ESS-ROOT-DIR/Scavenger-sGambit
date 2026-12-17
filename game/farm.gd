@@ -93,6 +93,7 @@ const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
+const RoofTint := preload("res://game/roof_season_tint.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
@@ -135,6 +136,7 @@ var _lightning_next := 4.0
 var _ground_mat: StandardMaterial3D
 var _season_fx: GPUParticles3D
 var _season_fx_kind := ""
+var _roof_nodes: Array = []
 var _gift_note := ""
 var farm_pc: Node3D
 var pond_pos := Vector3.ZERO
@@ -323,6 +325,7 @@ func _apply_season_visuals() -> void:
 	var season_day := posmod(farm_day - FarmWeather.spring_start_day(), 84)
 	if _ground_mat:
 		_ground_mat.albedo_color = SeasonVisuals.ground_tint(season, season_day)
+	_apply_roof_tint(season, season_day)
 	var spec := SeasonVisuals.particles_for(season)
 	if str(spec.kind) == _season_fx_kind:
 		return
@@ -354,6 +357,33 @@ func _apply_season_visuals() -> void:
 	quad.material = mat
 	_season_fx.draw_pass_1 = quad
 	add_child(_season_fx)
+
+## Roof tint wired into structures: snow caps scale/visible by
+## cover ramp, roof materials tinted seasonally.
+func _apply_roof_tint(season: String, season_day: int) -> void:
+	if _roof_nodes.is_empty():
+		for node in find_children("*Roof*", "MeshInstance3D", true, false):
+			_roof_nodes.append(node)
+	var cover := RoofTint.snow_cover(season, season_day)
+	var tint := RoofTint.roof_tint(season, season_day)
+	for node in _roof_nodes:
+		if not is_instance_valid(node):
+			continue
+		if str(node.name).begins_with("SnowRoof"):
+			node.visible = cover > 0.02
+			node.scale.y = maxf(cover, 0.02)
+		var mat: Material = node.get_surface_override_material(0)
+		if mat == null and node.mesh:
+			mat = node.mesh.surface_get_material(0)
+		if mat is StandardMaterial3D:
+			if not node.has_meta("roof_mat_own"):
+				mat = mat.duplicate()
+				node.set_surface_override_material(0, mat)
+				node.set_meta("roof_mat_own", true)
+				node.set_meta("roof_base_albedo", mat.albedo_color)
+			var base: Color = node.get_meta("roof_base_albedo", Color.WHITE)
+			mat.albedo_color = Color(base.r * tint.r, base.g * tint.g,
+				base.b * tint.b, base.a)
 
 func weather_sound_id() -> String:
 	return SeasonVisuals.sound_id(weather, FarmWeather.season_of_day(farm_day))
