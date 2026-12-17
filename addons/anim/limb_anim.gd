@@ -163,14 +163,19 @@ func _process(delta: float) -> void:
 	var attacker := body.get_node_or_null("Attacker")
 	if attacker and attacker.weapon:
 		show_weapon(str(attacker.weapon.get("title")))
-	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true)
+	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true)
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
-func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false) -> void:
+func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false) -> void:
 	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8
 	var angles := {"ArmL": -swing, "ArmR": swing, "LegL": swing, "LegR": -swing,
 		"LegFL": swing, "LegFR": -swing, "LegBL": -swing, "LegBR": swing}
-	if dashing:
+	if grappling:
+		# Grapple pull: both arms up reaching toward anchor, legs
+		# trailing split, distinct from dash swept-back arms.
+		angles.merge({"ArmL": 2.9, "ArmR": 2.9, "Head": 0.35, "LegL": -0.5, "LegR": 0.3,
+			"LegFL": -0.5, "LegFR": 0.3, "LegBL": 0.3, "LegBR": -0.5}, true)
+	elif dashing:
 		# Dash pose wins over air and walk: arms swept back, legs
 		# split (one back, one forward), no swing. Dash speed through the walk phase
 		# was the funky flail, worst mid-jump.

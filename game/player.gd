@@ -25,7 +25,8 @@ var move_input := Vector2.ZERO
 var climbing := false
 var allow_climb := false ## class-gated: Climber/Phantom only, farm always false
 var climb_speed := 3.0
-var dashing := false  ## x strafe, y forward, camera-relative set by main
+var dashing := false
+var grappling := false  ## grapple pull in flight, pose branch  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var spin_offset := 0.0
 var class_id := ""
@@ -153,11 +154,13 @@ func press_dash() -> void:
 				anchor = hit.position + facing * 1.2 + Vector3(0, 1.2, 0)
 				found = true
 		if found:
+			grappling = true
 			set_meta("grapple_anchor", anchor)
 			_dash_dir = (anchor - global_position).normalized()
 			collision_layer = 0
 			collision_mask = 0
 			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				grappling = false
 				global_position = anchor
 				velocity = Vector3.ZERO
 				collision_layer = 1
