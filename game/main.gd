@@ -3543,6 +3543,10 @@ func _collect_xp(amount: int) -> void:
 		_player_health.health = _max_health
 		_health = _max_health
 		_show_toast("Level %d. Full HP, skill point earned." % _level)
+		var lb2 := LevelupBurst.new()
+		add_child(lb2)
+		lb2.trigger(_level)
+		lb2.finished.connect(lb2.queue_free)
 	if _sound:
 		_sound.play("pickup")
 
