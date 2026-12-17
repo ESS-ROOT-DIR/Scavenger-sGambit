@@ -2662,7 +2662,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.allow_climb = bool(climb_rule["can_climb"])
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
-	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.0) \
+	_player.speed_mult = (1.20 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.05 if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
 	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 5.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 1.0) \
 		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
