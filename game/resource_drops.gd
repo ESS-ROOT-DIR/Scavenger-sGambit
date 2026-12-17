@@ -63,3 +63,8 @@ static func gold_payout(kind: String, rng: RandomNumberGenerator) -> int:
 static func nemesis_heart_chance(difficulty: int) -> float:
 	# Normal base double, doubles per difficulty, Nightmare max
 	return 0.001 * pow(2.0, clampi(difficulty, 0, 3))
+
+static func gemstone_count(kind: String, rng: RandomNumberGenerator) -> int:
+	if kind == "gold": return rng.randi_range(3, 5)
+	if kind == "mithril" and rng.randf() < 0.10: return rng.randi_range(1, 3)
+	return 0
