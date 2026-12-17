@@ -1713,7 +1713,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		var pp := "res://assets/icons/portrait_%s.png" % CLASSES[_class_id]["title"].to_lower()
 		if ResourceLoader.exists(pp):
 			portrait_node.texture = load(pp)
-	var remain := maxi(0, 300 - int(elapsed))
+	var remain := maxi(0, int(RunConfig.act_length(act) - elapsed))
 	_hud.text = "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]
 
 func _physics_process(delta: float) -> void:
