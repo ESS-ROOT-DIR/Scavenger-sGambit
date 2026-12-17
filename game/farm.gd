@@ -94,6 +94,7 @@ const FishingEpic := preload("res://game/fishing_epic.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
+const Accum := preload("res://game/season_accumulation.gd")
 var farm_day := 0
 var weather := "clear"
 var phase := "day"
@@ -324,7 +325,7 @@ func _apply_season_visuals() -> void:
 	var season := FarmWeather.season_of_day(farm_day)
 	var season_day := posmod(farm_day - FarmWeather.spring_start_day(), 84)
 	if _ground_mat:
-		_ground_mat.albedo_color = SeasonVisuals.ground_tint(season, season_day)
+		_ground_mat.albedo_color = Accum.blended_ground_tint(season, season_day)
 	_apply_roof_tint(season, season_day)
 	var spec := SeasonVisuals.particles_for(season)
 	if str(spec.kind) == _season_fx_kind:
@@ -365,6 +366,12 @@ func _apply_roof_tint(season: String, season_day: int) -> void:
 		for node in find_children("*Roof*", "MeshInstance3D", true, false):
 			_roof_nodes.append(node)
 	var cover := RoofTint.snow_cover(season, season_day)
+	if season == "winter":
+		cover = Accum.snow_cover(int(meta.world_seed),
+			farm_day - season_day, season_day)
+	meta.season_accum = {"season": season, "season_day": season_day,
+		"snow_cover": cover, "leaf_cover": Accum.leaf_cover(season, season_day),
+		"flower_density": Accum.flower_density(season, season_day)}
 	var tint := RoofTint.roof_tint(season, season_day)
 	for node in _roof_nodes:
 		if not is_instance_valid(node):
