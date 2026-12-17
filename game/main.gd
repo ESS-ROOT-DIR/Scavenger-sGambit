@@ -502,9 +502,9 @@ func _ready() -> void:
 		_show_class_select()
 
 func _load_catalogs() -> void:
-	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "bandage", "meat", "cooked_meat"]:
+	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "rope", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "cloth"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -2094,16 +2094,19 @@ func _toggle_craft_panel() -> void:
 		_panel_button("%s  (%s)%s%s" % [recipe.title, ", ".join(costs), home_note, "  [class cannot build]" if restricted else ""],
 			not restricted and _crafting.can_craft(recipe, _bag, _player),
 			_craft_recipe.bind(recipe))
-	var armor_tier := int(get_meta("armor_tier", 0))
-	if armor_tier < 3:
-		var armor_names := ["Leather Armor (hide 3, armor 2)", "Iron Armor (iron 3, hide 1, armor 4, consumes Leather)", "Mithril Armor (mithril 1, iron 2, armor 7, consumes Iron)"]
-		_panel_button(armor_names[armor_tier], true, func() -> void:
-			var costs: Array = [{"hide": 3}, {"iron_ore": 3, "hide": 1}, {"mithril": 1, "iron_ore": 2}]
-			for id in costs[armor_tier]:
-				if _bag.count(id) < int(costs[armor_tier][id]): return
-			for id in costs[armor_tier]: _bag.remove(id, int(costs[armor_tier][id]))
-			set_meta("armor_tier", armor_tier + 1)
-			_player_health.armor += [2.0, 2.0, 3.0][armor_tier]
+	var armor_step := int(get_meta("armor_step", 0))
+	var armor_lines := {"mage": ["cloth_armor", "leather_armor"], "healer": ["cloth_armor", "leather_armor"], "starfall": ["cloth_armor", "leather_armor"], "phantom": ["cloth_armor", "leather_armor"], "climber": ["cloth_armor", "leather_armor"], "monk": ["cloth_armor", "leather_armor"], "archer": ["leather_armor", "iron_armor"], "bomber": ["leather_armor", "iron_armor"], "shield": ["iron_armor", "mithril_armor"]}
+	var armor_line: Array = armor_lines.get(_class_id, [])
+	if armor_step < armor_line.size():
+		var armor_id: String = armor_line[armor_step]
+		var armor_costs := {"cloth_armor": {"cloth": 2}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
+		var armor_flat := {"cloth_armor": 1.0, "leather_armor": 2.0, "iron_armor": 4.0, "mithril_armor": 7.0}
+		_panel_button("%s%s" % [armor_id.replace("_", " ").capitalize(), " (consumes previous)" if armor_step > 0 else ""], true, func() -> void:
+			for id in armor_costs[armor_id]:
+				if _bag.count(id) < int(armor_costs[armor_id][id]): return
+			for id in armor_costs[armor_id]: _bag.remove(id, int(armor_costs[armor_id][id]))
+			set_meta("armor_step", armor_step + 1)
+			_player_health.armor = armor_flat[armor_id]
 			_toggle_craft_panel(); _toggle_craft_panel())
 	if _class_id == "bomber":
 		_panel_button("Place Turret (4 iron, 3 wood)", _bag.count("iron_ore") >= 4 and _bag.count("wood") >= 3, _place_turret)

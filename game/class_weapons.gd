@@ -11,15 +11,22 @@ const LINES := {
 	"monk": ["leather_gloves", "iron_knuckles", "mithril_knuckles"],
 	"starfall": ["stone_chakram", "iron_chakram", "mithril_chakram"],
 }
-const ARMOR := ["leather_armor", "iron_armor", "mithril_armor"]
-const ARMOR_REDUCTION := [0.0, 0.10, 0.20, 0.35]
-const ARMOR_RECIPES := [{"hide": 3}, {"iron_ore": 3, "hide": 1}, {"mithril": 1, "iron_ore": 2}]
+const ARMOR_LINES := {
+	"mage": ["cloth_armor", "leather_armor"], "healer": ["cloth_armor", "leather_armor"],
+	"starfall": ["cloth_armor", "leather_armor"], "phantom": ["cloth_armor", "leather_armor"],
+	"climber": ["cloth_armor", "leather_armor"], "monk": ["cloth_armor", "leather_armor"],
+	"archer": ["leather_armor", "iron_armor"], "bomber": ["leather_armor", "iron_armor"],
+	"shield": ["iron_armor", "mithril_armor"],
+}
+const ARMOR := ["cloth_armor", "leather_armor", "iron_armor", "mithril_armor"]
+const ARMOR_REDUCTION := [0.0, 0.05, 0.10, 0.20, 0.35]
+const ARMOR_RECIPES := {"cloth_armor": {"cloth": 2}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 1, "iron_ore": 2}}
 static func hide_chance(kind: String) -> float:
 	if kind in ["rat", "rabbit"]: return 0.05
 	if kind == "beast": return 0.40
 	return 0.0
 static func reduced(damage: float, armor_tier: int) -> float:
-	return damage * (1.0 - ARMOR_REDUCTION[clampi(armor_tier, 0, 3)])
+	return damage * (1.0 - ARMOR_REDUCTION[clampi(armor_tier, 0, 4)])
 
 const HITS := {"mithril_double_daggers": 2}
-const ARMOR_VALUES := [0.0, 2.0, 4.0, 7.0]
+const ARMOR_VALUES := [0.0, 1.0, 2.0, 4.0, 7.0]

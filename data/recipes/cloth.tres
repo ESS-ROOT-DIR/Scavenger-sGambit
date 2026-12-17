@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/cloth.tres" id="cloth"]
+
+[resource]
+script = ExtResource("s")
+id = "cloth"
+title = "Cloth"
+inputs = {"herb": 5}
+output = ExtResource("cloth")
+output_amount = 1
