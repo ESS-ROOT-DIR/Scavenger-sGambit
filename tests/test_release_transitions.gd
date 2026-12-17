@@ -56,5 +56,13 @@ func _init() -> void:
 		tc.release_all()
 		check("%s cleared" % transition, not held(tc))
 
+	check("focus-loss caller main", src.contains(
+		"NOTIFICATION_APPLICATION_FOCUS_OUT and _touch"))
+	var farm := FileAccess.get_file_as_string("res://game/farm.gd")
+	check("focus-loss caller farm", farm.contains(
+		"NOTIFICATION_APPLICATION_FOCUS_OUT and touch"))
+	check("device-switch caller", src.contains("last_aim_device")
+		and src.count("release_all()") >= 5)
+
 	print("test_release_transitions: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)
