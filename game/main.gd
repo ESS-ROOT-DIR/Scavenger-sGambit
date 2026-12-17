@@ -536,6 +536,9 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 			_player.pose_flag = "")
 
 func _on_jump() -> void:
+	if _level < 5 and _class_id in ["mage", "bomber", "archer", "phantom", "starfall"]:
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "JUMP LV5", Color(1, 1, 1))
+		return
 	if _class_id == "mage":
 		_mage_frost_nova()
 	elif _class_id == "bomber":
@@ -632,6 +635,9 @@ func _bomber_big_bomb() -> void:
 				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true}))
 
 func _on_dash() -> void:
+	if _level < 3:
+		_popup(_player.global_position + Vector3(0, 2.6, 0), "DASH LV3", Color(1, 1, 1))
+		return
 	if _player._dash_cooldown > 0.0:
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
