@@ -1702,11 +1702,10 @@ func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
 	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage
-	var priority: Array = []
+	var priority := ["axe", "pickaxe"]
 	var CW := load("res://game/class_weapons.gd")
 	for wid in CW.LINES.get(_class_id, []):
 		priority.append(wid)
-	priority.append_array(["axe", "pickaxe"])
 	# Armor before bandage: cloth from herbs first
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
@@ -1738,8 +1737,8 @@ func _auto_craft_tick() -> void:
 				return
 
 func _process(delta: float) -> void:
-	if int(Time.get_ticks_msec() / 1000) != int(get_meta("auto_craft_sec", -1)):
-		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 1000))
+	if int(Time.get_ticks_msec() / 250) != int(get_meta("auto_craft_sec", -1)):
+		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
 		_auto_craft_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
 	for body in [_player] + _rivals + _creatures:
