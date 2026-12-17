@@ -3358,7 +3358,7 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		if player_anim != null:
 			player_anim.flinch(hit.get("direction", Vector3.ZERO), bool(hit.get("crit", false)))
 			player_anim.hit_flash(bool(hit.get("crit", false)))
-		_shake = 0.35
+		_shake = 0.35 * _impact_scale()
 		_beep(110.0, 0.12)
 
 ## Shards bank the second they are earned, no pile at risk.
