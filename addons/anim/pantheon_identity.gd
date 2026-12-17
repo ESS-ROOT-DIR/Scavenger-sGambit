@@ -1,0 +1,135 @@
+extends RefCounted
+## Pantheon identity pass, Micheal's roster. Gender and class
+## specific palettes, hair/headgear/accessory silhouettes, and
+## idle flavor per class. Distinct at a glance in lineup.
+
+const ROSTER := {
+	"shield": {"name": "Atlas", "gender": "m", "role": "tank",
+		"primary": Color(0.72, 0.52, 0.20), "accent": Color(1.0, 0.80, 0.35),
+		"hair": Color(0.25, 0.18, 0.12), "gear": "globe_crown",
+		"idle": "planted"},
+	"archer": {"name": "Artemis", "gender": "f", "role": "hunt",
+		"primary": Color(0.20, 0.55, 0.32), "accent": Color(0.85, 0.95, 0.70),
+		"hair": Color(0.55, 0.32, 0.15), "gear": "moon_circlet",
+		"idle": "scan"},
+	"climber": {"name": "Zephyr", "gender": "nb", "role": "wind acrobat",
+		"primary": Color(0.45, 0.80, 0.85), "accent": Color(0.95, 1.0, 1.0),
+		"hair": Color(0.85, 0.90, 0.95), "gear": "wind_scarf",
+		"idle": "bounce"},
+	"bomber": {"name": "Vulcan", "gender": "m", "role": "forge",
+		"primary": Color(0.55, 0.25, 0.12), "accent": Color(1.0, 0.55, 0.15),
+		"hair": Color(0.15, 0.12, 0.10), "gear": "forge_goggles",
+		"idle": "stoke"},
+	"mage": {"name": "Merlin", "gender": "m", "role": "wizard",
+		"primary": Color(0.35, 0.20, 0.75), "accent": Color(0.70, 0.50, 1.0),
+		"hair": Color(0.85, 0.85, 0.88), "gear": "wizard_hat",
+		"idle": "ponder"},
+	"healer": {"name": "Vesta", "gender": "f", "role": "hearth",
+		"primary": Color(0.85, 0.45, 0.25), "accent": Color(1.0, 0.80, 0.45),
+		"hair": Color(0.45, 0.20, 0.10), "gear": "hearth_wreath",
+		"idle": "tend"},
+	"phantom": {"name": "Lilith", "gender": "f", "role": "vampire",
+		"primary": Color(0.30, 0.08, 0.22), "accent": Color(0.85, 0.15, 0.30),
+		"hair": Color(0.08, 0.05, 0.10), "gear": "bat_wings",
+		"idle": "prowl"},
+	"monk": {"name": "Wukong", "gender": "m", "role": "monkey",
+		"primary": Color(0.85, 0.55, 0.15), "accent": Color(0.95, 0.85, 0.30),
+		"hair": Color(0.50, 0.32, 0.15), "gear": "golden_circlet",
+		"idle": "scratch"},
+	"starfall": {"name": "Hyperion", "gender": "m", "role": "titan light",
+		"primary": Color(0.90, 0.75, 0.35), "accent": Color(1.0, 0.95, 0.70),
+		"hair": Color(0.95, 0.80, 0.40), "gear": "sun_halo",
+		"idle": "radiate"},
+}
+
+static func identity(class_id: String) -> Dictionary:
+	return ROSTER.get(class_id, {})
+
+static func _piece(size: Vector3, pos: Vector3, color: Color,
+		rot := Vector3.ZERO) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 0.35
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material_override = mat
+	mesh.position = pos
+	mesh.rotation = rot
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mesh
+
+## Attach the class silhouette to the player visual. Head sits
+## near y 1.0 in visual space.
+static func attach(visual: Node3D, class_id: String) -> int:
+	var id: Dictionary = identity(class_id)
+	if id.is_empty():
+		return 0
+	var accent: Color = id["accent"]
+	var hair: Color = id["hair"]
+	var pieces := 0
+	# Hair cap in class hair color, gender silhouette via length.
+	var long_hair: bool = id["gender"] == "f"
+	visual.add_child(_piece(Vector3(0.46, 0.18, 0.46),
+		Vector3(0, 1.08, 0.03), hair))
+	pieces += 1
+	if long_hair:
+		visual.add_child(_piece(Vector3(0.44, 0.55, 0.14),
+			Vector3(0, 0.78, 0.24), hair))
+		pieces += 1
+	match str(id["gear"]):
+		"globe_crown":
+			visual.add_child(_piece(Vector3(0.55, 0.12, 0.55),
+				Vector3(0, 1.22, 0), accent))
+			visual.add_child(_piece(Vector3(0.30, 0.30, 0.30),
+				Vector3(0, 1.42, 0), Color(0.35, 0.65, 0.85)))
+			pieces += 2
+		"moon_circlet":
+			visual.add_child(_piece(Vector3(0.50, 0.08, 0.50),
+				Vector3(0, 1.16, 0), accent))
+			visual.add_child(_piece(Vector3(0.10, 0.28, 0.06),
+				Vector3(0, 1.36, -0.18), accent))
+			pieces += 2
+		"wind_scarf":
+			visual.add_child(_piece(Vector3(0.14, 0.70, 0.30),
+				Vector3(0.30, 0.75, 0.28), accent, Vector3(0.4, 0, -0.3)))
+			pieces += 1
+		"forge_goggles":
+			visual.add_child(_piece(Vector3(0.46, 0.14, 0.10),
+				Vector3(0, 1.02, -0.22), accent))
+			pieces += 1
+		"wizard_hat":
+			visual.add_child(_piece(Vector3(0.70, 0.08, 0.70),
+				Vector3(0, 1.18, 0), id["primary"]))
+			visual.add_child(_piece(Vector3(0.34, 0.62, 0.34),
+				Vector3(0.06, 1.50, 0), id["primary"], Vector3(0, 0, 0.18)))
+			pieces += 2
+		"hearth_wreath":
+			visual.add_child(_piece(Vector3(0.54, 0.10, 0.54),
+				Vector3(0, 1.18, 0), Color(0.35, 0.60, 0.30)))
+			visual.add_child(_piece(Vector3(0.12, 0.12, 0.12),
+				Vector3(0, 1.30, -0.22), accent))
+			pieces += 2
+		"bat_wings":
+			visual.add_child(_piece(Vector3(0.85, 0.45, 0.06),
+				Vector3(-0.55, 0.85, 0.30), id["primary"],
+				Vector3(0, 0.5, 0.45)))
+			visual.add_child(_piece(Vector3(0.85, 0.45, 0.06),
+				Vector3(0.55, 0.85, 0.30), id["primary"],
+				Vector3(0, -0.5, -0.45)))
+			pieces += 2
+		"golden_circlet":
+			visual.add_child(_piece(Vector3(0.50, 0.10, 0.50),
+				Vector3(0, 1.14, 0), accent))
+			visual.add_child(_piece(Vector3(0.10, 0.45, 0.10),
+				Vector3(0.34, 0.70, 0.30), hair, Vector3(0.7, 0, -0.5)))
+			pieces += 2
+		"sun_halo":
+			visual.add_child(_piece(Vector3(0.62, 0.07, 0.62),
+				Vector3(0, 1.38, 0), accent))
+			pieces += 1
+	return pieces

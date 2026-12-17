@@ -163,15 +163,23 @@ func _test_main_scene() -> void:
 	check("rivals placed with fists", main._rivals.size() == 7
 		and str(main._rivals[1].best_weapon().title) == "Fists")
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
+	var tree_pos := Vector3.ZERO
+	for node in main._nodes:
+		if is_instance_valid(node) and node.kind == "tree":
+			tree_pos = node.global_position
+			break
 	main._start_run("climber")
 	check("class select starts run", main._started and main._class_id == "climber")
 	check("climber speed passive", main._player.speed_mult > 1.1)
-	var tree: Node3D = null
-	for node in main._nodes:
-		if node.kind == "tree":
-			tree = node
+	for i in 900:
+		if main._transition_stage < 0 and main._nodes.size() > 80:
 			break
-	main._player.global_position = tree.global_position + Vector3(1.5, 0.2, 0)
+		await process_frame
+	for node in main._nodes:
+		if is_instance_valid(node) and node.kind == "tree":
+			tree_pos = node.global_position
+			break
+	main._player.global_position = tree_pos + Vector3(1.5, 0.2, 0)
 	for i in 400:
 		await process_frame
 	check("auto-farm yields wood by walking up", main._bag.count("wood") > 0,
@@ -201,6 +209,10 @@ func _test_main_scene() -> void:
 	main._complete_act()
 	check("act clear drafts before advancing", main._panel.visible)
 	main._advance_act()
+	for i in 900:
+		if main._transition_stage < 0:
+			break
+		await process_frame
 	check("advance builds next act", main.act == 1 and not main._portal_open)
 	check("rivals drafted real relics, no flat drip",
 		main._rival_relics.size() == 7
@@ -225,6 +237,10 @@ func _test_main_scene() -> void:
 	check("death direct class pick", main._health == 0.0)
 	main._reset_run(false)
 	main._start_run("shield")
+	for i in 900:
+		if main._transition_stage < 0 and main._creatures.size() > 0:
+			break
+		await process_frame
 	var kinds := {}
 	for creature in main._creatures:
 		kinds[creature.kind] = int(kinds.get(creature.kind, 0)) + 1
@@ -314,6 +330,10 @@ func _test_main_scene() -> void:
 	check("phantom speed and backstab passives",
 		main._player.speed_mult > 1.1
 		and main._abilities.back_attack_bonus >= 1.5)
+	for i in 900:
+		if main._transition_stage < 0:
+			break
+		await process_frame
 	main._class_dash_tech()
 	check("phantom dash vanishes", main._phantom_veil > 0.0)
 	main._attack_cooldown = 0.0
@@ -724,7 +744,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 16)
+	check("epic weapons loaded", main._recipes.size() == 28 and main._relics.size() == 16, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()

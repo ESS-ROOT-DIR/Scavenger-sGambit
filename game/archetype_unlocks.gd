@@ -18,21 +18,21 @@ const Meta := preload("res://game/meta.gd")
 const DifficultyGates := preload("res://game/difficulty_gates.gd")
 
 const ARCHETYPES := {
-	"shield": {"title": "Shield", "unlock_id": "", "feat": {}},
+	"shield": {"title": "Atlas", "unlock_id": "", "feat": {}},
 	"archer": {"title": "Artemis", "unlock_id": "", "feat": {}},
-	"climber": {"title": "Climber", "unlock_id": "class_climber",
+	"climber": {"title": "Zephyr", "unlock_id": "class_climber",
 		"feat": {}},
 	"bomber": {"title": "Vulcan", "unlock_id": "class_bomber",
 		"feat": {"kind": "beat_difficulty", "tier": 1}},
-	"mage": {"title": "Mage", "unlock_id": "class_mage",
+	"mage": {"title": "Merlin", "unlock_id": "class_mage",
 		"feat": {"kind": "beat_difficulty", "tier": 1}},
-	"healer": {"title": "Healer", "unlock_id": "class_healer",
+	"healer": {"title": "Vesta", "unlock_id": "class_healer",
 		"feat": {"kind": "beat_difficulty", "tier": 2}},
 	"phantom": {"title": "Lilith", "unlock_id": "class_phantom",
 		"feat": {"kind": "beat_difficulty", "tier": 2}},
-	"monk": {"title": "Ravana", "unlock_id": "class_monk",
+	"monk": {"title": "Wukong", "unlock_id": "class_monk",
 		"feat": {"kind": "beat_difficulty", "tier": 3}},
-	"starfall": {"title": "Starfall", "unlock_id": "",
+	"starfall": {"title": "Hyperion", "unlock_id": "",
 		"cost_override": 1000,
 		"feat": {"kind": "beat_difficulty", "tier": 3}},
 }

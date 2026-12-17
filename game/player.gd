@@ -5,6 +5,7 @@ const ClassSignatures := preload("res://addons/anim/class_signatures.gd")
 const Haptics := preload("res://addons/anim/haptics.gd")
 const ShieldBubble := preload("res://addons/anim/shield_bubble.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
+const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -52,8 +53,10 @@ func set_class(id: String) -> void:
 	for child in _visual.get_children():
 		_visual.remove_child(child)
 		child.queue_free()
+	var pantheon: Dictionary = Pantheon.identity(id)
 	var rig := BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
-		CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0)), 0)
+		pantheon.get("primary", CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0))), 0)
+	Pantheon.attach(_visual, id)
 	var anim := get_node_or_null("LimbAnim")
 	if anim != null:
 		anim.rig = rig
