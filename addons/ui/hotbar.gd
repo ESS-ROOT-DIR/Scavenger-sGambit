@@ -387,7 +387,7 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	if _hero != null:
 		var attacker: Node = _hero.get_node_or_null("Attacker")
 		if attacker != null and attacker.weapon != null:
-			equipped = str(attacker.weapon.title).to_lower() == item_id.to_lower()
+			equipped = str(attacker.weapon.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_")
 	style.border_color = Color(0.4, 1.0, 0.5) if equipped else color.lightened(0.35)
 	style.set_border_width_all(4 if equipped else 2)
 	style.shadow_color = Color(0, 0, 0, 0.45)
@@ -436,7 +436,7 @@ func _is_weapon(item_id: String) -> bool:
 	if abilities == null:
 		return false
 	for w in abilities.weapons:
-		if w != null and str(w.title).to_lower() == item_id.to_lower():
+		if w != null and str(w.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_"):
 			return true
 	return false
 

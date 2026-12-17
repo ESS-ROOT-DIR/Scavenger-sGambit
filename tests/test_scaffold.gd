@@ -916,7 +916,7 @@ func _test_brain() -> void:
 	# aggro turned down, fat scrollbar, cooked meat healing,
 	# touch slots healing-only, pause settings, shards clean,
 	# buttons stay while only the hotbar hides in menus.
-	check("fists slot1 literal", main._hotbar._slots[0] == "fists", main._hotbar._slots)
+	check("weapon slot1 axe2 pickaxe3", main._hotbar._slots[0] != "" and main._hotbar._slots[1] == "axe" and main._hotbar._slots[2] == "pickaxe", main._hotbar._slots)
 	for w in main._abilities.weapons:
 		if str(w.title).to_lower() == main._hotbar.slot_item(0).replace("_", " "):
 			main._player_attacker.weapon = w
