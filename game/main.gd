@@ -649,7 +649,7 @@ func _class_dash_tech() -> void:
 		if _class_id == "mage":
 			_player_health.invulnerable = true
 			_popup(dest + Vector3(0, 3.2, 0), "PHASE", Color(0.8, 0.6, 1.0))
-			get_tree().create_timer(1.0).timeout.connect(func() -> void: _player_health.invulnerable = false)
+			get_tree().create_timer(1.5).timeout.connect(func() -> void: _player_health.invulnerable = false)
 	elif _class_id == "bomber":
 		_pose("rocket_tuck", 0.6)
 		_player.velocity.y = 9.0
