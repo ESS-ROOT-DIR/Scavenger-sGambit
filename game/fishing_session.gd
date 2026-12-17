@@ -74,6 +74,7 @@ static func craft_bait(herbs_available: int) -> Dictionary:
 	return {"ok": true, "herbs_spent": HERBS_PER_BAIT_BATCH,
 		"bait_gained": BAIT_PER_BATCH}
 
+var rare_mult := 1.0
 func pity_active() -> bool:
 	return casts_since_koi >= PITY_AFTER
 
@@ -82,7 +83,7 @@ func pity_active() -> bool:
 ## scale weights.
 func pick_fish() -> String:
 	return Gear.pick_fish(_rng, phase, quality, bait_id,
-		PITY_MULT if pity_active() else 1.0)
+		PITY_MULT if pity_active() else 1.0, rare_mult)
 
 ## Begin the cast sweep. Bait is checked here, spent only on a bite.
 func start_cast(cast_phase: String, bait_available: int,

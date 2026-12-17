@@ -107,7 +107,7 @@ static func weight_mult(fish_id: String, bait_id: String) -> float:
 ## exactly: same weights, same order, one randf per roll.
 static func pick_fish(rng: RandomNumberGenerator, phase: String,
 		quality: String, bait_id: String = "worm",
-		pity_mult: float = 1.0) -> String:
+		pity_mult: float = 1.0, rare_mult: float = 1.0) -> String:
 	var ids: Array = []
 	var weights: Array = []
 	var total := 0.0
@@ -123,6 +123,8 @@ static func pick_fish(rng: RandomNumberGenerator, phase: String,
 		w *= weight_mult(id, bait_id)
 		if id == "ember_koi":
 			w *= pity_mult
+		if rarity >= 1:
+			w *= rare_mult
 		ids.append(id)
 		weights.append(w)
 		total += w

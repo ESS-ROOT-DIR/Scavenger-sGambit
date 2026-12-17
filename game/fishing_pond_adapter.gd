@@ -33,7 +33,11 @@ var session
 var bait_stock
 var fish_log
 var rod_id := "twig"
-var rare_fish := false
+var rare_fish := false:
+	set(value):
+		rare_fish = value
+		if session != null:
+			session.rare_mult = 2.0 if value else 1.0
 var selected_bait := "worm"
 var _rng: RandomNumberGenerator
 var _bait_charged := false ## one bait charge per cast, hard cap
