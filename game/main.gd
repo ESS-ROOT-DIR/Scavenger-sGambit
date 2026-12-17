@@ -2764,7 +2764,7 @@ func _recompute_stats(full_heal: bool) -> void:
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
 	_player.float_mult = 0.12 if _class_id in ["archer", "healer"] else 1.0 if _class_id == "shield" else 0.25
-	_player.jump_speed_mult = 1.414 if _class_id in ["healer", "shield"] else 1.0
+	_player.jump_speed_mult = 1.8 if _class_id == "shield" else 1.414 if _class_id == "healer" else 1.0
 	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
 	_player.dash_time_mult = 2.0 if _class_id in ["monk", "archer"] else 1.0
 	_player.dash_reverse = _class_id == "archer"
@@ -3082,6 +3082,7 @@ func _try_attack() -> void:
 					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
 					_popup(creature.global_position + Vector3(0, 1.5, 0), "CHARMED", Color(1.0, 0.85, 0.3))
 		if best_foe != null:
+			best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1)) if _class_id == "mage" else null
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
 			_ring(best_foe.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.75, 0.25), 0.6)
 		return
