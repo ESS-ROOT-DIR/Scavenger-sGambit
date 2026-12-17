@@ -3214,8 +3214,8 @@ func _enable_body(body: Node3D) -> void:
 func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 	var mesh := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.08
-	cyl.bottom_radius = 0.08
+	cyl.top_radius = 0.15
+	cyl.bottom_radius = 0.15
 	cyl.height = from.distance_to(to)
 	mesh.mesh = cyl
 	var mat := StandardMaterial3D.new()
