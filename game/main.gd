@@ -3488,6 +3488,17 @@ func _tick_rivals(delta: float) -> void:
 		else:
 			rival.brain.aggression = clampf(0.75
 				+ float(bias["aggression"]), 0.0, 1.0)
+		# Brain class kits: Archer kites/traps range, Climber height/speed,
+		# Bomber slow distance + big bomb/death boom awareness.
+		var arch: String = RIVAL_ARCHETYPES[_rivals.find(rival)]
+		if arch == "archer":
+			rival.brain.kite_scale = 1.6
+		elif arch == "climber":
+			rival.speed_scale = 1.26
+			rival.brain.kite_scale = 0.7
+		elif arch == "bomber":
+			rival.speed_scale = 0.70
+			rival.brain.kite_scale = 1.4
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
@@ -3669,7 +3680,14 @@ func _tick_orbitals(delta: float) -> void:
 		var drop := _fall_peak - _player.global_position.y
 		if _class_id == "shield" and drop > 2.5:
 			_shield_slam()
-		if drop > 8.0 and not _player.dashing:
+		if _class_id == "climber" and drop > 1.5:
+			var slam_dmg := float(_best_weapon().damage) * 3.0
+			_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
+			_popup(_player.global_position + Vector3(0, 2.6, 0), "LANDING SLAM", Color(1.0, 0.8, 0.4))
+			for foe in _foe_candidates(_player):
+				if foe.global_position.distance_to(_player.global_position) < 2.5:
+					foe.health_node.take_hit({"damage": slam_dmg, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
 			_show_toast("Fall damage. Dash at landing to negate.")
 		_fall_peak = 0.0

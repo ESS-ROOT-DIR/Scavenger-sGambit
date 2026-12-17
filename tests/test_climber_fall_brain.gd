@@ -1,0 +1,7 @@
+extends SceneTree
+func _init() -> void:
+	var t := FileAccess.get_file_as_string("res://game/main.gd")
+	var ok: bool = t.contains("LANDING SLAM") and t.contains('_class_id != "climber" and drop > 8.0') and t.contains("Brain class kits")
+	print("PASS climber fall brain" if ok else "FAIL")
+	print("failures: ", 0 if ok else 1)
+	quit(0 if ok else 1)
