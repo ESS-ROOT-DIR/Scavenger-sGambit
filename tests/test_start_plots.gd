@@ -53,5 +53,14 @@ func _init() -> void:
 	# Positive control: center would be detected.
 	check("positive control center detection",
 		Layout.FIELD_AT in [Layout.FIELD_AT])
+	var m8 = Meta.new()
+	m8.apply_parsed({"farm_wipe_v": 2, "plot_count": 16,
+		"gift_field_unlocked": true})
+	check("migration v2 forces gift false existing save",
+		not m8.gift_field_unlocked and m8.plot_count == 16)
+	var m9 = Meta.new()
+	m9.apply_parsed({"farm_wipe_v": 2, "plot_count": 8,
+		"gift_field_unlocked": true, "gift_field_v": 2})
+	check("actual gift v2 stays unlocked", m9.gift_field_unlocked)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
