@@ -26,13 +26,11 @@ func _init() -> void:
 	# Reds: slot4 tap clears armor (bag count 0 path), bag
 	# select can place anything into slot4, no armor guard.
 	var use_id := hotbar.substr(hotbar.find("func _use_id"))
-	check("RED slot4 tap can clear armor slot",
-		use_id.contains("_slots[index] = \"\"")
-		and not use_id.contains("armor"))
+	check("slot4 tap no-op guard landed",
+		hotbar.contains("return # armor tap no-op"))
 	var pressed := hotbar.substr(hotbar.find("func _on_slot_pressed"))
 	pressed = pressed.substr(0, pressed.find("\nfunc "))
-	check("RED bag select can place into slot4",
-		pressed.contains("set_slot(index, _selected)")
-		and not pressed.contains("index == 3"))
+	check("bag select slot4 guarded in set_slot",
+		hotbar.contains('if index == 3 and not item_id.ends_with("_armor"):'))
 	print("test_hotbar_slot4: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

@@ -61,6 +61,17 @@ func shield_fraction() -> float:
 func bubble_visible() -> bool:
 	return _mesh != null and _mesh.visible
 
+## Class tints distinct at a glance: Mage arcane violet,
+## Shield gold amber, everyone else arcane blue.
+func tint_for(class_id: String) -> Color:
+	match class_id:
+		"mage":
+			return Color(0.62, 0.30, 1.0)
+		"shield":
+			return Color(1.0, 0.72, 0.20)
+		_:
+			return Color(0.45, 0.75, 1.0)
+
 func bubble_alpha() -> float:
 	return _mat.albedo_color.a if _mat != null else 0.0
 
@@ -94,5 +105,8 @@ func tick(delta: float) -> void:
 	var scale_factor := breathe * (1.0 + _pulse * 0.10 + _break_flash * 0.35)
 	_mesh.scale = Vector3.ONE * scale_factor
 	var alpha := 0.10 + frac * 0.22 + _pulse * 0.30 + _break_flash * 0.45
-	_mat.albedo_color = Color(0.45, 0.75, 1.0, clampf(alpha, 0.0, 0.85))
+	var parent := get_parent()
+	var tint := tint_for(str(parent.get("class_id")) if parent != null and parent.get("class_id") != null else "")
+	_mat.albedo_color = Color(tint.r, tint.g, tint.b, clampf(alpha, 0.0, 0.85))
+	_mat.emission = tint
 	_mat.emission_energy_multiplier = 0.7 + _pulse * 1.6 + _break_flash * 2.5
