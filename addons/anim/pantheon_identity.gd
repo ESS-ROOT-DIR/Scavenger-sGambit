@@ -42,6 +42,22 @@ const ROSTER := {
 		"idle": "radiate"},
 }
 
+## Pass2 deep detail: skin tone, clothing layers, grip, impact.
+const DETAIL := {
+	"shield": {"skin": Color(0.72, 0.52, 0.38), "layer": "bronze cuirass + pteruges skirt", "grip": "shield_forward", "impact": 1.5, "lean": -0.08, "swing": 0.55, "bounce": 0.0},
+	"archer": {"skin": Color(0.88, 0.68, 0.52), "layer": "leaf tunic + quiver strap", "grip": "draw_stance", "impact": 0.9, "lean": 0.14, "swing": 0.95, "bounce": 0.03},
+	"climber": {"skin": Color(0.80, 0.62, 0.48), "layer": "wind wraps + scarf tail", "grip": "open_claws", "impact": 0.8, "lean": 0.28, "swing": 1.35, "bounce": 0.10},
+	"bomber": {"skin": Color(0.62, 0.44, 0.32), "layer": "forge apron + tool belt", "grip": "heft_two_hand", "impact": 1.6, "lean": 0.10, "swing": 0.65, "bounce": 0.0},
+	"mage": {"skin": Color(0.90, 0.74, 0.60), "layer": "star robe + beard sway", "grip": "staff_ponder", "impact": 1.1, "lean": 0.05, "swing": 0.60, "bounce": 0.01},
+	"healer": {"skin": Color(0.85, 0.64, 0.50), "layer": "hearth shawl + apron", "grip": "tend_open_palms", "impact": 0.7, "lean": 0.08, "swing": 0.75, "bounce": 0.02},
+	"phantom": {"skin": Color(0.92, 0.82, 0.80), "layer": "wine corset + bat cape", "grip": "claw_prowl", "impact": 1.0, "lean": 0.32, "swing": 1.15, "bounce": 0.04},
+	"monk": {"skin": Color(0.78, 0.58, 0.40), "layer": "tiger vest + tail sash", "grip": "staff_spin", "impact": 1.2, "lean": 0.18, "swing": 1.45, "bounce": 0.12},
+	"starfall": {"skin": Color(0.95, 0.78, 0.55), "layer": "sun plate + light mantle", "grip": "radiate_open", "impact": 1.4, "lean": -0.05, "swing": 0.70, "bounce": 0.02},
+}
+
+static func detail(class_id: String) -> Dictionary:
+	return DETAIL.get(class_id, {})
+
 static func identity(class_id: String) -> Dictionary:
 	return ROSTER.get(class_id, {})
 
@@ -81,6 +97,21 @@ static func attach(visual: Node3D, class_id: String) -> int:
 		visual.add_child(_piece(Vector3(0.44, 0.55, 0.14),
 			Vector3(0, 0.78, 0.24), hair))
 		pieces += 1
+	var det: Dictionary = detail(class_id)
+	# Layered clothing: torso layer, belt, boots, skin-tone forearms.
+	visual.add_child(_piece(Vector3(0.58, 0.62, 0.40),
+		Vector3(0, 0.42, 0), id["primary"]))
+	visual.add_child(_piece(Vector3(0.60, 0.14, 0.42),
+		Vector3(0, 0.10, 0), accent))
+	visual.add_child(_piece(Vector3(0.22, 0.16, 0.30),
+		Vector3(-0.18, -0.62, -0.04), Color(0.25, 0.18, 0.12)))
+	visual.add_child(_piece(Vector3(0.22, 0.16, 0.30),
+		Vector3(0.18, -0.62, -0.04), Color(0.25, 0.18, 0.12)))
+	visual.add_child(_piece(Vector3(0.16, 0.42, 0.16),
+		Vector3(-0.42, 0.38, 0), det.get("skin", Color(0.85, 0.65, 0.5))))
+	visual.add_child(_piece(Vector3(0.16, 0.42, 0.16),
+		Vector3(0.42, 0.38, 0), det.get("skin", Color(0.85, 0.65, 0.5))))
+	pieces += 6
 	match str(id["gear"]):
 		"globe_crown":
 			visual.add_child(_piece(Vector3(0.55, 0.12, 0.55),

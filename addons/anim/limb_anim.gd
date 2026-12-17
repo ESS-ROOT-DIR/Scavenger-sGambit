@@ -1,4 +1,5 @@
 extends Node
+const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 ## Procedural walk and attacks for jointed skins. Cosmetic only: hit
 ## timing stays with the Attacker. Front is -z; a positive x rotation
 ## swings a hanging limb forward.
@@ -163,11 +164,12 @@ func _process(delta: float) -> void:
 	var attacker := body.get_node_or_null("Attacker")
 	if attacker and attacker.weapon:
 		show_weapon(str(attacker.weapon.get("title")))
-	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true, str(body.get("pose_flag")) if body.get("pose_flag") != null else "")
+	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true, str(body.get("pose_flag")) if body.get("pose_flag") != null else "", str(body.get("class_id")) if body.get("class_id") != null else "")
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
-func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = "") -> void:
-	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8
+func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = "", class_id: String = "") -> void:
+	var flavor: Dictionary = Pantheon.detail(class_id)
+	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8 * float(flavor.get("swing", 1.0))
 	var angles := {"ArmL": -swing, "ArmR": swing, "LegL": swing, "LegR": -swing,
 		"LegFL": swing, "LegFR": -swing, "LegBL": -swing, "LegBR": swing}
 	if pose_flag != "":
@@ -200,6 +202,9 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		angles["ArmR"] = 2.6 - swing * 0.5
 	elif airborne:
 		angles.merge({"LegL": 0.6, "LegR": -0.3}, true)
+	if pose_flag == "" and not flavor.is_empty():
+		# Pantheon flavor: class lean + bounce head, idle and run.
+		angles["Head"] = float(flavor.get("lean", 0.0)) + sin(phase * 2.0) * float(flavor.get("bounce", 0.0))
 	var push := {}
 	var ease := func(t: float) -> float:
 		var c := clampf(t, 0.0, 1.0)

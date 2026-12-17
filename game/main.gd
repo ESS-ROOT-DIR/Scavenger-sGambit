@@ -236,6 +236,7 @@ const HealRules := preload("res://game/heal_rules.gd")
 const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
 const LevelupBurst := preload("res://addons/anim/levelup_burst.gd")
 const FrostCrystals := preload("res://addons/anim/frost_crystals.gd")
+const PantheonIdentity := preload("res://addons/anim/pantheon_identity.gd")
 const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 const SummaryTimeline := preload("res://addons/anim/summary_timeline.gd")
 const VfxPool := preload("res://addons/anim/vfx_pool.gd")
@@ -517,6 +518,9 @@ func _load_catalogs() -> void:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
+
+func _impact_scale() -> float:
+	return float(PantheonIdentity.detail(_class_id).get("impact", 1.0))
 
 func _pose(flag: String, duration: float = 0.45) -> void:
 	_player.pose_flag = flag

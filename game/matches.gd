@@ -248,6 +248,10 @@ func _show_classes(endless: bool) -> void:
 		var owned: bool = bool(row.get("owned", false)) or _dev > 0
 		var label := str(row["title"])
 		var b := _btn(label, endless and owned)
+		var portrait_path := "res://assets/icons/portrait_%s.png" % label.to_lower()
+		if ResourceLoader.exists(portrait_path):
+			b.icon = load(portrait_path)
+			b.expand_icon = true
 		if not owned:
 			_add_lock(b)
 		b.custom_minimum_size = Vector2(320, 56)
