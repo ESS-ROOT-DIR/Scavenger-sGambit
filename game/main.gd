@@ -553,6 +553,7 @@ func _on_jump() -> void:
 		if nearest != null:
 			_player.global_position = nearest.global_position + Vector3(0, 0.5, 1.5)
 			nearest.set_meta("stun_left", 3.0)
+			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 1.0)
 			_popup(_player.global_position + Vector3(0, 2.6, 0), "BACKSTAB", Color(0.65, 0.7, 1.0))
 	elif _class_id == "starfall":
 		_player.facing_yaw += PI
