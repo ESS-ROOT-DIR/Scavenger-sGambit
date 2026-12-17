@@ -2851,6 +2851,19 @@ func _recompute_stats(full_heal: bool) -> void:
 			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
 				rival.health_node.shield_max = maxf(rival.health_node.shield_max, 20.0)
 				rival.health_node.shield = maxf(rival.health_node.shield, 20.0) # friendly_bubble
+				if rival.get_node_or_null("bubble_visual") == null:
+					var bubble := MeshInstance3D.new()
+					bubble.name = "bubble_visual"
+					var sphere := SphereMesh.new()
+					sphere.radius = 1.2
+					sphere.height = 2.4
+					bubble.mesh = sphere
+					var bmat := StandardMaterial3D.new()
+					bmat.albedo_color = Color(0.4, 0.8, 1.0, 0.25)
+					bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					bubble.material_override = bmat
+					bubble.position = Vector3(0, 1.2, 0)
+					rival.add_child(bubble)
 
 func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	# XP drops as green orbs, magnet to player, big splash worth chasing.
