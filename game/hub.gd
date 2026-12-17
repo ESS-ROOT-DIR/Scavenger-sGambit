@@ -48,6 +48,19 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", pst)
 	add_child(panel)
 	panel.add_child(head)
+	var rivals := HBoxContainer.new()
+	rivals.name = "RivalPanels"
+	rivals.position = Vector2(40, 200)
+	add_child(rivals)
+	for rival_name in ["atlas", "artemis", "zephyr", "vulcan", "merlin", "vesta", "lilith"]:
+		var portrait := TextureRect.new()
+		portrait.custom_minimum_size = Vector2(64, 64)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var pp := "res://assets/icons/portrait_%s.png" % rival_name
+		if ResourceLoader.exists(pp):
+			portrait.texture = load(pp)
+		rivals.add_child(portrait)
 	var box := VBoxContainer.new()
 	box.position = Vector2(40, 360)
 	add_child(box)
