@@ -3114,6 +3114,8 @@ func _try_attack() -> void:
 				var to_rat: Vector3 = creature.global_position - _player.global_position
 				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
 					creature.set_meta("charmed", true)
+					creature.set_meta("charm_until", Time.get_ticks_msec() / 1000.0 + 0.3)
+					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
 					_popup(creature.global_position + Vector3(0, 1.5, 0), "CHARMED", Color(1.0, 0.85, 0.3))
 		if best_foe != null:
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
@@ -4514,6 +4516,8 @@ func _tick_creatures(_delta: float) -> void:
 				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
 			body.velocity *= 1.0 - slow_amt
 	for creature in _creatures:
+		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
+			creature.set_meta("charmed", false)
 		if bool(creature.get_meta("charmed", false)):
 			var nearest: Node3D = null
 			var nd := 999.0
