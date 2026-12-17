@@ -86,5 +86,12 @@ func _init() -> void:
 	check("pest marker no depth buried", farm_src.contains("label.no_depth_test = true"))
 	check("pest marker bob pulse", farm_src.contains("sin(_t * 5.0"))
 	check("can spans watering duration", farm_src.contains('_show_tool("watering_can", meta.water_seconds())'))
+	check("pest slows never speeds", Pests.SEVERITY[1]["growth_mult"] < 1.0 and Pests.SEVERITY[2]["growth_mult"] < Pests.SEVERITY[1]["growth_mult"] and Pests.SEVERITY[3]["growth_mult"] < Pests.SEVERITY[2]["growth_mult"])
+	check("pest yield loss climbs", Pests.SEVERITY[1]["yield_loss"] < Pests.SEVERITY[2]["yield_loss"] and Pests.SEVERITY[2]["yield_loss"] < Pests.SEVERITY[3]["yield_loss"])
+	check("rain breeds storm suppresses", Pests.risk("summer","rain","day") > Pests.risk("summer","clear","day") and Pests.risk("summer","storm","day") < Pests.risk("summer","clear","day"))
+	var clean := {"state":"half","half_at":1000000}
+	var pested := {"state":"half","half_at":1000000,"pest":{"severity":3,"growth_mult":0.4}}
+	check("pest clock slows growth", PlotStages.clock_progress(pested,1000000+12*3600) < PlotStages.clock_progress(clean,1000000+12*3600))
+	check("pest sev3 exact 0.2", absf(PlotStages.clock_progress(pested,1000000+12*3600)-0.2)<0.001)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

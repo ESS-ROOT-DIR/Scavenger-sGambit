@@ -59,7 +59,11 @@ static func clock_progress(plot: Dictionary, now: int,
 		return 1.0 if str(plot.get("state", "")) == "full" else 0.0
 	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
 	var real_span := int(plot.get("grow_span", span))
-	return clampf(float(elapsed) / float(maxi(1, real_span))
+	# Pest growth_mult slows clock: 0.85/0.65/0.40 by severity.
+	var pest_mult := 1.0
+	if plot.get("pest") is Dictionary:
+		pest_mult = clampf(float(plot.pest.get("growth_mult", 1.0)), 0.0, 1.0)
+	return clampf(float(elapsed) * pest_mult / float(maxi(1, real_span))
 		+ maxf(float(plot.get("tend_cut_total", 0.0)), float(int(plot.get("tend_cuts", 0))) * TEND_CUT)
 		+ (FERTILIZER_CUT if bool(plot.get("fertilized", false)) else 0.0)
 		+ minf(maxf(float(plot.get("rain_bonus", 0.0)),
