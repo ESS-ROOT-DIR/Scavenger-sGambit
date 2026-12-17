@@ -3812,6 +3812,9 @@ func _complete_act() -> void:
 	_show_draft()
 
 func _show_draft() -> void:
+	var dr2 := DraftReveal.new()
+	add_child(dr2)
+	dr2.start(3)
 	_open_panel("Act %d cleared: draft a relic" % (act + 1), "draft")
 	var pool: Array = []
 	for relic in _relics:

@@ -1548,7 +1548,7 @@ func _on_button(kind: String) -> void:
 		var fc_rows := FarmForecast.rows(meta.world_seed, farm_day, 7)
 		var fc_text := "7-day forecast:"
 		for row in fc_rows:
-			fc_text += "\n%s %s" % [str(row.get("month_name", "")), str(row.get("weather", ""))]
+			fc_text += "\n%s %s%s" % [str(row.get("month_name", "")), str(row.get("weather", "")), " (rare fish at night)" if bool(row.get("rare_fish", false)) else ""]
 		if m.is_empty():
 			_say("Mailbox empty. %s, %s.\n%s" % [phase, weather, fc_text])
 		else:
