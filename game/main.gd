@@ -3118,7 +3118,7 @@ func _try_attack() -> void:
 		if best_foe != null:
 			best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1)) if _class_id == "mage" else null
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
-			_burst(best_foe.global_position + Vector3(0, 0.5, 0), Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55), 12, 3.0)
+			_beam_cylinder(_player.global_position + Vector3(0, 1.2, 0), best_foe.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55))
 		return
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
@@ -3211,6 +3211,24 @@ func _enable_body(body: Node3D) -> void:
 ## Readable explosion art: colored burst plus expanding ring.
 ## Nova used to call _blood, so the god-mode video showed red
 ## splatter where the explosion should read. Never again.
+func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
+	var mesh := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.08
+	cyl.bottom_radius = 0.08
+	cyl.height = from.distance_to(to)
+	mesh.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mesh.material_override = mat
+	add_child(mesh)
+	mesh.global_position = (from + to) * 0.5
+	mesh.look_at(to, Vector3.UP)
+	mesh.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	get_tree().create_timer(0.12).timeout.connect(mesh.queue_free)
+
 func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	var particles := GPUParticles3D.new()
 	particles.amount = clampi(amount, 6, 96)
