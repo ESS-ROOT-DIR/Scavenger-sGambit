@@ -3,6 +3,7 @@ const FarmWeather := preload("res://game/farm_weather.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Pond := preload("res://game/pond_context.gd")
+const Tend := preload("res://game/tend_ladder.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 var fails := 0
 func check(name: String, ok: bool) -> void:
@@ -76,5 +77,9 @@ func _init() -> void:
 	var sp := {"state": "half", "half_at": 1000000, "grow_span": PlotStages.HALF_GROW_SECONDS / 2}
 	check("sprinkler 12h span half at 6h", absf(PlotStages.clock_progress(sp, 1000000 + 6 * 3600) - 0.5) < 0.001)
 	check("unseeded control no progress", PlotStages.clock_progress({"state": "empty"}, 1000000) == 0.0)
+	check("tend base seasons", Tend.base_seconds("spring",0,false)==40.0 and Tend.base_seconds("summer",0,false)==30.0 and Tend.base_seconds("autumn",0,false)==35.0 and Tend.base_seconds("winter",0,false)==45.0)
+	check("shop hoe minus10", Tend.base_seconds("spring",1,false)==30.0)
+	check("legendary half base", Tend.base_seconds("winter",0,true)==22.5)
+	check("night never hoeing control", Tend.seconds("spring","clear",0,false)==40.0)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)
