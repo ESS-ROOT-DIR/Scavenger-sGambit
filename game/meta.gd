@@ -239,8 +239,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
 	## Legacy saves predate gates: whatever tier was selected stays
 	## unlocked. New progress raises the ceiling from there.
-	difficulty_unlocked_max = clampi(maxi(
-		int(parsed.get("difficulty_unlocked_max", 0)), difficulty), 0, 3)
+	difficulty_unlocked_max = 0 # recomputed from wins, no legacy carry
 	_refresh_difficulty_ceiling()
 	farm_herbs = int(parsed.get("farm_herbs", 0))
 	crop_stock = parsed.get("crop_stock", {}) if parsed.get("crop_stock", {}) is Dictionary else {}
@@ -554,17 +553,18 @@ static func reward_mult(d: int) -> float:
 	return 1.0 + clampi(d, 0, 3) * 0.75
 
 func _progress_ceiling() -> int:
-	if nightmare_act3_clear:
-		return 3
-	if victories >= 1:
-		return 2
-	if best_act >= 3:
-		return 1
-	return 0
+	# Beat previous difficulty to unlock next. Act progress alone
+	# never unlocks. victories_by_difficulty keyed by tier index.
+	var ceiling := 0
+	for tier in 3:
+		if int(victories_by_difficulty.get(str(tier), victories_by_difficulty.get(tier, 0))) >= 1:
+			ceiling = tier + 1
+		else:
+			break
+	return ceiling
 
 func _refresh_difficulty_ceiling() -> void:
-	difficulty_unlocked_max = maxi(difficulty_unlocked_max,
-		_progress_ceiling())
+	difficulty_unlocked_max = _progress_ceiling()
 
 func difficulty_unlocked(d: int) -> bool:
 	_refresh_difficulty_ceiling()
@@ -584,11 +584,11 @@ func cycle_difficulty() -> int:
 func next_difficulty_gate_text() -> String:
 	match max_difficulty():
 		0:
-			return "Hard unlocks: clear Act 2."
+			return "Hard unlocks: beat Normal."
 		1:
-			return "Nightmare unlocks: win a run."
+			return "Hell unlocks: beat Hard."
 		2:
-			return "Hell unlocks: clear Act 3 on Nightmare."
+			return "Nightmare unlocks: beat Hell."
 	return "All difficulties unlocked."
 
 func record_act_clear(act_index: int, at_difficulty: int) -> void:
