@@ -25,7 +25,7 @@ func _init() -> void:
 				counts[key] = int(counts.get(key, 0)) + 1
 		var keys := counts.keys()
 		keys.sort_custom(func(a, b): return counts[a] > counts[b])
-		print("ACT ", act + 1, " meshes ", total)
+		print("ACT ", act + 1, " meshes ", total, " rivals ", main._rivals.size(), " creatures ", main._creatures.size())
 		for key in keys.slice(0, 40):
 			print("  ", key, " ", counts[key])
 	quit(0)

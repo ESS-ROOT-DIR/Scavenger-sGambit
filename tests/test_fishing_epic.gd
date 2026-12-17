@@ -276,8 +276,10 @@ func _init() -> void:
 		and Epic.HEARTWOOD_DROP_CHANCE == 0.005,
 		[hw_hits, ep_hits])
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
-	check("CALLER PENDING heartwood drop rolled on harvest",
-		main_src.contains("heartwood_harvest")
-		or farm_src.contains("heartwood_harvest"))
+	check("heartwood caller live: roll, grant once, save",
+		main_src.contains('ResourceDrops.roll("heartwood"')
+		and main_src.contains(
+			'drop == "heartwood_pole" and not _meta.has_heartwood_rod')
+		and main_src.contains("_meta.has_heartwood_rod = true"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

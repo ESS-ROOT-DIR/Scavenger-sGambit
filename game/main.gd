@@ -234,6 +234,11 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const HealRules := preload("res://game/heal_rules.gd")
 const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
+const LevelupBurst := preload("res://addons/anim/levelup_burst.gd")
+const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
+const SummaryTimeline := preload("res://addons/anim/summary_timeline.gd")
+const VfxPool := preload("res://addons/anim/vfx_pool.gd")
+const ImpactFeedback := preload("res://addons/anim/impact_feedback.gd")
 const WeaponRestrictions := preload("res://game/weapon_restrictions.gd")
 const GambitOutcome := preload("res://game/gambit_outcome.gd")
 const Gambit := preload("res://game/gambit.gd")
@@ -2458,6 +2463,9 @@ func _toggle_use_panel() -> void:
 		return
 	var near_shrine := Vector2(_player.global_position.x, _player.global_position.z).length() < 8.0
 	if near_shrine and _act_cleared:
+		var dr := DraftReveal.new()
+		add_child(dr)
+		dr.start(3)
 		_open_panel("Shrine draft: choose a relic", "use")
 		var pool: Array = []
 		for relic in _relics:
@@ -2707,6 +2715,13 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 60, 8.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.3), 3.5)
 		_popup(_player.global_position + Vector3(0, 3.0, 0), "LEVEL %d" % _level, Color(1.0, 0.85, 0.3))
+		var lb := LevelupBurst.new()
+		add_child(lb)
+		lb.trigger(_level)
+		lb.finished.connect(lb.queue_free)
+		var pool := VfxPool.new()
+		add_child(pool)
+		pool.burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 24, 5.0)
 
 ## Auto-farm: walk up to a node and swings happen. The right tool
 ## swings faster; fists work, slowly. No clicking a tree.
@@ -3167,6 +3182,9 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.bag.items.clear()
 
 func _on_creature_died(creature: Node3D) -> void:
+	var impact := ImpactFeedback.new()
+	add_child(impact)
+	impact.trigger("kill")
 	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
 	var creature_anim := _body_anim(creature)
@@ -3897,6 +3915,9 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
+	var st := SummaryTimeline.new()
+	add_child(st)
+	st.start(victory)
 	if victory:
 		_earn_shards(25, "victory")
 		var won := GambitOutcome.settle(_gambit, "victory")

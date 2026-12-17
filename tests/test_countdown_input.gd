@@ -37,12 +37,15 @@ func _init() -> void:
 	# transition begin or go, so held stick/attack survives.
 	var try_attack := src.substr(src.find("func _try_attack"))
 	try_attack = try_attack.substr(0, try_attack.find("\nfunc "))
-	check("RED touch attack ungated during countdown",
-		not try_attack.contains("_transition_stage"))
+	check("touch attack gated during countdown (b9ebf62)",
+		try_attack.contains("_transition_stage >= 0"))
 	var begin := src.substr(src.find("func _begin_act_transition"))
 	begin = begin.substr(0, begin.find("\nfunc "))
-	check("RED no release_all at transition begin",
-		not begin.contains("release_all"))
+	check("release_all at transition begin (b9ebf62)",
+		begin.contains("release_all"))
+	var tick := src.substr(src.find("func _tick_act_transition"))
+	check("release_all at go", tick.contains(
+		"release_all() # go: no held attack carries in"))
 	# Lane guard behavior: release_all at go clears held.
 	var tc: Control = TouchControls.new()
 	tc.size = Vector2(1280, 720)
