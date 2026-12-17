@@ -3499,6 +3499,28 @@ func _tick_rivals(delta: float) -> void:
 		elif arch == "bomber":
 			rival.speed_scale = 0.70
 			rival.brain.kite_scale = 1.4
+		# Rival kit abilities, player-matching cooldowns.
+		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
+		rival.set_meta("kit_cd", kit_cd)
+		var dist_p: float = rival.global_position.distance_to(_player.global_position)
+		if kit_cd <= 0.0 and dist_p < 12.0:
+			if arch == "archer" and dist_p < 5.0:
+				rival.set_meta("kit_cd", 8.0)
+				rival.velocity += (rival.global_position - _player.global_position).normalized() * 10.0
+				_popup(rival.global_position + Vector3(0, 2.6, 0), "DISENGAGE", Color(0.6, 1.0, 0.6))
+				_class_zones.append({"pos": rival.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": 0.6, "slow_time": 1.0})
+			elif arch == "climber":
+				rival.set_meta("kit_cd", 6.0)
+				rival.velocity.y = 9.0
+				_popup(rival.global_position + Vector3(0, 2.6, 0), "GRAPPLE", Color(1.0, 0.8, 0.4))
+			elif arch == "bomber" and dist_p < 6.0:
+				rival.set_meta("kit_cd", 10.0)
+				rival.velocity.y = 9.0
+				_popup(rival.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
+				for foe in _foe_candidates(rival):
+					if foe.global_position.distance_to(rival.global_position) < 3.0:
+						foe.set_meta("slow_left", 3.0)
+						foe.health_node.take_hit({"damage": 15.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": rival, "chain": true})
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 
@@ -3680,8 +3702,8 @@ func _tick_orbitals(delta: float) -> void:
 		var drop := _fall_peak - _player.global_position.y
 		if _class_id == "shield" and drop > 2.5:
 			_shield_slam()
-		if _class_id == "climber" and drop > 1.5:
-			var slam_dmg := float(_best_weapon().damage) * 3.0
+		if _class_id == "climber" and drop > 1.2:
+			var slam_dmg := float(_best_weapon().damage) * (3.0 if drop > 2.2 else 2.0)
 			_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
 			_popup(_player.global_position + Vector3(0, 2.6, 0), "LANDING SLAM", Color(1.0, 0.8, 0.4))
 			for foe in _foe_candidates(_player):
