@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 642,
+ "file_count": 645,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 26298,
-   "bytes": 726352
+   "lines": 26357,
+   "bytes": 727391
   },
   {
    "path": "INDEX.md",
@@ -2854,8 +2854,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 2373,
-   "bytes": 90367,
+   "lines": 2376,
+   "bytes": 90499,
    "functions": [
     {
      "name": "tend_seconds",
@@ -3098,52 +3098,52 @@
     },
     {
      "name": "_apply_pond",
-     "line": 1668,
+     "line": 1671,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 1692,
+     "line": 1695,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 1712,
+     "line": 1715,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_show_bag",
-     "line": 1718,
+     "line": 1721,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_cleanup_fishing",
-     "line": 2183,
+     "line": 2186,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 2196,
+     "line": 2199,
      "args": ""
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 2249,
+     "line": 2252,
      "args": "st: String",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay."
     },
     {
      "name": "_pond_haptics",
-     "line": 2318,
+     "line": 2321,
      "args": "st: String",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one."
     },
     {
      "name": "_action_label",
-     "line": 2339,
+     "line": 2342,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -22484,8 +22484,8 @@
   {
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
-   "lines": 294,
-   "bytes": 13228,
+   "lines": 298,
+   "bytes": 13470,
    "functions": [
     {
      "name": "check",
@@ -23739,6 +23739,38 @@
    "doc": "Standalone pins: game/mailbox_digest.gd Run: godot --headless -s tests/test_mailbox_digest.gd"
   },
   {
+   "path": "tests/test_mailbox_tomorrow_truth.gd",
+   "kind": "gd",
+   "lines": 30,
+   "bytes": 1360,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 10,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Forecast",
+    "FarmWeather",
+    "SeasonClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_forecast.gd",
+    "res://game/farm_weather.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Mailbox tomorrow-line truth, standalone."
+  },
+  {
    "path": "tests/test_match_loops.gd",
    "kind": "gd",
    "lines": 30,
@@ -24987,6 +25019,42 @@
    "doc": "Scaffold proofs: run config, seed codes, heightmap, skill pools, draft, and the main scene booting with terrain and a player. Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd"
   },
   {
+   "path": "tests/test_scatter_count.gd",
+   "kind": "gd",
+   "lines": 50,
+   "bytes": 1485,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "scatter_count",
+     "line": 12,
+     "args": "main: Node"
+    },
+    {
+     "name": "_under_scatter",
+     "line": 24,
+     "args": "node: Node"
+    },
+    {
+     "name": "_init",
+     "line": 32,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Scatter mesh count truth Act1 vs Act2. godot --headless --fixed-fps 60 -s tests/test_scatter_count.gd"
+  },
+  {
    "path": "tests/test_score_persistence_truth.gd",
    "kind": "gd",
    "lines": 55,
@@ -25914,6 +25982,40 @@
    "doc": "Pins for the pure touch layout presets. Positive controls included: lefty actually mirrors, safe-area insets actually move anchors, no layout overlaps the hotbar. Run: godot --headless --fixed-fps 60 -s tests/test_touch_layout.gd"
   },
   {
+   "path": "tests/test_touch_post_menu.gd",
+   "kind": "gd",
+   "lines": 68,
+   "bytes": 2210,
+   "functions": [
+    {
+     "name": "check",
+     "line": 15,
+     "args": "name: String, ok: bool"
+    },
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "TouchControls",
+    "ControlsPanel",
+    "Bindings",
+    "GamepadLayout"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/input/bindings.gd",
+    "res://game/controls_panel.gd",
+    "res://game/gamepad_layout.gd",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Touch joystick/buttons post-menu truth: input live after menu open/close cycles, dead-input positive control. Headless proves signal/state paths only; it cannot prove Micheal's finger, phone digitizer, or render visibility. Run: godot --headless -s tests/test_touch_post_menu.gd"
+  },
+  {
    "path": "tests/test_trap_persistence.gd",
    "kind": "gd",
    "lines": 19,
@@ -26132,29 +26234,31 @@
   {
    "path": "tests/test_weather_visual_truth.gd",
    "kind": "gd",
-   "lines": 30,
-   "bytes": 1292,
+   "lines": 43,
+   "bytes": 1901,
    "functions": [
     {
      "name": "check",
-     "line": 5,
+     "line": 6,
      "args": "name: String, ok: bool"
     },
     {
      "name": "_init",
-     "line": 8,
+     "line": 9,
      "args": ""
     }
    ],
    "signals": [],
    "consts": [
     "FarmWeather",
+    "PlotStages",
     "Decor"
    ],
    "exports": [],
    "refs": [
     "res://game/farm_season_decor.gd",
-    "res://game/farm_weather.gd"
+    "res://game/farm_weather.gd",
+    "res://game/plot_stage_visuals.gd"
    ],
    "extends": "SceneTree"
   },

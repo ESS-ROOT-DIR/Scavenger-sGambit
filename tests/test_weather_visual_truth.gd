@@ -1,5 +1,6 @@
 extends SceneTree
 const FarmWeather := preload("res://game/farm_weather.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Decor := preload("res://game/farm_season_decor.gd")
 var fails := 0
 func check(name: String, ok: bool) -> void:
@@ -26,5 +27,17 @@ func _init() -> void:
 	# weather tick simulated: sky recompute only
 	var _c: Color = FarmWeather.sky_color("storm", "day")
 	check("decor unchanged by weather tick", d1["root"].get_child_count() == n1 and d1["season"] == "spring")
+	check("rain cap 20pct", absf(PlotStages.RAIN_CUT_CAP - 0.20) < 0.0001)
+	check("rain cut per hour 1.25pct", absf(PlotStages.RAIN_CUT_PER_HOUR - 0.0125) < 0.0001)
+	# Dry-day control: find a clear day, zero rain hours.
+	var dry := -1
+	for d in range(0, 336):
+		if FarmWeather.weather_for(777, d) == "clear":
+			dry = d
+			break
+	check("dry day exists control", dry >= 0)
+	if dry >= 0:
+		var hrs: float = FarmWeather.rain_hours_between(777, dry * FarmWeather.DAY_SEC, (dry + 1) * FarmWeather.DAY_SEC)
+		check("dry day zero rain hours", hrs == 0.0)
 	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
 	quit(fails)

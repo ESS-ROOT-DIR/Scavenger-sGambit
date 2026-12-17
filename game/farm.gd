@@ -1544,12 +1544,15 @@ func _on_button(kind: String) -> void:
 	var i := _nearest_plot()
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		var m := Mailbox.read_next(meta.mail)
-		var fc := FarmForecast.tomorrow(meta.world_seed, farm_day)
+		var fc_rows := FarmForecast.rows(meta.world_seed, farm_day, 7)
+		var fc_text := "7-day forecast:"
+		for row in fc_rows:
+			fc_text += "\n%s %s" % [str(row.get("month_name", "")), str(row.get("weather", ""))]
 		if m.is_empty():
-			_say("Mailbox empty. %s, %s. Tomorrow: %s." % [phase, weather, str(fc.get("weather", "?"))])
+			_say("Mailbox empty. %s, %s.\n%s" % [phase, weather, fc_text])
 		else:
-			_say("%s mail from %s: %s (%d unread)" % [str(m.kind), str(m.sender),
-				str(m.body), Mailbox.unread_count(meta.mail)])
+			_say("%s mail from %s: %s (%d unread)\n%s" % [str(m.kind), str(m.sender),
+				str(m.body), Mailbox.unread_count(meta.mail), fc_text])
 	elif PondContext.context_at(player.position, layout) != "away":
 		# Position is the interface (Micheal): in the water fills
 		# the can, dock is the only fishing spot, shore hints.

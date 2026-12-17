@@ -290,5 +290,9 @@ func _init() -> void:
 		and not Cooking.recipe_ok("gloom_sturgeon")
 		and Cooking.recipe_ok("catfish"),
 		conv)
+	check("owned re-roll suppressed, no junk bait entry",
+		main_src.contains('elif drop != "" and drop != "heartwood_pole":')
+		and not Epic.heartwood_harvest("heartwood", 0.0, true).ok
+		and Epic.heartwood_harvest("heartwood", 0.0, false).ok)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
