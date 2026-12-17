@@ -138,14 +138,36 @@ func press_dash() -> void:
 	if not consume_dash():
 		return
 	if dash_up_walls:
-		# Keep pressure into the wall while the dash carries upward.
-		_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
+		# Grapple rays: scan facing at rising heights for climbable
+		# wall, aim as high as it goes, pull up and to it. Collision
+		# pass-through during pull clips overhang lips.
+		var space := get_world_3d().direct_space_state
+		var anchor := Vector3.ZERO
+		var found := false
+		for h in range(1, 25):
+			var from := global_position + Vector3(0, float(h), 0)
+			var query := PhysicsRayQueryParameters3D.create(from, from + facing * 12.0)
+			query.exclude = [self]
+			var hit := space.intersect_ray(query)
+			if not hit.is_empty() and hit.collider.is_in_group("climbable"):
+				anchor = hit.position + Vector3(0, 1.0, 0)
+				found = true
+		if found:
+			set_meta("grapple_anchor", anchor)
+			_dash_dir = (anchor - global_position).normalized()
+			collision_layer = 0
+			collision_mask = 0
+			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				collision_layer = 1
+				collision_mask = 1)
+		else:
+			_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
 	else:
 		var dir := -facing if dash_reverse else _wish_dir()
 		if dir.length() < 0.1:
 			dir = facing
 		_dash_dir = dir.normalized()
-	_dash_left = DASH_TIME * dash_time_mult
+	_dash_left = 0.6 if has_meta("grapple_anchor") else DASH_TIME * dash_time_mult
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
