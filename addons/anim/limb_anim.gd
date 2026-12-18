@@ -180,6 +180,10 @@ func _process(delta: float) -> void:
 			body.visible = false
 		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
+	# Physics-off body (death) keeps stale velocity: never run
+	# in place on a body that cannot move (Micheal).
+	if body is CharacterBody3D and not body.is_physics_processing():
+		speed = 0.0
 	var gait_rate: float = {"rat": 2.2, "rabbit": 1.4, "beast": 0.7,
 		"turret": 0.0}.get(kind, 1.0)
 	_phase += delta * speed * 2.0 * gait_rate

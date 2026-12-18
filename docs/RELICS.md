@@ -42,7 +42,8 @@ tier 1; three or more give tier 2.
 Every effect above has a live consumer in `game/main.gd`; bag
 display lists title, tag, and description for each owned relic.
 Vengeful Spirits was removed permanently from the pool and every
-collection: every player kill now spawns a vengeful spirit that
-hunts the player, night bat body and hitbox, XP only on death.
+collection. Universal mechanic instead (Micheal): player kills
+anything, 2 normal bats spawn to roost; at night they come for
+the player like every normal bat.
 Shrine Mastery now fully heals on portal relic grant instead of
 rerolling a draft that no longer exists.

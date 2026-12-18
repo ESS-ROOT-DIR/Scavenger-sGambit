@@ -1412,6 +1412,7 @@ func _start_act_music() -> void:
 func _reveal_act() -> void:
 	if _revealed:
 		return
+	_player.set_physics_process(true)
 	if _pending_class_hp:
 		_pending_class_hp = false
 		_recompute_stats(true)
@@ -2915,6 +2916,40 @@ func _process(delta: float) -> void:
 		_cam_yaw -= look.x * delta * 2.4
 		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
 	_player.move_input = input.limit_length(1.0) if ((_started and _revealed) or _farm_mode) and not _run_over else Vector2.ZERO
+	# Anti-stuck watchdog (Micheal: can't move, stuck running
+	# in place). Input held + velocity set + no displacement
+	# for 0.8s with no wall legitimately blocking = embedded
+	# or physics-off body. Recover to ground, body live.
+	# Pushing a real wall never triggers it.
+	if live and input.length() > 0.5 and not _player.dashing \
+			and not _player.leap_active and not _player.climbing:
+		var wall_block := false
+		var wish_dir: Vector3 = _player._wish_dir()
+		wish_dir.y = 0.0
+		if wish_dir.length() > 0.01:
+			wish_dir = wish_dir.normalized()
+			for ci in _player.get_slide_collision_count():
+				var cn := _player.get_slide_collision(ci).get_normal()
+				cn.y = 0.0
+				if cn.length() > 0.01 and cn.normalized().dot(wish_dir) < -0.5:
+					wall_block = true
+		var stuck_anchor: Vector3 = get_meta("stuck_anchor", _player.global_position)
+		if wall_block or _player.global_position.distance_to(stuck_anchor) > 0.25:
+			set_meta("stuck_anchor", _player.global_position)
+			set_meta("stuck_left", 0.8)
+		else:
+			var stuck_left := float(get_meta("stuck_left", 0.8)) - delta
+			set_meta("stuck_left", stuck_left)
+			if stuck_left <= 0.0:
+				set_meta("stuck_recoveries", int(get_meta("stuck_recoveries", 0)) + 1)
+				_restore_player_body()
+				if _terrain:
+					_player.global_position = _terrain.ground_position(_player.global_position.x, _player.global_position.z, 0.35)
+				set_meta("stuck_anchor", _player.global_position)
+				set_meta("stuck_left", 0.8)
+	else:
+		set_meta("stuck_anchor", _player.global_position)
+		set_meta("stuck_left", 0.8)
 	# Joystick turns the camera: it swings in behind where you run,
 	# so attacking and turning never fight for the same thumb.
 	if (_started or _farm_mode) and input.length() > 0.35:
@@ -3149,6 +3184,7 @@ func _enter_farm() -> void:
 	_pending_class_hp = false
 	if _loading_overlay: _loading_overlay.visible = false
 	_farm_mode = true
+	_restore_player_body()
 	for r in _rivals:
 		r.visible = false
 	for c in _creatures:
@@ -3298,7 +3334,36 @@ func _apply_starting_weapon() -> void:
 		_abilities.weapons.insert(0, load("res://data/weapons/fists.tres"))
 	_sync_equipped_weapon()
 
+
+## Player body live again, every start path. Death disables
+## physics; a start that skipped _reset_run left physics off
+## with stale velocity: character running in place, cannot
+## move (Micheal). Start/reveal/farm all restore through here.
+func _restore_player_body() -> void:
+	if _player == null:
+		return
+	_player.set_physics_process(true)
+	_player.visible = true
+	_player.velocity = Vector3.ZERO
+	_player.move_input = Vector2.ZERO
+	_player.slow_mult = 1.0
+	_player.remove_meta("slow_left")
+	_player.remove_meta("slow_amount")
+	_player.remove_meta("slow_decay")
+	_player._dash_left = 0.0
+	_player._lunge = Vector3.ZERO
+	_player.leap_active = false
+	_player.grappling = false
+	_player.collision_layer = 2
+	_player.collision_mask = 1
+	var anim := _body_anim(_player)
+	if anim != null:
+		anim.reset_pose()
+
 func _start_run(class_id: String) -> void:
+	_restore_player_body()
+	_run_over = false
+	_player_dying = false
 	# Arm transition before _started: the _process reveal-sync
 	# must never reveal a run whose transition has not begun.
 	_revealed = false
@@ -4929,65 +4994,44 @@ func _apply_nemesis_premium(choice: String) -> void:
 	_meta.save_meta()
 	_show_toast(choice)
 
-## Vengeful spirit (Micheal): relic removed permanently, now
-## universal. Every player kill spawns a spirit that hunts the
-## player. Night bat body and exact bat hitbox, ghost tint.
-## Killing it drops XP only. Bounded like summons for lag.
-func _spawn_vengeful_spirit(at: Vector3) -> Node3D:
+## Kill bats (Micheal, reverting vengeful spirits): simple.
+## Player kills anything, 2 normal bats spawn to roost.
+## Day: roost height, brain off, melee cannot reach. Night:
+## normal bats, they come for the player like every bat.
+## No ghost, no special hunt, no XP-only drop. Cap is lag
+## bound only: spawned roost bats live at once.
+const MAX_ROOST_BATS := 16
+func _spawn_roost_bats(at: Vector3) -> Array:
 	var live := 0
 	for c in _creatures:
-		if is_instance_valid(c) and bool(c.get_meta("vengeful_spirit", false)) and c.alive:
+		if is_instance_valid(c) and bool(c.get_meta("kill_roost_bat", false)) and c.alive:
 			live += 1
-	if live >= 6:
-		return null
-	var spirit: Node3D = Creature.new()
-	spirit.setup("bat")
-	add_child(spirit)
-	spirit.global_position = at + Vector3(0, 1.2, 0)
-	spirit.health_node.team = "enemy"
-	spirit.set_meta("vengeful_spirit", true)
-	spirit.set_meta("flight_height", Creature.BAT_COMBAT_HEIGHT)
-	# Ghost tint on duplicated materials, shared bat skin safe.
-	var stack: Array = [spirit]
-	while not stack.is_empty():
-		var node: Node = stack.pop_back()
-		if node is MeshInstance3D:
-			var mi := node as MeshInstance3D
-			if mi.material_override is StandardMaterial3D:
-				var mat := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mat.albedo_color = Color(0.72, 0.55, 1.0, 0.62)
-				mat.emission_enabled = true
-				mat.emission = Color(0.45, 0.25, 0.9)
-				mat.emission_energy_multiplier = 0.7
-				mi.material_override = mat
-		for child in node.get_children():
-			stack.append(child)
-	_wire_brain(spirit)
-	spirit.brain.behaviour = "hunt"
-	spirit.brain.auto_gather = false
-	spirit.brain.gather_types = []
-	spirit.brain.recipes = []
-	spirit.brain.craft_priority = []
-	spirit.brain.must_have = ""
-	spirit.brain.heal_policy = []
-	spirit.brain.sight = 999.0
-	spirit.brain.engage_range = 999.0
-	spirit.brain.target_finder = func() -> Node3D:
-		return _player if _started and not _run_over and not _player_stealthed() else null
-	spirit.brain.target_candidates = func() -> Array:
-		if not _started or _run_over or _player_stealthed():
-			return []
-		return [{"node": _player,
-			"dist": spirit.global_position.distance_to(_player.global_position),
-			"rel_hp": _player_health.health / maxf(_max_health, 1.0),
-			"is_animal": false, "seen": true, "avoid": false}]
-	spirit.brain.enabled = true
-	spirit.health_node.damaged.connect(_on_body_damaged.bind(spirit))
-	spirit.health_node.died.connect(_on_creature_died.bind(spirit))
-	_creatures.append(spirit)
-	_cull_range(spirit, 44.0)
-	return spirit
+	var spawned: Array = []
+	for offset in [Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0)]:
+		if live + spawned.size() >= MAX_ROOST_BATS:
+			break
+		var bat: Node3D = Creature.new()
+		bat.setup("bat")
+		bat.health_node.max_health *= Meta.enemy_hp_mult(_meta.difficulty)
+		bat.health_node.health = bat.health_node.max_health
+		bat.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty)
+		bat.refresh_label()
+		bat.set_meta("kill_roost_bat", true)
+		_wire_brain(bat)
+		bat.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(bat)
+		var bx := clampf(at.x + offset.x, -MAP_BOUND, MAP_BOUND)
+		var bz := clampf(at.z + offset.z, -MAP_BOUND, MAP_BOUND)
+		bat.global_position = _terrain.ground_position(bx, bz, Creature.BAT_ROOST_HEIGHT) if _terrain else Vector3(bx, at.y + Creature.BAT_ROOST_HEIGHT, bz)
+		var hunting: bool = phase in ["dusk", "night", "eclipse"]
+		bat.brain.enabled = _started and hunting
+		bat.set_meta("flight_height", Creature.bat_flight_height(hunting))
+		bat.health_node.damaged.connect(_on_body_damaged.bind(bat))
+		bat.health_node.died.connect(_on_creature_died.bind(bat))
+		_creatures.append(bat)
+		_cull_range(bat, 44.0)
+		spawned.append(bat)
+	return spawned
 
 func _spawn_summon(at: Vector3) -> void:
 	# Bounded summons: vampiric kills appended a creature
@@ -5060,27 +5104,12 @@ func _on_rival_died(rival: Node3D) -> void:
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
-		_spawn_vengeful_spirit(rival.global_position)
+		_spawn_roost_bats(rival.global_position)
 
 func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("summoned", false)):
 		_creatures.erase(creature)
 		creature.queue_free()
-		return
-	if bool(creature.get_meta("vengeful_spirit", false)):
-		# XP only: no meat, hide, shards, gem, relic procs,
-		# and no chained spirit from killing a spirit.
-		_blood(creature.global_position + Vector3(0, 1.0, 0), 20.0)
-		_disable_body(creature)
-		var spirit_anim := _body_anim(creature)
-		if spirit_anim != null:
-			spirit_anim.start_death_fall()
-		else:
-			creature.visible = false
-		if creature.health_node.last_attacker == _player:
-			_gain_xp(12, creature.global_position)
-		_creatures.erase(creature)
-		get_tree().create_timer(1.0).timeout.connect(creature.queue_free)
 		return
 	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
@@ -5111,7 +5140,7 @@ func _on_creature_died(creature: Node3D) -> void:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
-		_spawn_vengeful_spirit(creature.global_position)
+		_spawn_roost_bats(creature.global_position)
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
@@ -5120,7 +5149,7 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	if bool(hit.get("status_tick", false)):
 		_health = _player_health.health
 		return
-	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat" and not bool(hit.get("from").get_meta("vengeful_spirit", false)):
+	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
 		_heal_player(amount)
 		return
 	_health = _player_health.health
@@ -5209,6 +5238,16 @@ func _wire_brain(body: Node3D) -> void:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
+	if str(body.get("kind")) == "bat":
+		# Bats do not farm or craft bandages. Auto-gather made
+		# night bats pick farm goals over the player, and the
+		# motor ate the tick's chase velocity: bats barely came.
+		brain.auto_gather = false
+		brain.gather_types = []
+		brain.recipes = []
+		brain.craft_priority = []
+		brain.must_have = ""
+		brain.heal_policy = []
 	brain.sight = 25.0
 	brain.engage_range = 25.0
 	if body.get_node_or_null("Navigator") == null:
@@ -5912,6 +5951,8 @@ func _on_player_died() -> void:
 	_player_dying = true
 	_run_over = true
 	_shake = 0.5
+	_player.velocity = Vector3.ZERO
+	_player.move_input = Vector2.ZERO
 	_player.set_physics_process(false)
 	var anim := _body_anim(_player)
 	if anim != null:
@@ -6446,7 +6487,7 @@ func _tick_creatures(_delta: float) -> void:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)
 			creature.set_meta("charm_cd", float(creature.get_meta("charm_cd", 0.0)) - _delta)
-		var never: bool = not bool(creature.get_meta("vengeful_spirit", false)) and ((creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
+		var never: bool = ((creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
@@ -6537,7 +6578,7 @@ func _tick_creatures(_delta: float) -> void:
 				creature.set_meta("rest_left", rest - _delta)
 				if rest - _delta <= 0.0:
 					creature.brain.enabled = _started
-		if creature.kind == "bat" and _started and not _player_stealthed() and (bool(creature.get_meta("vengeful_spirit", false)) or phase in ["dusk", "night", "eclipse"]):
+		if creature.kind == "bat" and _started and not _player_stealthed() and phase in ["dusk", "night", "eclipse"]:
 			var to_player: Vector3 = _player.global_position - creature.global_position
 			to_player.y = 0.0
 			if to_player.length() > 2.0:
@@ -6565,7 +6606,7 @@ func _tick_creatures(_delta: float) -> void:
 			if cornered and _started and not _player_stealthed() and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
-			creature.brain.enabled = _started and (bool(creature.get_meta("vengeful_spirit", false)) or phase in ["dusk", "night", "eclipse"])
+			creature.brain.enabled = _started and phase in ["dusk", "night", "eclipse"]
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
 			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)
