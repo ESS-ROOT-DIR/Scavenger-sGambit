@@ -66,6 +66,7 @@ func _init() -> void:
 	_test_no_dev_tools()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
+	_test_play_release()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2178,3 +2179,13 @@ func _test_no_dev_tools() -> void:
 	var ad_text := FileAccess.get_file_as_string("res://game/ad_rewards.gd")
 	check("no dev ad claim shipped", "dev impression rejected" in ad_text and "dev: bool" not in ad_text)
 	check("dev tools restore docs only", FileAccess.file_exists("res://addons/dev_tools/README.md") and not FileAccess.file_exists("res://addons/dev_tools/dev_tools.gd"))
+
+
+func _test_play_release() -> void:
+	# Play Store P0: signed AAB path exists, secrets stay out.
+	# Full pin in tests/test_play_release.gd.
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var release := presets.substr(presets.find('name="Android Release"'))
+	check("play release aab gradle signed", "gradle_build/export_format=1" in release and "package/signed=true" in release)
+	check("play release target sdk 36", 'gradle_build/target_sdk="36"' in release)
+	check("play release excludes docs tests dev", "docs/*" in release and "tests/*" in release and "addons/dev_tools/*" in release and 'keystore/release_password=""' in release)

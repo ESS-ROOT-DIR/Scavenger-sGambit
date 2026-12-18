@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1059,
+ "file_count": 1062,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 38388,
-   "bytes": 1045555
+   "lines": 38389,
+   "bytes": 1045589
   },
   {
    "path": "INDEX.md",
@@ -50,14 +50,14 @@
   {
    "path": "export_presets.cfg",
    "kind": "cfg",
-   "lines": 52,
-   "bytes": 1177
+   "lines": 113,
+   "bytes": 3068
   },
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 38388,
-   "bytes": 1045555
+   "lines": 38389,
+   "bytes": 1045589
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 38388,
-   "bytes": 1045555
+   "lines": 38389,
+   "bytes": 1045589
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -161,6 +161,22 @@
     "Gaps and Micheal calls (no inventing, flagged only)"
    ],
    "doc": "Code truth audit, 2026-12-17. Source tree: `~/workspace/scavengers-gambit` (INDEX.json queried first: 824 files / 2,871 functions at audit time). Nothing below is invented design. Where a system is display-only, dormant, or contradictory, the sheet says so and the gap list at the end collects every call that is Micheal's to make."
+  },
+  {
+   "path": "docs/PLAY_STORE.md",
+   "kind": "md",
+   "lines": 119,
+   "bytes": 5623,
+   "headings": [
+    "Play Store release path",
+    "What exists now",
+    "Signing: Micheal's hands",
+    "Cutting a build",
+    "Console work only Micheal can do",
+    "Monetization gate: decide before submitting",
+    "Known gaps, honest list"
+   ],
+   "doc": "Serious business. This is the one release path; no side doors. Pin: `tests/test_play_release.gd`."
   },
   {
    "path": "docs/RELICS.md",
@@ -33858,6 +33874,30 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/test_play_release.gd",
+   "kind": "gd",
+   "lines": 61,
+   "bytes": 2665,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Play Store release path pin. The AAB preset, signing hygiene, exclusions, and CI workflow must stay release-shaped; a silent drift back to debug-APK-only is the diagnostic P0 returning. Run: godot --headless --fixed-fps 60 -s tests/test_play_release.gd"
+  },
+  {
    "path": "tests/test_player_level_badge.gd",
    "kind": "gd",
    "lines": 95,
@@ -35199,8 +35239,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 2180,
-   "bytes": 96412,
+   "lines": 2191,
+   "bytes": 97095,
    "functions": [
     {
      "name": "check",
@@ -35214,223 +35254,228 @@
     },
     {
      "name": "_test_run_config",
-     "line": 78,
+     "line": 79,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 102,
+     "line": 103,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 115,
+     "line": 116,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 128,
+     "line": 129,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 145,
+     "line": 146,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 159,
+     "line": 160,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 405,
+     "line": 406,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 502,
+     "line": 503,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 509,
+     "line": 510,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 529,
+     "line": 530,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 655,
+     "line": 656,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 664,
+     "line": 665,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 692,
+     "line": 693,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1286,
+     "line": 1287,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1323,
+     "line": 1324,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1403,
+     "line": 1404,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1467,
+     "line": 1468,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1513,
+     "line": 1514,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1536,
+     "line": 1537,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1573,
+     "line": 1574,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1615,
+     "line": 1616,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1626,
+     "line": 1627,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1635,
+     "line": 1636,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1704,
+     "line": 1705,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1742,
+     "line": 1743,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1778,
+     "line": 1779,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1805,
+     "line": 1806,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1836,
+     "line": 1837,
      "args": ""
     },
     {
      "name": "_test_weather_fx",
-     "line": 1853,
+     "line": 1854,
      "args": ""
     },
     {
      "name": "_test_attack_move_slow",
-     "line": 1873,
+     "line": 1874,
      "args": ""
     },
     {
      "name": "_test_nav_lag",
-     "line": 1887,
+     "line": 1888,
      "args": ""
     },
     {
      "name": "_test_held_weapon",
-     "line": 1912,
+     "line": 1913,
      "args": ""
     },
     {
      "name": "_test_actor_scale",
-     "line": 1930,
+     "line": 1931,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1938,
+     "line": 1939,
      "args": ""
     },
     {
      "name": "_test_leveling_apply",
-     "line": 1970,
+     "line": 1971,
      "args": ""
     },
     {
      "name": "_test_fsk_clamp",
-     "line": 1991,
+     "line": 1992,
      "args": ""
     },
     {
      "name": "_test_scoreboard_rivals_only",
-     "line": 2002,
+     "line": 2003,
      "args": ""
     },
     {
      "name": "_test_scoreboard_toolkit",
-     "line": 2009,
+     "line": 2010,
      "args": ""
     },
     {
      "name": "_test_hud_toolkit",
-     "line": 2033,
+     "line": 2034,
      "args": ""
     },
     {
      "name": "_test_crafting_hotbar_toolkit",
-     "line": 2056,
+     "line": 2057,
      "args": ""
     },
     {
      "name": "_test_relic_draft_toolkit",
-     "line": 2084,
+     "line": 2085,
      "args": ""
     },
     {
      "name": "_test_rival_glue_toolkit",
-     "line": 2109,
+     "line": 2110,
      "args": ""
     },
     {
      "name": "_test_nemesis_toolkit",
-     "line": 2149,
+     "line": 2150,
      "args": ""
     },
     {
      "name": "_test_no_dev_tools",
-     "line": 2170,
+     "line": 2171,
+     "args": ""
+    },
+    {
+     "name": "_test_play_release",
+     "line": 2184,
      "args": ""
     }
    ],
@@ -37850,6 +37895,12 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": ".github/workflows/release.yml",
+   "kind": "yml",
+   "lines": 122,
+   "bytes": 5007
   },
   {
    "path": ".github/workflows/tests.yml",

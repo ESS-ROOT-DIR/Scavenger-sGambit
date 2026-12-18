@@ -14,3 +14,12 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Signing secrets: never commit. Release keystore lives in
+# Micheal's hands / CI secrets only (docs/PLAY_STORE.md).
+*.keystore
+*.jks
+*.p12
+key.properties
+local.properties
+android/build/
