@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 943,
+ "file_count": 945,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 33783,
-   "bytes": 904051
+   "lines": 33930,
+   "bytes": 908959
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 33783,
-   "bytes": 904051
+   "lines": 33930,
+   "bytes": 908959
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,14 +124,14 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 33783,
-   "bytes": 904051
+   "lines": 33930,
+   "bytes": 908959
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
    "kind": "md",
-   "lines": 435,
-   "bytes": 23781,
+   "lines": 437,
+   "bytes": 23889,
    "headings": [
     "Pantheon character sheets",
     "Shared rules (all nine)",
@@ -2415,27 +2415,27 @@
   {
    "path": "game/class_weapons.gd",
    "kind": "gd",
-   "lines": 46,
-   "bytes": 2489,
+   "lines": 48,
+   "bytes": 2642,
    "functions": [
     {
      "name": "hide_chance",
-     "line": 27,
+     "line": 29,
      "args": "kind: String"
     },
     {
      "name": "reduced",
-     "line": 32,
+     "line": 34,
      "args": "damage: float, armor_tier: int"
     },
     {
      "name": "blast_reduced",
-     "line": 39,
+     "line": 41,
      "args": "damage: float, armor_id: String"
     },
     {
      "name": "blast_taken_frac",
-     "line": 41,
+     "line": 43,
      "args": "class_id: String, armor_id: String"
     }
    ],
@@ -2454,7 +2454,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Three-tier main weapon line per class. Upgrade consumes previous. Starting weapon replaces fists (Artemis stone dagger in hand, no fists); first line craft consumes it (hunting bow)."
+   "doc": "Three-tier main weapon line per class. Upgrade consumes previous. Starting weapon replaces fists, inherent at match start: Artemis stone dagger (first line craft consumes it, hunting bow); Hyperion iron chakram, mid-chain, upgraded from there to mithril (stone tier is below his start, never crafted)."
   },
   {
    "path": "game/climb_rules.gd",
@@ -7220,8 +7220,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6691,
-   "bytes": 284110,
+   "lines": 6699,
+   "bytes": 284583,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7694,632 +7694,632 @@
     },
     {
      "name": "_apply_starting_weapon",
-     "line": 3393,
+     "line": 3395,
      "args": "",
-     "doc": "Class starting weapon (Artemis stone dagger, no fists). Idempotent: a crafted line weapon means the starting weapon is already consumed and never comes back; other classes keep fists and never carry her dagger."
+     "doc": "Class starting weapon, inherent at match start, no fists: Artemis stone dagger, Hyperion iron chakram mid-chain. Idempotent: a line weapon ABOVE the starting tier means it is already consumed and never comes back; line tiers below the start (stone chakram) are stripped, never crafted. Other classes "
     },
     {
      "name": "_restore_player_body",
-     "line": 3417,
+     "line": 3424,
      "args": "",
      "doc": "Player body live again, every start path. Death disables physics; a start that skipped _reset_run left physics off with stale velocity: character running in place, cannot move (Micheal). Start/reveal/farm all restore through here."
     },
     {
      "name": "_start_run",
-     "line": 3438,
+     "line": 3445,
      "args": "class_id: String"
     },
     {
      "name": "_craft_recipe",
-     "line": 3495,
+     "line": 3503,
      "args": "recipe: Resource"
     },
     {
      "name": "_bag_lines",
-     "line": 3539,
+     "line": 3547,
      "args": ""
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 3559,
+     "line": 3567,
      "args": ""
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 3579,
+     "line": 3587,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 3604,
+     "line": 3612,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 3608,
+     "line": 3616,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 3614,
+     "line": 3622,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 3625,
+     "line": 3633,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 3637,
+     "line": 3645,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 3653,
+     "line": 3661,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 3691,
+     "line": 3699,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 3705,
+     "line": 3713,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 3709,
+     "line": 3717,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_food_buff",
-     "line": 3716,
+     "line": 3724,
      "args": "",
      "doc": "Tiered food buff, matches only, until death or last act."
     },
     {
      "name": "_apply_elixir_buff",
-     "line": 3728,
+     "line": 3736,
      "args": "",
      "doc": "Battle elixir buff from the persistent clock. Expired base elixirs clear; ad-extended ones run until death."
     },
     {
      "name": "_eat_food",
-     "line": 3740,
+     "line": 3748,
      "args": "tier: String"
     },
     {
      "name": "_apply_meal",
-     "line": 3757,
+     "line": 3765,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 3781,
+     "line": 3789,
      "args": "",
      "doc": "Battle elixir: +15% damage, +15% haste, heal 30%, on the food clock (25 min, ad 75 then death only). Every potion is a battle elixir; drinking again refreshes, never stacks. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 3794,
+     "line": 3802,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 3810,
+     "line": 3818,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 3885,
+     "line": 3893,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 3905,
+     "line": 3913,
      "args": ""
     },
     {
      "name": "_owned_relic_ids",
-     "line": 3950,
+     "line": 3958,
      "args": "class_id: String = \"\"",
      "doc": "Only relics this class earned. Another class's collection is preserved in meta but neither shown nor active here."
     },
     {
      "name": "_owned_relic_titles",
-     "line": 3959,
+     "line": 3967,
      "args": ""
     },
     {
      "name": "_owned_relic_lines",
-     "line": 3966,
+     "line": 3974,
      "args": ""
     },
     {
      "name": "_record_relic",
-     "line": 3974,
+     "line": 3982,
      "args": "relic: Resource, class_id: String = \"\""
     },
     {
      "name": "_restore_owned_relics",
-     "line": 3982,
+     "line": 3990,
      "args": "",
      "doc": "Relics stay forever, per earning class, until Micheal decides a cap/prestige rule. Legacy shared relics migrate to the current/last class with no loss. Restore only this class's collection and revoke every other class's relics from the tree."
     },
     {
      "name": "_grant_relic",
-     "line": 3991,
+     "line": 3999,
      "args": "relic: Resource"
     },
     {
      "name": "_draw_relic",
-     "line": 4001,
+     "line": 4009,
      "args": "",
      "doc": "One shared pool, class-owned collections, no choice. Draw without replacement within this class; another class may earn the same relic for its own collection."
     },
     {
      "name": "_auto_grant_relic",
-     "line": 4011,
+     "line": 4019,
      "args": ""
     },
     {
      "name": "_buy_archetype",
-     "line": 4022,
+     "line": 4030,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 4048,
+     "line": 4056,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 4059,
-     "args": ""
-    },
-    {
-     "name": "_start_consumable_gcd",
-     "line": 4062,
-     "args": ""
-    },
-    {
-     "name": "_use_bandage",
      "line": 4067,
      "args": ""
     },
     {
+     "name": "_start_consumable_gcd",
+     "line": 4070,
+     "args": ""
+    },
+    {
+     "name": "_use_bandage",
+     "line": 4075,
+     "args": ""
+    },
+    {
      "name": "_use_cooked_meat",
-     "line": 4078,
+     "line": 4086,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 4088,
+     "line": 4096,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 4096,
+     "line": 4104,
      "args": "name: String"
     },
     {
      "name": "_apply_mobility",
-     "line": 4115,
+     "line": 4123,
      "args": ""
     },
     {
      "name": "_apply_rival_mobility",
-     "line": 4144,
+     "line": 4152,
      "args": "rival: Node3D, archetype: String, level: int",
      "doc": "NPC mobility, same gates: normal dash 3s and normal jump levels 1-2; class dash cooldown at 3, class jump rule at 5 (archer/mage/bomber jump button is their class ability, so plain jumping stops, same as the player classes)."
     },
     {
      "name": "_grant_supply_cache",
-     "line": 4154,
+     "line": 4162,
      "args": "bag: Node",
      "doc": "The supply cache the player can buy: 7 wood, 6 grasses, 4 stone, 1 meat. One table, player and rivals identical."
     },
     {
      "name": "_recompute_stats",
-     "line": 4158,
+     "line": 4166,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 4234,
+     "line": 4242,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 4280,
+     "line": 4288,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 4296,
+     "line": 4304,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 4309,
+     "line": 4317,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else the class starting weapon (Artemis stone dagger, no fists), else fists. Axe/pickaxe tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 4313,
+     "line": 4321,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 4335,
+     "line": 4343,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 4347,
+     "line": 4355,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 4353,
+     "line": 4361,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 4360,
+     "line": 4368,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 4367,
+     "line": 4375,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 4376,
+     "line": 4384,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 4489,
+     "line": 4497,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 4497,
+     "line": 4505,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 4510,
+     "line": 4518,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_farm_tool_for",
-     "line": 4542,
+     "line": 4550,
      "args": "node: Node3D"
     },
     {
      "name": "_auto_farm",
-     "line": 4562,
+     "line": 4570,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 4610,
+     "line": 4618,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 4697,
+     "line": 4705,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4737,
+     "line": 4745,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4743,
+     "line": 4751,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 4746,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_enable_body",
      "line": 4754,
      "args": "body: Node3D"
     },
     {
+     "name": "_enable_body",
+     "line": 4762,
+     "args": "body: Node3D"
+    },
+    {
      "name": "_beam_cylinder",
-     "line": 4765,
+     "line": 4773,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4794,
+     "line": 4802,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4829,
+     "line": 4837,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4866,
+     "line": 4874,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_score_act_key",
-     "line": 4869,
+     "line": 4877,
      "args": ""
     },
     {
      "name": "_score_row",
-     "line": 4874,
+     "line": 4882,
      "args": ""
     },
     {
      "name": "_score_rival_row",
-     "line": 4881,
+     "line": 4889,
      "args": "rival: Node3D"
     },
     {
      "name": "_score_damage",
-     "line": 4891,
+     "line": 4899,
      "args": "amount: float, hit: Dictionary, body: Node3D",
      "doc": "One recording point for damage scoreboard rows. Called from rival/creature damaged and player damaged, bleed ticks included via StatusEffects damaged emit."
     },
     {
      "name": "_heal_player",
-     "line": 4907,
+     "line": 4915,
      "args": "amount: float",
      "doc": "Actual HP restored only: overheal past the bar never counts."
     },
     {
      "name": "_on_body_damaged",
-     "line": 4918,
+     "line": 4926,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 5035,
+     "line": 5043,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 5044,
+     "line": 5052,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 5061,
+     "line": 5069,
      "args": "choice: String"
     },
     {
      "name": "_spawn_roost_bats",
-     "line": 5081,
+     "line": 5089,
      "args": "at: Vector3"
     },
     {
      "name": "_spawn_summon",
-     "line": 5113,
+     "line": 5121,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 5133,
+     "line": 5141,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 5186,
+     "line": 5194,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 5223,
+     "line": 5231,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 5247,
+     "line": 5255,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 5269,
+     "line": 5277,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 5277,
+     "line": 5285,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 5375,
+     "line": 5383,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 5397,
+     "line": 5405,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 5412,
+     "line": 5420,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 5442,
+     "line": 5450,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 5457,
+     "line": 5465,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the seven rivals draw seeded portal drives, 3 eager, 2 normal, 2 reluctant. Eager rivals start at 30 s and pull hard inside 15 s; reluctant rivals barely care and mostly keep farming or fighting. Same seed and act replay the same draw."
     },
     {
      "name": "_tick_rivals",
-     "line": 5476,
+     "line": 5484,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5577,
+     "line": 5585,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5641,
+     "line": 5649,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5674,
+     "line": 5682,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5691,
+     "line": 5699,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5927,
+     "line": 5935,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5947,
+     "line": 5955,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5971,
+     "line": 5979,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 6002,
+     "line": 6010,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 6023,
+     "line": 6031,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 6044,
+     "line": 6052,
      "args": ""
     },
     {
      "name": "_add_scoreboard",
-     "line": 6066,
+     "line": 6074,
      "args": "",
      "doc": "Scoreboard panel section: per act separated, rival damage to player, player damage, total healing, rival kills, and each rival's dealt/taken/kills inside that act."
     },
     {
      "name": "_end_run",
-     "line": 6123,
+     "line": 6131,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 6249,
+     "line": 6257,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 6309,
+     "line": 6317,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 6337,
+     "line": 6345,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 6364,
+     "line": 6372,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 6388,
+     "line": 6396,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 6403,
+     "line": 6411,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 6407,
+     "line": 6415,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 6416,
+     "line": 6424,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 6425,
+     "line": 6433,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 6450,
+     "line": 6458,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 6471,
+     "line": 6479,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 6486,
+     "line": 6494,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 6522,
+     "line": 6530,
      "args": "_delta: float"
     }
    ],
@@ -11980,61 +11980,61 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 305,
-   "bytes": 13586,
+   "lines": 307,
+   "bytes": 13677,
    "functions": [
     {
      "name": "_ready",
-     "line": 120,
+     "line": 122,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 126,
+     "line": 128,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 130,
+     "line": 132,
      "args": ""
     },
     {
      "name": "icon_for",
-     "line": 172,
+     "line": 174,
      "args": "name: String",
-     "doc": "Button medallion for a name, class-aware. Hyperion dash (blink) and jump (spin cone) are distinct proper icons, never the same starfall skill medallion (Micheal)."
+     "doc": "Button medallion for a name, class-aware. Hyperion: dash previous skill medallion, jump spin cone, attack chakram donut; all three distinct (Micheal)."
     },
     {
      "name": "_draw",
-     "line": 175,
+     "line": 177,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 213,
+     "line": 215,
      "args": "event: InputEvent"
     },
     {
      "name": "press_at",
-     "line": 225,
+     "line": 227,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 263,
+     "line": 265,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "release_all",
-     "line": 286,
+     "line": 288,
      "args": "",
      "doc": "Device switch / panel close: drop every held role so no movement or action sticks. Call site packet for main: on aim device change away from touch, _touch.release_all()."
     },
     {
      "name": "lift",
-     "line": 295,
+     "line": 297,
      "args": "index: int"
     }
    ],
@@ -12075,9 +12075,9 @@
     "res://assets/icons/attack_mage.png",
     "res://assets/icons/bag_duffle.png",
     "res://assets/icons/big_bomb.png",
+    "res://assets/icons/chakram.png",
     "res://assets/icons/craft_button.png",
     "res://assets/icons/dash_button.png",
-    "res://assets/icons/dash_starfall.png",
     "res://assets/icons/frost_nova.png",
     "res://assets/icons/jump_button.png",
     "res://assets/icons/jump_healer.png",
@@ -12096,7 +12096,7 @@
     "res://assets/icons/trap.png"
    ],
    "extends": "Control",
-   "doc": "Touch controls: left floating move stick, right drag to look, two-finger pinch to zoom, and a thumb cluster bottom-right. Attack is the largest button, justified right under the thumb; jump next, then dash, craft, and interact. Mouse works too: the project emulates touch from mouse, so PC testing clicks the same controls the phone touches.  The game owns what buttons do. This node only reports: stick vector, held attack, and press signals. Craft and interact are hooks until those systems land, not dead controls. Dash/jump are never locked: normal dash and normal jump work from level 1 with generic icons. At level 3 the dash icon swaps to class art, at level 5 the jump icon does. Farm Action task label, set by farm each frame. Atlas heroic leap art: leaping titan, NOT the shield-bash skill medallion (Micheal: jump icon changed to shield bash). Hyperion distinct proper icons (Micheal: same icon upgrading): dash is the blink, jump is the spinning light cone. Neither reuses the starfall skill medallion. Dash button image is the class dash replacement, purple border really faded/melded like farm. Skill button generic craft/bag style. Farm-action painted style, craft/bag dark gold-rim fa"
+   "doc": "Touch controls: left floating move stick, right drag to look, two-finger pinch to zoom, and a thumb cluster bottom-right. Attack is the largest button, justified right under the thumb; jump next, then dash, craft, and interact. Mouse works too: the project emulates touch from mouse, so PC testing clicks the same controls the phone touches.  The game owns what buttons do. This node only reports: stick vector, held attack, and press signals. Craft and interact are hooks until those systems land, not dead controls. Dash/jump are never locked: normal dash and normal jump work from level 1 with generic icons. At level 3 the dash icon swaps to class art, at level 5 the jump icon does. Farm Action task label, set by farm each frame. Atlas heroic leap art: leaping titan, NOT the shield-bash skill medallion (Micheal: jump icon changed to shield bash). Hyperion icons (Micheal): jump spin cone is better, dash goes back to the previous starfall skill medallion he prefers, attack is the past round chakram donut itself (crossed swords was the issue; the recent dash card reads movement, not a thrown chakram). Dash button image is the class dash replacement, purple border really faded/melded like "
   },
   {
    "path": "game/touch_layout.gd",
@@ -13524,106 +13524,114 @@
   {
    "path": "addons/combat/projectile.gd",
    "kind": "gd",
-   "lines": 378,
-   "bytes": 13735,
+   "lines": 388,
+   "bytes": 14230,
    "functions": [
     {
+     "name": "_tolerance",
+     "line": 38,
+     "args": ""
+    },
+    {
      "name": "setup",
-     "line": 31,
+     "line": 41,
      "args": "weapon: Resource, direction: Vector3, shooter: Node, team := \"\", damage_scale := 1.0"
     },
     {
      "name": "visual_kind",
-     "line": 54,
+     "line": 64,
      "args": "title: String",
      "doc": "Real shipped titles to visuals. The old map checked Wand/Staff/ Crossbow, none of which exist, so everything was a tracer box."
     },
     {
      "name": "trail_color",
-     "line": 70,
+     "line": 80,
      "args": "kind: String"
     },
     {
      "name": "_mat",
-     "line": 83,
+     "line": 93,
      "args": "color: Color"
     },
     {
      "name": "_part",
-     "line": 89,
+     "line": 99,
      "args": "mesh: Mesh, color: Color, at := Vector3.ZERO, rot := Vector3.ZERO"
     },
     {
      "name": "_box",
-     "line": 99,
+     "line": 109,
      "args": "size: Vector3"
     },
     {
      "name": "_ball",
-     "line": 104,
+     "line": 114,
      "args": "radius: float"
     },
     {
      "name": "_ready",
-     "line": 112,
+     "line": 122,
      "args": ""
     },
     {
      "name": "_add_trail",
-     "line": 159,
+     "line": 169,
      "args": ""
     },
     {
      "name": "burst_pool_size",
-     "line": 189,
+     "line": 199,
      "args": ""
     },
     {
      "name": "_acquire_burst",
-     "line": 196,
+     "line": 206,
      "args": ""
     },
     {
      "name": "_burst_at",
-     "line": 227,
+     "line": 237,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_muzzle_flash",
-     "line": 248,
+     "line": 258,
      "args": ""
     },
     {
      "name": "segment_distance",
-     "line": 252,
+     "line": 262,
      "args": "point: Vector3, a: Vector3, b: Vector3",
      "doc": "Distance from a point to a segment. Pure, pin-testable."
     },
     {
      "name": "_damage_body",
-     "line": 259,
+     "line": 269,
      "args": "body: Node3D, at: Vector3"
     },
     {
      "name": "_start_return",
-     "line": 277,
+     "line": 287,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 282,
+     "line": 292,
      "args": "delta: float"
     }
    ],
    "signals": [],
    "consts": [
     "DAMAGE_TOLERANCE",
+    "CHAKRAM_INNER_RADIUS",
+    "CHAKRAM_OUTER_RADIUS",
+    "CHAKRAM_TOLERANCE",
     "BURST_POOL_MAX"
    ],
    "exports": [],
    "refs": [],
    "extends": "Node3D",
-   "doc": "Sweeps a ray each tick, so a fast bullet cannot tunnel through a solid body it crosses. Limits: areas are ignored (the ray hits bodies only), the mask is all layers so any body frees the shot (a same-team body blocks it too; Health has no same-team block), and a shot spawned already inside a body can pass its surface. Hyperion chakram (Micheal): flies out damaging any hostile it hits, then returns to the player's current position, damaging any hostile on the way back, caught on arrival. Damage tolerance around the swept segment, metres. This is the damage hitbox, deliberately NOT the body-separation radius: capsule 0.35 + projectile visual ~0.15. Ammo that visually misses by more than this does no damage."
+   "doc": "Sweeps a ray each tick, so a fast bullet cannot tunnel through a solid body it crosses. Limits: areas are ignored (the ray hits bodies only), the mask is all layers so any body frees the shot (a same-team body blocks it too; Health has no same-team block), and a shot spawned already inside a body can pass its surface. Hyperion chakram (Micheal): flies out damaging any hostile it hits, then returns to the player's current position, damaging any hostile on the way back, caught on arrival. Damage tolerance around the swept segment, metres. This is the damage hitbox, deliberately NOT the body-separation radius: capsule 0.35 + projectile visual ~0.15. Ammo that visually misses by more than this does no damage. Chakram donut (Micheal): diameter and hit detection both 3 fold. Was inner 0.13 / outer 0.22 (0.44 across) with 0.5 tolerance; now 1.32 across, 1.5 tolerance, still a donut ring, never a disc."
   },
   {
    "path": "addons/combat/weapon.gd",
@@ -19232,7 +19240,7 @@
    "path": "data/weapons/chakram.tres",
    "kind": "tres",
    "lines": 17,
-   "bytes": 341,
+   "bytes": 340,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -19240,7 +19248,7 @@
     "title": "\"Chakram\"",
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
-    "damage": "13.0",
+    "damage": "6.5",
     "cooldown": "0.55",
     "reach": "16",
     "speed": "30.0",
@@ -19395,7 +19403,7 @@
    "path": "data/weapons/iron_chakram.tres",
    "kind": "tres",
    "lines": 16,
-   "bytes": 338,
+   "bytes": 337,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -19403,7 +19411,7 @@
     "title": "\"Iron Chakram\"",
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
-    "damage": "12",
+    "damage": "6",
     "cooldown": "0.55",
     "reach": "18.0",
     "arc_degrees": "35.0",
@@ -19521,7 +19529,7 @@
    "path": "data/weapons/mithril_chakram.tres",
    "kind": "tres",
    "lines": 16,
-   "bytes": 341,
+   "bytes": 340,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -19529,7 +19537,7 @@
     "title": "\"Mithril Chakram\"",
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
-    "damage": "18",
+    "damage": "9",
     "cooldown": "0.55",
     "reach": "18.0",
     "arc_degrees": "35.0",
@@ -19630,7 +19638,7 @@
     "title": "\"Stone Chakram\"",
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
-    "damage": "8",
+    "damage": "4",
     "cooldown": "0.55",
     "reach": "18.0",
     "arc_degrees": "35.0",
@@ -20467,6 +20475,29 @@
     "res://game/farm.tscn"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/hyperion_chakram_shot.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 2247,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Hyperion eyes-on: iron chakram start, dash previous medallion, jump spin, attack donut, 3x donut in flight. xvfb-run godot --resolution 1280x720 -s tests/hyperion_chakram_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/projectile.gd",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Hyperion eyes-on: iron chakram start, dash previous medallion, jump spin, attack donut, 3x donut in flight. xvfb-run godot --resolution 1280x720 -s tests/hyperion_chakram_shot.gd"
   },
   {
    "path": "tests/laser_beam_shot.gd",
@@ -26229,8 +26260,8 @@
   {
    "path": "tests/test_edge_smoke_swing.gd",
    "kind": "gd",
-   "lines": 153,
-   "bytes": 5986,
+   "lines": 159,
+   "bytes": 6253,
    "functions": [
     {
      "name": "check",
@@ -28738,6 +28769,45 @@
    ],
    "extends": "SceneTree",
    "doc": "Micheal 2026-12-18: Hyperion chakram returns to player position, damages any hit, both passes."
+  },
+  {
+   "path": "tests/test_hyperion_iron_start.gd",
+   "kind": "gd",
+   "lines": 166,
+   "bytes": 6612,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "make_body",
+     "line": 14,
+     "args": "pos: Vector3, team: String"
+    },
+    {
+     "name": "_init",
+     "line": 32,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Projectile",
+    "Health"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/health.gd",
+    "res://addons/combat/projectile.gd",
+    "res://data/weapons/%s.tres",
+    "res://data/weapons/iron_chakram.tres",
+    "res://game/main.tscn",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Hyperion (Micheal 2026-12-18): starts chain with iron chakram inherent at match start, upgraded from there. Dash previous medallion, jump spin, attack chakram donut. Base damage halved; donut diameter + hit detection 3 fold."
   },
   {
    "path": "tests/test_input_buffer.gd",
@@ -32506,8 +32576,8 @@
   {
    "path": "tests/test_tier_consume.gd",
    "kind": "gd",
-   "lines": 63,
-   "bytes": 2688,
+   "lines": 67,
+   "bytes": 2871,
    "functions": [
     {
      "name": "check",
@@ -32918,8 +32988,8 @@
   {
    "path": "tests/test_weapon_law.gd",
    "kind": "gd",
-   "lines": 81,
-   "bytes": 3233,
+   "lines": 85,
+   "bytes": 3488,
    "functions": [
     {
      "name": "check",
@@ -32941,7 +33011,7 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Micheal law all classes: fists default (Artemis stone dagger, no fists), upgrade through weapons, equipped always when owned, tools out only farming then back, armor slot4 never highlights / never steals weapon."
+   "doc": "Micheal law all classes: fists default (Artemis stone dagger and Hyperion iron chakram inherent, no fists), upgrade, equipped always when owned, tools out only farming then back, armor slot4 never highlights / never steals weapon."
   },
   {
    "path": "tests/test_weapon_restrictions.gd",

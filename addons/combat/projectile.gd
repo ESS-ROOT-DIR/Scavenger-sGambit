@@ -27,6 +27,16 @@ var _return_damage_mult := 1.0
 ## radius: capsule 0.35 + projectile visual ~0.15. Ammo that
 ## visually misses by more than this does no damage.
 const DAMAGE_TOLERANCE := 0.5
+## Chakram donut (Micheal): diameter and hit detection both
+## 3 fold. Was inner 0.13 / outer 0.22 (0.44 across) with
+## 0.5 tolerance; now 1.32 across, 1.5 tolerance, still a
+## donut ring, never a disc.
+const CHAKRAM_INNER_RADIUS := 0.39
+const CHAKRAM_OUTER_RADIUS := 0.66
+const CHAKRAM_TOLERANCE := DAMAGE_TOLERANCE * 3.0
+
+func _tolerance() -> float:
+	return CHAKRAM_TOLERANCE if _returning else DAMAGE_TOLERANCE
 
 func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0) -> void:
 	_team = team
@@ -132,8 +142,8 @@ func _ready() -> void:
 			_part(_ball(0.08), Color(1, 1, 1))
 		"chakram":
 			var ring := TorusMesh.new()
-			ring.inner_radius = 0.13
-			ring.outer_radius = 0.22
+			ring.inner_radius = CHAKRAM_INNER_RADIUS
+			ring.outer_radius = CHAKRAM_OUTER_RADIUS
 			_spin_node = _part(ring, Color(0.85, 0.9, 1.0), Vector3.ZERO, Vector3(PI / 2.0, 0, 0))
 		"bolt":
 			_part(_box(Vector3(0.05, 0.05, 0.62)), Color(0.75, 0.77, 0.82))
@@ -173,7 +183,7 @@ func _add_trail() -> void:
 	mat.color = trail_color(_visual_kind)
 	particles.process_material = mat
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.14, 0.14)
+	quad.size = Vector2(0.42, 0.42) if _visual_kind == "chakram" else Vector2(0.14, 0.14)
 	var qmat := _mat(trail_color(_visual_kind))
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	quad.material = qmat
@@ -349,18 +359,18 @@ func _physics_process(delta: float) -> void:
 	# Health within DAMAGE_TOLERANCE of the swept segment count.
 	# Chakram damages every hostile in the sweep, once per pass.
 	var sphere := SphereShape3D.new()
-	sphere.radius = DAMAGE_TOLERANCE + 0.1
+	sphere.radius = _tolerance() + 0.1
 	var shape_query := PhysicsShapeQueryParameters3D.new()
 	shape_query.shape = sphere
 	shape_query.transform = Transform3D(Basis(), next)
 	shape_query.collision_mask = 0xFFFFFFFF
 	shape_query.exclude = _exclude
-	for hit in get_world_3d().direct_space_state.intersect_shape(shape_query, 8):
+	for hit in get_world_3d().direct_space_state.intersect_shape(shape_query, 16):
 		var body: Node3D = hit.collider
 		if body.has_meta("resource_kind"):
 			continue
 		if segment_distance(body.global_position + Vector3(0, 1.0, 0),
-				global_position, next) <= DAMAGE_TOLERANCE:
+				global_position, next) <= _tolerance():
 			if _damage_body(body, next) and not _returning:
 				queue_free()
 				return

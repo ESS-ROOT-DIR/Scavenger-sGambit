@@ -3386,22 +3386,29 @@ func _toggle_dev_mode() -> void:
 		_dev_full = false
 		_show_toast("Dev mode OFF")
 
-## Class starting weapon (Artemis stone dagger, no fists).
-## Idempotent: a crafted line weapon means the starting weapon
-## is already consumed and never comes back; other classes
-## keep fists and never carry her dagger.
+## Class starting weapon, inherent at match start, no fists:
+## Artemis stone dagger, Hyperion iron chakram mid-chain.
+## Idempotent: a line weapon ABOVE the starting tier means it
+## is already consumed and never comes back; line tiers below
+## the start (stone chakram) are stripped, never crafted.
+## Other classes keep fists and never carry either starter.
 func _apply_starting_weapon() -> void:
 	var CW := load("res://game/class_weapons.gd")
 	var starting_id: String = str(CW.STARTING.get(_class_id, ""))
 	var line: Array = CW.LINES.get(_class_id, [])
-	var has_line: bool = _abilities.weapons.any(func(w):
-		return _weapon_id(str(w.title)) in line)
+	var start_idx := line.find(starting_id)
+	var has_higher: bool = _abilities.weapons.any(func(w):
+		return line.find(_weapon_id(str(w.title))) > start_idx)
 	_abilities.weapons = _abilities.weapons.filter(func(w):
 		var t := _weapon_id(str(w.title))
 		if starting_id != "":
-			return t != "fists" and not (has_line and t == starting_id)
-		return t != "stone_dagger" or _class_id in ["climber", "phantom"])
-	if starting_id != "" and not has_line and not _abilities.weapons.any(func(w):
+			var ti := line.find(t)
+			return t != "fists" and not (ti >= 0 and ti < start_idx) \
+				and not (has_higher and t == starting_id)
+		return (t != "stone_dagger" or _class_id in ["climber", "phantom"]) \
+			and (t not in ["stone_chakram", "iron_chakram", "mithril_chakram"]
+				or _class_id == "starfall"))
+	if starting_id != "" and not has_higher and not _abilities.weapons.any(func(w):
 			return _weapon_id(str(w.title)) == starting_id):
 		_abilities.weapons.insert(0, load("res://data/weapons/%s.tres" % starting_id))
 	if starting_id == "" and not _abilities.weapons.any(func(w):
@@ -3483,7 +3490,8 @@ func _start_run(class_id: String) -> void:
 	_player_health.health = 100.0
 	_apply_starting_weapon()
 	_show_toast("Artemis starts with a stone dagger. Craft the hunting bow first."
-		if _class_id == "archer" else "Everyone starts with fists. Walk up to a tree.")
+		if _class_id == "archer" else "Hyperion starts with his iron chakram. Upgrade it to mithril."
+		if _class_id == "starfall" else "Everyone starts with fists. Walk up to a tree.")
 	if _class_id == "monk":
 		set_meta("armor_id", "leather_armor")
 		set_meta("armor_step", 2)

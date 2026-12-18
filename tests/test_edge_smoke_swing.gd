@@ -106,8 +106,9 @@ func _init() -> void:
 			arcs.size() > arcs_before, arcs.size())
 		if not arcs.is_empty():
 			check("indicator visible at grasses height",
-				arcs[-1].visible and arcs[-1].global_position.y > 0.0,
-				arcs[-1].global_position)
+				arcs[-1].visible and absf(arcs[-1].global_position.y
+					- herb.global_position.y) < 2.0,
+				[arcs[-1].global_position, herb.global_position])
 		var anim: Node = main._body_anim(main._player)
 		check("arm swing playing on farm interval",
 			anim != null and float(anim.get("_attack")) < 1.0
@@ -127,23 +128,28 @@ func _init() -> void:
 				[early, arm_r.rotation.x])
 		else:
 			check("arm angle travels through swing", false, "no ArmR")
-	# Hyperion distinct proper dash/jump icons.
+	# Hyperion icons: dash previous skill medallion (Micheal
+	# prefers it), jump spin cone, attack chakram donut.
 	var tc: Control = load("res://game/touch_controls.gd").new()
 	tc.skill_class = "starfall"
 	tc.dash_class_unlocked = true
 	tc.jump_class_unlocked = true
-	check("hyperion dash blink icon",
-		tc.icon_for("dash").resource_path.ends_with("dash_starfall.png"),
+	check("hyperion dash previous medallion icon",
+		tc.icon_for("dash").resource_path.ends_with("skill_starfall.png"),
 		tc.icon_for("dash").resource_path)
 	check("hyperion jump spin icon",
 		tc.icon_for("jump").resource_path.ends_with("jump_starfall.png"),
 		tc.icon_for("jump").resource_path)
-	check("hyperion dash jump distinct, not skill medallion",
+	check("hyperion attack chakram donut icon",
+		tc.icon_for("attack").resource_path.ends_with("chakram.png"),
+		tc.icon_for("attack").resource_path)
+	check("hyperion dash jump attack all distinct",
 		tc.icon_for("dash") != tc.icon_for("jump")
-		and not tc.icon_for("dash").resource_path.ends_with("skill_starfall.png")
-		and not tc.icon_for("jump").resource_path.ends_with("skill_starfall.png"))
-	for path in ["res://assets/icons/dash_starfall.png",
-			"res://assets/icons/jump_starfall.png"]:
+		and tc.icon_for("attack") != tc.icon_for("dash")
+		and tc.icon_for("attack") != tc.icon_for("jump"))
+	for path in ["res://assets/icons/skill_starfall.png",
+			"res://assets/icons/jump_starfall.png",
+			"res://assets/icons/chakram.png"]:
 		var img := Image.load_from_file(path)
 		check("icon 512 transparent corner " + path.get_file(),
 			img != null and img.get_size() == Vector2i(512, 512)

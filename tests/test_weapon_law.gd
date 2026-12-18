@@ -1,6 +1,6 @@
 extends SceneTree
-## Micheal law all classes: fists default (Artemis stone dagger,
-## no fists), upgrade through weapons,
+## Micheal law all classes: fists default (Artemis stone dagger
+## and Hyperion iron chakram inherent, no fists), upgrade,
 ## equipped always when owned, tools out only farming then back,
 ## armor slot4 never highlights / never steals weapon.
 var failures := 0
@@ -42,6 +42,10 @@ func _init() -> void:
 			check("archer default stone dagger no fists",
 				str(main._best_weapon().title) == "Stone Dagger"
 				and not main._abilities.weapons.any(func(w): return str(w.title) == "Fists"))
+		elif class_id == "starfall":
+			check("starfall default iron chakram no fists",
+				str(main._best_weapon().title) == "Iron Chakram"
+				and not main._abilities.weapons.any(func(w): return str(w.title) in ["Fists", "Stone Chakram"]))
 		else:
 			check(class_id + " default fists", str(main._best_weapon().title) == "Fists")
 		for i in 14:

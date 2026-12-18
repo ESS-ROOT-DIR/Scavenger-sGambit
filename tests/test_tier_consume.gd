@@ -35,6 +35,10 @@ func _init() -> void:
 		if prev != "":
 			abilities.weapons.append(load("res://data/weapons/%s.tres" % prev))
 		for tier_id in line:
+			# In-line starter (Hyperion iron chakram): tiers at
+			# or below the start are inherent, never crafted.
+			if prev in line and line.find(tier_id) <= line.find(prev):
+				continue
 			var recipe: Resource = load("res://data/recipes/%s.tres" % tier_id)
 			if prev == "":
 				check(class_id + " " + tier_id + " first craft no prerequisite",

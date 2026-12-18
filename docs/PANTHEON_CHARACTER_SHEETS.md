@@ -381,13 +381,15 @@ phantom, monk, starfall.
   standing in it. No foe: retry in 1s.
 - Weapons (projectile slash template, 0.55s, reach 18, 35 deg,
   kb 1, back x4, speed 30, drop 0):
-  - Stone Chakram: 2 stone. 8 dmg.
-  - Iron Chakram: 2 iron. 12 dmg.
-  - Mithril Chakram: 1 mithril + 1 iron. 18 dmg.
-  Return pass coded only for exact title "Chakram" (10 dmg after
-  0.45s, nearest foe 12m); that weapon/recipe is not in his line
-  and its recipe is not loaded. No return on his actual chakrams.
-  Spin_throw anim likewise only for exact "Chakram"; his punch.
+  - Iron Chakram: inherent at match start, no fists, mid-chain.
+    6 dmg (base damage halved 2026-12-18).
+  - Mithril Chakram: 1 mithril + 1 iron, consumes the iron.
+    9 dmg. Stone tier is below his start, never crafted.
+  - Donut projectile 1.32m across, hit tolerance 1.5m (both
+    3 fold), pierces out, returns to his current position
+    damaging any hostile both passes, caught on arrival.
+  - Icons: dash previous starfall medallion, jump spin cone,
+    attack chakram donut.
 - Armor: cloth then leather.
 - Auto-level text: +25% dmg, +4% speed, +15% crit, starfall
   barrage, +25% dmg, +30 HP, blink +50% distance, +15% crit,
