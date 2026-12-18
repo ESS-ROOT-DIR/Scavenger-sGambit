@@ -3430,10 +3430,10 @@ func _apply_nemesis_premium(choice: String) -> void:
 	set_meta("nemesis_premium", choice)
 	if choice == "kept_relic_upgrade" and not _meta.kept_relic.is_empty():
 		_meta.kept_relic["upgraded"] = true
-	elif choice == "epic_cartridge" and "epic" not in _meta.owned_cartridges:
-		_meta.owned_cartridges.append("epic")
+	elif choice == "epic_cartridge" and "bubble_trappers" not in _meta.owned_cartridges:
+		_meta.owned_cartridges.append("bubble_trappers")
 	elif choice == "main_ability_upgrade":
-		_meta.gems += 5
+		set_meta("auto_damage_mult", float(get_meta("auto_damage_mult", 1.0)) + 0.5)
 	_meta.save_meta()
 	_show_toast(choice)
 
