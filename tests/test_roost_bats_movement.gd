@@ -1,7 +1,8 @@
 extends SceneTree
 ## Micheal 2026-12-18: spirits wrong, revert. Simple: player
-## kills anything, 2 bats spawn to roost; at night normal bats
-## come for the player. Plus character stuck running in place:
+## kills anything, 2 bats spawn to roost; at the 1-minute-left
+## mark the swarm starts and bats come for the player. Plus
+## character stuck running in place:
 ## death disables physics, every start path must restore it.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
@@ -94,12 +95,19 @@ func _init() -> void:
 		not bat.brain.enabled
 		and bat.global_position.distance_to(main._player.global_position) > day_d - 1.0,
 		bat.global_position.distance_to(main._player.global_position))
-	# Night: normal bat comes for the player.
-	main.elapsed = 250.0 # Act 1 night starts at 240s
+	# 61 s left, already dusk: still roosting, swarm not started.
+	main.elapsed = RunConfig.act_length(main.act) - 61.0
+	for i in 30:
+		await physics_frame
+	check("61s left bat still roosts in dusk",
+		not bat.brain.enabled and not main._bat_swarm_active(),
+		[bat.brain.enabled, main.elapsed])
+	# 1 minute left: swarm starts, bat comes for the player.
+	main.elapsed = RunConfig.act_length(main.act) - 60.0
 	var night_d: float = bat.global_position.distance_to(main._player.global_position)
 	for i in 90:
 		await physics_frame
-	check("night bat hunts player like normal",
+	check("swarm bat hunts player at 1 minute left",
 		bat.brain.enabled
 		and bat.global_position.distance_to(main._player.global_position) < night_d - 2.0,
 		[night_d, bat.global_position.distance_to(main._player.global_position)])

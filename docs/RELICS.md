@@ -43,7 +43,7 @@ Every effect above has a live consumer in `game/main.gd`; bag
 display lists title, tag, and description for each owned relic.
 Vengeful Spirits was removed permanently from the pool and every
 collection. Universal mechanic instead (Micheal): player kills
-anything, 2 normal bats spawn to roost; at night they come for
-the player like every normal bat.
+anything, 2 normal bats spawn to roost; at the 1-minute-left
+mark the swarm starts and they come for the player.
 Shrine Mastery now fully heals on portal relic grant instead of
 rerolling a draft that no longer exists.

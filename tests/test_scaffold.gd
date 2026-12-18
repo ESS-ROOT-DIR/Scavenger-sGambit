@@ -63,6 +63,12 @@ func _test_run_config() -> void:
 	check("act 1 turns to night at 300s", RunConfig.phase_at(0, 300.0) == "night")
 	check("last phase holds", RunConfig.phase_at(0, 99999.0) == "night")
 	check("act 4 is eclipse", RunConfig.phase_at(3, 1.0) == "eclipse")
+	var endgame_ok := RunConfig.ENDGAME_SECONDS == 60.0
+	for a in [0, 1, 2, 3]:
+		endgame_ok = endgame_ok \
+			and not RunConfig.endgame_active(a, RunConfig.act_length(a) - 61.0) \
+			and RunConfig.endgame_active(a, RunConfig.act_length(a) - 60.0)
+	check("endgame starts at 1 minute left every act", endgame_ok)
 	check("five acts ship", RunConfig.ACTS.size() == 5)
 	check("night fight bias beats day",
 		RunConfig.mult("night", "fight") > RunConfig.mult("day", "fight"))

@@ -1457,7 +1457,7 @@ func _reveal_act() -> void:
 			creature.collision_layer = 8
 			creature.collision_mask = 1
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
-			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
+			if creature.brain: creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	_revealed = true
 	if _loading_overlay: _loading_overlay.visible = false
 	if _panel and _panel_id == "loading":
@@ -3510,7 +3510,7 @@ func _start_run(class_id: String) -> void:
 	for rival in _rivals:
 		rival.brain.enabled = true
 	for creature in _creatures:
-		creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
+		creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	if _meta.has_unlock("supply_cache"):
 		_grant_supply_cache(_bag)
 	if not _meta.loadout.is_empty():
@@ -5201,11 +5201,23 @@ func _apply_nemesis_premium(choice: String) -> void:
 ## Player kills anything, 2 normal bats spawn to roost.
 ## Exception: killing a bat spawns nothing, vengeful bats
 ## cannot spawn vengeful bats (no chain).
-## Day: roost height, brain off, melee cannot reach. Night:
-## normal bats, they come for the player like every bat.
+## Before the swarm: roost height, brain off, melee cannot
+## reach. At the 1-minute-left mark the swarm starts: normal
+## bats come for the player, whatever the phase.
 ## No ghost, no special hunt, no XP-only drop. Cap is lag
 ## bound only: spawned roost bats live at once.
 const MAX_ROOST_BATS := 16
+
+## Bat swarm boundary (Micheal 2026-12-18): bats roost until
+## 1 minute left in the act, then swarm the player. Phase no
+## longer gates them; dusk/night/eclipse alone do not start it.
+func _bat_swarm_active() -> bool:
+	return _started and RunConfig.endgame_active(act, elapsed)
+
+## Wild bats hunt only in the swarm; a summoned player bat
+## (Vampiric Swarm) hunts whenever it exists.
+func _bat_hunting(creature: Node3D) -> bool:
+	return bool(creature.get_meta("summoned", false)) or _bat_swarm_active()
 func _spawn_roost_bats(at: Vector3) -> Array:
 	var live := 0
 	for c in _creatures:
@@ -5228,8 +5240,8 @@ func _spawn_roost_bats(at: Vector3) -> Array:
 		var bx := clampf(at.x + offset.x, -MAP_BOUND, MAP_BOUND)
 		var bz := clampf(at.z + offset.z, -MAP_BOUND, MAP_BOUND)
 		bat.global_position = _terrain.ground_position(bx, bz, Creature.BAT_ROOST_HEIGHT) if _terrain else Vector3(bx, at.y + Creature.BAT_ROOST_HEIGHT, bz)
-		var hunting: bool = phase in ["dusk", "night", "eclipse"]
-		bat.brain.enabled = _started and hunting
+		var hunting: bool = _bat_swarm_active()
+		bat.brain.enabled = hunting
 		bat.set_meta("flight_height", Creature.bat_flight_height(hunting))
 		bat.health_node.damaged.connect(_on_body_damaged.bind(bat))
 		bat.health_node.died.connect(_on_creature_died.bind(bat))
@@ -5592,10 +5604,11 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 ## Lively center preference (Micheal): each act the roster
 ## rivals draw seeded portal drives, eager/normal/reluctant in
 ## the old 3/2/2 proportion scaled to roster size (3 rivals:
-## 1/1/1, 9 rivals: 4/2/3). Eager rivals start at 30 s and
-## pull hard inside 15 s; reluctant rivals barely care and
-## mostly keep farming or fighting. Same seed, act, and roster
-## size replay the same draw.
+## 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the
+## center at the 1-minute-left mark and pulls hard inside
+## 15 s; reluctant rivals barely care and mostly keep farming
+## or fighting. Same seed, act, and roster size replay the
+## same draw.
 func _portal_drive(rival_index: int) -> Dictionary:
 	var n := maxi(_rivals.size(), 1)
 	var eager := maxi(1, roundi(n * 3.0 / 7.0))
@@ -5617,11 +5630,11 @@ func _portal_drive(rival_index: int) -> Dictionary:
 	var label: String = order[clampi(rival_index, 0, order.size() - 1)]
 	match label:
 		"eager":
-			return {"label": label, "mult": 1.35, "start": 30.0}
+			return {"label": label, "mult": 1.35, "start": 60.0}
 		"reluctant":
-			return {"label": label, "mult": 0.12, "start": 15.0}
+			return {"label": label, "mult": 0.12, "start": 60.0}
 		_:
-			return {"label": label, "mult": 1.0, "start": 22.0}
+			return {"label": label, "mult": 1.0, "start": 60.0}
 
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
@@ -5663,8 +5676,8 @@ func _tick_rivals(delta: float) -> void:
 		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight") \
 			* float(bias["sight"])
 		rival.brain.engage_range = rival.brain.sight
-		# Center relic preference, harder inside 15 s, lively
-		# per-rival drive: some come, some do not.
+		# Center relic preference from the 1-minute mark,
+		# harder inside 15 s, lively drive: some come, some do not.
 		var drive := _portal_drive(_rivals.find(rival))
 		rival.set_meta("portal_drive", drive["label"])
 		rival.brain.u_portal = rival.brain.portal_weight(
@@ -6780,7 +6793,7 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 			return cand
 	return _spawns[0] + Vector2.LEFT * 26.0
 
-## Creatures: bats dive at dusk/night, rats graze and bite when
+## Creatures: bats swarm at 1 minute left, rats graze and bite when
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
 func _spawn_creatures(act_seed: int) -> void:
 	for creature in _creatures.duplicate():
@@ -6956,7 +6969,7 @@ func _tick_creatures(_delta: float) -> void:
 				creature.set_meta("rest_left", rest - _delta)
 				if rest - _delta <= 0.0:
 					creature.brain.enabled = _started
-		if creature.kind == "bat" and _started and not _player_stealthed() and phase in ["dusk", "night", "eclipse"]:
+		if creature.kind == "bat" and _bat_swarm_active() and not bool(creature.get_meta("summoned", false)) and not _player_stealthed():
 			var to_player: Vector3 = _player.global_position - creature.global_position
 			to_player.y = 0.0
 			if to_player.length() > 2.0:
@@ -6984,7 +6997,7 @@ func _tick_creatures(_delta: float) -> void:
 			if cornered and _started and not _player_stealthed() and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
-			creature.brain.enabled = _started and phase in ["dusk", "night", "eclipse"]
+			creature.brain.enabled = _bat_hunting(creature)
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
 			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)

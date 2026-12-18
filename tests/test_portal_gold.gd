@@ -1,7 +1,7 @@
 extends SceneTree
 ## Portal preference + gold skin pins (Micheal 2026-12-18):
-## last 30 s of an act rivals weight toward the center relic
-## portal; gold nodes are skinned visible in matches (they had
+## rivals begin to favor the center at the 1-minute-left mark;
+## gold nodes are skinned visible in matches (they had
 ## no visual branch and spawned invisible).
 ## Run: godot --headless --fixed-fps 60 -s tests/test_portal_gold.gd
 
@@ -18,15 +18,17 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
-	# Weight ramp exact: 90 at 30 s, harder 220 at 15 s,
-	# 360 at open. Drive makes it lively per rival.
-	check("portal weight zero before last 30s",
-		Brain.portal_weight(31.0) == 0.0
+	# Weight ramp exact: gentle 45 at 60 s, 90 at 30 s,
+	# harder 220 at 15 s, 360 at open. Drive makes it lively.
+	check("portal weight zero before 1 minute left",
+		Brain.portal_weight(61.0) == 0.0
 		and Brain.portal_weight(300.0) == 0.0)
-	check("portal weight 90 at 30s, 220 at 15s",
-		is_equal_approx(Brain.portal_weight(30.0), 90.0)
+	check("portal weight 45 at 60s, 90 at 30s, 220 at 15s",
+		is_equal_approx(Brain.portal_weight(60.0), 45.0)
+		and is_equal_approx(Brain.portal_weight(30.0), 90.0)
 		and is_equal_approx(Brain.portal_weight(15.0), 220.0),
-		[Brain.portal_weight(30.0), Brain.portal_weight(15.0)])
+		[Brain.portal_weight(60.0), Brain.portal_weight(30.0),
+			Brain.portal_weight(15.0)])
 	check("portal weight ramps harder inside 15s",
 		Brain.portal_weight(20.0) > Brain.portal_weight(30.0)
 		and Brain.portal_weight(10.0) > Brain.portal_weight(20.0)
@@ -34,11 +36,12 @@ func _init() -> void:
 	check("portal weight max at open and holds",
 		Brain.portal_weight(0.0) == 360.0
 		and Brain.portal_weight(-5.0) == 360.0)
-	check("eager drive pulls hard, reluctant barely cares",
-		Brain.portal_weight(15.0, 1.35, 30.0) > 290.0
-		and Brain.portal_weight(15.0, 0.12, 15.0) < 30.0
-		and Brain.portal_weight(20.0, 0.12, 15.0) == 0.0
-		and Brain.portal_weight(25.0, 1.0, 22.0) == 0.0)
+	check("all begin at 60s, eager pulls, reluctant barely",
+		Brain.portal_weight(60.0, 1.35, 60.0) > 60.0
+		and Brain.portal_weight(60.0, 0.12, 60.0) < 10.0
+		and Brain.portal_weight(61.0, 0.12, 60.0) == 0.0
+		and Brain.portal_weight(61.0, 1.0, 60.0) == 0.0
+		and Brain.portal_weight(15.0, 1.35, 60.0) > 290.0)
 
 	var main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
@@ -86,10 +89,18 @@ func _init() -> void:
 
 	# Rival portal wiring: weight follows the act clock.
 	var rival: Node3D = main._rivals[1]
-	main.elapsed = RunConfig.act_length(main.act) - 31.0
+	main.elapsed = RunConfig.act_length(main.act) - 61.0
 	main._tick_rivals(0.016)
-	check("rival portal weight zero at 31s left",
+	check("rival portal weight zero at 61s left",
 		rival.brain.u_portal == 0.0, rival.brain.u_portal)
+	main.elapsed = RunConfig.act_length(main.act) - 60.0
+	main._tick_rivals(0.016)
+	var at_mark: Array = []
+	for r in main._rivals:
+		at_mark.append(r.brain.u_portal)
+	check("every rival favors center at 1 minute left",
+		at_mark.min() > 0.0 and at_mark.max() > 60.0
+		and at_mark.min() < 10.0, at_mark)
 	main.elapsed = RunConfig.act_length(main.act) - 10.0
 	main._tick_rivals(0.016)
 	var drives := {"eager": 0, "normal": 0, "reluctant": 0}
@@ -97,8 +108,12 @@ func _init() -> void:
 	for r in main._rivals:
 		drives[str(r.get_meta("portal_drive", ""))] += 1
 		weights.append(r.brain.u_portal)
-	check("lively drives 3 eager 2 normal 2 reluctant",
-		drives == {"eager": 3, "normal": 2, "reluctant": 2}, drives)
+	check("lively drives scale to roster, every kind present",
+		drives["eager"] + drives["normal"] + drives["reluctant"]
+			== main._rivals.size()
+		and drives["eager"] >= 1 and drives["normal"] >= 1
+		and drives["reluctant"] >= 1
+		and drives["eager"] >= drives["reluctant"], drives)
 	check("some rivals pull hard, some barely come",
 		weights.max() > 350.0 and weights.min() < 40.0, weights)
 	# Behavior rival: pick an eager one for the close-in check.

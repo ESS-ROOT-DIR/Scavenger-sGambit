@@ -187,26 +187,29 @@ var u_fight := 5.0
 var u_farm := 40.0
 var u_caution := 30.0
 ## Center relic portal preference (Micheal 2026-12-18): rivals
-## weight toward the center portal, harder inside 15 seconds,
-## but lively: per act some rivals are eager, some normal, and
-## some reluctant and mostly do not come. Weighted, not a hard
-## override: farm and fight utilities still compete.
+## begin to favor the center at the 1-minute-left mark, harder
+## inside 15 seconds, but lively: per act some rivals are
+## eager, some normal, and some reluctant and mostly do not
+## come. Weighted, not a hard override: farm and fight
+## utilities still compete.
 var u_portal := 0.0
 var portal_pos := Vector3.ZERO
 var portal_radius := 3.2
 
-## Base ramp: 90 at 30 s, 220 at 15 s, 360 at portal open.
-## Drive scales it per rival; start staggers when each rival
-## begins caring (eager 30 s, normal 22 s, reluctant 15 s at
-## a fraction of the weight, so farm usually outbids them).
+## Base ramp: gentle favor 45 at 60 s, 90 at 30 s, 220 at
+## 15 s, 360 at portal open. Drive scales it per rival; every
+## rival begins at the 1-minute mark, reluctant at a fraction
+## of the weight so farm usually outbids them.
 static func portal_weight(time_left: float, drive: float = 1.0,
-		start_seconds: float = 30.0) -> float:
+		start_seconds: float = 60.0) -> float:
 	if time_left > start_seconds:
 		return 0.0
 	if time_left <= 0.0:
 		return 360.0 * drive
 	var base := lerpf(360.0, 220.0, time_left / 15.0) if time_left < 15.0 \
-		else lerpf(220.0, 90.0, (time_left - 15.0) / 15.0)
+		else lerpf(220.0, 90.0, (time_left - 15.0) / 15.0) \
+		if time_left < 30.0 \
+		else lerpf(90.0, 45.0, (time_left - 30.0) / 30.0)
 	return base * drive
 var _last_should_fight := false
 ## Commitment dwell: a chosen goal holds for this long. Weights

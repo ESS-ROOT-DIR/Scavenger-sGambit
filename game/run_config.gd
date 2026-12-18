@@ -14,6 +14,9 @@ const CLIMB_GRADIENT := 0.90
 const FALL_DAMAGE_M := 8.0
 const SHRINE_CHOICES := 3
 const SEED_CODE_LENGTH := 6
+## Endgame mark (Micheal 2026-12-18): at 1 minute left the
+## bat swarm starts and rivals begin to favor the center.
+const ENDGAME_SECONDS := 60.0
 ## Crockford base32: 32 characters, no I, L, O, or U, so a code read
 ## aloud or typed from a screenshot cannot be misread into another.
 const SEED_ALPHABET := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -61,6 +64,15 @@ static func act_length(act: int) -> float:
 	for entry in ACTS[clampi(act, 0, ACTS.size() - 1)]["schedule"]:
 		total += float(entry[1])
 	return total
+
+## Seconds left on the act clock (negative once it runs out).
+static func time_left(act: int, t: float) -> float:
+	return act_length(act) - t
+
+## True from the 1-minute-left mark on: bat swarm + rivals
+## favoring the center both key off this one boundary.
+static func endgame_active(act: int, t: float) -> bool:
+	return time_left(act, t) <= ENDGAME_SECONDS
 
 ## Multiplier `key` for `phase`; 1.0 for an unknown phase or key.
 static func mult(phase: String, key: String) -> float:

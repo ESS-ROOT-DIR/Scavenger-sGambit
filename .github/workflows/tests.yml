@@ -40,7 +40,7 @@ jobs:
           tail -15 /tmp/scaffold.log
           red=0
           if [ "$errors" -ne 0 ]; then echo "script errors in scaffold suite"; red=1; fi
-          if [ "$passes" -lt 377 ]; then echo "executed count dropped below 377 (silent skip)"; red=1; fi
+          if [ "$passes" -lt 378 ]; then echo "executed count dropped below 378 (silent skip)"; red=1; fi
           if [ "$failures" -gt 0 ]; then echo "scaffold suite has failures"; red=1; fi
           exit $red
 

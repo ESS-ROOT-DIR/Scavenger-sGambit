@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 973,
+ "file_count": 974,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 35068,
-   "bytes": 942261
+   "lines": 35214,
+   "bytes": 946193
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 35068,
-   "bytes": 942261
+   "lines": 35214,
+   "bytes": 946193
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 35068,
-   "bytes": 942261
+   "lines": 35214,
+   "bytes": 946193
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -152,7 +152,7 @@
    "path": "docs/RELICS.md",
    "kind": "md",
    "lines": 49,
-   "bytes": 2939,
+   "bytes": 2955,
    "headings": [
     "Relics",
     "Pool audit and redesign"
@@ -7302,8 +7302,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6991,
-   "bytes": 296271,
+   "lines": 7004,
+   "bytes": 296819,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -8248,215 +8248,227 @@
      "args": "choice: String"
     },
     {
+     "name": "_bat_swarm_active",
+     "line": 5214,
+     "args": "",
+     "doc": "Bat swarm boundary (Micheal 2026-12-18): bats roost until 1 minute left in the act, then swarm the player. Phase no longer gates them; dusk/night/eclipse alone do not start it."
+    },
+    {
+     "name": "_bat_hunting",
+     "line": 5219,
+     "args": "creature: Node3D",
+     "doc": "Wild bats hunt only in the swarm; a summoned player bat (Vampiric Swarm) hunts whenever it exists."
+    },
+    {
      "name": "_spawn_roost_bats",
-     "line": 5209,
+     "line": 5221,
      "args": "at: Vector3"
     },
     {
      "name": "_spawn_summon",
-     "line": 5241,
+     "line": 5253,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 5261,
+     "line": 5273,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 5315,
+     "line": 5327,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 5352,
+     "line": 5364,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 5376,
+     "line": 5388,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 5398,
+     "line": 5410,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 5406,
+     "line": 5418,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 5515,
+     "line": 5527,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 5537,
+     "line": 5549,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 5552,
+     "line": 5564,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 5582,
+     "line": 5594,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 5599,
+     "line": 5612,
      "args": "rival_index: int",
-     "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Eager rivals start at 30 s and pull hard inside 15 s; reluctant rivals barely care and mostly keep fa"
+     "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the center at the 1-minute-left mark and pulls hard inside 15 s; reluctan"
     },
     {
      "name": "_tick_rivals",
-     "line": 5626,
+     "line": 5639,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5750,
+     "line": 5763,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5814,
+     "line": 5827,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5847,
+     "line": 5860,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5864,
+     "line": 5877,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 6100,
+     "line": 6113,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 6120,
+     "line": 6133,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 6144,
+     "line": 6157,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 6175,
+     "line": 6188,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 6196,
+     "line": 6209,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 6217,
+     "line": 6230,
      "args": ""
     },
     {
      "name": "_add_scoreboard",
-     "line": 6242,
+     "line": 6255,
      "args": "",
      "doc": "Scoreboard panel section: per act separated, rival damage to player, player damage, total healing, rival kills, and each rival's dealt/taken/kills inside that act. Character icons and normalized names on every row: player archetype in the header, rival person only per row, never the class. No clutte"
     },
     {
      "name": "_show_rival_card",
-     "line": 6350,
+     "line": 6363,
      "args": "archetype: String",
      "doc": "Rival farm stat card over the scoreboard (Micheal): tap a rival row, card opens; Back closes it and the board is exactly as it was underneath. Disposition reads plainly on the card: this is how neutrals and the nemesis get tracked."
     },
     {
      "name": "_close_rival_card",
-     "line": 6436,
+     "line": 6449,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 6441,
+     "line": 6454,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 6567,
+     "line": 6580,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 6629,
+     "line": 6642,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 6657,
+     "line": 6670,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 6684,
+     "line": 6697,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 6708,
+     "line": 6721,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 6723,
+     "line": 6736,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 6727,
+     "line": 6740,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 6736,
+     "line": 6749,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 6749,
+     "line": 6762,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 6770,
+     "line": 6783,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 6785,
+     "line": 6798,
      "args": "act_seed: int",
-     "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
+     "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 6822,
+     "line": 6835,
      "args": "_delta: float"
     }
    ],
@@ -11258,48 +11270,60 @@
   {
    "path": "game/run_config.gd",
    "kind": "gd",
-   "lines": 106,
-   "bytes": 4161,
+   "lines": 118,
+   "bytes": 4667,
    "functions": [
     {
      "name": "phase_at",
-     "line": 49,
+     "line": 52,
      "args": "act: int, t: float",
      "doc": "Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase holds."
     },
     {
      "name": "act_length",
-     "line": 59,
+     "line": 62,
      "args": "act: int",
      "doc": "Total scheduled seconds before the last phase holds forever."
     },
     {
+     "name": "time_left",
+     "line": 69,
+     "args": "act: int, t: float",
+     "doc": "Seconds left on the act clock (negative once it runs out)."
+    },
+    {
+     "name": "endgame_active",
+     "line": 74,
+     "args": "act: int, t: float",
+     "doc": "True from the 1-minute-left mark on: bat swarm + rivals favoring the center both key off this one boundary."
+    },
+    {
      "name": "mult",
-     "line": 66,
+     "line": 78,
      "args": "phase: String, key: String",
      "doc": "Multiplier `key` for `phase`; 1.0 for an unknown phase or key."
     },
     {
      "name": "slope_class",
-     "line": 70,
+     "line": 82,
      "args": "gradient: float",
      "doc": "\"walk\", \"climb\" (needs can_climb), or \"blocked\", from gradient."
     },
     {
      "name": "derive_seed",
-     "line": 79,
+     "line": 91,
      "args": "run_seed: int, act: int",
      "doc": "Deterministic per-act seed from the run seed. Integer mixing only, no RNG stream, so the same code builds the same run everywhere."
     },
     {
      "name": "seed_code",
-     "line": 86,
+     "line": 98,
      "args": "run_seed: int",
      "doc": "Run seed as a shareable 6-character code."
     },
     {
      "name": "parse_seed_code",
-     "line": 96,
+     "line": 108,
      "args": "code: String",
      "doc": "Code back to a run seed, or -1 when the code is not a valid code. Case-insensitive; surrounding whitespace is ignored."
     }
@@ -11311,6 +11335,7 @@
     "FALL_DAMAGE_M",
     "SHRINE_CHOICES",
     "SEED_CODE_LENGTH",
+    "ENDGAME_SECONDS",
     "SEED_ALPHABET",
     "PHASES",
     "ACTS"
@@ -11319,7 +11344,7 @@
    "refs": [],
    "class_name": "RunConfig",
    "extends": "RefCounted",
-   "doc": "Immutable rules for a Scavenger's Gambit run: the act clock, phase bias, slope contract, and seed codes. All const, so nothing drifts at runtime. Content (classes, skills, relics) stays in data/*.tres.  Slope contract: gradient magnitude (rise over run), the same numbers addons/heightmap owns. Walkable at or under WALK_GRADIENT, climbable at or under CLIMB_GRADIENT, blocked above. Nav and the controller read these, so they cannot disagree about the ground. Crockford base32: 32 characters, no I, L, O, or U, so a code read aloud or typed from a screenshot cannot be misread into another. Utility multipliers the Brain applies per phase, plus sight range. Craft is pressure on the must-have craft policy, not a third score. One clock per act: [phase, seconds] in order. The last phase holds. Biome names are design targets; ruin, wastes, and sanctum are not in procgen yet, so the scaffold maps them to shipped biomes and says so on the HUD instead of silently falling back. Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase holds."
+   "doc": "Immutable rules for a Scavenger's Gambit run: the act clock, phase bias, slope contract, and seed codes. All const, so nothing drifts at runtime. Content (classes, skills, relics) stays in data/*.tres.  Slope contract: gradient magnitude (rise over run), the same numbers addons/heightmap owns. Walkable at or under WALK_GRADIENT, climbable at or under CLIMB_GRADIENT, blocked above. Nav and the controller read these, so they cannot disagree about the ground. Endgame mark (Micheal 2026-12-18): at 1 minute left the bat swarm starts and rivals begin to favor the center. Crockford base32: 32 characters, no I, L, O, or U, so a code read aloud or typed from a screenshot cannot be misread into another. Utility multipliers the Brain applies per phase, plus sight range. Craft is pressure on the must-have craft policy, not a third score. One clock per act: [phase, seconds] in order. The last phase holds. Biome names are design targets; ruin, wastes, and sanctum are not in procgen yet, so the scaffold maps them to shipped biomes and says so on the HUD instead of silently falling back. Phase name at `t` seconds into `act`. Negative t clamps to the first phase; past the schedule the last phase ho"
   },
   {
    "path": "game/run_economy.gd",
@@ -13975,323 +14000,323 @@
   {
    "path": "addons/ai/brain.gd",
    "kind": "gd",
-   "lines": 2682,
-   "bytes": 131774,
+   "lines": 2685,
+   "bytes": 131863,
    "functions": [
     {
      "name": "trace",
-     "line": 289,
+     "line": 292,
      "args": "event: String"
     },
     {
      "name": "_trace_decision",
-     "line": 303,
+     "line": 306,
      "args": "state: String, detail: String",
      "doc": "Record a decision state change with the context that caused it."
     },
     {
      "name": "_trace_name",
-     "line": 315,
+     "line": 318,
      "args": "node: Node3D",
      "doc": "A readable name for a trace target: foe type, drop item, or node name. Pickup nodes auto-rename to @Node3D@..., which reads as noise in a trace."
     },
     {
      "name": "_ready",
-     "line": 474,
+     "line": 477,
      "args": ""
     },
     {
      "name": "_on_own_death",
-     "line": 498,
+     "line": 501,
      "args": "",
      "doc": "Death clears part of the combat memory: target, prior and cached foe, farm target, last-seen, damage records, aggression rolls, reaction clocks, shot tracking, progress, unstick time, and commitment deadline. It does not clear _commit_fight, the blacklist, neighbors, chase tracking, idle watchdog, h"
     },
     {
      "name": "_on_damaged",
-     "line": 529,
+     "line": 532,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_rel_hp",
-     "line": 578,
+     "line": 581,
      "args": "body: Node",
      "doc": "Dead helper: no caller anywhere in the game. A body's health as a fraction of its max (0-1); a body with no Health counts as full. Candidate scoring reads rel_hp from the finder instead."
     },
     {
      "name": "_retaliation_target",
-     "line": 587,
+     "line": 590,
      "args": "body: Node3D",
      "doc": "The living attacker that hit this body hardest inside the damage window and inside engage range, or null. This is the retaliation target: whoever hit hardest, not whoever is near."
     },
     {
      "name": "_damage_from_attacker",
-     "line": 606,
+     "line": 609,
      "args": "attacker: Node",
      "doc": "How much damage this body took from `attacker` in the recent window."
     },
     {
      "name": "_execute",
-     "line": 625,
+     "line": 628,
      "args": "body: CharacterBody3D, intent: Dictionary",
      "doc": "Execute one intent: the shared steps every goal needs, in one place, so a decision block returning early cannot skip crouch, hop, dash, or craft again. Intent fields: goal, flat, move, plus optional delta, bare, order, unstick_check, dash_far and dash_far_dir, attacker, tool_target, swing and swing_"
     },
     {
      "name": "_execute_inner",
-     "line": 636,
+     "line": 639,
      "args": "body: CharacterBody3D, intent: Dictionary"
     },
     {
      "name": "_execute_crouch",
-     "line": 717,
+     "line": 720,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_ambush_crouch",
-     "line": 733,
+     "line": 736,
      "args": "body: CharacterBody3D",
      "doc": "Feasible ambush only: target turned away, close enough to reach before it turns. Radius grows dusk/night, never constant creep."
     },
     {
      "name": "_execute_hop",
-     "line": 748,
+     "line": 751,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_execute_stuck",
-     "line": 758,
+     "line": 761,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool, intent: Dictionary",
      "doc": "Stuck check, for goals that ask for it: barely moved in a second while trying to move means jump if jumpable, then back up when the head ray hits or sidestep otherwise. The farm variant skips climbable walls and never resets on idle; the main variant resets when not moving. Both preserved as-is."
     },
     {
      "name": "reseed",
-     "line": 804,
+     "line": 807,
      "args": "world_seed: int, salt: int",
      "doc": "Determinism seam: the game reseeds actor Brains from the world seed, salted by sorted actor order, after building a procedural world. Handbuilt worlds (negative seed) are not reseeded; their staged checks were tuned to the unreseeded stream. Without this the hero Brain stream carries across worlds, "
     },
     {
      "name": "_physics_process",
-     "line": 820,
+     "line": 823,
      "args": "delta: float"
     },
     {
      "name": "_blacklisted",
-     "line": 1824,
+     "line": 1827,
      "args": "node: Node3D",
      "doc": "True while a goal is blacklisted: no progress was made on it, so the Brain ignores it until the entry expires. Fleeing bodies and foes actively hurting this body are exempt at the call sites, not here."
     },
     {
      "name": "_blacklist_for",
-     "line": 1829,
+     "line": 1832,
      "args": "node: Node3D, seconds: float"
     },
     {
      "name": "_finish_lock",
-     "line": 1838,
+     "line": 1841,
      "args": "node: Node",
      "doc": "Feed the monitor one frame of chasing a goal. Returns true when the window ran out with no distance improvement: the caller blacklists the goal and moves on. `kind` names what the distance measures (direct, route); a slot recorded under another kind resets instead of comparing incomparable metres."
     },
     {
      "name": "_progress_tick",
-     "line": 1844,
+     "line": 1847,
      "args": "goal: Node3D, dist: float, delta: float, window: float, kind := \"\""
     },
     {
      "name": "_pick_candidate",
-     "line": 1865,
+     "line": 1868,
      "args": "candidates: Array",
      "doc": "Score foe candidates with this Brain's weights and return the best. Blacklisted candidates are skipped unless they are actively hurting this body. The current target gets a bonus, so near-equal candidates do not flip-flop every frame."
     },
     {
      "name": "_target_is_dead",
-     "line": 1894,
+     "line": 1897,
      "args": ""
     },
     {
      "name": "_nearest_resource",
-     "line": 1916,
+     "line": 1919,
      "args": ""
     },
     {
      "name": "_nearest_resource_scan",
-     "line": 1935,
+     "line": 1938,
      "args": ""
     },
     {
      "name": "_tool_penalty",
-     "line": 2009,
+     "line": 2012,
      "args": "node: Node3D, body: Node",
      "doc": "Tool gate penalty: a node weak to chop or mine needs the matching tool kind owned. Barefist or wrong tool pays 10000: exhaust everything else first (Micheal 2026-12-13). Nothing else to farm still punches, must-have emergency still punches."
     },
     {
      "name": "_must_have_missing",
-     "line": 2033,
+     "line": 2036,
      "args": "body: Node",
      "doc": "True when the must-have item is set and the bag holds none."
     },
     {
      "name": "_resource_pick",
-     "line": 2050,
+     "line": 2053,
      "args": "type_id: String, skip_gated := false",
      "doc": "The nearest resource of one type that is not blacklisted. With a candidate list wired, a blacklisted nearest entry is skipped for the next one; without it, the single pick stands or falls on the blacklist alone. With skip_gated, entries this body cannot damage at all (INF tool penalty: elder/ore wit"
     },
     {
      "name": "_try_craft",
-     "line": 2072,
+     "line": 2075,
      "args": "",
      "doc": "Craft one recipe: the first affordable one, in craft_priority order then recipes order, whose output the body lacks. Stacking a consumable waits until the body has every listed output and weapon. The body needs a Crafting child and an Inventory child, and the game sets `recipes`. must_have is not re"
     },
     {
      "name": "_use_heal_if_hurt",
-     "line": 2130,
+     "line": 2133,
      "args": "",
      "doc": "Heal when hurt, by the heal policy the game supplied. The body needs an Inventory child carrying a policy item. Called every enabled frame; it only acts when health is low enough for a carried heal. The policy is strongest first, so the strongest fitting heal wins: at 40% health the 40% cooked meat "
     },
     {
      "name": "_pick_weapon",
-     "line": 2169,
+     "line": 2172,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Pick the best weapon for a fight target: kind multiplier times DPS, plus range bonuses (projectile favored past 3 m and 6 m, cut to a fifth inside 3 m; melee favored inside its reach), a fleeing-target penalty for slow projectiles, and a small reach tiebreak. A challenger must beat the weapon in han"
     },
     {
      "name": "_dash_low_hp",
-     "line": 2242,
+     "line": 2245,
      "args": "body: CharacterBody3D",
      "doc": "Low on health (below 35%): dash toward a heal pickup if there is one to run to, else away from the target or the foe finder's pick. Called through _execute on the farm, pickup, search, escape, and main intents; a bare unstick intent returns before it, so that frame skips the dash. The Motor enforces"
     },
     {
      "name": "_pickup_collectable",
-     "line": 2270,
+     "line": 2273,
      "args": "body: CharacterBody3D, pickup: Node3D",
      "doc": "The nearest pickup that heals on pickup (a heart), strictly inside 30 m and not blacklisted. Low on health, this is what the Brain retargets for: a heal it can walk to, instead of a fight it cannot win hurt."
     },
     {
      "name": "_nearest_heal_pickup",
-     "line": 2283,
+     "line": 2286,
      "args": "body: CharacterBody3D"
     },
     {
      "name": "_is_hero",
-     "line": 2304,
+     "line": 2307,
      "args": "body: CharacterBody3D",
      "doc": "True when this body's team is in `chase_dash_teams` (the game sets the player team). It gates both the hunt chase dash and the farm dash-close on fleeing prey; the name is historical, the check is team membership, not hero identity."
     },
     {
      "name": "_is_immobile",
-     "line": 2311,
+     "line": 2314,
      "args": "node: Node",
      "doc": "True when the node carries the game's \"immobile\" meta: it cannot chase, so a body with no ranged weapon farms first instead of rushing it. The game sets the meta; the Brain names no foe type."
     },
     {
      "name": "_guarded_by_immobile",
-     "line": 2320,
+     "line": 2323,
      "args": "node: Node3D, body: CharacterBody3D",
      "doc": "True when a farm node sits inside a visible, living, other-team immobile enemy's range (a turret guarding the trees) and this body cannot answer at range. Farming there is walking into a one-shot. The range is the guard's weapon reach plus 1 m, or 14 m with no weapon. It only deprioritizes or re-pic"
     },
     {
      "name": "_is_prey",
-     "line": 2345,
+     "line": 2348,
      "args": "node: Node",
      "doc": "True when the node has a Brain in flee behaviour: farm prey for the dash-close and tool-penalty exemptions."
     },
     {
      "name": "_has_ranged_weapon",
-     "line": 2352,
+     "line": 2355,
      "args": "body: CharacterBody3D",
      "doc": "True when the body carries any projectile-mode weapon: the thing that lets it fight a turret at range instead of rushing it."
     },
     {
      "name": "_is_unarmed",
-     "line": 2364,
+     "line": 2367,
      "args": "body: CharacterBody3D",
      "doc": "Whether the body has only fists: no crafted weapon yet. An unarmed body farms for a weapon before it engages, the same as the player does, instead of rushing a fight with bare hands while wood and stone are right there."
     },
     {
      "name": "_pick_tool",
-     "line": 2378,
+     "line": 2381,
      "args": "target: Node3D, attacker: Node3D",
      "doc": "Pick the best tool for a resource: kind multiplier times DPS, no range term, so a bow never out-ranges the axe for a tree. The axe wins wood and the pickaxe stone at any distance; the body walks to the resource and swings in reach. Projectiles are excluded outright for every resource, grasses includ"
     },
     {
      "name": "_use_secondary",
-     "line": 2427,
+     "line": 2430,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Use the secondary weapon. It fires when the primary is on cooldown and the secondary is ready, at any distance the caller allowed (inside primary reach, or inside secondary reach on the at-range call), or when the target is inside 40% of secondary reach. secondary_cooldown_scale stretches the wait b"
     },
     {
      "name": "_on_target_attacked",
-     "line": 2456,
+     "line": 2459,
      "args": "_weapon: Resource",
      "doc": "The target attacked. Inside 6 m, sidestep when the stacked dash chance roll passes; when dash() refuses, jump if can_jump allows. Disabled Brains and a dead or freed target skip it."
     },
     {
      "name": "_escape_vector",
-     "line": 2488,
+     "line": 2491,
      "args": "body: CharacterBody3D, away_full: Vector3",
      "doc": "An escape direction that tries not to run into a wall: straight away when clear, else the first clear rotation among 50, -50, 100, -100, 150, and -150 degrees, with no check that it still gains distance. When every rotation is blocked it returns straight away, into the wall. Fleeing, kiting, and bre"
     },
     {
      "name": "_blocked",
-     "line": 2505,
+     "line": 2508,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "Something solid 0.5 m below the body origin, 1 m ahead, that we should hop. Climbable walls are left to the motor when the body can climb."
     },
     {
      "name": "_climbable_ahead",
-     "line": 2520,
+     "line": 2523,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the wall straight ahead is climbable and has no overhang lip above, so the body should push into it and climb instead of jumping at it or stepping away. The ray starts 0.5 m below the body origin and reaches 1 m; the Motor's own wall check starts at the origin and reaches 0.75 m, so the tw"
     },
     {
      "name": "_jumpable",
-     "line": 2540,
+     "line": 2543,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when a ray 1.8 m above the body origin, 1 m ahead, hits nothing: the obstacle ahead is below that line and the jump is assumed to clear it. A hit means the wall runs past the line and no jump clears it, so the Brain lets nav route around instead of jumping at it forever."
     },
     {
      "name": "_low_ceiling",
-     "line": 2549,
+     "line": 2552,
      "args": "body: CharacterBody3D",
      "doc": "True when a ray from 0.5 m above the body origin straight up 1.2 m hits something. The Brain crouches under it, including while disabled, not only when the way ahead is low."
     },
     {
      "name": "_needs_crouch",
-     "line": 2560,
+     "line": 2563,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the way ahead is low: a ray 1.5 m above the body origin hits 1 m ahead, but a ray at 0.9 m is clear. The body crouches to go under it while moving. When the high ray is clear, or the body stops, it stands back up unless a ceiling holds it down."
     },
     {
      "name": "_to_move_input",
-     "line": 2582,
+     "line": 2585,
      "args": "body: CharacterBody3D, world_dir: Vector3, pace: float",
      "doc": "A world-space direction as the move_input the motor expects. The motor rotates move_input by view_yaw, so the Brain has to un-rotate its world direction first, or the body walks the wrong way whenever the player looks around with the right finger."
     },
     {
      "name": "_intercept_point",
-     "line": 2593,
+     "line": 2596,
      "args": "body: CharacterBody3D, target: Node3D",
      "doc": "Where to steer to catch a moving target: its position plus its smoothed velocity scaled by the time it takes this body to reach it, capped at one second of lead. Pure pursuit trails a fleeing critter in circles; intercepting cuts the corner. Speeds are not equal: fleeing bodies get a speed scale abo"
     },
     {
      "name": "_aim_point",
-     "line": 2626,
+     "line": 2629,
      "args": "attacker: Node3D, target: Node3D, weapon: Resource",
      "doc": "Where a predicting body aims a projectile: where the target will be when the shot arrives, not where it is now. Who predicts is an ability flag (predicts_shots), not a team check: foe ability files carry it, the player file does not, so Auto aims at the current position and a game can hand the flag "
     },
     {
      "name": "_sight_range_for",
-     "line": 2646,
+     "line": 2649,
      "args": "target: Node3D",
      "doc": "How far this body can see a target. A crouched target drops the range to a quarter of sight; a crouched target with the ambush ability is capped at min(quarter sight, 8 m), which only binds when sight exceeds 32 m. A target without a crouching flag counts as standing. This is range only; line of sig"
     },
     {
      "name": "_can_see",
-     "line": 2666,
+     "line": 2669,
      "args": "target: Variant",
      "doc": "True when this body can see the target. When the game wired a line-of-sight callable, that decides; when it did not, this returns true unconditionally, with no range or wall check."
     },
     {
      "name": "_dash_projectile",
-     "line": 2675,
+     "line": 2678,
      "args": "body: CharacterBody3D",
      "doc": "Ballistics L17: dash-dodge incoming projectiles."
     }
@@ -27298,6 +27323,45 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/test_endgame_swarm_center.gd",
+   "kind": "gd",
+   "lines": 128,
+   "bytes": 4581,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "live",
+     "line": 20,
+     "args": "main: Node"
+    },
+    {
+     "name": "wild_bats",
+     "line": 27,
+     "args": "main: Node"
+    },
+    {
+     "name": "_init",
+     "line": 35,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Brain"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/ai/brain.gd",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Endgame timing (Micheal 2026-12-18): bats start the swarm at the 1-minute-left mark and rivals begin to favor the center at the same mark. Phase alone starts neither: an eclipse act roosts and farms until the clock says so. Run: godot --headless --fixed-fps 60 -s tests/test_endgame_swarm_center.gd"
+  },
+  {
    "path": "tests/test_endless_loop_truth.gd",
    "kind": "gd",
    "lines": 12,
@@ -31313,8 +31377,8 @@
   {
    "path": "tests/test_portal_gold.gd",
    "kind": "gd",
-   "lines": 134,
-   "bytes": 5114,
+   "lines": 149,
+   "bytes": 5738,
    "functions": [
     {
      "name": "check",
@@ -31337,7 +31401,7 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Portal preference + gold skin pins (Micheal 2026-12-18): last 30 s of an act rivals weight toward the center relic portal; gold nodes are skinned visible in matches (they had no visual branch and spawned invisible). Run: godot --headless --fixed-fps 60 -s tests/test_portal_gold.gd"
+   "doc": "Portal preference + gold skin pins (Micheal 2026-12-18): rivals begin to favor the center at the 1-minute-left mark; gold nodes are skinned visible in matches (they had no visual branch and spawned invisible). Run: godot --headless --fixed-fps 60 -s tests/test_portal_gold.gd"
   },
   {
    "path": "tests/test_premium_persistence.gd",
@@ -32205,27 +32269,27 @@
   {
    "path": "tests/test_roost_bats_movement.gd",
    "kind": "gd",
-   "lines": 190,
-   "bytes": 7327,
+   "lines": 198,
+   "bytes": 7676,
    "functions": [
     {
      "name": "check",
-     "line": 7,
+     "line": 8,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "roost_bats",
-     "line": 12,
+     "line": 13,
      "args": "main: Node"
     },
     {
      "name": "live",
-     "line": 19,
+     "line": 20,
      "args": "main: Node"
     },
     {
      "name": "_init",
-     "line": 26,
+     "line": 27,
      "args": ""
     }
    ],
@@ -32236,7 +32300,7 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Micheal 2026-12-18: spirits wrong, revert. Simple: player kills anything, 2 bats spawn to roost; at night normal bats come for the player. Plus character stuck running in place: death disables physics, every start path must restore it."
+   "doc": "Micheal 2026-12-18: spirits wrong, revert. Simple: player kills anything, 2 bats spawn to roost; at the 1-minute-left mark the swarm starts and bats come for the player. Plus character stuck running in place: death disables physics, every start path must restore it."
   },
   {
    "path": "tests/test_run_economy.gd",
@@ -32295,8 +32359,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1714,
-   "bytes": 76269,
+   "lines": 1720,
+   "bytes": 76578,
    "functions": [
     {
      "name": "check",
@@ -32315,128 +32379,128 @@
     },
     {
      "name": "_test_seed_codes",
-     "line": 78,
+     "line": 84,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 91,
+     "line": 97,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 104,
+     "line": 110,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 121,
+     "line": 127,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 135,
+     "line": 141,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 370,
+     "line": 376,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 467,
+     "line": 473,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 474,
+     "line": 480,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 494,
+     "line": 500,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 620,
+     "line": 626,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 629,
+     "line": 635,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 657,
+     "line": 663,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1203,
+     "line": 1209,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1240,
+     "line": 1246,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1320,
+     "line": 1326,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1384,
+     "line": 1390,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1430,
+     "line": 1436,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1453,
+     "line": 1459,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1495,
+     "line": 1501,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1506,
+     "line": 1512,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1515,
+     "line": 1521,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1584,
+     "line": 1590,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1622,
+     "line": 1628,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1658,
+     "line": 1664,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1685,
+     "line": 1691,
      "args": ""
     }
    ],
