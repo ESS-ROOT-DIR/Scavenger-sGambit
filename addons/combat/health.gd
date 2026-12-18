@@ -73,6 +73,16 @@ func add_bubble_no_regen(amount: float) -> void:
 func add_overheal(amount: float) -> void:
 	overheal = minf(overheal + amount, max_health * 0.5)
 
+## Every bubble on this body as one number: shield (any
+## source, Hyperion no-cap included) plus overheal. HP bars
+## draw it as an overlay growing right to left (Micheal
+## 2026-12-18), width = bubble / max health, clamped full.
+func bubble_total() -> float:
+	return shield + overheal
+
+func bubble_frac() -> float:
+	return clampf(bubble_total() / maxf(max_health, 1.0), 0.0, 1.0)
+
 func _physics_process(delta: float) -> void:
 	_since_damage += delta
 	if overheal > 0.0:

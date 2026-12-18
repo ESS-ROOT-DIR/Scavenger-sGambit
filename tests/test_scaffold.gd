@@ -49,6 +49,7 @@ func _init() -> void:
 	_test_gambit_prestige()
 	_test_new_classes()
 	_test_atlas_sword_slow()
+	_test_bubble_overlay()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1780,3 +1781,20 @@ func _test_season_clock() -> void:
 	var cur := SeasonClock.at(now)
 	check("season live clock sane", int(cur.month) >= 1 and int(cur.month) <= 12
 		and float(cur.season_progress) >= 0.0 and float(cur.season_progress) < 1.0, cur)
+
+func _test_bubble_overlay() -> void:
+	# Bubble overlay law: every bubble counts as one total,
+	# width fraction of max HP, over-max clamps full.
+	var h: Node = load("res://addons/combat/health.gd").new()
+	h.max_health = 100.0
+	check("bubble zero frac", h.bubble_total() == 0.0
+		and h.bubble_frac() == 0.0)
+	h.add_bubble_no_regen(20.0)
+	h.add_overheal(5.0)
+	check("bubble shield plus overheal quarter bar",
+		h.bubble_total() == 25.0
+		and is_equal_approx(h.bubble_frac(), 0.25))
+	h.add_bubble_no_regen(200.0)
+	check("bubble over-max clamps full",
+		h.bubble_total() == 225.0 and h.bubble_frac() == 1.0)
+	h.free()

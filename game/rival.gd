@@ -29,6 +29,7 @@ var attacker: Node3D
 var brain: Node
 var _hp_bg: MeshInstance3D
 var _hp_fg: MeshInstance3D
+var _hp_shield: MeshInstance3D
 var _level_badge: Node3D
 var _level_label: Label3D
 var _visual: Node3D
@@ -142,6 +143,26 @@ func setup(display_name: String, color: Color,
 	_hp_fg.material_override = fg_mat
 	_hp_fg.position.y = 2.15
 	add_child(_hp_fg)
+	# Bubble overlay (Micheal 2026-12-18): same law as the
+	# player bar, icy cyan over the HP bar growing right to
+	# left. Top-level like the badge: screen-right is a
+	# camera-space anchor, recomputed every refresh, so the
+	# overlay never orbits as the body turns. Visibility
+	# still inherits, stealth hides it with the rival.
+	_hp_shield = MeshInstance3D.new()
+	_hp_shield.name = "HPShieldOverlay"
+	var shield_mesh := BoxMesh.new()
+	shield_mesh.size = Vector3(0.001, 0.085, 0.07)
+	_hp_shield.mesh = shield_mesh
+	var shield_mat := StandardMaterial3D.new()
+	shield_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shield_mat.albedo_color = Color(0.35, 0.85, 1.0, 0.65)
+	shield_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shield_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_shield.material_override = shield_mat
+	_hp_shield.top_level = true
+	_hp_shield.visible = false
+	add_child(_hp_shield)
 	_build_level_badge()
 	add_to_group("targets")
 	add_to_group("collectors")
@@ -252,10 +273,12 @@ func best_weapon() -> Resource:
 	return best
 
 var _shown_frac := -1.0
+var _shown_shield_frac := -1.0
 func refresh_label() -> void:
 	# HP bar + level badge, no name text. Bar follows head,
 	# fg scales fraction, badge sits screen-left of the bar.
 	_update_level_badge()
+	_update_shield_overlay()
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
 		if absf(frac - _shown_frac) < 0.005:
@@ -264,6 +287,41 @@ func refresh_label() -> void:
 		if _hp_fg.mesh is BoxMesh:
 			(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)
 		_hp_fg.visible = frac > 0.0
+
+## Bubble overlay anchored to the bar's screen-right edge
+## (+0.48), growing left by bubble / max HP, clamped full.
+## Position tracks the camera every refresh (badge law);
+## mesh resize only on real fraction change (lag law).
+func _update_shield_overlay() -> void:
+	if _hp_shield == null or health_node == null:
+		return
+	var frac: float = health_node.bubble_frac()
+	var width := 0.96 * frac
+	if absf(frac - _shown_shield_frac) >= 0.005:
+		_shown_shield_frac = frac
+		if _hp_shield.mesh is BoxMesh:
+			(_hp_shield.mesh as BoxMesh).size.x = maxf(width, 0.001)
+		var mat := _hp_shield.material_override as StandardMaterial3D
+		if mat:
+			mat.albedo_color.a = 0.85 if \
+				health_node.bubble_total() > max_health else 0.65
+	_hp_shield.visible = alive and frac > 0.0
+	if not _hp_shield.visible:
+		return
+	if not is_inside_tree():
+		_hp_shield.position = Vector3(0.48 - width * 0.5, 2.15, 0)
+		return
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		right = cam.global_transform.basis.x
+		right.y = 0.0
+		right = right.normalized() if right.length() > 0.01 \
+			else Vector3.RIGHT
+	var body_scale := maxf(scale.x, 0.01)
+	_hp_shield.global_position = global_position \
+		+ Vector3.UP * 2.15 * body_scale \
+		+ right * (0.48 - width * 0.5) * body_scale
 
 func refresh_weapon_visual() -> void:
 	var shown := str(best_weapon().title)

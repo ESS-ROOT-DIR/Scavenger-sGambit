@@ -29,6 +29,9 @@ phantom, monk, starfall.
   team player), opposite-mode counter x1.5 (melee vs projectile or
   reverse), flat armor subtraction, minimum 1 poke. Shield bubble
   soaks before health; bubble refills 2 HP/s after the refill delay.
+  Every bubble shows on the HP bar as an icy cyan overlay growing
+  right to left (player frame, rival and creature bars), width =
+  bubble / max HP, over-max clamps full and brightens.
 - Crit: dagger +5% only when the weapon title is exactly "Dagger".
   Stone/Iron/Mithril daggers get **no** dagger crit bonus in code.
 - Armor actual effect is flat: cloth 1, leather 2, iron 4, mithril 7,

@@ -17,6 +17,7 @@ var attacker: Node3D
 var brain: Node
 var _hp_bg: MeshInstance3D
 var _hp_fg: MeshInstance3D
+var _hp_shield: MeshInstance3D
 var _visual: Node3D
 
 const SPECS := {
@@ -120,6 +121,23 @@ func setup(creature_kind: String) -> void:
 	_hp_fg.material_override = fg_mat
 	_hp_fg.position.y = 2.0
 	add_child(_hp_fg)
+	# Bubble overlay (Micheal 2026-12-18): every bubble,
+	# any body, icy cyan over the HP bar growing right to
+	# left. Top-level, screen-right anchored per refresh.
+	_hp_shield = MeshInstance3D.new()
+	_hp_shield.name = "HPShieldOverlay"
+	var shield_mesh := BoxMesh.new()
+	shield_mesh.size = Vector3(0.001, 0.085, 0.07)
+	_hp_shield.mesh = shield_mesh
+	var shield_mat := StandardMaterial3D.new()
+	shield_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shield_mat.albedo_color = Color(0.35, 0.85, 1.0, 0.65)
+	shield_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shield_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_shield.material_override = shield_mat
+	_hp_shield.top_level = true
+	_hp_shield.visible = false
+	add_child(_hp_shield)
 	add_to_group("targets")
 	refresh_label()
 
@@ -154,7 +172,9 @@ func _process(delta: float) -> void:
 			1.0 - exp(-delta * turn_rate))
 
 var _shown_frac := -1.0
+var _shown_shield_frac := -1.0
 func refresh_label() -> void:
+	_update_shield_overlay()
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
 		if absf(frac - _shown_frac) < 0.005:
@@ -169,3 +189,36 @@ func bite_damage() -> float:
 	if kind == "rat" and health < max_health * 0.35:
 		return base * 3.0
 	return base
+
+## Bubble overlay anchored to the bar's screen-right edge
+## (+0.48), growing left by bubble / max HP, clamped full.
+func _update_shield_overlay() -> void:
+	if _hp_shield == null or health_node == null:
+		return
+	var frac: float = health_node.bubble_frac()
+	var width := 0.96 * frac
+	if absf(frac - _shown_shield_frac) >= 0.005:
+		_shown_shield_frac = frac
+		if _hp_shield.mesh is BoxMesh:
+			(_hp_shield.mesh as BoxMesh).size.x = maxf(width, 0.001)
+		var mat := _hp_shield.material_override as StandardMaterial3D
+		if mat:
+			mat.albedo_color.a = 0.85 if \
+				health_node.bubble_total() > max_health else 0.65
+	_hp_shield.visible = health > 0.0 and frac > 0.0
+	if not _hp_shield.visible:
+		return
+	if not is_inside_tree():
+		_hp_shield.position = Vector3(0.48 - width * 0.5, 2.0, 0)
+		return
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		right = cam.global_transform.basis.x
+		right.y = 0.0
+		right = right.normalized() if right.length() > 0.01 \
+			else Vector3.RIGHT
+	var body_scale := maxf(scale.x, 0.01)
+	_hp_shield.global_position = global_position \
+		+ Vector3.UP * 2.0 * body_scale \
+		+ right * (0.48 - width * 0.5) * body_scale

@@ -807,6 +807,36 @@ func _ready() -> void:
 	hp_bg.set_corner_radius_all(7)
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	unit_root.add_child(_hp_bar)
+	# Bubble overlay (Micheal 2026-12-18): every shield on
+	# the player, Hyperion flash included, grows from the
+	# right edge of the HP bar toward the left, icy cyan
+	# over the red, bright leading edge. Width is bubble /
+	# max HP; the no-cap flash clamps full and brightens.
+	var shield_overlay := Panel.new()
+	shield_overlay.name = "shield_overlay"
+	shield_overlay.position = Vector2(462, 68)
+	shield_overlay.size = Vector2(0, 28)
+	shield_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shield_overlay.visible = false
+	var shield_style := StyleBoxFlat.new()
+	shield_style.bg_color = Color(0.30, 0.80, 1.0, 0.55)
+	shield_style.border_color = Color(0.75, 0.97, 1.0, 0.95)
+	shield_style.set_border_width_all(2)
+	shield_style.set_corner_radius_all(6)
+	shield_style.shadow_color = Color(0.30, 0.80, 1.0, 0.55)
+	shield_style.shadow_size = 5
+	shield_overlay.add_theme_stylebox_override("panel", shield_style)
+	unit_root.add_child(shield_overlay)
+	set_meta("shield_overlay", shield_overlay)
+	var shield_gloss := ColorRect.new()
+	shield_gloss.name = "shield_overlay_gloss"
+	shield_gloss.color = Color(1, 1, 1, 0.35)
+	shield_gloss.position = Vector2(462, 70)
+	shield_gloss.size = Vector2(0, 9)
+	shield_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shield_gloss.visible = false
+	unit_root.add_child(shield_gloss)
+	set_meta("shield_overlay_gloss", shield_gloss)
 	var hp_gloss := ColorRect.new()
 	hp_gloss.name = "hp_gloss"
 	hp_gloss.color = Color(1, 1, 1, 0.16)
@@ -2975,8 +3005,42 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			bv.queue_free()
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
+	# Bubble overlay right to left over the HP bar: right
+	# edge pinned at x462 (bar 128 + 336 - 2 inset), grows
+	# left by bubble / max HP. Any bubble at all shows at
+	# least 6px; over-max (no-cap flash stacks) clamps full
+	# and the fill brightens so the excess still reads.
+	var bubble := 0.0
+	if _player_health:
+		bubble = _player_health.bubble_total()
+	var shield_node: Panel = get_meta("shield_overlay", null)
+	if shield_node:
+		var shield_w := 0.0
+		if bubble > 0.0:
+			shield_w = maxf(332.0 * clampf(
+				bubble / maxf(_max_health, 1.0), 0.0, 1.0), 6.0)
+		shield_node.size = Vector2(shield_w, 28)
+		shield_node.position = Vector2(462.0 - shield_w, 68)
+		shield_node.visible = bubble > 0.0 and _started \
+			and _revealed and not _run_over
+		var s_style := shield_node.get_theme_stylebox("panel") \
+			as StyleBoxFlat
+		if s_style:
+			s_style.bg_color.a = 0.80 if bubble > _max_health else 0.55
+		var shield_gloss_node: ColorRect = get_meta(
+			"shield_overlay_gloss", null)
+		if shield_gloss_node:
+			shield_gloss_node.size = Vector2(
+				maxf(shield_w - 4.0, 0.0), 9)
+			shield_gloss_node.position = Vector2(
+				462.0 - shield_w + 2.0, 70)
+			shield_gloss_node.visible = bubble > 0.0 \
+				and _started and _revealed and not _run_over
 	var hp_label_node: Label = get_meta("hp_label", null)
-	if hp_label_node: hp_label_node.text = "%d / %d" % [int(ceil(_health)), int(_max_health)]
+	if hp_label_node:
+		hp_label_node.text = "%d / %d" % [int(ceil(_health)), int(_max_health)]
+		if bubble > 0.0:
+			hp_label_node.text += "  +%d" % int(ceil(bubble))
 	var class_label_node: Label = get_meta("unit_frame_class", null)
 	if class_label_node: class_label_node.text = str(CLASSES[_class_id]["title"])
 	if _xp_bar:
@@ -3217,6 +3281,15 @@ func _process(delta: float) -> void:
 		_player.visible = live or _farm_mode or _player_dying
 	if _hp_bar:
 		_hp_bar.visible = live
+	# Bubble overlay rides the HP bar gate; _update_phase
+	# (later this frame) narrows it to bubble > 0.
+	var shield_gate: Panel = get_meta("shield_overlay", null)
+	if shield_gate and not live:
+		shield_gate.visible = false
+	var shield_gloss_gate: ColorRect = get_meta(
+		"shield_overlay_gloss", null)
+	if shield_gloss_gate and not live:
+		shield_gloss_gate.visible = false
 	if _xp_bar:
 		_xp_bar.visible = live
 	for unit_node in get_meta("unit_frame_nodes", []):
