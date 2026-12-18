@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 38304,
-   "bytes": 1042182
+   "lines": 38388,
+   "bytes": 1045555
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 38304,
-   "bytes": 1042182
+   "lines": 38388,
+   "bytes": 1045555
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 38304,
-   "bytes": 1042182
+   "lines": 38388,
+   "bytes": 1045555
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -23369,8 +23369,8 @@
   {
    "path": "tests/plot_farm_verify.gd",
    "kind": "gd",
-   "lines": 305,
-   "bytes": 12304,
+   "lines": 326,
+   "bytes": 13232,
    "functions": [
     {
      "name": "check",
@@ -23387,7 +23387,8 @@
    "consts": [],
    "exports": [],
    "refs": [
-    "res://game/farm.tscn"
+    "res://game/farm.tscn",
+    "res://game/farm_weather.gd"
    ],
    "extends": "SceneTree",
    "doc": "Farm redesign verify: no bottom slot buttons, bag seed stays in hand, contextual plant/water/slow hoe tend/final pick, top HUD seed count + blue water bar + green hoe timer, pond refill. Screenshot mid-tend. xvfb-run godot --resolution 1280x720 -s tests/plot_farm_verify.gd"
@@ -33193,8 +33194,8 @@
   {
    "path": "tests/test_mobility_cache_mithril.gd",
    "kind": "gd",
-   "lines": 119,
-   "bytes": 6912,
+   "lines": 123,
+   "bytes": 7041,
    "functions": [
     {
      "name": "check",
@@ -34774,8 +34775,8 @@
   {
    "path": "tests/test_rival_card.gd",
    "kind": "gd",
-   "lines": 198,
-   "bytes": 7704,
+   "lines": 203,
+   "bytes": 7921,
    "functions": [
     {
      "name": "check",
@@ -37160,8 +37161,8 @@
   {
    "path": "tests/test_vessel.gd",
    "kind": "gd",
-   "lines": 165,
-   "bytes": 6542,
+   "lines": 170,
+   "bytes": 6804,
    "functions": [
     {
      "name": "check",

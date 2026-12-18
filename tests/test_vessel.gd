@@ -133,8 +133,13 @@ func _init() -> void:
 	check("card header is only the person",
 		'name_label.text = str(card["name"])' in main_src
 		and 'card["name"], card["title"]' not in main_src)
+	# Scoreboard render lives in its toolkit addon now; the
+	# person-only row law is pinned where the row is built.
+	var board_src := FileAccess.get_file_as_string(
+		"res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 	check("scoreboard row is only the person",
-		'name_btn.text = "    %s  ›" % display_name' in main_src
+		'name_btn.text = "    %s  ›" % display_name' in board_src
+		and "%s · %s  ›" not in board_src
 		and "%s · %s  ›" not in main_src)
 	check("no armor skin visual anywhere in main",
 		"ArmorMesh" not in main_src

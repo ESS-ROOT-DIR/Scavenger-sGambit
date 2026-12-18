@@ -49,7 +49,17 @@ func _init() -> void:
 		farm.hand_seed == "ember_pepper" and not farm.bag_panel.visible
 		and farm.hud_seed.text.contains("Ember Pepper"),
 		[farm.hand_seed, farm.hud_seed.text])
-	# Contextual ladder on plot 0, Use only.
+	# Contextual ladder on plot 0, Use only. Seed a non-rain
+	# game day first: planting in actual rain auto-waters, which
+	# would skip the timed-watering rung nondeterministically.
+	var FarmWeather := preload("res://game/farm_weather.gd")
+	var game_day: int = FarmWeather.day_index(FarmWeather.game_unix(
+		int(Time.get_unix_time_from_system()),
+		farm.meta.season_start_unix))
+	for s in range(1, 500):
+		if FarmWeather.weather_for(s, game_day) != "rain":
+			farm.meta.world_seed = s
+			break
 	farm.meta.farm_plots[0] = {"state": "empty", "planted_at": 0}
 	farm.meta.seeds = 5
 	farm.meta.water_can = 1
@@ -62,10 +72,18 @@ func _init() -> void:
 		and str(farm.meta.farm_plots[0].get("seed_kind", "")) == "ember_pepper",
 		farm.meta.farm_plots[0])
 	farm._on_button("Use")
-	check("water contextual, bar drains",
-		farm.meta.farm_plots[0].state == "watered"
+	# Watering is timed now: can drains at start, stage lands
+	# only when the bar completes (base can 10s).
+	check("water contextual starts timed, bar drains",
+		farm.water_plot == 0
+		and farm.meta.farm_plots[0].state == "seeded"
 		and farm.meta.water_can == 0
 		and farm.hud_water.value == 0, farm.meta.farm_plots[0])
+	farm._update_water(farm.meta.water_seconds() + 1.0)
+	check("water completes to watered",
+		farm.water_plot == -1
+		and farm.meta.farm_plots[0].state == "watered",
+		farm.meta.farm_plots[0])
 	# Pond refill.
 	farm.player.position = Vector3(farm.pond_pos.x, 0.0, farm.pond_pos.z)
 	farm._on_button("Use")
@@ -125,7 +143,7 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "empty"
 		and int(farm.meta.crop_stock.get("ember_pepper", 0)) == 2,
 		farm.meta.farm_plots[0])
-	# Epic hoe halves tend time; bucket tiers 3/9/24.
+	# Epic hoe halves tend time; bucket tiers 3/9/36.
 	check("base tend 30s at rate 1", farm.tend_seconds() > 15.0 and farm.tend_seconds() <= 60.0, farm.tend_seconds())
 	var base_tend: float = farm.tend_seconds()
 	farm.meta.has_epic_hoe = true
@@ -136,7 +154,7 @@ func _init() -> void:
 	farm.meta.can_tier = 1
 	check("big bucket 9", farm.meta.water_can_capacity() == 9)
 	farm.meta.can_tier = 2
-	check("epic bucket 24", farm.meta.water_can_capacity() == 24)
+	check("legendary bucket 36", farm.meta.water_can_capacity() == 36)
 	farm.meta.can_tier = 0
 	# Sprinkler + auto tender: plant goes straight to half, 12h.
 	farm.meta.has_sprinkler = true
@@ -172,8 +190,8 @@ func _init() -> void:
 	farm.meta.water_can = 0
 	farm._on_button("Interact")
 	check("dock interact does not fill can", farm.meta.water_can == 0)
-	# Buy worms: gold minimum bait shop in bag.
-	farm.meta.gold = 25
+	# Buy worms: 20 gold each, x5 row in the shop.
+	farm.meta.gold = 125
 	farm._show_bag("shop")
 	var bought := false
 	for node in farm.bag_panel.find_children("", "Button", true, false):
@@ -181,7 +199,7 @@ func _init() -> void:
 			node.pressed.emit()
 			bought = true
 	check("buy worms spends gold, +5 bait",
-		bought and farm.meta.gold == 15 and farm.meta.bait >= 5,
+		bought and farm.meta.gold == 25 and farm.meta.bait >= 5,
 		[farm.meta.gold, farm.meta.bait])
 	# Bait crafting: wheat harvest -> bread bait, eel -> glow grub.
 	farm.meta.farm_plots[0] = {"state": "full", "seed_kind": "gold_wheat"}
@@ -213,8 +231,9 @@ func _init() -> void:
 		and int(farm.meta.fish_stock.get("eel", 0)) == 0,
 		farm.pond.bait_count("glow_grub"))
 	# Shop tier: beat Normal gate, gold+shards, hoe 25s can 9.
+	# Current prices: hoe 1000g+40s, can 600g+25s.
 	farm.meta.victories = 0
-	farm.meta.gold = 500
+	farm.meta.gold = 2000
 	farm.meta.shards = 500
 	farm.meta.can_tier = 0
 	farm.meta.hoe_tier = 0
@@ -224,7 +243,7 @@ func _init() -> void:
 			node.pressed.emit()
 	check("shop gated before beating Normal",
 		farm.meta.hoe_tier == 0 and farm.meta.can_tier == 0
-		and farm.meta.gold == 500)
+		and farm.meta.gold == 2000)
 	farm.meta.victories = 1
 	farm._show_bag("shop")
 	for node in farm.bag_panel.find_children("", "Button", true, false):
@@ -232,7 +251,7 @@ func _init() -> void:
 			node.pressed.emit()
 	check("shop hoe bought, tend 25s",
 		farm.meta.hoe_tier == 1
-		and farm.meta.gold == 400 and farm.meta.shards == 460,
+		and farm.meta.gold == 1000 and farm.meta.shards == 460,
 		[farm.meta.gold, farm.meta.shards])
 	farm._show_bag("shop")
 	for node in farm.bag_panel.find_children("", "Button", true, false):
@@ -240,7 +259,7 @@ func _init() -> void:
 			node.pressed.emit()
 	check("big can bought, 9 slots",
 		farm.meta.can_tier == 1 and farm.meta.water_can_capacity() == 9
-		and farm.meta.gold == 340 and farm.meta.shards == 435,
+		and farm.meta.gold == 400 and farm.meta.shards == 435,
 		[farm.meta.gold, farm.meta.shards])
 	# Bag seed click swaps top HUD icon.
 	farm._show_bag()
@@ -264,8 +283,10 @@ func _init() -> void:
 			bag_has_buy = true
 	check("bag has no buy rows", not bag_has_buy)
 	check("no creative menu in shipped bag", not farm.has_method("_toggle_test_mode") and farm.get("_test_mode") == null)
-	# Seed stock per kind: shop buy arrives in bag.
-	farm.meta.gold = 100
+	# Seed stock per kind: shop buy arrives in bag. Shadow cap
+	# is Act 2 gated and costs 150 gold for five.
+	farm.meta.gold = 200
+	farm.meta.best_act = 2
 	farm.meta.seed_stock["shadow_cap"] = 0
 	farm.bag_panel.visible = false
 	farm._show_bag("shop")

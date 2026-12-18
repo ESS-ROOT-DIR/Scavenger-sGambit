@@ -163,10 +163,15 @@ func _init() -> void:
 	var kills_before := int(entry.get("kills_by_player", 0))
 	var cap_before: int = RivalState.cap_of(entry)
 	main._record_rival_kill(nyx)
+	# Betrayal law: neutral drops one step to enemy, ceiling
+	# falls to the enemy 1-heart floor, friendship clamps to it.
 	check("kill records grudge and betrayal at truce",
 		int(entry["kills_by_player"]) == kills_before + 1
 		and int(entry["betrayals"]) >= 1
-		and RivalState.cap_of(entry) == cap_before - 200, entry)
+		and cap_before == 600
+		and str(entry["disposition"]) == "enemy"
+		and RivalState.cap_of(entry) == 100
+		and int(entry["friendship"]) == 100, entry)
 	main._run_over = false
 	main._player_dying = true
 	main._end_run(false)
@@ -181,10 +186,10 @@ func _init() -> void:
 			and main._rival_card_panel.visible
 			and main._panel.visible)
 		var card_text := label_text(main._rival_card_panel)
-		check("live card shows neutral friendship farm",
+		check("live card shows betrayed enemy friendship farm",
 			"Nyx" in card_text and "Lilith" not in card_text
-			and "NEUTRAL" in card_text
-			and "400/400" in card_text and "herbs 12" in card_text
+			and "ENEMY" in card_text
+			and "100/100" in card_text and "herbs 12" in card_text
 			and "dealt you 25" in card_text, card_text)
 		var back := find_button(main._rival_card_panel,
 			"Back to scoreboard")

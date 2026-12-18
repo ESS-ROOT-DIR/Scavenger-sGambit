@@ -73,10 +73,14 @@ func _init() -> void:
 			main.build_act(act_i)
 		var mithril: Array = main._nodes.filter(func(n: Node) -> bool: return n.has_meta("mithril"))
 		var heartwood: Array = main._nodes.filter(func(n: Node) -> bool: return n.has_meta("heartwood"))
-		var crystal := false
+		var crystals := 0
 		if not mithril.is_empty():
-			crystal = mithril[0].get_node_or_null("mithril_crystal") != null and str(mithril[0].item.title).to_lower().contains("mithril")
-		check("act%d mithril spawns visible" % (act_i + 1), not mithril.is_empty() and crystal, mithril.size())
+			for child in mithril[0].get_children():
+				if "mithril_crystal" in child.name and child.visible:
+					crystals += 1
+		var crystal: bool = crystals == 7 and not mithril.is_empty() \
+			and str(mithril[0].item.title).to_lower().contains("mithril")
+		check("act%d mithril spawns visible" % (act_i + 1), not mithril.is_empty() and crystal, [mithril.size(), crystals])
 		check("act%d heartwood spawns" % (act_i + 1), not heartwood.is_empty(), heartwood.size())
 	check("act3 rivals cache again", main._rivals[0].bag.count("wood") >= 14, main._rivals[0].bag.counts)
 	var wood_before: int = main._rivals[0].bag.count("wood")
