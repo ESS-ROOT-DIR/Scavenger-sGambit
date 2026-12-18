@@ -12,6 +12,7 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
 
@@ -290,7 +291,8 @@ func _build_buttons() -> void:
 ## damage / healing / kills / deaths, relic equipped (the
 ## prestige kept relic for that character). Sexy cards,
 ## portrait, gold on purple, no zero-clutter rows: a class
-## never played reads plainly as untouched.
+## never played reads plainly as untouched. Cards are not
+## visible until the class is owned.
 func _relic_title(relic_id: String) -> String:
 	var path := "res://data/relics/%s.tres" % relic_id
 	if ResourceLoader.exists(path):
@@ -349,8 +351,10 @@ func _refresh_classes() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
+	var owned := _owned_class_ids()
 	for entry in RivalRoster.ENTRIES:
-		grid.add_child(_class_card(entry))
+		if str(entry["archetype"]) in owned:
+			grid.add_child(_class_card(entry))
 	var close_b := Button.new()
 	close_b.name = "ClassesClose"
 	close_b.text = "Close"
@@ -359,6 +363,21 @@ func _refresh_classes() -> void:
 	close_b.pressed.connect(func() -> void:
 		_classes_panel.visible = false)
 	col.add_child(close_b)
+
+func _owned_class_ids() -> Array:
+	var wins := [0, 0, 0, 0]
+	for key in _meta.victories_by_difficulty:
+		if int(key) >= 0 and int(key) < 4:
+			wins[int(key)] = int(_meta.victories_by_difficulty[key])
+	var state := {"classes_won": _meta.classes_won,
+		"best_act": _meta.best_act, "victories_by_tier": wins,
+		"soulshard_purchases": _meta.soulshard_purchases_unlocked()}
+	var owned: Array = []
+	for row in ArchetypeUnlocks.rows(state, _meta.shards,
+			_meta.unlocks):
+		if bool(row["owned"]):
+			owned.append(str(row["id"]))
+	return owned
 
 func _class_card(entry: Dictionary) -> PanelContainer:
 	var class_id := str(entry["archetype"])

@@ -400,6 +400,8 @@ phantom, monk, starfall.
   - Donut projectile 1.32m across, hit tolerance 1.5m (both
     3 fold), pierces out, returns to his current position
     damaging any hostile both passes, caught on arrival.
+    Every hit slows movement 20% for 0.5s, stacking
+    (each stack its own timer, x0.8 movement per stack).
   - Icons: dash previous starfall medallion, jump spin cone,
     attack chakram donut.
 - Armor: cloth then leather.

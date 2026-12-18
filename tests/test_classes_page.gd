@@ -2,7 +2,7 @@ extends SceneTree
 ## Classes page lifetime stats + home buttons (Micheal
 ## 2026-12-18): damage/healing/kills/deaths per class,
 ## relic equipped, three primary Play/Farm/Classes boxes
-## same size/height top-right.
+## same size/height top-right. Cards hidden until owned.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -89,6 +89,23 @@ func _init() -> void:
 		"healing": 40, "kills": 9, "deaths": 2}}
 	hub._meta.kept_relics_by_class = {
 		"monk": {"id": "feather_step", "level": 3}}
+	# Unowned classes have no card at all, stats or not:
+	# only the free Atlas / Artemis show on a fresh save.
+	hub._meta.unlocks = []
+	hub._toggle_classes()
+	for i in 6:
+		await process_frame
+	var fresh: Array = []
+	for node in hub.find_children("ClassCard_*", "PanelContainer",
+			true, false):
+		fresh.append(str(node.name))
+	check("cards hidden until owned",
+		fresh.size() == 2 and "ClassCard_shield" in fresh
+		and "ClassCard_archer" in fresh
+		and "ClassCard_monk" not in fresh, fresh)
+	# Owning Wukong reveals his card on refresh.
+	hub._meta.unlocks = ["class_monk"]
+	hub._toggle_classes()
 	hub._toggle_classes()
 	for i in 6:
 		await process_frame
@@ -100,7 +117,7 @@ func _init() -> void:
 		if node.name == "ClassCard_monk":
 			for l in node.find_children("*", "Label", true, false):
 				monk_text += l.text + "|"
-	check("nine class cards", cards == 9, cards)
+	check("owned cards only after unlock", cards == 3, cards)
 	check("monk card lifetime + relic equipped",
 		"Damage  100" in monk_text and "Healing  40" in monk_text
 		and "Kills 9" in monk_text and "Deaths 2" in monk_text

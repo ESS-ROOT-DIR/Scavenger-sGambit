@@ -11,6 +11,7 @@ func _init() -> void:
 		"healer": {"damage": 3210, "healing": 9870, "kills": 41, "deaths": 5},
 		"monk": {"damage": 15230, "healing": 640, "kills": 133, "deaths": 9},
 		"starfall": {"damage": 8840, "healing": 1120, "kills": 77, "deaths": 12}}
+	hub._meta.unlocks = ["class_healer", "class_monk", "starfall"]
 	hub._meta.kept_relics_by_class = {
 		"shield": {"id": "feather_step", "level": 3},
 		"monk": {"id": "orbiting_blade_storm", "level": 2}}

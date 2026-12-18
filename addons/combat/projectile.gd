@@ -34,6 +34,31 @@ const DAMAGE_TOLERANCE := 0.5
 const CHAKRAM_INNER_RADIUS := 0.39
 const CHAKRAM_OUTER_RADIUS := 0.66
 const CHAKRAM_TOLERANCE := DAMAGE_TOLERANCE * 3.0
+## Hyperion chakram slow (Micheal 2026-12-18): every hit
+## slows movement 20% for 0.5s, stacking. Each stack has
+## its own timer and multiplies movement by 0.8, so two
+## fresh stacks move at 0.64x, three at 0.512x.
+const CHAKRAM_SLOW_MULT := 0.8
+const CHAKRAM_SLOW_TIME := 0.5
+
+static func apply_chakram_slow(body: Node) -> void:
+	var stacks: Array = body.get_meta("chakram_slow_stacks", [])
+	stacks.append(CHAKRAM_SLOW_TIME)
+	body.set_meta("chakram_slow_stacks", stacks)
+
+## Age every stack, drop expired ones, return the movement
+## multiplier main applies this tick.
+static func tick_chakram_slow(body: Node, delta: float) -> float:
+	var stacks: Array = body.get_meta("chakram_slow_stacks", [])
+	if stacks.is_empty():
+		return 1.0
+	var live: Array = []
+	for left in stacks:
+		var aged := float(left) - delta
+		if aged > 0.0:
+			live.append(aged)
+	body.set_meta("chakram_slow_stacks", live)
+	return pow(CHAKRAM_SLOW_MULT, live.size())
 
 func _tolerance() -> float:
 	return CHAKRAM_TOLERANCE if _returning else DAMAGE_TOLERANCE
@@ -276,12 +301,19 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 	_hit_this_pass[key] = true
 	_burst_at(at, trail_color(_visual_kind), 8, 3.5)
 	var mult := _return_damage_mult if _return_pass else 1.0
-	health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale * mult),
+	var was_invulnerable: bool = bool(health.get("invulnerable"))
+	var hit := {"damage": ceilf(_weapon.damage * _damage_scale * mult),
 		"kind": _weapon.kind, "mode": _weapon.mode,
 		"direction": _velocity.normalized(),
 		"knockback": _weapon.knockback, "team": _team,
 		"from": _shooter, "weapon": _weapon,
-		"chakram_return": _return_pass})
+		"chakram_return": _return_pass}
+	health.take_hit(hit)
+	# A connected chakram hit slows, shield soak included;
+	# a dodge or invulnerable body was never touched.
+	if _returning and not was_invulnerable \
+			and not bool(hit.get("dodged", false)):
+		apply_chakram_slow(body)
 	return true
 
 func _start_return() -> void:

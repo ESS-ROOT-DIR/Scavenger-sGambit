@@ -51,6 +51,7 @@ const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
 const TeamSynergy := preload("res://game/team_synergy.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const Projectile := preload("res://addons/combat/projectile.gd")
 
 const MAP_SIZE := 120.0
 ## Playable boundary at the visible terrain rim (mesh edge
@@ -7641,6 +7642,10 @@ func _tick_creatures(_delta: float) -> void:
 	if p_melee > 0.0:
 		_player.set_meta("monk_melee_slow_left", p_melee - _delta)
 		_player.slow_mult *= MONK_MELEE_SLOW_MULT
+	# Hyperion chakram slow stacks on the player (rival
+	# Hyperion): 20% a hit, 0.5s each, stacking.
+	_player.slow_mult *= Projectile.tick_chakram_slow(
+		_player, _delta)
 	if _player_attacker:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
 			if p_melee > 0.0 else 1.0
@@ -7683,6 +7688,13 @@ func _tick_creatures(_delta: float) -> void:
 			body.attacker.cooldown_mult = \
 				1.0 / MONK_MELEE_SLOW_MULT if melee_left > 0.0 \
 				else 1.0
+		# Hyperion chakram slow stacks: 20% a hit, 0.5s
+		# each, stacking multiplicatively.
+		var chakram_mult := Projectile.tick_chakram_slow(
+			body, _delta)
+		if chakram_mult < 1.0:
+			body.velocity.x *= chakram_mult
+			body.velocity.z *= chakram_mult
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
 			creature.set_meta("charmed", false)
