@@ -2785,7 +2785,8 @@ func _effect(name: String) -> float:
 	for relic in _relics:
 		if _skill_tree.is_unlocked(relic.id):
 			owned.append(relic.id)
-	return total + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
+	var kept_relic_bonus := 0.25 if name == "damage" and bool(_meta.kept_relic.get("upgraded", false)) else 0.0
+	return total + kept_relic_bonus + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
