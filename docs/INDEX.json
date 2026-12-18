@@ -15439,8 +15439,8 @@
   {
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
-   "lines": 479,
-   "bytes": 16913,
+   "lines": 481,
+   "bytes": 17103,
    "functions": [
     {
      "name": "_ready",
@@ -15556,23 +15556,23 @@
     },
     {
      "name": "_is_weapon",
-     "line": 432,
+     "line": 434,
      "args": "item_id: String",
      "doc": "Whether an item id is a weapon the hero carries, by title."
     },
     {
      "name": "_apply_layout",
-     "line": 443,
+     "line": 445,
      "args": ""
     },
     {
      "name": "_notification",
-     "line": 467,
+     "line": 469,
      "args": "what: int"
     },
     {
      "name": "_unhandled_key_input",
-     "line": 473,
+     "line": 475,
      "args": "event: InputEvent",
      "doc": "Handle the 1-9 keys. The game calls this from its input, or the hotbar reads them itself when it has focus."
     }
