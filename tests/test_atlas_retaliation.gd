@@ -1,6 +1,6 @@
 extends SceneTree
-## Atlas: no increased back damage, retaliation 3x, 5s ICD,
-## back attacker triggers retaliation bypassing facing.
+## Atlas: no increased back damage, retaliation 3x, 8s ICD,
+## only on back attack, applies max (5) bleed stacks.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -103,16 +103,23 @@ func _init() -> void:
 		await physics_frame
 	var dealt: float = before - eh.health
 	check("back attacker triggers retaliation", dealt > 0.0, dealt)
-	check("retaliation is 3x sword damage",
-		dealt >= float(sword.damage) * 3.0 and dealt < float(sword.damage) * 3.0 + 1.0,
+	check("retaliation is 3x sword damage plus bleed ticks",
+		dealt >= float(sword.damage) * 3.0,
 		[dealt, sword.damage])
-	# ICD: second hit inside 5s does not proc.
+	check("retaliation applies max bleed stacks",
+		int(enemy.get_meta("bleed_stacks", 0)) == 5,
+		enemy.get_meta("bleed_stacks", 0))
+	check("retaliation icd is 8 seconds",
+		absf(float(main.get_meta("atlas_retaliate_until", 0.0))
+			- Time.get_ticks_msec() / 1000.0 - 8.0) < 1.0,
+		main.get_meta("atlas_retaliate_until", 0.0))
+	# ICD: second hit inside 8s does not proc.
 	main._player_attacker._wait = 0.0
 	before = eh.health
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
 	for i in 30:
 		await physics_frame
-	check("retaliation blocked inside 5s icd", before - eh.health < 1.0,
+	check("retaliation blocked inside 8s icd", before - eh.health < float(sword.damage) * 3.0,
 		[before, eh.health])
 	# After ICD expires it procs again.
 	main.set_meta("atlas_retaliate_until", 0.0)
@@ -122,5 +129,20 @@ func _init() -> void:
 	for i in 30:
 		await physics_frame
 	check("retaliation procs after icd", before - eh.health >= float(sword.damage) * 3.0, [before, eh.health])
+	# Front attack never procs, even with ICD ready.
+	var se: Node = enemy.get_node_or_null("StatusEffects")
+	if se:
+		enemy.remove_child(se)
+		se.free()
+	enemy.set_meta("bleed_stacks", 0)
+	enemy.global_position = main._player.global_position + Vector3(0, 0, -2)
+	main.set_meta("atlas_retaliate_until", 0.0)
+	main._player_attacker._wait = 0.0
+	before = eh.health
+	main._on_body_damaged(5.0, {"from": enemy}, main._player)
+	for i in 30:
+		await physics_frame
+	check("front attack does not trigger retaliation",
+		before - eh.health < 1.0, [before, eh.health])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

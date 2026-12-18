@@ -2,48 +2,52 @@ extends RefCounted
 ## Rewarded ad placements and claim gate (docs/AD_REWARDS.md).
 ## Charter rule 8: rewarded and opt-in only, never during a match,
 ## never on a death screen, never forced. Every button states the
-## exact reward and claims left before the tap. Grants are gold or
-## gems plus a small shard trickle (Micheal 2026-12-16): never
-## power, never friendship. Every reward also pays a small
-## premium-currency amount: +1 gem on top of the stated reward
-## (Micheal 2026-12-18), stated on the button before the tap.
-## Shards stay unsold; ads are the one
-## capped exception, 24/day max across every hook.
+## exact reward and claims left before the tap.
+##
+## Economy (Micheal 2026-12-18): +50 gold 5/day, +20 gems 3/day,
+## farm boost 3/day, fishing boost 2/day, meal+elixir 1/day.
+## Gold and gems caps are shared between the farm Rewards dropdown
+## and the results page, so the daily totals are exactly those
+## numbers no matter where they are claimed. Base rewards pay no
+## premium currency and no shards. The extras, +5 premium gems and
+## +10 shards on every claim, come only with a cash purchase: the
+## starter pack while it is active (one real-life week), or the
+## $4.99 Remove Ads purchase, which also lets every Rewards button
+## be claimed with no ad at all, same daily limits.
 ##
 ## Anti-cheat, never cheat: only the ad SDK rewarded callback may
-## claim, with its impression id. Impressions grant exactly once,
-## daily caps and cooldowns always apply, context must match the
-## placement, and a rolled-back clock rejects the claim. Dev-stage
-## clicks use the same gate with a "dev:" impression and the dev
-## flag set; they obey caps and idempotency like real ads, so the
-## dev path can never become a cheat path. When a server exists,
-## AdMob server-side verification is the final word; this gate is
-## the client half and never grants on its own say-so in release.
+## claim, with its impression id, unless Remove Ads is owned, in
+## which case the claim tap itself is the entitlement. Impressions
+## grant exactly once, daily caps and cooldowns always apply,
+## context must match the placement, and a rolled-back clock
+## rejects the claim. Dev-stage clicks use the same gate with a
+## "dev:" impression and the dev flag set. When a server exists,
+## AdMob server-side verification is the final word.
+
+## Extras paid per claim while starter pack or Remove Ads is owned.
+const EXTRA_PREMIUM_GEMS := 5
+const EXTRA_SHARDS := 10
 
 const PLACEMENTS := {
-	"farm_gold": {"context": "farm", "currency": "gold", "amount": 25, "shards": 1, "premium_gems": 1,
-		"daily_cap": 3, "cooldown_sec": 3600},
-	"farm_gems": {"context": "farm", "currency": "gems", "amount": 10, "shards": 1, "premium_gems": 1,
-		"daily_cap": 2, "cooldown_sec": 3600},
-	# Ten minute farm boost (Micheal 2026-12-16): water can stays
-	# full with the real count cached and restored at expiry,
-	# tend time cut 50% from base. Amount is boost seconds.
+	"farm_gold": {"context": "farm", "currency": "gold", "amount": 50,
+		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 3600},
+	"farm_gems": {"context": "farm", "currency": "gems", "amount": 20,
+		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 3600},
+	# Ten minute farm boost: water can stays full with the real
+	# count cached and restored at expiry, tend time cut 50%.
 	"farm_boost": {"context": "farm", "currency": "boost", "amount": 600,
-		"shards": 1, "premium_gems": 1, "daily_cap": 3, "cooldown_sec": 1800},
-	# Fishing boost (Micheal 2026-12-16): 30 minutes, max bite
-	# wait cut 50% (30s cap becomes 15s before rod/bait mults).
+		"daily_cap": 3, "cooldown_sec": 1800},
+	# Fishing boost: 30 minutes, max bite wait cut 50%.
 	"farm_fishing": {"context": "farm", "currency": "fishing_boost",
-		"amount": 1800, "shards": 1, "premium_gems": 1, "daily_cap": 2, "cooldown_sec": 3600},
-	# Meal duration (Micheal 2026-12-16): triples food duration
-	# to 75 min, then only death removes it. Stats never double.
-	# Battle elixirs share the food clock (Micheal 2026-12-18):
-	# this reward extends the elixir time as well.
+		"amount": 1800, "daily_cap": 2, "cooldown_sec": 3600},
+	# Meal duration: triples food and battle elixir to 75 min,
+	# then only death removes them. Once a day.
 	"farm_meals": {"context": "farm", "currency": "meal_boost",
-		"amount": 1, "shards": 1, "premium_gems": 1, "daily_cap": 2, "cooldown_sec": 3600},
-	"results_gold": {"context": "results", "currency": "gold", "amount": 50, "shards": 2, "premium_gems": 1,
-		"daily_cap": 3, "cooldown_sec": 0},
-	"results_gems": {"context": "results", "currency": "gems", "amount": 8, "shards": 2, "premium_gems": 1,
-		"daily_cap": 3, "cooldown_sec": 0},
+		"amount": 1, "daily_cap": 1, "cooldown_sec": 3600},
+	"results_gold": {"context": "results", "currency": "gold", "amount": 50,
+		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 0},
+	"results_gems": {"context": "results", "currency": "gems", "amount": 20,
+		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 0},
 }
 
 ## Contexts where an ad button may exist. Match and death are
@@ -58,44 +62,73 @@ static func placement_ok(p: Dictionary) -> bool:
 	return str(p.get("context", "")) in ALLOWED_CONTEXTS \
 		and str(p.get("currency", "")) in ["gold", "gems", "boost", "fishing_boost", "meal_boost"] \
 		and int(p.get("amount", 0)) > 0 \
-		and int(p.get("premium_gems", 0)) > 0 \
-		and int(p.get("shards", 0)) > 0 \
 		and int(p.get("daily_cap", 0)) > 0
+
+static func _cap_group(placement_id: String) -> String:
+	var p: Dictionary = PLACEMENTS.get(placement_id, {})
+	return str(p.get("cap_group", placement_id))
+
+## Claims used today in this placement's cap group. Legacy saves
+## counted per placement; those fold into the group total until
+## the next successful claim rewrites counts by group.
+static func _used_today(state: Dictionary, placement_id: String,
+		day_key: String) -> int:
+	if str(state.get("day", "")) != day_key:
+		return 0
+	var counts: Dictionary = state.get("counts", {})
+	var group := _cap_group(placement_id)
+	if counts.has(group):
+		return int(counts[group])
+	var used := 0
+	for id in PLACEMENTS:
+		if _cap_group(id) == group:
+			used += int(counts.get(id, 0))
+	return used
 
 static func claims_left(state: Dictionary, placement_id: String,
 		day_key: String) -> int:
 	if not PLACEMENTS.has(placement_id):
 		return 0
-	var used := 0
-	if str(state.get("day", "")) == day_key:
-		used = int(state.get("counts", {}).get(placement_id, 0))
-	return maxi(0, int(PLACEMENTS[placement_id]["daily_cap"]) - used)
+	return maxi(0, int(PLACEMENTS[placement_id]["daily_cap"])
+		- _used_today(state, placement_id, day_key))
 
+## Exact deal before the tap. Extras are stated only when the
+## entitlement actually pays them; Remove Ads buttons say Claim,
+## never Ad, because no ad will play.
 static func button_label(state: Dictionary, placement_id: String,
-		day_key: String) -> String:
+		day_key: String, extras: bool = false,
+		ad_free: bool = false) -> String:
 	var p: Dictionary = PLACEMENTS.get(placement_id, {})
 	if p.is_empty():
 		return ""
-	var premium := int(p.get("premium_gems", 0))
-	var shard_n := int(p.get("shards", 0))
-	var tail := "+%d ◆ premium · +%d shard%s · %d left today" % [
-		premium, shard_n, "s" if shard_n != 1 else "",
-		claims_left(state, placement_id, day_key)]
+	var tail := "%d left today" % claims_left(state, placement_id, day_key)
+	if extras:
+		tail = "+%d ◆ premium · +%d shards · %s" % [
+			EXTRA_PREMIUM_GEMS, EXTRA_SHARDS, tail]
+	var verb := "🎁 Claim:" if ad_free else "▶ Ad:"
 	match str(p["currency"]):
 		"meal_boost":
-			return "▶ Meal + elixir ×3 · 75 min\n" + tail
+			return "%s Meal + elixir ×3 · 75 min\n" % verb + tail
 		"fishing_boost":
-			return "▶ Fishing %d min · wait halved\n" % (int(p["amount"]) / 60) + tail
+			return "%s Fishing %d min · wait halved\n" % [
+				verb, int(p["amount"]) / 60] + tail
 		"boost":
-			return "▶ Boost %d min · full can, half tend\n" % (int(p["amount"]) / 60) + tail
+			return "%s Boost %d min · full can, half tend\n" % [
+				verb, int(p["amount"]) / 60] + tail
 	var icon := "◆" if str(p["currency"]) == "gems" else "🪙"
-	return "▶ +%d %s %s\n" % [int(p["amount"]), icon, str(p["currency"])] + tail
+	return "%s +%d %s %s\n" % [verb, int(p["amount"]), icon,
+		str(p["currency"])] + tail
 
 ## The one claim gate. Mutates state only on success.
+## extras: starter pack active or Remove Ads owned, pays
+## +5 premium gems and +10 shards on top of the base reward.
+## ad_free: Remove Ads owned, the tap claims with no ad; caps,
+## cooldowns, context, and idempotency still apply.
 ## Returns {ok, reason, currency, amount, shards, premium_gems}.
 static func claim(state: Dictionary, placement_id: String, context: String,
 		impression_id: String, now_unix: int, day_key: String,
-		dev: bool = false) -> Dictionary:
+		dev: bool = false, extras: bool = false,
+		ad_free: bool = false) -> Dictionary:
 	var fail := func(reason: String) -> Dictionary:
 		return {"ok": false, "reason": reason, "currency": "", "amount": 0,
 			"shards": 0, "premium_gems": 0}
@@ -110,6 +143,8 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 		return fail.call("no impression")
 	if impression_id.begins_with("dev:") and not dev:
 		return fail.call("dev impression outside dev mode")
+	if impression_id.begins_with("adfree:") and not ad_free:
+		return fail.call("ad-free claim without Remove Ads")
 	if impression_id in state.get("impressions", []):
 		return fail.call("impression already granted")
 	if now_unix < int(state.get("last_claim_unix", 0)):
@@ -122,8 +157,13 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 	var last := int(state.get("last", {}).get(placement_id, 0))
 	if last > 0 and now_unix - last < int(p["cooldown_sec"]):
 		return fail.call("cooldown")
+	var group := _cap_group(placement_id)
+	var used := _used_today(state, placement_id, day_key)
 	var counts: Dictionary = state.get("counts", {})
-	counts[placement_id] = int(counts.get(placement_id, 0)) + 1
+	for id in PLACEMENTS:
+		if _cap_group(id) == group and id != group:
+			counts.erase(id)
+	counts[group] = used + 1
 	state["counts"] = counts
 	var lasts: Dictionary = state.get("last", {})
 	lasts[placement_id] = now_unix
@@ -135,5 +175,6 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 	state["impressions"] = impressions
 	state["last_claim_unix"] = now_unix
 	return {"ok": true, "reason": "", "currency": str(p["currency"]),
-		"amount": int(p["amount"]), "shards": int(p.get("shards", 0)),
-		"premium_gems": int(p.get("premium_gems", 0))}
+		"amount": int(p["amount"]),
+		"shards": EXTRA_SHARDS if extras else 0,
+		"premium_gems": EXTRA_PREMIUM_GEMS if extras else 0}

@@ -17,6 +17,8 @@ var shop_b: Button
 var rewards_b: Button
 var rewards_panel: PanelContainer
 var rewards_open := false
+var rewards_sub: Label
+var rewards_offer: Label
 var ad_gold_b: Button
 var ad_gems_b: Button
 var ad_boost_b: Button
@@ -1018,9 +1020,10 @@ func _build_ui() -> void:
 	ad_panel.add_theme_stylebox_override("panel", panel_style)
 	ui.add_child(ad_panel)
 	var ad_box := VBoxContainer.new()
-	ad_box.add_theme_constant_override("separation", 4)
+	ad_box.add_theme_constant_override("separation", 2)
 	ad_panel.add_child(ad_box)
 	var ad_sub := Label.new()
+	rewards_sub = ad_sub
 	ad_sub.text = "Watch an ad, get exactly what's listed."
 	ad_sub.add_theme_font_size_override("font_size", 14)
 	ad_sub.add_theme_color_override("font_color", Color(0.85, 0.82, 0.95))
@@ -1035,8 +1038,8 @@ func _build_ui() -> void:
 			["farm_boost", "ad_boost_b"], ["farm_fishing", "ad_fishing_b"],
 			["farm_meals", "ad_meals_b"]]:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(324, 36)
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.custom_minimum_size = Vector2(324, 32)
+		btn.add_theme_font_size_override("font_size", 13)
 		btn.add_theme_stylebox_override("normal", ad_btn_style)
 		btn.clip_text = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1044,9 +1047,17 @@ func _build_ui() -> void:
 		btn.pressed.connect(func() -> void: _on_ad_hook(placement))
 		ad_box.add_child(btn)
 		set(spec[1], btn)
+	# Plain offer line: extras come with the starter pack or
+	# Remove Ads, in the Shop. One line, no urgency theatre.
+	rewards_offer = Label.new()
+	rewards_offer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rewards_offer.custom_minimum_size = Vector2(324, 0)
+	rewards_offer.add_theme_font_size_override("font_size", 11)
+	rewards_offer.add_theme_color_override("font_color", Color(0.75, 0.72, 0.88))
+	ad_box.add_child(rewards_offer)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
-	test_b.custom_minimum_size = Vector2(324, 28)
+	test_b.custom_minimum_size = Vector2(324, 24)
 	test_b.add_theme_font_size_override("font_size", 14)
 	test_b.pressed.connect(_toggle_test_mode)
 	ad_box.add_child(test_b)
@@ -1233,28 +1244,39 @@ func _toggle_rewards() -> void:
 ## Dev/test mode: claims through the same gate with a dev
 ## impression, so the path is exercised exactly as shipped.
 func _on_ad_hook(placement_id: String) -> void:
-	# Dev stage: clicking actually rewards. Any debug build or
-	# Test Mode counts as dev; release builds wait for the SDK.
-	if not (_test_mode or OS.is_debug_build()):
+	# Remove Ads owned: claim straight away, no ad plays, same
+	# daily limits, extras included. Otherwise dev stage clicks
+	# reward through the gate; release builds wait for the SDK.
+	var impression := ""
+	var dev_claim := false
+	if meta.remove_ads:
+		impression = "adfree:%s:%d" % [placement_id,
+			int(Time.get_unix_time_from_system() * 1000.0)]
+	elif _test_mode or OS.is_debug_build():
+		impression = "dev:%s:%d" % [placement_id,
+			int(Time.get_unix_time_from_system() * 1000.0)]
+		dev_claim = true
+	else:
 		if hud_prompt:
 			hud_prompt.text = "Ads are not wired yet. No reward taken."
 		return
-	var impression := "dev:%s:%d" % [placement_id,
-		int(Time.get_unix_time_from_system() * 1000.0)]
 	var result: Dictionary = meta.claim_ad_reward(
-		placement_id, "farm", impression, true)
+		placement_id, "farm", impression, dev_claim)
 	if hud_prompt:
-		hud_prompt.text = (("Meal + battle elixir duration tripled to 75 min, death only. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
+		var extra := ""
+		if int(result.get("shards", 0)) > 0:
+			extra = " +%d premium gems +%d shards." % [
+				int(result.get("premium_gems", 0)),
+				int(result.get("shards", 0))]
+		hud_prompt.text = (("Meal + battle elixir duration tripled to 75 min, death only." + extra)
 			if str(result["currency"]) == "meal_boost"
-			else ("Fishing boost on: max wait half, 30 min. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
+			else ("Fishing boost on: max wait half, 30 min." + extra)
 			if str(result["currency"]) == "fishing_boost"
-			else ("Boost on: full can, half tend, 10 min. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
+			else ("Boost on: full can, half tend, 10 min." + extra)
 			if str(result["currency"]) == "boost"
-			else "+%d %s +%d premium gems +%d shards from ad reward." % [
-			int(result["amount"]), str(result["currency"]),
-			int(result.get("premium_gems", 0)),
-			int(result.get("shards", 0))]) \
-			if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])
+			else "+%d %s from reward.%s" % [
+				int(result["amount"]), str(result["currency"]), extra]) \
+			if bool(result["ok"]) else "Reward: %s." % str(result["reason"])
 	_refresh_hud()
 
 ## Top HUD: seed in hand with count, blue water bar, hoe timer.
@@ -1279,6 +1301,14 @@ func _refresh_hud() -> void:
 		ad_fishing_b.text = meta.ad_button_label("farm_fishing")
 	if ad_meals_b:
 		ad_meals_b.text = meta.ad_button_label("farm_meals")
+	if rewards_sub:
+		rewards_sub.text = "No ads. Claim exactly what's listed." \
+			if meta.remove_ads else \
+			"Watch an ad, get exactly what's listed."
+	if rewards_offer:
+		rewards_offer.text = meta.remove_ads_label() \
+			if meta.remove_ads else \
+			"Extras +5 ◆ +10 shards per reward with Starter Pack or Remove Ads (Shop)."
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -2254,6 +2284,22 @@ func _show_bag(mode: String = "bag") -> void:
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
 	if mode == "shop":
+		# Cash offers, honest placeholders: Google Play billing
+		# is not wired yet, tapping charges and grants nothing.
+		for offer in [["starter_pack", meta.starter_pack_label()],
+				["remove_ads", meta.remove_ads_label()]]:
+			var offer_b := Button.new()
+			offer_b.name = "Offer_" + str(offer[0])
+			offer_b.text = str(offer[1])
+			offer_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			offer_b.custom_minimum_size = Vector2(585, 56)
+			offer_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			offer_b.add_theme_font_size_override("font_size", 15)
+			var product_id: String = offer[0]
+			offer_b.pressed.connect(func() -> void:
+				var r: Dictionary = meta.purchase_placeholder(product_id)
+				_say(str(r["reason"])))
+			vbox.add_child(offer_b)
 		var seed_prices := {"herb": 50, "swift_mint": 80, "frost_mint": 80,
 			"gold_wheat": 100, "ember_pepper": 120, "shadow_cap": 150}
 		for kind in SEED_TYPES:

@@ -177,7 +177,7 @@ func take_hit(hit: Dictionary) -> float:
 	# No flat per-title table, no flat bleed_dps override.
 	var bleed_title := str(weapon.get("title")).to_lower() if weapon != null else ""
 	var bleed_dps := 0.0
-	if weapon != null and bleed_title in ["blowgun", "wooden sword", "sword", "greatsword", "dagger", "stone dagger", "iron dagger", "mithril double daggers"]:
+	if weapon != null and (bleed_title in ["blowgun", "wooden sword", "sword", "greatsword", "dagger", "stone dagger", "iron dagger", "mithril double daggers"] or int(hit.get("bleed_stacks", 0)) > 0):
 		bleed_dps = float(weapon.get("damage")) * BLEED_WEAPON_FRACTION * float(hit.get("bleed_mult", 1.0))
 	if hostile and bleed_dps > 0.0:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
@@ -187,7 +187,10 @@ func take_hit(hit: Dictionary) -> float:
 			get_parent().add_child(se)
 		# Sword bleed slows 15%; dagger bleed does not.
 		var bleed_slow: bool = bleed_title in ["wooden sword", "sword", "greatsword"] and not bool(hit.get("bleed_no_slow", false))
-		se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow)
+		# bleed_stacks: apply that many stacks at once, capped at
+		# max 5 (Atlas retaliation applies max stacks).
+		for i in clampi(int(hit.get("bleed_stacks", 1)), 1, 5):
+			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow)
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

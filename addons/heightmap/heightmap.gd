@@ -224,56 +224,100 @@ func has_walkable_path(step: float = 2.0) -> bool:
 ## matches the visual by construction. Vertex colours shade by
 ## height and slope over the biome tint; pass a material to use
 ## textured ground instead. Returns the StaticBody3D root.
-func build(parent: Node, material: Material = null) -> StaticBody3D:
+## Chunked build state: terrain generation is the act-transition
+## freeze (746 ms headless, ~2 s on phone). build_begin +
+## build_step(rows) spread it across frames behind the loading
+## countdown so the numbers keep ticking instead of freezing.
+var _build: Dictionary = {}
+
+func build_begin(parent: Node, material: Material = null) -> void:
 	var n := int(round(size / cell)) + 1
-	var step := size / float(n - 1)
-	var half := size * 0.5
 	var heights := PackedFloat32Array()
 	heights.resize(n * n)
-	for iz in n:
-		for ix in n:
-			heights[iz * n + ix] = height_at(-half + float(ix) * step, -half + float(iz) * step)
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var uvs := PackedVector2Array()
-	var indices := PackedInt32Array()
-	for iz in n:
-		for ix in n:
-			var x := -half + float(ix) * step
-			var z := -half + float(iz) * step
-			var h: float = heights[iz * n + ix]
-			verts.append(Vector3(x, h, z))
-			# Normal from the sampled grid, not gradient_at:
-			# per-vertex noise gradients cost ~1.8s per act build.
-			var gx := (heights[iz * n + mini(ix + 1, n - 1)] - heights[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
-			var gz := (heights[mini(iz + 1, n - 1) * n + ix] - heights[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
-			var g := Vector2(gx, gz)
-			normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
-			var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
-			var vcolor := Color(tint.r * shade, tint.g * shade, tint.b * shade)
-			for path in _paths:
-				var d := segment_distance(Vector2(x, z), path["a"], path["b"])
-				var w: float = path["width"]
-				if d < w:
-					var blend := 1.0 - smoothstep(w * 0.45, w, d)
-					vcolor = vcolor.lerp(path["color"], blend * 0.85)
-			colors.append(vcolor)
-			uvs.append(Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1)))
-	for iz in n - 1:
-		for ix in n - 1:
-			var a := iz * n + ix
-			var b := a + 1
-			var c := a + n
-			var d := c + 1
-			indices.append_array([a, b, c, b, d, c])
+	_build = {"parent": parent, "material": material, "n": n,
+		"step": size / float(n - 1), "half": size * 0.5,
+		"heights": heights, "verts": PackedVector3Array(),
+		"normals": PackedVector3Array(), "colors": PackedColorArray(),
+		"uvs": PackedVector2Array(), "indices": PackedInt32Array(),
+		"phase": 0, "row": 0, "body": null}
+
+## Process up to max_rows rows of the current phase.
+## Returns true when the ground body is in the tree.
+func build_step(max_rows: int) -> bool:
+	if _build.is_empty():
+		return true
+	var n: int = _build["n"]
+	var step: float = _build["step"]
+	var half: float = _build["half"]
+	var heights: PackedFloat32Array = _build["heights"]
+	var rows := 0
+	while rows < max_rows:
+		var iz: int = _build["row"]
+		if int(_build["phase"]) == 0:
+			if iz >= n:
+				_build["phase"] = 1
+				_build["row"] = 0
+				continue
+			for ix in n:
+				heights[iz * n + ix] = height_at(
+					-half + float(ix) * step, -half + float(iz) * step)
+			_build["heights"] = heights
+		elif int(_build["phase"]) == 1:
+			if iz >= n:
+				_build["phase"] = 2
+				_build["row"] = 0
+				continue
+			var verts: PackedVector3Array = _build["verts"]
+			var normals: PackedVector3Array = _build["normals"]
+			var colors: PackedColorArray = _build["colors"]
+			var uvs: PackedVector2Array = _build["uvs"]
+			for ix in n:
+				var x := -half + float(ix) * step
+				var z := -half + float(iz) * step
+				var h: float = heights[iz * n + ix]
+				verts.append(Vector3(x, h, z))
+				var gx := (heights[iz * n + mini(ix + 1, n - 1)] - heights[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
+				var gz := (heights[mini(iz + 1, n - 1) * n + ix] - heights[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
+				var g := Vector2(gx, gz)
+				normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
+				var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
+				var vcolor := Color(tint.r * shade, tint.g * shade, tint.b * shade)
+				for path in _paths:
+					var d := segment_distance(Vector2(x, z), path["a"], path["b"])
+					var w: float = path["width"]
+					if d < w:
+						var blend := 1.0 - smoothstep(w * 0.45, w, d)
+						vcolor = vcolor.lerp(path["color"], blend * 0.85)
+				colors.append(vcolor)
+				uvs.append(Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1)))
+			_build["verts"] = verts
+			_build["normals"] = normals
+			_build["colors"] = colors
+			_build["uvs"] = uvs
+		else:
+			if iz >= n - 1:
+				_finish_build()
+				return true
+			var indices: PackedInt32Array = _build["indices"]
+			for ix in n - 1:
+				var a := iz * n + ix
+				var b := a + 1
+				var c := a + n
+				var d := c + 1
+				indices.append_array([a, b, c, b, d, c])
+			_build["indices"] = indices
+		_build["row"] = iz + 1
+		rows += 1
+	return false
+
+func _finish_build() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_VERTEX] = _build["verts"]
+	arrays[Mesh.ARRAY_NORMAL] = _build["normals"]
+	arrays[Mesh.ARRAY_COLOR] = _build["colors"]
+	arrays[Mesh.ARRAY_TEX_UV] = _build["uvs"]
+	arrays[Mesh.ARRAY_INDEX] = _build["indices"]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var body := StaticBody3D.new()
@@ -281,8 +325,8 @@ func build(parent: Node, material: Material = null) -> StaticBody3D:
 	var view := MeshInstance3D.new()
 	view.name = "Ground"
 	view.mesh = mesh
-	if material != null:
-		view.material_override = material
+	if _build["material"] != null:
+		view.material_override = _build["material"]
 	else:
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
@@ -290,16 +334,23 @@ func build(parent: Node, material: Material = null) -> StaticBody3D:
 		view.material_override = mat
 	body.add_child(view)
 	var shape := HeightMapShape3D.new()
-	shape.map_width = n
-	shape.map_depth = n
-	shape.map_data = heights
+	shape.map_width = int(_build["n"])
+	shape.map_depth = int(_build["n"])
+	shape.map_data = _build["heights"]
 	var collision := CollisionShape3D.new()
 	collision.name = "GroundCollision"
 	collision.shape = shape
-	collision.scale = Vector3(step, 1.0, step)
+	collision.scale = Vector3(float(_build["step"]), 1.0, float(_build["step"]))
 	body.add_child(collision)
-	parent.add_child(body)
-	return body
+	(_build["parent"] as Node).add_child(body)
+	_build["body"] = body
+	_build = {"body": body}
+
+func build(parent: Node, material: Material = null) -> StaticBody3D:
+	build_begin(parent, material)
+	while not build_step(100000):
+		pass
+	return _build.get("body")
 
 func _base_height(x: float, z: float) -> float:
 	# Domain warp: bend the sampling field so ridges and valleys

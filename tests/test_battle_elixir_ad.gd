@@ -2,7 +2,7 @@ extends SceneTree
 ## Battle elixir + ad premium pins (Micheal 2026-12-18):
 ## every potion is a battle elixir on the food clock (25 min,
 ## ad 75/death-only), the meal ad extends elixir time too,
-## and every ad reward pays a small premium gem amount.
+## Extras (+5 premium +10 shards) need starter pack / Remove Ads.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_battle_elixir_ad.gd
 
 const Meta := preload("res://game/meta.gd")
@@ -84,21 +84,16 @@ func _init() -> void:
 	check("meal ad banks food and elixir extensions",
 		bool(r["ok"]) and m5.meal_double_ready
 		and m5.elixir_double_ready, r)
-	# Every placement pays the small premium amount, stated first.
-	var all_premium := true
-	var all_stated := true
+	# Base rewards pay no premium and no shards; extras are
+	# +5 premium +10 shards only with starter pack / Remove Ads
+	# (full economy pinned in test_ad_economy.gd).
+	var base_clean := true
 	for id in AdRewards.PLACEMENTS:
-		if int(AdRewards.PLACEMENTS[id].get("premium_gems", 0)) != 1:
-			all_premium = false
 		var label := AdRewards.button_label(
 			AdRewards.new_state(), id, "2026-12-18")
-		if not label.contains("+1 ◆ premium"):
-			all_stated = false
-	check("every ad placement pays +1 premium gem", all_premium)
-	check("every ad button states the premium gem", all_stated)
-	# Meta actually banks premium gems on every claim, on top of
-	# a gems placement's stated gems. Positive control included:
-	# a rejected claim pays nothing.
+		if label.contains("premium") or label.contains("shards"):
+			base_clean = false
+	check("base ad buttons state no extras", base_clean)
 	var m6 = Meta.new()
 	var contexts := {"farm_gold": "farm", "farm_gems": "farm",
 		"farm_boost": "farm", "farm_fishing": "farm",
@@ -106,19 +101,21 @@ func _init() -> void:
 		"results_gems": "results"}
 	var paid := 0
 	for id in contexts:
-		var before: int = m6.gems
 		var claim: Dictionary = m6.claim_ad_reward(
-			id, contexts[id], "dev:premium-" + id, true)
+			id, contexts[id], "dev:base-" + id, true)
 		if bool(claim["ok"]) \
-				and int(claim.get("premium_gems", 0)) == 1 \
-				and m6.gems > before:
+				and int(claim.get("premium_gems", -1)) == 0 \
+				and int(claim.get("shards", -1)) == 0:
 			paid += 1
-	check("all seven ad claims bank premium gems",
-		paid == 7 and m6.gems == 10 + 8 + 7, [paid, m6.gems])
+	# Gold/gems caps are shared farm+results, so the results
+	# claims after farm claims still fit under 5/day and 3/day.
+	check("all seven base claims pay no extras",
+		paid == 7 and m6.gems == 20 + 20 and m6.shards == 0,
+		[paid, m6.gems, m6.shards])
 	var gems_before: int = m6.gems
 	var rejected: Dictionary = m6.claim_ad_reward(
-		"farm_gold", "match", "dev:premium-rejected", true)
-	check("rejected ad claim pays no premium gems",
+		"farm_gold", "match", "dev:base-rejected", true)
+	check("rejected ad claim pays nothing",
 		not bool(rejected["ok"])
 		and int(rejected.get("premium_gems", -1)) == 0
 		and m6.gems == gems_before, rejected)

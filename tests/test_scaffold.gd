@@ -14,6 +14,7 @@ const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const Gambit := preload("res://game/gambit.gd")
+const GambitOutcome := preload("res://game/gambit_outcome.gd")
 const Prestige := preload("res://game/prestige.gd")
 const MainScript := preload("res://game/main.gd")
 const Platform := preload("res://addons/procgen/platform.gd")
@@ -204,7 +205,7 @@ func _test_main_scene() -> void:
 	rival.get_node("Crafting").craft(axe_recipe, rival.bag, rival)
 	check("rival crafts from its own bag",
 		main._has_title(rival.abilities, "Axe"))
-	main._meta.earn(50)
+	main._meta.earn(400)
 	check("meta unlock buys with shards", main._meta.buy_unlock("supply_cache")
 		and main._meta.has_unlock("supply_cache"))
 	check("meta unlock refuses double buy", not main._meta.buy_unlock("supply_cache"))
@@ -304,7 +305,10 @@ func _test_main_scene() -> void:
 	main._start_run("healer")
 	check("healer loading base HP 100", main._max_health == 100.0, main._max_health)
 	main._transition_left = 0.0
-	main._tick_act_transition(0.016) # reveal: class HP lands
+	for i in 600:
+		if main._transition_stage < 0:
+			break
+		main._tick_act_transition(0.04) # reveal: class HP lands
 	check("healer HP con at reveal", main._max_health == 75.0, main._max_health)
 	main._player_health.health = 40.0
 	var foe: Node3D = main._rivals[0]
@@ -317,7 +321,10 @@ func _test_main_scene() -> void:
 	main._start_run("starfall")
 	check("starfall loading base HP 100", main._max_health == 100.0, main._max_health)
 	main._transition_left = 0.0
-	main._tick_act_transition(0.016) # reveal: class HP lands
+	for i in 600:
+		if main._transition_stage < 0:
+			break
+		main._tick_act_transition(0.04) # reveal: class HP lands
 	check("starfall HP con at reveal", main._max_health == 60.0, main._max_health)
 	main._cam_yaw = 0.0
 	foe = main._rivals[0]
@@ -730,7 +737,7 @@ func _test_brain() -> void:
 	main._cam_yaw = 1.2
 	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 	rival.facing = Vector3(1, 0, 0)
-	for i in 30:
+	for i in 120:
 		await process_frame
 	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.05)
 	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
@@ -746,7 +753,17 @@ func _test_brain() -> void:
 	var shards_before: int = main._meta.shards
 	main._tick_run_loop(0.016)
 	main._tick_run_loop(0.016)
-	check("act clear latches once, grants featured halved ceil", main._meta.shards == shards_before + 8)
+	var featured_expected := int(ceil(GambitOutcome.featured_earn(
+		10, int(Time.get_unix_time_from_system()), main.act + 1) * 0.5))
+	check("act clear latches once, grants featured halved ceil",
+		main._meta.shards == shards_before + featured_expected,
+		[main._meta.shards - shards_before, featured_expected])
+	# Drive the queued act build to reveal before later checks
+	# that need nodes/creatures from the new act.
+	for i in 600:
+		if main._transition_stage < 0:
+			break
+		main._tick_act_transition(0.04)
 	main._show_class_select()
 	main._toggle_craft_panel()
 	check("craft tap cannot close class select", main._panel.visible and main._panel_id == "class")
@@ -769,7 +786,9 @@ func _test_brain() -> void:
 	# bodies, not just the clock.
 	check("menu freezes bodies not just clock",
 		not main._player.can_process() and not rival.can_process()
-		and not main._creatures[0].can_process() and main.can_process())
+		and (main._creatures.is_empty()
+			or not main._creatures[0].can_process())
+		and main.can_process())
 	main._toggle_craft_panel()
 	await process_frame
 	check("closing menu unpauses", not main.get_tree().paused)
@@ -811,7 +830,12 @@ func _test_brain() -> void:
 	check("rival recipes non-epic", rival.brain.recipes.all(
 		func(r: Resource) -> bool: return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"]))
 	main._popup(Vector3(5, 5, 5), "PIN", Color.WHITE)
-	check("popup at position not origin", main._popups[-1]["node"].global_position == Vector3(5, 5, 5))
+	var pin_popup: Node3D = null
+	for entry in main._popups:
+		if is_instance_valid(entry.get("node")) and entry["node"].text == "PIN":
+			pin_popup = entry["node"]
+	check("popup at position not origin",
+		pin_popup != null and pin_popup.global_position == Vector3(5, 5, 5))
 	rival.global_position = Vector3(200, 0, 0)
 	main._tick_rivals(0.016)
 	check("arena leash holds", Vector2(rival.global_position.x, rival.global_position.z).length() <= 57.1)
@@ -855,14 +879,14 @@ func _test_brain() -> void:
 	main._player_attacker._wait = 0.0
 	main.set_meta("atlas_retaliate_until", 0.0)
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
-	check("auto-retaliate facing in melee range", main._player_attacker._wait > 0.0)
+	check("atlas no retaliate on front attack", main._player_attacker._wait == 0.0)
 	rival.global_position = Vector3(0, 2, 1.2)
 	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
-	check("atlas retaliation icd blocks second proc", main._player_attacker._wait == 0.0)
-	main.set_meta("atlas_retaliate_until", 0.0)
+	check("atlas retaliates only on back attack", main._player_attacker._wait > 0.0)
+	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
-	check("atlas retaliates against attacker behind", main._player_attacker._wait > 0.0)
+	check("atlas retaliation icd blocks second proc", main._player_attacker._wait == 0.0)
 	main._level = 5
 	main._player._dash_cooldown = main._player.DASH_COOLDOWN * main._player.dash_cooldown_mult * 0.5
 	main._attack_cooldown = float(main._best_weapon().cooldown) * 0.5

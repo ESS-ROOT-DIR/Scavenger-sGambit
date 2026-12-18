@@ -183,6 +183,26 @@ var u_fight := 5.0
 # scores, bonuses, and dwell.
 var u_farm := 40.0
 var u_caution := 30.0
+## Center relic portal preference (Micheal 2026-12-18): in the
+## last 30 seconds of an act, rivals weight toward the center
+## portal so they converge for the relic instead of farming the
+## rim while it opens. Weighted, not a hard override: the game
+## sets u_portal from portal_weight(time_left), and the score
+## competes with farm and fight utilities, so near loot,
+## gearing, point blank, and retaliation can still outbid it
+## early in the window. By portal-open the weight wins.
+var u_portal := 0.0
+var portal_pos := Vector3.ZERO
+var portal_radius := 3.2
+
+## 0 before the last 30 s, 90 at 30 s left, rising to 220 when
+## the portal opens and holding there while it is open.
+static func portal_weight(time_left: float) -> float:
+	if time_left > 30.0:
+		return 0.0
+	if time_left <= 0.0:
+		return 220.0
+	return lerpf(220.0, 90.0, time_left / 30.0)
 var _last_should_fight := false
 ## Commitment dwell: a chosen goal holds for this long. Weights
 ## alone never stopped the flip-flopping (2026-12-13 videos:
@@ -1124,7 +1144,13 @@ func _physics_process(delta: float) -> void:
 		# fight is the retreat. Retaliation still fires when
 		# hit, but the walk-away wins between hits.
 		farm_score += 500.0
-	last_utilities = {"fight": fight_score, "farm": farm_score}
+	var portal_score := -INF
+	if u_portal > 0.0:
+		portal_score = u_portal - Vector2(
+			body.global_position.x - portal_pos.x,
+			body.global_position.z - portal_pos.z).length() * 0.1
+	last_utilities = {"fight": fight_score, "farm": farm_score,
+		"portal": portal_score}
 	# Hysteresis: the current decision gets a margin, so near-ties
 	# do not flip the Brain back and forth every scan. Changing
 	# its mind has to be earned by a clear score gap.
@@ -1133,6 +1159,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		farm_score += 40.0
 	var should_fight := behaviour == "hunt" and fight_score > farm_score
+	# Portal wins only by outscoring both utilities. Damage and
+	# point blank already inflate fight_score past it; break-off
+	# and a heal run keep their own paths below.
+	var should_portal := behaviour == "hunt" and u_portal > 0.0 \
+		and portal_score > farm_score and portal_score > fight_score \
+		and not break_off and heal_pickup == null
 	# Finish-off any low non-fleeing foe, not only the committed
 	# target: at or under max(15 HP, 25% max), inside 10 m or
 	# already in a fight, and not breaking off, it forces a fight
@@ -1254,6 +1286,11 @@ func _physics_process(delta: float) -> void:
 			_trace_decision("flee " + _trace_name(target), "HP %d%%, %.1f m" % [hp_pct, body.global_position.distance_to(target.global_position)])
 		elif should_fight and is_instance_valid(target):
 			_trace_decision("fight " + _trace_name(target), "HP %d%%, %.1f m, threat=%s" % [hp_pct, body.global_position.distance_to(target.global_position), str(foe_is_threat)])
+		elif should_portal:
+			_trace_decision("portal", "%.1f m, weight %.0f" % [
+				Vector2(body.global_position.x - portal_pos.x,
+					body.global_position.z - portal_pos.z).length(),
+				u_portal])
 		elif farm_target != null and is_instance_valid(farm_target):
 			_trace_decision("farm " + _trace_name(farm_target), "HP %d%%, %.1f m" % [hp_pct, body.global_position.distance_to(farm_target.global_position)])
 		else:
@@ -1312,6 +1349,29 @@ func _physics_process(delta: float) -> void:
 			"delta": delta,
 			"dash_far": true,
 			"dash_far_dir": escape,
+		})
+		return
+	# Portal preference won the utility call: head for the center
+	# shrine, stop inside the rune ring, dash when far so the
+	# last stretch is not a walk. Separation in _execute spreads
+	# the converging rivals into a ring instead of a stack.
+	if should_portal and not sees:
+		var to_portal: Vector3 = portal_pos - body.global_position
+		to_portal.y = 0.0
+		var portal_dist := to_portal.length()
+		var steer := to_portal
+		if navigator != null and use_nav and portal_dist > 4.0:
+			steer = navigator.steer_point(
+				body.global_position, portal_pos) - body.global_position
+			steer.y = 0.0
+		_execute(body, {
+			"goal": "portal",
+			"flat": steer.normalized() if steer.length() > 0.01 else Vector3.FORWARD,
+			"move": portal_dist > portal_radius,
+			"delta": delta,
+			"unstick_check": true,
+			"dash_far": portal_dist > 12.0,
+			"dash_far_dir": to_portal.normalized(),
 		})
 		return
 	# Not fighting, or near loot overriding: go after the drop that

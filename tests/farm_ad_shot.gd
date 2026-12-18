@@ -18,4 +18,12 @@ func _init() -> void:
 	img = root.get_texture().get_image()
 	img.save_png("res://docs/shots/farm_rewards_open.png")
 	print("FARM REWARDS OPEN saved ", img.get_size())
+	farm.rewards_b.pressed.emit()
+	farm._show_bag("shop")
+	for i in 5:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	img = root.get_texture().get_image()
+	img.save_png("res://docs/shots/farm_shop_offers.png")
+	print("FARM SHOP OFFERS saved ", img.get_size())
 	quit(0)

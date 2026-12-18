@@ -8,46 +8,51 @@ rewarded-interstitial format.
 
 ## Hooks
 
-Multiple hooks, each a button that states the exact reward and
-claims left today before any tap:
+Economy set by Micheal 2026-12-18. Each button states the exact
+reward and claims left today before any tap:
 
-- Farm HUD: `▶ Ad: +25 gold` (3/day, 1h cooldown) and
-  `▶ Ad: +10 ◆ gems` (2/day, 1h cooldown).
-- Farm HUD boost: `▶ Ad: 10 min boost` (3/day, 30m cooldown).
-  Water can stays full for ten minutes with the real count
-  cached in meta and restored at expiry; tend time cut 50%
-  from seasonal base, never stacked past half base.
-- Farm fishing boost: `▶ Ad: 30 min fishing` (2/day, 1h
-  cooldown). Max bite wait cut 50%, 30s cap to 15s before
-  rod and bait multipliers.
-- Farm meal duration: `▶ Ad: triple meal + battle elixir
-  duration` (2/day). Food eaten only at the farm, 25 minute
-  clock, match-only. Every potion is a battle elixir on the
-  same clock (Micheal 2026-12-18): 25 minutes base, act
-  changes keep it, death removes it. The ad extends both
-  food and battle elixir to 75 minutes and then only death
-  removes them; whichever is not active yet banks the
-  extension for its next eat/drink. Stats never double;
-  best food gives best stats. Endless
-  reward, survive day 10 on Nightmare, is eating anytime,
-  in matches or endless. Duration stays 25, ad 75, no 225.
-- Match results page: `▶ Ad: +50 gold` (3/day) and
-  `▶ Ad: +8 ◆ gems` (3/day). Results only, after the run is
-  decided. Nothing inside a live match, nothing on death.
+- Farm Rewards dropdown: `▶ Ad: +50 gold` (5/day) and
+  `▶ Ad: +20 ◆ gems` (3/day).
+- Farm boost: `▶ Ad: Boost 10 min` (3/day). Water can stays
+  full with the real count cached in meta and restored at
+  expiry; tend time cut 50% from seasonal base.
+- Farm fishing boost: `▶ Ad: Fishing 30 min` (2/day). Max bite
+  wait cut 50%, 30s cap to 15s before rod and bait multipliers.
+- Farm meal duration: `▶ Ad: Meal + elixir ×3 · 75 min`
+  (1/day). Food and battle elixir share the 25 minute clock;
+  the reward extends both to 75 minutes, then only death
+  removes them; whichever is not active yet banks the extension.
+- Match results page reuses the gold and gems hooks. The daily
+  caps are shared with the farm dropdown, so gold is 5/day and
+  gems 3/day total no matter where they are claimed. Results
+  only, after the run is decided. Nothing inside a live match,
+  nothing on death.
 - Hub may reuse the farm placements later; contexts are an
-  allowlist (`farm`, `results`, `hub`) in code, so a match or
-  death placement cannot be added by data alone.
+  allowlist (`farm`, `results`, `hub`) in code.
 
-Every ad reward also pays a small premium-currency amount
-(Micheal 2026-12-18): +1 gem on top of the stated reward,
-stated on the button before the tap, including on top of the
-gems placements. Ad gems total 62/day max (44 stated plus
-18 premium bonus), under one good match of placement
-payouts. Generous rewards stay soft (gold). Grants are gold or
-gems plus a small shard trickle (farm hooks +1, results +2,
-24/day max; charter rule 3 amended 2026-12-16): never power,
-never friendship,
-never farm speed-ups (charter rules 1-5).
+Base rewards pay no premium currency and no shards. The extras,
++5 premium gems and +10 shards on every claim, come only with a
+cash purchase (Micheal 2026-12-18):
+
+- Starter Pack: cheap, extras for one real-life week from
+  purchase. $0.99 during the player's first real-life week,
+  $1.99 after. The shop label states the coming price plainly,
+  once, with no countdown or urgency theatre (charter rule 7).
+  While active the label names the real expiry date.
+- Remove Ads, $4.99: the Rewards dropdown is still given, every
+  button claimed with no ad at all, extras included, same daily
+  limits. Buttons say Claim, never Ad, because no ad plays.
+
+Google Play billing is not wired yet. Shop offer buttons are
+honest placeholders: tapping one says billing is not wired,
+charges nothing, grants nothing. Only a verified purchase
+callback may set the entitlements in meta. Real-money
+entitlements survive New Game wipe.
+
+Maximum entitled extras: 14 claims/day (5+3+3+2+1), so
++70 premium gems and +140 shards a day while the starter pack
+or Remove Ads is owned. That is Micheal's stated economy; the
+caps are the bound.
 
 ## Dev stage
 
@@ -81,6 +86,9 @@ grants nothing.
 - Impressions grant exactly once; the ledger of spent
   impressions persists in meta save.
 - Daily caps and cooldowns enforced in the gate, not the UI.
+  Gold and gems caps are shared across farm and results.
+- Ad-free claims (`adfree:` impressions) reject unless Remove
+  Ads is owned; caps and idempotency still bind them.
 - Context must match the placement; match/death contexts reject.
 - Clock rollback rejects claims, so winding the device clock
   back cannot refill caps.
@@ -88,5 +96,5 @@ grants nothing.
 - When a server exists, AdMob server-side verification (SSV)
   is the final authority; the client grants on callback for
   feel and reconciles against SSV. Until then, caps keep the
-  maximum possible abuse at 62 gems a day, which is the point
+  maximum possible abuse at the stated daily caps, which is the point
   of pricing the faucet small.

@@ -129,6 +129,12 @@ var _loading_overlay: Control
 var _transition_left := 0.0
 var _transition_stage := -1
 var _pending_act := 0
+## Transition build queue: one step per frame, terrain rows
+## time-budgeted, so no single frame freezes the countdown
+## (Act 2 entry froze ~2 s and the numbers skipped, Micheal
+## 2026-12-18). Reveal waits for timer AND queue.
+var _transition_queue: Array = []
+var _defer_terrain_mesh := false
 var _build_info := {}
 var _build_seed := 0
 var _countdown_label: Label
@@ -1413,6 +1419,8 @@ func _begin_act_transition(next_act: int) -> void:
 	_pending_act = next_act
 	_transition_left = 5.0
 	_transition_stage = 0
+	_transition_queue = ["setup", "terrain", "structures",
+		"resources", "actors", "textures", "cleanup"]
 	if _loading_timer_label: _loading_timer_label.text = "5"
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
@@ -1435,35 +1443,60 @@ func _tick_act_transition(delta: float) -> bool:
 	if _transition_stage < 0:
 		return false
 	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
-	var stage := clampi(int((5.0 - _transition_left) / 0.8), 0, 5)
-	if stage != _transition_stage:
-		_transition_stage = stage
-		# Logical clean order: world, structures, resources,
-		# actors inert, textures, skins. Play only at zero.
-		if stage >= 1 and stage <= 5:
-			build_act(_pending_act, stage - 1)
-		if stage == 4:
-			for rival in _rivals:
-				rival.velocity = Vector3.ZERO
-				rival.collision_layer = 0
-				rival.collision_mask = 0
-				rival.process_mode = Node.PROCESS_MODE_DISABLED
-				if rival.brain: rival.brain.enabled = false
-			for creature in _creatures:
-				creature.velocity = Vector3.ZERO
-				creature.collision_layer = 0
-				creature.collision_mask = 0
-				creature.process_mode = Node.PROCESS_MODE_DISABLED
-				if creature.brain: creature.brain.enabled = false
-		if stage == 5:
-			_cleanup_between_acts_transients_only()
+	# One build step per frame; terrain rows run on a 10 ms
+	# budget so the countdown label redraws between slices.
+	if not _transition_queue.is_empty():
+		var step_name: String = _transition_queue[0]
+		match step_name:
+			"setup":
+				_defer_terrain_mesh = true
+				build_act(_pending_act, 0)
+				_defer_terrain_mesh = false
+				_transition_queue.pop_front()
+			"terrain":
+				var deadline := Time.get_ticks_msec() + 10
+				var done := false
+				while not done and Time.get_ticks_msec() < deadline:
+					done = _terrain.build_step(4)
+				if done:
+					_transition_queue.pop_front()
+			"structures":
+				build_act(_pending_act, 1)
+				_transition_queue.pop_front()
+			"resources":
+				build_act(_pending_act, 2)
+				_transition_queue.pop_front()
+			"actors":
+				build_act(_pending_act, 3)
+				for rival in _rivals:
+					rival.velocity = Vector3.ZERO
+					rival.collision_layer = 0
+					rival.collision_mask = 0
+					rival.process_mode = Node.PROCESS_MODE_DISABLED
+					if rival.brain: rival.brain.enabled = false
+				for creature in _creatures:
+					creature.velocity = Vector3.ZERO
+					creature.collision_layer = 0
+					creature.collision_mask = 0
+					creature.process_mode = Node.PROCESS_MODE_DISABLED
+					if creature.brain: creature.brain.enabled = false
+				_transition_queue.pop_front()
+			"textures":
+				build_act(_pending_act, 4)
+				_transition_queue.pop_front()
+			"cleanup":
+				_cleanup_between_acts_transients_only()
+				_transition_queue.pop_front()
 	if _countdown_label:
 		_countdown_label.visible = false
 	if _loading_timer_label:
 		_loading_timer_label.text = str(maxi(1, int(ceil(_transition_left))))
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
-	if _transition_left <= 0.0:
+	# Reveal only when countdown finished AND build queue empty.
+	# If build runs long, hold at 1 instead of skipping numbers
+	# or revealing a half-built act.
+	if _transition_left <= 0.0 and _transition_queue.is_empty():
 		if _touch: _touch.release_all() # go: no held attack carries in
 		_transition_stage = -1
 		elapsed = 0.0
@@ -1545,7 +1578,10 @@ func build_act(new_act: int, part: int = -1) -> void:
 	for at in spawns:
 		_terrain.add_path(Vector2.ZERO, at, 1.5, path_color)
 	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
-	_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
+	if _defer_terrain_mesh:
+		_terrain.build_begin(_world, _ground_material(str(info["scaffold_biome"])))
+	else:
+		_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
 	if part == 0:
 		return
@@ -1950,6 +1986,27 @@ func _scatter(act_seed: int) -> void:
 				node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
+	# Gold floor: chance is 1/2/4/8% by act, but rare never
+	# means absent. At least one skinned gold node per map,
+	# same guarantee shape as ironwood/mithril.
+	var has_gold := false
+	for node in _nodes:
+		if node.kind == "gold":
+			has_gold = true
+	if not has_gold:
+		var rocks: Array = _nodes.filter(
+			func(n: Node) -> bool: return n.kind == "rock")
+		if not rocks.is_empty():
+			var pick: Node3D = rocks[rng.randi_range(0, rocks.size() - 1)]
+			for child in pick.get_children():
+				if child is MeshInstance3D:
+					pick.remove_child(child)
+					child.free()
+			pick.kind = "gold"
+			pick.item = _items["gold_ore"]
+			pick.health_node.max_health = 20.0
+			pick.health_node.health = 20.0
+			_apply_gold_visual(pick, rng)
 	# Grasses doubled (Micheal): second herb pass equal to the
 	# first, exact 2x herb count, other kinds untouched.
 	var herb_count := 0
@@ -2059,6 +2116,57 @@ func _scatter(act_seed: int) -> void:
 				mithril_count += 1
 			if node.has_meta("heartwood"):
 				heartwood_count += 1
+
+## Gold artwork (Micheal 2026-12-18: gold skinned in matches?):
+## gold nodes had no visual branch at all and spawned invisible,
+## same failure as mithril before its skin. Dark host rock with
+## metallic gold nuggets and veins, emissive so it reads at
+## distance next to gray stone, rusty iron, silver-blue mithril.
+func _apply_gold_visual(node: Node3D, rng: RandomNumberGenerator) -> void:
+	var rock := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.9
+	sphere.height = 1.3
+	rock.mesh = sphere
+	rock.position.y = 0.42
+	rock.material_override = Textures.material("stone",
+		Color(0.30, 0.26, 0.24), 0.9)
+	rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rock.name = "gold_host_rock"
+	node.add_child(rock)
+	var gold_mat := StandardMaterial3D.new()
+	gold_mat.albedo_color = Color(1.0, 0.78, 0.18)
+	gold_mat.metallic = 0.95
+	gold_mat.roughness = 0.22
+	gold_mat.emission_enabled = true
+	gold_mat.emission = Color(0.85, 0.58, 0.08)
+	gold_mat.emission_energy_multiplier = 0.8
+	for i in 7:
+		var nugget := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		prism.size = Vector3(0.38, 0.55, 0.38)
+		nugget.mesh = prism
+		var ang := TAU * float(i) / 7.0
+		nugget.position = Vector3(cos(ang) * 0.62,
+			0.45 + 0.35 * sin(float(i) * 2.3), sin(ang) * 0.62)
+		nugget.rotation_degrees = Vector3(
+			rng.randf_range(-25.0, 25.0), rad_to_deg(ang),
+			rng.randf_range(-25.0, 25.0))
+		nugget.material_override = gold_mat
+		nugget.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nugget.name = "gold_nugget_%d" % i
+		node.add_child(nugget)
+	# One big crown nugget on top: readable silhouette.
+	var crown := MeshInstance3D.new()
+	var crown_mesh := PrismMesh.new()
+	crown_mesh.size = Vector3(0.65, 1.0, 0.65)
+	crown.mesh = crown_mesh
+	crown.position = Vector3(0, 1.15, 0)
+	crown.rotation_degrees = Vector3(12.0, 30.0, 8.0)
+	crown.material_override = gold_mat
+	crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	crown.name = "gold_nugget_crown"
+	node.add_child(crown)
 
 ## Mithril artwork: silver-blue metallic rock with bright
 ## crystal flecks, unmistakable next to gray stone and rusty
@@ -2214,6 +2322,8 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					"frost_mint": Color(0.85, 0.93, 1.0)}.get(companion, Color.WHITE), 1.2)
 				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.add_child(cap)
+		"gold":
+			_apply_gold_visual(node, rng)
 	_world.add_child(node)
 	node.health_node.damaged.connect(_on_node_damaged.bind(node))
 	node.health_node.died.connect(_on_node_died.bind(node))
@@ -2224,7 +2334,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
-	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 10, 5.0)
+	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4), "gold": Color(1.0, 0.8, 0.2)}.get(node.kind, Color.WHITE), 10, 5.0)
 	# Yield is earned by damage dealt: one item per 12 damage.
 	# Punching a rock chips it, it does not pay out per punch.
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) + amount
@@ -4463,8 +4573,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			var atlas: bool = _class_id == "shield"
 			var now: float = Time.get_ticks_msec() / 1000.0
 			var icd_ok: bool = not atlas or now >= float(get_meta("atlas_retaliate_until", 0.0))
+			# Atlas retaliates only on a back attack (Micheal
+			# 2026-12-18): attacker behind him, flag on the hit
+			# or geometry says behind. Front hits never proc it.
+			var back_attack: bool = bool(hit.get("back", false)) \
+				or (to.length() > 0.01 and forward.dot(to.normalized()) < -0.5)
 			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
-					and (atlas or forward.dot(to.normalized()) > 0.5):
+					and ((atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
 				_player_attacker.weapon = weapon
 				var widowmaker: bool = str(weapon.title) == "Dagger" and _meta.has_heirloom("dagger")
 				var base_scale: float = _player_attacker.damage_scale
@@ -4472,11 +4587,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 					_player_attacker.damage_scale = base_scale * 3.0
 				elif widowmaker:
 					_player_attacker.damage_scale = base_scale * 2.0
+				if atlas:
+					_player_attacker.next_hit_flags = {"bleed_stacks": 5}
 				var retaliated: bool = _player_attacker.attack(to)
 				_player_attacker.damage_scale = base_scale
 				if retaliated:
 					if atlas:
-						set_meta("atlas_retaliate_until", now + 5.0)
+						set_meta("atlas_retaliate_until", now + 8.0)
 					_player.press_attack()
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
 		# Fan of bats lifesteal is double her normal rates.
@@ -4925,6 +5042,11 @@ func _tick_rivals(delta: float) -> void:
 		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight") \
 			* float(bias["sight"])
 		rival.brain.engage_range = rival.brain.sight
+		# Last 30 s: weighted preference for the center relic
+		# portal (shrine at origin), ramping to portal-open.
+		rival.brain.u_portal = rival.brain.portal_weight(
+			RunConfig.act_length(act) - elapsed)
+		rival.brain.portal_pos = Vector3.ZERO
 		# Predator: wounded player gets hunted, third-party cleanup.
 		if _health < _max_health * 0.35:
 			rival.brain.u_fight *= 3.0
@@ -5536,16 +5658,24 @@ func _end_run(victory: bool) -> void:
 	for placement_id in (["results_gold", "results_gems"] if victory else []):
 		var pid: String = placement_id
 		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
-			if not (_dev_mode or OS.is_debug_build()):
+			# Remove Ads: claim with no ad, extras included,
+			# same shared daily cap as the farm dropdown.
+			if not (_meta.remove_ads or _dev_mode or OS.is_debug_build()):
 				_show_toast("Ads are not wired yet. No reward taken.")
 				return
+			var stamp := int(Time.get_unix_time_from_system() * 1000.0)
 			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
-				"dev:%s:%d" % [pid, int(Time.get_unix_time_from_system() * 1000.0)], true)
-			_show_toast(("◆ +%d %s +%d premium gems +%d shards from ad reward." % [
-				int(result["amount"]), str(result["currency"]),
-				int(result.get("premium_gems", 0)),
-				int(result.get("shards", 0))]) \
-				if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])))
+				("adfree:%s:%d" % [pid, stamp]) if _meta.remove_ads
+				else ("dev:%s:%d" % [pid, stamp]),
+				not _meta.remove_ads)
+			var extra := ""
+			if int(result.get("shards", 0)) > 0:
+				extra = " +%d premium gems +%d shards" % [
+					int(result.get("premium_gems", 0)),
+					int(result.get("shards", 0))]
+			_show_toast(("◆ +%d %s%s from reward." % [
+				int(result["amount"]), str(result["currency"]), extra]) \
+				if bool(result["ok"]) else "Reward: %s." % str(result["reason"])))
 
 func _reset_run(new_seed: bool) -> void:
 	if new_seed:
