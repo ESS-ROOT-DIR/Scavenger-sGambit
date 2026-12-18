@@ -363,7 +363,7 @@ const CLASSES := {
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -893,9 +893,17 @@ func _on_jump() -> void:
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
 		if nearest != null:
-			_player.global_position = nearest.global_position + Vector3(0, 0.5, 1.5)
+			# Shadow step: land behind the foe's facing, face the
+			# foe, stealth stays up. Just a dagger swing after.
+			var foe_fwd: Vector3 = nearest.get("facing") if nearest.get("facing") != null else Vector3(0, 0, -1)
+			foe_fwd.y = 0.0
+			if foe_fwd.length() < 0.01: foe_fwd = Vector3(0, 0, -1)
+			foe_fwd = foe_fwd.normalized()
+			_player.global_position = nearest.global_position - foe_fwd * 1.5 + Vector3(0, 0.5, 0)
+			var to_foe: Vector3 = nearest.global_position - _player.global_position
+			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
 			nearest.set_meta("stun_left", 3.0)
-			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 1.0)
+			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 2.0)
 	elif _class_id == "starfall":
 		_player.facing_yaw += PI
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
@@ -4031,9 +4039,15 @@ func _try_attack() -> void:
 		class_damage = -0.50 if str(weapon.mode) == "melee" else 0.40
 	elif _class_id == "healer":
 		class_damage = -0.20
+	# Lilith opener: first weapon swing from stealth (or shadow
+	# step stab window) gets full backstab + crouch crit bonus
+	# guaranteed, any angle, no crouch posture. Veil double on
+	# top when stealthed. Flags ride the swing to contact frame.
+	var lilith_opener: bool = _class_id == "phantom" and (_phantom_veil > 0.0 or float(get_meta("stab_boost_until", 0.0)) > Time.get_ticks_msec() / 1000.0)
 	if _class_id == "phantom" and _phantom_veil > 0.0:
 		class_damage += 1.0
-		_break_player_stealth()
+	if lilith_opener:
+		_player_attacker.next_hit_flags = {"force_back": true, "force_crit": true}
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
 	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
@@ -4041,6 +4055,12 @@ func _try_attack() -> void:
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
 	var fired: bool = _player_attacker.attack(_player_aim(weapon, forward))
+	if lilith_opener:
+		if fired:
+			set_meta("stab_boost_until", 0.0)
+			_break_player_stealth()
+		else:
+			_player_attacker.next_hit_flags = {}
 	if fired and bool(get_meta("blink_crit_ready", false)):
 		set_meta("blink_crit_ready", false)
 		_recompute_stats(false)

@@ -123,6 +123,10 @@ func take_hit(hit: Dictionary) -> float:
 			crit_mult = float(from_abilities.get("crit_mult"))
 			if bool(from_abilities.get("crouch_crit")) and "crouching" in from and bool(from.get("crouching")):
 				crit = 1.0
+	# Lilith stealth opener: crouch crit bonus guaranteed on the
+	# first swing, no crouch posture required.
+	if bool(hit.get("force_crit", false)):
+		crit = 1.0
 		var my_abilities: Resource = get_parent().get("abilities")
 		if my_abilities:
 			tough = float(my_abilities.get("toughness"))
@@ -150,7 +154,10 @@ func take_hit(hit: Dictionary) -> float:
 		forward.y = 0.0
 		var to_attacker: Vector3 = (from as Node3D).global_position - defender.global_position
 		to_attacker.y = 0.0
-		if not back_immune and to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5:
+		# Lilith stealth opener: full backstab bonus on first swing
+		# regardless of angle. Atlas back immunity still wins.
+		var behind: bool = to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5
+		if not back_immune and (behind or bool(hit.get("force_back", false))):
 			var back_bonus := 0.0
 			var fa: Resource = from.get("abilities")
 			if fa:

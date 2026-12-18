@@ -12,6 +12,8 @@ const MeleeArc := preload("melee_arc.gd")
 @export var secondary_weapon: Resource
 var damage_scale := 1.0
 var secondary_damage_scale := 1.0
+## Flags merged into the next swing's hits only (Lilith opener).
+var next_hit_flags: Dictionary = {}
 var _wait := 0.0
 var _secondary_wait := 0.0
 var _pending: Array = []
@@ -36,7 +38,7 @@ func _physics_process(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
 			_pending.erase(entry)
-			_melee(entry["direction"], entry["weapon"], float(entry["scale"]))
+			_melee(entry["direction"], entry["weapon"], float(entry["scale"]), entry.get("flags", {}))
 
 func ready_to_attack() -> bool:
 	return _wait == 0.0
@@ -73,6 +75,7 @@ func attack(direction: Vector3) -> bool:
 		return false
 	_wait = weapon.cooldown
 	_fire(weapon, direction, damage_scale)
+	next_hit_flags = {}
 	return true
 
 func attack_secondary(direction: Vector3) -> bool:
@@ -93,9 +96,9 @@ func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 		# damage arc is narrow (dagger arc_degrees 35, not 100).
 		if str(w.get("title")) in ["Dagger"]:
 			if delay <= 0.0:
-				_melee(direction, w, scale)
+				_melee(direction, w, scale, next_hit_flags.duplicate())
 			else:
-				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale})
+				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate()})
 			attacked.emit(w)
 			return
 		var arc: Node3D = MeleeArc.new()
@@ -105,9 +108,9 @@ func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 		host.add_child(arc)
 		arc.global_position = global_position + Vector3(0, 0.15, 0)
 		if delay <= 0.0:
-			_melee(direction, w, scale)
+			_melee(direction, w, scale, next_hit_flags.duplicate())
 		else:
-			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale})
+			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate()})
 	else:
 		var shot := Projectile.new()
 		shot.setup(w, direction, get_parent(), team(), scale)
@@ -201,7 +204,7 @@ static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 	var fwd := Vector3(forward.x, 0, forward.z).normalized()
 	return flat.normalized().angle_to(fwd) <= deg_to_rad(arc_degrees * 0.5)
 
-func _melee(direction: Vector3, w: Resource, scale: float) -> void:
+func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}) -> void:
 	var sphere := SphereShape3D.new()
 	# Query wider than reach so vertical-offset targets are found;
 	# melee_can_hit applies the real reach/arc/vertical rules.
@@ -221,4 +224,6 @@ func _melee(direction: Vector3, w: Resource, scale: float) -> void:
 		to.y = 0.0
 		if melee_can_hit(global_position, body.global_position, w.reach,
 				w.arc_degrees, forward):
-			health.take_hit({"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w})
+			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w}
+			hit.merge(flags)
+			health.take_hit(hit)
