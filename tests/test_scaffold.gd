@@ -295,7 +295,10 @@ func _test_main_scene() -> void:
 	# New classes: Healer sanctuary, Starfall star, Phantom veil.
 	main._reset_run(false)
 	main._start_run("healer")
-	check("healer HP con", main._max_health == 75.0, main._max_health)
+	check("healer loading base HP 100", main._max_health == 100.0, main._max_health)
+	main._transition_left = 0.0
+	main._tick_act_transition(0.016) # reveal: class HP lands
+	check("healer HP con at reveal", main._max_health == 75.0, main._max_health)
 	main._player_health.health = 40.0
 	var foe: Node3D = main._rivals[0]
 	foe.global_position = main._player.global_position + Vector3(1, 0, 0)
@@ -305,7 +308,10 @@ func _test_main_scene() -> void:
 	check("healer dash bubble heal shield50", main._player_health.health > 40.0 and main._player_health.shield == 50.0, [main._player_health.health, main._player_health.shield])
 	main._reset_run(false)
 	main._start_run("starfall")
-	check("starfall HP con", main._max_health == 60.0, main._max_health)
+	check("starfall loading base HP 100", main._max_health == 100.0, main._max_health)
+	main._transition_left = 0.0
+	main._tick_act_transition(0.016) # reveal: class HP lands
+	check("starfall HP con at reveal", main._max_health == 60.0, main._max_health)
 	main._cam_yaw = 0.0
 	foe = main._rivals[0]
 	foe.global_position = main._player.global_position + Vector3(0, 0, -5)

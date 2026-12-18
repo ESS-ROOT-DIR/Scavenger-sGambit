@@ -113,6 +113,14 @@ var _crafting: Node
 var _skill_tree: Node
 var _class_id := "shield"
 var _started := false
+## Transition reveal pin (Micheal 2026-12-18): loading holds at
+## base HP 100 behind the loading panel; the exact tick class HP
+## lands is the tick act music starts, scene shows, control hands
+## over. Nothing of the match is visible before _revealed.
+var _revealed := false
+var _pending_class_hp := false
+var _act_music_started := false
+var _loading_overlay: Control
 var _transition_left := 0.0
 var _transition_stage := -1
 var _pending_act := 0
@@ -649,8 +657,11 @@ func _ready() -> void:
 	add_child(_audio)
 	if ResourceLoader.exists("res://assets/audio/SG_Acts.mp3"):
 		_audio.stream = load("res://assets/audio/SG_Acts.mp3")
-		get_tree().create_timer(5.0).timeout.connect(func(): _audio.play())
-		_audio.finished.connect(func(): get_tree().create_timer(5.0).timeout.connect(func(): _audio.play()))
+		# Act music starts at reveal, never on a load timer.
+		_audio.finished.connect(func():
+			if _revealed:
+				get_tree().create_timer(5.0).timeout.connect(func():
+					if _revealed: _audio.play()))
 	_sound = AudioManager.new()
 	var bank: Resource = SoundBank.new()
 	bank.make_placeholders()
@@ -687,10 +698,13 @@ func _ready() -> void:
 	_countdown_label.add_theme_font_size_override("font_size", 160)
 	_countdown_label.visible = false
 	layer.add_child(_countdown_label)
-	build_act(act)
+	_build_loading_overlay(layer)
 	if _class_id != "":
+		# No full build here: the transition staged build is the
+		# build. Building twice was pure load lag thrown away.
 		_start_run(_class_id)
 	else:
+		build_act(act)
 		_show_class_select()
 
 func _load_catalogs() -> void:
@@ -1066,10 +1080,80 @@ func _cleanup_between_acts() -> void:
 	Textures.release_stale()
 
 
+## Full-screen loading cover: title art, no blank blue, no HUD,
+## no minimap, no pop-in. Sits over everything until reveal.
+func _build_loading_overlay(layer: CanvasLayer) -> void:
+	_loading_overlay = Control.new()
+	_loading_overlay.name = "LoadingOverlay"
+	_loading_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_loading_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	_loading_overlay.visible = false
+	layer.add_child(_loading_overlay)
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.03, 0.09, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_overlay.add_child(bg)
+	if ResourceLoader.exists("res://assets/title_art.png"):
+		var art := TextureRect.new()
+		art.texture = load("res://assets/title_art.png")
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_loading_overlay.add_child(art)
+
+func _start_act_music() -> void:
+	if _act_music_started:
+		return
+	_act_music_started = true
+	if _audio and _audio.stream and not _audio.playing:
+		_audio.play()
+
+## The reveal tick, one indivisible step: class HP lands (the
+## 100 -> class change Micheal pinned), actors go live, loading
+## cover and panel drop, scene/HUD/minimap show, act music
+## starts, control is the player's from the next input read.
+func _reveal_act() -> void:
+	if _revealed:
+		return
+	if _pending_class_hp:
+		_pending_class_hp = false
+		_recompute_stats(true)
+	if _terrain:
+		for rival in _rivals:
+			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.2)
+			rival.velocity = Vector3.ZERO
+			rival.collision_layer = 4
+			rival.collision_mask = 1
+			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
+			if rival.brain: rival.brain.enabled = true
+		for creature in _creatures:
+			creature.global_position = _terrain.ground_position(creature.global_position.x, creature.global_position.z, 5.0 if creature.kind == "bat" else 0.1)
+			creature.velocity = Vector3.ZERO
+			creature.collision_layer = 8
+			creature.collision_mask = 1
+			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
+			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
+	_revealed = true
+	if _loading_overlay: _loading_overlay.visible = false
+	if _panel and _panel_id == "loading":
+		_panel.visible = false
+		_panel_id = ""
+	if _countdown_label: _countdown_label.visible = false
+	_update_phase(false, 0.0) # HP label reads class HP this tick
+	_start_act_music()
+
 ## 5s act transition: cleanup, prepare, hotload map/actors/
-## textures/skins/images, launch cleanup. 3/2/1 shown, zero never.
+## textures/skins/images, launch cleanup, all behind the loading
+## cover. No countdown numbers, no beep, no visible pop-in.
 func _begin_act_transition(next_act: int) -> void:
 	if _touch: _touch.release_all()
+	_revealed = false
+	if _loading_overlay: _loading_overlay.visible = true
+	if _countdown_label: _countdown_label.visible = false
+	_open_panel("Loading...", "loading")
 	_pending_act = next_act
 	_transition_left = 5.0
 	_transition_stage = 0
@@ -1117,36 +1201,14 @@ func _tick_act_transition(delta: float) -> bool:
 		if stage == 5:
 			_cleanup_between_acts_transients_only()
 	if _countdown_label:
-		if _transition_left > 3.0:
-			_countdown_label.visible = false
-		elif _transition_left > 0.0:
-			_countdown_label.text = str(int(ceil(_transition_left)))
-			_countdown_label.add_theme_font_size_override("font_size", 160)
-			_countdown_label.visible = true
-		else:
-			_countdown_label.visible = false
+		_countdown_label.visible = false # no timer numbers, ever
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	if _transition_left <= 0.0:
 		if _touch: _touch.release_all() # go: no held attack carries in
 		_transition_stage = -1
 		elapsed = 0.0
-		for rival in _rivals:
-			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.2)
-			rival.velocity = Vector3.ZERO
-			rival.collision_layer = 4
-			rival.collision_mask = 1
-			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
-			if rival.brain: rival.brain.enabled = true
-		for creature in _creatures:
-			creature.global_position = _terrain.ground_position(creature.global_position.x, creature.global_position.z, 5.0 if creature.kind == "bat" else 0.1)
-			creature.velocity = Vector3.ZERO
-			creature.collision_layer = 8
-			creature.collision_mask = 1
-			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
-			if creature.brain: creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
-		if _countdown_label:
-			_countdown_label.visible = false
+		_reveal_act()
 	return true
 
 func _cleanup_between_acts_transients_only() -> void:
@@ -2024,7 +2086,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _gem_hud:
-		_gem_box.visible = _started or _farm_mode
+		_gem_box.visible = (_started and _revealed) or _farm_mode
 		_gem_hud.text = str(_meta.gems)
 	var portrait_node: TextureRect = get_meta("portrait_node", null)
 	if portrait_node:
@@ -2114,36 +2176,44 @@ func _process(delta: float) -> void:
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
-	# Single player: any open menu pauses the world.
-	var want_paused: bool = _panel != null and _panel.visible
+	# Reveal sync: stage cleared outside the tick still reveals
+	# through the one gate, never a half-visible match.
+	if _started and _transition_stage < 0 and not _revealed:
+		_reveal_act()
+	# Single player: any open menu pauses the world. The loading
+	# panel is not a menu; the transition tick owns that time.
+	var want_paused: bool = _panel != null and _panel.visible and _panel_id != "loading"
 	if get_tree().paused != want_paused:
 		get_tree().paused = want_paused
 		if not want_paused:
 			_player.facing_yaw = _cam_yaw
+	var live: bool = _started and _revealed
+	if _loading_overlay:
+		_loading_overlay.visible = _started and not _revealed
 	if _hotbar:
-		_hotbar.visible = not want_paused and _started
+		_hotbar.visible = not want_paused and live
 	if _hud:
-		_hud.visible = _started or _farm_mode
+		_hud.visible = live or _farm_mode
 	if _touch:
-		_touch.visible = (_started or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
+		_touch.visible = (live or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
 	if _world:
-		_world.visible = _started
+		_world.visible = live
 	if _minimap:
-		_minimap.visible = _started
+		_minimap.visible = live
 	if _pause_btn:
-		_pause_btn.visible = _started
+		_pause_btn.visible = live
 	if _player:
-		_player.visible = _started or _farm_mode
+		_player.visible = live or _farm_mode
 	if _hp_bar:
-		_hp_bar.visible = _started
+		_hp_bar.visible = live
 	if _xp_bar:
-		_xp_bar.visible = _started
+		_xp_bar.visible = live
 	for unit_node in get_meta("unit_frame_nodes", []):
-		unit_node.visible = _started
+		unit_node.visible = live
 	if _dash_bar:
 		pass # dash bar removed
 	Textures.poll_async()
-	if Input.is_action_just_pressed("pause") and _started and not (_bindings_ui != null and _bindings_ui.visible):
+	if Input.is_action_just_pressed("pause") and _started and _revealed and not (_bindings_ui != null and _bindings_ui.visible):
 		_toggle_pause_panel()
 		want_paused = _panel != null and _panel.visible
 	if _tick_act_transition(delta):
@@ -2187,7 +2257,7 @@ func _process(delta: float) -> void:
 		_aim.feed_stick(look)
 		_cam_yaw -= look.x * delta * 2.4
 		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
-	_player.move_input = input.limit_length(1.0) if (_started or _farm_mode) and not _run_over else Vector2.ZERO
+	_player.move_input = input.limit_length(1.0) if ((_started and _revealed) or _farm_mode) and not _run_over else Vector2.ZERO
 	# Joystick turns the camera: it swings in behind where you run,
 	# so attacking and turning never fight for the same thumb.
 	if (_started or _farm_mode) and input.length() > 0.35:
@@ -2205,11 +2275,11 @@ func _process(delta: float) -> void:
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 12.0, 1.0))
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode
-	if _started and not _run_over and Input.is_action_just_pressed("jump"):
+	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
 			_sound.play("jump")
-	if _started and not _run_over and Input.is_action_just_pressed("dash"):
+	if _started and _revealed and not _run_over and Input.is_action_just_pressed("dash"):
 		_on_dash()
 	if Input.is_action_just_pressed("attack"):
 		_on_attack()
@@ -2407,6 +2477,9 @@ func _enter_farm() -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = false
+	_revealed = false
+	_pending_class_hp = false
+	if _loading_overlay: _loading_overlay.visible = false
 	_farm_mode = true
 	for r in _rivals:
 		r.visible = false
@@ -2551,8 +2624,6 @@ func _start_run(class_id: String) -> void:
 		rival.brain.enabled = true
 	for creature in _creatures:
 		creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
-	if _sound:
-		_sound.play("click")
 	if _meta.has_unlock("supply_cache"):
 		_bag.add(_items["wood"], 7)
 		_bag.add(_items["herb"], 6)
@@ -2564,6 +2635,13 @@ func _start_run(class_id: String) -> void:
 		_bag.add(_items["herb"], 2)
 		_bag.add(_items["bandage"], 1)
 	_recompute_stats(true)
+	# Class HP is pending until reveal: loading reads base 100,
+	# the change to class HP is the reveal trigger itself.
+	_pending_class_hp = true
+	_max_health = 100.0
+	_health = 100.0
+	_player_health.max_health = 100.0
+	_player_health.health = 100.0
 	_show_toast("Everyone starts with fists. Walk up to a tree.")
 	if _class_id == "monk":
 		set_meta("armor_id", "leather_armor")
@@ -4255,7 +4333,7 @@ func _tick_orbitals(delta: float) -> void:
 		var actor: Node3D = actors[i]
 		_blob_shadows[i].visible = actor.visible
 		_blob_shadows[i].global_position = Vector3(actor.global_position.x,
-			_terrain.height_at(actor.global_position.x, actor.global_position.z) + 0.06,
+			(_terrain.height_at(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
 			actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
@@ -4700,6 +4778,9 @@ func _reset_run(new_seed: bool) -> void:
 	_rival_relics = [[], [], [], [], [], [], []]
 	_player_dying = false
 	_player.visible = true
+	_revealed = false
+	_pending_class_hp = false
+	if _loading_overlay: _loading_overlay.visible = false
 	_player.set_physics_process(true)
 	var reset_anim := _body_anim(_player)
 	if reset_anim != null:
