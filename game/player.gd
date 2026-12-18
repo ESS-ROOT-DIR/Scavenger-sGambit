@@ -6,14 +6,14 @@ const Haptics := preload("res://addons/anim/haptics.gd")
 const ShieldBubble := preload("res://addons/anim/shield_bubble.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
+const Traversal := preload("res://game/terrain_traversal.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
 ##
-## Slope contract: floor_max_angle sits just past the walkable
-## gradient (0.45, about 24 degrees), so climbable slopes block
-## until the climb system exists. A slope the Brain may not path
-## over is a slope the player may not stroll up either.
+## Slope contract (Micheal): most heightmap terrain traverses
+## gracefully, extreme slopes at extreme reduced speed, no
+## hopping hills unless jump. Walls stay climb-class only.
 
 const SPEED := 6.0
 const JUMP_SPEED := 5.2
@@ -85,9 +85,9 @@ var _dash_dir := Vector3.ZERO
 var _lunge := Vector3.ZERO
 
 func _init() -> void:
-	floor_max_angle = deg_to_rad(26.0)
-	floor_snap_length = 1.2
-	floor_block_on_wall = false
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.6
+	floor_block_on_wall = true
 	floor_constant_speed = true
 	safe_margin = 0.08
 	collision_layer = 2
@@ -277,8 +277,11 @@ func _physics_process(delta: float) -> void:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
 			wish = wish.normalized()
-		velocity.x = wish.x * SPEED * speed_mult + _lunge.x
-		velocity.z = wish.z * SPEED * speed_mult + _lunge.z
+		var slope_mult := 1.0
+		if is_on_floor():
+			slope_mult = Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
+		velocity.x = wish.x * SPEED * speed_mult * slope_mult + _lunge.x
+		velocity.z = wish.z * SPEED * speed_mult * slope_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
 

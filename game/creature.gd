@@ -45,7 +45,7 @@ func setup(creature_kind: String) -> void:
 	kind = creature_kind
 	var spec: Dictionary = SPECS[kind]
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 26.0
+	feel.max_slope_degrees = 50.0
 	abilities = load("res://data/abilities/%s.tres" % spec["skin"]).duplicate()
 	var crit := CritTable.row("creature", spec["skin"])
 	abilities.crit_chance = float(crit["chance"])
@@ -142,9 +142,13 @@ func _process(delta: float) -> void:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
 			1.0 - exp(-delta * turn_rate))
 
+var _shown_frac := -1.0
 func refresh_label() -> void:
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+		if absf(frac - _shown_frac) < 0.005:
+			return # mesh resize only on real change (Act 3 lag)
+		_shown_frac = frac
 		if _hp_fg.mesh is BoxMesh:
 			(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)
 		_hp_fg.visible = frac > 0.0

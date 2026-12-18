@@ -1024,7 +1024,7 @@ func _test_brain() -> void:
 	var safe_ok := true
 	for probe in [Vector2(50, 10), Vector2(52, 0), Vector2(36, 20), Vector2(20, 0), Vector2(36, 0)]:
 		var safe: Vector2 = main._safe_spawn_pos(probe.x, probe.y)
-		if safe.distance_to(main._spawns[0]) < 25.0 or absf(safe.x) > 52.0 or absf(safe.y) > 52.0:
+		if safe.distance_to(main._spawns[0]) < 25.0 or absf(safe.x) > 58.5 or absf(safe.y) > 58.5:
 			safe_ok = false
 	check("spawn safe window holds at map edge", safe_ok)
 	main.build_act(main.act)

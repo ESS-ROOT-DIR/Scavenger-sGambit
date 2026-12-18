@@ -11,6 +11,7 @@ signal dashed
 signal crouch_changed(crouching: bool)
 
 const JumpLogic := preload("jump_logic.gd")
+const Traversal := preload("res://game/terrain_traversal.gd")
 
 @export var feel: Resource
 @export var abilities: Resource   ## abilities.gd; none means everything is allowed
@@ -47,7 +48,8 @@ func _ready() -> void:
 	# Stay glued to the floor on slopes. The default snap (0.1 m) is
 	# short enough that a fast body loses floor contact at a ramp
 	# transition and gets stuck; 0.5 m keeps it on the slope.
-	floor_snap_length = 0.9
+	floor_snap_length = 0.6
+	floor_block_on_wall = true
 	for child in get_children():
 		if child is CollisionShape3D and child.shape is CapsuleShape3D:
 			_capsule = child
@@ -172,6 +174,8 @@ func _physics_process(delta: float) -> void:
 			return
 	var accel: float = feel.acceleration if is_on_floor() else feel.air_acceleration
 	var speed: float = feel.run_speed * speed_scale
+	if is_on_floor():
+		speed *= Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
 	if crouching:
 		speed *= crouch_speed_scale
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(wish * speed, accel * delta)
@@ -219,7 +223,7 @@ func _physics_process(delta: float) -> void:
 			var low_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(ankle, ankle + fwd * 1.0, 1, [get_rid()]))
 			var high_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + fwd * 1.0, 1, [get_rid()]))
 			if not low_hit.is_empty() and high_hit.is_empty():
-				global_position.y += 1.1
+				global_position.y += 0.4 # step, never a hop (Micheal)
 	# No stacking: if this body is resting on another body's head and
 	# either of them has can_stack off, slide off instead of riding.
 	# Only the first body found below is considered; a second body

@@ -105,7 +105,15 @@ func _input(event: InputEvent) -> void:
 	# overlays must never eat cartridge buttons.
 	if not visible:
 		return
-	if event is InputEventScreenTouch:
+	if event is InputEventScreenDrag:
+		# Sliding thumb updates held button: holding A with
+		# one thumb, d-pad direction follows the other
+		# without lift-and-repress.
+		if _held.has(event.index):
+			_held.erase(event.index)
+			_press(event.index, event.position)
+		queue_redraw()
+	elif event is InputEventScreenTouch:
 		if event.pressed:
 			_press(event.index, event.position)
 		else:

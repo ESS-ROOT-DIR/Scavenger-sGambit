@@ -47,6 +47,11 @@ const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
 
 const MAP_SIZE := 120.0
+## Playable boundary at the visible terrain rim (mesh edge
+## +-60, flat skirt): 58.5 leaves capsule margin. The old
+## +-52 clamp was an invisible barrier 8m inside the edge
+## on Acts 2-4 (Micheal video).
+const MAP_BOUND := 58.5
 const SPAWN_RING_RADIUS := 36.0
 const RIVAL_COUNT := 7
 ## Biome identity tints for resource nodes and spires. Scaffold
@@ -1014,9 +1019,8 @@ func _on_dash() -> void:
 		# Grapple synergy: arrival stuns melee-range foes 5s,
 		# setting up the drop slam. No word label.
 		get_tree().create_timer(0.6).timeout.connect(_zephyr_grapple_stun)
-	if _class_id == "shield":
-		# Ground pound lands when the dash ends.
-		get_tree().create_timer(0.18).timeout.connect(_shield_slam)
+	# Atlas dash is only a dash: ground stomp pound fires
+	# ONLY when heroic leap lands (Micheal), never dash/other.
 	if _class_id == "monk":
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 2.5:
@@ -1078,8 +1082,8 @@ func _class_dash_tech() -> void:
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 		var blink_distance: float = 8.0 if _class_id == "starfall" else 14.0 * 0.18 * 3.0
 		var dest: Vector3 = from + dir * blink_distance
-		dest.x = clampf(dest.x, -52.0, 52.0)
-		dest.z = clampf(dest.z, -52.0, 52.0)
+		dest.x = clampf(dest.x, -MAP_BOUND, MAP_BOUND)
+		dest.z = clampf(dest.z, -MAP_BOUND, MAP_BOUND)
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
 		if _class_id == "starfall":
 			for anchor in _structure_anchors:
@@ -1232,13 +1236,24 @@ func _cleanup_between_acts() -> void:
 	for child in get_children().duplicate():
 		if child != _player and child not in _rivals and child not in _creatures and child.get_script() != null and (str(child.get_script().resource_path).ends_with("rival.gd") or str(child.get_script().resource_path).ends_with("creature.gd")):
 			_free_now(child)
-	# Projectiles/particles parented to main, not tracked in arrays.
+	# Projectiles/particles parented to main, not tracked in
+	# arrays. Pooled burst/beam nodes are cached across acts:
+	# freeing them left invalid pool entries, bursts died
+	# after Act 2 and the pool array grew stale (Act 3 lag).
+	var pooled: Array = []
+	for entry in _burst_pool + _beam_pool:
+		if is_instance_valid(entry.get("node")):
+			pooled.append(entry["node"])
 	for child in get_children().duplicate():
+		if child in pooled:
+			continue
 		var path := ""
 		if child.get_script() != null:
 			path = str(child.get_script().resource_path)
 		if path.ends_with("projectile.gd") or child is GPUParticles3D:
 			_free_now(child)
+	_burst_pool = _burst_pool.filter(func(e): return is_instance_valid(e.get("node")))
+	_beam_pool = _beam_pool.filter(func(e): return is_instance_valid(e.get("node")))
 	_nodes.clear()
 	_structures.clear()
 	_structure_anchors.clear()
@@ -2440,6 +2455,36 @@ func _physics_process(delta: float) -> void:
 	if _started and not _run_over:
 		_tick_meat_hot(delta)
 
+## Auto-healing from available items (Micheal): bandage for
+## moderate hurt, cooked meat for deep hurt, craft cheap
+## instant when hurt with nothing usable. No waste at high
+## HP, no stacking over a ticking HoT except emergency.
+## Returns true when it acted this tick.
+func _auto_heal_tick() -> bool:
+	if not _started or not _revealed or _run_over or _transition_stage >= 0:
+		return false
+	if _panel and _panel.visible:
+		return false
+	if not _consumable_ready() or _player_health.health <= 0.0:
+		return false
+	var frac: float = _player_health.health / maxf(_max_health, 1.0)
+	var bandage_pct: float = HealRules.BANDAGE_PCT * (1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0))
+	var meat_pct: float = HealRules.MEAT_PCT * (1.0 + _effect("heal_mult"))
+	var choice := HealRules.auto_heal_choice(frac, _bag.count("bandage"), _bag.count("cooked_meat"), _meat_hot_left > 0.0, bandage_pct, meat_pct)
+	if choice == "bandage":
+		_use_bandage()
+		return true
+	if choice == "cooked_meat":
+		_use_cooked_meat()
+		return true
+	var craft_id := HealRules.auto_heal_craft(frac, _bag.count("bandage"), _bag.count("cooked_meat"), _bag.count("herb"), _bag.count("meat"), _bag.count("wood"), _meat_hot_left > 0.0)
+	if craft_id != "":
+		for recipe in _recipes:
+			if recipe.id == craft_id and _crafting.can_craft(recipe, _bag, _player):
+				_craft_recipe(recipe)
+				return true
+	return false
+
 func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
@@ -2479,6 +2524,12 @@ func _auto_craft_tick() -> void:
 			return
 	priority.append_array(["cooked_meat", "bandage"])
 	for pid in priority:
+		# Healing stock caps: auto-heal spends them, auto-craft
+		# restocks to a sensible pile, never eats every grass.
+		if pid == "bandage" and _bag.count("bandage") >= 3:
+			continue
+		if pid == "cooked_meat" and _bag.count("cooked_meat") >= 2:
+			continue
 		for recipe in _recipes:
 			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
 				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == pid):
@@ -2489,12 +2540,13 @@ func _auto_craft_tick() -> void:
 func _process(delta: float) -> void:
 	if int(Time.get_ticks_msec() / 250) != int(get_meta("auto_craft_sec", -1)):
 		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
-		_auto_craft_tick()
+		if not _auto_heal_tick():
+			_auto_craft_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
 	for body in [_player] + _rivals + _creatures:
 		if is_instance_valid(body):
-			body.global_position.x = clampf(body.global_position.x, -52.0, 52.0)
-			body.global_position.z = clampf(body.global_position.z, -52.0, 52.0)
+			body.global_position.x = clampf(body.global_position.x, -MAP_BOUND, MAP_BOUND)
+			body.global_position.z = clampf(body.global_position.z, -MAP_BOUND, MAP_BOUND)
 	# Horizontal body separation only: vertical pass-through, no
 	# head standing. Separation radius is bigger than the damage
 	# capsule on purpose and separate from it: rivals cannot run
@@ -3673,7 +3725,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	var climb_rule := ClimbRules.rule_for(_class_id)
 	_player.allow_climb = bool(climb_rule["can_climb"]) and _level >= CLASS_JUMP_LEVEL
 	_player.climb_speed = float(climb_rule["climb_speed"])
-	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) if _level >= CLASS_JUMP_LEVEL else deg_to_rad(26.0)
+	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) # terrain all levels; wall climb stays level 5
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
@@ -4956,7 +5008,7 @@ func _tick_orbitals(delta: float) -> void:
 		var drop := _fall_peak - _player.global_position.y
 		# Heroic leap landing always slams (stun 1s in
 		# _shield_slam), even landing uphill with a small drop.
-		if _class_id == "shield" and (_leap_was_active or drop > 2.5):
+		if _class_id == "shield" and _leap_was_active:
 			_shield_slam()
 		if _class_id == "climber" and drop > 1.2:
 			_zephyr_landing_slam(drop)
@@ -5544,7 +5596,7 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 		away = Vector2.RIGHT
 	for i in 16:
 		var cand: Vector2 = _spawns[0] + away.rotated(TAU * float(i) / 16.0) * 26.0
-		if absf(cand.x) <= 52.0 and absf(cand.y) <= 52.0:
+		if absf(cand.x) <= MAP_BOUND and absf(cand.y) <= MAP_BOUND:
 			return cand
 	return _spawns[0] + Vector2.LEFT * 26.0
 

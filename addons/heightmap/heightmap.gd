@@ -187,21 +187,33 @@ func has_walkable_path(step: float = 2.0) -> bool:
 	var n := int((half * 2.0) / step) + 1
 	if n < 2:
 		return true
+	# Sample the height grid once; slope from grid neighbours.
+	# Per-cell gradient_at re-ran the full noise field 4x per
+	# cell and dominated act-build time (Act 3 start lag).
+	var grid := PackedFloat32Array()
+	grid.resize(n * n)
+	for iz in n:
+		for ix in n:
+			grid[iz * n + ix] = height_at(-half + float(ix) * step, -half + float(iz) * step)
+	var walkable := func(ix: int, iz: int) -> bool:
+		var gx := (grid[iz * n + mini(ix + 1, n - 1)] - grid[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
+		var gz := (grid[mini(iz + 1, n - 1) * n + ix] - grid[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
+		return Vector2(gx, gz).length() <= WALK_SLOPE
 	var seen := {}
 	var queue: Array[Vector2i] = [Vector2i(0, 0)]
 	seen[Vector2i(0, 0)] = true
 	var goal := Vector2i(n - 1, n - 1)
-	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
+	var head := 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
 		if cur == goal:
 			return true
 		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nxt: Vector2i = cur + dir
 			if nxt.x < 0 or nxt.y < 0 or nxt.x >= n or nxt.y >= n or seen.has(nxt):
 				continue
-			var wx := -half + float(nxt.x) * step
-			var wz := -half + float(nxt.y) * step
-			if not is_walkable(wx, wz):
+			if not walkable.call(nxt.x, nxt.y):
 				continue
 			seen[nxt] = true
 			queue.append(nxt)
@@ -232,7 +244,11 @@ func build(parent: Node, material: Material = null) -> StaticBody3D:
 			var z := -half + float(iz) * step
 			var h: float = heights[iz * n + ix]
 			verts.append(Vector3(x, h, z))
-			var g := gradient_at(x, z)
+			# Normal from the sampled grid, not gradient_at:
+			# per-vertex noise gradients cost ~1.8s per act build.
+			var gx := (heights[iz * n + mini(ix + 1, n - 1)] - heights[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
+			var gz := (heights[mini(iz + 1, n - 1) * n + ix] - heights[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
+			var g := Vector2(gx, gz)
 			normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
 			var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
 			var vcolor := Color(tint.r * shade, tint.g * shade, tint.b * shade)

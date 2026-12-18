@@ -45,7 +45,7 @@ var alive: bool:
 func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	rival_name = display_name
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 26.0
+	feel.max_slope_degrees = 50.0
 	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
 	# Climb is class-specific: only the Climber rival scales walls.
 	abilities.can_climb = SKIN_IDS[skin_index % SKIN_IDS.size()] == "climber"
@@ -140,10 +140,14 @@ func best_weapon() -> Resource:
 			best = weapon
 	return best
 
+var _shown_frac := -1.0
 func refresh_label() -> void:
 	# HP bar only, no name text. Bar follows head, fg scales fraction.
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+		if absf(frac - _shown_frac) < 0.005:
+			return # mesh resize only on real change (Act 3 lag)
+		_shown_frac = frac
 		if _hp_fg.mesh is BoxMesh:
 			(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)
 		_hp_fg.visible = frac > 0.0

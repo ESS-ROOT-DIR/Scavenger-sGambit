@@ -6,12 +6,12 @@ extends RefCounted
 
 const RULES := {
 	"climber": {"can_climb": true, "climb_speed": 3.6,
-		"floor_angle_deg": 45.0, "style": "full climb"},
+		"floor_angle_deg": 60.0, "style": "full climb"},
 	"phantom": {"can_climb": true, "climb_speed": 2.4,
-		"floor_angle_deg": 36.0, "style": "veil-cling"},
+		"floor_angle_deg": 55.0, "style": "veil-cling"},
 }
 const DEFAULT := {"can_climb": false, "climb_speed": 0.0,
-	"floor_angle_deg": 26.0, "style": "no climb"}
+	"floor_angle_deg": 50.0, "style": "no climb"}
 
 static func rule_for(class_id: String) -> Dictionary:
 	return RULES.get(class_id, DEFAULT).duplicate()
