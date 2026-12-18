@@ -50,7 +50,10 @@ func set_class(id: String) -> void:
 	class_id = id
 	var bubble_node = get_node_or_null("ShieldBubble")
 	if bubble_node:
-		bubble_node.visible = id != "shield"
+		if id == "shield":
+			bubble_node.queue_free()
+		else:
+			bubble_node.visible = true
 	if _visual == null:
 		return
 	for child in _visual.get_children():
