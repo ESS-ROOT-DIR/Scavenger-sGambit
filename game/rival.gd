@@ -166,6 +166,7 @@ func refresh_weapon_visual() -> void:
 
 func respawn(at: Vector3) -> void:
 	health_node.health = health_node.max_health
+	set_meta("stealthed", false)
 	visible = true
 	if _anim != null and _anim.has_method("reset_pose"):
 		_anim.reset_pose()

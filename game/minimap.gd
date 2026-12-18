@@ -22,7 +22,7 @@ func _draw() -> void:
 	var center := size * 0.5
 	draw_circle(center, 5.0, Color(1.0, 0.85, 0.3))
 	for rival in main._rivals:
-		if rival.alive:
+		if rival.alive and not bool(rival.get_meta("stealthed", false)):
 			var p: Vector2 = center + Vector2(rival.global_position.x, rival.global_position.z) * scale_f
 			draw_circle(p, 3.5, Color(1.0, 0.25, 0.25))
 	for creature in main._creatures:

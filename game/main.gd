@@ -234,6 +234,89 @@ var _traps: Array = []
 var _nav_grid: Variant = null
 var _star_timer := 8.0
 var _phantom_veil := 0.0
+## Lilith stealth (Micheal): player always sees herself faded
+## like a cooldown; every other entity cannot see her at all.
+## Dealing or taking damage breaks it; relic damage does not
+## and relic animations stay hidden while stealthed.
+const STEALTH_FADE := 0.65 ## GeometryInstance transparency
+var _suppress_relic_vfx := false
+func _player_stealthed() -> bool:
+	return _class_id == "phantom" and _phantom_veil > 0.0
+func _body_stealthed(body: Node3D) -> bool:
+	if body == _player:
+		return _player_stealthed()
+	return body != null and bool(body.get_meta("stealthed", false))
+func _set_body_fade(body: Node3D, faded: bool) -> void:
+	if body == null:
+		return
+	# GeometryInstance transparency alone does not render faded
+	# in this renderer (shot proved opaque at 0.65), so duplicate
+	# each mesh material with alpha, restore originals on break.
+	# Shared cached skin materials are never mutated.
+	var stack: Array = [body]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node.name in ["ShieldBubble", "BloodSplatter", "BleedDamage"]:
+			continue
+		if node is MeshInstance3D:
+			var mesh := node as MeshInstance3D
+			mesh.transparency = STEALTH_FADE if faded else 0.0
+			if faded and not mesh.has_meta("stealth_orig_mat"):
+				var orig: Material = mesh.material_override
+				if orig == null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+					orig = mesh.mesh.surface_get_material(0)
+				mesh.set_meta("stealth_orig_mat", mesh.material_override)
+				mesh.set_meta("stealth_orig_shadow", mesh.cast_shadow)
+				if orig is BaseMaterial3D:
+					var dup := (orig as BaseMaterial3D).duplicate() as BaseMaterial3D
+					dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					dup.albedo_color.a = 1.0 - STEALTH_FADE
+					mesh.material_override = dup
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif not faded and mesh.has_meta("stealth_orig_mat"):
+				mesh.material_override = mesh.get_meta("stealth_orig_mat")
+				mesh.cast_shadow = int(mesh.get_meta("stealth_orig_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON))
+				mesh.remove_meta("stealth_orig_mat")
+				mesh.remove_meta("stealth_orig_shadow")
+		for child in node.get_children():
+			stack.append(child)
+func _apply_player_stealth_visual() -> void:
+	if _player == null:
+		return
+	# Period: she is visible to herself, stealth or not.
+	if _started and _revealed:
+		_player.visible = true
+	_set_body_fade(_player, _player_stealthed())
+	for orb in _orbitals:
+		if is_instance_valid(orb):
+			orb.visible = not _player_stealthed()
+func _clear_aggro_on(body: Node3D) -> void:
+	for other in _rivals + _creatures:
+		if other == body or not is_instance_valid(other):
+			continue
+		if other.get("brain") != null and other.brain.get("_cached_foe") == body:
+			other.brain._cached_foe = null
+		if other.has_meta("aggro_until"):
+			other.remove_meta("aggro_until")
+func _enter_player_stealth() -> void:
+	_phantom_veil = 9999.0
+	_clear_aggro_on(_player)
+	_apply_player_stealth_visual()
+func _break_player_stealth() -> void:
+	if _phantom_veil <= 0.0:
+		return
+	_phantom_veil = 0.0
+	_apply_player_stealth_visual()
+## Rival Lilith: fully hidden from the player (body, HP bar,
+## weapon, blob shadow via visible, minimap, aim candidates).
+func _set_rival_stealth(rival: Node3D, on: bool) -> void:
+	rival.set_meta("stealthed", on)
+	rival.visible = not on
+	if on:
+		_clear_aggro_on(rival)
+func _break_rival_stealth(rival: Node3D) -> void:
+	if bool(rival.get_meta("stealthed", false)):
+		_set_rival_stealth(rival, false)
 var _healer_grace := 0
 
 const CLASSES := {
@@ -245,7 +328,7 @@ const CLASSES := {
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash invisible 8s, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth, faded to you and invisible to foes until you deal or take damage, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -882,12 +965,14 @@ func _on_dash() -> void:
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
 		set_meta("monk_dash_landing", 0.45)
 	if _effect("dash_nova") > 0.0:
+		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 7.5:
 				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
-					"mode": "melee", "team": "player", "from": _player, "chain": true})
+					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
+		_suppress_relic_vfx = false
 	if _effect("blink_strike") > 0.0:
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
@@ -926,7 +1011,7 @@ func _class_dash_tech() -> void:
 			if to_foe.length() < 4.5:
 				foe.velocity += to_foe.normalized() * 12.0
 	elif _class_id == "phantom":
-		_phantom_veil = 9999.0
+		_enter_player_stealth()
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 	elif _class_id in ["mage", "starfall"]:
@@ -1953,6 +2038,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	return node
 
 func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
+	# Farming resources does not break Lilith stealth (Micheal).
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
@@ -2991,7 +3077,9 @@ func _clear_act_buffs() -> void:
 	_apply_food_buff()
 	_class_zones.clear()
 	_star_timer = 8.0
+	_break_player_stealth()
 	_phantom_veil = 0.0
+	_apply_player_stealth_visual()
 	_healer_grace = 0
 
 func _consumable_damage_bonus() -> float:
@@ -3646,6 +3734,10 @@ func _healer_kill_grace(at: Vector3) -> void:
 
 func _tick_new_classes(delta: float) -> void:
 	_phantom_veil = maxf(_phantom_veil - delta, 0.0)
+	_apply_player_stealth_visual()
+	for c in _creatures:
+		if is_instance_valid(c) and bool(c.get_meta("summoned", false)) and c.alive:
+			c.visible = not _player_stealthed()
 	_trap_cooldown = maxf(_trap_cooldown - delta, 0.0)
 	for i in range(_class_zones.size() - 1, -1, -1):
 		var zone: Dictionary = _class_zones[i]
@@ -3832,7 +3924,7 @@ func _try_attack() -> void:
 		class_damage = -0.20
 	if _class_id == "phantom" and _phantom_veil > 0.0:
 		class_damage += 1.0
-		_phantom_veil = 0.0
+		_break_player_stealth()
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
 	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
@@ -3855,7 +3947,7 @@ func _try_attack() -> void:
 func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	var candidates: Array = []
 	for rival in _rivals:
-		if rival.alive:
+		if rival.alive and not _body_stealthed(rival):
 			candidates.append(rival)
 	for creature in _creatures:
 		if creature.alive and creature.kind != "turret":
@@ -3942,6 +4034,8 @@ func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 	entry["left"] = 0.12
 
 func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
+	if _suppress_relic_vfx:
+		return
 	# Bounded pool, ticked in _tick_popups, no per-hit timer/material/
 	# mesh allocation. Cap 24 live bursts; excess is dropped visual.
 	var entry: Dictionary = {}
@@ -3974,6 +4068,8 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	entry["left"] = 1.0
 
 func _ring(at: Vector3, color: Color, radius: float) -> void:
+	if _suppress_relic_vfx:
+		return
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.82
@@ -3997,6 +4093,18 @@ func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	# Stealth breaks on damage dealt or taken. Relic damage
+	# (hit.relic) never breaks it, either direction for rival.
+	if amount > 0.0 and not bool(hit.get("relic", false)):
+		if body == _player:
+			_break_player_stealth()
+		elif hit.get("from") == _player:
+			_break_player_stealth()
+		if body in _rivals:
+			_break_rival_stealth(body)
+		var dealer: Variant = hit.get("from")
+		if dealer != null and is_instance_valid(dealer) and dealer in _rivals:
+			_break_rival_stealth(dealer)
 	if body in _creatures and body.kind == "beast" and amount > 0.0:
 		var attacker2: Variant = hit.get("from")
 		if attacker2 != null and is_instance_valid(attacker2) and body.brain:
@@ -4068,13 +4176,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 				break
 			hit_set.append(next_foe)
 			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
-				"mode": "projectile", "team": "player", "from": _player, "chain": true})
+				"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 			from_body = next_foe
 	if hit.get("from") == _player and _effect("crit_explosion") > 0.0 and bool(hit.get("crit", false)):
 		for foe in _foe_candidates(_player):
 			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
-					"mode": "melee", "team": "player", "from": _player, "chain": true})
+					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -4129,6 +4237,7 @@ func _spawn_summon(at: Vector3) -> void:
 	bat.global_position = at + Vector3(0, 2, 0)
 	bat.health_node.team = "player"
 	bat.set_meta("summoned", true)
+	bat.visible = not _player_stealthed()
 	_wire_brain(bat)
 	bat.brain.enabled = true
 	bat.health_node.died.connect(_on_creature_died.bind(bat))
@@ -4225,6 +4334,8 @@ func _on_creature_died(creature: Node3D) -> void:
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
+	if amount > 0.0 and not bool(hit.get("relic", false)):
+		_break_player_stealth()
 	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
 		_player_health.health = minf(_max_health, _player_health.health + amount)
 		_health = _player_health.health
@@ -4327,6 +4438,8 @@ func _wire_brain(body: Node3D) -> void:
 	brain.sees_finder = func(t: Node3D) -> bool:
 		if t == null or not is_instance_valid(t):
 			return false
+		if _body_stealthed(t):
+			return false
 		if body.global_position.distance_to(t.global_position) > brain.sight:
 			return false
 		var space := body.get_world_3d().direct_space_state
@@ -4390,10 +4503,10 @@ func _resource_candidates(body: Node3D, type_id: String) -> Array:
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
-		if _started and not _run_over and not body.get_meta("nemesis_ally", false):
+		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed():
 			out.append(_player)
 		for rival in _rivals:
-			if rival != body and rival.alive:
+			if rival != body and rival.alive and not _body_stealthed(rival):
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind in ["beast", "bat"]:
@@ -4401,16 +4514,16 @@ func _foe_candidates(body: Node3D) -> Array:
 	elif body in _creatures:
 		if body.kind == "turret":
 			for rival in _rivals:
-				if rival.alive:
+				if rival.alive and not _body_stealthed(rival):
 					out.append(rival)
 			for creature in _creatures:
 				if creature.alive and creature.kind in ["beast", "bat"]:
 					out.append(creature)
-		elif _started and not _run_over:
+		elif _started and not _run_over and not _player_stealthed():
 			out.append(_player)
 	elif body == _player:
 		for rival in _rivals:
-			if rival.alive:
+			if rival.alive and not _body_stealthed(rival):
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind != "turret":
@@ -4497,6 +4610,9 @@ func _tick_rivals(delta: float) -> void:
 			elif arch == "climber":
 				rival.set_meta("kit_cd", 6.0)
 				rival.velocity.y = 9.0
+			elif arch == "phantom" and dist_p < 12.0:
+				rival.set_meta("kit_cd", 30.0)
+				_set_rival_stealth(rival, true)
 			elif arch == "bomber" and dist_p < 6.0:
 				rival.set_meta("kit_cd", 10.0)
 				rival.velocity.y = 9.0
@@ -4656,7 +4772,7 @@ func _tick_orbitals(delta: float) -> void:
 		_blob_shadows.append(disc)
 	for i in actors.size():
 		var actor: Node3D = actors[i]
-		_blob_shadows[i].visible = actor.visible
+		_blob_shadows[i].visible = actor.visible and not _body_stealthed(actor)
 		_blob_shadows[i].global_position = Vector3(actor.global_position.x,
 			(_terrain.height_at(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
 			actor.global_position.z)
@@ -4735,7 +4851,7 @@ func _tick_orbitals(delta: float) -> void:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 8.0 and foe.get("kind") != "bat":
 				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 				_orb_recoil = 1.0
 				var tracer := MeshInstance3D.new()
 				var ts := CylinderMesh.new()
@@ -4750,6 +4866,7 @@ func _tick_orbitals(delta: float) -> void:
 				tracer.material_override = tmat
 				add_child(tracer)
 				tracer.global_position = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
+				tracer.visible = not _player_stealthed()
 				_pending_hits.append({"left": 0.45, "damage": 0.0, "tracer": tracer, "target": foe})
 				if _sound:
 					_sound.play("shoot")
@@ -4774,7 +4891,8 @@ func _tick_orbitals(delta: float) -> void:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
-					"mode": "melee", "team": "player", "from": _player, "chain": true})
+					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
+	_suppress_relic_vfx = _player_stealthed()
 	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "mage" else 1.0)
 	# Auto abilities on long cooldowns: nova, volley, big shot.
 	if _effect("auto_nova") > 0.0:
@@ -4784,10 +4902,10 @@ func _tick_orbitals(delta: float) -> void:
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(_player.global_position) < 7.0:
 					foe.health_node.take_hit({"damage": 22.0, "kind": "blunt",
-						"mode": "melee", "team": "player", "from": _player, "chain": true})
+						"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 			_burst(_player.global_position + Vector3(0, 1, 0), Color(1.0, 0.55, 0.2), 80, 10.0)
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.55, 0.2), 7.0)
-			_shake = maxf(_shake, 0.25)
+			if not _player_stealthed(): _shake = maxf(_shake, 0.25)
 			if _sound:
 				_sound.play_at("explode", _player.global_position)
 	if _effect("auto_volley") > 0.0:
@@ -4797,7 +4915,7 @@ func _tick_orbitals(delta: float) -> void:
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(_player.global_position) < 16.0:
 					foe.health_node.take_hit({"damage": 10.0, "kind": "pierce",
-						"mode": "projectile", "team": "player", "from": _player, "chain": true})
+						"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 					_burst(foe.global_position + Vector3(0, 1.5, 0), Color(0.95, 0.9, 0.4), 24, 6.0)
 	if _effect("auto_bigshot") > 0.0:
 		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta * proc_rate
@@ -4810,7 +4928,7 @@ func _tick_orbitals(delta: float) -> void:
 					toughest = foe
 			if toughest != null:
 				toughest.health_node.take_hit({"damage": 45.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player, "chain": true})
+					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 				_burst(toughest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.35, 0.3), 64, 9.0)
 				_ring(toughest.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.35, 0.3), 3.0)
 				if _sound:
@@ -4835,10 +4953,12 @@ func _tick_orbitals(delta: float) -> void:
 					best = foe
 			if best != null:
 				best.health_node.take_hit({"damage": 18.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player})
+					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 				_burst(best.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 48, 8.0)
 				if _sound:
 					_sound.play_at("explode", _player.global_position)
+
+	_suppress_relic_vfx = false
 
 func _tick_run_loop(_delta: float) -> void:
 	if not _portal_open and elapsed >= RunConfig.act_length(act):
@@ -5405,7 +5525,7 @@ func _tick_creatures(_delta: float) -> void:
 				creature.set_meta("rest_left", rest - _delta)
 				if rest - _delta <= 0.0:
 					creature.brain.enabled = _started
-		if creature.kind == "bat" and _started and phase in ["dusk", "night", "eclipse"]:
+		if creature.kind == "bat" and _started and not _player_stealthed() and phase in ["dusk", "night", "eclipse"]:
 			var to_player: Vector3 = _player.global_position - creature.global_position
 			to_player.y = 0.0
 			if to_player.length() > 2.0:
@@ -5430,7 +5550,7 @@ func _tick_creatures(_delta: float) -> void:
 			var cornered: bool = creature.health < creature.max_health * 0.35
 			creature.brain.behaviour = "hunt" if cornered else "flee"
 			creature.attacker.damage_scale = (3.0 if cornered else 1.0) * Meta.enemy_damage_mult(_meta.difficulty)
-			if cornered and _started and creature.global_position.distance_to(_player.global_position) < 1.8:
+			if cornered and _started and not _player_stealthed() and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
 			creature.brain.enabled = _started and phase in ["dusk", "night", "eclipse"]
