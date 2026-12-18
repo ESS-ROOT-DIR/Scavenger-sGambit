@@ -788,6 +788,43 @@ func _open_vessel_creator() -> void:
 			_save_vessel(_vessel_creator.data)
 		_close_vessel_creator())
 	_vessel_layer.add_child(back)
+	# Starting looks (Micheal 2026-12-18): male/female
+	# presets and curated looks, colour and style together.
+	# Left column under Back, clear of the creator panel.
+	var looks_label := _label("Starting looks", 17, GOLD)
+	looks_label.name = "VesselLooksLabel"
+	looks_label.position = Vector2(28, 304)
+	_vessel_layer.add_child(looks_label)
+	for i in Vessel.LOOKS.size():
+		var look: Array = Vessel.LOOKS[i]
+		var btn := Button.new()
+		btn.name = "VesselLook_" + str(look[0])
+		btn.text = str(look[1])
+		btn.position = Vector2(28 + (i % 2) * 128,
+			332 + (i / 2) * 44)
+		btn.custom_minimum_size = Vector2(122, 38)
+		btn.size = Vector2(122, 38)
+		var bst := StyleBoxFlat.new()
+		bst.bg_color = Color(0.05, 0.03, 0.12, 0.88)
+		bst.border_color = GOLD
+		bst.set_border_width_all(2)
+		bst.set_corner_radius_all(10)
+		btn.add_theme_stylebox_override("normal", bst)
+		btn.add_theme_font_size_override("font_size", 17)
+		btn.pressed.connect(_apply_vessel_look.bind(str(look[0])))
+		_vessel_layer.add_child(btn)
+
+## A look replaces the person, never the name. Save and
+## reopen so every slider and dropdown tells the truth
+## about the new body instead of the old one.
+func _apply_vessel_look(look_id: String) -> void:
+	var kept_name := "Scavenger"
+	if _vessel_creator != null:
+		kept_name = Vessel.display_name(_vessel_creator.data)
+	var data := Vessel.look_data(look_id)
+	data["name"] = kept_name
+	_save_vessel(data)
+	_open_vessel_creator()
 
 func _save_vessel(data: Dictionary) -> void:
 	_meta.vessel_data = Vessel.vessel_of(data)

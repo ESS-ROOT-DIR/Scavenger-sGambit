@@ -8,6 +8,8 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	hub._open_vessel_creator()
+	await process_frame
+	hub._apply_vessel_look("female_huntress")
 	for i in 15:
 		await process_frame
 	await RenderingServer.frame_post_draw

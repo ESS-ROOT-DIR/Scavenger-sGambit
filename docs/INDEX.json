@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1021,
+ "file_count": 1022,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 36938,
-   "bytes": 995443
+   "lines": 37029,
+   "bytes": 998074
   },
   {
    "path": "INDEX.md",
@@ -40,8 +40,8 @@
   {
    "path": "VENDORED.md",
    "kind": "md",
-   "lines": 71,
-   "bytes": 4088,
+   "lines": 75,
+   "bytes": 4319,
    "headings": [
     "Vendored modules"
    ],
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 36938,
-   "bytes": 995443
+   "lines": 37029,
+   "bytes": 998074
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 36938,
-   "bytes": 995443
+   "lines": 37029,
+   "bytes": 998074
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -268,8 +268,8 @@
   {
    "path": "docs/VESSEL.md",
    "kind": "md",
-   "lines": 38,
-   "bytes": 1674,
+   "lines": 45,
+   "bytes": 2081,
    "headings": [
     "The Vessel and the Mantle",
     "Wiring"
@@ -7019,8 +7019,8 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 808,
-   "bytes": 29885,
+   "lines": 845,
+   "bytes": 31318,
    "functions": [
     {
      "name": "_ready",
@@ -7116,13 +7116,19 @@
      "args": ""
     },
     {
+     "name": "_apply_vessel_look",
+     "line": 820,
+     "args": "look_id: String",
+     "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
+    },
+    {
      "name": "_save_vessel",
-     "line": 792,
+     "line": 829,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 799,
+     "line": 836,
      "args": ""
     }
    ],
@@ -13104,8 +13110,8 @@
   {
    "path": "game/vessel.gd",
    "kind": "gd",
-   "lines": 80,
-   "bytes": 3449,
+   "lines": 212,
+   "bytes": 8172,
    "functions": [
     {
      "name": "default_vessel",
@@ -13114,31 +13120,36 @@
      "doc": "The person before any making: the scavenger preset, so a fresh save already has a body that is theirs to change."
     },
     {
+     "name": "look_data",
+     "line": 53,
+     "args": "look_id: String"
+    },
+    {
      "name": "vessel_of",
-     "line": 41,
+     "line": 173,
      "args": "raw: Variant",
      "doc": "Saved vessel or the default, always complete and buildable."
     },
     {
      "name": "display_name",
-     "line": 46,
+     "line": 178,
      "args": "raw: Variant"
     },
     {
      "name": "farm_data",
-     "line": 51,
+     "line": 183,
      "args": "raw: Variant",
      "doc": "Farm body: the person as made, own outfit, no mantle."
     },
     {
      "name": "mantle_data",
-     "line": 58,
+     "line": 190,
      "args": "raw: Variant, archetype: String",
      "doc": "Match body: mantle outfit and signature over the person's own identity. Unknown archetype wears no mantle and stays themselves, which is the honest fallback, never a god suit with somebody else's face."
     },
     {
      "name": "rival_vessel",
-     "line": 74,
+     "line": 206,
      "args": "rival_name: String",
      "doc": "A rival is a person too: deterministic identity seeded by their normalized name, so Nyx has one face across runs and difficulties while the mantle she wears can change with the roster. Signature props stay the mantle's."
     }
@@ -13149,7 +13160,8 @@
     "ActorSkin",
     "IDENTITY_SECTIONS",
     "LORE_TITLE",
-    "LORE"
+    "LORE",
+    "LOOKS"
    ],
    "exports": [],
    "refs": [
@@ -18784,8 +18796,8 @@
   {
    "path": "addons/character_creator/character_creator.gd",
    "kind": "gd",
-   "lines": 2587,
-   "bytes": 98381,
+   "lines": 2599,
+   "bytes": 98896,
    "functions": [
     {
      "name": "default_data",
@@ -18900,48 +18912,48 @@
     },
     {
      "name": "set_data",
-     "line": 2393,
+     "line": 2405,
      "args": "raw: Dictionary"
     },
     {
      "name": "set_quality",
-     "line": 2399,
+     "line": 2411,
      "args": "tier_name: String"
     },
     {
      "name": "set_pose",
-     "line": 2405,
+     "line": 2417,
      "args": "pose: String"
     },
     {
      "name": "randomize_character",
-     "line": 2412,
+     "line": 2424,
      "args": "seed_value: int"
     },
     {
      "name": "apply_preset",
-     "line": 2416,
+     "line": 2428,
      "args": "preset: String"
     },
     {
      "name": "confirm",
-     "line": 2420,
+     "line": 2432,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2426,
+     "line": 2438,
      "args": "delta: float"
     },
     {
      "name": "attach_to_game_config",
-     "line": 2445,
+     "line": 2457,
      "args": "cfg: Variant",
      "doc": "GameConfig knobs, duck-typed like the other QoL addons."
     },
     {
      "name": "_build_panel",
-     "line": 2462,
+     "line": 2474,
      "args": ""
     }
    ],
@@ -28111,6 +28123,37 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/test_creator_presets.gd",
+   "kind": "gd",
+   "lines": 118,
+   "bytes": 4215,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Vessel",
+    "Creator"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/character_creator/character_creator.gd",
+    "res://game/hub.tscn",
+    "res://game/vessel.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Micheal 2026-12-18: My Scavenger Creator love. Sliders left phantom copies (preview never freed in _rebuild); a male and a female preset; a few looks each, colour and style together. Run: godot --headless -s tests/test_creator_presets.gd"
+  },
+  {
    "path": "tests/test_crit_table.gd",
    "kind": "gd",
    "lines": 48,
@@ -34013,8 +34056,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1800,
-   "bytes": 80139,
+   "lines": 1833,
+   "bytes": 81343,
    "functions": [
     {
      "name": "check",
@@ -34028,143 +34071,148 @@
     },
     {
      "name": "_test_run_config",
-     "line": 62,
+     "line": 63,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 86,
+     "line": 87,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 99,
+     "line": 100,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 112,
+     "line": 113,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 129,
+     "line": 130,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 143,
+     "line": 144,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 389,
+     "line": 390,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 486,
+     "line": 487,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 493,
+     "line": 494,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 513,
+     "line": 514,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 639,
+     "line": 640,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 648,
+     "line": 649,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 676,
+     "line": 677,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1235,
+     "line": 1236,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1272,
+     "line": 1273,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1352,
+     "line": 1353,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1416,
+     "line": 1417,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1462,
+     "line": 1463,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1485,
+     "line": 1486,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1522,
+     "line": 1523,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1564,
+     "line": 1565,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1575,
+     "line": 1576,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1584,
+     "line": 1585,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1653,
+     "line": 1654,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1691,
+     "line": 1692,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1727,
+     "line": 1728,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1754,
+     "line": 1755,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1785,
+     "line": 1786,
+     "args": ""
+    },
+    {
+     "name": "_test_creator_looks",
+     "line": 1803,
      "args": ""
     }
    ],
@@ -34195,6 +34243,7 @@
    ],
    "exports": [],
    "refs": [
+    "res://addons/character_creator/character_creator.gd",
     "res://addons/combat/health.gd",
     "res://addons/draft/draft.gd",
     "res://addons/heightmap/heightmap.gd",
@@ -34227,7 +34276,8 @@
     "res://game/rival_state.gd",
     "res://game/season_clock.gd",
     "res://game/store_guard.gd",
-    "res://game/touch_controls.gd"
+    "res://game/touch_controls.gd",
+    "res://game/vessel.gd"
    ],
    "extends": "SceneTree",
    "doc": "Scaffold proofs: run config, seed codes, heightmap, skill pools, draft, and the main scene booting with terrain and a player. Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd"
@@ -36382,8 +36432,8 @@
   {
    "path": "tests/vessel_shot.gd",
    "kind": "gd",
-   "lines": 18,
-   "bytes": 595,
+   "lines": 20,
+   "bytes": 659,
    "functions": [
     {
      "name": "_init",

@@ -36,3 +36,10 @@ Lilith is just what she was wearing. That is why:
 - Player farm body wears the vessel as made; `set_class`
   wears the mantle over it. Rival bodies wear their seeded
   person under the roster mantle.
+- Starting looks (2026-12-18): Male and Female presets plus
+  Farmer, Hunter/Huntress, Smith/Weaver, Elder looks each,
+  colour and style together (`Vessel.LOOKS`/`look_data`).
+  Applying a look replaces the person, keeps the name, and
+  reopens the creator so sliders tell the truth. Slider
+  rebuilds leave exactly one body: the phantom-copy bug
+  (preview never freed in `_rebuild`) is fixed and pinned.

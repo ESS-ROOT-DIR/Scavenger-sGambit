@@ -50,6 +50,7 @@ func _init() -> void:
 	_test_new_classes()
 	_test_atlas_sword_slow()
 	_test_bubble_overlay()
+	_test_creator_looks()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1798,3 +1799,35 @@ func _test_bubble_overlay() -> void:
 	check("bubble over-max clamps full",
 		h.bubble_total() == 225.0 and h.bubble_frac() == 1.0)
 	h.free()
+
+func _test_creator_looks() -> void:
+	# Creator law: slider rebuilds leave one body (no
+	# phantoms), male/female presets plus looks validate.
+	var vessel = load("res://game/vessel.gd")
+	var creator = load(
+		"res://addons/character_creator/character_creator.gd")
+	var host := Node3D.new()
+	root.add_child(host)
+	var inst = creator.install(host, {"quality": "low",
+		"panel": false, "data": vessel.default_vessel()})
+	for i in 5:
+		inst.set_data(inst.data)
+	var bodies := 0
+	for child in inst.get_children():
+		if child is Node3D and child.name != "Studio":
+			bodies += 1
+	check("creator slider rebuilds leave one body",
+		bodies == 1, bodies)
+	host.queue_free()
+	var looks_ok: bool = vessel.LOOKS.size() == 10
+	for look in vessel.LOOKS:
+		looks_ok = looks_ok and creator.validate(
+			vessel.look_data(str(look[0])))["ok"]
+	check("male female looks all validate", looks_ok)
+	var f: Dictionary = vessel.look_data("female")
+	var m: Dictionary = vessel.look_data("male")
+	check("female preset hips hair, male shoulders jaw",
+		float(f["body"]["hip"]) > float(m["body"]["hip"])
+		and f["hair"]["facial"] == "none"
+		and float(m["body"]["shoulder"])
+			> float(f["body"]["shoulder"]))

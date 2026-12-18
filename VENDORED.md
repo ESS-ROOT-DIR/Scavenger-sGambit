@@ -69,3 +69,7 @@ the next sync from the toolbox knows what diverged and why.
   skins, rivals low tier, player medium, actor shadows off,
   detail culling by part size. Studio panel not wired in
   game; library build() seam is what actors use.
+  Local divergence 2026-12-18: character_creator _rebuild()
+  frees the old preview (phantom copies on every slider
+  tick) and keeps turntable facing. Upstream Hero copy has
+  the same bug; port the fix back when that lane opens.

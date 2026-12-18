@@ -2380,12 +2380,24 @@ static func install(parent: Node,
 
 
 func _rebuild() -> void:
+	# Phantom fix (Scavenger divergence, 2026-12-18): the old
+	# preview was never freed, so every slider tick stacked
+	# another body on the stage. Remove both old nodes from
+	# the tree at once (queue_free alone leaves them visible
+	# until frame end) and keep the turntable facing, so a
+	# slider drag does not snap the person back to front.
+	var facing := _preview.rotation.y if _preview else 0.0
 	if _studio:
+		remove_child(_studio)
 		_studio.queue_free()
+	if _preview:
+		remove_child(_preview)
+		_preview.queue_free()
 	_studio = build_studio(quality)
 	add_child(_studio)
 	_preview = build(data, quality)
 	_preview.position.y = 0.02
+	_preview.rotation.y = facing
 	add_child(_preview)
 	apply_pose(_preview, _pose)
 
