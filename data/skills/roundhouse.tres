@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "roundhouse"
+title = "Roundhouse"
+description = "+10% primary damage. Wukong only: the spinning kick hits harder."
+cost = 1
+effects = {"damage": 0.10}

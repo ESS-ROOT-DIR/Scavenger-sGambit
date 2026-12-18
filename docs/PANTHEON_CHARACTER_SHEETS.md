@@ -63,14 +63,18 @@ phantom, monk, starfall.
   (defaults 50%), rocket slow decaying 90% to 10% over 5s.
   Wukong monk_slow meta is set on fist hits and read by nobody.
 - Levels: cap 10, XP to next = 65 x level (NPC rivals 15 x level), full HP on level,
-  +1 skill point per level. Skill points currently **cannot be
-  spent**: the skills panel shows auto-boost text only, `_unlock_skill`
-  has no UI caller, and auto_levels boosts are display strings that
-  nothing applies. 13 of 19 skill files load (vitality, vitality2,
-  sharpness, sharpness2, swift, swift2, nimble, bulwark, deadly_eye,
-  killer_blow, offhand, second_wind, second_wind2). Never loaded:
-  track_ambush, crossbow, fan_of_knives, thorns_poise, ballistics,
-  deadly_eye2. Roundhouse exists only as a skill_matrix name.
+  +1 skill point per level. RESOLVED 2026-12-18 (P0 hollow leveling):
+  auto_levels boosts apply through `AutoLevels.totals()` folded into
+  `_effect()` (damage/HP/speed/crit/shield/heal/armor plus named
+  L5/L10 ability sites; Arcane Nova/Starfall barrage/Eclipse ride
+  the auto_nova/auto_volley/auto_bigshot procs, Fan of Knives the
+  climber fan tick, Revive Grace once-per-run 50% revive, Atlas
+  Bulwark L10 +30 on the friend bubble for 50 total, never self).
+  Skill points spend in the Skills panel: every class-allowed tree
+  skill is a button lit only when points/prereqs/gate pass, denied
+  skills neither render nor spend. All 20 tree skills load
+  (roundhouse.tres created, Wukong only). Rivals get the same
+  auto totals (HP/damage/speed/crit) plus +10 HP per level.
   Skill gates compress each class's allowed list across levels 1-10;
   per-class allowed/denied is in each sheet.
 - Attacking slows movement 15% while the swing/shot window is
@@ -427,9 +431,11 @@ phantom, monk, starfall.
 
 ## Gaps and Micheal calls (no inventing, flagged only)
 
-1. Skill points unspendable, auto-level boosts display-only,
-   6 skill files never loaded, roundhouse skill missing.
-   Call: wire purchase UI, or auto-grant, or both.
+1. RESOLVED 2026-12-18: skill points spend in panel, auto-level
+   boosts apply, all 20 tree skills load incl. roundhouse.
+   Interpretations flagged for Micheal: Revive Grace once-per-run
+   50%, Elusive L8 +25% dodge additive (cap 60%), Deadeye back
+   +2.0 bonus, Bulwark L10 friend bubble 50 total.
 2. RESOLVED 2026-12-18: Artemis trap is free from level 1
    (rope, CD 20), entangling vines at level 5 (CD 15), no jump.
 3. Hunting Bow recipe code 2 wood + 3 herb vs ruling 2 wood + 1 rope.

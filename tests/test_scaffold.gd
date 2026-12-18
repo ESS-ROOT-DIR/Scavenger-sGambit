@@ -55,6 +55,9 @@ func _init() -> void:
 	_test_weather_fx()
 	_test_attack_move_slow()
 	_test_nav_lag()
+	_test_leveling_apply()
+	_test_fsk_clamp()
+	_test_scoreboard_rivals_only()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1941,3 +1944,42 @@ func _test_creator_looks() -> void:
 		and f["hair"]["facial"] == "none"
 		and float(m["body"]["shoulder"])
 			> float(f["body"]["shoulder"]))
+
+func _test_leveling_apply() -> void:
+	# P0 hollow leveling: auto-boosts apply, skill spend wired.
+	# Full live pin in tests/test_leveling_apply.gd.
+	var auto = load("res://game/auto_levels.gd")
+	var hollow := 0
+	for cls in auto.CLASSES:
+		for lv in range(2, 11):
+			if auto.effects_at(cls, lv).is_empty():
+				hollow += 1
+	check("auto boosts all applied not display", hollow == 0)
+	check("auto totals atlas10 damage hp",
+		is_equal_approx(auto.effect("shield", 10, "damage"), 0.50)
+		and auto.effect("shield", 10, "max_health") == 100.0
+		and auto.totals("shield", 1).is_empty())
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("skill spend panel wired all skills load",
+		"_panel_button(label, can" in main_text
+		and '"roundhouse"' in main_text
+		and "AutoLevels.effect(_class_id, _level, name)" in main_text)
+
+func _test_fsk_clamp() -> void:
+	# Wukong FSK flight clamp: map, terrain height, obstacles.
+	# Full live pin in tests/test_fsk_clamp.gd.
+	var text := FileAccess.get_file_as_string("res://game/main.gd")
+	check("fsk flight clamp wired",
+		"_clamp_monk_kick_flight" in text
+		and "MONK_KICK_MAX_HEIGHT" in text
+		and "MONK_KICK_OBSTACLE_RADIUS" in text)
+	check("fsk blocked flight lands",
+		'pending = 0.0 if bool(flight["blocked"])' in text)
+
+func _test_scoreboard_rivals_only() -> void:
+	# Scoreboard player damage rivals only; full live pin in
+	# tests/test_scoreboard_rivals_only.gd.
+	var text := FileAccess.get_file_as_string("res://game/main.gd")
+	check("scoreboard player damage rivals only",
+		"Scoreboard player damage is rivals only" in text)

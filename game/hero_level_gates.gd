@@ -7,14 +7,14 @@ extends RefCounted
 ## Audit vs shipped: main.gd SKILL_LEVEL_GATES covers 9 of 19
 ## skills (unlisted open at 1), Bulwark at 4 — early. XP curve
 ## 20 x level per level-up, cap none stated. This table gates
-## all 19 across 1-20, Bulwark at 10, capstone Fan of Knives 20.
+## all 20 across 1-20, Bulwark at 10, capstone Fan of Knives 20.
 ## Wiring replaces SKILL_LEVEL_GATES reads with gate_for().
 
 const MAX_LEVEL := 20
 const XP_PER_LEVEL := 20 ## xp to next = XP_PER_LEVEL x level
 
 const GATES := {
-	"vitality": 1, "sharpness": 1, "swift": 1,
+	"vitality": 1, "sharpness": 1, "swift": 1, "roundhouse": 1,
 	"vitality2": 3, "sharpness2": 3, "swift2": 3,
 	"deadly_eye": 5, "killer_blow": 5, "nimble": 5,
 	"offhand": 7, "second_wind": 7,

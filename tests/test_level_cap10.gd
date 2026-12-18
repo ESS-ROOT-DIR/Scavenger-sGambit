@@ -18,6 +18,6 @@ func _init() -> void:
 	for lv in range(1, 10): total += 65 * lv
 	check("xp total 2925 at 65x", total == 2925)
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
-	check("cap enforced both paths", text.count("while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level") == 2)
+	check("cap enforced both paths", text.count("while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level") == 1 and "while rlevel < 10 and rxp >= NPC_XP_PER_LEVEL * rlevel" in text)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

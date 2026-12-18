@@ -22,18 +22,18 @@ func _init() -> void:
 	files.sort()
 	var gated: Array = Gates.GATES.keys()
 	gated.sort()
-	check("all 19 skills gated, table matches data dir",
-		files == gated and files.size() == 19, files)
+	check("all 20 skills gated, table matches data dir",
+		files == gated and files.size() == 20, files)
 	check("Bulwark not early",
 		Gates.gate_for("bulwark") == 10
 		and not Gates.level_ok(4, "bulwark")
 		and not Gates.level_ok(9, "bulwark")
 		and Gates.level_ok(10, "bulwark"))
-	check("level 1 opens only the three roots",
-		Gates.open_at(1) == ["sharpness", "swift", "vitality"],
+	check("level 1 opens only the four roots",
+		Gates.open_at(1) == ["roundhouse", "sharpness", "swift", "vitality"],
 		Gates.open_at(1))
 	check("level 20 opens everything, capstone last",
-		Gates.open_at(20).size() == 19
+		Gates.open_at(20).size() == 20
 		and Gates.gate_for("fan_of_knives") == 20
 		and Gates.next_gate(20).is_empty())
 	check("unknown skill fails closed at cap",
@@ -60,7 +60,7 @@ func _init() -> void:
 		and Gates.next_gate(9) == {"level": 10, "skills": ["bulwark"]})
 	var rows := Gates.rows(5)
 	check("rows cover all skills with locked reasons",
-		rows.size() == 19
+		rows.size() == 20
 		and rows.filter(func(r: Dictionary) -> bool:
 			return r["locked"]).size() == 10, rows.size())
 	print("failures: ", failures)

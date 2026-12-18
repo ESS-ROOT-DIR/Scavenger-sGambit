@@ -1,5 +1,16 @@
 extends RefCounted
 ## Auto-level: 9 boosts levels2-10, level5 proper skill, level10 best.
+## P0 fix (2026-12-18): these were display strings nothing applied.
+## EFFECTS is the applied twin of TABLE, same order (level-2 index):
+## every string has a real effect dict, totals() sums levels 2..level,
+## and main folds totals into _effect() so every existing consumer
+## (damage, max HP, speed, crit, shield, heal, armor) plus the named
+## ability sites read one modular source. Named L5/L10 skills ride
+## existing systems where one exists (Arcane Nova = auto_nova proc,
+## Starfall barrage = auto_volley, Eclipse = auto_bigshot, Fan of
+## Knives = the climber fan tick); the rest are named effect keys
+## consumed at their ability site in main.gd. No hollow lines: the
+## pin asserts every TABLE entry has a non-empty EFFECTS entry.
 const TABLE := {
 	"shield": ["+25% damage", "+40 HP", "+5% speed", "Slam stun +1s", "+25% damage", "+60 HP", "Armor +2", "+5% speed", "Bulwark 50HP bubble"],
 	"archer": ["+25% damage", "+15% crit", "+4% speed", "Scatter volley", "+25% damage", "+20% crit", "+4% speed", "Trap cooldown -30%", "Deadeye: back shots x4"],
@@ -11,6 +22,78 @@ const TABLE := {
 	"monk": ["+25% damage", "+4% speed", "+40 HP", "Roundhouse", "+25% damage", "+15% crit", "+4% speed", "Stomp shockwave", "Fists of Fury x2"],
 	"starfall": ["+25% damage", "+4% speed", "+15% crit", "Starfall barrage", "+25% damage", "+30 HP", "Blink +50% distance", "+15% crit", "Eclipse artillery"],
 }
+## Bulwark note: Micheal's later ruling is +20 bubble, friendlies
+## only, no regen, capped. L10 therefore adds +30 to the friend
+## bubble (20 base + 30 = the table's 50), never a self bubble.
+const EFFECTS := {
+	"shield": [{"damage": 0.25}, {"max_health": 40.0},
+		{"move_speed": 0.05}, {"slam_stun": 1.0}, {"damage": 0.25},
+		{"max_health": 60.0}, {"armor": 2.0}, {"move_speed": 0.05},
+		{"bulwark_friend_bubble": 30.0}],
+	"archer": [{"damage": 0.25}, {"crit_chance": 0.15},
+		{"move_speed": 0.04}, {"scatter_volley": 1.0},
+		{"damage": 0.25}, {"crit_chance": 0.20},
+		{"move_speed": 0.04}, {"trap_cooldown": -0.30},
+		{"deadeye_back": 2.0}],
+	"climber": [{"damage": 0.25}, {"move_speed": 0.04},
+		{"max_health": 30.0}, {"grapple_slam": 1.0},
+		{"damage": 0.25}, {"move_speed": 0.04},
+		{"elusive_bonus": 0.25}, {"landing_slam_bonus": 2.0},
+		{"fan_of_knives": 1.0}],
+	"bomber": [{"damage": 0.25}, {"max_health": 40.0},
+		{"move_speed": 0.04}, {"big_bomb_radius": 0.50},
+		{"damage": 0.25}, {"fire_trail": 0.50},
+		{"max_health": 40.0}, {"dash_cooldown": -0.25},
+		{"death_boom": 1.0}],
+	"mage": [{"damage": 0.25}, {"shield": 20.0},
+		{"move_speed": 0.04}, {"frost_freeze": 1.0},
+		{"damage": 0.25}, {"crit_chance": 0.15},
+		{"blink_phase": 0.5}, {"max_health": 30.0},
+		{"auto_nova": 1.0}],
+	"healer": [{"damage": 0.25}, {"max_health": 40.0},
+		{"heal_mult": 0.50}, {"sanctuary_grace": 1.0},
+		{"damage": 0.25}, {"move_speed": 0.04},
+		{"bandage_mult": 0.50}, {"max_health": 40.0},
+		{"revive_grace": 1.0}],
+	"phantom": [{"damage": 0.25}, {"lifesteal_bonus": 0.05},
+		{"move_speed": 0.04}, {"veil_strike": 1.0},
+		{"damage": 0.25}, {"lifesteal_bonus": 0.05},
+		{"elusive_bonus": 0.25}, {"max_health": 30.0},
+		{"nightmare_veil": 1.0}],
+	"monk": [{"damage": 0.25}, {"move_speed": 0.04},
+		{"max_health": 40.0}, {"roundhouse": 1.0},
+		{"damage": 0.25}, {"crit_chance": 0.15},
+		{"move_speed": 0.04}, {"stomp_shockwave": 1.0},
+		{"fists_of_fury": 1.0}],
+	"starfall": [{"damage": 0.25}, {"move_speed": 0.04},
+		{"crit_chance": 0.15}, {"auto_volley": 1.0},
+		{"damage": 0.25}, {"max_health": 30.0},
+		{"blink_distance": 0.50}, {"crit_chance": 0.15},
+		{"auto_bigshot": 1.0}],
+}
+const CLASSES := ["shield", "archer", "climber", "bomber", "mage",
+	"healer", "phantom", "monk", "starfall"]
+
 static func boost(class_id: String, level: int) -> String:
 	if level < 2 or level > 10: return ""
-	return TABLE.get(class_id, [])[level - 2]
+	var row: Array = TABLE.get(class_id, [])
+	return str(row[level - 2]) if level - 2 < row.size() else ""
+
+## Applied effects of one level's boost ({} outside 2-10).
+static func effects_at(class_id: String, level: int) -> Dictionary:
+	if level < 2 or level > 10: return {}
+	var row: Array = EFFECTS.get(class_id, [])
+	return row[level - 2] if level - 2 < row.size() else {}
+
+## Summed applied effects for every boost earned up to level.
+## Level 1 (and unknown classes) total empty: no free power.
+static func totals(class_id: String, level: int) -> Dictionary:
+	var out := {}
+	for lv in range(2, clampi(level, 1, 10) + 1):
+		for key in effects_at(class_id, lv):
+			out[key] = float(out.get(key, 0.0)) \
+				+ float(effects_at(class_id, lv)[key])
+	return out
+
+static func effect(class_id: String, level: int, name: String) -> float:
+	return float(totals(class_id, level).get(name, 0.0))

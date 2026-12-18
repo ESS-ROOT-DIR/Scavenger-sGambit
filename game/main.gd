@@ -54,6 +54,7 @@ const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
 const TeamSynergy := preload("res://game/team_synergy.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const AutoLevels := preload("res://game/auto_levels.gd")
 const Projectile := preload("res://addons/combat/projectile.gd")
 
 const MAP_SIZE := 120.0
@@ -88,6 +89,12 @@ const MONK_MELEE_SLOW_MULT := 0.7
 const MONK_SLOW_TIME := 2.0
 const MONK_FOF_RADIUS := 3.6
 const MONK_FOF_CD := 2.0
+## FSK flight clamp: the kick flies, but never out of the map,
+## never above a low flight cap over terrain height, and never
+## through a structure obstacle: hitting map edge or obstacle
+## ends the flight there and the landing AoE fires at the clamp.
+const MONK_KICK_MAX_HEIGHT := 1.2
+const MONK_KICK_OBSTACLE_RADIUS := 4.0
 ## Biome identity tints for resource nodes and spires. Scaffold
 ## biomes today (meadow/forest/desert/snow); ruin/wastes/sanctum
 ## entries ready so real act biomes drop in without rework.
@@ -449,15 +456,19 @@ func _fan_of_bats() -> void:
 	var weapon: Resource = _best_weapon()
 	if weapon == null:
 		return
-	var dmg := float(weapon.damage) * FAN_BATS_DAMAGE_MULT
+	# Nightmare veil (auto L10): fan hits twice as hard, wider.
+	var nightmare := _effect("nightmare_veil")
+	var fan_radius := FAN_BATS_RADIUS * (1.0 + 0.5 * nightmare)
+	var dmg := float(weapon.damage) * FAN_BATS_DAMAGE_MULT \
+		* (1.0 + nightmare)
 	_burst(_player.global_position + Vector3(0, 1.2, 0),
 		Color(0.08, 0.05, 0.14), 64, 8.0)
 	_ring(_player.global_position + Vector3(0, 1.0, 0),
-		Color(0.35, 0.2, 0.6), FAN_BATS_RADIUS)
+		Color(0.35, 0.2, 0.6), fan_radius)
 	for foe in _foe_candidates(_player):
 		if foe.get("kind") in ["rat", "rabbit"]:
 			continue
-		if foe.global_position.distance_to(_player.global_position) < FAN_BATS_RADIUS:
+		if foe.global_position.distance_to(_player.global_position) < fan_radius:
 			# No mode: fan damage is exactly 2x weapon, never
 			# mode-counter scaled up or down by the foe's weapon.
 			foe.health_node.take_hit({"damage": dmg, "kind": "slash",
@@ -664,8 +675,10 @@ func _ready() -> void:
 	add_child(_skill_tree)
 	var skills: Array = []
 	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
-			"swift2", "nimble", "bulwark", "deadly_eye", "killer_blow",
-			"offhand", "second_wind", "second_wind2"]:
+			"swift2", "nimble", "bulwark", "deadly_eye", "deadly_eye2",
+			"killer_blow", "offhand", "second_wind", "second_wind2",
+			"track_ambush", "crossbow", "fan_of_knives", "thorns_poise",
+			"ballistics", "roundhouse"]:
 		skills.append(load("res://data/skills/%s.tres" % path))
 	skills.append_array(_relics)
 	_skill_tree.load_skills(skills)
@@ -1215,7 +1228,7 @@ func _archer_trap() -> void:
 	if _trap_cooldown > 0.0:
 		return
 	var vines := _level >= CLASS_JUMP_LEVEL
-	_trap_cooldown = VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN
+	_trap_cooldown = (VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))
 	_pose("trap_place")
 	_class_zones.append({"pos": _player.global_position,
 		"left": TRAP_ARMED_TIME,
@@ -1237,9 +1250,9 @@ func _mage_frost_nova() -> void:
 	frost.erupt(_player.global_position)
 	for foe in _foe_candidates(_player):
 		if foe.global_position.distance_to(_player.global_position) < 4.0:
-			foe.set_meta("slow_left", 3.0)
+			foe.set_meta("slow_left", 3.0 + _effect("frost_freeze"))
 			foe.set_meta("slow_amount", 1.0)
-			frost.attach_feet(foe, 3.0)
+			frost.attach_feet(foe, 3.0 + _effect("frost_freeze"))
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
 func _bomber_big_bomb() -> void:
@@ -1269,12 +1282,13 @@ func _bomber_big_bomb() -> void:
 	get_tree().create_timer(5.0).timeout.connect(func() -> void:
 		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
 		if is_instance_valid(fuse_label): fuse_label.queue_free()
-		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 6.0)
+		var bomb_radius := 6.0 * (1.0 + _effect("big_bomb_radius"))
+		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), bomb_radius)
 		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
 		for foe in _foe_candidates(_player):
 			var bomb_dist: float = foe.global_position.distance_to(pos)
-			if bomb_dist < 6.0:
-				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
+			if bomb_dist < bomb_radius:
+				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / bomb_radius), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
 	if _level < CLASS_DASH_LEVEL:
@@ -1355,15 +1369,23 @@ func _class_dash_tech() -> void:
 	if _class_id == "archer":
 		_pose("disengage", 0.5)
 		var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
+		# Scatter volley (auto L5): disengage spread widens and
+		# hits harder, a real volley not a label.
+		var scatter := _effect("scatter_volley") > 0.0
 		for foe in _foe_candidates(_player):
 			var to_foe: Vector3 = foe.global_position - _player.global_position
-			if to_foe.length() < 6.0 and forward.dot(to_foe.normalized()) > 0.2:
-				foe.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
+			if to_foe.length() < (9.0 if scatter else 6.0) and forward.dot(to_foe.normalized()) > 0.2:
+				foe.health_node.take_hit({"damage": 24.0 if scatter else 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
 				foe.set_meta("slow_left", 2.0)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
 		var heal_amt := _max_health * 0.20
 		_heal_player(heal_amt)
+		# Sanctuary Grace (auto L5): the hearth leaves a real
+		# sanctuary zone (heals you, burns foes, kill Grace).
+		if _effect("sanctuary_grace") > 0.0:
+			_class_zones.append({"pos": _player.global_position,
+				"left": 6.0, "radius": 4.5, "kind": "sanctuary"})
 		_player_health.shield_max = maxf(_player_health.shield_max, 50.0)
 		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
@@ -1390,7 +1412,7 @@ func _class_dash_tech() -> void:
 	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-		var blink_distance: float = 8.0 if _class_id == "starfall" else 14.0 * 0.18 * 3.0
+		var blink_distance: float = 8.0 * (1.0 + _effect("blink_distance")) if _class_id == "starfall" else 14.0 * 0.18 * 3.0
 		var dest: Vector3 = from + dir * blink_distance
 		dest.x = clampf(dest.x, -MAP_BOUND, MAP_BOUND)
 		dest.z = clampf(dest.z, -MAP_BOUND, MAP_BOUND)
@@ -1408,7 +1430,7 @@ func _class_dash_tech() -> void:
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
 		if _class_id == "mage":
 			_player_health.invulnerable = true
-			get_tree().create_timer(1.5).timeout.connect(func() -> void: _player_health.invulnerable = false)
+			get_tree().create_timer(1.5 + _effect("blink_phase")).timeout.connect(func() -> void: _player_health.invulnerable = false)
 	elif _class_id == "bomber":
 		_pose("rocket_tuck", 0.6)
 		_player.velocity.y = 9.0
@@ -1432,7 +1454,8 @@ func _zephyr_bleed_dps(weapon: Resource, mult: float) -> float:
 	return float(weapon.damage) * 0.10 * mult
 
 func _zephyr_landing_mult(drop: float) -> float:
-	return 5.0 if drop > 2.2 else 3.0
+	# Landing slam x3 (auto L9) stacks on the base 3x/5x.
+	return (5.0 if drop > 2.2 else 3.0) + _effect("landing_slam_bonus")
 
 func _zephyr_landing_slam(drop: float) -> void:
 	var mult := _zephyr_landing_mult(drop)
@@ -1451,6 +1474,9 @@ func _zephyr_landing_slam(drop: float) -> void:
 	_player.air_jump_used = false
 
 func _zephyr_grapple_stun() -> void:
+	# Grapple slam (auto L5): arrival also slams.
+	if _effect("grapple_slam") > 0.0:
+		_zephyr_landing_slam(0.0)
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 2.5)
 	for foe in _foe_candidates(_player):
 		var foe_d: Vector3 = foe.global_position - _player.global_position
@@ -1471,7 +1497,7 @@ func _shield_bash() -> void:
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
-			foe.set_meta("stun_left", 1.0)
+			foe.set_meta("stun_left", 1.0 + _effect("slam_stun"))
 			if foe.brain: foe.brain.enabled = false
 
 ## Atlas ground stomp pound: heroic leap landing ONLY.
@@ -1487,14 +1513,14 @@ func _shield_slam() -> void:
 		if rival.alive and _is_player_friend(rival) \
 				and rival.global_position.distance_to(
 					_player.global_position) < 7.5:
-			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD)
+			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD + _effect("bulwark_friend_bubble"))
 	for foe in _foe_candidates(_player):
 		if _is_player_friend(foe):
 			continue
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
-			foe.set_meta("stun_left", 1.0)
+			foe.set_meta("stun_left", 1.0 + _effect("slam_stun"))
 			if foe.brain: foe.brain.enabled = false
 
 
@@ -2364,6 +2390,17 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	var rival: Node3D = _rivals[i]
 	var owned: Array = _rival_relics[i]
 	var totals := RelicSynergy.effect_totals(_relics_by_id(), owned)
+	# Rival auto-level parity: same table, same totals, folded
+	# into HP/damage/speed/crit so a level 5 rival is not a
+	# level 1 body with a badge. Plus the +10 HP per level the
+	# tick already granted, kept through act rebuilds here.
+	var arch := _rival_archetype(i)
+	var rlevel := int(rival.get_meta("level", 1))
+	var auto := AutoLevels.totals(arch, rlevel)
+	for key in auto:
+		totals[key] = float(totals.get(key, 0.0)) + float(auto[key])
+	totals["max_health"] = float(totals.get("max_health", 0.0)) \
+		+ 10.0 * float(maxi(rlevel - 1, 0))
 	var frac := 1.0
 	if rival.health_node.max_health > 0.0:
 		frac = clampf(rival.health_node.health
@@ -2377,7 +2414,14 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		+ float(totals.get("damage", 0.0))
 	rival.speed_scale = 1.0 + float(totals.get("move_speed", 0.0))
 	rival.set_meta("relic_move_speed",
-		float(totals.get("move_speed", 0.0)))
+		float(totals.get("move_speed", 0.0))
+		- float(auto.get("move_speed", 0.0)))
+	rival.set_meta("auto_move_speed",
+		float(auto.get("move_speed", 0.0)))
+	if rival.abilities:
+		rival.abilities.crit_chance = float(
+			CritTable.row("rival", arch)["chance"]) \
+			+ float(totals.get("crit_chance", 0.0))
 	var bias := RelicSynergy.brain_bias(owned)
 	rival.brain.dash_bonus = float(bias["dash_bonus"])
 	rival.brain.kite_scale = float(bias["kite_scale"])
@@ -3199,7 +3243,7 @@ func _auto_heal_tick() -> bool:
 	if not _consumable_ready() or _player_health.health <= 0.0:
 		return false
 	var frac: float = _player_health.health / maxf(_max_health, 1.0)
-	var bandage_pct: float = HealRules.BANDAGE_PCT * (1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0))
+	var bandage_pct: float = HealRules.BANDAGE_PCT * (1.0 + _effect("heal_mult") + _effect("bandage_mult") + (0.5 if _class_id == "healer" else 0.0))
 	var meat_pct: float = HealRules.MEAT_PCT * (1.0 + _effect("heal_mult"))
 	var choice := HealRules.auto_heal_choice(frac, _bag.count("bandage"), _bag.count("cooked_meat"), _meat_hot_left > 0.0, bandage_pct, meat_pct)
 	if choice == "bandage":
@@ -3308,7 +3352,7 @@ func _process(delta: float) -> void:
 		_player.velocity.z *= 1.30
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= Time.get_ticks_msec() / 1000.0:
 			set_meta("fire_trail_next", Time.get_ticks_msec() / 1000.0 + 0.15)
-			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2, "kind": "fire"})
+			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "kind": "fire"})
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -3912,6 +3956,7 @@ func _start_run(class_id: String) -> void:
 		_loading_timer_label.visible = true
 		_loading_timer_label.text = "5"
 	_class_id = class_id
+	set_meta("revive_grace_used", false)
 	_artemis_rabbit_stacks = 0
 	_scoreboard.clear()
 	_meta.last_class = class_id
@@ -4055,8 +4100,9 @@ func _toggle_skill_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Skills  Lv%d  auto-boosts reset each run" % _level, "skill")
-	var AutoLevels := load("res://game/auto_levels.gd")
+	_open_panel("Skills  Lv%d  %d point%s to spend" % [_level,
+		_skill_tree.points, "" if _skill_tree.points == 1 else "s"],
+		"skill")
 	for lv in range(2, _level + 1):
 		var bl := Label.new()
 		bl.text = "Lv%d: %s" % [lv, AutoLevels.boost(_class_id, lv)]
@@ -4067,6 +4113,29 @@ func _toggle_skill_panel() -> void:
 		pl.text = "Passive: Born Leather (leather armor inherent)"
 		pl.add_theme_font_size_override("font_size", 20)
 		_panel_box.add_child(pl)
+	# Skill spend (P0): points were earnable but unspendable, the
+	# panel showed auto-boost text only and _unlock_skill had no
+	# UI caller. Every class-allowed tree skill is a real button:
+	# lit only when points, prereqs, and the level gate all pass;
+	# owned reads owned; denied-for-class never renders.
+	var spendable: Array = []
+	for skill in _skill_tree.all_skills():
+		if str(skill.get("pool")) == "tree" \
+				and SkillMatrix.allowed(_class_id, str(skill.id)):
+			spendable.append(skill)
+	spendable.sort_custom(func(a: Resource, b: Resource) -> bool:
+		return _skill_gate(a) < _skill_gate(b))
+	for skill in spendable:
+		var owned: bool = _skill_tree.is_unlocked(str(skill.id))
+		var gate := _skill_gate(skill)
+		var can: bool = not owned and _level >= gate \
+			and _skill_tree.can_unlock(skill)
+		var label := "%s%s  Lv%d  %d pt - %s" % [
+			"✓ " if owned else "", str(skill.title), gate,
+			int(skill.cost), str(skill.description)]
+		var target: Resource = skill
+		_panel_button(label, can, func() -> void:
+			_unlock_skill(target))
 	var rl := Label.new()
 	var owned_relics := _owned_relic_titles()
 	rl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
@@ -4080,13 +4149,18 @@ func _skill_gate(skill: Resource) -> int:
 ## Lit means act: a point banked for a gated skill is not ready.
 func _skill_ready() -> bool:
 	for skill in _skill_tree.available():
-		if _skill_tree.can_unlock(skill) and _level >= _skill_gate(skill):
+		if SkillMatrix.allowed(_class_id, str(skill.id)) \
+				and _skill_tree.can_unlock(skill) \
+				and _level >= _skill_gate(skill):
 			return true
 	return false
 
 func _unlock_skill(skill: Resource) -> void:
 	# The gate lives here, not only on the button: any caller,
-	# present or future, meets the same level rule.
+	# present or future, meets the same level rule. Class spirit
+	# too: a denied skill (Atlas nimble/crit/speed) never spends.
+	if not SkillMatrix.allowed(_class_id, str(skill.id)):
+		return
 	if _level < _skill_gate(skill):
 		return
 	if _skill_tree.unlock(skill):
@@ -4724,7 +4798,11 @@ func _tick_meat_hot(delta: float) -> void:
 	_heal_player(HealRules.meat_tick(_max_health, step, heal_mult))
 
 func _effect(name: String) -> float:
-	var total: float = _skill_tree.effect_total(name)
+	# Auto-level boosts apply here, one modular fold: every
+	# consumer of _effect reads skill tree + relics + the
+	# class auto-boosts earned up to the current level.
+	var total: float = _skill_tree.effect_total(name) \
+		+ AutoLevels.effect(_class_id, _level, name)
 	## Synergy tier bonus on top of the relics' own effects, which
 	## the tree already counted. Same tags rivals build with.
 	var owned: Array = []
@@ -4891,7 +4969,7 @@ func _recompute_stats(full_heal: bool) -> void:
 		str(_equipped.title) if _equipped != null else "")
 	_abilities.crit_chance = float(crit["chance"]) + _effect("crit_chance")
 	_abilities.crit_mult = float(crit["mult"]) + _effect("crit_mult")
-	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + (1.0 if _class_id == "climber" else 1.5 if _class_id == "phantom" else 0.0)
+	_abilities.back_attack_bonus = maxf(_effect("ambush") - 1.0, 0.0) + _effect("deadeye_back") + (1.0 if _class_id == "climber" else 1.5 if _class_id == "phantom" else 0.0)
 	_abilities.projectile_speed_scale = (1.5 if _class_id in ["mage", "archer", "starfall"] else 1.0) * (1.0 + _effect("projectile_speed"))
 	_player_attacker.secondary_damage_scale = 1.0 + _effect("secondary_damage")
 	_abilities.dash_chance = _effect("dash_chance")
@@ -4900,7 +4978,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.ambush = _effect("ambush") > 0.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
 	_apply_armor_stats()
-	_player_health.dodge_chance = 0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0
+	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.60)
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	_player_health.back_immune = _class_id == "shield"
 	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
@@ -4911,8 +4989,9 @@ func _recompute_stats(full_heal: bool) -> void:
 		for rival in _rivals:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
 			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
-				rival.health_node.shield_max = maxf(rival.health_node.shield_max, 20.0)
-				rival.health_node.shield = maxf(rival.health_node.shield, 20.0) # friendly_bubble
+				var friend_bubble := 20.0 + _effect("bulwark_friend_bubble")
+				rival.health_node.shield_max = maxf(rival.health_node.shield_max, friend_bubble)
+				rival.health_node.shield = maxf(rival.health_node.shield, friend_bubble) # friendly_bubble
 				if rival.get_node_or_null("bubble_visual") == null:
 					var bubble := MeshInstance3D.new()
 					bubble.name = "bubble_visual"
@@ -5217,7 +5296,57 @@ func _monk_uppercut() -> void:
 	if float(get_meta("monk_stomp_cooldown", 0.0)) > 0.0:
 		return
 	set_meta("monk_stomp_cooldown", MONK_FOF_CD)
-	_monk_aoe(MONK_FOF_RADIUS, 40.0, "FISTS OF FURY")
+	_monk_aoe(MONK_FOF_RADIUS * (1.0 + 0.5 * _effect("stomp_shockwave")), 40.0 * (1.0 + _effect("fists_of_fury")), "FISTS OF FURY")
+
+## Clamp one FSK flight step: map bound, terrain-height cap,
+## structure obstacles. Returns {pos, blocked}: blocked means
+## map edge or obstacle stopped the flight, land there.
+func _clamp_monk_kick_flight(from: Vector3, to: Vector3) -> Dictionary:
+	var pos := to
+	var blocked := false
+	var clamped_x := clampf(pos.x, -MAP_BOUND, MAP_BOUND)
+	var clamped_z := clampf(pos.z, -MAP_BOUND, MAP_BOUND)
+	if clamped_x != pos.x or clamped_z != pos.z:
+		blocked = true
+	pos.x = clamped_x
+	pos.z = clamped_z
+	# Obstacles: swept segment vs structure anchor circles, so a
+	# 21 m/s kick cannot tunnel a hut between physics steps.
+	# Starting inside a circle (kick launched beside a structure)
+	# does not trap him: only entering from outside blocks.
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(pos.x, pos.z)
+	for anchor in _structure_anchors:
+		var c: Vector2 = anchor
+		if a.distance_to(c) <= MONK_KICK_OBSTACLE_RADIUS:
+			continue
+		var ab := b - a
+		var len2 := ab.length_squared()
+		var t := 0.0 if len2 <= 0.0001 else clampf(
+			(c - a).dot(ab) / len2, 0.0, 1.0)
+		if (a + ab * t).distance_to(c) <= MONK_KICK_OBSTACLE_RADIUS \
+				and b.distance_to(c) <= MONK_KICK_OBSTACLE_RADIUS:
+			# Stop at the exact segment-circle entry point.
+			var rel := a - c
+			var qa := len2
+			var qb := 2.0 * rel.dot(ab)
+			var qc := rel.length_squared() \
+				- MONK_KICK_OBSTACLE_RADIUS * MONK_KICK_OBSTACLE_RADIUS
+			var disc := maxf(qb * qb - 4.0 * qa * qc, 0.0)
+			var entry_t := clampf((-qb - sqrt(disc)) / (2.0 * qa),
+				0.0, 1.0) if qa > 0.0001 else 0.0
+			var edge := a + ab * entry_t
+			pos.x = edge.x
+			pos.z = edge.y
+			blocked = true
+			break
+	# Height: low flight over terrain, follows map height down
+	# slopes and up them, never sky-launched, never sunk.
+	if _terrain:
+		var ground: float = _terrain.height_at(pos.x, pos.z)
+		pos.y = clampf(pos.y, ground + 0.1,
+			ground + MONK_KICK_MAX_HEIGHT)
+	return {"pos": pos, "blocked": blocked}
 
 func _tick_monk_landing(delta: float) -> void:
 	if _class_id != "monk" or not _started or _run_over:
@@ -5229,12 +5358,17 @@ func _tick_monk_landing(delta: float) -> void:
 		# fast dash cannot tunnel past an enemy unslowed.
 		var from: Vector3 = get_meta("monk_kick_from",
 			_player.global_position)
+		var flight := _clamp_monk_kick_flight(from,
+			_player.global_position)
+		_player.global_position = flight["pos"]
+		if _player.velocity.y > 0.0:
+			_player.velocity.y = 0.0
 		_monk_kick_corridor(from, _player.global_position)
 		set_meta("monk_kick_from", _player.global_position)
-		pending -= delta
+		pending = 0.0 if bool(flight["blocked"]) else pending - delta
 		set_meta("monk_dash_landing", pending)
 		if pending <= 0.0:
-			_monk_aoe(MONK_KICK_RADIUS, 20.0, "ROUNDHOUSE", true)
+			_monk_aoe(MONK_KICK_RADIUS, 20.0 * (1.0 + _effect("roundhouse")), "ROUNDHOUSE", true)
 	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
 	var airborne := not _player.is_on_floor()
 	set_meta("monk_was_airborne", airborne)
@@ -5413,7 +5547,8 @@ func _try_attack() -> void:
 	# top when stealthed. Flags ride the swing to contact frame.
 	var lilith_opener: bool = _class_id == "phantom" and (_phantom_veil > 0.0 or float(get_meta("stab_boost_until", 0.0)) > Time.get_ticks_msec() / 1000.0)
 	if _class_id == "phantom" and _phantom_veil > 0.0:
-		class_damage += 1.0
+		# Veil strike x2 (auto L5) stacks on the stealth double.
+		class_damage += 1.0 + _effect("veil_strike")
 	if lilith_opener:
 		_player_attacker.next_hit_flags = {"force_back": true, "force_crit": true}
 	if _in_class_zone("starlight", _player.global_position):
@@ -5732,10 +5867,13 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 			row["taken"] = float(row["taken"]) + amount
 			_record_rival_damage(from, amount, true)
 	elif from == _player:
-		_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
+		# Scoreboard player damage is rivals only (Micheal):
+		# creature damage never inflates the board total.
+		# Lifetime class damage still counts everything.
 		ClassStats.record(_meta.class_stats, _class_id,
 			"damage", amount)
 		if body in _rivals:
+			_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
 			var row := _score_rival_row(body)
 			row["dealt"] = float(row["dealt"]) + amount
 			_record_rival_damage(body, amount, false)
@@ -5849,9 +5987,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			body.attacker.attack(r_to)
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
 		# Fan of bats lifesteal is double her normal rates.
-		var rate := FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
+		var rate := (FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
 			else FAN_BATS_LIFESTEAL if bool(hit.get("fan_bats", false)) \
-			else 0.30 if str(body.get("kind")) == "bat" else 0.15
+			else 0.30 if str(body.get("kind")) == "bat" else 0.15) \
+			+ _effect("lifesteal_bonus")
 		_heal_player(amount * rate)
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
 		_heal_player(minf(amount * 0.10 * float(_relic_behavior()["stat_mult"]), 3.0 * float(_relic_behavior()["heal_cap_mult"])))
@@ -5921,11 +6060,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
+	# Death boom x2 (auto L10) is the player's boom only.
+	var boom_damage := 25.0 * (1.0 + (_effect("death_boom") if source == _player else 0.0))
 	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
 	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
 	for foe in _foe_candidates(source):
 		if foe != source and foe.global_position.distance_to(pos) < 3.5:
-			foe.health_node.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
+			foe.health_node.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
 		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 
@@ -6669,8 +6810,23 @@ func _tick_rivals(delta: float) -> void:
 			while rlevel < 10 and rxp >= NPC_XP_PER_LEVEL * rlevel:
 				rxp -= NPC_XP_PER_LEVEL * rlevel
 				rlevel += 1
-				rival.max_health += 10.0
+				# Auto-boost delta lands with the level, same
+				# table as the player (HP/damage/speed/crit).
+				var rarch := _rival_archetype(_rivals.find(rival))
+				var delta_fx := AutoLevels.effects_at(rarch, rlevel)
+				var hp_gain := 10.0 + float(delta_fx.get("max_health", 0.0))
+				rival.max_health += hp_gain
 				rival.health_node.max_health = rival.max_health
+				rival.health_node.health = minf(rival.max_health,
+					rival.health_node.health + hp_gain)
+				if rival.attacker:
+					rival.attacker.damage_scale += float(
+						delta_fx.get("damage", 0.0))
+				rival.set_meta("auto_move_speed",
+					AutoLevels.effect(rarch, rlevel, "move_speed"))
+				if rival.abilities:
+					rival.abilities.crit_chance += float(
+						delta_fx.get("crit_chance", 0.0))
 			rival.set_meta("xp", rxp)
 			rival.set_meta("level", mini(rlevel, 10))
 			_apply_rival_mobility(rival, _rival_archetype(_rivals.find(rival)), mini(rlevel, 10))
@@ -6757,6 +6913,12 @@ func _tick_rivals(delta: float) -> void:
 		elif arch == "shield":
 			rival.speed_scale = 0.90
 			rival.brain.kite_scale = 0.8
+		else:
+			rival.speed_scale = 1.0
+		# Auto-level speed folds on every class, archer included
+		# (its branch already folded relic speed; auto is apart).
+		rival.speed_scale *= 1.0 + float(
+			rival.get_meta("auto_move_speed", 0.0))
 		if bool(rival.get_meta("stealthed", false)):
 			var stealth_left := float(rival.get_meta("stealth_left", 0.0)) - delta
 			rival.set_meta("stealth_left", stealth_left)
@@ -6921,10 +7083,15 @@ func _collect_xp(amount: int) -> void:
 		_xp -= PLAYER_XP_PER_LEVEL * _level
 		_level += 1
 		_skill_tree.add_points(1)
+		# Auto-boost applies now, not as panel text: recompute
+		# folds the new level's totals (HP/damage/speed/crit)
+		# before the full heal lands on the grown bar.
+		_recompute_stats(false)
 		_apply_mobility()
 		_player_health.health = _max_health
 		_health = _max_health
-		_show_toast("Level %d. Full HP, skill point earned." % _level)
+		_show_toast("Level %d: %s. Full HP, skill point earned." % [
+			_level, AutoLevels.boost(_class_id, _level)])
 		var lb2 := LevelupBurst.new()
 		add_child(lb2)
 		lb2.trigger(_level)
@@ -7112,7 +7279,7 @@ func _tick_orbitals(delta: float) -> void:
 			_orbitals.append(blade)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
-	if _class_id == "climber" and _skill_tree.is_unlocked("fan_of_knives") and _started and not _run_over:
+	if _class_id == "climber" and (_skill_tree.is_unlocked("fan_of_knives") or _effect("fan_of_knives") > 0.0) and _started and not _run_over:
 		var fan: float = float(_player.get_meta("fan_left", 30.0)) - delta
 		if fan <= 0.0:
 			_player.set_meta("fan_left", 30.0)
@@ -7415,6 +7582,20 @@ var _player_dying := false
 ## Player death fall: body falls for 0.6s before the summary panel.
 ## Input/physics stop now; the panel waits for the fall.
 func _on_player_died() -> void:
+	# Revive Grace (auto L10, interpretation flagged): once per
+	# run, death becomes a 50% revive instead of run over.
+	if _effect("revive_grace") > 0.0 \
+			and not bool(get_meta("revive_grace_used", false)) \
+			and not _run_over:
+		set_meta("revive_grace_used", true)
+		_player_health.health = _max_health * 0.5
+		_health = _player_health.health
+		_ring(_player.global_position + Vector3(0, 0.4, 0),
+			Color(0.4, 1.0, 0.55), 4.5)
+		_burst(_player.global_position + Vector3(0, 1.0, 0),
+			Color(0.4, 1.0, 0.55), 64, 7.0)
+		_show_toast("Revive Grace.")
+		return
 	if _class_id == "bomber":
 		_bomber_death_boom(_player.global_position, _player)
 	if _touch: _touch.release_all()
@@ -7830,8 +8011,10 @@ func _reset_run(new_seed: bool) -> void:
 	add_child(_skill_tree)
 	var skills: Array = []
 	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
-			"swift2", "nimble", "bulwark", "deadly_eye", "killer_blow",
-			"offhand", "second_wind", "second_wind2"]:
+			"swift2", "nimble", "bulwark", "deadly_eye", "deadly_eye2",
+			"killer_blow", "offhand", "second_wind", "second_wind2",
+			"track_ambush", "crossbow", "fan_of_knives", "thorns_poise",
+			"ballistics", "roundhouse"]:
 		skills.append(load("res://data/skills/%s.tres" % path))
 	skills.append_array(_relics)
 	_skill_tree.load_skills(skills)
