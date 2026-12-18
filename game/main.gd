@@ -1114,14 +1114,19 @@ func _build_loading_overlay(layer: CanvasLayer) -> void:
 		_loading_overlay.add_child(art)
 	_loading_timer_label = Label.new()
 	_loading_timer_label.name = "LoadingTimer"
-	_loading_timer_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	# Dead center, 50% larger (64 -> 96): bottom-center buried
+	# the gold number in the title-art logo where it vanished.
+	_loading_timer_label.set_anchors_preset(Control.PRESET_CENTER)
 	_loading_timer_label.offset_left = -220
 	_loading_timer_label.offset_right = 220
-	_loading_timer_label.offset_top = -150
-	_loading_timer_label.offset_bottom = -70
+	_loading_timer_label.offset_top = -60
+	_loading_timer_label.offset_bottom = 60
 	_loading_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_timer_label.add_theme_font_size_override("font_size", 64)
+	_loading_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_loading_timer_label.add_theme_font_size_override("font_size", 96)
 	_loading_timer_label.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	_loading_timer_label.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+	_loading_timer_label.add_theme_constant_override("outline_size", 12)
 	_loading_timer_label.add_theme_color_override("font_shadow_color", Color(0,0,0,0.9))
 	_loading_timer_label.add_theme_constant_override("shadow_offset_x", 3)
 	_loading_timer_label.add_theme_constant_override("shadow_offset_y", 3)

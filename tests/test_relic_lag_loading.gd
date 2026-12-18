@@ -12,6 +12,8 @@ func _init() -> void:
 	main._meta.drafted_relics = []
 	main._start_run("shield")
 	check("loading timer on artwork", main._loading_timer_label != null and main._loading_timer_label.text == "5" and main._loading_overlay.visible)
+	var timer_label: Label = main._loading_timer_label
+	check("loading timer 96px dead center", timer_label.get_theme_font_size("font_size") == 96 and timer_label.anchor_left == 0.5 and timer_label.anchor_right == 0.5 and timer_label.anchor_top == 0.5 and timer_label.anchor_bottom == 0.5 and timer_label.offset_left == -timer_label.offset_right and timer_label.offset_top == -timer_label.offset_bottom and timer_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and timer_label.vertical_alignment == VERTICAL_ALIGNMENT_CENTER, [timer_label.get_theme_font_size("font_size"), timer_label.anchor_left, timer_label.anchor_top, timer_label.offset_left, timer_label.offset_top])
 	for i in 45: main._tick_act_transition(0.04)
 	check("loading timer counts down", main._loading_timer_label.text in ["4", "3"], main._loading_timer_label.text)
 	check("reveal pin held loading", not main._revealed and main._max_health == 100.0)
