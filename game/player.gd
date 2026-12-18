@@ -48,6 +48,9 @@ const CLASS_COLORS := {"shield": Color(0.85, 0.65, 0.3),
 ## animator rig. Main calls this once at run start.
 func set_class(id: String) -> void:
 	class_id = id
+	var bubble_node = get_node_or_null("ShieldBubble")
+	if bubble_node:
+		bubble_node.visible = id != "shield"
 	if _visual == null:
 		return
 	for child in _visual.get_children():
