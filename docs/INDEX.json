@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 37064,
-   "bytes": 999609
+   "lines": 37054,
+   "bytes": 998955
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 37064,
-   "bytes": 999609
+   "lines": 37054,
+   "bytes": 998955
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 37064,
-   "bytes": 999609
+   "lines": 37054,
+   "bytes": 998955
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -378,28 +378,28 @@
   {
    "path": "game/actor_skin.gd",
    "kind": "gd",
-   "lines": 118,
-   "bytes": 4561,
+   "lines": 126,
+   "bytes": 4975,
    "functions": [
     {
      "name": "proportioned",
-     "line": 42,
+     "line": 50,
      "args": "data: Dictionary"
     },
     {
      "name": "preset_for",
-     "line": 52,
+     "line": 60,
      "args": "archetype: String"
     },
     {
      "name": "_bound_render_cost",
-     "line": 90,
+     "line": 98,
      "args": "body: Node3D",
      "doc": "Shadow off everywhere on the actor; detail culling by part size so a converged center does not draw every rivet at 40 m. Big silhouette parts keep the full actor range."
     },
     {
      "name": "mesh_count",
-     "line": 110,
+     "line": 118,
      "args": "body: Node"
     }
    ],
@@ -419,7 +419,7 @@
     "res://addons/character_creator/character_creator.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Creator proportions run tall and chunky; 0.85 puts heads near the old skin height and HP bars clear of signature props. Feet stay at body ground: visual origin is +0.85. Proportions (Micheal, 2026-12-18, corrected same day): every actor, player and rivals in matches and the farm body alike, keeps the original character size with a bit more body, shoulders, and hips, and shorter legs. Creator \"height\" is a uniform root scale, so touching it shrinks the whole person; it stays untouched here. Leg length has its own fac"
+   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Actors stand at creator-native scale, sized to the farm they live on (Micheal, 2026-12-18: \"the scaling is still minime... scale me to the door and mailbox and plot\"). At 0.85 the farm body topped out at 1.61 m against a mailbox top at 1.43 m, a 1.0 m fence, a 1.4 m plot bed, and a 2.2 m wide hut door under a 3.4-3.8 m wall: a mini-me among props. At 1.0 the farm body stands ~1.90 m, mailbox top at the shoulder, fence at the hip, plot bed at the knee, door a door. Rival HP bars at 2.15 m stay clear of heads. Feet st"
   },
   {
    "path": "game/ad_rewards.gd",
@@ -21926,27 +21926,34 @@
   {
    "path": "tests/actor_proportions_shot.gd",
    "kind": "gd",
-   "lines": 70,
-   "bytes": 2480,
+   "lines": 116,
+   "bytes": 4173,
    "functions": [
     {
+     "name": "_label",
+     "line": 27,
+     "args": "parent: Node3D, text: String, at: Vector3"
+    },
+    {
      "name": "_init",
-     "line": 11,
+     "line": 45,
      "args": ""
     }
    ],
    "signals": [],
    "consts": [
     "ActorSkin",
-    "Vessel"
+    "Vessel",
+    "FarmVisuals"
    ],
    "exports": [],
    "refs": [
     "res://game/actor_skin.gd",
+    "res://game/farm_visuals.gd",
     "res://game/vessel.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Direct reference: farm PC, the same person wearing a match mantle, and a rival, all through the one ActorSkin seam. Original character size, broader body, shoulders, and hips, shorter legs, same across board. xvfb-run godot --resolution 1280x720 \\ -s tests/actor_proportions_shot.gd"
+   "doc": "Scale reference (Micheal, 2026-12-18): actors sized to the door, mailbox, and plot. Left: farm PC beside the mailbox at true farm dimensions (post 1.0 m, box top 1.43 m). Center: match mantle in the hut door gap (2.2 m wide, wall 3.6 m). Right: rival beside the 1.4 m plot bed and 1.0 m fence. All bodies through the one ActorSkin seam at creator scale. xvfb-run godot --resolution 1280x720 \\ -s tests/actor_proportions_shot.gd"
   },
   {
    "path": "tests/actor_skins_shot.gd",
@@ -23415,17 +23422,22 @@
   {
    "path": "tests/test_actor_proportions.gd",
    "kind": "gd",
-   "lines": 97,
-   "bytes": 3772,
+   "lines": 138,
+   "bytes": 5272,
    "functions": [
     {
      "name": "check",
-     "line": 16,
+     "line": 21,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
+     "name": "_aabb",
+     "line": 27,
+     "args": "node: Node"
+    },
+    {
      "name": "_init",
-     "line": 22,
+     "line": 43,
      "args": ""
     }
    ],
@@ -23442,7 +23454,7 @@
     "res://game/vessel.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Micheal 2026-12-18, corrected same day: all actors (player and rivals in matches, farm body same across the board) keep the original character size, gain a bit more body, shoulders, and hips, and get shorter legs. Creator \"height\" is a uniform root scale and must stay untouched; shrinking it shrank everybody. Run: godot --headless -s tests/test_actor_proportions.gd"
+   "doc": "Micheal 2026-12-18, corrected same day: all actors (player and rivals in matches, farm body same across the board) keep the original character size, gain a bit more body, shoulders, and hips, and get shorter legs. Creator \"height\" is a uniform root scale and must stay untouched; shrinking it shrank everybody. Scale law (same day, later): actors stand at creator scale 1.0, sized to the farm props: mailbox top 1.43 m at the shoulder, 1.0 m fence at the hip, 1.4 m plot bed at the knee, 2.2 m hut door a door. At 0.85 the farm body was 1.61 m, a mini-me. Run: godot --headless -s tests/test_actor_proportions.gd"
   },
   {
    "path": "tests/test_actor_skins.gd",
@@ -34081,8 +34093,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1833,
-   "bytes": 81343,
+   "lines": 1842,
+   "bytes": 81668,
    "functions": [
     {
      "name": "check",
@@ -34096,148 +34108,153 @@
     },
     {
      "name": "_test_run_config",
-     "line": 63,
+     "line": 64,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 87,
+     "line": 88,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 100,
+     "line": 101,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 113,
+     "line": 114,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 130,
+     "line": 131,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 144,
+     "line": 145,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 390,
+     "line": 391,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 487,
+     "line": 488,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 494,
+     "line": 495,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 514,
+     "line": 515,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 640,
+     "line": 641,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 649,
+     "line": 650,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 677,
+     "line": 678,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1236,
+     "line": 1237,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1273,
+     "line": 1274,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1353,
+     "line": 1354,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1417,
+     "line": 1418,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1463,
+     "line": 1464,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1486,
+     "line": 1487,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1523,
+     "line": 1524,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1565,
+     "line": 1566,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1576,
+     "line": 1577,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1585,
+     "line": 1586,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1654,
+     "line": 1655,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1692,
+     "line": 1693,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1728,
+     "line": 1729,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1755,
+     "line": 1756,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1786,
+     "line": 1787,
+     "args": ""
+    },
+    {
+     "name": "_test_actor_scale",
+     "line": 1804,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1803,
+     "line": 1812,
      "args": ""
     }
    ],
@@ -34283,6 +34300,7 @@
     "res://data/weapons/axe.tres",
     "res://data/weapons/bow.tres",
     "res://data/weapons/dagger.tres",
+    "res://game/actor_skin.gd",
     "res://game/class_weapons.gd",
     "res://game/farm_rules.gd",
     "res://game/farm_visuals.gd",

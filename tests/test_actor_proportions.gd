@@ -5,6 +5,11 @@ extends SceneTree
 ## bit more body, shoulders, and hips, and get shorter
 ## legs. Creator "height" is a uniform root scale and
 ## must stay untouched; shrinking it shrank everybody.
+## Scale law (same day, later): actors stand at creator
+## scale 1.0, sized to the farm props: mailbox top
+## 1.43 m at the shoulder, 1.0 m fence at the hip,
+## 1.4 m plot bed at the knee, 2.2 m hut door a door.
+## At 0.85 the farm body was 1.61 m, a mini-me.
 ## Run: godot --headless -s tests/test_actor_proportions.gd
 
 const ActorSkin := preload("res://game/actor_skin.gd")
@@ -19,7 +24,26 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 	if not ok:
 		failures += 1
 
+func _aabb(node: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array = [node]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D \
+				and (n as MeshInstance3D).mesh:
+			var mi := n as MeshInstance3D
+			var box: AABB = mi.global_transform \
+				* mi.mesh.get_aabb()
+			out = box if first else out.merge(box)
+			first = false
+		stack.append_array(n.get_children())
+	return out
+
 func _init() -> void:
+	await process_frame
+	check("actors at creator scale, no mini-me shrink",
+		is_equal_approx(ActorSkin.ACTOR_SCALE, 1.0))
 	check("factors shorter legs broader body",
 		ActorSkin.LEG_FACTOR < 1.0
 		and ActorSkin.BUILD_FACTOR > 1.0
@@ -93,5 +117,22 @@ func _init() -> void:
 		is_equal_approx(body.position.y, -ActorSkin.VISUAL_LIFT)
 		and is_equal_approx(
 			visual.position.y + body.position.y, 0.0))
+	# Sized to the farm: the farm body stands ~1.9 m, so
+	# the mailbox top (1.43 m) lands at the shoulder, the
+	# fence top (1.0 m) at the hip, and the head clears
+	# both with room under the 2.15 m rival HP bar.
+	var farm_visual := Node3D.new()
+	farm_visual.position.y = 0.85
+	root.add_child(farm_visual)
+	var farm_body := ActorSkin.apply_data(farm_visual,
+		Vessel.farm_data({}), "medium")
+	await process_frame
+	var farm_box := _aabb(farm_body)
+	check("farm body sized to door mailbox plot",
+		farm_box.end.y > 1.80 and farm_box.end.y < 2.05
+		and farm_box.end.y - 1.425 > 0.35
+		and farm_box.position.y > -0.08
+		and farm_box.position.y < 0.02,
+		[farm_box.end.y, farm_box.position.y])
 	print("FAILURES ", failures)
 	quit(1 if failures else 0)

@@ -21,10 +21,18 @@ const PRESET_FOR := {
 	"bomber": "vulcan", "mage": "merlin", "healer": "vesta",
 	"phantom": "lilith", "monk": "wukong", "starfall": "hyperion",
 }
-## Creator proportions run tall and chunky; 0.85 puts heads
-## near the old skin height and HP bars clear of signature
-## props. Feet stay at body ground: visual origin is +0.85.
-const ACTOR_SCALE := 0.85
+## Actors stand at creator-native scale, sized to the
+## farm they live on (Micheal, 2026-12-18: "the scaling
+## is still minime... scale me to the door and mailbox
+## and plot"). At 0.85 the farm body topped out at
+## 1.61 m against a mailbox top at 1.43 m, a 1.0 m
+## fence, a 1.4 m plot bed, and a 2.2 m wide hut door
+## under a 3.4-3.8 m wall: a mini-me among props. At
+## 1.0 the farm body stands ~1.90 m, mailbox top at the
+## shoulder, fence at the hip, plot bed at the knee,
+## door a door. Rival HP bars at 2.15 m stay clear of
+## heads. Feet stay at body ground: visual origin +0.85.
+const ACTOR_SCALE := 1.0
 const VISUAL_LIFT := 0.85
 ## Proportions (Micheal, 2026-12-18, corrected same day):
 ## every actor, player and rivals in matches and the farm

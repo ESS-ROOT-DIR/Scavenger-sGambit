@@ -51,6 +51,7 @@ func _init() -> void:
 	_test_atlas_sword_slow()
 	_test_bubble_overlay()
 	_test_creator_looks()
+	_test_actor_scale()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1799,6 +1800,14 @@ func _test_bubble_overlay() -> void:
 	check("bubble over-max clamps full",
 		h.bubble_total() == 225.0 and h.bubble_frac() == 1.0)
 	h.free()
+
+func _test_actor_scale() -> void:
+	# Scale law: actors at creator scale 1.0, sized to
+	# door/mailbox/plot, never the 0.85 mini-me shrink.
+	var skin = load("res://game/actor_skin.gd")
+	check("actor scale creator native, no mini-me",
+		is_equal_approx(skin.ACTOR_SCALE, 1.0)
+		and skin.LEG_FACTOR < 1.0)
 
 func _test_creator_looks() -> void:
 	# Creator law: slider rebuilds leave one body (no
