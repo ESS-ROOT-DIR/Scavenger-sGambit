@@ -11,6 +11,7 @@ const Fishing := preload("res://game/fishing.gd")
 const AdRewards := preload("res://game/ad_rewards.gd")
 const Foods := preload("res://game/foods.gd")
 const CartScores := preload("res://game/cartridge_scores.gd")
+const ClassStats := preload("res://game/class_stats.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const PrestigeGate := preload("res://game/prestige_gate.gd")
 const Prestige := preload("res://game/prestige.gd")
@@ -190,6 +191,7 @@ var has_cook_set := false ## friend gift: epic frying pan / cook set
 var fish_affixes: Array = [] ## rolled Diablo affix labels per fish
 var owned_cartridges: Array = []
 var cartridge_scores: Dictionary = CartScores.new_state()
+var class_stats: Dictionary = {} ## lifetime per class
 func water_can_capacity() -> int:
 	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
 
@@ -422,6 +424,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	fish_affixes = parsed.get("fish_affixes", []) if parsed.get("fish_affixes", []) is Array else []
 	owned_cartridges = parsed.get("owned_cartridges", []) if parsed.get("owned_cartridges", []) is Array else []
 	cartridge_scores = CartScores.clean(parsed.get("cartridge_scores", {}))
+	class_stats = ClassStats.clean(parsed.get("class_stats", {}))
 	water_can = clampi(int(parsed.get("water_can", 0)), 0, water_can_capacity())
 	embers = maxi(int(parsed.get("embers", 0)), 0)
 	fertilizer = maxi(int(parsed.get("fertilizer", 0)), 0)
@@ -494,6 +497,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	classes_won = []
 	owned_cartridges = []
 	cartridge_scores = {}
+	class_stats = {}
 	embers = 0
 	fertilizer = 0
 	mail = []
@@ -667,7 +671,7 @@ func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)

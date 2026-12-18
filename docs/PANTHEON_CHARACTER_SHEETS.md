@@ -336,23 +336,31 @@ phantom, monk, starfall.
 - Unlock: 800 shards after beating Nightmare.
 - Stats: 100 HP (no adjustment), speed x1.0, crit 15% x2.25.
 - Fists: damage scale x3 total (1 + 2.0 bonus) when best weapon is
-  Fists, so 9 dmg per 0.30s before variance/crit. Fists are tool
-  and weapon: farm swing 0.35s, farm damage scale 30 (one-shots
-  regular nodes), fist hits set monk_slow (unread). Gloves/knuckles
-  lose the x3 fist bonus, so leather gloves (5 dmg) are weaker
-  than bare fists (9) as coded; iron knuckles 8, mithril 12.
-- Dash: roundhouse, 1.0s cd, dash speed x1.5, dash time x2,
-  20 dmg blunt radius 2.5m at dash start and again 0.45s later
-  on landing tick.
-- Jump: 2 air jumps, plus uppercut AoE on jump press: 40 dmg,
-  radius 1.8m, 1.0s cooldown, spin visual. Jump still happens.
+  Fists, so 9 dmg before variance/crit. Swings at 0.15s in any
+  fist-line weapon (Micheal 2026-12-18). Always retaliates in
+  melee range, any facing, even mid swing-cooldown. Melee damage
+  slows movement and attack speed 30% for 2s, stacking with the
+  serpent kick slow. Fists are tool and weapon: farm swing
+  0.35s, farm damage scale 30 (one-shots regular nodes).
+  Gloves/knuckles lose the x3 fist bonus; iron knuckles 8,
+  mithril 12.
+- Dash: flying serpent kick, 2.0s cd, dash speed x1.5, dash
+  time x2, 20 dmg blunt radius 5.0m (doubled) at launch and
+  again 0.45s later on landing; fly-through corridor as wide
+  as the AoE diameter. Everyone it starts on, passes through,
+  or lands on moves at half speed for 2s. Dash icon is the
+  serpent kick medallion, distinct from jump.
+- Jump: 2 air jumps, plus Fists of Fury uppercut AoE on jump
+  press: 40 dmg, radius 3.6m (doubled), 2.0s cooldown, spin
+  visual. Jump still happens. Jump icon is the flaming
+  uppercut medallion, distinct from dash.
 - Born leather: armor_id leather_armor, armor_step 2 (no armor
   crafting), hotbar slot 4 shows it, passive listed in skills
   panel. But health.armor is never set to leather value 2;
   _recompute_stats leaves it at base 1. Inherent armor is display
   only as coded. ARMOR_LINES still lists monk cloth to leather.
 - Weapons (melee slash template, 1.8m, 35 deg, kb 1, back x4,
-  0.30s):
+  0.15s):
   - Leather Gloves: 2 hide. 5 dmg.
   - Iron Knuckles: 2 iron + 1 hide. 8 dmg.
   - Mithril Knuckles: 1 mithril + 1 iron. 12 dmg.

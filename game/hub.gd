@@ -10,6 +10,8 @@ const Prestige := preload("res://game/prestige.gd")
 const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
+const RivalRoster := preload("res://game/rival_roster.gd")
+const ClassStats := preload("res://game/class_stats.gd")
 const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
 
@@ -30,6 +32,7 @@ var _gem_ad_buttons := {}
 ## Every ad option on the Gem Store Rewards page, in order.
 const GEM_REWARD_PLACEMENTS := ["gemstore_gold", "gemstore_gems",
 	"gemstore_boost", "gemstore_fishing", "gemstore_meals"]
+var _classes_panel: PanelContainer
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
@@ -220,10 +223,22 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	season_row.add_child(featured)
 
 func _build_buttons() -> void:
-	# Buttons justified to the bottom-left, small enough to sit
-	# between the left edge and the Scavenger's Gambit logo baked
-	# into the title art. Anchored bottom so they stay justified
-	# at any aspect.
+	# Primary home boxes top-right (Micheal screenshot
+	# 2026-12-18): Play / Farm / Classes, all exactly the
+	# same box size and height. Secondary actions stay
+	# bottom-left, clear of the logo.
+	var primary_box := VBoxContainer.new()
+	primary_box.name = "HubPrimaryButtons"
+	primary_box.anchor_left = 1.0
+	primary_box.anchor_top = 0.0
+	primary_box.anchor_right = 1.0
+	primary_box.anchor_bottom = 0.0
+	primary_box.offset_left = -250
+	primary_box.offset_top = 20
+	primary_box.offset_right = 0
+	primary_box.offset_bottom = 200
+	primary_box.add_theme_constant_override("separation", 6)
+	add_child(primary_box)
 	var box := VBoxContainer.new()
 	box.name = "HubButtons"
 	box.anchor_left = 0.0
@@ -231,13 +246,13 @@ func _build_buttons() -> void:
 	box.anchor_right = 0.0
 	box.anchor_bottom = 1.0
 	box.offset_left = 0
-	box.offset_top = -254
+	box.offset_top = -158
 	box.offset_right = 250
 	box.offset_bottom = -20
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
-	for label in ["Play Matches", "Homestead Farm", "Gem Store",
-			"Your Scavenger", "Back to Main Menu"]:
+	for label in ["Play", "Farm", "Classes",
+			"Gem Store", "Your Scavenger", "Back to Main Menu"]:
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()
@@ -248,21 +263,156 @@ func _build_buttons() -> void:
 		st.content_margin_left = 18
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_stylebox_override("normal", st)
-		b.add_theme_font_size_override("font_size", 20)
-		b.custom_minimum_size = Vector2(250, 42)
+		var primary: bool = label in ["Play", "Farm", "Classes"]
+		b.add_theme_font_size_override("font_size",
+			22 if primary else 20)
+		b.custom_minimum_size = Vector2(250, 56 if primary else 42)
+		if primary:
+			st.border_color = GOLD
+			st.bg_color = Color(0.10, 0.05, 0.20, 0.90)
 		b.pressed.connect(func() -> void:
-			if label == "Homestead Farm":
+			if label == "Farm":
 				get_tree().change_scene_to_file("res://game/farm.tscn")
-			elif label == "Play Matches":
+			elif label == "Play":
 				get_tree().change_scene_to_file("res://game/matches.tscn")
+			elif label == "Classes":
+				_toggle_classes()
 			elif label == "Gem Store":
 				_toggle_gem_store()
 			elif label == "Your Scavenger":
 				_open_vessel_creator()
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
-		box.add_child(b)
+		(primary_box if primary else box).add_child(b)
 
+
+## Classes (Micheal 2026-12-18): lifetime stats per class,
+## damage / healing / kills / deaths, relic equipped (the
+## prestige kept relic for that character). Sexy cards,
+## portrait, gold on purple, no zero-clutter rows: a class
+## never played reads plainly as untouched.
+func _relic_title(relic_id: String) -> String:
+	var path := "res://data/relics/%s.tres" % relic_id
+	if ResourceLoader.exists(path):
+		var relic: Resource = load(path)
+		if relic != null and str(relic.get("title")) != "":
+			return str(relic.get("title"))
+	return relic_id.replace("_", " ").capitalize()
+
+func _toggle_classes() -> void:
+	if _classes_panel and is_instance_valid(_classes_panel):
+		_classes_panel.visible = not _classes_panel.visible
+		if _classes_panel.visible:
+			_refresh_classes()
+		return
+	_classes_panel = PanelContainer.new()
+	_classes_panel.name = "ClassesPanel"
+	_classes_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_classes_panel.offset_left = -540
+	_classes_panel.offset_right = 540
+	_classes_panel.offset_top = -345
+	_classes_panel.offset_bottom = 345
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.07, 0.04, 0.16, 0.97)
+	pst.border_color = GOLD
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(18)
+	pst.set_content_margin_all(22)
+	pst.shadow_color = Color(0, 0, 0, 0.6)
+	pst.shadow_size = 12
+	_classes_panel.add_theme_stylebox_override("panel", pst)
+	add_child(_classes_panel)
+	_refresh_classes()
+
+func _refresh_classes() -> void:
+	if _classes_panel == null:
+		return
+	for child in _classes_panel.get_children():
+		child.queue_free()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	_classes_panel.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	head.add_child(_label("◆ Classes", 36, GOLD))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	head.add_child(_label("Lifetime · relic equipped", 17, MUTED))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
+	for entry in RivalRoster.ENTRIES:
+		grid.add_child(_class_card(entry))
+	var close_b := Button.new()
+	close_b.name = "ClassesClose"
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		_classes_panel.visible = false)
+	col.add_child(close_b)
+
+func _class_card(entry: Dictionary) -> PanelContainer:
+	var class_id := str(entry["archetype"])
+	var title := str(entry["title"])
+	var stats: Dictionary = ClassStats.row_of(
+		_meta.class_stats, class_id)
+	var card := PanelContainer.new()
+	card.name = "ClassCard_" + class_id
+	card.custom_minimum_size = Vector2(332, 128)
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.13, 0.08, 0.26, 0.96)
+	cst.border_color = GOLD_DIM
+	cst.set_border_width_all(2)
+	cst.set_corner_radius_all(14)
+	cst.set_content_margin_all(14)
+	card.add_theme_stylebox_override("panel", cst)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(78, 78)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var ppath := "res://assets/icons/portrait_%s.png" % title.to_lower()
+	if ResourceLoader.exists(ppath):
+		portrait.texture = load(ppath)
+	row.add_child(portrait)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 2)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
+	lines.add_child(_label(title, 24, GOLD))
+	var played: bool = int(stats["damage"]) + int(stats["healing"]) \
+		+ int(stats["kills"]) + int(stats["deaths"]) > 0
+	if played:
+		lines.add_child(_label("Damage  %d" % int(stats["damage"]),
+			17, CREAM))
+		lines.add_child(_label("Healing  %d" % int(stats["healing"]),
+			17, CREAM))
+		lines.add_child(_label("Kills %d   Deaths %d" % [
+			int(stats["kills"]), int(stats["deaths"])], 17, CREAM))
+	else:
+		lines.add_child(_label("No lifetime yet.", 17, MUTED))
+	var kept: Dictionary = _meta.kept_relic_for(class_id)
+	var relic_text := "Relic: none equipped"
+	if not kept.is_empty():
+		relic_text = "Relic: %s Lv%d" % [
+			_relic_title(str(kept.get("id", ""))),
+			int(kept.get("level", 1))]
+	var relic_label := _label(relic_text, 15, PURPLE)
+	relic_label.clip_text = true
+	lines.add_child(relic_label)
+	return card
 
 ## Gem Store (Micheal 2026-12-18): premium cash purchases live
 ## here only, never the farm shop. Starter pack one-time

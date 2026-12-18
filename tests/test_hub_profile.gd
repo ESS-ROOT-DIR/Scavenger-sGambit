@@ -22,29 +22,36 @@ func _init() -> void:
 	for b in hub.find_children("*", "Button", true, false):
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
-	check(buttons == ["Play Matches", "Homestead Farm", "Gem Store",
-		"Your Scavenger", "Back to Main Menu"], "hub buttons exact five")
+	check(buttons == ["Play", "Farm", "Classes",
+		"Gem Store", "Your Scavenger", "Back to Main Menu"],
+		"hub buttons exact six, Classes third")
 	check(hub.get_node_or_null("RivalPanels") == null,
 		"class portrait row gone")
 
-	# Buttons small, bottom-justified, clear of the logo (Micheal
-	# screenshot: too big, must fit left of Scavenger's Gambit).
+	# Primary Play/Farm/Classes top-right, same box; secondary
+	# actions bottom-left clear of the logo (Micheal screenshot).
+	var primary_box = hub.get_node_or_null("HubPrimaryButtons")
 	var box = hub.get_node_or_null("HubButtons")
-	check(box != null and box.anchor_top == 1.0
-		and box.anchor_bottom == 1.0, "buttons anchored bottom")
 	var vp: Vector2 = hub.get_viewport_rect().size
+	var prect: Rect2 = primary_box.get_global_rect()
+	check(primary_box != null and primary_box.anchor_left == 1.0
+		and primary_box.anchor_top == 0.0
+		and prect.position.y == 20 and prect.end.x == vp.x,
+		"primary buttons top-right justified")
+	check(box != null and box.anchor_top == 1.0
+		and box.anchor_bottom == 1.0, "secondary anchored bottom")
 	var rect: Rect2 = box.get_global_rect()
 	check(rect.end.y >= vp.y - 30 and rect.end.y <= vp.y,
-		"buttons justified to bottom edge")
+		"secondary justified to bottom edge")
 	check(rect.position.x == 0 and rect.end.x == 250,
-		"buttons left justified to screen edge, clear of logo")
+		"secondary left justified, clear of logo")
 	var exact := true
 	for b in hub.find_children("*", "Button", true, false):
-		if b.custom_minimum_size != Vector2(250, 42) \
-				or b.size != Vector2(250, 42) \
+		if b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Farm", "Classes"] else 42) \
+				or b.size != Vector2(250, 56 if b.text in ["Play", "Farm", "Classes"] else 42) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 			exact = false
-	check(exact, "buttons exactly 250x42, text left justified")
+	check(exact, "primary three same 250x56, secondary 250x42, left justified")
 
 	var panel = hub.get_node_or_null("ProfilePanel")
 	check(panel != null, "profile panel exists")

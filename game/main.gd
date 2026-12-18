@@ -50,6 +50,7 @@ const ResourceDrops := preload("res://game/resource_drops.gd")
 const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
 const TeamSynergy := preload("res://game/team_synergy.gd")
+const ClassStats := preload("res://game/class_stats.gd")
 
 const MAP_SIZE := 120.0
 ## Playable boundary at the visible terrain rim (mesh edge
@@ -67,6 +68,22 @@ const MAP_BOUND := 58.5
 const EDGE_SMOKE_AMOUNT := 340
 const EDGE_SMOKE_RANGE := 58.0
 const SPAWN_RING_RADIUS := 36.0
+## Wukong (Micheal 2026-12-18): swings at 0.15, always
+## retaliates in melee range. Flying serpent kick (class
+## dash): launch and landing AoE doubled (2.5 -> 5.0 radius),
+## fly-through corridor the same width as that AoE, every
+## enemy it starts on, passes through, or lands on moves at
+## half speed. Melee damage slows 30% movement and attack
+## speed, stacking multiplicatively with the kick slow.
+## Fists of Fury (class jump) AoE doubled (1.8 -> 3.6).
+## Both cooldowns +1s: dash 1 -> 2, FoF 1 -> 2.
+const MONK_SWING_CD := 0.15
+const MONK_KICK_RADIUS := 5.0
+const MONK_KICK_SLOW_MULT := 0.5
+const MONK_MELEE_SLOW_MULT := 0.7
+const MONK_SLOW_TIME := 2.0
+const MONK_FOF_RADIUS := 3.6
+const MONK_FOF_CD := 2.0
 ## Biome identity tints for resource nodes and spires. Scaffold
 ## biomes today (meadow/forest/desert/snow); ruin/wastes/sanctum
 ## entries ready so real act biomes drop in without rework.
@@ -1199,10 +1216,14 @@ func _on_dash() -> void:
 		get_tree().create_timer(0.18).timeout.connect(func() -> void:
 			if _class_id == "shield": _shield_bash())
 	if _class_id == "monk":
+		# Flying serpent kick launch: AoE doubled, everyone
+		# it starts on is slowed to half movement.
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 2.5:
+			if foe.global_position.distance_to(_player.global_position) < MONK_KICK_RADIUS:
+				_apply_monk_kick_slow(foe)
 				foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
-		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), MONK_KICK_RADIUS)
+		set_meta("monk_kick_from", _player.global_position)
 		set_meta("monk_dash_landing", 0.45)
 	if _effect("dash_nova") > 0.0:
 		_suppress_relic_vfx = _player_stealthed()
@@ -2909,14 +2930,14 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if _class_id == "mage":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
 		elif _class_id == "monk":
-			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
+			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / MONK_FOF_CD, 0.0, 1.0)
 		elif _class_id == "shield":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
 		elif _class_id == "phantom":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 45.0, 0.0, 1.0)
 		elif _class_id == "starfall":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / HYPERION_SPIN_CD, 0.0, 1.0)
-	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
+	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	var hud_bucket := int(Time.get_ticks_msec() / 250)
 	if hud_bucket != int(get_meta("hud_bucket", -1)):
@@ -4443,9 +4464,12 @@ func _relic_behavior() -> Dictionary:
 ## icons swap then. Class dash cooldowns in seconds:
 const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
 	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
-	"phantom": 30.0, "monk": 1.0, "starfall": 1.2, "grunt": 3.0}
+	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
 func _apply_mobility() -> void:
+	if _player_attacker:
+		_player_attacker.cooldown_override = MONK_SWING_CD \
+			if _class_id == "monk" else 0.0
 	var class_dash := _level >= CLASS_DASH_LEVEL
 	var class_jump := _level >= CLASS_JUMP_LEVEL
 	# Jump traits: plain until level 5.
@@ -4478,6 +4502,9 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 	var cd := NORMAL_DASH_COOLDOWN if level < CLASS_DASH_LEVEL else float(CLASS_DASH_COOLDOWNS.get(archetype, 3.0))
 	rival.dash_cooldown = cd
 	rival.auto_dash_cooldown = cd
+	if rival.attacker:
+		rival.attacker.cooldown_override = MONK_SWING_CD \
+			if archetype == "monk" else 0.0
 	rival.abilities.can_dash = true
 	rival.abilities.can_jump = archetype != "archer" and (level < CLASS_JUMP_LEVEL or archetype not in ["mage", "bomber"])
 	rival.abilities.can_climb = level >= CLASS_JUMP_LEVEL \
@@ -4821,31 +4848,82 @@ func _tick_new_classes(delta: float) -> void:
 
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
+## Player swing clock: Wukong 0.15 in hand, stretched by an
+## enemy Wukong melee slow on the player (attack speed -30%).
+func _swing_cooldown(weapon: Resource) -> float:
+	var base: float = MONK_SWING_CD if _class_id == "monk" \
+		else float(weapon.cooldown)
+	if float(_player.get_meta("monk_melee_slow_left", 0.0)) > 0.0:
+		base /= MONK_MELEE_SLOW_MULT
+	return base
+
+func _is_monk_body(body: Variant) -> bool:
+	if body == _player:
+		return _class_id == "monk"
+	return body != null and is_instance_valid(body) \
+		and str(body.get_meta("archetype", "")) == "monk"
+
+## Serpent kick slow: movement halved. Melee slow: movement
+## and attack speed -30%. Separate metas so they stack
+## (0.5 x 0.7 movement) instead of overwriting each other.
+func _apply_monk_kick_slow(foe: Node3D) -> void:
+	foe.set_meta("monk_kick_slow_left", MONK_SLOW_TIME)
+
+func _apply_monk_melee_slow(foe: Node3D) -> void:
+	foe.set_meta("monk_melee_slow_left", MONK_SLOW_TIME)
+
 func _monk_uppercut() -> void:
 	if _class_id != "monk" or not _started or _run_over:
 		return
 	if float(get_meta("monk_stomp_cooldown", 0.0)) > 0.0:
 		return
-	set_meta("monk_stomp_cooldown", 1.0)
-	_monk_aoe(1.8, 40.0, "FISTS OF FURY")
+	set_meta("monk_stomp_cooldown", MONK_FOF_CD)
+	_monk_aoe(MONK_FOF_RADIUS, 40.0, "FISTS OF FURY")
 
 func _tick_monk_landing(delta: float) -> void:
 	if _class_id != "monk" or not _started or _run_over:
 		return
 	var pending := float(get_meta("monk_dash_landing", 0.0))
 	if pending > 0.0:
+		# Fly-through: corridor as wide as the launch/landing
+		# AoE (diameter), swept segment last tick to now so a
+		# fast dash cannot tunnel past an enemy unslowed.
+		var from: Vector3 = get_meta("monk_kick_from",
+			_player.global_position)
+		_monk_kick_corridor(from, _player.global_position)
+		set_meta("monk_kick_from", _player.global_position)
 		pending -= delta
 		set_meta("monk_dash_landing", pending)
 		if pending <= 0.0:
-			_monk_aoe(2.5, 20.0, "ROUNDHOUSE")
+			_monk_aoe(MONK_KICK_RADIUS, 20.0, "ROUNDHOUSE", true)
 	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
 	var airborne := not _player.is_on_floor()
 	set_meta("monk_was_airborne", airborne)
 
-func _monk_aoe(radius: float, damage: float, _label: String) -> void:
+## Enemies the serpent kick passes through: horizontal
+## distance to the swept segment within the AoE radius
+## (corridor width = AoE diameter). Slow only, no damage;
+## launch and landing carry the damage.
+func _monk_kick_corridor(from: Vector3, to: Vector3) -> void:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var ab := b - a
+	var len2 := ab.length_squared()
+	for foe in _foe_candidates(_player):
+		var fp := Vector2(foe.global_position.x,
+			foe.global_position.z)
+		var t := 0.0 if len2 <= 0.0001 else clampf(
+			(fp - a).dot(ab) / len2, 0.0, 1.0)
+		if fp.distance_to(a + ab * t) <= MONK_KICK_RADIUS:
+			_apply_monk_kick_slow(foe)
+
+func _monk_aoe(radius: float, damage: float, _label: String,
+		kick: bool = false) -> void:
 	var hit_any := false
 	for foe in _foe_candidates(_player):
 		if foe.global_position.distance_to(_player.global_position) < radius:
+			if kick:
+				_apply_monk_kick_slow(foe)
 			foe.health_node.take_hit({"damage": damage, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 			hit_any = true
 	if true:
@@ -4980,7 +5058,7 @@ func _try_attack() -> void:
 			_beam_cylinder(beam_from, beam_from + fwd * float(weapon.reach), beam_color)
 		_player.press_attack()
 		return
-	_attack_cooldown = float(weapon.cooldown)
+	_attack_cooldown = _swing_cooldown(weapon)
 	_player_attacker.weapon = weapon
 	var class_damage := 0.0
 	if _class_id == "mage":
@@ -5291,6 +5369,7 @@ func _on_rival_healed(amount: float, rival: Node3D) -> void:
 ## Killing a rival at truce or better is betrayal, remembered
 ## as a permanent friendship cap drop (rival_state.betray).
 func _record_rival_kill(rival: Node3D) -> void:
+	ClassStats.record(_meta.class_stats, _class_id, "kills", 1)
 	var entry := _rival_entry(_rival_name_of(rival))
 	entry["met"] = true
 	entry["kills_by_player"] = int(entry.get("kills_by_player", 0)) + 1
@@ -5314,6 +5393,8 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 			_record_rival_damage(from, amount, true)
 	elif from == _player:
 		_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
+		ClassStats.record(_meta.class_stats, _class_id,
+			"damage", amount)
 		if body in _rivals:
 			var row := _score_rival_row(body)
 			row["dealt"] = float(row["dealt"]) + amount
@@ -5329,6 +5410,8 @@ func _heal_player(amount: float) -> float:
 	var healed: float = _player_health.health - before
 	if healed > 0.0 and _started:
 		_score_row()["healing"] = float(_score_row()["healing"]) + healed
+		ClassStats.record(_meta.class_stats, _class_id,
+			"healing", healed)
 	return healed
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
@@ -5365,7 +5448,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			body.brain._cached_foe = attacker2
 			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
 	# Auto-retaliate: melee in hand, facing the attacker, in range.
-	if body == _player and _started and not _run_over:
+	# Wukong always retaliates in melee range, any facing
+	# (Micheal 2026-12-18), even mid swing-cooldown.
+	if body == _player and _started and not _run_over \
+			and not bool(hit.get("retaliation", false)):
 		var attacker: Variant = hit.get("from")
 		var weapon: Resource = _best_weapon()
 		if attacker != null and is_instance_valid(attacker) and str(weapon.mode) == "melee":
@@ -5380,8 +5466,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			# or geometry says behind. Front hits never proc it.
 			var back_attack: bool = bool(hit.get("back", false)) \
 				or (to.length() > 0.01 and forward.dot(to.normalized()) < -0.5)
+			var monk: bool = _class_id == "monk"
 			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
-					and ((atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
+					and (monk or (atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
 				_player_attacker.weapon = weapon
 				var widowmaker: bool = str(weapon.title) == "Dagger" and _meta.has_heirloom("dagger")
 				var base_scale: float = _player_attacker.damage_scale
@@ -5391,12 +5478,32 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 					_player_attacker.damage_scale = base_scale * 2.0
 				if atlas:
 					_player_attacker.next_hit_flags = {"bleed_stacks": 5}
+				elif monk:
+					_player_attacker.next_hit_flags = {"retaliation": true}
+					_player_attacker._wait = 0.0
 				var retaliated: bool = _player_attacker.attack(to)
 				_player_attacker.damage_scale = base_scale
 				if retaliated:
 					if atlas:
 						set_meta("atlas_retaliate_until", now + 8.0)
 					_player.press_attack()
+	if body in _rivals and _started and not _run_over \
+			and not bool(hit.get("retaliation", false)) \
+			and _is_monk_body(body) and body.alive \
+			and hit.get("from") != null \
+			and is_instance_valid(hit.get("from")):
+		var r_attacker: Node3D = hit.get("from")
+		var r_to: Vector3 = r_attacker.global_position \
+			- body.global_position
+		r_to.y = 0.0
+		var r_weapon: Resource = body.best_weapon()
+		if r_weapon != null and str(r_weapon.mode) == "melee" \
+				and r_to.length() > 0.01 \
+				and r_to.length() <= float(r_weapon.reach) + 0.5:
+			body.attacker.weapon = r_weapon
+			body.attacker.next_hit_flags = {"retaliation": true}
+			body.attacker._wait = 0.0
+			body.attacker.attack(r_to)
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
 		# Fan of bats lifesteal is double her normal rates.
 		var rate := FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
@@ -5405,8 +5512,16 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		_heal_player(amount * rate)
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
 		_heal_player(minf(amount * 0.10 * float(_relic_behavior()["stat_mult"]), 3.0 * float(_relic_behavior()["heal_cap_mult"])))
-	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
-		body.set_meta("monk_slow", 2.0)
+	# Wukong melee damage slows movement and attack speed
+	# 30% (Micheal 2026-12-18); weapon swings only, the
+	# kick/FoF chain AoE carries its own slow rules. The old
+	# monk_slow meta was set here and read by nobody.
+	if amount > 0.0 and body != hit.get("from") \
+			and str(hit.get("mode", "")) == "melee" \
+			and hit.get("weapon") != null \
+			and not bool(hit.get("chain", false)) \
+			and _is_monk_body(hit.get("from")):
+		_apply_monk_melee_slow(body)
 	var kb := float(hit.get("knockback", 0.0))
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
@@ -5659,6 +5774,8 @@ func _on_creature_died(creature: Node3D) -> void:
 		if _rng.randf() < hide_chance:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
+		ClassStats.record(_meta.class_stats, _class_id, "kills", 1)
+		_meta.save_meta()
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
 		_roll_endless_gift(false)
 		if creature.kind != "bat":
@@ -6286,9 +6403,11 @@ func _tick_rivals(delta: float) -> void:
 					_set_rival_stealth(rival, true)
 			elif arch == "monk" and dist_p < 3.0:
 				# Roundhouse: player monk dash landing, rival cadence.
+				# AoE doubled with the player kick, kick slow too.
 				rival.set_meta("kit_cd", 6.0)
 				for foe in _foe_candidates(rival):
-					if foe.global_position.distance_to(rival.global_position) < 2.5:
+					if foe.global_position.distance_to(rival.global_position) < MONK_KICK_RADIUS:
+						_apply_monk_kick_slow(foe)
 						foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": rival, "chain": true})
 			elif arch == "starfall" and dist_p < 6.0:
 				# Blink out to chakram range, player distance 8m.
@@ -6869,6 +6988,8 @@ func _on_player_died() -> void:
 	if _touch: _touch.release_all()
 	if _run_over or _player_dying:
 		return
+	ClassStats.record(_meta.class_stats, _class_id, "deaths", 1)
+	_meta.save_meta()
 	_player_dying = true
 	_run_over = true
 	_shake = 0.5
@@ -7113,6 +7234,7 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
+	_meta.save_meta() # lifetime class stats ride along
 	if not victory:
 		# Act 4 incomplete / death: Acts 1-3 run relics lost.
 		# The prestige kept relic was saved on its victory and
@@ -7509,6 +7631,19 @@ func _tick_creatures(_delta: float) -> void:
 		_player.slow_mult = 1.0 - p_slow_amt if p_slow_left > 0.0 else 1.0
 	else:
 		_player.slow_mult = 1.0
+	# Wukong slows on the player (rival monk): kick halves
+	# movement, melee -30% movement and attack speed, stacked.
+	var p_kick := float(_player.get_meta("monk_kick_slow_left", 0.0))
+	if p_kick > 0.0:
+		_player.set_meta("monk_kick_slow_left", p_kick - _delta)
+		_player.slow_mult *= MONK_KICK_SLOW_MULT
+	var p_melee := float(_player.get_meta("monk_melee_slow_left", 0.0))
+	if p_melee > 0.0:
+		_player.set_meta("monk_melee_slow_left", p_melee - _delta)
+		_player.slow_mult *= MONK_MELEE_SLOW_MULT
+	if _player_attacker:
+		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
+			if p_melee > 0.0 else 1.0
 	for body in _rivals + _creatures:
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
@@ -7528,6 +7663,26 @@ func _tick_creatures(_delta: float) -> void:
 		if sm < 1.0:
 			body.velocity.x *= sm
 			body.velocity.z *= sm
+		# Wukong slows stack: kick x0.5, melee x0.7 movement
+		# and attack speed (cooldown stretched by 1/0.7).
+		var kick_left := float(body.get_meta(
+			"monk_kick_slow_left", 0.0))
+		if kick_left > 0.0:
+			body.set_meta("monk_kick_slow_left",
+				kick_left - _delta)
+			body.velocity.x *= MONK_KICK_SLOW_MULT
+			body.velocity.z *= MONK_KICK_SLOW_MULT
+		var melee_left := float(body.get_meta(
+			"monk_melee_slow_left", 0.0))
+		if melee_left > 0.0:
+			body.set_meta("monk_melee_slow_left",
+				melee_left - _delta)
+			body.velocity.x *= MONK_MELEE_SLOW_MULT
+			body.velocity.z *= MONK_MELEE_SLOW_MULT
+		if body.get("attacker") != null:
+			body.attacker.cooldown_mult = \
+				1.0 / MONK_MELEE_SLOW_MULT if melee_left > 0.0 \
+				else 1.0
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
 			creature.set_meta("charmed", false)

@@ -12,6 +12,20 @@ const MeleeArc := preload("melee_arc.gd")
 @export var secondary_weapon: Resource
 var damage_scale := 1.0
 var secondary_damage_scale := 1.0
+## Wukong swings at 0.15 whatever fist-line weapon is in hand
+## (Micheal 2026-12-18): override beats the weapon cooldown.
+## cooldown_mult > 1 is an attack-speed slow (Wukong melee
+## slow: 30% slower swings, cooldown / 0.7).
+var cooldown_override := 0.0
+var cooldown_mult := 1.0
+
+func effective_cooldown(w: Resource = null) -> float:
+	var use: Resource = w if w != null else weapon
+	if use == null:
+		return 0.0
+	var base: float = cooldown_override if cooldown_override > 0.0 \
+		else float(use.cooldown)
+	return base * cooldown_mult
 ## Flags merged into the next swing's hits only (Lilith opener).
 var next_hit_flags: Dictionary = {}
 var _wait := 0.0
@@ -76,7 +90,7 @@ func attack(direction: Vector3) -> bool:
 		return false
 	if not _spend_ammo(weapon):
 		return false
-	_wait = weapon.cooldown
+	_wait = effective_cooldown(weapon)
 	_fire(weapon, direction, damage_scale)
 	next_hit_flags = {}
 	return true
@@ -119,7 +133,7 @@ func attack_secondary(direction: Vector3) -> bool:
 		return false
 	if not _spend_ammo(secondary_weapon):
 		return false
-	_secondary_wait = secondary_weapon.cooldown
+	_secondary_wait = effective_cooldown(secondary_weapon)
 	_fire(secondary_weapon, direction, secondary_damage_scale)
 	return true
 
