@@ -78,8 +78,11 @@ func _init() -> void:
 	check("kept brought in counts toward five",
 		main._run_relics == ["feather_step"]
 		and main._skill_tree.is_unlocked("feather_step"))
+	# Feather Step Lv3: 0.12 * 1.5, plus Atlas L4 auto-level
+	# +5% speed at the Nightmare level-5 start.
 	check("kept level scales stats live",
-		absf(main._effect("move_speed") - 0.12 * 1.5) < 0.001,
+		absf(main._effect("move_speed")
+			- (0.12 * 1.5 + 0.05)) < 0.001,
 		main._effect("move_speed"))
 	check("kept level behavior live",
 		int(main._relic_behavior()["extra_targets"]) == 1)

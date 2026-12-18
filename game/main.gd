@@ -25,6 +25,8 @@ const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_t
 const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
 const CraftingHotbarToolkit := preload(
 	"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
+const RelicDraftToolkit := preload(
+	"res://addons/relic_draft_toolkit/relic_draft_toolkit.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
@@ -4076,27 +4078,26 @@ func _owned_relic_ids(class_id: String = "") -> Array:
 	var kept: Dictionary = _meta.kept_relic_for(owner)
 	return [str(kept["id"])] if not kept.is_empty() else []
 
+## One relic data row for the draft toolkit panels:
+## game data (tag, level, alignment) in, render out.
+func _relic_row(relic: Resource, aligned: bool = false) -> Dictionary:
+	return RelicDraftToolkit.row(relic.id, relic.title, RelicSynergy.tag_of(relic.id), relic.description, _relic_level(relic.id), aligned)
+
 func _owned_relic_titles() -> Array:
-	var out: Array = []
-	var owned := _owned_relic_ids()
-	for relic in _relics:
-		if relic.id in owned: out.append(relic.title)
-	return out
+	return RelicDraftToolkit.owned_titles(_relics.map(func(r): return _relic_row(r)), _owned_relic_ids())
 
 func _relic_level(relic_id: String) -> int:
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
 	return int(kept.get("level", 1)) if str(kept.get("id", "")) == relic_id else 1
 
 func _owned_relic_lines() -> Array:
-	var out: Array = []
+	var rows: Array = []
 	var by_id := _relics_by_id()
 	for id in _owned_relic_ids():
 		var relic: Resource = by_id.get(str(id))
 		if relic != null:
-			out.append("%s Lv%d [%s]: %s" % [relic.title,
-				_relic_level(str(id)), RelicSynergy.tag_of(str(id)),
-				relic.description])
-	return out
+			rows.append(_relic_row(relic))
+	return RelicDraftToolkit.owned_lines(rows)
 
 func _sync_relic_tree() -> void:
 	for relic in _relics:
@@ -4134,10 +4135,7 @@ func _remove_run_relic(relic_id: String) -> bool:
 ## Double options, synergy aligned (Micheal): two random
 ## relics, first aligned to class tag or a tag already owned.
 func _draw_relic_options() -> Array:
-	var pool: Array = []
-	for relic in _relics:
-		if relic.id not in _run_relics:
-			pool.append(relic.id)
+	var pool := RelicDraftToolkit.draft_pool(_relics.map(func(r): return r.id), _run_relics)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 \
 		+ _run_relics.size() * 104729 + _meta.runs * 7919 + hash(_class_id)
@@ -4163,28 +4161,16 @@ func _show_relic_screen(after: Callable) -> void:
 		_show_toast("Relic pool complete. Onward.")
 		after.call()
 		return
-	_open_panel("Relic %d/%d - choose one" % [_run_relics.size(),
-		RelicSynergy.PLAYER_RELIC_CAP], "relic")
+	_open_panel(RelicDraftToolkit.draft_title(_run_relics.size(), RelicSynergy.PLAYER_RELIC_CAP), "relic")
 	_panel.offset_top = -250.0
 	_panel.offset_bottom = 250.0
-	_relic_cards.clear()
 	_relic_reveal = DraftReveal.new()
 	add_child(_relic_reveal)
 	_relic_reveal.start(_relic_options.size())
-	for i in _relic_options.size():
-		var relic: Resource = _relic_options[i]
-		var aligned := RelicSynergy.tag_of(relic.id) == \
-			str(RelicSynergy.ARCHETYPE_TAG.get(_class_id, "")) \
-			or int(RelicSynergy.count_tags(_run_relics).get(
-				RelicSynergy.tag_of(relic.id), 0)) >= 1
-		var card := _panel_button("%s [%s]%s\n%s" % [relic.title,
-			RelicSynergy.tag_of(relic.id),
-			" synergy" if aligned else "", relic.description],
-			true, _choose_relic_option.bind(i))
-		card.custom_minimum_size.y = 84
-		_relic_cards.append(card)
-	_panel_button("Delete both", true, _finish_relic_screen)
-	_panel_button("Continue", true, _finish_relic_screen)
+	var class_tag := str(RelicSynergy.ARCHETYPE_TAG.get(_class_id, ""))
+	var tag_counts := RelicSynergy.count_tags(_run_relics)
+	var rows := _relic_options.map(func(r): return _relic_row(r, RelicDraftToolkit.is_aligned(RelicSynergy.tag_of(r.id), class_tag, tag_counts)))
+	_relic_cards = RelicDraftToolkit.build_draft_panel(rows, _panel_button, _choose_relic_option, _finish_relic_screen)
 
 func _choose_relic_option(index: int) -> void:
 	if index < 0 or index >= _relic_options.size():
@@ -4200,16 +4186,10 @@ func _choose_relic_option(index: int) -> void:
 		_finish_relic_screen()
 		return
 	# Five total: swap any one out for the new relic.
-	_open_panel("Five relics - swap one for %s\n%s" % [relic.title,
-		relic.description], "relic_swap")
+	_open_panel(RelicDraftToolkit.swap_title(relic.title, relic.description), "relic_swap")
 	var by_id := _relics_by_id()
-	for id in _run_relics.duplicate():
-		var old: Resource = by_id[str(id)]
-		_panel_button("Swap out %s Lv%d [%s]" % [old.title,
-			_relic_level(str(id)), RelicSynergy.tag_of(str(id))],
-			true, _swap_relic.bind(str(id), relic.id))
-	_panel_button("Delete %s" % relic.title, true, _finish_relic_screen)
-	_panel_button("Continue", true, _finish_relic_screen)
+	var rows := _run_relics.map(func(id): return _relic_row(by_id[str(id)]))
+	RelicDraftToolkit.build_swap_panel(rows, relic.title, _panel_button, _swap_relic.bind(relic.id), _finish_relic_screen)
 
 func _swap_relic(old_id: String, new_id: String) -> void:
 	_remove_run_relic(old_id)
@@ -4234,16 +4214,10 @@ func _finish_relic_screen() -> void:
 ## prestige kept relic, saved immediately. Then the weekly
 ## upgrade offer: one relic, one class, once per week.
 func _show_retain_screen() -> void:
-	_open_panel("Victory - retain ONE relic for %s" % \
-		CLASSES[_class_id]["title"], "relic_retain")
+	_open_panel(RelicDraftToolkit.retain_title(str(CLASSES[_class_id]["title"])), "relic_retain")
 	var by_id := _relics_by_id()
-	for id in _run_relics.duplicate():
-		var relic: Resource = by_id[str(id)]
-		_panel_button("Retain %s Lv%d [%s]\n%s" % [relic.title,
-			_relic_level(str(id)), RelicSynergy.tag_of(str(id)),
-			relic.description], true, _retain_choice.bind(str(id)))
-	if _run_relics.is_empty():
-		_panel_button("Continue", true, func() -> void: _end_run(true))
+	var rows := _run_relics.map(func(id): return _relic_row(by_id[str(id)]))
+	RelicDraftToolkit.build_retain_panel(rows, _panel_button, _retain_choice, func() -> void: _end_run(true))
 
 func _retain_choice(relic_id: String) -> void:
 	var kept: Dictionary = _meta.retain_relic(_class_id, relic_id)
@@ -4254,19 +4228,14 @@ func _retain_choice(relic_id: String) -> void:
 	var week: String = _meta.season_week
 	if _meta.weekly_upgrade_available(week) \
 			and int(kept.get("level", 1)) < RelicSynergy.RELIC_LEVEL_CAP:
-		_open_panel("Weekly upgrade: one relic, one class, once a week.\n%s Lv%d -> Lv%d: stats +25%%, behavior grows at Lv3 and Lv5." % [
-			str(_relics_by_id()[relic_id].title),
-			int(kept.get("level", 1)), int(kept.get("level", 1)) + 1],
-			"relic_upgrade")
-		_panel_button("OK - upgrade %s" % str(_relics_by_id()[relic_id].title),
-			true, func() -> void:
+		var title := str(_relics_by_id()[relic_id].title)
+		_open_panel(RelicDraftToolkit.upgrade_title(title, int(kept.get("level", 1))), "relic_upgrade")
+		RelicDraftToolkit.build_upgrade_panel(title, _panel_button, func() -> void:
 				var lvl: int = _meta.upgrade_kept_relic(_class_id, week)
 				_meta.save_meta()
 				_show_toast("Upgraded to Lv%d. Next upgrade next week." % lvl)
-				_end_run(true))
-		_panel_button("Delete - save upgrade for another class",
-			true, func() -> void: _end_run(true))
-		_panel_button("Continue", true, func() -> void: _end_run(true))
+				_end_run(true),
+			func() -> void: _end_run(true))
 	else:
 		_end_run(true)
 

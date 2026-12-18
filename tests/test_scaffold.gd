@@ -61,6 +61,7 @@ func _init() -> void:
 	_test_scoreboard_toolkit()
 	_test_hud_toolkit()
 	_test_crafting_hotbar_toolkit()
+	_test_relic_draft_toolkit()
 	_test_no_dev_tools()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
@@ -2078,6 +2079,31 @@ func _test_crafting_hotbar_toolkit() -> void:
 		and "CraftingHotbarToolkit.build_bag_panel("
 			in main_text
 		and "BAG_ITEM_NAMES" not in main_text)
+
+func _test_relic_draft_toolkit() -> void:
+	# Modular chunk 4: relic draft panels extracted to
+	# addon, no behavior change. Full pin in
+	# tests/test_relic_draft_toolkit.gd.
+	var toolkit = load(
+		"res://addons/relic_draft_toolkit/relic_draft_toolkit.gd")
+	check("relic draft pool excludes owned",
+		toolkit.draft_pool(["a", "b", "c"], ["b"]) == ["a", "c"]
+		and toolkit.is_aligned("blood", "blood", {})
+		and not toolkit.is_aligned("dash", "blood", {}))
+	var row: Dictionary = toolkit.row("blood_pact",
+		"Blood Pact", "blood", "hits heal", 2, true)
+	check("relic draft card and owned line",
+		toolkit.card_text(row)
+			== "Blood Pact [blood] synergy\nhits heal"
+		and toolkit.owned_lines([row, {}])
+			== ["Blood Pact Lv2 [blood]: hits heal"])
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("relic draft panels live in addon",
+		"RelicDraftToolkit.build_draft_panel(" in main_text
+		and "RelicDraftToolkit.build_retain_panel("
+			in main_text
+		and "Delete both" not in main_text)
 
 func _test_nemesis_toolkit() -> void:
 	# Nemesis Act 5 P0: fifth terrain profile, disposition
