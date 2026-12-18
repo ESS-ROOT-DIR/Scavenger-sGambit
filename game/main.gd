@@ -722,11 +722,9 @@ func _on_jump() -> void:
 			_player.global_position = nearest.global_position + Vector3(0, 0.5, 1.5)
 			nearest.set_meta("stun_left", 3.0)
 			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 1.0)
-			_popup(_player.global_position + Vector3(0, 2.6, 0), "BACKSTAB", Color(0.65, 0.7, 1.0))
 	elif _class_id == "starfall":
 		_player.facing_yaw += PI
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "LIGHT CONE", Color(1.0, 0.9, 0.4))
 		var cone_fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 		for foe in _foe_candidates(_player): # light_cone_damage
 			var to_foe: Vector3 = foe.global_position - _player.global_position
@@ -754,7 +752,6 @@ func _archer_trap() -> void:
 	_pose("trap_place")
 	_class_zones.append({"pos": _player.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": float(row[0]), "slow_time": float(row[1])})
 	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
-	_popup(_player.global_position + Vector3(0, 2.6, 0), "TRAP", Color(0.8, 0.6, 0.3))
 
 func _mage_frost_nova() -> void:
 	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
@@ -762,7 +759,6 @@ func _mage_frost_nova() -> void:
 	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + 20.0)
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
 	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
-	_popup(_player.global_position + Vector3(0, 2.6, 0), "FROST NOVA", Color(0.6, 0.9, 1.0))
 	var frost := FrostCrystals.new()
 	add_child(frost)
 	frost.erupt(_player.global_position)
@@ -797,7 +793,6 @@ func _bomber_big_bomb() -> void:
 	for i in range(5, 0, -1):
 		get_tree().create_timer(5.0 - i).timeout.connect(func() -> void:
 			if is_instance_valid(fuse_label): fuse_label.text = str(i))
-	_popup(pos + Vector3(0, 2.0, 0), "BIG BOMB 5", Color(1.0, 0.5, 0.15))
 	get_tree().create_timer(5.0).timeout.connect(func() -> void:
 		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
 		if is_instance_valid(fuse_label): fuse_label.queue_free()
@@ -834,7 +829,6 @@ func _on_dash() -> void:
 				foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
 		set_meta("monk_dash_landing", 0.45)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROUNDHOUSE", Color(1.0, 0.7, 0.3))
 	if _effect("dash_nova") > 0.0:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 7.5:
@@ -842,7 +836,6 @@ func _on_dash() -> void:
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "DASH NOVA", Color(0.5, 0.9, 1.0))
 	if _effect("blink_strike") > 0.0:
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
@@ -851,7 +844,6 @@ func _on_dash() -> void:
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
 			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
 			_player.global_position = behind + Vector3(0, 0.5, 0)
-			_popup(_player.global_position + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
 
 ## Terrain is the final boss; every class beats it different.
 ## Climber gradients, Archer glide, Monk/Climber air jumps already
@@ -867,7 +859,6 @@ func _class_dash_tech() -> void:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
 				foe.set_meta("slow_left", 2.0)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "DISENGAGE", Color(0.6, 1.0, 0.6))
 	elif _class_id == "healer":
 		var heal_amt := _max_health * 0.20
 		_player_health.health = minf(_max_health, _player_health.health + heal_amt)
@@ -876,7 +867,6 @@ func _class_dash_tech() -> void:
 		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55), 64, 7.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "BUBBLE HEAL", Color(0.4, 1.0, 0.55))
 		for foe in _foe_candidates(_player):
 			var to_foe: Vector3 = foe.global_position - _player.global_position
 			if to_foe.length() < 4.5:
@@ -885,7 +875,6 @@ func _class_dash_tech() -> void:
 		_phantom_veil = 9999.0
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "VANISH", Color(0.65, 0.7, 1.0))
 	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
@@ -905,10 +894,8 @@ func _class_dash_tech() -> void:
 		_player.global_position = dest
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
-		_popup(dest + Vector3(0, 2.6, 0), "BLINK", Color(0.8, 0.6, 1.0))
 		if _class_id == "mage":
 			_player_health.invulnerable = true
-			_popup(dest + Vector3(0, 3.2, 0), "PHASE", Color(0.8, 0.6, 1.0))
 			get_tree().create_timer(1.5).timeout.connect(func() -> void: _player_health.invulnerable = false)
 	elif _class_id == "bomber":
 		_pose("rocket_tuck", 0.6)
@@ -922,7 +909,6 @@ func _class_dash_tech() -> void:
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 1.0)
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
 
@@ -3173,7 +3159,6 @@ func _healer_kill_grace(at: Vector3) -> void:
 	if _healer_grace >= 5:
 		_healer_grace -= 5
 		_player._dash_cooldown = 0.0
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "GRACE: DASH READY", Color(0.4, 1.0, 0.55))
 
 func _tick_new_classes(delta: float) -> void:
 	_phantom_veil = maxf(_phantom_veil - delta, 0.0)
@@ -3243,7 +3228,6 @@ func _tick_new_classes(delta: float) -> void:
 		"radius": radius, "kind": "starlight"})
 	_ring(at + Vector3(0, 0.3, 0), Color(0.85, 0.8, 1.0), radius)
 	_burst(at + Vector3(0, 2.5, 0), Color(0.85, 0.8, 1.0), 64, 9.0)
-	_popup(at + Vector3(0, 3.2, 0), "STARFALL", Color(0.85, 0.8, 1.0))
 	if _sound:
 		_sound.play_at("explode", at)
 
@@ -3270,7 +3254,7 @@ func _tick_monk_landing(delta: float) -> void:
 	var airborne := not _player.is_on_floor()
 	set_meta("monk_was_airborne", airborne)
 
-func _monk_aoe(radius: float, damage: float, label: String) -> void:
+func _monk_aoe(radius: float, damage: float, _label: String) -> void:
 	var hit_any := false
 	for foe in _foe_candidates(_player):
 		if foe.global_position.distance_to(_player.global_position) < radius:
@@ -3280,7 +3264,6 @@ func _monk_aoe(radius: float, damage: float, label: String) -> void:
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), radius)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.3), 64, 9.0)
 		_player.spin_offset = TAU
-		_popup(_player.global_position + Vector3(0, 2.6, 0), label, Color(1.0, 0.7, 0.3))
 		_player.press_attack()
 		Input.vibrate_handheld(40)
 		if _sound:
@@ -3354,7 +3337,6 @@ func _try_attack() -> void:
 					creature.set_meta("charmed", true)
 					creature.set_meta("charm_until", Time.get_ticks_msec() / 1000.0 + 0.3)
 					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
-					_popup(creature.global_position + Vector3(0, 1.5, 0), "CHARMED", Color(1.0, 0.85, 0.3))
 		if best_foe != null:
 			best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1)) if _class_id == "mage" else null
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
@@ -3372,7 +3354,6 @@ func _try_attack() -> void:
 	if _class_id == "phantom" and _phantom_veil > 0.0:
 		class_damage += 1.0
 		_phantom_veil = 0.0
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "VEIL STRIKE", Color(0.65, 0.7, 1.0))
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
 	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
@@ -3544,8 +3525,6 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 				var retaliated: bool = _player_attacker.attack(to)
 				_player_attacker.damage_scale = base_scale
 				if retaliated:
-					_popup(_player.global_position + Vector3(0, 2.6, 0),
-						"WIDOWMAKER" if widowmaker else "RETALIATE", Color(1, 0.85, 0.4))
 					_player.press_attack()
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
 		var rate := 0.30 if str(body.get("kind")) == "bat" else 0.15
@@ -3553,7 +3532,6 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		_health = _player_health.health
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
-		_popup(body.global_position + Vector3(0, 2.4, 0), "SLOWED", Color(0.6, 0.85, 1.0))
 	var kb := float(hit.get("knockback", 0.0))
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
@@ -3566,7 +3544,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		if body.get("_visual") != null:
 			body._visual.scale = Vector3(1.15, 0.85, 1.15)
 		_popup(body.global_position + Vector3(0, 2.4, 0),
-			("CRIT " if bool(hit.get("crit", false)) else "") + str(int(round(amount))),
+			str(int(round(amount))),
 			Color(1.0, 0.4, 0.2) if bool(hit.get("crit", false)) else Color(1.0, 0.85, 0.4))
 		_sound.play_at("hit", body.global_position)
 	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
@@ -3585,14 +3563,12 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			hit_set.append(next_foe)
 			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
 				"mode": "projectile", "team": "player", "from": _player, "chain": true})
-			_popup(next_foe.global_position + Vector3(0, 2.6, 0), "ARC", Color(0.7, 0.85, 1.0))
 			from_body = next_foe
 	if hit.get("from") == _player and _effect("crit_explosion") > 0.0 and bool(hit.get("crit", false)):
 		for foe in _foe_candidates(_player):
 			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-		_popup(body.global_position + Vector3(0, 3, 0), "BOOM", Color(1, 0.5, 0.2))
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -3600,7 +3576,6 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
 	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
-	_popup(pos + Vector3(0, 2.6, 0), "BOOM", Color(1.0, 0.5, 0.15))
 	for foe in _foe_candidates(source):
 		if foe != source and foe.global_position.distance_to(pos) < 3.5:
 			foe.health_node.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
@@ -3723,7 +3698,6 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		return
 	_health = _player_health.health
 	if bool(hit.get("dodged", false)):
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "DODGE", Color(0.7, 0.95, 1.0))
 		return
 	if amount > 0.0:
 		_blood(_player.global_position + Vector3(0, 1.2, 0), amount)
@@ -3985,16 +3959,13 @@ func _tick_rivals(delta: float) -> void:
 			if arch == "archer" and dist_p < 5.0:
 				rival.set_meta("kit_cd", 8.0)
 				rival.velocity += (rival.global_position - _player.global_position).normalized() * 10.0
-				_popup(rival.global_position + Vector3(0, 2.6, 0), "DISENGAGE", Color(0.6, 1.0, 0.6))
 				_class_zones.append({"pos": rival.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": 0.6, "slow_time": 1.0})
 			elif arch == "climber":
 				rival.set_meta("kit_cd", 6.0)
 				rival.velocity.y = 9.0
-				_popup(rival.global_position + Vector3(0, 2.6, 0), "GRAPPLE", Color(1.0, 0.8, 0.4))
 			elif arch == "bomber" and dist_p < 6.0:
 				rival.set_meta("kit_cd", 10.0)
 				rival.velocity.y = 9.0
-				_popup(rival.global_position + Vector3(0, 2.6, 0), "ROCKET JUMP", Color(1.0, 0.55, 0.2))
 				for foe in _foe_candidates(rival):
 					if foe.global_position.distance_to(rival.global_position) < 3.0:
 						foe.set_meta("slow_left", 3.0)
@@ -4171,7 +4142,6 @@ func _tick_orbitals(delta: float) -> void:
 					foe.health_node.take_hit({"damage": float(entry["damage"]),
 						"kind": "slash", "mode": "projectile", "team": "player",
 						"from": _player, "chain": true})
-					_popup(foe.global_position + Vector3(0, 2.6, 0), "RETURN", Color(1, 0.9, 0.6))
 					break
 	# Fall damage: track peak height while airborne, dash negates.
 	if not _player.is_on_floor():
@@ -4183,7 +4153,6 @@ func _tick_orbitals(delta: float) -> void:
 		if _class_id == "climber" and drop > 1.2:
 			var slam_dmg := float(_best_weapon().damage) * (3.0 if drop > 2.2 else 2.0)
 			_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
-			_popup(_player.global_position + Vector3(0, 2.6, 0), "LANDING SLAM", Color(1.0, 0.8, 0.4))
 			for foe in _foe_candidates(_player):
 				var foe_d: Vector3 = foe.global_position - _player.global_position
 				foe_d.y = 0.0
@@ -4220,7 +4189,6 @@ func _tick_orbitals(delta: float) -> void:
 					foe.health_node.take_hit({"damage": 14.0, "kind": "slash", "mode": "projectile", "team": "player", "from": _player, "chain": true})
 			_ring(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 8.0)
 			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
-			_popup(_player.global_position + Vector3(0, 2.6, 0), "FAN OF KNIVES", Color(1.0, 0.85, 0.4))
 		else:
 			_player.set_meta("fan_left", fan)
 	_orbital_shot -= delta
@@ -4245,7 +4213,6 @@ func _tick_orbitals(delta: float) -> void:
 				add_child(tracer)
 				tracer.global_position = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
 				_pending_hits.append({"left": 0.45, "damage": 0.0, "tracer": tracer, "target": foe})
-				_popup(foe.global_position + Vector3(0, 2.8, 0), "FAMILIAR", Color(0.6, 0.9, 1.0))
 				if _sound:
 					_sound.play("shoot")
 				break
@@ -4283,7 +4250,6 @@ func _tick_orbitals(delta: float) -> void:
 			_burst(_player.global_position + Vector3(0, 1, 0), Color(1.0, 0.55, 0.2), 80, 10.0)
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.55, 0.2), 7.0)
 			_shake = maxf(_shake, 0.25)
-			_popup(_player.global_position + Vector3(0, 3, 0), "NOVA", Color(1, 0.6, 0.3))
 			if _sound:
 				_sound.play_at("explode", _player.global_position)
 	if _effect("auto_volley") > 0.0:
@@ -4295,7 +4261,6 @@ func _tick_orbitals(delta: float) -> void:
 					foe.health_node.take_hit({"damage": 10.0, "kind": "pierce",
 						"mode": "projectile", "team": "player", "from": _player, "chain": true})
 					_burst(foe.global_position + Vector3(0, 1.5, 0), Color(0.95, 0.9, 0.4), 24, 6.0)
-					_popup(foe.global_position + Vector3(0, 3, 0), "VOLLEY", Color(0.9, 0.9, 0.5))
 	if _effect("auto_bigshot") > 0.0:
 		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta * proc_rate
 		if float(_auto_timers["bigshot"]) <= 0.0:
@@ -4310,7 +4275,6 @@ func _tick_orbitals(delta: float) -> void:
 					"mode": "projectile", "team": "player", "from": _player, "chain": true})
 				_burst(toughest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.35, 0.3), 64, 9.0)
 				_ring(toughest.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.35, 0.3), 3.0)
-				_popup(toughest.global_position + Vector3(0, 3.2, 0), "BIG SHOT", Color(1, 0.4, 0.4))
 				if _sound:
 					_sound.play("shoot")
 	if _effect("gravity_vortex") > 0.0:
@@ -4322,7 +4286,6 @@ func _tick_orbitals(delta: float) -> void:
 					foe.global_position = foe.global_position.move_toward(_player.global_position, 6.0)
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
 			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
-			_popup(_player.global_position + Vector3(0, 3, 0), "VORTEX", Color(0.7, 0.5, 1.0))
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta
 		if _storm_timer <= 0.0:
@@ -4336,7 +4299,6 @@ func _tick_orbitals(delta: float) -> void:
 				best.health_node.take_hit({"damage": 18.0, "kind": "pierce",
 					"mode": "projectile", "team": "player", "from": _player})
 				_burst(best.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 48, 8.0)
-				_popup(best.global_position + Vector3(0, 3, 0), "LIGHTNING", Color(0.7, 0.85, 1.0))
 				if _sound:
 					_sound.play_at("explode", _player.global_position)
 
@@ -4891,7 +4853,6 @@ func _tick_creatures(_delta: float) -> void:
 					best = d
 					target = creature
 		if target != null:
-			_popup(target.global_position + Vector3(0, 1.6, 0), "POP!", Color(1.0, 0.55, 0.15))
 			_sound.play_at("hit", target.global_position)
 			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
@@ -4908,7 +4869,6 @@ func _tick_creatures(_delta: float) -> void:
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(trap.global_position) < 1.6:
 				foe.health_node.take_hit({"damage": 30.0, "kind": "pierce", "mode": "melee", "team": "player", "from": _player, "chain": true})
-				_popup(trap.global_position + Vector3(0, 2, 0), "TRAP!", Color(1.0, 0.5, 0.2))
 				trap.queue_free()
 				_traps.erase(trap)
 				break
@@ -4943,7 +4903,6 @@ func _tick_creatures(_delta: float) -> void:
 					if foe.global_position.distance_to(creature.global_position) < 18.0:
 						foe.health_node.take_hit({"damage": 12.0, "kind": "pierce",
 							"mode": "projectile", "team": "player", "from": creature, "chain": true})
-						_popup(foe.global_position + Vector3(0, 2.8, 0), "TURRET", Color(0.8, 0.9, 1.0))
 						break
 			else:
 				creature.set_meta("shot_left", shot)

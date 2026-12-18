@@ -43,16 +43,18 @@ func _init() -> void:
 		se.apply_stack("bleed", 1.0, 5.0, null, 5)
 	check("bleed stacks cap 5", int(se.stacks["bleed"]) == 5, se.stacks)
 	check("sword slow 15 percent", float(body.get_meta("slow_mult")) == 0.85)
-	var label: Label3D = body.get_node_or_null("BleedLabel")
-	check("bleed label visible", label != null and label.visible and label.text == "BLEED x5",
-		label.text if label else "none")
+	check("no bleed word label", body.get_node_or_null("BleedLabel") == null)
 	se._process(1.0)
+	var dmg_num: Label3D = body.get_node_or_null("BleedDamage")
+	check("bleed damage number pops", dmg_num != null and dmg_num.text == "5",
+		dmg_num.text if dmg_num else "none")
+	check("blood splatter on tick", body.get_node_or_null("BloodSplatter") != null)
 	check("bleed ticks unmitigated past armor shield", health.health == 95.0 and health.shield == 50.0,
 		[health.health, health.shield])
-	# Positive control: expiry clears slow and label.
+	# Positive control: expiry clears slow, still no word label.
 	se._process(10.0)
 	check("bleed expiry clears slow", float(body.get_meta("slow_mult")) == 1.0)
-	check("bleed expiry hides label", label != null and not label.visible)
+	check("bleed expiry no word label", body.get_node_or_null("BleedLabel") == null)
 	body.free()
 
 	# Craft sequence on real main scene: axe, pickaxe, wooden,

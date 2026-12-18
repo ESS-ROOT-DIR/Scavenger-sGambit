@@ -1,14 +1,15 @@
 extends Node
 ## Bleed/poison stacks: tick unmitigated (direct health, no
 ## armor/shield), cap 5, sword slow 15% via slow_mult meta
-## consumed in main _tick_creatures. Visible: red BLEED xN
-## label over the body plus a red tick popup each second, so
-## the player can SEE the bleed working.
+## consumed in main _tick_creatures. No word labels (Micheal
+## ruling): each tick shows a red damage number popping over
+## the bleeding body, stacking offsets, plus blood splatter
+## particles. Abilities speak for themselves.
 var stacks := {}
 var _dps := {}
 var _left := {}
-var _label: Label3D
-var _tick_acc := 0.0
+var _tick_acc := {}
+var _popup_count := 0
 
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5) -> void:
 	stacks[kind] = mini(cap, int(stacks.get(kind, 0)) + 1)
@@ -18,30 +19,6 @@ func apply_stack(kind: String, dps: float, duration: float, from: Node = null, c
 	if parent:
 		parent.set_meta("slow_mult", 0.85)
 		parent.set_meta("bleed_stacks", int(stacks[kind]))
-	_refresh_label()
-
-func _refresh_label() -> void:
-	var parent := get_parent()
-	if parent == null or not parent is Node3D:
-		return
-	var n := int(stacks.get("bleed", 0))
-	if n <= 0:
-		if _label:
-			_label.visible = false
-		return
-	if _label == null:
-		_label = Label3D.new()
-		_label.name = "BleedLabel"
-		_label.font_size = 64
-		_label.pixel_size = 0.008
-		_label.modulate = Color(1.0, 0.15, 0.15)
-		_label.outline_size = 12
-		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label.no_depth_test = false
-		parent.add_child(_label)
-		_label.position = Vector3(0, 2.3, 0)
-	_label.text = "BLEED x%d" % n
-	_label.visible = true
 
 func _process(delta: float) -> void:
 	for kind in stacks.keys():
@@ -52,10 +29,11 @@ func _process(delta: float) -> void:
 		if health:
 			var dmg := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
 			health.health = maxf(0.0, float(health.health) - dmg)
-			_tick_acc += dmg
-			if _tick_acc >= 1.0:
-				_tick_acc = 0.0
-				_bleed_popup()
+			_tick_acc[kind] = float(_tick_acc.get(kind, 0.0)) + dmg
+			if float(_tick_acc[kind]) >= 1.0:
+				var shown := int(floor(float(_tick_acc[kind])))
+				_tick_acc[kind] = float(_tick_acc[kind]) - float(shown)
+				_tick_feedback(kind, shown)
 			if float(health.health) <= 0.0 and health.has_signal("died"):
 				health.died.emit()
 				stacks[kind] = 0
@@ -64,21 +42,60 @@ func _process(delta: float) -> void:
 			if get_parent():
 				get_parent().set_meta("slow_mult", 1.0)
 				get_parent().set_meta("bleed_stacks", 0)
-	_refresh_label()
 
-func _bleed_popup() -> void:
+## Damage number like a real hit, offset so successive ticks
+## stack visually instead of overwriting, plus blood splatter.
+func _tick_feedback(kind: String, amount: int) -> void:
 	var parent := get_parent()
 	if parent == null or not parent is Node3D:
 		return
-	var drop := Label3D.new()
-	drop.text = "🩸"
-	drop.font_size = 72
-	drop.pixel_size = 0.01
-	drop.modulate = Color(1.0, 0.2, 0.2)
-	drop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	drop.no_depth_test = false
-	parent.add_child(drop)
-	drop.position = Vector3(randf_range(-0.4, 0.4), 1.6, 0)
-	var tw := drop.create_tween()
-	tw.tween_property(drop, "position:y", 0.4, 0.7)
-	tw.tween_callback(drop.queue_free)
+	_popup_count += 1
+	var slot := _popup_count % 4
+	var num := Label3D.new()
+	num.name = "BleedDamage"
+	num.text = str(amount)
+	num.font_size = 56
+	num.pixel_size = 0.01
+	num.modulate = Color(1.0, 0.18, 0.12) if kind == "bleed" else Color(0.45, 1.0, 0.35)
+	num.outline_size = 12
+	num.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	num.no_depth_test = false
+	parent.add_child(num)
+	num.position = Vector3(-0.45 + 0.3 * slot, 2.1 + 0.22 * slot, 0)
+	var tw := num.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(num, "position:y", num.position.y + 1.1, 0.9)
+	tw.tween_property(num, "modulate:a", 0.0, 0.9)
+	tw.chain().tween_callback(num.queue_free)
+	if kind == "bleed":
+		_blood_splatter(parent)
+
+func _blood_splatter(parent: Node3D) -> void:
+	var particles := GPUParticles3D.new()
+	particles.name = "BloodSplatter"
+	particles.amount = 22
+	particles.lifetime = 0.55
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 80.0
+	mat.initial_velocity_min = 1.6
+	mat.initial_velocity_max = 4.2
+	mat.gravity = Vector3(0, -9.0, 0)
+	mat.scale_min = 0.06
+	mat.scale_max = 0.20
+	mat.color = Color(0.78, 0.04, 0.07)
+	particles.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.18, 0.18)
+	var qmat := StandardMaterial3D.new()
+	qmat.albedo_color = Color(0.78, 0.04, 0.07)
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = qmat
+	particles.draw_pass_1 = quad
+	parent.add_child(particles)
+	particles.position = Vector3(0, 1.2, 0)
+	particles.emitting = true
+	if particles.is_inside_tree():
+		particles.get_tree().create_timer(0.9).timeout.connect(particles.queue_free)
