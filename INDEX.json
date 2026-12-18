@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30819,
-   "bytes": 825493
+   "lines": 30824,
+   "bytes": 825594
   },
   {
    "path": "INDEX.md",
@@ -118,8 +118,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 30819,
-   "bytes": 825493
+   "lines": 30824,
+   "bytes": 825594
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -7040,7 +7040,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4744,
-   "bytes": 201547,
+   "bytes": 201710,
    "functions": [
     {
      "name": "_notification",

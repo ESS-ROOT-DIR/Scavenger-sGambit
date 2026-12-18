@@ -3139,7 +3139,7 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	if _class_id in ["healer", "mage"] and str(weapon.title) != "Fists":
 		_attack_cooldown = 0.1
-		var dps := float(weapon.damage) / maxf(float(weapon.cooldown), 0.01)
+		var dps := float(weapon.damage) * float(get_meta("auto_damage_mult", 1.0)) / maxf(float(weapon.cooldown), 0.01)
 		var tick := dps * 0.1 * (0.5 if _class_id == "mage" else 1.0)
 		var fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 		var best_foe: Node3D = null
@@ -3177,7 +3177,7 @@ func _try_attack() -> void:
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "VEIL STRIKE", Color(0.65, 0.7, 1.0))
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
-	_player_attacker.damage_scale = 1.0 + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
+	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
 	var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
