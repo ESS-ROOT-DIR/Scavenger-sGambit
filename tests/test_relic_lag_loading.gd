@@ -44,20 +44,21 @@ func _init() -> void:
 	for c in main._creatures:
 		if bool(c.get_meta("summoned", false)): summons += 1
 	check("summons bounded", summons <= 6, summons)
-	# Relic draft: effect active, recorded, bag/skills titles, next act.
-	var relic: Resource = null
-	for r in main._relics:
-		if r.id == "blood_pact": relic = r
-	check("relic inactive before", main._effect("damage") == 0.0 and main._owned_relic_titles().is_empty())
+	# Portal relic: auto-granted, recorded, bag title, next act.
+	check("relic inactive before", main._owned_relic_titles().is_empty())
 	main.act = 0
-	main._draft_and_advance(relic)
-	check("relic effect active", absf(main._effect("damage") - 0.35) < 0.001, main._effect("damage"))
-	check("relic recorded", "blood_pact" in main._meta.drafted_relics, main._meta.drafted_relics)
-	check("relic bag title", main._owned_relic_titles() == ["Blood Pact"], main._owned_relic_titles())
+	main._act_cleared = false
+	main._portal_open = true
+	main._player.global_position = Vector3(0, main._player.global_position.y, 0)
+	main._tick_run_loop(0.016)
+	check("relic auto granted", main._owned_relic_ids().size() == 1, main._owned_relic_ids())
+	check("relic recorded", main._owned_relic_ids()[0] in main._meta.drafted_relics, main._meta.drafted_relics)
+	check("relic bag title", main._owned_relic_titles().size() == 1 and main._owned_relic_lines().size() == 1, main._owned_relic_lines())
+	check("loading artwork gold timer", main._loading_overlay.visible and main._loading_timer_label.text == "5")
 	for i in 400:
 		if main._transition_stage < 0: break
 		main._tick_act_transition(0.04)
-	check("relic persists next act", main.act == 1 and main._skill_tree.is_unlocked("blood_pact") and absf(main._effect("damage") - 0.35) < 0.001, [main.act, main._effect("damage")])
+	check("relic persists next act", main.act == 1 and main._skill_tree.is_unlocked(main._owned_relic_ids()[0]), [main.act, main._owned_relic_ids()])
 	check("loading timer next act", main._loading_timer_label.text in ["1", "2", "3", "4", "5"])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

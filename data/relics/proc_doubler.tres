@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "proc_doubler"
 title = "Overcharge"
-description = "Auto abilities fire twice as often. -20 max health."
+description = "Relic abilities fire twice as often. -20 max health."
 cost = 0
 pool = "cursed_shrine"
 effects = {"proc_doubler": 1.0, "max_health": -20.0}

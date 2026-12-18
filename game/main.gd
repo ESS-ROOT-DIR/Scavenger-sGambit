@@ -254,7 +254,6 @@ const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
 const LevelupBurst := preload("res://addons/anim/levelup_burst.gd")
 const FrostCrystals := preload("res://addons/anim/frost_crystals.gd")
 const PantheonIdentity := preload("res://addons/anim/pantheon_identity.gd")
-const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 const SummaryTimeline := preload("res://addons/anim/summary_timeline.gd")
 const VfxPool := preload("res://addons/anim/vfx_pool.gd")
 const ImpactFeedback := preload("res://addons/anim/impact_feedback.gd")
@@ -877,6 +876,8 @@ func _on_dash() -> void:
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
 			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
 			_player.global_position = behind + Vector3(0, 0.5, 0)
+		_abilities.crit_chance = 1.0
+		set_meta("blink_crit_ready", true)
 
 ## Terrain is the final boss; every class beats it different.
 ## Climber gradients, Archer glide, Monk/Climber air jumps already
@@ -2671,6 +2672,7 @@ func _start_run(class_id: String) -> void:
 	if _meta.has_unlock("herbalist"):
 		_bag.add(_items["herb"], 2)
 		_bag.add(_items["bandage"], 1)
+	_restore_owned_relics()
 	_recompute_stats(true)
 	# Class HP is pending until reveal: loading reads base 100,
 	# the change to class HP is the reveal trigger itself.
@@ -3029,8 +3031,12 @@ func _toggle_bag_panel() -> void:
 		_panel.visible = false
 		return
 	_open_panel("Bag", "bag")
-	var bag_relics := _owned_relic_titles()
-	_panel_button("Relics: %s" % (", ".join(bag_relics) if not bag_relics.is_empty() else "none yet"), false, func() -> void: pass)
+	var bag_relics := _owned_relic_lines()
+	_panel_button("Relics (%d):" % bag_relics.size(), false, func() -> void: pass)
+	if bag_relics.is_empty():
+		_panel_button("none yet", false, func() -> void: pass)
+	for line in bag_relics:
+		_panel_button(line, false, func() -> void: pass)
 	for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
 		_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
 	_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), _bag.count("bandage") > 0, _use_bandage)
@@ -3042,25 +3048,8 @@ func _toggle_use_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	var near_shrine := Vector2(_player.global_position.x, _player.global_position.z).length() < 8.0
-	if near_shrine and _act_cleared:
-		var dr := DraftReveal.new()
-		add_child(dr)
-		dr.start(3)
-		_open_panel("Shrine draft: choose a relic", "use")
-		var pool: Array = []
-		for relic in _relics:
-			if not _skill_tree.is_unlocked(relic.id):
-				pool.append({"item": relic, "weight": 1.0})
-		if pool.is_empty():
-			_panel_button("The shrine is spent.", false, func() -> void: pass)
-		else:
-			_rng.seed = RunConfig.derive_seed(run_seed, act) + 77
-			for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
-				var relic: Resource = entry["item"]
-				_panel_button("%s [%s]: %s%s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description, _synergy_note(relic.id)], true,
-					_grant_relic.bind(relic))
-	else:
+	# Relics are portal-granted only; no shrine choice.
+	if true:
 		_open_panel("Store - Soul Shards: %d" % _meta.shards, "use")
 		for row in _archetype_rows():
 			if str(row["id"]) in ["shield", "archer"]:
@@ -3096,39 +3085,77 @@ func _toggle_use_panel() -> void:
 				store_btn.modulate = Color(1.0, 0.85, 0.45)
 	_panel_close()
 
-## Draft button suffix: what this pick does to your tag counts.
-func _synergy_note(relic_id: String) -> String:
-	var owned: Array = []
+func _owned_relic_ids() -> Array:
+	var out: Array = []
 	for relic in _relics:
-		if _skill_tree.is_unlocked(relic.id):
-			owned.append(relic.id)
-	var tag := RelicSynergy.tag_of(relic_id)
-	var n := int(RelicSynergy.count_tags(owned).get(tag, 0))
-	if n == 1:
-		return "  (completes %s synergy)" % tag
-	if n >= 2:
-		return "  (%s synergy tier 2)" % tag
-	return ""
+		if relic.id in _meta.drafted_relics or _skill_tree.is_unlocked(relic.id):
+			out.append(relic.id)
+	return out
 
 func _owned_relic_titles() -> Array:
 	var out: Array = []
+	var owned := _owned_relic_ids()
 	for relic in _relics:
-		if _skill_tree.is_unlocked(relic.id): out.append(relic.title)
+		if relic.id in owned: out.append(relic.title)
+	return out
+
+func _owned_relic_lines() -> Array:
+	var out: Array = []
+	var owned := _owned_relic_ids()
+	for relic in _relics:
+		if relic.id in owned:
+			out.append("%s [%s]: %s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description])
 	return out
 
 func _record_relic(relic: Resource) -> void:
-	# drafted_relics is the persistent record the bag/skills read;
-	# grant alone never wrote it, so picks read "none yet".
 	if relic.id not in _meta.drafted_relics:
 		_meta.drafted_relics.append(relic.id)
-		_meta.save_meta()
+	_meta.save_meta()
 
-func _grant_relic(relic: Resource) -> void:
-	if _skill_tree.grant(relic):
-		_record_relic(relic)
-		_recompute_stats(false)
-		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
-	_panel.visible = false
+## Relics stay forever and accumulate across runs until Micheal
+## decides a cap/prestige rule. Restore the persistent record into
+## every fresh skill tree; legacy kept_relic is restored too.
+func _restore_owned_relics() -> void:
+	var ids: Array = []
+	for id in _meta.drafted_relics:
+		if str(id) not in ids: ids.append(str(id))
+	var kept_id := str(_meta.kept_relic.get("id", ""))
+	if kept_id != "" and kept_id not in ids: ids.append(kept_id)
+	_meta.drafted_relics = ids
+	for relic in _relics:
+		if relic.id in ids:
+			_skill_tree.grant(relic)
+
+func _grant_relic(relic: Resource) -> bool:
+	if relic == null: return false
+	var granted: bool = _skill_tree.grant(relic)
+	_record_relic(relic)
+	_recompute_stats(false)
+	return granted
+
+## One shared pool, no class lock and no choice. Draw without
+## replacement from every relic not already owned forever.
+func _draw_relic() -> Resource:
+	var owned := _owned_relic_ids()
+	var pool: Array = []
+	for relic in _relics:
+		if relic.id not in owned: pool.append(relic)
+	if pool.is_empty(): return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 + owned.size() * 104729 + _meta.runs * 7919
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+func _auto_grant_relic() -> Resource:
+	var relic := _draw_relic()
+	if relic == null:
+		_show_toast("Relic pool complete. Onward.")
+		return null
+	_grant_relic(relic)
+	if _meta.has_unlock("shrine_mastery"):
+		_player_health.health = _max_health
+		_health = _player_health.health
+	_show_toast("Relic gained: %s [%s]. %s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description])
+	return relic
 
 func _buy_archetype(id: String) -> void:
 	var wins := [0, 0, 0, 0]
@@ -3631,7 +3658,11 @@ func _try_attack() -> void:
 	var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
 	if str(weapon.title) == "Chakram":
 		_pending_hits.append({"left": 0.45, "damage": 10.0})
-	if _player_attacker.attack(_player_aim(weapon, forward)) and _sound:
+	var fired: bool = _player_attacker.attack(_player_aim(weapon, forward))
+	if fired and bool(get_meta("blink_crit_ready", false)):
+		set_meta("blink_crit_ready", false)
+		_recompute_stats(false)
+	if fired and _sound:
 		_sound.play("firecracker_fuse" if str(weapon.title) == "Firecracker" else "bomb_fuse" if str(weapon.title) in ["Iron Bomb", "Cluster Bomb"] else "rocket_whoosh" if str(weapon.title) == "Mithril Rocket" else "shoot" if str(weapon.mode) == "projectile" else "swing")
 	if str(weapon.title) in ["Firecracker", "Iron Bomb", "Cluster Bomb", "Mithril Rocket"]:
 		_pose("bomb_drop", 0.35)
@@ -3821,6 +3852,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		var rate := 0.30 if str(body.get("kind")) == "bat" else 0.15
 		_player_health.health = minf(_max_health, _player_health.health + amount * rate)
 		_health = _player_health.health
+	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
+		_player_health.health = minf(_max_health, _player_health.health + minf(amount * 0.10, 3.0))
+		_health = _player_health.health
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
 	var kb := float(hit.get("knockback", 0.0))
@@ -3950,6 +3984,8 @@ func _on_rival_died(rival: Node3D) -> void:
 	else:
 		rival.visible = false
 	rival.set_meta("respawn_left", 12.0)
+	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
+		_player._dash_cooldown = 0.0
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
 		_player_health.health = minf(_max_health, _player_health.health + 5.0)
 		_health = _player_health.health
@@ -3974,6 +4010,12 @@ func _on_creature_died(creature: Node3D) -> void:
 		_creatures.erase(creature)
 		creature.queue_free()
 		return
+	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
+		_player._dash_cooldown = 0.0
+	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
+		_player_health.health = minf(_max_health, _player_health.health + 5.0)
+		_health = _player_health.health
+		_spawn_summon(creature.global_position)
 	if creature.health_node.last_attacker == _player and _effect("vengeful_spirits") > 0.0:
 		_spawn_summon(creature.global_position)
 	var impact := ImpactFeedback.new()
@@ -4499,7 +4541,7 @@ func _tick_orbitals(delta: float) -> void:
 			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
 		else:
 			_player.set_meta("fan_left", fan)
-	_orbital_shot -= delta
+	_orbital_shot -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0)
 	if want > 0 and _orbital_shot <= 0.0:
 		_orbital_shot = 1.0
 		for foe in _foe_candidates(_player):
@@ -4595,7 +4637,7 @@ func _tick_orbitals(delta: float) -> void:
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
 			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
 	if _effect("storm_crown") > 0.0:
-		_storm_timer -= delta
+		_storm_timer -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0)
 		if _storm_timer <= 0.0:
 			_storm_timer = 3.0
 			var best: Node3D = null
@@ -4641,6 +4683,7 @@ func _complete_act() -> void:
 	# eat-anytime. Unannounced easter egg: no toast here.
 	_meta.record_endless_day_survived(_endless)
 	_earn_shards(10, "act")
+	var gained := _auto_grant_relic()
 	if act >= 3 and not _endless:
 		_end_run(true)
 		return
@@ -4650,54 +4693,15 @@ func _complete_act() -> void:
 		act = -1
 	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
 	_health = _player_health.health
-	_show_toast("Act cleared. +10 shards kept, healed 30%.")
-	_show_draft()
-
-func _show_draft() -> void:
-	var dr2 := DraftReveal.new()
-	add_child(dr2)
-	dr2.start(3)
-	_open_panel("Act %d cleared: draft a relic" % (act + 1), "draft")
-	var pool: Array = []
-	for relic in _relics:
-		if not _skill_tree.is_unlocked(relic.id) and relic.id not in _banished:
-			pool.append({"item": relic, "weight": 1.0})
-	if pool.is_empty():
-		_panel_button("No relics left. Onward.", true, _advance_act)
-	else:
-		_rng.seed = RunConfig.derive_seed(run_seed, act) + 31337
-		for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
-			var relic: Resource = entry["item"]
-			_panel_button("%s [%s]: %s%s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description, _synergy_note(relic.id)], true,
-				_draft_and_advance.bind(relic))
-		_panel_button("Skip the draft", true, _advance_act)
-		if _meta.has_unlock("shrine_mastery"):
-			for entry in Draft.roll(pool, mini(3, pool.size()), _rng):
-				var banish_relic: Resource = entry["item"]
-				_panel_button("Banish %s forever this run" % banish_relic.title, true,
-					func() -> void:
-						_banished.append(banish_relic.id)
-						_act_cleared = false
-						_complete_act())
-				break
-		if _meta.has_unlock("shrine_mastery") and not _rerolled:
-			_panel_button("Reroll draft", true, func() -> void:
-				_rerolled = true
-				_act_cleared = false
-				_complete_act())
-
-func _draft_and_advance(relic: Resource) -> void:
-	if _skill_tree.grant(relic):
-		_record_relic(relic)
-		_recompute_stats(false)
-		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
+	if gained == null:
+		_show_toast("Act cleared. +10 shards kept, healed 30%.")
 	_advance_act()
 
 func _advance_act() -> void:
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
-	## Rivals draft real relics from the same pool, weighted toward
+	## Rivals are auto-granted real relics from the same pool, weighted toward
 	## their synergy and archetype. No flat stat drip: a rival who
 	## drafts Blood Pact hits harder and heals worse, same as you.
 	var drafted: Array[String] = []
@@ -4716,14 +4720,14 @@ func _advance_act() -> void:
 			drafted.append("%s: %s" % [RIVAL_NAMES[i],
 				str(by_id[pick].title)])
 	if not drafted.is_empty():
-		_show_toast("Rivals draft relics. " + ", ".join(drafted))
+		_show_toast("Rivals gain relics. " + ", ".join(drafted))
 	_panel.visible = false
 	_panel_id = ""
 	_sell_all_barehanded()
 	_begin_act_transition(act + 1)
 
 ## Act win: sell all materials for gold, next act barehanded.
-## Level, skills, relics, shards stay till dead/season.
+## Level/skills stay for the run; relics stay forever.
 func _sell_all_barehanded() -> void:
 	var tiers := {"wood": 1, "stone": 1, "herb": 1, "iron_ore": 2,
 		"hide": 2, "meat": 2, "rope": 2, "bandage": 2,
@@ -4888,7 +4892,7 @@ func _reset_run(new_seed: bool) -> void:
 		reset_anim.reset_pose()
 	_started = false
 	_run_time = 0.0
-	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0}
+	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 	_bag.counts.clear()
 	_bag.items.clear()
 	_bag.changed.emit()
@@ -4907,6 +4911,7 @@ func _reset_run(new_seed: bool) -> void:
 		skills.append(load("res://data/skills/%s.tres" % path))
 	skills.append_array(_relics)
 	_skill_tree.load_skills(skills)
+	_restore_owned_relics()
 	for rival in _rivals:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()

@@ -34,7 +34,7 @@ const UNLOCKS := {
 	"class_healer": {"title": "Unlock Healer", "cost": 500, "desc": "Playable Healer class. Sanctuary dash heals you and burns foes."},
 	"class_phantom": {"title": "Unlock Phantom", "cost": 600, "desc": "Playable Phantom class. Dash vanishes; strike from the veil."},
 	"shrine_mastery": {"feat_tier": 2, "title": "Shrine Mastery", "cost": 300,
-		"desc": "Reroll a relic draft once per act."},
+		"desc": "Portal relic also fully heals you."},
 }
 
 var shards := 0
@@ -214,11 +214,8 @@ func _apply_weekly_season() -> void:
 		int(Time.get_unix_time_from_system()))
 	shards = 0
 	unbanked_shards = 0
-	if not drafted_relics.is_empty():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = PrestigeGate.cycle_seed(world_seed, cycle)
-		kept_relic = {"id": str(drafted_relics[rng.randi_range(0, drafted_relics.size() - 1)]), "count": 1, "upgraded": rng.randf() < 0.5}
-		drafted_relics = []
+	# Relics stay forever for now: no weekly wipe, no cap and no
+	# prestige keeper invented until Micheal decides that rule.
 	rival_state = RivalState.build(
 		PrestigeGate.cycle_seed(world_seed, cycle), {})
 	season_week = current

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "vengeful_spirits"
 title = "Vengeful Spirits"
-description = "Kills spawn a spirit that hunts. Half healing."
+description = "Kills spawn a hunting spirit."
 cost = 0
 pool = "cursed_shrine"
-effects = {"vengeful_spirits": 1.0, "heal_mult": -0.5}
+effects = {"vengeful_spirits": 1.0}

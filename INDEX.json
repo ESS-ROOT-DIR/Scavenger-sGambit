@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 885,
+ "file_count": 887,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 31560,
-   "bytes": 844811
+   "lines": 31611,
+   "bytes": 846256
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 31560,
-   "bytes": 844811
+   "lines": 31611,
+   "bytes": 846256
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 31560,
-   "bytes": 844811
+   "lines": 31611,
+   "bytes": 846256
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -147,6 +147,17 @@
     "Gaps and Micheal calls (no inventing, flagged only)"
    ],
    "doc": "Code truth audit, 2026-12-17. Source tree: `~/workspace/scavengers-gambit` (INDEX.json queried first: 824 files / 2,871 functions at audit time). Nothing below is invented design. Where a system is display-only, dormant, or contradictory, the sheet says so and the gap list at the end collects every call that is Micheal's to make."
+  },
+  {
+   "path": "docs/RELICS.md",
+   "kind": "md",
+   "lines": 42,
+   "bytes": 2556,
+   "headings": [
+    "Relics",
+    "Pool audit and redesign"
+   ],
+   "doc": "One shared pool for every class. No choice and no shrine draft: survive the act clock, reach the purple portal alive, and one unowned relic is automatically granted. Acts 1-4 therefore grant four relics in a full clear. The artwork loading screen and gold countdown carry the player into the next act."
   },
   {
    "path": "docs/RIVAL_FARMS.md",
@@ -7094,878 +7105,889 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 5244,
-   "bytes": 222733,
+   "lines": 5249,
+   "bytes": 222955,
    "functions": [
     {
      "name": "_notification",
-     "line": 276,
+     "line": 275,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 280,
+     "line": 279,
      "args": ""
     },
     {
      "name": "_load_catalogs",
-     "line": 716,
+     "line": 715,
      "args": ""
     },
     {
      "name": "_impact_scale",
-     "line": 724,
+     "line": 723,
      "args": ""
     },
     {
      "name": "_pose",
-     "line": 727,
+     "line": 726,
      "args": "flag: String, duration: float = 0.45"
     },
     {
      "name": "_on_jump",
-     "line": 733,
+     "line": 732,
      "args": ""
     },
     {
      "name": "_archer_trap",
-     "line": 776,
+     "line": 775,
      "args": ""
     },
     {
      "name": "_mage_frost_nova",
-     "line": 786,
+     "line": 785,
      "args": ""
     },
     {
      "name": "_bomber_big_bomb",
-     "line": 802,
+     "line": 801,
      "args": ""
     },
     {
      "name": "_on_dash",
-     "line": 836,
+     "line": 835,
      "args": ""
     },
     {
      "name": "_class_dash_tech",
-     "line": 885,
+     "line": 886,
      "args": "",
      "doc": "Terrain is the final boss; every class beats it different. Climber gradients, Archer glide, Monk/Climber air jumps already landed. Shield slams the landing, Mage dash blinks, Bomber dash rocket-jumps. Dash cooldown is the gate for all three."
     },
     {
      "name": "_zephyr_bleed_dps",
-     "line": 952,
+     "line": 953,
      "args": "weapon_title: String, mult: float",
      "doc": "Zephyr synergy (Micheal): double-jump landing 3x damage and 3x bleed, higher no-fall-damage drop 5x/5x, bleed graded by dagger tier. Grapple arrival stuns melee-range foes 5 seconds. No word labels."
     },
     {
      "name": "_zephyr_landing_mult",
-     "line": 957,
+     "line": 958,
      "args": "drop: float"
     },
     {
      "name": "_zephyr_landing_slam",
-     "line": 960,
+     "line": 961,
      "args": "drop: float"
     },
     {
      "name": "_zephyr_grapple_stun",
-     "line": 977,
+     "line": 978,
      "args": ""
     },
     {
      "name": "_shield_slam",
-     "line": 986,
+     "line": 987,
      "args": ""
     },
     {
      "name": "_on_attack",
-     "line": 999,
+     "line": 1000,
      "args": ""
     },
     {
      "name": "_show_toast",
-     "line": 1002,
+     "line": 1003,
      "args": "text: String"
     },
     {
      "name": "_parse_args",
-     "line": 1006,
+     "line": 1007,
      "args": ""
     },
     {
      "name": "_ensure_input_actions",
-     "line": 1021,
+     "line": 1022,
      "args": "",
      "doc": "Input compliance (PC/phone/console): Hero Bindings (ESDF primary, WASD/arrows fallback where free) + GamepadLayout pad + mouse, mapped onto InputMap by game/input_compliance.gd. Rebind in Settings > Controls; applied live on close."
     },
     {
      "name": "_free_now",
-     "line": 1029,
+     "line": 1030,
      "args": "node: Variant",
      "doc": "Between ALL acts: old world/transients die NOW, not queue_free beside the new act. Cached: player/rivals/skins/textures/meshes."
     },
     {
      "name": "_cleanup_between_acts",
-     "line": 1035,
+     "line": 1036,
      "args": ""
     },
     {
      "name": "_build_loading_overlay",
-     "line": 1094,
+     "line": 1095,
      "args": "layer: CanvasLayer",
      "doc": "Full-screen loading cover: title art, no blank blue, no HUD, no minimap, no pop-in. Sits over everything until reveal."
     },
     {
      "name": "_start_act_music",
-     "line": 1136,
+     "line": 1137,
      "args": ""
     },
     {
      "name": "_reveal_act",
-     "line": 1147,
+     "line": 1148,
      "args": "",
      "doc": "The reveal tick, one indivisible step: class HP lands (the 100 -> class change Micheal pinned), actors go live, loading cover and panel drop, scene/HUD/minimap show, act music starts, control is the player's from the next input read."
     },
     {
      "name": "_begin_act_transition",
-     "line": 1180,
+     "line": 1181,
      "args": "next_act: int",
      "doc": "5s act transition: cleanup, prepare, hotload map/actors/ textures/skins/images, launch cleanup, all behind the loading cover. Timer on the artwork, no beep, no visible pop-in."
     },
     {
      "name": "_tick_act_transition",
-     "line": 1207,
+     "line": 1208,
      "args": "delta: float"
     },
     {
      "name": "_cleanup_between_acts_transients_only",
-     "line": 1246,
+     "line": 1247,
      "args": ""
     },
     {
      "name": "build_act",
-     "line": 1256,
+     "line": 1257,
      "args": "new_act: int, part: int = -1",
      "doc": "Build one act: terrain from the derived seed, spawn ring pads, shrine pad at center, rivals on their pads, seeded scatter."
     },
     {
      "name": "_build_act_part",
-     "line": 1326,
+     "line": 1327,
      "args": "part: int"
     },
     {
      "name": "_build_structures",
-     "line": 1360,
+     "line": 1361,
      "args": "act_seed: int, biome: String",
      "doc": "Toolbox structures on flattened pads, six per act, picked by seeded biome weights (Platform.BIOMES) so the same seed rebuilds the same act and desert/snow acts grow their signature kinds (pyramid, igloo, treehouse, graveyard). Context kinds that need water or a crossing are rerolled. Climbable walls"
     },
     {
      "name": "_build_shrine",
-     "line": 1417,
+     "line": 1418,
      "args": ""
     },
     {
      "name": "_place_rivals",
-     "line": 1531,
+     "line": 1532,
      "args": "spawns: Array[Vector2]"
     },
     {
      "name": "_relics_by_id",
-     "line": 1567,
+     "line": 1568,
      "args": ""
     },
     {
      "name": "_apply_rival_relics",
-     "line": 1577,
+     "line": 1578,
      "args": "i: int, base_hp: float",
      "doc": "A rival's drafted relics, applied to the body: HP from base plus relic and synergy effects, damage scale from difficulty plus relic damage, Brain dash/kite from tag bias. Health fraction is preserved so reapplying never heals or wounds by itself."
     },
     {
      "name": "_scatter",
-     "line": 1599,
+     "line": 1600,
      "args": "act_seed: int"
     },
     {
      "name": "_apply_tier_scale",
-     "line": 1736,
+     "line": 1737,
      "args": "node: Node3D, tier: int"
     },
     {
      "name": "_make_node",
-     "line": 1744,
+     "line": 1745,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 1863,
+     "line": 1864,
      "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 1921,
+     "line": 1922,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 1959,
+     "line": 1960,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 1989,
+     "line": 1990,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_phase_snapshot",
-     "line": 2001,
+     "line": 2002,
      "args": "name: String",
      "doc": "Phase visuals blend over seconds instead of snapping. Gameplay phase (RunConfig multipliers, Brain sight) switches instantly; only light lags. Eclipse blends fast, it should feel like an event."
     },
     {
      "name": "_apply_phase_light",
-     "line": 2008,
+     "line": 2009,
      "args": "snap: Dictionary"
     },
     {
      "name": "_blend_phase",
-     "line": 2022,
+     "line": 2023,
      "args": "a: Dictionary, b: Dictionary, t: float"
     },
     {
      "name": "_update_phase",
-     "line": 2032,
+     "line": 2033,
      "args": "force: bool = false, delta: float = 0.0"
     },
     {
      "name": "_physics_process",
-     "line": 2136,
+     "line": 2137,
      "args": "delta: float"
     },
     {
      "name": "_auto_craft_tick",
-     "line": 2142,
+     "line": 2143,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2188,
+     "line": 2189,
      "args": "delta: float"
     },
     {
      "name": "_update_camera",
-     "line": 2352,
+     "line": 2353,
      "args": "shake_offset: Vector3"
     },
     {
      "name": "_unhandled_input",
-     "line": 2369,
+     "line": 2370,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 2386,
+     "line": 2387,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 2428,
+     "line": 2429,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 2450,
+     "line": 2451,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 2464,
+     "line": 2465,
      "args": ""
     },
     {
      "name": "_show_main_menu",
-     "line": 2467,
+     "line": 2468,
      "args": ""
     },
     {
      "name": "_confirm_new_game",
-     "line": 2496,
+     "line": 2497,
      "args": ""
     },
     {
      "name": "_show_hub",
-     "line": 2504,
+     "line": 2505,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 2512,
+     "line": 2513,
      "args": ""
     },
     {
      "name": "_diablo_wins",
-     "line": 2532,
+     "line": 2533,
      "args": "",
      "doc": "Archetype gates single source: archetype_unlocks rows over meta state. Meta difficulty indices are old order [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers [Normal, Hard, Hell, Nightmare] for feat checks."
     },
     {
      "name": "_archetype_rows",
-     "line": 2540,
+     "line": 2541,
      "args": ""
     },
     {
      "name": "_archetype_row",
-     "line": 2552,
+     "line": 2553,
      "args": "id: String"
     },
     {
      "name": "_show_class_select",
-     "line": 2558,
+     "line": 2559,
      "args": ""
     },
     {
      "name": "_show_endless_prize_popup",
-     "line": 2593,
+     "line": 2594,
      "args": "",
      "doc": "Morning congrats popup: ten total Nightmare endless days survived. Sexy icons, here you go, prize is eat-anytime."
     },
     {
      "name": "_show_match_settings",
-     "line": 2603,
+     "line": 2604,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 2620,
+     "line": 2621,
      "args": ""
     },
     {
      "name": "_start_run",
-     "line": 2647,
+     "line": 2648,
      "args": "class_id: String"
     },
     {
      "name": "_craft_recipe",
-     "line": 2691,
+     "line": 2693,
      "args": "recipe: Resource"
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 2720,
+     "line": 2722,
      "args": ""
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 2738,
+     "line": 2740,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 2763,
+     "line": 2765,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 2767,
+     "line": 2769,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 2773,
+     "line": 2775,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 2784,
+     "line": 2786,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 2796,
+     "line": 2798,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 2812,
+     "line": 2814,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 2850,
+     "line": 2852,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 2861,
+     "line": 2863,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 2865,
+     "line": 2867,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_food_buff",
-     "line": 2872,
+     "line": 2874,
      "args": "",
      "doc": "Tiered food buff, matches only, until death or last act."
     },
     {
      "name": "_eat_food",
-     "line": 2882,
+     "line": 2884,
      "args": "tier: String"
     },
     {
      "name": "_apply_meal",
-     "line": 2901,
+     "line": 2903,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 2924,
+     "line": 2926,
      "args": "",
      "doc": "Battle elixir, this act: +15% damage, +15% haste, heal 30%. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 2936,
+     "line": 2938,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 2952,
+     "line": 2954,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 3027,
+     "line": 3029,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 3039,
+     "line": 3045,
      "args": ""
     },
     {
-     "name": "_synergy_note",
-     "line": 3100,
-     "args": "relic_id: String",
-     "doc": "Draft button suffix: what this pick does to your tag counts."
+     "name": "_owned_relic_ids",
+     "line": 3088,
+     "args": ""
     },
     {
      "name": "_owned_relic_titles",
-     "line": 3113,
+     "line": 3095,
+     "args": ""
+    },
+    {
+     "name": "_owned_relic_lines",
+     "line": 3102,
      "args": ""
     },
     {
      "name": "_record_relic",
-     "line": 3119,
+     "line": 3110,
      "args": "relic: Resource"
+    },
+    {
+     "name": "_restore_owned_relics",
+     "line": 3118,
+     "args": "",
+     "doc": "Relics stay forever and accumulate across runs until Micheal decides a cap/prestige rule. Restore the persistent record into every fresh skill tree; legacy kept_relic is restored too."
     },
     {
      "name": "_grant_relic",
-     "line": 3126,
+     "line": 3129,
      "args": "relic: Resource"
     },
     {
+     "name": "_draw_relic",
+     "line": 3138,
+     "args": "",
+     "doc": "One shared pool, no class lock and no choice. Draw without replacement from every relic not already owned forever."
+    },
+    {
+     "name": "_auto_grant_relic",
+     "line": 3148,
+     "args": ""
+    },
+    {
      "name": "_buy_archetype",
-     "line": 3133,
+     "line": 3160,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 3159,
+     "line": 3186,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 3170,
+     "line": 3197,
      "args": ""
     },
     {
      "name": "_start_consumable_gcd",
-     "line": 3173,
+     "line": 3200,
      "args": ""
     },
     {
      "name": "_use_bandage",
-     "line": 3178,
+     "line": 3205,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 3191,
+     "line": 3218,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 3201,
+     "line": 3228,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 3211,
+     "line": 3238,
      "args": "name: String"
     },
     {
      "name": "_recompute_stats",
-     "line": 3222,
+     "line": 3249,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 3305,
+     "line": 3332,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 3356,
+     "line": 3383,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 3368,
+     "line": 3395,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 3378,
+     "line": 3405,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else fists. Axe/pickaxe are tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 3382,
+     "line": 3409,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 3399,
+     "line": 3426,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 3409,
+     "line": 3436,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 3415,
+     "line": 3442,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 3422,
+     "line": 3449,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 3429,
+     "line": 3456,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 3439,
+     "line": 3466,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 3512,
+     "line": 3539,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 3520,
+     "line": 3547,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 3533,
+     "line": 3560,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 3548,
+     "line": 3575,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 3588,
+     "line": 3615,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 3643,
+     "line": 3674,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 3678,
+     "line": 3709,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 3684,
+     "line": 3715,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 3687,
+     "line": 3718,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 3695,
+     "line": 3726,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 3706,
+     "line": 3737,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 3732,
+     "line": 3763,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 3764,
+     "line": 3795,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 3784,
+     "line": 3815,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 3787,
+     "line": 3818,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 3867,
+     "line": 3901,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 3876,
+     "line": 3910,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 3893,
+     "line": 3927,
      "args": "choice: String"
     },
     {
      "name": "_spawn_summon",
-     "line": 3904,
+     "line": 3938,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 3922,
+     "line": 3956,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 3972,
+     "line": 4008,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 4004,
+     "line": 4046,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 4023,
+     "line": 4065,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 4045,
+     "line": 4087,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 4053,
+     "line": 4095,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 4140,
+     "line": 4182,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 4155,
+     "line": 4197,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 4167,
+     "line": 4209,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 4197,
+     "line": 4239,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 4207,
+     "line": 4249,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 4290,
+     "line": 4332,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 4352,
+     "line": 4394,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 4385,
+     "line": 4427,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 4401,
+     "line": 4443,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 4613,
+     "line": 4655,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 4633,
+     "line": 4675,
      "args": ""
-    },
-    {
-     "name": "_show_draft",
-     "line": 4656,
-     "args": ""
-    },
-    {
-     "name": "_draft_and_advance",
-     "line": 4689,
-     "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 4696,
+     "line": 4700,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 4727,
+     "line": 4731,
      "args": "",
-     "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
+     "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 4748,
+     "line": 4752,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 4767,
+     "line": 4771,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4874,
+     "line": 4878,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4925,
+     "line": 4930,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4942,
+     "line": 4947,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4967,
+     "line": 4972,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4991,
+     "line": 4996,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 5006,
+     "line": 5011,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 5010,
+     "line": 5015,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 5019,
+     "line": 5024,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 5028,
+     "line": 5033,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 5053,
+     "line": 5058,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 5074,
+     "line": 5079,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 5089,
+     "line": 5094,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 5125,
+     "line": 5130,
      "args": "_delta: float"
     }
    ],
@@ -8024,7 +8046,6 @@
     "LevelupBurst",
     "FrostCrystals",
     "PantheonIdentity",
-    "DraftReveal",
     "SummaryTimeline",
     "VfxPool",
     "ImpactFeedback",
@@ -8036,7 +8057,6 @@
    ],
    "exports": [],
    "refs": [
-    "res://addons/anim/draft_reveal.gd",
     "res://addons/anim/frost_crystals.gd",
     "res://addons/anim/impact_feedback.gd",
     "res://addons/anim/levelup_burst.gd",
@@ -8464,8 +8484,8 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 720,
-   "bytes": 30076,
+   "lines": 717,
+   "bytes": 29912,
    "functions": [
     {
      "name": "water_can_capacity",
@@ -8500,211 +8520,211 @@
     },
     {
      "name": "ensure_rivals",
-     "line": 227,
+     "line": 224,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 231,
+     "line": 228,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 238,
+     "line": 235,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 367,
+     "line": 364,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 378,
+     "line": 375,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "to_dict",
-     "line": 452,
+     "line": 449,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 454,
+     "line": 451,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 464,
+     "line": 461,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 468,
+     "line": 465,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 472,
+     "line": 469,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 476,
+     "line": 473,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 483,
+     "line": 480,
      "args": "cost: int"
     },
     {
      "name": "record_endless_day_survived",
-     "line": 528,
+     "line": 525,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 537,
+     "line": 534,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 545,
+     "line": 542,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 548,
+     "line": 545,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 552,
+     "line": 549,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_button_label",
-     "line": 561,
+     "line": 558,
      "args": "placement_id: String"
     },
     {
      "name": "has_unlock",
-     "line": 567,
+     "line": 564,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 570,
+     "line": 567,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 589,
+     "line": 586,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 592,
+     "line": 589,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 595,
+     "line": 592,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 598,
+     "line": 595,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 609,
+     "line": 606,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 612,
+     "line": 609,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 616,
+     "line": 613,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 622,
+     "line": 619,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 627,
+     "line": 624,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 637,
+     "line": 634,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 643,
+     "line": 640,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 653,
+     "line": 650,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 656,
+     "line": 653,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 663,
+     "line": 660,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 668,
+     "line": 665,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 679,
+     "line": 676,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 688,
+     "line": 685,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 696,
+     "line": 693,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 699,
+     "line": 696,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 706,
+     "line": 703,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -17429,14 +17449,14 @@
    "path": "data/relics/blink_strike.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 329,
+   "bytes": 343,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"blink_strike\"",
     "title": "\"Blink Strike\"",
-    "description": "\"Dashing teleports behind nearest foe, crit ready.\"",
+    "description": "\"Dashing teleports behind nearest foe; next attack always crits.\"",
     "cost": "0",
     "pool": "\"shrine\"",
     "effects": "{\"blink_strike\": 1.0}"
@@ -17446,17 +17466,17 @@
    "path": "data/relics/blood_pact.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 335,
+   "bytes": 372,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"blood_pact\"",
     "title": "\"Blood Pact\"",
-    "description": "\"+35% damage. Healing items heal half as much.\"",
+    "description": "\"Hits heal you for 10% of damage dealt (max 3). Healing items heal half as much.",
     "cost": "0",
     "pool": "\"shrine\"",
-    "effects": "{\"damage\": 0.35, \"heal_mult\": -0.5}"
+    "effects": "{\"blood_pact\": 1.0, \"heal_mult\": -0.5}"
    }
   },
   {
@@ -17497,31 +17517,31 @@
    "path": "data/relics/feather_step.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 381,
+   "bytes": 378,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"feather_step\"",
     "title": "\"Feather Step\"",
-    "description": "\"+18% move speed, dash recharges 40% faster. -15 max health.\"",
+    "description": "\"Kills refresh your dash. +12% move speed. -15 max health.\"",
     "cost": "0",
     "pool": "\"shrine\"",
-    "effects": "{\"move_speed\": 0.18, \"dash_cooldown\": 0.6, \"max_health\": -15.0}"
+    "effects": "{\"feather_step\": 1.0, \"move_speed\": 0.12, \"max_health\": -15.0}"
    }
   },
   {
    "path": "data/relics/glass_cannon.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 361,
+   "bytes": 390,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"glass_cannon\"",
     "title": "\"Glass Cannon\"",
-    "description": "\"Back attacks deal 1.5x damage. You have half the health.\"",
+    "description": "\"Back attacks gain +0.5 multiplier and you are hard to spot crouched. Half max h",
     "cost": "0",
     "pool": "\"cursed_shrine\"",
     "effects": "{\"ambush\": 1.5, \"max_health_pct\": -0.5}"
@@ -17565,14 +17585,14 @@
    "path": "data/relics/proc_doubler.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 357,
+   "bytes": 358,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"proc_doubler\"",
     "title": "\"Overcharge\"",
-    "description": "\"Auto abilities fire twice as often. -20 max health.\"",
+    "description": "\"Relic abilities fire twice as often. -20 max health.\"",
     "cost": "0",
     "pool": "\"cursed_shrine\"",
     "effects": "{\"proc_doubler\": 1.0, \"max_health\": -20.0}"
@@ -17616,14 +17636,14 @@
    "path": "data/relics/vampiric_swarm.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 357,
+   "bytes": 375,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"vampiric_swarm\"",
     "title": "\"Vampiric Swarm\"",
-    "description": "\"Kills raise shadow bats. Healing 25% weaker.\"",
+    "description": "\"Kills heal 5 and raise a shadow bat. Healing items 25% weaker.\"",
     "cost": "0",
     "pool": "\"cursed_shrine\"",
     "effects": "{\"vampiric_swarm\": 1.0, \"heal_mult\": -0.25}"
@@ -17633,17 +17653,17 @@
    "path": "data/relics/vengeful_spirits.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 364,
+   "bytes": 328,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"vengeful_spirits\"",
     "title": "\"Vengeful Spirits\"",
-    "description": "\"Kills spawn a spirit that hunts. Half healing.\"",
+    "description": "\"Kills spawn a hunting spirit.\"",
     "cost": "0",
     "pool": "\"cursed_shrine\"",
-    "effects": "{\"vengeful_spirits\": 1.0, \"heal_mult\": -0.5}"
+    "effects": "{\"vengeful_spirits\": 1.0}"
    }
   },
   {
@@ -28560,8 +28580,8 @@
   {
    "path": "tests/test_relic_lag_loading.gd",
    "kind": "gd",
-   "lines": 63,
-   "bytes": 4060,
+   "lines": 64,
+   "bytes": 4174,
    "functions": [
     {
      "name": "check",
@@ -28582,6 +28602,37 @@
    ],
    "extends": "SceneTree",
    "doc": "Relic pick active + bag + next act, bounded lag growth, loading timer."
+  },
+  {
+   "path": "tests/test_relic_redesign.gd",
+   "kind": "gd",
+   "lines": 58,
+   "bytes": 3170,
+   "functions": [
+    {
+     "name": "check",
+     "line": 4,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "finish_transition",
+     "line": 7,
+     "args": "main: Node"
+    },
+    {
+     "name": "_init",
+     "line": 11,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Portal auto-grant, unique forever pool, restore, consumers."
   },
   {
    "path": "tests/test_remap_persistence.gd",
@@ -28950,8 +29001,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1599,
-   "bytes": 71860,
+   "lines": 1627,
+   "bytes": 72722,
    "functions": [
     {
      "name": "check",
@@ -28995,103 +29046,103 @@
     },
     {
      "name": "_test_fishing",
-     "line": 344,
+     "line": 353,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 441,
+     "line": 450,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 448,
+     "line": 457,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 468,
+     "line": 477,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 594,
-     "args": ""
-    },
-    {
-     "name": "_test_touch_controls",
      "line": 603,
      "args": ""
     },
     {
+     "name": "_test_touch_controls",
+     "line": 612,
+     "args": ""
+    },
+    {
      "name": "_test_brain",
-     "line": 631,
+     "line": 640,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1103,
+     "line": 1131,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1133,
+     "line": 1161,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1205,
+     "line": 1233,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1269,
+     "line": 1297,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1315,
+     "line": 1343,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1338,
+     "line": 1366,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1380,
+     "line": 1408,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1391,
+     "line": 1419,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1400,
+     "line": 1428,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1469,
+     "line": 1497,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1507,
+     "line": 1535,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1543,
+     "line": 1571,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1570,
+     "line": 1598,
      "args": ""
     }
    ],

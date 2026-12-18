@@ -136,6 +136,9 @@ func _test_main_scene() -> void:
 	var main: Node = scene.instantiate()
 	root.add_child(main)
 	await process_frame
+	main._meta.drafted_relics = []
+	main._meta.kept_relic = {}
+	main._reset_run(false)
 	# Staged load: world builds across countdown; pin full build.
 	main._transition_stage = -1
 	main._transition_left = 0.0
@@ -209,8 +212,7 @@ func _test_main_scene() -> void:
 	main._tick_run_loop(0.016)
 	check("portal opens when act clock ends", main._portal_open)
 	main._complete_act()
-	check("act clear drafts before advancing", main._panel.visible)
-	main._advance_act()
+	check("act clear auto-grants relic, no choice panel", main._panel_id == "loading" and main._owned_relic_ids().size() == 1 and main._loading_overlay.visible, main._owned_relic_ids())
 	for i in 900:
 		if main._transition_stage < 0:
 			break
@@ -231,6 +233,8 @@ func _test_main_scene() -> void:
 	check("act 4 portal opens after champion", main._portal_open)
 	main._complete_act()
 	check("victory ends run", main._run_over and main._panel.visible)
+	main._meta.drafted_relics = []
+	main._meta.kept_relic = {}
 	main._reset_run(false)
 	check("reset returns to class select", not main._started and main.act == 0
 		and main._bag.count("wood") == 0)
@@ -334,7 +338,12 @@ func _test_main_scene() -> void:
 		await process_frame
 	main._class_dash_tech()
 	check("phantom dash vanishes", main._phantom_veil > 0.0)
+	main._started = true
+	main._run_over = false
+	main._transition_stage = -1
+	main._revealed = true
 	main._attack_cooldown = 0.0
+	main._player_attacker._wait = 0.0
 	main._try_attack()
 	check("veil strike doubles and consumes veil",
 		main._phantom_veil == 0.0
@@ -863,6 +872,13 @@ func _test_brain() -> void:
 	main._attack_cooldown = 0.0
 	if "companion" not in main._meta.unlocks:
 		main._meta.unlocks.append("companion")
+	main._started = true
+	main._run_over = false
+	main._transition_stage = -1
+	main._revealed = true
+	rival.alive = true
+	rival.health = 100.0
+	rival.health_node.health = 100.0
 	rival.global_position = main._player.global_position + Vector3(0, 0, -6)
 	main._orbital_shot = 0.0
 	main._tick_orbitals(0.016)
@@ -876,8 +892,11 @@ func _test_brain() -> void:
 	# to the lagging camera. Movement resolves against camera yaw,
 	# never against facing, or the wish direction double-rotates.
 	main._panel.visible = false
+	main._panel_id = ""
 	main._started = true
 	main._run_over = false
+	main._transition_stage = -1
+	main._revealed = true
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = 0.0
 	main._touch.stick = Vector2(1, 0)
@@ -999,7 +1018,7 @@ func _test_brain() -> void:
 	check("shards menu has no bag rows", shards_clean, shard_texts)
 	var shards_no_bandage := true
 	for t in shard_texts:
-		if str(t).to_lower().contains("bandage"):
+		if str(t).to_lower().begins_with("use bandage"):
 			shards_no_bandage = false
 	check("shards menu has no bandage button", shards_no_bandage, shard_texts)
 	var safe_ok := true
@@ -1008,6 +1027,7 @@ func _test_brain() -> void:
 		if safe.distance_to(main._spawns[0]) < 25.0 or absf(safe.x) > 52.0 or absf(safe.y) > 52.0:
 			safe_ok = false
 	check("spawn safe window holds at map edge", safe_ok)
+	main.build_act(main.act)
 	var window_ok := true
 	for c in main._creatures:
 		if c.kind != "rabbit" and Vector2(c.global_position.x, c.global_position.z).distance_to(main._spawns[0]) < 24.99:
@@ -1039,6 +1059,9 @@ func _test_brain() -> void:
 		main._player.velocity.y)
 	main._class_id = "shield"
 	var slam_foe = main._rivals[0]
+	slam_foe.alive = true
+	slam_foe.health = 100.0
+	slam_foe.health_node.health = 100.0
 	slam_foe.global_position = main._player.global_position + Vector3(2, 0, 0)
 	var slam_hp: float = slam_foe.health
 	main._shield_slam()
@@ -1076,7 +1099,12 @@ func _test_brain() -> void:
 		and main._player_health.health > 10.0 + main._max_health * 0.3,
 		[main._elixir_damage_bonus, main._player.speed_mult,
 			main._player_health.health, main._max_health])
+	main._started = true
+	main._run_over = false
+	main._transition_stage = -1
+	main._revealed = true
 	main._attack_cooldown = 0.0
+	main._player_attacker._wait = 0.0
 	main._try_attack()
 	check("consumable bonus reaches attacker damage_scale",
 		main._player_attacker.damage_scale >= 1.15,
@@ -1224,7 +1252,7 @@ func _test_relic_synergy() -> void:
 	var blood := RelicSynergy.effect_totals(by_id,
 		["blood_pact", "vampiric_swarm"])
 	check("blood synergy adds HP on top of relic effects",
-		absf(float(blood.get("damage", 0.0)) - 0.35) < 0.001
+		float(blood.get("blood_pact", 0.0)) == 1.0
 		and absf(float(blood.get("max_health", 0.0)) - 15.0) < 0.001,
 		blood)
 	var bonus := RelicSynergy.synergy_bonus(

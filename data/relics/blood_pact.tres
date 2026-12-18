@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "blood_pact"
 title = "Blood Pact"
-description = "+35% damage. Healing items heal half as much."
+description = "Hits heal you for 10% of damage dealt (max 3). Healing items heal half as much."
 cost = 0
 pool = "shrine"
-effects = {"damage": 0.35, "heal_mult": -0.5}
+effects = {"blood_pact": 1.0, "heal_mult": -0.5}

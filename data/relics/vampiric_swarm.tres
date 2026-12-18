@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "vampiric_swarm"
 title = "Vampiric Swarm"
-description = "Kills raise shadow bats. Healing 25% weaker."
+description = "Kills heal 5 and raise a shadow bat. Healing items 25% weaker."
 cost = 0
 pool = "cursed_shrine"
 effects = {"vampiric_swarm": 1.0, "heal_mult": -0.25}

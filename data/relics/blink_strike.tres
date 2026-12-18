@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "blink_strike"
 title = "Blink Strike"
-description = "Dashing teleports behind nearest foe, crit ready."
+description = "Dashing teleports behind nearest foe; next attack always crits."
 cost = 0
 pool = "shrine"
 effects = {"blink_strike": 1.0}
