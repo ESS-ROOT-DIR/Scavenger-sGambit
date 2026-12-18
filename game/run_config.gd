@@ -40,6 +40,8 @@ const ACTS := [
 		"schedule": [["dusk", 60.0], ["night", 240.0]]},
 	{"name": "Apex Sanctum", "biome": "sanctum", "scaffold_biome": "snow",
 		"schedule": [["eclipse", 300.0]]},
+	{"name": "Nemesis Arena", "biome": "sanctum", "scaffold_biome": "snow",
+		"schedule": [["eclipse", 300.0]]},
 ]
 
 ## Phase name at `t` seconds into `act`. Negative t clamps to the
