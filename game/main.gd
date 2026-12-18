@@ -49,6 +49,7 @@ const MatchLoops := preload("res://game/match_loops.gd")
 const ResourceDrops := preload("res://game/resource_drops.gd")
 const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
+const TeamSynergy := preload("res://game/team_synergy.gd")
 
 const MAP_SIZE := 120.0
 ## Playable boundary at the visible terrain rim (mesh edge
@@ -169,10 +170,23 @@ var _level := 1
 ## XP curve (Micheal): player 65x level, NPC rivals 15x.
 const PLAYER_XP_PER_LEVEL := 65
 const NPC_XP_PER_LEVEL := 15.0
+## Start level by difficulty, player and rivals (Micheal
+## 2026-12-18): Normal 1, Hard 2, Hell 3, Nightmare 5.
+const START_LEVELS := [1, 2, 3, 5]
+func _start_level() -> int:
+	return START_LEVELS[clampi(_meta.difficulty if _meta else 0, 0, 3)]
 const NORMAL_DASH_COOLDOWN := 3.0
 const CLASS_DASH_LEVEL := 3
 const CLASS_JUMP_LEVEL := 5
+const HYPERION_SPIN_CD := 30.0
+const HYPERION_SPIN_RADIUS := 10.0
+const HYPERION_SPIN_HEAL := 20.0
+const HYPERION_SPIN_BUBBLE := 20.0
+const HYPERION_SPIN_STUN := 5.0
 const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
+## Tier 2 (bundle): +2 meat +3 grasses +2 wood +4 iron +5 mithril.
+const SUPPLY_CACHE_TIER2 := {"wood": 9, "herb": 9, "stone": 4,
+	"meat": 3, "iron_ore": 4, "mithril": 5}
 ## Artemis (Micheal): 5% faster than her old 1.10, no jump ever.
 ## Jump button is her trap from level 1: rope trap free, instant
 ## place, armed instantly, slows ONE rival 90% for 2s, CD 20s.
@@ -195,6 +209,17 @@ var _rivals: Array = []
 ## Relic ids each rival has drafted this run, by rival index.
 ## Rivals draft real relics between acts; tags bend their Brains.
 var _rival_relics: Array = []
+## Player run relics (Micheal 2026-12-18): five total, counting
+## the prestige kept relic brought in. End-of-act relics are
+## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
+## Act 4 victory: choose ONE to retain as this character's
+## prestige kept relic, saved at once; death after is safe.
+var _run_relics: Array = []
+var _relic_options: Array = []
+var _relic_screen_after: Callable
+var _relic_reveal: Node
+var _relic_cards: Array = []
+const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 var _spawns: Array[Vector2] = []
 var _projectiles: Array = []
 var _panel: PanelContainer
@@ -239,6 +264,7 @@ var _equipped: Resource
 var _weapon_tiers := {}
 var _trap_tier := 0
 var _trap_cooldown := 0.0
+var _synergy_tick_left := 0.0
 var _player_health: Node
 var _player_attacker: Node3D
 var _sound: Node
@@ -443,9 +469,26 @@ const CLASSES := {
 func _rival_roster() -> Array:
 	return RivalRoster.roster_for(_meta.difficulty if _meta else 0)
 func _fresh_rival_relics() -> Array:
+	# Hard rivals start with 1 random relic, Hell 2, Nightmare
+	# 3, Normal none (Micheal). Synergy aligned to archetype.
 	var out: Array = []
+	var pool: Array = []
+	for relic in _relics:
+		pool.append(relic.id)
+	var start_count := RelicSynergy.rival_start_count(
+		_meta.difficulty if _meta else 0)
 	for i in _rival_roster().size():
-		out.append([])
+		var owned: Array = []
+		var rng := RandomNumberGenerator.new()
+		rng.seed = RunConfig.derive_seed(run_seed, 0) + 90210 + i * 7919
+		for n in start_count:
+			var rest: Array = pool.filter(func(id: Variant) -> bool:
+				return str(id) not in owned)
+			var pick := RelicSynergy.draft_pick(rest, owned,
+				_rival_archetype(i), rng)
+			if pick != "":
+				owned.append(pick)
+		out.append(owned)
 	return out
 func _rival_archetype(i: int) -> String:
 	var roster := _rival_roster()
@@ -958,6 +1001,39 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 		if _player.pose_flag == flag:
 			_player.pose_flag = "")
 
+func _hyperion_spin_flash() -> void:
+	_player.facing_yaw += PI
+	_burst(_player.global_position + Vector3(0, 1.0, 0),
+		Color(1.0, 0.9, 0.4), 64, 10.0)
+	_ring(_player.global_position + Vector3(0, 0.4, 0),
+		Color(1.0, 0.9, 0.4), HYPERION_SPIN_RADIUS)
+	_heal_player(HYPERION_SPIN_HEAL)
+	_player_health.add_bubble_no_regen(HYPERION_SPIN_BUBBLE)
+	for rival in _rivals:
+		if not is_instance_valid(rival) or not rival.alive:
+			continue
+		if rival.global_position.distance_to(_player.global_position) \
+				> HYPERION_SPIN_RADIUS:
+			continue
+		var disp := str(_rival_entry(rival.rival_name).get(
+			"disposition", "enemy"))
+		if disp in ["friend", "friendly"]: # heals friend only
+
+			rival.health_node.health = minf(rival.health_node.max_health,
+				rival.health_node.health + HYPERION_SPIN_HEAL)
+			rival.health_node.add_bubble_no_regen(HYPERION_SPIN_BUBBLE)
+		elif disp == "neutral":
+			pass # flash never harms neutral or friend
+		else:
+			rival.set_meta("stun_left", HYPERION_SPIN_STUN)
+			if rival.brain: rival.brain.enabled = false
+	for creature in _creatures:
+		if is_instance_valid(creature) and creature.alive \
+				and creature.global_position.distance_to(
+					_player.global_position) <= HYPERION_SPIN_RADIUS:
+			creature.set_meta("stun_left", HYPERION_SPIN_STUN)
+			if creature.brain: creature.brain.enabled = false
+
 func _on_jump() -> void:
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
@@ -994,16 +1070,21 @@ func _on_jump() -> void:
 			nearest.set_meta("stun_left", 3.0)
 			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 2.0)
 	elif _class_id == "starfall":
-		_player.facing_yaw += PI
-		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
-		var cone_fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
-		for foe in _foe_candidates(_player): # light_cone_damage
-			var to_foe: Vector3 = foe.global_position - _player.global_position
-			if to_foe.length() < 8.0 and cone_fwd.dot(to_foe.normalized()) > 0.5:
-				foe.health_node.take_hit({"damage": 20.0, "kind": "light", "mode": "melee", "team": "player", "from": _player})
-				foe.set_meta("stun_left", 2.0)
-				if foe.brain: foe.brain.enabled = false
-		_player.press_jump()
+		# Level 5 jump spin is OPTIONAL (Micheal 2026-12-18):
+		# first press is a plain jump; press again within 0.6s
+		# to spin. 30s cooldown, AOE flash 10m: heal 20 and
+		# bubble 20 (no regen, no cap) for you and friend
+		# friend allies inside, foes stunned 5s, neutral unharmed.
+		var now := Time.get_ticks_msec() / 1000.0
+		var last_jump := float(get_meta("hyperion_jump_at", -10.0))
+		if now - last_jump <= 0.6 \
+				and float(get_meta("hyperion_spin_cd", 0.0)) <= now:
+			set_meta("hyperion_spin_cd", now + HYPERION_SPIN_CD)
+			set_meta("hyperion_jump_at", -10.0)
+			_hyperion_spin_flash()
+		else:
+			set_meta("hyperion_jump_at", now)
+			_player.press_jump()
 	elif _class_id == "healer":
 		# Luigi float: invulnerable until she lands.
 		if _player.is_on_floor() or _player._air_jumps_left > 0:
@@ -1164,7 +1245,18 @@ func _class_dash_tech() -> void:
 		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55), 64, 7.0)
+		# Team Synergy inherent: the hearth heals and bubbles
+		# the friend too, and its knockback spares them.
+		for rival in _rivals:
+			if rival.alive and _is_player_friend(rival) \
+					and rival.global_position.distance_to(
+						_player.global_position) < 4.5:
+				rival.health_node.health = minf(rival.max_health,
+					rival.health + rival.max_health * 0.20)
+				_synergy_shield(rival, TeamSynergy.VESTA_BUBBLE)
 		for foe in _foe_candidates(_player):
+			if _is_player_friend(foe):
+				continue
 			var to_foe: Vector3 = foe.global_position - _player.global_position
 			if to_foe.length() < 4.5:
 				foe.velocity += to_foe.normalized() * 12.0
@@ -1251,6 +1343,8 @@ func _shield_bash() -> void:
 	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
 	for foe in _foe_candidates(_player):
+		if _is_player_friend(foe):
+			continue
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
@@ -1263,7 +1357,17 @@ func _shield_slam() -> void:
 	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
 	_shake = maxf(_shake, 0.3)
+	# Team Synergy inherent: leap onto the friend to give his
+	# shield. Landing shields a friend inside the slam and
+	# never damages them; foes still take the stomp.
+	for rival in _rivals:
+		if rival.alive and _is_player_friend(rival) \
+				and rival.global_position.distance_to(
+					_player.global_position) < 7.5:
+			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD)
 	for foe in _foe_candidates(_player):
+		if _is_player_friend(foe):
+			continue
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
@@ -2040,6 +2144,10 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 	if _rival_relics.size() != roster.size():
 		_rival_relics = _fresh_rival_relics()
 	for i in _rivals.size():
+		if int(_rivals[i].get_meta("level_run", -1)) != _run_serial:
+			_rivals[i].set_meta("level_run", _run_serial)
+			_rivals[i].set_meta("level", _start_level())
+			_rivals[i].set_meta("xp", 0.0)
 		_wire_brain(_rivals[i])
 		_apply_rival_mobility(_rivals[i], _rival_archetype(i),
 			int(_rivals[i].get_meta("level", 1)))
@@ -2164,10 +2272,9 @@ func _scatter(act_seed: int) -> void:
 				node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
-	# Gold floor: chance is 1/2/4/8% by act, but rare never
-	# means absent. At least one skinned gold node per map,
-	# same guarantee shape as ironwood/mithril.
-	var has_gold := false
+	# Gold floor halved with the spawn chance (Micheal): the
+	# guaranteed node is now a seeded 50% floor roll.
+	var has_gold := rng.randf() >= MatchLoops.GOLD_FLOOR_CHANCE
 	for node in _nodes:
 		if node.kind == "gold":
 			has_gold = true
@@ -2807,6 +2914,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
 		elif _class_id == "phantom":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 45.0, 0.0, 1.0)
+		elif _class_id == "starfall":
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / HYPERION_SPIN_CD, 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	var hud_bucket := int(Time.get_ticks_msec() / 250)
@@ -2940,6 +3049,13 @@ func _auto_craft_tick() -> void:
 				return
 
 func _process(delta: float) -> void:
+	if _panel_id == "relic" and _relic_reveal:
+		_relic_reveal.tick(delta)
+		for i in _relic_cards.size():
+			var card: Button = _relic_cards[i]
+			if is_instance_valid(card):
+				card.modulate.a = _relic_reveal.alpha(i)
+				card.scale = Vector2.ONE * _relic_reveal.card_scale(i)
 	if int(Time.get_ticks_msec() / 250) != int(get_meta("auto_craft_sec", -1)):
 		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
 		if not _auto_heal_tick():
@@ -3347,7 +3463,7 @@ func _archetype_rows() -> Array:
 			wins[remap[old_tier]] = int(
 				_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
-		"best_act": _meta.best_act, "victories_by_tier": wins}
+		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
 	return ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks)
 
 func _archetype_row(id: String) -> Dictionary:
@@ -3526,6 +3642,11 @@ func _start_run(class_id: String) -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = true
+	_level = maxi(_level, _start_level()) if _run_time > 0.0 else _start_level()
+	_xp = 0
+	for rival in _rivals:
+		rival.set_meta("level", _start_level())
+		rival.set_meta("xp", 0.0)
 	_trap_tier = _meta.trap_tier
 	for rival in _rivals:
 		rival.brain.enabled = true
@@ -4000,7 +4121,7 @@ func _toggle_use_panel() -> void:
 			var owned: bool = _meta.has_unlock(id)
 			var feat_tier := int(info.get("feat_tier", -1))
 			var wins: Array = _diablo_wins()
-			var feat_ok: bool = feat_tier < 0 or (feat_tier < wins.size() and int(wins[feat_tier]) >= 1)
+			var feat_ok: bool = feat_tier < 0 or _meta.soulshard_purchases_unlocked() or (feat_tier < wins.size() and int(wins[feat_tier]) >= 1)
 			var afford: bool = not owned and feat_ok and _meta.shards >= int(info["cost"])
 			var store_btn := _panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
 				info["desc"], "  owned" if owned else "  [Beat %s]" % ["Normal", "Hard", "Hell"][feat_tier] if not feat_ok else ""],
@@ -4011,16 +4132,15 @@ func _toggle_use_panel() -> void:
 				store_btn.modulate = Color(1.0, 0.85, 0.45)
 	_panel_close()
 
-## Only relics this class earned. Another class's collection is
-## preserved in meta but neither shown nor active here.
+## Active relics: this run's five. Another class shows only
+## its one prestige kept relic. Old forever-collections are
+## archived in meta.class_relics, inactive.
 func _owned_relic_ids(class_id: String = "") -> Array:
 	var owner := _class_id if class_id == "" else class_id
-	var mine: Array = _meta.relics_for_class(owner)
-	var out: Array = []
-	for relic in _relics:
-		if relic.id in mine:
-			out.append(relic.id)
-	return out
+	if owner == _class_id and not _run_relics.is_empty():
+		return _run_relics.duplicate()
+	var kept: Dictionary = _meta.kept_relic_for(owner)
+	return [str(kept["id"])] if not kept.is_empty() else []
 
 func _owned_relic_titles() -> Array:
 	var out: Array = []
@@ -4029,61 +4149,192 @@ func _owned_relic_titles() -> Array:
 		if relic.id in owned: out.append(relic.title)
 	return out
 
+func _relic_level(relic_id: String) -> int:
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	return int(kept.get("level", 1)) if str(kept.get("id", "")) == relic_id else 1
+
 func _owned_relic_lines() -> Array:
 	var out: Array = []
-	var owned := _owned_relic_ids()
-	for relic in _relics:
-		if relic.id in owned:
-			out.append("%s [%s]: %s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description])
+	var by_id := _relics_by_id()
+	for id in _owned_relic_ids():
+		var relic: Resource = by_id.get(str(id))
+		if relic != null:
+			out.append("%s Lv%d [%s]: %s" % [relic.title,
+				_relic_level(str(id)), RelicSynergy.tag_of(str(id)),
+				relic.description])
 	return out
 
-func _record_relic(relic: Resource, class_id: String = "") -> void:
-	_meta.record_class_relic(_class_id if class_id == "" else class_id, relic.id)
-	_meta.save_meta()
-
-## Relics stay forever, per earning class, until Micheal decides
-## a cap/prestige rule. Legacy shared relics migrate to the
-## current/last class with no loss. Restore only this class's
-## collection and revoke every other class's relics from the tree.
-func _restore_owned_relics() -> void:
-	_meta.migrate_legacy_relics(_class_id)
-	var ids := _owned_relic_ids()
+func _sync_relic_tree() -> void:
 	for relic in _relics:
-		if relic.id in ids:
+		if relic.id in _run_relics:
 			_skill_tree.grant(relic)
 		else:
 			_skill_tree.revoke(relic.id)
-
-func _grant_relic(relic: Resource) -> bool:
-	if relic == null: return false
-	var granted: bool = _skill_tree.grant(relic)
-	_record_relic(relic)
 	_recompute_stats(false)
-	return granted
 
-## One shared pool, class-owned collections, no choice. Draw
-## without replacement within this class; another class may earn
-## the same relic for its own collection.
-func _draw_relic() -> Resource:
-	var owned := _owned_relic_ids()
+## Run start: bring in the one prestige kept relic for this
+## character, counting toward the five. Nothing else carries.
+func _restore_owned_relics() -> void:
+	_meta.migrate_legacy_relics(_class_id)
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	_run_relics = [str(kept["id"])] if not kept.is_empty() else []
+	_sync_relic_tree()
+
+## Grant into the run, cap five, unique. Never saved: only the
+## Act 4 victory retain choice writes meta.
+func _grant_relic(relic: Resource) -> bool:
+	if relic == null or relic.id in _run_relics \
+			or _run_relics.size() >= RelicSynergy.PLAYER_RELIC_CAP:
+		return false
+	_run_relics.append(relic.id)
+	_sync_relic_tree()
+	return true
+
+func _remove_run_relic(relic_id: String) -> bool:
+	if relic_id not in _run_relics:
+		return false
+	_run_relics.erase(relic_id)
+	_sync_relic_tree()
+	return true
+
+## Double options, synergy aligned (Micheal): two random
+## relics, first aligned to class tag or a tag already owned.
+func _draw_relic_options() -> Array:
 	var pool: Array = []
 	for relic in _relics:
-		if relic.id not in owned: pool.append(relic)
-	if pool.is_empty(): return null
+		if relic.id not in _run_relics:
+			pool.append(relic.id)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 + owned.size() * 104729 + _meta.runs * 7919 + hash(_class_id)
-	return pool[rng.randi_range(0, pool.size() - 1)]
+	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 \
+		+ _run_relics.size() * 104729 + _meta.runs * 7919 + hash(_class_id)
+	var ids := RelicSynergy.draw_two_options(pool, _run_relics, _class_id, rng)
+	var by_id := _relics_by_id()
+	var out: Array = []
+	for id in ids:
+		out.append(by_id[str(id)])
+	return out
 
-func _auto_grant_relic() -> Resource:
-	var relic := _draw_relic()
-	if relic == null:
+func _draw_relic() -> Resource:
+	var options := _draw_relic_options()
+	return options[0] if not options.is_empty() else null
+
+## End-of-act relic screen: animated cards, name, description,
+## OK take / swap any at five / Delete / Continue. The next
+## act hotloads behind the countdown only after the choice,
+## with the usual cleanup in the transition.
+func _show_relic_screen(after: Callable) -> void:
+	_relic_options = _draw_relic_options()
+	_relic_screen_after = after
+	if _relic_options.is_empty():
 		_show_toast("Relic pool complete. Onward.")
-		return null
-	_grant_relic(relic)
-	if _meta.has_unlock("shrine_mastery"):
-		_heal_player(_max_health)
-	_show_toast("%s relic gained: %s [%s]. %s" % [CLASSES[_class_id]["title"], relic.title, RelicSynergy.tag_of(relic.id), relic.description])
-	return relic
+		after.call()
+		return
+	_open_panel("Relic %d/%d - choose one" % [_run_relics.size(),
+		RelicSynergy.PLAYER_RELIC_CAP], "relic")
+	_panel.offset_top = -250.0
+	_panel.offset_bottom = 250.0
+	_relic_cards.clear()
+	_relic_reveal = DraftReveal.new()
+	add_child(_relic_reveal)
+	_relic_reveal.start(_relic_options.size())
+	for i in _relic_options.size():
+		var relic: Resource = _relic_options[i]
+		var aligned := RelicSynergy.tag_of(relic.id) == \
+			str(RelicSynergy.ARCHETYPE_TAG.get(_class_id, "")) \
+			or int(RelicSynergy.count_tags(_run_relics).get(
+				RelicSynergy.tag_of(relic.id), 0)) >= 1
+		var card := _panel_button("%s [%s]%s\n%s" % [relic.title,
+			RelicSynergy.tag_of(relic.id),
+			" synergy" if aligned else "", relic.description],
+			true, _choose_relic_option.bind(i))
+		card.custom_minimum_size.y = 84
+		_relic_cards.append(card)
+	_panel_button("Delete both", true, _finish_relic_screen)
+	_panel_button("Continue", true, _finish_relic_screen)
+
+func _choose_relic_option(index: int) -> void:
+	if index < 0 or index >= _relic_options.size():
+		return
+	if _relic_reveal and not _relic_reveal.all_revealed():
+		_relic_reveal.tick(10.0)
+	var relic: Resource = _relic_options[index]
+	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+		_grant_relic(relic)
+		if _meta.has_unlock("shrine_mastery"):
+			_heal_player(_max_health)
+		_show_toast("OK: %s gained." % relic.title)
+		_finish_relic_screen()
+		return
+	# Five total: swap any one out for the new relic.
+	_open_panel("Five relics - swap one for %s\n%s" % [relic.title,
+		relic.description], "relic_swap")
+	var by_id := _relics_by_id()
+	for id in _run_relics.duplicate():
+		var old: Resource = by_id[str(id)]
+		_panel_button("Swap out %s Lv%d [%s]" % [old.title,
+			_relic_level(str(id)), RelicSynergy.tag_of(str(id))],
+			true, _swap_relic.bind(str(id), relic.id))
+	_panel_button("Delete %s" % relic.title, true, _finish_relic_screen)
+	_panel_button("Continue", true, _finish_relic_screen)
+
+func _swap_relic(old_id: String, new_id: String) -> void:
+	_remove_run_relic(old_id)
+	_grant_relic(_relics_by_id()[new_id])
+	_show_toast("Swapped in %s." % str(_relics_by_id()[new_id].title))
+	_finish_relic_screen()
+
+func _finish_relic_screen() -> void:
+	_relic_options = []
+	_relic_cards.clear()
+	if _relic_reveal and is_instance_valid(_relic_reveal):
+		_relic_reveal.queue_free()
+	_relic_reveal = null
+	_panel.visible = false
+	_panel_id = ""
+	var after := _relic_screen_after
+	_relic_screen_after = Callable()
+	if after.is_valid():
+		after.call()
+
+## Act 4 victory: retain ONE of the five as this character's
+## prestige kept relic, saved immediately. Then the weekly
+## upgrade offer: one relic, one class, once per week.
+func _show_retain_screen() -> void:
+	_open_panel("Victory - retain ONE relic for %s" % \
+		CLASSES[_class_id]["title"], "relic_retain")
+	var by_id := _relics_by_id()
+	for id in _run_relics.duplicate():
+		var relic: Resource = by_id[str(id)]
+		_panel_button("Retain %s Lv%d [%s]\n%s" % [relic.title,
+			_relic_level(str(id)), RelicSynergy.tag_of(str(id)),
+			relic.description], true, _retain_choice.bind(str(id)))
+	if _run_relics.is_empty():
+		_panel_button("Continue", true, func() -> void: _end_run(true))
+
+func _retain_choice(relic_id: String) -> void:
+	var kept: Dictionary = _meta.retain_relic(_class_id, relic_id)
+	_meta.save_meta() # victory saved: death cannot take it now
+	_show_toast("Retained %s Lv%d for %s." % [
+		str(_relics_by_id()[relic_id].title),
+		int(kept.get("level", 1)), CLASSES[_class_id]["title"]])
+	var week: String = _meta.season_week
+	if _meta.weekly_upgrade_available(week) \
+			and int(kept.get("level", 1)) < RelicSynergy.RELIC_LEVEL_CAP:
+		_open_panel("Weekly upgrade: one relic, one class, once a week.\n%s Lv%d -> Lv%d: stats +25%%, behavior grows at Lv3 and Lv5." % [
+			str(_relics_by_id()[relic_id].title),
+			int(kept.get("level", 1)), int(kept.get("level", 1)) + 1],
+			"relic_upgrade")
+		_panel_button("OK - upgrade %s" % str(_relics_by_id()[relic_id].title),
+			true, func() -> void:
+				var lvl: int = _meta.upgrade_kept_relic(_class_id, week)
+				_meta.save_meta()
+				_show_toast("Upgraded to Lv%d. Next upgrade next week." % lvl)
+				_end_run(true))
+		_panel_button("Delete - save upgrade for another class",
+			true, func() -> void: _end_run(true))
+		_panel_button("Continue", true, func() -> void: _end_run(true))
+	else:
+		_end_run(true)
 
 func _buy_archetype(id: String) -> void:
 	var wins := [0, 0, 0, 0]
@@ -4093,7 +4344,7 @@ func _buy_archetype(id: String) -> void:
 			wins[remap[int(key)]] = int(
 				_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
-		"best_act": _meta.best_act, "victories_by_tier": wins}
+		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
 	var outcome := ArchetypeUnlocks.buy(state, _meta.shards,
 		_meta.unlocks, id)
 	if bool(outcome.get("applied", false)):
@@ -4167,8 +4418,24 @@ func _effect(name: String) -> float:
 	for relic in _relics:
 		if _skill_tree.is_unlocked(relic.id):
 			owned.append(relic.id)
-	var kept_relic_bonus := 0.25 if name == "damage" and bool(_meta.kept_relic.get("upgraded", false)) and str(_meta.kept_relic.get("id", "")) in _owned_relic_ids() else 0.0
-	return total + kept_relic_bonus + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
+	# Prestige kept relic level scales its stats: the tree
+	# counted level 1, add the level delta on top.
+	var level_delta := 0.0
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	if not kept.is_empty() and str(kept["id"]) in _run_relics:
+		var relic: Resource = _relics_by_id().get(str(kept["id"]))
+		if relic != null:
+			level_delta = float(relic.effects.get(name, 0.0)) \
+				* (RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0)
+	return total + level_delta + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
+
+## Leveled kept relic behavior: proc rate, extra targets,
+## radius, blades, heal cap grow at Lv3 and Lv5.
+func _relic_behavior() -> Dictionary:
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	if kept.is_empty() or str(kept["id"]) not in _run_relics:
+		return RelicSynergy.behavior("", 1)
+	return RelicSynergy.behavior(str(kept["id"]), int(kept.get("level", 1)))
 
 ## Mobility gates (Micheal): levels 1-2 normal dash (3s CD)
 ## and normal jump (no CD) for every class, player and NPC.
@@ -4219,8 +4486,9 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 ## The supply cache the player can buy: 7 wood, 6 grasses,
 ## 4 stone, 1 meat. One table, player and rivals identical.
 func _grant_supply_cache(bag: Node) -> void:
-	for id in SUPPLY_CACHE:
-		bag.add(_items[id], int(SUPPLY_CACHE[id]))
+	var cache: Dictionary = SUPPLY_CACHE_TIER2 if _meta.bundle_owned else SUPPLY_CACHE
+	for id in cache:
+		bag.add(_items[id], int(cache[id]))
 
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
@@ -5136,7 +5404,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			else 0.30 if str(body.get("kind")) == "bat" else 0.15
 		_heal_player(amount * rate)
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
-		_heal_player(minf(amount * 0.10, 3.0))
+		_heal_player(minf(amount * 0.10 * float(_relic_behavior()["stat_mult"]), 3.0 * float(_relic_behavior()["heal_cap_mult"])))
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
 	var kb := float(hit.get("knockback", 0.0))
@@ -5208,8 +5476,11 @@ func _face_nemesis() -> void:
 
 func _apply_nemesis_premium(choice: String) -> void:
 	set_meta("nemesis_premium", choice)
-	if choice == "kept_relic_upgrade" and not _meta.kept_relic.is_empty():
-		_meta.kept_relic["upgraded"] = true
+	if choice == "kept_relic_upgrade":
+		var lvl: int = _meta.upgrade_kept_relic(_class_id, _meta.season_week)
+		if lvl == 0:
+			_show_toast("Weekly relic upgrade already spent.")
+			return
 	elif choice == "epic_cartridge" and "bubble_trappers" not in _meta.owned_cartridges:
 		_meta.owned_cartridges.append("bubble_trappers")
 	elif choice == "main_ability_upgrade":
@@ -5603,7 +5874,8 @@ func _foe_candidates(body: Node3D) -> Array:
 		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and disp in ["enemy", "nemesis", "aggressive"]:
 			out.append(_player)
 		for rival in _rivals:
-			if rival != body and rival.alive and not _body_stealthed(rival):
+			if rival != body and rival.alive and not _body_stealthed(rival) \
+					and not _synergy_protected(body, rival):
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind in ["beast", "bat"]:
@@ -5671,6 +5943,239 @@ func _portal_drive(rival_index: int) -> Dictionary:
 			return {"label": label, "mult": 0.12, "start": 60.0}
 		_:
 			return {"label": label, "mult": 1.0, "start": 60.0}
+
+## Team Synergy beta (Micheal 2026-12-18): AI Brain class
+## synergies, then team synergy. Every class inherently helps
+## a friend and a friend helps back. Policy (who is an ally,
+## death-and-distance pick, cooldowns) lives in
+## game/team_synergy.gd; bodies and effects live here.
+## Disposition decides the team: a friend rival helps the
+## player, every other rival helps the other rivals, and
+## Vesta always heals injured rivals within 20 m, not the
+## player. No synergy ever damages its ally.
+func _synergy_now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+func _synergy_protected(actor: Node3D, body: Node3D) -> bool:
+	return int(body.get_meta("synergy_ally_of", 0)) == actor.get_instance_id() \
+		and float(body.get_meta("synergy_ally_until", 0.0)) > _synergy_now()
+
+func _is_player_friend(body: Node3D) -> bool:
+	return body in _rivals and TeamSynergy.is_friend_disposition(
+		str(_rival_entry(_rival_name_of(body)).get("disposition", "")))
+
+func _synergy_health(body: Node3D) -> Node:
+	return _player_health if body == _player else body.health_node
+
+func _synergy_allies(actor: Node3D, archetype: String) -> Array:
+	var disp := str(_rival_entry(_rival_name_of(actor)).get(
+		"disposition", "enemy"))
+	if TeamSynergy.ally_side(archetype, disp) == "player":
+		return [_player] if _player_health.health > 0.0 else []
+	var out: Array = []
+	for rival in _rivals:
+		if rival != actor and rival.alive:
+			out.append(rival)
+	return out
+
+## Foes threatening an ally: anyone alive near the ally who is
+## not the actor, not the ally, and not on the ally's side.
+## Creatures count; a stealthed body is not a visible threat.
+func _synergy_threats(actor: Node3D, ally: Node3D, allies: Array) -> Array:
+	var out: Array = []
+	var bodies: Array = [_player] + _rivals + _creatures
+	for body in bodies:
+		if body == actor or body == ally or body in allies:
+			continue
+		if not is_instance_valid(body) or _body_stealthed(body):
+			continue
+		var h: Node = _synergy_health(body) if body == _player or body in _rivals \
+			else body.health_node
+		if h == null or float(h.health) <= 0.0:
+			continue
+		if body in _creatures and str(body.get("kind")) not in ["beast", "bat"]:
+			continue
+		out.append(body)
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_to(ally.global_position) \
+			< b.global_position.distance_to(ally.global_position))
+	return out
+
+func _synergy_shield(body: Node3D, amount: float) -> void:
+	var h := _synergy_health(body)
+	h.shield_max = maxf(float(h.shield_max), amount)
+	h.shield = maxf(float(h.shield), amount)
+
+func _synergy_hit_threats(actor: Node3D, ally: Node3D, threats: Array,
+		radius: float, damage: float, stun: float = 0.0,
+		slow: float = 0.0, knockback: float = 0.0) -> int:
+	var hit_count := 0
+	for threat in threats:
+		if threat.global_position.distance_to(ally.global_position) > radius:
+			continue
+		if damage > 0.0:
+			_synergy_health(threat).take_hit({"damage": damage, "kind": "blunt",
+				"mode": "melee", "team": "rival", "from": actor,
+				"chain": true, "synergy": true})
+		if stun > 0.0:
+			threat.set_meta("stun_left", stun)
+			if threat in _rivals or threat in _creatures:
+				threat.brain.enabled = false
+		if slow > 0.0:
+			threat.set_meta("slow_left", slow)
+			threat.set_meta("slow_amount", 0.90)
+			threat.set_meta("slow_decay", false)
+		if knockback > 0.0 and threat is CharacterBody3D:
+			var away: Vector3 = threat.global_position - ally.global_position
+			away.y = 0.0
+			if away.length() > 0.01:
+				threat.velocity += away.normalized() * knockback
+		hit_count += 1
+	return hit_count
+
+## Atlas landing: shield the friend, slam only their foes.
+func _synergy_atlas_land(actor: Node3D, ally: Node3D) -> void:
+	if not is_instance_valid(ally):
+		return
+	_synergy_shield(ally, TeamSynergy.ATLAS_SHIELD)
+	_ring(ally.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
+	_burst(ally.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
+	var allies := _synergy_allies(actor, "shield")
+	_synergy_hit_threats(actor, ally,
+		_synergy_threats(actor, ally, allies), 7.5, 18.0, 1.0)
+
+func _synergy_fire(actor: Node3D, archetype: String, ally: Node3D,
+		threats: Array) -> void:
+	var action := str(TeamSynergy.synergy_for(archetype)["action"])
+	ally.set_meta("synergy_ally_of", actor.get_instance_id())
+	ally.set_meta("synergy_ally_until", _synergy_now() + 12.0)
+	actor.set_meta("synergy_last_action", action)
+	actor.set_meta("synergy_last_ally", ally)
+	match action:
+		"shield_leap":
+			# Heroic leap onto the friend: real arc movement,
+			# shield and slam land when the leap timer ends.
+			var to_ally: Vector3 = ally.global_position - actor.global_position
+			to_ally.y = 0.0
+			var dist := maxf(to_ally.length(), 0.01)
+			actor.velocity = to_ally / dist * clampf(dist / 0.85, 4.0, 18.0)
+			actor.velocity.y = 9.0
+			actor.set_meta("synergy_leap_ally", ally)
+			actor.set_meta("synergy_leap_left", 0.85)
+		"heal_rival":
+			var h := _synergy_health(ally)
+			var before := float(h.health)
+			h.health = minf(float(h.max_health),
+				before + float(h.max_health) * TeamSynergy.VESTA_HEAL_FRAC)
+			var healed := float(h.health) - before
+			_synergy_shield(ally, TeamSynergy.VESTA_BUBBLE)
+			_beam_cylinder(actor.global_position + Vector3(0, 1.2, 0),
+				ally.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55))
+			_ring(ally.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
+			_synergy_hit_threats(actor, ally, threats, 4.5, 0.0, 0.0, 0.0, 12.0)
+			if healed > 0.0 and actor.brain != null:
+				actor.brain.healed.emit(healed)
+		"cover_trap":
+			if not threats.is_empty():
+				var pursuer: Node3D = threats[0]
+				pursuer.set_meta("slow_left", ROPE_TRAP_SLOW_TIME)
+				pursuer.set_meta("slow_amount", ROPE_TRAP_SLOW)
+				pursuer.set_meta("slow_decay", false)
+				_ring(pursuer.global_position + Vector3(0, 0.2, 0),
+					Color(0.8, 0.6, 0.3), ROPE_TRAP_TRIGGER_RADIUS)
+				actor.velocity += (actor.global_position \
+					- pursuer.global_position).normalized() * 6.0
+		"grapple_peel":
+			if not threats.is_empty():
+				var foe: Node3D = threats[0]
+				var to_foe: Vector3 = foe.global_position - actor.global_position
+				to_foe.y = 0.0
+				actor.velocity = to_foe.normalized() * 14.0
+				actor.velocity.y = 7.0
+				_synergy_hit_threats(actor, ally, [foe], 6.0, 0.0, 3.0)
+		"blast_peel":
+			actor.velocity.y = 9.0
+			_ring(ally.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.5, 0.15), 6.0)
+			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 48, 8.0)
+			_synergy_hit_threats(actor, ally, threats, 6.0, 15.0, 0.0, 3.0, 12.0)
+		"frost_peel":
+			var dest: Vector3 = ally.global_position + Vector3(1.5, 0, 0)
+			actor.global_position = _terrain.ground_position(dest.x, dest.z, 0.1) \
+				if _terrain else dest
+			_ring(ally.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
+			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 48, 8.0)
+			_synergy_hit_threats(actor, ally, threats, 4.0, 20.0, 0.0, 3.0)
+		"backstab_peel":
+			if not threats.is_empty():
+				var foe2: Node3D = threats[0]
+				var fwd: Vector3 = foe2.get("facing") \
+					if foe2.get("facing") != null else Vector3(0, 0, -1)
+				fwd.y = 0.0
+				if fwd.length() < 0.01:
+					fwd = Vector3(0, 0, -1)
+				actor.global_position = foe2.global_position \
+					- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
+				_synergy_hit_threats(actor, ally, [foe2], 6.0, 18.0, 2.0)
+		"roundhouse_peel":
+			_ring(ally.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
+			_synergy_hit_threats(actor, ally, threats, 2.5, 20.0, 1.0, 0.0, 8.0)
+		"light_peel":
+			var dest2: Vector3 = ally.global_position + Vector3(-1.5, 0, 0)
+			actor.global_position = _terrain.ground_position(dest2.x, dest2.z, 0.1) \
+				if _terrain else dest2
+			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 40, 6.0)
+			_synergy_hit_threats(actor, ally, threats, 8.0, 20.0, 2.0)
+
+## Decision tick, throttled to 4 Hz (lag law): cooldowns and
+## the Atlas leap timer run every call, ally picks do not.
+func _tick_team_synergy(delta: float) -> void:
+	if not _started or _run_over or not _revealed:
+		return
+	for rival in _rivals:
+		if not is_instance_valid(rival):
+			continue
+		rival.set_meta("synergy_cd",
+			maxf(float(rival.get_meta("synergy_cd", 0.0)) - delta, 0.0))
+		var leap_left := float(rival.get_meta("synergy_leap_left", 0.0))
+		if leap_left > 0.0:
+			leap_left -= delta
+			rival.set_meta("synergy_leap_left", leap_left)
+			if leap_left <= 0.0:
+				var ally: Variant = rival.get_meta("synergy_leap_ally", null)
+				rival.set_meta("synergy_leap_ally", null)
+				if ally != null and is_instance_valid(ally):
+					_synergy_atlas_land(rival, ally)
+	_synergy_tick_left -= delta
+	if _synergy_tick_left > 0.0:
+		return
+	_synergy_tick_left = 0.25
+	for rival in _rivals:
+		if not is_instance_valid(rival) or not rival.alive:
+			continue
+		if rival.brain == null or not rival.brain.enabled:
+			continue
+		if float(rival.get_meta("synergy_cd", 0.0)) > 0.0:
+			continue
+		var archetype := str(rival.get_meta("archetype", ""))
+		var row: Dictionary = TeamSynergy.synergy_for(archetype)
+		if row.is_empty():
+			continue
+		var allies := _synergy_allies(rival, archetype)
+		var candidates: Array = []
+		for ally in allies:
+			var h := _synergy_health(ally)
+			var threats := _synergy_threats(rival, ally, allies)
+			candidates.append({"node": ally,
+				"hp_frac": float(h.health) / maxf(float(h.max_health), 1.0),
+				"dist": rival.global_position.distance_to(ally.global_position),
+				"threat_dist": threats[0].global_position.distance_to(
+					ally.global_position) if not threats.is_empty() else 1e9,
+				"threats": threats})
+		var pick: Dictionary = TeamSynergy.pick_ally(archetype, candidates)
+		if pick.is_empty():
+			continue
+		rival.set_meta("synergy_cd", float(row["cooldown"]))
+		_synergy_fire(rival, archetype, pick["node"], pick["threats"])
 
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
@@ -5802,6 +6307,7 @@ func _tick_rivals(delta: float) -> void:
 						foe.health_node.take_hit({"damage": 15.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": rival, "chain": true})
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
+	_tick_team_synergy(delta)
 
 ## Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted
 ## violet octahedron, white-hot core, halo ring, orbiting
@@ -6082,7 +6588,7 @@ func _tick_orbitals(delta: float) -> void:
 			_show_toast("Fall damage. Dash at landing to negate.")
 		_fall_peak = 0.0
 		_leap_was_active = false
-	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
+	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals")) + (int(_relic_behavior()["extra_blades"]) if _effect("orbitals") > 0.0 else 0)
 	while _orbitals.size() < want:
 		if _orbitals.is_empty() and _meta.has_unlock("companion"):
 			var orb := MeshInstance3D.new()
@@ -6110,7 +6616,7 @@ func _tick_orbitals(delta: float) -> void:
 			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
 		else:
 			_player.set_meta("fan_left", fan)
-	_orbital_shot -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0)
+	_orbital_shot -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * float(_relic_behavior()["proc_mult"])
 	if want > 0 and _orbital_shot <= 0.0:
 		_orbital_shot = 1.0
 		for foe in _foe_candidates(_player):
@@ -6162,7 +6668,7 @@ func _tick_orbitals(delta: float) -> void:
 				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
 					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 	_suppress_relic_vfx = _player_stealthed()
-	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "mage" else 1.0)
+	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "mage" else 1.0) * float(_relic_behavior()["proc_mult"])
 	# Auto abilities on long cooldowns: nova, volley, big shot.
 	if _effect("auto_nova") > 0.0:
 		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta * proc_rate
@@ -6212,7 +6718,7 @@ func _tick_orbitals(delta: float) -> void:
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
 			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
 	if _effect("storm_crown") > 0.0:
-		_storm_timer -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0)
+		_storm_timer -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * float(_relic_behavior()["proc_mult"])
 		if _storm_timer <= 0.0:
 			_storm_timer = 3.0
 			var best: Node3D = null
@@ -6290,18 +6796,18 @@ func _complete_act() -> void:
 	# eat-anytime. Unannounced easter egg: no toast here.
 	_meta.record_endless_day_survived(_endless)
 	_earn_shards(10, "act")
-	var gained := _auto_grant_relic()
+	# Relic screen first (double synergy options, OK/Delete/
+	# Continue, swap at five), then countdown + hotload +
+	# cleanup, or on Act 4 victory the retain-one choice.
 	if act >= 3 and not _endless:
-		_end_run(true)
+		_show_relic_screen(_show_retain_screen)
 		return
 	_heal_player(_max_health * 0.3)
 	if act >= 3 and _endless:
 		_endless_loop += 1
 		_show_toast("Endless loop %d. Harder, richer." % _endless_loop)
 		act = -1
-	if gained == null:
-		_show_toast("Act cleared. +10 shards kept, healed 30%.")
-	_advance_act()
+	_show_relic_screen(_advance_act)
 
 func _advance_act() -> void:
 	if _meta.endless_prize_pending:
@@ -6313,6 +6819,8 @@ func _advance_act() -> void:
 	var drafted: Array[String] = []
 	var by_id := _relics_by_id()
 	for i in _rivals.size():
+		if _rival_relics[i].size() >= RelicSynergy.PLAYER_RELIC_CAP:
+			continue
 		var pool: Array = []
 		for relic in _relics:
 			if relic.id not in _rival_relics[i]:
@@ -6323,7 +6831,7 @@ func _advance_act() -> void:
 			_rival_archetype(i), rng)
 		if pick != "":
 			_rival_relics[i].append(pick)
-			drafted.append("%s: %s" % [str(_rival_roster()[i]["name"]),
+			drafted.append("%s: %s" % [_rivals[i].rival_name,
 				str(by_id[pick].title)])
 	if not drafted.is_empty():
 		_show_toast("Rivals gain relics. " + ", ".join(drafted))
@@ -6333,7 +6841,7 @@ func _advance_act() -> void:
 	_begin_act_transition(act + 1)
 
 ## Act win: sell all materials for gold, next act barehanded.
-## Level/skills stay for the run; relics stay forever.
+## Level/skills and run relics stay for the run only.
 func _sell_all_barehanded() -> void:
 	var tiers := {"wood": 1, "stone": 1, "herb": 1, "iron_ore": 2,
 		"hide": 2, "meat": 2, "rope": 2, "bandage": 2,
@@ -6605,6 +7113,13 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
+	if not victory:
+		# Act 4 incomplete / death: Acts 1-3 run relics lost.
+		# The prestige kept relic was saved on its victory and
+		# stays; it is the only relic that survives death.
+		var kept: Dictionary = _meta.kept_relic_for(_class_id)
+		_run_relics = [str(kept["id"])] if not kept.is_empty() else []
+		_sync_relic_tree()
 	var st := SummaryTimeline.new()
 	add_child(st)
 	st.start(victory)
@@ -6753,7 +7268,7 @@ func _reset_run(new_seed: bool) -> void:
 	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	_equipped = null
 	_xp = 0
-	_level = 1
+	_level = _start_level()
 	_run_serial += 1
 	_apply_mobility()
 	_skill_tree.queue_free()
@@ -6766,6 +7281,7 @@ func _reset_run(new_seed: bool) -> void:
 		skills.append(load("res://data/skills/%s.tres" % path))
 	skills.append_array(_relics)
 	_skill_tree.load_skills(skills)
+	_skill_tree.add_points(_level - 1) # skipped start levels
 	_restore_owned_relics()
 	for ri in _rivals.size():
 		var rival: Node3D = _rivals[ri]

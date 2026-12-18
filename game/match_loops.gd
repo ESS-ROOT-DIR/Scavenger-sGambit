@@ -60,9 +60,11 @@ static func tier_item(kind: String, tier: int) -> String:
 ## Act1 iron/ironwood low 2%, no mithril/heartwood.
 ## Act2 mithril/heartwood introduced low 2%, tier2 up.
 ## Act3/4 every rate up. Gold doubles every act.
-# Act1 gold cut hard (Micheal: spawning too much): 0.4% band,
-# floor still guarantees the one node. Acts 2-4 double as before.
-const GOLD_CHANCE := [0.004, 0.02, 0.04, 0.08]
+# Gold spawns half (Micheal 2026-12-18): every act band halved
+# from 0.4/2/4/8%. The old guaranteed floor node is halved too:
+# a seeded 50% floor roll, so rare can now mean absent.
+const GOLD_CHANCE := [0.002, 0.01, 0.02, 0.04]
+const GOLD_FLOOR_CHANCE := 0.5
 const IRON_CHANCE := [0.02, 0.10, 0.16, 0.22]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]

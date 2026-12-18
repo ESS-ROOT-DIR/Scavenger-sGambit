@@ -92,7 +92,7 @@ static func rows(state: Dictionary, shards: int,
 			or str(ARCHETYPES[id]["unlock_id"]) in owned \
 			or (cost == 0 and feat_met(state, id)
 				and str(ARCHETYPES[id]["unlock_id"]) == "")
-		var feat_ok := feat_met(state, id)
+		var feat_ok := feat_met(state, id) or bool(state.get("soulshard_purchases", false))
 		var affordable := shards >= cost
 		var reason := ""
 		if not is_owned:

@@ -1,23 +1,42 @@
 # Relics
 
-One shared pool for every class. No choice and no shrine draft:
-survive the act clock, reach the purple portal alive, and one
-unowned relic is automatically granted. Acts 1-4 therefore grant
-four relics in a full clear. The artwork loading screen and gold
-countdown carry the player into the next act.
+Micheal 2026-12-18 overhaul. Gold spawns half: act bands
+0.2/1/2/4% and the guaranteed floor node is a seeded 50% roll.
 
-Relics stay forever in the collection of the class that earned
-them: Atlas relics work only for Atlas, Artemis must earn her own.
-Draws are without replacement within each class, so one class is
-never granted the same relic twice, while another class may earn it
-for its own collection. Legacy shared relics migrate to the
-last-played class with no loss. There
-is no cap yet. A cap and a prestige keeper choice are later design
-decisions, not invented here. Weekly reset does not wipe relics.
+Rivals start with random synergy-aligned relics by difficulty:
+Normal 0, Hard 1, Hell 2, Nightmare 3. They still gain one
+between acts, capped at five total like the player.
 
-Rivals are auto-granted from the same pool between acts into
-their own archetype/class collection, weighted toward synergy tags. Two relics of a tag give synergy
-tier 1; three or more give tier 2.
+Player: five relics total, counting the prestige kept relic
+brought in. End of each act, a relic screen animates in two
+random options, the first synergy-aligned to your class tag or
+a tag you already own. Cards show name, tag, and description.
+OK takes one; at five, swap any one out; Delete or Continue
+takes neither. Then the countdown hotloads the next act with
+the usual cleanup behind the loading cover.
+
+Run relics are not saved. Acts 1-3 relics are lost if Act 4 is
+not finished, and death loses every unretained relic. On Act 4
+victory, after the Act 4 relic screen, choose ONE of your five
+to retain as that character's prestige kept relic. It is saved
+immediately, so death after victory cannot take it. One kept
+relic per character; retaining a different one replaces it.
+
+Weekly upgrade: one relic, one class, once per week. Offered
+after the retain choice and through the nemesis premium; the
+first upgrade that week spends it for every class. Kept relic
+levels run 1-5: stats scale +25% per level, behavior changes
+at level 3 (extra target, wider radius, faster procs, extra
+orbiting blade, higher lifesteal cap) and again at level 5
+(two extra targets, double proc rate, two extra blades).
+
+Old forever-collections migrate to one kept relic per
+character (legacy kept slot first, else the first collected);
+the rest stays archived in the save, inactive. Weekly reset
+keeps prestige relics and frees the upgrade slot.
+
+Two relics of a tag give synergy tier 1; three or more tier 2.
+Synergy bonuses and Brain bias are unchanged.
 
 ## Pool audit and redesign
 

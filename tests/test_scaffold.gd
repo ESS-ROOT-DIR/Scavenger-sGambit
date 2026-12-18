@@ -146,6 +146,7 @@ func _test_main_scene() -> void:
 	await process_frame
 	main._meta.drafted_relics = []
 	main._meta.kept_relic = {}
+	main._meta.kept_relics_by_class = {}
 	main._reset_run(false)
 	# Staged load: world builds across countdown; pin full build.
 	main._transition_stage = -1
@@ -222,7 +223,10 @@ func _test_main_scene() -> void:
 	main._tick_run_loop(0.016)
 	check("portal opens when act clock ends", main._portal_open)
 	main._complete_act()
-	check("act clear auto-grants relic, no choice panel", main._panel_id == "loading" and main._owned_relic_ids().size() == 1 and main._loading_overlay.visible, main._owned_relic_ids())
+	check("act clear double relic options screen", main._panel_id == "relic" and main._relic_options.size() == 2, main._panel_id)
+	main._relic_reveal.tick(10.0)
+	main._choose_relic_option(0)
+	check("relic ok then loading countdown", main._panel_id == "loading" and main._owned_relic_ids().size() == 1 and main._loading_overlay.visible, main._owned_relic_ids())
 	for i in 900:
 		if main._transition_stage < 0:
 			break
@@ -242,9 +246,16 @@ func _test_main_scene() -> void:
 	main._tick_run_loop(0.016)
 	check("act 4 portal opens after champion", main._portal_open)
 	main._complete_act()
+	main._relic_reveal.tick(10.0)
+	main._choose_relic_option(0)
+	check("act4 retain one screen", main._panel_id == "relic_retain", main._panel_id)
+	main._retain_choice(str(main._run_relics[0]))
+	if main._panel_id == "relic_upgrade":
+		main._end_run(true)
 	check("victory ends run", main._run_over and main._panel.visible)
 	main._meta.drafted_relics = []
 	main._meta.kept_relic = {}
+	main._meta.kept_relics_by_class = {}
 	main._reset_run(false)
 	check("reset returns to class select", not main._started and main.act == 0
 		and main._bag.count("wood") == 0)
@@ -749,6 +760,7 @@ func _test_brain() -> void:
 		main._terrain.path_count())
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
+	if main._touch: main._touch.release_all()
 	main._cam_yaw = 1.2
 	# End any staged transition first: its tick re-freezes
 	# rivals every frame, which is the freeze working, not
@@ -758,14 +770,26 @@ func _test_brain() -> void:
 	main._transition_queue.clear()
 	# CPU LOD set_process(false) on far bodies by design;
 	# the turn pin needs the rival inside LOD range.
-	rival.global_position = main._player.global_position + Vector3(3, 1, 0)
-	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
+	rival.global_position = main._player.global_position + Vector3(10, 1, 0)
+	rival.process_mode = Node.PROCESS_MODE_ALWAYS
 	rival.facing = Vector3(1, 0, 0)
+	main._panel.visible = false
+	main._panel_id = ""
+	paused = false
+	for r in main._rivals:
+		if r.brain: r.brain.enabled = false
+	main._player_health.invulnerable = true
+	main._player.global_position = Vector3(0, main._player.global_position.y, 0)
+	rival.global_position = main._player.global_position + Vector3(10, 1, 0)
+	rival.facing = Vector3(1, 0, 0)
+	main._farm_cooldown = 999.0
+	rival.set_process(true)
 	for i in 120:
 		await process_frame
-	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.05)
+	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.05, [main._player._visual.rotation.y, main._player.facing_yaw, main._cam_yaw, main._touch.stick, main._player.move_input, main._started, main._revealed, main._run_over, main._farm_mode, paused, main._panel_id, main._panel.visible, main._transition_stage, main._transition_queue.size(), main.process_mode, main.is_processing()])
 	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
 		rival._visual.rotation.y)
+	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var bow: Resource = load("res://data/weapons/bow.tres")
 	main._cam_yaw = 0.0
 	rival.global_position = main._player.global_position + Vector3(0, 0, -10)
@@ -802,7 +826,7 @@ func _test_brain() -> void:
 	main._panel_id = ""
 	main._toggle_craft_panel()
 	await process_frame
-	check("menu pauses game", main.get_tree().paused)
+	check("menu pauses game", paused)
 	var frozen: float = main.elapsed
 	for i in 30:
 		await process_frame
@@ -817,7 +841,7 @@ func _test_brain() -> void:
 		and main.can_process())
 	main._toggle_craft_panel()
 	await process_frame
-	check("closing menu unpauses", not main.get_tree().paused)
+	check("closing menu unpauses", not paused)
 	# Paused swipe-look (Micheal 2026-12-15): camera moves, character
 	# does not spin, time does not flow, panel drags scroll instead
 	# of rotating, facing snaps to look direction on unpause.

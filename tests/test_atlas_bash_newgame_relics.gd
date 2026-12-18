@@ -20,7 +20,7 @@ func _init() -> void:
 	meta.wipe(0, false)
 	check("wipe clears all class relics", meta.class_relics.is_empty() and meta.relics_for_class("shield").is_empty() and meta.relics_for_class("archer").is_empty() and meta.relics_for_class("phantom").is_empty(), meta.class_relics)
 	check("wipe clears legacy and kept relics", meta.drafted_relics.is_empty() and meta.kept_relic.is_empty() and meta.all_relic_ids().is_empty())
-	check("wipe save dict relics empty", meta.to_dict()["class_relics"].is_empty() and meta.to_dict()["drafted_relics"].is_empty() and meta.to_dict()["kept_relic"].is_empty())
+	check("wipe save dict relics empty", meta.to_dict()["class_relics"].is_empty() and meta.to_dict()["drafted_relics"].is_empty() and meta.to_dict()["kept_relic"].is_empty() and meta.to_dict()["kept_relics_by_class"].is_empty())
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -30,7 +30,7 @@ func _init() -> void:
 	main._meta.kept_relic = {"id": "blood_pact", "upgraded": true}
 	main._start_run("shield")
 	finish_transition(main)
-	check("relic active before new game", main._skill_tree.is_unlocked("blood_pact") and main._effect("blood_pact") == 1.0)
+	check("relic active before new game", main._skill_tree.is_unlocked("blood_pact") and main._effect("blood_pact") == 1.25)
 	main._meta.wipe(0, false)
 	main._rival_relics = [[], [], [], [], [], [], []]
 	main._restore_owned_relics()

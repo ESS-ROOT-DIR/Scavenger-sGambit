@@ -170,7 +170,7 @@ func _show_shard_shop() -> void:
 	for key in _meta.victories_by_difficulty:
 		if int(key) >= 0 and int(key) < 4:
 			wins[int(key)] = int(_meta.victories_by_difficulty[key])
-	var state := {"classes_won": _meta.classes_won, "best_act": _meta.best_act, "victories_by_tier": wins}
+	var state := {"classes_won": _meta.classes_won, "best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
 		if str(row["id"]) in ["shield", "archer"]:
 			continue
@@ -269,7 +269,7 @@ func _show_classes(endless: bool) -> void:
 		if int(key) >= 0 and int(key) < 4:
 			wins[int(key)] = int(_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
-		"best_act": _meta.best_act, "victories_by_tier": wins}
+		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
 		var owned: bool = bool(row.get("owned", false)) or _dev > 0
 		var label := str(row["title"])

@@ -10,6 +10,7 @@ func _init() -> void:
 	await process_frame
 	main._reset_run(false)
 	main._meta.drafted_relics = []
+	main._meta.kept_relics_by_class = {}
 	main._start_run("shield")
 	check("loading timer on artwork", main._loading_timer_label != null and main._loading_timer_label.text == "5" and main._loading_overlay.visible)
 	var timer_label: Label = main._loading_timer_label
@@ -51,8 +52,10 @@ func _init() -> void:
 	main._portal_open = true
 	main._player.global_position = Vector3(0, main._player.global_position.y, 0)
 	main._tick_run_loop(0.016)
-	check("relic auto granted", main._owned_relic_ids().size() == 1, main._owned_relic_ids())
-	check("relic recorded", main._owned_relic_ids()[0] in main._meta.drafted_relics, main._meta.drafted_relics)
+	check("relic double options screen", main._panel_id == "relic" and main._relic_options.size() == 2)
+	main._relic_reveal.tick(10.0)
+	main._choose_relic_option(0)
+	check("relic ok granted run only", main._owned_relic_ids().size() == 1 and main._owned_relic_ids()[0] not in main._meta.drafted_relics, main._owned_relic_ids())
 	check("relic bag title", main._owned_relic_titles().size() == 1 and main._owned_relic_lines().size() == 1, main._owned_relic_lines())
 	check("loading artwork gold timer", main._loading_overlay.visible and main._loading_timer_label.text == "5")
 	for i in 400:

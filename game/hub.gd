@@ -308,7 +308,7 @@ func _toggle_gem_store() -> void:
 	_gem_store.add_child(col)
 	col.add_child(_label("◆ Gem Store", 34, GOLD))
 	col.add_child(_label("Premium purchases, one-time, yours for life.", 17, MUTED))
-	for offer in [["starter_pack"], ["remove_ads"]]:
+	for offer in [["starter_pack"], ["remove_ads"], ["bundle"]]:
 		var b := Button.new()
 		b.name = "Offer_" + str(offer[0])
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -455,6 +455,8 @@ func _refresh_gem_store() -> void:
 		_gem_ad_buttons["starter_pack"].text = _meta.starter_pack_label()
 	if _gem_ad_buttons.has("remove_ads"):
 		_gem_ad_buttons["remove_ads"].text = _meta.remove_ads_label()
+	if _gem_ad_buttons.has("bundle"):
+		_gem_ad_buttons["bundle"].text = _meta.bundle_label()
 	for placement in GEM_REWARD_PLACEMENTS:
 		if _gem_ad_buttons.has(placement):
 			_gem_ad_buttons[placement].text = _meta.ad_button_label(placement)

@@ -49,6 +49,13 @@ const REMOVED_RELICS := ["vengeful_spirits"]
 
 var shards := 0
 var kept_relic: Dictionary = {}
+## Prestige kept relics (Micheal 2026-12-18): ONE kept relic
+## per character, chosen on Act 4 victory, saved at once so
+## death cannot take it. class_id -> {id, level}. Only ONE
+## upgrade per week across every class: relic_upgrade_week
+## records the week key that spent it.
+var kept_relics_by_class: Dictionary = {}
+var relic_upgrade_week := ""
 var drafted_relics: Array = []
 ## Class relics: class_id -> [relic_id]. A relic belongs to the
 ## class that earned it; drafted_relics remains the legacy union.
@@ -76,6 +83,17 @@ var starter_first_seen_unix := 0
 var starter_pack_owned := false
 var starter_pack_until := 0  # legacy weekly field, migrated to owned
 var remove_ads := false
+## $9.99 bundle, TENTATIVE (Micheal 2026-12-18): previous ad
+## extras + no ads, +2000 shards, Hyperion, +500 gems, best
+## gift, nemesis threshold stopped, weekly friend unlock,
+## soulshard purchases buyable on Normal (difficulty itself
+## never purchasable), Endless tier 2, Supply Cache tier 2.
+## Billing not wired: placeholder grants nothing; only a
+## verified purchase callback applies it, once.
+var bundle_owned := false
+const BUNDLE_CENTS := 999
+const BUNDLE_SHARDS := 2000
+const BUNDLE_GEMS := 500
 const STARTER_WEEK_SEC := 604800
 const STARTER_FIRST_WEEK_CENTS := 99
 const STARTER_LATER_CENTS := 199
@@ -263,8 +281,9 @@ func _apply_weekly_season() -> void:
 		int(Time.get_unix_time_from_system()))
 	shards = 0
 	unbanked_shards = 0
-	# Relics stay forever for now: no weekly wipe, no cap and no
-	# prestige keeper invented until Micheal decides that rule.
+	# Prestige kept relics survive the week; the one weekly
+	# upgrade slot frees itself because its week key no longer
+	# matches. Run relics are never saved, so nothing to wipe.
 	rival_state = RivalState.build(
 		PrestigeGate.cycle_seed(world_seed, cycle), {})
 	# New week, new friend choice. Gift stock is saved, kept.
@@ -287,6 +306,14 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var parsed: Dictionary = DifficultyMigration.migrate(parsed_in)
 	shards = int(parsed.get("shards", 0))
 	kept_relic = parsed.get("kept_relic", {}) if parsed.get("kept_relic", {}) is Dictionary else {}
+	kept_relics_by_class = {}
+	var raw_kept: Variant = parsed.get("kept_relics_by_class", {})
+	if raw_kept is Dictionary:
+		for cid in raw_kept:
+			if raw_kept[cid] is Dictionary and str(raw_kept[cid].get("id", "")) != "":
+				kept_relics_by_class[str(cid)] = {"id": str(raw_kept[cid]["id"]),
+					"level": clampi(int(raw_kept[cid].get("level", 1)), 1, 5)}
+	relic_upgrade_week = str(parsed.get("relic_upgrade_week", ""))
 	drafted_relics = parsed.get("drafted_relics", []) if parsed.get("drafted_relics", []) is Array else []
 	class_relics = {}
 	var raw_class_relics: Variant = parsed.get("class_relics", {})
@@ -312,6 +339,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	starter_pack_owned = bool(parsed.get("starter_pack_owned", false)) \
 		or starter_pack_until > 0
 	remove_ads = bool(parsed.get("remove_ads", false))
+	bundle_owned = bool(parsed.get("bundle_owned", false))
 	ad_boost_until = int(parsed.get("ad_boost_until", 0))
 	ad_boost_cached_water = int(parsed.get("ad_boost_cached_water", -1))
 	ad_fishing_until = int(parsed.get("ad_fishing_until", 0))
@@ -454,6 +482,8 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	# New Game clears relics for EVERY class (Micheal: new
 	# game didn't remove relics). Legacy union and kept too.
 	kept_relic = {}
+	kept_relics_by_class = {}
+	relic_upgrade_week = ""
 	drafted_relics = []
 	class_relics = {}
 	shards = 0
@@ -543,6 +573,9 @@ func purge_removed_relics() -> void:
 			func(id: Variant) -> bool: return str(id) not in REMOVED_RELICS)
 	if str(kept_relic.get("id", "")) in REMOVED_RELICS:
 		kept_relic = {}
+	for cid in kept_relics_by_class.keys():
+		if str(kept_relics_by_class[cid].get("id", "")) in REMOVED_RELICS:
+			kept_relics_by_class.erase(cid)
 
 func relics_for_class(class_id: String) -> Array:
 	purge_removed_relics()
@@ -576,6 +609,18 @@ func migrate_legacy_relics(class_id: String) -> void:
 		mine.append(kept_id)
 	class_relics[class_id] = mine
 	drafted_relics = all_relic_ids()
+	# One kept prestige relic per character: legacy kept slot
+	# lands on the last-played class; a class with an old
+	# forever-collection and no kept relic keeps its first.
+	# The old collection stays archived in class_relics, inactive.
+	if kept_id != "" and not kept_relics_by_class.has(class_id):
+		kept_relics_by_class[class_id] = {"id": kept_id,
+			"level": 2 if bool(kept_relic.get("upgraded", false)) else 1}
+		kept_relic = {} # legacy slot migrates once, never re-lands
+	for owner in class_relics:
+		var ids: Array = class_relics[owner]
+		if not ids.is_empty() and not kept_relics_by_class.has(owner):
+			kept_relics_by_class[owner] = {"id": str(ids[0]), "level": 1}
 
 func record_class_relic(class_id: String, relic_id: String) -> void:
 	if relic_id in REMOVED_RELICS:
@@ -586,8 +631,43 @@ func record_class_relic(class_id: String, relic_id: String) -> void:
 	class_relics[class_id] = mine
 	if relic_id not in drafted_relics: drafted_relics.append(relic_id)
 
+func kept_relic_for(class_id: String) -> Dictionary:
+	purge_removed_relics()
+	var entry: Variant = kept_relics_by_class.get(class_id, {})
+	return (entry as Dictionary).duplicate() if entry is Dictionary else {}
+
+## Act 4 victory retain: exactly one kept relic for this
+## character. Re-choosing the same relic keeps its level;
+## choosing a different one replaces it at level 1. Saved
+## immediately by the caller, so death after victory is safe.
+func retain_relic(class_id: String, relic_id: String) -> Dictionary:
+	if relic_id == "" or relic_id in REMOVED_RELICS:
+		return {}
+	var old := kept_relic_for(class_id)
+	var level := int(old.get("level", 1)) if str(old.get("id", "")) == relic_id else 1
+	kept_relics_by_class[class_id] = {"id": relic_id, "level": level}
+	return kept_relic_for(class_id)
+
+## One upgrade per week, one relic, one class. Returns the new
+## level, or 0 when refused (no kept relic, level cap, or this
+## week's upgrade already spent on any class).
+func upgrade_kept_relic(class_id: String, week_key: String) -> int:
+	var entry := kept_relic_for(class_id)
+	if entry.is_empty() or week_key == "" or relic_upgrade_week == week_key:
+		return 0
+	var level := int(entry.get("level", 1))
+	if level >= 5:
+		return 0
+	level += 1
+	kept_relics_by_class[class_id] = {"id": str(entry["id"]), "level": level}
+	relic_upgrade_week = week_key
+	return level
+
+func weekly_upgrade_available(week_key: String) -> bool:
+	return week_key != "" and relic_upgrade_week != week_key
+
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
@@ -797,13 +877,52 @@ func apply_remove_ads_purchase() -> void:
 	remove_ads = true
 	save_meta()
 
+func bundle_label() -> String:
+	if bundle_owned:
+		return "👑 Bundle owned · no ads, extras, Endless tier 2, Supply Cache tier 2"
+	return "👑 Bundle %s tentative one-time · no ads + reward extras, +2000 shards, Hyperion, +500 ◆, best gift, nemesis threshold stopped, weekly friend unlock, soulshard purchases on Normal (difficulty never sold), Endless tier 2, Supply Cache tier 2 (+2 meat +3 grasses +2 wood +4 iron +5 mithril)" % _price_text(BUNDLE_CENTS)
+
+## Verified callback only, idempotent: second call grants zero.
+func apply_bundle_purchase() -> Dictionary:
+	if bundle_owned:
+		return {"ok": false, "reason": "already owned"}
+	bundle_owned = true
+	starter_pack_owned = true
+	remove_ads = true
+	shards += BUNDLE_SHARDS
+	gems += BUNDLE_GEMS
+	if "class_starfall" not in unlocks:
+		unlocks.append("class_starfall")
+	if "starfall" not in unlocks:
+		unlocks.append("starfall")
+	# Random best gift: the best gift is Eclipse Keepsake (+3).
+	gift_stock["eclipse_keepsake"] = int(gift_stock.get("eclipse_keepsake", 0)) + 1
+	# Instant threshold stops nemesis: current nemesis steps
+	# down to enemy, weekly friend choice unlocks now.
+	ensure_rivals()
+	for name in rival_state:
+		if str(rival_state[name].get("disposition", "")) == "nemesis":
+			rival_state[name]["disposition"] = "enemy"
+	weekly_friend = {}
+	save_meta()
+	return {"ok": true, "shards": BUNDLE_SHARDS, "gems": BUNDLE_GEMS,
+		"gift": "eclipse_keepsake"}
+
+## Soulshard purchases buyable on Normal with the bundle:
+## feat gates open for shard buys, difficulty never sold.
+func soulshard_purchases_unlocked() -> bool:
+	return bundle_owned
+
+func endless_tier() -> int:
+	return 2 if bundle_owned else (1 if endless_unlocked() else 0)
+
 func has_unlock(id: String) -> bool:
 	return id in unlocks
 
 func buy_unlock(id: String) -> bool:
 	if has_unlock(id) or not UNLOCKS.has(id):
 		return false
-	if id == "class_monk" and not monk_gate_met():
+	if id == "class_monk" and not monk_gate_met() and not bundle_owned:
 		return false
 	var cost := int(UNLOCKS[id]["cost"])
 	if shards < cost:
@@ -886,7 +1005,7 @@ func prestige_tier() -> int:
 ## Nightmare Act Four gate, so Endless is the post-mastery
 ## farm where heart gifts drop.
 func endless_unlocked() -> bool:
-	return Prestige.first_gate_met(prestige_record())
+	return bundle_owned or Prestige.first_gate_met(prestige_record())
 
 func endless_lock_text() -> String:
 	if endless_unlocked():

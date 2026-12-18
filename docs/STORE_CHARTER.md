@@ -30,3 +30,15 @@ built under, and the test suite enforces them.
    extras included, same daily limits.
 9. No whale prices. The most expensive thing in the store is under $8.
 10. Prices shown are the prices Google Play charges, in your currency.
+
+## Tentative bundle (Micheal 2026-12-18, not final)
+
+$9.99 one-time bundle, wired as an honest placeholder until
+billing exists: previous ad extras and Remove Ads, +2000
+shards, Hyperion, +500 gems, best gift (Eclipse Keepsake),
+nemesis threshold stopped, weekly friend unlock, soulshard
+purchases buyable on Normal (difficulty itself never sold),
+Endless tier 2, Supply Cache tier 2 (+2 meat, +3 grasses,
++2 wood, +4 iron, +5 mithril). This breaks rules 1, 3, 5,
+and 9 above as written; it is tentative and needs Micheal's
+final call against the charter before it ships.

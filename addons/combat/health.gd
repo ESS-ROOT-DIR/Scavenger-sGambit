@@ -64,6 +64,12 @@ func add_shield(amount: float) -> void:
 	shield_max = minf(shield_max + amount, max_health)
 	shield = minf(shield + amount, shield_max)
 
+## Bubble with no cap and no regen (Hyperion flash): stacks
+## past shield_max, soaks first, never refills on its own
+## because shield stays above the refill ceiling.
+func add_bubble_no_regen(amount: float) -> void:
+	shield += amount
+
 func add_overheal(amount: float) -> void:
 	overheal = minf(overheal + amount, max_health * 0.5)
 

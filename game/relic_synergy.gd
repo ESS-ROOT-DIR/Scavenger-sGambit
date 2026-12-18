@@ -61,15 +61,16 @@ static func synergy_tier(owned_ids: Array, tag: String) -> int:
 ## Sum of the owned relics' own effects plus synergy tier bonuses.
 ## relics_by_id maps id -> Resource with an effects dictionary.
 static func effect_totals(relics_by_id: Dictionary,
-		owned_ids: Array) -> Dictionary:
+		owned_ids: Array, levels: Dictionary = {}) -> Dictionary:
 	var totals := {}
 	for id in owned_ids:
 		var relic: Resource = relics_by_id.get(str(id))
 		if relic == null:
 			continue
+		var mult := level_mult(int(levels.get(str(id), 1)))
 		for stat in relic.effects:
 			totals[stat] = float(totals.get(stat, 0.0)) \
-				+ float(relic.effects[stat])
+				+ float(relic.effects[stat]) * mult
 	var counts := count_tags(owned_ids)
 	for tag in counts:
 		var tier := synergy_tier(owned_ids, tag)
@@ -151,3 +152,68 @@ static func draft_pick(pool_ids: Array, owned_ids: Array,
 		if roll < 0.0:
 			return str(pool_ids[i])
 	return str(pool_ids[pool_ids.size() - 1])
+
+## Rival starting relics by difficulty (Micheal 2026-12-18):
+## Normal none, Hard one random, Hell two, Nightmare three.
+const RIVAL_START_RELICS := [0, 1, 2, 3]
+const PLAYER_RELIC_CAP := 5
+const RELIC_LEVEL_CAP := 5
+static func rival_start_count(difficulty: int) -> int:
+	return RIVAL_START_RELICS[clampi(difficulty, 0, 3)]
+
+## Relic levels (prestige kept relic upgrades weekly): stats
+## scale +25% per level past 1. Behavior changes at level 3
+## (extra target / wider radius / faster procs) and again at 5.
+static func level_mult(level: int) -> float:
+	return 1.0 + 0.25 * float(clampi(level, 1, RELIC_LEVEL_CAP) - 1)
+static func behavior(relic_id: String, level: int) -> Dictionary:
+	var lv := clampi(level, 1, RELIC_LEVEL_CAP)
+	var out := {"level": lv, "stat_mult": level_mult(lv),
+		"proc_mult": 1.0, "extra_targets": 0, "radius_mult": 1.0,
+		"extra_blades": 0, "heal_cap_mult": 1.0}
+	if lv >= 2:
+		out["proc_mult"] = 1.25
+	if lv >= 3:
+		out["proc_mult"] = 1.5
+		out["extra_targets"] = 1
+		out["radius_mult"] = 1.25
+		out["extra_blades"] = 1
+		out["heal_cap_mult"] = 1.5
+	if lv >= 4:
+		out["proc_mult"] = 1.75
+		out["radius_mult"] = 1.5
+	if lv >= 5:
+		out["proc_mult"] = 2.0
+		out["extra_targets"] = 2
+		out["radius_mult"] = 1.75
+		out["extra_blades"] = 2
+		out["heal_cap_mult"] = 2.0
+	return out
+
+## Double options, synergy aligned: first option is drawn from
+## the aligned pool (archetype tag or a tag already owned) when
+## one exists, second is a weighted draw from the rest. Two
+## distinct relics, never one already owned.
+static func draw_two_options(pool_ids: Array, owned_ids: Array,
+		archetype: String, rng: RandomNumberGenerator) -> Array:
+	var pool: Array = []
+	for id in pool_ids:
+		if str(id) not in owned_ids and str(id) not in pool:
+			pool.append(str(id))
+	if pool.is_empty():
+		return []
+	var counts := count_tags(owned_ids)
+	var pref := str(ARCHETYPE_TAG.get(archetype, ""))
+	var aligned: Array = []
+	for id in pool:
+		var tag := tag_of(str(id))
+		if tag == pref or int(counts.get(tag, 0)) >= 1:
+			aligned.append(id)
+	var first := draft_pick(aligned if not aligned.is_empty() else pool,
+		owned_ids, archetype, rng)
+	var out: Array = [first]
+	var rest: Array = pool.filter(func(id: Variant) -> bool:
+		return str(id) != first)
+	if not rest.is_empty():
+		out.append(draft_pick(rest, owned_ids + out, archetype, rng))
+	return out

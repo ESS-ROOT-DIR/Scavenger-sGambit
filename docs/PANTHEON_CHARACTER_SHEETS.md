@@ -373,7 +373,11 @@ phantom, monk, starfall.
 - Stats: 60 HP, speed x1.15 (6.9), crit 15% x2.0, projectile speed
   x1.5, projectile damage +40%, melee -50%.
 - Dash: blink 8m toward camera, 1.2s cd, no phase invulnerability.
-- Jump: normal jump, 1 air jump.
+- Jump: normal jump, 1 air jump. Level 5 spin is optional:
+  press jump again within 0.6s for the AOE flash, 30s cd,
+  10m radius: heal 20 and bubble 20 (no regen, no cap) for
+  Hyperion and friend allies inside, foes stunned 5s,
+  neutral and friend never harmed.
 - Starfall inherent: every 10s day / 8s dusk-night / 5s eclipse,
   star hits toughest foe within 24m in front hemisphere:
   25 dmg day / 35 other / 50 eclipse, radius 3.5m (4.5 eclipse),
