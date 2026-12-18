@@ -50,6 +50,12 @@ func _tick_feedback(kind: String, amount: int) -> void:
 	var parent := get_parent()
 	if parent == null or not parent is Node3D:
 		return
+	# Bounded feedback per body: numbers/splatter reuse slots, excess
+	# ticks still damage but do not allocate label+particles+timer.
+	var live_feedback := 0
+	for ch in parent.get_children():
+		if ch.name in ["BleedDamage", "BloodSplatter"]: live_feedback += 1
+	if live_feedback >= 8: return
 	_popup_count += 1
 	var slot := _popup_count % 4
 	var num := Label3D.new()

@@ -127,6 +127,10 @@ var _pending_act := 0
 var _build_info := {}
 var _build_seed := 0
 var _countdown_label: Label
+var _loading_timer_label: Label
+var _burst_pool: Array = []
+var _beam_pool: Array = []
+var _hud_tick := 0.0
 var _farm_mode := false
 var _health := 100.0
 var _max_health := 100.0
@@ -1077,6 +1081,9 @@ func _cleanup_between_acts() -> void:
 		rival.visible = false # cached body, hidden until placed
 		if rival.brain:
 			rival.brain._cached_foe = null
+	for entry in _burst_pool + _beam_pool:
+		if is_instance_valid(entry.get("node")): entry["node"].visible = false
+		entry["left"] = 0.0
 	Textures.release_stale()
 
 
@@ -1103,6 +1110,21 @@ func _build_loading_overlay(layer: CanvasLayer) -> void:
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_loading_overlay.add_child(art)
+	_loading_timer_label = Label.new()
+	_loading_timer_label.name = "LoadingTimer"
+	_loading_timer_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_loading_timer_label.offset_left = -220
+	_loading_timer_label.offset_right = 220
+	_loading_timer_label.offset_top = -150
+	_loading_timer_label.offset_bottom = -70
+	_loading_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_timer_label.add_theme_font_size_override("font_size", 64)
+	_loading_timer_label.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	_loading_timer_label.add_theme_color_override("font_shadow_color", Color(0,0,0,0.9))
+	_loading_timer_label.add_theme_constant_override("shadow_offset_x", 3)
+	_loading_timer_label.add_theme_constant_override("shadow_offset_y", 3)
+	_loading_timer_label.text = "5"
+	_loading_overlay.add_child(_loading_timer_label)
 
 func _start_act_music() -> void:
 	if _act_music_started:
@@ -1147,7 +1169,7 @@ func _reveal_act() -> void:
 
 ## 5s act transition: cleanup, prepare, hotload map/actors/
 ## textures/skins/images, launch cleanup, all behind the loading
-## cover. No countdown numbers, no beep, no visible pop-in.
+## cover. Timer on the artwork, no beep, no visible pop-in.
 func _begin_act_transition(next_act: int) -> void:
 	if _touch: _touch.release_all()
 	_revealed = false
@@ -1157,6 +1179,7 @@ func _begin_act_transition(next_act: int) -> void:
 	_pending_act = next_act
 	_transition_left = 5.0
 	_transition_stage = 0
+	if _loading_timer_label: _loading_timer_label.text = "5"
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	_cleanup_between_acts()
@@ -1201,7 +1224,9 @@ func _tick_act_transition(delta: float) -> bool:
 		if stage == 5:
 			_cleanup_between_acts_transients_only()
 	if _countdown_label:
-		_countdown_label.visible = false # no timer numbers, ever
+		_countdown_label.visible = false
+	if _loading_timer_label:
+		_loading_timer_label.text = str(maxi(1, int(ceil(_transition_left))))
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	if _transition_left <= 0.0:
@@ -2068,7 +2093,11 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
-	for recipe in _crafting.craftable(_recipes, _bag, _player):
+	var hud_bucket := int(Time.get_ticks_msec() / 250)
+	if hud_bucket != int(get_meta("hud_bucket", -1)):
+		set_meta("hud_bucket", hud_bucket)
+		set_meta("craft_ready_cached", _crafting.craftable(_recipes, _bag, _player).any(func(r): return r.output_weapon != null and r.output_weapon not in _abilities.weapons))
+	for recipe in (_recipes if bool(get_meta("craft_ready_cached", false)) else []):
 		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
 			craft_ready = true
 	_touch.cooldowns["craft"] = 0.0
@@ -2089,7 +2118,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		_gem_box.visible = (_started and _revealed) or _farm_mode
 		_gem_hud.text = str(_meta.gems)
 	var portrait_node: TextureRect = get_meta("portrait_node", null)
-	if portrait_node:
+	if portrait_node and str(get_meta("portrait_class", "")) != _class_id:
+		set_meta("portrait_class", _class_id)
 		var pp := "res://assets/icons/portrait_%s.png" % CLASSES[_class_id]["title"].to_lower()
 		if ResourceLoader.exists(pp):
 			portrait_node.texture = load(pp)
@@ -2691,6 +2721,11 @@ func _toggle_craft_panel() -> void:
 	tally.text = "Grasses %d\nWood %d\nStone %d\nIron %d\nHide %d\nMeat %d\nBandage %d\nWorms %d\nGrubs %d\nSeeds %d" % [_bag.count("herb"), _bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"), _bag.count("hide"), _bag.count("meat"), _bag.count("bandage"), _bag.count("worm"), _bag.count("grub"), _bag.count("seed")]
 	tally.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(tally)
+	var backpack_relics := _owned_relic_titles()
+	var brl := Label.new()
+	brl.text = "Relics: %s" % (", ".join(backpack_relics) if not backpack_relics.is_empty() else "none yet")
+	brl.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(brl)
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -2712,7 +2747,8 @@ func _toggle_skill_panel() -> void:
 		pl.add_theme_font_size_override("font_size", 20)
 		_panel_box.add_child(pl)
 	var rl := Label.new()
-	rl.text = "Relics: %s" % (", ".join(_meta.drafted_relics) if not _meta.drafted_relics.is_empty() else "none yet")
+	var owned_relics := _owned_relic_titles()
+	rl.text = "Relics: %s" % (", ".join(owned_relics) if not owned_relics.is_empty() else "none yet")
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
 	_panel_close()
@@ -2986,6 +3022,8 @@ func _toggle_bag_panel() -> void:
 		_panel.visible = false
 		return
 	_open_panel("Bag", "bag")
+	var bag_relics := _owned_relic_titles()
+	_panel_button("Relics: %s" % (", ".join(bag_relics) if not bag_relics.is_empty() else "none yet"), false, func() -> void: pass)
 	for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
 		_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
 	_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), _bag.count("bandage") > 0, _use_bandage)
@@ -3065,8 +3103,22 @@ func _synergy_note(relic_id: String) -> String:
 		return "  (%s synergy tier 2)" % tag
 	return ""
 
+func _owned_relic_titles() -> Array:
+	var out: Array = []
+	for relic in _relics:
+		if _skill_tree.is_unlocked(relic.id): out.append(relic.title)
+	return out
+
+func _record_relic(relic: Resource) -> void:
+	# drafted_relics is the persistent record the bag/skills read;
+	# grant alone never wrote it, so picks read "none yet".
+	if relic.id not in _meta.drafted_relics:
+		_meta.drafted_relics.append(relic.id)
+		_meta.save_meta()
+
 func _grant_relic(relic: Resource) -> void:
 	if _skill_tree.grant(relic):
+		_record_relic(relic)
 		_recompute_stats(false)
 		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
 	_panel.visible = false
@@ -3244,8 +3296,13 @@ func _recompute_stats(full_heal: bool) -> void:
 					rival.add_child(bubble)
 
 func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
-	# XP drops as green orbs, magnet to player, big splash worth chasing.
+	# XP drops as green orbs, magnet to player. Bounded: at cap the
+	# amount merges into the oldest orb instead of growing nodes
+	# and per-frame tick cost all act (lag root).
 	var origin: Vector3 = _player.global_position if at == Vector3.INF else at
+	if _xp_orbs.size() >= 64:
+		_xp_orbs[0]["amount"] = int(_xp_orbs[0]["amount"]) + amount
+		return
 	var left := amount
 	while left > 0:
 		var chunk: int = mini(left, 10)
@@ -3640,52 +3697,62 @@ func _enable_body(body: Node3D) -> void:
 ## Nova used to call _blood, so the god-mode video showed red
 ## splatter where the explosion should read. Never again.
 func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
-	var mesh := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.15
-	cyl.bottom_radius = 0.15
-	cyl.height = from.distance_to(to)
-	mesh.mesh = cyl
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mesh.material_override = mat
-	add_child(mesh)
-	mesh.global_position = (from + to) * 0.5
-	mesh.look_at(to, Vector3.UP)
-	mesh.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-	get_tree().create_timer(0.12).timeout.connect(mesh.queue_free)
+	# Bounded pool: beam classes fire every tick; allocating a mesh,
+	# material and timer per tick was act-long growth.
+	var entry: Dictionary = {}
+	for e in _beam_pool:
+		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
+			entry = e; break
+	if entry.is_empty():
+		if _beam_pool.size() >= 16: return
+		var mesh := MeshInstance3D.new()
+		var cyl := CylinderMesh.new(); cyl.top_radius = 0.15; cyl.bottom_radius = 0.15; cyl.height = 1.0
+		mesh.mesh = cyl
+		mesh.material_override = StandardMaterial3D.new()
+		add_child(mesh)
+		entry = {"node": mesh, "left": 0.0}
+		_beam_pool.append(entry)
+	var beam: MeshInstance3D = entry["node"]
+	var mat: StandardMaterial3D = beam.material_override
+	mat.albedo_color = color; mat.emission_enabled = true; mat.emission = color
+	beam.visible = true
+	beam.global_position = (from + to) * 0.5
+	beam.scale = Vector3(1, maxf(from.distance_to(to), 0.01), 1)
+	beam.look_at(to, Vector3.UP)
+	beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	entry["left"] = 0.12
 
 func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
-	var particles := GPUParticles3D.new()
-	particles.amount = clampi(amount, 6, 96)
-	particles.lifetime = 0.7
-	particles.one_shot = true
-	particles.explosiveness = 0.92
-	var mat := ParticleProcessMaterial.new()
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 70.0
-	mat.initial_velocity_min = speed * 0.4
-	mat.initial_velocity_max = speed
-	mat.gravity = Vector3(0, -6.0, 0)
-	mat.scale_min = 0.08
-	mat.scale_max = 0.30
-	mat.color = color
-	particles.process_material = mat
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.22, 0.22)
-	var qmat := StandardMaterial3D.new()
-	qmat.albedo_color = color
-	qmat.emission_enabled = true
-	qmat.emission = color
-	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = qmat
-	particles.draw_pass_1 = quad
-	add_child(particles)
-	particles.global_position = at
-	particles.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(particles.queue_free)
+	# Bounded pool, ticked in _tick_popups, no per-hit timer/material/
+	# mesh allocation. Cap 24 live bursts; excess is dropped visual.
+	var entry: Dictionary = {}
+	for e in _burst_pool:
+		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
+			entry = e; break
+	if entry.is_empty():
+		if _burst_pool.size() >= 24: return
+		var particles := GPUParticles3D.new()
+		particles.lifetime = 0.7; particles.one_shot = true; particles.explosiveness = 0.92
+		var mat := ParticleProcessMaterial.new()
+		mat.direction = Vector3(0, 1, 0); mat.spread = 70.0; mat.gravity = Vector3(0, -6.0, 0)
+		mat.scale_min = 0.08; mat.scale_max = 0.30
+		particles.process_material = mat
+		var quad := QuadMesh.new(); quad.size = Vector2(0.22, 0.22)
+		var qmat := StandardMaterial3D.new(); qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		quad.material = qmat; particles.draw_pass_1 = quad
+		add_child(particles)
+		entry = {"node": particles, "left": 0.0}
+		_burst_pool.append(entry)
+	var particles2: GPUParticles3D = entry["node"]
+	var mat2: ParticleProcessMaterial = particles2.process_material
+	mat2.initial_velocity_min = speed * 0.4; mat2.initial_velocity_max = speed; mat2.color = color
+	var qmat2: StandardMaterial3D = (particles2.draw_pass_1 as QuadMesh).material
+	qmat2.albedo_color = color; qmat2.emission_enabled = true; qmat2.emission = color
+	particles2.amount = clampi(amount, 6, 96)
+	particles2.global_position = at
+	particles2.visible = true
+	particles2.restart()
+	entry["left"] = 1.0
 
 func _ring(at: Vector3, color: Color, radius: float) -> void:
 	var ring := MeshInstance3D.new()
@@ -3702,6 +3769,9 @@ func _ring(at: Vector3, color: Color, radius: float) -> void:
 	add_child(ring)
 	ring.global_position = at
 	ring.scale = Vector3(0.3, 0.3, 0.3)
+	while _vfx.size() >= 32:
+		var old_ring: Dictionary = _vfx.pop_front()
+		if is_instance_valid(old_ring.get("node")): old_ring["node"].queue_free()
 	_vfx.append({"node": ring, "left": 0.45, "radius": radius, "mat": mat, "color": color})
 
 func _blood(at: Vector3, amount: float) -> void:
@@ -3824,6 +3894,24 @@ func _apply_nemesis_premium(choice: String) -> void:
 	_meta.save_meta()
 	_show_toast(choice)
 
+func _spawn_summon(at: Vector3) -> void:
+	# Bounded summons: vampiric/vengeful kills appended a creature
+	# forever, each with brain/anim/labels ticking all act.
+	var live := 0
+	for c in _creatures:
+		if is_instance_valid(c) and bool(c.get_meta("summoned", false)) and c.alive: live += 1
+	if live >= 6: return
+	var bat: Node3D = Creature.new()
+	bat.setup("bat")
+	add_child(bat)
+	bat.global_position = at + Vector3(0, 2, 0)
+	bat.health_node.team = "player"
+	bat.set_meta("summoned", true)
+	_wire_brain(bat)
+	bat.brain.enabled = true
+	bat.health_node.died.connect(_on_creature_died.bind(bat))
+	_creatures.append(bat)
+
 func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
@@ -3858,15 +3946,9 @@ func _on_rival_died(rival: Node3D) -> void:
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
 		_player_health.health = minf(_max_health, _player_health.health + 5.0)
 		_health = _player_health.health
-		var bat: Node3D = Creature.new()
-		bat.setup("bat")
-		add_child(bat)
-		bat.global_position = rival.global_position + Vector3(0, 2, 0)
-		bat.health_node.team = "player"
-		_wire_brain(bat)
-		bat.brain.enabled = true
-		bat.health_node.died.connect(_on_creature_died.bind(bat))
-		_creatures.append(bat)
+		_spawn_summon(rival.global_position)
+	if rival.health_node.last_attacker == _player and _effect("vengeful_spirits") > 0.0:
+		_spawn_summon(rival.global_position)
 	if rival.health_node.last_attacker == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
 			_spawn_gem_drop(rival.global_position)
@@ -3881,9 +3963,16 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.bag.items.clear()
 
 func _on_creature_died(creature: Node3D) -> void:
+	if bool(creature.get_meta("summoned", false)):
+		_creatures.erase(creature)
+		creature.queue_free()
+		return
+	if creature.health_node.last_attacker == _player and _effect("vengeful_spirits") > 0.0:
+		_spawn_summon(creature.global_position)
 	var impact := ImpactFeedback.new()
 	add_child(impact)
 	impact.trigger("kill")
+	get_tree().create_timer(1.0).timeout.connect(impact.queue_free)
 	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
 	var creature_anim := _body_anim(creature)
@@ -4192,6 +4281,9 @@ func _tick_rivals(delta: float) -> void:
 ## sparkles, spinning and bobbing. Ground drop, never
 ## instant-banked; walk over it to bank one gem.
 func _spawn_gem_drop(at: Vector3) -> void:
+	if _gem_drops.size() >= 24:
+		_gem_drops[0]["amount"] = int(_gem_drops[0].get("amount", 1)) + 1
+		return
 	var root := Node3D.new()
 	add_child(root)
 	root.global_position = at + Vector3(0, 0.9, 0)
@@ -4244,7 +4336,7 @@ func _spawn_gem_drop(at: Vector3) -> void:
 		sp.material_override = core_mat
 		root.add_child(sp)
 		sparkles.append(sp)
-	_gem_drops.append({"node": root, "gem": gem, "halo": halo,
+	_gem_drops.append({"amount": 1, "node": root, "gem": gem, "halo": halo,
 		"sparkles": sparkles, "t": _rng.randf() * TAU})
 	if _sound:
 		_sound.play_at("pickup", at)
@@ -4274,9 +4366,10 @@ func _tick_gem_drops(delta: float) -> void:
 			root.global_position = root.global_position.move_toward(
 				_player.global_position + Vector3(0, 0.9, 0), delta * 10.0)
 		if _started and gem_dist < 1.5:
-			_meta.earn_gems(1)
-			_stats["gems"] += 1
-			_show_toast("◆ +1 gem (bank: %d)" % _meta.gems)
+			var gem_amount := int(entry.get("amount", 1))
+			_meta.earn_gems(gem_amount)
+			_stats["gems"] += gem_amount
+			_show_toast("◆ +%d gem (bank: %d)" % [gem_amount, _meta.gems])
 			if _sound:
 				_sound.play("pickup")
 			root.queue_free()
@@ -4588,6 +4681,7 @@ func _show_draft() -> void:
 
 func _draft_and_advance(relic: Resource) -> void:
 	if _skill_tree.grant(relic):
+		_record_relic(relic)
 		_recompute_stats(false)
 		_show_toast("Relic: %s. Act %d next, rivals draft too." % [relic.title, act + 2])
 	_advance_act()
@@ -4833,9 +4927,17 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(label)
 	label.global_position = at
+	while _popups.size() >= 48:
+		var old: Dictionary = _popups.pop_front()
+		if is_instance_valid(old.get("node")): old["node"].queue_free()
 	_popups.append({"node": label, "left": 0.9})
 
 func _tick_popups(delta: float) -> void:
+	for entry in _burst_pool + _beam_pool:
+		if float(entry.get("left", 0.0)) > 0.0:
+			entry["left"] = float(entry["left"]) - delta
+			if float(entry["left"]) <= 0.0 and is_instance_valid(entry.get("node")):
+				entry["node"].visible = false
 	for entry in _vfx.duplicate():
 		entry["left"] = float(entry["left"]) - delta
 		var t := 1.0 - clampf(float(entry["left"]) / 0.45, 0.0, 1.0)

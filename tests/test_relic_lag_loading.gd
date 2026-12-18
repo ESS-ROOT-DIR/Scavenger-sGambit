@@ -1,0 +1,61 @@
+extends SceneTree
+## Relic pick active + bag + next act, bounded lag growth, loading timer.
+var failures := 0
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok: failures += 1
+func _init() -> void:
+	var main: Node = load("res://game/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._reset_run(false)
+	main._meta.drafted_relics = []
+	main._start_run("shield")
+	check("loading timer on artwork", main._loading_timer_label != null and main._loading_timer_label.text == "5" and main._loading_overlay.visible)
+	for i in 45: main._tick_act_transition(0.04)
+	check("loading timer counts down", main._loading_timer_label.text in ["4", "3"], main._loading_timer_label.text)
+	check("reveal pin held loading", not main._revealed and main._max_health == 100.0)
+	for i in 400:
+		if main._transition_stage < 0: break
+		main._tick_act_transition(0.04)
+	check("reveal pin class HP", main._revealed and main._max_health == 140.0, main._max_health)
+	# Bounded growth: far XP/gems/popups/bursts/rings merge or cap.
+	for i in 200:
+		main._gain_xp(10, main._player.global_position + Vector3(30, 0, 0))
+		main._spawn_gem_drop(main._player.global_position + Vector3(30, 0, 0))
+		main._popup(main._player.global_position, "9", Color.RED)
+		main._burst(main._player.global_position, Color.RED, 24, 5.0)
+		main._ring(main._player.global_position, Color.RED, 3.0)
+	check("xp orbs bounded merged", main._xp_orbs.size() <= 64, main._xp_orbs.size())
+	var xp_total := 0
+	for e in main._xp_orbs: xp_total += int(e["amount"])
+	check("xp amount preserved", xp_total == 2000, xp_total)
+	check("gem drops bounded merged", main._gem_drops.size() <= 24, main._gem_drops.size())
+	var gem_total := 0
+	for e in main._gem_drops: gem_total += int(e.get("amount", 1))
+	check("gem amount preserved", gem_total == 200, gem_total)
+	check("popups bounded", main._popups.size() <= 48, main._popups.size())
+	check("burst pool bounded", main._burst_pool.size() <= 24, main._burst_pool.size())
+	check("rings bounded", main._vfx.size() <= 32, main._vfx.size())
+	for i in 20: main._spawn_summon(main._player.global_position)
+	var summons := 0
+	for c in main._creatures:
+		if bool(c.get_meta("summoned", false)): summons += 1
+	check("summons bounded", summons <= 6, summons)
+	# Relic draft: effect active, recorded, bag/skills titles, next act.
+	var relic: Resource = null
+	for r in main._relics:
+		if r.id == "blood_pact": relic = r
+	check("relic inactive before", main._effect("damage") == 0.0 and main._owned_relic_titles().is_empty())
+	main.act = 0
+	main._draft_and_advance(relic)
+	check("relic effect active", absf(main._effect("damage") - 0.35) < 0.001, main._effect("damage"))
+	check("relic recorded", "blood_pact" in main._meta.drafted_relics, main._meta.drafted_relics)
+	check("relic bag title", main._owned_relic_titles() == ["Blood Pact"], main._owned_relic_titles())
+	for i in 400:
+		if main._transition_stage < 0: break
+		main._tick_act_transition(0.04)
+	check("relic persists next act", main.act == 1 and main._skill_tree.is_unlocked("blood_pact") and absf(main._effect("damage") - 0.35) < 0.001, [main.act, main._effect("damage")])
+	check("loading timer next act", main._loading_timer_label.text in ["1", "2", "3", "4", "5"])
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)
