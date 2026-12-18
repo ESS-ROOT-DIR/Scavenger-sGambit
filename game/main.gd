@@ -4114,11 +4114,17 @@ func _nearest_node(from: Vector3, kinds: Array = []) -> Node3D:
 			best = node
 	return best
 
+## Mining nodes: pickaxe country, gold included (Micheal:
+## Lilith checked her dagger before mining gold despite owning
+## a pickaxe, because gold was missing from every mine list).
+const MINING_NODE_KINDS := ["rock", "iron", "gold"]
 func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
-	if node_kind == "tree" and abilities.weapon_of_kind("chop") != null:
-		return 0.35
-	if node_kind in ["rock", "iron"] and abilities.weapon_of_kind("mine") != null:
-		return 0.35
+	var want := "chop" if node_kind == "tree" else \
+		"mine" if node_kind in MINING_NODE_KINDS else ""
+	if want != "":
+		for weapon in abilities.weapons:
+			if str(weapon.kind) == want:
+				return 0.35
 	return 0.55
 
 ## Micheal law: default always fists, upgrading through weapons
@@ -4331,7 +4337,7 @@ func _auto_farm() -> void:
 	for weapon in _abilities.weapons:
 		if node.kind == "tree" and str(weapon.kind) == "chop":
 			tool = weapon
-		if node.kind in ["rock", "iron"] and str(weapon.kind) == "mine":
+		if node.kind in MINING_NODE_KINDS and str(weapon.kind) == "mine":
 			tool = weapon
 	if str(tool.mode) == "projectile":
 		tool = _abilities.weapons[0]
@@ -4345,14 +4351,16 @@ func _auto_farm() -> void:
 	if not _farming:
 		_pre_farm_weapon = _equipped
 		_farming = true
-	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
 	_player_attacker.weapon = tool
 	_refresh_player_weapon() # tool out only while farming
 	_refresh_hotbar()
+	if _farm_cooldown > 0.0:
+		return # farm swing speed, not weapon cooldown speed
 	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
 	var dir: Vector3 = node.global_position - _player.global_position
-	_player_attacker.attack(dir)
-	_player.press_attack()
+	if _player_attacker.attack(dir):
+		_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
+		_player.press_attack()
 
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
 ## reach, bow shoots real projectiles with drop and lead.
@@ -4983,7 +4991,7 @@ func _wire_brain(body: Node3D) -> void:
 			body.health_node.invulnerable = true
 			body.remove_from_group("targets")
 		if kind == "bat":
-			body.set_meta("flight_height", 1.2)
+			body.set_meta("flight_height", Creature.bat_flight_height(true))
 
 func _nearest_resource_for(body: Node3D, type_id: String) -> Node3D:
 	var kind: String = {"wood": "tree", "stone": "rock",

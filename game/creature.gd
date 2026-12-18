@@ -124,10 +124,22 @@ func setup(creature_kind: String) -> void:
 	add_to_group("targets")
 	refresh_label()
 
-## Bat flight height above ground: roost high by day (brain off),
-## hunt low at dusk/night (brain on). Main toggles brain by phase.
+## Bat flight height above ground: roost high by day (brain off,
+## melee cannot reach, as it should be), descended combat height
+## at dusk/night (brain on). Main toggles brain by phase.
+## Descended is 0.45, not chest height: at 1.2 the Brain's
+## vertical move gate (abs(to_target.y) > 0.5 keeps moving) never
+## closed against a grounded foe, so a fighting bat flew through
+## and around the player forever instead of settling in melee
+## range, and player swings whiffed a bat that had come down to
+## fight (Micheal). At 0.45 the bat origin sits inside that gate,
+## the Brain stops at claw range and fights in place, and the
+## visual body (origin + ~0.54) rides at player chest height,
+## square in the melee plane.
+const BAT_COMBAT_HEIGHT := 0.45
+const BAT_ROOST_HEIGHT := 5.0
 static func bat_flight_height(hunting: bool) -> float:
-	return 1.2 if hunting else 5.0
+	return BAT_COMBAT_HEIGHT if hunting else BAT_ROOST_HEIGHT
 
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update

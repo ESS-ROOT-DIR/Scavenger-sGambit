@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 930,
+ "file_count": 931,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 33250,
-   "bytes": 889656
+   "lines": 33333,
+   "bytes": 891849
   },
   {
    "path": "INDEX.md",
@@ -56,14 +56,14 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 33250,
-   "bytes": 889656
+   "lines": 33333,
+   "bytes": 891849
   },
   {
    "path": "docs/AD_REWARDS.md",
    "kind": "md",
-   "lines": 102,
-   "bytes": 4657,
+   "lines": 104,
+   "bytes": 4733,
    "headings": [
     "Ad rewards: opt-in, stated first, never cheating",
     "Hooks",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 33250,
-   "bytes": 889656
+   "lines": 33333,
+   "bytes": 891849
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -311,22 +311,22 @@
   {
    "path": "game/ad_rewards.gd",
    "kind": "gd",
-   "lines": 189,
-   "bytes": 8546,
+   "lines": 201,
+   "bytes": 9140,
    "functions": [
     {
      "name": "new_state",
-     "line": 66,
+     "line": 78,
      "args": ""
     },
     {
      "name": "placement_ok",
-     "line": 70,
+     "line": 82,
      "args": "p: Dictionary"
     },
     {
      "name": "_cap_group",
-     "line": 76,
+     "line": 88,
      "args": "placement_id: String"
     }
    ],
@@ -2672,8 +2672,8 @@
   {
    "path": "game/creature.gd",
    "kind": "gd",
-   "lines": 160,
-   "bytes": 6352,
+   "lines": 172,
+   "bytes": 7032,
    "functions": [
     {
      "name": "setup",
@@ -2682,23 +2682,22 @@
     },
     {
      "name": "bat_flight_height",
-     "line": 129,
-     "args": "hunting: bool",
-     "doc": "Bat flight height above ground: roost high by day (brain off), hunt low at dusk/night (brain on). Main toggles brain by phase."
+     "line": 141,
+     "args": "hunting: bool"
     },
     {
      "name": "_process",
-     "line": 132,
+     "line": 144,
      "args": "delta: float"
     },
     {
      "name": "refresh_label",
-     "line": 146,
+     "line": 158,
      "args": ""
     },
     {
      "name": "bite_damage",
-     "line": 156,
+     "line": 168,
      "args": ""
     }
    ],
@@ -2710,7 +2709,9 @@
     "CritTable",
     "LimbAnim",
     "BodySkin",
-    "SPECS"
+    "SPECS",
+    "BAT_COMBAT_HEIGHT",
+    "BAT_ROOST_HEIGHT"
    ],
    "exports": [],
    "refs": [
@@ -6779,48 +6780,69 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 384,
-   "bytes": 14020,
+   "lines": 480,
+   "bytes": 17659,
    "functions": [
     {
      "name": "_ready",
-     "line": 28,
+     "line": 34,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 77,
+     "line": 83,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 87,
+     "line": 93,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_build_buttons",
-     "line": 211,
+     "line": 217,
      "args": ""
     },
     {
+     "name": "_store_panel",
+     "line": 268,
+     "args": "panel_name: String",
+     "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
+    },
+    {
      "name": "_toggle_gem_store",
-     "line": 260,
+     "line": 288,
+     "args": ""
+    },
+    {
+     "name": "_build_gem_rewards_page",
+     "line": 350,
      "args": "",
-     "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards ad buttons here too, same deals and shared daily caps as the farm dropdown. Billing not wired"
+     "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
+    },
+    {
+     "name": "_show_gem_rewards",
+     "line": 415,
+     "args": ""
+    },
+    {
+     "name": "_set_gem_status",
+     "line": 421,
+     "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 331,
+     "line": 427,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 348,
+     "line": 444,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 359,
+     "line": 455,
      "args": "placement_id: String"
     }
    ],
@@ -6835,7 +6857,8 @@
     "CREAM",
     "MUTED",
     "PURPLE",
-    "PANEL_BG"
+    "PANEL_BG",
+    "GEM_REWARD_PLACEMENTS"
    ],
    "exports": [],
    "refs": [
@@ -6848,7 +6871,7 @@
     "res://game/season_clock.gd"
    ],
    "extends": "Control",
-   "doc": "Hub main page. Top-left panel is the player profile card: Google Play hooks in here later (avatar, display name, sign-in state via set_google_play_profile), with Soul Shards, prestige, season and featured act under a gold divider. No Settings button on this page (settings lives on the title/home screen), no class portrait row."
+   "doc": "Hub main page. Top-left panel is the player profile card: Google Play hooks in here later (avatar, display name, sign-in state via set_google_play_profile), with Soul Shards, prestige, season and featured act under a gold divider. No Settings button on this page (settings lives on the title/home screen), no class portrait row. Every ad option on the Gem Store Rewards page, in order."
   },
   {
    "path": "game/hub.tscn",
@@ -7183,8 +7206,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6172,
-   "bytes": 262366,
+   "lines": 6180,
+   "bytes": 262740,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7888,328 +7911,328 @@
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 4117,
+     "line": 4121,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 4128,
+     "line": 4134,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else the class starting weapon (Artemis stone dagger, no fists), else fists. Axe/pickaxe tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 4132,
+     "line": 4138,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 4154,
+     "line": 4160,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 4166,
+     "line": 4172,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 4172,
+     "line": 4178,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 4179,
+     "line": 4185,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 4186,
+     "line": 4192,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 4196,
+     "line": 4202,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 4273,
+     "line": 4279,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 4281,
+     "line": 4287,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 4294,
+     "line": 4300,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 4309,
+     "line": 4315,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 4359,
+     "line": 4367,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 4430,
+     "line": 4438,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4465,
+     "line": 4473,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4471,
+     "line": 4479,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 4474,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_enable_body",
      "line": 4482,
      "args": "body: Node3D"
     },
     {
+     "name": "_enable_body",
+     "line": 4490,
+     "args": "body: Node3D"
+    },
+    {
      "name": "_beam_cylinder",
-     "line": 4493,
+     "line": 4501,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4519,
+     "line": 4527,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4554,
+     "line": 4562,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4591,
+     "line": 4599,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 4594,
+     "line": 4602,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 4702,
+     "line": 4710,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 4711,
+     "line": 4719,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 4728,
+     "line": 4736,
      "args": "choice: String"
     },
     {
      "name": "_spawn_summon",
-     "line": 4739,
+     "line": 4747,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 4759,
+     "line": 4767,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 4811,
+     "line": 4819,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 4849,
+     "line": 4857,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 4870,
+     "line": 4878,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 4892,
+     "line": 4900,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 4900,
+     "line": 4908,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 4988,
+     "line": 4996,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 5010,
+     "line": 5018,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 5025,
+     "line": 5033,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 5055,
+     "line": 5063,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 5065,
+     "line": 5073,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5157,
+     "line": 5165,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5221,
+     "line": 5229,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5254,
+     "line": 5262,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5271,
+     "line": 5279,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5507,
+     "line": 5515,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5527,
+     "line": 5535,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5552,
+     "line": 5560,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 5583,
+     "line": 5591,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 5604,
+     "line": 5612,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 5623,
+     "line": 5631,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 5740,
+     "line": 5748,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 5799,
+     "line": 5807,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 5827,
+     "line": 5835,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 5854,
+     "line": 5862,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 5878,
+     "line": 5886,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 5893,
+     "line": 5901,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 5897,
+     "line": 5905,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 5906,
+     "line": 5914,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 5915,
+     "line": 5923,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 5940,
+     "line": 5948,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 5961,
+     "line": 5969,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 5976,
+     "line": 5984,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 6012,
+     "line": 6020,
      "args": "_delta: float"
     }
    ],
@@ -8292,6 +8315,7 @@
     "BAG_ITEM_NAMES",
     "SEED_NAMES",
     "CLASS_DASH_COOLDOWNS",
+    "MINING_NODE_KINDS",
     "RING_CAP",
     "RESOURCE_CANDIDATE_CAP",
     "POPUP_CAP"
@@ -10340,7 +10364,7 @@
    "path": "game/resource_node.gd",
    "kind": "gd",
    "lines": 69,
-   "bytes": 2060,
+   "bytes": 2079,
    "functions": [
     {
      "name": "setup",
@@ -10378,7 +10402,7 @@
     "res://addons/combat/health.gd"
    ],
    "extends": "StaticBody3D",
-   "doc": "One farmable node: tree, rock, iron vein, herb patch. A Health target with kind multipliers, so the real Attacker and Brain farm it: axe chop and pickaxe mine bite harder. Walk up and it auto-farms; hits yield into the attacker's bag."
+   "doc": "One farmable node: tree, rock, iron vein, gold vein, herb patch. A Health target with kind multipliers, so the real Attacker and Brain farm it: axe chop and pickaxe mine bite harder. Walk up and it auto-farms; hits yield into the attacker's bag."
   },
   {
    "path": "game/rival.gd",
@@ -13169,7 +13193,7 @@
    "path": "addons/combat/attacker.gd",
    "kind": "gd",
    "lines": 234,
-   "bytes": 9526,
+   "bytes": 9538,
    "functions": [
     {
      "name": "contact_delay",
@@ -20170,14 +20194,14 @@
   {
    "path": "tests/gem_store_shot.gd",
    "kind": "gd",
-   "lines": 16,
-   "bytes": 498,
+   "lines": 23,
+   "bytes": 746,
    "functions": [
     {
      "name": "_init",
      "line": 4,
      "args": "",
-     "doc": "Gem Store screenshot, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
+     "doc": "Gem Store + Rewards page screenshots, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
     }
    ],
    "signals": [],
@@ -20187,7 +20211,7 @@
     "res://game/hub.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Gem Store screenshot, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
+   "doc": "Gem Store + Rewards page screenshots, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
   },
   {
    "path": "tests/gold_node_shot.gd",
@@ -21450,8 +21474,8 @@
   {
    "path": "tests/test_animation_batch13.gd",
    "kind": "gd",
-   "lines": 76,
-   "bytes": 3210,
+   "lines": 78,
+   "bytes": 3326,
    "functions": [
     {
      "name": "check",
@@ -23859,6 +23883,49 @@
    ],
    "extends": "SceneTree",
    "doc": "Micheal got no worms/grubs in matches: rates/sources fixed, bag shows bait, farm pond transfer keeps stock."
+  },
+  {
+   "path": "tests/test_bat_combat_gem_rewards.gd",
+   "kind": "gd",
+   "lines": 224,
+   "bytes": 7995,
+   "functions": [
+    {
+     "name": "check",
+     "line": 15,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_swordsman",
+     "line": 21,
+     "args": "at: Vector3"
+    },
+    {
+     "name": "_init",
+     "line": 47,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Attacker",
+    "Health",
+    "Creature",
+    "AdRewards"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/attacker.gd",
+    "res://addons/combat/health.gd",
+    "res://data/weapons/wooden_sword.tres",
+    "res://game/ad_rewards.gd",
+    "res://game/creature.gd",
+    "res://game/hub.tscn",
+    "res://game/main.gd",
+    "res://game/resource_node.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Micheal 2026-12-18: bats that come down to fight must be melee-hittable (roosted bats stay unreachable), and the Gem Store Rewards button opens its own page where every ad option scrolls, not stuffed into the store panel. Run: godot --headless --fixed-fps 60 -s tests/test_bat_combat_gem_rewards.gd"
   },
   {
    "path": "tests/test_battle_elixir_ad.gd",

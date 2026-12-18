@@ -1,5 +1,5 @@
 extends StaticBody3D
-## One farmable node: tree, rock, iron vein, herb patch.
+## One farmable node: tree, rock, iron vein, gold vein, herb patch.
 ## A Health target with kind multipliers, so the real Attacker
 ## and Brain farm it: axe chop and pickaxe mine bite harder.
 ## Walk up and it auto-farms; hits yield into the attacker's bag.
@@ -33,7 +33,7 @@ func setup(node_kind: String, item_resource: Resource, hits: int) -> void:
 	health_node.team = ""
 	# Right tool easy, wrong tool really hard: 12x spread.
 	health_node.multipliers = {"chop": 3.0 if kind == "tree" else 0.25,
-		"mine": 3.0 if kind in ["rock", "iron"] else 0.25,
+		"mine": 3.0 if kind in ["rock", "iron", "gold"] else 0.25,
 		"blunt": 0.4, "slash": 1.5 if kind == "herb" else 0.35,
 		"pierce": 0.2}
 	add_child(health_node)

@@ -187,10 +187,10 @@ func aim(direction: Vector3, w: Resource = null) -> Vector3:
 ## pin-testable without physics.
 ## Height leniency, metres either way from the attacker origin
 ## (chest height). Covers heightmap slope differences and a bat
-## that has come down to hunt height (1.2 above its ground)
+## that has come down to combat height (0.45 above its ground)
 ## even when the player stands 3m below that ground: attacker
-## origin and bat origin both sit 1.2 above their own ground,
-## so the difference is the slope itself. A bat roosting at
+## origin sits 1.2 above its ground, bat origin 0.45 above its
+## own, so the difference is the slope less 0.75. A bat roosting at
 ## 5.0 above same ground (3.8 from attacker origin) stays
 ## unreachable, as it should.
 const MELEE_VERTICAL_TOLERANCE := 3.2

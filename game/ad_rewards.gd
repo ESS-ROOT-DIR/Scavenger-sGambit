@@ -39,24 +39,36 @@ const PLACEMENTS := {
 	# Ten minute farm boost: water can stays full with the real
 	# count cached and restored at expiry, tend time cut 50%.
 	"farm_boost": {"context": "farm", "currency": "boost", "amount": 600,
-		"daily_cap": 3, "cooldown_sec": 1800},
+		"cap_group": "boost", "daily_cap": 3, "cooldown_sec": 1800},
 	# Fishing boost: 30 minutes, max bite wait cut 50%.
 	"farm_fishing": {"context": "farm", "currency": "fishing_boost",
-		"amount": 1800, "daily_cap": 2, "cooldown_sec": 3600},
+		"cap_group": "fishing_boost", "amount": 1800,
+		"daily_cap": 2, "cooldown_sec": 3600},
 	# Meal duration: triples food and battle elixir to 75 min,
 	# then only death removes them. Once a day.
 	"farm_meals": {"context": "farm", "currency": "meal_boost",
-		"amount": 1, "daily_cap": 1, "cooldown_sec": 3600},
+		"cap_group": "meal_boost", "amount": 1,
+		"daily_cap": 1, "cooldown_sec": 3600},
 	"results_gold": {"context": "results", "currency": "gold", "amount": 50,
 		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 0},
 	"results_gems": {"context": "results", "currency": "gems", "amount": 20,
 		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 0},
-	# Gem Store Rewards: same gold/gems deals, same shared daily
-	# caps as farm/results, claimed from the hub.
+	# Gem Store Rewards page: every ad option, same deals and
+	# same shared daily caps as farm/results, claimed from the
+	# hub. The full list scrolls on its own page (Micheal).
 	"gemstore_gold": {"context": "hub", "currency": "gold", "amount": 50,
 		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 3600},
 	"gemstore_gems": {"context": "hub", "currency": "gems", "amount": 20,
 		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 3600},
+	"gemstore_boost": {"context": "hub", "currency": "boost",
+		"amount": 600, "cap_group": "boost", "daily_cap": 3,
+		"cooldown_sec": 1800},
+	"gemstore_fishing": {"context": "hub", "currency": "fishing_boost",
+		"amount": 1800, "cap_group": "fishing_boost",
+		"daily_cap": 2, "cooldown_sec": 3600},
+	"gemstore_meals": {"context": "hub", "currency": "meal_boost",
+		"amount": 1, "cap_group": "meal_boost", "daily_cap": 1,
+		"cooldown_sec": 3600},
 }
 
 ## Contexts where an ad button may exist. Match and death are

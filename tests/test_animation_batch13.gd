@@ -15,8 +15,10 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	# Bat roost vs hunt heights.
 	check("bat roosts high by day", Creature.bat_flight_height(false) >= 4.0)
-	check("bat hunts low at night", Creature.bat_flight_height(true) < 2.5
-		and Creature.bat_flight_height(true) > 0.5)
+	# Descended combat height inside the Brain vertical move
+	# gate (0.5), so a fighting bat settles in melee range.
+	check("bat hunts low at night", Creature.bat_flight_height(true) <= 0.5
+		and Creature.bat_flight_height(true) > 0.0)
 
 	# Beast ridge melee: claws reach 1.8, arc default.
 	var claws: Resource = load("res://data/weapons/claws.tres")

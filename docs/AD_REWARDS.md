@@ -27,9 +27,11 @@ reward and claims left today before any tap:
   gems 3/day total no matter where they are claimed. Results
   only, after the run is decided. Nothing inside a live match,
   nothing on death.
-- Gem Store (hub) Rewards dropdown: same gold and gems hooks,
-  same shared daily caps. Rewards ad buttons live on the farm
-  and in the Gem Store. No Gem Store cash offers on the farm.
+- Gem Store (hub) Rewards button: opens its own Rewards page,
+  every ad option above in one scrollable list, same deals and
+  same shared daily caps as the farm dropdown. Rewards ad
+  buttons live on the farm and in the Gem Store. No Gem Store
+  cash offers on the farm.
 
 Base rewards pay no premium currency and no shards. The extras,
 +5 premium gems and +10 shards on every claim, come only with a
@@ -88,7 +90,7 @@ grants nothing.
 - Impressions grant exactly once; the ledger of spent
   impressions persists in meta save.
 - Daily caps and cooldowns enforced in the gate, not the UI.
-  Gold and gems caps are shared across farm, results, and Gem Store.
+  All caps are shared across farm, results, and Gem Store.
 - Ad-free claims (`adfree:` impressions) reject unless Remove
   Ads is owned; caps and idempotency still bind them.
 - Context must match the placement; match/death contexts reject.

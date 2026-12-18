@@ -19,8 +19,14 @@ const PANEL_BG := Color(0.05, 0.03, 0.12, 0.88)
 
 var _meta: RefCounted
 var _gem_store: PanelContainer
+var _gem_rewards_page: PanelContainer
+var _gem_rewards_scroll: ScrollContainer
 var _gem_store_status: Label
+var _gem_rewards_status: Label
 var _gem_ad_buttons := {}
+## Every ad option on the Gem Store Rewards page, in order.
+const GEM_REWARD_PLACEMENTS := ["gemstore_gold", "gemstore_gems",
+	"gemstore_boost", "gemstore_fishing", "gemstore_meals"]
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
@@ -254,22 +260,19 @@ func _build_buttons() -> void:
 ## Gem Store (Micheal 2026-12-18): premium cash purchases live
 ## here only, never the farm shop. Starter pack one-time
 ## $0.99 first week / $1.99 after, extras for life. Remove Ads
-## $4.99 one-time for life. Rewards ad buttons here too, same
-## deals and shared daily caps as the farm dropdown. Billing
-## not wired: offer taps charge and grant nothing, and say so.
-func _toggle_gem_store() -> void:
-	if _gem_store and is_instance_valid(_gem_store):
-		_gem_store.visible = not _gem_store.visible
-		if _gem_store.visible:
-			_refresh_gem_store()
-		return
-	_gem_store = PanelContainer.new()
-	_gem_store.name = "GemStore"
-	_gem_store.set_anchors_preset(Control.PRESET_CENTER)
-	_gem_store.offset_left = -300
-	_gem_store.offset_right = 300
-	_gem_store.offset_top = -280
-	_gem_store.offset_bottom = 280
+## $4.99 one-time for life. Rewards is its own button opening
+## its own page: the full ad list scrolls there, same deals
+## and shared daily caps as the farm dropdown, never stuffed
+## into the store panel. Billing not wired: offer taps charge
+## and grant nothing, and say so.
+func _store_panel(panel_name: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = panel_name
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -300
+	panel.offset_right = 300
+	panel.offset_top = -280
+	panel.offset_bottom = 280
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.10, 0.07, 0.18, 0.96)
 	pst.border_color = GOLD
@@ -278,8 +281,21 @@ func _toggle_gem_store() -> void:
 	pst.set_content_margin_all(20)
 	pst.shadow_color = Color(0, 0, 0, 0.5)
 	pst.shadow_size = 8
-	_gem_store.add_theme_stylebox_override("panel", pst)
-	add_child(_gem_store)
+	panel.add_theme_stylebox_override("panel", pst)
+	add_child(panel)
+	return panel
+
+func _toggle_gem_store() -> void:
+	if _gem_store and is_instance_valid(_gem_store):
+		var show := not _gem_store.visible \
+			and not (_gem_rewards_page and _gem_rewards_page.visible)
+		_gem_store.visible = show
+		if _gem_rewards_page:
+			_gem_rewards_page.visible = false
+		if show:
+			_refresh_gem_store()
+		return
+	_gem_store = _store_panel("GemStore")
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_gem_store.add_child(col)
@@ -296,37 +312,117 @@ func _toggle_gem_store() -> void:
 		var product_id: String = offer[0]
 		b.pressed.connect(func() -> void:
 			var r: Dictionary = _meta.purchase_placeholder(product_id)
-			_gem_store_status.text = str(r["reason"])
+			_set_gem_status(str(r["reason"]))
 			_refresh_gem_store())
 		col.add_child(b)
 		_gem_ad_buttons[product_id] = b
 	var divider := HSeparator.new()
 	col.add_child(divider)
-	col.add_child(_label("🎁 Rewards", 26, GOLD))
-	var sub := _label("Watch an ad, get exactly what's listed.", 15, MUTED)
-	sub.name = "GemRewardsSub"
-	col.add_child(sub)
-	for placement in ["gemstore_gold", "gemstore_gems"]:
-		var b := Button.new()
-		b.name = "Ad_" + placement
-		b.custom_minimum_size = Vector2(540, 52)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 16)
-		_style_store_button(b)
-		var pid: String = placement
-		b.pressed.connect(func() -> void: _on_gem_ad_hook(pid))
-		col.add_child(b)
-		_gem_ad_buttons[placement] = b
+	# Rewards button: separate page, full scrollable ad list.
+	var rewards_b := Button.new()
+	rewards_b.name = "RewardsButton"
+	rewards_b.text = "🎁 Rewards\nAll ad rewards · scroll the full list"
+	rewards_b.custom_minimum_size = Vector2(540, 72)
+	rewards_b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rewards_b.add_theme_font_size_override("font_size", 20)
+	_style_store_button(rewards_b)
+	rewards_b.pressed.connect(func() -> void: _show_gem_rewards())
+	col.add_child(rewards_b)
+	_gem_ad_buttons["rewards"] = rewards_b
 	_gem_store_status = _label("", 15, CREAM)
 	_gem_store_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_gem_store_status)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spacer)
 	var close_b := Button.new()
 	close_b.text = "Close"
 	close_b.custom_minimum_size = Vector2(540, 48)
 	_style_store_button(close_b)
 	close_b.pressed.connect(func() -> void: _gem_store.visible = false)
 	col.add_child(close_b)
+	_build_gem_rewards_page()
 	_refresh_gem_store()
+
+## Rewards page: its own panel replacing the store view, every
+## ad option in a vertical ScrollContainer. Back returns to
+## the Gem Store, Close leaves both.
+func _build_gem_rewards_page() -> void:
+	_gem_rewards_page = _store_panel("GemRewardsPage")
+	_gem_rewards_page.visible = false
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_gem_rewards_page.add_child(col)
+	col.add_child(_label("🎁 Rewards", 34, GOLD))
+	var sub := _label("Watch an ad, get exactly what's listed. Scroll for every option.", 15, MUTED)
+	sub.name = "GemRewardsSub"
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(sub)
+	_gem_rewards_scroll = ScrollContainer.new()
+	_gem_rewards_scroll.name = "GemRewardsScroll"
+	_gem_rewards_scroll.horizontal_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_DISABLED
+	_gem_rewards_scroll.vertical_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_AUTO
+	_gem_rewards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_gem_rewards_scroll.custom_minimum_size = Vector2(540, 300)
+	col.add_child(_gem_rewards_scroll)
+	var list := VBoxContainer.new()
+	list.name = "GemRewardsList"
+	list.add_theme_constant_override("separation", 10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gem_rewards_scroll.add_child(list)
+	for placement in GEM_REWARD_PLACEMENTS:
+		var b := Button.new()
+		b.name = "Ad_" + placement
+		b.custom_minimum_size = Vector2(516, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 16)
+		_style_store_button(b)
+		var pid: String = placement
+		b.pressed.connect(func() -> void: _on_gem_ad_hook(pid))
+		list.add_child(b)
+		_gem_ad_buttons[placement] = b
+	_gem_rewards_status = _label("", 15, CREAM)
+	_gem_rewards_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_gem_rewards_status)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	col.add_child(row)
+	var back_b := Button.new()
+	back_b.name = "RewardsBack"
+	back_b.text = "← Gem Store"
+	back_b.custom_minimum_size = Vector2(265, 48)
+	back_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_store_button(back_b)
+	back_b.pressed.connect(func() -> void:
+		_gem_rewards_page.visible = false
+		_gem_store.visible = true
+		_refresh_gem_store())
+	row.add_child(back_b)
+	var close_b := Button.new()
+	close_b.name = "RewardsClose"
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(265, 48)
+	close_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		_gem_rewards_page.visible = false
+		_gem_store.visible = false)
+	row.add_child(close_b)
+
+func _show_gem_rewards() -> void:
+	_gem_store.visible = false
+	_gem_rewards_page.visible = true
+	_gem_rewards_scroll.scroll_vertical = 0
+	_refresh_gem_store()
+
+func _set_gem_status(text: String) -> void:
+	if _gem_store_status:
+		_gem_store_status.text = text
+	if _gem_rewards_status:
+		_gem_rewards_status.text = text
 
 func _style_store_button(b: Button) -> void:
 	var n := StyleBoxFlat.new()
@@ -352,7 +448,7 @@ func _refresh_gem_store() -> void:
 		_gem_ad_buttons["starter_pack"].text = _meta.starter_pack_label()
 	if _gem_ad_buttons.has("remove_ads"):
 		_gem_ad_buttons["remove_ads"].text = _meta.remove_ads_label()
-	for placement in ["gemstore_gold", "gemstore_gems"]:
+	for placement in GEM_REWARD_PLACEMENTS:
 		if _gem_ad_buttons.has(placement):
 			_gem_ad_buttons[placement].text = _meta.ad_button_label(placement)
 
@@ -367,7 +463,7 @@ func _on_gem_ad_hook(placement_id: String) -> void:
 			int(Time.get_unix_time_from_system() * 1000.0)]
 		dev_claim = true
 	else:
-		_gem_store_status.text = "Ads are not wired yet. No reward taken."
+		_set_gem_status("Ads are not wired yet. No reward taken.")
 		return
 	var result: Dictionary = _meta.claim_ad_reward(
 		placement_id, "hub", impression, dev_claim)
@@ -377,8 +473,8 @@ func _on_gem_ad_hook(placement_id: String) -> void:
 			extra = " +%d premium gems +%d shards." % [
 				int(result.get("premium_gems", 0)),
 				int(result.get("shards", 0))]
-		_gem_store_status.text = "+%d %s from reward.%s" % [
-			int(result["amount"]), str(result["currency"]), extra]
+		_set_gem_status("+%d %s from reward.%s" % [
+			int(result["amount"]), str(result["currency"]), extra])
 	else:
-		_gem_store_status.text = "Reward: %s." % str(result["reason"])
+		_set_gem_status("Reward: %s." % str(result["reason"]))
 	_refresh_gem_store()
