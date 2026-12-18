@@ -109,9 +109,10 @@ func _init() -> void:
 	var signatures: Node = ClassSignatures.new()
 	signatures.name = "ClassSignatures"
 	add_child(signatures)
-	var bubble: Node = ShieldBubble.new()
-	bubble.name = "ShieldBubble"
-	add_child(bubble)
+	if class_id != "shield":
+		var bubble: Node = ShieldBubble.new()
+		bubble.name = "ShieldBubble"
+		add_child(bubble)
 
 func _process(_delta: float) -> void:
 	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.
