@@ -101,7 +101,7 @@ var _toast_left := 0.0
 var _terrain: RefCounted
 var _cam_yaw := 0.0
 var _cam_pitch := 0.55
-var _cam_dist := 6.0
+var _cam_dist := 9.0  # default zoomed out a bit; pinch range 6..30 unchanged
 var _items := {}
 var _recipes: Array = []
 var _relics: Array = []
@@ -404,6 +404,15 @@ func _ready() -> void:
 	# WoW unit frame: ornate backing plate, big ringed portrait,
 	# HP extending right, XP sliver center-out, level badge centered.
 	var unit_nodes: Array = []
+	# Whole panel scaled 0.7 (Micheal: 30% smaller, still sexy).
+	# Pivot at plate corner keeps top-left anchored; authored
+	# coordinates/proportions unchanged inside.
+	var unit_root := Control.new()
+	unit_root.name = "unit_frame_root"
+	unit_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	unit_root.pivot_offset = Vector2(8, 38)
+	unit_root.scale = Vector2(0.7, 0.7)
+	layer.add_child(unit_root)
 	var plate := Panel.new()
 	plate.name = "unit_frame_plate"
 	plate.position = Vector2(8, 38)
@@ -417,7 +426,7 @@ func _ready() -> void:
 	plate_style.shadow_size = 8
 	plate_style.shadow_offset = Vector2(0, 3)
 	plate.add_theme_stylebox_override("panel", plate_style)
-	layer.add_child(plate)
+	unit_root.add_child(plate)
 	unit_nodes.append(plate)
 	var portrait_frame := Panel.new()
 	portrait_frame.name = "portrait_frame"
@@ -431,7 +440,7 @@ func _ready() -> void:
 	frame_style.shadow_color = Color(0, 0, 0, 0.7)
 	frame_style.shadow_size = 6
 	portrait_frame.add_theme_stylebox_override("panel", frame_style)
-	layer.add_child(portrait_frame)
+	unit_root.add_child(portrait_frame)
 	unit_nodes.append(portrait_frame)
 	var portrait := TextureRect.new()
 	portrait.name = "ClassPortrait"
@@ -439,7 +448,7 @@ func _ready() -> void:
 	portrait.size = Vector2(88, 88)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	layer.add_child(portrait)
+	unit_root.add_child(portrait)
 	unit_nodes.append(portrait)
 	set_meta("portrait_node", portrait)
 	var inner_ring := Panel.new()
@@ -453,7 +462,7 @@ func _ready() -> void:
 	ring_style.set_border_width_all(2)
 	ring_style.set_corner_radius_all(46)
 	inner_ring.add_theme_stylebox_override("panel", ring_style)
-	layer.add_child(inner_ring)
+	unit_root.add_child(inner_ring)
 	unit_nodes.append(inner_ring)
 	for rivet_pos in [Vector2(61, 42), Vector2(61, 144), Vector2(12, 93), Vector2(110, 93)]:
 		var rivet := Panel.new()
@@ -466,7 +475,7 @@ func _ready() -> void:
 		rivet_style.set_border_width_all(2)
 		rivet_style.set_corner_radius_all(6)
 		rivet.add_theme_stylebox_override("panel", rivet_style)
-		layer.add_child(rivet)
+		unit_root.add_child(rivet)
 		unit_nodes.append(rivet)
 	var class_label := Label.new()
 	class_label.name = "unit_frame_class"
@@ -478,7 +487,7 @@ func _ready() -> void:
 	class_label.add_theme_constant_override("shadow_offset_x", 2)
 	class_label.add_theme_constant_override("shadow_offset_y", 2)
 	class_label.text = "Atlas"
-	layer.add_child(class_label)
+	unit_root.add_child(class_label)
 	unit_nodes.append(class_label)
 	set_meta("unit_frame_class", class_label)
 	_hp_bar = ProgressBar.new()
@@ -500,14 +509,14 @@ func _ready() -> void:
 	hp_bg.set_border_width_all(2)
 	hp_bg.set_corner_radius_all(7)
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
-	layer.add_child(_hp_bar)
+	unit_root.add_child(_hp_bar)
 	var hp_gloss := ColorRect.new()
 	hp_gloss.name = "hp_gloss"
 	hp_gloss.color = Color(1, 1, 1, 0.16)
 	hp_gloss.position = Vector2(131, 68)
 	hp_gloss.size = Vector2(330, 11)
 	hp_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(hp_gloss)
+	unit_root.add_child(hp_gloss)
 	unit_nodes.append(hp_gloss)
 	var hp_label := Label.new()
 	hp_label.name = "hp_label"
@@ -521,7 +530,7 @@ func _ready() -> void:
 	hp_label.add_theme_constant_override("shadow_offset_x", 2)
 	hp_label.add_theme_constant_override("shadow_offset_y", 2)
 	hp_label.text = "100 / 100"
-	layer.add_child(hp_label)
+	unit_root.add_child(hp_label)
 	unit_nodes.append(hp_label)
 	set_meta("hp_label", hp_label)
 	_xp_bar = ProgressBar.new()
@@ -545,7 +554,7 @@ func _ready() -> void:
 	_xp_bar.custom_minimum_size = Vector2(336, 10)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	_xp_bar.modulate = Color(1, 1, 1, 0)
-	layer.add_child(_xp_bar)
+	unit_root.add_child(_xp_bar)
 	var xp_track := Panel.new()
 	xp_track.name = "xp_track"
 	xp_track.position = Vector2(128, 108)
@@ -558,7 +567,7 @@ func _ready() -> void:
 	track_style.set_corner_radius_all(5)
 	track_style.set_content_margin_all(0)
 	xp_track.add_theme_stylebox_override("panel", track_style)
-	layer.add_child(xp_track)
+	unit_root.add_child(xp_track)
 	unit_nodes.append(xp_track)
 	var xp_center_fill := ColorRect.new()
 	xp_center_fill.name = "xp_center_fill"
@@ -566,7 +575,7 @@ func _ready() -> void:
 	xp_center_fill.position = Vector2(296, 109)
 	xp_center_fill.size = Vector2(0, 8)
 	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(xp_center_fill)
+	unit_root.add_child(xp_center_fill)
 	unit_nodes.append(xp_center_fill)
 	set_meta("xp_center_fill", xp_center_fill)
 	var xp_tick := ColorRect.new()
@@ -575,7 +584,7 @@ func _ready() -> void:
 	xp_tick.position = Vector2(295, 106)
 	xp_tick.size = Vector2(2, 14)
 	xp_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(xp_tick)
+	unit_root.add_child(xp_tick)
 	unit_nodes.append(xp_tick)
 	var level_badge := Panel.new()
 	level_badge.name = "level_badge"
@@ -590,7 +599,7 @@ func _ready() -> void:
 	badge_style.shadow_color = Color(0, 0, 0, 0.65)
 	badge_style.shadow_size = 4
 	level_badge.add_theme_stylebox_override("panel", badge_style)
-	layer.add_child(level_badge)
+	unit_root.add_child(level_badge)
 	unit_nodes.append(level_badge)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
@@ -598,11 +607,11 @@ func _ready() -> void:
 	xp_level_label.size = Vector2(30, 24)
 	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	xp_level_label.add_theme_font_size_override("font_size", 14)
+	xp_level_label.add_theme_font_size_override("font_size", 16)
 	xp_level_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
 	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	xp_level_label.text = "Lv1"
-	layer.add_child(xp_level_label)
+	unit_root.add_child(xp_level_label)
 	unit_nodes.append(xp_level_label)
 	set_meta("xp_level_label", xp_level_label)
 	set_meta("unit_frame_nodes", unit_nodes)
