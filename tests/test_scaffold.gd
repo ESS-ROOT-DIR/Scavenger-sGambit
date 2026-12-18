@@ -58,6 +58,7 @@ func _init() -> void:
 	_test_leveling_apply()
 	_test_fsk_clamp()
 	_test_scoreboard_rivals_only()
+	_test_scoreboard_toolkit()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
 	await _test_brain()
@@ -2003,6 +2004,30 @@ func _test_scoreboard_rivals_only() -> void:
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("scoreboard player damage rivals only",
 		"Scoreboard player damage is rivals only" in text)
+
+func _test_scoreboard_toolkit() -> void:
+	# Modular chunk 1: scoreboard panel extracted to addon,
+	# no behavior change. Full pin in
+	# tests/test_scoreboard_toolkit.gd.
+	var toolkit = load(
+		"res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
+	var board := {"Act 1": {"rival_damage": 10.0,
+		"player_damage": 30.0, "healing": 5.0, "rival_kills": 1,
+		"rivals": {}}, "Act 2": {"rival_damage": 0.0,
+		"player_damage": 0.0, "healing": 0.0, "rival_kills": 0,
+		"rivals": {}}}
+	var totals: Dictionary = toolkit.totals(board)
+	check("scoreboard toolkit totals",
+		float(totals["player_damage"]) == 30.0
+		and int(totals["rival_kills"]) == 1, totals)
+	check("scoreboard toolkit row live",
+		toolkit.row_live(board["Act 1"])
+		and not toolkit.row_live(board["Act 2"]))
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("scoreboard render lives in addon",
+		"ScoreboardToolkit.build(_panel_box" in main_text
+		and "func _score_label" not in main_text)
 
 func _test_nemesis_toolkit() -> void:
 	# Nemesis Act 5 P0: fifth terrain profile, disposition
