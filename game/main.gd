@@ -22,6 +22,7 @@ const ControlsPanel := preload("res://game/controls_panel.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
+const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
@@ -202,13 +203,10 @@ const NPC_XP_PER_LEVEL := 15.0
 ## Gold drops 10x XP (Micheal 2026-12-18): a gold yield pays
 ## 10 XP where any other node yield pays 1.
 const GOLD_XP_MULT := 10
-## Player unit frame (Micheal 2026-12-18): level circle a
-## touch smaller at 50px, XP bar centered on the circle.
-## The shared center sits midway between the HP bar bottom
-## (y98) and panel bottom border (y156).
-const PLAYER_LEVEL_BADGE_SIZE := 50.0
-const PLAYER_LEVEL_BADGE_CENTER := Vector2(296.0, 127.0)
-const PLAYER_XP_SEGMENT_MAX := 143.0
+## Player unit frame geometry lives in the HUD toolkit.
+const PLAYER_LEVEL_BADGE_SIZE := HudToolkit.PLAYER_LEVEL_BADGE_SIZE
+const PLAYER_LEVEL_BADGE_CENTER := HudToolkit.PLAYER_LEVEL_BADGE_CENTER
+const PLAYER_XP_SEGMENT_MAX := HudToolkit.PLAYER_XP_SEGMENT_MAX
 ## Start level by difficulty, player and rivals (Micheal
 ## 2026-12-18): Normal 1, Hard 2, Hell 3, Nightmare 5.
 const START_LEVELS := [1, 2, 3, 5]
@@ -303,6 +301,7 @@ var _shake := 0.0
 var _audio: AudioStreamPlayer
 var _creatures: Array = []
 var _hotbar: Control
+var _hud_nodes := {}
 var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
@@ -697,35 +696,6 @@ func _ready() -> void:
 	var layer := _layer
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
-	_hud = Label.new()
-	_hud.position = Vector2(16, 12)
-	_hud.add_theme_font_size_override("font_size", 20)
-	_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	_hud.add_theme_constant_override("shadow_offset_x", 2)
-	_hud.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(_hud)
-	# Epic gem counter: drawn faceted diamond + count, left of
-	# minimap, clear of pause. Never a text glyph.
-	var gem_box := HBoxContainer.new()
-	gem_box.anchor_left = 1.0
-	gem_box.anchor_right = 1.0
-	gem_box.offset_left = -330
-	gem_box.offset_right = -178
-	gem_box.offset_top = 14
-	gem_box.offset_bottom = 58
-	gem_box.alignment = BoxContainer.ALIGNMENT_END
-	gem_box.add_theme_constant_override("separation", 4)
-	layer.add_child(gem_box)
-	_gem_box = gem_box
-	gem_box.add_child(preload("res://game/gem_icon.gd").new())
-	_gem_hud = Label.new()
-	_gem_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_gem_hud.add_theme_font_size_override("font_size", 28)
-	_gem_hud.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
-	_gem_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_gem_hud.add_theme_constant_override("shadow_offset_x", 2)
-	_gem_hud.add_theme_constant_override("shadow_offset_y", 2)
-	gem_box.add_child(_gem_hud)
 	_minimap = preload("res://game/minimap.gd").new()
 	_minimap.main = self
 	_minimap.anchor_left = 1.0
@@ -734,282 +704,23 @@ func _ready() -> void:
 	_minimap.offset_right = -16
 	_minimap.offset_top = 16
 	_minimap.offset_bottom = 166
-	layer.add_child(_minimap)
-	# WoW unit frame: ornate backing plate, big ringed portrait,
-	# HP extending right, XP sliver center-out, level badge centered.
-	var unit_nodes: Array = []
-	# Whole panel scaled 0.7 (Micheal: 30% smaller, still sexy).
-	# Pivot at plate corner keeps top-left anchored; authored
-	# coordinates/proportions unchanged inside.
-	var unit_root := Control.new()
-	unit_root.name = "unit_frame_root"
-	unit_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unit_root.pivot_offset = Vector2(8, 38)
-	unit_root.scale = Vector2(0.7, 0.7)
-	layer.add_child(unit_root)
-	var plate := Panel.new()
-	plate.name = "unit_frame_plate"
-	plate.position = Vector2(8, 38)
-	plate.size = Vector2(472, 118)
-	var plate_style := StyleBoxFlat.new()
-	plate_style.bg_color = Color(0.05, 0.04, 0.08, 0.88)
-	plate_style.border_color = Color(0.85, 0.65, 0.25, 0.95)
-	plate_style.set_border_width_all(3)
-	plate_style.set_corner_radius_all(18)
-	plate_style.shadow_color = Color(0, 0, 0, 0.65)
-	plate_style.shadow_size = 8
-	plate_style.shadow_offset = Vector2(0, 3)
-	plate.add_theme_stylebox_override("panel", plate_style)
-	unit_root.add_child(plate)
-	unit_nodes.append(plate)
-	var portrait_frame := Panel.new()
-	portrait_frame.name = "portrait_frame"
-	portrait_frame.position = Vector2(16, 46)
-	portrait_frame.size = Vector2(102, 102)
-	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color(0.08, 0.06, 0.03, 0.98)
-	frame_style.border_color = Color(0.95, 0.75, 0.3)
-	frame_style.set_border_width_all(6)
-	frame_style.set_corner_radius_all(51)
-	frame_style.shadow_color = Color(0, 0, 0, 0.7)
-	frame_style.shadow_size = 6
-	portrait_frame.add_theme_stylebox_override("panel", frame_style)
-	unit_root.add_child(portrait_frame)
-	unit_nodes.append(portrait_frame)
-	var portrait := TextureRect.new()
-	portrait.name = "ClassPortrait"
-	portrait.position = Vector2(23, 53)
-	portrait.size = Vector2(88, 88)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	unit_root.add_child(portrait)
-	unit_nodes.append(portrait)
-	set_meta("portrait_node", portrait)
-	var inner_ring := Panel.new()
-	inner_ring.name = "portrait_inner_ring"
-	inner_ring.position = Vector2(21, 51)
-	inner_ring.size = Vector2(92, 92)
-	inner_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ring_style := StyleBoxFlat.new()
-	ring_style.bg_color = Color(0, 0, 0, 0)
-	ring_style.border_color = Color(1.0, 0.85, 0.45, 0.9)
-	ring_style.set_border_width_all(2)
-	ring_style.set_corner_radius_all(46)
-	inner_ring.add_theme_stylebox_override("panel", ring_style)
-	unit_root.add_child(inner_ring)
-	unit_nodes.append(inner_ring)
-	for rivet_pos in [Vector2(61, 42), Vector2(61, 144), Vector2(12, 93), Vector2(110, 93)]:
-		var rivet := Panel.new()
-		rivet.position = rivet_pos
-		rivet.size = Vector2(12, 12)
-		rivet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rivet_style := StyleBoxFlat.new()
-		rivet_style.bg_color = Color(0.95, 0.75, 0.3)
-		rivet_style.border_color = Color(0.35, 0.22, 0.05)
-		rivet_style.set_border_width_all(2)
-		rivet_style.set_corner_radius_all(6)
-		rivet.add_theme_stylebox_override("panel", rivet_style)
-		unit_root.add_child(rivet)
-		unit_nodes.append(rivet)
-	var class_label := Label.new()
-	class_label.name = "unit_frame_class"
-	class_label.position = Vector2(130, 42)
-	class_label.size = Vector2(330, 24)
-	class_label.add_theme_font_size_override("font_size", 20)
-	class_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	class_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	class_label.add_theme_constant_override("shadow_offset_x", 2)
-	class_label.add_theme_constant_override("shadow_offset_y", 2)
-	class_label.text = "Atlas"
-	unit_root.add_child(class_label)
-	unit_nodes.append(class_label)
-	set_meta("unit_frame_class", class_label)
-	_hp_bar = ProgressBar.new()
-	_hp_bar.position = Vector2(128, 66)
-	_hp_bar.size = Vector2(336, 32)
-	_hp_bar.min_value = 0
-	_hp_bar.max_value = 100
-	_hp_bar.value = 100
-	_hp_bar.show_percentage = false
-	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.82, 0.14, 0.18)
-	hp_fill.border_color = Color(1.0, 0.45, 0.4, 0.55)
-	hp_fill.set_border_width_all(1)
-	hp_fill.set_corner_radius_all(7)
-	_hp_bar.add_theme_stylebox_override("fill", hp_fill)
-	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.07, 0.03, 0.05, 0.95)
-	hp_bg.border_color = Color(0.85, 0.65, 0.25)
-	hp_bg.set_border_width_all(2)
-	hp_bg.set_corner_radius_all(7)
-	_hp_bar.add_theme_stylebox_override("background", hp_bg)
-	unit_root.add_child(_hp_bar)
-	# Bubble overlay (Micheal 2026-12-18): every shield on
-	# the player, Hyperion flash included, grows from the
-	# right edge of the HP bar toward the left, icy cyan
-	# over the red, bright leading edge. Width is bubble /
-	# max HP; the no-cap flash clamps full and brightens.
-	var shield_overlay := Panel.new()
-	shield_overlay.name = "shield_overlay"
-	shield_overlay.position = Vector2(462, 68)
-	shield_overlay.size = Vector2(0, 28)
-	shield_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shield_overlay.visible = false
-	var shield_style := StyleBoxFlat.new()
-	shield_style.bg_color = Color(0.30, 0.80, 1.0, 0.55)
-	shield_style.border_color = Color(0.75, 0.97, 1.0, 0.95)
-	shield_style.set_border_width_all(2)
-	shield_style.set_corner_radius_all(6)
-	shield_style.shadow_color = Color(0.30, 0.80, 1.0, 0.55)
-	shield_style.shadow_size = 5
-	shield_overlay.add_theme_stylebox_override("panel", shield_style)
-	unit_root.add_child(shield_overlay)
-	set_meta("shield_overlay", shield_overlay)
-	var shield_gloss := ColorRect.new()
-	shield_gloss.name = "shield_overlay_gloss"
-	shield_gloss.color = Color(1, 1, 1, 0.35)
-	shield_gloss.position = Vector2(462, 70)
-	shield_gloss.size = Vector2(0, 9)
-	shield_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shield_gloss.visible = false
-	unit_root.add_child(shield_gloss)
-	set_meta("shield_overlay_gloss", shield_gloss)
-	var hp_gloss := ColorRect.new()
-	hp_gloss.name = "hp_gloss"
-	hp_gloss.color = Color(1, 1, 1, 0.16)
-	hp_gloss.position = Vector2(131, 68)
-	hp_gloss.size = Vector2(330, 11)
-	hp_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unit_root.add_child(hp_gloss)
-	unit_nodes.append(hp_gloss)
-	var hp_label := Label.new()
-	hp_label.name = "hp_label"
-	hp_label.position = Vector2(128, 68)
-	hp_label.size = Vector2(336, 28)
-	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hp_label.add_theme_font_size_override("font_size", 19)
-	hp_label.add_theme_color_override("font_color", Color.WHITE)
-	hp_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	hp_label.add_theme_constant_override("shadow_offset_x", 2)
-	hp_label.add_theme_constant_override("shadow_offset_y", 2)
-	hp_label.text = "100 / 100"
-	unit_root.add_child(hp_label)
-	unit_nodes.append(hp_label)
-	set_meta("hp_label", hp_label)
-	_xp_bar = ProgressBar.new()
-	_xp_bar.position = Vector2(128, PLAYER_LEVEL_BADGE_CENTER.y - 5.0)
-	_xp_bar.size = Vector2(336, 10)
-	_xp_bar.min_value = 0
-	_xp_bar.max_value = 20
-	_xp_bar.value = 0
-	_xp_bar.show_percentage = false
-	# Theme font otherwise forces a 27px minimum height and
-	# pulls this hidden bar off the badge center.
-	_xp_bar.add_theme_font_size_override("font_size", 1)
-	var xp_fill := StyleBoxFlat.new()
-	xp_fill.bg_color = Color(0, 0, 0, 0)
-	xp_fill.set_corner_radius_all(5)
-	xp_fill.set_content_margin_all(0)
-	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
-	var xp_bg := StyleBoxFlat.new()
-	xp_bg.bg_color = Color(0.06, 0.04, 0.12, 0.95)
-	xp_bg.border_color = Color(0.85, 0.65, 0.25, 0.9)
-	xp_bg.set_border_width_all(1)
-	xp_bg.set_corner_radius_all(5)
-	xp_bg.set_content_margin_all(0)
-	_xp_bar.custom_minimum_size = Vector2(336, 10)
-	_xp_bar.size = Vector2(336, 10)
-	_xp_bar.add_theme_stylebox_override("background", xp_bg)
-	_xp_bar.modulate = Color(1, 1, 1, 0)
-	unit_root.add_child(_xp_bar)
-	_xp_bar.size = Vector2(336, 10)
-	var xp_track := Panel.new()
-	xp_track.name = "xp_track"
-	xp_track.position = Vector2(128, PLAYER_LEVEL_BADGE_CENTER.y - 5.0)
-	xp_track.size = Vector2(336, 10)
-	xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var track_style := StyleBoxFlat.new()
-	track_style.bg_color = Color(0.06, 0.04, 0.12, 0.95)
-	track_style.border_color = Color(0.85, 0.65, 0.25, 0.9)
-	track_style.set_border_width_all(1)
-	track_style.set_corner_radius_all(5)
-	track_style.set_content_margin_all(0)
-	xp_track.add_theme_stylebox_override("panel", track_style)
-	unit_root.add_child(xp_track)
-	unit_nodes.append(xp_track)
-	var xp_center_fill := ColorRect.new()
-	xp_center_fill.name = "xp_center_fill"
-	xp_center_fill.color = Color(0.72, 0.38, 1.0)
-	xp_center_fill.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x - PLAYER_LEVEL_BADGE_SIZE * 0.5, PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
-	xp_center_fill.size = Vector2(0, 8)
-	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Fill segments flank the level badge: a center segment
-	# hid behind the badge and the first XP at level 4 read
-	# zero while collecting (Micheal, Atlas level 4).
-	unit_root.add_child(xp_center_fill)
-	unit_nodes.append(xp_center_fill)
-	set_meta("xp_center_fill", xp_center_fill)
-	# Right twin: fill is two segments flanking the badge,
-	# growing outward from it. One center segment hid behind
-	# the badge; over the badge it buried the purple number.
-	var xp_fill_r := ColorRect.new()
-	xp_fill_r.name = "xp_center_fill_r"
-	xp_fill_r.color = Color(0.72, 0.38, 1.0)
-	xp_fill_r.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x + PLAYER_LEVEL_BADGE_SIZE * 0.5, PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
-	xp_fill_r.size = Vector2(0, 8)
-	xp_fill_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unit_root.add_child(xp_fill_r)
-	unit_nodes.append(xp_fill_r)
-	set_meta("xp_center_fill_r", xp_fill_r)
-	var xp_tick := ColorRect.new()
-	xp_tick.name = "xp_center_tick"
-	xp_tick.color = Color(1.0, 0.9, 0.55)
-	xp_tick.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x - 1.0, PLAYER_LEVEL_BADGE_CENTER.y - 7.0)
-	xp_tick.size = Vector2(2, 14)
-	xp_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unit_root.add_child(xp_tick)
-	unit_nodes.append(xp_tick)
-	# Gold circle (Micheal 2026-12-18): 50px, centered on
-	# the XP bar at (296, 127), with equal 4px clearance to
-	# the HP bar bottom and the panel bottom border.
-	var level_badge := Panel.new()
-	level_badge.name = "level_badge"
-	level_badge.position = PLAYER_LEVEL_BADGE_CENTER - Vector2.ONE * PLAYER_LEVEL_BADGE_SIZE * 0.5
-	level_badge.size = Vector2.ONE * PLAYER_LEVEL_BADGE_SIZE
-	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = Color(0.07, 0.05, 0.12, 0.98)
-	badge_style.border_color = Color(0.95, 0.75, 0.3)
-	badge_style.set_border_width_all(4)
-	badge_style.set_corner_radius_all(int(PLAYER_LEVEL_BADGE_SIZE * 0.5))
-	badge_style.shadow_color = Color(0, 0, 0, 0.65)
-	badge_style.shadow_size = 4
-	level_badge.add_theme_stylebox_override("panel", badge_style)
-	unit_root.add_child(level_badge)
-	unit_nodes.append(level_badge)
-	var xp_level_label := Label.new()
-	xp_level_label.name = "xp_level_label"
-	xp_level_label.position = level_badge.position
-	xp_level_label.size = level_badge.size
-	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	xp_level_label.add_theme_font_size_override("font_size", 26)
-	xp_level_label.add_theme_color_override("font_color", Color(0.72, 0.35, 1.0))
-	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	xp_level_label.text = "1"
-	unit_root.add_child(xp_level_label)
-	unit_nodes.append(xp_level_label)
-	set_meta("xp_level_label", xp_level_label)
-	set_meta("unit_frame_nodes", unit_nodes)
-	_dash_bar = ProgressBar.new()
-	_dash_bar.position = Vector2(16, 194)
-	_dash_bar.size = Vector2(160, 14)
-	_dash_bar.min_value = 0
-	_dash_bar.max_value = 1
-	_dash_bar.value = 1
-	_dash_bar.show_percentage = false
-	# dash bar removed permanently
+	_hud_nodes = HudToolkit.build(layer,
+		preload("res://game/gem_icon.gd").new(), _minimap)
+	_hud = _hud_nodes["hud"]
+	_gem_box = _hud_nodes["gem_box"]
+	_gem_hud = _hud_nodes["gem_hud"]
+	_hp_bar = _hud_nodes["hp_bar"]
+	_xp_bar = _hud_nodes["xp_bar"]
+	_dash_bar = _hud_nodes["dash_bar"]
+	set_meta("portrait_node", _hud_nodes["portrait"])
+	set_meta("unit_frame_class", _hud_nodes["class_label"])
+	set_meta("shield_overlay", _hud_nodes["shield_overlay"])
+	set_meta("shield_overlay_gloss", _hud_nodes["shield_gloss"])
+	set_meta("hp_label", _hud_nodes["hp_label"])
+	set_meta("xp_center_fill", _hud_nodes["xp_fill"])
+	set_meta("xp_center_fill_r", _hud_nodes["xp_fill_r"])
+	set_meta("xp_level_label", _hud_nodes["xp_level_label"])
+	set_meta("unit_frame_nodes", _hud_nodes["unit_nodes"])
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
@@ -3118,72 +2829,22 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		var bv = rival.get_node_or_null("bubble_visual")
 		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", "")) != "friend"):
 			bv.queue_free()
-	_hp_bar.max_value = _max_health
-	_hp_bar.value = _health
-	# Bubble overlay right to left over the HP bar: right
-	# edge pinned at x462 (bar 128 + 336 - 2 inset), grows
-	# left by bubble / max HP. Any bubble at all shows at
-	# least 6px; over-max (no-cap flash stacks) clamps full
-	# and the fill brightens so the excess still reads.
-	var bubble := 0.0
-	if _player_health:
-		bubble = _player_health.bubble_total()
-	var shield_node: Panel = get_meta("shield_overlay", null)
-	if shield_node:
-		var shield_w := 0.0
-		if bubble > 0.0:
-			shield_w = maxf(332.0 * clampf(
-				bubble / maxf(_max_health, 1.0), 0.0, 1.0), 6.0)
-		shield_node.size = Vector2(shield_w, 28)
-		shield_node.position = Vector2(462.0 - shield_w, 68)
-		shield_node.visible = bubble > 0.0 and _started \
-			and _revealed and not _run_over
-		var s_style := shield_node.get_theme_stylebox("panel") \
-			as StyleBoxFlat
-		if s_style:
-			s_style.bg_color.a = 0.80 if bubble > _max_health else 0.55
-		var shield_gloss_node: ColorRect = get_meta(
-			"shield_overlay_gloss", null)
-		if shield_gloss_node:
-			shield_gloss_node.size = Vector2(
-				maxf(shield_w - 4.0, 0.0), 9)
-			shield_gloss_node.position = Vector2(
-				462.0 - shield_w + 2.0, 70)
-			shield_gloss_node.visible = bubble > 0.0 \
-				and _started and _revealed and not _run_over
-	var hp_label_node: Label = get_meta("hp_label", null)
-	if hp_label_node:
-		hp_label_node.text = "%d / %d" % [int(ceil(_health)), int(_max_health)]
-		if bubble > 0.0:
-			hp_label_node.text += "  +%d" % int(ceil(bubble))
-	var class_label_node: Label = get_meta("unit_frame_class", null)
-	if class_label_node: class_label_node.text = str(CLASSES[_class_id]["title"])
-	if _xp_bar:
-		_xp_bar.max_value = PLAYER_XP_PER_LEVEL * _level
-		_xp_bar.value = 0
-		var xp_fill_node: ColorRect = get_meta("xp_center_fill", null)
-		if xp_fill_node:
-			var xp_frac := clampf(float(_xp) / maxf(1.0, float(PLAYER_XP_PER_LEVEL * _level)), 0.0, 1.0)
-			# Any XP at all shows: 1 XP at level 4 is 1.3px
-			# authored, invisible at 0.7 frame scale. Segments
-			# flank the badge (271..321) and grow outward;
-			# full track each side is 143px. Fill shares the
-			# badge center y127.
-			var seg_w := maxf(PLAYER_XP_SEGMENT_MAX * xp_frac, 6.0) if _xp > 0 else 0.0
-			xp_fill_node.size = Vector2(seg_w, 8)
-			xp_fill_node.position = Vector2(
-				PLAYER_LEVEL_BADGE_CENTER.x
-					- PLAYER_LEVEL_BADGE_SIZE * 0.5 - seg_w,
-				PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
-			var xp_fill_r: ColorRect = get_meta("xp_center_fill_r", null)
-			if xp_fill_r:
-				xp_fill_r.size = Vector2(seg_w, 8)
-				xp_fill_r.position = Vector2(
-					PLAYER_LEVEL_BADGE_CENTER.x
-						+ PLAYER_LEVEL_BADGE_SIZE * 0.5,
-					PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
-		var xp_label: Label = get_meta("xp_level_label", null)
-		if xp_label: xp_label.text = "%d" % _level
+	var remain := maxi(0, int(RunConfig.act_length(act) - elapsed))
+	var applied_portrait := HudToolkit.update(_hud_nodes, {
+		"health": _health, "max_health": _max_health,
+		"bubble": _player_health.bubble_total() if _player_health else 0.0,
+		"started": _started, "revealed": _revealed,
+		"run_over": _run_over, "farm_mode": _farm_mode,
+		"class_title": str(CLASSES[_class_id]["title"]),
+		"class_id": _class_id,
+		"portrait_class": str(get_meta("portrait_class", "")),
+		"level": _level, "xp": _xp,
+		"xp_per_level": PLAYER_XP_PER_LEVEL,
+		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
+		"gems": _meta.gems,
+		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
+	if applied_portrait != "":
+		set_meta("portrait_class", applied_portrait)
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
 	if _class_id == "archer":
 		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / (VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN), 0.0, 1.0)
@@ -3225,19 +2886,6 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.dash_class_unlocked = _level >= CLASS_DASH_LEVEL
 	_touch.jump_class_unlocked = _level >= CLASS_JUMP_LEVEL or _class_id == "archer"
 	_touch.queue_redraw()
-	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
-	if _gem_hud:
-		_gem_box.visible = (_started and _revealed) or _farm_mode
-		_gem_hud.text = str(_meta.gems)
-	var portrait_node: TextureRect = get_meta("portrait_node", null)
-	if portrait_node and str(get_meta("portrait_class", "")) != _class_id:
-		set_meta("portrait_class", _class_id)
-		var pp := "res://assets/icons/portrait_%s.png" % CLASSES[_class_id]["title"].to_lower()
-		if ResourceLoader.exists(pp):
-			portrait_node.texture = load(pp)
-	var remain := maxi(0, int(RunConfig.act_length(act) - elapsed))
-	_hud.text = "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]
-
 func _physics_process(delta: float) -> void:
 	# Heal ticks on physics frames so HoT actually heals at a
 	# fixed rate regardless of render frame rate.
@@ -3389,14 +3037,6 @@ func _process(delta: float) -> void:
 	var title_art := _layer.get_node_or_null("TitleArt") if _layer else null
 	if title_art:
 		title_art.visible = not (_started and _revealed)
-	if _hotbar:
-		_hotbar.visible = not want_paused and live
-	if _hud:
-		_hud.visible = live or _farm_mode
-	if _touch:
-		_touch.visible = (live or _farm_mode) \
-			and not (_bindings_ui != null and _bindings_ui.visible) \
-			and not _pause_toolkit.settings_open()
 	if _world:
 		# Visible behind the opaque loading cover during the
 		# transition (Act 2 lag hunt): hidden-until-reveal made
@@ -3406,31 +3046,12 @@ func _process(delta: float) -> void:
 		# still hides the build from the player exactly as
 		# before; HUD/minimap/player gates below are unchanged.
 		_world.visible = _started
-	if _minimap:
-		_minimap.visible = live
-	if _pause_btn:
-		_pause_btn.visible = live \
-			and not _pause_toolkit.settings_open() \
-			and not (_bindings_ui != null and _bindings_ui.visible)
+	HudToolkit.set_live(_hud_nodes, _hotbar, _touch, _minimap,
+		_pause_btn, live, _farm_mode, want_paused,
+		_pause_toolkit.settings_open(),
+		_bindings_ui != null and _bindings_ui.visible)
 	if _player:
 		_player.visible = live or _farm_mode or _player_dying
-	if _hp_bar:
-		_hp_bar.visible = live
-	# Bubble overlay rides the HP bar gate; _update_phase
-	# (later this frame) narrows it to bubble > 0.
-	var shield_gate: Panel = get_meta("shield_overlay", null)
-	if shield_gate and not live:
-		shield_gate.visible = false
-	var shield_gloss_gate: ColorRect = get_meta(
-		"shield_overlay_gloss", null)
-	if shield_gloss_gate and not live:
-		shield_gloss_gate.visible = false
-	if _xp_bar:
-		_xp_bar.visible = live
-	for unit_node in get_meta("unit_frame_nodes", []):
-		unit_node.visible = live
-	if _dash_bar:
-		pass # dash bar removed
 	Textures.poll_async()
 	if Input.is_action_just_pressed("pause") and _started and _revealed and not (_bindings_ui != null and _bindings_ui.visible):
 		if _pause_toolkit.settings_open():
@@ -8081,26 +7702,22 @@ func _beep(freq: float, seconds: float) -> void:
 	_audio.stream = stream
 	_audio.play()
 
-## Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what
-## Attack swings and what the skin holds.
+## Weapon hotbar construction/wiring lives in the HUD
+## toolkit addon; hooks apply consumable/slot outcomes here.
 func _build_hotbar(layer: CanvasLayer) -> void:
-	_hotbar = preload("res://addons/ui/hotbar.gd").new()
-	_hotbar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(_hotbar)
-	layer.move_child(_touch, layer.get_child_count() - 1)
-	_hotbar.bind(_bag, _player)
-	_hotbar.consumable_requested.connect(func(id: String) -> void:
-		if id == "cooked_meat":
-			_use_cooked_meat()
-		elif id == "bandage":
-			_use_bandage())
-	_hotbar.slot_used.connect(func(_i: int, _id: String) -> void:
-		_equipped = _player_attacker.weapon
-		_equip_weapon(_player_attacker.weapon))
+	_hotbar = HudToolkit.build_hotbar(layer, _touch, _bag,
+		_player,
+		func(id: String) -> void:
+			if id == "cooked_meat":
+				_use_cooked_meat()
+			elif id == "bandage":
+				_use_bandage(),
+		func(_i: int, _id: String) -> void:
+			_equipped = _player_attacker.weapon
+			_equip_weapon(_player_attacker.weapon))
 
 func _refresh_hotbar() -> void:
-	if _hotbar and _hotbar.has_method("_refresh"):
-		_hotbar._refresh()
+	HudToolkit.refresh_hotbar(_hotbar)
 
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon

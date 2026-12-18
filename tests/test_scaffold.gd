@@ -59,6 +59,7 @@ func _init() -> void:
 	_test_fsk_clamp()
 	_test_scoreboard_rivals_only()
 	_test_scoreboard_toolkit()
+	_test_hud_toolkit()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
 	await _test_brain()
@@ -2028,6 +2029,29 @@ func _test_scoreboard_toolkit() -> void:
 	check("scoreboard render lives in addon",
 		"ScoreboardToolkit.build(_panel_box" in main_text
 		and "func _score_label" not in main_text)
+
+func _test_hud_toolkit() -> void:
+	# Modular chunk 2: HUD/hotbar extracted to addon, no
+	# behavior change. Full pin in tests/test_hud_toolkit.gd.
+	var toolkit = load("res://addons/hud_toolkit/hud_toolkit.gd")
+	check("hud toolkit badge geometry",
+		toolkit.PLAYER_LEVEL_BADGE_SIZE == 50.0
+		and toolkit.PLAYER_LEVEL_BADGE_CENTER == Vector2(296, 127)
+		and toolkit.PLAYER_XP_SEGMENT_MAX == 143.0)
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var nodes: Dictionary = toolkit.build(layer, Control.new(),
+		Control.new())
+	check("hud toolkit builds unit frame",
+		nodes["hp_bar"] != null and nodes["xp_bar"] != null
+		and nodes["unit_root"].get_node_or_null("level_badge") != null)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("hud render lives in addon",
+		"HudToolkit.build(layer" in main_text
+		and "HudToolkit.build_hotbar(layer" in main_text
+		and "unit_frame_root" not in main_text)
+	layer.queue_free()
 
 func _test_nemesis_toolkit() -> void:
 	# Nemesis Act 5 P0: fifth terrain profile, disposition
