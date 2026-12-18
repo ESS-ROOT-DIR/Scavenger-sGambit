@@ -40,6 +40,9 @@ var health := 0.0
 var invulnerable := false
 var dodge_chance := 0.0
 var back_damage_mult := 1.0   ## a dash sets this while it lasts
+## Fraction of blast damage taken (Atlas x0.30, armor blast
+## resist and percent reduction folded in by main). 1 = full.
+var blast_frac := 1.0
 ## Who dealt the last hit that actually hurt health. The kill credit
 ## reads it: a foe that died to another foe pays the hero nothing.
 var last_attacker: Node = null
@@ -153,7 +156,11 @@ func take_hit(hit: Dictionary) -> float:
 				back_bonus = float(fa.get("back_attack_bonus"))
 			amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
 			hit["back"] = true
-	if weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
+	# Bleed only on a hostile living defender: never attacker,
+	# never same team, never teamless resource nodes (trees/rocks
+	# were showing BLEED labels). Label parents to defender.
+	var hostile: bool = from != null and is_instance_valid(from) and from != get_parent() and team != "" and str(hit.get("team", "")) != "" and str(hit.get("team", "")) != team
+	if hostile and weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
 			se = load("res://addons/status_effects/status_effects.gd").new()
@@ -161,7 +168,12 @@ func take_hit(hit: Dictionary) -> float:
 			get_parent().add_child(se)
 		se.apply_stack("bleed", {"wooden sword": 0.2, "sword": 1.0, "greatsword": 3.0, "blowgun": 1.0}.get(str(weapon.get("title")).to_lower(), 1.0), 5.0, from if from != null and is_instance_valid(from) else null, 5)
 	var pre_armor := amount
-	amount = maxf(amount - armor, 1.0) if amount > 0.0 else 0.0
+	if bool(hit.get("blast", false)):
+		# Percent pipeline already includes armor reduction;
+		# flat subtraction on top would double-count.
+		amount = maxf(amount * blast_frac, 1.0) if amount > 0.0 else 0.0
+	else:
+		amount = maxf(amount - armor, 1.0) if amount > 0.0 else 0.0
 	# The shield soaks first, then overheal, then health. The amount
 	# reported is what got through to health. A fully soaked hit emits
 	# damaged(0), which hit_feedback ignores: no flash, number, or

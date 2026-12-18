@@ -37,7 +37,7 @@ func _refresh_label() -> void:
 		_label.modulate = Color(1.0, 0.15, 0.15)
 		_label.outline_size = 12
 		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label.no_depth_test = true
+		_label.no_depth_test = false
 		parent.add_child(_label)
 		_label.position = Vector3(0, 2.3, 0)
 	_label.text = "BLEED x%d" % n
@@ -76,7 +76,7 @@ func _bleed_popup() -> void:
 	drop.pixel_size = 0.01
 	drop.modulate = Color(1.0, 0.2, 0.2)
 	drop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	drop.no_depth_test = true
+	drop.no_depth_test = false
 	parent.add_child(drop)
 	drop.position = Vector3(randf_range(-0.4, 0.4), 1.6, 0)
 	var tw := drop.create_tween()

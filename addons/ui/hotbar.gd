@@ -350,6 +350,11 @@ func _refresh() -> void:
 		if _is_weapon(item_id):
 			_paint(button, item_id, Color(0.55, 0.6, 0.7), -1)
 			continue
+		# Worn armor lives in slot4, not the bag: bag count 0
+		# must never clear it (Atlas slot4 root).
+		if item_id.ends_with("_armor"):
+			_paint(button, item_id, Color(0.55, 0.6, 0.7), -1)
+			continue
 		if _bag == null:
 			button.text = str((i + 1) % 10)
 			continue
@@ -391,11 +396,11 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color.darkened(0.25)
 	style.set_corner_radius_all(12)
-	var equipped := false
+	var equipped := item_id.ends_with("_armor") # worn = selected
 	if _hero != null:
 		var attacker: Node = _hero.get_node_or_null("Attacker")
 		if attacker != null and attacker.weapon != null:
-			equipped = str(attacker.weapon.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_")
+			equipped = equipped or str(attacker.weapon.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_")
 	style.border_color = Color(0.4, 1.0, 0.5) if equipped else color.lightened(0.35)
 	style.set_border_width_all(4 if equipped else 2)
 	style.shadow_color = Color(0, 0, 0, 0.45)

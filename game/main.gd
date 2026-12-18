@@ -806,7 +806,7 @@ func _bomber_big_bomb() -> void:
 		for foe in _foe_candidates(_player):
 			var bomb_dist: float = foe.global_position.distance_to(pos)
 			if bomb_dist < 6.0:
-				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true}))
+				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
 	if _level < 3:
@@ -1980,7 +1980,7 @@ func _auto_craft_tick() -> void:
 			set_meta("armor_id", armor_id)
 			if _hotbar: _hotbar.set_slot(3, armor_id)
 			_refresh_armor_mesh()
-			_player_health.armor = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1]
+			_apply_armor_stats()
 			return
 	priority.append_array(["cooked_meat", "bandage"])
 	for pid in priority:
@@ -2473,6 +2473,7 @@ func _start_run(class_id: String) -> void:
 		set_meta("armor_step", 2)
 		if _hotbar: _hotbar.set_slot(3, "leather_armor")
 		_refresh_armor_mesh()
+		_apply_armor_stats()
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
 func _craft_recipe(recipe: Resource) -> void:
@@ -3040,7 +3041,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.thorns = _effect("thorns") > 0.0
 	_abilities.ambush = _effect("ambush") > 0.0
 	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
-	_player_health.armor = _abilities.armor
+	_apply_armor_stats()
 	_player_health.dodge_chance = 0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
@@ -3602,9 +3603,9 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	_popup(pos + Vector3(0, 2.6, 0), "BOOM", Color(1.0, 0.5, 0.15))
 	for foe in _foe_candidates(source):
 		if foe != source and foe.global_position.distance_to(pos) < 3.5:
-			foe.health_node.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true})
+			foe.health_node.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
-		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true})
+		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 
 func _face_nemesis() -> void:
 	set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis"))
@@ -4731,12 +4732,26 @@ func _equip_weapon(weapon: Resource) -> void:
 	_refresh_hotbar()
 	_show_toast("Weapon: %s" % weapon.title)
 
+## Worn armor stats in one place: flat value replaces base
+## (never wiped by recompute), blast fraction for health.
+func _apply_armor_stats() -> void:
+	var CW := load("res://game/class_weapons.gd")
+	var armor_id := str(get_meta("armor_id", ""))
+	var worn := 0.0
+	if armor_id in CW.ARMOR:
+		worn = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1] + _effect("armor")
+	_player_health.armor = maxf(_abilities.armor, worn)
+	_player_health.blast_frac = CW.blast_taken_frac(_class_id, armor_id)
+
 func _refresh_armor_mesh() -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var old := _player.get_node_or_null("ArmorMesh")
 	if old:
-		old.queue_free()
+		# Immediate free: queue_free leaves the old tier mesh
+		# answering to ArmorMesh until frame end.
+		_player.remove_child(old)
+		old.free()
 	var armor_id := str(get_meta("armor_id", ""))
 	if armor_id == "":
 		return
@@ -4746,7 +4761,9 @@ func _refresh_armor_mesh() -> void:
 	box.size = Vector3(0.7, 0.8, 0.45)
 	mesh.mesh = box
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.3, 0.18) if "leather" in armor_id else Color(0.6, 0.62, 0.68)
+	mat.albedo_color = Color(0.75, 0.85, 1.0) if "mithril" in armor_id else Color(0.45, 0.3, 0.18) if "leather" in armor_id else Color(0.72, 0.66, 0.52) if "cloth" in armor_id else Color(0.6, 0.62, 0.68)
+	mat.metallic = 0.9 if "mithril" in armor_id else 0.6 if "iron" in armor_id else 0.0
+	mat.roughness = 0.25 if "mithril" in armor_id else 0.5
 	mesh.material_override = mat
 	mesh.position = Vector3(0, 1.15, 0)
 	_player.add_child(mesh)
