@@ -198,8 +198,8 @@ const CLASS_DASH_LEVEL := 3
 const CLASS_JUMP_LEVEL := 5
 const HYPERION_SPIN_CD := 30.0
 const HYPERION_SPIN_RADIUS := 10.0
-const HYPERION_SPIN_HEAL := 20.0
-const HYPERION_SPIN_BUBBLE := 20.0
+const HYPERION_SPIN_HEAL_FRAC := 0.20
+const HYPERION_SPIN_BUBBLE_FRAC := 0.20
 const HYPERION_SPIN_STUN := 5.0
 const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
 ## Tier 2 (bundle): +2 meat +3 grasses +2 wood +4 iron +5 mithril.
@@ -1025,8 +1025,8 @@ func _hyperion_spin_flash() -> void:
 		Color(1.0, 0.9, 0.4), 64, 10.0)
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(1.0, 0.9, 0.4), HYPERION_SPIN_RADIUS)
-	_heal_player(HYPERION_SPIN_HEAL)
-	_player_health.add_bubble_no_regen(HYPERION_SPIN_BUBBLE)
+	_heal_player(_max_health * HYPERION_SPIN_HEAL_FRAC)
+	_player_health.add_bubble_no_regen(_max_health * HYPERION_SPIN_BUBBLE_FRAC)
 	for rival in _rivals:
 		if not is_instance_valid(rival) or not rival.alive:
 			continue
@@ -1038,8 +1038,8 @@ func _hyperion_spin_flash() -> void:
 		if disp in ["friend", "friendly"]: # heals friend only
 
 			rival.health_node.health = minf(rival.health_node.max_health,
-				rival.health_node.health + HYPERION_SPIN_HEAL)
-			rival.health_node.add_bubble_no_regen(HYPERION_SPIN_BUBBLE)
+				rival.health_node.health + rival.health_node.max_health * HYPERION_SPIN_HEAL_FRAC)
+			rival.health_node.add_bubble_no_regen(rival.health_node.max_health * HYPERION_SPIN_BUBBLE_FRAC)
 		elif disp == "neutral":
 			pass # flash never harms neutral or friend
 		else:
@@ -1088,21 +1088,20 @@ func _on_jump() -> void:
 			nearest.set_meta("stun_left", 3.0)
 			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 2.0)
 	elif _class_id == "starfall":
-		# Level 5 jump spin is OPTIONAL (Micheal 2026-12-18):
-		# first press is a plain jump; press again within 0.6s
-		# to spin. 30s cooldown, AOE flash 10m: heal 20 and
-		# bubble 20 (no regen, no cap) for you and friend
-		# friend allies inside, foes stunned 5s, neutral unharmed.
+		# Level 5 Flash of Light is reactive on ONE press
+		# (Micheal 2026-12-18): the old optional double-press
+		# ate clicks as plain jumps. Flash fires immediately
+		# with the jump when ready; on its 30s cooldown the
+		# button is a plain jump so mobility never dies.
+		# AOE 10m: heal 20% max HP and bubble 20% max HP
+		# (no regen, no cap) for you and friend allies inside,
+		# foes stunned 5s, neutral and friend never harmed.
 		var now := Time.get_ticks_msec() / 1000.0
-		var last_jump := float(get_meta("hyperion_jump_at", -10.0))
-		if now - last_jump <= 0.6 \
-				and float(get_meta("hyperion_spin_cd", 0.0)) <= now:
+		if float(get_meta("hyperion_spin_cd", 0.0)) <= now:
 			set_meta("hyperion_spin_cd", now + HYPERION_SPIN_CD)
-			set_meta("hyperion_jump_at", -10.0)
+			_player.spin_offset = TAU
 			_hyperion_spin_flash()
-		else:
-			set_meta("hyperion_jump_at", now)
-			_player.press_jump()
+		_player.press_jump()
 	elif _class_id == "healer":
 		# Luigi float: invulnerable until she lands.
 		if _player.is_on_floor() or _player._air_jumps_left > 0:

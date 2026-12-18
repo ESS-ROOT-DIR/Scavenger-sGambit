@@ -1,6 +1,6 @@
 extends SceneTree
-## Hyperion Lv5 optional jump spin: double press, 30s CD,
-## AOE flash 10m heal20 bubble20 no regen no cap, stun 5s.
+## Hyperion Lv5 Flash of Light: ONE press, reactive, 30s CD,
+## AOE flash 10m heal 20% bubble 20% no regen no cap, stun 5s.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -20,6 +20,8 @@ func _init() -> void:
 	finish_transition(main)
 	main._level = 5
 	main._recompute_stats(false)
+	main._max_health = 100.0
+	main._player_health.max_health = 100.0
 	main._player_health.health = 30.0
 	main._health = 30.0
 	main._player_health.shield = 0.0
@@ -46,15 +48,9 @@ func _init() -> void:
 	var far: Node3D = main._rivals[1]
 	# far control is the neutral moved out after flash checks
 
-	# First press: plain jump, no flash (optional).
+	# ONE press fires the flash immediately (reactive).
 	main._on_jump()
-	check("first press plain jump no flash",
-		main._player_health.health == 30.0
-		and main._player_health.shield == 0.0
-		and float(foe.get_meta("stun_left")) == 0.0)
-	# Second press inside window: spin flash.
-	main._on_jump()
-	check("spin heal20 bubble20",
+	check("single press flash heal20pct bubble20pct",
 		main._player_health.health == 50.0
 		and main._player_health.shield == 20.0,
 		[main._player_health.health, main._player_health.shield])
@@ -81,10 +77,13 @@ func _init() -> void:
 		main._player_health._physics_process(1.0)
 	check("bubble no regen", main._player_health.shield == 25.0,
 		main._player_health.shield)
-	# Cooldown blocks re-spin: double press does nothing.
+	# Cooldown: five presses are plain jumps, no re-flash.
 	main._player_health.health = 30.0
-	main._on_jump()
-	main._on_jump()
-	check("cooldown blocks spin", main._player_health.health == 30.0)
+	main._player_health.shield = 0.0
+	for i in 5:
+		main._on_jump()
+	check("cooldown five presses jump only no flash",
+		main._player_health.health == 30.0
+		and main._player_health.shield == 0.0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
