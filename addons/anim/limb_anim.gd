@@ -4,50 +4,8 @@ const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 ## timing stays with the Attacker. Front is -z; a positive x rotation
 ## swings a hanging limb forward.
 
-const Textures := preload("res://addons/skins/textures.gd")
+const HeldWeapon := preload("res://addons/held_weapon/held_weapon.gd")
 const ATTACK_TIME := 0.3
-const METAL := Color(0.75, 0.77, 0.82)
-const WOOD := Color(0.45, 0.3, 0.18)
-## Weapon title to attack style. Anything else punches.
-const STYLES := {"Dagger": "stab", "Stone Dagger": "stab", "Iron Dagger": "stab", "Mithril Double Daggers": "stab", "Sword": "chop", "Wooden Sword": "chop",
-	"Axe": "chop", "Pickaxe": "chop", "Bow": "bow", "Shortbow": "bow",
-	"Sling": "sling", "Arc Staff": "staff_thrust", "Greatsword": "heavy_cleave", "Chakram": "spin_throw", "Repeater Crossbow": "recoil", "Blowgun": "blow", "Claws": "swipe", "Bear Bite": "blow",
-	"Turret": "recoil", "Blaster": "recoil"}
-## Held item boxes [size, offset from the hand, colour], by title.
-const HELD := {
-	"Dagger": [[Vector3(0.05, 0.32, 0.08), Vector3(0, -0.18, 0), METAL]],
-	"Sword": [[Vector3(0.06, 0.7, 0.1), Vector3(0, -0.36, 0), METAL]],
-	"Wooden Sword": [[Vector3(0.07, 0.65, 0.1), Vector3(0, -0.33, 0), WOOD]],
-	"Axe": [[Vector3(0.06, 0.6, 0.06), Vector3(0, -0.3, 0), WOOD], [Vector3(0.06, 0.18, 0.28), Vector3(0, -0.52, -0.12), METAL]],
-	"Pickaxe": [[Vector3(0.06, 0.6, 0.06), Vector3(0, -0.3, 0), WOOD], [Vector3(0.06, 0.08, 0.55), Vector3(0, -0.56, 0), METAL]],
-	"Bow": [[Vector3(0.05, 0.05, 0.8), Vector3(0, -0.05, 0), WOOD]],
-	"Shortbow": [[Vector3(0.05, 0.05, 0.55), Vector3(0, -0.05, 0), WOOD]],
-	"Sling": [[Vector3(0.12, 0.12, 0.12), Vector3(0, -0.14, 0), WOOD]],
-	"Blowgun": [[Vector3(0.05, 0.75, 0.05), Vector3(0, -0.3, 0), WOOD]],
-	"Arc Staff": [[Vector3(0.06, 1.1, 0.06), Vector3(0, -0.4, 0), Color(0.5, 0.3, 0.9)]],
-	"Greatsword": [[Vector3(0.09, 1.1, 0.14), Vector3(0, -0.55, 0), METAL]],
-	"Chakram": [[Vector3(0.35, 0.35, 0.05), Vector3(0, -0.2, 0), METAL]],
-	"Repeater Crossbow": [[Vector3(0.08, 0.08, 0.7), Vector3(0, -0.1, -0.2), WOOD]],
-	"Acolyte Staff": [[Vector3(0.06, 1.0, 0.06), Vector3(0, -0.4, 0), WOOD]],
-	"Wooden Staff": [[Vector3(0.06, 1.0, 0.06), Vector3(0, -0.4, 0), WOOD]],
-	"Heartwood Staff": [[Vector3(0.06, 1.1, 0.06), Vector3(0, -0.4, 0), Color(0.4, 1.0, 0.55)]],
-	"Ironwood Staff": [[Vector3(0.06, 1.1, 0.06), Vector3(0, -0.4, 0), WOOD]],
-	"Stone Chakram": [[Vector3(0.35, 0.35, 0.05), Vector3(0, -0.2, 0), WOOD]],
-	"Iron Chakram": [[Vector3(0.35, 0.35, 0.05), Vector3(0, -0.2, 0), METAL]],
-	"Mithril Chakram": [[Vector3(0.35, 0.35, 0.05), Vector3(0, -0.2, 0), METAL]],
-	"Stone Dagger": [[Vector3(0.05, 0.32, 0.08), Vector3(0, -0.18, 0), WOOD]],
-	"Iron Dagger": [[Vector3(0.05, 0.32, 0.08), Vector3(0, -0.18, 0), METAL]],
-	"Mithril Double Daggers": [[Vector3(0.05, 0.32, 0.08), Vector3(0, -0.18, 0), METAL]],
-	"Ironwood Bow": [[Vector3(0.05, 0.05, 0.8), Vector3(0, -0.05, 0), WOOD]],
-	"Leather Gloves": [[Vector3(0.2, 0.2, 0.2), Vector3(0, -0.1, 0), WOOD]],
-	"Iron Knuckles": [[Vector3(0.2, 0.15, 0.2), Vector3(0, -0.1, 0), METAL]],
-	"Mithril Knuckles": [[Vector3(0.2, 0.15, 0.2), Vector3(0, -0.1, 0), METAL]],
-	"Firecracker": [[Vector3(0.12, 0.25, 0.12), Vector3(0, -0.15, 0), Color(0.9, 0.2, 0.1)]],
-	"Iron Bomb": [[Vector3(0.25, 0.25, 0.25), Vector3(0, -0.15, 0), METAL]],
-	"Mithril Rocket": [[Vector3(0.15, 0.5, 0.15), Vector3(0, -0.25, 0), METAL]],
-	"Claws": [[Vector3(0.25, 0.05, 0.3), Vector3(0, -0.15, -0.1), METAL]],
-}
-
 var body: Node
 var rig: Node3D
 var kind := ""
@@ -55,8 +13,7 @@ var _phase := 0.0
 var _attack := 1.0
 var _style := "punch"
 var _left := false
-var _shown := ""
-var _held: Array = []
+var held = HeldWeapon.new()
 var _attack_time := ATTACK_TIME
 var _flinch := 0.0
 var _flinch_pitch := 0.0
@@ -218,7 +175,7 @@ func reset_pose() -> void:
 				arm.get_node("Elbow").rotation.x = 0.0
 
 func play(weapon: Resource) -> void:
-	_style = STYLES.get(str(weapon.get("title")) if weapon else "", "punch")
+	_style = HeldWeapon.style_for(str(weapon.get("title")) if weapon else "")
 	_attack = 0.0
 	_attack_time = clampf(float(weapon.cooldown) * 0.8, 0.18, 0.7) if weapon else ATTACK_TIME
 	_left = _style == "punch" and not _left
@@ -552,42 +509,14 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			if elbow != null:
 				elbow.rotation.x = float(bends[side][1])
 
-## Put the weapon in the hand: titles ending in "ow" (Bow, and
-## Shortbow by name) in the left hand, the rest in the right. Only
-## titles in HELD show a held box; Claws, Turret, and Blaster have
-## attack styles but no held box, so they show nothing in the hand.
+## Put the weapon in the hand. HeldWeapon is the single
+## owner: one visual at the Hand, detailed mesh or box,
+## never both. Bows left hand, the rest right.
 func show_weapon(title: String) -> void:
 	if not show_held or rig == null or not is_instance_valid(rig):
 		return
-	if title == _shown:
-		return
-	_shown = title
-	for node in _held:
-		if is_instance_valid(node):
-			node.queue_free()
-	_held.clear()
-	var arm := _joint_root().get_node_or_null("ArmL" if title.ends_with("ow") or title == "Shortbow" else "ArmR")
-	if arm == null:
-		return
-	# Creator rigs: parent to the Hand so the held item
-	# follows elbow bend; offset keeps the same rest spot
-	# the straight-arm placement had. Primitive skins keep
-	# the arm placement.
-	var grip: Node3D = arm
-	var grip_offset := Vector3(0, -0.56, 0)
-	var elbow := arm.get_node_or_null("Elbow")
-	if elbow != null:
-		var hand := elbow.get_node_or_null("Hand")
-		if hand != null:
-			grip = hand
-			grip_offset -= elbow.position + hand.position
-	for part in HELD.get(title, []):
-		var node := MeshInstance3D.new()
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var box := BoxMesh.new()
-		box.size = part[0]
-		node.mesh = box
-		node.position = grip_offset + part[1]
-		node.material_override = Textures.material("metal" if part[2] == METAL else "plank", part[2], 2.0, false)
-		grip.add_child(node)
-		_held.append(node)
+	held.show(_joint_root(), title)
+
+## Stealth fade rides the owner, so swaps re-fade.
+func set_held_fade(fade: float) -> void:
+	held.set_fade(fade)

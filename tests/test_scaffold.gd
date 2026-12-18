@@ -59,6 +59,7 @@ func _init() -> void:
 	_test_fsk_clamp()
 	_test_scoreboard_rivals_only()
 	_test_nemesis_toolkit()
+	_test_held_weapon()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1905,6 +1906,24 @@ func _test_nav_lag() -> void:
 	check("navigator repath throttled, route held", nav.has_path()
 		and nav._last_path_msec == routed)
 	nav.free()
+
+func _test_held_weapon() -> void:
+	# Single owner law: HeldWeapon alone attaches the held
+	# visual (detailed or box), family styles, fade on swap.
+	# Full pin in tests/test_held_weapon.gd.
+	var held = load("res://addons/held_weapon/held_weapon.gd")
+	check("held weapon family detailed mapping",
+		held.detailed_id("Repeater Crossbow") == "crossbow"
+		and held.detailed_id("Mithril Rocket") == "bomb")
+	check("held weapon tier styles not punch",
+		held.style_for("Ironwood Bow") == "bow"
+		and held.style_for("Heartwood Staff") == "staff_thrust"
+		and held.style_for("Mithril Chakram") == "spin_throw")
+	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
+	var rival_src := FileAccess.get_file_as_string("res://game/rival.gd")
+	check("held weapon no second attach owner",
+		not main_src.contains("WeaponVisual.attach")
+		and not rival_src.contains("WeaponVisual.attach"))
 
 func _test_actor_scale() -> void:
 	# Scale law: actors at creator scale 1.0, sized to

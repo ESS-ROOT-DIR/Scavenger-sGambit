@@ -45,7 +45,6 @@ const SoundBank := preload("res://addons/audio/sound_bank.gd")
 const AudioManager := preload("res://addons/audio/audio_manager.gd")
 const Creature := preload("res://game/creature.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
-const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const AimSnap := preload("res://game/aim_snap.gd")
 const AimDevice := preload("res://game/aim_device.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
@@ -303,7 +302,6 @@ var _shake := 0.0
 var _audio: AudioStreamPlayer
 var _creatures: Array = []
 var _hotbar: Control
-var _player_weapon_node: Node3D
 var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
@@ -445,6 +443,10 @@ func _apply_player_stealth_visual() -> void:
 	if _started and _revealed:
 		_player.visible = true
 	_set_body_fade(_player, _player_stealthed())
+	var stealth_anim := _body_anim(_player)
+	if stealth_anim != null:
+		stealth_anim.set_held_fade(
+			STEALTH_FADE if _player_stealthed() else 0.0)
 	for orb in _orbitals:
 		if is_instance_valid(orb):
 			orb.visible = not _player_stealthed()
@@ -8256,23 +8258,14 @@ func _apply_armor_stats() -> void:
 ## vessel and mantle body.
 
 func _refresh_player_weapon() -> void:
-	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):
-		_player_weapon_node.queue_free()
-		_player_weapon_node = null
+	# HeldWeapon (via the player LimbAnim) is the single
+	# owner of the held visual; no second detailed mesh.
 	var held: Resource = _player_attacker.weapon if _farming and _player_attacker.weapon != null else _best_weapon()
-	var title := str(held.title).to_lower().replace(" ", "_")
-	# Creator vessel body nests Visual/Character/Rig/ArmR
-	# (rival lookup already knew); old Visual/Rig/ArmR missed
-	# it and held weapons never attached.
-	var joint: Node3D = _player.get_node_or_null(
-		"Visual/Character/Rig/ArmR")
-	if joint == null:
-		joint = _player.get_node_or_null("Visual/Rig/ArmR")
-	if joint == null:
-		joint = _player.find_child("ArmR", true, false) as Node3D
-	if joint != null and title != "fists":
-		WeaponVisual.set_quality(_texture_quality)
-		_player_weapon_node = WeaponVisual.attach(joint, title)
+	var anim := _body_anim(_player)
+	if anim != null and held != null:
+		anim.held.set_quality(_texture_quality)
+		anim.show_weapon(str(held.title))
+		anim.set_held_fade(STEALTH_FADE if _player_stealthed() else 0.0)
 
 ## Spawn safe window: nothing hostile inside the 25m aggro range
 ## of the player spawn, any seed. Pushing straight away then

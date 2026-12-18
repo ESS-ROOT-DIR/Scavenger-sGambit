@@ -11,7 +11,6 @@ const Health := preload("res://addons/combat/health.gd")
 const Brain := preload("res://addons/ai/brain.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
-const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 
@@ -33,7 +32,6 @@ var _hp_shield: MeshInstance3D
 var _level_badge: Node3D
 var _level_label: Label3D
 var _visual: Node3D
-var _weapon_node: Node3D
 var _anim: Node
 var _shown_weapon := ""
 
@@ -324,20 +322,15 @@ func _update_shield_overlay() -> void:
 		+ right * (0.48 - width * 0.5) * body_scale
 
 func refresh_weapon_visual() -> void:
+	# HeldWeapon (via LimbAnim) is the single owner of the
+	# held visual; no second detailed mesh on the arm.
 	var shown := str(best_weapon().title)
 	if shown == _shown_weapon and attacker != null and attacker.weapon == best_weapon():
 		return
 	_shown_weapon = shown
-	if _weapon_node != null and is_instance_valid(_weapon_node):
-		_weapon_node.queue_free()
-		_weapon_node = null
-	var title := str(best_weapon().title).to_lower().replace(" ", "_")
-	var joint: Node3D = _visual.get_node_or_null("Character/Rig/ArmR")
-	if joint == null:
-		joint = _visual.get_node_or_null("Rig/ArmR")
-	if joint != null and title != "fists":
-		WeaponVisual.set_quality("ultra")
-		_weapon_node = WeaponVisual.attach(joint, title)
+	if _anim != null:
+		_anim.held.set_quality("ultra")
+		_anim.show_weapon(shown)
 	if attacker:
 		attacker.weapon = best_weapon()
 
