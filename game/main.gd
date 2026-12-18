@@ -401,6 +401,17 @@ func _ready() -> void:
 	_minimap.offset_top = 16
 	_minimap.offset_bottom = 166
 	layer.add_child(_minimap)
+	var portrait_frame := Panel.new()
+	portrait_frame.name = "portrait_frame"
+	portrait_frame.position = Vector2(12, 40)
+	portrait_frame.size = Vector2(72, 72)
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = Color(0.08, 0.06, 0.03, 0.95)
+	frame_style.border_color = Color(0.85, 0.65, 0.25)
+	frame_style.set_border_width_all(4)
+	frame_style.set_corner_radius_all(36)
+	portrait_frame.add_theme_stylebox_override("panel", frame_style)
+	layer.add_child(portrait_frame)
 	var portrait := TextureRect.new()
 	portrait.name = "ClassPortrait"
 	portrait.position = Vector2(16, 44)

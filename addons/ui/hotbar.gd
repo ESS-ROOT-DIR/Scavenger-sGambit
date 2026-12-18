@@ -248,7 +248,7 @@ func _use_id(item_id: String, index: int) -> bool:
 	if attacker != null and abilities != null:
 		var weapons: Array = abilities.weapons
 		for i in range(weapons.size()):
-			if str(weapons[i].title).to_lower() == item_id.to_lower():
+			if str(weapons[i].title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_"):
 				attacker.weapon = weapons[i]
 				slot_used.emit(index, item_id)
 				_refresh()
