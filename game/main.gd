@@ -3600,16 +3600,27 @@ func _recompute_stats(full_heal: bool) -> void:
 
 func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	# XP drops as green orbs, magnet to player. Bounded: at cap the
-	# amount merges into the oldest orb instead of growing nodes
-	# and per-frame tick cost all act (lag root).
+	# oldest orb is recycled to where the XP was earned, amount
+	# merged, instead of growing nodes (lag root). Merging into a
+	# distant oldest orb in place froze the bar: earned XP was
+	# hostage to an orb across the map (Atlas level 4 stall).
 	var origin: Vector3 = _player.global_position if at == Vector3.INF else at
 	if _xp_orbs.size() >= 64:
-		_xp_orbs[0]["amount"] = int(_xp_orbs[0]["amount"]) + amount
+		var entry: Dictionary = _xp_orbs.pop_front()
+		entry["amount"] = int(entry["amount"]) + amount
+		var recycled: Node3D = entry["node"]
+		if is_instance_valid(recycled):
+			recycled.global_position = origin + Vector3(
+				_rng.randf_range(-1.5, 1.5), 0.6, _rng.randf_range(-1.5, 1.5))
+		_xp_orbs.append(entry)
 		return
 	var left := amount
 	while left > 0:
 		var chunk: int = mini(left, 10)
 		left -= chunk
+		if _xp_orbs.size() >= 64:
+			_gain_xp(chunk + left, origin)
+			return
 		var orb := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
 		var r := 0.12 + float(chunk) * 0.02
@@ -4745,13 +4756,18 @@ func _tick_orbitals(delta: float) -> void:
 		var orb: MeshInstance3D = entry["node"]
 		var dist := orb.global_position.distance_to(_player.global_position)
 		var suck: bool = _portal_open or _act_cleared
+		var magnet: bool = suck or dist < 4.5
 		var ground: float = _terrain.height_at(orb.global_position.x, orb.global_position.z) + 0.4
-		if orb.global_position.y > ground and not suck:
+		# Ground settle only while idle: clamping a magneting orb
+		# fights the pull uphill and can stall collection.
+		if orb.global_position.y > ground and not magnet:
 			orb.global_position.y = maxf(orb.global_position.y - delta * 6.0, ground)
-		if suck or dist < 4.5:
+		if magnet:
 			orb.global_position = orb.global_position.move_toward(
 				_player.global_position + Vector3(0, 1, 0), delta * (18.0 if suck else 9.0))
-		if dist < 1.1:
+		# Collect measured after the move, to the magnet target
+		# point, not pre-move to the feet.
+		if orb.global_position.distance_to(_player.global_position + Vector3(0, 1, 0)) < 1.1:
 			_collect_xp(int(entry["amount"]))
 			orb.queue_free()
 			_xp_orbs.erase(entry)
