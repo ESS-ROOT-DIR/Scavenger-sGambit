@@ -25,11 +25,15 @@ var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
 var interact_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
+## Level-gated buttons (dash LV3, jump LV5): gray/faded
+## until unlocked, distinct from a running cooldown.
+var locked := {}
 var profile := "match"
 ## Farm Action task label, set by farm each frame.
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _craft_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
+var _crafting_icon: Texture2D = preload("res://assets/icons/craft_button.png")
 var _action_icons := {
 	"FILL": preload("res://assets/icons/action_fill.png"),
 	"WATER": preload("res://assets/icons/action_water.png"),
@@ -122,6 +126,33 @@ func buttons() -> Dictionary:
 		out[name] = [s + spec["offset"] * f, float(spec["radius"]) * f]
 	return out
 
+## Round medallion button: soft shadow so it melds into the
+## scene, art, then cooldown fader and locked gray ON TOP
+## (drawing them first hid them under the opaque art).
+func _draw_round_button(at: Vector2, r: float, f: float, name: String,
+		icon: Texture2D, pressed: bool) -> void:
+	var is_locked: bool = bool(locked.get(name, false))
+	var frac: float = clampf(float(cooldowns.get(name, 1.0)), 0.0, 1.0)
+	var ready: bool = frac >= 1.0 and not is_locked
+	draw_circle(at + Vector2(0, 3.0 * f), r * 0.98, Color(0, 0, 0, 0.35))
+	var tint := Color(1.12, 1.12, 1.0, 0.97) if ready else Color(0.62, 0.62, 0.66, 0.9)
+	if is_locked:
+		tint = Color(0.42, 0.42, 0.46, 0.72)
+	if pressed and not is_locked:
+		tint = Color(1.3, 1.3, 1.1, 1.0)
+	draw_texture_rect(icon, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, tint)
+	if cooldown_style != "off" and cooldowns.has(name):
+		if cooldown_style in ["fill", "both"] and not ready and not is_locked:
+			draw_circle(at, r * (1.0 - frac) * 0.92, Color(0, 0, 0, 0.38))
+		if cooldown_style in ["arc", "both"] and not is_locked:
+			draw_arc(at, r - 5.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
+				cooldown_ready_color if ready else cooldown_charging_color, 6.0 * f)
+		if ready and name in ["craft", "skill"] and cooldown_style in ["arc", "both"]:
+			draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
+	if is_locked:
+		draw_circle(at, r * 0.92, Color(0.08, 0.08, 0.1, 0.42))
+		draw_arc(at, r - 5.0 * f, 0, TAU, 48, Color(0.75, 0.75, 0.8, 0.55), 4.0 * f)
+
 func _draw() -> void:
 	var font := get_theme_default_font()
 	var f := _scale()
@@ -134,41 +165,21 @@ func _draw() -> void:
 			draw_circle(at, r, Color(0, 0, 0, 0.45))
 			draw_circle(at, r - 3.0 * f, Color(1, 1, 1, 0.32 if pressed else 0.15))
 			draw_arc(at, r - 6.0 * f, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.5 * f)
-		# Farm buttons: icon art only, no black disc/crescent,
-		# orange-gold border diffused into the background.
-		if cooldowns.has(name) and cooldown_style != "off":
-			var frac: float = clampf(float(cooldowns[name]), 0.0, 1.0)
-			var ready: bool = frac >= 1.0
-			if cooldown_style in ["arc", "both"]:
-				draw_arc(at, r - 6.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
-					cooldown_ready_color if ready else cooldown_charging_color, 6.0 * f)
-			if cooldown_style in ["fill", "both"] and not ready:
-				draw_circle(at, r * (1.0 - frac), Color(0, 0, 0, 0.35))
-			if ready and name in ["craft", "skill"] and cooldown_style in ["arc", "both"]:
-				draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
 		var specs: Dictionary = FARM_BUTTONS if profile == "farm" else BUTTONS
 		var label: String = specs[name]["label"]
 		if profile != "farm" and name in ["craft", "skill", "jump", "attack", "dash"]:
-			# Painted icon art, no text label, image tells story.
+			# Round painted medallion art, no text label.
 			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else preload("res://assets/icons/trap.png") if name == "jump" and skill_class == "archer" else preload("res://assets/icons/big_bomb.png") if name == "jump" and skill_class == "bomber" else preload("res://assets/icons/frost_nova.png") if name == "jump" and skill_class == "mage" else preload("res://assets/icons/jump_healer.png") if name == "jump" and skill_class == "healer" else _jump_icon if name == "jump" else _attack_archer_icon if name == "attack" and skill_class == "archer" else preload("res://assets/icons/attack_healer.png") if name == "attack" and skill_class == "healer" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
-			var lit: bool = cooldown_style == "off" or float(cooldowns.get(name, 1.0)) >= 1.0
-			draw_texture_rect(icon2, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
-				false, Color(1.25, 1.25, 1.0, 1.0) if lit else Color(0.55, 0.55, 0.6, 0.85))
+			_draw_round_button(at, r, f, name, icon2, pressed)
 			continue
 		if profile == "farm" and name in ["bag", "crafting"]:
-			# Proper PNG art, same size both buttons.
-			var icon: Texture2D = _bag_icon if name == "bag" else _skills_icon ## farm: one backpack + skill button
-			draw_texture_rect(icon,
-				Rect2(at - Vector2(r, r) * 0.92, Vector2(r, r) * 1.84),
-				false, Color(1, 1, 1, 0.75 if pressed else 1.0))
+			var icon: Texture2D = _bag_icon if name == "bag" else _crafting_icon
+			_draw_round_button(at, r, f, name, icon, pressed)
 			continue
 		if profile == "farm" and name == "interact":
 			label = action_label
 			var aicon: Texture2D = _action_icons.get(label, _action_icons["JUMP"])
-			draw_texture_rect(aicon,
-				Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0),
-				false, Color(1, 1, 1, 0.8 if pressed else 1.0))
-			# No text label: the image tells the story.
+			_draw_round_button(at, r, f, name, aicon, pressed)
 			continue
 		draw_string(font, at + Vector2(-r, r * 0.18), label,
 			HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(24 * f),

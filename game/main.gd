@@ -1778,6 +1778,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
 			can_buy = true
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
+	_touch.locked["dash"] = _level < 3 # gray until LV3
+	_touch.locked["jump"] = _level < 5 # gray until LV5
 	if _level < 3: _touch.cooldowns["dash"] = 0.0 # gate_fade
 	if _level < 5: _touch.cooldowns["jump"] = 0.0
 	_touch.queue_redraw()
