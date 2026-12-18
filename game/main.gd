@@ -355,13 +355,13 @@ func _break_rival_stealth(rival: Node3D) -> void:
 var _healer_grace := 0
 
 const CLASSES := {
-	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave. Con: slow."},
-	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit. Con: -20 HP."},
+	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
+	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes. Con: -20 HP."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster. Con: -30 HP. Unlock 180 shards."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms whole tree crops. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
-	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
+	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
@@ -2110,51 +2110,90 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 		node.set_meta("yield_bank", banked)
 		return
 	node.set_meta("yield_bank", banked - 12.0)
-	var from: Variant = hit.get("from")
+	_grant_node_yields(node, hit.get("from"), 1)
+
+## Grant whole yield units through the one node economy: item
+## amount, seed/gem rolls per yield, XP, popup. Instant class
+## farming passes every remaining yield in the node at once.
+func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
+	if yields <= 0:
+		return
 	if from != null and is_instance_valid(from):
 		var bag: Node = from.get_node_or_null("Inventory")
 		if bag:
+			var per_yield: int = int(node.get_meta("tier", 1)) + (1 if node.kind == "herb" else 0)
 			if node.kind == "gold" and from == _player:
-				_meta.earn_gold(RunEconomy.GOLD_ORE_INSTANT_COINS)
-				_stats["gold"] += RunEconomy.GOLD_ORE_INSTANT_COINS
+				_meta.earn_gold(RunEconomy.GOLD_ORE_INSTANT_COINS * yields)
+				_stats["gold"] += RunEconomy.GOLD_ORE_INSTANT_COINS * yields
 			else:
-				bag.add(node.item, int(node.get_meta("tier", 1)) + (1 if node.kind == "herb" else 0))
+				bag.add(node.item, per_yield * yields)
 			if from == _player:
-				_stats["farmed"] += 1
-				if node.kind == "herb":
-					# Herb harvest drops seeds occasionally: herb
-					# seed plus this act biome seed. Kind gated
-					# by act, difficulty only bends affix tier.
-					var drop: Dictionary = ActSeeds.drop_roll(act,
-						_rng.randf(), _rng.randf())
-					var got: Array[String] = []
-					if int(drop.herb_seed) > 0:
-						_meta.seed_stock["herb"] = int(_meta.seed_stock.get("herb", 0)) + 1
-						_meta.seeds += 1
-						got.append("herb seed")
-					if int(drop.act_seed) > 0:
-						var akind: String = drop.act_kind
-						_meta.seed_stock[akind] = int(_meta.seed_stock.get(akind, 0)) + 1
-						_meta.seeds += 1
-						var atier: int = ActSeeds.affix_tier(
-							_meta.difficulty, _rng.randf())
-						if atier > int(_meta.seed_affix_tier.get(akind, 0)):
-							_meta.seed_affix_tier[akind] = atier
-						got.append("%s seed%s" % [akind.replace("_", " "),
-							" affix tier %d" % atier if atier > 0 else ""])
-					if not got.is_empty():
-						_meta.save_meta()
-						_show_toast("Seed drop: " + ", ".join(got))
-				if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
-						int(node.get_meta("tier", 1))), _rng):
-					_spawn_gem_drop(node.global_position)
-				_gain_xp(1, node.global_position)
+				_stats["farmed"] += yields
+				for yield_i in yields:
+					if node.kind == "herb":
+						# Herb harvest drops seeds occasionally: herb
+						# seed plus this act biome seed. Kind gated
+						# by act, difficulty only bends affix tier.
+						var drop: Dictionary = ActSeeds.drop_roll(act,
+							_rng.randf(), _rng.randf())
+						var got: Array[String] = []
+						if int(drop.herb_seed) > 0:
+							_meta.seed_stock["herb"] = int(_meta.seed_stock.get("herb", 0)) + 1
+							_meta.seeds += 1
+							got.append("herb seed")
+						if int(drop.act_seed) > 0:
+							var akind: String = drop.act_kind
+							_meta.seed_stock[akind] = int(_meta.seed_stock.get(akind, 0)) + 1
+							_meta.seeds += 1
+							var atier: int = ActSeeds.affix_tier(
+								_meta.difficulty, _rng.randf())
+							if atier > int(_meta.seed_affix_tier.get(akind, 0)):
+								_meta.seed_affix_tier[akind] = atier
+							got.append("%s seed%s" % [akind.replace("_", " "),
+								" affix tier %d" % atier if atier > 0 else ""])
+						if not got.is_empty():
+							_meta.save_meta()
+							_show_toast("Seed drop: " + ", ".join(got))
+				for yield_i in yields:
+					if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
+							int(node.get_meta("tier", 1))), _rng):
+						_spawn_gem_drop(node.global_position)
+				_gain_xp(yields, node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
-					("+%d 🪙 gold" % RunEconomy.GOLD_ORE_INSTANT_COINS)
+					("+%d 🪙 gold" % (RunEconomy.GOLD_ORE_INSTANT_COINS * yields))
 					if node.kind == "gold"
-					else "+%d %s" % [int(node.get_meta("tier", 1)), node.item.title],
+					else "+%d %s" % [per_yield * yields, node.item.title],
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
 					else Color(0.7, 1.0, 0.7))
+
+## Class instant farming (Micheal): Artemis and Vesta take a
+## whole Grasses node in one swing, Merlin takes whole tree
+## crops, Atlas instantly mines any rock resource (stone,
+## iron, mithril) except Gold. Whole node means every yield
+## unit left in it through the normal node economy.
+func _class_instant_farms(node: Node3D) -> bool:
+	match _class_id:
+		"archer", "healer":
+			return node.kind == "herb"
+		"mage":
+			return node.kind == "tree"
+		"shield":
+			return node.kind in ["rock", "iron"]
+	return false
+
+func _instant_farm_node(node: Node3D) -> void:
+	var banked: float = float(node.get_meta("yield_bank", 0.0)) \
+		+ node.health_node.health
+	var yields := int(banked / 12.0)
+	node.set_meta("yield_bank", banked - float(yields) * 12.0)
+	node.shake()
+	if _sound:
+		_sound.play_at("hit", node.global_position)
+	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 18, 5.0)
+	_grant_node_yields(node, _player, yields)
+	node.health_node.last_attacker = _player
+	node.health_node.health = 0.0
+	node.health_node.died.emit()
 
 func _on_node_died(node: Node3D) -> void:
 	node.visible = false
@@ -3915,6 +3954,16 @@ func _auto_farm() -> void:
 		if _farming:
 			_farming = false
 			_sync_equipped_weapon()
+		return
+	if _class_instant_farms(node):
+		if _farm_cooldown > 0.0:
+			return
+		if _farming:
+			_farming = false
+			_sync_equipped_weapon()
+		_farm_cooldown = 0.35
+		_player.press_attack()
+		_instant_farm_node(node)
 		return
 	var tool: Resource = _best_weapon()
 	for weapon in _abilities.weapons:
