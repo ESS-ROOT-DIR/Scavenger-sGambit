@@ -13,9 +13,9 @@ const LINES := {
 }
 const ARMOR_LINES := {
 	"mage": ["cloth_armor", "leather_armor"], "healer": ["cloth_armor", "leather_armor"],
-	"starfall": ["cloth_armor", "leather_armor"], "phantom": ["cloth_armor", "leather_armor"],
+	"starfall": ["leather_armor", "iron_armor"], "phantom": ["cloth_armor", "leather_armor"],
 	"climber": ["cloth_armor", "leather_armor"], "monk": ["cloth_armor", "leather_armor"],
-	"archer": ["leather_armor", "iron_armor"], "bomber": ["leather_armor", "iron_armor"],
+	"archer": ["leather_armor", "iron_armor"], "bomber": ["iron_armor", "mithril_armor"],
 	"shield": ["iron_armor", "mithril_armor"],
 }
 const ARMOR := ["cloth_armor", "leather_armor", "iron_armor", "mithril_armor"]

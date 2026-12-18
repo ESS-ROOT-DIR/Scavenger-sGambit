@@ -580,6 +580,13 @@ func _on_jump() -> void:
 		_player.facing_yaw += PI
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 32, 6.0)
 		_popup(_player.global_position + Vector3(0, 2.6, 0), "LIGHT CONE", Color(1.0, 0.9, 0.4))
+		var cone_fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
+		for foe in _foe_candidates(_player): # light_cone_damage
+			var to_foe: Vector3 = foe.global_position - _player.global_position
+			if to_foe.length() < 8.0 and cone_fwd.dot(to_foe.normalized()) > 0.5:
+				foe.health_node.take_hit({"damage": 20.0, "kind": "light", "mode": "melee", "team": "player", "from": _player})
+				foe.set_meta("stun_left", 2.0)
+				if foe.brain: foe.brain.enabled = false
 		_player.press_jump()
 	else:
 		if _class_id == "shield":
