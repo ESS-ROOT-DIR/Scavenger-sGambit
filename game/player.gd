@@ -7,6 +7,7 @@ const ShieldBubble := preload("res://addons/anim/shield_bubble.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
+const Vessel := preload("res://game/vessel.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
@@ -38,6 +39,9 @@ var pose_flag := ""  ## transient kit pose, cleared by timer in main  ## grapple
 var facing_yaw := 0.0
 var spin_offset := 0.0
 var class_id := ""
+## The person you made (game/vessel.gd): farm body wears
+## this as-is, a match lends a mantle over the same face.
+var vessel_data: Dictionary = {}
 var gliding := false
 var monk_spinning := false
 const CLASS_SKINS := {"shield": "shield", "archer": "archer",
@@ -65,11 +69,14 @@ func set_class(id: String) -> void:
 	for child in _visual.get_children():
 		_visual.remove_child(child)
 		child.queue_free()
-	# Creator preset body for the class (Micheal loved the
-	# pantheon presets); one player body, so medium tier.
-	# Pantheon identity pieces are baked into the preset
-	# signature now, no second hair/accessory layer on top.
-	var rig: Node3D = ActorSkin.apply(_visual, id, "medium")
+	# Mantle over your vessel (game/vessel.gd): your face,
+	# body, and hair, the god's outfit and signature. One
+	# player body, so medium tier.
+	var rig: Node3D = null
+	if ActorSkin.preset_for(id) != "":
+		rig = ActorSkin.apply_data(_visual,
+			Vessel.mantle_data(vessel_data, id), "medium",
+			ActorSkin.preset_for(id))
 	if rig == null:
 		var pantheon: Dictionary = Pantheon.identity(id)
 		rig = BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
@@ -79,6 +86,22 @@ func set_class(id: String) -> void:
 	if anim != null:
 		anim.rig = rig
 		anim._flash_meshes.clear()
+## Hand the body its person. On the farm (no class) the
+## body rebuilds as made; in a match the next set_class
+## wears the mantle over this same face.
+func set_vessel(data: Dictionary) -> void:
+	vessel_data = Vessel.vessel_of(data)
+	if class_id == "" and _visual != null:
+		for child in _visual.get_children():
+			_visual.remove_child(child)
+			child.queue_free()
+		var rig: Node3D = ActorSkin.apply_data(_visual,
+			Vessel.farm_data(vessel_data), "medium", "vessel")
+		var anim := get_node_or_null("LimbAnim")
+		if anim != null:
+			anim.rig = rig
+			anim._flash_meshes.clear()
+
 var move_yaw := 0.0  ## camera yaw; move_input is read against this, not facing
 var facing: Vector3:
 	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
@@ -115,9 +138,9 @@ func _init() -> void:
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	# Default/farm body: creator scavenger preset.
-	var rig: Node3D = ActorSkin.apply_preset(_visual, "scavenger",
-		"medium")
+	# Farm body: the person you made, own clothes, no mantle.
+	var rig: Node3D = ActorSkin.apply_data(_visual,
+		Vessel.farm_data(vessel_data), "medium", "vessel")
 	# Walk arm/leg swing everywhere, farm included. Main used to
 	# add this, so farm PC glided with frozen limbs.
 	var anim: Node = LimbAnim.new()

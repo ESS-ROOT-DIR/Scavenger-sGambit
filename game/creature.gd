@@ -15,7 +15,6 @@ var kind := "rat"
 var health_node: Node
 var attacker: Node3D
 var brain: Node
-var _label: Label3D
 var _hp_bg: MeshInstance3D
 var _hp_fg: MeshInstance3D
 var _visual: Node3D

@@ -15,13 +15,13 @@ const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
+const Vessel := preload("res://game/vessel.gd")
 
 var rival_name := "Rival"
 var bag: Node
 var health_node: Node
 var attacker: Node3D
 var brain: Node
-var _label: Label3D
 var _hp_bg: MeshInstance3D
 var _hp_fg: MeshInstance3D
 var _visual: Node3D
@@ -82,10 +82,16 @@ func setup(display_name: String, color: Color,
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	# Creator preset body per class, low tier for the roster
-	# (lag law in actor_skin.gd). Grunt has no preset and
-	# keeps the primitive skin plus pantheon pieces.
-	var rig: Node3D = ActorSkin.apply(_visual, archetype, "low")
+	# A person wearing a borrowed mantle (game/vessel.gd):
+	# identity seeded by their name, outfit and signature
+	# from the class preset, low tier (lag law in
+	# actor_skin.gd). Grunt has no mantle and keeps the
+	# primitive skin plus pantheon pieces.
+	var rig: Node3D = null
+	if ActorSkin.preset_for(archetype) != "":
+		rig = ActorSkin.apply_data(_visual,
+			Vessel.mantle_data(Vessel.rival_vessel(display_name),
+				archetype), "low", ActorSkin.preset_for(archetype))
 	if rig == null:
 		BodySkin.set_quality("ultra")
 		rig = BodySkin.apply(_visual,

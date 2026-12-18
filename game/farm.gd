@@ -926,6 +926,7 @@ func _water_mat(color: Color) -> StandardMaterial3D:
 
 func _build_player() -> void:
 	player = preload("res://game/player.gd").new()
+	player.set_vessel(meta.vessel_data)
 	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 	player.allow_climb = false
 	player.floor_max_angle = deg_to_rad(65.0) # leeway higher than grass, crawl steep

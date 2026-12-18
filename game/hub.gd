@@ -9,6 +9,9 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const Prestige := preload("res://game/prestige.gd")
 const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
+const Vessel := preload("res://game/vessel.gd")
+const Creator := preload(
+	"res://addons/character_creator/character_creator.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
 const GOLD_DIM := Color(0.85, 0.65, 0.2, 0.9)
@@ -160,7 +163,9 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	names.add_theme_constant_override("separation", 2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	profile.add_child(names)
-	_profile_name = _label("Guest Scavenger", 34, CREAM)
+	_profile_name = _label(Vessel.display_name(meta.vessel_data)
+		if not meta.vessel_data.is_empty() else "Guest Scavenger",
+		34, CREAM)
 	_profile_name.name = "ProfileName"
 	names.add_child(_profile_name)
 	_profile_state = _label("Google Play · Not signed in", 19, MUTED)
@@ -232,7 +237,7 @@ func _build_buttons() -> void:
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	for label in ["Play Matches", "Homestead Farm", "Gem Store",
-			"Collection", "Back to Main Menu"]:
+			"Your Scavenger", "Back to Main Menu"]:
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()
@@ -252,6 +257,8 @@ func _build_buttons() -> void:
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Gem Store":
 				_toggle_gem_store()
+			elif label == "Your Scavenger":
+				_open_vessel_creator()
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
 		box.add_child(b)
@@ -478,3 +485,153 @@ func _on_gem_ad_hook(placement_id: String) -> void:
 	else:
 		_set_gem_status("Reward: %s." % str(result["reason"]))
 	_refresh_gem_store()
+
+
+## Your Scavenger (Micheal 2026-12-18): make the person.
+## The farm body is them as made; matches lend a god mantle
+## over the same face (game/vessel.gd). Creator studio over
+## the hub, every change saves, Back returns to the hub.
+var _vessel_creator: Node
+var _vessel_layer: CanvasLayer
+func _open_vessel_creator() -> void:
+	_close_vessel_creator()
+	_vessel_creator = Creator.install(self, {
+		"mode": "player", "quality": "medium",
+		"data": Vessel.vessel_of(_meta.vessel_data)})
+	_vessel_creator.confirmed.connect(
+		func(data: Dictionary, _code: String) -> void:
+			_save_vessel(data)
+			_close_vessel_creator())
+	# Studio seam: hub is 2D, so make the studio camera the
+	# eye and pull the creator panel onscreen (its center-
+	# right anchor otherwise hangs off the right edge).
+	var cam := _vessel_creator.find_child(
+		"StudioCamera", true, false) as Camera3D
+	if cam:
+		cam.current = true
+	var creator_ui := _vessel_creator.get_node_or_null("CreatorUI")
+	if creator_ui and creator_ui.get_child_count() > 0:
+		var panel := creator_ui.get_child(0) as Control
+		panel.offset_left = -460
+		panel.offset_right = -20
+		panel.offset_top = -330
+		panel.offset_bottom = 330
+		# Row labels letter-stack at panel width; pin them.
+		# Creator passes dropdown "value", ui_kit reads
+		# "selected": every dropdown would show its first
+		# option (Hair: bald on a curly head). Reselect from
+		# the actual data, row label by row label.
+		var paths := {"Hair": ["hair", "style"],
+			"Facial hair": ["hair", "facial"],
+			"Top": ["outfit", "top"],
+			"Bottom": ["outfit", "bottom"],
+			"Shoes": ["outfit", "shoes"],
+			"Hat": ["outfit", "hat"],
+			"Pattern": ["outfit", "pattern"]}
+		for node in panel.find_children("*", "HBoxContainer",
+				true, false):
+			var row := node as HBoxContainer
+			if row.get_child_count() < 2:
+				continue
+			var first := row.get_child(0) as Label
+			var dd := row.get_child(1) as OptionButton
+			if first == null or dd == null:
+				continue
+			if paths.has(first.text):
+				var sec: Array = paths[first.text]
+				var want := str(_vessel_creator.data[sec[0]][sec[1]])
+				for i in dd.item_count:
+					if dd.get_item_text(i) == want:
+						dd.selected = i
+			elif first.text == "Quality":
+				for i in dd.item_count:
+					if dd.get_item_text(i) == _vessel_creator.quality:
+						dd.selected = i
+		# Swatch rows are the widest content and stretch every
+		# row past the panel; shrink them to fit.
+		for node in panel.find_children("*", "HBoxContainer",
+				true, false):
+			var row := node as HBoxContainer
+			if row.get_child_count() >= 8:
+				row.add_theme_constant_override("separation", 4)
+				for child in row.get_children():
+					if child is Button:
+						(child as Button).custom_minimum_size = \
+							Vector2(24, 24)
+		for node in panel.find_children("*", "ScrollContainer",
+				true, false):
+			(node as ScrollContainer).horizontal_scroll_mode = \
+				ScrollContainer.SCROLL_MODE_DISABLED
+		for node in panel.find_children("*", "HSlider", true, false):
+			(node as HSlider).custom_minimum_size.x = 120.0
+		for node in panel.find_children("*", "Label", true, false):
+			var l := node as Label
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if l.custom_minimum_size.x < 84.0 \
+					and l.text.length() > 2:
+				l.custom_minimum_size.x = 84.0
+	# Hub art and buttons step aside while you make the person.
+	for child in get_children():
+		if child != _vessel_creator and child is CanvasItem:
+			(child as CanvasItem).visible = false
+	_vessel_layer = CanvasLayer.new()
+	_vessel_layer.name = "VesselCreatorUI"
+	_vessel_layer.layer = 20
+	add_child(_vessel_layer)
+	var lore_panel := PanelContainer.new()
+	lore_panel.name = "VesselLorePanel"
+	lore_panel.position = Vector2(28, 24)
+	var lst := StyleBoxFlat.new()
+	lst.bg_color = PANEL_BG
+	lst.border_color = GOLD
+	lst.set_border_width_all(3)
+	lst.set_corner_radius_all(16)
+	lst.content_margin_left = 20
+	lst.content_margin_right = 20
+	lst.content_margin_top = 16
+	lst.content_margin_bottom = 16
+	lore_panel.add_theme_stylebox_override("panel", lst)
+	_vessel_layer.add_child(lore_panel)
+	var lore := _label(Vessel.LORE_TITLE + "  " + Vessel.LORE,
+		19, CREAM)
+	lore.name = "VesselLore"
+	lore.custom_minimum_size = Vector2(500, 0)
+	lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lore_panel.add_child(lore)
+	var back := Button.new()
+	back.name = "VesselBack"
+	back.text = "Back"
+	back.position = Vector2(28, 250)
+	back.custom_minimum_size = Vector2(250, 42)
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.03, 0.12, 0.88)
+	st.border_color = GOLD
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 18
+	back.add_theme_stylebox_override("normal", st)
+	back.add_theme_font_size_override("font_size", 20)
+	back.pressed.connect(func() -> void:
+		if _vessel_creator != null:
+			_save_vessel(_vessel_creator.data)
+		_close_vessel_creator())
+	_vessel_layer.add_child(back)
+
+func _save_vessel(data: Dictionary) -> void:
+	_meta.vessel_data = Vessel.vessel_of(data)
+	_meta.save_meta()
+	if _profile_name:
+		_profile_name.text = Vessel.display_name(
+			_meta.vessel_data)
+
+func _close_vessel_creator() -> void:
+	if _vessel_creator != null and is_instance_valid(_vessel_creator):
+		_vessel_creator.queue_free()
+	_vessel_creator = null
+	if _vessel_layer != null and is_instance_valid(_vessel_layer):
+		_vessel_layer.queue_free()
+	_vessel_layer = null
+	for child in get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = true

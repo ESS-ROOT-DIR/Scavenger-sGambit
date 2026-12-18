@@ -515,6 +515,7 @@ func _ready() -> void:
 	add_child(_world)
 	_player = Player.new()
 	_player.name = "Player"
+	_player.set_vessel(_meta.vessel_data)
 	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_player)
 	_bag = Inventory.new()
@@ -2896,7 +2897,6 @@ func _auto_craft_tick() -> void:
 			set_meta("armor_step", armor_step + 1)
 			set_meta("armor_id", armor_id)
 			if _hotbar: _hotbar.set_slot(3, armor_id)
-			_refresh_armor_mesh()
 			_apply_armor_stats()
 			# Armor never steals weapon selection/attacker/held.
 			_sync_equipped_weapon()
@@ -3011,16 +3011,7 @@ func _process(delta: float) -> void:
 		_tick_rivals(delta)
 		_tick_creatures(delta)
 		_tick_orbitals(delta)
-		# Label scale only when zoom actually moves; writing it
-		# for every actor every frame was pure churn.
-		if absf(_cam_dist - float(get_meta("label_cam_dist", -1.0))) > 0.1:
-			set_meta("label_cam_dist", _cam_dist)
-			for rival in _rivals:
-				if rival._label:
-					rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
-			for creature in _creatures:
-				if creature._label:
-					creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
+		# No nametags in matches (Micheal): HP bars only.
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase(false, delta)
 	var input := Vector2(
@@ -3543,7 +3534,6 @@ func _start_run(class_id: String) -> void:
 		set_meta("armor_id", "leather_armor")
 		set_meta("armor_step", 2)
 		if _hotbar: _hotbar.set_slot(3, "leather_armor")
-		_refresh_armor_mesh()
 		_apply_armor_stats()
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
@@ -5314,7 +5304,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		var score_rival := _score_rival_row(rival)
 		score_rival["kills"] = int(score_rival["kills"]) + 1
 		_record_rival_kill(rival)
-		_show_toast("%s down. +5 shards." % rival.rival_name)
+		_show_toast("Rival down. +5 shards.")
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		rival.bag.counts.clear()
@@ -6246,7 +6236,7 @@ func _score_label(text: String, color: Color, size: int = 16,
 ## to player, player damage, total healing, rival kills, and
 ## each rival's dealt/taken/kills inside that act. Character
 ## icons and normalized names on every row: player archetype
-## name and class in the header, rival name and class per row.
+## in the header, rival person only per row, never the class.
 ## No clutter: zero acts and zero rivals never render.
 func _add_scoreboard() -> void:
 	var gold := Color(1.0, 0.82, 0.35)
@@ -6325,8 +6315,9 @@ func _add_scoreboard() -> void:
 			icon_btn.pressed.connect(_show_rival_card.bind(arch))
 			grid.add_child(icon_btn)
 			var name_btn := Button.new()
-			name_btn.text = "    %s · %s  ›" % [display_name,
-				display_title]
+			# Person only, never the mantle (Micheal): Nyx,
+			# not Nyx the Lilith. Icon carries the look.
+			name_btn.text = "    %s  ›" % display_name
 			name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_btn.flat = true
 			name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6412,7 +6403,9 @@ func _show_rival_card(archetype: String) -> void:
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title_box)
 	var name_label := Label.new()
-	name_label.text = "%s · %s" % [card["name"], card["title"]]
+	# Only Nyx. No class names on cards (Micheal): the card
+	# is about the person, the mantle was just worn that run.
+	name_label.text = str(card["name"])
 	name_label.add_theme_font_size_override("font_size", 30)
 	name_label.add_theme_color_override("font_color", gold)
 	title_box.add_child(name_label)
@@ -6748,30 +6741,9 @@ func _apply_armor_stats() -> void:
 	_player_health.armor = maxf(_abilities.armor, worn)
 	_player_health.blast_frac = CW.blast_taken_frac(_class_id, armor_id)
 
-func _refresh_armor_mesh() -> void:
-	if _player == null or not is_instance_valid(_player):
-		return
-	var old := _player.get_node_or_null("ArmorMesh")
-	if old:
-		# Immediate free: queue_free leaves the old tier mesh
-		# answering to ArmorMesh until frame end.
-		_player.remove_child(old)
-		old.free()
-	var armor_id := str(get_meta("armor_id", ""))
-	if armor_id == "":
-		return
-	var mesh := MeshInstance3D.new()
-	mesh.name = "ArmorMesh"
-	var box := BoxMesh.new()
-	box.size = Vector3(0.7, 0.8, 0.45)
-	mesh.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.85, 1.0) if "mithril" in armor_id else Color(0.45, 0.3, 0.18) if "leather" in armor_id else Color(0.72, 0.66, 0.52) if "cloth" in armor_id else Color(0.6, 0.62, 0.68)
-	mat.metallic = 0.9 if "mithril" in armor_id else 0.6 if "iron" in armor_id else 0.0
-	mat.roughness = 0.25 if "mithril" in armor_id else 0.5
-	mesh.material_override = mat
-	mesh.position = Vector3(0, 1.15, 0)
-	_player.add_child(mesh)
+## No armor skin visual (Micheal 2026-12-18): worn armor is
+## stats and slot 4 only, never a box strapped over the
+## vessel and mantle body.
 
 func _refresh_player_weapon() -> void:
 	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):

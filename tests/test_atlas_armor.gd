@@ -43,9 +43,8 @@ func _init() -> void:
 	var btn: Button = main._hotbar._buttons[3]
 	check("slot4 iron icon", btn.icon != null and "armor_iron" in btn.icon.resource_path,
 		btn.icon.resource_path if btn.icon else "none")
-	var mesh: MeshInstance3D = main._player.get_node_or_null("ArmorMesh")
-	check("armor mesh on model", mesh != null and mesh.visible)
-	var iron_color: Color = mesh.material_override.albedo_color if mesh else Color.BLACK
+	check("no armor skin visual on model",
+		main._player.get_node_or_null("ArmorMesh") == null)
 	# Reduction: flat armor value 4 (+ base recompute must not wipe).
 	main._recompute_stats(false)
 	check("iron armor value survives recompute", main._player_health.armor >= 4.0,
@@ -83,11 +82,8 @@ func _init() -> void:
 	btn = main._hotbar._buttons[3]
 	check("slot4 mithril icon", btn.icon != null and "armor_mithril" in btn.icon.resource_path,
 		btn.icon.resource_path if btn.icon else "none")
-	mesh = main._player.get_node_or_null("ArmorMesh")
-	check("mithril mesh on model", mesh != null and mesh.visible)
-	check("mithril mesh differs iron", mesh != null
-		and mesh.material_override.albedo_color != iron_color,
-		mesh.material_override.albedo_color if mesh else "none")
+	check("no mithril skin visual on model",
+		main._player.get_node_or_null("ArmorMesh") == null)
 	main._recompute_stats(false)
 	check("mithril armor value survives recompute", main._player_health.armor >= 7.0,
 		main._player_health.armor)

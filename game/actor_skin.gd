@@ -43,13 +43,21 @@ static func apply(visual: Node3D, archetype: String,
 
 static func apply_preset(visual: Node3D, preset: String,
 		tier: String = "low") -> Node3D:
+	return apply_data(visual, Creator.preset_data(preset),
+		tier, preset)
+
+## Build from creator data directly: the vessel and mantle
+## path (game/vessel.gd). Same lag bounds as presets.
+static func apply_data(visual: Node3D, data: Dictionary,
+		tier: String = "low", tag: String = "") -> Node3D:
 	var body: Node3D = Creator.build(
-		Creator.preset_data(preset), tier)
+		Creator.normalize(data), tier)
 	body.name = "Character"
 	body.position.y = -VISUAL_LIFT
 	body.scale = body.scale * ACTOR_SCALE
-	body.set_meta("actor_preset", preset)
+	body.set_meta("actor_preset", tag)
 	body.set_meta("actor_tier", tier)
+	body.set_meta("actor_data", Creator.normalize(data))
 	visual.add_child(body)
 	_bound_render_cost(body)
 	return body

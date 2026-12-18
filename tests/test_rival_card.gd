@@ -171,7 +171,7 @@ func _init() -> void:
 	main._player_dying = true
 	main._end_run(false)
 	await process_frame
-	var btn := find_button(main._panel_box, "Nyx · Lilith")
+	var btn := find_button(main._panel_box, "Nyx")
 	check("scoreboard rival row is tappable", btn != null)
 	if btn != null:
 		btn.pressed.emit()
@@ -182,7 +182,8 @@ func _init() -> void:
 			and main._panel.visible)
 		var card_text := label_text(main._rival_card_panel)
 		check("live card shows neutral friendship farm",
-			"Nyx · Lilith" in card_text and "NEUTRAL" in card_text
+			"Nyx" in card_text and "Lilith" not in card_text
+			and "NEUTRAL" in card_text
 			and "400/400" in card_text and "herbs 12" in card_text
 			and "dealt you 25" in card_text, card_text)
 		var back := find_button(main._rival_card_panel,
