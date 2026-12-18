@@ -1085,6 +1085,45 @@ func _test_brain() -> void:
 		pause_texts.has("Main Menu") and pause_texts.has("Bag")
 		and pause_texts.has("Craft") and pause_texts.has("Skills"),
 		pause_texts)
+	check("pause menu has resume settings exit",
+		pause_texts.has("Resume") and pause_texts.has("Settings")
+		and pause_texts.has("Exit to Home"), pause_texts)
+	# Pause Settings = real SettingsUI: volume sliders apply
+	# to buses, Back returns to pause (origin), world frozen.
+	main._open_from("pause", main._show_settings_panel)
+	await process_frame
+	var pause_sliders: Array = main._pause_toolkit.settings_ui.find_children(
+		"*", "HSlider", true, false)
+	pause_sliders[0].value = 0.1
+	pause_sliders[1].value = 0.9
+	main._pause_toolkit.settings_ui.find_child("Save", true, false).pressed.emit()
+	await process_frame
+	check("pause settings volume applies buses",
+		main._pause_toolkit.settings_ui.visible
+		and is_equal_approx(AudioServer.get_bus_volume_db(
+			AudioServer.get_bus_index("Music")), linear_to_db(0.9))
+		and is_equal_approx(AudioServer.get_bus_volume_db(
+			AudioServer.get_bus_index("SFX")), linear_to_db(0.1)))
+	main._pause_toolkit.settings_ui.find_child("Back", true, false).pressed.emit()
+	await process_frame
+	check("pause settings back returns pause",
+		not main._pause_toolkit.settings_ui.visible
+		and main._panel_id == "pause" and main._panel.visible)
+	main._open_from("pause", main._toggle_bag_panel)
+	await process_frame
+	var bag_back: Button = null
+	for child in main._panel_box.get_children():
+		if child is Button and child.text == "Back":
+			bag_back = child
+	var had_bag_back := bag_back != null
+	if bag_back:
+		bag_back.pressed.emit()
+	await process_frame
+	check("pause bag back returns pause",
+		had_bag_back and main._panel_id == "pause"
+		and main._panel.visible,
+		[had_bag_back, main._panel_id, main._panel.visible,
+			main._pause_toolkit.origin])
 	main._process(0.016)
 	check("menu hides hotbar only, buttons stay",
 		not main._hotbar.visible and main._touch.visible)

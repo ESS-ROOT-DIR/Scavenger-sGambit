@@ -19,6 +19,9 @@ const Player := preload("res://game/player.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const ControlsPanel := preload("res://game/controls_panel.gd")
+const SettingsRes := preload("res://addons/save/settings.gd")
+const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
+const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
 const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
@@ -297,6 +300,10 @@ var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
 var _bindings_ui: Control
+var _settings_res: Resource
+## Pause/settings contract (origin return, settings parity,
+## pause entries) lives in the toolkit addon, not here.
+var _pause_toolkit := PauseToolkit.new()
 var _aim := AimDevice.new()
 var _equipped: Resource
 var _weapon_tiers := {}
@@ -1004,7 +1011,9 @@ func _ready() -> void:
 		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
-	load("res://addons/save/settings.gd").load_and_apply()
+	_settings_res = SettingsRes.new()
+	_settings_res.load_settings()
+	_settings_res.apply()
 	_audio = AudioStreamPlayer.new()
 	_audio.bus = "Music"
 	add_child(_audio)
@@ -1030,7 +1039,31 @@ func _ready() -> void:
 	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
 	_bindings_ui.closed.connect(func() -> void:
 		InputCompliance.apply_all(_bindings, _pad)
-		_show_settings_panel())
+		_open_settings_ui())
+	# Pause Settings is the real SettingsUI via the toolkit:
+	# volume/frame parity with title/hub, Back returns origin.
+	var cd_row := CooldownSettingsRow.new()
+	cd_row.changed.connect(func(cfg): cfg.save())
+	_pause_toolkit.build_settings_ui(layer, _settings_res,
+		func() -> void: _settings_res.apply(),
+		_return_to_origin,
+		func() -> void: _bindings_ui.open(),
+		[cd_row,
+		_pause_toolkit.label_button("TextureQuality",
+			"Texture: %s" % _texture_quality, func() -> String:
+				_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
+				Textures.set_quality(_texture_quality)
+				return "Texture: %s" % _texture_quality),
+		_pause_toolkit.label_button("DevMode",
+			"Dev: %s" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF")),
+			func() -> String:
+				_toggle_dev_mode()
+				return "Dev: %s" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"))),
+		_pause_toolkit.label_button("RandomSeed", "Random seed",
+			func() -> String:
+				_rng.randomize()
+				run_seed = _rng.randi_range(0, 1073741823)
+				return "Random seed")])
 	_build_hotbar(layer)
 	_pause_btn = Button.new()
 	var pause_btn := _pause_btn
@@ -3285,7 +3318,9 @@ func _process(delta: float) -> void:
 		_reveal_act()
 	# Single player: any open menu pauses the world. The loading
 	# panel is not a menu; the transition tick owns that time.
-	var want_paused: bool = _panel != null and _panel.visible and _panel_id != "loading"
+	var want_paused: bool = (_panel != null and _panel.visible and _panel_id != "loading") \
+		or _pause_toolkit.settings_open() \
+		or (_bindings_ui != null and _bindings_ui.visible)
 	if get_tree().paused != want_paused:
 		get_tree().paused = want_paused
 		if not want_paused:
@@ -3301,7 +3336,9 @@ func _process(delta: float) -> void:
 	if _hud:
 		_hud.visible = live or _farm_mode
 	if _touch:
-		_touch.visible = (live or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
+		_touch.visible = (live or _farm_mode) \
+			and not (_bindings_ui != null and _bindings_ui.visible) \
+			and not _pause_toolkit.settings_open()
 	if _world:
 		# Visible behind the opaque loading cover during the
 		# transition (Act 2 lag hunt): hidden-until-reveal made
@@ -3314,7 +3351,9 @@ func _process(delta: float) -> void:
 	if _minimap:
 		_minimap.visible = live
 	if _pause_btn:
-		_pause_btn.visible = live
+		_pause_btn.visible = live \
+			and not _pause_toolkit.settings_open() \
+			and not (_bindings_ui != null and _bindings_ui.visible)
 	if _player:
 		_player.visible = live or _farm_mode or _player_dying
 	if _hp_bar:
@@ -3336,8 +3375,14 @@ func _process(delta: float) -> void:
 		pass # dash bar removed
 	Textures.poll_async()
 	if Input.is_action_just_pressed("pause") and _started and _revealed and not (_bindings_ui != null and _bindings_ui.visible):
-		_toggle_pause_panel()
-		want_paused = _panel != null and _panel.visible
+		if _pause_toolkit.settings_open():
+			# Esc/P in settings saves + applies and returns to
+			# the origin panel, same as Back/Close.
+			_pause_toolkit.settings_ui.close()
+		else:
+			_toggle_pause_panel()
+		want_paused = (_panel != null and _panel.visible) \
+			or _pause_toolkit.settings_open()
 	if _tick_act_transition(delta):
 		_update_camera(Vector3.ZERO)
 		return
@@ -3585,8 +3630,30 @@ func _panel_button(text: String, enabled: bool, action: Callable) -> Button:
 	_panel_box.add_child(button)
 	return button
 
+## Open a subpanel remembering where it came from, so its
+## Back/Close returns to that panel (pause/main/hub).
+func _open_from(origin: String, action: Callable) -> void:
+	_pause_toolkit.open_from(origin, action)
+
+func _return_to_origin() -> void:
+	match _pause_toolkit.take_origin():
+		"pause":
+			_show_pause_panel()
+		"main":
+			_show_main_menu()
+		"hub":
+			_show_hub()
+		_:
+			_panel.visible = false
+			_panel_id = ""
+
 func _panel_close() -> void:
-	_panel_button("Close", true, func() -> void: _panel.visible = false)
+	if _pause_toolkit.origin != "":
+		_panel_button("Back", true, _return_to_origin)
+	else:
+		_panel_button("Close", true, func() -> void:
+			_panel.visible = false
+			_panel_id = "")
 
 func _show_main_menu() -> void:
 	if _layer.get_node_or_null("TitleArt") == null:
@@ -3613,9 +3680,10 @@ func _show_main_menu() -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel_button("Continue", true, _show_hub)
 	_panel_button("New Game", true, _confirm_new_game)
-	_panel_button("Settings", true, _toggle_pause_panel)
-	_panel_button("Store", true, _toggle_use_panel)
-	_panel_button("Settings", true, _show_settings_panel)
+	_panel_button("Store", true, func() -> void:
+		_open_from("main", _toggle_use_panel))
+	_panel_button("Settings", true, func() -> void:
+		_open_from("main", _show_settings_panel))
 
 func _confirm_new_game() -> void:
 	_open_panel("New Game?\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases, farm, all of it.\nThis cannot be undone.", "confirm")
@@ -3632,8 +3700,10 @@ func _show_hub() -> void:
 	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Battle Elixirs: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
 	_panel_button("Go to Farm (walk around)", true, _enter_farm)
 	_panel_button("Play Matches", true, _show_class_select)
-	_panel_button("Store", true, _toggle_use_panel)
-	_panel_button("Settings", true, _show_settings_panel)
+	_panel_button("Store", true, func() -> void:
+		_open_from("hub", _toggle_use_panel))
+	_panel_button("Settings", true, func() -> void:
+		_open_from("hub", _show_settings_panel))
 	_panel_button("Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 func _enter_farm() -> void:
@@ -3957,7 +4027,9 @@ func _bag_lines() -> Array[String]:
 
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
+		_pause_toolkit.origin = ""
 		_panel.visible = false
+		_panel_id = ""
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
@@ -3977,7 +4049,9 @@ func _toggle_craft_panel() -> void:
 
 func _toggle_skill_panel() -> void:
 	if _panel.visible and _panel_id == "skill":
+		_pause_toolkit.origin = ""
 		_panel.visible = false
+		_panel_id = ""
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
@@ -4018,36 +4092,56 @@ func _unlock_skill(skill: Resource) -> void:
 	if _skill_tree.unlock(skill):
 		_recompute_stats(false)
 		_show_toast("Learned %s" % skill.title)
+		var origin := _pause_toolkit.origin
 		_toggle_skill_panel()
+		_pause_toolkit.origin = origin
 		_toggle_skill_panel()
 
 func _toggle_pause_panel() -> void:
 	if _panel.visible and _panel_id == "pause":
-		_panel.visible = false
+		_resume_from_pause()
 		return
-	_open_panel("Paused", "pause")
-	_panel_button("Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
-	_panel_button("Bag", true, _toggle_bag_panel)
-	_panel_button("Craft", true, _toggle_craft_panel)
-	_panel_button("Skills", true, _toggle_skill_panel)
-	_panel_button("Store", true, _toggle_use_panel)
-	_panel_button("Settings", true, _show_settings_panel)
+	_show_pause_panel()
 
+func _show_pause_panel() -> void:
+	_pause_toolkit.clear_origin()
+	_open_panel("Paused", "pause")
+	for entry in _pause_toolkit.pause_entries({
+			"resume": _resume_from_pause,
+			"bag": _toggle_bag_panel, "craft": _toggle_craft_panel,
+			"skills": _toggle_skill_panel, "store": _toggle_use_panel,
+			"settings": _show_settings_panel,
+			"main_menu": func() -> void:
+				_panel.visible = false
+				_panel_id = ""
+				get_tree().paused = false
+				get_tree().change_scene_to_file("res://game/hub.tscn"),
+			"exit": func() -> void:
+				_meta.save_meta()
+				_panel.visible = false
+				_panel_id = ""
+				get_tree().paused = false
+				get_tree().change_scene_to_file("res://game/title.tscn")}):
+		_panel_button(str(entry[0]), true, entry[1])
+
+## Resume only hides the panel: _process flips tree.paused
+## and snaps facing to the look direction on that tick.
+func _resume_from_pause() -> void:
+	_pause_toolkit.clear_origin()
+	_panel.visible = false
+	_panel_id = ""
+
+## Settings from pause/main/hub: the real SettingsUI (volume
+## parity with title/hub). Origin was set by _open_from;
+## Back/Close returns there via _return_to_origin.
 func _show_settings_panel() -> void:
-	_open_panel("Settings", "settings")
-	_panel_button("Texture: %s" % _texture_quality, true, func() -> void:
-		_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
-		Textures.set_quality(_texture_quality)
-		_show_settings_panel())
-	_panel_button("Dev: %s" % "ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"), true, func() -> void:
-		_toggle_dev_mode()
-		_show_settings_panel())
-	_panel_button("Random seed", true, func() -> void:
-		_rng.randomize()
-		run_seed = _rng.randi_range(0, 1073741823)
-		_show_settings_panel())
-	_panel_button("Controls / Key Bindings", true, func() -> void: _bindings_ui.open())
-	_panel_button("Back", true, _toggle_pause_panel)
+	if _pause_toolkit.origin == "" and _panel_id in ["pause", "main", "hub"]:
+		_pause_toolkit.origin = _panel_id
+	_panel.visible = false
+	_open_settings_ui()
+
+func _open_settings_ui() -> void:
+	_pause_toolkit.open_settings(_settings_res)
 
 func _build_homestead() -> void:
 	if get_node_or_null("Homestead"):
@@ -4283,7 +4377,9 @@ func _show_farm() -> void:
 
 func _toggle_bag_panel() -> void:
 	if _panel.visible and _panel_id == "bag":
+		_pause_toolkit.origin = ""
 		_panel.visible = false
+		_panel_id = ""
 		return
 	_open_panel("Bag", "bag")
 	var bag_relics := _owned_relic_lines()
@@ -4300,10 +4396,13 @@ func _toggle_bag_panel() -> void:
 		_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), true, _use_bandage)
 	if _bag.count("cooked_meat") > 0:
 		_panel_button("Eat cooked meat: 50%% heal over 12s (x%d)" % _bag.count("cooked_meat"), true, _use_cooked_meat)
+	_panel_close()
 
 func _toggle_use_panel() -> void:
 	if _panel.visible and _panel_id == "use":
+		_pause_toolkit.origin = ""
 		_panel.visible = false
+		_panel_id = ""
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
@@ -4582,7 +4681,9 @@ func _buy_unlock(id: String) -> void:
 		reveal.finished.connect(reveal.queue_free)
 		_show_toast("Unlocked %s" % Meta.UNLOCKS[id]["title"])
 		_recompute_stats(false)
+	var origin := _pause_toolkit.origin
 	_toggle_use_panel()
+	_pause_toolkit.origin = origin
 	_toggle_use_panel()
 
 func _consumable_ready() -> bool:
