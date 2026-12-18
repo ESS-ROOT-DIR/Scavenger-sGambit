@@ -3432,6 +3432,11 @@ func _on_rival_died(rival: Node3D) -> void:
 	if act >= 4 and rival == _rivals[0]:
 		set_meta("nemesis_reward", NemesisAct5.resolve_kill({"season_week": _meta.season_week}))
 		_show_toast("Nemesis down")
+		var nemesis_premium: Array = get_meta("nemesis_reward", {}).get("reward_choices", [])
+		if not nemesis_premium.is_empty():
+			_open_panel("Nemesis Reward", "nemesis_premium")
+			for choice in nemesis_premium:
+				_panel_button(str(choice), true, func() -> void: set_meta("nemesis_premium", choice); _show_toast(str(choice)))
 		var nemesis_repeat: Dictionary = get_meta("nemesis_reward", {}).get("repeat_reward", {})
 		if not nemesis_repeat.is_empty():
 			_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
@@ -3668,7 +3673,7 @@ func _resource_candidates(body: Node3D, type_id: String) -> Array:
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
-		if _started and not _run_over:
+		if _started and not _run_over and not body.get_meta("nemesis_ally", false):
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive:
