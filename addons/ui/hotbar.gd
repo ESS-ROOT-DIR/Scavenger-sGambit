@@ -113,19 +113,21 @@ func _update_gcd_sweep() -> void:
 func start_gcd() -> void:
 	_heal_ready_at = Time.get_ticks_msec() + 1000
 
-## Auto-assign: healing consumables to the touch bar, weapons
-## to the main bar from slot 1 in carry order, so the dagger
-## lands in slot 1 when crafted. Only empty slots fill; a
-## manual placement is never fought.
+## Consumable spot law (Micheal, 2026-12-18): bandages
+## ALWAYS first consumable spot, cooked meat ALWAYS second.
+## The spots are reserved, not first-empty: acquisition
+## order, manual swaps, and bag placement can never move
+## them, and they stay painted at zero so the thumb always
+## knows where healing lives. Third spot stays free.
+const CONSUMABLE_SPOTS := ["bandage", "cooked_meat"]
 func _auto_assign() -> void:
 	if _bag == null:
 		return
-	for id in ["bandage", "cooked_meat"]:
-		if _bag.count(id) > 0 and not _touch_slots.has(id) and not _slots.has(id):
-			for i in range(TOUCH_COUNT):
-				if _touch_slots[i] == "":
-					_touch_slots[i] = id
-					break
+	for i in range(CONSUMABLE_SPOTS.size()):
+		_touch_slots[i] = CONSUMABLE_SPOTS[i]
+		for j in range(SLOT_COUNT):
+			if _slots[j] == CONSUMABLE_SPOTS[i]:
+				_slots[j] = ""
 	if _hero != null:
 		var abilities: Resource = _hero.get("abilities")
 		if abilities != null:
@@ -182,6 +184,12 @@ func select_item(item_id: String) -> void:
 func _on_touch_pressed(index: int) -> void:
 	if _touch_drag_moved:
 		return
+	if index < CONSUMABLE_SPOTS.size():
+		_selected = ""
+		_touch_selected = -1
+		if _touch_slots[index] != "":
+			_use_id(_touch_slots[index], 100 + index)
+		return
 	if _selected != "":
 		_touch_slots[index] = _selected
 		_selected = ""
@@ -214,6 +222,8 @@ func _on_touch_gui(index: int, event: InputEvent) -> void:
 			if _touch_drag_moved and _touch_drag_from == index:
 				var mouse := get_global_mouse_position()
 				for i in range(_touch_buttons.size()):
+					if index < CONSUMABLE_SPOTS.size() or i < CONSUMABLE_SPOTS.size():
+						continue
 					if i != index and _touch_buttons[i].get_global_rect().has_point(mouse):
 						var held: String = _touch_slots[index]
 						_touch_slots[index] = _touch_slots[i]
@@ -264,8 +274,9 @@ func _use_id(item_id: String, index: int) -> bool:
 	if _bag == null:
 		return false
 	if _bag.count(item_id) <= 0:
-		# The bag ran out: clear whichever slot held it.
-		if index >= 100:
+		# The bag ran out: clear whichever slot held it, except
+		# the reserved consumable spots, which never move.
+		if index >= 100 and index - 100 >= CONSUMABLE_SPOTS.size():
 			_touch_slots[index - 100] = ""
 		elif index >= 0 and index < SLOT_COUNT:
 			_slots[index] = ""
@@ -320,6 +331,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	# Find which slot this drop landed on, by the mouse position.
 	var mouse := get_global_mouse_position()
 	for i in range(_touch_buttons.size()):
+		if i < CONSUMABLE_SPOTS.size():
+			continue
 		if _touch_buttons[i].get_global_rect().has_point(mouse):
 			_touch_slots[i] = item_id
 			_refresh()
@@ -374,6 +387,13 @@ func _refresh_touch() -> void:
 	for i in range(TOUCH_COUNT):
 		var button: Button = _touch_buttons[i]
 		var item_id: String = _touch_slots[i]
+		if i < CONSUMABLE_SPOTS.size() and _bag != null:
+			var fixed_item: Resource = _bag.items.get(item_id)
+			var fixed_color: Color = fixed_item.get("color") if fixed_item and fixed_item.get("color") else Color(0.8, 0.8, 0.8)
+			_paint(button, item_id, fixed_color, _bag.count(item_id))
+			button.modulate = Color(1, 1, 1, 1) if _bag.count(item_id) > 0 else Color(0.45, 0.45, 0.45, 0.7)
+			continue
+		button.modulate = Color(1, 1, 1, 1)
 		if item_id == "" or _bag == null or _bag.count(item_id) <= 0:
 			if item_id != "" and _bag != null and _bag.count(item_id) <= 0:
 				_touch_slots[i] = ""

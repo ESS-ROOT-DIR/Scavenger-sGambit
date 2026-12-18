@@ -55,7 +55,7 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 18)
 	center.add_child(_root)
-	_show_classes(_meta.run_endless) if _meta.death_return else _show_menu()
+	_show_classes(_meta.run_endless and _meta.endless_unlocked()) if _meta.death_return else _show_menu()
 
 
 func _add_lock(btn: Button) -> void:
@@ -99,6 +99,12 @@ func _show_menu() -> void:
 	row.add_child(acts)
 	var endless := _btn("Endless")
 	endless.custom_minimum_size = Vector2(320, 56)
+	# Endless lock (Micheal): locked before launch, unlocks
+	# at first prestige. Lock icon on the button itself.
+	endless.tooltip_text = _meta.endless_lock_text()
+	if not _meta.endless_unlocked():
+		endless.disabled = true
+		_add_lock(endless)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
 	var shop := _btn("Shard Shop (%d)" % _meta.shards)

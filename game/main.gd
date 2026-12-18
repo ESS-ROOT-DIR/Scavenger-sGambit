@@ -32,6 +32,7 @@ const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
 const RivalState := preload("res://game/rival_state.gd")
+const EndlessGifts := preload("res://game/endless_gifts.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
@@ -248,6 +249,13 @@ var _act_cleared := false
 var _champion_dead := false
 var _structure_anchors: Array = []
 var _orbitals: Array = []
+## Orbiting Blade Storm (Micheal, 2026-12-18): three blades,
+## one shared orbit speed, one radius, even 120 degree spacing.
+const BLADE_COUNT := 3
+const BLADE_ORBIT_SPEED := 3.2
+const BLADE_ORBIT_RADIUS := 2.0
+const BLADE_ORBIT_HEIGHT := 1.2
+var _blade_meshes: Dictionary = {}
 var _storm_timer := 0.0
 var _rerolled := false
 var _pending_hits: Array = []
@@ -401,8 +409,15 @@ func _break_player_stealth() -> void:
 		_recompute_stats(false)
 ## Rival Lilith: fully hidden from the player (body, HP bar,
 ## weapon, blob shadow via visible, minimap, aim candidates).
+## Timed veil (root hunt 2026-12-18): the old rival veil had
+## NO duration and broke only on landed damage, so an enemy
+## Phantom hunted invisible forever, re-stealthing every 30 s.
+## Now 8 seconds max, then she is visible again; damage
+## dealt or taken still breaks it early.
+const RIVAL_STEALTH_SECONDS := 8.0
 func _set_rival_stealth(rival: Node3D, on: bool) -> void:
 	rival.set_meta("stealthed", on)
+	rival.set_meta("stealth_left", RIVAL_STEALTH_SECONDS if on else 0.0)
 	rival.visible = not on
 	if on:
 		_clear_aggro_on(rival)
@@ -505,7 +520,8 @@ func _ready() -> void:
 	_load_catalogs()
 	_meta = Meta.new()
 	_meta.load_meta()
-	_endless = _meta.run_endless
+	# Endless lock holds at launch too, whatever the save says.
+	_endless = _meta.run_endless and _meta.endless_unlocked()
 	if _meta.world_seed > 0:
 		run_seed = _meta.world_seed
 	_class_id = _meta.last_class
@@ -2740,6 +2756,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		objective = "Run over"
 	elif act == 3:
 		objective = "Defeat the Apex Champion (%ds to portal), then take it" % int(maxf(RunConfig.act_length(act) - elapsed, 0.0))
+	elif _portal_open and _portal_blocked():
+		objective = "Portal open. Enemy holds the center: clear it."
 	elif _portal_open:
 		objective = "Portal open at the shrine. Go."
 	else:
@@ -2902,7 +2920,9 @@ func _auto_craft_tick() -> void:
 			# Armor never steals weapon selection/attacker/held.
 			_sync_equipped_weapon()
 			return
-	priority.append_array(["cooked_meat", "bandage"])
+	# Consumable order law: bandage stock restocked first,
+	# cooked meat second, same as auto-heal checks.
+	priority.append_array(["bandage", "cooked_meat"])
 	for pid in priority:
 		# Healing stock caps: auto-heal spends them, auto-craft
 		# restocks to a sensible pile, never eats every grass.
@@ -3362,7 +3382,7 @@ func _show_class_select() -> void:
 				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
-	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else "▶ Acts: four acts, Apex finale", true, func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else ("▶ Acts: four acts, Apex finale" if _meta.endless_unlocked() else "🔒 Endless: unlocks at first prestige"), _endless or _meta.endless_unlocked(), func() -> void: _endless = not _endless; _show_class_select())
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
@@ -5318,11 +5338,22 @@ func _on_rival_died(rival: Node3D) -> void:
 		score_rival["kills"] = int(score_rival["kills"]) + 1
 		_record_rival_kill(rival)
 		_show_toast("Rival down. +5 shards.")
+		_roll_endless_gift(true)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		_spawn_roost_bats(rival.global_position)
+
+## Endless heart gifts: rare drops, Endless only, saved to
+## mail rivals for hearts at the farm mailbox.
+func _roll_endless_gift(rival_kill: bool) -> void:
+	var gift_id := EndlessGifts.roll_drop(_endless, rival_kill, _rng)
+	if gift_id == "":
+		return
+	_meta.gift_stock[gift_id] = int(_meta.gift_stock.get(gift_id, 0)) + 1
+	_meta.save_meta()
+	_show_toast("Rare gift: %s. Mail it at the farm." % EndlessGifts.title_of(gift_id))
 
 func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("summoned", false)):
@@ -5358,6 +5389,7 @@ func _on_creature_died(creature: Node3D) -> void:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
+		_roll_endless_gift(false)
 		if creature.kind != "bat":
 			_spawn_roost_bats(creature.global_position)
 
@@ -5564,7 +5596,11 @@ func _resource_candidates(body: Node3D, type_id: String) -> Array:
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
-		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed():
+		# Disposition gates hunting: neutral and friendly
+		# rivals never hunt the player. Enemy and nemesis do.
+		var disp := str(_rival_entry(body.rival_name).get(
+			"disposition", "enemy"))
+		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and disp in ["enemy", "nemesis", "aggressive"]:
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive and not _body_stealthed(rival):
@@ -5664,6 +5700,7 @@ func _tick_rivals(delta: float) -> void:
 			if left <= 0.0:
 				var at := _spawns[_rivals.find(rival) + 1]
 				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
+				_set_rival_stealth(rival, false)
 				_enable_body(rival)
 			continue
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
@@ -5712,6 +5749,11 @@ func _tick_rivals(delta: float) -> void:
 		elif arch == "shield":
 			rival.speed_scale = 0.90
 			rival.brain.kite_scale = 0.8
+		if bool(rival.get_meta("stealthed", false)):
+			var stealth_left := float(rival.get_meta("stealth_left", 0.0)) - delta
+			rival.set_meta("stealth_left", stealth_left)
+			if stealth_left <= 0.0:
+				_set_rival_stealth(rival, false)
 		# Rival kit abilities, player-matching cooldowns.
 		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
 		rival.set_meta("kit_cd", kit_cd)
@@ -5731,7 +5773,12 @@ func _tick_rivals(delta: float) -> void:
 				rival.velocity.y = 9.0
 			elif arch == "phantom" and dist_p < 12.0:
 				rival.set_meta("kit_cd", 30.0)
-				_set_rival_stealth(rival, true)
+				# Only an enemy Phantom vanishes to hunt.
+				# Neutral/friendly Lilith stays visible.
+				var pdisp := str(_rival_entry(rival.rival_name).get(
+					"disposition", "enemy"))
+				if pdisp in ["enemy", "nemesis", "aggressive"]:
+					_set_rival_stealth(rival, true)
 			elif arch == "monk" and dist_p < 3.0:
 				# Roundhouse: player monk dash landing, rival cadence.
 				rival.set_meta("kit_cd", 6.0)
@@ -5874,6 +5921,75 @@ func _collect_xp(amount: int) -> void:
 	if _sound:
 		_sound.play("pickup")
 
+## Spectral blade skin: tapered violet steel, white-hot edge,
+## gold guard, dark grip, glowing core gem. Shared meshes and
+## materials across all three blades, shadows off, cull 44m.
+func _make_spectral_blade() -> Node3D:
+	if _blade_meshes.is_empty():
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color(0.62, 0.55, 0.95)
+		steel.metallic = 0.85
+		steel.roughness = 0.22
+		steel.emission_enabled = true
+		steel.emission = Color(0.38, 0.22, 0.85)
+		steel.emission_energy_multiplier = 0.7
+		var edge := StandardMaterial3D.new()
+		edge.albedo_color = Color(0.95, 0.92, 1.0)
+		edge.emission_enabled = true
+		edge.emission = Color(0.85, 0.75, 1.0)
+		edge.emission_energy_multiplier = 2.2
+		edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color(0.92, 0.68, 0.22)
+		gold.metallic = 0.9
+		gold.roughness = 0.3
+		var grip := StandardMaterial3D.new()
+		grip.albedo_color = Color(0.16, 0.10, 0.24)
+		grip.roughness = 0.8
+		var body := BoxMesh.new()
+		body.size = Vector3(0.05, 0.78, 0.20)
+		var tip := CylinderMesh.new()
+		tip.top_radius = 0.0
+		tip.bottom_radius = 0.11
+		tip.height = 0.30
+		tip.radial_segments = 4
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = Vector3(0.02, 0.86, 0.035)
+		var guard := BoxMesh.new()
+		guard.size = Vector3(0.10, 0.07, 0.34)
+		var grip_mesh := CylinderMesh.new()
+		grip_mesh.top_radius = 0.035
+		grip_mesh.bottom_radius = 0.04
+		grip_mesh.height = 0.24
+		var gem := SphereMesh.new()
+		gem.radius = 0.055
+		gem.height = 0.11
+		_blade_meshes = {"body": body, "tip": tip, "edge": edge_mesh,
+			"guard": guard, "grip": grip_mesh, "gem": gem,
+			"steel": steel, "edge_mat": edge, "gold": gold,
+			"grip_mat": grip}
+	var root := Node3D.new()
+	root.name = "SpectralBlade"
+	var parts := [
+		["body", "steel", Vector3(0, 0.12, 0), Vector3.ZERO],
+		["tip", "steel", Vector3(0, 0.66, 0), Vector3(0, PI / 4.0, 0)],
+		["edge", "edge_mat", Vector3(0, 0.16, 0.115), Vector3.ZERO],
+		["guard", "gold", Vector3(0, -0.30, 0), Vector3.ZERO],
+		["grip", "grip_mat", Vector3(0, -0.45, 0), Vector3.ZERO],
+		["gem", "edge_mat", Vector3(0, -0.60, 0), Vector3.ZERO],
+	]
+	for part in parts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _blade_meshes[part[0]]
+		mi.material_override = _blade_meshes[part[1]]
+		mi.position = part[2]
+		mi.rotation = part[3]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 44.0
+		root.add_child(mi)
+	return root
+
+
 func _tick_orbitals(delta: float) -> void:
 	_tick_gem_drops(delta)
 	var collected_xp := 0
@@ -5968,20 +6084,19 @@ func _tick_orbitals(delta: float) -> void:
 		_leap_was_active = false
 	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
 	while _orbitals.size() < want:
-		var orb := MeshInstance3D.new()
 		if _orbitals.is_empty() and _meta.has_unlock("companion"):
+			var orb := MeshInstance3D.new()
 			var sphere := SphereMesh.new()
 			sphere.radius = 0.2
 			sphere.height = 0.4
 			orb.mesh = sphere
 			orb.material_override = Textures.material("metal", Color(0.6, 0.85, 1.0), 0.4)
+			add_child(orb)
+			_orbitals.append(orb)
 		else:
-			var blade := BoxMesh.new()
-			blade.size = Vector3(0.08, 0.9, 0.22)
-			orb.mesh = blade
-			orb.material_override = Textures.material("metal", Color(0.85, 0.8, 1.0), 0.3)
-		add_child(orb)
-		_orbitals.append(orb)
+			var blade := _make_spectral_blade()
+			add_child(blade)
+			_orbitals.append(blade)
 	while _orbitals.size() > want:
 		_orbitals.pop_back().queue_free()
 	if _class_id == "climber" and _skill_tree.is_unlocked("fan_of_knives") and _started and not _run_over:
@@ -6033,10 +6148,14 @@ func _tick_orbitals(delta: float) -> void:
 				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15 + _orb_recoil * 0.2, 0)
 			_orbitals[i].scale = Vector3.ONE * (1.0 + _orb_recoil * 0.5)
 		else:
-			# Spectral blades circle the player, spinning.
-			var angle := t * 3.2 + TAU * float(i) / maxf(float(_orbitals.size()), 1.0)
+			# Three spectral blades, one speed: blade index
+			# excludes the companion familiar so spacing stays
+			# an even 120 degrees and every blade moves alike.
+			var blade_i := i - (1 if _meta.has_unlock("companion") else 0)
+			var blade_n := maxi(_orbitals.size() - (1 if _meta.has_unlock("companion") else 0), 1)
+			var angle := t * BLADE_ORBIT_SPEED + TAU * float(blade_i) / float(blade_n)
 			_orbitals[i].global_position = _player.global_position \
-				+ Vector3(cos(angle) * 2.0, 1.2, sin(angle) * 2.0)
+				+ Vector3(cos(angle) * BLADE_ORBIT_RADIUS, BLADE_ORBIT_HEIGHT, sin(angle) * BLADE_ORBIT_RADIUS)
 			_orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
@@ -6128,7 +6247,37 @@ func _tick_run_loop(_delta: float) -> void:
 		_shrine_rune_mat.albedo_color.a = 0.85 if _portal_open else 0.35
 	if _portal_open and not _act_cleared and Vector2(
 			_player.global_position.x, _player.global_position.z).length() < 3.2:
-		_complete_act()
+		# Relic center block (Micheal, 2026-12-18): an enemy
+		# rival holding the center blocks the relic and the
+		# end of the match. Neutral and friend never block.
+		# Clear the center, then the portal takes you.
+		var blockers := _center_blockers()
+		if blockers.is_empty():
+			_complete_act()
+		elif Time.get_ticks_msec() - int(get_meta("center_block_toast_at", 0)) > 3000:
+			set_meta("center_block_toast_at", Time.get_ticks_msec())
+			_show_toast("Center held by %s. Clear it to claim the relic." % ", ".join(blockers))
+
+## Center zone: the shrine ring rivals converge on. An alive
+## enemy or nemesis rival inside it blocks the portal relic;
+## neutral and friendly rivals never block, dead never block.
+const CENTER_BLOCK_RADIUS := 7.0
+func _center_blockers() -> Array:
+	var out: Array = []
+	for rival in _rivals:
+		if not is_instance_valid(rival) or not rival.alive:
+			continue
+		if Vector2(rival.global_position.x,
+				rival.global_position.z).length() > CENTER_BLOCK_RADIUS:
+			continue
+		var disp := str(_rival_entry(rival.rival_name).get(
+			"disposition", "enemy"))
+		if disp in ["enemy", "nemesis", "aggressive"]:
+			out.append(rival.rival_name)
+	return out
+
+func _portal_blocked() -> bool:
+	return not _center_blockers().is_empty()
 
 func _complete_act() -> void:
 	if _act_cleared:
@@ -6367,7 +6516,8 @@ func _show_rival_card(archetype: String) -> void:
 		return
 	var state_entry := _rival_entry(str(roster_entry["name"]))
 	var card := RivalCard.build(roster_entry, state_entry,
-		RivalCard.run_totals(_scoreboard, archetype))
+		RivalCard.run_totals(_scoreboard, archetype),
+		str(_meta.weekly_friend.get("name", "")) if str(_meta.weekly_friend.get("week", "")) == _meta.season_week else "")
 	var gold := Color(1.0, 0.82, 0.35)
 	var cream := Color(0.96, 0.92, 0.82)
 	var disp_colors := {"friendly": Color(0.55, 1.0, 0.65),

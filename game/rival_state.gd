@@ -17,6 +17,13 @@ const KINDS := [FRIENDLY, NEUTRAL, NEVER, NEMESIS]
 const SPLIT := {"friendly": 1, "neutral": 2, "enemy": 6, "nemesis": 1}
 const BASE_CAP := {"friendly": 1000, "neutral": 600, "enemy": 100, "nemesis": 0}
 const BETRAYAL_DROP := 200
+## Neutral threshold (Micheal, 2026-12-18): an enemy rival
+## who reaches 1 heart (100 friendship, their old ceiling)
+## becomes neutral. Ceiling rises to 6 hearts, they stop
+## hunting the player and stop blocking the relic center.
+## The nemesis is taken care of separately: never flips,
+## never accepts gifts, always enemy at the center.
+const NEUTRAL_THRESHOLD := 100
 const CAP_FLOOR := 100
 const SALT := 48611
 const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
@@ -62,11 +69,23 @@ static func cap_of(e: Dictionary) -> int:
 static func add_friendship(e: Dictionary, amount: int) -> int:
 	if amount <= 0:
 		return 0
+	if str(e["disposition"]) == NEMESIS:
+		return 0
 	var before := int(e["friendship"])
 	e["friendship"] = mini(before + amount, cap_of(e))
+	if str(e["disposition"]) == NEVER \
+			and int(e["friendship"]) >= NEUTRAL_THRESHOLD:
+		e["disposition"] = NEUTRAL
 	return int(e["friendship"]) - before
+## Betrayal drops one disposition step: friendly to neutral,
+## neutral to enemy. Enemy and nemesis have nowhere to fall.
 static func betray(e: Dictionary) -> void:
 	e["betrayals"] = int(e["betrayals"]) + 1
+	match str(e["disposition"]):
+		FRIENDLY:
+			e["disposition"] = NEUTRAL
+		NEUTRAL:
+			e["disposition"] = NEVER
 	e["friendship"] = mini(int(e["friendship"]), cap_of(e))
 static func hearts_of(e: Dictionary) -> int:
 	return mini(10, int(e["friendship"]) / 100)

@@ -93,6 +93,8 @@ const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const ToolPoses := preload("res://game/tool_poses.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
+const EndlessGifts := preload("res://game/endless_gifts.gd")
+const RivalState := preload("res://game/rival_state.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
@@ -2027,16 +2029,8 @@ func _on_button(kind: String) -> void:
 		return
 	var i := _nearest_plot()
 	if player.position.distance_to(mailbox_pos) < 2.5:
-		var m := Mailbox.read_next(meta.mail)
-		var fc_rows := FarmForecast.rows(meta.world_seed, farm_day, 7)
-		var fc_text := "7-day forecast:"
-		for row in fc_rows:
-			fc_text += "\n%s %s%s" % [str(row.get("month_name", "")), str(row.get("weather", "")), " (rare fish at night)" if bool(row.get("rare_fish", false)) else ""]
-		if m.is_empty():
-			_say("Mailbox empty. %s, %s.\n%s" % [phase, weather, fc_text])
-		else:
-			_say("%s mail from %s: %s (%d unread)\n%s" % [str(m.kind), str(m.sender),
-				str(m.body), Mailbox.unread_count(meta.mail), fc_text])
+		_show_mail_panel()
+		return
 	elif PondContext.context_at(player.position, layout) != "away":
 		# Position is the interface (Micheal): in the water fills
 		# the can, dock is the only fishing spot, shore hints.
@@ -2716,6 +2710,142 @@ func _show_bag(mode: String = "bag") -> void:
 		_style_farm_shop(vbox)
 	ui.add_child(bag_panel)
 
+## Mailbox panel (Micheal, 2026-12-18): read mail, mail
+## Endless heart gifts to rivals, pick the weekly friend.
+## Gifts only drop in Endless; saving them for the weekly
+## friend and maxing their hearts pays their legendary gift.
+var _mail_gift_selected := ""
+func _show_mail_panel() -> void:
+	if bag_panel and bag_panel.visible and bag_panel_mode == "mail":
+		bag_panel.visible = false
+		return
+	if touch:
+		touch.release_all()
+	bag_panel_mode = "mail"
+	if bag_panel:
+		bag_panel.queue_free()
+	bag_panel = PanelContainer.new()
+	bag_panel.position = Vector2(290, 40)
+	bag_panel.size = Vector2(700, 640)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	scroll.get_v_scroll_bar().custom_minimum_size.x = 44
+	bag_panel.add_child(scroll)
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 10)
+	scroll.add_child(vbox)
+	var title := Label.new()
+	title.text = "Mailbox"
+	title.add_theme_font_size_override("font_size", 26)
+	vbox.add_child(title)
+	var read_b := Button.new()
+	read_b.text = "Read mail (%d unread)" % Mailbox.unread_count(meta.mail)
+	read_b.pressed.connect(func() -> void:
+		var m := Mailbox.read_next(meta.mail)
+		meta.save_meta()
+		if m.is_empty():
+			_say("Mailbox empty.")
+		else:
+			_say("%s mail from %s: %s (%d unread)" % [str(m.kind),
+				str(m.sender), str(m.body),
+				Mailbox.unread_count(meta.mail)])
+		_show_mail_panel_refresh())
+	vbox.add_child(read_b)
+	var gift_head := Label.new()
+	var total := EndlessGifts.stock_total(meta.gift_stock)
+	gift_head.text = "Heart gifts (Endless drops): %d saved" % total
+	gift_head.add_theme_font_size_override("font_size", 22)
+	vbox.add_child(gift_head)
+	if total <= 0:
+		var none := Label.new()
+		none.text = "None yet. Rare drops in Endless only. Save them, balance your scales."
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(none)
+	for gift_id in EndlessGifts.ORDER:
+		var have := int(meta.gift_stock.get(gift_id, 0))
+		if have <= 0:
+			continue
+		var gb := Button.new()
+		gb.text = "%s x%d  (+%d hearts)%s" % [
+			EndlessGifts.title_of(gift_id), have,
+			EndlessGifts.points_of(gift_id) / 100,
+			"  SELECTED" if gift_id == _mail_gift_selected else ""]
+		var picked: String = gift_id
+		gb.pressed.connect(func() -> void:
+			_mail_gift_selected = picked
+			_show_mail_panel_refresh())
+		vbox.add_child(gb)
+	var friend_head := Label.new()
+	var chosen := str(meta.weekly_friend.get("name", ""))
+	var same_week: bool = str(meta.weekly_friend.get("week", "")) == meta.season_week
+	friend_head.text = "Weekly friend: %s" % (chosen if same_week and chosen != "" else "pick one")
+	friend_head.add_theme_font_size_override("font_size", 22)
+	vbox.add_child(friend_head)
+	var hint := Label.new()
+	hint.text = "Mail the selected gift, or pick this week's friend. Max their hearts this week for their legendary gift."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 590
+	vbox.add_child(hint)
+	meta.ensure_rivals()
+	for name in RivalState.NAMES:
+		var entry: Dictionary = meta.rival_state.get(name, {})
+		if entry.is_empty():
+			continue
+		var hearts := EndlessGifts.hearts_of(entry)
+		var max_h := EndlessGifts.max_hearts_of(entry)
+		var rb := Button.new()
+		var tag := ""
+		if same_week and name == chosen:
+			tag = "  WEEKLY FRIEND"
+		rb.text = "%s  %s %d/%d%s" % [name,
+			"♥".repeat(hearts) + "♡".repeat(maxi(0, max_h - hearts)),
+			hearts, max_h, tag]
+		var rival_name: String = name
+		rb.pressed.connect(func() -> void:
+			_mail_panel_rival(rival_name))
+		vbox.add_child(rb)
+	var close_b := Button.new()
+	close_b.text = "Close"
+	close_b.pressed.connect(func() -> void:
+		bag_panel.visible = false)
+	vbox.add_child(close_b)
+	_style_farm_shop(vbox)
+	ui.add_child(bag_panel)
+
+func _show_mail_panel_refresh() -> void:
+	if bag_panel:
+		bag_panel.visible = false
+	_show_mail_panel()
+
+func _mail_panel_rival(name: String) -> void:
+	if _mail_gift_selected != "" \
+			and int(meta.gift_stock.get(_mail_gift_selected, 0)) > 0:
+		var outcome := meta.mail_gift(name, _mail_gift_selected, farm_day)
+		if bool(outcome.get("ok", false)):
+			var msg := "Mailed %s to %s. Hearts %d/%d." % [
+				EndlessGifts.title_of(_mail_gift_selected), name,
+				int(outcome["hearts"]), int(outcome["max_hearts"])]
+			if bool(outcome.get("became_neutral", false)):
+				msg += " %s is neutral now." % name
+			if str(outcome.get("legendary", "")) != "":
+				msg += " LEGENDARY GIFT: %s!" % EndlessGifts.legendary_title(str(outcome["legendary"]))
+			_say(msg)
+		else:
+			_say("Cannot mail %s: %s. Gift kept." % [name,
+				str(outcome.get("reason", "")).replace("_", " ")])
+		_show_mail_panel_refresh()
+		return
+	var outcome := meta.choose_weekly_friend(name)
+	if bool(outcome.get("ok", false)):
+		_say("%s is this week's friend. Max their hearts for their legendary gift." % name)
+	else:
+		_say("Cannot pick %s: %s." % [name,
+			str(outcome.get("reason", "")).replace("_", " ")])
+	_show_mail_panel_refresh()
+
+
 ## Farm shop love (Micheal): same purple/gold language as the
 ## Rewards panel he called sexy. Dark panel, gold border and
 ## title, purple buttons with gold hover, cream text.
@@ -2970,7 +3100,7 @@ func _action_label() -> String:
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		return "BOOT"
 	if player.position.distance_to(mailbox_pos) < 2.5:
-		return "READ"
+		return "MAIL"
 	var ctx := PondContext.context_at(player.position, layout)
 	if ctx == "dock":
 		return "CAST"

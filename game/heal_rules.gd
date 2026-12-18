@@ -19,28 +19,37 @@ static func meat_tick(max_health: float, delta: float,
 		heal_mult: float = 1.0) -> float:
 	return meat_total(max_health, heal_mult) / MEAT_SECONDS * delta
 
-## Auto-healing (Micheal): sensible priority, no waste.
-## Nothing above 85% HP. Cooked meat (big HoT) for deep
-## hurt, bandage (instant) for moderate hurt. A lone big
-## item waits rather than overhealing a scratch. While a
-## meat HoT ticks, only an emergency bandage at <=35%.
+## Auto-healing order law (Micheal, 2026-12-18): bandages
+## ALWAYS checked first, cooked meat ALWAYS checked second.
+## The old deep-hurt-meat-first order caused the not-healing
+## loop: meat HoT started, then bandages were blocked above
+## 35% while the HoT could not keep up, so the player sat
+## hurt with a pocket full of bandages. Bandage instant
+## first kills the loop; meat is the second check, used
+## when no bandage can answer. A ticking HoT blocks only
+## re-eating meat, never the bandage check. Nothing above
+## 85% HP; a lone meat still waits rather than overhealing
+## a scratch.
+const AUTO_HEAL_ORDER := ["bandage", "cooked_meat"]
 static func auto_heal_choice(frac: float, bandages: int,
 		meats: int, hot_active: bool,
 		bandage_pct: float = BANDAGE_PCT,
 		meat_pct: float = MEAT_PCT) -> String:
 	if frac > 0.85 or frac <= 0.0:
 		return ""
-	if hot_active:
-		return "bandage" if frac <= 0.35 and bandages > 0 else ""
 	var missing := 1.0 - frac
-	if meats > 0 and frac <= 0.65 and missing >= meat_pct * 0.7:
-		return "cooked_meat"
+	# First check, always: bandage.
 	if bandages > 0 and missing >= bandage_pct * 0.6:
 		return "bandage"
-	if frac <= 0.5 and meats > 0:
-		return "cooked_meat"
 	if frac <= 0.5 and bandages > 0:
 		return "bandage"
+	# Second check, always: cooked meat.
+	if hot_active:
+		return ""
+	if meats > 0 and frac <= 0.65 and missing >= meat_pct * 0.7:
+		return "cooked_meat"
+	if frac <= 0.5 and meats > 0:
+		return "cooked_meat"
 	return ""
 
 ## Hurt with nothing usable: craft the cheap instant first

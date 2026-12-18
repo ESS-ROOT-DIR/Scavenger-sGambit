@@ -14,8 +14,13 @@ const CLIMB_GRADIENT := 0.90
 const FALL_DAMAGE_M := 8.0
 const SHRINE_CHOICES := 3
 const SEED_CODE_LENGTH := 6
+## Match clock (Micheal 2026-12-18): 4 minutes 30 per act,
+## Acts and Endless loops alike. Phase schedules scale to
+## 270 s keeping each act's day/dusk/night proportions.
+const ACT_SECONDS := 270.0
 ## Endgame mark (Micheal 2026-12-18): at 1 minute left the
 ## bat swarm starts and rivals begin to favor the center.
+## Absolute seconds, so on the 4:30 clock it lands at 3:30.
 const ENDGAME_SECONDS := 60.0
 ## Crockford base32: 32 characters, no I, L, O, or U, so a code read
 ## aloud or typed from a screenshot cannot be misread into another.
@@ -36,15 +41,15 @@ const PHASES := {
 ## says so on the HUD instead of silently falling back.
 const ACTS := [
 	{"name": "Overgrown Meadow", "biome": "meadow", "scaffold_biome": "meadow",
-		"schedule": [["day", 180.0], ["dusk", 60.0], ["night", 60.0]]},
+		"schedule": [["day", 162.0], ["dusk", 54.0], ["night", 54.0]]},
 	{"name": "Sunken Ruin", "biome": "ruin", "scaffold_biome": "forest",
-		"schedule": [["day", 60.0], ["dusk", 150.0], ["night", 90.0]]},
+		"schedule": [["day", 54.0], ["dusk", 135.0], ["night", 81.0]]},
 	{"name": "Ash Wastes", "biome": "wastes", "scaffold_biome": "desert",
-		"schedule": [["dusk", 60.0], ["night", 240.0]]},
+		"schedule": [["dusk", 54.0], ["night", 216.0]]},
 	{"name": "Apex Sanctum", "biome": "sanctum", "scaffold_biome": "snow",
-		"schedule": [["eclipse", 300.0]]},
+		"schedule": [["eclipse", 270.0]]},
 	{"name": "Nemesis Arena", "biome": "sanctum", "scaffold_biome": "snow",
-		"schedule": [["eclipse", 300.0]]},
+		"schedule": [["eclipse", 270.0]]},
 ]
 
 ## Phase name at `t` seconds into `act`. Negative t clamps to the

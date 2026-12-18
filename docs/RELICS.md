@@ -37,7 +37,7 @@ tier 1; three or more give tier 2.
 | Auto Nova | auto | Shockwave around player every 12s | Kept |
 | Auto Volley | auto | Arrows rain on nearby foes every 8s | Kept |
 | Auto Big Shot | auto | Huge bolt hits toughest foe every 15s | Kept |
-| Orbiting Blade Storm | auto | Two spectral blades circle and shred foes | Kept |
+| Orbiting Blade Storm | auto | Three spectral blades circle at one speed and shred foes | Kept |
 
 Every effect above has a live consumer in `game/main.gd`; bag
 display lists title, tag, and description for each owned relic.

@@ -60,7 +60,7 @@ func _init() -> void:
 func _test_run_config() -> void:
 	check("act 1 opens at day", RunConfig.phase_at(0, 0.0) == "day")
 	check("act 1 turns to dusk at 180s", RunConfig.phase_at(0, 180.0) == "dusk")
-	check("act 1 turns to night at 300s", RunConfig.phase_at(0, 300.0) == "night")
+	check("act 1 night by 270s 4m30 clock", RunConfig.phase_at(0, 270.0) == "night" and RunConfig.act_length(0) == 270.0)
 	check("last phase holds", RunConfig.phase_at(0, 99999.0) == "night")
 	check("act 4 is eclipse", RunConfig.phase_at(3, 1.0) == "eclipse")
 	var endgame_ok := RunConfig.ENDGAME_SECONDS == 60.0
@@ -1232,7 +1232,7 @@ func _test_rival_state() -> void:
 	RivalState.add_friendship(e, 99999)
 	check("friendly cap 1000 apex", e["friendship"] == 1000 and RivalState.tier_of(e) == "apex")
 	RivalState.betray(e)
-	check("betrayal cap drop", RivalState.cap_of(e) == 800 and e["friendship"] == 800)
+	check("betrayal drops friendly to neutral cap", e["disposition"] == "neutral" and RivalState.cap_of(e) == 400 and e["friendship"] == 400)
 	var a := Meta.new()
 	a.wipe(4242, false)
 	var parsed: Variant = JSON.parse_string(JSON.stringify(a.to_dict()))

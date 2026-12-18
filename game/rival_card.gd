@@ -56,7 +56,7 @@ static func run_totals(scoreboard: Dictionary,
 ## One card as data. roster_entry from RivalRoster.entry_for,
 ## state_entry from meta.rival_state[name], run from run_totals.
 static func build(roster_entry: Dictionary, state_entry: Dictionary,
-		run: Dictionary) -> Dictionary:
+		run: Dictionary, weekly_friend_name: String = "") -> Dictionary:
 	var fish_total := 0
 	var fish_stock: Dictionary = state_entry.get("fish_stock", {}) \
 		if state_entry.get("fish_stock") is Dictionary else {}
@@ -77,6 +77,10 @@ static func build(roster_entry: Dictionary, state_entry: Dictionary,
 			{"disposition": disposition_of(state_entry),
 			"betrayals": int(state_entry.get("betrayals", 0))}),
 		"hearts": mini(10, friendship / 100),
+		"max_hearts": RivalState.cap_of(
+			{"disposition": disposition_of(state_entry),
+			"betrayals": int(state_entry.get("betrayals", 0))}) / 100,
+		"weekly_friend": weekly_friend_name != "" and str(roster_entry.get("name", "")) == weekly_friend_name,
 		"tier": RivalState.tier_of(state_entry),
 		"grudge": maxi(0, int(state_entry.get("grudge", 0))),
 		"betrayals": maxi(0, int(state_entry.get("betrayals", 0))),
@@ -120,9 +124,10 @@ static func build(roster_entry: Dictionary, state_entry: Dictionary,
 static func lines(card: Dictionary) -> Array:
 	var out: Array = []
 	var hearts := ""
-	for i in 10:
+	for i in int(card.get("max_hearts", 10)):
 		hearts += "♥" if i < int(card["hearts"]) else "♡"
-	out.append("Disposition: %s" % card["disposition_label"])
+	out.append("Disposition: %s%s" % [card["disposition_label"],
+		" · weekly friend" if bool(card.get("weekly_friend", false)) else ""])
 	out.append("Friendship: %s  %d/%d (%s)" % [hearts,
 		int(card["friendship"]), int(card["friendship_cap"]),
 		str(TIER_LABELS.get(str(card["tier"]), str(card["tier"])))])

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Micheal: Atlas jump icon is heroic leap art, not shield
-## bash. Auto-healing from available items: bandage moderate,
-## cooked meat deep, craft when hurt with nothing, no waste
-## at high HP, no HoT stacking except emergency.
+## bash. Auto-healing order law 2026-12-18: bandages always
+## checked first, cooked meat always second. Fixes the
+## not-healing loop where meat HoT blocked bandages.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -24,11 +24,13 @@ func _init() -> void:
 	check("90pct no waste", Heal.auto_heal_choice(0.90, 3, 2, false) == "")
 	check("80pct bandage", Heal.auto_heal_choice(0.80, 3, 2, false) == "bandage")
 	check("70pct bandage not meat", Heal.auto_heal_choice(0.70, 3, 2, false) == "bandage")
-	check("60pct cooked meat", Heal.auto_heal_choice(0.60, 3, 2, false) == "cooked_meat")
-	check("40pct cooked meat", Heal.auto_heal_choice(0.40, 3, 2, false) == "cooked_meat")
+	check("60pct bandage first", Heal.auto_heal_choice(0.60, 3, 2, false) == "bandage")
+	check("60pct meat second no bandage", Heal.auto_heal_choice(0.60, 0, 2, false) == "cooked_meat")
+	check("40pct bandage first", Heal.auto_heal_choice(0.40, 3, 2, false) == "bandage")
 	check("60pct bandage when no meat", Heal.auto_heal_choice(0.60, 3, 0, false) == "bandage")
 	check("75pct lone meat waits", Heal.auto_heal_choice(0.75, 0, 2, false) == "")
-	check("hot ticking no stack", Heal.auto_heal_choice(0.60, 3, 2, true) == "")
+	check("hot ticking bandage still first", Heal.auto_heal_choice(0.60, 3, 2, true) == "bandage")
+	check("hot ticking no meat re-eat", Heal.auto_heal_choice(0.60, 0, 2, true) == "")
 	check("hot emergency bandage", Heal.auto_heal_choice(0.30, 3, 2, true) == "bandage")
 	check("craft bandage hurt empty", Heal.auto_heal_craft(0.60, 0, 0, 3, 0, 0, false) == "bandage")
 	check("craft meat no grasses", Heal.auto_heal_craft(0.60, 0, 0, 0, 1, 1, false) == "cooked_meat")
@@ -60,11 +62,15 @@ func _init() -> void:
 	var before: float = main._player_health.health
 	check("80pct auto bandage heals", main._auto_heal_tick() and main._bag.count("bandage") == 1 and main._player_health.health > before, [before, main._player_health.health])
 	set_hp(main, 0.50)
-	check("50pct auto cooked meat hot", main._auto_heal_tick() and main._bag.count("cooked_meat") == 0 and main._meat_hot_left > 0.0, main._meat_hot_left)
-	# HoT ticking at 60%: no bandage spent.
+	check("50pct auto bandage first meat kept", main._auto_heal_tick() and main._bag.count("bandage") == 0 and main._bag.count("cooked_meat") == 1, main._bag.counts)
+	# No bandages left: meat is the second check.
+	set_hp(main, 0.50)
+	check("50pct meat second check", main._auto_heal_tick() and main._bag.count("cooked_meat") == 0 and main._meat_hot_left > 0.0, main._meat_hot_left)
+	# HoT ticking at 60% with a bandage: bandage answers, no loop.
+	main._bag.add(main._items["bandage"], 1)
 	set_hp(main, 0.60)
 	main._meat_hot_left = 6.0
-	check("hot no stack in scene", not main._auto_heal_tick() and main._bag.count("bandage") == 1)
+	check("hot bandage breaks loop", main._auto_heal_tick() and main._bag.count("bandage") == 0)
 	# Hurt, nothing usable, grasses in bag: crafts bandage.
 	main._bag.counts.clear()
 	main._bag.items.clear()
