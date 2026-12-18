@@ -61,7 +61,7 @@ func _test_run_config() -> void:
 	check("act 1 turns to night at 300s", RunConfig.phase_at(0, 300.0) == "night")
 	check("last phase holds", RunConfig.phase_at(0, 99999.0) == "night")
 	check("act 4 is eclipse", RunConfig.phase_at(3, 1.0) == "eclipse")
-	check("four acts ship", RunConfig.ACTS.size() == 4)
+	check("five acts ship", RunConfig.ACTS.size() == 5)
 	check("night fight bias beats day",
 		RunConfig.mult("night", "fight") > RunConfig.mult("day", "fight"))
 	check("sight shrinks at night",

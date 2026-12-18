@@ -3414,7 +3414,7 @@ func _face_nemesis() -> void:
 	act = 4
 	build_act(act)
 	var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {})
-	_rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
+	if not _rivals.is_empty(): _rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
 	_rivals[0].health_node.max_health = _rivals[0].max_health
 	_rivals[0].health_node.health = _rivals[0].max_health
 	var nemesis_ally: Dictionary = get_meta("nemesis_choice", {}).get("ally", {})
