@@ -10,10 +10,13 @@ extends RefCounted
 ## and the results page, so the daily totals are exactly those
 ## numbers no matter where they are claimed. Base rewards pay no
 ## premium currency and no shards. The extras, +5 premium gems and
-## +10 shards on every claim, come only with a cash purchase: the
-## starter pack while it is active (one real-life week), or the
-## $4.99 Remove Ads purchase, which also lets every Rewards button
-## be claimed with no ad at all, same daily limits.
+## +10 shards on every claim, come only with a cash purchase in
+## the Gem Store: the one-time starter pack ($0.99 first week,
+## $1.99 after, extras for life), or the $4.99 one-time Remove
+## Ads purchase for life, which also lets every Rewards button
+## be claimed with no ad at all, same daily limits. Rewards ad
+## buttons live on the farm and in the Gem Store; no Gem Store
+## cash offers on the farm.
 ##
 ## Anti-cheat, never cheat: only the ad SDK rewarded callback may
 ## claim, with its impression id, unless Remove Ads is owned, in
@@ -48,6 +51,12 @@ const PLACEMENTS := {
 		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 0},
 	"results_gems": {"context": "results", "currency": "gems", "amount": 20,
 		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 0},
+	# Gem Store Rewards: same gold/gems deals, same shared daily
+	# caps as farm/results, claimed from the hub.
+	"gemstore_gold": {"context": "hub", "currency": "gold", "amount": 50,
+		"cap_group": "gold", "daily_cap": 5, "cooldown_sec": 3600},
+	"gemstore_gems": {"context": "hub", "currency": "gems", "amount": 20,
+		"cap_group": "gems", "daily_cap": 3, "cooldown_sec": 3600},
 }
 
 ## Contexts where an ad button may exist. Match and death are
@@ -120,7 +129,7 @@ static func button_label(state: Dictionary, placement_id: String,
 		str(p["currency"])] + tail
 
 ## The one claim gate. Mutates state only on success.
-## extras: starter pack active or Remove Ads owned, pays
+## extras: starter pack owned or Remove Ads owned, pays
 ## +5 premium gems and +10 shards on top of the base reward.
 ## ad_free: Remove Ads owned, the tap claims with no ad; caps,
 ## cooldowns, context, and idempotency still apply.

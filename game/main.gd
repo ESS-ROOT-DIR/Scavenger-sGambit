@@ -1649,14 +1649,14 @@ func _apply_render_culling() -> void:
 			var size: Vector3 = mi.mesh.get_aabb().size * mi.scale.abs()
 			var biggest := maxf(size.x, maxf(size.y, size.z))
 			if biggest < 1.5:
-				mi.visibility_range_end = 42.0
+				mi.visibility_range_end = 32.0
 				mi.visibility_range_end_margin = 8.0
 			elif biggest < 4.0:
-				mi.visibility_range_end = 65.0
+				mi.visibility_range_end = 50.0
 				mi.visibility_range_end_margin = 8.0
 	for body in _rivals + _creatures:
 		if is_instance_valid(body):
-			_cull_range(body, 52.0)
+			_cull_range(body, 44.0)
 
 ## CPU LOD on the 250ms bucket: far actors stop posing rigs and
 ## polling labels, brains think slower. Physics/combat unchanged.
@@ -1667,13 +1667,13 @@ func _lod_tick() -> void:
 		if not is_instance_valid(body):
 			continue
 		var near: bool = body.global_position.distance_squared_to(
-			_player.global_position) < 55.0 * 55.0
+			_player.global_position) < 38.0 * 38.0
 		body.set_process(near)
 		var anim := _body_anim(body)
 		if anim != null:
 			anim.set_process(near)
 		if body.get("brain") != null:
-			body.brain.think_interval = 0.1 if near else 0.35
+			body.brain.think_interval = 0.1 if near else 0.5
 
 ## Toolbox structures on flattened pads, six per act, picked by
 ## seeded biome weights (Platform.BIOMES) so the same seed rebuilds
@@ -2852,12 +2852,16 @@ func _process(delta: float) -> void:
 		_tick_rivals(delta)
 		_tick_creatures(delta)
 		_tick_orbitals(delta)
-		for rival in _rivals:
-			if rival._label:
-				rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
-		for creature in _creatures:
-			if creature._label:
-				creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
+		# Label scale only when zoom actually moves; writing it
+		# for every actor every frame was pure churn.
+		if absf(_cam_dist - float(get_meta("label_cam_dist", -1.0))) > 0.1:
+			set_meta("label_cam_dist", _cam_dist)
+			for rival in _rivals:
+				if rival._label:
+					rival._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
+			for creature in _creatures:
+				if creature._label:
+					creature._label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 	_toast_left = maxf(_toast_left - delta, 0.0)
 	_update_phase(false, delta)
 	var input := Vector2(
@@ -4059,7 +4063,7 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	# distant oldest orb in place froze the bar: earned XP was
 	# hostage to an orb across the map (Atlas level 4 stall).
 	var origin: Vector3 = _player.global_position if at == Vector3.INF else at
-	if _xp_orbs.size() >= 48:
+	if _xp_orbs.size() >= 32:
 		var entry: Dictionary = _xp_orbs.pop_front()
 		entry["amount"] = int(entry["amount"]) + amount
 		var recycled: Node3D = entry["node"]
@@ -4072,7 +4076,7 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	while left > 0:
 		var chunk: int = mini(left, 10)
 		left -= chunk
-		if _xp_orbs.size() >= 48:
+		if _xp_orbs.size() >= 32:
 			_gain_xp(chunk + left, origin)
 			return
 		var orb := MeshInstance3D.new()
@@ -4522,7 +4526,7 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
 			entry = e; break
 	if entry.is_empty():
-		if _burst_pool.size() >= 10: return
+		if _burst_pool.size() >= 8: return
 		var particles := GPUParticles3D.new()
 		particles.lifetime = 0.45; particles.one_shot = true; particles.explosiveness = 0.92
 		var mat := ParticleProcessMaterial.new()
@@ -4540,7 +4544,7 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	mat2.initial_velocity_min = speed * 0.4; mat2.initial_velocity_max = speed; mat2.color = color
 	var qmat2: StandardMaterial3D = (particles2.draw_pass_1 as QuadMesh).material
 	qmat2.albedo_color = color; qmat2.emission_enabled = true; qmat2.emission = color
-	particles2.amount = clampi(amount, 4, 24)
+	particles2.amount = clampi(amount, 4, 16)
 	particles2.global_position = at
 	particles2.visible = true
 	particles2.restart()
@@ -4750,7 +4754,7 @@ func _spawn_summon(at: Vector3) -> void:
 	bat.brain.enabled = true
 	bat.health_node.died.connect(_on_creature_died.bind(bat))
 	_creatures.append(bat)
-	_cull_range(bat, 52.0)
+	_cull_range(bat, 44.0)
 
 func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
@@ -4996,16 +5000,26 @@ func _nearest_resource_for(body: Node3D, type_id: String) -> Node3D:
 		return best
 	return _nearest_node(body.global_position, [kind])
 
+## Bounded candidate scan (lag probe end Act 1): herbs alone
+## are 84 nodes at 4x grasses; sorting every one with a fresh
+## distance_to per comparison, per gather type, per Brain think
+## was a CPU root. Brain only walks the list until the first
+## usable entry, so nearest 8 with cached squared distance is
+## the whole need.
+const RESOURCE_CANDIDATE_CAP := 8
 func _resource_candidates(body: Node3D, type_id: String) -> Array:
 	var kind: String = {"wood": "tree", "stone": "rock",
 		"iron_ore": "iron", "herb": "herb"}.get(type_id, "")
-	var out: Array = []
+	var scored: Array = []
+	var from := body.global_position
 	for node in _nodes:
 		if node.kind == kind and not node.depleted():
-			out.append(node)
-	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-		return body.global_position.distance_to(a.global_position) \
-			< body.global_position.distance_to(b.global_position))
+			scored.append([from.distance_squared_to(node.global_position), node])
+	scored.sort_custom(func(a: Array, b: Array) -> bool:
+		return float(a[0]) < float(b[0]))
+	var out: Array = []
+	for i in mini(scored.size(), RESOURCE_CANDIDATE_CAP):
+		out.append(scored[i][1])
 	return out
 
 func _foe_candidates(body: Node3D) -> Array:
@@ -5296,7 +5310,7 @@ func _tick_orbitals(delta: float) -> void:
 		disc.mesh = _blob_mesh
 		disc.material_override = _blob_mat
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		disc.visibility_range_end = 52.0
+		disc.visibility_range_end = 44.0
 		add_child(disc)
 		_blob_shadows.append(disc)
 	for i in actors.size():
@@ -5798,7 +5812,7 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 			fresh.font_size = 48
 			fresh.outline_size = 10
 			fresh.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			fresh.visibility_range_end = 52.0
+			fresh.visibility_range_end = 40.0
 			add_child(fresh)
 			entry = {"node": fresh, "left": 0.0}
 			_popups.append(entry)
@@ -6143,7 +6157,7 @@ func _tick_creatures(_delta: float) -> void:
 	for creature in _creatures:
 		if not creature.alive:
 			continue
-		creature.refresh_label()
+		# No refresh_label here: creature _process polls it.
 		if creature.kind == "beast":
 			var cornered: bool = creature.health < creature.max_health * 0.35
 			creature.brain.behaviour = "hunt" if cornered else "flee"

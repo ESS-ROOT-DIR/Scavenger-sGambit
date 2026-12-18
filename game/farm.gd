@@ -1047,14 +1047,8 @@ func _build_ui() -> void:
 		btn.pressed.connect(func() -> void: _on_ad_hook(placement))
 		ad_box.add_child(btn)
 		set(spec[1], btn)
-	# Plain offer line: extras come with the starter pack or
-	# Remove Ads, in the Shop. One line, no urgency theatre.
-	rewards_offer = Label.new()
-	rewards_offer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rewards_offer.custom_minimum_size = Vector2(324, 0)
-	rewards_offer.add_theme_font_size_override("font_size", 11)
-	rewards_offer.add_theme_color_override("font_color", Color(0.75, 0.72, 0.88))
-	ad_box.add_child(rewards_offer)
+	# No Gem Store stuff on the farm (Micheal): cash offers
+	# live in the hub Gem Store only. Rewards ads stay here.
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
 	test_b.custom_minimum_size = Vector2(324, 24)
@@ -1305,10 +1299,6 @@ func _refresh_hud() -> void:
 		rewards_sub.text = "No ads. Claim exactly what's listed." \
 			if meta.remove_ads else \
 			"Watch an ad, get exactly what's listed."
-	if rewards_offer:
-		rewards_offer.text = meta.remove_ads_label() \
-			if meta.remove_ads else \
-			"Extras +5 ◆ +10 shards per reward with Starter Pack or Remove Ads (Shop)."
 
 ## The hoe you watch while tending: handle and blade, hidden
 ## until a tend starts, swung slow in _process.
@@ -2284,22 +2274,8 @@ func _show_bag(mode: String = "bag") -> void:
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
 	if mode == "shop":
-		# Cash offers, honest placeholders: Google Play billing
-		# is not wired yet, tapping charges and grants nothing.
-		for offer in [["starter_pack", meta.starter_pack_label()],
-				["remove_ads", meta.remove_ads_label()]]:
-			var offer_b := Button.new()
-			offer_b.name = "Offer_" + str(offer[0])
-			offer_b.text = str(offer[1])
-			offer_b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			offer_b.custom_minimum_size = Vector2(585, 56)
-			offer_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			offer_b.add_theme_font_size_override("font_size", 15)
-			var product_id: String = offer[0]
-			offer_b.pressed.connect(func() -> void:
-				var r: Dictionary = meta.purchase_placeholder(product_id)
-				_say(str(r["reason"])))
-			vbox.add_child(offer_b)
+		# Farm shop sells farm goods for farm currency only.
+		# Premium cash purchases are Gem Store only (Micheal).
 		var seed_prices := {"herb": 50, "swift_mint": 80, "frost_mint": 80,
 			"gold_wheat": 100, "ember_pepper": 120, "shadow_cap": 150}
 		for kind in SEED_TYPES:
@@ -2735,7 +2711,53 @@ func _show_bag(mode: String = "bag") -> void:
 				_refresh_hud()
 				_say("Creative granted: %s (re-enter farm to see structures)" % gear_id))
 			gear_grid.add_child(gear_b)
+	if mode == "shop":
+		_style_farm_shop(vbox)
 	ui.add_child(bag_panel)
+
+## Farm shop love (Micheal): same purple/gold language as the
+## Rewards panel he called sexy. Dark panel, gold border and
+## title, purple buttons with gold hover, cream text.
+func _style_farm_shop(vbox: VBoxContainer) -> void:
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.10, 0.07, 0.18, 0.96)
+	pst.border_color = Color(0.85, 0.65, 0.25)
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(16)
+	pst.set_content_margin_all(18)
+	pst.shadow_color = Color(0, 0, 0, 0.5)
+	pst.shadow_size = 8
+	bag_panel.add_theme_stylebox_override("panel", pst)
+	var btn_n := StyleBoxFlat.new()
+	btn_n.bg_color = Color(0.22, 0.14, 0.38, 0.97)
+	btn_n.border_color = Color(0.55, 0.40, 0.85)
+	btn_n.set_border_width_all(1)
+	btn_n.set_corner_radius_all(12)
+	btn_n.set_content_margin_all(10)
+	var btn_h := btn_n.duplicate() as StyleBoxFlat
+	btn_h.bg_color = Color(0.32, 0.20, 0.52, 0.98)
+	btn_h.border_color = Color(0.92, 0.72, 0.28)
+	btn_h.set_border_width_all(2)
+	var stack: Array = [vbox]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is Button:
+			var b := n as Button
+			b.add_theme_stylebox_override("normal", btn_n)
+			b.add_theme_stylebox_override("hover", btn_h)
+			b.add_theme_stylebox_override("pressed", btn_h)
+			b.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
+			b.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.4))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			if b.custom_minimum_size.y < 44.0:
+				b.custom_minimum_size.y = 44.0
+		elif n is Label:
+			var l := n as Label
+			l.add_theme_color_override("font_color",
+				Color(0.92, 0.72, 0.28) if l.get_theme_font_size("font_size") >= 22
+				else Color(0.85, 0.82, 0.95))
 
 ## Bobber: gentle bob while waiting, dunk on bite, thrash while
 ## reeling. Reel bar shows hold progress.

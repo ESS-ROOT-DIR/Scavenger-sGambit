@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 928,
+ "file_count": 930,
  "files": [
   {
    "path": "INDEX.json",
@@ -62,8 +62,8 @@
   {
    "path": "docs/AD_REWARDS.md",
    "kind": "md",
-   "lines": 100,
-   "bytes": 4543,
+   "lines": 102,
+   "bytes": 4657,
    "headings": [
     "Ad rewards: opt-in, stated first, never cheating",
     "Hooks",
@@ -214,8 +214,8 @@
   {
    "path": "docs/STORE_CHARTER.md",
    "kind": "md",
-   "lines": 29,
-   "bytes": 1606,
+   "lines": 32,
+   "bytes": 1778,
    "headings": [
     "Store Charter"
    ],
@@ -311,22 +311,22 @@
   {
    "path": "game/ad_rewards.gd",
    "kind": "gd",
-   "lines": 180,
-   "bytes": 8014,
+   "lines": 189,
+   "bytes": 8546,
    "functions": [
     {
      "name": "new_state",
-     "line": 57,
+     "line": 66,
      "args": ""
     },
     {
      "name": "placement_ok",
-     "line": 61,
+     "line": 70,
      "args": "p: Dictionary"
     },
     {
      "name": "_cap_group",
-     "line": 67,
+     "line": 76,
      "args": "placement_id: String"
     }
    ],
@@ -340,7 +340,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Rewarded ad placements and claim gate (docs/AD_REWARDS.md). Charter rule 8: rewarded and opt-in only, never during a match, never on a death screen, never forced. Every button states the exact reward and claims left before the tap.  Economy (Micheal 2026-12-18): +50 gold 5/day, +20 gems 3/day, farm boost 3/day, fishing boost 2/day, meal+elixir 1/day. Gold and gems caps are shared between the farm Rewards dropdown and the results page, so the daily totals are exactly those numbers no matter where they are claimed. Base rewards pay no premium currency and no shards. The extras, +5 premium gems and +10 shards on every claim, come only with a cash purchase: the starter pack while it is active (one real-life week), or the $4.99 Remove Ads purchase, which also lets every Rewards button be claimed with no ad at all, same daily limits.  Anti-cheat, never cheat: only the ad SDK rewarded callback may claim, with its impression id, unless Remove Ads is owned, in which case the claim tap itself is the entitlement. Impressions grant exactly once, daily caps and cooldowns always apply, context must match the placement, and a rolled-back clock rejects the claim. Dev-stage clicks use the same gate"
+   "doc": "Rewarded ad placements and claim gate (docs/AD_REWARDS.md). Charter rule 8: rewarded and opt-in only, never during a match, never on a death screen, never forced. Every button states the exact reward and claims left before the tap.  Economy (Micheal 2026-12-18): +50 gold 5/day, +20 gems 3/day, farm boost 3/day, fishing boost 2/day, meal+elixir 1/day. Gold and gems caps are shared between the farm Rewards dropdown and the results page, so the daily totals are exactly those numbers no matter where they are claimed. Base rewards pay no premium currency and no shards. The extras, +5 premium gems and +10 shards on every claim, come only with a cash purchase in the Gem Store: the one-time starter pack ($0.99 first week, $1.99 after, extras for life), or the $4.99 one-time Remove Ads purchase for life, which also lets every Rewards button be claimed with no ad at all, same daily limits. Rewards ad buttons live on the farm and in the Gem Store; no Gem Store cash offers on the farm.  Anti-cheat, never cheat: only the ad SDK rewarded callback may claim, with its impression id, unless Remove Ads is owned, in which case the claim tap itself is the entitlement. Impressions grant exactly once, d"
   },
   {
    "path": "game/affixes.gd",
@@ -3044,8 +3044,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 2969,
-   "bytes": 113952,
+   "lines": 2991,
+   "bytes": 114595,
    "functions": [
     {
      "name": "_notification",
@@ -3235,207 +3235,213 @@
     },
     {
      "name": "_toggle_rewards",
-     "line": 1236,
+     "line": 1230,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1246,
+     "line": 1240,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. Dev/test mode: claims through the same gate with a dev impression, so the path is exercised exactly as shipped."
     },
     {
      "name": "_refresh_hud",
-     "line": 1283,
+     "line": 1277,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer."
     },
     {
      "name": "_build_hoe",
-     "line": 1315,
+     "line": 1305,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 1346,
+     "line": 1336,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 1426,
+     "line": 1416,
      "args": "delta: float"
     },
     {
      "name": "_start_tend",
-     "line": 1502,
+     "line": 1492,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_start_water",
-     "line": 1518,
+     "line": 1508,
      "args": "i: int",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes."
     },
     {
      "name": "_update_water",
-     "line": 1531,
+     "line": 1521,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 1562,
+     "line": 1552,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 1582,
+     "line": 1572,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 1594,
+     "line": 1584,
      "args": "delta: float"
     },
     {
      "name": "_toggle_test_mode",
-     "line": 1668,
+     "line": 1658,
      "args": "",
      "doc": "PC visible/acquired test mode: gold ring + label over the PC, resources acquired (seeds/water/meals/bait full), daylight."
     },
     {
      "name": "_process",
-     "line": 1712,
+     "line": 1702,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 1852,
+     "line": 1842,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 1869,
+     "line": 1859,
      "args": "",
      "doc": "Farm calendar: season, month, day, clock, phase icon, weather."
     },
     {
      "name": "_say",
-     "line": 1887,
+     "line": 1877,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 1895,
+     "line": 1885,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 1934,
+     "line": 1924,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 1953,
+     "line": 1943,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 1972,
+     "line": 1962,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 1987,
+     "line": 1977,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2001,
+     "line": 1991,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 2008,
+     "line": 1998,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 2164,
+     "line": 2154,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 2183,
+     "line": 2173,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 2189,
+     "line": 2179,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 2198,
+     "line": 2188,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_show_bag",
-     "line": 2225,
+     "line": 2215,
      "args": "mode: String = \"bag\""
     },
     {
+     "name": "_style_farm_shop",
+     "line": 2721,
+     "args": "vbox: VBoxContainer",
+     "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
+    },
+    {
      "name": "_cleanup_fishing",
-     "line": 2744,
+     "line": 2766,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 2757,
+     "line": 2779,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 2808,
+     "line": 2830,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 2818,
+     "line": 2840,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 2831,
+     "line": 2853,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 2906,
+     "line": 2928,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 2910,
+     "line": 2932,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 2933,
+     "line": 2955,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -6773,28 +6779,49 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 244,
-   "bytes": 8848,
+   "lines": 384,
+   "bytes": 14020,
    "functions": [
     {
      "name": "_ready",
-     "line": 24,
+     "line": 28,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 72,
+     "line": 77,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 82,
+     "line": 87,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_build_buttons",
-     "line": 206,
+     "line": 211,
      "args": ""
+    },
+    {
+     "name": "_toggle_gem_store",
+     "line": 260,
+     "args": "",
+     "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards ad buttons here too, same deals and shared daily caps as the farm dropdown. Billing not wired"
+    },
+    {
+     "name": "_style_store_button",
+     "line": 331,
+     "args": "b: Button"
+    },
+    {
+     "name": "_refresh_gem_store",
+     "line": 348,
+     "args": ""
+    },
+    {
+     "name": "_on_gem_ad_hook",
+     "line": 359,
+     "args": "placement_id: String"
     }
    ],
    "signals": [],
@@ -7156,8 +7183,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6158,
-   "bytes": 261645,
+   "lines": 6172,
+   "bytes": 262366,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7529,660 +7556,660 @@
     },
     {
      "name": "_update_camera",
-     "line": 2931,
+     "line": 2935,
      "args": "shake_offset: Vector3"
     },
     {
      "name": "_unhandled_input",
-     "line": 2948,
+     "line": 2952,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 2965,
+     "line": 2969,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 3007,
+     "line": 3011,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 3029,
+     "line": 3033,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 3043,
+     "line": 3047,
      "args": ""
     },
     {
      "name": "_show_main_menu",
-     "line": 3046,
+     "line": 3050,
      "args": ""
     },
     {
      "name": "_confirm_new_game",
-     "line": 3075,
+     "line": 3079,
      "args": ""
     },
     {
      "name": "_show_hub",
-     "line": 3086,
+     "line": 3090,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 3094,
+     "line": 3098,
      "args": ""
     },
     {
      "name": "_diablo_wins",
-     "line": 3114,
+     "line": 3118,
      "args": "",
      "doc": "Archetype gates single source: archetype_unlocks rows over meta state. Meta difficulty indices are old order [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers [Normal, Hard, Hell, Nightmare] for feat checks."
     },
     {
      "name": "_archetype_rows",
-     "line": 3122,
+     "line": 3126,
      "args": ""
     },
     {
      "name": "_archetype_row",
-     "line": 3134,
+     "line": 3138,
      "args": "id: String"
     },
     {
      "name": "_show_class_select",
-     "line": 3140,
+     "line": 3144,
      "args": ""
     },
     {
      "name": "_show_endless_prize_popup",
-     "line": 3175,
+     "line": 3179,
      "args": "",
      "doc": "Morning congrats popup: ten total Nightmare endless days survived. Sexy icons, here you go, prize is eat-anytime."
     },
     {
      "name": "_show_match_settings",
-     "line": 3185,
+     "line": 3189,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 3202,
+     "line": 3206,
      "args": ""
     },
     {
      "name": "_apply_starting_weapon",
-     "line": 3233,
+     "line": 3237,
      "args": "",
      "doc": "Class starting weapon (Artemis stone dagger, no fists). Idempotent: a crafted line weapon means the starting weapon is already consumed and never comes back; other classes keep fists and never carry her dagger."
     },
     {
      "name": "_start_run",
-     "line": 3252,
+     "line": 3256,
      "args": "class_id: String"
     },
     {
      "name": "_craft_recipe",
-     "line": 3305,
+     "line": 3309,
      "args": "recipe: Resource"
     },
     {
      "name": "_bag_lines",
-     "line": 3349,
+     "line": 3353,
      "args": ""
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 3369,
+     "line": 3373,
      "args": ""
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 3389,
+     "line": 3393,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 3414,
+     "line": 3418,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 3418,
+     "line": 3422,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 3424,
+     "line": 3428,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 3435,
+     "line": 3439,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 3447,
+     "line": 3451,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 3463,
+     "line": 3467,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 3501,
+     "line": 3505,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 3515,
+     "line": 3519,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 3519,
+     "line": 3523,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_food_buff",
-     "line": 3526,
+     "line": 3530,
      "args": "",
      "doc": "Tiered food buff, matches only, until death or last act."
     },
     {
      "name": "_apply_elixir_buff",
-     "line": 3538,
+     "line": 3542,
      "args": "",
      "doc": "Battle elixir buff from the persistent clock. Expired base elixirs clear; ad-extended ones run until death."
     },
     {
      "name": "_eat_food",
-     "line": 3550,
+     "line": 3554,
      "args": "tier: String"
     },
     {
      "name": "_apply_meal",
-     "line": 3569,
+     "line": 3573,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 3595,
+     "line": 3599,
      "args": "",
      "doc": "Battle elixir: +15% damage, +15% haste, heal 30%, on the food clock (25 min, ad 75 then death only). Every potion is a battle elixir; drinking again refreshes, never stacks. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 3610,
+     "line": 3614,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 3626,
+     "line": 3630,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 3701,
+     "line": 3705,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 3721,
+     "line": 3725,
      "args": ""
     },
     {
      "name": "_owned_relic_ids",
-     "line": 3766,
+     "line": 3770,
      "args": "class_id: String = \"\"",
      "doc": "Only relics this class earned. Another class's collection is preserved in meta but neither shown nor active here."
     },
     {
      "name": "_owned_relic_titles",
-     "line": 3775,
+     "line": 3779,
      "args": ""
     },
     {
      "name": "_owned_relic_lines",
-     "line": 3782,
+     "line": 3786,
      "args": ""
     },
     {
      "name": "_record_relic",
-     "line": 3790,
+     "line": 3794,
      "args": "relic: Resource, class_id: String = \"\""
     },
     {
      "name": "_restore_owned_relics",
-     "line": 3798,
+     "line": 3802,
      "args": "",
      "doc": "Relics stay forever, per earning class, until Micheal decides a cap/prestige rule. Legacy shared relics migrate to the current/last class with no loss. Restore only this class's collection and revoke every other class's relics from the tree."
     },
     {
      "name": "_grant_relic",
-     "line": 3807,
+     "line": 3811,
      "args": "relic: Resource"
     },
     {
      "name": "_draw_relic",
-     "line": 3817,
+     "line": 3821,
      "args": "",
      "doc": "One shared pool, class-owned collections, no choice. Draw without replacement within this class; another class may earn the same relic for its own collection."
     },
     {
      "name": "_auto_grant_relic",
-     "line": 3827,
+     "line": 3831,
      "args": ""
     },
     {
      "name": "_buy_archetype",
-     "line": 3839,
+     "line": 3843,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 3865,
+     "line": 3869,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 3876,
+     "line": 3880,
      "args": ""
     },
     {
      "name": "_start_consumable_gcd",
-     "line": 3879,
+     "line": 3883,
      "args": ""
     },
     {
      "name": "_use_bandage",
-     "line": 3884,
+     "line": 3888,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 3897,
+     "line": 3901,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 3907,
+     "line": 3911,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 3917,
+     "line": 3921,
      "args": "name: String"
     },
     {
      "name": "_apply_mobility",
-     "line": 3936,
+     "line": 3940,
      "args": ""
     },
     {
      "name": "_apply_rival_mobility",
-     "line": 3965,
+     "line": 3969,
      "args": "rival: Node3D, archetype: String, level: int",
      "doc": "NPC mobility, same gates: normal dash 3s and normal jump levels 1-2; class dash cooldown at 3, class jump rule at 5 (archer/mage/bomber jump button is their class ability, so plain jumping stops, same as the player classes)."
     },
     {
      "name": "_grant_supply_cache",
-     "line": 3975,
+     "line": 3979,
      "args": "bag: Node",
      "doc": "The supply cache the player can buy: 7 wood, 6 grasses, 4 stone, 1 meat. One table, player and rivals identical."
     },
     {
      "name": "_recompute_stats",
-     "line": 3979,
+     "line": 3983,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 4055,
+     "line": 4059,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 4101,
+     "line": 4105,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 4113,
+     "line": 4117,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 4124,
+     "line": 4128,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else the class starting weapon (Artemis stone dagger, no fists), else fists. Axe/pickaxe tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 4128,
+     "line": 4132,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 4150,
+     "line": 4154,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 4162,
+     "line": 4166,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 4168,
+     "line": 4172,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 4175,
+     "line": 4179,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 4182,
+     "line": 4186,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 4192,
+     "line": 4196,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 4269,
+     "line": 4273,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 4277,
+     "line": 4281,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 4290,
+     "line": 4294,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 4305,
+     "line": 4309,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 4355,
+     "line": 4359,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 4426,
+     "line": 4430,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4461,
+     "line": 4465,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4467,
+     "line": 4471,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 4470,
+     "line": 4474,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 4478,
+     "line": 4482,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 4489,
+     "line": 4493,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4515,
+     "line": 4519,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4550,
+     "line": 4554,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4587,
+     "line": 4591,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 4590,
+     "line": 4594,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 4698,
+     "line": 4702,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 4707,
+     "line": 4711,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 4724,
+     "line": 4728,
      "args": "choice: String"
     },
     {
      "name": "_spawn_summon",
-     "line": 4735,
+     "line": 4739,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 4755,
+     "line": 4759,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 4807,
+     "line": 4811,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 4845,
+     "line": 4849,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 4866,
+     "line": 4870,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 4888,
+     "line": 4892,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 4896,
+     "line": 4900,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 4984,
+     "line": 4988,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 4999,
+     "line": 5010,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 5011,
+     "line": 5025,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 5041,
+     "line": 5055,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 5051,
+     "line": 5065,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5143,
+     "line": 5157,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5207,
+     "line": 5221,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5240,
+     "line": 5254,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5257,
+     "line": 5271,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5493,
+     "line": 5507,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5513,
+     "line": 5527,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5538,
+     "line": 5552,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 5569,
+     "line": 5583,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 5590,
+     "line": 5604,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 5609,
+     "line": 5623,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 5726,
+     "line": 5740,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 5785,
+     "line": 5799,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 5813,
+     "line": 5827,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 5840,
+     "line": 5854,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 5864,
+     "line": 5878,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 5879,
+     "line": 5893,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 5883,
+     "line": 5897,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 5892,
+     "line": 5906,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 5901,
+     "line": 5915,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 5926,
+     "line": 5940,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 5947,
+     "line": 5961,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 5962,
+     "line": 5976,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 5998,
+     "line": 6012,
      "args": "_delta: float"
     }
    ],
@@ -8266,6 +8293,7 @@
     "SEED_NAMES",
     "CLASS_DASH_COOLDOWNS",
     "RING_CAP",
+    "RESOURCE_CANDIDATE_CAP",
     "POPUP_CAP"
    ],
    "exports": [],
@@ -8699,194 +8727,194 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 913,
-   "bytes": 38258,
+   "lines": 911,
+   "bytes": 38367,
    "functions": [
     {
      "name": "water_can_capacity",
-     "line": 159,
-     "args": ""
-    },
-    {
-     "name": "plot_price",
      "line": 162,
      "args": ""
     },
     {
+     "name": "plot_price",
+     "line": 165,
+     "args": ""
+    },
+    {
      "name": "buy_plot",
-     "line": 169,
+     "line": 172,
      "args": ""
     },
     {
      "name": "water_seconds",
-     "line": 179,
+     "line": 182,
      "args": ""
     },
     {
      "name": "load_meta",
-     "line": 210,
+     "line": 213,
      "args": ""
     },
     {
      "name": "_apply_weekly_season",
-     "line": 231,
+     "line": 234,
      "args": "",
      "doc": "Weekly season: shards gone, friendships/nemesis reroll. Everything else accumulates. Disconnect/death never wipe."
     },
     {
      "name": "ensure_rivals",
-     "line": 251,
+     "line": 254,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 255,
+     "line": 258,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 262,
+     "line": 265,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 409,
+     "line": 416,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 420,
+     "line": 427,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "relics_for_class",
-     "line": 502,
+     "line": 509,
      "args": "class_id: String"
     },
     {
      "name": "all_relic_ids",
-     "line": 506,
+     "line": 513,
      "args": ""
     },
     {
      "name": "migrate_legacy_relics",
-     "line": 517,
+     "line": 524,
      "args": "class_id: String",
      "doc": "Legacy saves had one shared collection. Assign every unowned legacy relic to the last-played class, preserving all of them."
     },
     {
      "name": "record_class_relic",
-     "line": 533,
+     "line": 540,
      "args": "class_id: String, relic_id: String"
     },
     {
      "name": "to_dict",
-     "line": 540,
+     "line": 547,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 542,
+     "line": 549,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 552,
+     "line": 559,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 556,
+     "line": 563,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 560,
+     "line": 567,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 564,
-     "args": "cost: int"
-    },
-    {
-     "name": "spend_gems",
      "line": 571,
      "args": "cost: int"
     },
     {
+     "name": "spend_gems",
+     "line": 578,
+     "args": "cost: int"
+    },
+    {
      "name": "start_battle_elixir",
-     "line": 581,
+     "line": 588,
      "args": "now: int = -1",
      "doc": "Drink a battle elixir: starts (or refreshes, never stacks) the food-clock duration. Consumes a ready ad extension. Caller owns the potion count and saving."
     },
     {
      "name": "battle_elixir_active",
-     "line": 592,
+     "line": 599,
      "args": "now: int = -1"
     },
     {
      "name": "clear_battle_elixir",
-     "line": 603,
+     "line": 610,
      "args": "",
      "doc": "Death (or New Game wipe) removes the elixir. Act changes, victory, and extraction do not."
     },
     {
      "name": "record_endless_day_survived",
-     "line": 661,
+     "line": 668,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 670,
+     "line": 677,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 678,
+     "line": 685,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 681,
+     "line": 688,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 685,
+     "line": 692,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_button_label",
-     "line": 694,
+     "line": 701,
      "args": "placement_id: String"
     },
     {
      "name": "reward_extras_active",
-     "line": 703,
-     "args": "now: int = -1",
-     "doc": "Starter pack active, or Remove Ads owned: extras pay out."
+     "line": 710,
+     "args": "_now: int = -1",
+     "doc": "Starter pack owned (lifetime), or Remove Ads owned."
     },
     {
      "name": "starter_pack_price_cents",
-     "line": 711,
+     "line": 714,
      "args": "now: int = -1",
      "doc": "$0.99 during the player's first real-life week, $1.99 after."
     },
     {
      "name": "_price_text",
-     "line": 719,
+     "line": 722,
      "args": "cents: int"
     },
     {
      "name": "starter_pack_label",
-     "line": 724,
+     "line": 727,
      "args": "now: int = -1",
-     "doc": "Shop label: exact deal, plain price-rise warning, no urgency theatre. Active state names the real expiry date."
+     "doc": "Gem Store label: exact deal, plain price-rise warning, no urgency theatre. One-time purchase, extras for life."
     },
     {
      "name": "remove_ads_label",
@@ -8902,127 +8930,127 @@
     {
      "name": "apply_starter_pack_purchase",
      "line": 750,
-     "args": "now: int = -1",
-     "doc": "Verified-purchase callbacks only. Starter pack lasts one real-life week from purchase; renewing while active extends."
+     "args": "_now: int = -1",
+     "doc": "Verified-purchase callbacks only. Starter pack is one-time, owned for life, never expires, never renews."
     },
     {
      "name": "apply_remove_ads_purchase",
-     "line": 756,
+     "line": 754,
      "args": ""
     },
     {
      "name": "has_unlock",
-     "line": 760,
+     "line": 758,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 763,
+     "line": 761,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 782,
+     "line": 780,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 785,
+     "line": 783,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 788,
+     "line": 786,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 791,
+     "line": 789,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 802,
+     "line": 800,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 805,
+     "line": 803,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 809,
+     "line": 807,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 815,
+     "line": 813,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 820,
+     "line": 818,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 830,
+     "line": 828,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 836,
+     "line": 834,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 846,
+     "line": 844,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 849,
+     "line": 847,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 856,
+     "line": 854,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 861,
+     "line": 859,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 872,
+     "line": 870,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 881,
+     "line": 879,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 889,
+     "line": 887,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 892,
+     "line": 890,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 899,
+     "line": 897,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -9065,7 +9093,7 @@
     "res://game/season_clock.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Class relics: class_id -> [relic_id]. A relic belongs to the class that earned it; drafted_relics remains the legacy union. Run economy (docs/RUN_ECONOMY.md): gold is soft home currency from converted materials, gems are premium. Shards stay earned. Cash entitlements (Micheal 2026-12-18). Starter pack: cheap, extras (+5 premium, +10 shards per reward claim) for one real-life week; $0.99 in the player's first week, $1.99 after, stated plainly in the shop, no countdown theatrics. Remove Ads $4.99: Rewards dropdown still given, claimed with no ad, extras included, daily limits stay. Google Play billing is not wired yet; shop buttons are honest placeholders that grant nothing. Only a verified purchase callback may call apply_starter_pack_purchase / apply_remove_ads_purchase. Real-money entitlements survive New Game wipe. Battle elixir (Micheal 2026-12-18): every potion is a battle elixir on the food clock. 25 min base, ad triples to 75 and then only death remove"
+   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Class relics: class_id -> [relic_id]. A relic belongs to the class that earned it; drafted_relics remains the legacy union. Run economy (docs/RUN_ECONOMY.md): gold is soft home currency from converted materials, gems are premium. Shards stay earned. Cash entitlements (Micheal 2026-12-18, revised same day). Premium cash purchases live in the Gem Store only, never the farm shop. Starter pack: one-time purchase, extras (+5 premium, +10 shards per reward claim) for life; $0.99 in the player's first week, $1.99 after, stated plainly, no countdown theatrics. Remove Ads $4.99 one-time for life: Rewards still given, claimed with no ad, extras included, daily limits stay. Google Play billing is not wired yet; Gem Store buttons are honest placeholders that grant nothing. Only a verified purchase callback may call apply_starter_pack_purchase / apply_remove_ads_purchase. Real-money entitlements survive New Game wipe. Battle elixir (Micheal 2026-12-18): every potion is a"
   },
   {
    "path": "game/meta_state.gd",
@@ -13482,8 +13510,8 @@
   {
    "path": "addons/ai/brain.gd",
    "kind": "gd",
-   "lines": 2643,
-   "bytes": 129651,
+   "lines": 2657,
+   "bytes": 130137,
    "functions": [
     {
      "name": "portal_weight",
@@ -13555,257 +13583,256 @@
     },
     {
      "name": "_execute_crouch",
-     "line": 698,
-     "args": "body: CharacterBody3D, flat: Vector3, move: bool",
-     "doc": "Stand up when clear: the top check only ever crouches, so without this the Brain stays crouched at half speed all the way to its goal."
+     "line": 700,
+     "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_ambush_crouch",
-     "line": 704,
+     "line": 716,
      "args": "body: CharacterBody3D",
      "doc": "Feasible ambush only: target turned away, close enough to reach before it turns. Radius grows dusk/night, never constant creep."
     },
     {
      "name": "_execute_hop",
-     "line": 719,
+     "line": 731,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_execute_stuck",
-     "line": 729,
+     "line": 741,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool, intent: Dictionary",
      "doc": "Stuck check, for goals that ask for it: barely moved in a second while trying to move means jump if jumpable, then back up when the head ray hits or sidestep otherwise. The farm variant skips climbable walls and never resets on idle; the main variant resets when not moving. Both preserved as-is."
     },
     {
      "name": "reseed",
-     "line": 775,
+     "line": 787,
      "args": "world_seed: int, salt: int",
      "doc": "Determinism seam: the game reseeds actor Brains from the world seed, salted by sorted actor order, after building a procedural world. Handbuilt worlds (negative seed) are not reseeded; their staged checks were tuned to the unreseeded stream. Without this the hero Brain stream carries across worlds, "
     },
     {
      "name": "_physics_process",
-     "line": 791,
+     "line": 803,
      "args": "delta: float"
     },
     {
      "name": "_blacklisted",
-     "line": 1790,
+     "line": 1804,
      "args": "node: Node3D",
      "doc": "True while a goal is blacklisted: no progress was made on it, so the Brain ignores it until the entry expires. Fleeing bodies and foes actively hurting this body are exempt at the call sites, not here."
     },
     {
      "name": "_blacklist_for",
-     "line": 1795,
+     "line": 1809,
      "args": "node: Node3D, seconds: float"
     },
     {
      "name": "_finish_lock",
-     "line": 1804,
+     "line": 1818,
      "args": "node: Node",
      "doc": "Feed the monitor one frame of chasing a goal. Returns true when the window ran out with no distance improvement: the caller blacklists the goal and moves on. `kind` names what the distance measures (direct, route); a slot recorded under another kind resets instead of comparing incomparable metres."
     },
     {
      "name": "_progress_tick",
-     "line": 1810,
+     "line": 1824,
      "args": "goal: Node3D, dist: float, delta: float, window: float, kind := \"\""
     },
     {
      "name": "_pick_candidate",
-     "line": 1831,
+     "line": 1845,
      "args": "candidates: Array",
      "doc": "Score foe candidates with this Brain's weights and return the best. Blacklisted candidates are skipped unless they are actively hurting this body. The current target gets a bonus, so near-equal candidates do not flip-flop every frame."
     },
     {
      "name": "_target_is_dead",
-     "line": 1860,
+     "line": 1874,
      "args": ""
     },
     {
      "name": "_nearest_resource",
-     "line": 1882,
+     "line": 1896,
      "args": ""
     },
     {
      "name": "_nearest_resource_scan",
-     "line": 1901,
+     "line": 1915,
      "args": ""
     },
     {
      "name": "_tool_penalty",
-     "line": 1975,
+     "line": 1989,
      "args": "node: Node3D, body: Node",
      "doc": "Tool gate penalty: a node weak to chop or mine needs the matching tool kind owned. Barefist or wrong tool pays 10000: exhaust everything else first (Micheal 2026-12-13). Nothing else to farm still punches, must-have emergency still punches."
     },
     {
      "name": "_must_have_missing",
-     "line": 1999,
+     "line": 2013,
      "args": "body: Node",
      "doc": "True when the must-have item is set and the bag holds none."
     },
     {
      "name": "_resource_pick",
-     "line": 2016,
+     "line": 2030,
      "args": "type_id: String, skip_gated := false",
      "doc": "The nearest resource of one type that is not blacklisted. With a candidate list wired, a blacklisted nearest entry is skipped for the next one; without it, the single pick stands or falls on the blacklist alone. With skip_gated, entries this body cannot damage at all (INF tool penalty: elder/ore wit"
     },
     {
      "name": "_try_craft",
-     "line": 2038,
+     "line": 2052,
      "args": "",
      "doc": "Craft one recipe: the first affordable one, in craft_priority order then recipes order, whose output the body lacks. Stacking a consumable waits until the body has every listed output and weapon. The body needs a Crafting child and an Inventory child, and the game sets `recipes`. must_have is not re"
     },
     {
      "name": "_use_heal_if_hurt",
-     "line": 2096,
+     "line": 2110,
      "args": "",
      "doc": "Heal when hurt, by the heal policy the game supplied. The body needs an Inventory child carrying a policy item. Called every enabled frame; it only acts when health is low enough for a carried heal. The policy is strongest first, so the strongest fitting heal wins: at 40% health the 40% cooked meat "
     },
     {
      "name": "_pick_weapon",
-     "line": 2132,
+     "line": 2146,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Pick the best weapon for a fight target: kind multiplier times DPS, plus range bonuses (projectile favored past 3 m and 6 m, cut to a fifth inside 3 m; melee favored inside its reach), a fleeing-target penalty for slow projectiles, and a small reach tiebreak. A challenger must beat the weapon in han"
     },
     {
      "name": "_dash_low_hp",
-     "line": 2205,
+     "line": 2219,
      "args": "body: CharacterBody3D",
      "doc": "Low on health (below 35%): dash toward a heal pickup if there is one to run to, else away from the target or the foe finder's pick. Called through _execute on the farm, pickup, search, escape, and main intents; a bare unstick intent returns before it, so that frame skips the dash. The Motor enforces"
     },
     {
      "name": "_pickup_collectable",
-     "line": 2233,
+     "line": 2247,
      "args": "body: CharacterBody3D, pickup: Node3D",
      "doc": "The nearest pickup that heals on pickup (a heart), strictly inside 30 m and not blacklisted. Low on health, this is what the Brain retargets for: a heal it can walk to, instead of a fight it cannot win hurt."
     },
     {
      "name": "_nearest_heal_pickup",
-     "line": 2246,
+     "line": 2260,
      "args": "body: CharacterBody3D"
     },
     {
      "name": "_is_hero",
-     "line": 2267,
+     "line": 2281,
      "args": "body: CharacterBody3D",
      "doc": "True when this body's team is in `chase_dash_teams` (the game sets the player team). It gates both the hunt chase dash and the farm dash-close on fleeing prey; the name is historical, the check is team membership, not hero identity."
     },
     {
      "name": "_is_immobile",
-     "line": 2274,
+     "line": 2288,
      "args": "node: Node",
      "doc": "True when the node carries the game's \"immobile\" meta: it cannot chase, so a body with no ranged weapon farms first instead of rushing it. The game sets the meta; the Brain names no foe type."
     },
     {
      "name": "_guarded_by_immobile",
-     "line": 2283,
+     "line": 2297,
      "args": "node: Node3D, body: CharacterBody3D",
      "doc": "True when a farm node sits inside a visible, living, other-team immobile enemy's range (a turret guarding the trees) and this body cannot answer at range. Farming there is walking into a one-shot. The range is the guard's weapon reach plus 1 m, or 14 m with no weapon. It only deprioritizes or re-pic"
     },
     {
      "name": "_is_prey",
-     "line": 2308,
+     "line": 2322,
      "args": "node: Node",
      "doc": "True when the node has a Brain in flee behaviour: farm prey for the dash-close and tool-penalty exemptions."
     },
     {
      "name": "_has_ranged_weapon",
-     "line": 2315,
+     "line": 2329,
      "args": "body: CharacterBody3D",
      "doc": "True when the body carries any projectile-mode weapon: the thing that lets it fight a turret at range instead of rushing it."
     },
     {
      "name": "_is_unarmed",
-     "line": 2327,
+     "line": 2341,
      "args": "body: CharacterBody3D",
      "doc": "Whether the body has only fists: no crafted weapon yet. An unarmed body farms for a weapon before it engages, the same as the player does, instead of rushing a fight with bare hands while wood and stone are right there."
     },
     {
      "name": "_pick_tool",
-     "line": 2341,
+     "line": 2355,
      "args": "target: Node3D, attacker: Node3D",
      "doc": "Pick the best tool for a resource: kind multiplier times DPS, no range term, so a bow never out-ranges the axe for a tree. The axe wins wood and the pickaxe stone at any distance; the body walks to the resource and swings in reach. A node weak to chop or mine with no matching tool owned excludes pro"
     },
     {
      "name": "_use_secondary",
-     "line": 2390,
+     "line": 2404,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Use the secondary weapon. It fires when the primary is on cooldown and the secondary is ready, at any distance the caller allowed (inside primary reach, or inside secondary reach on the at-range call), or when the target is inside 40% of secondary reach. secondary_cooldown_scale stretches the wait b"
     },
     {
      "name": "_on_target_attacked",
-     "line": 2417,
+     "line": 2431,
      "args": "_weapon: Resource",
      "doc": "The target attacked. Inside 6 m, sidestep when the stacked dash chance roll passes; when dash() refuses, jump if can_jump allows. Disabled Brains and a dead or freed target skip it."
     },
     {
      "name": "_escape_vector",
-     "line": 2449,
+     "line": 2463,
      "args": "body: CharacterBody3D, away_full: Vector3",
      "doc": "An escape direction that tries not to run into a wall: straight away when clear, else the first clear rotation among 50, -50, 100, -100, 150, and -150 degrees, with no check that it still gains distance. When every rotation is blocked it returns straight away, into the wall. Fleeing, kiting, and bre"
     },
     {
      "name": "_blocked",
-     "line": 2466,
+     "line": 2480,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "Something solid 0.5 m below the body origin, 1 m ahead, that we should hop. Climbable walls are left to the motor when the body can climb."
     },
     {
      "name": "_climbable_ahead",
-     "line": 2481,
+     "line": 2495,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the wall straight ahead is climbable and has no overhang lip above, so the body should push into it and climb instead of jumping at it or stepping away. The ray starts 0.5 m below the body origin and reaches 1 m; the Motor's own wall check starts at the origin and reaches 0.75 m, so the tw"
     },
     {
      "name": "_jumpable",
-     "line": 2501,
+     "line": 2515,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when a ray 1.8 m above the body origin, 1 m ahead, hits nothing: the obstacle ahead is below that line and the jump is assumed to clear it. A hit means the wall runs past the line and no jump clears it, so the Brain lets nav route around instead of jumping at it forever."
     },
     {
      "name": "_low_ceiling",
-     "line": 2510,
+     "line": 2524,
      "args": "body: CharacterBody3D",
      "doc": "True when a ray from 0.5 m above the body origin straight up 1.2 m hits something. The Brain crouches under it, including while disabled, not only when the way ahead is low."
     },
     {
      "name": "_needs_crouch",
-     "line": 2521,
+     "line": 2535,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the way ahead is low: a ray 1.5 m above the body origin hits 1 m ahead, but a ray at 0.9 m is clear. The body crouches to go under it while moving. When the high ray is clear, or the body stops, it stands back up unless a ceiling holds it down."
     },
     {
      "name": "_to_move_input",
-     "line": 2543,
+     "line": 2557,
      "args": "body: CharacterBody3D, world_dir: Vector3, pace: float",
      "doc": "A world-space direction as the move_input the motor expects. The motor rotates move_input by view_yaw, so the Brain has to un-rotate its world direction first, or the body walks the wrong way whenever the player looks around with the right finger."
     },
     {
      "name": "_intercept_point",
-     "line": 2554,
+     "line": 2568,
      "args": "body: CharacterBody3D, target: Node3D",
      "doc": "Where to steer to catch a moving target: its position plus its smoothed velocity scaled by the time it takes this body to reach it, capped at one second of lead. Pure pursuit trails a fleeing critter in circles; intercepting cuts the corner. Speeds are not equal: fleeing bodies get a speed scale abo"
     },
     {
      "name": "_aim_point",
-     "line": 2587,
+     "line": 2601,
      "args": "attacker: Node3D, target: Node3D, weapon: Resource",
      "doc": "Where a predicting body aims a projectile: where the target will be when the shot arrives, not where it is now. Who predicts is an ability flag (predicts_shots), not a team check: foe ability files carry it, the player file does not, so Auto aims at the current position and a game can hand the flag "
     },
     {
      "name": "_sight_range_for",
-     "line": 2607,
+     "line": 2621,
      "args": "target: Node3D",
      "doc": "How far this body can see a target. A crouched target drops the range to a quarter of sight; a crouched target with the ambush ability is capped at min(quarter sight, 8 m), which only binds when sight exceeds 32 m. A target without a crouching flag counts as standing. This is range only; line of sig"
     },
     {
      "name": "_can_see",
-     "line": 2627,
+     "line": 2641,
      "args": "target: Variant",
      "doc": "True when this body can see the target. When the game wired a line-of-sight callable, that decides; when it did not, this returns true unconditionally, with no range or wall check."
     },
     {
      "name": "_dash_projectile",
-     "line": 2636,
+     "line": 2650,
      "args": "body: CharacterBody3D",
      "doc": "Ballistics L17: dash-dodge incoming projectiles."
     }
@@ -20017,7 +20044,7 @@
    "path": "tests/farm_ad_shot.gd",
    "kind": "gd",
    "lines": 29,
-   "bytes": 1028,
+   "bytes": 1014,
    "functions": [
     {
      "name": "_init",
@@ -20139,6 +20166,28 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/gem_store_shot.gd",
+   "kind": "gd",
+   "lines": 16,
+   "bytes": 498,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Gem Store screenshot, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Gem Store screenshot, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/gem_store_shot.gd"
   },
   {
    "path": "tests/gold_node_shot.gd",
@@ -21018,8 +21067,8 @@
   {
    "path": "tests/test_ad_economy.gd",
    "kind": "gd",
-   "lines": 191,
-   "bytes": 7994,
+   "lines": 202,
+   "bytes": 8507,
    "functions": [
     {
      "name": "check",
@@ -28463,6 +28512,40 @@
    ],
    "extends": "SceneTree",
    "doc": "Lag bounds + faster jump pins (Micheal 2026-12-18). Jump: 1.5x faster press-to-land, same height, same distance. Lag: pools bounded and reused, distance culling applied."
+  },
+  {
+   "path": "tests/test_lag_store_split.gd",
+   "kind": "gd",
+   "lines": 131,
+   "bytes": 4942,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_texts",
+     "line": 11,
+     "args": "node: Node, out: Array"
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/hub.tscn",
+    "res://game/main.tscn",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Lag probe end Act 1 + store split (Micheal 2026-12-18). Lag: census stable, CPU/draw roots bounded. Store: premium cash Gem Store only, lifetime, Rewards farm + Gem Store, no Gem Store stuff on farm, farm shop styled."
   },
   {
    "path": "tests/test_landmark_collision.gd",

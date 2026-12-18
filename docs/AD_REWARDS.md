@@ -27,23 +27,25 @@ reward and claims left today before any tap:
   gems 3/day total no matter where they are claimed. Results
   only, after the run is decided. Nothing inside a live match,
   nothing on death.
-- Hub may reuse the farm placements later; contexts are an
-  allowlist (`farm`, `results`, `hub`) in code.
+- Gem Store (hub) Rewards dropdown: same gold and gems hooks,
+  same shared daily caps. Rewards ad buttons live on the farm
+  and in the Gem Store. No Gem Store cash offers on the farm.
 
 Base rewards pay no premium currency and no shards. The extras,
 +5 premium gems and +10 shards on every claim, come only with a
 cash purchase (Micheal 2026-12-18):
 
-- Starter Pack: cheap, extras for one real-life week from
-  purchase. $0.99 during the player's first real-life week,
-  $1.99 after. The shop label states the coming price plainly,
-  once, with no countdown or urgency theatre (charter rule 7).
-  While active the label names the real expiry date.
-- Remove Ads, $4.99: the Rewards dropdown is still given, every
-  button claimed with no ad at all, extras included, same daily
-  limits. Buttons say Claim, never Ad, because no ad plays.
+- Starter Pack: one-time purchase, extras for life. $0.99
+  during the player's first real-life week, $1.99 after. The
+  Gem Store label states the coming price plainly, once, with
+  no countdown or urgency theatre (charter rule 7).
+- Remove Ads, $4.99 one-time for life: the Rewards dropdown is
+  still given, every button claimed with no ad at all, extras
+  included, same daily limits. Buttons say Claim, never Ad,
+  because no ad plays.
+- Premium cash purchases are Gem Store only, never farm shop.
 
-Google Play billing is not wired yet. Shop offer buttons are
+Google Play billing is not wired yet. Gem Store offer buttons are
 honest placeholders: tapping one says billing is not wired,
 charges nothing, grants nothing. Only a verified purchase
 callback may set the entitlements in meta. Real-money
@@ -86,7 +88,7 @@ grants nothing.
 - Impressions grant exactly once; the ledger of spent
   impressions persists in meta save.
 - Daily caps and cooldowns enforced in the gate, not the UI.
-  Gold and gems caps are shared across farm and results.
+  Gold and gems caps are shared across farm, results, and Gem Store.
 - Ad-free claims (`adfree:` impressions) reject unless Remove
   Ads is owned; caps and idempotency still bind them.
 - Context must match the placement; match/death contexts reject.

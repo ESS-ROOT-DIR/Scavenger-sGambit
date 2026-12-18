@@ -19,11 +19,14 @@ built under, and the test suite enforces them.
    you get before you pay.
 7. No fake urgency: no countdowns, fake discounts, or "only 2 left".
    A real price schedule (starter pack $0.99 in the first week,
-   $1.99 after) is stated plainly once in the shop, never as a
-   ticking warning.
+   $1.99 after, one-time, extras for life) is stated plainly
+   once in the Gem Store, never as a ticking warning. Premium
+   cash purchases live in the Gem Store only, never the farm
+   shop. Rewards ad buttons live on the farm and in the Gem
+   Store.
 8. Ads, if we ever add them, are rewarded and opt-in only. Never during
    a match, never on a death screen, never forced. Remove Ads
-   ($4.99) keeps the Rewards dropdown claimable with no ad,
+   ($4.99 one-time, for life) keeps Rewards claimable no ad,
    extras included, same daily limits.
 9. No whale prices. The most expensive thing in the store is under $8.
 10. Prices shown are the prices Google Play charges, in your currency.

@@ -17,6 +17,10 @@ const MUTED := Color(0.78, 0.74, 0.86)
 const PURPLE := Color(0.72, 0.45, 1.0)
 const PANEL_BG := Color(0.05, 0.03, 0.12, 0.88)
 
+var _meta: RefCounted
+var _gem_store: PanelContainer
+var _gem_store_status: Label
+var _gem_ad_buttons := {}
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
@@ -38,6 +42,7 @@ func _ready() -> void:
 
 	var meta = Meta.new()
 	meta.load_meta()
+	_meta = meta
 	var unix := int(Time.get_unix_time_from_system())
 	if meta.season_start_unix <= 0:
 		meta.season_start_unix = unix
@@ -239,6 +244,141 @@ func _build_buttons() -> void:
 				get_tree().change_scene_to_file("res://game/farm.tscn")
 			elif label == "Play Matches":
 				get_tree().change_scene_to_file("res://game/matches.tscn")
+			elif label == "Gem Store":
+				_toggle_gem_store()
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
 		box.add_child(b)
+
+
+## Gem Store (Micheal 2026-12-18): premium cash purchases live
+## here only, never the farm shop. Starter pack one-time
+## $0.99 first week / $1.99 after, extras for life. Remove Ads
+## $4.99 one-time for life. Rewards ad buttons here too, same
+## deals and shared daily caps as the farm dropdown. Billing
+## not wired: offer taps charge and grant nothing, and say so.
+func _toggle_gem_store() -> void:
+	if _gem_store and is_instance_valid(_gem_store):
+		_gem_store.visible = not _gem_store.visible
+		if _gem_store.visible:
+			_refresh_gem_store()
+		return
+	_gem_store = PanelContainer.new()
+	_gem_store.name = "GemStore"
+	_gem_store.set_anchors_preset(Control.PRESET_CENTER)
+	_gem_store.offset_left = -300
+	_gem_store.offset_right = 300
+	_gem_store.offset_top = -280
+	_gem_store.offset_bottom = 280
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.10, 0.07, 0.18, 0.96)
+	pst.border_color = GOLD
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(16)
+	pst.set_content_margin_all(20)
+	pst.shadow_color = Color(0, 0, 0, 0.5)
+	pst.shadow_size = 8
+	_gem_store.add_theme_stylebox_override("panel", pst)
+	add_child(_gem_store)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_gem_store.add_child(col)
+	col.add_child(_label("◆ Gem Store", 34, GOLD))
+	col.add_child(_label("Premium purchases, one-time, yours for life.", 17, MUTED))
+	for offer in [["starter_pack"], ["remove_ads"]]:
+		var b := Button.new()
+		b.name = "Offer_" + str(offer[0])
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(540, 64)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 17)
+		_style_store_button(b)
+		var product_id: String = offer[0]
+		b.pressed.connect(func() -> void:
+			var r: Dictionary = _meta.purchase_placeholder(product_id)
+			_gem_store_status.text = str(r["reason"])
+			_refresh_gem_store())
+		col.add_child(b)
+		_gem_ad_buttons[product_id] = b
+	var divider := HSeparator.new()
+	col.add_child(divider)
+	col.add_child(_label("🎁 Rewards", 26, GOLD))
+	var sub := _label("Watch an ad, get exactly what's listed.", 15, MUTED)
+	sub.name = "GemRewardsSub"
+	col.add_child(sub)
+	for placement in ["gemstore_gold", "gemstore_gems"]:
+		var b := Button.new()
+		b.name = "Ad_" + placement
+		b.custom_minimum_size = Vector2(540, 52)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 16)
+		_style_store_button(b)
+		var pid: String = placement
+		b.pressed.connect(func() -> void: _on_gem_ad_hook(pid))
+		col.add_child(b)
+		_gem_ad_buttons[placement] = b
+	_gem_store_status = _label("", 15, CREAM)
+	_gem_store_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_gem_store_status)
+	var close_b := Button.new()
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(540, 48)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void: _gem_store.visible = false)
+	col.add_child(close_b)
+	_refresh_gem_store()
+
+func _style_store_button(b: Button) -> void:
+	var n := StyleBoxFlat.new()
+	n.bg_color = Color(0.22, 0.14, 0.38, 0.97)
+	n.border_color = Color(0.55, 0.40, 0.85)
+	n.set_border_width_all(1)
+	n.set_corner_radius_all(12)
+	n.set_content_margin_all(10)
+	var h := n.duplicate() as StyleBoxFlat
+	h.bg_color = Color(0.32, 0.20, 0.52, 0.98)
+	h.border_color = GOLD
+	h.set_border_width_all(2)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", h)
+	b.add_theme_color_override("font_color", CREAM)
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.4))
+
+func _refresh_gem_store() -> void:
+	if _meta == null:
+		return
+	if _gem_ad_buttons.has("starter_pack"):
+		_gem_ad_buttons["starter_pack"].text = _meta.starter_pack_label()
+	if _gem_ad_buttons.has("remove_ads"):
+		_gem_ad_buttons["remove_ads"].text = _meta.remove_ads_label()
+	for placement in ["gemstore_gold", "gemstore_gems"]:
+		if _gem_ad_buttons.has(placement):
+			_gem_ad_buttons[placement].text = _meta.ad_button_label(placement)
+
+func _on_gem_ad_hook(placement_id: String) -> void:
+	var impression := ""
+	var dev_claim := false
+	if _meta.remove_ads:
+		impression = "adfree:%s:%d" % [placement_id,
+			int(Time.get_unix_time_from_system() * 1000.0)]
+	elif OS.is_debug_build():
+		impression = "dev:%s:%d" % [placement_id,
+			int(Time.get_unix_time_from_system() * 1000.0)]
+		dev_claim = true
+	else:
+		_gem_store_status.text = "Ads are not wired yet. No reward taken."
+		return
+	var result: Dictionary = _meta.claim_ad_reward(
+		placement_id, "hub", impression, dev_claim)
+	if bool(result["ok"]):
+		var extra := ""
+		if int(result.get("shards", 0)) > 0:
+			extra = " +%d premium gems +%d shards." % [
+				int(result.get("premium_gems", 0)),
+				int(result.get("shards", 0))]
+		_gem_store_status.text = "+%d %s from reward.%s" % [
+			int(result["amount"]), str(result["currency"]), extra]
+	else:
+		_gem_store_status.text = "Reward: %s." % str(result["reason"])
+	_refresh_gem_store()

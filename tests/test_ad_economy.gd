@@ -102,7 +102,7 @@ func _init() -> void:
 		[plain, entitled])
 
 	# Starter pack: $0.99 first real week, $1.99 after, plain
-	# warning in the label, extras for one week from purchase.
+	# warning in the label, one-time purchase, extras for life.
 	var m = Meta.new()
 	m.starter_first_seen_unix = t
 	check("starter price 99 first week, 199 after",
@@ -121,17 +121,18 @@ func _init() -> void:
 	# Placeholder tap grants nothing, charges nothing.
 	var ph: Dictionary = m.purchase_placeholder("starter_pack")
 	check("placeholder purchase grants nothing",
-		not bool(ph["ok"]) and m.starter_pack_until == 0
+		not bool(ph["ok"]) and not m.starter_pack_owned
 		and not m.remove_ads, ph)
-	# Verified purchase: extras for exactly one real week.
+	# Verified purchase: one-time, extras for life, no expiry.
 	m.apply_starter_pack_purchase(t)
-	check("starter extras active one real week then stop",
-		m.reward_extras_active(t)
-		and m.reward_extras_active(t + Meta.STARTER_WEEK_SEC - 1)
-		and not m.reward_extras_active(t + Meta.STARTER_WEEK_SEC)
-		and m.starter_pack_until == t + Meta.STARTER_WEEK_SEC)
-	check("starter label names expiry while active",
-		m.starter_pack_label(t).contains("active until"),
+	check("starter extras active for life",
+		m.starter_pack_owned
+		and m.reward_extras_active(t)
+		and m.reward_extras_active(t + Meta.STARTER_WEEK_SEC)
+		and m.reward_extras_active(t + 99999999))
+	check("starter label says owned for life",
+		m.starter_pack_label(t).contains("owned")
+		and m.starter_pack_label(t).contains("for life"),
 		m.starter_pack_label(t))
 	# Meta claim banks extras while starter is active, using the
 	# injected clock so the week boundary is real.
@@ -142,10 +143,20 @@ func _init() -> void:
 		and m.shards == 10, [r, m.gold, m.gems, m.shards])
 	var r2: Dictionary = m.claim_ad_reward("farm_gems", "farm",
 		"dev:after-week", true, t + Meta.STARTER_WEEK_SEC + 60)
-	check("claim after starter week pays base only",
-		bool(r2["ok"]) and int(r2["premium_gems"]) == 0
-		and m.gems == 5 + 20 and m.shards == 10,
+	check("claim long after starter purchase still pays extras",
+		bool(r2["ok"]) and int(r2["premium_gems"]) == 5
+		and m.gems == 5 + 20 + 5 and m.shards == 20,
 		[r2, m.gems, m.shards])
+	# Gem Store Rewards: hub context, shared gold cap with farm.
+	var r2b: Dictionary = m.claim_ad_reward("gemstore_gold", "hub",
+		"dev:gemstore-gold", true, t + Meta.STARTER_WEEK_SEC + 7200)
+	check("gem store reward claims in hub, extras included",
+		bool(r2b["ok"]) and m.gold == 100, [r2b, m.gold])
+	var r2c: Dictionary = m.claim_ad_reward("gemstore_gold", "farm",
+		"dev:gemstore-wrong-context", true,
+		t + Meta.STARTER_WEEK_SEC + 14400)
+	check("gem store placement rejects farm context",
+		not bool(r2c["ok"]), r2c)
 
 	# Remove Ads $4.99: no ad needed, extras forever, caps stay.
 	var m2 = Meta.new()

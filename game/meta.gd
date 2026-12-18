@@ -51,18 +51,21 @@ var season_week := ""
 var gold := 0
 var gems := 0
 var ad_state: Dictionary = {}
-## Cash entitlements (Micheal 2026-12-18). Starter pack: cheap,
-## extras (+5 premium, +10 shards per reward claim) for one
-## real-life week; $0.99 in the player's first week, $1.99 after,
-## stated plainly in the shop, no countdown theatrics. Remove
-## Ads $4.99: Rewards dropdown still given, claimed with no ad,
-## extras included, daily limits stay. Google Play billing is
-## not wired yet; shop buttons are honest placeholders that
-## grant nothing. Only a verified purchase callback may call
+## Cash entitlements (Micheal 2026-12-18, revised same day).
+## Premium cash purchases live in the Gem Store only, never the
+## farm shop. Starter pack: one-time purchase, extras (+5
+## premium, +10 shards per reward claim) for life; $0.99 in the
+## player's first week, $1.99 after, stated plainly, no
+## countdown theatrics. Remove Ads $4.99 one-time for life:
+## Rewards still given, claimed with no ad, extras included,
+## daily limits stay. Google Play billing is not wired yet;
+## Gem Store buttons are honest placeholders that grant
+## nothing. Only a verified purchase callback may call
 ## apply_starter_pack_purchase / apply_remove_ads_purchase.
 ## Real-money entitlements survive New Game wipe.
 var starter_first_seen_unix := 0
-var starter_pack_until := 0
+var starter_pack_owned := false
+var starter_pack_until := 0  # legacy weekly field, migrated to owned
 var remove_ads := false
 const STARTER_WEEK_SEC := 604800
 const STARTER_FIRST_WEEK_CENTS := 99
@@ -282,6 +285,10 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	if starter_first_seen_unix <= 0:
 		starter_first_seen_unix = int(Time.get_unix_time_from_system())
 	starter_pack_until = int(parsed.get("starter_pack_until", 0))
+	# Lifetime revision: any legacy weekly purchase is owned
+	# for life now, never taken away.
+	starter_pack_owned = bool(parsed.get("starter_pack_owned", false)) \
+		or starter_pack_until > 0
 	remove_ads = bool(parsed.get("remove_ads", false))
 	ad_boost_until = int(parsed.get("ad_boost_until", 0))
 	ad_boost_cached_water = int(parsed.get("ad_boost_cached_water", -1))
@@ -538,7 +545,7 @@ func record_class_relic(class_id: String, relic_id: String) -> void:
 	if relic_id not in drafted_relics: drafted_relics.append(relic_id)
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "remove_ads": remove_ads, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"kept_relic": kept_relic, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
@@ -699,13 +706,9 @@ func ad_button_label(placement_id: String) -> String:
 		Time.get_date_string_from_system(),
 		reward_extras_active(now), remove_ads)
 
-## Starter pack active, or Remove Ads owned: extras pay out.
-func reward_extras_active(now: int = -1) -> bool:
-	if remove_ads:
-		return true
-	if now < 0:
-		now = int(Time.get_unix_time_from_system())
-	return starter_pack_until > now
+## Starter pack owned (lifetime), or Remove Ads owned.
+func reward_extras_active(_now: int = -1) -> bool:
+	return remove_ads or starter_pack_owned
 
 ## $0.99 during the player's first real-life week, $1.99 after.
 func starter_pack_price_cents(now: int = -1) -> int:
@@ -719,24 +722,21 @@ func starter_pack_price_cents(now: int = -1) -> int:
 static func _price_text(cents: int) -> String:
 	return "$%d.%02d" % [cents / 100, cents % 100]
 
-## Shop label: exact deal, plain price-rise warning, no urgency
-## theatre. Active state names the real expiry date.
+## Gem Store label: exact deal, plain price-rise warning, no
+## urgency theatre. One-time purchase, extras for life.
 func starter_pack_label(now: int = -1) -> String:
-	if now < 0:
-		now = int(Time.get_unix_time_from_system())
-	if starter_pack_until > now:
-		return "🎁 Starter Pack active until %s · extras +5 ◆ +10 shards per reward" % \
-			Time.get_date_string_from_unix_time(starter_pack_until)
+	if starter_pack_owned:
+		return "🎁 Starter Pack owned · extras +5 ◆ +10 shards per reward, for life"
 	var cents := starter_pack_price_cents(now)
 	var warn := " · price becomes $1.99 after your first week" \
 		if cents == STARTER_FIRST_WEEK_CENTS else ""
-	return "🎁 Starter Pack %s · extras +5 ◆ premium +10 shards on every reward for 7 days%s" % [
+	return "🎁 Starter Pack %s one-time · extras +5 ◆ premium +10 shards on every reward, for life%s" % [
 		_price_text(cents), warn]
 
 func remove_ads_label() -> String:
 	if remove_ads:
-		return "🚫 Remove Ads owned · claim Rewards with no ads, extras included"
-	return "🚫 Remove Ads %s · claim Rewards with no ads, extras included, daily limits stay" % \
+		return "🚫 Remove Ads owned for life · claim Rewards with no ads, extras included"
+	return "🚫 Remove Ads %s one-time for life · claim Rewards with no ads, extras included, daily limits stay" % \
 		_price_text(REMOVE_ADS_CENTS)
 
 ## Honest placeholder until Google Play billing is wired: a tap
@@ -745,12 +745,10 @@ func purchase_placeholder(product_id: String) -> Dictionary:
 	return {"ok": false, "product": product_id,
 		"reason": "Google Play billing is not wired yet. Nothing was charged, nothing granted."}
 
-## Verified-purchase callbacks only. Starter pack lasts one
-## real-life week from purchase; renewing while active extends.
-func apply_starter_pack_purchase(now: int = -1) -> void:
-	if now < 0:
-		now = int(Time.get_unix_time_from_system())
-	starter_pack_until = maxi(starter_pack_until, now) + STARTER_WEEK_SEC
+## Verified-purchase callbacks only. Starter pack is one-time,
+## owned for life, never expires, never renews.
+func apply_starter_pack_purchase(_now: int = -1) -> void:
+	starter_pack_owned = true
 	save_meta()
 
 func apply_remove_ads_purchase() -> void:

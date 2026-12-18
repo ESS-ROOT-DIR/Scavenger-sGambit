@@ -695,9 +695,21 @@ func _execute_inner(body: CharacterBody3D, intent: Dictionary) -> void:
 ## Stand up when clear: the top check only ever crouches, so
 ## without this the Brain stays crouched at half speed all the
 ## way to its goal.
+var _crouch_cache_at := -100.0
+var _crouch_cache := false
 func _execute_crouch(body: CharacterBody3D, flat: Vector3, move: bool) -> void:
-	if body.has_method("set_crouch"):
-		body.set_crouch(_needs_crouch(body, flat) or _low_ceiling(body) or _ambush_crouch(body)) if move else body.set_crouch(_ambush_crouch(body))
+	if not body.has_method("set_crouch"):
+		return
+	if not move:
+		body.set_crouch(_ambush_crouch(body))
+		return
+	# Crouch rays throttled (lag probe): three physics raycasts
+	# per actor per physics frame, 32 actors, was a CPU root.
+	# 0.15 s cache, staggered by home hash, feel unchanged.
+	if _clock >= _crouch_cache_at:
+		_crouch_cache = _needs_crouch(body, flat) or _low_ceiling(body)
+		_crouch_cache_at = _clock + 0.15 + float(abs(hash(_home)) % 50) * 0.001
+	body.set_crouch(_crouch_cache or _ambush_crouch(body))
 
 ## Feasible ambush only: target turned away, close enough to reach
 ## before it turns. Radius grows dusk/night, never constant creep.
@@ -808,7 +820,9 @@ func _physics_process(delta: float) -> void:
 	# early and never
 	# reached the crouch check at the end, so a Brain chasing a
 	# resource under a low overhang never crouched at all.
-	if body.has_method("set_crouch") and _low_ceiling(body):
+	if body.has_method("set_crouch") and _clock >= _crouch_cache_at and _low_ceiling(body):
+		_crouch_cache = true
+		_crouch_cache_at = _clock + 0.15
 		body.set_crouch(true)
 	elif enabled and body.has_method("set_crouch") and bool(body.get("crouching")) and not _ambush_crouch(body) and not _needs_crouch(body, body.facing):
 		body.set_crouch(false)
