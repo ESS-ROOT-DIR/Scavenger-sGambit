@@ -22,14 +22,14 @@ func _init() -> void:
 	finish_transition(main)
 	# Level 1: normal dash/jump, generic icons, nothing locked.
 	check("lvl1 normal dash traits", not main._player.dash_reverse and main._player.dash_cooldown_mult == 3.0, main._player.dash_cooldown_mult)
-	check("lvl1 generic icons unlocked buttons", not main._touch.dash_class_unlocked and not main._touch.jump_class_unlocked and not bool(main._touch.locked.get("dash", true)) and not bool(main._touch.locked.get("jump", true)))
+	check("lvl1 generic dash icon, trap icon archer, unlocked buttons", not main._touch.dash_class_unlocked and main._touch.jump_class_unlocked and not bool(main._touch.locked.get("dash", true)) and not bool(main._touch.locked.get("jump", true)))
 	main._player._dash_cooldown = 0.0
 	main._on_dash()
 	check("lvl1 normal dash fires 3s cd", main._player.is_dashing() and is_equal_approx(main._player._dash_cooldown, 3.0), main._player._dash_cooldown)
 	main._player.velocity.y = 0.0
 	main._player._air_jumps_left = 1
 	main._on_jump()
-	check("lvl1 normal jump fires no trap", main._player.velocity.y > 4.0 and main._trap_cooldown == 0.0, main._player.velocity.y)
+	check("lvl1 archer no jump, rope trap fires CD20", main._player.velocity.y <= 4.0 and main._trap_cooldown == 20.0, [main._player.velocity.y, main._trap_cooldown])
 	# Player XP 65x exact.
 	main._collect_xp(64)
 	check("xp 64 no level", main._level == 1)
@@ -37,7 +37,7 @@ func _init() -> void:
 	check("xp 65 level 2", main._level == 2 and main._xp == 0, [main._level, main._xp])
 	main._collect_xp(130)
 	check("level 3 class dash unlocks", main._level == 3 and main._player.dash_reverse and main._player.dash_cooldown_mult == 8.0 and main._touch.dash_class_unlocked, [main._level, main._player.dash_cooldown_mult])
-	check("level 3 jump still normal generic", not main._touch.jump_class_unlocked and main._player.float_mult == 0.25)
+	check("level 3 archer trap icon stays, no jump traits", main._touch.jump_class_unlocked and main._player.float_mult == 0.25)
 	main._collect_xp(195 + 260)
 	check("level 5 class jump unlocks", main._level == 5 and main._touch.jump_class_unlocked and main._player.float_mult == 0.12, [main._level, main._player.float_mult])
 	# NPC gates + XP 15x.
@@ -48,7 +48,7 @@ func _init() -> void:
 	main._apply_rival_mobility(climber, "climber", 5)
 	check("npc lvl5 class jump climb", climber.abilities.can_climb and climber.dash_cooldown == 0.5)
 	main._apply_rival_mobility(archer, "archer", 2)
-	check("npc archer lvl2 normal jump dash3", archer.abilities.can_jump and archer.dash_cooldown == 3.0)
+	check("npc archer lvl2 no jump ever dash3", not archer.abilities.can_jump and archer.dash_cooldown == 3.0)
 	main._apply_rival_mobility(archer, "archer", 5)
 	check("npc archer lvl5 class dash8 no plain jump", archer.dash_cooldown == 8.0 and not archer.abilities.can_jump)
 	climber.set_meta("level", 1)

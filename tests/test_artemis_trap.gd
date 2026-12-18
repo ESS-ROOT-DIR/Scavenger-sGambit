@@ -1,0 +1,129 @@
+extends SceneTree
+## Artemis (Micheal): 5% faster (1.10 -> 1.155), starts with
+## no jump, rope trap free as her ability: instant place, armed
+## instantly, slows ONE rival 90% for 2s, CD 20s. Level 5
+## entangling vines: AoE every rival in the vicinity, graded
+## 90% -> 10% over 5s, CD 15s.
+## Run: godot --headless -s tests/test_artemis_trap.gd
+var failures := 0
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok: failures += 1
+func finish_transition(main: Node) -> void:
+	for i in 500:
+		if main._transition_stage < 0: break
+		main._tick_act_transition(0.04)
+func trap_zones(main: Node) -> Array:
+	var out: Array = []
+	for z in main._class_zones:
+		if str(z["kind"]) in ["rope_trap", "vines_trap"]:
+			out.append(z)
+	return out
+func _init() -> void:
+	var main: Node = load("res://game/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._reset_run(false)
+	main._start_run("archer")
+	finish_transition(main)
+	check("speed 1.155 (old 1.10 +5%)",
+		is_equal_approx(main._player.speed_mult, 1.155),
+		main._player.speed_mult)
+	# Level 1: jump button is the rope trap, no jump, free.
+	main._player.velocity.y = 0.0
+	main._on_jump()
+	check("lvl1 no jump", main._player.velocity.y <= 4.0,
+		main._player.velocity.y)
+	var zones := trap_zones(main)
+	check("rope trap placed free lvl1",
+		zones.size() == 1 and str(zones[0]["kind"]) == "rope_trap"
+		and str(zones[0]["owner"]) == "player", zones.size())
+	check("rope CD 20", main._trap_cooldown == 20.0, main._trap_cooldown)
+	main._on_jump()
+	check("CD gate: second press no trap", trap_zones(main).size() == 1)
+	# Armed instantly, one rival only: two rivals on the trap.
+	var r0: Node3D = main._rivals[0]
+	var r1: Node3D = main._rivals[1]
+	var at: Vector3 = zones[0]["pos"]
+	r0.global_position = at
+	r1.global_position = at + Vector3(0.5, 0, 0)
+	r0.set_meta("slow_left", 0.0)
+	r1.set_meta("slow_left", 0.0)
+	main._tick_new_classes(0.016)
+	var slowed := int(float(r0.get_meta("slow_left", 0.0)) > 0.0) \
+		+ int(float(r1.get_meta("slow_left", 0.0)) > 0.0)
+	check("rope slows exactly one rival", slowed == 1, slowed)
+	var caught: Node3D = r0 if float(r0.get_meta("slow_left", 0.0)) > 0.0 else r1
+	check("rope slow 90% for 2s flat",
+		is_equal_approx(float(caught.get_meta("slow_left")), 2.0)
+		and is_equal_approx(float(caught.get_meta("slow_amount")), 0.90)
+		and not bool(caught.get_meta("slow_decay", false)),
+		[caught.get_meta("slow_left"), caught.get_meta("slow_amount")])
+	check("rope consumed on trigger", trap_zones(main).is_empty())
+	# Control: rival outside trigger radius does not spring it.
+	main._trap_cooldown = 0.0
+	main._on_jump()
+	zones = trap_zones(main)
+	for r in main._rivals:
+		r.global_position = zones[0]["pos"] + Vector3(30.0, 0, 0)
+	r0.global_position = zones[0]["pos"] + Vector3(4.0, 0, 0)
+	r0.set_meta("slow_left", 0.0)
+	main._tick_new_classes(0.016)
+	check("outside trigger: no slow, trap stays armed",
+		float(r0.get_meta("slow_left", 0.0)) == 0.0
+		and trap_zones(main).size() == 1)
+	main._class_zones.clear()
+	# Level 5: entangling vines, AoE, CD 15.
+	main._level = 5
+	main._trap_cooldown = 0.0
+	main._player.velocity.y = 0.0
+	main._on_jump()
+	zones = trap_zones(main)
+	check("lvl5 vines placed, still no jump",
+		zones.size() == 1 and str(zones[0]["kind"]) == "vines_trap"
+		and main._player.velocity.y <= 4.0, zones.size())
+	check("vines CD 15", main._trap_cooldown == 15.0, main._trap_cooldown)
+	at = zones[0]["pos"]
+	var r2: Node3D = main._rivals[2]
+	r0.global_position = at + Vector3(1.0, 0, 0) # springs it
+	r1.global_position = at + Vector3(4.5, 0, 0) # vicinity AoE
+	r2.global_position = at + Vector3(8.0, 0, 0) # outside
+	for r in [r0, r1, r2]:
+		r.set_meta("slow_left", 0.0)
+	main._tick_new_classes(0.016)
+	check("vines AoE: both vicinity rivals caught 5s graded",
+		is_equal_approx(float(r0.get_meta("slow_left")), 5.0)
+		and is_equal_approx(float(r1.get_meta("slow_left")), 5.0)
+		and bool(r0.get_meta("slow_decay", false))
+		and bool(r1.get_meta("slow_decay", false)),
+		[r0.get_meta("slow_left"), r1.get_meta("slow_left")])
+	check("vines outside vicinity untouched",
+		float(r2.get_meta("slow_left", 0.0)) == 0.0)
+	check("vines consumed on trigger", trap_zones(main).is_empty())
+	# Graded curve through the real creature tick: ~90% at
+	# start, ~10% at the end.
+	r0.velocity = Vector3(10, 0, 0)
+	r0.set_meta("slow_left", 5.0)
+	main._tick_creatures(0.016)
+	check("graded start ~90% reduction", r0.velocity.x < 1.5, r0.velocity.x)
+	r0.velocity = Vector3(10, 0, 0)
+	r0.set_meta("slow_left", 0.05)
+	main._tick_creatures(0.016)
+	check("graded end ~10% reduction",
+		r0.velocity.x > 8.5 and r0.velocity.x < 9.5, r0.velocity.x)
+	# Rival Artemis parity: no jump at any level.
+	var archer_rival: Node3D = main._rivals[1]
+	main._apply_rival_mobility(archer_rival, "archer", 1)
+	check("rival archer lvl1 no jump", not archer_rival.abilities.can_jump)
+	main._apply_rival_mobility(archer_rival, "archer", 5)
+	check("rival archer lvl5 no jump", not archer_rival.abilities.can_jump)
+	# Positive control: another class still jumps at level 1.
+	main._class_id = "shield"
+	main._level = 1
+	main._player.velocity.y = 0.0
+	main._player._air_jumps_left = 1
+	main._on_jump()
+	check("control: shield lvl1 jumps", main._player.velocity.y > 4.0,
+		main._player.velocity.y)
+	print("test_artemis_trap failures: ", failures)
+	quit(1 if failures else 0)

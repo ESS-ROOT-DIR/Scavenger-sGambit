@@ -154,6 +154,21 @@ const NORMAL_DASH_COOLDOWN := 3.0
 const CLASS_DASH_LEVEL := 3
 const CLASS_JUMP_LEVEL := 5
 const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
+## Artemis (Micheal): 5% faster than her old 1.10, no jump ever.
+## Jump button is her trap from level 1: rope trap free, instant
+## place, armed instantly, slows ONE rival 90% for 2s, CD 20s.
+## Level 5 entangling vines: AoE on every rival in the vicinity,
+## graded 90% -> 10% movement reduction over 5s, CD 15s.
+const ARTEMIS_SPEED_MULT := 1.155 ## 1.10 * 1.05
+const ROPE_TRAP_TRIGGER_RADIUS := 2.5
+const ROPE_TRAP_SLOW := 0.90
+const ROPE_TRAP_SLOW_TIME := 2.0
+const ROPE_TRAP_COOLDOWN := 20.0
+const VINES_TRIGGER_RADIUS := 2.5
+const VINES_AOE_RADIUS := 5.0
+const VINES_SLOW_TIME := 5.0
+const VINES_COOLDOWN := 15.0
+const TRAP_ARMED_TIME := 12.0
 var _farm_cooldown := 0.0
 var _attack_cooldown := 0.0
 var _nodes: Array = []
@@ -374,7 +389,7 @@ var _healer_grace := 0
 
 const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
-	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes. Con: -20 HP."},
+	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
 	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms whole tree crops. Con: -30 HP. Unlock 180 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
@@ -891,6 +906,11 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 			_player.pose_flag = "")
 
 func _on_jump() -> void:
+	if _class_id == "archer":
+		# Artemis starts with no jump: the button is her trap
+		# from level 1, rope then entangling vines at 5.
+		_archer_trap()
+		return
 	if _level < CLASS_JUMP_LEVEL:
 		# Normal jump for every class until the class jump
 		# unlocks at level 5. No gate text.
@@ -900,8 +920,6 @@ func _on_jump() -> void:
 		_mage_frost_nova()
 	elif _class_id == "bomber":
 		_bomber_big_bomb()
-	elif _class_id == "archer":
-		_archer_trap()
 	elif _class_id == "phantom":
 		if float(get_meta("lilith_blink_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 			return
@@ -949,15 +967,22 @@ func _on_jump() -> void:
 			_monk_uppercut()
 			_player.press_jump()
 
+## Free ability, instant place, armed instantly (Micheal).
+## Rope below level 5, entangling vines at 5. No tier purchase.
 func _archer_trap() -> void:
-	if _trap_tier <= 0 or _trap_cooldown > 0.0:
+	if _trap_cooldown > 0.0:
 		return
-	var rows := [[0.6, 1.0, 30.0], [0.8, 2.0, 25.0], [1.0, 3.0, 20.0]]
-	var row: Array = rows[_trap_tier - 1]
-	_trap_cooldown = float(row[2])
+	var vines := _level >= CLASS_JUMP_LEVEL
+	_trap_cooldown = VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN
 	_pose("trap_place")
-	_class_zones.append({"pos": _player.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": float(row[0]), "slow_time": float(row[1])})
-	_ring(_player.global_position + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3), 2.5)
+	_class_zones.append({"pos": _player.global_position,
+		"left": TRAP_ARMED_TIME,
+		"radius": VINES_TRIGGER_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS,
+		"kind": "vines_trap" if vines else "rope_trap",
+		"owner": "player"})
+	_ring(_player.global_position + Vector3(0, 0.2, 0),
+		Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
+		VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
 
 func _mage_frost_nova() -> void:
 	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
@@ -2614,14 +2639,14 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "%d" % _level
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
+	if _class_id == "archer":
+		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / (VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL and _class_id == "bomber":
 		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL:
 		if _class_id == "mage":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
-		elif _class_id == "archer":
-			_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / 30.0, 0.0, 1.0)
 		elif _class_id == "monk":
 			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
 		elif _class_id == "shield":
@@ -2650,7 +2675,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.locked["dash"] = false
 	_touch.locked["jump"] = false
 	_touch.dash_class_unlocked = _level >= CLASS_DASH_LEVEL
-	_touch.jump_class_unlocked = _level >= CLASS_JUMP_LEVEL
+	_touch.jump_class_unlocked = _level >= CLASS_JUMP_LEVEL or _class_id == "archer"
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _gem_hud:
@@ -3958,7 +3983,7 @@ func _apply_mobility() -> void:
 		_player.dash_cooldown_mult = NORMAL_DASH_COOLDOWN / _player.DASH_COOLDOWN
 	if _touch:
 		_touch.dash_class_unlocked = class_dash
-		_touch.jump_class_unlocked = class_jump
+		_touch.jump_class_unlocked = class_jump or _class_id == "archer"
 		_touch.locked["dash"] = false
 		_touch.locked["jump"] = false
 
@@ -3971,7 +3996,7 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 	rival.dash_cooldown = cd
 	rival.auto_dash_cooldown = cd
 	rival.abilities.can_dash = true
-	rival.abilities.can_jump = level < CLASS_JUMP_LEVEL or archetype not in ["archer", "mage", "bomber"]
+	rival.abilities.can_jump = archetype != "archer" and (level < CLASS_JUMP_LEVEL or archetype not in ["mage", "bomber"])
 	rival.abilities.can_climb = archetype == "climber" and level >= CLASS_JUMP_LEVEL
 
 ## The supply cache the player can buy: 7 wood, 6 grasses,
@@ -4012,7 +4037,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.allow_climb = bool(climb_rule["can_climb"]) and _level >= CLASS_JUMP_LEVEL
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) # terrain all levels; wall climb stays level 5
-	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
+	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else ARTEMIS_SPEED_MULT if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _meal_haste + _elixir_haste) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
@@ -4218,11 +4243,47 @@ func _tick_new_classes(delta: float) -> void:
 			for foe in _foe_candidates(_player):
 				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
 					foe.health_node.take_hit({"damage": 6.0 * delta, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
-		if str(zone["kind"]) == "trap":
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
-					foe.set_meta("slow_left", float(zone["slow_time"]))
-					foe.set_meta("slow_amount", float(zone["slow"]))
+		if str(zone["kind"]) in ["rope_trap", "vines_trap"]:
+			# Armed instantly; triggers once, then consumed.
+			# Player trap catches rivals, rival trap catches
+			# the player. Rope: one target, 90% for 2s.
+			# Vines: every rival in the vicinity, graded
+			# 90% -> 10% over 5s (slow_decay in creature tick).
+			var vines := str(zone["kind"]) == "vines_trap"
+			if str(zone.get("owner", "player")) == "player":
+				var caught: Array = []
+				for rival in _rivals:
+					if not is_instance_valid(rival) or not rival.alive:
+						continue
+					var d: float = rival.global_position.distance_to(zone["pos"])
+					if vines and d <= VINES_AOE_RADIUS:
+						caught.append(rival)
+					elif not vines and d <= float(zone["radius"]):
+						caught.append(rival)
+						break
+				var triggered := false
+				for rival in caught:
+					if rival.global_position.distance_to(zone["pos"]) <= float(zone["radius"]):
+						triggered = true
+						break
+				if triggered:
+					for rival in caught:
+						rival.set_meta("slow_left",
+							VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
+						rival.set_meta("slow_amount", ROPE_TRAP_SLOW)
+						rival.set_meta("slow_decay", vines)
+					_ring(zone["pos"] + Vector3(0, 0.2, 0),
+						Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
+						VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
+					_class_zones.remove_at(i)
+					continue
+			elif _player.global_position.distance_to(zone["pos"]) <= float(zone["radius"]):
+				_player.set_meta("slow_left",
+					VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
+				_player.set_meta("slow_amount", ROPE_TRAP_SLOW)
+				_player.set_meta("slow_decay", vines)
+				_class_zones.remove_at(i)
+				continue
 		if str(zone["kind"]) == "sanctuary":
 			if _in_class_zone("sanctuary", _player.global_position):
 				var heal := _max_health * 0.03 * delta
@@ -5126,6 +5187,7 @@ func _tick_rivals(delta: float) -> void:
 		# Bomber slow distance + big bomb/death boom awareness.
 		var arch: String = RIVAL_ARCHETYPES[_rivals.find(rival)]
 		if arch == "archer":
+			rival.speed_scale = ARTEMIS_SPEED_MULT
 			rival.brain.kite_scale = 1.6
 		elif arch == "climber":
 			rival.speed_scale = 1.26
@@ -5139,9 +5201,14 @@ func _tick_rivals(delta: float) -> void:
 		var dist_p: float = rival.global_position.distance_to(_player.global_position)
 		if kit_cd <= 0.0 and dist_p < 12.0:
 			if arch == "archer" and dist_p < 5.0:
-				rival.set_meta("kit_cd", 8.0)
+				var rival_vines := int(rival.get_meta("level", 1)) >= CLASS_JUMP_LEVEL
+				rival.set_meta("kit_cd", VINES_COOLDOWN if rival_vines else ROPE_TRAP_COOLDOWN)
 				rival.velocity += (rival.global_position - _player.global_position).normalized() * 10.0
-				_class_zones.append({"pos": rival.global_position, "left": 12.0, "radius": 2.5, "kind": "trap", "slow": 0.6, "slow_time": 1.0})
+				_class_zones.append({"pos": rival.global_position,
+					"left": TRAP_ARMED_TIME,
+					"radius": VINES_TRIGGER_RADIUS if rival_vines else ROPE_TRAP_TRIGGER_RADIUS,
+					"kind": "vines_trap" if rival_vines else "rope_trap",
+					"owner": "rival"})
 			elif arch == "climber":
 				rival.set_meta("kit_cd", 6.0)
 				rival.velocity.y = 9.0
@@ -6019,6 +6086,15 @@ func _spawn_creatures(act_seed: int) -> void:
 
 func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
+	if float(_player.get_meta("slow_left", 0.0)) > 0.0:
+		var p_slow_left := float(_player.get_meta("slow_left", 0.0)) - _delta
+		_player.set_meta("slow_left", p_slow_left)
+		var p_slow_amt := float(_player.get_meta("slow_amount", 0.5))
+		if bool(_player.get_meta("slow_decay", false)):
+			p_slow_amt = lerpf(0.10, 0.90, clampf(p_slow_left / VINES_SLOW_TIME, 0.0, 1.0))
+		_player.slow_mult = 1.0 - p_slow_amt if p_slow_left > 0.0 else 1.0
+	else:
+		_player.slow_mult = 1.0
 	for body in _rivals + _creatures:
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)

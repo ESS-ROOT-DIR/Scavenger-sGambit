@@ -8,7 +8,8 @@ func _init() -> void:
 	main._trap_tier = 0
 	var zones: int = main._class_zones.size()
 	main._archer_trap()
-	checks.append(main._class_zones.size() == zones) # no trap, nothing
+	checks.append(main._class_zones.size() == zones + 1) # free rope trap, no tier needed
+	checks.append(main._trap_cooldown == 20.0) # rope CD 20
 	main._trap_tier = 1
 	main._trap_tier = 2
 	checks.append(main._trap_tier == 2) # upgrade replaces, never stacks

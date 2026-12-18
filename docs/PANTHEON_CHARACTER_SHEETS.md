@@ -138,20 +138,19 @@ phantom, monk, starfall.
 ## Artemis (archer, female hunt)
 
 - Unlock: free starter.
-- Stats: 80 HP, speed x1.10 (6.6), crit 25% x2.5, projectile speed
+- Stats: 80 HP, speed x1.155 (6.93, 5% faster than old x1.10), crit 25% x2.5, projectile speed
   x1.5. Beasts never aggro her. Rabbits never run from her; attracted to her like bats at night. Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
   default). Swift Boots/Nimble excluded.
-- Jump button: trap, **but trap_tier starts 0 and nothing in code
-  ever raises it** (no shop, no craft, no grant; only save load).
-  As shipped the button does nothing and she cannot jump at all.
-  Trap table if tier existed: T1 60% slow 1s / 30s cd, T2 80% 2s /
-  25s, T3 100% 3s / 20s, zone 12s, radius 2.5m, instant at feet,
-  not consumed. Glide: holding jump airborne sets gliding pose and
-  float_mult 0.12 gravity while falling; reachable only off ledges
-  or dash. Memory says trap tiers come from rope/iron/mithril
-  crafting; that wiring is absent.
+- Jump button: she starts with NO jump, ever. The button is her
+  trap from level 1, free, instant place at feet, armed instantly,
+  trigger radius 2.5m, armed 12s, consumed on trigger. Rope trap
+  (levels 1-4): slows ONE rival 90% for 2s, CD 20s, built for
+  dropping while running from a chaser. Level 5 entangling vines:
+  AoE every rival within 5m of the trap, graded 90% -> 10%
+  movement reduction over 5s, CD 15s. No tier purchase; the old
+  trap_tier save field is inert.
 - Weapons (projectile pierce):
   - Hunting Bow (title Bow): 2 wood + 3 herb in code.
     **Memory/Micheal ruling says 2 wood + 1 rope; code disagrees.**
@@ -404,8 +403,8 @@ phantom, monk, starfall.
 1. Skill points unspendable, auto-level boosts display-only,
    6 skill files never loaded, roundhouse skill missing.
    Call: wire purchase UI, or auto-grant, or both.
-2. Artemis trap_tier has no acquisition path; jump button dead.
-   Call: rope/iron/mithril craft wiring per earlier ruling.
+2. RESOLVED 2026-12-18: Artemis trap is free from level 1
+   (rope, CD 20), entangling vines at level 5 (CD 15), no jump.
 3. Hunting Bow recipe code 2 wood + 3 herb vs ruling 2 wood + 1 rope.
 4. Vesta sanctuary/Grace dead (no zone creation), friendly beam
    heal absent, air jump present despite single-jump design.

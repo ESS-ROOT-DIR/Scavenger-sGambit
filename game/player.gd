@@ -77,6 +77,7 @@ var facing: Vector3:
 	get: return Vector3(-sin(facing_yaw), 0, -cos(facing_yaw))
 var abilities: Resource
 var speed_mult := 1.0
+var slow_mult := 1.0 ## trap slow, set by main tick
 var dash_cooldown_mult := 1.0
 var dash_time_mult := 1.0
 var dash_speed_mult := 1.0
@@ -290,8 +291,8 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor():
 			slope_mult = Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
 		var air_mult := JUMP_TIME_SCALE if jump_arc_active and not is_on_floor() else 1.0
-		velocity.x = wish.x * SPEED * speed_mult * slope_mult * air_mult + _lunge.x
-		velocity.z = wish.z * SPEED * speed_mult * slope_mult * air_mult + _lunge.z
+		velocity.x = wish.x * SPEED * speed_mult * slow_mult * slope_mult * air_mult + _lunge.x
+		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
 

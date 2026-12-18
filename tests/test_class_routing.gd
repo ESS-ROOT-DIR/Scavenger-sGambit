@@ -16,7 +16,7 @@ func check(name: String, ok: bool) -> void:
 func _init() -> void:
 	var src := FileAccess.get_file_as_string("res://game/main.gd")
 	check("archer trap replaces jump x2 paths",
-		src.count("_archer_trap()") == 3)
+		src.count("_archer_trap()") == 2)
 	check("bomber rocket on dash tech",
 		src.contains('elif _class_id == "bomber":')
 		and src.contains('"ROCKET JUMP"'))

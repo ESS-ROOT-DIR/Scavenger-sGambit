@@ -21,15 +21,15 @@ func _init() -> void:
 	check("keyboard jump archer->trap",
 		src.contains('is_action_just_pressed("jump")'))
 	check("non-archer jumps", src.contains("_player.press_jump()"))
-	check("shield dash mult 5 (tank 5s)",
-		src.contains('5.0 if _class_id == "shield"'))
-	check("archer dash mult 8", src.contains('8.0 if _class_id == "archer"'))
-	check("trap gated tier+cooldown",
-		src.contains("if _trap_tier <= 0 or _trap_cooldown > 0.0:"))
+	check("shield dash cd 3 in table",
+		src.contains('"shield": 3.0'))
+	check("archer dash cd 8 in table", src.contains('"archer": 8.0'))
+	check("trap free, cooldown only",
+		src.contains("if _trap_cooldown > 0.0:") and not src.contains("_trap_tier <="))
 	# Wrong-class positive control: shield has no trap route;
 	# only archer branch calls _archer_trap from jump.
 	check("trap only from archer jump branches",
-		src.count("_archer_trap()") == 3)
+		src.count("_archer_trap()") == 2)
 	var player := FileAccess.get_file_as_string("res://game/player.gd")
 	check("base dash cooldown 1s",
 		player.contains("const DASH_COOLDOWN := 1.0"))
