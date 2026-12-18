@@ -121,6 +121,20 @@ static func stat_block(base_hp: float, hp_mult: float,
 			+ float(totals.get("crit_chance", 0.0)),
 		"dash_bonus": float(bias.get("dash_bonus", 0.0)),
 		"kite_scale": float(bias.get("kite_scale", 1.0)),
+		# Stat relic effects the player consumes in
+		# recompute, folded for rivals too: Keen Edge crit
+		# multiplier, projectile speed, Slipstream dash
+		# recharge/chance, Glass Cannon ambush, Crimson
+		# Aegis shield. Caller adds these over class base.
+		"crit_mult_bonus": float(totals.get("crit_mult", 0.0)),
+		"projectile_speed_mult": 1.0 \
+			+ float(totals.get("projectile_speed", 0.0)),
+		"dash_cooldown_scale": clampf(1.0 \
+			+ float(totals.get("dash_cooldown", 0.0)), 0.3, 1.0),
+		"dash_chance": float(totals.get("dash_chance", 0.0)),
+		"back_attack_bonus": maxf(
+			float(totals.get("ambush", 0.0)) - 1.0, 0.0),
+		"shield": float(totals.get("shield", 0.0)),
 	}
 
 ## NPC mobility, same gates as the player: normal dash

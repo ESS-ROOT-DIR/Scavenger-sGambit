@@ -29,6 +29,9 @@ const RelicDraftToolkit := preload(
 	"res://addons/relic_draft_toolkit/relic_draft_toolkit.gd")
 const RivalGlueToolkit := preload(
 	"res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")
+const RivalRelicProcs := preload(
+	"res://addons/rival_relic_procs/rival_relic_procs.gd")
+const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
@@ -589,6 +592,8 @@ const PHASE_LIGHT := {
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _touch:
 		_touch.release_all()
+	if what == NOTIFICATION_WM_SIZE_CHANGED:
+		_apply_safe_area()
 	# Android back mid-match opens pause, never quits.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST \
 			and _started and _revealed and not _run_over:
@@ -596,6 +601,39 @@ func _notification(what: int) -> void:
 			_pause_toolkit.settings_ui.close()
 		else:
 			_toggle_pause_panel()
+
+## Safe area: HUD label, unit frame, gem counter, and
+## minimap shift inside the display safe rect (notch /
+## gesture bar), same insets the touch cluster anchors
+## by. Zero insets reproduce the pinned geometry exactly;
+## flipping the phone moves the insets to the other side
+## and resize reapplies them.
+func _apply_safe_area() -> void:
+	if _hud == null or _minimap == null:
+		return
+	var insets := SafeAreaCluster.insets_from_safe_rect(
+		get_viewport().get_visible_rect().size,
+		Rect2(DisplayServer.get_display_safe_area()))
+	var left := float(insets["left"])
+	var top := float(insets["top"])
+	var right := float(insets["right"])
+	_hud.position = Vector2(16.0 + left, 12.0 + top)
+	var unit_nodes: Array = _hud_nodes.get("unit_nodes", [])
+	if not unit_nodes.is_empty() and is_instance_valid(unit_nodes[0]):
+		var unit_root: Control = unit_nodes[0].get_parent()
+		if unit_root != null:
+			unit_root.position = Vector2(left, top)
+	if _gem_box != null:
+		_gem_box.offset_left = -330.0 - right
+		_gem_box.offset_right = -178.0 - right
+		_gem_box.offset_top = 14.0 + top
+		_gem_box.offset_bottom = 58.0 + top
+	_minimap.offset_left = -166.0 - right
+	_minimap.offset_right = -16.0 - right
+	_minimap.offset_top = 16.0 + top
+	_minimap.offset_bottom = 166.0 + top
+	if _dash_bar != null:
+		_dash_bar.position = Vector2(16.0 + left, 194.0 + top)
 
 ## Settings fields with real consumers (diagnostic P1):
 ## quality picks the texture tier, camera distance sets the
@@ -740,6 +778,7 @@ func _ready() -> void:
 	set_meta("xp_center_fill_r", _hud_nodes["xp_fill_r"])
 	set_meta("xp_level_label", _hud_nodes["xp_level_label"])
 	set_meta("unit_frame_nodes", _hud_nodes["unit_nodes"])
+	_apply_safe_area()
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
@@ -1625,6 +1664,7 @@ func build_act(new_act: int, part: int = -1) -> void:
 		return
 	act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
 	_clear_act_buffs()
+	set_meta("oathkeeper_spent", false)
 	elapsed = 0.0
 	phase = ""
 	_portal_open = false
@@ -2057,6 +2097,7 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			add_child(rival)
 			rival.health_node.died.connect(_on_rival_died.bind(rival))
 			rival.health_node.damaged.connect(_on_body_damaged.bind(rival))
+			rival.dashed.connect(_on_rival_dashed.bind(rival))
 			_rivals.append(rival)
 	if _rival_relics.size() != roster.size():
 		_rival_relics = _fresh_rival_relics()
@@ -2157,8 +2198,316 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		float(block["auto_move_speed"]))
 	if rival.abilities:
 		rival.abilities.crit_chance = float(block["crit_chance"])
+		# Class base captured once, relic bonus folded over
+		# it every apply, so reapplying never stacks.
+		if not rival.has_meta("base_projectile_speed"):
+			rival.set_meta("base_projectile_speed",
+				float(rival.abilities.projectile_speed_scale))
+			rival.set_meta("base_back_attack_bonus",
+				float(rival.abilities.back_attack_bonus))
+		rival.abilities.crit_mult = float(
+			CritTable.row("rival", arch)["mult"]) \
+			+ float(block["crit_mult_bonus"])
+		rival.abilities.projectile_speed_scale = float(
+			rival.get_meta("base_projectile_speed", 1.0)) \
+			* float(block["projectile_speed_mult"])
+		rival.abilities.dash_chance = float(block["dash_chance"])
+		rival.abilities.back_attack_bonus = float(
+			rival.get_meta("base_back_attack_bonus", 0.0)) \
+			+ float(block["back_attack_bonus"])
+	rival.dash_cooldown_scale = float(block["dash_cooldown_scale"])
+	var shield_want := float(block["shield"])
+	if shield_want > rival.health_node.shield_max:
+		rival.health_node.add_shield(
+			shield_want - rival.health_node.shield_max)
 	rival.brain.dash_bonus = float(block["dash_bonus"])
 	rival.brain.kite_scale = float(block["kite_scale"])
+
+## Rival relic procs: rivals draft real relics, so the
+## relics fire on rival bodies at player-parity numbers.
+## Plans live in the rival_relic_procs toolkit; applying
+## them (foes, hits, VFX) is here. Relic hits carry
+## chain+relic, so they never break stealth and never
+## re-proc. Foes come from _foe_candidates, so disposition
+## still gates hunting the player and a nemesis ally's
+## procs work for the player side.
+func _rival_owned(rival: Node3D) -> Array:
+	var i := _rivals.find(rival)
+	if i < 0 or i >= _rival_relics.size():
+		return []
+	return _rival_relics[i]
+
+func _rival_proc_hit(rival: Node3D, foe: Node3D, damage: float,
+		kind: String, mode: String, extra: Dictionary = {}) -> void:
+	var hit := {"damage": damage, "kind": kind, "mode": mode,
+		"team": rival.health_node.team, "from": rival,
+		"chain": true, "relic": true}
+	hit.merge(extra)
+	foe.health_node.take_hit(hit)
+
+func _rival_foes_in(rival: Node3D, radius: float) -> Array:
+	var out: Array = []
+	for foe in _foe_candidates(rival):
+		if foe.global_position.distance_to(
+				rival.global_position) < radius:
+			out.append(foe)
+	return out
+
+func _tick_rival_relic_procs(delta: float) -> void:
+	for rival in _rivals:
+		if not is_instance_valid(rival):
+			continue
+		var owned := _rival_owned(rival)
+		_tick_rival_orbitals(rival, owned, delta)
+		if not rival.alive or owned.is_empty():
+			continue
+		var tick: Dictionary = RivalRelicProcs.tick_timers(
+			owned, rival.get_meta("relic_timers", {}), delta)
+		rival.set_meta("relic_timers", tick["timers"])
+		for key in tick["fired"]:
+			_fire_rival_timed(rival, str(key))
+
+func _fire_rival_timed(rival: Node3D, key: String) -> void:
+	var quiet := _body_stealthed(rival)
+	match key:
+		"storm_crown", "auto_bigshot", "auto_mortar":
+			var radius := 15.0 if key == "storm_crown" \
+				else 24.0 if key == "auto_bigshot" else 22.0
+			var toughest: Node3D = null
+			for foe in _rival_foes_in(rival, radius):
+				if toughest == null or foe.health > toughest.health:
+					toughest = foe
+			if toughest == null:
+				return
+			if key == "auto_mortar":
+				for foe in _foe_candidates(rival):
+					if foe.global_position.distance_to(
+							toughest.global_position) < 4.5:
+						_rival_proc_hit(rival, foe, 26.0,
+							"blunt", "melee", {"blast": true})
+			else:
+				_rival_proc_hit(rival, toughest,
+					18.0 if key == "storm_crown" else 45.0,
+					"pierce", "projectile")
+			if not quiet:
+				_burst(toughest.global_position + Vector3(0, 2.0, 0),
+					Color(0.7, 0.85, 1.0), 40, 8.0)
+		"auto_nova", "cyclone_sigil":
+			var radius := 7.0 if key == "auto_nova" else 9.0
+			for foe in _rival_foes_in(rival, radius):
+				var extra := {}
+				if key == "cyclone_sigil":
+					var to_foe: Vector3 = foe.global_position \
+						- rival.global_position
+					extra = {"knockback": 6.0,
+						"direction": to_foe.normalized()}
+				_rival_proc_hit(rival, foe,
+					22.0 if key == "auto_nova" else 12.0,
+					"blunt", "melee", extra)
+			if not quiet:
+				_ring(rival.global_position + Vector3(0, 0.5, 0),
+					Color(1.0, 0.55, 0.2), radius)
+		"auto_volley":
+			for foe in _rival_foes_in(rival, 16.0):
+				_rival_proc_hit(rival, foe, 10.0,
+					"pierce", "projectile")
+				if not quiet:
+					_burst(foe.global_position + Vector3(0, 1.5, 0),
+						Color(0.95, 0.9, 0.4), 16, 6.0)
+		"auto_lance":
+			var nearest: Node3D = null
+			for foe in _rival_foes_in(rival, 18.0):
+				if nearest == null or foe.global_position.distance_to(
+						rival.global_position) \
+						< nearest.global_position.distance_to(
+							rival.global_position):
+					nearest = foe
+			if nearest != null:
+				_rival_proc_hit(rival, nearest, 20.0,
+					"pierce", "projectile")
+				if not quiet:
+					_burst(nearest.global_position
+						+ Vector3(0, 1.5, 0),
+						Color(1.0, 0.9, 0.55), 24, 8.0)
+		"auto_mend":
+			if rival.health_node.health < rival.health_node.max_health:
+				rival.health_node.health = minf(
+					rival.health_node.max_health,
+					rival.health_node.health
+						+ rival.health_node.max_health * 0.04)
+			else:
+				rival.health_node.add_shield(8.0)
+			rival.refresh_label()
+		"auto_snare":
+			for foe in _rival_foes_in(rival, 12.0):
+				foe.set_meta("slow_left", 2.5)
+			if not quiet:
+				_ring(rival.global_position + Vector3(0, 0.4, 0),
+					Color(0.55, 0.9, 0.6), 8.0)
+		"gravity_vortex":
+			for foe in _rival_foes_in(rival, 18.0):
+				foe.global_position = foe.global_position.move_toward(
+					rival.global_position, 6.0)
+			if not quiet:
+				_ring(rival.global_position + Vector3(0, 0.5, 0),
+					Color(0.7, 0.5, 1.0), 10.0)
+
+## Orbiting Blade Storm on a rival: three real blades at
+## the player's orbit, shredding contact foes, plus the
+## 1s shot at the nearest foe in 8m. Blades hide with
+## stealth and free on death or relic loss.
+func _tick_rival_orbitals(rival: Node3D, owned: Array,
+		delta: float) -> void:
+	var want := RivalRelicProcs.orbital_blades(owned) \
+		if rival.alive else 0
+	var blades: Array = rival.get_meta("relic_blades", [])
+	blades = blades.filter(func(b: Variant) -> bool:
+		return is_instance_valid(b))
+	while blades.size() < want:
+		var blade := _make_spectral_blade()
+		add_child(blade)
+		blades.append(blade)
+	while blades.size() > want:
+		blades.pop_back().queue_free()
+	rival.set_meta("relic_blades", blades)
+	if blades.is_empty():
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in blades.size():
+		var angle := t * BLADE_ORBIT_SPEED \
+			+ TAU * float(i) / float(blades.size())
+		blades[i].global_position = rival.global_position \
+			+ Vector3(cos(angle) * BLADE_ORBIT_RADIUS,
+				BLADE_ORBIT_HEIGHT, sin(angle) * BLADE_ORBIT_RADIUS)
+		blades[i].rotation = Vector3(0, -angle, t * 9.0)
+		blades[i].visible = not _body_stealthed(rival)
+		for foe in _foe_candidates(rival):
+			if foe.global_position.distance_to(
+					blades[i].global_position) < 2.0:
+				_rival_proc_hit(rival, foe, 6.0, "slash", "melee")
+	var shot_left := float(rival.get_meta("relic_orbital_shot", 1.0)) \
+		- delta * RivalRelicProcs.proc_rate(owned)
+	if shot_left <= 0.0:
+		shot_left = 1.0
+		for foe in _rival_foes_in(rival, 8.0):
+			if foe.get("kind") != "bat":
+				_rival_proc_hit(rival, foe, 9.0,
+					"pierce", "projectile")
+				break
+	rival.set_meta("relic_orbital_shot", shot_left)
+
+func _on_rival_dashed(rival: Node3D) -> void:
+	if not rival.alive or not _started or _run_over:
+		return
+	var plan := RivalRelicProcs.dash_plan(_rival_owned(rival))
+	var quiet := _body_stealthed(rival)
+	if bool(plan["nova"]):
+		for foe in _rival_foes_in(rival, 7.5):
+			_rival_proc_hit(rival, foe, 14.0, "blunt", "melee")
+		if not quiet:
+			_ring(rival.global_position + Vector3(0, 0.4, 0),
+				Color(0.5, 0.9, 1.0), 5.0)
+	if float(plan["aegis_shield"]) > 0.0:
+		rival.health_node.add_shield(float(plan["aegis_shield"]))
+		rival.refresh_label()
+	if bool(plan["trail"]):
+		for foe in _rival_foes_in(rival, 6.0):
+			foe.set_meta("slow_left", 2.0)
+			_rival_proc_hit(rival, foe, 8.0, "slash", "melee")
+		if not quiet:
+			_ring(rival.global_position + Vector3(0, 0.4, 0),
+				Color(0.65, 0.5, 1.0), 4.0)
+	if bool(plan["blink_strike"]):
+		var nearest: Node3D = null
+		for foe in _rival_foes_in(rival, 16.0):
+			if nearest == null or foe.global_position.distance_to(
+					rival.global_position) \
+					< nearest.global_position.distance_to(
+						rival.global_position):
+				nearest = foe
+		if nearest != null:
+			var away: Vector3 = rival.global_position \
+				- nearest.global_position
+			away.y = 0.0
+			if away.length() > 0.1:
+				var dest: Vector3 = nearest.global_position \
+					+ away.normalized() * 1.5
+				rival.global_position = _terrain.ground_position(
+					dest.x, dest.z, 0.5) if _terrain else dest
+		# Next attack always crits: crit chance pinned until
+		# the first landed hit spends it (hit procs restore).
+		if rival.abilities:
+			rival.set_meta("blink_crit_ready", true)
+			rival.set_meta("blink_crit_prev",
+				float(rival.abilities.crit_chance))
+			rival.abilities.crit_chance = 1.0
+
+func _rival_relic_hit_procs(rival: Node3D, body: Node3D,
+		amount: float, hit: Dictionary) -> void:
+	var owned := _rival_owned(rival)
+	if owned.is_empty() or amount <= 0.0:
+		return
+	if bool(rival.get_meta("blink_crit_ready", false)):
+		rival.set_meta("blink_crit_ready", false)
+		if rival.abilities:
+			rival.abilities.crit_chance = float(
+				rival.get_meta("blink_crit_prev", 0.05))
+	var plan := RivalRelicProcs.hit_plan(owned, amount,
+		bool(hit.get("crit", false)), bool(hit.get("chain", false)),
+		int(rival.get_meta("tempest_hits", 0)))
+	rival.set_meta("tempest_hits", int(plan["tempest_hits"]))
+	if float(plan["lifesteal"]) > 0.0 and rival.alive:
+		rival.health_node.health = minf(rival.health_node.max_health,
+			rival.health_node.health + float(plan["lifesteal"]))
+		rival.refresh_label()
+	if int(plan["chain_bounces"]) > 0:
+		var from_body: Node3D = body
+		var hit_set := [body]
+		for bounce in int(plan["chain_bounces"]):
+			var next_foe: Node3D = null
+			for foe in _foe_candidates(rival):
+				if foe not in hit_set and foe.global_position.distance_to(
+						from_body.global_position) < 8.0:
+					next_foe = foe
+					break
+			if next_foe == null:
+				break
+			hit_set.append(next_foe)
+			_rival_proc_hit(rival, next_foe, 8.0 - bounce,
+				"pierce", "projectile")
+			from_body = next_foe
+	if bool(plan["crit_blast"]):
+		for foe in _foe_candidates(rival):
+			if foe != body and foe.global_position.distance_to(
+					body.global_position) < 6.0:
+				_rival_proc_hit(rival, foe, 16.0, "blunt", "melee")
+	if float(plan["slow_seconds"]) > 0.0:
+		body.set_meta("slow_left", float(plan["slow_seconds"]))
+	if bool(plan["tempest_strike"]):
+		_rival_proc_hit(rival, body, 16.0, "pierce", "projectile")
+		if not _body_stealthed(rival):
+			_burst(body.global_position + Vector3(0, 2.0, 0),
+				Color(0.7, 0.85, 1.0), 28, 8.0)
+	if bool(plan["dash_refresh"]):
+		rival._dash_cd = 0.0
+
+func _rival_relic_kill(killer: Node3D, at: Vector3) -> void:
+	if killer == null or not is_instance_valid(killer) \
+			or killer not in _rivals or not killer.alive:
+		return
+	var plan := RivalRelicProcs.kill_plan(_rival_owned(killer))
+	if bool(plan["dash_refresh"]):
+		killer._dash_cd = 0.0
+	if float(plan["heal"]) > 0.0:
+		killer.health_node.health = minf(
+			killer.health_node.max_health,
+			killer.health_node.health + float(plan["heal"]))
+	if float(plan["shield"]) > 0.0:
+		killer.health_node.add_shield(float(plan["shield"]))
+	if float(plan["heal"]) > 0.0 or float(plan["shield"]) > 0.0:
+		killer.refresh_label()
+	if bool(plan["summon_bat"]):
+		_spawn_summon(at, killer.health_node.team, killer)
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()
@@ -2588,9 +2937,35 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	if _sound:
 		_sound.play_at("hit", node.global_position)
 	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4), "gold": Color(1.0, 0.8, 0.2)}.get(node.kind, Color.WHITE), 10, 5.0)
+	# First Stick heirloom: farm nodes take one fewer swing.
+	# The first player swing on a node bites one hit unit
+	# (6 HP) deeper; yield banked from it is the node's own
+	# health, so total yield is unchanged, only faster.
+	# Respawn clears the mark in _on_node_died.
+	var bonus := 0.0
+	if hit.get("from") == _player and _meta.has_heirloom("wooden_sword") \
+			and not bool(node.get_meta("first_stick_bitten", false)):
+		node.set_meta("first_stick_bitten", true)
+		bonus = minf(6.0, node.health_node.health)
+		node.health_node.health = maxf(
+			node.health_node.health - bonus, 0.0)
+	# Hearthsplitter heirloom: chopping a tree with the axe
+	# also damages foes near the tree.
+	if hit.get("from") == _player and node.kind == "tree" \
+			and hit.get("weapon") != null \
+			and str(hit["weapon"].get("title")) == "Axe" \
+			and _meta.has_heirloom("axe"):
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(
+					node.global_position) < 3.5:
+				foe.health_node.take_hit({"damage": 6.0,
+					"kind": "chop", "mode": "melee",
+					"team": "player", "from": _player,
+					"chain": true, "heirloom": true})
 	# Yield is earned by damage dealt: one item per 12 damage.
 	# Punching a rock chips it, it does not pay out per punch.
-	var banked: float = float(node.get_meta("yield_bank", 0.0)) + amount
+	var banked: float = float(node.get_meta("yield_bank", 0.0)) \
+		+ amount + bonus
 	if banked < 12.0:
 		node.set_meta("yield_bank", banked)
 		return
@@ -2686,8 +3061,13 @@ func _on_node_died(node: Node3D) -> void:
 	node.visible = false
 	node.respawn_left = node.RESPAWN_SECONDS
 	node.set_process(true)
+	node.set_meta("first_stick_bitten", false)
 	if node.health_node.last_attacker == _player:
 		_earn_shards(1, "node")
+		# Deep Delver heirloom: an iron node the player
+		# depletes drops one extra iron ore.
+		if node.kind == "iron" and _meta.has_heirloom("pickaxe"):
+			_bag.add(_items["iron_ore"], 1)
 		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
 		# Last hit occasionally pays farm stock: ore worm,
 		# tree glow grub, rock fertilizer (match_loops.gd).
@@ -3094,6 +3474,7 @@ func _process(delta: float) -> void:
 		if _touch.attack_held:
 			_try_attack()
 		_tick_rivals(delta)
+		_tick_rival_relic_procs(delta)
 		_tick_creatures(delta)
 		_tick_orbitals(delta)
 		# No nametags in matches (Micheal): HP bars only.
@@ -5119,7 +5500,31 @@ func _try_attack() -> void:
 	# return pass double damage.
 	_player.set_meta("chakram_return_mult",
 		2.0 if _meta.has_heirloom("chakram") else 1.0)
+	# Oathkeeper heirloom: first sword swing each act crits.
+	# Flag resets in build_act; spent only when it fires.
+	var oathkeeper: bool = str(weapon.title) == "Sword" \
+		and _meta.has_heirloom("sword") \
+		and not bool(get_meta("oathkeeper_spent", false))
+	if oathkeeper:
+		var flags: Dictionary = _player_attacker.next_hit_flags.duplicate()
+		flags["force_crit"] = true
+		_player_attacker.next_hit_flags = flags
+	# Long Memory heirloom: arrows pierce one extra foe.
+	# Second Opinion heirloom: every fifth repeater bolt
+	# is explosive. Projectile reads both off the shooter.
+	_player.set_meta("projectile_pierce", 1 if str(weapon.title)
+		in ["Bow", "Ironwood Bow"]
+		and _meta.has_heirloom("bow") else 0)
+	var explosive_bolt := false
+	if str(weapon.title) == "Repeater Crossbow" \
+			and _meta.has_heirloom("repeater_crossbow"):
+		var bolts := int(get_meta("repeater_bolts", 0)) + 1
+		set_meta("repeater_bolts", bolts)
+		explosive_bolt = bolts % 5 == 0
+	_player.set_meta("explosive_bolt", explosive_bolt)
 	var fired: bool = _player_attacker.attack(_player_aim(weapon, forward))
+	if oathkeeper and fired:
+		set_meta("oathkeeper_spent", true)
 	if lilith_opener:
 		if fired:
 			set_meta("stab_boost_until", 0.0)
@@ -5543,6 +5948,12 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			and _is_monk_body(hit.get("from")):
 		_apply_monk_melee_slow(body)
 	var kb := float(hit.get("knockback", 0.0))
+	# Gatebreaker heirloom: greatsword cleave knocks foes
+	# twice as far.
+	if hit.get("from") == _player and hit.get("weapon") != null \
+			and str(hit["weapon"].get("title")) == "Greatsword" \
+			and _meta.has_heirloom("greatsword"):
+		kb *= 2.0
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
 	if amount > 0.0:
@@ -5562,7 +5973,11 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			and not bool(hit.get("chain", false)):
 		var from_body: Node3D = body
 		var hit_set := [body]
-		for bounce in 4:
+		# Storm Ledger heirloom: chain arcs jump one extra
+		# target when the Arc Staff is in hand.
+		var bounces := 5 if str(_best_weapon().title) == "Arc Staff" \
+			and _meta.has_heirloom("arc_staff") else 4
+		for bounce in bounces:
 			var next_foe: Node3D = null
 			for foe in _foe_candidates(_player):
 				if foe not in hit_set and foe.global_position.distance_to(from_body.global_position) < 8.0:
@@ -5593,6 +6008,12 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			if hits % 5 == 0:
 				body.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
 				_burst(body.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 32, 8.0)
+	# Rival hit procs: same relics, rival body. Chain hits
+	# from the procs themselves never re-proc (plan gates).
+	var dealer: Variant = hit.get("from")
+	if dealer != null and is_instance_valid(dealer) \
+			and dealer in _rivals and body != dealer:
+		_rival_relic_hit_procs(dealer, body, amount, hit)
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -5741,9 +6162,11 @@ func _spawn_roost_bats(at: Vector3) -> Array:
 		spawned.append(bat)
 	return spawned
 
-func _spawn_summon(at: Vector3) -> void:
+func _spawn_summon(at: Vector3, team: String = "player",
+		owner: Node3D = null) -> void:
 	# Bounded summons: vampiric kills appended a creature
 	# forever, each with brain/anim/labels ticking all act.
+	# One shared cap across player and rival summons.
 	var live := 0
 	for c in _creatures:
 		if is_instance_valid(c) and bool(c.get_meta("summoned", false)) and c.alive: live += 1
@@ -5752,9 +6175,12 @@ func _spawn_summon(at: Vector3) -> void:
 	bat.setup("bat")
 	add_child(bat)
 	bat.global_position = at + Vector3(0, 2, 0)
-	bat.health_node.team = "player"
+	bat.health_node.team = team
 	bat.set_meta("summoned", true)
-	bat.visible = not _player_stealthed()
+	if owner != null:
+		bat.set_meta("summon_owner", owner)
+	bat.visible = not _player_stealthed() \
+		if team == "player" else not _body_stealthed(owner)
 	_wire_brain(bat)
 	bat.brain.enabled = true
 	bat.health_node.died.connect(_on_creature_died.bind(bat))
@@ -5803,6 +6229,8 @@ func _on_rival_died(rival: Node3D) -> void:
 	else:
 		rival.visible = false
 	rival.set_meta("respawn_left", 12.0)
+	_rival_relic_kill(rival.health_node.last_attacker,
+		rival.global_position)
 	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
@@ -5856,6 +6284,8 @@ func _on_creature_died(creature: Node3D) -> void:
 		_creatures.erase(creature)
 		creature.queue_free()
 		return
+	_rival_relic_kill(creature.health_node.last_attacker,
+		creature.global_position)
 	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
@@ -6107,7 +6537,8 @@ func _foe_candidates(body: Node3D) -> Array:
 					and not _synergy_protected(body, rival):
 				out.append(rival)
 		for creature in _creatures:
-			if creature.alive and creature.kind in ["beast", "bat"]:
+			if creature.alive and creature.kind in ["beast", "bat"] \
+					and creature.get_meta("summon_owner", null) != body:
 				out.append(creature)
 	elif body in _creatures:
 		if body.kind == "turret":
@@ -6117,6 +6548,28 @@ func _foe_candidates(body: Node3D) -> Array:
 			for creature in _creatures:
 				if creature.alive and creature.kind in ["beast", "bat"]:
 					out.append(creature)
+		elif bool(body.get_meta("summoned", false)):
+			# A summoned bat hunts its owner's foes, never
+			# its owner or its own team. Player-team bats
+			# hunt rivals; rival-team bats hunt the player
+			# and rival bodies except their owner.
+			var owner: Variant = body.get_meta("summon_owner", null)
+			if body.health_node.team != "player" and _started \
+					and not _run_over and not _player_stealthed():
+				out.append(_player)
+			for rival in _rivals:
+				if rival != owner and rival.alive \
+						and not _body_stealthed(rival) \
+						and not (body.health_node.team == "player"
+							and bool(rival.get_meta(
+								"nemesis_ally", false))):
+					out.append(rival)
+			for creature in _creatures:
+				if creature != body and creature.alive \
+						and creature.kind in ["beast", "bat"] \
+						and not bool(creature.get_meta(
+							"summoned", false)):
+					out.append(creature)
 		elif _started and not _run_over and not _player_stealthed():
 			out.append(_player)
 	elif body == _player:
@@ -6124,7 +6577,9 @@ func _foe_candidates(body: Node3D) -> Array:
 			if rival.alive and not _body_stealthed(rival):
 				out.append(rival)
 		for creature in _creatures:
-			if creature.alive and creature.kind != "turret":
+			if creature.alive and creature.kind != "turret" \
+					and not (bool(creature.get_meta("summoned", false))
+						and creature.health_node.team == "player"):
 				out.append(creature)
 	return out
 

@@ -34,9 +34,15 @@ dagger you actually want.
 | Chakram | 3 | Returning Favor | Return pass deals double damage |
 | Repeater Crossbow | 3 | Second Opinion | Every fifth bolt is explosive |
 
-Widowmaker is wired in the first slice because retaliation already
-exists. The rest are named and counted now, effects land one at a
-time with pins, same as relics did. No effect is promised in UI
+All ten effects are wired (2026-12-18): First Stick bites one hit
+unit deeper on the first swing at a node, Oathkeeper crits the
+first sword swing each act, Long Memory pierces one extra foe,
+Hearthsplitter damages foes near a chopped tree, Deep Delver
+drops one extra iron ore per depleted iron node, Storm Ledger
+chains one extra target, Gatebreaker doubles greatsword
+knockback, Returning Favor doubles the chakram return pass,
+Second Opinion makes every fifth repeater bolt explosive, and
+Widowmaker doubles auto-retaliate. No effect is promised in UI
 before it is real: the farm panel shows counts and forged names,
 the craft panel shows progress on owned weapons.
 

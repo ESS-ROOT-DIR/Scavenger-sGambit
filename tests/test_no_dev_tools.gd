@@ -46,6 +46,7 @@ func _init() -> void:
 		and not FileAccess.file_exists("res://addons/dev_tools/dev_tools.gd"))
 	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check("exports exclude tests and dev tools docs",
-		presets.contains("tests/*,addons/dev_tools/*"), presets)
+		presets.count("tests/*") >= 3
+		and presets.count("addons/dev_tools/*") >= 3, presets)
 	print("no dev tools pin: failures ", failures)
 	quit(1 if failures else 0)

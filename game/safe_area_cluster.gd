@@ -5,21 +5,12 @@ extends RefCounted
 ## Zero insets returns exactly the current live geometry:
 ## center = viewport + offset * scale.
 ##
-## WIRE PACKET for schema (touch_controls.gd, read-only here):
-## 1. Top of file after cooldown vars (~line 72):
-##      const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
-##      var safe_insets := {"left": 0.0, "top": 0.0,
-##          "right": 0.0, "bottom": 0.0}
-## 2. In _ready() (~line 104) and on NOTIFICATION_RESIZED:
-##      safe_insets = SafeAreaCluster.insets_from_safe_rect(
-##          get_viewport_rect().size,
-##          Rect2(DisplayServer.get_display_safe_area()))
-## 3. Replace buttons() body lines 112-121 anchor:
-##      var specs := FARM_BUTTONS if profile == "farm" else BUTTONS
-##      return SafeAreaCluster.anchored_buttons(specs,
-##          get_viewport_rect().size, safe_insets)
-## _draw/_press already consume buttons(), no other change.
-## Approved cluster geometry unchanged; only anchor moves.
+## Wired 2026-12-18: touch_controls.gd preloads this,
+## refreshes insets on ready/resize from
+## DisplayServer.get_display_safe_area(), and buttons()
+## anchors through anchored_buttons(). Main also shifts
+## HUD/minimap/gem by the same insets. Approved cluster
+## geometry unchanged; only the anchor moves.
 
 static func scale_for(viewport: Vector2) -> float:
 	return clampf(minf(viewport.x, viewport.y) / 720.0, 0.55, 1.6)

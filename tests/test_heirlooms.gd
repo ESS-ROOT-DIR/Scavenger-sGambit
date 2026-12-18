@@ -47,10 +47,9 @@ func _init() -> void:
 			Heirlooms.bring_home(all, [family], true)
 	check("positive control all ten families forge",
 		all["heirlooms"].size() == 10, all["heirlooms"])
-	check("only Widowmaker wired today, rest named not promised",
-		Heirlooms.FAMILIES["dagger"]["wired"]
-		and Heirlooms.progress(all).filter(
-			func(r: Dictionary) -> bool: return r["wired"]).size() == 1)
+	check("all ten heirloom effects wired",
+		Heirlooms.progress(all).filter(
+			func(r: Dictionary) -> bool: return r["wired"]).size() == 10)
 	var active := Heirlooms.active_effect(s, "dagger")
 	check("active effect family-match passive data",
 		active.get("title", "") == "Widowmaker"

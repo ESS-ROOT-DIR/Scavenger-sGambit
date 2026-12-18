@@ -22,6 +22,11 @@ var _origin_set := false
 var _speed := 0.0
 var _hit_this_pass := {}
 var _return_damage_mult := 1.0
+## Heirloom shot flags, read off the shooter at setup:
+## Long Memory pierces one extra foe; Second Opinion's
+## fifth repeater bolt bursts on impact.
+var _pierce_left := 0
+var _explosive := false
 ## Damage tolerance around the swept segment, metres. This is
 ## the damage hitbox, deliberately NOT the body-separation
 ## radius: capsule 0.35 + projectile visual ~0.15. Ammo that
@@ -80,6 +85,10 @@ func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", dama
 	if shooter != null and is_instance_valid(shooter):
 		_return_damage_mult = float(shooter.get_meta(
 			"chakram_return_mult", 1.0))
+		_pierce_left = int(shooter.get_meta(
+			"projectile_pierce", 0))
+		_explosive = bool(shooter.get_meta(
+			"explosive_bolt", false))
 	if shooter is CollisionObject3D:
 		_exclude.append(shooter.get_rid())
 
@@ -312,6 +321,29 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 		"from": _shooter, "weapon": _weapon,
 		"chakram_return": _return_pass}
 	health.take_hit(hit)
+	if _explosive:
+		_explosive = false
+		_burst_at(at, Color(1.0, 0.55, 0.2), 40, 8.0)
+		var sphere := SphereShape3D.new()
+		sphere.radius = 3.0
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = sphere
+		query.transform = Transform3D(Basis(), at)
+		query.collision_mask = 0xFFFFFFFF
+		query.exclude = _exclude
+		for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
+			var other: Node3D = found.collider
+			if other == body or other.has_meta("resource_kind"):
+				continue
+			var other_health: Node = other.get_node_or_null("Health")
+			if other_health == null or (_team != "" \
+					and other_health.team == _team):
+				continue
+			other_health.take_hit({"damage": 12.0,
+				"kind": "blunt", "mode": "melee",
+				"team": _team, "from": _shooter,
+				"chain": true, "blast": true,
+				"heirloom": true})
 	# A connected chakram hit slows, shield soak included;
 	# a dodge or invulnerable body was never touched.
 	if _returning and not was_invulnerable \
@@ -379,6 +411,14 @@ func _physics_process(delta: float) -> void:
 		var hit_body: Node3D = found.collider
 		var damaged := _damage_body(hit_body, found.position)
 		if not _returning:
+			if damaged and _pierce_left > 0:
+				# Long Memory: through this foe, on to one
+				# more. Exclude the body so it cannot re-hit.
+				_pierce_left -= 1
+				_exclude.append(hit_body.get_rid())
+				global_position = found.position \
+					+ _velocity.normalized() * 0.6
+				return
 			if not damaged:
 				_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
 			queue_free()
@@ -407,6 +447,10 @@ func _physics_process(delta: float) -> void:
 		if segment_distance(body.global_position + Vector3(0, 1.0, 0),
 				global_position, next) <= _tolerance():
 			if _damage_body(body, next) and not _returning:
+				if _pierce_left > 0:
+					_pierce_left -= 1
+					_exclude.append(body.get_rid())
+					continue
 				queue_free()
 				return
 	global_position = next

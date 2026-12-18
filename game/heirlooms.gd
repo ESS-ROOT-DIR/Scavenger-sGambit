@@ -9,9 +9,13 @@ extends RefCounted
 ## a currency: counts keep rising after the forge, nothing spends.
 ##
 ## Doc/code state, stated plainly: the table below matches
-## meta.gd HEIRLOOMS exactly. Only Widowmaker's effect is wired in
-## main.gd today; the rest are named and counted, effects landing
-## one at a time. The "wired" flag carries that truth so UI never
+## meta.gd HEIRLOOMS exactly. Every effect is wired in main.gd
+## (2026-12-18 heirloom consumers slice): First Stick node
+## bite, Widowmaker retaliate, Oathkeeper first-swing crit,
+## Long Memory pierce, Hearthsplitter chop AoE, Deep Delver
+## extra ore, Storm Ledger extra chain, Gatebreaker knockback,
+## Returning Favor return damage, Second Opinion explosive
+## fifth bolt. The "wired" flag carries that truth so UI never
 ## promises an effect that is not real. The doc defines no equip
 ## slot: an heirloom is passive when its family is in hand
 ## (Widowmaker checks the dagger), so active_effect() models
@@ -20,34 +24,34 @@ extends RefCounted
 const FAMILIES := {
 	"wooden_sword": {"need": 5, "title": "First Stick",
 		"effect": "Farm nodes take one fewer swing.",
-		"passive": {"farm_node_swings": -1}, "wired": false},
+		"passive": {"farm_node_swings": -1}, "wired": true},
 	"dagger": {"need": 5, "title": "Widowmaker",
 		"effect": "Auto-retaliate hits for double damage.",
 		"passive": {"retaliate_damage_mult": 2.0}, "wired": true},
 	"sword": {"need": 5, "title": "Oathkeeper",
 		"effect": "First swing each act crits.",
-		"passive": {"first_swing_crit": true}, "wired": false},
+		"passive": {"first_swing_crit": true}, "wired": true},
 	"bow": {"need": 5, "title": "Long Memory",
 		"effect": "Arrows pierce one extra foe.",
-		"passive": {"pierce_bonus": 1}, "wired": false},
+		"passive": {"pierce_bonus": 1}, "wired": true},
 	"axe": {"need": 5, "title": "Hearthsplitter",
 		"effect": "Chopping also damages nearby foes.",
-		"passive": {"chop_aoe": true}, "wired": false},
+		"passive": {"chop_aoe": true}, "wired": true},
 	"pickaxe": {"need": 5, "title": "Deep Delver",
 		"effect": "Iron nodes drop one extra ore.",
-		"passive": {"iron_ore_bonus": 1}, "wired": false},
+		"passive": {"iron_ore_bonus": 1}, "wired": true},
 	"arc_staff": {"need": 3, "title": "Storm Ledger",
 		"effect": "Chain arcs jump one extra target.",
-		"passive": {"chain_bonus": 1}, "wired": false},
+		"passive": {"chain_bonus": 1}, "wired": true},
 	"greatsword": {"need": 3, "title": "Gatebreaker",
 		"effect": "Cleave knocks foes twice as far.",
-		"passive": {"knockback_mult": 2.0}, "wired": false},
+		"passive": {"knockback_mult": 2.0}, "wired": true},
 	"chakram": {"need": 3, "title": "Returning Favor",
 		"effect": "Return pass deals double damage.",
-		"passive": {"return_damage_mult": 2.0}, "wired": false},
+		"passive": {"return_damage_mult": 2.0}, "wired": true},
 	"repeater_crossbow": {"need": 3, "title": "Second Opinion",
 		"effect": "Every fifth bolt is explosive.",
-		"passive": {"explosive_every_n": 5}, "wired": false},
+		"passive": {"explosive_every_n": 5}, "wired": true},
 }
 
 ## Natural weapons and defenses never stack, per doc pins.

@@ -68,6 +68,7 @@ func _init() -> void:
 	_test_held_weapon()
 	_test_play_release()
 	_test_diagnostic_p1()
+	_test_rival_procs_heirlooms_safe_dormant()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2217,3 +2218,27 @@ func _test_diagnostic_p1() -> void:
 		and "_apply_live_settings" in main_text
 		and "NOTIFICATION_WM_GO_BACK_REQUEST" in main_text
 		and "InputCompliance.apply_all" in farm_text)
+
+func _test_rival_procs_heirlooms_safe_dormant() -> void:
+	# Rival relic procs, heirloom consumers, safe area,
+	# dormant quarantine. Full pin in
+	# test_rival_procs_heirlooms_safe_dormant.gd.
+	var procs = load(
+		"res://addons/rival_relic_procs/rival_relic_procs.gd")
+	var tick: Dictionary = procs.tick_timers(
+		["stormcallers_crown"], {}, 3.0)
+	check("rival timed relic procs fire on cooldown",
+		tick["fired"] == ["storm_crown"], tick)
+	var heirlooms = load("res://game/heirlooms.gd")
+	var wired := 0
+	for family in heirlooms.FAMILIES:
+		if bool(heirlooms.FAMILIES[family]["wired"]):
+			wired += 1
+	check("all ten heirloom effects wired", wired == 10, wired)
+	var registry := FileAccess.get_file_as_string(
+		"res://docs/DORMANT_QUARANTINE.md")
+	var touch_text := FileAccess.get_file_as_string(
+		"res://game/touch_controls.gd")
+	check("safe area wired dormant quarantine registered",
+		"SafeAreaCluster.anchored_buttons" in touch_text
+		and registry.count("| `") == 53)

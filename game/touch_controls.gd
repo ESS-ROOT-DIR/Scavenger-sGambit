@@ -21,6 +21,14 @@ signal crafting_pressed
 signal look_dragged(relative: Vector2, at: Vector2)
 signal zoom_changed(amount: float)
 
+const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
+## Display safe-area insets (notch/gesture bar), refreshed
+## on ready and resize so flipping the phone upside down
+## moves the cluster with the notch. Zero insets return
+## exactly the approved geometry.
+var safe_insets := {"left": 0.0, "top": 0.0,
+	"right": 0.0, "bottom": 0.0}
+
 var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
 var interact_held := false
@@ -127,6 +135,17 @@ const BUTTONS := {
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_refresh_safe_insets()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_refresh_safe_insets()
+		queue_redraw()
+
+func _refresh_safe_insets() -> void:
+	safe_insets = SafeAreaCluster.insets_from_safe_rect(
+		get_viewport_rect().size,
+		Rect2(DisplayServer.get_display_safe_area()))
 
 ## Layout scale: buttons are authored for a 720p landscape thumb
 ## reach and scale with the short side of the viewport.
@@ -135,16 +154,9 @@ func _scale() -> float:
 	return clampf(minf(s.x, s.y) / 720.0, 0.55, 1.6)
 
 func buttons() -> Dictionary:
-	var s := get_viewport_rect().size
-	var f := _scale()
-	var out := {}
-	var specs := BUTTONS
-	if profile == "farm":
-		specs = FARM_BUTTONS
-	for name in specs:
-		var spec: Dictionary = specs[name]
-		out[name] = [s + spec["offset"] * f, float(spec["radius"]) * f]
-	return out
+	var specs := FARM_BUTTONS if profile == "farm" else BUTTONS
+	return SafeAreaCluster.anchored_buttons(specs,
+		get_viewport_rect().size, safe_insets)
 
 ## Round medallion button: soft shadow so it melds into the
 ## scene, art, then cooldown fader and locked gray ON TOP
