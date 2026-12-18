@@ -60,6 +60,7 @@ func _init() -> void:
 	_test_scoreboard_rivals_only()
 	_test_scoreboard_toolkit()
 	_test_hud_toolkit()
+	_test_crafting_hotbar_toolkit()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
 	await _test_brain()
@@ -2052,6 +2053,34 @@ func _test_hud_toolkit() -> void:
 		and "HudToolkit.build_hotbar(layer" in main_text
 		and "unit_frame_root" not in main_text)
 	layer.queue_free()
+
+func _test_crafting_hotbar_toolkit() -> void:
+	# Modular chunk 3: crafting/hotbar panels extracted to
+	# addon, no behavior change. Full pin in
+	# tests/test_crafting_hotbar_toolkit.gd.
+	var toolkit = load(
+		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
+	var lines: Array = toolkit.bag_lines(null,
+		{"herb": 2, "swift_mint": 0}, {"worm": 1}, 0)
+	check("crafting hotbar bag lines zeros omitted",
+		lines == ["Herb Seed x2", "Worm Bait x1"], lines)
+	var box := VBoxContainer.new()
+	root.add_child(box)
+	toolkit.build_craft_panel(box, lines, "Atlas", [])
+	check("crafting hotbar craft panel tally",
+		box.get_child_count() == 1
+		and box.get_child(0).text
+			== "Herb Seed x2\nWorm Bait x1",
+		box.get_child(0).text if box.get_child_count() else "")
+	box.queue_free()
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("crafting hotbar panels live in addon",
+		"CraftingHotbarToolkit.build_craft_panel(_panel_box"
+			in main_text
+		and "CraftingHotbarToolkit.build_bag_panel("
+			in main_text
+		and "BAG_ITEM_NAMES" not in main_text)
 
 func _test_nemesis_toolkit() -> void:
 	# Nemesis Act 5 P0: fifth terrain profile, disposition

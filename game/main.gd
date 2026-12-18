@@ -23,6 +23,8 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
+const CraftingHotbarToolkit := preload(
+	"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
@@ -3671,39 +3673,12 @@ func _craft_recipe(recipe: Resource) -> void:
 			_sync_equipped_weapon()
 		_gain_xp(6)
 
-## Bag display lines: proper names, collected only. Empty and
-## zero entries never list (Micheal bag screenshot: raw ids at
-## x0 clutter, ironwood/heartwood/seeds missing entirely).
-const BAG_ITEM_NAMES := [["wood", "Pine Wood"], ["ironwood", "Ironwood"],
-	["heartwood", "Heartwood"], ["stone", "Stone"],
-	["iron_ore", "Iron Ore"], ["mithril", "Mithril"],
-	["gold_ore", "Gold Ore"], ["herb", "Grasses"],
-	["rope", "Rope"], ["hide", "Hide"], ["cloth", "Cloth"],
-	["bandage", "Bandage"], ["meat", "Raw Meat"],
-	["cooked_meat", "Cooked Meat"]]
-const SEED_NAMES := {"herb": "Herb Seed", "swift_mint": "Swift Mint Seed",
-	"shadow_cap": "Shadow Cap Seed", "ember_pepper": "Ember Pepper Seed",
-	"frost_mint": "Frost Mint Seed", "gold_wheat": "Gold Wheat Seed"}
-
+## Bag display lines and Backpack/Bag panel bodies live in
+## the crafting/hotbar toolkit addon (modular chunk 3);
+## panel open/close state and healing stay here.
 func _bag_lines() -> Array[String]:
-	var lines: Array[String] = []
-	for row in BAG_ITEM_NAMES:
-		var count: int = _bag.count(str(row[0]))
-		if count > 0:
-			lines.append("%s x%d" % [str(row[1]), count])
-	for kind in _meta.seed_stock:
-		var seed_count := int(_meta.seed_stock[kind])
-		if seed_count > 0:
-			var seed_name := str(SEED_NAMES.get(kind,
-				str(kind).replace("_", " ").capitalize() + " Seed"))
-			lines.append("%s x%d" % [seed_name, seed_count])
-	if int(_meta.bait_stock.get("worm", 0)) > 0:
-		lines.append("Worm Bait x%d" % int(_meta.bait_stock["worm"]))
-	if int(_meta.bait_stock.get("glow_grub", 0)) > 0:
-		lines.append("Glow Grub Bait x%d" % int(_meta.bait_stock["glow_grub"]))
-	if _meta.fertilizer > 0:
-		lines.append("Fertilizer x%d" % _meta.fertilizer)
-	return lines
+	return CraftingHotbarToolkit.bag_lines(_bag,
+		_meta.seed_stock, _meta.bait_stock, _meta.fertilizer)
 
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
@@ -3714,17 +3689,9 @@ func _toggle_craft_panel() -> void:
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
 	_open_panel("Backpack", "craft")
-	var tally := Label.new()
-	var bag_lines := _bag_lines()
-	tally.text = "\n".join(bag_lines) if not bag_lines.is_empty() else "Empty"
-	tally.add_theme_font_size_override("font_size", 20)
-	_panel_box.add_child(tally)
-	var backpack_relics := _owned_relic_titles()
-	var brl := Label.new()
-	brl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(backpack_relics)]
-	brl.add_theme_font_size_override("font_size", 20)
-	if not backpack_relics.is_empty():
-		_panel_box.add_child(brl)
+	CraftingHotbarToolkit.build_craft_panel(_panel_box,
+		_bag_lines(), CLASSES[_class_id]["title"],
+		_owned_relic_titles())
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -4091,20 +4058,11 @@ func _toggle_bag_panel() -> void:
 		_panel_id = ""
 		return
 	_open_panel("Bag", "bag")
-	var bag_relics := _owned_relic_lines()
-	if not bag_relics.is_empty():
-		_panel_button("%s Relics (%d):" % [CLASSES[_class_id]["title"], bag_relics.size()], false, func() -> void: pass)
-		for line in bag_relics:
-			_panel_button(line, false, func() -> void: pass)
-	var lines := _bag_lines()
-	if lines.is_empty() and bag_relics.is_empty():
-		_panel_button("Empty", false, func() -> void: pass)
-	for line in lines:
-		_panel_button(line, false, func() -> void: pass)
-	if _bag.count("bandage") > 0:
-		_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), true, _use_bandage)
-	if _bag.count("cooked_meat") > 0:
-		_panel_button("Eat cooked meat: 50%% heal over 12s (x%d)" % _bag.count("cooked_meat"), true, _use_cooked_meat)
+	CraftingHotbarToolkit.build_bag_panel(
+		_bag_lines(), CLASSES[_class_id]["title"],
+		_owned_relic_lines(), _bag.count("bandage"),
+		_bag.count("cooked_meat"), _panel_button,
+		_use_bandage, _use_cooked_meat)
 	_panel_close()
 
 func _toggle_use_panel() -> void:
