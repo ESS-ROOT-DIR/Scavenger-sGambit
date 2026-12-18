@@ -48,6 +48,8 @@ const StackScene := preload(
 	"res://game/stack_chef_scene.gd")
 const SerpentScene := preload(
 	"res://game/serpent_trail_scene.gd")
+const PelletScene := preload(
+	"res://game/pellet_maze_scene.gd")
 const RiverScene := preload(
 	"res://game/river_crossing_scene.gd")
 const PaddleScene := preload(
@@ -80,6 +82,7 @@ var _formation: Node2D
 var _rockfall: Node2D
 var _stack: Node2D
 var _serpent: Node2D
+var _pellet: Node2D
 var _river: Node2D
 var _paddle: Node2D
 var _backdrop: ColorRect
@@ -246,6 +249,12 @@ func _build_overlays() -> void:
 	layer.add_child(_serpent)
 	_serpent.back_requested.connect(back)
 	_serpent.game_finished.connect(_on_game_finished)
+	_pellet = PelletScene.new()
+	_pellet.name = "PelletFlagship"
+	_pellet.visible = false
+	layer.add_child(_pellet)
+	_pellet.back_requested.connect(back)
+	_pellet.game_finished.connect(_on_game_finished)
 	_river = RiverScene.new()
 	_river.name = "RiverFlagship"
 	_river.visible = false
@@ -368,6 +377,9 @@ func _on_boot_finished() -> void:
 	elif _pending_game == "serpent_trail":
 		_serpent.visible = true
 		_serpent.start(seed_value)
+	elif _pending_game == "pellet_maze":
+		_pellet.visible = true
+		_pellet.start(seed_value)
 	elif _pending_game == "river_crossing":
 		_river.visible = true
 		_river.start(seed_value)
@@ -393,6 +405,7 @@ func back() -> void:
 			_rockfall.visible = false
 			_stack.visible = false
 			_serpent.visible = false
+			_pellet.visible = false
 			_river.visible = false
 			_paddle.visible = false
 			_touch.visible = false

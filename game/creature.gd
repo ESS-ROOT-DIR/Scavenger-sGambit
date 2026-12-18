@@ -45,7 +45,7 @@ func setup(creature_kind: String) -> void:
 	kind = creature_kind
 	var spec: Dictionary = SPECS[kind]
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 50.0
+	feel.max_slope_degrees = 65.0
 	abilities = load("res://data/abilities/%s.tres" % spec["skin"]).duplicate()
 	var crit := CritTable.row("creature", spec["skin"])
 	abilities.crit_chance = float(crit["chance"])

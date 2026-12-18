@@ -45,7 +45,7 @@ var alive: bool:
 func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	rival_name = display_name
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 50.0
+	feel.max_slope_degrees = 65.0
 	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
 	# Climb is class-specific: only the Climber rival scales walls.
 	abilities.can_climb = SKIN_IDS[skin_index % SKIN_IDS.size()] == "climber"

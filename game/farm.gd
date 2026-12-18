@@ -311,8 +311,12 @@ func _build_sky(hour: float) -> void:
 ## the farm, emitting only while raining or storming.
 func _build_rain_fx() -> void:
 	_rain_fx = GPUParticles3D.new()
-	_rain_fx.amount = 900
+	_rain_fx.amount = 1400
 	_rain_fx.lifetime = 0.7
+	# Default particle AABB is 8m: emitter at y14 culled by
+	# camera frustum, rain sound with no rain (Micheal).
+	_rain_fx.visibility_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 40, 80))
+	_rain_fx.local_coords = false
 	_rain_fx.position = Vector3(0, 14, 0)
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -323,10 +327,10 @@ func _build_rain_fx() -> void:
 	pm.gravity = Vector3.ZERO
 	_rain_fx.process_material = pm
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.02, 0.4)
+	quad.size = Vector2(0.055, 0.75)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	mat.albedo_color = Color(0.8, 0.9, 1.0, 0.85)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	quad.material = mat
@@ -341,6 +345,7 @@ func _build_cloud_fx() -> void:
 	_cloud_fx = GPUParticles3D.new()
 	_cloud_fx.amount = 60
 	_cloud_fx.lifetime = 24.0
+	_cloud_fx.visibility_aabb = AABB(Vector3(-60, -30, -60), Vector3(120, 60, 120))
 	_cloud_fx.position = Vector3(0, 26, 0)
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -918,7 +923,7 @@ func _build_player() -> void:
 	player = preload("res://game/player.gd").new()
 	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 	player.allow_climb = false
-	player.floor_max_angle = deg_to_rad(42.0) # walk slopes and ramps
+	player.floor_max_angle = deg_to_rad(65.0) # leeway higher than grass, crawl steep
 	add_child(player)
 	# Shadow blob under feet for 3D grounding (Micheal
 	# 2026-12-16): dark disc on terrain, shrinks as you jump.

@@ -17,7 +17,8 @@ const Cartridges := preload("res://game/cartridges.gd")
 
 const PLAYABLE := ["bubble_trappers", "formation_strike",
 	"rockfall_blaster", "stack_chef", "serpent_trail",
-	"brick_paddle", "paddle_duel", "river_crossing"]
+	"brick_paddle", "paddle_duel", "river_crossing",
+	"pellet_maze"]
 const BOOT_LINES := [
 	"SCAVENGER BIOS v2.11  MEMORY TEST .... 640K OK",
 	"CARTRIDGE DRIVE C: .... READY",

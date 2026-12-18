@@ -85,7 +85,7 @@ var _dash_dir := Vector3.ZERO
 var _lunge := Vector3.ZERO
 
 func _init() -> void:
-	floor_max_angle = deg_to_rad(50.0)
+	floor_max_angle = deg_to_rad(65.0)
 	floor_snap_length = 0.6
 	floor_block_on_wall = true
 	floor_constant_speed = true

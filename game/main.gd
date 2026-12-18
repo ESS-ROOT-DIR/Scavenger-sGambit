@@ -1281,6 +1281,15 @@ func _cleanup_between_acts() -> void:
 ## Full-screen loading cover: title art, no blank blue, no HUD,
 ## no minimap, no pop-in. Sits over everything until reveal.
 func _build_loading_overlay(layer: CanvasLayer) -> void:
+	# Own CanvasLayer at 100: nothing in the shared UI layer
+	# (panel, title art, hotbar, touch) can ever cover the
+	# loading artwork or the gold countdown (Micheal: gone).
+	var top := CanvasLayer.new()
+	top.name = "LoadingLayer"
+	top.layer = 100
+	top.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(top)
+	layer = top
 	_loading_overlay = Control.new()
 	_loading_overlay.name = "LoadingOverlay"
 	_loading_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1369,7 +1378,9 @@ func _reveal_act() -> void:
 func _begin_act_transition(next_act: int) -> void:
 	if _touch: _touch.release_all()
 	_revealed = false
+	_transition_stage = 0
 	if _loading_overlay: _loading_overlay.visible = true
+	if _loading_timer_label: _loading_timer_label.visible = true
 	if _countdown_label: _countdown_label.visible = false
 	_open_panel("Loading...", "loading")
 	_pending_act = next_act
@@ -2568,7 +2579,7 @@ func _process(delta: float) -> void:
 		_touch.release_all()
 	# Reveal sync: stage cleared outside the tick still reveals
 	# through the one gate, never a half-visible match.
-	if _started and _transition_stage < 0 and not _revealed:
+	if _started and _transition_stage < 0 and _transition_left <= 0.0 and not _revealed:
 		_reveal_act()
 	# Single player: any open menu pauses the world. The loading
 	# panel is not a menu; the transition tick owns that time.
@@ -3001,6 +3012,15 @@ func _toggle_dev_mode() -> void:
 		_show_toast("Dev mode OFF")
 
 func _start_run(class_id: String) -> void:
+	# Arm transition before _started: the _process reveal-sync
+	# must never reveal a run whose transition has not begun.
+	_revealed = false
+	_transition_stage = 0
+	_transition_left = 5.0
+	if _loading_overlay: _loading_overlay.visible = true
+	if _loading_timer_label:
+		_loading_timer_label.visible = true
+		_loading_timer_label.text = "5"
 	_class_id = class_id
 	_meta.last_class = class_id
 	_player.set_class(class_id)
