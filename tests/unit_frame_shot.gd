@@ -5,9 +5,10 @@ func _init() -> void:
 	for i in 30:
 		await process_frame
 	main._started = true
+	main._revealed = true
 	main._class_id = "shield"
-	main._level = 1
-	main._xp = 25
+	main._level = 4
+	main._xp = 12
 	main._player_health.max_health = 100.0
 	main._player_health.health = 72.0
 	main._max_health = 100.0

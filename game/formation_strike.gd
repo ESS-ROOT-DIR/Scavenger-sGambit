@@ -24,6 +24,7 @@ static func new_game(seed_value: int,
 		"invuln": 1.0, "sway": 0.0, "rand_counter": 0,
 		"bullets": [], "enemy_bullets": [], "enemies": [],
 		"dual": false, "weapon": 1, "powerups": [],
+		"shield": false, "fire_level": 1,
 		"captive": false, "beam_left": 0.0}
 	_load_level(state, 1)
 	return state
@@ -70,7 +71,7 @@ static func tick(state: Dictionary, frames: Array,
 	state["invuln"] = maxf(0.0, float(state["invuln"]) - dt)
 	if (frame.get("a", false) or frame.get("a_pressed", false)) \
 			and float(state["cooldown"]) <= 0.0:
-		state["cooldown"] = 0.22
+		state["cooldown"] = [0.22, 0.17, 0.13][clampi(int(state.get("fire_level", 1)) - 1, 0, 2)]
 		var offsets := [0.0]
 		if state["dual"]:
 			offsets = [-26.0, 26.0]
@@ -190,9 +191,13 @@ static func tick(state: Dictionary, frames: Array,
 						state["captive"] = false
 						state["dual"] = true
 						events.append({"kind": "rescued"})
-					elif _rand(state) < 0.06:
+					elif _rand(state) < 0.03:
+						var roll := _rand(state)
+						var kind := "W" if roll < 0.4 \
+							else "F" if roll < 0.7 \
+							else "S" if roll < 0.9 else "+"
 						state["powerups"].append({
-							"pos": e["pos"],
+							"kind": kind, "pos": e["pos"],
 							"vel": Vector2(0, 130)})
 					dead = true
 					break
@@ -218,9 +223,24 @@ static func tick(state: Dictionary, frames: Array,
 			continue
 		if Vector2(pu["pos"]).distance_to(
 				Vector2(state["ship_x"], SHIP_Y)) < 34.0:
-			state["weapon"] = mini(3,
-				int(state["weapon"]) + 1)
+			var pkind := str(pu.get("kind", "W"))
+			match pkind:
+				"W":
+					if int(state["weapon"]) < 3:
+						state["weapon"] = int(state["weapon"]) + 1
+					else:
+						state["score"] = int(state["score"]) + 250
+				"F":
+					if int(state.get("fire_level", 1)) < 3:
+						state["fire_level"] = int(state["fire_level"]) + 1
+					else:
+						state["score"] = int(state["score"]) + 250
+				"S":
+					state["shield"] = true
+				"+":
+					state["lives"] = mini(5, int(state["lives"]) + 1)
 			events.append({"kind": "powerup",
+				"powerup": pkind,
 				"weapon": int(state["weapon"])})
 			continue
 		powerups.append(pu)
@@ -237,7 +257,14 @@ static func tick(state: Dictionary, frames: Array,
 	return {"state": state, "events": events}
 
 static func _hit_ship(state: Dictionary, events: Array) -> void:
+	if state.get("shield", false) and not state.get("captive", false):
+		state["shield"] = false
+		state["invuln"] = 2.0
+		state["enemy_bullets"] = []
+		events.append({"kind": "sound", "name": "pop"})
+		return
 	state["lives"] = int(state["lives"]) - 1
+	state["fire_level"] = 1
 	state["invuln"] = 2.0
 	state["enemy_bullets"] = []
 	state["dual"] = false

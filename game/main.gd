@@ -239,6 +239,16 @@ var _phantom_veil := 0.0
 ## Dealing or taking damage breaks it; relic damage does not
 ## and relic animations stay hidden while stealthed.
 const STEALTH_FADE := 0.65 ## GeometryInstance transparency
+## Stealth movement is exactly 20% slower (Micheal).
+const STEALTH_SPEED_MULT := 0.80
+## Entering stealth triggers Fan of black bats: foes within
+## 8m take 2x weapon damage (scaled with the dagger tier),
+## lifesteal doubled from her normal 15%/30%-vs-bats rates
+## to 30%/60%. Fan damage does not break her own stealth.
+const FAN_BATS_RADIUS := 8.0
+const FAN_BATS_DAMAGE_MULT := 2.0
+const FAN_BATS_LIFESTEAL := 0.30
+const FAN_BATS_LIFESTEAL_VS_BAT := 0.60
 var _suppress_relic_vfx := false
 func _player_stealthed() -> bool:
 	return _class_id == "phantom" and _phantom_veil > 0.0
@@ -298,15 +308,40 @@ func _clear_aggro_on(body: Node3D) -> void:
 			other.brain._cached_foe = null
 		if other.has_meta("aggro_until"):
 			other.remove_meta("aggro_until")
+func _fan_of_bats() -> void:
+	var weapon: Resource = _best_weapon()
+	if weapon == null:
+		return
+	var dmg := float(weapon.damage) * FAN_BATS_DAMAGE_MULT
+	_burst(_player.global_position + Vector3(0, 1.2, 0),
+		Color(0.08, 0.05, 0.14), 64, 8.0)
+	_ring(_player.global_position + Vector3(0, 1.0, 0),
+		Color(0.35, 0.2, 0.6), FAN_BATS_RADIUS)
+	for foe in _foe_candidates(_player):
+		if foe.get("kind") in ["rat", "rabbit"]:
+			continue
+		if foe.global_position.distance_to(_player.global_position) < FAN_BATS_RADIUS:
+			# No mode: fan damage is exactly 2x weapon, never
+			# mode-counter scaled up or down by the foe's weapon.
+			foe.health_node.take_hit({"damage": dmg, "kind": "slash",
+				"team": "player", "from": _player,
+				"chain": true, "fan_bats": true, "weapon": weapon})
 func _enter_player_stealth() -> void:
+	var was_stealthed := _player_stealthed()
 	_phantom_veil = 9999.0
 	_clear_aggro_on(_player)
 	_apply_player_stealth_visual()
+	if _skill_tree != null:
+		_recompute_stats(false)
+	if not was_stealthed:
+		_fan_of_bats()
 func _break_player_stealth() -> void:
 	if _phantom_veil <= 0.0:
 		return
 	_phantom_veil = 0.0
 	_apply_player_stealth_visual()
+	if _skill_tree != null and _class_id == "phantom":
+		_recompute_stats(false)
 ## Rival Lilith: fully hidden from the player (body, HP bar,
 ## weapon, blob shadow via visible, minimap, aim candidates).
 func _set_rival_stealth(rival: Node3D, on: bool) -> void:
@@ -328,7 +363,7 @@ const CLASSES := {
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
 	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth, faded to you and invisible to foes until you deal or take damage, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
 const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
 const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
@@ -679,9 +714,25 @@ func _ready() -> void:
 	xp_center_fill.position = Vector2(296, 109)
 	xp_center_fill.size = Vector2(0, 8)
 	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Fill draws OVER the level badge: center-out fill starts
+	# behind the badge (30px wide at track center), so the
+	# first ~23 XP at level 4 was literally hidden and the
+	# bar read zero while collecting (Micheal, Atlas level 4).
 	unit_root.add_child(xp_center_fill)
 	unit_nodes.append(xp_center_fill)
 	set_meta("xp_center_fill", xp_center_fill)
+	# Right twin: fill is two segments flanking the badge,
+	# growing outward from it. One center segment hid behind
+	# the badge; over the badge it buried the purple number.
+	var xp_fill_r := ColorRect.new()
+	xp_fill_r.name = "xp_center_fill_r"
+	xp_fill_r.color = Color(0.72, 0.38, 1.0)
+	xp_fill_r.position = Vector2(311, 109)
+	xp_fill_r.size = Vector2(0, 8)
+	xp_fill_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	unit_root.add_child(xp_fill_r)
+	unit_nodes.append(xp_fill_r)
+	set_meta("xp_center_fill_r", xp_fill_r)
 	var xp_tick := ColorRect.new()
 	xp_tick.name = "xp_center_tick"
 	xp_tick.color = Color(1.0, 0.9, 0.55)
@@ -1148,6 +1199,15 @@ func _cleanup_between_acts() -> void:
 	for trap in _traps.duplicate():
 		_free_now(trap)
 	_traps.clear()
+	# Uncollected XP orbs credit on act cleanup, never deleted
+	# unpaid: portal suck in flight was zeroed at transition.
+	# Reset sets _started=false before build, so a new run
+	# never inherits the old run's orbs.
+	if _started and not _run_over:
+		var orb_total := 0
+		for entry in _xp_orbs:
+			if entry is Dictionary: orb_total += int(entry.get("amount", 0))
+		if orb_total > 0: _collect_xp(orb_total)
 	for arr in [_popups, _vfx, _xp_orbs, _gem_drops, _pending_hits]:
 		for entry in arr.duplicate():
 			if entry is Dictionary:
@@ -2262,8 +2322,17 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		var xp_fill_node: ColorRect = get_meta("xp_center_fill", null)
 		if xp_fill_node:
 			var xp_frac := clampf(float(_xp) / maxf(1.0, float(PLAYER_XP_PER_LEVEL * _level)), 0.0, 1.0)
-			xp_fill_node.size = Vector2(336.0 * xp_frac, 8)
-			xp_fill_node.position = Vector2(296.0 - 168.0 * xp_frac, 109)
+			# Any XP at all shows: 1 XP at level 4 is 1.3px
+			# authored, invisible at 0.7 frame scale. Segments
+			# flank the badge (281..311) and grow outward;
+			# full track each side is 153px.
+			var seg_w := maxf(153.0 * xp_frac, 6.0) if _xp > 0 else 0.0
+			xp_fill_node.size = Vector2(seg_w, 8)
+			xp_fill_node.position = Vector2(281.0 - seg_w, 109)
+			var xp_fill_r: ColorRect = get_meta("xp_center_fill_r", null)
+			if xp_fill_r:
+				xp_fill_r.size = Vector2(seg_w, 8)
+				xp_fill_r.position = Vector2(311.0, 109)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "%d" % _level
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
@@ -3556,7 +3625,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) if _level >= CLASS_JUMP_LEVEL else deg_to_rad(26.0)
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
-		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
+		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste) \
+		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
 	var crit := CritTable.row("player", _class_id,
 		str(_equipped.title) if _equipped != null else "")
@@ -3636,27 +3706,6 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		orb.global_position = origin + Vector3(_rng.randf_range(-1.5, 1.5), 0.6, _rng.randf_range(-1.5, 1.5))
 		_xp_orbs.append({"node": orb, "amount": chunk})
 	return
-	_xp += amount
-	while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level:
-		_xp -= PLAYER_XP_PER_LEVEL * _level
-		_level += 1
-		_skill_tree.add_points(1)
-		set_meta("auto_damage_mult", 1.0 + 0.25 * float(_level >= 2) + 0.25 * float(_level >= 6) + 1.0 * float(_level >= 10))
-		_max_health += 20.0
-		_player_health.max_health = _max_health
-		_player_health.health = minf(_max_health, _player_health.health + 20.0)
-		_show_toast("Level %d. Skill point earned." % _level)
-		_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 60, 8.0)
-		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.3), 3.5)
-		_popup(_player.global_position + Vector3(0, 3.0, 0), "LEVEL %d" % _level, Color(1.0, 0.85, 0.3))
-		set_meta("skill_flash_until", Time.get_ticks_msec() / 1000.0 + 2.4)
-		var lb := LevelupBurst.new()
-		add_child(lb)
-		lb.trigger(_level)
-		lb.finished.connect(lb.queue_free)
-		var pool := VfxPool.new()
-		add_child(pool)
-		pool.burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.3), 24, 5.0)
 
 ## Auto-farm: walk up to a node and swings happen. The right tool
 ## swings faster; fists work, slowly. No clicking a tree.
@@ -4106,7 +4155,10 @@ func _blood(at: Vector3, amount: float) -> void:
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	# Stealth breaks on damage dealt or taken. Relic damage
 	# (hit.relic) never breaks it, either direction for rival.
-	if amount > 0.0 and not bool(hit.get("relic", false)):
+	# Fan of bats is the stealth-entry strike; it never breaks
+	# the stealth it just started.
+	if amount > 0.0 and not bool(hit.get("relic", false)) \
+			and not bool(hit.get("fan_bats", false)):
 		if body == _player:
 			_break_player_stealth()
 		elif hit.get("from") == _player:
@@ -4149,7 +4201,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 						set_meta("atlas_retaliate_until", now + 5.0)
 					_player.press_attack()
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
-		var rate := 0.30 if str(body.get("kind")) == "bat" else 0.15
+		# Fan of bats lifesteal is double her normal rates.
+		var rate := FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
+			else FAN_BATS_LIFESTEAL if bool(hit.get("fan_bats", false)) \
+			else 0.30 if str(body.get("kind")) == "bat" else 0.15
 		_player_health.health = minf(_max_health, _player_health.health + amount * rate)
 		_health = _player_health.health
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
@@ -4752,6 +4807,7 @@ func _collect_xp(amount: int) -> void:
 
 func _tick_orbitals(delta: float) -> void:
 	_tick_gem_drops(delta)
+	var collected_xp := 0
 	for entry in _xp_orbs.duplicate():
 		var orb: MeshInstance3D = entry["node"]
 		var dist := orb.global_position.distance_to(_player.global_position)
@@ -4768,9 +4824,14 @@ func _tick_orbitals(delta: float) -> void:
 		# Collect measured after the move, to the magnet target
 		# point, not pre-move to the feet.
 		if orb.global_position.distance_to(_player.global_position + Vector3(0, 1, 0)) < 1.1:
+			collected_xp += int(entry["amount"])
 			_collect_xp(int(entry["amount"]))
 			orb.queue_free()
 			_xp_orbs.erase(entry)
+	if collected_xp > 0:
+		# Number only, no words: collection is undeniable.
+		_popup(_player.global_position + Vector3(0, 2.6, 0),
+			"+%d" % collected_xp, Color(0.72, 0.38, 1.0))
 	# Blob shadows under every actor.
 	var actors: Array = [_player] + _rivals + _creatures
 	while _blob_shadows.size() < actors.size():

@@ -38,8 +38,8 @@ func _init() -> void:
 	tick_orbs(main, 3.0)
 	check("orbs collected xp12", main._xp == 12 and main._xp_orbs.is_empty(), [main._xp, main._xp_orbs.size()])
 	main._update_phase(false, 0.0)
-	var expect_w := 336.0 * 12.0 / 260.0
-	check("bar fill moves 12/260", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
+	var expect_w := 153.0 * 12.0 / 260.0
+	check("bar segment moves 12/260", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
 	# Cap case (the stall): 64 orbs scattered far away, then XP
 	# earned at his feet must still collect, not merge into a
 	# distant oldest orb and freeze the bar.
@@ -64,5 +64,45 @@ func _init() -> void:
 	check("level5 class jump unlocked", main._touch.jump_class_unlocked)
 	var label: Label = main.get_meta("xp_level_label", null)
 	check("badge shows 5", label != null and label.text == "5", label.text if label else null)
+	# Display root: center-out fill hid behind the 30px badge.
+	main._level = 4
+	main._xp = 1
+	main._update_phase(false, 0.0)
+	var fill_r: ColorRect = main.get_meta("xp_center_fill_r", null)
+	check("1xp segments visible flanking badge", fill != null and fill_r != null and fill.size.x >= 6.0 and fill_r.size.x >= 6.0 and fill.position.x + fill.size.x <= 281.0 and fill_r.position.x >= 311.0, [fill.size if fill else null, fill_r.size if fill_r else null])
+	# Standing sucking up at his feet (Micheal exact): orbs
+	# magnet in, XP lands, popup numbers it. Magnet distance
+	# untouched at 4.5 per his word.
+	main._xp = 0
+	main._gain_xp(12, main._player.global_position)
+	tick_orbs(main, 3.0)
+	check("standing collect xp12", main._xp == 12 and main._xp_orbs.is_empty(), [main._xp, main._xp_orbs.size()])
+	var saw_popup := false
+	for entry in main._popups:
+		if entry["node"].text in ["+12", "+10"]: saw_popup = true
+	check("collect popup +12 number only", saw_popup)
+	# Bleed kill credits source for XP.
+	var creature = null
+	for c in main._creatures:
+		if is_instance_valid(c) and c.alive: creature = c; break
+	if creature:
+		creature.global_position = main._player.global_position + Vector3(1, 0, 0)
+		creature.health_node.health = 0.5
+		creature.health_node.last_attacker = null
+		var xp_pre_bleed: int = main._xp
+		var se: Node = creature.get_node_or_null("StatusEffects")
+		if se == null:
+			se = load("res://addons/status_effects/status_effects.gd").new()
+			se.name = "StatusEffects"
+			creature.add_child(se)
+		se.apply_stack("bleed", 10.0, 5.0, main._player, 5, false)
+		for i in 60: await process_frame
+		tick_orbs(main, 3.0)
+		check("bleed kill credits xp", main._xp > xp_pre_bleed, [xp_pre_bleed, main._xp])
+	# Cleanup credits uncollected orbs, never deletes unpaid.
+	main._gain_xp(25, main._player.global_position + Vector3(40, 0, 40))
+	var xp_pre_cleanup: int = main._xp
+	main._cleanup_between_acts()
+	check("cleanup credits orbs", main._xp == xp_pre_cleanup + 25 and main._xp_orbs.is_empty(), [xp_pre_cleanup, main._xp])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

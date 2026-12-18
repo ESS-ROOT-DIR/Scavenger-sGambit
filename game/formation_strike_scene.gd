@@ -239,11 +239,16 @@ func _draw() -> void:
 			5.0 * sf, Color(1, 0.45, 0.4))
 	for pu in _state.get("powerups", []):
 		var pat := origin + Vector2(pu["pos"]) * sf
-		draw_circle(pat, 15 * sf, Color(0.35, 1, 0.55, 0.9))
+		var pkind := str(pu.get("kind", "W"))
+		var pcolor: Color = {"W": Color(0.35, 1, 0.55),
+			"F": Color(1, 0.75, 0.3),
+			"S": Color(0.4, 0.8, 1),
+			"+": Color(1, 0.45, 0.7)}.get(pkind, Color.WHITE)
+		draw_circle(pat, 15 * sf, Color(pcolor, 0.9))
 		draw_string(ThemeDB.fallback_font,
-			pat + Vector2(-8, 7), "W",
+			pat + Vector2(-8, 7), pkind,
 			HORIZONTAL_ALIGNMENT_CENTER, 16, 22,
-			Color(0.03, 0.2, 0.08))
+			Color(0.05, 0.05, 0.1))
 	for b in _state["bullets"]:
 		var bat2 := origin + Vector2(b["pos"]) * sf
 		draw_rect(Rect2(bat2 - Vector2(2.5, 11) * sf,
@@ -254,6 +259,10 @@ func _draw() -> void:
 	for off in offsets:
 		_draw_ship(origin + Vector2(
 			float(_state["ship_x"]) + off, Sim.SHIP_Y) * sf, sf)
+	if _state.get("shield", false):
+		draw_arc(origin + Vector2(float(_state["ship_x"]),
+			Sim.SHIP_Y) * sf, 44 * sf, 0, TAU, 40,
+			Color(0.4, 0.8, 1, 0.8), 3.0)
 	for p in _particles:
 		draw_circle(origin + Vector2(p["pos"]) * sf, 4.0,
 			Color(p["color"], clampf(

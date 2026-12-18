@@ -9,10 +9,13 @@ var stacks := {}
 var _dps := {}
 var _left := {}
 var _tick_acc := {}
+var _from := {}
 var _popup_count := 0
 
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true) -> void:
 	stacks[kind] = mini(cap, int(stacks.get(kind, 0)) + 1)
+	if from != null and is_instance_valid(from):
+		_from[kind] = from
 	_dps[kind] = dps
 	_left[kind] = duration
 	var parent := get_parent()
@@ -36,6 +39,11 @@ func _process(delta: float) -> void:
 				_tick_acc[kind] = float(_tick_acc[kind]) - float(shown)
 				_tick_feedback(kind, shown)
 			if float(health.health) <= 0.0 and health.has_signal("died"):
+				# Bleed kill credits its source: XP/shards
+				# read last_attacker, which bleed never set.
+				var src: Variant = _from.get(kind, null)
+				if src != null and is_instance_valid(src):
+					health.set("last_attacker", src)
 				health.died.emit()
 				stacks[kind] = 0
 		if float(_left[kind]) <= 0.0:
