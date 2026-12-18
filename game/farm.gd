@@ -145,6 +145,7 @@ var _rain_sfx: AudioStreamPlayer
 var _thunder_sfx: AudioStreamPlayer
 var _gift_note := ""
 var farm_pc: Node3D
+var _farm_music: AudioStreamPlayer
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
 var _t := 0.0
@@ -153,6 +154,7 @@ var _refresh_clock := 0.0
 func _ready() -> void:
 	load("res://addons/save/settings.gd").load_and_apply()
 	var music := AudioStreamPlayer.new()
+	_farm_music = music
 	music.bus = "Music"
 	add_child(music)
 	if ResourceLoader.exists("res://assets/audio/SG_Farm.mp3"):
@@ -1613,6 +1615,13 @@ func _toggle_test_mode() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _farm_music and farm_pc:
+		# Farm music stops while a PC game is selected.
+		var in_game: bool = farm_pc.mode in ["boot", "game"]
+		if in_game and _farm_music.playing:
+			_farm_music.stream_paused = true
+		elif not in_game and _farm_music.stream_paused:
+			_farm_music.stream_paused = false
 	_sky_fx(delta)
 	_apply_season_visuals()
 	# Calendar ticks each real minute; phase icon follows the sky.

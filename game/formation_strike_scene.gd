@@ -13,6 +13,7 @@ const Sim := preload("res://game/formation_strike.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
 const Touch := preload("res://game/arcade_touch.gd")
+const Sfx := preload("res://game/arcade_sfx.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 
 const ROW_COLORS := [
@@ -25,6 +26,7 @@ var finished := false
 var _state: Dictionary
 var _bindings: Resource
 var _touch: Control
+var _sfx: Node
 var _prev_frame: Dictionary
 var _particles: Array = []
 var _trail: Array = []
@@ -37,6 +39,8 @@ func _ready() -> void:
 	_bindings = Bindings.new()
 	_bindings.load_bindings()
 	_prev_frame = ArcadeInput.empty_frame()
+	_sfx = Sfx.new()
+	add_child(_sfx)
 	_touch = Touch.new()
 	_touch.a_label = "FIRE"
 	_touch.b_label = ""
@@ -124,6 +128,7 @@ func _physics_process(delta: float) -> void:
 	var out: Dictionary = Sim.tick(_state, [merged], delta)
 	_state = out["state"]
 	for e in out["events"]:
+		_sfx.play_event(e)
 		match str(e.get("kind", "")):
 			"score":
 				_spawn_burst(e.get("pos", Vector2(288, 300)),
@@ -156,12 +161,14 @@ func _input(event: InputEvent) -> void:
 	var os_ := _origin_scale()
 	var origin: Vector2 = os_[0]
 	var scale_factor: float = os_[1]
-	if event is InputEventScreenDrag:
+	if event is InputEventScreenDrag \
+			and event.position.y < get_viewport_rect().size.y * 0.68:
 		_drag_x = (event.position.x - origin.x) / scale_factor
 	elif event is InputEventScreenTouch and not event.pressed:
 		_drag_x = -1.0
 	elif event is InputEventMouseMotion \
-			and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			and event.button_mask & MOUSE_BUTTON_MASK_LEFT \
+			and event.position.y < get_viewport_rect().size.y * 0.68:
 		_drag_x = (event.position.x - origin.x) / scale_factor
 	elif event is InputEventMouseButton and not event.pressed:
 		_drag_x = -1.0

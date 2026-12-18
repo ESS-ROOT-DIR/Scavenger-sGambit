@@ -43,8 +43,10 @@ static func tick(state: Dictionary, frames: Array,
 	var dir: Vector2i = frame.get("dir", Vector2i.ZERO)
 	var move := axis.x if absf(axis.x) > 0.05 \
 		else float(dir.x)
+	state["vel_x"] = lerpf(float(state.get("vel_x", 0.0)),
+		move * 520.0, clampf(dt * 20.0, 0.0, 1.0))
 	state["paddle_x"] = clampf(float(state["paddle_x"]) \
-		+ move * 520.0 * dt, PADDLE_W * 0.5,
+		+ float(state["vel_x"]) * dt, PADDLE_W * 0.5,
 		BOARD.x - PADDLE_W * 0.5)
 	if state["serving"]:
 		state["ball_pos"] = Vector2(state["paddle_x"], 640)

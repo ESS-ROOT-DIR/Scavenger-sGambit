@@ -40,8 +40,10 @@ static func tick(state: Dictionary, frames: Array,
 	var dir: Vector2i = frame.get("dir", Vector2i.ZERO)
 	var axis: Vector2 = frame.get("axis", Vector2.ZERO)
 	var move := axis.x if absf(axis.x) > 0.05 else float(dir.x)
+	state["vel_x"] = lerpf(float(state.get("vel_x", 0.0)),
+		move * 420.0, clampf(dt * 18.0, 0.0, 1.0))
 	state["ship_x"] = clampf(float(state["ship_x"])
-		+ move * 420.0 * dt, 28.0, BOARD.x - 28.0)
+		+ float(state["vel_x"]) * dt, 28.0, BOARD.x - 28.0)
 	state["cooldown"] = maxf(0.0,
 		float(state["cooldown"]) - dt)
 	state["invuln"] = maxf(0.0, float(state["invuln"]) - dt)

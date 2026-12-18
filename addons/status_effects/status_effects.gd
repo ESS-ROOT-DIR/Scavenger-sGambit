@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 			continue
 		_left[kind] = float(_left.get(kind, 0.0)) - delta
 		var health: Node = get_parent().get_node_or_null("Health") if get_parent() else null
-		if health:
+		if health and not bool(health.get("invulnerable")):
 			var dmg := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
 			health.health = maxf(0.0, float(health.health) - dmg)
 			_tick_acc[kind] = float(_tick_acc.get(kind, 0.0)) + dmg

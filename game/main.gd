@@ -202,6 +202,7 @@ var _storm_timer := 0.0
 var _rerolled := false
 var _pending_hits: Array = []
 var _fall_peak := 0.0
+var _leap_was_active := false
 var _dev_mode := false
 var _dev_full := false
 var _orbital_shot := 0.0
@@ -771,6 +772,12 @@ func _on_jump() -> void:
 				foe.health_node.take_hit({"damage": 20.0, "kind": "light", "mode": "melee", "team": "player", "from": _player})
 				foe.set_meta("stun_left", 2.0)
 				if foe.brain: foe.brain.enabled = false
+		_player.press_jump()
+	elif _class_id == "healer":
+		# Luigi float: invulnerable until she lands.
+		if _player.is_on_floor() or _player._air_jumps_left > 0:
+			_player.start_luigi_float()
+			_player_health.invulnerable = true
 		_player.press_jump()
 	else:
 		if _class_id == "shield":
@@ -2406,7 +2413,7 @@ func _process(delta: float) -> void:
 		# camera every frame and the spin fights itself.
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 12.0, 1.0))
 	_player.move_yaw = _cam_yaw
-	_player_health.invulnerable = _player.dashing or _dev_mode
+	_player_health.invulnerable = _player.dashing or _dev_mode or _player.luigi_float_active
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
@@ -4678,9 +4685,13 @@ func _tick_orbitals(delta: float) -> void:
 	# Fall damage: track peak height while airborne, dash negates.
 	if not _player.is_on_floor():
 		_fall_peak = maxf(_fall_peak, _player.global_position.y)
-	elif _fall_peak > 0.0:
+		if _player.leap_active:
+			_leap_was_active = true
+	elif _fall_peak > 0.0 or _leap_was_active:
 		var drop := _fall_peak - _player.global_position.y
-		if _class_id == "shield" and drop > 2.5:
+		# Heroic leap landing always slams (stun 1s in
+		# _shield_slam), even landing uphill with a small drop.
+		if _class_id == "shield" and (_leap_was_active or drop > 2.5):
 			_shield_slam()
 		if _class_id == "climber" and drop > 1.2:
 			_zephyr_landing_slam(drop)
@@ -4688,6 +4699,7 @@ func _tick_orbitals(delta: float) -> void:
 			_damage_player((drop - 8.0) * 4.0)
 			_show_toast("Fall damage. Dash at landing to negate.")
 		_fall_peak = 0.0
+		_leap_was_active = false
 	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals"))
 	while _orbitals.size() < want:
 		var orb := MeshInstance3D.new()

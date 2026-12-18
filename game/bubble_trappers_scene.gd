@@ -18,6 +18,7 @@ const Session := preload("res://game/arcade_session.gd")
 const ArcadeInput := preload("res://game/arcade_input.gd")
 const Bindings := preload("res://addons/input/bindings.gd")
 const Touch := preload("res://game/arcade_touch.gd")
+const Sfx := preload("res://game/arcade_sfx.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 
 const BOARD := Vector2(768, 624)
@@ -46,6 +47,7 @@ var _state: Dictionary
 var _session: Dictionary
 var _bindings: Resource
 var _touch: Control
+var _sfx: Node
 var _prev_frame: Dictionary
 var _prev_frame2: Dictionary
 var _particles: Array = []
@@ -62,6 +64,8 @@ func _ready() -> void:
 	# Touch is a direct child, NOT a CanvasLayer:
 	# CanvasLayer ignores parent visibility and the
 	# controller leaked over the whole farm.
+	_sfx = Sfx.new()
+	add_child(_sfx)
 	_touch = Touch.new()
 	_touch.a_label = "BLOW"
 	_touch.b_label = "JUMP"
@@ -157,6 +161,7 @@ func _spawn_burst(at: Vector2, color: Color, count: int) -> void:
 
 func _handle_events(events: Array) -> void:
 	for e in events:
+		_sfx.play_event(e)
 		match str(e.get("kind", "")):
 			"sound":
 				match str(e.get("name", "")):

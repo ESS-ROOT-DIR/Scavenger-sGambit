@@ -130,6 +130,14 @@ var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
 var air_jump_used := false
+## Vesta's Luigi float (Micheal): invulnerable while floating,
+## normal damage again the moment she lands. Main starts it on
+## her level-5 class jump; landing after being airborne ends it.
+var luigi_float_active := false
+var _luigi_airborne_seen := false
+func start_luigi_float() -> void:
+	luigi_float_active = true
+	_luigi_airborne_seen = false
 ## Atlas heroic leap: launched hard, heavy gravity both ways,
 ## heavier falling. Height = v^2/(2*g_rise) = 16^2/64 = 4.0m
 ## (old floaty leap: 9.36^2/28 = 3.13m, rise 0.67s).
@@ -138,10 +146,22 @@ var air_jump_used := false
 const LEAP_SPEED := 16.0
 const LEAP_GRAVITY_RISE := 32.0
 const LEAP_GRAVITY_FALL := 52.0
+## 50% further (Micheal) without breaking feel: same height,
+## same rise/fall timing, horizontal speed 1.5x run speed for
+## the whole airborne arc, so distance grows exactly 50%.
+const LEAP_DISTANCE_MULT := 1.5
 var leap_active := false
+var _leap_velocity := Vector3.ZERO
 func press_heroic_leap() -> void:
 	leap_active = true
 	velocity.y = LEAP_SPEED
+	var dir := _wish_dir()
+	dir.y = 0.0
+	if dir.length() < 0.1:
+		dir = facing
+	_leap_velocity = dir.normalized() * SPEED * speed_mult * LEAP_DISTANCE_MULT
+	velocity.x = _leap_velocity.x
+	velocity.z = _leap_velocity.z
 func leap_gravity() -> float:
 	return LEAP_GRAVITY_RISE if velocity.y > 0.0 else LEAP_GRAVITY_FALL
 func press_jump() -> void:
@@ -217,6 +237,12 @@ func _wish_dir() -> Vector3:
 	return (right * move_input.x + forward * move_input.y)
 
 func _physics_process(delta: float) -> void:
+	if luigi_float_active:
+		if not is_on_floor():
+			_luigi_airborne_seen = true
+		elif _luigi_airborne_seen:
+			luigi_float_active = false
+			_luigi_airborne_seen = false
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	if _visual != null:
@@ -244,6 +270,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _dash_dir.z * DASH_SPEED * dash_speed_mult
 		if _dash_dir.y > 0.0:
 			velocity.y = _dash_dir.y * DASH_SPEED * dash_speed_mult
+	elif leap_active and not is_on_floor():
+		velocity.x = _leap_velocity.x
+		velocity.z = _leap_velocity.z
 	else:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
