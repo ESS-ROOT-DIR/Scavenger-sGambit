@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 899,
+ "file_count": 900,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 32094,
-   "bytes": 858490
+   "lines": 32126,
+   "bytes": 859336
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 32094,
-   "bytes": 858490
+   "lines": 32126,
+   "bytes": 859336
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 32094,
-   "bytes": 858490
+   "lines": 32126,
+   "bytes": 859336
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -151,8 +151,8 @@
   {
    "path": "docs/RELICS.md",
    "kind": "md",
-   "lines": 42,
-   "bytes": 2556,
+   "lines": 46,
+   "bytes": 2813,
    "headings": [
     "Relics",
     "Pool audit and redesign"
@@ -7141,8 +7141,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 5705,
-   "bytes": 242751,
+   "lines": 5708,
+   "bytes": 243154,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7682,444 +7682,445 @@
     },
     {
      "name": "_owned_relic_ids",
-     "line": 3430,
-     "args": ""
+     "line": 3432,
+     "args": "class_id: String = \"\"",
+     "doc": "Only relics this class earned. Another class's collection is preserved in meta but neither shown nor active here."
     },
     {
      "name": "_owned_relic_titles",
-     "line": 3437,
+     "line": 3441,
      "args": ""
     },
     {
      "name": "_owned_relic_lines",
-     "line": 3444,
+     "line": 3448,
      "args": ""
     },
     {
      "name": "_record_relic",
-     "line": 3452,
-     "args": "relic: Resource"
+     "line": 3456,
+     "args": "relic: Resource, class_id: String = \"\""
     },
     {
      "name": "_restore_owned_relics",
-     "line": 3460,
+     "line": 3464,
      "args": "",
-     "doc": "Relics stay forever and accumulate across runs until Micheal decides a cap/prestige rule. Restore the persistent record into every fresh skill tree; legacy kept_relic is restored too."
+     "doc": "Relics stay forever, per earning class, until Micheal decides a cap/prestige rule. Legacy shared relics migrate to the current/last class with no loss. Restore only this class's collection and revoke every other class's relics from the tree."
     },
     {
      "name": "_grant_relic",
-     "line": 3471,
+     "line": 3473,
      "args": "relic: Resource"
     },
     {
      "name": "_draw_relic",
-     "line": 3480,
+     "line": 3483,
      "args": "",
-     "doc": "One shared pool, no class lock and no choice. Draw without replacement from every relic not already owned forever."
+     "doc": "One shared pool, class-owned collections, no choice. Draw without replacement within this class; another class may earn the same relic for its own collection."
     },
     {
      "name": "_auto_grant_relic",
-     "line": 3490,
+     "line": 3493,
      "args": ""
     },
     {
      "name": "_buy_archetype",
-     "line": 3502,
+     "line": 3505,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 3528,
+     "line": 3531,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 3539,
-     "args": ""
-    },
-    {
-     "name": "_start_consumable_gcd",
      "line": 3542,
      "args": ""
     },
     {
+     "name": "_start_consumable_gcd",
+     "line": 3545,
+     "args": ""
+    },
+    {
      "name": "_use_bandage",
-     "line": 3547,
+     "line": 3550,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 3560,
+     "line": 3563,
      "args": ""
     },
     {
      "name": "_tick_meat_hot",
-     "line": 3570,
+     "line": 3573,
      "args": "delta: float"
     },
     {
      "name": "_effect",
-     "line": 3580,
+     "line": 3583,
      "args": "name: String"
     },
     {
      "name": "_apply_mobility",
-     "line": 3599,
+     "line": 3602,
      "args": ""
     },
     {
      "name": "_apply_rival_mobility",
-     "line": 3628,
+     "line": 3631,
      "args": "rival: Node3D, archetype: String, level: int",
      "doc": "NPC mobility, same gates: normal dash 3s and normal jump levels 1-2; class dash cooldown at 3, class jump rule at 5 (archer/mage/bomber jump button is their class ability, so plain jumping stops, same as the player classes)."
     },
     {
      "name": "_grant_supply_cache",
-     "line": 3638,
+     "line": 3641,
      "args": "bag: Node",
      "doc": "The supply cache the player can buy: 7 wood, 6 grasses, 4 stone, 1 meat. One table, player and rivals identical."
     },
     {
      "name": "_recompute_stats",
-     "line": 3642,
+     "line": 3645,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 3718,
+     "line": 3721,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 3759,
+     "line": 3762,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 3771,
+     "line": 3774,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 3781,
+     "line": 3784,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else fists. Axe/pickaxe are tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 3785,
+     "line": 3788,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 3802,
+     "line": 3805,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 3812,
+     "line": 3815,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 3818,
+     "line": 3821,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 3825,
+     "line": 3828,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 3832,
+     "line": 3835,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 3842,
+     "line": 3845,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 3919,
+     "line": 3922,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 3927,
+     "line": 3930,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 3940,
+     "line": 3943,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 3955,
+     "line": 3958,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 4005,
+     "line": 4008,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 4076,
+     "line": 4079,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4111,
+     "line": 4114,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4117,
-     "args": "body: Node3D"
-    },
-    {
-     "name": "_disable_body",
      "line": 4120,
      "args": "body: Node3D"
     },
     {
+     "name": "_disable_body",
+     "line": 4123,
+     "args": "body: Node3D"
+    },
+    {
      "name": "_enable_body",
-     "line": 4128,
+     "line": 4131,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 4139,
+     "line": 4142,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4165,
+     "line": 4168,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4199,
+     "line": 4202,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4221,
+     "line": 4224,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 4224,
+     "line": 4227,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 4325,
+     "line": 4328,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 4334,
+     "line": 4337,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 4351,
+     "line": 4354,
      "args": "choice: String"
     },
     {
      "name": "_spawn_summon",
-     "line": 4362,
+     "line": 4365,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 4381,
+     "line": 4384,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 4433,
+     "line": 4436,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 4471,
+     "line": 4474,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 4492,
+     "line": 4495,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 4514,
+     "line": 4517,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 4522,
+     "line": 4525,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 4611,
+     "line": 4614,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 4626,
+     "line": 4629,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 4638,
+     "line": 4641,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 4668,
+     "line": 4671,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 4678,
+     "line": 4681,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 4765,
+     "line": 4768,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 4827,
+     "line": 4830,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 4860,
+     "line": 4863,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 4877,
+     "line": 4880,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5109,
+     "line": 5112,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5129,
+     "line": 5132,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5154,
+     "line": 5157,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 5185,
+     "line": 5188,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 5206,
+     "line": 5209,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 5225,
+     "line": 5228,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 5332,
+     "line": 5335,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 5386,
+     "line": 5389,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 5403,
+     "line": 5406,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 5428,
+     "line": 5431,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 5452,
+     "line": 5455,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 5467,
+     "line": 5470,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 5471,
+     "line": 5474,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 5480,
+     "line": 5483,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 5489,
+     "line": 5492,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 5514,
+     "line": 5517,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 5535,
+     "line": 5538,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 5550,
+     "line": 5553,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 5586,
+     "line": 5589,
      "args": "_delta: float"
     }
    ],
@@ -8631,247 +8632,268 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 717,
-   "bytes": 29912,
+   "lines": 768,
+   "bytes": 31940,
    "functions": [
     {
      "name": "water_can_capacity",
-     "line": 132,
-     "args": ""
-    },
-    {
-     "name": "plot_price",
      "line": 135,
      "args": ""
     },
     {
+     "name": "plot_price",
+     "line": 138,
+     "args": ""
+    },
+    {
      "name": "buy_plot",
-     "line": 142,
+     "line": 145,
      "args": ""
     },
     {
      "name": "water_seconds",
-     "line": 152,
+     "line": 155,
      "args": ""
     },
     {
      "name": "load_meta",
-     "line": 183,
+     "line": 186,
      "args": ""
     },
     {
      "name": "_apply_weekly_season",
-     "line": 204,
+     "line": 207,
      "args": "",
      "doc": "Weekly season: shards gone, friendships/nemesis reroll. Everything else accumulates. Disconnect/death never wipe."
     },
     {
      "name": "ensure_rivals",
-     "line": 224,
+     "line": 227,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 228,
+     "line": 231,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 235,
+     "line": 238,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 364,
+     "line": 377,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 375,
+     "line": 388,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
+     "name": "relics_for_class",
+     "line": 462,
+     "args": "class_id: String"
+    },
+    {
+     "name": "all_relic_ids",
+     "line": 466,
+     "args": ""
+    },
+    {
+     "name": "migrate_legacy_relics",
+     "line": 477,
+     "args": "class_id: String",
+     "doc": "Legacy saves had one shared collection. Assign every unowned legacy relic to the last-played class, preserving all of them."
+    },
+    {
+     "name": "record_class_relic",
+     "line": 493,
+     "args": "class_id: String, relic_id: String"
+    },
+    {
      "name": "to_dict",
-     "line": 449,
+     "line": 500,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 451,
+     "line": 502,
      "args": ""
     },
     {
      "name": "earn",
-     "line": 461,
+     "line": 512,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 465,
+     "line": 516,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 469,
+     "line": 520,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 473,
+     "line": 524,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 480,
+     "line": 531,
      "args": "cost: int"
     },
     {
      "name": "record_endless_day_survived",
-     "line": 525,
+     "line": 576,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 534,
+     "line": 585,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 542,
+     "line": 593,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 545,
+     "line": 596,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 549,
+     "line": 600,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_button_label",
-     "line": 558,
+     "line": 609,
      "args": "placement_id: String"
     },
     {
      "name": "has_unlock",
-     "line": 564,
+     "line": 615,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 567,
+     "line": 618,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 586,
+     "line": 637,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 589,
+     "line": 640,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 592,
+     "line": 643,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 595,
+     "line": 646,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 606,
+     "line": 657,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 609,
+     "line": 660,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 613,
+     "line": 664,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 619,
+     "line": 670,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 624,
+     "line": 675,
      "args": ""
     },
     {
      "name": "record_act_clear",
-     "line": 634,
+     "line": 685,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 640,
+     "line": 691,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 650,
+     "line": 701,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him."
     },
     {
      "name": "fish_total",
-     "line": 653,
+     "line": 704,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 660,
+     "line": 711,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 665,
+     "line": 716,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 676,
+     "line": 727,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 685,
+     "line": 736,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 693,
+     "line": 744,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 696,
+     "line": 747,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 703,
+     "line": 754,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     }
@@ -8908,7 +8930,7 @@
     "res://game/season_clock.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Run economy (docs/RUN_ECONOMY.md): gold is soft home currency from converted materials, gems are premium. Shards stay earned. Difficulty gates: Hard after clearing Act 2, Nightmare after a victory, Hell after clearing Act 3 on Nightmare. The unlocked ceiling persists so a legacy save that already selected a tier keeps it; progress only ever raises the ceiling. Farm storage: crafted weapons brought home from won runs, counted per family. Craft a dagger every run, come home with it every run, and the farm stack grows until it forges the family heirloom. Gold price to buy plot N+1 at owned count N (index count-1)."
+   "doc": "Meta progression: Soul Shards persist between runs in user://meta.json. Horizontal unlocks only: starting supplies, a sturdier body, a faster dash. Skill and map knowledge decide runs; meta widens options, it does not buy wins. Class relics: class_id -> [relic_id]. A relic belongs to the class that earned it; drafted_relics remains the legacy union. Run economy (docs/RUN_ECONOMY.md): gold is soft home currency from converted materials, gems are premium. Shards stay earned. Difficulty gates: Hard after clearing Act 2, Nightmare after a victory, Hell after clearing Act 3 on Nightmare. The unlocked ceiling persists so a legacy save that already selected a tier keeps it; progress only ever raises the ceiling. Farm storage: crafted weapons brought home from won runs, counted per family. Craft a dagger every run, come home with it every run, and the farm stack grows until it forges the family heirloom. Gold price to buy plot N+1 at owned count N (index count-1)."
   },
   {
    "path": "game/meta_state.gd",
@@ -12105,8 +12127,8 @@
   {
    "path": "addons/skills/skill_tree.gd",
    "kind": "gd",
-   "lines": 87,
-   "bytes": 2175,
+   "lines": 94,
+   "bytes": 2419,
    "functions": [
     {
      "name": "load_skills",
@@ -12150,23 +12172,29 @@
      "doc": "Shrine path: take a loaded relic for free. Ignores cost and prereqs, but never an id that is already unlocked or was not loaded."
     },
     {
+     "name": "revoke",
+     "line": 68,
+     "args": "id: String",
+     "doc": "Remove one granted skill without touching points or other skills. Class relic swaps use this so another class's relics go inactive."
+    },
+    {
      "name": "add_points",
-     "line": 66,
+     "line": 73,
      "args": "n: int"
     },
     {
      "name": "effect_total",
-     "line": 70,
+     "line": 77,
      "args": "stat: String"
     },
     {
      "name": "available",
-     "line": 76,
+     "line": 83,
      "args": ""
     },
     {
      "name": "unlocked_skills",
-     "line": 83,
+     "line": 90,
      "args": ""
     }
    ],
@@ -24117,6 +24145,38 @@
    "doc": "Class-kit button truth. Headless routing only; phone his. Run: godot --headless -s tests/test_class_kit_buttons.gd"
   },
   {
+   "path": "tests/test_class_relics.gd",
+   "kind": "gd",
+   "lines": 46,
+   "bytes": 3070,
+   "functions": [
+    {
+     "name": "check",
+     "line": 4,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "finish_transition",
+     "line": 7,
+     "args": "main: Node"
+    },
+    {
+     "name": "_init",
+     "line": 11,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Class relics: earn Atlas, switch Artemis none, switch back active."
+  },
+  {
    "path": "tests/test_class_routing.gd",
    "kind": "gd",
    "lines": 33,
@@ -29090,7 +29150,7 @@
    "path": "tests/test_relic_redesign.gd",
    "kind": "gd",
    "lines": 58,
-   "bytes": 3170,
+   "bytes": 3322,
    "functions": [
     {
      "name": "check",

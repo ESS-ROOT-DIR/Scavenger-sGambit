@@ -3067,7 +3067,7 @@ func _toggle_craft_panel() -> void:
 	_panel_box.add_child(tally)
 	var backpack_relics := _owned_relic_titles()
 	var brl := Label.new()
-	brl.text = "Relics: %s" % ", ".join(backpack_relics)
+	brl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(backpack_relics)]
 	brl.add_theme_font_size_override("font_size", 20)
 	if not backpack_relics.is_empty():
 		_panel_box.add_child(brl)
@@ -3093,7 +3093,7 @@ func _toggle_skill_panel() -> void:
 		_panel_box.add_child(pl)
 	var rl := Label.new()
 	var owned_relics := _owned_relic_titles()
-	rl.text = "Relics: %s" % (", ".join(owned_relics) if not owned_relics.is_empty() else "none yet")
+	rl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
 	_panel_close()
@@ -3371,7 +3371,7 @@ func _toggle_bag_panel() -> void:
 	_open_panel("Bag", "bag")
 	var bag_relics := _owned_relic_lines()
 	if not bag_relics.is_empty():
-		_panel_button("Relics (%d):" % bag_relics.size(), false, func() -> void: pass)
+		_panel_button("%s Relics (%d):" % [CLASSES[_class_id]["title"], bag_relics.size()], false, func() -> void: pass)
 		for line in bag_relics:
 			_panel_button(line, false, func() -> void: pass)
 	var lines := _bag_lines()
@@ -3427,10 +3427,14 @@ func _toggle_use_panel() -> void:
 				store_btn.modulate = Color(1.0, 0.85, 0.45)
 	_panel_close()
 
-func _owned_relic_ids() -> Array:
+## Only relics this class earned. Another class's collection is
+## preserved in meta but neither shown nor active here.
+func _owned_relic_ids(class_id: String = "") -> Array:
+	var owner := _class_id if class_id == "" else class_id
+	var mine: Array = _meta.relics_for_class(owner)
 	var out: Array = []
 	for relic in _relics:
-		if relic.id in _meta.drafted_relics or _skill_tree.is_unlocked(relic.id):
+		if relic.id in mine:
 			out.append(relic.id)
 	return out
 
@@ -3449,24 +3453,22 @@ func _owned_relic_lines() -> Array:
 			out.append("%s [%s]: %s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description])
 	return out
 
-func _record_relic(relic: Resource) -> void:
-	if relic.id not in _meta.drafted_relics:
-		_meta.drafted_relics.append(relic.id)
+func _record_relic(relic: Resource, class_id: String = "") -> void:
+	_meta.record_class_relic(_class_id if class_id == "" else class_id, relic.id)
 	_meta.save_meta()
 
-## Relics stay forever and accumulate across runs until Micheal
-## decides a cap/prestige rule. Restore the persistent record into
-## every fresh skill tree; legacy kept_relic is restored too.
+## Relics stay forever, per earning class, until Micheal decides
+## a cap/prestige rule. Legacy shared relics migrate to the
+## current/last class with no loss. Restore only this class's
+## collection and revoke every other class's relics from the tree.
 func _restore_owned_relics() -> void:
-	var ids: Array = []
-	for id in _meta.drafted_relics:
-		if str(id) not in ids: ids.append(str(id))
-	var kept_id := str(_meta.kept_relic.get("id", ""))
-	if kept_id != "" and kept_id not in ids: ids.append(kept_id)
-	_meta.drafted_relics = ids
+	_meta.migrate_legacy_relics(_class_id)
+	var ids := _owned_relic_ids()
 	for relic in _relics:
 		if relic.id in ids:
 			_skill_tree.grant(relic)
+		else:
+			_skill_tree.revoke(relic.id)
 
 func _grant_relic(relic: Resource) -> bool:
 	if relic == null: return false
@@ -3475,8 +3477,9 @@ func _grant_relic(relic: Resource) -> bool:
 	_recompute_stats(false)
 	return granted
 
-## One shared pool, no class lock and no choice. Draw without
-## replacement from every relic not already owned forever.
+## One shared pool, class-owned collections, no choice. Draw
+## without replacement within this class; another class may earn
+## the same relic for its own collection.
 func _draw_relic() -> Resource:
 	var owned := _owned_relic_ids()
 	var pool: Array = []
@@ -3484,7 +3487,7 @@ func _draw_relic() -> Resource:
 		if relic.id not in owned: pool.append(relic)
 	if pool.is_empty(): return null
 	var rng := RandomNumberGenerator.new()
-	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 + owned.size() * 104729 + _meta.runs * 7919
+	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 + owned.size() * 104729 + _meta.runs * 7919 + hash(_class_id)
 	return pool[rng.randi_range(0, pool.size() - 1)]
 
 func _auto_grant_relic() -> Resource:
@@ -3496,7 +3499,7 @@ func _auto_grant_relic() -> Resource:
 	if _meta.has_unlock("shrine_mastery"):
 		_player_health.health = _max_health
 		_health = _player_health.health
-	_show_toast("Relic gained: %s [%s]. %s" % [relic.title, RelicSynergy.tag_of(relic.id), relic.description])
+	_show_toast("%s relic gained: %s [%s]. %s" % [CLASSES[_class_id]["title"], relic.title, RelicSynergy.tag_of(relic.id), relic.description])
 	return relic
 
 func _buy_archetype(id: String) -> void:
@@ -3585,7 +3588,7 @@ func _effect(name: String) -> float:
 	for relic in _relics:
 		if _skill_tree.is_unlocked(relic.id):
 			owned.append(relic.id)
-	var kept_relic_bonus := 0.25 if name == "damage" and bool(_meta.kept_relic.get("upgraded", false)) else 0.0
+	var kept_relic_bonus := 0.25 if name == "damage" and bool(_meta.kept_relic.get("upgraded", false)) and str(_meta.kept_relic.get("id", "")) in _owned_relic_ids() else 0.0
 	return total + kept_relic_bonus + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
 ## Mobility gates (Micheal): levels 1-2 normal dash (3s CD)

@@ -63,6 +63,13 @@ func grant(s: Resource) -> bool:
 	unlocked.emit(s)
 	return true
 
+## Remove one granted skill without touching points or other skills.
+## Class relic swaps use this so another class's relics go inactive.
+func revoke(id: String) -> bool:
+	if id not in _unlocked: return false
+	_unlocked.erase(id)
+	return true
+
 func add_points(n: int) -> void:
 	points += n
 	points_changed.emit(points)

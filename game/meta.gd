@@ -40,6 +40,9 @@ const UNLOCKS := {
 var shards := 0
 var kept_relic: Dictionary = {}
 var drafted_relics: Array = []
+## Class relics: class_id -> [relic_id]. A relic belongs to the
+## class that earned it; drafted_relics remains the legacy union.
+var class_relics: Dictionary = {}
 var unbanked_shards := 0
 var season_week := ""
 ## Run economy (docs/RUN_ECONOMY.md): gold is soft home currency
@@ -237,6 +240,15 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	shards = int(parsed.get("shards", 0))
 	kept_relic = parsed.get("kept_relic", {}) if parsed.get("kept_relic", {}) is Dictionary else {}
 	drafted_relics = parsed.get("drafted_relics", []) if parsed.get("drafted_relics", []) is Array else []
+	class_relics = {}
+	var raw_class_relics: Variant = parsed.get("class_relics", {})
+	if raw_class_relics is Dictionary:
+		for class_id in raw_class_relics:
+			var ids: Array = []
+			if raw_class_relics[class_id] is Array:
+				for id in raw_class_relics[class_id]:
+					if str(id) != "" and str(id) not in ids: ids.append(str(id))
+			class_relics[str(class_id)] = ids
 	unbanked_shards = maxi(0, int(parsed.get("unbanked_shards", 0)))
 	season_week = str(parsed.get("season_week", ""))
 	gold = maxi(0, int(parsed.get("gold", 0)))
@@ -261,6 +273,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
 	unlocks = raw_unlocks if raw_unlocks is Array else []
 	last_class = str(parsed.get("last_class", "shield"))
+	migrate_legacy_relics(last_class)
 	difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
 	victories = maxi(0, int(parsed.get("victories", 0)))
 	victories_by_difficulty = parsed.get("victories_by_difficulty", {})
@@ -446,8 +459,46 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	if persist:
 		save_meta()
 
+func relics_for_class(class_id: String) -> Array:
+	var ids: Array = class_relics.get(class_id, [])
+	return ids.duplicate()
+
+func all_relic_ids() -> Array:
+	var out: Array = []
+	for id in drafted_relics:
+		if str(id) not in out: out.append(str(id))
+	for class_id in class_relics:
+		for id in class_relics[class_id]:
+			if str(id) not in out: out.append(str(id))
+	return out
+
+## Legacy saves had one shared collection. Assign every unowned
+## legacy relic to the last-played class, preserving all of them.
+func migrate_legacy_relics(class_id: String) -> void:
+	if class_id == "": class_id = "shield"
+	var assigned: Array = []
+	for owner in class_relics:
+		for id in class_relics[owner]:
+			if str(id) not in assigned: assigned.append(str(id))
+	var mine: Array = class_relics.get(class_id, []).duplicate()
+	for id in drafted_relics:
+		if str(id) not in assigned and str(id) not in mine:
+			mine.append(str(id))
+	var kept_id := str(kept_relic.get("id", ""))
+	if kept_id != "" and kept_id not in assigned and kept_id not in mine:
+		mine.append(kept_id)
+	class_relics[class_id] = mine
+	drafted_relics = all_relic_ids()
+
+func record_class_relic(class_id: String, relic_id: String) -> void:
+	if class_id == "": class_id = "shield"
+	var mine: Array = class_relics.get(class_id, []).duplicate()
+	if relic_id not in mine: mine.append(relic_id)
+	class_relics[class_id] = mine
+	if relic_id not in drafted_relics: drafted_relics.append(relic_id)
+
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "drafted_relics": drafted_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"kept_relic": kept_relic, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "gold": gold, "gems": gems, "ad_state": ad_state, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
 	var text := JSON.stringify(to_dict())
 	var file := FileAccess.open(PATH, FileAccess.WRITE)

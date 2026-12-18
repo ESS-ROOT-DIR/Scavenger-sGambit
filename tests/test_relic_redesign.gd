@@ -47,9 +47,9 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("archer")
 	finish_transition(main)
-	check("relics accumulate across runs/classes", main._owned_relic_ids().size() == 6 and main._owned_relic_lines().size() == 6, main._owned_relic_ids())
+	check("Atlas relics do not carry to Artemis", main._owned_relic_ids().is_empty() and main._owned_relic_lines().is_empty() and main._owned_relic_ids("shield").size() == 6, [main._owned_relic_ids(), main._owned_relic_ids("shield")])
 	for relic in main._relics: main._grant_relic(relic)
-	check("pool draws without replacement to exhaustion", main._owned_relic_ids().size() == 16 and main._draw_relic() == null, main._owned_relic_ids())
+	check("Artemis pool unique to exhaustion", main._owned_relic_ids().size() == 16 and main._draw_relic() == null and main._owned_relic_ids("shield").size() == 6, [main._owned_relic_ids(), main._owned_relic_ids("shield")])
 	var saved: Array = main._meta.drafted_relics.duplicate()
 	main._meta.season_week = "old-week"
 	main._meta._apply_weekly_season()

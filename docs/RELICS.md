@@ -6,13 +6,17 @@ unowned relic is automatically granted. Acts 1-4 therefore grant
 four relics in a full clear. The artwork loading screen and gold
 countdown carry the player into the next act.
 
-Relics stay forever and accumulate across runs and classes. Draws
-are without replacement, so a relic is never granted twice. There
+Relics stay forever in the collection of the class that earned
+them: Atlas relics work only for Atlas, Artemis must earn her own.
+Draws are without replacement within each class, so one class is
+never granted the same relic twice, while another class may earn it
+for its own collection. Legacy shared relics migrate to the
+last-played class with no loss. There
 is no cap yet. A cap and a prestige keeper choice are later design
 decisions, not invented here. Weekly reset does not wipe relics.
 
-Rivals are auto-granted from the same pool between acts, weighted
-toward synergy tags and archetype. Two relics of a tag give synergy
+Rivals are auto-granted from the same pool between acts into
+their own archetype/class collection, weighted toward synergy tags. Two relics of a tag give synergy
 tier 1; three or more give tier 2.
 
 ## Pool audit and redesign
