@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1020,
+ "file_count": 1021,
  "files": [
   {
    "path": "INDEX.json",
@@ -378,23 +378,28 @@
   {
    "path": "game/actor_skin.gd",
    "kind": "gd",
-   "lines": 96,
-   "bytes": 3637,
+   "lines": 116,
+   "bytes": 4458,
    "functions": [
     {
+     "name": "proportioned",
+     "line": 40,
+     "args": "data: Dictionary"
+    },
+    {
      "name": "preset_for",
-     "line": 30,
+     "line": 50,
      "args": "archetype: String"
     },
     {
      "name": "_bound_render_cost",
-     "line": 68,
+     "line": 88,
      "args": "body: Node3D",
      "doc": "Shadow off everywhere on the actor; detail culling by part size so a converged center does not draw every rivet at 40 m. Big silhouette parts keep the full actor range."
     },
     {
      "name": "mesh_count",
-     "line": 88,
+     "line": 108,
      "args": "body: Node"
     }
    ],
@@ -403,14 +408,18 @@
     "Creator",
     "PRESET_FOR",
     "ACTOR_SCALE",
-    "VISUAL_LIFT"
+    "VISUAL_LIFT",
+    "HEIGHT_FACTOR",
+    "BUILD_FACTOR",
+    "SHOULDER_FACTOR",
+    "HIP_FACTOR"
    ],
    "exports": [],
    "refs": [
     "res://addons/character_creator/character_creator.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Creator proportions run tall and chunky; 0.85 puts heads near the old skin height and HP bars clear of signature props. Feet stay at body ground: visual origin is +0.85."
+   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Creator proportions run tall and chunky; 0.85 puts heads near the old skin height and HP bars clear of signature props. Feet stay at body ground: visual origin is +0.85. Proportions (Micheal, 2026-12-18): every actor, player and rivals in matches and the farm body alike, runs a touch shorter with a bit more body, shoulders, and hips. Applied to the creator body factors at this seam, so torso lathe, arm placement, and hip width all follow; head and limb length keep their own factors."
   },
   {
    "path": "game/ad_rewards.gd",
@@ -23365,6 +23374,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm Action label truth audit: label matches context."
+  },
+  {
+   "path": "tests/test_actor_proportions.gd",
+   "kind": "gd",
+   "lines": 76,
+   "bytes": 2832,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ActorSkin",
+    "Creator",
+    "Vessel"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/character_creator/character_creator.gd",
+    "res://game/actor_skin.gd",
+    "res://game/vessel.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Micheal 2026-12-18: all actors (player and rivals in matches, farm body same across the board) a touch shorter, a bit more body, shoulders, and hips. Run: godot --headless -s tests/test_actor_proportions.gd"
   },
   {
    "path": "tests/test_actor_skins.gd",

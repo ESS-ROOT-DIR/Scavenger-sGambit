@@ -26,6 +26,26 @@ const PRESET_FOR := {
 ## props. Feet stay at body ground: visual origin is +0.85.
 const ACTOR_SCALE := 0.85
 const VISUAL_LIFT := 0.85
+## Proportions (Micheal, 2026-12-18): every actor, player
+## and rivals in matches and the farm body alike, runs a
+## touch shorter with a bit more body, shoulders, and hips.
+## Applied to the creator body factors at this seam, so
+## torso lathe, arm placement, and hip width all follow;
+## head and limb length keep their own factors.
+const HEIGHT_FACTOR := 0.94
+const BUILD_FACTOR := 1.08
+const SHOULDER_FACTOR := 1.10
+const HIP_FACTOR := 1.10
+
+static func proportioned(data: Dictionary) -> Dictionary:
+	var d := Creator.normalize(data)
+	var body: Dictionary = d["body"]
+	body["height"] = float(body["height"]) * HEIGHT_FACTOR
+	body["build"] = float(body["build"]) * BUILD_FACTOR
+	body["shoulder"] = float(body["shoulder"]) \
+		* SHOULDER_FACTOR
+	body["hip"] = float(body["hip"]) * HIP_FACTOR
+	return Creator.normalize(d)
 
 static func preset_for(archetype: String) -> String:
 	return str(PRESET_FOR.get(archetype, ""))
@@ -50,14 +70,14 @@ static func apply_preset(visual: Node3D, preset: String,
 ## path (game/vessel.gd). Same lag bounds as presets.
 static func apply_data(visual: Node3D, data: Dictionary,
 		tier: String = "low", tag: String = "") -> Node3D:
-	var body: Node3D = Creator.build(
-		Creator.normalize(data), tier)
+	var shaped := proportioned(data)
+	var body: Node3D = Creator.build(shaped, tier)
 	body.name = "Character"
 	body.position.y = -VISUAL_LIFT
 	body.scale = body.scale * ACTOR_SCALE
 	body.set_meta("actor_preset", tag)
 	body.set_meta("actor_tier", tier)
-	body.set_meta("actor_data", Creator.normalize(data))
+	body.set_meta("actor_data", shaped)
 	visual.add_child(body)
 	_bound_render_cost(body)
 	return body
