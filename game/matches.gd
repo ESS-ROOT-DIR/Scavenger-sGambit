@@ -6,6 +6,7 @@ extends Control
 ## with lock icon.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
+const RivalRoster := preload("res://game/rival_roster.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 var _meta
 var _root: VBoxContainer
@@ -114,7 +115,12 @@ func _show_menu() -> void:
 	_add_overlay(diffs)
 	for di in [0, 1, 2, 3]:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
-		var db := _btn(Meta.DIFFICULTY_NAMES[di])
+		# Roster is the difficulty: count on the button, the
+		# class titles who can show up in the tooltip.
+		var db := _btn("%s · %d rivals" % [Meta.DIFFICULTY_NAMES[di],
+			RivalRoster.count_for(di)])
+		db.tooltip_text = "Rivals: " + ", ".join(
+			RivalRoster.titles_for(di))
 		db.toggle_mode = true
 		db.button_pressed = di == _meta.difficulty
 		db.custom_minimum_size = Vector2(320, 56)

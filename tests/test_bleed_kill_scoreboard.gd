@@ -49,7 +49,7 @@ func _init() -> void:
 	check("rival damage recorded act1",
 		float(act1["rival_damage"]) > 0.0, act1)
 	check("rival damage per rival",
-		float(act1["rivals"][rival.rival_name]["taken"]) > 0.0, act1)
+		float(act1["rivals"][str(rival.get_meta("archetype"))]["taken"]) > 0.0, act1)
 
 	# Healing counts actual HP restored, overheal excluded.
 	var hp_before: float = main._player_health.health
@@ -104,7 +104,7 @@ func _init() -> void:
 		[wood_before, main._bag.count("wood")])
 	check("scoreboard rival kill act1",
 		int(act1["rival_kills"]) == 1
-		and int(act1["rivals"][rival.rival_name]["kills"]) == 1, act1)
+		and int(act1["rivals"][str(rival.get_meta("archetype"))]["kills"]) == 1, act1)
 	check("scoreboard player damage includes bleed",
 		float(act1["player_damage"]) > 1.0, act1)
 	# Died emits once: no duplicate loot on later frames.

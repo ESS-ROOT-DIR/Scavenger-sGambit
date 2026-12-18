@@ -20,7 +20,7 @@ func _init() -> void:
 		and main._panel_id == "loading")
 	checks.append(main._max_health == 100.0 and not main._act_music_started)
 	print("audit world_children=", main._world.get_child_count(), " nodes=", main._nodes.size(), " creatures=", main._creatures.size(), " rivals=", main._rivals.size())
-	checks.append(main._nodes.size() > 110 and main._creatures.size() > 0 and main._rivals.size() == 7)
+	checks.append(main._nodes.size() > 110 and main._creatures.size() > 0 and main._rivals.size() == preload("res://game/rival_roster.gd").count_for(main._meta.difficulty))
 	for i in 40: main._tick_act_transition(0.04)
 	checks.append(not main._countdown_label.visible and main._transition_stage == -1
 		and main._revealed and not main._loading_overlay.visible

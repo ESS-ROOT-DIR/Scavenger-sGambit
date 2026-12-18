@@ -18,23 +18,24 @@ func _init() -> void:
 	main._scoreboard = {
 		"Act 1": {"rival_damage": 86.0, "player_damage": 412.0,
 			"healing": 64.0, "rival_kills": 2, "rivals": {
-				"Vex": {"dealt": 188.0, "taken": 41.0, "kills": 1},
-				"Mara": {"dealt": 142.0, "taken": 33.0, "kills": 1},
-				"Koda": {"dealt": 82.0, "taken": 12.0, "kills": 0}}},
-		"Act 2": {"rival_damage": 121.0, "player_damage": 538.0,
-			"healing": 96.0, "rival_kills": 3, "rivals": {
-				"Iris": {"dealt": 201.0, "taken": 48.0, "kills": 1},
-				"Bram": {"dealt": 176.0, "taken": 44.0, "kills": 1},
-				"Sable": {"dealt": 161.0, "taken": 29.0, "kills": 1}}},
+				"climber": {"dealt": 188.0, "taken": 41.0, "kills": 1,
+					"archetype": "climber", "name": "Vex", "title": "Zephyr"},
+				"archer": {"dealt": 142.0, "taken": 33.0, "kills": 1,
+					"archetype": "archer", "name": "Mara", "title": "Artemis"},
+				"phantom": {"dealt": 0.0, "taken": 0.0, "kills": 0,
+					"archetype": "phantom", "name": "Nyx", "title": "Lilith"}}},
+		"Act 2": {"rival_damage": 0.0, "player_damage": 0.0,
+			"healing": 0.0, "rival_kills": 0, "rivals": {}},
 		"Act 3": {"rival_damage": 154.0, "player_damage": 621.0,
 			"healing": 128.0, "rival_kills": 2, "rivals": {
-				"Orin": {"dealt": 244.0, "taken": 57.0, "kills": 1},
-				"Vex": {"dealt": 198.0, "taken": 52.0, "kills": 1},
-				"Mara": {"dealt": 179.0, "taken": 45.0, "kills": 0}}},
+				"monk": {"dealt": 244.0, "taken": 57.0, "kills": 1,
+					"archetype": "monk", "name": "Jin", "title": "Wukong"},
+				"starfall": {"dealt": 198.0, "taken": 52.0, "kills": 1,
+					"archetype": "starfall", "name": "Sol", "title": "Hyperion"}}},
 		"Act 4": {"rival_damage": 203.0, "player_damage": 744.0,
 			"healing": 171.0, "rival_kills": 2, "rivals": {
-				"Vex": {"dealt": 386.0, "taken": 112.0, "kills": 1},
-				"Iris": {"dealt": 358.0, "taken": 91.0, "kills": 1}}},
+				"shield": {"dealt": 386.0, "taken": 112.0, "kills": 1,
+					"archetype": "shield", "name": "Iris", "title": "Atlas"}}},
 	}
 	main._run_over = false
 	main._end_run(true)

@@ -29,6 +29,7 @@ const Foods := preload("res://game/foods.gd")
 const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
+const RivalRoster := preload("res://game/rival_roster.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
@@ -62,7 +63,6 @@ const MAP_BOUND := 58.5
 const EDGE_SMOKE_AMOUNT := 340
 const EDGE_SMOKE_RANGE := 58.0
 const SPAWN_RING_RADIUS := 36.0
-const RIVAL_COUNT := 7
 ## Biome identity tints for resource nodes and spires. Scaffold
 ## biomes today (meadow/forest/desert/snow); ruin/wastes/sanctum
 ## entries ready so real act biomes drop in without rework.
@@ -191,7 +191,7 @@ var _nodes: Array = []
 var _rivals: Array = []
 ## Relic ids each rival has drafted this run, by rival index.
 ## Rivals draft real relics between acts; tags bend their Brains.
-var _rival_relics: Array = [[], [], [], [], [], [], []]
+var _rival_relics: Array = []
 var _spawns: Array[Vector2] = []
 var _projectiles: Array = []
 var _panel: PanelContainer
@@ -419,9 +419,21 @@ const CLASSES := {
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Unlock 240 shards."},
 }
-const RIVAL_NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
-const RIVAL_ARCHETYPES := ["climber", "archer", "mage", "shield", "bomber", "healer", "grunt"]
-const RIVAL_HP := [80.0, 70.0, 65.0, 140.0, 55.0, 75.0, 100.0]
+## Rival roster by difficulty lives in rival_roster.gd:
+## Normal Atlas/Artemis/Zephyr, Hard +Vulcan/Merlin,
+## Hell +Vesta/Lilith, Nightmare +Wukong/Hyperion.
+func _rival_roster() -> Array:
+	return RivalRoster.roster_for(_meta.difficulty if _meta else 0)
+func _fresh_rival_relics() -> Array:
+	var out: Array = []
+	for i in _rival_roster().size():
+		out.append([])
+	return out
+func _rival_archetype(i: int) -> String:
+	var roster := _rival_roster()
+	if i < 0 or i >= roster.size():
+		return "grunt"
+	return str(roster[i]["archetype"])
 # Skill level gates for this game, keyed by skill id, never title:
 # a rename must not silently drop a gate. Unlisted skills open at 1.
 const SkillMatrix := preload("res://game/skill_matrix.gd")
@@ -1602,8 +1614,9 @@ func build_act(new_act: int, part: int = -1) -> void:
 		steep = maxf(1.0, steep - 0.15)
 		_terrain.set_features(profile[2], profile[3], profile[4], steep)
 	_spawns.clear()
-	for i in RIVAL_COUNT + 1:
-		var angle := TAU * float(i) / float(RIVAL_COUNT + 1)
+	var spawn_count := RivalRoster.count_for(_meta.difficulty) + 1
+	for i in spawn_count:
+		var angle := TAU * float(i) / float(spawn_count)
 		var at := Vector2(cos(angle), sin(angle)) * SPAWN_RING_RADIUS
 		_spawns.append(at)
 		_terrain.add_pad(at, 4.0, 6.0)
@@ -1963,25 +1976,52 @@ func _build_shrine() -> void:
 		_world.add_child(flame)
 
 func _place_rivals(spawns: Array[Vector2]) -> void:
+	var roster := _rival_roster()
+	# Bodies are cached across acts, but the roster is the
+	# difficulty: a size or archetype mismatch means the tier
+	# changed since these bodies were built, rebuild them.
+	var stale := _rivals.size() != roster.size()
+	if not stale:
+		for i in roster.size():
+			if str(_rivals[i].get_meta("archetype", "")) \
+					!= str(roster[i]["archetype"]):
+				stale = true
+				break
+	if stale:
+		for rival in _rivals:
+			if is_instance_valid(rival):
+				remove_child(rival)
+				rival.queue_free()
+		_rivals.clear()
+		_rival_relics = _fresh_rival_relics()
 	if _rivals.is_empty():
-		for i in RIVAL_COUNT:
+		for i in roster.size():
+			var entry: Dictionary = roster[i]
 			var rival: Node3D = Rival.new()
 			rival.name = "Rival%d" % (i + 1)
-			rival.setup(RIVAL_NAMES[i],
-				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95), i)
-			if RIVAL_ARCHETYPES[i] == "archer":
-				# Rival Artemis stone dagger in hand, no fists.
+			rival.setup(str(entry["name"]),
+				Color.from_hsv(float(i + 1) / 10.0, 0.65, 0.95),
+				str(entry["archetype"]), i)
+			# Inherent starting weapons, player parity: Artemis
+			# stone dagger in hand, Hyperion iron chakram.
+			var start_weapon: String = str({"archer": "stone_dagger",
+				"starfall": "iron_chakram"}.get(
+				str(entry["archetype"]), ""))
+			if start_weapon != "":
 				rival.abilities.weapons.clear()
-				rival.abilities.weapons.append(load("res://data/weapons/stone_dagger.tres"))
+				rival.abilities.weapons.append(load(
+					"res://data/weapons/%s.tres" % start_weapon))
 				rival.attacker.weapon = rival.abilities.weapons[0]
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(rival)
 			rival.health_node.died.connect(_on_rival_died.bind(rival))
 			rival.health_node.damaged.connect(_on_body_damaged.bind(rival))
 			_rivals.append(rival)
+	if _rival_relics.size() != roster.size():
+		_rival_relics = _fresh_rival_relics()
 	for i in _rivals.size():
 		_wire_brain(_rivals[i])
-		_apply_rival_mobility(_rivals[i], RIVAL_ARCHETYPES[i],
+		_apply_rival_mobility(_rivals[i], _rival_archetype(i),
 			int(_rivals[i].get_meta("level", 1)))
 		# Acts 2, 3, 4: every rival gets the same supply cache
 		# the player can buy, whether the player bought it or
@@ -1995,10 +2035,11 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
 		_rivals[i].scale = Vector3.ONE
 		if act < 3:
-			_rivals[i].rival_name = RIVAL_NAMES[i]
-			_rivals[i].max_health = RIVAL_HP[i] * Meta.enemy_hp_mult(_meta.difficulty)
+			_rivals[i].rival_name = str(roster[i]["name"])
+			_rivals[i].max_health = float(roster[i]["hp"]) \
+				* Meta.enemy_hp_mult(_meta.difficulty)
 			_rivals[i].health = _rivals[i].max_health
-			_apply_rival_relics(i, RIVAL_HP[i])
+			_apply_rival_relics(i, float(roster[i]["hp"]))
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
@@ -2026,6 +2067,8 @@ func _relics_by_id() -> Dictionary:
 func _apply_rival_relics(i: int, base_hp: float) -> void:
 	if i < 0 or i >= _rivals.size():
 		return
+	if _rival_relics.size() != _rivals.size():
+		_rival_relics = _fresh_rival_relics()
 	var rival: Node3D = _rivals[i]
 	var owned: Array = _rival_relics[i]
 	var totals := RelicSynergy.effect_totals(_relics_by_id(), owned)
@@ -3213,7 +3256,7 @@ func _show_main_menu() -> void:
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_layer.add_child(art)
 		_layer.move_child(art, 0)
-	_open_panel("SCAVENGER'S GAMBIT\n\nEco-race roguelite x homestead\nFarm. Fish. Race seven rivals.\n\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
+	_open_panel("SCAVENGER'S GAMBIT\n\nEco-race roguelite x homestead\nFarm. Fish. Race the rival roster.\n\nSoul Shards: %d   Runs: %d   Best act: %d" % [_meta.shards, _meta.runs, _meta.best_act], "main")
 	var view := get_viewport().get_visible_rect().size
 	_panel.offset_left = -view.x * 0.48
 	_panel.offset_right = view.x * 0.48
@@ -3235,7 +3278,7 @@ func _confirm_new_game() -> void:
 	_open_panel("New Game?\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases, farm, all of it.\nThis cannot be undone.", "confirm")
 	_panel_button("Yes, wipe everything", true, func() -> void:
 		_meta.wipe()
-		_rival_relics = [[], [], [], [], [], [], []]
+		_rival_relics = _fresh_rival_relics()
 		_restore_owned_relics()
 		_recompute_stats(false)
 		_show_toast("Day 1. Everything wiped.")
@@ -4155,7 +4198,8 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 	rival.auto_dash_cooldown = cd
 	rival.abilities.can_dash = true
 	rival.abilities.can_jump = archetype != "archer" and (level < CLASS_JUMP_LEVEL or archetype not in ["mage", "bomber"])
-	rival.abilities.can_climb = archetype == "climber" and level >= CLASS_JUMP_LEVEL
+	rival.abilities.can_climb = level >= CLASS_JUMP_LEVEL \
+		and archetype in ["climber", "phantom"]
 
 ## The supply cache the player can buy: 7 wood, 6 grasses,
 ## 4 stone, 1 meat. One table, player and rivals identical.
@@ -4886,12 +4930,38 @@ func _score_row() -> Dictionary:
 			"healing": 0.0, "rival_kills": 0, "rivals": {}}
 	return _scoreboard[key]
 
+## Rival rows key by archetype, display normalized name plus
+## class title (Iris, Atlas), never the Apex Champion rename.
 func _score_rival_row(rival: Node3D) -> Dictionary:
 	var rivals: Dictionary = _score_row()["rivals"]
-	var name_key := str(rival.rival_name)
-	if not rivals.has(name_key):
-		rivals[name_key] = {"dealt": 0.0, "taken": 0.0, "kills": 0}
-	return rivals[name_key]
+	var archetype := str(rival.get_meta("archetype", ""))
+	if archetype == "":
+		archetype = _rival_archetype(_rivals.find(rival))
+	if not rivals.has(archetype):
+		var entry := RivalRoster.entry_for(archetype)
+		rivals[archetype] = {"dealt": 0.0, "taken": 0.0, "kills": 0,
+			"archetype": archetype,
+			"name": str(entry.get("name", rival.rival_name)),
+			"title": str(entry.get("title", archetype))}
+	return rivals[archetype]
+
+func _score_icon(title: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(28, 28)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var path := "res://assets/icons/portrait_%s.png" % title.to_lower()
+	if ResourceLoader.exists(path):
+		icon.texture = load(path)
+	return icon
+
+func _score_row_live(row: Dictionary) -> bool:
+	return float(row.get("rival_damage", 0.0)) > 0.0 \
+		or float(row.get("player_damage", 0.0)) > 0.0 \
+		or float(row.get("healing", 0.0)) > 0.0 \
+		or int(row.get("rival_kills", 0)) > 0
 
 ## One recording point for damage scoreboard rows. Called from
 ## rival/creature damaged and player damaged, bleed ticks
@@ -5139,7 +5209,7 @@ func _spawn_summon(at: Vector3) -> void:
 	_cull_range(bat, 44.0)
 
 func _on_rival_died(rival: Node3D) -> void:
-	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
+	if _rivals.find(rival) >= 0 and _rival_archetype(_rivals.find(rival)) == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	if act >= 4 and rival == _rivals[0]:
@@ -5305,7 +5375,7 @@ func _wire_brain(body: Node3D) -> void:
 	brain.recipes = _recipes.duplicate()
 	var archetype := "assassin"
 	if body in _rivals:
-		archetype = RIVAL_ARCHETYPES[_rivals.find(body)]
+		archetype = _rival_archetype(_rivals.find(body))
 		body.set_meta("archetype", archetype)
 	match archetype:
 		"climber":
@@ -5320,6 +5390,13 @@ func _wire_brain(body: Node3D) -> void:
 			brain.craft_priority = ["firecracker", "bomb", "cluster_bomb", "axe", "pickaxe", "bandage"]
 		"healer":
 			brain.craft_priority = ["acolyte_staff", "ironwood_staff", "heartwood_staff", "axe", "bandage"]
+		"phantom":
+			brain.craft_priority = ["stone_dagger", "iron_dagger", "mithril_double_daggers", "axe", "bandage"]
+		"monk":
+			brain.craft_priority = ["leather_gloves", "iron_knuckles", "mithril_knuckles", "axe", "bandage"]
+		"starfall":
+			# Iron chakram inherent at start, upgraded from there.
+			brain.craft_priority = ["mithril_chakram", "axe", "bandage"]
 		_:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
@@ -5457,14 +5534,24 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 			best = foe
 	return best
 
-## Lively center preference (Micheal): each act the seven
-## rivals draw seeded portal drives, 3 eager, 2 normal, 2
-## reluctant. Eager rivals start at 30 s and pull hard inside
-## 15 s; reluctant rivals barely care and mostly keep farming
-## or fighting. Same seed and act replay the same draw.
+## Lively center preference (Micheal): each act the roster
+## rivals draw seeded portal drives, eager/normal/reluctant in
+## the old 3/2/2 proportion scaled to roster size (3 rivals:
+## 1/1/1, 9 rivals: 4/2/3). Eager rivals start at 30 s and
+## pull hard inside 15 s; reluctant rivals barely care and
+## mostly keep farming or fighting. Same seed, act, and roster
+## size replay the same draw.
 func _portal_drive(rival_index: int) -> Dictionary:
-	var order := ["eager", "eager", "eager", "normal", "normal",
-		"reluctant", "reluctant"]
+	var n := maxi(_rivals.size(), 1)
+	var eager := maxi(1, roundi(n * 3.0 / 7.0))
+	var reluctant := maxi(1, roundi(n * 2.0 / 7.0))
+	var order: Array = []
+	for i in eager:
+		order.append("eager")
+	for i in maxi(n - eager - reluctant, 0):
+		order.append("normal")
+	for i in reluctant:
+		order.append("reluctant")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RunConfig.derive_seed(run_seed, act * 17 + 991)
 	for i in range(order.size() - 1, 0, -1):
@@ -5493,7 +5580,7 @@ func _tick_rivals(delta: float) -> void:
 				rival.health_node.max_health = rival.max_health
 			rival.set_meta("xp", rxp)
 			rival.set_meta("level", mini(rlevel, 10))
-			_apply_rival_mobility(rival, RIVAL_ARCHETYPES[_rivals.find(rival)], mini(rlevel, 10))
+			_apply_rival_mobility(rival, _rival_archetype(_rivals.find(rival)), mini(rlevel, 10))
 	for rival in _rivals:
 		var flat := Vector2(rival.global_position.x, rival.global_position.z)
 		if flat.length() > 57.0:
@@ -5538,7 +5625,7 @@ func _tick_rivals(delta: float) -> void:
 				+ float(bias["aggression"]), 0.0, 1.0)
 		# Brain class kits: Archer kites/traps range, Climber height/speed,
 		# Bomber slow distance + big bomb/death boom awareness.
-		var arch: String = RIVAL_ARCHETYPES[_rivals.find(rival)]
+		var arch: String = _rival_archetype(_rivals.find(rival))
 		if arch == "archer":
 			rival.speed_scale = ARTEMIS_SPEED_MULT
 			rival.brain.kite_scale = 1.6
@@ -5548,6 +5635,15 @@ func _tick_rivals(delta: float) -> void:
 		elif arch == "bomber":
 			rival.speed_scale = 0.70
 			rival.brain.kite_scale = 1.4
+		elif arch == "phantom":
+			rival.speed_scale = 1.15
+			rival.brain.kite_scale = 0.8
+		elif arch == "starfall":
+			rival.speed_scale = 1.15
+			rival.brain.kite_scale = 1.5
+		elif arch == "shield":
+			rival.speed_scale = 0.90
+			rival.brain.kite_scale = 0.8
 		# Rival kit abilities, player-matching cooldowns.
 		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
 		rival.set_meta("kit_cd", kit_cd)
@@ -5568,6 +5664,20 @@ func _tick_rivals(delta: float) -> void:
 			elif arch == "phantom" and dist_p < 12.0:
 				rival.set_meta("kit_cd", 30.0)
 				_set_rival_stealth(rival, true)
+			elif arch == "monk" and dist_p < 3.0:
+				# Roundhouse: player monk dash landing, rival cadence.
+				rival.set_meta("kit_cd", 6.0)
+				for foe in _foe_candidates(rival):
+					if foe.global_position.distance_to(rival.global_position) < 2.5:
+						foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": rival, "chain": true})
+			elif arch == "starfall" and dist_p < 6.0:
+				# Blink out to chakram range, player distance 8m.
+				rival.set_meta("kit_cd", 8.0)
+				var away: Vector3 = (rival.global_position - _player.global_position)
+				away.y = 0.0
+				if away.length() > 0.1:
+					var dest: Vector3 = rival.global_position + away.normalized() * 8.0
+					rival.global_position = _terrain.ground_position(dest.x, dest.z, 0.1)
 			elif arch == "bomber" and dist_p < 6.0:
 				rival.set_meta("kit_cd", 10.0)
 				rival.velocity.y = 9.0
@@ -5993,10 +6103,10 @@ func _advance_act() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = RunConfig.derive_seed(run_seed, act) + 424243 + i * 7919
 		var pick := RelicSynergy.draft_pick(pool, _rival_relics[i],
-			RIVAL_ARCHETYPES[i], rng)
+			_rival_archetype(i), rng)
 		if pick != "":
 			_rival_relics[i].append(pick)
-			drafted.append("%s: %s" % [RIVAL_NAMES[i],
+			drafted.append("%s: %s" % [str(_rival_roster()[i]["name"]),
 				str(by_id[pick].title)])
 	if not drafted.is_empty():
 		_show_toast("Rivals gain relics. " + ", ".join(drafted))
@@ -6070,21 +6180,30 @@ func _score_label(text: String, color: Color, size: int = 16,
 
 ## Scoreboard panel section: per act separated, rival damage
 ## to player, player damage, total healing, rival kills, and
-## each rival's dealt/taken/kills inside that act.
+## each rival's dealt/taken/kills inside that act. Character
+## icons and normalized names on every row: player archetype
+## name and class in the header, rival name and class per row.
+## No clutter: zero acts and zero rivals never render.
 func _add_scoreboard() -> void:
-	_score_row()  # current act always shows, even untouched
-	var head := _score_label("SCOREBOARD", Color(1.0, 0.82, 0.35), 20,
-		HORIZONTAL_ALIGNMENT_LEFT)
-	_panel_box.add_child(head)
+	var gold := Color(1.0, 0.82, 0.35)
+	var cream := Color(0.96, 0.92, 0.82)
+	var muted := Color(0.72, 0.68, 0.78)
+	var player_title := str(CLASSES.get(_class_id, {}).get(
+		"title", _class_id))
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 8)
+	head_row.add_child(_score_icon(player_title))
+	head_row.add_child(_score_label(
+		"SCOREBOARD · You, %s" % player_title, gold, 20,
+		HORIZONTAL_ALIGNMENT_LEFT))
+	_panel_box.add_child(head_row)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 2)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel_box.add_child(grid)
-	var gold := Color(1.0, 0.82, 0.35)
-	var cream := Color(0.96, 0.92, 0.82)
-	var muted := Color(0.72, 0.68, 0.78)
+	grid.add_child(_score_label("", gold, 15))
 	for title in ["Act / Rival", "Rival dmg to you", "Your damage",
 			"Healing", "Rival kills"]:
 		grid.add_child(_score_label(title, gold, 15,
@@ -6093,8 +6212,13 @@ func _add_scoreboard() -> void:
 	var keys: Array = _scoreboard.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool:
 		return a.naturalnocasecmp_to(b) < 0)
+	var any_live := false
 	for key in keys:
 		var row: Dictionary = _scoreboard[key]
+		if not _score_row_live(row):
+			continue
+		any_live = true
+		grid.add_child(_score_icon(player_title))
 		grid.add_child(_score_label(key, cream, 17, HORIZONTAL_ALIGNMENT_LEFT))
 		grid.add_child(_score_label(str(int(round(float(row["rival_damage"])))), cream, 17))
 		grid.add_child(_score_label(str(int(round(float(row["player_damage"])))), cream, 17))
@@ -6108,20 +6232,29 @@ func _add_scoreboard() -> void:
 			if int(ra["kills"]) != int(rb["kills"]):
 				return int(ra["kills"]) > int(rb["kills"])
 			return float(ra["dealt"]) > float(rb["dealt"]))
-		if names.is_empty():
-			grid.add_child(_score_label("    no rival contact", muted, 14,
-				HORIZONTAL_ALIGNMENT_LEFT))
-			for i in 4:
-				grid.add_child(_score_label("-", muted, 14))
 		for name_key in names:
 			var rival_row: Dictionary = rivals[name_key]
-			grid.add_child(_score_label("    " + name_key, muted, 15,
-				HORIZONTAL_ALIGNMENT_LEFT))
+			if float(rival_row.get("dealt", 0.0)) <= 0.0 \
+					and float(rival_row.get("taken", 0.0)) <= 0.0 \
+					and int(rival_row.get("kills", 0)) <= 0:
+				continue
+			var entry := RivalRoster.entry_for(
+				str(rival_row.get("archetype", name_key)))
+			var display_name := str(rival_row.get("name",
+				entry.get("name", name_key)))
+			var display_title := str(rival_row.get("title",
+				entry.get("title", "")))
+			grid.add_child(_score_icon(display_title))
+			grid.add_child(_score_label("    %s · %s" % [display_name,
+				display_title], muted, 15, HORIZONTAL_ALIGNMENT_LEFT))
 			grid.add_child(_score_label(str(int(round(float(rival_row["taken"])))), muted, 15))
 			grid.add_child(_score_label(str(int(round(float(rival_row["dealt"])))), muted, 15))
-			grid.add_child(_score_label("-", muted, 15))
+			grid.add_child(_score_label("", muted, 15))
 			grid.add_child(_score_label(str(int(rival_row["kills"])), muted, 15))
+	if not any_live:
+		return
 	var totals := _scoreboard_totals()
+	grid.add_child(_score_icon(player_title))
 	grid.add_child(_score_label("TOTAL", gold, 18, HORIZONTAL_ALIGNMENT_LEFT))
 	grid.add_child(_score_label(str(int(round(float(totals["rival_damage"])))), gold, 18))
 	grid.add_child(_score_label(str(int(round(float(totals["player_damage"])))), gold, 18))
@@ -6259,7 +6392,7 @@ func _reset_run(new_seed: bool) -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
 	_run_over = false
-	_rival_relics = [[], [], [], [], [], [], []]
+	_rival_relics = _fresh_rival_relics()
 	_player_dying = false
 	_player.visible = true
 	_revealed = false
@@ -6299,13 +6432,15 @@ func _reset_run(new_seed: bool) -> void:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		rival.abilities.weapons.clear()
-		rival.abilities.weapons.append(load("res://data/weapons/stone_dagger.tres")
-			if RIVAL_ARCHETYPES[ri] == "archer"
-			else load("res://data/weapons/fists.tres"))
+		var start_id: String = str({"archer": "stone_dagger",
+			"starfall": "iron_chakram"}.get(
+			_rival_archetype(ri), "fists"))
+		rival.abilities.weapons.append(load(
+			"res://data/weapons/%s.tres" % start_id))
 		rival.attacker.weapon = rival.abilities.weapons[0]
 		rival.max_health = 100.0
 		if rival.rival_name == "Apex Champion":
-			rival.rival_name = RIVAL_NAMES[0]
+			rival.rival_name = str(_rival_roster()[0]["name"])
 	build_act(0)
 	_refresh_hotbar()
 	_refresh_player_weapon()
@@ -6595,7 +6730,7 @@ func _tick_creatures(_delta: float) -> void:
 				artemis = _player
 				artemis_d = pd
 		for ri in _rivals.size():
-			if RIVAL_ARCHETYPES[ri] != "archer" or not _rivals[ri].alive:
+			if _rival_archetype(ri) != "archer" or not _rivals[ri].alive:
 				continue
 			var rd: float = creature.global_position.distance_to(_rivals[ri].global_position)
 			if rd <= artemis_d:

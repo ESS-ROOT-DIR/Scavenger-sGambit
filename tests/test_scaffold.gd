@@ -12,6 +12,7 @@ const Fishing := preload("res://game/fishing.gd")
 const FishingSession := preload("res://game/fishing_session.gd")
 const Meta := preload("res://game/meta.gd")
 const RivalState := preload("res://game/rival_state.gd")
+const RivalRoster := preload("res://game/rival_roster.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const Gambit := preload("res://game/gambit.gd")
 const GambitOutcome := preload("res://game/gambit_outcome.gd")
@@ -148,7 +149,8 @@ func _test_main_scene() -> void:
 	await physics_frame
 	check("terrain built", main.get_node_or_null("World/Heightmap") != null)
 	check("player spawned", main.get_node_or_null("Player") != null)
-	check("rivals on pads", main.get_node_or_null("Rival7") != null)
+	check("rivals on pads", main.get_node_or_null("Rival3") != null
+		and main.get_node_or_null("Rival4") == null)
 	check("shrine built", main.get_node_or_null("World/ShrineGem") != null)
 	check("act 1 phase is day", main.phase == "day", main.phase)
 	main.build_act(3)
@@ -166,7 +168,7 @@ func _test_main_scene() -> void:
 	check("chaos terrain has real relief", hi - lo > 3.0, hi - lo)
 	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
 	main.build_act(0)
-	check("rivals placed, artemis dagger start", main._rivals.size() == 7
+	check("rivals placed, artemis dagger start", main._rivals.size() == 3
 		and str(main._rivals[1].best_weapon().title) in ["Stone Dagger", "Bow"],
 		main._rivals[1].best_weapon().title)
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
@@ -221,7 +223,7 @@ func _test_main_scene() -> void:
 		await process_frame
 	check("advance builds next act", main.act == 1 and not main._portal_open)
 	check("rivals drafted real relics, no flat drip",
-		main._rival_relics.size() == 7
+		main._rival_relics.size() == 3
 		and main._rival_relics.all(func(ids: Array) -> bool: return ids.size() == 1),
 		main._rival_relics)
 	main.build_act(3)
@@ -679,14 +681,16 @@ func _test_brain() -> void:
 	# must navigate on the current act grid (rewiring only at creation
 	# left act 2+ on act 1 terrain), and candidate "seen" must agree
 	# with the sight ray instead of reading true across the map.
-	var archetypes_ok := true
+	# Normal roster (Micheal): Atlas, Artemis, Zephyr only.
+	var archetypes_ok: bool = main._rivals.size() == 3
 	for i in main._rivals.size():
 		archetypes_ok = archetypes_ok \
 			and str(main._rivals[i].get_meta("archetype", "")) \
-				== main.RIVAL_ARCHETYPES[i]
+				== RivalRoster.archetypes_for(main._meta.difficulty)[i]
 	check("rival archetypes wired by name", archetypes_ok
-		and rival.brain.craft_priority[0] == "stone_dagger"
-		and main._rivals[3].brain.craft_priority[0] == "wooden_sword")
+		and rival.brain.craft_priority[0] == "wooden_sword"
+		and main._rivals[1].brain.craft_priority[0] == "rope"
+		and main._rivals[2].brain.craft_priority[0] == "stone_dagger")
 	var nav_ok := true
 	for r in main._rivals:
 		nav_ok = nav_ok and r.get_node_or_null("Navigator") != null \
@@ -735,11 +739,20 @@ func _test_brain() -> void:
 		and main.get_node_or_null("World/ShrineColumn") != null)
 	check("shrine column dark before portal",
 		not main.get_node("World/ShrineColumn").visible)
-	check("terrain paths baked", main._terrain.path_count() == 14,
+	check("terrain paths baked", main._terrain.path_count() == 6 + main._spawns.size(),
 		main._terrain.path_count())
 	check("sound bank wired", main._sound != null and main._sound.bank != null)
 	check("spatial audio gradient pinned", main._sound._spatial[0].max_distance == 35.0 and main._sound._spatial[0].unit_size == 4.0)
 	main._cam_yaw = 1.2
+	# End any staged transition first: its tick re-freezes
+	# rivals every frame, which is the freeze working, not
+	# the turn failing.
+	main._transition_stage = -1
+	main._transition_left = 0.0
+	main._transition_queue.clear()
+	# CPU LOD set_process(false) on far bodies by design;
+	# the turn pin needs the rival inside LOD range.
+	rival.global_position = main._player.global_position + Vector3(3, 1, 0)
 	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 	rival.facing = Vector3(1, 0, 0)
 	for i in 120:
@@ -1188,7 +1201,15 @@ func _test_brain() -> void:
 	main.queue_free()
 
 func _test_rival_state() -> void:
-	check("rival roster mirrors main", RivalState.NAMES == MainScript.RIVAL_NAMES)
+	# Farm neighbours are their own seven; match roster names
+	# overlap them except Orin (farm only) and the three new
+	# Nightmare/Hell match names.
+	var roster_names: Array = []
+	for entry in RivalRoster.ENTRIES:
+		roster_names.append(str(entry["name"]))
+	check("match roster names vs farm neighbours",
+		roster_names.size() == 9 and "Orin" not in roster_names
+		and "Iris" in roster_names and "Nyx" in roster_names)
 	check("disposition deterministic", RivalState.assign(1234) == RivalState.assign(1234))
 	var split_ok := true
 	var seen := {}
@@ -1259,16 +1280,24 @@ func _test_gambit_prestige() -> void:
 	check("prestige zero before any victory",
 		Prestige.tier_of({"victories": 0}) == 0
 		and Prestige.title_of(0) == "Unranked")
-	var p1 := {"victories": 1, "victories_by_difficulty": [1, 0, 0, 0],
+	# First prestige gate (Micheal): beat Act Four on Nightmare.
+	var normal_win := {"victories": 1,
+		"victories_by_difficulty": [1, 0, 0, 0],
 		"classes_won": ["shield"]}
-	check("first victory is prestige 1 Scavenger",
+	check("Normal victory is not prestige",
+		Prestige.tier_of(normal_win) == 0
+		and not Prestige.first_gate_met(normal_win))
+	var p1 := {"victories": 1, "victories_by_difficulty": [0, 0, 0, 1],
+		"classes_won": ["shield"]}
+	check("Nightmare Act Four is prestige 1 Scavenger",
 		Prestige.tier_of(p1) == 1
+		and Prestige.first_gate_met(p1)
 		and Prestige.title_of(1) == "Scavenger")
 	var farmer := {"victories": 20,
 		"victories_by_difficulty": [20, 0, 0, 0],
 		"classes_won": ["shield"]}
-	check("one farmed build cannot prestige past 1",
-		Prestige.tier_of(farmer) == 1)
+	check("farmed Normal wins never prestige",
+		Prestige.tier_of(farmer) == 0)
 	var legend := {"victories": 15,
 		"victories_by_difficulty": [4, 4, 4, 3],
 		"classes_won": ["shield", "archer", "climber", "mage",

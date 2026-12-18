@@ -24,6 +24,7 @@ const TAGS := {
 const ARCHETYPE_TAG := {
 	"climber": "dash", "archer": "crit", "mage": "storm",
 	"shield": "blood", "bomber": "auto", "healer": "blood",
+	"phantom": "crit", "monk": "dash", "starfall": "auto",
 	"grunt": "crit",
 }
 

@@ -13,6 +13,7 @@ const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
+const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 
 var rival_name := "Rival"
 var bag: Node
@@ -27,7 +28,12 @@ var _weapon_node: Node3D
 var _anim: Node
 var _shown_weapon := ""
 
-const SKIN_IDS := ["grunt", "climber", "archer", "mage", "healer", "shield", "bomber"]
+## Class skin per archetype, same map the player body uses.
+## Pantheon identity pieces layer on top in setup().
+const CLASS_SKINS := {"shield": "shield", "archer": "archer",
+	"climber": "climber", "mage": "mage", "bomber": "bomber",
+	"healer": "healer", "monk": "player", "starfall": "mage",
+	"phantom": "climber", "grunt": "grunt"}
 
 var health: float:
 	get: return health_node.health if health_node else 0.0
@@ -42,15 +48,23 @@ var max_health: float:
 var alive: bool:
 	get: return health_node != null and health_node.health > 0.0
 
-func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
+## Archetype is the class id (shield, archer, phantom, ...):
+## abilities, crit row, skin, and pantheon pieces all key off
+## it, never off roster position.
+func setup(display_name: String, color: Color,
+		archetype: String = "grunt", variant: int = 0) -> void:
 	rival_name = display_name
+	set_meta("archetype", archetype)
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 65.0
-	abilities = load("res://data/abilities/%s.tres" % SKIN_IDS[skin_index % SKIN_IDS.size()]).duplicate()
-	# Climb is class-specific: only the Climber rival scales walls.
-	abilities.can_climb = SKIN_IDS[skin_index % SKIN_IDS.size()] == "climber"
-	var crit := CritTable.row("rival",
-		SKIN_IDS[skin_index % SKIN_IDS.size()])
+	var abilities_path := "res://data/abilities/%s.tres" % archetype
+	if not ResourceLoader.exists(abilities_path):
+		abilities_path = "res://data/abilities/grunt.tres"
+	abilities = load(abilities_path).duplicate()
+	# Climb is class-specific: only the Climber rival scales walls
+	# (Lilith veil-clings from level 5, main mobility applies it).
+	abilities.can_climb = archetype == "climber"
+	var crit := CritTable.row("rival", archetype)
 	abilities.crit_chance = float(crit["chance"])
 	abilities.crit_mult = float(crit["mult"])
 	abilities.weapons.clear()
@@ -68,7 +82,9 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	_visual.position.y = 0.85
 	add_child(_visual)
 	BodySkin.set_quality("ultra")
-	var rig := BodySkin.apply(_visual, SKIN_IDS[skin_index % SKIN_IDS.size()], color, skin_index + 1)
+	var rig := BodySkin.apply(_visual,
+		CLASS_SKINS.get(archetype, "grunt"), color, variant + 1)
+	Pantheon.attach(_visual, archetype)
 	health_node = Health.new()
 	health_node.name = "Health"
 	health_node.max_health = 100.0

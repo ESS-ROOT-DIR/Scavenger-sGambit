@@ -11,7 +11,7 @@ const DAY := 86400
 # A Wednesday: anchor Monday + 2 days, 15:00 UTC.
 const WED := SeasonClock.ANCHOR + 2 * DAY + 15 * 3600
 const ELIGIBLE := {"victories": 1,
-	"victories_by_difficulty": [1, 0, 0, 0],
+	"victories_by_difficulty": [0, 0, 0, 1],
 	"classes_won": ["shield"]}
 
 func check(name: String, ok: bool, detail: Variant = "") -> void:

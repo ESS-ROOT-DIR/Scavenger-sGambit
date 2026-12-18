@@ -2,24 +2,42 @@ extends RefCounted
 ## Prestige tiers. Pure functions over a record Dictionary:
 ## {"victories": int, "victories_by_difficulty": [n,n,n,n],
 ##  "classes_won": [ids], "hell_victories": int}
-## Prestige is mastery made visible, not power bought: perks are
-## small, capped, and mostly convenience. Tier gates mix difficulty
-## wins and class breadth so one farmed build cannot prestige alone.
+## victories_by_difficulty is Diablo order [Normal, Hard, Hell,
+## Nightmare], the same order meta.gd records wins in.
+## First gate (Micheal, 2026-12-18): beat Act Four on Nightmare.
+## No prestige at all before that, however many Normal wins are
+## farmed. Higher tiers stack difficulty wins and class breadth
+## on top of the Nightmare win, monotonic, so one farmed build
+## cannot climb alone. Prestige is mastery made visible, not
+## power bought: perks are small, capped, mostly convenience.
 ## The reset plan is data the caller applies; this module never
 ## touches a save.
 
+const DIFFICULTY_NAMES := ["Normal", "Hard", "Hell", "Nightmare"]
+const NIGHTMARE := 3
+
 const TIERS := [
 	{"tier": 1, "title": "Scavenger", "victories": 1,
-		"min_difficulty_wins": [1, 0, 0, 0], "classes": 1},
-	{"tier": 2, "title": "Raider", "victories": 3,
-		"min_difficulty_wins": [1, 1, 0, 0], "classes": 2},
+		"min_difficulty_wins": [0, 0, 0, 1], "classes": 1},
+	{"tier": 2, "title": "Raider", "victories": 4,
+		"min_difficulty_wins": [1, 1, 1, 1], "classes": 2},
 	{"tier": 3, "title": "Apex-Touched", "victories": 6,
-		"min_difficulty_wins": [1, 1, 1, 0], "classes": 3},
+		"min_difficulty_wins": [1, 1, 1, 2], "classes": 3},
 	{"tier": 4, "title": "Eclipse Walker", "victories": 10,
-		"min_difficulty_wins": [1, 1, 1, 1], "classes": 4},
+		"min_difficulty_wins": [1, 1, 2, 2], "classes": 4},
 	{"tier": 5, "title": "Starfall Legend", "victories": 15,
 		"min_difficulty_wins": [1, 1, 2, 3], "classes": 6},
 ]
+
+## The first prestige gate, plain: Act Four beaten on Nightmare
+## is a Nightmare victory in the record. Nothing else opens it.
+static func first_gate_met(record: Dictionary) -> bool:
+	return _wins_at(record, NIGHTMARE) >= 1
+
+static func first_gate_text(record: Dictionary) -> String:
+	if first_gate_met(record):
+		return "Prestige gate open: Act Four beaten on Nightmare."
+	return "Prestige unlocks: beat Act Four on Nightmare."
 
 ## Per-tier perks, cumulative. Shard bonus is deliberately tiny:
 ## prestige widens the start, it does not buy the run.
@@ -79,11 +97,14 @@ static func next_tier_needs(record: Dictionary) -> Array:
 		- (record.get("classes_won", []) as Array).size()
 	if class_needed > 0:
 		needs.append("win with %d more classes" % class_needed)
-	var names := ["Normal", "Hard", "Nightmare", "Hell"]
 	for d in 4:
 		var short := int(def["min_difficulty_wins"][d]) - _wins_at(record, d)
 		if short > 0:
-			needs.append("%d more %s victories" % [short, names[d]])
+			if d == NIGHTMARE and tier == 0:
+				needs.append("beat Act Four on Nightmare")
+			else:
+				needs.append("%d more %s victories" % [short,
+					DIFFICULTY_NAMES[d]])
 	return needs
 
 ## Cumulative perks at a tier.
