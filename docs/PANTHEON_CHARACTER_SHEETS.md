@@ -73,6 +73,9 @@ phantom, monk, starfall.
   deadly_eye2. Roundhouse exists only as a skill_matrix name.
   Skill gates compress each class's allowed list across levels 1-10;
   per-class allowed/denied is in each sheet.
+- Attacking slows movement 15% while the swing/shot window is
+  live, everyone except Atlas: Atlas keeps full movement while
+  attacking, player and rival alike.
 - Movement base: speed 6.0 m/s, jump 5.2, gravity 14, dash speed 14,
   dash time 0.18s, dash cooldown 1.0s, all scaled per class below.
   Everyone gets 1 air jump (2 total jumps); Zephyr/Lilith/Wukong get

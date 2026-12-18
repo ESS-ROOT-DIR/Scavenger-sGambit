@@ -7936,8 +7936,10 @@ func _tick_creatures(_delta: float) -> void:
 	# publishes slow_mult meta (15% a stack, cap 3); fold it
 	# into the movement var or it never touches the player.
 	_player.slow_mult *= float(_player.get_meta("slow_mult", 1.0))
-	# Attacking slows movement 15%, everyone (Micheal).
-	if _player_attacker and _player_attacker.is_attacking():
+	# Attacking slows movement 15%, everyone except Atlas
+	# (Micheal): the tank keeps his feet while swinging.
+	if _class_id != "shield" and _player_attacker \
+			and _player_attacker.is_attacking():
 		_player.slow_mult *= _player_attacker.ATTACK_MOVE_SLOW_MULT
 	if _player_attacker:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
@@ -7989,8 +7991,10 @@ func _tick_creatures(_delta: float) -> void:
 		if chakram_mult < 1.0:
 			body.velocity.x *= chakram_mult
 			body.velocity.z *= chakram_mult
-		# Attacking slows movement 15%, rivals and creatures too.
-		if body.get("attacker") != null \
+		# Attacking slows movement 15%, rivals and creatures
+		# too, except Atlas rivals (archetype shield).
+		if str(body.get_meta("archetype", "")) != "shield" \
+				and body.get("attacker") != null \
 				and body.attacker.is_attacking():
 			body.velocity.x *= body.attacker.ATTACK_MOVE_SLOW_MULT
 			body.velocity.z *= body.attacker.ATTACK_MOVE_SLOW_MULT

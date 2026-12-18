@@ -1,7 +1,9 @@
 extends SceneTree
-## Attacking slows movement 15% for everyone (Micheal
-## 2026-12-18): player, rivals, creatures. Window is the
-## swing/shot span, then movement is whole again.
+## Attacking slows movement 15% for everyone except Atlas
+## (Micheal 2026-12-18): player, rivals, creatures. Window
+## is the swing/shot span, then movement is whole again.
+## Atlas (archetype shield) keeps full movement attacking,
+## player and rival alike.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name
@@ -41,10 +43,16 @@ func _init() -> void:
 	main._tick_creatures(0.016)
 	check("player idle full movement",
 		near(main._player.slow_mult, 1.0), main._player.slow_mult)
+	# Run starts as Atlas (shield): exempt, full movement.
 	main._player_attacker.mark_attacking(0.3)
+	main._tick_creatures(0.016)
+	check("Atlas player attacking full movement",
+		near(main._player.slow_mult, 1.0), main._player.slow_mult)
+	main._class_id = "archer"
 	main._tick_creatures(0.016)
 	check("player attacking movement x0.85",
 		near(main._player.slow_mult, 0.85), main._player.slow_mult)
+	main._class_id = "shield"
 	var rival: Node = main._rivals[1]
 	rival.velocity = Vector3(10, 0, 0)
 	rival.attacker.attacking_left = 0.0
@@ -56,6 +64,16 @@ func _init() -> void:
 	check("rival attacking velocity x0.85",
 		near(idle_v, 10.0) and near(rival.velocity.x, 8.5),
 		[idle_v, rival.velocity.x])
+	var atlas: Node = null
+	for r in main._rivals:
+		if str(r.get_meta("archetype", "")) == "shield":
+			atlas = r
+	atlas.velocity = Vector3(10, 0, 0)
+	atlas.attacker.mark_attacking(0.3)
+	main._tick_creatures(0.0)
+	check("Atlas rival attacking full velocity",
+		atlas != null and near(atlas.velocity.x, 10.0),
+		atlas.velocity.x if atlas else "no atlas rival")
 	var creature: Node = main._creatures[0]
 	creature.velocity = Vector3(10, 0, 0)
 	creature.attacker.mark_attacking(0.3)

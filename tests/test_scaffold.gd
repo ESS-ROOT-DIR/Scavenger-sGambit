@@ -1824,9 +1824,9 @@ func _test_weather_fx() -> void:
 		and fx.snow_spec("storm").amount > fx.snow_spec("clear").amount)
 
 func _test_attack_move_slow() -> void:
-	# Attacking slows movement 15% for everyone.
+	# Attacking slows movement 15%, everyone except Atlas.
 	var atk = load("res://addons/combat/attacker.gd").new()
-	check("attacking slows movement 15 all",
+	check("attacking slows movement 15 except Atlas",
 		is_equal_approx(atk.ATTACK_MOVE_SLOW_MULT, 0.85)
 		and not atk.is_attacking())
 	atk.mark_attacking(0.3)

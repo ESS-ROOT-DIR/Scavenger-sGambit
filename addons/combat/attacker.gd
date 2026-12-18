@@ -21,10 +21,11 @@ var cooldown_mult := 1.0
 ## Dynamic attack-speed identity (Artemis rabbit stacks): separate from
 ## cooldown_mult so Wukong's attack slow stacks over it.
 var base_cooldown_mult := 1.0
-## Attacking slows movement 15% for everyone (Micheal
-## 2026-12-18): while the swing/shot window is live the
-## owner moves at x0.85. Main folds it into player slow_mult
-## and rival/creature velocity; this owns the window.
+## Attacking slows movement 15% for everyone except Atlas
+## (Micheal 2026-12-18): while the swing/shot window is live
+## the owner moves at x0.85. Main folds it into player
+## slow_mult and rival/creature velocity, exempting Atlas
+## (archetype shield); this owns the window.
 const ATTACK_MOVE_SLOW_MULT := 0.85
 var attacking_left := 0.0
 
