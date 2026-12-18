@@ -3416,6 +3416,11 @@ func _on_rival_died(rival: Node3D) -> void:
 	if act >= 4 and rival == _rivals[0]:
 		set_meta("nemesis_reward", NemesisAct5.resolve_kill({"season_week": _meta.season_week}))
 		_show_toast("Nemesis down")
+		var nemesis_repeat: Dictionary = get_meta("nemesis_reward", {}).get("repeat_reward", {})
+		if not nemesis_repeat.is_empty():
+			_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
+			_meta.gems += int(nemesis_repeat.get("gems", 0))
+			_meta.save_meta()
 	elif act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
 		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
@@ -3423,7 +3428,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		_show_toast("Extract or Face Nemesis")
 		_open_panel("Nemesis", "nemesis_choice")
 		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty, "banked_shards": _meta.shards}, "extract")); _end_run(true))
-		_panel_button("Face Nemesis", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis")); act = 4; build_act(act); _show_toast("Face Nemesis"))
+		_panel_button("Face Nemesis", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis")); act = 4; build_act(act); var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {}); _rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult(); _rivals[0].health_node.max_health = _rivals[0].max_health; _rivals[0].health_node.health = _rivals[0].max_health; _show_toast("Face Nemesis"))
 	_disable_body(rival)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
