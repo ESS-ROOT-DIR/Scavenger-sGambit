@@ -129,6 +129,7 @@ var air_jumps := 1
 var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
+var air_jump_used := false
 ## Atlas heroic leap: launched hard, heavy gravity both ways,
 ## heavier falling. Height = v^2/(2*g_rise) = 16^2/64 = 4.0m
 ## (old floaty leap: 9.36^2/28 = 3.13m, rise 0.67s).
@@ -146,9 +147,11 @@ func leap_gravity() -> float:
 func press_jump() -> void:
 	if is_on_floor():
 		_air_jumps_left = air_jumps
+		air_jump_used = false
 		velocity.y = JUMP_SPEED * jump_speed_mult
 	elif _air_jumps_left > 0:
 		_air_jumps_left -= 1
+		air_jump_used = true
 		velocity.y = JUMP_SPEED * 0.9
 
 ## Dash in the current move direction, or facing when standing.

@@ -1,0 +1,81 @@
+extends SceneTree
+## Zephyr synergy pins (Micheal): double-jump landing 3x
+## damage + 3x bleed, higher drop 5x/5x, bleed graded by
+## dagger tier, grapple arrival stuns melee range 5s.
+var failures := 0
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok:
+		failures += 1
+
+func _init() -> void:
+	var scene: PackedScene = load("res://game/main.tscn")
+	var main: Node = scene.instantiate()
+	root.add_child(main)
+	await process_frame
+	main._transition_stage = -1
+	main.build_act(0)
+	await physics_frame
+	main._class_id = "climber"
+	main._player.set_class("climber")
+	main._started = true
+	main._transition_stage = -1
+	# Exact multipliers and tier grading.
+	check("double jump landing mult 3", main._zephyr_landing_mult(1.5) == 3.0)
+	check("higher drop mult 5", main._zephyr_landing_mult(3.0) == 5.0)
+	check("stone bleed 3x", is_equal_approx(main._zephyr_bleed_dps("Stone Dagger", 3.0), 0.6))
+	check("iron bleed 3x", is_equal_approx(main._zephyr_bleed_dps("Iron Dagger", 3.0), 3.0))
+	check("mithril bleed 5x", is_equal_approx(main._zephyr_bleed_dps("Mithril Double Daggers", 5.0), 15.0))
+	check("bleed grades by tier", main._zephyr_bleed_dps("Stone Dagger", 3.0) < main._zephyr_bleed_dps("Iron Dagger", 3.0)
+		and main._zephyr_bleed_dps("Iron Dagger", 3.0) < main._zephyr_bleed_dps("Mithril Double Daggers", 3.0))
+	# Equip iron dagger, foe at melee range.
+	var dagger: Resource = load("res://data/weapons/iron_dagger.tres").duplicate()
+	dagger.damage_variance = 0.0
+	main._abilities.weapons.append(dagger)
+	main._equipped = dagger
+	if main._abilities.get("crit_chance") != null:
+		main._abilities.crit_chance = 0.0
+	var foe: Node3D = main._rivals[0]
+	foe.global_position = main._player.global_position + Vector3(1.5, 0, 0)
+	foe.health_node.max_health = 1000.0
+	foe.health_node.health = 1000.0
+	foe.health_node.armor = 0.0
+	foe.health_node.shield = 0.0
+	foe.health_node.team = "rival"
+	# Grapple stun: near foe 5s, far foe untouched.
+	var far: Node3D = main._rivals[1]
+	far.global_position = main._player.global_position + Vector3(10, 0, 0)
+	far.set_meta("stun_left", 0.0)
+	main._zephyr_grapple_stun()
+	check("grapple stun 5 seconds melee range", float(foe.get_meta("stun_left", 0.0)) == 5.0,
+		foe.get_meta("stun_left", 0.0))
+	check("grapple stun does not reach far foe", float(far.get_meta("stun_left", 0.0)) == 0.0)
+	# 3x landing: iron dagger 9 * 3 = 27 base, bleed dps 3.
+	main._player.air_jump_used = true
+	main._zephyr_landing_slam(1.5)
+	var se: Node = foe.get_node_or_null("StatusEffects")
+	check("3x slam damages foe", foe.health_node.health < 1000.0, foe.health_node.health)
+	check("3x bleed dps applied", se != null and is_equal_approx(float(se._dps.get("bleed", 0.0)), 3.0),
+		se._dps if se else "none")
+	check("air jump consumed on landing", not main._player.air_jump_used)
+	# Bleed tick: damage number + splatter, no word label.
+	if se:
+		var before: float = foe.health_node.health
+		se._process(1.0)
+		check("bleed tick damage", foe.health_node.health < before,
+			[before, foe.health_node.health])
+		check("bleed number pops", foe.get_node_or_null("BleedDamage") != null)
+		check("blood splatter ticks", foe.get_node_or_null("BloodSplatter") != null)
+		check("no word label", foe.get_node_or_null("BleedLabel") == null)
+	# 5x higher drop: bleed dps 5 with iron, damage bigger.
+	foe.health_node.health = 1000.0
+	if se:
+		se.free()
+	main._zephyr_landing_slam(3.0)
+	se = foe.get_node_or_null("StatusEffects")
+	check("5x slam damages foe more", foe.health_node.health < 1000.0 - 27.0,
+		foe.health_node.health)
+	check("5x bleed dps applied", se != null and is_equal_approx(float(se._dps.get("bleed", 0.0)), 5.0),
+		se._dps if se else "none")
+	print("failures: ", failures)
+	quit(1 if failures > 0 else 0)

@@ -830,6 +830,9 @@ func _on_dash() -> void:
 	_class_dash_tech()
 	if _class_id == "climber":
 		get_tree().create_timer(0.6).timeout.connect(func() -> void: _pose("climber_slam", 0.5))
+		# Grapple synergy: arrival stuns melee-range foes 5s,
+		# setting up the drop slam. No word label.
+		get_tree().create_timer(0.6).timeout.connect(_zephyr_grapple_stun)
 	if _class_id == "shield":
 		# Ground pound lands when the dash ends.
 		get_tree().create_timer(0.18).timeout.connect(_shield_slam)
@@ -921,6 +924,44 @@ func _class_dash_tech() -> void:
 		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 1.0)
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
+
+## Zephyr synergy (Micheal): double-jump landing 3x damage
+## and 3x bleed, higher no-fall-damage drop 5x/5x, bleed
+## graded by dagger tier. Grapple arrival stuns melee-range
+## foes 5 seconds. No word labels.
+func _zephyr_bleed_dps(weapon_title: String, mult: float) -> float:
+	var base: float = float({"stone dagger": 0.2, "iron dagger": 1.0,
+		"mithril double daggers": 3.0}.get(weapon_title.to_lower(), 0.2))
+	return base * mult
+
+func _zephyr_landing_mult(drop: float) -> float:
+	return 5.0 if drop > 2.2 else 3.0
+
+func _zephyr_landing_slam(drop: float) -> void:
+	var mult := _zephyr_landing_mult(drop)
+	var weapon: Resource = _best_weapon()
+	var slam_dmg := float(weapon.damage) * mult
+	var bleed := _zephyr_bleed_dps(str(weapon.title), mult)
+	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
+	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 40, 6.0)
+	for foe in _foe_candidates(_player):
+		var foe_d: Vector3 = foe.global_position - _player.global_position
+		foe_d.y = 0.0
+		if foe_d.length() < 2.5:
+			foe.health_node.take_hit({"damage": slam_dmg, "kind": "slash",
+				"mode": "melee", "team": "player", "from": _player,
+				"chain": true, "weapon": weapon, "bleed_dps": bleed,
+				"bleed_no_slow": true})
+	_player.air_jump_used = false
+
+func _zephyr_grapple_stun() -> void:
+	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 2.5)
+	for foe in _foe_candidates(_player):
+		var foe_d: Vector3 = foe.global_position - _player.global_position
+		foe_d.y = 0.0
+		if foe_d.length() < 2.5:
+			foe.set_meta("stun_left", 5.0)
+			if foe.brain: foe.brain.enabled = false
 
 func _shield_slam() -> void:
 	_pose("shield_slam")
@@ -4163,13 +4204,7 @@ func _tick_orbitals(delta: float) -> void:
 		if _class_id == "shield" and drop > 2.5:
 			_shield_slam()
 		if _class_id == "climber" and drop > 1.2:
-			var slam_dmg := float(_best_weapon().damage) * (3.0 if drop > 2.2 else 2.0)
-			_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
-			for foe in _foe_candidates(_player):
-				var foe_d: Vector3 = foe.global_position - _player.global_position
-				foe_d.y = 0.0
-				if foe_d.length() >= 0.7 and foe_d.length() < 2.5:
-					foe.health_node.take_hit({"damage": slam_dmg, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+			_zephyr_landing_slam(drop)
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
 			_show_toast("Fall damage. Dash at landing to negate.")

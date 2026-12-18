@@ -11,13 +11,14 @@ var _left := {}
 var _tick_acc := {}
 var _popup_count := 0
 
-func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5) -> void:
+func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true) -> void:
 	stacks[kind] = mini(cap, int(stacks.get(kind, 0)) + 1)
 	_dps[kind] = dps
 	_left[kind] = duration
 	var parent := get_parent()
 	if parent:
-		parent.set_meta("slow_mult", 0.85)
+		if apply_slow:
+			parent.set_meta("slow_mult", 0.85)
 		parent.set_meta("bleed_stacks", int(stacks[kind]))
 
 func _process(delta: float) -> void:

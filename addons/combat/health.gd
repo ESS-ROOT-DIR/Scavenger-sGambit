@@ -160,13 +160,16 @@ func take_hit(hit: Dictionary) -> float:
 	# never same team, never teamless resource nodes (trees/rocks
 	# were showing BLEED labels). Label parents to defender.
 	var hostile: bool = from != null and is_instance_valid(from) and from != get_parent() and team != "" and str(hit.get("team", "")) != "" and str(hit.get("team", "")) != team
-	if hostile and weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
+	var bleed_dps := float(hit.get("bleed_dps", 0.0))
+	if bleed_dps <= 0.0 and weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
+		bleed_dps = {"wooden sword": 0.2, "sword": 1.0, "greatsword": 3.0, "blowgun": 1.0}.get(str(weapon.get("title")).to_lower(), 1.0)
+	if hostile and bleed_dps > 0.0:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
 			se = load("res://addons/status_effects/status_effects.gd").new()
 			se.name = "StatusEffects"
 			get_parent().add_child(se)
-		se.apply_stack("bleed", {"wooden sword": 0.2, "sword": 1.0, "greatsword": 3.0, "blowgun": 1.0}.get(str(weapon.get("title")).to_lower(), 1.0), 5.0, from if from != null and is_instance_valid(from) else null, 5)
+		se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, not bool(hit.get("bleed_no_slow", false)))
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;
