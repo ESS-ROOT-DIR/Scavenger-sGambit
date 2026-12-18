@@ -26,13 +26,15 @@ const PRESET_FOR := {
 ## props. Feet stay at body ground: visual origin is +0.85.
 const ACTOR_SCALE := 0.85
 const VISUAL_LIFT := 0.85
-## Proportions (Micheal, 2026-12-18): every actor, player
-## and rivals in matches and the farm body alike, runs a
-## touch shorter with a bit more body, shoulders, and hips.
-## Applied to the creator body factors at this seam, so
-## torso lathe, arm placement, and hip width all follow;
-## head and limb length keep their own factors.
-const HEIGHT_FACTOR := 0.94
+## Proportions (Micheal, 2026-12-18, corrected same day):
+## every actor, player and rivals in matches and the farm
+## body alike, keeps the original character size with a
+## bit more body, shoulders, and hips, and shorter legs.
+## Creator "height" is a uniform root scale, so touching
+## it shrinks the whole person; it stays untouched here.
+## Leg length has its own factor, separate from limb, so
+## arms, torso, and head keep their original size.
+const LEG_FACTOR := 0.88
 const BUILD_FACTOR := 1.08
 const SHOULDER_FACTOR := 1.10
 const HIP_FACTOR := 1.10
@@ -40,7 +42,7 @@ const HIP_FACTOR := 1.10
 static func proportioned(data: Dictionary) -> Dictionary:
 	var d := Creator.normalize(data)
 	var body: Dictionary = d["body"]
-	body["height"] = float(body["height"]) * HEIGHT_FACTOR
+	body["leg"] = float(body["leg"]) * LEG_FACTOR
 	body["build"] = float(body["build"]) * BUILD_FACTOR
 	body["shoulder"] = float(body["shoulder"]) \
 		* SHOULDER_FACTOR

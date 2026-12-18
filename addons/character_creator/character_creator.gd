@@ -84,7 +84,8 @@ const SIGNATURES := ["none", "armillary_shield", "bow",
 const PROP_RANGES := {
 	"height": [0.82, 1.18], "build": [0.7, 1.45],
 	"shoulder": [0.75, 1.4], "hip": [0.75, 1.4],
-	"limb": [0.8, 1.25], "head": [0.8, 1.3], "jaw": [0.7, 1.35],
+	"limb": [0.8, 1.25], "leg": [0.8, 1.25],
+	"head": [0.8, 1.3], "jaw": [0.7, 1.35],
 }
 
 var data: Dictionary = {}
@@ -103,7 +104,8 @@ static func default_data() -> Dictionary:
 	return {
 		"version": VERSION, "name": "Hero", "seed": 1,
 		"body": {"height": 1.0, "build": 1.0, "shoulder": 1.0,
-			"hip": 1.0, "limb": 1.0, "head": 1.0, "jaw": 1.0},
+			"hip": 1.0, "limb": 1.0, "leg": 1.0,
+			"head": 1.0, "jaw": 1.0},
 		"skin": {"tone": "d19a6b", "roughness": 0.55},
 		"face": {"eye_color": "3a2415", "eye_size": 1.0,
 			"brow": 1.0, "nose": 1.0, "mouth": 1.0, "ears": 1.0},
@@ -1003,8 +1005,11 @@ static func build(raw: Dictionary, tier_name := "high") -> Node3D:
 	var limb_f := float(body["limb"])
 	var head_f := float(body["head"])
 	var jaw_f := float(body["jaw"])
-	var leg_upper := 0.48 * limb_f
-	var leg_lower := 0.46 * limb_f
+	# Leg length is separate from limb (arms): shortening
+	# legs must not shrink the whole character or arms.
+	var leg_f := limb_f * float(body["leg"])
+	var leg_upper := 0.48 * leg_f
+	var leg_lower := 0.46 * leg_f
 	var hip_y := leg_upper + leg_lower + 0.07
 	var shoulder_y := hip_y + 0.54
 	var chest_rx := 0.185 * build_f * shoulder_f
@@ -2490,7 +2495,7 @@ func _build_panel() -> void:
 	col.add_child(scroll)
 	# Proportion sliders.
 	for key in ["height", "build", "shoulder", "hip", "limb",
-			"head", "jaw"]:
+			"leg", "head", "jaw"]:
 		var r: Array = PROP_RANGES[key]
 		var slider_row: HBoxContainer = kit.slider({
 			"label": key.capitalize(), "min": r[0], "max": r[1],

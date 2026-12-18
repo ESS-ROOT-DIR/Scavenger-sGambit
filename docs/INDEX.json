@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1022,
+ "file_count": 1023,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 37029,
-   "bytes": 998074
+   "lines": 37064,
+   "bytes": 999609
   },
   {
    "path": "INDEX.md",
@@ -40,8 +40,8 @@
   {
    "path": "VENDORED.md",
    "kind": "md",
-   "lines": 75,
-   "bytes": 4319,
+   "lines": 80,
+   "bytes": 4581,
    "headings": [
     "Vendored modules"
    ],
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 37029,
-   "bytes": 998074
+   "lines": 37064,
+   "bytes": 999609
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 37029,
-   "bytes": 998074
+   "lines": 37064,
+   "bytes": 999609
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -378,28 +378,28 @@
   {
    "path": "game/actor_skin.gd",
    "kind": "gd",
-   "lines": 116,
-   "bytes": 4458,
+   "lines": 118,
+   "bytes": 4561,
    "functions": [
     {
      "name": "proportioned",
-     "line": 40,
+     "line": 42,
      "args": "data: Dictionary"
     },
     {
      "name": "preset_for",
-     "line": 50,
+     "line": 52,
      "args": "archetype: String"
     },
     {
      "name": "_bound_render_cost",
-     "line": 88,
+     "line": 90,
      "args": "body: Node3D",
      "doc": "Shadow off everywhere on the actor; detail culling by part size so a converged center does not draw every rivet at 40 m. Big silhouette parts keep the full actor range."
     },
     {
      "name": "mesh_count",
-     "line": 108,
+     "line": 110,
      "args": "body: Node"
     }
    ],
@@ -409,7 +409,7 @@
     "PRESET_FOR",
     "ACTOR_SCALE",
     "VISUAL_LIFT",
-    "HEIGHT_FACTOR",
+    "LEG_FACTOR",
     "BUILD_FACTOR",
     "SHOULDER_FACTOR",
     "HIP_FACTOR"
@@ -419,7 +419,7 @@
     "res://addons/character_creator/character_creator.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Creator proportions run tall and chunky; 0.85 puts heads near the old skin height and HP bars clear of signature props. Feet stay at body ground: visual origin is +0.85. Proportions (Micheal, 2026-12-18): every actor, player and rivals in matches and the farm body alike, runs a touch shorter with a bit more body, shoulders, and hips. Applied to the creator body factors at this seam, so torso lathe, arm placement, and hip width all follow; head and limb length keep their own factors."
+   "doc": "Actor skins from the Hero character creator presets (Micheal, 2026-12-18: \"If you love it, send it. I love it.\"). All nine pantheon classes wear their creator preset, player and rivals alike; the default/farm body wears scavenger. Creator vendored whole in addons/character_creator (with its ui_kit dependency); this adapter is the only seam.  Lag law: creator bodies are ~93-125 meshes at low tier vs ~40 for the old primitive skin, so rivals build low, the one player body builds medium, shadows stay OFF on actor parts (blob shadows ground them, same as the old skin), and small detail parts cull at 20 m, mid parts at 32 m. Act-build culling still caps whole actors at 44 m. Creator proportions run tall and chunky; 0.85 puts heads near the old skin height and HP bars clear of signature props. Feet stay at body ground: visual origin is +0.85. Proportions (Micheal, 2026-12-18, corrected same day): every actor, player and rivals in matches and the farm body alike, keeps the original character size with a bit more body, shoulders, and hips, and shorter legs. Creator \"height\" is a uniform root scale, so touching it shrinks the whole person; it stays untouched here. Leg length has its own fac"
   },
   {
    "path": "game/ad_rewards.gd",
@@ -18796,164 +18796,164 @@
   {
    "path": "addons/character_creator/character_creator.gd",
    "kind": "gd",
-   "lines": 2599,
-   "bytes": 98896,
+   "lines": 2604,
+   "bytes": 99087,
    "functions": [
     {
      "name": "default_data",
-     "line": 102,
+     "line": 103,
      "args": ""
     },
     {
      "name": "quality_settings",
-     "line": 123,
+     "line": 125,
      "args": "tier: String"
     },
     {
      "name": "_is_hex",
-     "line": 127,
+     "line": 129,
      "args": "v: Variant"
     },
     {
      "name": "_hex",
-     "line": 137,
+     "line": 139,
      "args": "v: Variant, fallback: String"
     },
     {
      "name": "color_of",
-     "line": 144,
+     "line": 146,
      "args": "v: Variant, fallback := \"ffffff\""
     },
     {
      "name": "validate",
-     "line": 151,
+     "line": 153,
      "args": "raw: Variant",
      "doc": "Strict validation: unknown styles, out-of-range proportions, bad colours and wrong types are errors, never silently fixed. normalize() is the forgiving path the builder uses."
     },
     {
      "name": "normalize",
-     "line": 202,
+     "line": 204,
      "args": "raw: Variant",
      "doc": "Deep-merge over defaults, clamp proportions, coerce colours. Always returns a complete, buildable data Dictionary."
     },
     {
      "name": "encode_code",
-     "line": 245,
+     "line": 247,
      "args": "raw: Dictionary"
     },
     {
      "name": "decode_code",
-     "line": 251,
+     "line": 253,
      "args": "code: String"
     },
     {
      "name": "save_data",
-     "line": 270,
+     "line": 272,
      "args": "raw: Dictionary, path: String"
     },
     {
      "name": "load_data",
-     "line": 278,
+     "line": 280,
      "args": "path: String"
     },
     {
      "name": "harmony",
-     "line": 290,
+     "line": 292,
      "args": "base_hex: String, scheme: String",
      "doc": "Colour harmonies in HSV space: primary/secondary/trim/accent."
     },
     {
      "name": "preset_data",
-     "line": 311,
+     "line": 313,
      "args": "name: String"
     },
     {
      "name": "random_data",
-     "line": 539,
+     "line": 541,
      "args": "seed_value: int"
     },
     {
      "name": "card_mesh",
-     "line": 784,
+     "line": 786,
      "args": "w: float, h: float",
      "doc": "Thin hair card quad, double-sided material does the rest."
     },
     {
      "name": "build",
-     "line": 921,
+     "line": 923,
      "args": "raw: Dictionary, tier_name := \"high\"",
      "doc": "Build a character Node3D from data at a quality tier. Deterministic: same data + tier, same node tree and geometry."
     },
     {
      "name": "apply_pose",
-     "line": 2201,
+     "line": 2206,
      "args": "character: Node3D, pose: String"
     },
     {
      "name": "bounds",
-     "line": 2233,
+     "line": 2238,
      "args": "character: Node3D"
     },
     {
      "name": "estimate_all",
-     "line": 2293,
+     "line": 2298,
      "args": "raw: Dictionary"
     },
     {
      "name": "build_studio",
-     "line": 2304,
+     "line": 2309,
      "args": "tier_name := \"high\"",
      "doc": "Turntable studio: key/fill/rim lights, backdrop disc, camera. Shadow size follows the quality tier (max really is 8192)."
     },
     {
      "name": "_rebuild",
-     "line": 2382,
+     "line": 2387,
      "args": ""
     },
     {
      "name": "set_data",
-     "line": 2405,
+     "line": 2410,
      "args": "raw: Dictionary"
     },
     {
      "name": "set_quality",
-     "line": 2411,
+     "line": 2416,
      "args": "tier_name: String"
     },
     {
      "name": "set_pose",
-     "line": 2417,
+     "line": 2422,
      "args": "pose: String"
     },
     {
      "name": "randomize_character",
-     "line": 2424,
+     "line": 2429,
      "args": "seed_value: int"
     },
     {
      "name": "apply_preset",
-     "line": 2428,
+     "line": 2433,
      "args": "preset: String"
     },
     {
      "name": "confirm",
-     "line": 2432,
+     "line": 2437,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2438,
+     "line": 2443,
      "args": "delta: float"
     },
     {
      "name": "attach_to_game_config",
-     "line": 2457,
+     "line": 2462,
      "args": "cfg: Variant",
      "doc": "GameConfig knobs, duck-typed like the other QoL addons."
     },
     {
      "name": "_build_panel",
-     "line": 2474,
+     "line": 2479,
      "args": ""
     }
    ],
@@ -21924,6 +21924,31 @@
    "doc": "Act mesh/draw audit: count MeshInstance3D per act from tree, top contributors by ancestor group. No tuning changes. godot --headless --fixed-fps 60 -s tests/act_mesh_audit.gd"
   },
   {
+   "path": "tests/actor_proportions_shot.gd",
+   "kind": "gd",
+   "lines": 70,
+   "bytes": 2480,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 11,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ActorSkin",
+    "Vessel"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/actor_skin.gd",
+    "res://game/vessel.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Direct reference: farm PC, the same person wearing a match mantle, and a rival, all through the one ActorSkin seam. Original character size, broader body, shoulders, and hips, shorter legs, same across board. xvfb-run godot --resolution 1280x720 \\ -s tests/actor_proportions_shot.gd"
+  },
+  {
    "path": "tests/actor_skins_shot.gd",
    "kind": "gd",
    "lines": 59,
@@ -23390,17 +23415,17 @@
   {
    "path": "tests/test_actor_proportions.gd",
    "kind": "gd",
-   "lines": 76,
-   "bytes": 2832,
+   "lines": 97,
+   "bytes": 3772,
    "functions": [
     {
      "name": "check",
-     "line": 13,
+     "line": 16,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "_init",
-     "line": 19,
+     "line": 22,
      "args": ""
     }
    ],
@@ -23417,7 +23442,7 @@
     "res://game/vessel.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Micheal 2026-12-18: all actors (player and rivals in matches, farm body same across the board) a touch shorter, a bit more body, shoulders, and hips. Run: godot --headless -s tests/test_actor_proportions.gd"
+   "doc": "Micheal 2026-12-18, corrected same day: all actors (player and rivals in matches, farm body same across the board) keep the original character size, gain a bit more body, shoulders, and hips, and get shorter legs. Creator \"height\" is a uniform root scale and must stay untouched; shrinking it shrank everybody. Run: godot --headless -s tests/test_actor_proportions.gd"
   },
   {
    "path": "tests/test_actor_skins.gd",

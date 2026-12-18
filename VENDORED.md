@@ -73,3 +73,8 @@ the next sync from the toolbox knows what diverged and why.
   frees the old preview (phantom copies on every slider
   tick) and keeps turntable facing. Upstream Hero copy has
   the same bug; port the fix back when that lane opens.
+  Local divergence 2026-12-18: character_creator body
+  gains a separate "leg" proportion (default 1.0, studio
+  slider included) so legs can shorten without the
+  uniform "height" root scale shrinking the whole
+  character or the "limb" factor shortening arms.
