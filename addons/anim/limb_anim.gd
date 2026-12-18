@@ -370,13 +370,14 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 ## titles in HELD show a held box; Claws, Turret, and Blaster have
 ## attack styles but no held box, so they show nothing in the hand.
 func show_weapon(title: String) -> void:
-	if not show_held:
+	if not show_held or rig == null or not is_instance_valid(rig):
 		return
 	if title == _shown:
 		return
 	_shown = title
 	for node in _held:
-		node.queue_free()
+		if is_instance_valid(node):
+			node.queue_free()
 	_held.clear()
 	var arm := rig.get_node_or_null("ArmL" if title.ends_with("ow") or title == "Shortbow" else "ArmR")
 	if arm == null:

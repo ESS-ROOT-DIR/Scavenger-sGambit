@@ -427,7 +427,7 @@ func _ready() -> void:
 	layer.add_child(_hp_bar)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.position = Vector2(88, 74)
-	_xp_bar.size = Vector2(280, 12)
+	_xp_bar.size = Vector2(280, 22)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
 	_xp_bar.value = 0
@@ -443,7 +443,8 @@ func _ready() -> void:
 	layer.add_child(_xp_bar)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
-	xp_level_label.position = Vector2(218, 70)
+	xp_level_label.position = Vector2(210, 72)
+	xp_level_label.add_theme_font_size_override("font_size", 20)
 	xp_level_label.text = "Lv1"
 	layer.add_child(xp_level_label)
 	set_meta("xp_level_label", xp_level_label)

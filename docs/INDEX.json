@@ -7040,7 +7040,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 4746,
-   "bytes": 201924,
+   "bytes": 201923,
    "functions": [
     {
      "name": "_notification",
@@ -9146,7 +9146,7 @@
    "path": "game/player.gd",
    "kind": "gd",
    "lines": 243,
-   "bytes": 8723,
+   "bytes": 8722,
    "functions": [
     {
      "name": "set_class",
@@ -9710,7 +9710,7 @@
    "path": "game/rival.gd",
    "kind": "gd",
    "lines": 177,
-   "bytes": 6275,
+   "bytes": 6274,
    "functions": [
     {
      "name": "setup",
@@ -13705,8 +13705,8 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 393,
-   "bytes": 16076,
+   "lines": 394,
+   "bytes": 16152,
    "functions": [
     {
      "name": "flinch",
@@ -28375,8 +28375,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1582,
-   "bytes": 70898,
+   "lines": 1583,
+   "bytes": 70915,
    "functions": [
     {
      "name": "check",
@@ -28456,67 +28456,67 @@
     },
     {
      "name": "_test_rival_state",
-     "line": 1086,
+     "line": 1087,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1116,
+     "line": 1117,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1188,
+     "line": 1189,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1252,
+     "line": 1253,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1298,
+     "line": 1299,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1321,
+     "line": 1322,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1363,
+     "line": 1364,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1374,
+     "line": 1375,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1383,
+     "line": 1384,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1452,
+     "line": 1453,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1490,
+     "line": 1491,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1526,
+     "line": 1527,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1553,
+     "line": 1554,
      "args": ""
     }
    ],
