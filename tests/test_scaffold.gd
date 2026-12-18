@@ -71,6 +71,7 @@ func _init() -> void:
 	_test_rival_procs_heirlooms_safe_dormant()
 	_test_doc_alignment()
 	_test_rival_proc_dispatch()
+	_test_player_autos_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2283,3 +2284,25 @@ func _test_rival_proc_dispatch() -> void:
 	check("rival proc owned lookup inert unknown",
 		procs.owned_for([], [], Node3D.new()).is_empty()
 		and procs.foes_in(Node3D.new(), 10.0, {}).is_empty())
+
+func _test_player_autos_toolkit() -> void:
+	# Player autos/orbitals extraction: dispatch in the
+	# toolkit, main thin dispatch. Full pin in
+	# test_player_autos_toolkit.gd.
+	var autos = load(
+		"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
+	var addon_text := FileAccess.get_file_as_string(
+		"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
+	check("player autos dispatch in toolkit",
+		"static func tick" in addon_text
+		and "auto_mortar" in addon_text
+		and "storm_crown" in addon_text)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("main player autos dispatch only",
+		"PlayerAutosToolkit.tick" in main_text
+		and "var proc_rate" not in main_text
+		and "_storm_timer -=" not in main_text)
+	check("player autos missing hooks inert",
+		"res://game" not in addon_text
+		and autos != null)

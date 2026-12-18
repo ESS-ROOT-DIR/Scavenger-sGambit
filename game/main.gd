@@ -31,6 +31,8 @@ const RivalGlueToolkit := preload(
 	"res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")
 const RivalRelicProcs := preload(
 	"res://addons/rival_relic_procs/rival_relic_procs.gd")
+const PlayerAutosToolkit := preload(
+	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
@@ -268,6 +270,12 @@ var _rival_relics: Array = []
 ## Cached hooks dict for the rival proc dispatch toolkit,
 ## built once (per-frame tick must not allocate it).
 var _rival_hooks_cache: Dictionary = {}
+## Cached state/hooks dicts for the player autos/orbitals
+## toolkit, built once (per-frame tick must not allocate
+## them). Arrays/dicts inside are shared refs; floats
+## sync in and out around the tick.
+var _player_autos_state: Dictionary = {}
+var _player_autos_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -2287,6 +2295,87 @@ func _rival_relic_hit_procs(rival: Node3D, body: Node3D,
 func _rival_relic_kill(killer: Node3D, at: Vector3) -> void:
 	RivalRelicProcs.kill(killer, at, _rivals, _rival_relics,
 		_rival_proc_hooks())
+
+## Player autos/orbitals: timed relic autos, Stormcaller
+## Crown, Orbiting Blade Storm plus companion familiar,
+## and the Fan of Knives auto. Dispatch lives in the
+## player_autos_toolkit addon; main passes its world in
+## as cached state/hooks and keeps thin dispatch only.
+func _player_autos_hooks() -> Dictionary:
+	if not _player_autos_hooks_cache.is_empty():
+		return _player_autos_hooks_cache
+	_player_autos_hooks_cache = {
+		"effect": Callable(self, "_effect"),
+		"behavior": Callable(self, "_relic_behavior"),
+		"foe_candidates": Callable(self, "_foe_candidates"),
+		"stealthed": Callable(self, "_player_stealthed"),
+		"set_suppress_relic_vfx": Callable(self,
+			"_set_suppress_relic_vfx"),
+		"burst": Callable(self, "_burst"),
+		"ring": Callable(self, "_ring"),
+		"make_blade": Callable(self, "_make_spectral_blade"),
+		"make_familiar": Callable(self,
+			"_make_companion_familiar"),
+		"parent": self,
+		"orbit_speed": BLADE_ORBIT_SPEED,
+		"orbit_radius": BLADE_ORBIT_RADIUS,
+		"orbit_height": BLADE_ORBIT_HEIGHT,
+		"heal_player": Callable(self, "_heal_player"),
+		"play": Callable(self, "_play_autos_sound"),
+		"play_at": Callable(self, "_play_autos_sound_at"),
+	}
+	return _player_autos_hooks_cache
+
+func _set_suppress_relic_vfx(value: bool) -> void:
+	_suppress_relic_vfx = value
+
+func _play_autos_sound(name: String) -> void:
+	if _sound:
+		_sound.play(name)
+
+func _play_autos_sound_at(name: String, at: Vector3) -> void:
+	if _sound:
+		_sound.play_at(name, at)
+
+func _make_companion_familiar() -> Node3D:
+	var orb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.2
+	sphere.height = 0.4
+	orb.mesh = sphere
+	orb.material_override = Textures.material(
+		"metal", Color(0.6, 0.85, 1.0), 0.4)
+	return orb
+
+func _tick_player_autos(delta: float) -> void:
+	if _player_autos_state.is_empty():
+		_player_autos_state = {
+			"orbitals": _orbitals,
+			"pending_hits": _pending_hits,
+			"auto_timers": _auto_timers,
+		}
+	_player_autos_state["orbital_shot"] = _orbital_shot
+	_player_autos_state["orb_recoil"] = _orb_recoil
+	_player_autos_state["storm_timer"] = _storm_timer
+	_player_autos_state["shake"] = _shake
+	_player_autos_state["companion"] = \
+		_meta.has_unlock("companion")
+	_player_autos_state["fan_unlocked"] = \
+		_class_id == "climber" and \
+		(_skill_tree.is_unlocked("fan_of_knives") or \
+			_effect("fan_of_knives") > 0.0)
+	_player_autos_state["started"] = _started
+	_player_autos_state["run_over"] = _run_over
+	_player_autos_state["class_id"] = _class_id
+	_player_autos_state["cam_yaw"] = _cam_yaw
+	_player_autos_state["max_health"] = _max_health
+	_player_autos_state["player_health"] = _player_health
+	PlayerAutosToolkit.tick(_player, _player_autos_state,
+		_player_autos_hooks(), delta)
+	_orbital_shot = float(_player_autos_state["orbital_shot"])
+	_orb_recoil = float(_player_autos_state["orb_recoil"])
+	_storm_timer = float(_player_autos_state["storm_timer"])
+	_shake = float(_player_autos_state["shake"])
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()
@@ -7085,196 +7174,7 @@ func _tick_orbitals(delta: float) -> void:
 			_show_toast("Fall damage. Dash at landing to negate.")
 		_fall_peak = 0.0
 		_leap_was_active = false
-	var want := (1 if _meta.has_unlock("companion") else 0) + int(_effect("orbitals")) + (int(_relic_behavior()["extra_blades"]) if _effect("orbitals") > 0.0 else 0)
-	while _orbitals.size() < want:
-		if _orbitals.is_empty() and _meta.has_unlock("companion"):
-			var orb := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = 0.2
-			sphere.height = 0.4
-			orb.mesh = sphere
-			orb.material_override = Textures.material("metal", Color(0.6, 0.85, 1.0), 0.4)
-			add_child(orb)
-			_orbitals.append(orb)
-		else:
-			var blade := _make_spectral_blade()
-			add_child(blade)
-			_orbitals.append(blade)
-	while _orbitals.size() > want:
-		_orbitals.pop_back().queue_free()
-	if _class_id == "climber" and (_skill_tree.is_unlocked("fan_of_knives") or _effect("fan_of_knives") > 0.0) and _started and not _run_over:
-		var fan: float = float(_player.get_meta("fan_left", 30.0)) - delta
-		if fan <= 0.0:
-			_player.set_meta("fan_left", 30.0)
-			for foe in _foe_candidates(_player):
-				if foe.get("kind") not in ["rat", "rabbit"] and foe.global_position.distance_to(_player.global_position) < 8.0:
-					foe.health_node.take_hit({"damage": 14.0, "kind": "slash", "mode": "projectile", "team": "player", "from": _player, "chain": true})
-			_ring(_player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.4), 8.0)
-			_burst(_player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.4), 40, 8.0)
-		else:
-			_player.set_meta("fan_left", fan)
-	_orbital_shot -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * float(_relic_behavior()["proc_mult"])
-	if want > 0 and _orbital_shot <= 0.0:
-		_orbital_shot = 1.0
-		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 8.0 and foe.get("kind") != "bat":
-				foe.health_node.take_hit({"damage": 9.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-				_orb_recoil = 1.0
-				var tracer := MeshInstance3D.new()
-				var ts := CylinderMesh.new()
-				ts.top_radius = 0.035
-				ts.bottom_radius = 0.035
-				ts.height = 1.0
-				tracer.mesh = ts
-				var tmat := StandardMaterial3D.new()
-				tmat.albedo_color = Color(0.5, 0.9, 1.0)
-				tmat.emission_enabled = true
-				tmat.emission = Color(0.4, 0.85, 1.0)
-				tracer.material_override = tmat
-				add_child(tracer)
-				tracer.global_position = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
-				tracer.visible = not _player_stealthed()
-				_pending_hits.append({"left": 0.45, "damage": 0.0, "tracer": tracer, "target": foe})
-				if _sound:
-					_sound.play("shoot")
-				break
-	var t := Time.get_ticks_msec() / 1000.0
-	var right := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
-	var back := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-	_orb_recoil = maxf(_orb_recoil - delta * 5.0, 0.0)
-	for i in _orbitals.size():
-		if i == 0 and _meta.has_unlock("companion"):
-			# Familiar hovers over the shoulder, recoils when it shoots.
-			_orbitals[i].global_position = _player.global_position \
-				+ right * 0.9 + back * (0.4 + _orb_recoil * 0.35) \
-				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15 + _orb_recoil * 0.2, 0)
-			_orbitals[i].scale = Vector3.ONE * (1.0 + _orb_recoil * 0.5)
-		else:
-			# Three spectral blades, one speed: blade index
-			# excludes the companion familiar so spacing stays
-			# an even 120 degrees and every blade moves alike.
-			var blade_i := i - (1 if _meta.has_unlock("companion") else 0)
-			var blade_n := maxi(_orbitals.size() - (1 if _meta.has_unlock("companion") else 0), 1)
-			var angle := t * BLADE_ORBIT_SPEED + TAU * float(blade_i) / float(blade_n)
-			_orbitals[i].global_position = _player.global_position \
-				+ Vector3(cos(angle) * BLADE_ORBIT_RADIUS, BLADE_ORBIT_HEIGHT, sin(angle) * BLADE_ORBIT_RADIUS)
-			_orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
-		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_orbitals[i].global_position) < 2.0:
-				foe.health_node.take_hit({"damage": 6.0, "kind": "slash",
-					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
-	_suppress_relic_vfx = _player_stealthed()
-	var proc_rate := (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * (1.4 if _class_id == "mage" else 1.0) * float(_relic_behavior()["proc_mult"])
-	# Auto abilities on long cooldowns: nova, volley, big shot.
-	if _effect("auto_nova") > 0.0:
-		_auto_timers["nova"] = float(_auto_timers["nova"]) - delta * proc_rate
-		if float(_auto_timers["nova"]) <= 0.0:
-			_auto_timers["nova"] = 12.0
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 7.0:
-					foe.health_node.take_hit({"damage": 22.0, "kind": "blunt",
-						"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
-			_burst(_player.global_position + Vector3(0, 1, 0), Color(1.0, 0.55, 0.2), 80, 10.0)
-			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.55, 0.2), 7.0)
-			if not _player_stealthed(): _shake = maxf(_shake, 0.25)
-			if _sound:
-				_sound.play_at("explode", _player.global_position)
-	if _effect("auto_volley") > 0.0:
-		_auto_timers["volley"] = float(_auto_timers["volley"]) - delta * proc_rate
-		if float(_auto_timers["volley"]) <= 0.0:
-			_auto_timers["volley"] = 8.0
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 16.0:
-					foe.health_node.take_hit({"damage": 10.0, "kind": "pierce",
-						"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-					_burst(foe.global_position + Vector3(0, 1.5, 0), Color(0.95, 0.9, 0.4), 24, 6.0)
-	if _effect("auto_bigshot") > 0.0:
-		_auto_timers["bigshot"] = float(_auto_timers["bigshot"]) - delta * proc_rate
-		if float(_auto_timers["bigshot"]) <= 0.0:
-			_auto_timers["bigshot"] = 15.0
-			var toughest: Node3D = null
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 24.0 \
-						and (toughest == null or foe.health > toughest.health):
-					toughest = foe
-			if toughest != null:
-				toughest.health_node.take_hit({"damage": 45.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-				_burst(toughest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.35, 0.3), 64, 9.0)
-				_ring(toughest.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.35, 0.3), 3.0)
-				if _sound:
-					_sound.play("shoot")
-	if _effect("gravity_vortex") > 0.0:
-		_auto_timers["vortex"] = float(_auto_timers.get("vortex", 14.0)) - delta * proc_rate
-		if float(_auto_timers["vortex"]) <= 0.0:
-			_auto_timers["vortex"] = 14.0
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 18.0:
-					foe.global_position = foe.global_position.move_toward(_player.global_position, 6.0)
-			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
-			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
-	for spec in [["cyclone_sigil", 10.0], ["auto_mortar", 11.0], ["auto_mend", 9.0], ["auto_snare", 10.0], ["auto_lance", 6.0]]:
-		var rid: String = spec[0]
-		if _effect(rid) <= 0.0:
-			continue
-		_auto_timers[rid] = float(_auto_timers.get(rid, float(spec[1]))) - delta * proc_rate
-		if float(_auto_timers[rid]) > 0.0:
-			continue
-		_auto_timers[rid] = float(spec[1])
-		var radius := float(_relic_behavior()["radius_mult"])
-		match rid:
-			"cyclone_sigil":
-				for foe in _foe_candidates(_player):
-					var to_foe: Vector3 = foe.global_position - _player.global_position
-					if to_foe.length() < 9.0 * radius:
-						foe.health_node.take_hit({"damage": 12.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true, "knockback": 6.0, "direction": to_foe.normalized()})
-				_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.65, 0.85, 1.0), 9.0 * radius)
-			"auto_mortar":
-				var toughest: Node3D = null
-				for foe in _foe_candidates(_player):
-					if foe.global_position.distance_to(_player.global_position) < 22.0 and (toughest == null or foe.health > toughest.health):
-						toughest = foe
-				if toughest != null:
-					for foe in _foe_candidates(_player):
-						if foe.global_position.distance_to(toughest.global_position) < 4.5 * radius:
-							foe.health_node.take_hit({"damage": 26.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true, "blast": true})
-					_burst(toughest.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.25), 48, 9.0)
-			"auto_mend":
-				if _player_health.health < _max_health:
-					_heal_player(_max_health * 0.04 * float(_relic_behavior()["heal_cap_mult"]))
-				else:
-					_player_health.add_shield(8.0)
-			"auto_snare":
-				for foe in _foe_candidates(_player):
-					if foe.global_position.distance_to(_player.global_position) < 12.0 * radius:
-						foe.set_meta("slow_left", 2.5)
-				_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.55, 0.9, 0.6), 8.0 * radius)
-			"auto_lance":
-				var nearest: Node3D = null
-				for foe in _foe_candidates(_player):
-					if foe.global_position.distance_to(_player.global_position) < 18.0 and (nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position)):
-						nearest = foe
-				if nearest != null:
-					nearest.health_node.take_hit({"damage": 20.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-					_burst(nearest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.9, 0.55), 28, 8.0)
-	if _effect("storm_crown") > 0.0:
-		_storm_timer -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * float(_relic_behavior()["proc_mult"])
-		if _storm_timer <= 0.0:
-			_storm_timer = 3.0
-			var best: Node3D = null
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 15.0 \
-						and (best == null or foe.health > best.health):
-					best = foe
-			if best != null:
-				best.health_node.take_hit({"damage": 18.0, "kind": "pierce",
-					"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-				_burst(best.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 48, 8.0)
-				if _sound:
-					_sound.play_at("explode", _player.global_position)
-
-	_suppress_relic_vfx = false
+	_tick_player_autos(delta)
 
 func _tick_run_loop(_delta: float) -> void:
 	if act >= 4 and not _run_over \
