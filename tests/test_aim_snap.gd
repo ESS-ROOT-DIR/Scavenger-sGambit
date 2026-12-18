@@ -48,16 +48,32 @@ func _init() -> void:
 	check("mouse cone tighter than snap",
 		AimSnap.cone_dot("mouse", false) > AimSnap.cone_dot("touch", false))
 
-	# Snap cone: 20 deg off-axis projectile target selected,
-	# 45 deg refused; melee cone wider, 45 accepted, 60 refused.
+	# Snap cone: 40 deg off-axis projectile target selected,
+	# 60 deg at range refused; melee cone wider, 45 accepted,
+	# 60 refused.
 	var near20 := body_at(at_angle(20.0, 10.0))
-	var far45 := body_at(at_angle(45.0, 10.0))
+	var far45 := body_at(at_angle(40.0, 10.0))
+	var far60 := body_at(at_angle(60.0, 18.0))
 	check("touch snap picks 20deg",
 		AimSnap.select("touch", origin, forward, 30.0, [near20], [], false) == near20)
 	check("pad snap picks 20deg",
 		AimSnap.select("pad", origin, forward, 30.0, [near20], [], false) == near20)
-	check("touch projectile refuses 45deg",
-		AimSnap.select("touch", origin, forward, 30.0, [far45], [], false) == null)
+	check("touch projectile picks 40deg",
+		AimSnap.select("touch", origin, forward, 30.0, [far45], [], false) == far45)
+	check("touch projectile refuses 60deg at range",
+		AimSnap.select("touch", origin, forward, 30.0, [far60], [], false) == null)
+	# Kiting fallback: cone empty, close chaser behind snaps.
+	var chaser := body_at(Vector3(0, 0, 6))
+	check("close chaser behind snaps when cone empty",
+		AimSnap.select("touch", origin, forward, 18.0, [chaser], [], false) == chaser)
+	check("mouse never falls back behind",
+		AimSnap.select("mouse", origin, forward, 18.0, [chaser], [], false) == null)
+	# Sticky lock: snapped target strafing out of cone stays.
+	var sticky := body_at(at_angle(70.0, 12.0))
+	var newcomer := body_at(at_angle(0.0, 8.0))
+	check("sticky target held outside cone",
+		AimSnap.select("touch", origin, forward, 18.0,
+			[newcomer, sticky], [], false, sticky) == sticky)
 	var melee45 := body_at(at_angle(45.0, 1.8))
 	var melee60 := body_at(at_angle(60.0, 1.8))
 	check("touch melee picks 45deg",
@@ -79,15 +95,37 @@ func _init() -> void:
 	var edge := body_at(at_angle(28.0, 8.0))
 	check("faced target beats nearer edge target",
 		AimSnap.select("touch", origin, forward, 30.0, [edge, faced], [], false) == faced)
+	# Rival preference is not absolute: creature dead ahead in
+	# face beats far rival at cone edge; faced rival beats
+	# creature at edge.
+	var face_creature := body_at(at_angle(0.0, 4.0))
+	var edge_rival := body_at(at_angle(40.0, 16.0))
+	check("face creature beats far edge rival",
+		AimSnap.select("touch", origin, forward, 30.0,
+			[edge_rival, face_creature], [edge_rival], false) == face_creature)
+	var faced_rival := body_at(at_angle(0.0, 12.0))
+	var edge_creature := body_at(at_angle(40.0, 10.0))
+	check("faced rival beats edge creature",
+		AimSnap.select("touch", origin, forward, 30.0,
+			[edge_creature, faced_rival], [faced_rival], false) == faced_rival)
 
-	# Tiny lead: crossing target, half intercept, capped.
+	# Intercept lead: crossing target, solved flight time.
 	var crossing := body_at(Vector3(0, 0, -20), Vector3(4, 0, 0))
 	var lead := AimSnap.lead_offset("touch", origin, crossing, weapon)
 	check("lead toward travel +x", lead.x > 0.1 and absf(lead.z) < 0.001)
 	var speed := float(weapon.get("speed"))
-	var expected := minf(4.0 * (20.0 / speed) * 0.5, AimSnap.LEAD_CAP)
-	check("lead is half intercept capped",
+	# |rel + vel*t| = speed*t, rel=(0,-20), vel=(4,0):
+	# t = 20 / sqrt(speed^2 - 16), lead = 4t.
+	var expected := minf(0.75 * 4.0 * 20.0 / sqrt(speed * speed - 16.0),
+		AimSnap.LEAD_CAP)
+	check("lead is solved intercept capped",
 		is_equal_approx(lead.length(), expected))
+	# Actual projectile speed scale shortens flight, less lead.
+	var slow_crossing := body_at(Vector3(0, 0, -10), Vector3(2, 0, 0))
+	var unscaled := AimSnap.lead_offset("touch", origin, slow_crossing, weapon)
+	var scaled := AimSnap.lead_offset("touch", origin, slow_crossing, weapon, 1.5)
+	check("speed scale reduces lead", scaled.length() < unscaled.length()
+		and scaled.x > 0.0)
 	var fast := body_at(Vector3(0, 0, -30), Vector3(30, 0, 0))
 	check("lead caps at LEAD_CAP", is_equal_approx(
 		AimSnap.lead_offset("pad", origin, fast, weapon).length(),

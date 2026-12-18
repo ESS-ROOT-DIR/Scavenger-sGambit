@@ -18,6 +18,9 @@ var _wait := 0.0
 var _secondary_wait := 0.0
 var _pending: Array = []
 var _swing_side := 1.0
+var _next_indicator_duration := 0.0
+var _next_indicator_at := Vector3.ZERO
+var _next_indicator_forced := false
 ## Contact frame as a fraction of the swing animation, by title.
 ## Damage resolves here, not at attack start, so blood lands when
 ## the visual swing arrives. Cooldown is unchanged.
@@ -78,6 +81,39 @@ func attack(direction: Vector3) -> bool:
 	next_hit_flags = {}
 	return true
 
+## Farm swing: farm interval is the governing clock, not
+## weapon cooldown. Axe/pickaxe cooldown 0.6 ate alternate
+## 0.35s farm swings and their swing indicators. Indicator
+## is forced, full interval, at vegetation height: arms
+## moved but no swing indicator showed on grasses/trees,
+## instant farm bypassed Attacker entirely (Micheal).
+func attack_farm(direction: Vector3, interval: float,
+		at: Vector3 = Vector3.ZERO) -> bool:
+	if weapon == null or str(weapon.get("mode")) == "projectile":
+		return false
+	_wait = 0.0
+	_next_indicator_duration = clampf(interval, 0.12, 1.2)
+	_next_indicator_at = at
+	_next_indicator_forced = true
+	return attack(direction)
+
+## Indicator only, for instant class farming that grants the
+## whole node without an Attacker swing.
+func show_swing_indicator(w: Resource, direction: Vector3,
+		duration: float, at: Vector3 = Vector3.ZERO,
+		alpha: float = 0.8) -> Node3D:
+	if w == null or str(w.get("mode")) == "projectile":
+		return null
+	_swing_side = -_swing_side
+	var arc: Node3D = MeleeArc.new()
+	arc.name = "MeleeArc"
+	arc.setup(w, direction, _swing_side,
+		clampf(duration, 0.12, 1.2), alpha)
+	var host: Node = get_tree().current_scene if get_tree().current_scene else get_tree().root
+	host.add_child(arc)
+	arc.global_position = at if at != Vector3.ZERO else global_position + Vector3(0, 0.15, 0)
+	return arc
+
 func attack_secondary(direction: Vector3) -> bool:
 	if _secondary_wait > 0.0 or secondary_weapon == null:
 		return false
@@ -90,23 +126,26 @@ func attack_secondary(direction: Vector3) -> bool:
 func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 	direction = direction.normalized()
 	if w.mode == "melee":
-		_swing_side = -_swing_side
 		var delay := contact_delay(w)
-		# Stab weapons thrust, they do not swoosh: no arc VFX and
-		# damage arc is narrow (dagger arc_degrees 35, not 100).
-		if str(w.get("title")) in ["Dagger"]:
+		var indicator_duration := _next_indicator_duration
+		var indicator_at := _next_indicator_at
+		var indicator_forced := _next_indicator_forced
+		_next_indicator_duration = 0.0
+		_next_indicator_at = Vector3.ZERO
+		_next_indicator_forced = false
+		# Stab weapons thrust, they do not swoosh in combat: no
+		# arc VFX and damage arc is narrow. Farming forces the
+		# indicator: vegetation swings must read (Micheal).
+		if str(w.get("title")) in ["Dagger"] and not indicator_forced:
 			if delay <= 0.0:
 				_melee(direction, w, scale, next_hit_flags.duplicate())
 			else:
 				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate()})
 			attacked.emit(w)
 			return
-		var arc: Node3D = MeleeArc.new()
-		arc.name = "MeleeArc"
-		arc.setup(w, direction, _swing_side, delay + 0.1)
-		var host: Node = get_tree().current_scene if get_tree().current_scene else get_tree().root
-		host.add_child(arc)
-		arc.global_position = global_position + Vector3(0, 0.15, 0)
+		show_swing_indicator(w, direction,
+			indicator_duration if indicator_duration > 0.0 else delay + 0.1,
+			indicator_at, 0.8 if indicator_forced else 0.5)
 		if delay <= 0.0:
 			_melee(direction, w, scale, next_hit_flags.duplicate())
 		else:
@@ -127,7 +166,11 @@ func lead(point: Vector3, w: Resource = null) -> Vector3:
 	var use: Resource = w if w != null else weapon
 	var to := point - global_position
 	if use != null and use.mode == "projectile":
-		var t: float = to.length() / use.speed
+		var speed_scale := 1.0
+		var parent_abilities: Resource = get_parent().get("abilities") if get_parent() != null else null
+		if parent_abilities != null:
+			speed_scale = maxf(float(parent_abilities.get("projectile_speed_scale")), 0.01)
+		var t: float = to.length() / maxf(use.speed * speed_scale, 0.01)
 		to += Vector3.UP * 0.5 * use.drop * t * t
 	return to.normalized()
 
@@ -161,6 +204,9 @@ func aim(direction: Vector3, w: Resource = null) -> Vector3:
 	for target in get_tree().get_nodes_in_group("targets"):
 		var health: Node = target.get_node_or_null("Health")
 		if health == null or health.health <= 0.0:
+			continue
+		# No projectile is ever aimed at a farmable resource.
+		if use.mode == "projectile" and target.has_meta("resource_kind"):
 			continue
 		if team() != "" and health.team == team():
 			continue

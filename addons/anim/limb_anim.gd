@@ -151,6 +151,15 @@ func play(weapon: Resource) -> void:
 	_attack_time = clampf(float(weapon.cooldown) * 0.8, 0.18, 0.7) if weapon else ATTACK_TIME
 	_left = _style == "punch" and not _left
 
+## Farm swing: full swing completes exactly on the farm
+## interval. Combat timing stopped farming animation two
+## ways: axe/pickaxe 0.48s anim restarted at the 0.35s farm
+## tick before the chop landed, fists 0.18s anim idled half
+## the interval, and instant farm never called play at all.
+func play_farm(weapon: Resource, interval: float) -> void:
+	play(weapon)
+	_attack_time = clampf(interval, 0.12, 1.2)
+
 func _process(delta: float) -> void:
 	if body == null or rig == null:
 		return

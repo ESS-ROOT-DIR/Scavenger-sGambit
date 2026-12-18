@@ -31,6 +31,7 @@ func setup(node_kind: String, item_resource: Resource, hits: int) -> void:
 	health_node.name = "Health"
 	health_node.max_health = float(hits) * 6.0
 	health_node.team = ""
+	health_node.projectile_immune = true
 	# Right tool easy, wrong tool really hard: 12x spread.
 	health_node.multipliers = {"chop": 3.0 if kind == "tree" else 0.25,
 		"mine": 3.0 if kind in ["rock", "iron", "gold"] else 0.25,

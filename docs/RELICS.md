@@ -25,7 +25,6 @@ tier 1; three or more give tier 2.
 |---|---|---|---|
 | Blood Pact | blood | Hits heal 10% of damage dealt, max 3; healing items half | Was a damage stat stick; now lifesteal play |
 | Vampiric Swarm | blood | Kills heal 5 and raise a shadow bat; healing items 25% weaker | Kept, creature kills now count too |
-| Vengeful Spirits | blood | Kills spawn a hunting spirit | Kept, redundant heal penalty removed |
 | Feather Step | dash | Kills refresh dash; +12% move speed; -15 max health | Was stat-only; now kill-chain mobility |
 | Blink Strike | dash | Dash teleports behind nearest foe; next attack always crits | Crit-ready claim now actually wired |
 | Dash Nova | dash | Dashing blasts foes passed | Kept, build-defining |
@@ -42,5 +41,8 @@ tier 1; three or more give tier 2.
 
 Every effect above has a live consumer in `game/main.gd`; bag
 display lists title, tag, and description for each owned relic.
+Vengeful Spirits was removed permanently from the pool and every
+collection: every player kill now spawns a vengeful spirit that
+hunts the player, night bat body and hitbox, XP only on death.
 Shrine Mastery now fully heals on portal relic grant instead of
 rerolling a draft that no longer exists.

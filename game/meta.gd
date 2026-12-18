@@ -38,6 +38,11 @@ const UNLOCKS := {
 		"desc": "Portal relic also fully heals you."},
 }
 
+## Relics removed permanently (Micheal): purged from every
+## class collection, legacy union, and kept slot on load.
+## Vengeful Spirits is now a universal kill mechanic, not a relic.
+const REMOVED_RELICS := ["vengeful_spirits"]
+
 var shards := 0
 var kept_relic: Dictionary = {}
 var drafted_relics: Array = []
@@ -276,6 +281,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 				for id in raw_class_relics[class_id]:
 					if str(id) != "" and str(id) not in ids: ids.append(str(id))
 			class_relics[str(class_id)] = ids
+	purge_removed_relics()
 	unbanked_shards = maxi(0, int(parsed.get("unbanked_shards", 0)))
 	season_week = str(parsed.get("season_week", ""))
 	gold = maxi(0, int(parsed.get("gold", 0)))
@@ -506,7 +512,17 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	if persist:
 		save_meta()
 
+func purge_removed_relics() -> void:
+	drafted_relics = drafted_relics.filter(func(id: Variant) -> bool:
+		return str(id) not in REMOVED_RELICS)
+	for class_id in class_relics:
+		class_relics[class_id] = (class_relics[class_id] as Array).filter(
+			func(id: Variant) -> bool: return str(id) not in REMOVED_RELICS)
+	if str(kept_relic.get("id", "")) in REMOVED_RELICS:
+		kept_relic = {}
+
 func relics_for_class(class_id: String) -> Array:
+	purge_removed_relics()
 	var ids: Array = class_relics.get(class_id, [])
 	return ids.duplicate()
 
@@ -522,6 +538,7 @@ func all_relic_ids() -> Array:
 ## Legacy saves had one shared collection. Assign every unowned
 ## legacy relic to the last-played class, preserving all of them.
 func migrate_legacy_relics(class_id: String) -> void:
+	purge_removed_relics()
 	if class_id == "": class_id = "shield"
 	var assigned: Array = []
 	for owner in class_relics:
@@ -538,6 +555,8 @@ func migrate_legacy_relics(class_id: String) -> void:
 	drafted_relics = all_relic_ids()
 
 func record_class_relic(class_id: String, relic_id: String) -> void:
+	if relic_id in REMOVED_RELICS:
+		return
 	if class_id == "": class_id = "shield"
 	var mine: Array = class_relics.get(class_id, []).duplicate()
 	if relic_id not in mine: mine.append(relic_id)

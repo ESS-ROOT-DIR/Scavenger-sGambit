@@ -12,6 +12,16 @@ var _life := 3.0
 var _team := ""
 var _damage_scale := 1.0
 var _shooter: Node
+## Hyperion chakram (Micheal): flies out damaging any hostile
+## it hits, then returns to the player's current position,
+## damaging any hostile on the way back, caught on arrival.
+var _returning := false
+var _return_pass := false
+var _origin := Vector3.ZERO
+var _origin_set := false
+var _speed := 0.0
+var _hit_this_pass := {}
+var _return_damage_mult := 1.0
 ## Damage tolerance around the swept segment, metres. This is
 ## the damage hitbox, deliberately NOT the body-separation
 ## radius: capsule 0.35 + projectile visual ~0.15. Ammo that
@@ -26,7 +36,12 @@ func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", dama
 	var speed_scale := 1.0
 	if shooter != null and is_instance_valid(shooter) and shooter.get("abilities") != null:
 		speed_scale = float(shooter.get("abilities").get("projectile_speed_scale"))
-	_velocity = direction * weapon.speed * speed_scale
+	_velocity = direction.normalized() * weapon.speed * speed_scale
+	_speed = _velocity.length()
+	_returning = visual_kind(str(weapon.get("title"))) == "chakram"
+	if shooter != null and is_instance_valid(shooter):
+		_return_damage_mult = float(shooter.get_meta(
+			"chakram_return_mult", 1.0))
 	if shooter is CollisionObject3D:
 		_exclude.append(shooter.get_rid())
 
@@ -241,6 +256,29 @@ static func segment_distance(point: Vector3, a: Vector3, b: Vector3) -> float:
 		t = clampf((point - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	return point.distance_to(a + ab * t)
 
+func _damage_body(body: Node3D, at: Vector3) -> bool:
+	var health: Node = body.get_node_or_null("Health")
+	if health == null or (_team != "" and health.team == _team):
+		return false
+	var key := int(body.get_instance_id())
+	if _returning and _hit_this_pass.has(key):
+		return false
+	_hit_this_pass[key] = true
+	_burst_at(at, trail_color(_visual_kind), 8, 3.5)
+	var mult := _return_damage_mult if _return_pass else 1.0
+	health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale * mult),
+		"kind": _weapon.kind, "mode": _weapon.mode,
+		"direction": _velocity.normalized(),
+		"knockback": _weapon.knockback, "team": _team,
+		"from": _shooter, "weapon": _weapon,
+		"chakram_return": _return_pass})
+	return true
+
+func _start_return() -> void:
+	_return_pass = true
+	_hit_this_pass.clear()
+	_life = maxf(_life, 2.0)
+
 func _physics_process(delta: float) -> void:
 	_pulse += delta
 	if _spin_node != null and _visual_kind == "chakram":
@@ -248,20 +286,68 @@ func _physics_process(delta: float) -> void:
 	elif _spin_node != null and _visual_kind == "arc_orb":
 		var pulse := 1.0 + sin(_pulse * 18.0) * 0.18
 		_spin_node.scale = Vector3(pulse, pulse, pulse)
-	_velocity.y -= _weapon.drop * delta
+	if not _origin_set:
+		_origin = global_position
+		_origin_set = true
+	if _returning and _return_pass:
+		if _shooter == null or not is_instance_valid(_shooter):
+			queue_free()
+			return
+		var target: Vector3 = (_shooter as Node3D).global_position \
+			+ Vector3(0, 1.2, 0)
+		var to_target := target - global_position
+		if to_target.length() <= maxf(0.8, _speed * delta):
+			queue_free()  # caught
+			return
+		_velocity = to_target.normalized() * _speed
+	else:
+		_velocity.y -= _weapon.drop * delta
 	var next := global_position + _velocity * delta
-	var query := PhysicsRayQueryParameters3D.create(global_position, next, 0xFFFFFFFF, _exclude)
-	var found := get_world_3d().direct_space_state.intersect_ray(query)
+	# Farmable resources are not cover and cannot be farmed by
+	# projectiles: pass through them, keep sweeping for a foe.
+	var ray_exclude := _exclude.duplicate()
+	var found := {}
+	for i in 16:
+		var query := PhysicsRayQueryParameters3D.create(global_position, next, 0xFFFFFFFF, ray_exclude)
+		found = get_world_3d().direct_space_state.intersect_ray(query)
+		if found.is_empty():
+			break
+		if found.collider.has_meta("resource_kind"):
+			ray_exclude.append(found.collider.get_rid())
+			found = {}
+			continue
+		if _returning:
+			var found_health: Node = found.collider.get_node_or_null("Health")
+			if found_health != null and ((_team != "" and found_health.team == _team)
+					or _hit_this_pass.has(int(found.collider.get_instance_id()))):
+				ray_exclude.append(found.collider.get_rid())
+				found = {}
+				continue
+		if _returning and found.collider.get_node_or_null("Health") == null:
+			# Return pass flies home over/through structure;
+			# only bodies with Health stop or take the hit.
+			ray_exclude.append(found.collider.get_rid())
+			found = {}
+			continue
+		break
 	if found:
-		_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
-		var health: Node = found.collider.get_node_or_null("Health")
-		if health and not (_team != "" and health.team == _team):
-			health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
-		queue_free()
-		return
+		var hit_body: Node3D = found.collider
+		var damaged := _damage_body(hit_body, found.position)
+		if not _returning:
+			if not damaged:
+				_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
+			queue_free()
+			return
+		if not damaged and not _return_pass:
+			# Structure outbound: turn home instead of dying.
+			_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
+			_start_return()
+			global_position = found.position
+			return
 	# Vertical tolerance: a thin ray threads under/over a flying
 	# bat whose capsule center sits off the aim line. Bodies with
 	# Health within DAMAGE_TOLERANCE of the swept segment count.
+	# Chakram damages every hostile in the sweep, once per pass.
 	var sphere := SphereShape3D.new()
 	sphere.radius = DAMAGE_TOLERANCE + 0.1
 	var shape_query := PhysicsShapeQueryParameters3D.new()
@@ -271,18 +357,22 @@ func _physics_process(delta: float) -> void:
 	shape_query.exclude = _exclude
 	for hit in get_world_3d().direct_space_state.intersect_shape(shape_query, 8):
 		var body: Node3D = hit.collider
-		var body_health: Node = body.get_node_or_null("Health")
-		if body_health == null or (_team != "" and body_health.team == _team):
+		if body.has_meta("resource_kind"):
 			continue
-		if segment_distance(body.global_position + Vector3(0, 0.6, 0),
+		if segment_distance(body.global_position + Vector3(0, 1.0, 0),
 				global_position, next) <= DAMAGE_TOLERANCE:
-			_burst_at(next, trail_color(_visual_kind), 8, 3.5)
-			body_health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
-			queue_free()
-			return
+			if _damage_body(body, next) and not _returning:
+				queue_free()
+				return
 	global_position = next
 	if _velocity.length() > 0.1 and absf(_velocity.normalized().y) < 0.99:
 		look_at(next + _velocity)
+	if _returning and not _return_pass \
+			and global_position.distance_to(_origin) >= float(_weapon.reach):
+		_start_return()
 	_life -= delta
 	if _life <= 0.0:
-		queue_free()
+		if _returning and not _return_pass:
+			_start_return()
+		else:
+			queue_free()

@@ -11,37 +11,45 @@ extends RefCounted
 ## snapped shot carries.
 ##
 ## Profiles:
-## - snap (touch / pad / keyboard): projectile cone 30 degree
+## - snap (touch / pad / keyboard): projectile cone 45 degree
 ##   half-angle, melee 50 (swing arc is wide, snap should not
 ##   fight it). Score blends distance and angle so the target
 ##   you are roughly facing beats a nearer one at the cone
-##   edge; rival bonus capped like AimCone. Lead is tiny:
-##   half the full intercept, capped, because a moving target
-##   is partly the player's fault (his words).
+##   edge. A snapped projectile target sticks while it stays
+##   in reach, and a close threat outside the cone still snaps
+##   when nothing in the cone does: Artemis kiting sideways or
+##   backwards must not shoot past the rival chasing her.
+##   Lead is a real intercept at actual projectile speed.
 ## - mouse: 4 degree half-angle around the cursor ray. Inside
 ##   it, snap to the target. Outside it, no snap at all: the
 ##   shot goes exactly at the clicked point.
 
 const AimCone := preload("res://game/aim_cone.gd")
 
-const SNAP_PROJECTILE_DOT := 0.866  # cos 30 deg
+const SNAP_PROJECTILE_DOT := 0.7071  # cos 45 deg
 const SNAP_MELEE_DOT := 0.643  # cos 50 deg
 const MOUSE_DOT := 0.9976  # cos 4 deg
-const LEAD_FACTOR := 0.5
-## Tiny means tiny (Micheal): 1.2m cap bent bow aim 0.116 off
-## axis at 10m against a strafing rival, scaffold pin red.
-## 0.35m keeps aim forward; projectile segment tolerance 0.5m
-## covers the rest.
-const LEAD_CAP := 0.35
+const LEAD_FACTOR := 0.75
+## Intercept lead cap: enough for a strafing rival at bow
+## range, bounded so a teleport-fast body cannot bend the
+## shot sideways off the screen.
+const LEAD_CAP := 2.2
+## Close-threat fallback radius for projectile snap when the
+## cone is empty (kiting Artemis, chaser at her shoulder).
+const CLOSE_THREAT_RADIUS := 10.0
+## Sticky lock score bonus, metres: the current snapped
+## target wins ties and near-ties instead of flickering.
+const STICKY_BONUS := 3.0
 ## Angle-weighted score shrinks distances (dead ahead 0.35x),
 ## so melee rival bonus is 0.2 here to match AimCone's effective
 ## 0.5 unweighted: bat in face still beats far rival.
 const RIVAL_BONUS := 0.2
-## Ranged rival priority, same split as AimCone: bow aim at a
-## rival 10m out must not be stolen by a near creature
-## (scaffold pin "bow aims forward at rival"). Melee keeps
-## nearest-wins so a bat in the face beats a far rival.
-const RANGED_RIVAL_BONUS := 100.0
+## Ranged rival priority is a preference, not absolute: a
+## rival roughly faced beats a creature at the cone edge,
+## but a creature dead ahead in your face beats a far rival
+## at the edge. The old 100.0 made any rival in cone steal
+## every shot.
+const RANGED_RIVAL_BONUS := 4.0
 
 static func profile_for(device: String) -> String:
 	return "mouse" if device == "mouse" else "snap"
@@ -86,7 +94,18 @@ static func score(origin: Vector3, aim_dir: Vector3,
 
 static func select(device: String, origin: Vector3,
 		aim_dir: Vector3, reach: float, candidates: Array,
-		rivals: Array, melee: bool) -> Node3D:
+		rivals: Array, melee: bool,
+		preferred: Node3D = null) -> Node3D:
+	# Sticky projectile lock: a target already snapped stays
+	# snapped while in reach, even strafing out of the cone.
+	# Mouse stays exact and never sticks.
+	if not melee and profile_for(device) == "snap" \
+			and preferred != null and is_instance_valid(preferred) \
+			and preferred in candidates:
+		var to_pref := preferred.global_position - origin
+		to_pref.y = 0.0
+		if to_pref.length() <= reach and to_pref.length() >= 0.1:
+			return preferred
 	var best: Node3D = null
 	var best_score := 1e9
 	for foe in candidates:
@@ -94,17 +113,34 @@ static func select(device: String, origin: Vector3,
 				reach, melee):
 			continue
 		var s := score(origin, aim_dir, foe.global_position, foe in rivals, melee)
+		if foe == preferred:
+			s -= STICKY_BONUS
+		if s < best_score:
+			best_score = s
+			best = foe
+	if best != null or melee or profile_for(device) == "mouse":
+		return best
+	# Cone empty: nearest close threat any direction. This is
+	# the kiting case, chaser beside/behind the camera cone.
+	var close_radius := minf(reach, CLOSE_THREAT_RADIUS)
+	for foe in candidates:
+		var to: Vector3 = foe.global_position - origin
+		to.y = 0.0
+		if to.length() > close_radius or to.length() < 0.1:
+			continue
+		var s: float = to.length() - (RANGED_RIVAL_BONUS if foe in rivals else 0.0)
 		if s < best_score:
 			best_score = s
 			best = foe
 	return best
 
-## Tiny lead for a snapped shot. Projectile: half the full
-## intercept at weapon speed, capped at LEAD_CAP metres.
-## Melee: AimCone's contact-delay lead, unchanged. Mouse gets
-## no lead: exact click means exact.
+## Lead for a snapped shot. Projectile: solved intercept at
+## actual projectile speed (weapon speed x shooter scale),
+## capped at LEAD_CAP metres. Melee: AimCone's contact-delay
+## lead, unchanged. Mouse gets no lead: exact click means exact.
 static func lead_offset(device: String, origin: Vector3,
-		target: Node3D, weapon: Resource) -> Vector3:
+		target: Node3D, weapon: Resource,
+		speed_scale: float = 1.0) -> Vector3:
 	if target == null or weapon == null:
 		return Vector3.ZERO
 	if profile_for(device) == "mouse":
@@ -113,9 +149,29 @@ static func lead_offset(device: String, origin: Vector3,
 		return AimCone.lead_offset(target, weapon)
 	var vel: Vector3 = target.velocity if "velocity" in target else Vector3.ZERO
 	vel.y = 0.0
-	var speed := maxf(float(weapon.get("speed")), 1.0)
-	var dist := (target.global_position - origin).length()
-	var lead := vel * (dist / speed) * LEAD_FACTOR
+	var speed := maxf(float(weapon.get("speed")) * maxf(speed_scale, 0.01), 1.0)
+	var rel := target.global_position - origin
+	rel.y = 0.0
+	# Solve |rel + vel*t| = speed*t for the smallest t >= 0.
+	var a := vel.length_squared() - speed * speed
+	var b := 2.0 * rel.dot(vel)
+	var c := rel.length_squared()
+	var t := rel.length() / speed
+	if absf(a) > 0.001:
+		var disc := b * b - 4.0 * a * c
+		if disc >= 0.0:
+			var root := sqrt(disc)
+			var t1 := (-b - root) / (2.0 * a)
+			var t2 := (-b + root) / (2.0 * a)
+			if t1 >= 0.0 and t2 >= 0.0:
+				t = minf(t1, t2)
+			elif t1 >= 0.0:
+				t = t1
+			elif t2 >= 0.0:
+				t = t2
+	elif absf(b) > 0.001 and -c / b >= 0.0:
+		t = -c / b
+	var lead := vel * t * LEAD_FACTOR
 	if lead.length() > LEAD_CAP:
 		lead = lead.normalized() * LEAD_CAP
 	return lead

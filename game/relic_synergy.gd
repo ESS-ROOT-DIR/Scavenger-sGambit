@@ -15,7 +15,6 @@ const TAGS := {
 	"blink_strike": "dash", "dash_nova": "dash",
 	"feather_step": "dash",
 	"blood_pact": "blood", "vampiric_swarm": "blood",
-	"vengeful_spirits": "blood",
 	"crit_explosion": "crit", "glass_cannon": "crit",
 	"proc_doubler": "crit",
 }

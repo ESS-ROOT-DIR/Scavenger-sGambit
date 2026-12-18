@@ -11,6 +11,7 @@ var _left := 0.0
 var _base_yaw := 0.0
 var _mat: StandardMaterial3D
 var _color := Color(0.85, 0.92, 1.0)
+var _base_alpha := 0.5
 
 const KIND_COLORS := {
 	"slash": Color(0.85, 0.92, 1.0),
@@ -20,10 +21,11 @@ const KIND_COLORS := {
 	"pierce": Color(0.55, 0.9, 1.0),
 }
 
-func setup(weapon: Resource, direction: Vector3, side: float, duration: float) -> void:
+func setup(weapon: Resource, direction: Vector3, side: float, duration: float, alpha: float = 0.5) -> void:
 	radius = float(weapon.get("reach"))
 	arc_degrees = float(weapon.get("arc_degrees"))
 	life = maxf(duration, 0.08)
+	_base_alpha = clampf(alpha, 0.05, 1.0)
 	_left = life
 	sweep_side = side
 	_color = KIND_COLORS.get(str(weapon.get("kind")), Color(0.85, 0.92, 1.0))
@@ -38,7 +40,7 @@ func setup(weapon: Resource, direction: Vector3, side: float, duration: float) -
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.vertex_color_use_as_albedo = true
-	_mat.albedo_color = Color(_color, 0.5)
+	_mat.albedo_color = Color(_color, _base_alpha)
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.no_depth_test = false
 	material_override = _mat
@@ -83,4 +85,4 @@ func _process(delta: float) -> void:
 	var s := lerpf(0.82, 1.0, minf(t * 2.2, 1.0))
 	scale = Vector3(s, 1.0, s)
 	if _mat != null:
-		_mat.albedo_color = Color(_color, 0.5 * (1.0 - t))
+		_mat.albedo_color = Color(_color, _base_alpha * (1.0 - t))

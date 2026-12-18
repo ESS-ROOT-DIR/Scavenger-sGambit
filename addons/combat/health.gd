@@ -41,6 +41,10 @@ var shield_refill_delay := 15.0
 var _since_damage := 999.0
 var health := 0.0
 var invulnerable := false
+## Farmable resource nodes set this: projectiles can neither
+## be aimed at them nor used to farm them (Micheal). Melee
+## tools and hands still harvest normally.
+var projectile_immune := false
 var dodge_chance := 0.0
 var back_damage_mult := 1.0   ## a dash sets this while it lasts
 var back_immune := false  ## Atlas: no increased back-attack damage
@@ -78,6 +82,8 @@ func _physics_process(delta: float) -> void:
 ## with no Attacker or no weapon has no mode, so it takes normal
 ## damage, and a hit with no mode never counters.
 func take_hit(hit: Dictionary) -> float:
+	if projectile_immune and str(hit.get("mode", "")) == "projectile":
+		return 0.0
 	hit_attempted.emit(hit)
 	if dodge_chance > 0.0 and rng.randf() < dodge_chance:
 		hit["dodged"] = true
@@ -190,7 +196,7 @@ func take_hit(hit: Dictionary) -> float:
 		# bleed_stacks: apply that many stacks at once, capped at
 		# max 5 (Atlas retaliation applies max stacks).
 		for i in clampi(int(hit.get("bleed_stacks", 1)), 1, 5):
-			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow)
+			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow, str(hit.get("team", "")))
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

@@ -5,7 +5,14 @@ extends Node
 ## ruling): each tick shows a red damage number popping over
 ## the bleeding body, stacking offsets, plus blood splatter
 ## particles. Abilities speak for themselves.
+##
+## Every stack remembers who applied it. A bleed death credits
+## the player when any active stack is player-applied, even if
+## a rival stack landed later (Micheal: bleed death player
+## applied counts player kill, loot and XP). Without a player
+## stack, the largest DPS share takes the kill.
 var stacks := {}
+var _entries := {}  # kind -> [{from, team, dps, left, slow}]
 var _dps := {}
 var _left := {}
 var _tick_acc := {}
@@ -13,48 +20,128 @@ var _from := {}
 var _popup_count := 0
 var _splatter: GPUParticles3D
 
-func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true) -> void:
-	var old_stacks := int(stacks.get(kind, 0))
-	stacks[kind] = mini(cap, old_stacks + 1)
+func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "") -> void:
+	var entries: Array = _entries.get(kind, [])
+	if int(stacks.get(kind, 0)) <= 0:
+		entries.clear()
+	var entry := {"from": from, "team": team, "dps": dps,
+		"left": duration, "slow": apply_slow}
+	if entries.size() < cap:
+		entries.append(entry)
+	else:
+		# At cap a fresh stack replaces the oldest, so the
+		# newest applier is always represented in the credit.
+		entries.remove_at(0)
+		entries.append(entry)
+	_entries[kind] = entries
+	_sync(kind)
 	if from != null and is_instance_valid(from):
 		_from[kind] = from
-	# Per-stack DPS is the weighted average of applied stacks,
-	# so mixed weapon tiers each keep their scaled share.
-	_dps[kind] = (float(_dps.get(kind, 0.0)) * old_stacks + dps) / float(maxi(int(stacks[kind]), 1)) if old_stacks > 0 else dps
-	_left[kind] = duration
 	var parent := get_parent()
 	if parent:
-		if apply_slow:
-			parent.set_meta("slow_mult", 0.85)
+		parent.set_meta("slow_mult", 0.85 if _any_slow(kind) else 1.0)
 		parent.set_meta("bleed_stacks", int(stacks[kind]))
+
+func _any_slow(kind: String) -> bool:
+	for entry in _entries.get(kind, []):
+		if bool(entry.get("slow", false)):
+			return true
+	return false
+
+func _sync(kind: String) -> void:
+	var entries: Array = _entries.get(kind, [])
+	stacks[kind] = entries.size()
+	if entries.is_empty():
+		_dps[kind] = 0.0
+		_left[kind] = 0.0
+		return
+	var total := 0.0
+	var longest := 0.0
+	for entry in entries:
+		total += float(entry.get("dps", 0.0))
+		longest = maxf(longest, float(entry.get("left", 0.0)))
+	_dps[kind] = total / float(entries.size())
+	_left[kind] = longest
+
+## Kill credit for a status death: player-applied stack wins,
+## else largest total DPS share among active appliers.
+func credit_source(kind: String) -> Node:
+	var shares := {}
+	var player_source: Node = null
+	for entry in _entries.get(kind, []):
+		var src: Variant = entry.get("from", null)
+		if src == null or not is_instance_valid(src):
+			continue
+		if str(entry.get("team", "")) == "player":
+			player_source = src
+		var key := int(src.get_instance_id())
+		var row: Dictionary = shares.get(key, {"node": src, "dps": 0.0})
+		row["dps"] = float(row["dps"]) + float(entry.get("dps", 0.0))
+		shares[key] = row
+	if player_source != null:
+		return player_source
+	var best: Node = null
+	var best_dps := -1.0
+	for row in shares.values():
+		if float(row["dps"]) > best_dps:
+			best_dps = float(row["dps"])
+			best = row["node"]
+	return best
 
 func _process(delta: float) -> void:
 	for kind in stacks.keys():
 		if int(stacks[kind]) <= 0:
+			_entries[kind] = []
 			continue
-		_left[kind] = float(_left.get(kind, 0.0)) - delta
+		var entries: Array = _entries.get(kind, [])
+		for entry in entries:
+			entry["left"] = float(entry.get("left", 0.0)) - delta
+		entries = entries.filter(func(e: Dictionary) -> bool:
+			return float(e.get("left", 0.0)) > 0.0)
+		_entries[kind] = entries
+		_sync(kind)
+		if entries.is_empty():
+			if get_parent():
+				get_parent().set_meta("slow_mult", 1.0)
+				get_parent().set_meta("bleed_stacks", 0)
+			continue
 		var health: Node = get_parent().get_node_or_null("Health") if get_parent() else null
-		if health and not bool(health.get("invulnerable")):
-			var dmg := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
+		if health and float(health.health) > 0.0 and not bool(health.get("invulnerable")):
+			var raw := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
+			var dmg := minf(raw, float(health.health))
 			health.health = maxf(0.0, float(health.health) - dmg)
 			_tick_acc[kind] = float(_tick_acc.get(kind, 0.0)) + dmg
+			# Scoreboard hears every tick with its source;
+			# feedback stays the stacked number below.
+			if dmg > 0.0 and health.has_signal("damaged"):
+				health.damaged.emit(dmg, {"damage": dmg, "kind": kind,
+					"mode": "status", "status_tick": true,
+					"from": credit_source(kind),
+					"team": "player" if credit_source(kind) != null and _has_player_stack(kind) else ""})
 			if float(_tick_acc[kind]) >= 1.0:
 				var shown := int(floor(float(_tick_acc[kind])))
 				_tick_acc[kind] = float(_tick_acc[kind]) - float(shown)
 				_tick_feedback(kind, shown)
 			if float(health.health) <= 0.0 and health.has_signal("died"):
-				# Bleed kill credits its source: XP/shards
-				# read last_attacker, which bleed never set.
-				var src: Variant = _from.get(kind, null)
-				if src != null and is_instance_valid(src):
+				var src := credit_source(kind)
+				if src != null:
 					health.set("last_attacker", src)
+				# One death, one credit: clear every stack so
+				# died cannot re-emit and duplicate loot/XP.
+				for other in stacks.keys():
+					stacks[other] = 0
+					_entries[other] = []
+				if get_parent():
+					get_parent().set_meta("slow_mult", 1.0)
+					get_parent().set_meta("bleed_stacks", 0)
 				health.died.emit()
-				stacks[kind] = 0
-		if float(_left[kind]) <= 0.0:
-			stacks[kind] = 0
-			if get_parent():
-				get_parent().set_meta("slow_mult", 1.0)
-				get_parent().set_meta("bleed_stacks", 0)
+				return
+
+func _has_player_stack(kind: String) -> bool:
+	for entry in _entries.get(kind, []):
+		if str(entry.get("team", "")) == "player":
+			return true
+	return false
 
 ## Damage number like a real hit, offset so successive ticks
 ## stack visually instead of overwriting, plus blood splatter.

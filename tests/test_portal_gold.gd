@@ -18,20 +18,27 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
-	# Weight ramp exact: 0 before window, 90 at 30 s, 220 open.
+	# Weight ramp exact: 90 at 30 s, harder 220 at 15 s,
+	# 360 at open. Drive makes it lively per rival.
 	check("portal weight zero before last 30s",
 		Brain.portal_weight(31.0) == 0.0
 		and Brain.portal_weight(300.0) == 0.0)
-	check("portal weight 90 at 30s left",
-		is_equal_approx(Brain.portal_weight(30.0), 90.0),
-		Brain.portal_weight(30.0))
-	check("portal weight ramps up as clock drops",
+	check("portal weight 90 at 30s, 220 at 15s",
+		is_equal_approx(Brain.portal_weight(30.0), 90.0)
+		and is_equal_approx(Brain.portal_weight(15.0), 220.0),
+		[Brain.portal_weight(30.0), Brain.portal_weight(15.0)])
+	check("portal weight ramps harder inside 15s",
 		Brain.portal_weight(20.0) > Brain.portal_weight(30.0)
 		and Brain.portal_weight(10.0) > Brain.portal_weight(20.0)
 		and Brain.portal_weight(1.0) > Brain.portal_weight(10.0))
 	check("portal weight max at open and holds",
-		Brain.portal_weight(0.0) == 220.0
-		and Brain.portal_weight(-5.0) == 220.0)
+		Brain.portal_weight(0.0) == 360.0
+		and Brain.portal_weight(-5.0) == 360.0)
+	check("eager drive pulls hard, reluctant barely cares",
+		Brain.portal_weight(15.0, 1.35, 30.0) > 290.0
+		and Brain.portal_weight(15.0, 0.12, 15.0) < 30.0
+		and Brain.portal_weight(20.0, 0.12, 15.0) == 0.0
+		and Brain.portal_weight(25.0, 1.0, 22.0) == 0.0)
 
 	var main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
@@ -85,8 +92,22 @@ func _init() -> void:
 		rival.brain.u_portal == 0.0, rival.brain.u_portal)
 	main.elapsed = RunConfig.act_length(main.act) - 10.0
 	main._tick_rivals(0.016)
-	check("rival portal weight live at 10s left, center target",
-		rival.brain.u_portal > 150.0
+	var drives := {"eager": 0, "normal": 0, "reluctant": 0}
+	var weights: Array = []
+	for r in main._rivals:
+		drives[str(r.get_meta("portal_drive", ""))] += 1
+		weights.append(r.brain.u_portal)
+	check("lively drives 3 eager 2 normal 2 reluctant",
+		drives == {"eager": 3, "normal": 2, "reluctant": 2}, drives)
+	check("some rivals pull hard, some barely come",
+		weights.max() > 350.0 and weights.min() < 40.0, weights)
+	# Behavior rival: pick an eager one for the close-in check.
+	for r in main._rivals:
+		if str(r.get_meta("portal_drive", "")) == "eager":
+			rival = r
+			break
+	check("eager rival portal weight live at 10s, center target",
+		rival.brain.u_portal > 350.0
 		and rival.brain.portal_pos == Vector3.ZERO,
 		rival.brain.u_portal)
 	# Behavior: rival on the rim heads for center, goal portal.
@@ -105,7 +126,7 @@ func _init() -> void:
 			saw_portal = true
 	var end_dist := Vector2(rival.global_position.x,
 		rival.global_position.z).length()
-	check("rival chooses portal goal in last 30s", saw_portal,
+	check("eager rival chooses portal goal inside 15s", saw_portal,
 		rival.brain.last_intent)
 	check("rival actually closes on center portal",
 		end_dist < start_dist - 2.0, [start_dist, end_dist])

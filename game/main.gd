@@ -106,6 +106,11 @@ var _toast := ""
 var _toast_left := 0.0
 var _terrain: RefCounted
 var _cam_yaw := 0.0
+## Sticky projectile snap target: held while Attack is held
+## and the target stays alive in reach, so facing and shots
+## do not flicker between foes or get overwritten by the
+## movement turn (Artemis kiting, Micheal 2026-12-18).
+var _aim_snap_target: Node3D = null
 var _cam_pitch := 0.55
 var _cam_dist := 9.0  # default zoomed out a bit; pinch range 6..30 unchanged
 var _items := {}
@@ -191,6 +196,11 @@ var _run_serial := 0 ## bumps each reset; rival cache grant key
 var _meat_hot_left := 0.0
 var _consumable_ready_at := 0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
+## Death / Act 4 victory scoreboard (Micheal): separated per
+## act. Rival damage to player, player damage, total healing,
+## rival kills, and per-rival dealt/taken/kills inside each act.
+## Actual health lost/restored only, bleed ticks included.
+var _scoreboard := {}
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
 var _shrine_rune_mat: StandardMaterial3D
@@ -893,7 +903,7 @@ func _load_catalogs() -> void:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "rope", "cloth"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
+	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _impact_scale() -> float:
@@ -1106,8 +1116,7 @@ func _class_dash_tech() -> void:
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
 		var heal_amt := _max_health * 0.20
-		_player_health.health = minf(_max_health, _player_health.health + heal_amt)
-		_health = _player_health.health
+		_heal_player(heal_amt)
 		_player_health.shield_max = maxf(_player_health.shield_max, 50.0)
 		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
@@ -2362,6 +2371,9 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	return node
 
 func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
+	# No projectile farms anything, even a direct hit dict.
+	if str(hit.get("mode", "")) == "projectile":
+		return
 	# Farming resources does not break Lilith stealth (Micheal).
 	node.shake()
 	if _sound:
@@ -2825,12 +2837,12 @@ func _process(delta: float) -> void:
 		get_tree().paused = want_paused
 		if not want_paused:
 			_player.facing_yaw = _cam_yaw
-	var live: bool = _started and _revealed
+	var live: bool = _started and _revealed and not _run_over
 	if _loading_overlay:
 		_loading_overlay.visible = _started and not _revealed
 	var title_art := _layer.get_node_or_null("TitleArt") if _layer else null
 	if title_art:
-		title_art.visible = not live
+		title_art.visible = not (_started and _revealed)
 	if _hotbar:
 		_hotbar.visible = not want_paused and live
 	if _hud:
@@ -2838,13 +2850,13 @@ func _process(delta: float) -> void:
 	if _touch:
 		_touch.visible = (live or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
 	if _world:
-		_world.visible = live
+		_world.visible = _started and _revealed
 	if _minimap:
 		_minimap.visible = live
 	if _pause_btn:
 		_pause_btn.visible = live
 	if _player:
-		_player.visible = live or _farm_mode
+		_player.visible = live or _farm_mode or _player_dying
 	if _hp_bar:
 		_hp_bar.visible = live
 	if _xp_bar:
@@ -2918,6 +2930,14 @@ func _process(delta: float) -> void:
 		# must not run, or it drags facing back to the lagging
 		# camera every frame and the spin fights itself.
 		_player.facing_yaw = lerp_angle(_player.facing_yaw, _cam_yaw, minf(delta * 12.0, 1.0))
+	# Projectile snap facing wins over the movement turn while
+	# Attack is held: kiting Artemis faces her target, not her
+	# run direction, and the snap is not overwritten same frame.
+	if _aim_snap_target != null:
+		if not is_instance_valid(_aim_snap_target) or not bool(_aim_snap_target.get("alive")):
+			_aim_snap_target = null
+		elif _touch != null and _touch.attack_held and str(_best_weapon().mode) == "projectile":
+			_snap_facing(_aim_snap_target.global_position)
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing or _dev_mode or _player.luigi_float_active
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
@@ -3289,6 +3309,7 @@ func _start_run(class_id: String) -> void:
 		_loading_timer_label.visible = true
 		_loading_timer_label.text = "5"
 	_class_id = class_id
+	_scoreboard.clear()
 	_meta.last_class = class_id
 	_player.set_class(class_id)
 	_gambit = Gambit.new_state()
@@ -3588,9 +3609,7 @@ func _eat_food(tier: String) -> void:
 	_meta.meal_double_ready = false
 	_meta.save_meta()
 	_apply_food_buff()
-	_player_health.health = minf(_max_health,
-		_player_health.health + _max_health * 0.2)
-	_health = _player_health.health
+	_heal_player(_max_health * 0.2)
 	_show_toast(Foods.describe(tier, _meta.active_food_doubled))
 	_panel.visible = false
 
@@ -3609,9 +3628,7 @@ func _apply_meal() -> void:
 		_meal_heal_bonus = pct * 0.5
 	else:
 		_meal_heal_bonus = pct
-	_player_health.health = minf(_max_health,
-		_player_health.health + _max_health * 0.2)
-	_health = _player_health.health
+	_heal_player(_max_health * 0.2)
 	_show_toast("Meal buff this act: %s." % (
 		_meta.meal_affix if _meta.meal_affix != "" else "healing only"))
 	_panel.visible = false
@@ -3626,9 +3643,7 @@ func _apply_potion() -> void:
 	_meta.save_meta()
 	_apply_elixir_buff()
 	_recompute_stats(false)
-	_player_health.health = minf(_max_health, _player_health.health
-		+ _max_health * 0.3 * (1.0 + _meal_heal_bonus))
-	_health = _player_health.health
+	_heal_player(_max_health * 0.3 * (1.0 + _meal_heal_bonus))
 	_show_toast("Battle elixir: +15%% damage, +15%% haste, heal. %s" % (
 		"75 min, removed only by death" if bool(started["death_only"])
 		else "25 min"))
@@ -3860,8 +3875,7 @@ func _auto_grant_relic() -> Resource:
 		return null
 	_grant_relic(relic)
 	if _meta.has_unlock("shrine_mastery"):
-		_player_health.health = _max_health
-		_health = _player_health.health
+		_heal_player(_max_health)
 	_show_toast("%s relic gained: %s [%s]. %s" % [CLASSES[_class_id]["title"], relic.title, RelicSynergy.tag_of(relic.id), relic.description])
 	return relic
 
@@ -3917,9 +3931,7 @@ func _use_bandage() -> void:
 	if _bag.remove("bandage", 1):
 		_start_consumable_gcd()
 		var heal_mult := 1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0)
-		_player_health.health = minf(_max_health,
-		_player_health.health + HealRules.bandage_heal(_max_health, heal_mult))
-		_health = _player_health.health
+		_heal_player(HealRules.bandage_heal(_max_health, heal_mult))
 		_show_toast("Bandaged +20%.")
 	_panel.visible = false
 
@@ -3939,9 +3951,7 @@ func _tick_meat_hot(delta: float) -> void:
 	var step := minf(delta, _meat_hot_left)
 	_meat_hot_left -= step
 	var heal_mult := 1.0 + _effect("heal_mult")
-	_player_health.health = minf(_max_health,
-		_player_health.health + HealRules.meat_tick(_max_health, step, heal_mult))
-	_health = _player_health.health
+	_heal_player(HealRules.meat_tick(_max_health, step, heal_mult))
 
 func _effect(name: String) -> float:
 	var total: float = _skill_tree.effect_total(name)
@@ -4150,7 +4160,7 @@ func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
 		for weapon in abilities.weapons:
 			if str(weapon.kind) == want:
 				return 0.35
-	return 0.55
+	return 0.45
 
 ## Micheal law: default always fists, upgrading through weapons
 ## period. Equipped is ALWAYS the highest class-line weapon
@@ -4218,8 +4228,7 @@ func _healer_kill_grace(at: Vector3) -> void:
 	if _class_id != "healer" or not _in_class_zone("sanctuary", at):
 		return
 	_healer_grace += 1
-	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.05)
-	_health = _player_health.health
+	_heal_player(_max_health * 0.05)
 	if _healer_grace >= 5:
 		_healer_grace -= 5
 		_player._dash_cooldown = 0.0
@@ -4288,7 +4297,7 @@ func _tick_new_classes(delta: float) -> void:
 			if _in_class_zone("sanctuary", _player.global_position):
 				var heal := _max_health * 0.03 * delta
 				var room: float = _max_health - _player_health.health
-				_player_health.health += minf(heal, room)
+				_heal_player(minf(heal, room))
 				if heal > room:
 					# Overheal becomes shield, capped at 30 total.
 					var want := minf(30.0, _player_health.shield + heal - room)
@@ -4373,6 +4382,43 @@ func _monk_aoe(radius: float, damage: float, _label: String) -> void:
 		if _sound:
 			_sound.play_at("swing", _player.global_position)
 
+## One farm swing presentation, every vegetation kind:
+## face the node, arm swing completes on the farm interval,
+## swing indicator arc at vegetation height for the full
+## interval. Instant farm used to bypass Attacker entirely,
+## so arms moved with no indicator (Micheal correction).
+func _play_farm_swing(tool: Resource, node: Node3D,
+		interval: float, indicator_only: bool = false) -> void:
+	_snap_facing(node.global_position)
+	var anim := _body_anim(_player)
+	if anim != null and anim.has_method("play_farm"):
+		anim.play_farm(tool, interval)
+	if indicator_only:
+		var dir: Vector3 = node.global_position - _player.global_position
+		var at := node.global_position + Vector3(0,
+			0.55 if node.kind == "herb" else 1.0, 0)
+		_player_attacker.show_swing_indicator(tool, dir, interval, at)
+
+func _farm_tool_for(node: Node3D) -> Resource:
+	var hand_tool: Resource = null
+	for weapon in _abilities.weapons:
+		if str(weapon.mode) != "projectile":
+			hand_tool = weapon
+			break
+	if hand_tool == null:
+		return null
+	if node.kind == "herb" or _class_id == "monk":
+		return hand_tool
+	for weapon in _abilities.weapons:
+		if str(weapon.mode) == "projectile":
+			continue
+		if node.kind == "tree" and str(weapon.kind) == "chop":
+			return weapon
+		if node.kind in MINING_NODE_KINDS and str(weapon.kind) == "mine":
+			return weapon
+	var best := _best_weapon()
+	return best if str(best.mode) != "projectile" else hand_tool
+
 func _auto_farm() -> void:
 	if not _started or _run_over:
 		return
@@ -4384,6 +4430,10 @@ func _auto_farm() -> void:
 			_farming = false
 			_sync_equipped_weapon()
 		return
+	var tool := _farm_tool_for(node)
+	if tool == null:
+		return # no projectile farms anything, ever
+	_snap_facing(node.global_position)
 	if _class_instant_farms(node):
 		if _farm_cooldown > 0.0:
 			return
@@ -4391,24 +4441,12 @@ func _auto_farm() -> void:
 			_farming = false
 			_sync_equipped_weapon()
 		_farm_cooldown = 0.35
+		_play_farm_swing(tool, node, 0.35, true)
 		_player.press_attack()
 		_instant_farm_node(node)
 		return
-	var tool: Resource = _best_weapon()
-	for weapon in _abilities.weapons:
-		if node.kind == "tree" and str(weapon.kind) == "chop":
-			tool = weapon
-		if node.kind in MINING_NODE_KINDS and str(weapon.kind) == "mine":
-			tool = weapon
-	if str(tool.mode) == "projectile":
-		tool = _abilities.weapons[0]
-	if node.kind == "herb":
-		tool = _abilities.weapons[0] # quick hand cut, any class
-	elif str(tool.title) == "Fists" and _class_id != "monk" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
-		return # fists only pine and stone
-	if _class_id == "monk":
-		# Fists of Fury: fists count as tool and weapon.
-		tool = _abilities.weapons[0]
+	if str(tool.title) == "Fists" and _class_id != "monk" and node.kind != "herb" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
+		return # fists only pine, stone, and grasses hand cut
 	if not _farming:
 		_pre_farm_weapon = _equipped
 		_farming = true
@@ -4418,9 +4456,13 @@ func _auto_farm() -> void:
 	if _farm_cooldown > 0.0:
 		return # farm swing speed, not weapon cooldown speed
 	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
+	var interval: float = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.45) * (1.8 if node.has_meta("ironwood") else 1.0)
 	var dir: Vector3 = node.global_position - _player.global_position
-	if _player_attacker.attack(dir):
-		_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
+	var at := node.global_position + Vector3(0,
+		0.55 if node.kind == "herb" else 1.0, 0)
+	if _player_attacker.attack_farm(dir, interval, at):
+		_farm_cooldown = interval
+		_play_farm_swing(tool, node, interval)
 		_player.press_attack()
 
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
@@ -4474,9 +4516,15 @@ func _try_attack() -> void:
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
 	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
-	var forward := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
-	if str(weapon.title) == "Chakram":
-		_pending_hits.append({"left": 0.45, "damage": 10.0})
+	# Projectile snap reads camera forward, not movement facing:
+	# kiting sideways/backwards, facing is the run direction and
+	# the cone missed the chaser on screen (Artemis snap poor).
+	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) if str(weapon.mode) == "projectile" else Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
+	# Hyperion chakram returns to player position damaging any
+	# hostile hit, both passes. Returning Favor heirloom:
+	# return pass double damage.
+	_player.set_meta("chakram_return_mult",
+		2.0 if _meta.has_heirloom("chakram") else 1.0)
 	var fired: bool = _player_attacker.attack(_player_aim(weapon, forward))
 	if lilith_opener:
 		if fired:
@@ -4521,15 +4569,20 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		_snap_facing(point)
 		return _player_attacker.lead(point, weapon)
 	# Touch / pad / keyboard: snap to a target in the cone,
-	# tiny lead inside it, facing snaps with the shot.
+	# intercept lead, facing snaps with the shot and sticks.
 	var pick := AimSnap.select(_aim.device, _player.global_position,
-		forward, float(weapon.reach), candidates, _rivals, melee)
+		forward, float(weapon.reach), candidates, _rivals, melee,
+		_aim_snap_target if not melee else null)
 	if pick == null:
+		if not melee:
+			_aim_snap_target = null
 		return (forward + Vector3.UP * 0.06).normalized()
+	if not melee:
+		_aim_snap_target = pick
 	_snap_facing(pick.global_position)
 	return _player_attacker.lead(pick.global_position + Vector3(0, 1.0, 0)
 		+ AimSnap.lead_offset(_aim.device, _player.global_position,
-			pick, weapon), weapon)
+			pick, weapon, float(_abilities.get("projectile_speed_scale"))), weapon)
 
 func _snap_facing(point: Vector3) -> void:
 	var to := point - _player.global_position
@@ -4660,7 +4713,67 @@ func _ring(at: Vector3, color: Color, radius: float) -> void:
 func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
 
+func _score_act_key() -> String:
+	if _endless_loop > 0:
+		return "Endless %d Act %d" % [_endless_loop, act + 1]
+	return "Act %d" % (act + 1)
+
+func _score_row() -> Dictionary:
+	var key := _score_act_key()
+	if not _scoreboard.has(key):
+		_scoreboard[key] = {"rival_damage": 0.0, "player_damage": 0.0,
+			"healing": 0.0, "rival_kills": 0, "rivals": {}}
+	return _scoreboard[key]
+
+func _score_rival_row(rival: Node3D) -> Dictionary:
+	var rivals: Dictionary = _score_row()["rivals"]
+	var name_key := str(rival.rival_name)
+	if not rivals.has(name_key):
+		rivals[name_key] = {"dealt": 0.0, "taken": 0.0, "kills": 0}
+	return rivals[name_key]
+
+## One recording point for damage scoreboard rows. Called from
+## rival/creature damaged and player damaged, bleed ticks
+## included via StatusEffects damaged emit.
+func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
+	if amount <= 0.0 or not _started:
+		return
+	var from: Variant = hit.get("from", null)
+	if body == _player:
+		if from != null and is_instance_valid(from) and from in _rivals:
+			_score_row()["rival_damage"] = float(_score_row()["rival_damage"]) + amount
+			var row := _score_rival_row(from)
+			row["taken"] = float(row["taken"]) + amount
+	elif from == _player:
+		_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
+		if body in _rivals:
+			var row := _score_rival_row(body)
+			row["dealt"] = float(row["dealt"]) + amount
+
+## Actual HP restored only: overheal past the bar never counts.
+func _heal_player(amount: float) -> float:
+	if amount <= 0.0 or _player_health.health <= 0.0:
+		return 0.0
+	var before: float = _player_health.health
+	_player_health.health = minf(_max_health, before + amount)
+	_health = _player_health.health
+	var healed: float = _player_health.health - before
+	if healed > 0.0 and _started:
+		_score_row()["healing"] = float(_score_row()["healing"]) + healed
+	return healed
+
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	_score_damage(amount, hit, body)
+	if bool(hit.get("status_tick", false)):
+		# Bleed/poison tick: scoreboard + stealth only. The
+		# stacked tick number is the feedback; no popup,
+		# lifesteal, or chain procs per tick.
+		if amount > 0.0:
+			if hit.get("from") == _player:
+				_break_player_stealth()
+			if body in _rivals:
+				_break_rival_stealth(body)
+		return
 	# Stealth breaks on damage dealt or taken. Relic damage
 	# (hit.relic) never breaks it, either direction for rival.
 	# Fan of bats is the stealth-entry strike; it never breaks
@@ -4720,11 +4833,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		var rate := FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
 			else FAN_BATS_LIFESTEAL if bool(hit.get("fan_bats", false)) \
 			else 0.30 if str(body.get("kind")) == "bat" else 0.15
-		_player_health.health = minf(_max_health, _player_health.health + amount * rate)
-		_health = _player_health.health
+		_heal_player(amount * rate)
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
-		_player_health.health = minf(_max_health, _player_health.health + minf(amount * 0.10, 3.0))
-		_health = _player_health.health
+		_heal_player(minf(amount * 0.10, 3.0))
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "monk" and str(_best_weapon().title) == "Fists" and body != _player:
 		body.set_meta("monk_slow", 2.0)
 	var kb := float(hit.get("knockback", 0.0))
@@ -4805,8 +4916,68 @@ func _apply_nemesis_premium(choice: String) -> void:
 	_meta.save_meta()
 	_show_toast(choice)
 
+## Vengeful spirit (Micheal): relic removed permanently, now
+## universal. Every player kill spawns a spirit that hunts the
+## player. Night bat body and exact bat hitbox, ghost tint.
+## Killing it drops XP only. Bounded like summons for lag.
+func _spawn_vengeful_spirit(at: Vector3) -> Node3D:
+	var live := 0
+	for c in _creatures:
+		if is_instance_valid(c) and bool(c.get_meta("vengeful_spirit", false)) and c.alive:
+			live += 1
+	if live >= 6:
+		return null
+	var spirit: Node3D = Creature.new()
+	spirit.setup("bat")
+	add_child(spirit)
+	spirit.global_position = at + Vector3(0, 1.2, 0)
+	spirit.health_node.team = "enemy"
+	spirit.set_meta("vengeful_spirit", true)
+	spirit.set_meta("flight_height", Creature.BAT_COMBAT_HEIGHT)
+	# Ghost tint on duplicated materials, shared bat skin safe.
+	var stack: Array = [spirit]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			if mi.material_override is StandardMaterial3D:
+				var mat := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color = Color(0.72, 0.55, 1.0, 0.62)
+				mat.emission_enabled = true
+				mat.emission = Color(0.45, 0.25, 0.9)
+				mat.emission_energy_multiplier = 0.7
+				mi.material_override = mat
+		for child in node.get_children():
+			stack.append(child)
+	_wire_brain(spirit)
+	spirit.brain.behaviour = "hunt"
+	spirit.brain.auto_gather = false
+	spirit.brain.gather_types = []
+	spirit.brain.recipes = []
+	spirit.brain.craft_priority = []
+	spirit.brain.must_have = ""
+	spirit.brain.heal_policy = []
+	spirit.brain.sight = 999.0
+	spirit.brain.engage_range = 999.0
+	spirit.brain.target_finder = func() -> Node3D:
+		return _player if _started and not _run_over and not _player_stealthed() else null
+	spirit.brain.target_candidates = func() -> Array:
+		if not _started or _run_over or _player_stealthed():
+			return []
+		return [{"node": _player,
+			"dist": spirit.global_position.distance_to(_player.global_position),
+			"rel_hp": _player_health.health / maxf(_max_health, 1.0),
+			"is_animal": false, "seen": true, "avoid": false}]
+	spirit.brain.enabled = true
+	spirit.health_node.damaged.connect(_on_body_damaged.bind(spirit))
+	spirit.health_node.died.connect(_on_creature_died.bind(spirit))
+	_creatures.append(spirit)
+	_cull_range(spirit, 44.0)
+	return spirit
+
 func _spawn_summon(at: Vector3) -> void:
-	# Bounded summons: vampiric/vengeful kills appended a creature
+	# Bounded summons: vampiric kills appended a creature
 	# forever, each with brain/anim/labels ticking all act.
 	var live := 0
 	for c in _creatures:
@@ -4859,10 +5030,7 @@ func _on_rival_died(rival: Node3D) -> void:
 	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
-		_player_health.health = minf(_max_health, _player_health.health + 5.0)
-		_health = _player_health.health
-		_spawn_summon(rival.global_position)
-	if rival.health_node.last_attacker == _player and _effect("vengeful_spirits") > 0.0:
+		_heal_player(5.0)
 		_spawn_summon(rival.global_position)
 	if rival.health_node.last_attacker == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
@@ -4871,24 +5039,40 @@ func _on_rival_died(rival: Node3D) -> void:
 		_gain_xp(25, rival.global_position)
 		_earn_shards(5, "rival:" + rival.rival_name)
 		_stats["kills"] += 1
+		_score_row()["rival_kills"] = int(_score_row()["rival_kills"]) + 1
+		var score_rival := _score_rival_row(rival)
+		score_rival["kills"] = int(score_rival["kills"]) + 1
 		_show_toast("%s down. +5 shards." % rival.rival_name)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
+		_spawn_vengeful_spirit(rival.global_position)
 
 func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("summoned", false)):
 		_creatures.erase(creature)
 		creature.queue_free()
 		return
+	if bool(creature.get_meta("vengeful_spirit", false)):
+		# XP only: no meat, hide, shards, gem, relic procs,
+		# and no chained spirit from killing a spirit.
+		_blood(creature.global_position + Vector3(0, 1.0, 0), 20.0)
+		_disable_body(creature)
+		var spirit_anim := _body_anim(creature)
+		if spirit_anim != null:
+			spirit_anim.start_death_fall()
+		else:
+			creature.visible = false
+		if creature.health_node.last_attacker == _player:
+			_gain_xp(12, creature.global_position)
+		_creatures.erase(creature)
+		get_tree().create_timer(1.0).timeout.connect(creature.queue_free)
+		return
 	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
-		_player_health.health = minf(_max_health, _player_health.health + 5.0)
-		_health = _player_health.health
-		_spawn_summon(creature.global_position)
-	if creature.health_node.last_attacker == _player and _effect("vengeful_spirits") > 0.0:
+		_heal_player(5.0)
 		_spawn_summon(creature.global_position)
 	var impact := ImpactFeedback.new()
 	add_child(impact)
@@ -4914,13 +5098,17 @@ func _on_creature_died(creature: Node3D) -> void:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
+		_spawn_vengeful_spirit(creature.global_position)
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
+	_score_damage(amount, hit, _player)
 	if amount > 0.0 and not bool(hit.get("relic", false)):
 		_break_player_stealth()
-	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
-		_player_health.health = minf(_max_health, _player_health.health + amount)
+	if bool(hit.get("status_tick", false)):
 		_health = _player_health.health
+		return
+	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat" and not bool(hit.get("from").get_meta("vengeful_spirit", false)):
+		_heal_player(amount)
 		return
 	_health = _player_health.health
 	if bool(hit.get("dodged", false)):
@@ -5131,6 +5319,30 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 			best = foe
 	return best
 
+## Lively center preference (Micheal): each act the seven
+## rivals draw seeded portal drives, 3 eager, 2 normal, 2
+## reluctant. Eager rivals start at 30 s and pull hard inside
+## 15 s; reluctant rivals barely care and mostly keep farming
+## or fighting. Same seed and act replay the same draw.
+func _portal_drive(rival_index: int) -> Dictionary:
+	var order := ["eager", "eager", "eager", "normal", "normal",
+		"reluctant", "reluctant"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunConfig.derive_seed(run_seed, act * 17 + 991)
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: String = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var label: String = order[clampi(rival_index, 0, order.size() - 1)]
+	match label:
+		"eager":
+			return {"label": label, "mult": 1.35, "start": 30.0}
+		"reluctant":
+			return {"label": label, "mult": 0.12, "start": 15.0}
+		_:
+			return {"label": label, "mult": 1.0, "start": 22.0}
+
 func _tick_rivals(delta: float) -> void:
 	for rival in _rivals:
 		if is_instance_valid(rival):
@@ -5171,10 +5383,13 @@ func _tick_rivals(delta: float) -> void:
 		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight") \
 			* float(bias["sight"])
 		rival.brain.engage_range = rival.brain.sight
-		# Last 30 s: weighted preference for the center relic
-		# portal (shrine at origin), ramping to portal-open.
+		# Center relic preference, harder inside 15 s, lively
+		# per-rival drive: some come, some do not.
+		var drive := _portal_drive(_rivals.find(rival))
+		rival.set_meta("portal_drive", drive["label"])
 		rival.brain.u_portal = rival.brain.portal_weight(
-			RunConfig.act_length(act) - elapsed)
+			RunConfig.act_length(act) - elapsed,
+			float(drive["mult"]), float(drive["start"]))
 		rival.brain.portal_pos = Vector3.ZERO
 		# Predator: wounded player gets hunted, third-party cleanup.
 		if _health < _max_health * 0.35:
@@ -5614,12 +5829,11 @@ func _complete_act() -> void:
 	if act >= 3 and not _endless:
 		_end_run(true)
 		return
+	_heal_player(_max_health * 0.3)
 	if act >= 3 and _endless:
 		_endless_loop += 1
 		_show_toast("Endless loop %d. Harder, richer." % _endless_loop)
 		act = -1
-	_player_health.health = minf(_max_health, _player_health.health + _max_health * 0.3)
-	_health = _player_health.health
 	if gained == null:
 		_show_toast("Act cleared. +10 shards kept, healed 30%.")
 	_advance_act()
@@ -5695,6 +5909,85 @@ func _on_player_died() -> void:
 		_end_run(false)
 		_player_dying = false)
 
+func _scoreboard_totals() -> Dictionary:
+	var totals := {"rival_damage": 0.0, "player_damage": 0.0,
+		"healing": 0.0, "rival_kills": 0}
+	for row in _scoreboard.values():
+		for key in totals:
+			totals[key] = float(totals[key]) + float(row.get(key, 0.0)) \
+				if key != "rival_kills" else int(totals[key]) + int(row.get(key, 0))
+	return totals
+
+func _score_label(text: String, color: Color, size: int = 16,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_RIGHT) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = align
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+## Scoreboard panel section: per act separated, rival damage
+## to player, player damage, total healing, rival kills, and
+## each rival's dealt/taken/kills inside that act.
+func _add_scoreboard() -> void:
+	_score_row()  # current act always shows, even untouched
+	var head := _score_label("SCOREBOARD", Color(1.0, 0.82, 0.35), 20,
+		HORIZONTAL_ALIGNMENT_LEFT)
+	_panel_box.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 2)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_box.add_child(grid)
+	var gold := Color(1.0, 0.82, 0.35)
+	var cream := Color(0.96, 0.92, 0.82)
+	var muted := Color(0.72, 0.68, 0.78)
+	for title in ["Act / Rival", "Rival dmg to you", "Your damage",
+			"Healing", "Rival kills"]:
+		grid.add_child(_score_label(title, gold, 15,
+			HORIZONTAL_ALIGNMENT_LEFT if title == "Act / Rival"
+			else HORIZONTAL_ALIGNMENT_RIGHT))
+	var keys: Array = _scoreboard.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		return a.naturalnocasecmp_to(b) < 0)
+	for key in keys:
+		var row: Dictionary = _scoreboard[key]
+		grid.add_child(_score_label(key, cream, 17, HORIZONTAL_ALIGNMENT_LEFT))
+		grid.add_child(_score_label(str(int(round(float(row["rival_damage"])))), cream, 17))
+		grid.add_child(_score_label(str(int(round(float(row["player_damage"])))), cream, 17))
+		grid.add_child(_score_label(str(int(round(float(row["healing"])))), Color(0.55, 1.0, 0.65), 17))
+		grid.add_child(_score_label(str(int(row["rival_kills"])), cream, 17))
+		var rivals: Dictionary = row.get("rivals", {})
+		var names: Array = rivals.keys()
+		names.sort_custom(func(a: String, b: String) -> bool:
+			var ra: Dictionary = rivals[a]
+			var rb: Dictionary = rivals[b]
+			if int(ra["kills"]) != int(rb["kills"]):
+				return int(ra["kills"]) > int(rb["kills"])
+			return float(ra["dealt"]) > float(rb["dealt"]))
+		if names.is_empty():
+			grid.add_child(_score_label("    no rival contact", muted, 14,
+				HORIZONTAL_ALIGNMENT_LEFT))
+			for i in 4:
+				grid.add_child(_score_label("-", muted, 14))
+		for name_key in names:
+			var rival_row: Dictionary = rivals[name_key]
+			grid.add_child(_score_label("    " + name_key, muted, 15,
+				HORIZONTAL_ALIGNMENT_LEFT))
+			grid.add_child(_score_label(str(int(round(float(rival_row["taken"])))), muted, 15))
+			grid.add_child(_score_label(str(int(round(float(rival_row["dealt"])))), muted, 15))
+			grid.add_child(_score_label("-", muted, 15))
+			grid.add_child(_score_label(str(int(rival_row["kills"])), muted, 15))
+	var totals := _scoreboard_totals()
+	grid.add_child(_score_label("TOTAL", gold, 18, HORIZONTAL_ALIGNMENT_LEFT))
+	grid.add_child(_score_label(str(int(round(float(totals["rival_damage"])))), gold, 18))
+	grid.add_child(_score_label(str(int(round(float(totals["player_damage"])))), gold, 18))
+	grid.add_child(_score_label(str(int(round(float(totals["healing"])))), Color(0.55, 1.0, 0.65), 18))
+	grid.add_child(_score_label(str(int(totals["rival_kills"])), gold, 18))
+
 func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
@@ -5763,10 +6056,17 @@ func _end_run(victory: bool) -> void:
 	if not victory and not _extracted:
 		_meta.death_return = true
 		_meta.save_meta()
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://game/matches.tscn")
-		return
-	_open_panel("Victory. The Apex falls." if victory else "Extracted safe.", "summary")
+	# Death and Act 4 victory both land on the scoreboard
+	# (Micheal): no instant scene change hiding the run.
+	var end_title := "Victory. The Apex falls." if victory else \
+		"Extracted safe." if _extracted else \
+		"Death. %s claims you." % _score_act_key()
+	_open_panel(end_title, "summary")
+	var view := get_viewport().get_visible_rect().size
+	_panel.offset_left = -view.x * 0.47
+	_panel.offset_right = view.x * 0.47
+	_panel.offset_top = -view.y * 0.47
+	_panel.offset_bottom = view.y * 0.47
 	var summary := Label.new()
 	var home_bits: Array[String] = []
 	if victory:
@@ -5774,20 +6074,22 @@ func _end_run(victory: bool) -> void:
 			if id in Meta.HEIRLOOMS:
 				home_bits.append("%s %d/%d" % [id, _meta.storage_count(id),
 					int(Meta.HEIRLOOMS[id]["need"])])
-	summary.text = "Acts cleared: %d\nKills: %d\nCrafted: %d\nFarmed: %d\nShards earned: %d (bank: %d)\nGold home: %d (bank: %d)  ◆ gems found: %d (bank: %d)\nBrought home: %s\nTime: %d:%02d\nSeed: %s" % [
+	summary.text = "Acts cleared: %d   Kills: %d   Crafted: %d   Farmed: %d   Time: %d:%02d   Seed: %s\nShards earned: %d (bank: %d)   Gold home: %d (bank: %d)   ◆ gems found: %d (bank: %d)\nBrought home: %s" % [
 		_stats["acts"], _stats["kills"], _stats["crafted"], _stats["farmed"],
+		int(_run_time) / 60, int(_run_time) % 60,
+		RunConfig.seed_code(run_seed),
 		_stats["shards"], _meta.shards,
 		_stats["gold"], _meta.gold, _stats["gems"], _meta.gems,
-		", ".join(home_bits) if not home_bits.is_empty() else "nothing",
-		int(_run_time) / 60, int(_run_time) % 60,
-		RunConfig.seed_code(run_seed)]
-	summary.add_theme_font_size_override("font_size", 18)
+		", ".join(home_bits) if not home_bits.is_empty() else "nothing"]
+	summary.add_theme_font_size_override("font_size", 17)
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
-	_panel_button("Leave match - Hub", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
-	_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/matches.tscn"))
-	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true,
-		_reset_run.bind(false))
+	_add_scoreboard()
+	for end_button in [
+			_panel_button("Leave match - Hub", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn")),
+			_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/matches.tscn")),
+			_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true, _reset_run.bind(false))]:
+		end_button.custom_minimum_size.y = 42
 	# Rewarded ad hooks on the results page only, never in a live
 	# match or on death (docs/AD_REWARDS.md).
 	for placement_id in (["results_gold", "results_gems"] if victory else []):
@@ -5830,6 +6132,7 @@ func _reset_run(new_seed: bool) -> void:
 	_started = false
 	_run_time = 0.0
 	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
+	_scoreboard.clear()
 	_bag.counts.clear()
 	_bag.items.clear()
 	_bag.changed.emit()
@@ -6130,7 +6433,7 @@ func _tick_creatures(_delta: float) -> void:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)
 			creature.set_meta("charm_cd", float(creature.get_meta("charm_cd", 0.0)) - _delta)
-		var never: bool = (creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom")
+		var never: bool = not bool(creature.get_meta("vengeful_spirit", false)) and ((creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
@@ -6221,7 +6524,7 @@ func _tick_creatures(_delta: float) -> void:
 				creature.set_meta("rest_left", rest - _delta)
 				if rest - _delta <= 0.0:
 					creature.brain.enabled = _started
-		if creature.kind == "bat" and _started and not _player_stealthed() and phase in ["dusk", "night", "eclipse"]:
+		if creature.kind == "bat" and _started and not _player_stealthed() and (bool(creature.get_meta("vengeful_spirit", false)) or phase in ["dusk", "night", "eclipse"]):
 			var to_player: Vector3 = _player.global_position - creature.global_position
 			to_player.y = 0.0
 			if to_player.length() > 2.0:
@@ -6249,7 +6552,7 @@ func _tick_creatures(_delta: float) -> void:
 			if cornered and _started and not _player_stealthed() and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
-			creature.brain.enabled = _started and phase in ["dusk", "night", "eclipse"]
+			creature.brain.enabled = _started and (bool(creature.get_meta("vengeful_spirit", false)) or phase in ["dusk", "night", "eclipse"])
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
 			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)

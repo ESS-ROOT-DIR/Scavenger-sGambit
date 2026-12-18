@@ -183,26 +183,28 @@ var u_fight := 5.0
 # scores, bonuses, and dwell.
 var u_farm := 40.0
 var u_caution := 30.0
-## Center relic portal preference (Micheal 2026-12-18): in the
-## last 30 seconds of an act, rivals weight toward the center
-## portal so they converge for the relic instead of farming the
-## rim while it opens. Weighted, not a hard override: the game
-## sets u_portal from portal_weight(time_left), and the score
-## competes with farm and fight utilities, so near loot,
-## gearing, point blank, and retaliation can still outbid it
-## early in the window. By portal-open the weight wins.
+## Center relic portal preference (Micheal 2026-12-18): rivals
+## weight toward the center portal, harder inside 15 seconds,
+## but lively: per act some rivals are eager, some normal, and
+## some reluctant and mostly do not come. Weighted, not a hard
+## override: farm and fight utilities still compete.
 var u_portal := 0.0
 var portal_pos := Vector3.ZERO
 var portal_radius := 3.2
 
-## 0 before the last 30 s, 90 at 30 s left, rising to 220 when
-## the portal opens and holding there while it is open.
-static func portal_weight(time_left: float) -> float:
-	if time_left > 30.0:
+## Base ramp: 90 at 30 s, 220 at 15 s, 360 at portal open.
+## Drive scales it per rival; start staggers when each rival
+## begins caring (eager 30 s, normal 22 s, reluctant 15 s at
+## a fraction of the weight, so farm usually outbids them).
+static func portal_weight(time_left: float, drive: float = 1.0,
+		start_seconds: float = 30.0) -> float:
+	if time_left > start_seconds:
 		return 0.0
 	if time_left <= 0.0:
-		return 220.0
-	return lerpf(220.0, 90.0, time_left / 30.0)
+		return 360.0 * drive
+	var base := lerpf(360.0, 220.0, time_left / 15.0) if time_left < 15.0 \
+		else lerpf(220.0, 90.0, (time_left - 15.0) / 15.0)
+	return base * drive
 var _last_should_fight := false
 ## Commitment dwell: a chosen goal holds for this long. Weights
 ## alone never stopped the flip-flopping (2026-12-13 videos:
@@ -687,9 +689,21 @@ func _execute_inner(body: CharacterBody3D, intent: Dictionary) -> void:
 	if attacker != null and intent.has("tool_target"):
 		_pick_tool(intent["tool_target"], attacker)
 	if attacker != null and intent.get("swing", false):
+		# Last gate: a projectile never swings at a resource,
+		# even if it is the only weapon the body carries.
+		var tool_target: Variant = intent.get("tool_target")
+		if tool_target != null and is_instance_valid(tool_target) and tool_target.has_meta("resource_kind") and attacker.weapon != null and str(attacker.weapon.get("mode")) == "projectile":
+			_try_craft()
+			return
 		body.facing = intent["swing_facing"]
 		_idle_time = 0.0
-		attacker.attack(attacker.lead(intent["swing_point"]))
+		if tool_target != null and is_instance_valid(tool_target) and tool_target.has_meta("resource_kind"):
+			var at: Vector3 = tool_target.global_position + Vector3(0,
+				0.55 if str(tool_target.get_meta("resource_kind")) == "herb" else 1.0, 0)
+			attacker.attack_farm(attacker.lead(intent["swing_point"]),
+				clampf(float(attacker.weapon.cooldown) * 0.8, 0.18, 0.7), at)
+		else:
+			attacker.attack(attacker.lead(intent["swing_point"]))
 	_try_craft()
 
 ## Stand up when clear: the top check only ever crouches, so
@@ -1675,10 +1689,13 @@ func _physics_process(delta: float) -> void:
 				# decides, not the range. Pick it before the reach check,
 				# so the check uses the tool that will actually swing.
 				_pick_tool(resource, attacker)
-				if armed and to_resource.length() <= attacker.weapon.reach and not body.climbing:
+				if armed and str(attacker.weapon.get("mode")) != "projectile" and to_resource.length() <= attacker.weapon.reach and not body.climbing:
 					body.facing = Vector3(to_resource.x, 0, to_resource.z).normalized()
 					_idle_time = 0.0
-					attacker.attack(attacker.lead(resource.global_position))
+					var at := resource.global_position + Vector3(0,
+						0.55 if resource.has_meta("resource_kind") and str(resource.get_meta("resource_kind")) == "herb" else 1.0, 0)
+					attacker.attack_farm(attacker.lead(resource.global_position),
+						clampf(float(attacker.weapon.cooldown) * 0.8, 0.18, 0.7), at)
 			else:
 				# Nothing to gather: stand still, apart from climbing,
 				# serpentine, and defense reactions below. A roam goal
@@ -2349,9 +2366,9 @@ func _is_unarmed(body: CharacterBody3D) -> bool:
 ## Pick the best tool for a resource: kind multiplier times DPS,
 ## no range term, so a bow never out-ranges the axe for a tree.
 ## The axe wins wood and the pickaxe stone at any distance; the
-## body walks to the resource and swings in reach. A node weak to
-## chop or mine with no matching tool owned excludes projectiles
-## outright, so barefist work stays melee.
+## body walks to the resource and swings in reach. Projectiles
+## are excluded outright for every resource, grasses included:
+## no projectile farms anything (Micheal).
 func _pick_tool(target: Node3D, attacker: Node3D) -> void:
 	var body: CharacterBody3D = get_parent()
 	if body.abilities == null or attacker == null:
@@ -2373,15 +2390,15 @@ func _pick_tool(target: Node3D, attacker: Node3D) -> void:
 	var needs_tool := float(multipliers.get("chop", 0.0)) >= 1.0 or float(multipliers.get("mine", 0.0)) >= 1.0
 	var has_tool := false
 	for w0 in weapons:
-		if float(multipliers.get(w0.kind, 0.0)) >= 1.0:
+		if str(w0.get("mode")) != "projectile" and float(multipliers.get(w0.kind, 0.0)) >= 1.0:
 			has_tool = true
-	if needs_tool and attacker.secondary_weapon != null and float(multipliers.get(attacker.secondary_weapon.kind, 0.0)) >= 1.0:
+	if needs_tool and attacker.secondary_weapon != null and str(attacker.secondary_weapon.get("mode")) != "projectile" and float(multipliers.get(attacker.secondary_weapon.kind, 0.0)) >= 1.0:
 		attacker.weapon = attacker.secondary_weapon
 		return
 	for w in weapons:
-		if needs_tool and has_tool and float(multipliers.get(w.kind, 0.0)) < 1.0:
+		if str(w.get("mode")) == "projectile":
 			continue
-		if needs_tool and not has_tool and str(w.get("mode")) == "projectile":
+		if needs_tool and has_tool and float(multipliers.get(w.kind, 0.0)) < 1.0:
 			continue
 		var kind_mult: float = float(multipliers.get(w.kind, fallback))
 		# Kind times DPS: the axe still wins the tree outright
@@ -2403,6 +2420,8 @@ func _pick_tool(target: Node3D, attacker: Node3D) -> void:
 ## function and its scale.
 func _use_secondary(target: Node3D, distance: float, attacker: Node3D) -> void:
 	if attacker == null or attacker.secondary_weapon == null:
+		return
+	if target != null and target.has_meta("resource_kind") and str(attacker.secondary_weapon.get("mode")) == "projectile":
 		return
 	if not attacker.ready_to_attack_secondary():
 		return
