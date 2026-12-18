@@ -40,10 +40,13 @@ const CHAKRAM_TOLERANCE := DAMAGE_TOLERANCE * 3.0
 ## fresh stacks move at 0.64x, three at 0.512x.
 const CHAKRAM_SLOW_MULT := 0.8
 const CHAKRAM_SLOW_TIME := 0.5
+const CHAKRAM_SLOW_CAP := 3 ## stacks cap at 3 (0.512x floor)
 
 static func apply_chakram_slow(body: Node) -> void:
 	var stacks: Array = body.get_meta("chakram_slow_stacks", [])
 	stacks.append(CHAKRAM_SLOW_TIME)
+	while stacks.size() > CHAKRAM_SLOW_CAP:
+		stacks.pop_front()
 	body.set_meta("chakram_slow_stacks", stacks)
 
 ## Age every stack, drop expired ones, return the movement

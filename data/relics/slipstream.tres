@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "slipstream"
+title = "Slipstream"
+description = "Dash recharges 20% faster. +6% move speed, +10% sidestep chance."
+cost = 0
+pool = "shrine"
+effects = {"slipstream": 1.0, "dash_cooldown": -0.20, "move_speed": 0.06, "dash_chance": 0.10}

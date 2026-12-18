@@ -1,7 +1,10 @@
 extends Node
 ## Bleed/poison stacks: tick unmitigated (direct health, no
-## armor/shield), cap 5, sword slow 15% via slow_mult meta
-## consumed in main _tick_creatures. No word labels (Micheal
+## armor/shield), cap 5. Atlas sword-line weapon damage slow
+## stacks: each slowing bleed entry is 15% movement slow,
+## multiplicative, capped at 3 stacks (0.85^3), via slow_mult
+## meta consumed in main _tick_creatures. Dagger bleed never
+## slows. No word labels (Micheal
 ## ruling): each tick shows a red damage number popping over
 ## the bleeding body, stacking offsets, plus blood splatter
 ## particles. Abilities speak for themselves.
@@ -11,6 +14,8 @@ extends Node
 ## a rival stack landed later (Micheal: bleed death player
 ## applied counts player kill, loot and XP). Without a player
 ## stack, the largest DPS share takes the kill.
+const SLOW_MULT_PER_STACK := 0.85
+const SLOW_STACK_CAP := 3
 var stacks := {}
 var _entries := {}  # kind -> [{from, team, dps, left, slow}]
 var _dps := {}
@@ -37,16 +42,26 @@ func apply_stack(kind: String, dps: float, duration: float, from: Node = null, c
 	_sync(kind)
 	if from != null and is_instance_valid(from):
 		_from[kind] = from
-	var parent := get_parent()
-	if parent:
-		parent.set_meta("slow_mult", 0.85 if _any_slow(kind) else 1.0)
-		parent.set_meta("bleed_stacks", int(stacks[kind]))
+	_publish_slow(kind)
 
-func _any_slow(kind: String) -> bool:
+## Slowing entries only (sword line), capped at 3 stacks.
+func slow_stacks(kind: String = "bleed") -> int:
+	var count := 0
 	for entry in _entries.get(kind, []):
 		if bool(entry.get("slow", false)):
-			return true
-	return false
+			count += 1
+	return mini(count, SLOW_STACK_CAP)
+
+func _publish_slow(kind: String) -> void:
+	if kind != "bleed":
+		return # sword slow rides bleed entries only
+	var parent := get_parent()
+	if parent == null:
+		return
+	var n := slow_stacks(kind)
+	parent.set_meta("slow_mult", pow(SLOW_MULT_PER_STACK, n))
+	parent.set_meta("slow_stacks", n)
+	parent.set_meta("bleed_stacks", int(stacks.get(kind, 0)))
 
 func _sync(kind: String) -> void:
 	var entries: Array = _entries.get(kind, [])
@@ -100,10 +115,10 @@ func _process(delta: float) -> void:
 			return float(e.get("left", 0.0)) > 0.0)
 		_entries[kind] = entries
 		_sync(kind)
+		# Partial expiry drops slow stacks too, not only the
+		# last entry: republish every tick entries change.
+		_publish_slow(kind)
 		if entries.is_empty():
-			if get_parent():
-				get_parent().set_meta("slow_mult", 1.0)
-				get_parent().set_meta("bleed_stacks", 0)
 			continue
 		var health: Node = get_parent().get_node_or_null("Health") if get_parent() else null
 		if health and float(health.health) > 0.0 and not bool(health.get("invulnerable")):
@@ -133,6 +148,7 @@ func _process(delta: float) -> void:
 					_entries[other] = []
 				if get_parent():
 					get_parent().set_meta("slow_mult", 1.0)
+					get_parent().set_meta("slow_stacks", 0)
 					get_parent().set_meta("bleed_stacks", 0)
 				health.died.emit()
 				return

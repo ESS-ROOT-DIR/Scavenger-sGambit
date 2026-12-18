@@ -48,6 +48,7 @@ func _init() -> void:
 	_test_relic_synergy()
 	_test_gambit_prestige()
 	_test_new_classes()
+	_test_atlas_sword_slow()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -821,7 +822,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 15, str(main._recipes.size()) + "/" + str(main._relics.size()))
+	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 30, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()
@@ -1479,6 +1480,43 @@ func _test_new_classes() -> void:
 		back.mage_victory and back.last_class == "starfall")
 	m.wipe(4243, false)
 	check("wipe resets Mage mastery", not m.mage_victory)
+
+func _test_atlas_sword_slow() -> void:
+	# Atlas weapon damage slow stacks: 15% a stack,
+	# multiplicative, cap 3. Dagger bleed never slows.
+	var body := Node3D.new()
+	root.add_child(body)
+	var se: Node = load(
+		"res://addons/status_effects/status_effects.gd").new()
+	se.name = "StatusEffects"
+	body.add_child(se)
+	se.apply_stack("bleed", 1.0, 5.0, null, 5, true)
+	check("atlas slow stack1 0.85",
+		is_equal_approx(float(body.get_meta("slow_mult")), 0.85))
+	se.apply_stack("bleed", 1.0, 5.0, null, 5, true)
+	check("atlas slow stack2 0.85^2",
+		is_equal_approx(float(body.get_meta("slow_mult")), 0.7225))
+	se.apply_stack("bleed", 1.0, 5.0, null, 5, true)
+	check("atlas slow stack3 0.85^3",
+		is_equal_approx(float(body.get_meta("slow_mult")), 0.614125))
+	se.apply_stack("bleed", 1.0, 5.0, null, 5, true)
+	se.apply_stack("bleed", 1.0, 5.0, null, 5, false)
+	check("atlas slow caps 3, dagger entry adds none",
+		is_equal_approx(float(body.get_meta("slow_mult")), 0.614125)
+		and int(body.get_meta("slow_stacks", 0)) == 3)
+	se._entries["bleed"][0]["left"] = 0.05
+	se._entries["bleed"][1]["left"] = 0.05
+	se._process(0.1)
+	check("atlas slow partial expiry drops stacks",
+		is_equal_approx(float(body.get_meta("slow_mult")), 0.7225)
+		and int(body.get_meta("slow_stacks", 0)) == 2)
+	for entry in se._entries["bleed"]:
+		entry["left"] = 0.05
+	se._process(0.1)
+	check("atlas slow expiry clears",
+		is_equal_approx(float(body.get_meta("slow_mult")), 1.0)
+		and int(body.get_meta("slow_stacks", 0)) == 0)
+	body.free()
 
 func _test_heirlooms() -> void:
 	var m := Meta.new()

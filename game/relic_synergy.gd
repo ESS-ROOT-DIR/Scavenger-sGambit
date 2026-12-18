@@ -17,6 +17,15 @@ const TAGS := {
 	"blood_pact": "blood", "vampiric_swarm": "blood",
 	"crit_explosion": "crit", "glass_cannon": "crit",
 	"proc_doubler": "crit",
+	"tempest_heart": "storm", "cyclone_sigil": "storm",
+	"stormglass_lens": "storm",
+	"auto_mortar": "auto", "auto_mend": "auto",
+	"auto_snare": "auto", "auto_lance": "auto",
+	"dash_aegis": "dash", "dash_trail": "dash",
+	"slipstream": "dash",
+	"crimson_aegis": "blood", "bloodrush": "blood",
+	"keen_edge": "crit", "crit_cascade": "crit",
+	"deadeye_lens": "crit",
 }
 
 ## What each archetype reaches for first. A preference, not a lock:

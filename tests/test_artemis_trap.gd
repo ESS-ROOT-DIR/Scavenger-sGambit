@@ -1,5 +1,5 @@
 extends SceneTree
-## Artemis (Micheal): 5% faster (1.10 -> 1.155), starts with
+## Artemis (Micheal): base speed 1.155, rabbit stacks only, starts with
 ## no jump, rope trap free as her ability: instant place, armed
 ## instantly, slows ONE rival 90% for 2s, CD 20s. Level 5
 ## entangling vines: AoE every rival in the vicinity, graded
@@ -26,7 +26,7 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("archer")
 	finish_transition(main)
-	check("speed 1.155 (old 1.10 +5%)",
+	check("base speed 1.155 no rabbits counted yet",
 		is_equal_approx(main._player.speed_mult, 1.155),
 		main._player.speed_mult)
 	# Level 1: jump button is the rope trap, no jump, free.

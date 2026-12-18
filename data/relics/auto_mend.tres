@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/skills/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "auto_mend"
+title = "Auto Mend"
+description = "Every 9s mend 4% health, or gain shield when full. +10 max health."
+cost = 0
+pool = "shrine"
+effects = {"auto_mend": 1.0, "max_health": 10.0}

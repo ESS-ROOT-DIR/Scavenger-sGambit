@@ -31,7 +31,7 @@ func _init() -> void:
 	# Relic stays removed; mechanic is universal, not a relic.
 	check("relic pool has no vengeful spirits",
 		main._relics.all(func(r: Resource) -> bool: return r.id != "vengeful_spirits")
-		and main._relics.size() == 15, main._relics.size())
+		and main._relics.size() == 30, main._relics.size())
 	main._meta.class_relics = {"shield": ["vengeful_spirits", "blood_pact"]}
 	main._meta.drafted_relics = ["vengeful_spirits", "blood_pact"]
 	main._meta.kept_relic = {"id": "vengeful_spirits", "upgraded": true}

@@ -15,6 +15,13 @@ const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 
+## Level badge (Micheal 2026-12-18): gold circle, purple level
+## number, screen-left of the HP bar. No name/class text.
+const LEVEL_BADGE_OFFSET := 0.68
+const LEVEL_BADGE_RADIUS := 0.17
+const LEVEL_BADGE_GOLD := Color(0.92, 0.68, 0.22)
+const LEVEL_BADGE_PURPLE := Color(0.74, 0.38, 1.0)
+
 var rival_name := "Rival"
 var bag: Node
 var health_node: Node
@@ -22,6 +29,8 @@ var attacker: Node3D
 var brain: Node
 var _hp_bg: MeshInstance3D
 var _hp_fg: MeshInstance3D
+var _level_badge: Node3D
+var _level_label: Label3D
 var _visual: Node3D
 var _weapon_node: Node3D
 var _anim: Node
@@ -108,7 +117,8 @@ func setup(display_name: String, color: Color,
 	_anim.rig = rig
 	add_child(_anim)
 	attacker.attacked.connect(func(weapon: Resource) -> void: _anim.play(weapon))
-	# Micheal: no class IDs/names in matches, HP bar only over head.
+	# Micheal: no class IDs/names in matches, HP bar and the
+	# gold/purple level badge only over head.
 	_hp_bg = MeshInstance3D.new()
 	var bg_mesh := BoxMesh.new()
 	bg_mesh.size = Vector3(1.0, 0.12, 0.05)
@@ -132,9 +142,97 @@ func setup(display_name: String, color: Color,
 	_hp_fg.material_override = fg_mat
 	_hp_fg.position.y = 2.15
 	add_child(_hp_fg)
+	_build_level_badge()
 	add_to_group("targets")
 	add_to_group("collectors")
 	refresh_label()
+
+func _badge_disc(radius: float, color: Color, z: float) -> MeshInstance3D:
+	var disc := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	sphere.radial_segments = 32
+	sphere.rings = 16
+	disc.mesh = sphere
+	disc.scale.z = 0.22
+	disc.position.z = z
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	# No billboard material: it un-flattens the sphere along
+	# the view axis and the gold ring swallows face/number
+	# (screenshot). The badge node look_at aims the flattened
+	# discs at the camera instead.
+	disc.material_override = mat
+	return disc
+
+func _build_level_badge() -> void:
+	_level_badge = Node3D.new()
+	_level_badge.name = "LevelBadge"
+	# Top-level transform: screen-left is a camera-space offset,
+	# recomputed in _update_level_badge, never an orbit around
+	# the rival as the body turns. Visibility still inherits,
+	# so stealth hiding the rival hides the badge with it.
+	_level_badge.top_level = true
+	add_child(_level_badge)
+	var ring := _badge_disc(LEVEL_BADGE_RADIUS, LEVEL_BADGE_GOLD, 0.0)
+	ring.name = "LevelBadgeGold"
+	_level_badge.add_child(ring)
+	# Face/number sit on local -Z; _update_level_badge aims
+	# that side at the camera, so the ring never occludes
+	# them from either side (screenshot caught solid gold).
+	var face := _badge_disc(LEVEL_BADGE_RADIUS * 0.79,
+		Color(0.10, 0.05, 0.18), -0.025)
+	face.name = "LevelBadgeFace"
+	_level_badge.add_child(face)
+	_level_label = Label3D.new()
+	_level_label.name = "LevelBadgeNumber"
+	_level_label.text = "1"
+	_level_label.font_size = 96
+	_level_label.pixel_size = 0.0022
+	_level_label.modulate = LEVEL_BADGE_PURPLE
+	_level_label.outline_size = 10
+	_level_label.outline_modulate = Color(0.05, 0.02, 0.10)
+	_level_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_level_label.position.z = -0.09
+	_level_badge.add_child(_level_label)
+
+var _shown_level := -1
+func _update_level_badge() -> void:
+	if _level_badge == null:
+		return
+	var level := clampi(int(get_meta("level", 1)), 1, 10)
+	if level != _shown_level:
+		_shown_level = level
+		_level_label.text = str(level)
+	if not is_inside_tree():
+		# setup() runs before add_child in main and tests:
+		# park the badge at the authored offset, no global
+		# transform reads until the body enters the tree.
+		_level_badge.position = Vector3(
+			-LEVEL_BADGE_OFFSET, 2.15, 0)
+		_level_badge.visible = alive
+		return
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		right = cam.global_transform.basis.x
+		right.y = 0.0
+		if right.length() > 0.01:
+			right = right.normalized()
+		else:
+			right = Vector3.RIGHT
+	var body_scale := maxf(scale.x, 0.01)
+	_level_badge.global_position = global_position \
+		+ Vector3.UP * 2.15 * body_scale \
+		- right * LEVEL_BADGE_OFFSET * body_scale
+	if cam != null and _level_badge.global_position \
+			.distance_squared_to(cam.global_position) > 0.01:
+		# -Z toward camera: face and purple number in front
+		# of the gold ring from every camera side.
+		_level_badge.look_at(cam.global_position, Vector3.UP)
+	_level_badge.visible = alive
 
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
@@ -155,7 +253,9 @@ func best_weapon() -> Resource:
 
 var _shown_frac := -1.0
 func refresh_label() -> void:
-	# HP bar only, no name text. Bar follows head, fg scales fraction.
+	# HP bar + level badge, no name text. Bar follows head,
+	# fg scales fraction, badge sits screen-left of the bar.
+	_update_level_badge()
 	if _hp_fg:
 		var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
 		if absf(frac - _shown_frac) < 0.005:

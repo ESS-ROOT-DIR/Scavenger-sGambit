@@ -42,7 +42,10 @@ func _init() -> void:
 	for i in 7:
 		se.apply_stack("bleed", 1.0, 5.0, null, 5)
 	check("bleed stacks cap 5", int(se.stacks["bleed"]) == 5, se.stacks)
-	check("sword slow 15 percent", float(body.get_meta("slow_mult")) == 0.85)
+	check("sword slow stacks cap 3", is_equal_approx(
+		float(body.get_meta("slow_mult")), 0.614125)
+		and int(body.get_meta("slow_stacks", 0)) == 3,
+		[body.get_meta("slow_mult"), body.get_meta("slow_stacks", 0)])
 	check("no bleed word label", body.get_node_or_null("BleedLabel") == null)
 	se._process(1.0)
 	var dmg_num: Label3D = body.get_node_or_null("BleedDamage")
@@ -71,7 +74,8 @@ func _init() -> void:
 	main._player.set_class("shield")
 	main._started = true
 	main._transition_stage = -1
-	for id in ["wood", "stone", "iron_ore"]:
+	# Wooden sword recipe is 3 wood + 3 grasses (herb).
+	for id in ["wood", "stone", "iron_ore", "herb"]:
 		main._bag.add(main._items[id], 30)
 	for i in 8:
 		main._auto_craft_tick()

@@ -22,5 +22,8 @@ func _init() -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.save_png("res://docs/shots/wow_unit_frame.png")
+	var crop := img.get_region(Rect2i(0, 20, 380, 150))
+	crop.resize(1140, 450, Image.INTERPOLATE_NEAREST)
+	crop.save_png("res://docs/shots/player_level_badge.png")
 	print("UNIT FRAME SHOT ", img.get_size())
 	quit(0)

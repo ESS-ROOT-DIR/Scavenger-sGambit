@@ -18,6 +18,9 @@ var secondary_damage_scale := 1.0
 ## slow: 30% slower swings, cooldown / 0.7).
 var cooldown_override := 0.0
 var cooldown_mult := 1.0
+## Dynamic attack-speed identity (Artemis rabbit stacks): separate from
+## cooldown_mult so Wukong's attack slow stacks over it.
+var base_cooldown_mult := 1.0
 
 func effective_cooldown(w: Resource = null) -> float:
 	var use: Resource = w if w != null else weapon
@@ -25,7 +28,7 @@ func effective_cooldown(w: Resource = null) -> float:
 		return 0.0
 	var base: float = cooldown_override if cooldown_override > 0.0 \
 		else float(use.cooldown)
-	return base * cooldown_mult
+	return base * cooldown_mult * base_cooldown_mult
 ## Flags merged into the next swing's hits only (Lilith opener).
 var next_hit_flags: Dictionary = {}
 var _wait := 0.0

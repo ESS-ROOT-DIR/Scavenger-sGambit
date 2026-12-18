@@ -191,18 +191,29 @@ func take_hit(hit: Dictionary) -> float:
 	var bleed_dps := 0.0
 	if weapon != null and (bleed_title in ["blowgun", "wooden sword", "sword", "greatsword", "dagger", "stone dagger", "iron dagger", "mithril double daggers"] or int(hit.get("bleed_stacks", 0)) > 0):
 		bleed_dps = float(weapon.get("damage")) * BLEED_WEAPON_FRACTION * float(hit.get("bleed_mult", 1.0))
-	if hostile and bleed_dps > 0.0:
+	# bleed_mult 0 still applies the entry: Atlas landing
+	# thud wants the slow stack without bleed damage.
+	if hostile and (bleed_dps > 0.0
+			or int(hit.get("slow_stacks", 0)) > 0) \
+			and weapon != null:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
 			se = load("res://addons/status_effects/status_effects.gd").new()
 			se.name = "StatusEffects"
 			get_parent().add_child(se)
-		# Sword bleed slows 15%; dagger bleed does not.
+		# Atlas sword-line weapon damage slow stacks: 15%
+		# movement slow per slowing bleed stack, cap 3.
+		# Dagger bleed does not slow.
 		var bleed_slow: bool = bleed_title in ["wooden sword", "sword", "greatsword"] and not bool(hit.get("bleed_no_slow", false))
 		# bleed_stacks: apply that many stacks at once, capped at
-		# max 5 (Atlas retaliation applies max stacks).
-		for i in clampi(int(hit.get("bleed_stacks", 1)), 1, 5):
-			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow, str(hit.get("team", "")))
+		# max 5 (Atlas retaliation applies max bleed stacks).
+		# slow_stacks: only that many of them slow (retaliation
+		# is one slow stack, not instant cap 3).
+		var bleed_count := clampi(int(hit.get("bleed_stacks", 1)), 1, 5)
+		var slow_limit := clampi(
+			int(hit.get("slow_stacks", bleed_count)), 0, bleed_count)
+		for i in bleed_count:
+			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow and i < slow_limit, str(hit.get("team", "")))
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

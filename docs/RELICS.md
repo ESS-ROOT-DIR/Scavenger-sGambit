@@ -57,6 +57,27 @@ Synergy bonuses and Brain bias are unchanged.
 | Auto Volley | auto | Arrows rain on nearby foes every 8s | Kept |
 | Auto Big Shot | auto | Huge bolt hits toughest foe every 15s | Kept |
 | Orbiting Blade Storm | auto | Three spectral blades circle at one speed and shred foes | Kept |
+| Tempest Heart | storm | Every 5th hit lightning; +15% projectile speed | New, pool doubled |
+| Cyclone Sigil | storm | Every 10s knockback blast; +5% move | New |
+| Stormglass Lens | storm | Hits slow; +15% secondary, +10% projectile speed | New |
+| Auto Mortar | auto | Every 11s AoE shell on toughest foe | New |
+| Auto Mend | auto | Every 9s heal 4% or shield; +10 HP | New |
+| Auto Snare | auto | Every 10s slow nearby foes | New |
+| Auto Lance | auto | Every 6s lance nearest foe; +4% damage | New |
+| Dash Aegis | dash | Dash grants shield; +8 HP | New |
+| Dash Trail | dash | Dash slows/damages nearby foes | New |
+| Slipstream | dash | Dash -20% cooldown, +6% move, +10% sidestep | New |
+| Crimson Aegis | blood | Kills grant shield; +15 shield, +10 HP | New |
+| Bloodrush | blood | Kills heal 2; +5% damage | New |
+| Keen Edge | crit | +8% crit chance, +0.25 crit multiplier | New |
+| Crit Cascade | crit | Crits refresh dash; +4% crit chance | New |
+| Deadeye Lens | crit | Crits slow; +5% crit, +20% projectile speed | New |
+
+Pool doubled 15 to 30 (Micheal 2026-12-18), every tag doubled:
+storm 6, auto 8, dash 6, blood 4, crit 6. New relics carry
+stats that scale with prestige level plus a behavior hook
+(hit, kill, dash, crit, or periodic), so leveling changes
+numbers and, at Lv3/Lv5, proc rate/radius/heal cap.
 
 Every effect above has a live consumer in `game/main.gd`; bag
 display lists title, tag, and description for each owned relic.

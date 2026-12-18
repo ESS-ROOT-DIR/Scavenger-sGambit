@@ -205,12 +205,22 @@ const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
 ## Tier 2 (bundle): +2 meat +3 grasses +2 wood +4 iron +5 mithril.
 const SUPPLY_CACHE_TIER2 := {"wood": 9, "herb": 9, "stone": 4,
 	"meat": 3, "iron_ore": 4, "mithril": 5}
-## Artemis (Micheal): 5% faster than her old 1.10, no jump ever.
-## Jump button is her trap from level 1: rope trap free, instant
-## place, armed instantly, slows ONE rival 90% for 2s, CD 20s.
-## Level 5 entangling vines: AoE on every rival in the vicinity,
-## graded 90% -> 10% movement reduction over 5s, CD 15s.
-const ARTEMIS_SPEED_MULT := 1.155 ## 1.10 * 1.05
+## Artemis (Micheal): no jump ever. Jump button is her trap
+## from level 1: rope trap free, instant place, armed instantly,
+## slows ONE rival 90% for 2s, CD 20s. Level 5 entangling
+## vines: AoE on every rival in the vicinity, graded 90% -> 10%
+## movement reduction over 5s, CD 15s.
+## Rabbit bond (Micheal 2026-12-18): NOT a base buff. Each live
+## rabbit within 5m gives +10% movement and +10% attack speed,
+## capped at 3 stacks (+30%). Base speed stays 1.155 and base
+## attack cadence stays unmodified with no rabbits near.
+const ARTEMIS_SPEED_MULT := 1.155
+const ARTEMIS_RABBIT_RADIUS := 5.0
+const ARTEMIS_RABBIT_BONUS := 0.10
+const ARTEMIS_RABBIT_MAX_STACKS := 3
+## Rabbits notice and come to Artemis from farther than the
+## bonus radius; they only grant stacks once inside 5m.
+const RABBIT_ATTRACT_RADIUS := 25.0
 const ROPE_TRAP_TRIGGER_RADIUS := 2.5
 const ROPE_TRAP_SLOW := 0.90
 const ROPE_TRAP_SLOW_TIME := 2.0
@@ -282,6 +292,7 @@ var _equipped: Resource
 var _weapon_tiers := {}
 var _trap_tier := 0
 var _trap_cooldown := 0.0
+var _artemis_rabbit_stacks := 0
 var _synergy_tick_left := 0.0
 var _player_health: Node
 var _player_attacker: Node3D
@@ -861,10 +872,9 @@ func _ready() -> void:
 	xp_center_fill.position = Vector2(296, 109)
 	xp_center_fill.size = Vector2(0, 8)
 	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Fill draws OVER the level badge: center-out fill starts
-	# behind the badge (30px wide at track center), so the
-	# first ~23 XP at level 4 was literally hidden and the
-	# bar read zero while collecting (Micheal, Atlas level 4).
+	# Fill segments flank the level badge: a center segment
+	# hid behind the badge and the first XP at level 4 read
+	# zero while collecting (Micheal, Atlas level 4).
 	unit_root.add_child(xp_center_fill)
 	unit_nodes.append(xp_center_fill)
 	set_meta("xp_center_fill", xp_center_fill)
@@ -874,7 +884,7 @@ func _ready() -> void:
 	var xp_fill_r := ColorRect.new()
 	xp_fill_r.name = "xp_center_fill_r"
 	xp_fill_r.color = Color(0.72, 0.38, 1.0)
-	xp_fill_r.position = Vector2(311, 109)
+	xp_fill_r.position = Vector2(325, 109)
 	xp_fill_r.size = Vector2(0, 8)
 	xp_fill_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unit_root.add_child(xp_fill_r)
@@ -888,16 +898,19 @@ func _ready() -> void:
 	xp_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unit_root.add_child(xp_tick)
 	unit_nodes.append(xp_tick)
+	# Bigger gold circle (Micheal 2026-12-18): 58px, centered
+	# on the XP track (x 296), top touching the HP bar bottom
+	# (y 98), bottom touching the panel bottom border (y 156).
 	var level_badge := Panel.new()
 	level_badge.name = "level_badge"
-	level_badge.position = Vector2(281, 98)
-	level_badge.size = Vector2(30, 30)
+	level_badge.position = Vector2(267, 98)
+	level_badge.size = Vector2(58, 58)
 	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_style := StyleBoxFlat.new()
 	badge_style.bg_color = Color(0.07, 0.05, 0.12, 0.98)
 	badge_style.border_color = Color(0.95, 0.75, 0.3)
-	badge_style.set_border_width_all(3)
-	badge_style.set_corner_radius_all(15)
+	badge_style.set_border_width_all(5)
+	badge_style.set_corner_radius_all(29)
 	badge_style.shadow_color = Color(0, 0, 0, 0.65)
 	badge_style.shadow_size = 4
 	level_badge.add_theme_stylebox_override("panel", badge_style)
@@ -905,11 +918,11 @@ func _ready() -> void:
 	unit_nodes.append(level_badge)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
-	xp_level_label.position = Vector2(281, 101)
-	xp_level_label.size = Vector2(30, 24)
+	xp_level_label.position = Vector2(267, 98)
+	xp_level_label.size = Vector2(58, 58)
 	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	xp_level_label.add_theme_font_size_override("font_size", 16)
+	xp_level_label.add_theme_font_size_override("font_size", 30)
 	xp_level_label.add_theme_color_override("font_color", Color(0.72, 0.35, 1.0))
 	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	xp_level_label.text = "1"
@@ -1007,7 +1020,7 @@ func _load_catalogs() -> void:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "rope", "cloth"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "dash_nova", "proc_doubler"]:
+	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "dash_nova", "proc_doubler", "tempest_heart", "cyclone_sigil", "stormglass_lens", "auto_mortar", "auto_mend", "auto_snare", "auto_lance", "dash_aegis", "dash_trail", "slipstream", "crimson_aegis", "bloodrush", "keen_edge", "crit_cascade", "deadeye_lens"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
 
 func _impact_scale() -> float:
@@ -1245,6 +1258,17 @@ func _on_dash() -> void:
 		_abilities.crit_chance = 1.0
 		set_meta("blink_crit_ready", true)
 
+	if _effect("dash_aegis") > 0.0:
+		_player_health.add_shield(12.0 * float(_relic_behavior()["stat_mult"]))
+	if _effect("dash_trail") > 0.0:
+		_suppress_relic_vfx = _player_stealthed()
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 6.0 * float(_relic_behavior()["radius_mult"]):
+				foe.set_meta("slow_left", 2.0)
+				foe.health_node.take_hit({"damage": 8.0, "kind": "slash", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.65, 0.5, 1.0), 4.0)
+		_suppress_relic_vfx = false
+
 ## Terrain is the final boss; every class beats it different.
 ## Climber gradients, Archer glide, Monk/Climber air jumps already
 ## landed. Shield slams the landing, Mage dash blinks, Bomber dash
@@ -1395,6 +1419,40 @@ func _shield_slam() -> void:
 			foe.set_meta("stun_left", 1.0)
 			if foe.brain: foe.brain.enabled = false
 
+
+## Atlas landing thud (Micheal 2026-12-18): plain landing,
+## not the heroic leap slam. Hefty body, tiny damage scaled
+## between weapon damage and drop height: 10% of weapon
+## damage per meter fallen, capped at bat roost height (5m).
+## Normal jump is tiny; a roost-height drop is hefty. Enemies
+## in the thud take one weapon slow stack. Friends spared.
+const ATLAS_THUD_RADIUS := 3.0
+const ATLAS_THUD_MIN_DROP := 0.5
+func _atlas_thud_damage(drop: float, weapon_damage: float) -> float:
+	return weapon_damage * 0.10 * clampf(
+		drop, 0.0, Creature.BAT_ROOST_HEIGHT)
+
+func _atlas_landing_thud(drop: float) -> void:
+	if drop < ATLAS_THUD_MIN_DROP:
+		return
+	var weapon: Resource = _best_weapon()
+	var damage := _atlas_thud_damage(drop,
+		float(weapon.damage) if weapon != null else 3.0)
+	_ring(_player.global_position + Vector3(0, 0.2, 0),
+		Color(0.85, 0.65, 0.4), ATLAS_THUD_RADIUS)
+	_burst(_player.global_position + Vector3(0, 0.3, 0),
+		Color(0.85, 0.65, 0.4), 20, 4.0)
+	_shake = maxf(_shake, 0.12)
+	for foe in _foe_candidates(_player):
+		if _is_player_friend(foe):
+			continue
+		if foe.global_position.distance_to(
+				_player.global_position) < ATLAS_THUD_RADIUS:
+			foe.health_node.take_hit({"damage": damage,
+				"kind": "blunt", "mode": "melee", "team": "player",
+				"from": _player, "chain": true, "weapon": weapon,
+				"bleed_stacks": 1, "slow_stacks": 1,
+				"bleed_mult": 0.0})
 
 func _on_attack() -> void:
 	_try_attack()
@@ -2233,6 +2291,8 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty) \
 		+ float(totals.get("damage", 0.0))
 	rival.speed_scale = 1.0 + float(totals.get("move_speed", 0.0))
+	rival.set_meta("relic_move_speed",
+		float(totals.get("move_speed", 0.0)))
 	var bias := RelicSynergy.brain_bias(owned)
 	rival.brain.dash_bonus = float(bias["dash_bonus"])
 	rival.brain.kite_scale = float(bias["kite_scale"])
@@ -2481,31 +2541,48 @@ func _apply_gold_visual(node: Node3D, rng: RandomNumberGenerator) -> void:
 ## iron. Before this the node kept plain rock material, so
 ## mithril spawned invisible in plain sight.
 func _apply_mithril_visual(node: Node3D) -> void:
+	# Pretty, not house-sized (Micheal 2026-12-18): a dark
+	# blue-grey host so a slender cluster of pale silver-blue
+	# crystals reads as jewellery in the rock, not a boulder
+	# painted blue. Seven varied shards, one tall crown shard.
 	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.55, 0.68, 0.92)
-	rock_mat.metallic = 0.85
-	rock_mat.roughness = 0.35
+	rock_mat.albedo_color = Color(0.30, 0.36, 0.50)
+	rock_mat.metallic = 0.65
+	rock_mat.roughness = 0.38
 	for child in node.get_children():
 		if child is MeshInstance3D:
 			child.material_override = rock_mat
-	for i in 5:
+			child.scale = Vector3(0.88, 0.82, 0.88)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color(0.72, 0.88, 1.0)
+	cmat.metallic = 0.9
+	cmat.roughness = 0.14
+	cmat.emission_enabled = true
+	cmat.emission = Color(0.38, 0.62, 1.0)
+	cmat.emission_energy_multiplier = 1.1
+	var deep_mat := StandardMaterial3D.new()
+	deep_mat.albedo_color = Color(0.42, 0.62, 0.98)
+	deep_mat.metallic = 0.85
+	deep_mat.roughness = 0.2
+	deep_mat.emission_enabled = true
+	deep_mat.emission = Color(0.22, 0.42, 0.95)
+	deep_mat.emission_energy_multiplier = 0.8
+	for i in 7:
 		var crystal := MeshInstance3D.new()
 		var prism := PrismMesh.new()
-		prism.size = Vector3(0.34, 0.85, 0.34)
+		var tall := 1.25 if i == 0 else 0.75 + 0.12 * float(i % 3)
+		prism.size = Vector3(0.21, tall, 0.21)
 		crystal.mesh = prism
-		var ang := TAU * float(i) / 5.0
-		crystal.position = Vector3(cos(ang) * 0.6, 0.85, sin(ang) * 0.6)
-		crystal.rotation_degrees = Vector3(18.0, rad_to_deg(ang), 12.0)
-		var cmat := StandardMaterial3D.new()
-		cmat.albedo_color = Color(0.62, 0.82, 1.0)
-		cmat.metallic = 0.9
-		cmat.roughness = 0.2
-		cmat.emission_enabled = true
-		cmat.emission = Color(0.35, 0.55, 1.0)
-		cmat.emission_energy_multiplier = 0.7
-		crystal.material_override = cmat
+		var ang := TAU * float(i) / 7.0
+		var rad := 0.0 if i == 0 else 0.48
+		crystal.position = Vector3(cos(ang) * rad,
+			0.55 + tall * 0.32, sin(ang) * rad)
+		crystal.rotation_degrees = Vector3(
+			0.0 if i == 0 else 16.0, rad_to_deg(ang),
+			0.0 if i == 0 else -12.0)
+		crystal.material_override = cmat if i % 2 == 0 else deep_mat
 		crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		crystal.name = "mithril_crystal"
+		crystal.name = "mithril_crystal_%d" % i
 		node.add_child(crystal)
 
 func _apply_tier_scale(node: Node3D, tier: int) -> void:
@@ -2514,8 +2591,9 @@ func _apply_tier_scale(node: Node3D, tier: int) -> void:
 		var w := 1.25 if tier == 2 else 1.5 if tier >= 3 else 1.0
 		node.scale = Vector3(w, 1.0, w)
 	else:
-		# Tier rocks stay rock-sized: mithril was house-sized at 2.2x.
-		node.scale = Vector3.ONE * (1.2 if tier == 2 else 1.4 if tier >= 3 else node.scale.x)
+		# Tier rocks stay rock-sized: mithril house at 2.2x, still
+		# too large at 1.4x (Micheal); tier is richness, not size.
+		node.scale = Vector3.ONE * (1.05 if tier == 2 else 1.12 if tier >= 3 else node.scale.x)
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
@@ -2909,15 +2987,15 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			var xp_frac := clampf(float(_xp) / maxf(1.0, float(PLAYER_XP_PER_LEVEL * _level)), 0.0, 1.0)
 			# Any XP at all shows: 1 XP at level 4 is 1.3px
 			# authored, invisible at 0.7 frame scale. Segments
-			# flank the badge (281..311) and grow outward;
-			# full track each side is 153px.
-			var seg_w := maxf(153.0 * xp_frac, 6.0) if _xp > 0 else 0.0
+			# flank the badge (267..325) and grow outward;
+			# full track each side is 139px.
+			var seg_w := maxf(139.0 * xp_frac, 6.0) if _xp > 0 else 0.0
 			xp_fill_node.size = Vector2(seg_w, 8)
-			xp_fill_node.position = Vector2(281.0 - seg_w, 109)
+			xp_fill_node.position = Vector2(267.0 - seg_w, 109)
 			var xp_fill_r: ColorRect = get_meta("xp_center_fill_r", null)
 			if xp_fill_r:
 				xp_fill_r.size = Vector2(seg_w, 8)
-				xp_fill_r.position = Vector2(311.0, 109)
+				xp_fill_r.position = Vector2(325.0, 109)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "%d" % _level
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
@@ -3163,6 +3241,7 @@ func _process(delta: float) -> void:
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 		_tick_monk_landing(delta)
 		_tick_new_classes(delta)
+		_tick_artemis_rabbit_bonus()
 		_auto_farm()
 		if _touch.attack_held:
 			_try_attack()
@@ -3652,6 +3731,7 @@ func _start_run(class_id: String) -> void:
 		_loading_timer_label.visible = true
 		_loading_timer_label.text = "5"
 	_class_id = class_id
+	_artemis_rabbit_stacks = 0
 	_scoreboard.clear()
 	_meta.last_class = class_id
 	_player.set_class(class_id)
@@ -4466,10 +4546,46 @@ const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
 	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
 	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
+## Live rabbits inside the 5m bond radius, capped at 3.
+## Horizontal distance: a rabbit on the slope beside her counts
+## the same as one on flat ground at the same map distance.
+func _artemis_rabbit_stack_count(at: Vector3) -> int:
+	var stacks := 0
+	for creature in _creatures:
+		if not is_instance_valid(creature) \
+				or creature.kind != "rabbit" or not creature.alive:
+			continue
+		var flat := Vector2(creature.global_position.x - at.x,
+			creature.global_position.z - at.z)
+		if flat.length() <= ARTEMIS_RABBIT_RADIUS:
+			stacks += 1
+			if stacks >= ARTEMIS_RABBIT_MAX_STACKS:
+				break
+	return stacks
+
+static func _artemis_rabbit_mult(stacks: int) -> float:
+	return 1.0 + ARTEMIS_RABBIT_BONUS \
+		* float(clampi(stacks, 0, ARTEMIS_RABBIT_MAX_STACKS))
+
+## Refresh the player's stacks from the live rabbit positions.
+## Recompute only on a stack change, so movement and attack
+## cadence track rabbits arriving, leaving, or dying without
+## paying a full stat recompute every frame.
+func _tick_artemis_rabbit_bonus() -> void:
+	var stacks := _artemis_rabbit_stack_count(_player.global_position) \
+		if _class_id == "archer" and _started \
+		and _player_health.health > 0.0 else 0
+	if stacks != _artemis_rabbit_stacks:
+		_artemis_rabbit_stacks = stacks
+		_recompute_stats(false)
+
 func _apply_mobility() -> void:
 	if _player_attacker:
 		_player_attacker.cooldown_override = MONK_SWING_CD \
 			if _class_id == "monk" else 0.0
+		_player_attacker.base_cooldown_mult = \
+			1.0 / _artemis_rabbit_mult(_artemis_rabbit_stacks) \
+			if _class_id == "archer" else 1.0
 	var class_dash := _level >= CLASS_DASH_LEVEL
 	var class_jump := _level >= CLASS_JUMP_LEVEL
 	# Jump traits: plain until level 5.
@@ -4505,6 +4621,10 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 	if rival.attacker:
 		rival.attacker.cooldown_override = MONK_SWING_CD \
 			if archetype == "monk" else 0.0
+		rival.attacker.base_cooldown_mult = \
+			1.0 / _artemis_rabbit_mult(
+				_artemis_rabbit_stack_count(rival.global_position)) \
+			if archetype == "archer" else 1.0
 	rival.abilities.can_dash = true
 	rival.abilities.can_jump = archetype != "archer" and (level < CLASS_JUMP_LEVEL or archetype not in ["mage", "bomber"])
 	rival.abilities.can_climb = level >= CLASS_JUMP_LEVEL \
@@ -4550,6 +4670,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) # terrain all levels; wall climb stays level 5
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else ARTEMIS_SPEED_MULT if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
+		* (_artemis_rabbit_mult(_artemis_rabbit_stacks) \
+			if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _meal_haste + _elixir_haste) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
@@ -4849,10 +4971,15 @@ func _tick_new_classes(delta: float) -> void:
 ## Auto-farm: walk up and the Attacker swings at the node. Kind
 ## multipliers make axe chop and pickaxe mine bite harder.
 ## Player swing clock: Wukong 0.15 in hand, stretched by an
-## enemy Wukong melee slow on the player (attack speed -30%).
+## enemy Wukong melee slow on the player (attack speed -30%),
+## shortened by Artemis rabbit stacks (+10% attack speed each,
+## cap 3). This gate, not just the Attacker wait, is what the
+## held-attack cadence actually feels.
 func _swing_cooldown(weapon: Resource) -> float:
 	var base: float = MONK_SWING_CD if _class_id == "monk" \
 		else float(weapon.cooldown)
+	if _class_id == "archer":
+		base /= _artemis_rabbit_mult(_artemis_rabbit_stacks)
 	if float(_player.get_meta("monk_melee_slow_left", 0.0)) > 0.0:
 		base /= MONK_MELEE_SLOW_MULT
 	return base
@@ -5477,7 +5604,10 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 				elif widowmaker:
 					_player_attacker.damage_scale = base_scale * 2.0
 				if atlas:
-					_player_attacker.next_hit_flags = {"bleed_stacks": 5}
+					# Max bleed, one slow stack (Micheal): the
+					# retaliation does not instant-cap the slow.
+					_player_attacker.next_hit_flags = {
+						"bleed_stacks": 5, "slow_stacks": 1}
 				elif monk:
 					_player_attacker.next_hit_flags = {"retaliation": true}
 					_player_attacker._wait = 0.0
@@ -5559,6 +5689,20 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
+	if hit.get("from") == _player and body != _player and not bool(hit.get("chain", false)):
+		if _effect("stormglass_lens") > 0.0:
+			body.set_meta("slow_left", 1.5)
+		if bool(hit.get("crit", false)):
+			if _effect("crit_cascade") > 0.0:
+				_player._dash_cooldown = 0.0
+			if _effect("deadeye_lens") > 0.0:
+				body.set_meta("slow_left", 2.0)
+		if _effect("tempest_heart") > 0.0:
+			var hits := int(get_meta("tempest_hits", 0)) + 1
+			set_meta("tempest_hits", hits)
+			if hits % 5 == 0:
+				body.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
+				_burst(body.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 32, 8.0)
 	if body.has_method("refresh_label"):
 		body.refresh_label()
 		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
@@ -5713,6 +5857,8 @@ func _on_rival_died(rival: Node3D) -> void:
 		_heal_player(5.0)
 		_spawn_summon(rival.global_position)
 	if rival.health_node.last_attacker == _player:
+		_on_relic_kill()
+	if rival.health_node.last_attacker == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
 			_spawn_gem_drop(rival.global_position)
 		_healer_kill_grace(rival.global_position)
@@ -5730,6 +5876,12 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		_spawn_roost_bats(rival.global_position)
+
+func _on_relic_kill() -> void:
+	if _effect("crimson_aegis") > 0.0:
+		_player_health.add_shield(6.0 * float(_relic_behavior()["stat_mult"]))
+	if _effect("bloodrush") > 0.0:
+		_heal_player(2.0 * float(_relic_behavior()["heal_cap_mult"]))
 
 ## Endless heart gifts: rare drops, Endless only, saved to
 ## mail rivals for hearts at the farm mailbox.
@@ -5751,6 +5903,8 @@ func _on_creature_died(creature: Node3D) -> void:
 	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
 		_heal_player(5.0)
 		_spawn_summon(creature.global_position)
+	if creature.health_node.last_attacker == _player:
+		_on_relic_kill()
 	var impact := ImpactFeedback.new()
 	add_child(impact)
 	impact.trigger("kill")
@@ -6354,7 +6508,12 @@ func _tick_rivals(delta: float) -> void:
 		# Bomber slow distance + big bomb/death boom awareness.
 		var arch: String = _rival_archetype(_rivals.find(rival))
 		if arch == "archer":
-			rival.speed_scale = ARTEMIS_SPEED_MULT
+			var rabbit_mult := _artemis_rabbit_mult(
+				_artemis_rabbit_stack_count(rival.global_position))
+			rival.speed_scale = ARTEMIS_SPEED_MULT * rabbit_mult \
+				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
+			if rival.attacker:
+				rival.attacker.base_cooldown_mult = 1.0 / rabbit_mult
 			rival.brain.kite_scale = 1.6
 		elif arch == "climber":
 			rival.speed_scale = 1.26
@@ -6700,6 +6859,8 @@ func _tick_orbitals(delta: float) -> void:
 		# _shield_slam), even landing uphill with a small drop.
 		if _class_id == "shield" and _leap_was_active:
 			_shield_slam()
+		elif _class_id == "shield":
+			_atlas_landing_thud(drop)
 		if _class_id == "climber" and drop > 1.2:
 			_zephyr_landing_slam(drop)
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
@@ -6836,6 +6997,50 @@ func _tick_orbitals(delta: float) -> void:
 					foe.global_position = foe.global_position.move_toward(_player.global_position, 6.0)
 			_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.7, 0.5, 1.0), 10.0)
 			_burst(_player.global_position + Vector3(0, 1.5, 0), Color(0.7, 0.5, 1.0), 56, 7.0)
+	for spec in [["cyclone_sigil", 10.0], ["auto_mortar", 11.0], ["auto_mend", 9.0], ["auto_snare", 10.0], ["auto_lance", 6.0]]:
+		var rid: String = spec[0]
+		if _effect(rid) <= 0.0:
+			continue
+		_auto_timers[rid] = float(_auto_timers.get(rid, float(spec[1]))) - delta * proc_rate
+		if float(_auto_timers[rid]) > 0.0:
+			continue
+		_auto_timers[rid] = float(spec[1])
+		var radius := float(_relic_behavior()["radius_mult"])
+		match rid:
+			"cyclone_sigil":
+				for foe in _foe_candidates(_player):
+					var to_foe: Vector3 = foe.global_position - _player.global_position
+					if to_foe.length() < 9.0 * radius:
+						foe.health_node.take_hit({"damage": 12.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true, "knockback": 6.0, "direction": to_foe.normalized()})
+				_ring(_player.global_position + Vector3(0, 0.5, 0), Color(0.65, 0.85, 1.0), 9.0 * radius)
+			"auto_mortar":
+				var toughest: Node3D = null
+				for foe in _foe_candidates(_player):
+					if foe.global_position.distance_to(_player.global_position) < 22.0 and (toughest == null or foe.health > toughest.health):
+						toughest = foe
+				if toughest != null:
+					for foe in _foe_candidates(_player):
+						if foe.global_position.distance_to(toughest.global_position) < 4.5 * radius:
+							foe.health_node.take_hit({"damage": 26.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true, "blast": true})
+					_burst(toughest.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.6, 0.25), 48, 9.0)
+			"auto_mend":
+				if _player_health.health < _max_health:
+					_heal_player(_max_health * 0.04 * float(_relic_behavior()["heal_cap_mult"]))
+				else:
+					_player_health.add_shield(8.0)
+			"auto_snare":
+				for foe in _foe_candidates(_player):
+					if foe.global_position.distance_to(_player.global_position) < 12.0 * radius:
+						foe.set_meta("slow_left", 2.5)
+				_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.55, 0.9, 0.6), 8.0 * radius)
+			"auto_lance":
+				var nearest: Node3D = null
+				for foe in _foe_candidates(_player):
+					if foe.global_position.distance_to(_player.global_position) < 18.0 and (nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position)):
+						nearest = foe
+				if nearest != null:
+					nearest.health_node.take_hit({"damage": 20.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
+					_burst(nearest.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.9, 0.55), 28, 8.0)
 	if _effect("storm_crown") > 0.0:
 		_storm_timer -= delta * (2.0 if _effect("proc_doubler") > 0.0 else 1.0) * float(_relic_behavior()["proc_mult"])
 		if _storm_timer <= 0.0:
@@ -7553,12 +7758,15 @@ func _refresh_player_weapon() -> void:
 		_player_weapon_node = null
 	var held: Resource = _player_attacker.weapon if _farming and _player_attacker.weapon != null else _best_weapon()
 	var title := str(held.title).to_lower().replace(" ", "_")
-	var joint: Node3D = _player.get_node_or_null("Visual/Rig/ArmR") \
-		if _player.has_node("Visual") else null
+	# Creator vessel body nests Visual/Character/Rig/ArmR
+	# (rival lookup already knew); old Visual/Rig/ArmR missed
+	# it and held weapons never attached.
+	var joint: Node3D = _player.get_node_or_null(
+		"Visual/Character/Rig/ArmR")
 	if joint == null:
-		for child in _player.get_children():
-			if child is Node3D and child.has_node("Rig/ArmR"):
-				joint = child.get_node("Rig/ArmR")
+		joint = _player.get_node_or_null("Visual/Rig/ArmR")
+	if joint == null:
+		joint = _player.find_child("ArmR", true, false) as Node3D
 	if joint != null and title != "fists":
 		WeaponVisual.set_quality(_texture_quality)
 		_player_weapon_node = WeaponVisual.attach(joint, title)
@@ -7645,6 +7853,10 @@ func _tick_creatures(_delta: float) -> void:
 	# Hyperion): 20% a hit, 0.5s each, stacking.
 	_player.slow_mult *= Projectile.tick_chakram_slow(
 		_player, _delta)
+	# Rival Atlas sword slow on the player: status_effects
+	# publishes slow_mult meta (15% a stack, cap 3); fold it
+	# into the movement var or it never touches the player.
+	_player.slow_mult *= float(_player.get_meta("slow_mult", 1.0))
 	if _player_attacker:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
 			if p_melee > 0.0 else 1.0
@@ -7661,8 +7873,9 @@ func _tick_creatures(_delta: float) -> void:
 			if bool(body.get_meta("slow_decay", false)):
 				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
 			body.velocity *= 1.0 - slow_amt
-		# Atlas sword slow: status_effects sets slow_mult 0.85,
-		# consumed here or the 15% slow never touches movement.
+		# Atlas sword slow stacks: status_effects publishes
+		# slow_mult 0.85^stacks (cap 3), consumed here or the
+		# slow never touches movement.
 		var sm := float(body.get_meta("slow_mult", 1.0))
 		if sm < 1.0:
 			body.velocity.x *= sm
@@ -7716,7 +7929,7 @@ func _tick_creatures(_delta: float) -> void:
 			creature.brain._cached_foe = null
 	# Rabbits never run from Artemis (Micheal): attracted to
 	# her like bats at night. Nearest Artemis (player or rival)
-	# inside sight 25m turns flee off and pulls the rabbit in
+	# inside 25m turns flee off and pulls the rabbit in
 	# at bat speed, stopping at her feet. No Artemis in sight,
 	# normal flee brain resumes.
 	for creature in _creatures:
@@ -7725,7 +7938,7 @@ func _tick_creatures(_delta: float) -> void:
 		if bool(creature.get_meta("charmed", false)):
 			continue
 		var artemis: Node3D = null
-		var artemis_d := 25.0
+		var artemis_d := RABBIT_ATTRACT_RADIUS
 		if _class_id == "archer" and _started and _player_health.health > 0.0:
 			var pd: float = creature.global_position.distance_to(_player.global_position)
 			if pd <= artemis_d:

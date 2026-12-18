@@ -38,7 +38,7 @@ func _init() -> void:
 	tick_orbs(main, 3.0)
 	check("orbs collected xp12", main._xp == 12 and main._xp_orbs.is_empty(), [main._xp, main._xp_orbs.size()])
 	main._update_phase(false, 0.0)
-	var expect_w := 153.0 * 12.0 / 260.0
+	var expect_w := 139.0 * 12.0 / 260.0
 	check("bar segment moves 12/260", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
 	# Cap case (the stall): 64 orbs scattered far away, then XP
 	# earned at his feet must still collect, not merge into a
@@ -64,12 +64,12 @@ func _init() -> void:
 	check("level5 class jump unlocked", main._touch.jump_class_unlocked)
 	var label: Label = main.get_meta("xp_level_label", null)
 	check("badge shows 5", label != null and label.text == "5", label.text if label else null)
-	# Display root: center-out fill hid behind the 30px badge.
+	# Display root: center-out fill hid behind the badge.
 	main._level = 4
 	main._xp = 1
 	main._update_phase(false, 0.0)
 	var fill_r: ColorRect = main.get_meta("xp_center_fill_r", null)
-	check("1xp segments visible flanking badge", fill != null and fill_r != null and fill.size.x >= 6.0 and fill_r.size.x >= 6.0 and fill.position.x + fill.size.x <= 281.0 and fill_r.position.x >= 311.0, [fill.size if fill else null, fill_r.size if fill_r else null])
+	check("1xp segments visible flanking badge", fill != null and fill_r != null and fill.size.x >= 6.0 and fill_r.size.x >= 6.0 and fill.position.x + fill.size.x <= 267.0 and fill_r.position.x >= 325.0, [fill.size if fill else null, fill_r.size if fill_r else null])
 	# Standing sucking up at his feet (Micheal exact): orbs
 	# magnet in, XP lands, popup numbers it. Magnet distance
 	# untouched at 4.5 per his word.

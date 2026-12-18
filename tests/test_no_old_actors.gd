@@ -25,9 +25,9 @@ func _init() -> void:
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
 	check("no raider actors spawn", not main_src.contains('"raider_'))
 	check("mithril tier scale rock-sized",
-		main_src.contains("1.4 if tier >= 3") and not main_src.contains("2.2 if tier >= 3"))
-	check("act1 gold cut", Loops.gold_chance(0) == 0.004
-		and Loops.gold_chance(1) == 0.02 and Loops.gold_chance(3) == 0.08)
+		main_src.contains("1.12 if tier >= 3") and not main_src.contains("2.2 if tier >= 3"))
+	check("act1 gold cut", Loops.gold_chance(0) == 0.002
+		and Loops.gold_chance(1) == 0.01 and Loops.gold_chance(3) == 0.04)
 	# Live: Normal match rivals are exactly the three, creator bodies.
 	var main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)

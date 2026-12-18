@@ -117,7 +117,12 @@ phantom, monk, starfall.
   blast_taken_frac; in live combat Atlas has no blast resistance
   beyond flat armor. Bulwark bubble is skill-gated, not inherent,
   and skills cannot be bought yet (see shared).
-- Weapons (melee slash, back x2):
+- Weapons (melee slash, back x2): weapon damage slow stacks,
+  15% movement slow per sword-line hit, multiplicative,
+  capped at 3 stacks (0.85^3). Retaliation: max bleed, one
+  slow stack. Plain landing thud: tiny damage scaled between
+  weapon damage and drop height (10% weapon per meter, capped
+  at bat roost height 5m), one slow stack, radius 3m.
   - Wooden Sword: 3 wood + 3 grasses (herb). 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
   - Sword: 4 iron_ore + 2 wood. 14 dmg, 0.40s, 2.5m, 100 deg, kb 3.
   - Greatsword: 3 mithril + 3 iron_ore + 2 hide + 1 ironwood.
@@ -138,8 +143,8 @@ phantom, monk, starfall.
 ## Artemis (archer, female hunt)
 
 - Unlock: free starter.
-- Stats: 80 HP, speed x1.155 (6.93, 5% faster than old x1.10), crit 25% x2.5, projectile speed
-  x1.5. Beasts never aggro her. Rabbits never run from her; attracted to her like bats at night. Starts with stone dagger in hand, no fists; hunting bow is her first craft.
+- Stats: 80 HP, base speed x1.155, base attack cadence unmodified, crit 25% x2.5, projectile speed
+  x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 5m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
   default). Swift Boots/Nimble excluded.

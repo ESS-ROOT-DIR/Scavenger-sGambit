@@ -121,9 +121,10 @@ func _init() -> void:
 		and str(rival_body.get_meta("actor_data")["name"]) == "Nyx"
 		and str(rival_body.get_meta("actor_data")["skin"]["tone"])
 			== str(nyx_a["skin"]["tone"]), rival_body)
-	check("rival carries hp bar and no nametag text",
+	check("rival carries hp bar, level badge, no nametag text",
 		rival._hp_bg != null and rival._hp_fg != null
-		and label_texts(rival).is_empty(), label_texts(rival))
+		and rival._level_badge != null
+		and label_texts(rival) == ["1"], label_texts(rival))
 	rival.queue_free()
 	# Source truth: card and scoreboard name the person only,
 	# match toast names nobody.
