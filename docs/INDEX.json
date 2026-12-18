@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 936,
+ "file_count": 940,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 33700,
-   "bytes": 901879
+   "lines": 33778,
+   "bytes": 903902
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 33700,
-   "bytes": 901879
+   "lines": 33778,
+   "bytes": 903902
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 33700,
-   "bytes": 901879
+   "lines": 33778,
+   "bytes": 903902
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -220,6 +220,18 @@
     "Store Charter"
    ],
    "doc": "Scavenger's Gambit is a game first. We want to earn a living from it without taking advantage of anyone. These are the rules the store is built under, and the test suite enforces them."
+  },
+  {
+   "path": "docs/shots/media-generation-create-a-square-game-ability-icon-in-exa-1797599715.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 400
+  },
+  {
+   "path": "docs/shots/media-generation-create-a-square-game-ability-icon-in-exa-1797599716.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 400
   },
   {
    "path": "game/act_biomes.gd",
@@ -7208,8 +7220,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6559,
-   "bytes": 278980,
+   "lines": 6572,
+   "bytes": 279683,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7994,303 +8006,303 @@
     },
     {
      "name": "_player_aim",
-     "line": 4547,
+     "line": 4557,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4587,
+     "line": 4597,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4593,
+     "line": 4603,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 4596,
+     "line": 4606,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 4604,
+     "line": 4614,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 4615,
+     "line": 4625,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4641,
+     "line": 4654,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4676,
+     "line": 4689,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4713,
+     "line": 4726,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_score_act_key",
-     "line": 4716,
+     "line": 4729,
      "args": ""
     },
     {
      "name": "_score_row",
-     "line": 4721,
+     "line": 4734,
      "args": ""
     },
     {
      "name": "_score_rival_row",
-     "line": 4728,
+     "line": 4741,
      "args": "rival: Node3D"
     },
     {
      "name": "_score_damage",
-     "line": 4738,
+     "line": 4751,
      "args": "amount: float, hit: Dictionary, body: Node3D",
      "doc": "One recording point for damage scoreboard rows. Called from rival/creature damaged and player damaged, bleed ticks included via StatusEffects damaged emit."
     },
     {
      "name": "_heal_player",
-     "line": 4754,
+     "line": 4767,
      "args": "amount: float",
      "doc": "Actual HP restored only: overheal past the bar never counts."
     },
     {
      "name": "_on_body_damaged",
-     "line": 4765,
+     "line": 4778,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 4882,
+     "line": 4895,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 4891,
+     "line": 4904,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 4908,
+     "line": 4921,
      "args": "choice: String"
     },
     {
      "name": "_spawn_vengeful_spirit",
-     "line": 4923,
+     "line": 4936,
      "args": "at: Vector3",
      "doc": "Vengeful spirit (Micheal): relic removed permanently, now universal. Every player kill spawns a spirit that hunts the player. Night bat body and exact bat hitbox, ghost tint. Killing it drops XP only. Bounded like summons for lag."
     },
     {
      "name": "_spawn_summon",
-     "line": 4979,
+     "line": 4992,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 4999,
+     "line": 5012,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 5052,
+     "line": 5065,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 5103,
+     "line": 5116,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 5127,
+     "line": 5140,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 5149,
+     "line": 5162,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 5157,
+     "line": 5170,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 5245,
+     "line": 5258,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 5267,
+     "line": 5280,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 5282,
+     "line": 5295,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 5312,
+     "line": 5325,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 5327,
+     "line": 5340,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the seven rivals draw seeded portal drives, 3 eager, 2 normal, 2 reluctant. Eager rivals start at 30 s and pull hard inside 15 s; reluctant rivals barely care and mostly keep farming or fighting. Same seed and act replay the same draw."
     },
     {
      "name": "_tick_rivals",
-     "line": 5346,
+     "line": 5359,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5447,
+     "line": 5460,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5511,
+     "line": 5524,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5544,
+     "line": 5557,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5561,
+     "line": 5574,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5797,
+     "line": 5810,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5817,
+     "line": 5830,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5841,
+     "line": 5854,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 5872,
+     "line": 5885,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 5893,
+     "line": 5906,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 5912,
+     "line": 5925,
      "args": ""
     },
     {
      "name": "_add_scoreboard",
-     "line": 5934,
+     "line": 5947,
      "args": "",
      "doc": "Scoreboard panel section: per act separated, rival damage to player, player damage, total healing, rival kills, and each rival's dealt/taken/kills inside that act."
     },
     {
      "name": "_end_run",
-     "line": 5991,
+     "line": 6004,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 6117,
+     "line": 6130,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 6177,
+     "line": 6190,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 6205,
+     "line": 6218,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 6232,
+     "line": 6245,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 6256,
+     "line": 6269,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 6271,
+     "line": 6284,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 6275,
+     "line": 6288,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 6284,
+     "line": 6297,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 6293,
+     "line": 6306,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 6318,
+     "line": 6331,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 6339,
+     "line": 6352,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 6354,
+     "line": 6367,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 6390,
+     "line": 6403,
      "args": "_delta: float"
     }
    ],
@@ -11948,55 +11960,55 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 292,
-   "bytes": 12656,
+   "lines": 294,
+   "bytes": 12863,
    "functions": [
     {
      "name": "_ready",
-     "line": 113,
+     "line": 115,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 119,
+     "line": 121,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 123,
+     "line": 125,
      "args": ""
     },
     {
      "name": "_draw",
-     "line": 162,
+     "line": 164,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 200,
+     "line": 202,
      "args": "event: InputEvent"
     },
     {
      "name": "press_at",
-     "line": 212,
+     "line": 214,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 250,
+     "line": 252,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "release_all",
-     "line": 273,
+     "line": 275,
      "args": "",
      "doc": "Device switch / panel close: drop every held role so no movement or action sticks. Call site packet for main: on aim device change away from touch, _touch.release_all()."
     },
     {
      "name": "lift",
-     "line": 282,
+     "line": 284,
      "args": "index: int"
     }
    ],
@@ -12034,6 +12046,7 @@
     "res://assets/icons/attack_archer.png",
     "res://assets/icons/attack_button.png",
     "res://assets/icons/attack_healer.png",
+    "res://assets/icons/attack_mage.png",
     "res://assets/icons/bag_duffle.png",
     "res://assets/icons/big_bomb.png",
     "res://assets/icons/craft_button.png",
@@ -20404,6 +20417,29 @@
     "res://game/farm.tscn"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/laser_beam_shot.gd",
+   "kind": "gd",
+   "lines": 34,
+   "bytes": 1299,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Merlin laser full length to rival, laser attack icon. xvfb-run godot --resolution 1280x720 -s tests/laser_beam_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://data/weapons/wooden_staff.tres",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Merlin laser full length to rival, laser attack icon. xvfb-run godot --resolution 1280x720 -s tests/laser_beam_shot.gd"
   },
   {
    "path": "tests/lilith_stealth_shot.gd",
@@ -28955,6 +28991,48 @@
    ],
    "extends": "SceneTree",
    "doc": "Landmark lore display truth: shown line belongs to the row the player stands at, not nearest-by-index. Run: godot --headless --fixed-fps 60 -s tests/test_landmark_lore_truth.gd"
+  },
+  {
+   "path": "tests/test_laser_beam.gd",
+   "kind": "gd",
+   "lines": 97,
+   "bytes": 4287,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "finish_transition",
+     "line": 11,
+     "args": "main: Node"
+    },
+    {
+     "name": "live_beam",
+     "line": 15,
+     "args": "main: Node"
+    },
+    {
+     "name": "run_class",
+     "line": 20,
+     "args": "class_id: String, color_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 88,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://data/weapons/%s.tres",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Laser not lasering (Micheal video): beam cylinder scale was set before look_at, which rebuilds the basis and ate the length, leaving a 1m stub; targeting used facing cone and missed on-screen side foes. Merlin ice laser, Vesta green. Run: godot --headless -s tests/test_laser_beam.gd"
   },
   {
    "path": "tests/test_level_cap10.gd",

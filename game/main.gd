@@ -4475,14 +4475,16 @@ func _try_attack() -> void:
 		_attack_cooldown = 0.1
 		var dps := float(weapon.damage) * float(get_meta("auto_damage_mult", 1.0)) / maxf(float(weapon.cooldown), 0.01)
 		var tick := dps * 0.1 * (0.5 if _class_id == "mage" else 1.0)
-		var fwd := Vector3(-sin(_player.facing_yaw), 0, -cos(_player.facing_yaw))
-		var best_foe: Node3D = null
-		var best_dot := 0.7
-		for foe in _foe_candidates(_player):
-			var to_foe: Vector3 = foe.global_position - _player.global_position
-			if to_foe.length() < 14.0 and fwd.dot(to_foe.normalized()) > best_dot:
-				best_dot = fwd.dot(to_foe.normalized())
-				best_foe = foe
+		# Laser snap reads camera forward like projectiles, sticky
+		# while held; facing_yaw cone missed side targets entirely
+		# (video: foe on screen, no laser). Reach is weapon reach.
+		var fwd := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		var best_foe: Node3D = AimSnap.select(_aim.device,
+			_player.global_position, fwd, float(weapon.reach),
+			_foe_candidates(_player), _rivals, false, _aim_snap_target)
+		_aim_snap_target = best_foe
+		if best_foe != null:
+			_snap_facing(best_foe.global_position)
 		for creature in _creatures:
 			if is_instance_valid(creature) and creature.kind == "beast":
 				var to_rat: Vector3 = creature.global_position - _player.global_position
@@ -4490,10 +4492,18 @@ func _try_attack() -> void:
 					creature.set_meta("charmed", true)
 					creature.set_meta("charm_until", Time.get_ticks_msec() / 1000.0 + 0.3)
 					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
+		var beam_color := Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55)
+		var beam_from := _player.global_position + Vector3(0, 1.2, 0)
 		if best_foe != null:
-			best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1)) if _class_id == "mage" else null
+			if _class_id == "mage":
+				best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1))
 			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
-			_beam_cylinder(_player.global_position + Vector3(0, 1.2, 0), best_foe.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55))
+			_beam_cylinder(beam_from, best_foe.global_position + Vector3(0, 1.0, 0), beam_color)
+		else:
+			# Attack held always lasers, target or not: visible beam
+			# down camera forward, no damage, never farms anything.
+			_beam_cylinder(beam_from, beam_from + fwd * float(weapon.reach), beam_color)
+		_player.press_attack()
 		return
 	_attack_cooldown = float(weapon.cooldown)
 	_player_attacker.weapon = weapon
@@ -4630,12 +4640,15 @@ func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 		_beam_pool.append(entry)
 	var beam: MeshInstance3D = entry["node"]
 	var mat: StandardMaterial3D = beam.material_override
-	mat.albedo_color = color; mat.emission_enabled = true; mat.emission = color
+	mat.albedo_color = color; mat.emission_enabled = true; mat.emission = color; mat.emission_energy_multiplier = 2.5; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam.visible = true
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.global_position = (from + to) * 0.5
-	beam.scale = Vector3(1, maxf(from.distance_to(to), 0.01), 1)
+	# Scale AFTER look_at: look_at rebuilds the basis and ate the
+	# length scale, leaving a 1m stub (laser not lasering video).
 	beam.look_at(to, Vector3.UP)
 	beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	beam.scale = Vector3(1, maxf(from.distance_to(to), 0.01), 1)
 	entry["left"] = 0.12
 
 func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
