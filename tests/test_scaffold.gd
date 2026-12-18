@@ -61,6 +61,7 @@ func _init() -> void:
 	_test_scoreboard_toolkit()
 	_test_hud_toolkit()
 	_test_crafting_hotbar_toolkit()
+	_test_no_dev_tools()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
 	await _test_brain()
@@ -878,9 +879,7 @@ func _test_brain() -> void:
 	main._toggle_craft_panel()
 	await process_frame
 	check("unpause faces look direction", absf(main._player.facing_yaw - main._cam_yaw) < 0.001, main._player.facing_yaw)
-	main._toggle_dev_mode()
-	check("dev god mode on, bag untouched", main._dev_mode)
-	main._toggle_dev_mode()
+	check("no dev god mode in shipped main", not main.has_method("_toggle_dev_mode") and main.get("_dev_mode") == null)
 	check("player foe candidates exist", main._foe_candidates(main._player).size() > 0)
 	check("meta sinks exist", main._meta.UNLOCKS.has("armory")
 		and main._meta.UNLOCKS.has("companion") and main._meta.UNLOCKS.has("shrine_mastery"))
@@ -1048,6 +1047,11 @@ func _test_brain() -> void:
 	# aggro turned down, fat scrollbar, cooked meat healing,
 	# touch slots healing-only, pause settings, shards clean,
 	# buttons stay while only the hotbar hides in menus.
+	for tool_id in ["axe", "pickaxe"]:
+		var tool_res = load("res://data/weapons/%s.tres" % tool_id)
+		if tool_res not in main._abilities.weapons:
+			main._abilities.weapons.append(tool_res)
+	main._refresh_hotbar()
 	check("weapon slot1 axe2 pickaxe3", main._hotbar._slots[0] != "" and main._hotbar._slots[1] == "axe" and main._hotbar._slots[2] == "pickaxe", main._hotbar._slots)
 	for w in main._abilities.weapons:
 		if str(w.title).to_lower() == main._hotbar.slot_item(0).replace("_", " "):
@@ -1208,14 +1212,7 @@ func _test_brain() -> void:
 	main._shield_slam()
 	check("shield slam damages close foes", slam_foe.health < slam_hp,
 		[slam_hp, slam_foe.health])
-	main._dev_mode = true
-	main._dev_full = false
-	main._toggle_dev_mode()
-	check("ascended primes autos staggered near-ready",
-		main._dev_full and float(main._auto_timers["nova"]) <= 1.5
-		and float(main._auto_timers["volley"]) <= 2.5
-		and float(main._auto_timers["bigshot"]) <= 3.5,
-		main._auto_timers)
+	check("no dev ascended grant in shipped main", main.get("_dev_full") == null and not main.has_method("_toggle_dev_mode"))
 	# Farm promises pinned: meal affix, elixir damage, and loadout
 	# use are real numbers, never label-only. Food and battle
 	# elixir share the 25 min clock: acts keep them, death clears.
@@ -2102,3 +2099,15 @@ func _test_nemesis_toolkit() -> void:
 		and str(reward["reward_week"]) == "season_10"
 		and bool(inst.claim_premium("main_ability_upgrade")["ok"])
 		and not bool(inst.claim_premium("main_ability_upgrade")["ok"]))
+
+func _test_no_dev_tools() -> void:
+	# Serious business: no dev tools in shipped code. Full scan
+	# in tests/test_no_dev_tools.gd; restore by addon only.
+	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
+	var matches_text := FileAccess.get_file_as_string("res://game/matches.gd")
+	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
+	check("no dev god ascended shipped", "_dev_mode" not in main_text and "_toggle_dev_mode" not in main_text and "Dev:" not in matches_text)
+	check("no farm test creative shipped", "_test_mode" not in farm_text and "Test Mode" not in farm_text and "Creative" not in farm_text)
+	var ad_text := FileAccess.get_file_as_string("res://game/ad_rewards.gd")
+	check("no dev ad claim shipped", "dev impression rejected" in ad_text and "dev: bool" not in ad_text)
+	check("dev tools restore docs only", FileAccess.file_exists("res://addons/dev_tools/README.md") and not FileAccess.file_exists("res://addons/dev_tools/dev_tools.gd"))

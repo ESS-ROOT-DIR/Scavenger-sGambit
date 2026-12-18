@@ -2367,7 +2367,7 @@ static func build_studio(tier_name := "high") -> Node3D:
 	return studio
 
 
-# ---- Instance: preview + panel, player or dev mode ----
+# ---- Instance: preview + panel, player mode ----
 
 static func install(parent: Node,
 		config: Dictionary = {}) -> CharacterCreator:
@@ -2594,11 +2594,4 @@ func _build_panel() -> void:
 		{"variant": "primary",
 			"on_pressed": func() -> void: confirm()}))
 	col.add_child(actions)
-	if mode == "dev":
-		var est := estimate(data, quality)
-		col.add_child(kit.label(
-			"dev: %s tris, %d nodes, %d mats, shadow %d" % [
-				est["triangles"], est["nodes"],
-				est["materials"], est["shadow_size"]],
-			{"muted": true}))
 	_panel = panel

@@ -1207,12 +1207,6 @@ func _build_ui() -> void:
 		set(spec[1], btn)
 	# No Gem Store stuff on the farm (Micheal): cash offers
 	# live in the hub Gem Store only. Rewards ads stay here.
-	var test_b := Button.new()
-	test_b.text = "Test Mode"
-	test_b.custom_minimum_size = Vector2(324, 24)
-	test_b.add_theme_font_size_override("font_size", 14)
-	test_b.pressed.connect(_toggle_test_mode)
-	ad_box.add_child(test_b)
 	var b := Button.new()
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)
@@ -1393,27 +1387,20 @@ func _toggle_rewards() -> void:
 		rewards_b.text = "🎁 Rewards  ▴" if rewards_open else "🎁 Rewards  ▾"
 
 ## Ad hook tap. Release: starts the rewarded ad, callback claims.
-## Dev/test mode: claims through the same gate with a dev
-## impression, so the path is exercised exactly as shipped.
+## No dev/test claim path exists in shipped code.
 func _on_ad_hook(placement_id: String) -> void:
 	# Remove Ads owned: claim straight away, no ad plays, same
-	# daily limits, extras included. Otherwise dev stage clicks
-	# reward through the gate; release builds wait for the SDK.
+	# daily limits, extras included. Otherwise wait for the SDK.
 	var impression := ""
-	var dev_claim := false
 	if meta.remove_ads:
 		impression = "adfree:%s:%d" % [placement_id,
 			int(Time.get_unix_time_from_system() * 1000.0)]
-	elif _test_mode or OS.is_debug_build():
-		impression = "dev:%s:%d" % [placement_id,
-			int(Time.get_unix_time_from_system() * 1000.0)]
-		dev_claim = true
 	else:
 		if hud_prompt:
 			hud_prompt.text = "Ads are not wired yet. No reward taken."
 		return
 	var result: Dictionary = meta.claim_ad_reward(
-		placement_id, "farm", impression, dev_claim)
+		placement_id, "farm", impression)
 	if hud_prompt:
 		var extra := ""
 		if int(result.get("shards", 0)) > 0:
@@ -1809,53 +1796,6 @@ func _update_tend(delta: float) -> void:
 		_refresh_timer_bar(i)
 		_refresh_hud()
 
-var _test_mode := false
-var _pc_marker: MeshInstance3D
-## PC visible/acquired test mode: gold ring + label over the PC,
-## resources acquired (seeds/water/meals/bait full), daylight.
-func _toggle_test_mode() -> void:
-	_test_mode = not _test_mode
-	if _test_mode:
-		if _pc_marker == null:
-			var torus := TorusMesh.new()
-			torus.inner_radius = 0.55
-			torus.outer_radius = 0.7
-			torus.rings = 24
-			torus.ring_segments = 6
-			_pc_marker = MeshInstance3D.new()
-			_pc_marker.mesh = torus
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(1, 0.85, 0.25)
-			mat.emission_enabled = true
-			mat.emission = Color(1, 0.75, 0.2)
-			mat.emission_energy_multiplier = 1.5
-			_pc_marker.material_override = mat
-			_pc_marker.position = farm_pc.DESK \
-				+ Vector3(-0.25, -1.12, 0.9)
-			farm_pc.add_child(_pc_marker)
-			var tag := Label3D.new()
-			tag.text = "PC"
-			tag.position = farm_pc.DESK \
-				+ Vector3(0, 1.6, 0.4)
-			tag.font_size = 64
-			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			tag.modulate = Color(1, 0.9, 0.4)
-			tag.outline_size = 10
-			farm_pc.add_child(tag)
-			_pc_marker.set_meta("tag", tag)
-		_pc_marker.visible = true
-		(_pc_marker.get_meta("tag") as Node3D).visible = true
-		if farm_pc and not farm_pc.acquired:
-			meta.has_home_pc = true
-			farm_pc.acquire()
-			interior_refs = farm_pc._interior
-		_say("Test mode ON: PC marked, home PC acquired, resources acquired")
-	else:
-		if _pc_marker:
-			_pc_marker.visible = false
-			(_pc_marker.get_meta("tag") as Node3D).visible = false
-		_say("Test mode OFF")
-	_refresh_hud()
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -2689,178 +2629,6 @@ func _show_bag(mode: String = "bag") -> void:
 			bag_panel.visible = false
 			_say("Ate a meal. Meals left %d" % meta.meals))
 		vbox.add_child(meal_b)
-	if mode == "bag" and _test_mode:
-		# Dev creative menu: click adds one to the actual bag.
-		var dev_title := Label.new()
-		dev_title.text = "🧪 Creative (test mode): click = +1 to bag"
-		vbox.add_child(dev_title)
-		var dev_grid := GridContainer.new()
-		dev_grid.columns = 4
-		vbox.add_child(dev_grid)
-		var dev_items: Array = []
-		for kind in SEED_TYPES:
-			dev_items.append([SEED_ICONS[kind] + " " + kind, "crop", kind])
-		for fish_id in ["minnow", "perch", "carp", "eel", "catfish", "ember_koi"]:
-			dev_items.append(["🐟 " + fish_id, "fish", fish_id])
-		for bait_id in ["worm", "bread", "glow_grub", "koi_lure"]:
-			dev_items.append(["🪱 " + bait_id, "bait", bait_id])
-		dev_items.append(["🌱 seed", "seed", ""])
-		dev_items.append(["🍲 meal", "meal", ""])
-		dev_items.append(["🧪 potion", "potion", ""])
-		dev_items.append(["💩 fertilizer", "fertilizer", ""])
-		dev_items.append(["🪙 gold +10", "gold", ""])
-		dev_items.append(["💎 shards +10", "shards", ""])
-		dev_items.append(["🔥 embers +10", "embers", ""])
-		for item in dev_items:
-			var dev_b := Button.new()
-			dev_b.custom_minimum_size = Vector2(150, 56)
-			dev_b.add_theme_font_size_override("font_size", 19)
-			dev_b.text = "+1 " + str(item[0])
-			var cat: String = item[1]
-			var id: String = item[2]
-			dev_b.pressed.connect(func() -> void:
-				match cat:
-					"crop":
-						meta.crop_stock[id] = int(meta.crop_stock.get(id, 0)) + 1
-						meta.seed_stock[id] = int(meta.seed_stock.get(id, 0)) + 1
-						meta.seeds += 1
-						if id == "herb":
-							meta.farm_herbs += 1
-					"fish":
-						meta.fish_stock[id] = int(meta.fish_stock.get(id, 0)) + 1
-						var Affixes = preload("res://game/affixes.gd")
-						var rng := RandomNumberGenerator.new()
-						rng.randomize()
-						var rolled: Dictionary = Affixes.roll(rng, "fish", id)
-						if bool(rolled.get("ok", false)):
-							meta.fish_affixes.append(
-								"%s %s" % [id, str(rolled["label"])])
-							_say("🐟 %s rolled %s %s" % [id,
-								str(rolled["title"]),
-								"+" + str(rolled["potency_pct"]) + "%"])
-					"bait":
-						pond.bait_stock.add(id, 1)
-						_sync_bait()
-					"seed":
-						meta.seed_stock[hand_seed] = int(meta.seed_stock.get(hand_seed, 0)) + 1
-						meta.seeds += 1
-					"meal":
-						meta.meals += 1
-					"potion":
-						meta.potions += 1
-					"fertilizer":
-						meta.fertilizer += 1
-					"gold":
-						meta.gold += 10
-					"shards":
-						meta.shards += 10
-					"embers":
-						meta.embers += 10
-				meta.save_meta()
-				_refresh_hud()
-				_say("Creative +1 %s in bag" % id if id != "" else "Creative added"))
-			dev_grid.add_child(dev_b)
-	if mode == "bag" and _test_mode:
-		# Creative foods: every recipe + fish meal, buff visible.
-		var food_title := Label.new()
-		food_title.text = "🧪 Creative foods: click = meal + buff"
-		vbox.add_child(food_title)
-		var food_grid := GridContainer.new()
-		food_grid.columns = 3
-		vbox.add_child(food_grid)
-		var foods := [
-			["🍲 Herb Meal", "meal_value +2"], ["🍵 Haste Tea", "haste +10%"],
-			["🌶️ Ember Stew", "damage +12%"], ["🍄 Shadow Broth", "stealth +25%"],
-			["⚗️ Battle Elixir", "damage+haste +15%, food clock"],
-			["❄️ Frost Ward", "ward +30%"], ["🔥 Fire Elixir", "burn 6 dps"],
-			["☠️ Rogue Poison", "poison 8 dps"],
-			["🍀 Fortune Tincture", "shards +15%"],
-			["🐟 Pond Skewer", "heal +10%"], ["🐟 Perch Fry", "damage +8%"],
-			["🐟 Carp Stew", "heal +18%"], ["🐟 Eel Glaze", "haste +12%"],
-			["🐟 Catfish Feast", "damage +15%"]]
-		for item in foods:
-			var food_b := Button.new()
-			food_b.custom_minimum_size = Vector2(205, 56)
-			food_b.add_theme_font_size_override("font_size", 19)
-			food_b.text = str(item[0])
-			var buff: String = item[1]
-			var food_name: String = item[0]
-			food_b.pressed.connect(func() -> void:
-				meta.meals += 1
-				meta.meal_affix = buff
-				meta.save_meta()
-				_say("%s in bag. Buff: %s (meals %d)" % [
-					food_name, buff, meta.meals]))
-			food_grid.add_child(food_b)
-	if mode == "bag" and _test_mode:
-		# Creative gear: everything non-match, buyable or gift.
-		var gear_title := Label.new()
-		gear_title.text = "🧪 Creative gear: click grants it"
-		vbox.add_child(gear_title)
-		var gear_grid := GridContainer.new()
-		gear_grid.columns = 3
-		vbox.add_child(gear_grid)
-		var gear_items := [
-			["🪣 Can 9 (shop)", "can9"], ["🪣 Can 36 (legendary gift)", "can24"],
-			["⛏️ Shop hoe 25s", "shop_hoe"], ["⛏️ Epic hoe + can", "epic_hoe"],
-			["💦 Sprinkler legendary", "sprinkler"], ["🖥️ Home PC", "pc"],
-			["🎣 Epic rod", "rod"], ["🍳 Cook set epic", "cook"],
-			["🔥 Furnace", "furnace"], ["🌱 Plot +1", "plot"],
-			["🏆 Victory +1 (gate)", "victory"],
-			["🕹️ All cartridges", "carts"],
-			["🧹 Reset gear", "reset_gear"],
-			["🪙 Reset gold to 0", "reset_gold"]]
-		for item in gear_items:
-			var gear_b := Button.new()
-			gear_b.custom_minimum_size = Vector2(205, 56)
-			gear_b.add_theme_font_size_override("font_size", 19)
-			gear_b.text = str(item[0])
-			var gear_id: String = item[1]
-			gear_b.pressed.connect(func() -> void:
-				match gear_id:
-					"can9":
-						meta.can_tier = maxi(meta.can_tier, 1)
-					"can24":
-						meta.can_tier = 2
-					"shop_hoe":
-						meta.hoe_tier = 1
-					"epic_hoe":
-						meta.has_epic_hoe = true
-						meta.can_tier = 2
-					"sprinkler":
-						meta.has_sprinkler = true
-					"pc":
-						meta.has_home_pc = true
-					"rod":
-						meta.has_epic_rod = true
-					"cook":
-						meta.has_cook_set = true
-					"furnace":
-						meta.furnace = true
-					"plot":
-						meta.plot_count = mini(meta.plot_count + 1, 16)
-					"victory":
-						meta.victories += 1
-					"carts":
-						meta.owned_cartridges = ["bubble_trappers",
-							"formation_strike", "rockfall_blaster",
-							"stack_chef", "serpent_trail", "brick_paddle",
-							"paddle_duel", "river_crossing"]
-					"reset_gold":
-						meta.gold = 0
-					"reset_gear":
-						meta.can_tier = 0
-						meta.hoe_tier = 0
-						meta.has_epic_hoe = false
-						meta.has_sprinkler = false
-						meta.has_home_pc = false
-						meta.has_epic_rod = false
-						meta.has_cook_set = false
-						meta.furnace = false
-				meta.save_meta()
-				_refresh_hud()
-				_say("Creative granted: %s (re-enter farm to see structures)" % gear_id))
-			gear_grid.add_child(gear_b)
 	if mode == "shop":
 		_style_farm_shop(vbox)
 	ui.add_child(bag_panel)

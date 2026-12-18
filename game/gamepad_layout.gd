@@ -8,7 +8,7 @@ extends RefCounted
 ## _ensure_input_actions: move ESDF with WASD/arrows fallback,
 ## jump Space, dash Shift, interact G, craft C, attack R, Q
 ## hotbar cycle. FLAGS: S is bound to both move_back and
-## move_left in shipped code; G doubles as dev-mode toggle;
+## move_left in shipped code; 
 ## bag/pause/skills/shards have no keyboard action yet (touch
 ## only), so their parity keys below are proposed, marked so.
 ## No shipped gamepad bindings exist; these defaults are new

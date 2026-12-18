@@ -78,3 +78,5 @@ the next sync from the toolbox knows what diverged and why.
   slider included) so legs can shorten without the
   uniform "height" root scale shrinking the whole
   character or the "limb" factor shortening arms.
+
+- 2026-12-18 dev tools removed: character creator dev budget readout and ui_kit dev-portal actions deleted from vendored copies; restore only via a separate dev-tools addon, never in shipped code.

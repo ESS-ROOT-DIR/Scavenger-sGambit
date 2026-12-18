@@ -62,8 +62,8 @@ Re-skin live: `kit.apply_preset("colorblind")` then
 metadata, so no rebuild is needed.
 
 GameConfig knobs (preset, text scale, reduced motion) and
-DevPortal gallery/validate actions hook up duck-typed:
-`kit.attach_to_game_config(cfg)`, `kit.attach_to_dev_portal(dev)`.
+Game config hooks up duck-typed:
+`kit.attach_to_game_config(cfg)`.
 
 ## Tests
 

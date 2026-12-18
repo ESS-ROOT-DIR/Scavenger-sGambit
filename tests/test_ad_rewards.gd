@@ -26,9 +26,9 @@ func _init() -> void:
 	r = AdRewards.claim(s, "results_gems", "death", "imp4", 200000, "2026-12-16")
 	check("never on death screen", not r["ok"], r)
 	r = AdRewards.claim(s, "farm_gold", "farm", "dev:x", 200000, "2026-12-16")
-	check("dev impression rejected outside dev mode", not r["ok"], r)
-	r = AdRewards.claim(s, "farm_gold", "farm", "dev:x", 200000, "2026-12-16", true)
-	check("dev click grants through same gate",
+	check("dev impression always rejected", not r["ok"], r)
+	r = AdRewards.claim(s, "farm_gold", "farm", "sdk:x", 200000, "2026-12-16")
+	check("sdk callback grants through same gate",
 		r["ok"] and r["amount"] == 50, r)
 	r = AdRewards.claim(s, "farm_gold", "farm", "imp9", 150000, "2026-12-16")
 	check("clock rollback rejects", not r["ok"], r)
@@ -53,7 +53,7 @@ func _init() -> void:
 		== "▶ Ad: +50 🪙 gold\n5 left today",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16"))
 	var s3 := AdRewards.new_state()
-	var rb := AdRewards.claim(s3, "farm_boost", "farm", "b1", 400000, "2026-12-16", true)
+	var rb := AdRewards.claim(s3, "farm_boost", "farm", "b1", 400000, "2026-12-16")
 	check("boost hook grants 600s plus shard",
 		rb["ok"] and rb["currency"] == "boost" and rb["amount"] == 600
 		and rb["shards"] == 0 and rb["premium_gems"] == 0, rb)
@@ -61,7 +61,7 @@ func _init() -> void:
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16")
 		== "▶ Ad: Boost 10 min · full can, half tend\n2 left today",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16"))
-	var rf := AdRewards.claim(s3, "farm_fishing", "farm", "f1", 500000, "2026-12-16", true)
+	var rf := AdRewards.claim(s3, "farm_fishing", "farm", "f1", 500000, "2026-12-16")
 	check("fishing boost grants 1800s plus shard",
 		rf["ok"] and rf["currency"] == "fishing_boost"
 		and rf["amount"] == 1800 and rf["shards"] == 0

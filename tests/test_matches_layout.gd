@@ -2,7 +2,7 @@ extends SceneTree
 ## PINNED Micheal PERFECT 2026-12-16 Matches layout.
 ## Menu: Acts, Endless, Difficulty, Back. No ad button.
 ## Classes: uniform 460x72, lock icon asset, no glyph/word.
-## Dev/Seed/Back shrink-to-text stacked bottom right.
+## Seed/Back shrink-to-text stacked bottom right. No dev button.
 func _init() -> void:
 	var src := FileAccess.get_file_as_string("res://game/matches.gd")
 	var checks := {
@@ -15,9 +15,10 @@ func _init() -> void:
 		"class uniform 320x56": src.contains("Vector2(320, 56)"),
 		"lock icon asset": src.contains('assets/icons/lock.png'),
 		"no lock glyph": not src.contains("🔒"),
-		"dev shrink": src.contains("SIZE_SHRINK_END"),
+		"seed shrink": src.contains("SIZE_SHRINK_END"),
+		"no dev button": not src.contains("Dev:") and not src.contains("dev_btn"),
 		"stack bottom right": src.contains("PRESET_BOTTOM_RIGHT"),
-		"dev seed back order": src.find("dev_btn") < src.find("seed_btn") and src.find("seed_btn") < src.find("back_btn"),
+		"seed back order": src.find("seed_btn") < src.find("back_btn"),
 		"seed random never 000001": src.contains("randi_range(100000,"),
 		"acts endless side by side": src.contains("HBoxContainer"),
 		"back bottom right": src.contains("PRESET_BOTTOM_RIGHT"),

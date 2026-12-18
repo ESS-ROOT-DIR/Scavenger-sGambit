@@ -42,27 +42,27 @@ func _init() -> void:
 	var gold_ok := 0
 	for i in 3:
 		if AdRewards.claim(s, "farm_gold", "farm", "g%d" % i,
-				t + i * 3601, "2026-12-18", true)["ok"]:
+				t + i * 3601, "2026-12-18")["ok"]:
 			gold_ok += 1
 	for i in 2:
 		if AdRewards.claim(s, "results_gold", "results", "rg%d" % i,
-				t + 20000 + i, "2026-12-18", true)["ok"]:
+				t + 20000 + i, "2026-12-18")["ok"]:
 			gold_ok += 1
 	check("gold pays 50 five times across farm and results",
 		gold_ok == 5, gold_ok)
 	check("sixth gold claim refused everywhere",
 		not AdRewards.claim(s, "results_gold", "results", "rg9",
-			t + 30000, "2026-12-18", true)["ok"]
+			t + 30000, "2026-12-18")["ok"]
 		and AdRewards.claims_left(s, "farm_gold", "2026-12-18") == 0)
 	# Gems shared cap 3, meal cap 1.
 	var s2 := AdRewards.new_state()
 	var gems_ok := 0
 	for i in 2:
 		if AdRewards.claim(s2, "farm_gems", "farm", "gem%d" % i,
-				t + i * 3601, "2026-12-18", true)["ok"]:
+				t + i * 3601, "2026-12-18")["ok"]:
 			gems_ok += 1
 	if AdRewards.claim(s2, "results_gems", "results", "rgem0",
-			t + 20000, "2026-12-18", true)["ok"]:
+			t + 20000, "2026-12-18")["ok"]:
 		gems_ok += 1
 	check("gems pay 20 three times across farm and results",
 		gems_ok == 3
@@ -70,16 +70,16 @@ func _init() -> void:
 		gems_ok)
 	check("meal boost once a day",
 		AdRewards.claim(s2, "farm_meals", "farm", "meal0",
-			t + 21000, "2026-12-18", true)["ok"]
+			t + 21000, "2026-12-18")["ok"]
 		and not AdRewards.claim(s2, "farm_meals", "farm", "meal1",
-			t + 25000, "2026-12-18", true)["ok"])
+			t + 25000, "2026-12-18")["ok"])
 
 	# Base claim: no extras. Extras claim: +5 premium +10 shards.
 	var s3 := AdRewards.new_state()
 	var base: Dictionary = AdRewards.claim(s3, "farm_boost", "farm",
-		"b0", t, "2026-12-18", true)
+		"b0", t, "2026-12-18")
 	var extra: Dictionary = AdRewards.claim(s3, "farm_fishing", "farm",
-		"b1", t + 10, "2026-12-18", true, true)
+		"b1", t + 10, "2026-12-18", true)
 	check("base pays no extras, entitled pays +5 +10",
 		int(base["premium_gems"]) == 0 and int(base["shards"]) == 0
 		and int(extra["premium_gems"]) == 5
@@ -90,15 +90,15 @@ func _init() -> void:
 			t + 20, "2026-12-18")["ok"])
 	check("ad-free claim works with Remove Ads, extras on",
 		AdRewards.claim(s3, "farm_gold", "farm", "adfree:y",
-			t + 30, "2026-12-18", false, true, true)["shards"] == 10)
+			t + 30, "2026-12-18", true, true)["shards"] == 10)
 	# Labels state the deal and only the deal that will pay.
 	var plain := AdRewards.button_label(AdRewards.new_state(),
 		"farm_gold", "2026-12-18")
 	var entitled := AdRewards.button_label(AdRewards.new_state(),
-		"farm_gold", "2026-12-18", true, true)
+		"farm_gold", "2026-12-18", true)
 	check("labels exact base and entitled",
 		plain == "▶ Ad: +50 🪙 gold\n5 left today"
-		and entitled == "🎁 Claim: +50 🪙 gold\n+5 ◆ premium · +10 shards · 5 left today",
+		and entitled == "▶ Ad: +50 🪙 gold\n+5 ◆ premium · +10 shards · 5 left today",
 		[plain, entitled])
 
 	# Starter pack: $0.99 first real week, $1.99 after, plain
@@ -137,23 +137,23 @@ func _init() -> void:
 	# Meta claim banks extras while starter is active, using the
 	# injected clock so the week boundary is real.
 	var r: Dictionary = m.claim_ad_reward("farm_gold", "farm",
-		"dev:starter-gold", true, t + 60)
+		"sdk:starter-gold", t + 60)
 	check("starter claim banks +50 gold +5 premium +10 shards",
 		bool(r["ok"]) and m.gold == 50 and m.gems == 5
 		and m.shards == 10, [r, m.gold, m.gems, m.shards])
 	var r2: Dictionary = m.claim_ad_reward("farm_gems", "farm",
-		"dev:after-week", true, t + Meta.STARTER_WEEK_SEC + 60)
+		"sdk:after-week", t + Meta.STARTER_WEEK_SEC + 60)
 	check("claim long after starter purchase still pays extras",
 		bool(r2["ok"]) and int(r2["premium_gems"]) == 5
 		and m.gems == 5 + 20 + 5 and m.shards == 20,
 		[r2, m.gems, m.shards])
 	# Gem Store Rewards: hub context, shared gold cap with farm.
 	var r2b: Dictionary = m.claim_ad_reward("gemstore_gold", "hub",
-		"dev:gemstore-gold", true, t + Meta.STARTER_WEEK_SEC + 7200)
+		"sdk:gemstore-gold", t + Meta.STARTER_WEEK_SEC + 7200)
 	check("gem store reward claims in hub, extras included",
 		bool(r2b["ok"]) and m.gold == 100, [r2b, m.gold])
 	var r2c: Dictionary = m.claim_ad_reward("gemstore_gold", "farm",
-		"dev:gemstore-wrong-context", true,
+		"sdk:gemstore-wrong-context",
 		t + Meta.STARTER_WEEK_SEC + 14400)
 	check("gem store placement rejects farm context",
 		not bool(r2c["ok"]), r2c)
@@ -169,7 +169,7 @@ func _init() -> void:
 	check("remove ads extras active with no starter pack",
 		m2.remove_ads and m2.reward_extras_active(t + 99999999))
 	var r3: Dictionary = m2.claim_ad_reward("farm_gold", "farm",
-		"adfree:claim-1", false, t)
+		"adfree:claim-1", t)
 	check("remove ads claim needs no ad and pays extras",
 		bool(r3["ok"]) and m2.gold == 50 and m2.gems == 5
 		and m2.shards == 10, [r3, m2.gold, m2.gems, m2.shards])
@@ -181,7 +181,7 @@ func _init() -> void:
 	var cap_ok := 1
 	for i in 6:
 		var rr: Dictionary = m2.claim_ad_reward("results_gold",
-			"results", "adfree:cap-%d" % i, false, t + 100 + i)
+			"results", "adfree:cap-%d" % i, t + 100 + i)
 		if bool(rr["ok"]):
 			cap_ok += 1
 	check("remove ads daily limits stay at 5 gold",
@@ -195,7 +195,7 @@ func _init() -> void:
 		restored.remove_ads
 		and restored.starter_first_seen_unix
 			== m2.starter_first_seen_unix)
-	m2.wipe(0, false)
+	m2.wipe(0)
 	check("new game wipe keeps cash entitlements",
 		m2.remove_ads and m2.gold == 0 and m2.shards == 0)
 	print("ad economy pin: %d PASS %d FAIL" % [checks - failures, failures])

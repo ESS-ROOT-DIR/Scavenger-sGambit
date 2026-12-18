@@ -11,7 +11,7 @@ clearcoat, rim, emissive) and procedural pattern textures.
 ```gdscript
 # Full creator: studio turntable + panel. One line in, delete to remove.
 var creator = CharacterCreator.install(self, {
-    "mode": "player",        # or "dev" (shows budget readout)
+    "mode": "player",
     "quality": "high",       # low/medium/high/ultra/max
     "data": CharacterCreator.preset_data("knight"),
 })
@@ -68,7 +68,7 @@ real node/mesh/triangle/material counts plus bounds;
 
 `attach_to_game_config(cfg)` registers quality + turntable knobs
 duck-typed, like the other QoL addons. Panel is built on
-`ui_kit` factories; player mode hides the dev budget readout.
+`ui_kit` factories.
 
 ## Honest fidelity limits
 

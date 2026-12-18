@@ -23,8 +23,8 @@ extends RefCounted
 ## which case the claim tap itself is the entitlement. Impressions
 ## grant exactly once, daily caps and cooldowns always apply,
 ## context must match the placement, and a rolled-back clock
-## rejects the claim. Dev-stage clicks use the same gate with a
-## "dev:" impression and the dev flag set. When a server exists,
+## rejects the claim. "dev:" impressions always reject; no dev
+## claim path exists in shipped code. When a server exists,
 ## AdMob server-side verification is the final word.
 
 ## Extras paid per claim while starter pack or Remove Ads is owned.
@@ -148,8 +148,7 @@ static func button_label(state: Dictionary, placement_id: String,
 ## Returns {ok, reason, currency, amount, shards, premium_gems}.
 static func claim(state: Dictionary, placement_id: String, context: String,
 		impression_id: String, now_unix: int, day_key: String,
-		dev: bool = false, extras: bool = false,
-		ad_free: bool = false) -> Dictionary:
+		extras: bool = false, ad_free: bool = false) -> Dictionary:
 	var fail := func(reason: String) -> Dictionary:
 		return {"ok": false, "reason": reason, "currency": "", "amount": 0,
 			"shards": 0, "premium_gems": 0}
@@ -162,8 +161,8 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 		return fail.call("wrong context")
 	if impression_id.is_empty():
 		return fail.call("no impression")
-	if impression_id.begins_with("dev:") and not dev:
-		return fail.call("dev impression outside dev mode")
+	if impression_id.begins_with("dev:"):
+		return fail.call("dev impression rejected")
 	if impression_id.begins_with("adfree:") and not ad_free:
 		return fail.call("ad-free claim without Remove Ads")
 	if impression_id in state.get("impressions", []):

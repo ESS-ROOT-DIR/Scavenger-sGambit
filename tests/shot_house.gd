@@ -10,7 +10,8 @@ func _init() -> void:
 	var layout = load("res://game/farm_layout.gd")
 	var at: Vector2 = layout.hut_at()
 	print("HUT ", at, " pc acquired ", scene.farm_pc.acquired, " mode ", scene.farm_pc.mode)
-	scene._toggle_test_mode()
+	scene.meta.has_home_pc = true
+	scene.farm_pc.acquire()
 	var visuals = load("res://game/farm_visuals.gd")
 	var yaw: float = visuals.facing_toward(at, Vector2.ZERO)
 	var local := Vector2(0.3, 1.9).rotated(yaw)

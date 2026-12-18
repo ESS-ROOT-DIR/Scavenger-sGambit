@@ -632,19 +632,14 @@ func _refresh_gem_store() -> void:
 
 func _on_gem_ad_hook(placement_id: String) -> void:
 	var impression := ""
-	var dev_claim := false
 	if _meta.remove_ads:
 		impression = "adfree:%s:%d" % [placement_id,
 			int(Time.get_unix_time_from_system() * 1000.0)]
-	elif OS.is_debug_build():
-		impression = "dev:%s:%d" % [placement_id,
-			int(Time.get_unix_time_from_system() * 1000.0)]
-		dev_claim = true
 	else:
 		_set_gem_status("Ads are not wired yet. No reward taken.")
 		return
 	var result: Dictionary = _meta.claim_ad_reward(
-		placement_id, "hub", impression, dev_claim)
+		placement_id, "hub", impression)
 	if bool(result["ok"]):
 		var extra := ""
 		if int(result.get("shards", 0)) > 0:

@@ -926,13 +926,3 @@ func attach_to_game_config(cfg: Variant) -> bool:
 	return ok
 
 
-func attach_to_dev_portal(portal: Variant) -> bool:
-	if portal == null or not portal.has_method("register_action"):
-		return false
-	portal.register_action("ui_kit_gallery", "Open UI Kit Gallery",
-		func() -> void: gallery_requested.emit(),
-		{"section": "UI", "keywords": "ui theme gallery buttons"})
-	portal.register_action("ui_kit_validate", "Validate UI Theme",
-		func() -> void: print(validate_theme()),
-		{"section": "UI", "keywords": "ui contrast theme"})
-	return true

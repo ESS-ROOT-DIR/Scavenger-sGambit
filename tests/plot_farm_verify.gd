@@ -251,7 +251,7 @@ func _init() -> void:
 		farm.hand_seed == "gold_wheat"
 		and "🌾" in farm.hud_seed.text
 		and "Gold Wheat" in farm.hud_seed.text, farm.hud_seed.text)
-	# Bag/shop split + creative menu.
+	# Bag/shop split. No creative menu in shipped code.
 	farm.meta.gold = 77
 	farm._refresh_hud()
 	check("shop button top right gold count",
@@ -263,40 +263,8 @@ func _init() -> void:
 		if node.text.begins_with("Buy "):
 			bag_has_buy = true
 	check("bag has no buy rows", not bag_has_buy)
-	farm._test_mode = true
-	farm.bag_panel.visible = false
-	farm._show_bag()
-	var wheat_before := int(farm.meta.crop_stock.get("gold_wheat", 0))
-	var eel_before := int(farm.meta.fish_stock.get("eel", 0))
-	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if node.text == "+1 🌾 gold_wheat" or node.text == "+1 🐟 eel":
-			node.pressed.emit()
-	check("creative click adds one to actual bag",
-		int(farm.meta.crop_stock.get("gold_wheat", 0)) == wheat_before + 1
-		and int(farm.meta.fish_stock.get("eel", 0)) == eel_before + 1)
-	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if node.text in ["🪣 Can 24 (friendship)", "⛏️ Epic hoe + can",
-				"💦 Sprinkler legendary", "🖥️ Home PC", "🎣 Epic rod",
-				"🍳 Cook set epic", "🕹️ All cartridges"]:
-			node.pressed.emit()
-	check("creative grants all gift gear",
-		farm.meta.can_tier == 2 and farm.meta.has_epic_hoe
-		and farm.meta.has_sprinkler and farm.meta.has_home_pc
-		and farm.meta.has_epic_rod and farm.meta.has_cook_set
-		and farm.meta.owned_cartridges.size() == 12)
-	var affix_before: int = farm.meta.fish_affixes.size()
-	var meals_before: int = farm.meta.meals
-	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if node.text in ["+1 🐟 catfish", "🌶️ Ember Stew"]:
-			node.pressed.emit()
-	check("fish click rolls visible Diablo affix",
-		farm.meta.fish_affixes.size() == affix_before + 1
-		and "catfish" in str(farm.meta.fish_affixes[-1]),
-		farm.meta.fish_affixes)
-	check("food click meal + buff",
-		farm.meta.meals == meals_before + 1
-		and farm.meta.meal_affix == "damage +12%", farm.meta.meal_affix)
-	# Seed stock per kind: shop buy arrives in bag, dev arrives.
+	check("no creative menu in shipped bag", not farm.has_method("_toggle_test_mode") and farm.get("_test_mode") == null)
+	# Seed stock per kind: shop buy arrives in bag.
 	farm.meta.gold = 100
 	farm.meta.seed_stock["shadow_cap"] = 0
 	farm.bag_panel.visible = false
@@ -308,14 +276,6 @@ func _init() -> void:
 		int(farm.meta.seed_stock.get("shadow_cap", 0)) == 5
 		and farm.hand_seed == "shadow_cap"
 		and "×5" in farm.hud_seed.text, farm.hud_seed.text)
-	farm.bag_panel.visible = false
-	farm._show_bag()
-	var shadow_seeds: int = int(farm.meta.seed_stock["shadow_cap"])
-	for node in farm.bag_panel.find_children("", "Button", true, false):
-		if node.text == "+1 🍄 shadow_cap":
-			node.pressed.emit()
-	check("dev crop click seed arrives too",
-		int(farm.meta.seed_stock["shadow_cap"]) == shadow_seeds + 1)
 	# Tend tolerance: tiny move/spin continues, far stops.
 	farm.meta.farm_plots[0] = {"state": "watered", "seed_kind": "herb", "watered": true}
 	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)

@@ -61,7 +61,7 @@ func _init() -> void:
 		and restored.battle_elixir_active(300100),
 		[restored.active_elixir_until, restored.elixir_double_ready])
 	# New Game wipe clears active and banked elixir.
-	m3.wipe(0, false)
+	m3.wipe(0)
 	check("new game wipe clears elixir",
 		m3.active_elixir_until == 0 and not m3.elixir_double_ready)
 	# Meal ad extends BOTH active food and active elixir.
@@ -71,7 +71,7 @@ func _init() -> void:
 	m4.active_food_until = now + 100
 	m4.start_battle_elixir(now)
 	var r: Dictionary = m4.claim_ad_reward(
-		"farm_meals", "farm", "dev:meal-elixir", true)
+		"farm_meals", "farm", "sdk:meal-elixir")
 	check("meal ad extends food and elixir to death-only",
 		bool(r["ok"]) and m4.active_food_death_only
 		and m4.active_elixir_death_only
@@ -80,7 +80,7 @@ func _init() -> void:
 		[r, m4.active_elixir_until - now])
 	# Meal ad with neither active banks both extensions.
 	var m5 = Meta.new()
-	r = m5.claim_ad_reward("farm_meals", "farm", "dev:bank-both", true)
+	r = m5.claim_ad_reward("farm_meals", "farm", "sdk:bank-both")
 	check("meal ad banks food and elixir extensions",
 		bool(r["ok"]) and m5.meal_double_ready
 		and m5.elixir_double_ready, r)
@@ -102,7 +102,7 @@ func _init() -> void:
 	var paid := 0
 	for id in contexts:
 		var claim: Dictionary = m6.claim_ad_reward(
-			id, contexts[id], "dev:base-" + id, true)
+			id, contexts[id], "sdk:base-" + id)
 		if bool(claim["ok"]) \
 				and int(claim.get("premium_gems", -1)) == 0 \
 				and int(claim.get("shards", -1)) == 0:
@@ -114,7 +114,7 @@ func _init() -> void:
 		[paid, m6.gems, m6.shards])
 	var gems_before: int = m6.gems
 	var rejected: Dictionary = m6.claim_ad_reward(
-		"farm_gold", "match", "dev:base-rejected", true)
+		"farm_gold", "match", "sdk:base-rejected")
 	check("rejected ad claim pays nothing",
 		not bool(rejected["ok"])
 		and int(rejected.get("premium_gems", -1)) == 0

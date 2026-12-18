@@ -58,16 +58,13 @@ Maximum entitled extras: 14 claims/day (5+3+3+2+1), so
 or Remove Ads is owned. That is Micheal's stated economy; the
 caps are the bound.
 
-## Dev stage
+## No dev claim path
 
-No ad SDK yet. During the dev stage (any debug build, or
-test/dev mode), clicking a hook actually grants the
-reward through the exact same claim gate a real rewarded
-callback will use, with a `dev:` impression id. Caps, cooldowns,
-context, and idempotency all apply, so the dev path is wired the
-same way as an ad and can never become a cheat path. Outside
-dev mode the button honestly says ads are not wired yet and
-grants nothing.
+No ad SDK yet, and shipped code has no dev/test claim path.
+Clicking a hook without Remove Ads honestly says ads are not
+wired yet and grants nothing. Only a real rewarded callback
+(or Remove Ads entitlement) may claim. `dev:` impressions
+always reject.
 
 ## Compliance
 
@@ -96,7 +93,7 @@ grants nothing.
 - Context must match the placement; match/death contexts reject.
 - Clock rollback rejects claims, so winding the device clock
   back cannot refill caps.
-- `dev:` impressions reject outside dev mode.
+- `dev:` impressions always reject.
 - When a server exists, AdMob server-side verification (SSV)
   is the final authority; the client grants on callback for
   feel and reconciles against SSV. Until then, caps keep the

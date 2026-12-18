@@ -745,9 +745,9 @@ func clear_battle_elixir() -> void:
 	active_elixir_death_only = false
 
 ## Rewarded ad claim through the one gate (docs/AD_REWARDS.md).
-## Only an ad SDK rewarded callback (or dev mode) may call this.
+## Only an ad SDK rewarded callback may call this.
 func claim_ad_reward(placement_id: String, context: String,
-		impression_id: String, dev: bool = false,
+		impression_id: String,
 		now_override: int = -1) -> Dictionary:
 	if ad_state.is_empty():
 		ad_state = AdRewards.new_state()
@@ -756,7 +756,7 @@ func claim_ad_reward(placement_id: String, context: String,
 	var day := Time.get_date_string_from_system() if now_override < 0 \
 		else Time.get_date_string_from_unix_time(now)
 	var result := AdRewards.claim(ad_state, placement_id, context,
-		impression_id, now, day, dev, reward_extras_active(now),
+		impression_id, now, day, reward_extras_active(now),
 		remove_ads)
 	if bool(result["ok"]):
 		if str(result["currency"]) == "gems":

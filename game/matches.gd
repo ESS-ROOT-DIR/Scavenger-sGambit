@@ -1,7 +1,7 @@
 extends Control
 ## Matches HUD, Micheal exact 2026-12-16: Acts, Endless,
-## Difficulty buttons, period. Acts screen: seed button, dev
-## toggle OFF/GOD/ASCENDED, class buttons with lock icon.
+## Difficulty buttons, period. Acts screen: seed button,
+## class buttons with lock icon. No dev tools in shipped code.
 ## Endless screen: same. Difficulty screen: difficulty buttons
 ## with lock icon.
 const Meta := preload("res://game/meta.gd")
@@ -10,7 +10,6 @@ const RivalRoster := preload("res://game/rival_roster.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 var _meta
 var _root: VBoxContainer
-var _dev := 0
 var _seed := 0
 var _overlays: Array = []
 
@@ -221,18 +220,9 @@ func _show_classes(endless: bool) -> void:
 	_clear()
 	var stack := VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	stack.position = Vector2(-320, -232)
+	stack.position = Vector2(-320, -128)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
-	var dev_names := ["Dev: OFF", "Dev: UNLOCK ALL", "Dev: GOD", "Dev: ASCENDED"]
-	var dev_btn := _btn(dev_names[_dev], _dev > 0)
-	dev_btn.custom_minimum_size = Vector2(0, 48)
-	dev_btn.add_theme_font_size_override("font_size", 20)
-	dev_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	dev_btn.pressed.connect(func() -> void:
-		_dev = (_dev + 1) % 4
-		_show_classes(endless))
-	stack.add_child(dev_btn)
 	var seed_btn := _btn("Seed: %d" % _seed)
 	seed_btn.custom_minimum_size = Vector2(0, 48)
 	seed_btn.add_theme_font_size_override("font_size", 20)
@@ -271,7 +261,7 @@ func _show_classes(endless: bool) -> void:
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
 	for row in ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks):
-		var owned: bool = bool(row.get("owned", false)) or _dev > 0
+		var owned: bool = bool(row.get("owned", false))
 		var label := str(row["title"])
 		var b := _btn(label, endless and owned)
 		var portrait_path := "res://assets/icons/portrait_%s.png" % label.to_lower()

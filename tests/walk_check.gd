@@ -4,7 +4,8 @@ func _init() -> void:
 	root.add_child(farm)
 	await process_frame
 	await process_frame
-	farm._toggle_test_mode()
+	farm.meta.has_home_pc = true
+	farm.farm_pc.acquire()
 	farm.touch.stick = Vector2(0, -1)
 	var max_swing := 0.0
 	for i in 120:

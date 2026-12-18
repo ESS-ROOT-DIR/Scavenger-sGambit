@@ -39,7 +39,7 @@ static func any_open(controls: Array) -> bool:
 ## Build the settings surface once. Save/Back/Close all save
 ## inside SettingsUI and emit applied/closed; the caller
 ## applies (buses/frame cap) and returns to origin. Extra
-## rows (cooldown, texture, dev, seed) are caller's controls.
+## rows (cooldown, texture, seed) are caller's controls.
 func build_settings_ui(layer: CanvasLayer, settings_res: Resource,
 		on_applied: Callable, on_closed: Callable,
 		on_controls: Callable, extra_rows: Array) -> Control:
@@ -79,7 +79,7 @@ func open_settings(settings_res: Resource) -> void:
 	settings_ui.open()
 
 ## A settings extra-row button whose press returns its new
-## label (texture quality, dev mode toggles).
+## label (texture quality).
 func label_button(button_name: String, text: String,
 		on_press: Callable) -> Button:
 	var button := Button.new()

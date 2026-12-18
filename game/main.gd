@@ -344,8 +344,6 @@ var _rerolled := false
 var _pending_hits: Array = []
 var _fall_peak := 0.0
 var _leap_was_active := false
-var _dev_mode := false
-var _dev_full := false
 var _orbital_shot := 0.0
 var _pre_farm_weapon: Resource
 var _farming := false
@@ -787,11 +785,6 @@ func _ready() -> void:
 				_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
 				Textures.set_quality(_texture_quality)
 				return "Texture: %s" % _texture_quality),
-		_pause_toolkit.label_button("DevMode",
-			"Dev: %s" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF")),
-			func() -> String:
-				_toggle_dev_mode()
-				return "Dev: %s" % ("ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"))),
 		_pause_toolkit.label_button("RandomSeed", "Random seed",
 			func() -> String:
 				_rng.randomize()
@@ -3160,7 +3153,7 @@ func _process(delta: float) -> void:
 		elif _touch != null and _touch.attack_held and str(_best_weapon().mode) == "projectile":
 			_snap_facing(_aim_snap_target.global_position)
 	_player.move_yaw = _cam_yaw
-	_player_health.invulnerable = _player.dashing or _dev_mode or _player.luigi_float_active
+	_player_health.invulnerable = _player.dashing or _player.luigi_float_active
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
@@ -3184,14 +3177,6 @@ func _process(delta: float) -> void:
 		_toggle_skill_panel()
 	if Input.is_action_just_pressed("shards"):
 		_toggle_use_panel()
-	# Dev toggle moved off G: G is interact, both fired together.
-	if OS.is_debug_build() and Input.is_key_pressed(KEY_F9) and not bool(get_meta("g_was", false)):
-		_toggle_dev_mode()
-	set_meta("g_was", Input.is_key_pressed(KEY_F9))
-	if OS.is_debug_build():
-		for i in RunConfig.ACTS.size():
-			if Input.is_key_pressed(KEY_1 + i) and act != i:
-				build_act(i)
 	_shake = maxf(_shake - delta, 0.0)
 	_tick_popups(delta)
 	var shake_offset := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
@@ -3452,7 +3437,7 @@ func _show_class_select() -> void:
 	for id in CLASSES:
 		var info: Dictionary = CLASSES[id]
 		var row := _archetype_row(id)
-		var locked: bool = not _dev_mode and not bool(row.get("owned", false))
+		var locked: bool = not bool(row.get("owned", false))
 		var lock_text := ""
 		if locked:
 			lock_text = " [LOCKED: %s]" % (str(row["reason"])
@@ -3464,7 +3449,7 @@ func _show_class_select() -> void:
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
-	_panel_button("God / Seeds / Difficulty", true, _show_match_settings)
+	_panel_button("Seeds / Difficulty", true, _show_match_settings)
 	_panel_button("Back to Main Menu", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
 
 ## Morning congrats popup: ten total Nightmare endless days
@@ -3481,47 +3466,18 @@ func _show_endless_prize_popup() -> void:
 
 func _show_match_settings() -> void:
 	var d: int = _meta.difficulty
-	_open_panel("Settings\nSeed %s  Dev %s\nDifficulty: %s (rewards x%.2f, enemy HP +%d%%, damage +%d%%)\n%s" % [
+	_open_panel("Settings\nSeed %s\nDifficulty: %s (rewards x%.2f, enemy HP +%d%%, damage +%d%%)\n%s" % [
 		RunConfig.seed_code(run_seed),
-		"ASCENDED" if _dev_full else ("GOD" if _dev_mode else "OFF"),
 		Meta.DIFFICULTY_NAMES[d], Meta.reward_mult(d),
 		int(round((Meta.enemy_hp_mult(d) - 1.0) * 100.0)),
 		int(round((Meta.enemy_damage_mult(d) - 1.0) * 100.0)),
 		_meta.next_difficulty_gate_text()], "settings")
-	_panel_button("Cycle Dev Mode OFF / GOD / ASCENDED", true, func() -> void: _toggle_dev_mode(); _show_match_settings())
 	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
 	for di in 4:
-		var unlocked_d: bool = _dev_mode or _meta.difficulty_unlocked(di)
+		var unlocked_d: bool = _meta.difficulty_unlocked(di)
 		_panel_button("%s Difficulty: %s%s" % ["▶" if di == d else "  ", Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
 	_panel_button("Back to Classes", true, _show_class_select)
 	_panel_button("Exit to Home", true, func() -> void: _meta.save_meta(); get_tree().paused = false; get_tree().change_scene_to_file("res://game/title.tscn"))
-
-func _toggle_dev_mode() -> void:
-	if not _dev_mode:
-		_dev_mode = true
-		_dev_full = false
-		_show_toast("Dev GOD: you cannot die, everything else normal")
-	elif not _dev_full:
-		_dev_full = true
-		for recipe in _recipes:
-			if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
-				_abilities.weapons.append(recipe.output_weapon)
-		for id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
-			_bag.add(_items[id], 20)
-		for relic in _relics:
-			_skill_tree.grant(relic)
-		_skill_tree.add_points(20)
-		_meta.earn(500)
-		_recompute_stats(true)
-		_refresh_hotbar()
-		# ASCENDED video rule: autos prime staggered near-ready, so
-		# nova/volley/big shot pop in the first seconds, not at 12/8/15.
-		_auto_timers = {"nova": 1.5, "volley": 2.5, "bigshot": 3.5}
-		_show_toast("ASCENDED: everything plus God")
-	else:
-		_dev_mode = false
-		_dev_full = false
-		_show_toast("Dev mode OFF")
 
 ## Class starting weapon, inherent at match start, no fists:
 ## Artemis stone dagger, Hyperion iron chakram mid-chain.
@@ -7500,14 +7456,12 @@ func _end_run(victory: bool) -> void:
 		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
 			# Remove Ads: claim with no ad, extras included,
 			# same shared daily cap as the farm dropdown.
-			if not (_meta.remove_ads or _dev_mode or OS.is_debug_build()):
+			if not _meta.remove_ads:
 				_show_toast("Ads are not wired yet. No reward taken.")
 				return
 			var stamp := int(Time.get_unix_time_from_system() * 1000.0)
 			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
-				("adfree:%s:%d" % [pid, stamp]) if _meta.remove_ads
-				else ("dev:%s:%d" % [pid, stamp]),
-				not _meta.remove_ads)
+				"adfree:%s:%d" % [pid, stamp])
 			var extra := ""
 			if int(result.get("shards", 0)) > 0:
 				extra = " +%d premium gems +%d shards" % [
