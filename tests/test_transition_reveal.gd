@@ -1,7 +1,10 @@
 extends SceneTree
 ## Transition reveal pin (Micheal 2026-12-18): loading holds at
-## base HP 100 behind the loading panel/cover, HUD/world/minimap
-## hidden, no countdown numbers, no click beep, act music not
+## base HP 100 behind the loading panel/cover, HUD/minimap/player
+## hidden (world itself warms behind the opaque cover since the
+## Act 2 lag hunt, so reveal does not compile every material in
+## one frame; the player still sees only the cover), no countdown
+## numbers, no click beep, act music not
 ## started, control inert. The tick HP changes to class HP is the
 ## tick music starts, scene shows, and control hands over.
 var failures := 0
@@ -22,7 +25,10 @@ func _init() -> void:
 		and main._panel.visible and main._panel_id == "loading")
 	check("launch music not started", not main._act_music_started)
 	main._process(0.016)
-	check("launch match hidden", not main._world.visible and not main._hud.visible
+	# World warms behind the opaque cover (lag hunt); every
+	# player-facing match surface stays hidden until reveal.
+	check("launch match hidden", main._loading_overlay.visible
+		and not main._hud.visible
 		and not main._minimap.visible and not main._player.visible
 		and not main._hotbar.visible and not main._touch.visible)
 	check("launch countdown hidden", not main._countdown_label.visible)
@@ -37,7 +43,8 @@ func _init() -> void:
 	main._process(0.016)
 	check("vulcan loading panel inert visible", main._panel.visible
 		and main._panel_id == "loading" and main._loading_overlay.visible
-		and not main._world.visible and not main._minimap.visible)
+		and main._world.visible and not main._minimap.visible
+		and not main._hud.visible and not main._player.visible)
 	check("vulcan control inert", main._player.move_input == Vector2.ZERO)
 	main._attack_cooldown = 0.0
 	main._try_attack()
@@ -89,7 +96,8 @@ func _init() -> void:
 	main._process(0.016)
 	check("act2 loading covered HP kept", not main._revealed
 		and main._loading_overlay.visible and main._panel.visible
-		and not main._world.visible and not main._minimap.visible
+		and main._world.visible and not main._minimap.visible
+		and not main._hud.visible and not main._player.visible
 		and main._max_health == class_hp, main._max_health)
 	for i in 400:
 		if main._transition_stage < 0: break

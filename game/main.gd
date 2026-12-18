@@ -1726,7 +1726,7 @@ func _begin_act_transition(next_act: int) -> void:
 	_transition_left = 5.0
 	_transition_stage = 0
 	_transition_queue = ["setup", "terrain", "structures",
-		"resources", "actors", "textures", "cleanup"]
+		"resources", "spires", "actors", "textures", "cleanup"]
 	if _loading_timer_label: _loading_timer_label.text = "5"
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
@@ -1771,6 +1771,9 @@ func _tick_act_transition(delta: float) -> bool:
 				_transition_queue.pop_front()
 			"resources":
 				build_act(_pending_act, 2)
+				_transition_queue.pop_front()
+			"spires":
+				build_act(_pending_act, 5)
 				_transition_queue.pop_front()
 			"actors":
 				build_act(_pending_act, 3)
@@ -1895,6 +1898,7 @@ func build_act(new_act: int, part: int = -1) -> void:
 		return
 	_build_act_part(1)
 	_build_act_part(2)
+	_build_act_part(5)
 	_build_act_part(3)
 	_build_act_part(4)
 
@@ -1973,8 +1977,11 @@ func _build_act_part(part: int) -> void:
 			_nav_grid.height_func = _terrain.height_at
 			_nav_grid.slope_func = _terrain.slope_at
 			_nav_grid.max_slope = 0.90
-		2: # resources
+		2: # resources (scatter alone was the longest
+			# transition freeze, ~330 ms measured; spires and
+			# the ground overlay get their own frame)
 			_scatter(act_seed)
+		5: # spires + ground overlay
 			_spires(act_seed)
 			_world.add_child(WorldDetail.ground_overlay(_terrain, _biome, act_seed))
 		3: # actors
@@ -3296,7 +3303,14 @@ func _process(delta: float) -> void:
 	if _touch:
 		_touch.visible = (live or _farm_mode) and not (_bindings_ui != null and _bindings_ui.visible)
 	if _world:
-		_world.visible = _started and _revealed
+		# Visible behind the opaque loading cover during the
+		# transition (Act 2 lag hunt): hidden-until-reveal made
+		# the reveal frame compile every new biome material and
+		# upload every texture at once, the act-start spike.
+		# The cover (CanvasLayer 100, opaque bg + title art)
+		# still hides the build from the player exactly as
+		# before; HUD/minimap/player gates below are unchanged.
+		_world.visible = _started
 	if _minimap:
 		_minimap.visible = live
 	if _pause_btn:
@@ -6578,8 +6592,17 @@ func _tick_rivals(delta: float) -> void:
 				_enable_body(rival)
 			continue
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
-		var bias := RelicSynergy.brain_bias(
-			_rival_relics[_rivals.find(rival)])
+		# Bias + portal drive are act-constant (relics and the
+		# seeded drive draw change between acts, never within);
+		# recomputing them per rival per frame rebuilt an RNG
+		# and reshuffled the roster 60x a second (lag hunt).
+		var owned: Array = _rival_relics[_rivals.find(rival)]
+		var bias_key := hash(owned)
+		var bias: Dictionary = rival.get_meta("brain_bias_cache", {})
+		if bias.is_empty() or int(rival.get_meta("brain_bias_key", 0)) != bias_key:
+			bias = RelicSynergy.brain_bias(owned)
+			rival.set_meta("brain_bias_cache", bias)
+			rival.set_meta("brain_bias_key", bias_key)
 		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") \
 			* tech_rush * float(bias["u_farm"])
 		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight") \
@@ -6589,7 +6612,12 @@ func _tick_rivals(delta: float) -> void:
 		rival.brain.engage_range = rival.brain.sight
 		# Center relic preference from the 1-minute mark,
 		# harder inside 15 s, lively drive: some come, some do not.
-		var drive := _portal_drive(_rivals.find(rival))
+		var drive_key := "%d:%d:%d" % [_run_serial, act, _rivals.size()]
+		var drive: Dictionary = rival.get_meta("portal_drive_cache", {})
+		if drive.is_empty() or str(rival.get_meta("portal_drive_key", "")) != drive_key:
+			drive = _portal_drive(_rivals.find(rival))
+			rival.set_meta("portal_drive_cache", drive)
+			rival.set_meta("portal_drive_key", drive_key)
 		rival.set_meta("portal_drive", drive["label"])
 		rival.brain.u_portal = rival.brain.portal_weight(
 			RunConfig.act_length(act) - elapsed,

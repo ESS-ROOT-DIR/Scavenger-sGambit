@@ -53,7 +53,15 @@ func walkable(c: Vector2i) -> bool:
 	# count-only key is what let a full wall read as passable after a
 	# partial wall had been checked first (genre seams guard reds,
 	# 2026-12-14).
-	var key := hash([obstacles, clearance, bounds, cell, max_slope, slope_func])
+	# Cheap key, same invalidation contract: every input
+	# walkable() reads is in it, obstacles hashed whole so a
+	# same-count swap still busts the cache. Building and
+	# hashing an Array per call cost more than the lookup
+	# (Act 2 lag hunt: line_blocked samples walkable per metre).
+	var key := hash(obstacles) * 1000003 \
+		^ hash(clearance) * 1000033 ^ hash(bounds) * 1000037 \
+		^ hash(cell) * 1000039 ^ hash(max_slope) * 1000081 \
+		^ hash(slope_func)
 	if _walk_cache_key != key:
 		_walk_cache.clear()
 		_walk_cache_key = key
@@ -74,15 +82,23 @@ func walkable_point(p: Vector3) -> bool:
 	return walkable(to_cell(p))
 
 ## True when any sampled point on the line is not walkable.
+## Samples are cell checks (y never read), so no height query
+## per sample, and consecutive samples in one cell check once:
+## the old form ran the full noise field per metre per Brain
+## per frame (Act 2 lag hunt).
 func line_blocked(from: Vector3, to: Vector3) -> bool:
 	var dist := Vector2(to.x - from.x, to.z - from.z).length()
 	var steps := maxi(int(dist / (cell * 0.5)), 1)
+	var last := Vector2i(-999999, -999999)
 	for i in range(steps + 1):
 		var t := float(i) / steps
 		var px := lerpf(from.x, to.x, t)
 		var pz := lerpf(from.z, to.z, t)
-		var p := Vector3(px, height_at(px, pz), pz)
-		if not walkable_point(p):
+		var c := to_cell(Vector3(px, 0.0, pz))
+		if c == last:
+			continue
+		last = c
+		if not walkable(c):
 			return true
 	return false
 
@@ -99,28 +115,85 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 		return PackedVector3Array()
 	if start == goal:
 		return PackedVector3Array([Vector3(to.x, height_at(to.x, to.z), to.z)])
-	var open: Array[Vector2i] = [start]
+	# Binary-heap open list + closed set. The old linear scan
+	# for the min-f cell, open.has/erase per neighbour, and no
+	# closed set made one repath ~12 ms on steep Act 2 country
+	# (measured, Act 2 lag hunt); with Brains repathing on
+	# moving targets that was the spike. Octile heuristic is
+	# consistent for 8-dir unit/diagonal steps, so a closed
+	# cell never needs reopening; stale heap entries (a better
+	# g pushed later) are skipped by f comparison.
+	var heap_cells: Array[Vector2i] = [start]
+	var heap_f: Array[float] = [_heuristic(start, goal)]
 	var came := {}
 	var g := {start: 0.0}
-	var f := {start: _heuristic(start, goal)}
-	while not open.is_empty():
-		var current := open[0]
-		for c in open:
-			if float(f.get(c, INF)) < float(f.get(current, INF)):
-				current = c
+	var f := {start: heap_f[0]}
+	var closed := {}
+	while not heap_cells.is_empty():
+		var current := _heap_pop(heap_cells, heap_f)
+		if closed.has(current):
+			continue
+		closed[current] = true
 		if current == goal:
 			return _build_path(came, current, to)
-		open.erase(current)
 		for n in _neighbors(current):
+			if closed.has(n):
+				continue
 			var step := 1.0 if n.x == current.x or n.y == current.y else 1.4142
 			var tentative: float = float(g[current]) + step
 			if tentative < float(g.get(n, INF)):
 				came[n] = current
 				g[n] = tentative
-				f[n] = tentative + _heuristic(n, goal)
-				if not open.has(n):
-					open.append(n)
+				var nf := tentative + _heuristic(n, goal)
+				f[n] = nf
+				_heap_push(heap_cells, heap_f, n, nf)
 	return PackedVector3Array()
+
+func _heap_push(cells: Array[Vector2i], fs: Array[float],
+		c: Vector2i, fv: float) -> void:
+	cells.append(c)
+	fs.append(fv)
+	var i := cells.size() - 1
+	while i > 0:
+		var parent := (i - 1) / 2
+		if fs[parent] <= fs[i]:
+			break
+		var tc := cells[parent]
+		cells[parent] = cells[i]
+		cells[i] = tc
+		var tf := fs[parent]
+		fs[parent] = fs[i]
+		fs[i] = tf
+		i = parent
+
+func _heap_pop(cells: Array[Vector2i], fs: Array[float]) -> Vector2i:
+	var top := cells[0]
+	var last_c := cells[cells.size() - 1]
+	var last_f := fs[fs.size() - 1]
+	cells.resize(cells.size() - 1)
+	fs.resize(fs.size() - 1)
+	if not cells.is_empty():
+		cells[0] = last_c
+		fs[0] = last_f
+		var i := 0
+		while true:
+			var left := i * 2 + 1
+			var right := left + 1
+			var smallest := i
+			if left < cells.size() and fs[left] < fs[smallest]:
+				smallest = left
+			if right < cells.size() and fs[right] < fs[smallest]:
+				smallest = right
+			if smallest == i:
+				break
+			var tc := cells[smallest]
+			cells[smallest] = cells[i]
+			cells[i] = tc
+			var tf := fs[smallest]
+			fs[smallest] = fs[i]
+			fs[i] = tf
+			i = smallest
+	return top
 
 func _build_path(came: Dictionary, goal: Vector2i, to: Vector3) -> PackedVector3Array:
 	var cells: Array[Vector2i] = [goal]

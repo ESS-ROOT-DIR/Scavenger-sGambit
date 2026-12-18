@@ -54,6 +54,7 @@ func _init() -> void:
 	_test_actor_scale()
 	_test_weather_fx()
 	_test_attack_move_slow()
+	_test_nav_lag()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1836,6 +1837,31 @@ func _test_attack_move_slow() -> void:
 	check("attack window closed movement whole",
 		not atk.is_attacking())
 	atk.free()
+
+func _test_nav_lag() -> void:
+	# Act 2 lag hunt: heap A* route, obstacle-swap cache bust,
+	# navigator repath throttle/backoff. Full pin with time
+	# bound in tests/test_nav_lag_act2.gd.
+	var flat = preload("res://addons/nav/nav_grid.gd").new()
+	flat.bounds = Rect2(-20, -20, 40, 40)
+	flat.cell = 2.0
+	flat.obstacles = [Rect2(10, 10, 2, 2)] as Array[Rect2]
+	var open_line: bool = not flat.line_blocked(
+		Vector3(-10, 0, 0), Vector3(10, 0, 0))
+	flat.obstacles = [Rect2(-1, -10, 2, 20)] as Array[Rect2]
+	check("nav obstacle swap busts walk cache", open_line
+		and flat.line_blocked(Vector3(-10, 0, 0), Vector3(10, 0, 0)))
+	check("nav route around wall exists",
+		flat.find_path(Vector3(-10, 0, 0), Vector3(10, 0, 0)).size() >= 2)
+	var nav = preload("res://addons/nav/navigator.gd").new()
+	root.add_child(nav)
+	nav.grid = flat
+	nav.steer_point(Vector3(-10, 0, 0), Vector3(10, 0, 0))
+	var routed: int = nav._last_path_msec
+	nav.steer_point(Vector3(-10, 0, 0), Vector3(14, 0, 4))
+	check("navigator repath throttled, route held", nav.has_path()
+		and nav._last_path_msec == routed)
+	nav.free()
 
 func _test_actor_scale() -> void:
 	# Scale law: actors at creator scale 1.0, sized to
