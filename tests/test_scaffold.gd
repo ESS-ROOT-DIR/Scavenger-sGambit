@@ -58,6 +58,7 @@ func _init() -> void:
 	_test_leveling_apply()
 	_test_fsk_clamp()
 	_test_scoreboard_rivals_only()
+	_test_nemesis_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1983,3 +1984,24 @@ func _test_scoreboard_rivals_only() -> void:
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("scoreboard player damage rivals only",
 		"Scoreboard player damage is rivals only" in text)
+
+func _test_nemesis_toolkit() -> void:
+	# Nemesis Act 5 P0: fifth terrain profile, disposition
+	# lookup, one-claim premium, persisted reward week. Full
+	# live pin in tests/test_nemesis_toolkit.gd.
+	var toolkit = load("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
+	check("nemesis terrain profile act5 exists",
+		toolkit.TERRAIN_PROFILES.size() == 5
+		and toolkit.terrain_profile(4).size() == 6)
+	var state := {"Iris": {"disposition": "friendly", "friendship": 800},
+		"Mara": {"disposition": "nemesis", "friendship": 0}}
+	check("nemesis body disposition lookup",
+		toolkit.disposition_name(state, "nemesis") == "Mara"
+		and toolkit.body_index(["Iris", "Mara"], "Mara") == 1)
+	var inst = toolkit.new()
+	var reward: Dictionary = inst.begin_reward("season_10", "")
+	check("nemesis premium once week persisted",
+		bool(reward["first"])
+		and str(reward["reward_week"]) == "season_10"
+		and bool(inst.claim_premium("main_ability_upgrade")["ok"])
+		and not bool(inst.claim_premium("main_ability_upgrade")["ok"]))

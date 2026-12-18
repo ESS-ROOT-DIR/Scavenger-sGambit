@@ -21,6 +21,7 @@ const InputCompliance := preload("res://game/input_compliance.gd")
 const ControlsPanel := preload("res://game/controls_panel.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
+const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
 const Crafting := preload("res://addons/crafting/crafting.gd")
@@ -311,6 +312,9 @@ var _settings_res: Resource
 ## Pause/settings contract (origin return, settings parity,
 ## pause entries) lives in the toolkit addon, not here.
 var _pause_toolkit := PauseToolkit.new()
+## Nemesis Act 5 contract (arena identity, terrain profiles,
+## one-claim premium) lives in the toolkit addon, not here.
+var _nemesis_toolkit := NemesisToolkit.new()
 var _aim := AimDevice.new()
 var _equipped: Resource
 var _weapon_tiers := {}
@@ -1906,15 +1910,10 @@ func build_act(new_act: int, part: int = -1) -> void:
 	var act_seed := RunConfig.derive_seed(run_seed, act)
 	_build_seed = act_seed
 	_terrain = Heightmap.new(act_seed, MAP_SIZE, str(info["scaffold_biome"]))
-	# Chaos profile per act: amplitude, wavelength, ridge, valley,
-	# warp, steepness. Wilder than the toolbox defaults on purpose;
-	# the walkable-path gate below still owns the final steepness.
-	var profile: Array = [
-		[3.6, 34.0, 0.45, 0.35, 7.0, 1.35],
-		[4.6, 30.0, 0.65, 0.55, 9.0, 1.60],
-		[5.6, 28.0, 0.85, 0.35, 11.0, 1.90],
-		[3.8, 26.0, 0.75, 0.50, 9.0, 1.75],
-	][act]
+	# Chaos profile per act lives in the nemesis toolkit table:
+	# five rows for five acts. The arena row was missing, so
+	# build_act(4) indexed past the table and crashed Act 5.
+	var profile: Array = NemesisToolkit.terrain_profile(act)
 	_terrain.set_shaping(profile[0], profile[1], 4)
 	var steep: float = profile[5]
 	_terrain.set_features(profile[2], profile[3], profile[4], steep)
@@ -2344,7 +2343,8 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		# Acts 2, 3, 4: every rival gets the same supply cache
 		# the player can buy, whether the player bought it or
 		# not. Once per act per run, rebuilds never re-grant.
-		if act >= 1:
+		# The nemesis arena is a duel, not a farm act: no cache.
+		if act >= 1 and act < 4:
 			var cache_key := "%d:%d:%d" % [_run_serial, _endless_loop, act]
 			if str(_rivals[i].get_meta("supply_cache_act", "")) != cache_key:
 				_rivals[i].set_meta("supply_cache_act", cache_key)
@@ -2352,7 +2352,13 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 		var at := spawns[i + 1]
 		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
 		_rivals[i].scale = Vector3.ONE
-		if act < 3:
+		# Arena marks never carry across acts or runs: team and
+		# identity reset here, _face_nemesis re-marks the duel.
+		_rivals[i].health_node.team = "rival"
+		_rivals[i].set_meta("nemesis_body", false)
+		_rivals[i].set_meta("nemesis_ally", false)
+		_rivals[i].set_meta("apex_champion", false)
+		if act < 3 or act >= 4:
 			_rivals[i].rival_name = str(roster[i]["name"])
 			_rivals[i].max_health = float(roster[i]["hp"]) \
 				* Meta.enemy_hp_mult(_meta.difficulty)
@@ -2361,6 +2367,7 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			_rivals[i].refresh_label()
 	if act == 3 and not _rivals.is_empty():
 		var champ: Node3D = _rivals[0]
+		champ.set_meta("apex_champion", true)
 		champ.rival_name = "Apex Champion"
 		champ.max_health = 280.0 * Meta.enemy_hp_mult(_meta.difficulty)
 		champ.health = champ.max_health
@@ -3093,6 +3100,10 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		objective = "Run over"
 	elif act == 3:
 		objective = "Defeat the Apex Champion (%ds to portal), then take it" % int(maxf(RunConfig.act_length(act) - elapsed, 0.0))
+	elif act >= 4:
+		objective = "Face %s (%ds)" % [
+			_nemesis_toolkit.nemesis_name if _nemesis_toolkit.nemesis_name != "" else "the Nemesis",
+			int(maxf(RunConfig.act_length(act) - elapsed, 0.0))]
 	elif _portal_open and _portal_blocked():
 		objective = "Portal open. Enemy holds the center: clear it."
 	elif _portal_open:
@@ -6070,36 +6081,85 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
 		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 
+## Face Nemesis: the toolkit plans the arena by disposition
+## lookup (never rivals[0]), opens it exactly once, and this
+## dispatch builds Act 5 and marks the duel bodies. The choice
+## panel closes first, so no live button can rebuild the arena.
 func _face_nemesis() -> void:
-	set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis"))
-	act = 4
+	if act != 3 or _run_over or _rivals.is_empty():
+		return
+	var choice: Dictionary = NemesisAct5.choose({"apex_dead": true,
+		"act": act, "rivals": _meta.rival_state,
+		"difficulty": _meta.difficulty}, "face_nemesis")
+	if not bool(choice.get("ok", false)):
+		return
+	var names: Array = []
+	for entry in _rival_roster():
+		names.append(str(entry["name"]))
+	var plan: Dictionary = _nemesis_toolkit.begin_arena(
+		names, _meta.rival_state)
+	if not bool(plan.get("ok", false)):
+		return
+	set_meta("nemesis_choice", choice)
+	_panel.visible = false
+	_panel_id = ""
+	act = NemesisToolkit.ACT5_INDEX
 	build_act(act)
-	var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {})
-	if not _rivals.is_empty():
-		_rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
-		_rivals[0].health_node.max_health = _rivals[0].max_health
-		_rivals[0].health_node.health = _rivals[0].max_health
-	var nemesis_ally: Dictionary = get_meta("nemesis_choice", {}).get("ally", {})
-	for rival in _rivals:
-		if rival != _rivals[0] and rival.rival_name == str(nemesis_ally.get("name", "")):
-			rival.visible = true
-			rival.health_node.team = "player"
-			rival.set_meta("nemesis_ally", true)
-	_show_toast("Face Nemesis")
+	var scaling: Dictionary = choice.get("scaling", {})
+	var nemesis_idx := int(plan.get("nemesis_index", -1))
+	if nemesis_idx >= 0 and nemesis_idx < _rivals.size():
+		var nemesis: Node3D = _rivals[nemesis_idx]
+		if str(plan.get("nemesis_name", "")) != "":
+			nemesis.rival_name = str(plan["nemesis_name"])
+		nemesis.set_meta("nemesis_body", true)
+		nemesis.max_health *= float(scaling.get("hp_mult", 1.0)) \
+			* NemesisAct5.strength_mult()
+		nemesis.health = nemesis.max_health
+		if nemesis.attacker:
+			nemesis.attacker.damage_scale *= float(
+				scaling.get("damage_mult", 1.0))
+		nemesis.scale = Vector3.ONE * 1.2
+		nemesis.visible = true
+		nemesis.refresh_label()
+	var ally_idx := int(plan.get("ally_index", -1))
+	if ally_idx >= 0 and ally_idx < _rivals.size() \
+			and ally_idx != nemesis_idx:
+		var ally: Node3D = _rivals[ally_idx]
+		ally.visible = true
+		ally.health_node.team = "player"
+		ally.set_meta("nemesis_ally", true)
+		ally.refresh_label()
+	_show_toast("Face Nemesis: %s" % _nemesis_toolkit.nemesis_name)
 
+## Premium claim: the toolkit bounds it to exactly one offered
+## choice. A refused kept-relic upgrade does not spend the claim,
+## so another choice stays live. Claiming closes the panel and
+## ends the run; repeat clicks land on a spent claim and do
+## nothing, which ends the unbounded +0.5.
 func _apply_nemesis_premium(choice: String) -> void:
-	set_meta("nemesis_premium", choice)
+	if not _nemesis_toolkit.premium_pending():
+		return
 	if choice == "kept_relic_upgrade":
-		var lvl: int = _meta.upgrade_kept_relic(_class_id, _meta.season_week)
+		var lvl: int = _meta.upgrade_kept_relic(
+			_class_id, _meta.season_week)
 		if lvl == 0:
 			_show_toast("Weekly relic upgrade already spent.")
 			return
-	elif choice == "epic_cartridge" and "bubble_trappers" not in _meta.owned_cartridges:
+	var claim: Dictionary = _nemesis_toolkit.claim_premium(choice)
+	if not bool(claim.get("ok", false)):
+		return
+	set_meta("nemesis_premium", choice)
+	if choice == "epic_cartridge" \
+			and "bubble_trappers" not in _meta.owned_cartridges:
 		_meta.owned_cartridges.append("bubble_trappers")
 	elif choice == "main_ability_upgrade":
-		set_meta("auto_damage_mult", float(get_meta("auto_damage_mult", 1.0)) + 0.5)
+		set_meta("auto_damage_mult",
+			float(get_meta("auto_damage_mult", 1.0)) + 0.5)
 	_meta.save_meta()
+	_panel.visible = false
+	_panel_id = ""
 	_show_toast(choice)
+	_end_run(true)
 
 ## Kill bats (Micheal, reverting vengeful spirits): simple.
 ## Player kills anything, 2 normal bats spawn to roost.
@@ -6178,26 +6238,37 @@ func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and _rival_archetype(_rivals.find(rival)) == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
-	if act >= 4 and rival == _rivals[0]:
-		set_meta("nemesis_reward", NemesisAct5.resolve_kill({"season_week": _meta.season_week}))
-		_show_toast("Nemesis down")
-		var nemesis_premium: Array = get_meta("nemesis_reward", {}).get("reward_choices", [])
-		if not nemesis_premium.is_empty():
-			_open_panel("Nemesis Reward", "nemesis_premium")
-			for choice in nemesis_premium:
-				_panel_button(str(choice), true, _apply_nemesis_premium.bind(str(choice)))
-		var nemesis_repeat: Dictionary = get_meta("nemesis_reward", {}).get("repeat_reward", {})
-		if not nemesis_repeat.is_empty():
-			_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
-			_meta.gems += int(nemesis_repeat.get("gems", 0))
+	var finish_nemesis_repeat := false
+	if act >= 4 and bool(rival.get_meta("nemesis_body", false)):
+		# Toolkit resolves the kill once; the reward week persists
+		# now, before any choice, so death/restart/repeat clicks
+		# can never re-offer this week's premium.
+		var reward: Dictionary = _nemesis_toolkit.begin_reward(
+			_meta.season_week, _meta.nemesis_reward_week)
+		if bool(reward.get("ok", false)):
+			set_meta("nemesis_reward", reward)
+			_meta.nemesis_reward_week = str(reward.get("reward_week", ""))
 			_meta.save_meta()
-	elif act >= 3 and rival == _rivals[0]:
+			_show_toast("Nemesis down")
+			var nemesis_premium: Array = reward.get("reward_choices", [])
+			if not nemesis_premium.is_empty():
+				_open_panel("Nemesis Reward", "nemesis_premium")
+				for choice in nemesis_premium:
+					_panel_button(str(choice), true,
+						_apply_nemesis_premium.bind(str(choice)))
+			var nemesis_repeat: Dictionary = reward.get("repeat_reward", {})
+			if not nemesis_repeat.is_empty():
+				_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
+				_meta.gems += int(nemesis_repeat.get("gems", 0))
+				_meta.save_meta()
+				finish_nemesis_repeat = true
+	elif act == 3 and bool(rival.get_meta("apex_champion", false)):
 		_champion_dead = true
 		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
 		set_meta("nemesis_offer", nemesis_offer)
 		_show_toast("Extract or Face Nemesis")
 		_open_panel("Nemesis", "nemesis_choice")
-		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty, "banked_shards": _meta.shards}, "extract")); _end_run(true))
+		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty, "banked_shards": _meta.shards}, "extract")); _panel.visible = false; _panel_id = ""; _end_run(true))
 		_panel_button("Face Nemesis", true, _face_nemesis)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
@@ -6230,6 +6301,12 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		_spawn_roost_bats(rival.global_position)
+	if finish_nemesis_repeat:
+		# Repeat-week kill: small reward banked above, run ends
+		# here once kill credit and loot have landed.
+		_panel.visible = false
+		_panel_id = ""
+		_end_run(true)
 
 func _on_relic_kill() -> void:
 	if _effect("crimson_aegis") > 0.0:
@@ -6838,7 +6915,12 @@ func _tick_rivals(delta: float) -> void:
 			rival.global_position.z = clamped.y
 	for rival in _rivals:
 		if not rival.alive:
-			if act >= 3 and rival == _rivals[0]:
+			# Champion, nemesis, and downed ally never respawn:
+			# the offer/arena resolves from their death, and a
+			# respawned nemesis could be re-killed for rewards.
+			if bool(rival.get_meta("apex_champion", false)) \
+					or bool(rival.get_meta("nemesis_body", false)) \
+					or bool(rival.get_meta("nemesis_ally", false)):
 				continue
 			var left := float(rival.get_meta("respawn_left", 12.0)) - delta
 			rival.set_meta("respawn_left", left)
@@ -7454,8 +7536,18 @@ func _tick_orbitals(delta: float) -> void:
 	_suppress_relic_vfx = false
 
 func _tick_run_loop(_delta: float) -> void:
-	if not _portal_open and elapsed >= RunConfig.act_length(act):
-		if act < 3 or _champion_dead or not _rivals[0].alive:
+	if act >= 4 and not _run_over \
+			and elapsed >= RunConfig.act_length(act) \
+			and not _nemesis_toolkit.premium_pending():
+		# Arena clock out with the nemesis alive: it slips away,
+		# run ends with no premium. No portal, no Act 4 retain
+		# loop, no softlock waiting on an unreachable kill.
+		_show_toast("The Nemesis slips away.")
+		_end_run(true)
+		return
+	if not _portal_open and act < 4 \
+			and elapsed >= RunConfig.act_length(act):
+		if act < 3 or _champion_dead:
 			_portal_open = true
 			_show_toast("Portal open at the shrine.")
 			_beep(880.0, 0.25)
@@ -7982,6 +8074,7 @@ func _reset_run(new_seed: bool) -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
 	_run_over = false
+	_nemesis_toolkit.reset()
 	_rival_relics = _fresh_rival_relics()
 	_player_dying = false
 	_player.visible = true
