@@ -80,7 +80,7 @@ func _init() -> void:
 	check("v0 save migrates into bundle",
 		v0["version"] == MetaState.VERSION
 		and v0["gambit"]["unbanked"] == 5
-		and v0["rival_farms"].size() == 7)
+		and v0["rival_farms"].size() == 10)
 	check("garbage clean is fresh bundle",
 		MetaState.clean(null)["version"] == MetaState.VERSION
 		and MetaState.clean("nope")["gambit"]["unbanked"] == 0)

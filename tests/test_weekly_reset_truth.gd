@@ -31,9 +31,9 @@ func _init() -> void:
 			fresh = false
 		kinds[str(after.rival_state[name].disposition)] = int(kinds.get(str(after.rival_state[name].disposition), 0)) + 1
 	check("friendships reroll zeroed", fresh)
-	check("split 1 1 4 1 after reroll",
-		kinds.get("friendly", 0) == 1 and kinds.get("neutral", 0) == 1
-		and kinds.get("enemy", 0) == 4 and kinds.get("nemesis", 0) == 1, kinds)
+	check("split 1 2 6 1 after reroll",
+		kinds.get("friendly", 0) == 1 and kinds.get("neutral", 0) == 2
+		and kinds.get("enemy", 0) == 6 and kinds.get("nemesis", 0) == 1, kinds)
 	check("one relic kept with upgrade roll",
 		int(due.kept_relic.count) == 1 and due.kept_relic.has("upgraded")
 		and str(due.kept_relic.id) in before.drafted_relics)

@@ -24,8 +24,14 @@ Match names keep the existing name-to-class pairs: Iris is
 Atlas, Mara Artemis, Vex Zephyr, Bram Vulcan, Koda Merlin,
 Sable Vesta. Nyx (Lilith), Jin (Wukong), and Sol (Hyperion)
 are new match names, flagged for Micheal. Orin the grunt
-retires from matches and stays a farm neighbour; the farm
-roster in `rival_state.gd` is unchanged.
+retires from matches and stays a farm neighbour.
+`rival_state.gd` now carries all nine match names plus Orin,
+split 1 friendly / 2 neutral / 6 enemy / 1 nemesis per seed,
+so every rival has disposition, friendship, and farm state
+for their stat card.
+
+Difficulty buttons read just the difficulty. No rival
+count, no roster tooltip: who shows up is the surprise.
 
 Inherent starting weapons keep player parity: rival Artemis
 starts with the stone dagger, rival Hyperion with the iron
@@ -47,3 +53,28 @@ icons and normalized names: the header names the player
 archetype and class (You, Atlas), rival rows read name and
 class (Iris, Atlas), never the Apex Champion rename. Zero
 acts and zero rivals do not render.
+
+## Rival stat cards
+
+Tap a rival row (icon or name) on the scoreboard and their
+farm stat card opens over the board; Back returns to the
+board untouched. The card tracks disposition (neutrals and
+the nemesis read plainly), friendship hearts and tier,
+grudge, betrayals, gifts, quest stage, this run's damage
+dealt/taken and kills, lifetime kills by the player, damage
+both ways, healing done, and farm stock (herbs, battle
+elixirs, meals, fish, shards banked, furnace, plot and pond
+tiers; empty farm says so in one line, no zero clutter).
+Lifetime stats record through the same point as the
+scoreboard. Killing a rival at truce or better is betrayal:
+permanent friendship cap drop. Source: `game/rival_card.gd`.
+
+## Actor skins
+
+All nine classes wear their Hero character creator preset
+body, player and rivals alike (Atlas armillary shield,
+Artemis bow, Zephyr wind ribbons, Vulcan goggles and bomb,
+Merlin crescent staff, Vesta flame, Lilith wings, Wukong
+monkey tail, Hyperion halo ring). Rivals build low tier,
+the player medium, actor shadows off with blob grounding,
+detail parts cull by size. Seam: `game/actor_skin.gd`.

@@ -22,7 +22,7 @@ func panel_text(main: Node) -> String:
 	var stack: Array = [main._panel_box]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
-		if node is Label:
+		if node is Label or node is Button:
 			bits.append(node.text)
 		stack.append_array(node.get_children())
 	return "\n".join(bits)

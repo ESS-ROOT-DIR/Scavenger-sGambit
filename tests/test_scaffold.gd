@@ -1201,9 +1201,8 @@ func _test_brain() -> void:
 	main.queue_free()
 
 func _test_rival_state() -> void:
-	# Farm neighbours are their own seven; match roster names
-	# overlap them except Orin (farm only) and the three new
-	# Nightmare/Hell match names.
+	# Rival state carries all nine match names plus Orin the
+	# farm neighbour, so every scoreboard card has state.
 	var roster_names: Array = []
 	for entry in RivalRoster.ENTRIES:
 		roster_names.append(str(entry["name"]))
@@ -1219,10 +1218,10 @@ func _test_rival_state() -> void:
 		for n in d:
 			counts[d[n]] += 1
 			seen[str(n) + ":" + str(d[n])] = true
-		if counts != {"friendly": 1, "neutral": 1, "enemy": 4, "nemesis": 1}:
+		if counts != {"friendly": 1, "neutral": 2, "enemy": 6, "nemesis": 1}:
 			split_ok = false
-	check("split 1/1/4/1 300 seeds", split_ok)
-	check("every rival every disposition", seen.size() == 28, seen.size())
+	check("split 1/2/6/1 300 seeds", split_ok)
+	check("every rival every disposition", seen.size() == 40, seen.size())
 	var e := RivalState.fresh("friendly", 1)
 	RivalState.add_friendship(e, 99999)
 	check("friendly cap 1000 apex", e["friendship"] == 1000 and RivalState.tier_of(e) == "apex")
@@ -1236,7 +1235,7 @@ func _test_rival_state() -> void:
 	check("rival save round trip", c.world_seed == 4242 and c.rival_state == a.rival_state)
 	var legacy := Meta.new()
 	legacy.apply_parsed({"shards": 77, "version": 2}, 999)
-	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 7)
+	check("v2 migrate rival seed", legacy.world_seed == 999 and legacy.shards == 77 and legacy.rival_state.size() == 10)
 
 func _test_gambit_prestige() -> void:
 	var g := Gambit.new_state()

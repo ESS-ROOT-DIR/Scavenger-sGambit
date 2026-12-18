@@ -16,6 +16,9 @@ const HATE := {
 	"Bram": ["Your furnace smoke smells like fear.", "I sharpened something with your name on it."],
 	"Sable": ["You never see me. That is the point.", "Check your mailbox twice. Once is not enough."],
 	"Orin": ["The ledger says you owe. The ledger is patient.", "Interest accrues. So do I."],
+	"Nyx": ["You never saw me at your fence. Good.", "Sleep with a lamp on. I insist."],
+	"Jin": ["Your fence post leans. I checked with my fist.", "Next act, bring a second spine."],
+	"Sol": ["I counted your shadows. One is missing.", "The light finds everyone. Even you."],
 }
 const PUN := {
 	"Vex": ["I am Vex-ed that we get along now.", "Lettuce be friends. I brought seeds."],
@@ -25,6 +28,9 @@ const PUN := {
 	"Bram": ["You are the Bram-ble to my berry patch.", "Wood you believe we are friends now?"],
 	"Sable": ["I am Sable to admit I like you.", "You light up my darkest act."],
 	"Orin": ["Our friendship is Orin-credible.", "I have taken a real shine to your farm."],
+	"Nyx": ["I am Nyx-t to you, friend. Always.", "You make the dark feel neighbourly."],
+	"Jin": ["You have Jin-uine heart, partner.", "Sparring later? Loser waters the plots."],
+	"Sol": ["You are the Sol of this valley.", "Sunshine suits you. Keep some."],
 }
 
 const THANKS := ["Thanks for watching my back.", "You saved me. I owe you one."]

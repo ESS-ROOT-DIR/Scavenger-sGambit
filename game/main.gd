@@ -30,6 +30,8 @@ const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
+const RivalCard := preload("res://game/rival_card.gd")
+const RivalState := preload("res://game/rival_state.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
@@ -212,6 +214,7 @@ var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "g
 ## rival kills, and per-rival dealt/taken/kills inside each act.
 ## Actual health lost/restored only, bleed ticks included.
 var _scoreboard := {}
+var _rival_card_panel: PanelContainer
 var _run_time := 0.0
 var _shrine_gem: MeshInstance3D
 var _shrine_rune_mat: StandardMaterial3D
@@ -3207,6 +3210,7 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.add_child(_panel_box)
 
 func _open_panel(title: String, panel_id: String = "") -> void:
+	_close_rival_card()
 	if _touch: _touch.release_all()
 	var view := get_viewport().get_visible_rect().size
 	var half_w := minf(260.0, view.x * 0.46)
@@ -4963,6 +4967,59 @@ func _score_row_live(row: Dictionary) -> bool:
 		or float(row.get("healing", 0.0)) > 0.0 \
 		or int(row.get("rival_kills", 0)) > 0
 
+## Persistent rival entry for stat cards, created on first
+## contact if an older save predates the name. Disposition
+## re-derives from the locked seed, never invented per rival.
+func _rival_entry(rival_name: String) -> Dictionary:
+	if _meta.rival_state.get(rival_name) is Dictionary:
+		return _meta.rival_state[rival_name]
+	var kind := "enemy"
+	if rival_name in RivalState.NAMES:
+		kind = str(RivalState.assign(_meta.world_seed).get(
+			rival_name, "enemy"))
+	var entry := RivalState.fresh(kind, _meta.world_seed)
+	_meta.rival_state[rival_name] = entry
+	return entry
+
+func _rival_name_of(rival: Node3D) -> String:
+	var archetype := str(rival.get_meta("archetype", ""))
+	var entry := RivalRoster.entry_for(archetype)
+	if not entry.is_empty():
+		return str(entry["name"])
+	return str(rival.rival_name)
+
+## Lifetime card stats ride the same recording point as the
+## scoreboard, so the card and the board can never disagree
+## about what happened. Rounded whole HP, actual loss only.
+func _record_rival_damage(rival: Node3D, amount: float,
+		to_player: bool) -> void:
+	if amount <= 0.0:
+		return
+	var entry := _rival_entry(_rival_name_of(rival))
+	entry["met"] = true
+	var key := "damage_to_player" if to_player \
+		else "damage_from_player"
+	entry[key] = int(entry.get(key, 0)) + int(round(amount))
+
+func _on_rival_healed(amount: float, rival: Node3D) -> void:
+	if amount <= 0.0 or not _started:
+		return
+	var entry := _rival_entry(_rival_name_of(rival))
+	entry["healing_done"] = int(entry.get("healing_done", 0)) \
+		+ int(round(amount))
+
+## Player kill on a rival: lifetime kills and grudge rise.
+## Killing a rival at truce or better is betrayal, remembered
+## as a permanent friendship cap drop (rival_state.betray).
+func _record_rival_kill(rival: Node3D) -> void:
+	var entry := _rival_entry(_rival_name_of(rival))
+	entry["met"] = true
+	entry["kills_by_player"] = int(entry.get("kills_by_player", 0)) + 1
+	entry["grudge"] = int(entry.get("grudge", 0)) + 1
+	if int(entry.get("friendship", 0)) >= 400:
+		RivalState.betray(entry)
+	_meta.save_meta()
+
 ## One recording point for damage scoreboard rows. Called from
 ## rival/creature damaged and player damaged, bleed ticks
 ## included via StatusEffects damaged emit.
@@ -4975,11 +5032,13 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 			_score_row()["rival_damage"] = float(_score_row()["rival_damage"]) + amount
 			var row := _score_rival_row(from)
 			row["taken"] = float(row["taken"]) + amount
+			_record_rival_damage(from, amount, true)
 	elif from == _player:
 		_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
 		if body in _rivals:
 			var row := _score_rival_row(body)
 			row["dealt"] = float(row["dealt"]) + amount
+			_record_rival_damage(body, amount, false)
 
 ## Actual HP restored only: overheal past the bar never counts.
 func _heal_player(amount: float) -> float:
@@ -5254,6 +5313,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		_score_row()["rival_kills"] = int(_score_row()["rival_kills"]) + 1
 		var score_rival := _score_rival_row(rival)
 		score_rival["kills"] = int(score_rival["kills"]) + 1
+		_record_rival_kill(rival)
 		_show_toast("%s down. +5 shards." % rival.rival_name)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
@@ -5438,6 +5498,10 @@ func _wire_brain(body: Node3D) -> void:
 	brain.u_farm = 55.0
 	brain.u_fight = 25.0
 	brain.enabled = _started
+	# Stat cards: rival carried heals land on their card.
+	if body in _rivals and brain.has_signal("healed") \
+			and not brain.healed.is_connected(_on_rival_healed.bind(body)):
+		brain.healed.connect(_on_rival_healed.bind(body))
 	if body.get("bag") != null:
 		body.bag.max_slots = 12
 	if body.health_node != null and body.get("abilities") != null:
@@ -6244,9 +6308,35 @@ func _add_scoreboard() -> void:
 				entry.get("name", name_key)))
 			var display_title := str(rival_row.get("title",
 				entry.get("title", "")))
-			grid.add_child(_score_icon(display_title))
-			grid.add_child(_score_label("    %s · %s" % [display_name,
-				display_title], muted, 15, HORIZONTAL_ALIGNMENT_LEFT))
+			# Tap the rival (icon or name) and their farm stat
+			# card opens over the board; Back returns here.
+			var arch := str(rival_row.get("archetype", name_key))
+			var icon_btn := TextureButton.new()
+			icon_btn.custom_minimum_size = Vector2(28, 28)
+			icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			icon_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			icon_btn.ignore_texture_size = true
+			icon_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
+			var icon_path := "res://assets/icons/portrait_%s.png" \
+				% display_title.to_lower()
+			if ResourceLoader.exists(icon_path):
+				icon_btn.texture_normal = load(icon_path)
+			icon_btn.tooltip_text = "%s stat card" % display_name
+			icon_btn.pressed.connect(_show_rival_card.bind(arch))
+			grid.add_child(icon_btn)
+			var name_btn := Button.new()
+			name_btn.text = "    %s · %s  ›" % [display_name,
+				display_title]
+			name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			name_btn.flat = true
+			name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_btn.add_theme_font_size_override("font_size", 15)
+			name_btn.add_theme_color_override("font_color", muted)
+			name_btn.add_theme_color_override("font_hover_color", gold)
+			name_btn.add_theme_color_override("font_pressed_color", gold)
+			name_btn.tooltip_text = "%s stat card" % display_name
+			name_btn.pressed.connect(_show_rival_card.bind(arch))
+			grid.add_child(name_btn)
 			grid.add_child(_score_label(str(int(round(float(rival_row["taken"])))), muted, 15))
 			grid.add_child(_score_label(str(int(round(float(rival_row["dealt"])))), muted, 15))
 			grid.add_child(_score_label("", muted, 15))
@@ -6260,6 +6350,99 @@ func _add_scoreboard() -> void:
 	grid.add_child(_score_label(str(int(round(float(totals["player_damage"])))), gold, 18))
 	grid.add_child(_score_label(str(int(round(float(totals["healing"])))), Color(0.55, 1.0, 0.65), 18))
 	grid.add_child(_score_label(str(int(totals["rival_kills"])), gold, 18))
+
+## Rival farm stat card over the scoreboard (Micheal): tap a
+## rival row, card opens; Back closes it and the board is
+## exactly as it was underneath. Disposition reads plainly on
+## the card: this is how neutrals and the nemesis get tracked.
+func _show_rival_card(archetype: String) -> void:
+	_close_rival_card()
+	var roster_entry := RivalRoster.entry_for(archetype)
+	if roster_entry.is_empty():
+		return
+	var state_entry := _rival_entry(str(roster_entry["name"]))
+	var card := RivalCard.build(roster_entry, state_entry,
+		RivalCard.run_totals(_scoreboard, archetype))
+	var gold := Color(1.0, 0.82, 0.35)
+	var cream := Color(0.96, 0.92, 0.82)
+	var disp_colors := {"friendly": Color(0.55, 1.0, 0.65),
+		"neutral": Color(0.55, 0.85, 1.0),
+		"enemy": Color(1.0, 0.62, 0.45),
+		"nemesis": Color(1.0, 0.3, 0.3)}
+	var panel := PanelContainer.new()
+	panel.name = "RivalCard"
+	panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	var view := get_viewport().get_visible_rect().size
+	var half_w := minf(330.0, view.x * 0.46)
+	var half_h := minf(300.0, view.y * 0.46)
+	panel.offset_left = -half_w
+	panel.offset_right = half_w
+	panel.offset_top = -half_h
+	panel.offset_bottom = half_h
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.04, 0.14, 0.97)
+	style.border_color = Color(0.85, 0.65, 0.2)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(18)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 20
+	style.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", style)
+	_layer.add_child(panel)
+	_rival_card_panel = panel
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	box.add_child(head)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(96, 96)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var portrait_path := "res://assets/icons/portrait_%s.png" \
+		% str(card["title"]).to_lower()
+	if ResourceLoader.exists(portrait_path):
+		portrait.texture = load(portrait_path)
+	head.add_child(portrait)
+	var title_box := VBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title_box)
+	var name_label := Label.new()
+	name_label.text = "%s · %s" % [card["name"], card["title"]]
+	name_label.add_theme_font_size_override("font_size", 30)
+	name_label.add_theme_color_override("font_color", gold)
+	title_box.add_child(name_label)
+	var disp_label := Label.new()
+	disp_label.text = str(card["disposition_label"]).to_upper()
+	disp_label.add_theme_font_size_override("font_size", 20)
+	disp_label.add_theme_color_override("font_color",
+		disp_colors.get(str(card["disposition"]), cream))
+	title_box.add_child(disp_label)
+	for line in RivalCard.lines(card):
+		if str(line).begins_with("Disposition:"):
+			continue
+		var label := Label.new()
+		label.text = str(line)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 17)
+		label.add_theme_color_override("font_color", cream)
+		box.add_child(label)
+	var back := Button.new()
+	back.text = "Back to scoreboard"
+	back.custom_minimum_size = Vector2(0, 48)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.add_theme_font_size_override("font_size", 18)
+	back.pressed.connect(_close_rival_card)
+	box.add_child(back)
+
+func _close_rival_card() -> void:
+	if _rival_card_panel != null and is_instance_valid(_rival_card_panel):
+		_rival_card_panel.queue_free()
+	_rival_card_panel = null
 
 func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:

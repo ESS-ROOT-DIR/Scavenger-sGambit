@@ -115,12 +115,9 @@ func _show_menu() -> void:
 	_add_overlay(diffs)
 	for di in [0, 1, 2, 3]:
 		var unlocked: bool = _meta.difficulty_unlocked(di)
-		# Roster is the difficulty: count on the button, the
-		# class titles who can show up in the tooltip.
-		var db := _btn("%s · %d rivals" % [Meta.DIFFICULTY_NAMES[di],
-			RivalRoster.count_for(di)])
-		db.tooltip_text = "Rivals: " + ", ".join(
-			RivalRoster.titles_for(di))
+		# Just the difficulty (Micheal): no rival count, no
+		# roster tooltip. Who shows up is the surprise.
+		var db := _btn(Meta.DIFFICULTY_NAMES[di])
 		db.toggle_mode = true
 		db.button_pressed = di == _meta.difficulty
 		db.custom_minimum_size = Vector2(320, 56)

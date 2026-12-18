@@ -6,6 +6,7 @@ const Haptics := preload("res://addons/anim/haptics.gd")
 const ShieldBubble := preload("res://addons/anim/shield_bubble.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
+const ActorSkin := preload("res://game/actor_skin.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
@@ -64,10 +65,16 @@ func set_class(id: String) -> void:
 	for child in _visual.get_children():
 		_visual.remove_child(child)
 		child.queue_free()
-	var pantheon: Dictionary = Pantheon.identity(id)
-	var rig := BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
-		pantheon.get("primary", CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0))), 0)
-	Pantheon.attach(_visual, id)
+	# Creator preset body for the class (Micheal loved the
+	# pantheon presets); one player body, so medium tier.
+	# Pantheon identity pieces are baked into the preset
+	# signature now, no second hair/accessory layer on top.
+	var rig: Node3D = ActorSkin.apply(_visual, id, "medium")
+	if rig == null:
+		var pantheon: Dictionary = Pantheon.identity(id)
+		rig = BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
+			pantheon.get("primary", CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0))), 0)
+		Pantheon.attach(_visual, id)
 	var anim := get_node_or_null("LimbAnim")
 	if anim != null:
 		anim.rig = rig
@@ -108,8 +115,9 @@ func _init() -> void:
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	BodySkin.set_quality("ultra")
-	var rig = BodySkin.apply(_visual, "player", Color(0.3, 0.5, 1.0), 0)
+	# Default/farm body: creator scavenger preset.
+	var rig: Node3D = ActorSkin.apply_preset(_visual, "scavenger",
+		"medium")
 	# Walk arm/leg swing everywhere, farm included. Main used to
 	# add this, so farm PC glided with frozen limbs.
 	var anim: Node = LimbAnim.new()

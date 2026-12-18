@@ -114,6 +114,9 @@ var dash_bonus := 0.0
 ## instead. Kept declared so nothing referencing it breaks; do not
 ## connect new work to it without emitting it first.
 signal collected(id: String)
+## Actual HP restored by a carried heal item, overheal excluded.
+## The game connects rival Brains to this for stat cards.
+signal healed(amount: float)
 ## Finds the nearest resource of a type. The game sets it; it takes a
 ## type id (String) and returns the nearest Node3D of that type, or
 ## null. That is the seam for resource storage only: the Brain still
@@ -2148,7 +2151,10 @@ func _use_heal_if_hurt() -> void:
 		var heal_pct := float(item.get("heal_percent"))
 		if heal_pct > 0.0:
 			heal_amount = health.max_health * heal_pct
+		var before_heal := float(health.health)
 		health.health = minf(health.health + heal_amount, health.max_health)
+		if float(health.health) > before_heal:
+			healed.emit(float(health.health) - before_heal)
 		# One second between healing items. Hearts are not items
 		# and never touch this timer.
 		_heal_wait = 1.0

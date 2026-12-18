@@ -66,7 +66,27 @@ var _flash_meshes: Array = []
 var _flap_phase := 0.0
 var _idle_phase := 0.0
 var _rig_base_y := 0.0
+var _rig_base_scale := Vector3.ONE
 var _rig_base_ready := false
+var _rig_seen: Node3D
+
+## Creator bodies: rig is the Character root (feet pivot, so
+## death fall takes the whole body), joints live under its
+## Rig child. Primitive skins: rig IS the joint container.
+func _joint_root() -> Node3D:
+	if rig == null:
+		return null
+	var inner := rig.get_node_or_null("Rig")
+	if inner != null and inner.get_node_or_null("ArmL") != null:
+		return inner
+	return rig
+
+func _capture_rig_base() -> void:
+	if rig != null and rig != _rig_seen:
+		_rig_seen = rig
+		_rig_base_y = rig.position.y
+		_rig_base_scale = rig.scale
+		_rig_base_ready = true
 var _death_left := 0.0
 var _death_total := 0.45
 var show_held := true
@@ -127,6 +147,7 @@ func _clear_flash() -> void:
 ## Death fall: caller disables brain/collision immediately; the
 ## visual falls back, sinks, then hides. Respawn calls reset_pose.
 func start_death_fall(duration: float = 0.45) -> void:
+	_capture_rig_base()
 	_death_total = maxf(duration, 0.05)
 	_death_left = _death_total
 	_clear_flash()
@@ -140,10 +161,10 @@ func reset_pose() -> void:
 	_flash_left = 0.0
 	_clear_flash()
 	if rig != null:
+		_capture_rig_base()
 		rig.rotation = Vector3.ZERO
-		if _rig_base_ready:
-			rig.position.y = _rig_base_y
-		rig.scale = Vector3.ONE
+		rig.position.y = _rig_base_y
+		rig.scale = _rig_base_scale
 
 func play(weapon: Resource) -> void:
 	_style = STYLES.get(str(weapon.get("title")) if weapon else "", "punch")
@@ -163,9 +184,7 @@ func play_farm(weapon: Resource, interval: float) -> void:
 func _process(delta: float) -> void:
 	if body == null or rig == null:
 		return
-	if not _rig_base_ready:
-		_rig_base_y = rig.position.y
-		_rig_base_ready = true
+	_capture_rig_base()
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -387,7 +406,7 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		z_angles["Head"] = float(z_angles.get("Head", 0.0)) - 0.35 * _flinch_roll * f
 		z_angles["ArmL"] = float(z_angles.get("ArmL", 0.0)) - 0.25 * _flinch_roll * f
 		z_angles["ArmR"] = float(z_angles.get("ArmR", 0.0)) - 0.25 * _flinch_roll * f
-	for joint in rig.get_children():
+	for joint in _joint_root().get_children():
 		if not joint.has_meta("rest"):
 			continue
 		var id := str(joint.name)
@@ -409,7 +428,7 @@ func show_weapon(title: String) -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	_held.clear()
-	var arm := rig.get_node_or_null("ArmL" if title.ends_with("ow") or title == "Shortbow" else "ArmR")
+	var arm := _joint_root().get_node_or_null("ArmL" if title.ends_with("ow") or title == "Shortbow" else "ArmR")
 	if arm == null:
 		return
 	for part in HELD.get(title, []):

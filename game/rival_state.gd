@@ -1,17 +1,26 @@
 extends RefCounted
-const NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable", "Orin"]
+## Stateful rivals: the nine match names from rival_roster
+## (Iris/Mara/Vex/Bram/Koda/Sable/Nyx/Jin/Sol) plus Orin, the
+## farm neighbour who never enters matches. Cards opened from
+## the scoreboard (game/rival_card.gd) read this state, so
+## every match rival needs an entry here or their card has no
+## disposition, friendship, or farm to show.
+## Split (Micheal): exactly two neutrals, one friendly, one
+## nemesis, the rest enemy. Ten names, 1/2/6/1.
+const NAMES := ["Vex", "Mara", "Koda", "Iris", "Bram", "Sable",
+	"Nyx", "Jin", "Sol", "Orin"]
 const FRIENDLY := "friendly"
 const NEUTRAL := "neutral"
 const NEVER := "enemy"
 const NEMESIS := "nemesis"
 const KINDS := [FRIENDLY, NEUTRAL, NEVER, NEMESIS]
-const SPLIT := {"friendly": 1, "neutral": 1, "enemy": 4, "nemesis": 1}
+const SPLIT := {"friendly": 1, "neutral": 2, "enemy": 6, "nemesis": 1}
 const BASE_CAP := {"friendly": 1000, "neutral": 600, "enemy": 100, "nemesis": 0}
 const BETRAYAL_DROP := 200
 const CAP_FLOOR := 100
 const SALT := 48611
 const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
-const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked"]
+const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked", "damage_to_player", "damage_from_player", "healing_done"]
 const BOOL_KEYS := ["furnace", "met", "discovered"]
 static func assign(world_seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
@@ -30,7 +39,7 @@ static func assign(world_seed: int) -> Dictionary:
 			idx += 1
 	return out
 static func fresh(kind: String, sub_seed: int) -> Dictionary:
-	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0}
+	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0, "damage_to_player": 0, "damage_from_player": 0, "healing_done": 0}
 static func build(world_seed: int, saved: Variant) -> Dictionary:
 	var kinds := assign(world_seed)
 	var out := {}

@@ -14,6 +14,7 @@ const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
 const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
+const ActorSkin := preload("res://game/actor_skin.gd")
 
 var rival_name := "Rival"
 var bag: Node
@@ -81,10 +82,15 @@ func setup(display_name: String, color: Color,
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
 	add_child(_visual)
-	BodySkin.set_quality("ultra")
-	var rig := BodySkin.apply(_visual,
-		CLASS_SKINS.get(archetype, "grunt"), color, variant + 1)
-	Pantheon.attach(_visual, archetype)
+	# Creator preset body per class, low tier for the roster
+	# (lag law in actor_skin.gd). Grunt has no preset and
+	# keeps the primitive skin plus pantheon pieces.
+	var rig: Node3D = ActorSkin.apply(_visual, archetype, "low")
+	if rig == null:
+		BodySkin.set_quality("ultra")
+		rig = BodySkin.apply(_visual,
+			CLASS_SKINS.get(archetype, "grunt"), color, variant + 1)
+		Pantheon.attach(_visual, archetype)
 	health_node = Health.new()
 	health_node.name = "Health"
 	health_node.max_health = 100.0
@@ -177,7 +183,9 @@ func refresh_weapon_visual() -> void:
 		_weapon_node.queue_free()
 		_weapon_node = null
 	var title := str(best_weapon().title).to_lower().replace(" ", "_")
-	var joint: Node3D = _visual.get_node_or_null("Rig/ArmR")
+	var joint: Node3D = _visual.get_node_or_null("Character/Rig/ArmR")
+	if joint == null:
+		joint = _visual.get_node_or_null("Rig/ArmR")
 	if joint != null and title != "fists":
 		WeaponVisual.set_quality("ultra")
 		_weapon_node = WeaponVisual.attach(joint, title)

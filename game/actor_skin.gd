@@ -1,0 +1,88 @@
+extends RefCounted
+## Actor skins from the Hero character creator presets
+## (Micheal, 2026-12-18: "If you love it, send it. I love it.").
+## All nine pantheon classes wear their creator preset, player
+## and rivals alike; the default/farm body wears scavenger.
+## Creator vendored whole in addons/character_creator (with
+## its ui_kit dependency); this adapter is the only seam.
+##
+## Lag law: creator bodies are ~93-125 meshes at low tier vs
+## ~40 for the old primitive skin, so rivals build low, the
+## one player body builds medium, shadows stay OFF on actor
+## parts (blob shadows ground them, same as the old skin),
+## and small detail parts cull at 20 m, mid parts at 32 m.
+## Act-build culling still caps whole actors at 44 m.
+
+const Creator := preload(
+	"res://addons/character_creator/character_creator.gd")
+
+const PRESET_FOR := {
+	"shield": "atlas", "archer": "artemis", "climber": "zephyr",
+	"bomber": "vulcan", "mage": "merlin", "healer": "vesta",
+	"phantom": "lilith", "monk": "wukong", "starfall": "hyperion",
+}
+## Creator proportions run tall and chunky; 0.85 puts heads
+## near the old skin height and HP bars clear of signature
+## props. Feet stay at body ground: visual origin is +0.85.
+const ACTOR_SCALE := 0.85
+const VISUAL_LIFT := 0.85
+
+static func preset_for(archetype: String) -> String:
+	return str(PRESET_FOR.get(archetype, ""))
+
+## Build the preset body under visual (the +0.85 origin node
+## player/rival already turn toward facing). Returns the
+## Character root for LimbAnim.rig, or null for archetypes
+## with no preset (grunt keeps the primitive skin).
+static func apply(visual: Node3D, archetype: String,
+		tier: String = "low") -> Node3D:
+	var preset := preset_for(archetype)
+	if preset == "":
+		return null
+	return apply_preset(visual, preset, tier)
+
+static func apply_preset(visual: Node3D, preset: String,
+		tier: String = "low") -> Node3D:
+	var body: Node3D = Creator.build(
+		Creator.preset_data(preset), tier)
+	body.name = "Character"
+	body.position.y = -VISUAL_LIFT
+	body.scale = body.scale * ACTOR_SCALE
+	body.set_meta("actor_preset", preset)
+	body.set_meta("actor_tier", tier)
+	visual.add_child(body)
+	_bound_render_cost(body)
+	return body
+
+## Shadow off everywhere on the actor; detail culling by part
+## size so a converged center does not draw every rivet at
+## 40 m. Big silhouette parts keep the full actor range.
+static func _bound_render_cost(body: Node3D) -> void:
+	var stack: Array = [body]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			mi.cast_shadow = \
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.mesh != null:
+				var size: Vector3 = mi.mesh.get_aabb().size \
+					* mi.scale.abs() * ACTOR_SCALE
+				var biggest := maxf(size.x, maxf(size.y, size.z))
+				if biggest < 0.18:
+					mi.visibility_range_end = 20.0
+					mi.visibility_range_end_margin = 4.0
+				elif biggest < 0.45:
+					mi.visibility_range_end = 32.0
+					mi.visibility_range_end_margin = 6.0
+		stack.append_array(node.get_children())
+
+static func mesh_count(body: Node) -> int:
+	var n := 0
+	var stack: Array = [body]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			n += 1
+		stack.append_array(node.get_children())
+	return n

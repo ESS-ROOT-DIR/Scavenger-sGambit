@@ -61,7 +61,7 @@ Pins: seeded disposition deterministic, friendly rival does not hunt,
 betrayal remembered, gift increments hearts, never-friendly cap.
 
 ## Numbers audit 2026-12-15
-Distribution exact 1 friendly, 1 neutral, 4 enemy, 1 nemesis among 7 (locked; supersedes earlier 2/3/2).
+Distribution exact 1 friendly, 2 neutral, 6 enemy, 1 nemesis among 10 (nine match names plus Orin the farm neighbour; exactly two neutrals is Micheal's ruling, 2026-12-18).
 Caps never 100, neutral 600, friendly 1000 points, 10 hearts.
 Thresholds 200 tint, 400 stops hunting, 600 trade, 800 ally, 1000 Apex.
 Gifts diminishing, kill per run, betrayal permanent cap drop.
@@ -76,8 +76,8 @@ everything else retained except buffs/loadout.
 Time gates on player clock, not arbitrary timers. No quick game.
 
 ## Locked roster math 2026-12-15
-Seven rivals per seed: 1 friendly game-changing unlock, 1 neutral
-cool specific thing, 4 always enemies, 1 nemesis boss Act 4
+Ten named rivals per seed: 1 friendly game-changing unlock, 2 neutral
+cool specific things, 6 always enemies, 1 nemesis boss Act 4
 god-powered class-specific unseen until end. Nemesis hate mail.
 Prestige tiers easy/medium/hard/brutal/nightmare, keep one
 relic/heirloom upgraded, leveling resets, farm stays.

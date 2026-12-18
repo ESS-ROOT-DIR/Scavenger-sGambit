@@ -17,12 +17,12 @@ func _init() -> void:
 	var friendlies := {}
 	for s in 200:
 		var c := RivalFarms.counts(1000 + s)
-		if int(c.friendly) != 1 or int(c.neutral) != 1 \
-				or int(c.enemy) != 4 or int(c.nemesis) != 1:
+		if int(c.friendly) != 1 or int(c.neutral) != 2 \
+				or int(c.enemy) != 6 or int(c.nemesis) != 1:
 			counts_ok = false
 		nemeses[RivalFarms.rival_with(1000 + s, "nemesis")] = true
 		friendlies[RivalFarms.rival_with(1000 + s, "friendly")] = true
-	check("rival farms 1/1/4/1 across 200 seeds", counts_ok)
+	check("rival farms 1/2/6/1 across 200 seeds", counts_ok)
 	check("rival farms roles actually rotate by seed",
 		nemeses.size() >= 4 and friendlies.size() >= 4,
 		[nemeses.keys(), friendlies.keys()])

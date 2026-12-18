@@ -62,3 +62,10 @@ the next sync from the toolbox knows what diverged and why.
   DEFAULT_KEYS + reset() + validate() (duplicate/unknown
   keycode detection), load_bindings sanitizes corrupt and
   duplicate binds to defaults instead of accepting any int.
+- addons/character_creator/ + addons/ui_kit/ (its declared
+  dependency): vendored whole verbatim 2026-12-18 from
+  threedassests hero3d, pantheon presets included. Game seam
+  is game/actor_skin.gd only: nine class presets as actor
+  skins, rivals low tier, player medium, actor shadows off,
+  detail culling by part size. Studio panel not wired in
+  game; library build() seam is what actors use.

@@ -4,11 +4,10 @@ extends RefCounted
 ## rival_state (dispositions/caps), farm_visits (visit plans), and
 ## mailbox (voices). Caller applies outcomes; no nodes, no save I/O.
 ##
-## Locked design: 1 friendly / 1 neutral / 4 enemy / 1 nemesis per
-## seed across the seven named rivals. NOTE mismatch flagged: docs/
-## RIVAL_FARMS.md line 64 still carries the older 2/3/2 distribution;
-## the locked roster later in the same doc and rival_state.SPLIT both
-## say 1/1/4/1. Code follows the locked roster.
+## Locked design: 1 friendly / 2 neutral / 6 enemy / 1 nemesis per
+## seed across the ten named rivals (nine match names plus Orin
+## the farm neighbour). Exactly two neutrals is Micheal's ruling;
+## rival_state.SPLIT is the single source.
 ##
 ## Prestige rerolls dispositions from (world_seed, prestige tier):
 ## tier 0 is the locked seed itself, unchanged, so prestige is the
