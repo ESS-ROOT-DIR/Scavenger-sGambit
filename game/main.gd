@@ -758,7 +758,6 @@ func _class_dash_tech() -> void:
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
 
-# heroic_leap ground_stomp shield_bash
 func _shield_slam() -> void:
 	_pose("shield_slam")
 	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
