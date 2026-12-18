@@ -3409,6 +3409,22 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
 		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true})
 
+func _face_nemesis() -> void:
+	set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis"))
+	act = 4
+	build_act(act)
+	var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {})
+	_rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
+	_rivals[0].health_node.max_health = _rivals[0].max_health
+	_rivals[0].health_node.health = _rivals[0].max_health
+	var nemesis_ally: Dictionary = get_meta("nemesis_choice", {}).get("ally", {})
+	for rival in _rivals:
+		if rival.rival_name == str(nemesis_ally.get("name", "")):
+			rival.visible = true
+			rival.health_node.team = "player"
+			rival.set_meta("nemesis_ally", true)
+	_show_toast("Face Nemesis")
+
 func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
@@ -3428,8 +3444,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		_show_toast("Extract or Face Nemesis")
 		_open_panel("Nemesis", "nemesis_choice")
 		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty, "banked_shards": _meta.shards}, "extract")); _end_run(true))
-		_panel_button("Face Nemesis", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty}, "face_nemesis")); act = 4; build_act(act); var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {}); _rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult(); _rivals[0].health_node.max_health = _rivals[0].max_health; _rivals[0].health_node.health = _rivals[0].max_health; _show_toast("Face Nemesis"))
-	_disable_body(rival)
+		_panel_button("Face Nemesis", true, _face_nemesis)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
 		rival_anim.start_death_fall()
