@@ -438,7 +438,7 @@ func _ready() -> void:
 	layer.add_child(_hp_bar)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.position = Vector2(88, 74)
-	_xp_bar.size = Vector2(280, 22)
+	_xp_bar.size = Vector2(280, 12)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
 	_xp_bar.value = 0
@@ -452,6 +452,13 @@ func _ready() -> void:
 	xp_bg.set_corner_radius_all(4)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	layer.add_child(_xp_bar)
+	var xp_center_fill := ColorRect.new()
+	xp_center_fill.name = "xp_center_fill"
+	xp_center_fill.color = Color(0.65, 0.3, 1.0)
+	xp_center_fill.position = Vector2(228, 74)
+	xp_center_fill.size = Vector2(0, 12)
+	layer.add_child(xp_center_fill)
+	set_meta("xp_center_fill", xp_center_fill)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
 	xp_level_label.position = Vector2(210, 72)
@@ -1740,7 +1747,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_hp_bar.value = _health
 	if _xp_bar:
 		_xp_bar.max_value = 50 * _level
-		_xp_bar.value = _xp
+		_xp_bar.value = 0
+		var xp_fill_node: ColorRect = get_meta("xp_center_fill", null)
+		if xp_fill_node:
+			var xp_frac := clampf(float(_xp) / maxf(1.0, float(50 * _level)), 0.0, 1.0)
+			xp_fill_node.size = Vector2(280.0 * xp_frac, 12)
+			xp_fill_node.position = Vector2(228.0 - 140.0 * xp_frac, 74)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "Lv%d" % _level
 	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)

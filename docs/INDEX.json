@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30824,
-   "bytes": 825594
+   "lines": 30829,
+   "bytes": 825678
   },
   {
    "path": "INDEX.md",
@@ -118,8 +118,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 30824,
-   "bytes": 825594
+   "lines": 30829,
+   "bytes": 825678
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -13705,61 +13705,61 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 394,
-   "bytes": 16152,
+   "lines": 411,
+   "bytes": 17486,
    "functions": [
     {
      "name": "flinch",
-     "line": 59,
+     "line": 76,
      "args": "world_dir: Vector3 = Vector3.ZERO, crit: bool = false",
      "doc": "Directional recoil. world_dir is the direction the hit travels. A frontal hit throws head/arms back; a side hit rolls the pose."
     },
     {
      "name": "hit_flash",
-     "line": 78,
+     "line": 95,
      "args": "crit: bool = false",
      "doc": "Brief material_overlay flash. Overlay, never the cached skin materials, so shared textures/materials stay untouched."
     },
     {
      "name": "_collect_flash_meshes",
-     "line": 99,
+     "line": 116,
      "args": "node: Node"
     },
     {
      "name": "_clear_flash",
-     "line": 105,
+     "line": 122,
      "args": ""
     },
     {
      "name": "start_death_fall",
-     "line": 112,
+     "line": 129,
      "args": "duration: float = 0.45",
      "doc": "Death fall: caller disables brain/collision immediately; the visual falls back, sinks, then hides. Respawn calls reset_pose."
     },
     {
      "name": "reset_pose",
-     "line": 120,
+     "line": 137,
      "args": ""
     },
     {
      "name": "play",
-     "line": 131,
+     "line": 148,
      "args": "weapon: Resource"
     },
     {
      "name": "_process",
-     "line": 137,
+     "line": 154,
      "args": "delta: float"
     },
     {
      "name": "pose",
-     "line": 170,
+     "line": 187,
      "args": "speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = \"\", class_id: String = \"\"",
      "doc": "Set every joint for one instant. p runs 0 to 1 through an attack."
     },
     {
      "name": "show_weapon",
-     "line": 372,
+     "line": 389,
      "args": "title: String",
      "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
     }
@@ -16763,7 +16763,7 @@
    "path": "addons/status_effects/status_effects.gd",
    "kind": "gd",
    "lines": 23,
-   "bytes": 821,
+   "bytes": 822,
    "functions": [
     {
      "name": "apply_stack",
