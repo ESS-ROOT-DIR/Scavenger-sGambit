@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 30814,
-   "bytes": 825415
+   "lines": 30819,
+   "bytes": 825493
   },
   {
    "path": "INDEX.md",
@@ -118,8 +118,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 30814,
-   "bytes": 825415
+   "lines": 30819,
+   "bytes": 825493
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -7039,8 +7039,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 4727,
-   "bytes": 200770,
+   "lines": 4744,
+   "bytes": 201547,
    "functions": [
     {
      "name": "_notification",
@@ -7649,187 +7649,192 @@
      "args": ""
     },
     {
+     "name": "_apply_nemesis_premium",
+     "line": 3429,
+     "args": "choice: String"
+    },
+    {
      "name": "_on_rival_died",
-     "line": 3428,
+     "line": 3440,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 3479,
+     "line": 3496,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 3504,
+     "line": 3521,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 3524,
+     "line": 3541,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 3546,
+     "line": 3563,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 3554,
+     "line": 3571,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 3641,
+     "line": 3658,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 3656,
+     "line": 3673,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 3668,
+     "line": 3685,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 3698,
+     "line": 3715,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 3708,
+     "line": 3725,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 3794,
+     "line": 3811,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 3853,
+     "line": 3870,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 3885,
+     "line": 3902,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 3901,
+     "line": 3918,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 4128,
+     "line": 4145,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 4148,
+     "line": 4165,
      "args": ""
     },
     {
      "name": "_show_draft",
-     "line": 4171,
+     "line": 4188,
      "args": ""
     },
     {
      "name": "_draft_and_advance",
-     "line": 4204,
+     "line": 4221,
      "args": "relic: Resource"
     },
     {
      "name": "_advance_act",
-     "line": 4210,
+     "line": 4227,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 4241,
+     "line": 4258,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level, skills, relics, shards stay till dead/season."
     },
     {
      "name": "_on_player_died",
-     "line": 4262,
+     "line": 4279,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 4281,
+     "line": 4298,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 4388,
+     "line": 4405,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 4436,
+     "line": 4453,
      "args": "at: Vector3, text: String, color: Color",
      "doc": "Feel: floating popups, hit beeps synthesized in code, camera shake on player damage. No audio files, same as textures."
     },
     {
      "name": "_tick_popups",
-     "line": 4450,
+     "line": 4467,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 4470,
+     "line": 4487,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 4494,
+     "line": 4511,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 4509,
+     "line": 4526,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 4513,
+     "line": 4530,
      "args": "weapon: Resource"
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 4520,
+     "line": 4537,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 4540,
+     "line": 4557,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 4560,
+     "line": 4577,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 4575,
+     "line": 4592,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 4611,
+     "line": 4628,
      "args": "_delta: float"
     }
    ],
