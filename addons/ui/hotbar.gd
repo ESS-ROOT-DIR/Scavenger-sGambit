@@ -132,7 +132,7 @@ func _auto_assign() -> void:
 			for w in abilities.weapons:
 				if w == null:
 					continue
-				var wid := str(w.title).to_lower()
+				var wid := {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(str(w.title).to_lower().replace(" ", "_"), str(w.title).to_lower().replace(" ", "_"))
 				if wid == "fists":
 					if _slots[0] == "":
 						_slots[0] = "fists"
@@ -147,10 +147,10 @@ func _auto_assign() -> void:
 					var cur := str(_slots[0])
 					var cur_dmg := -1.0
 					for w2 in abilities.weapons:
-						if str(w2.title).to_lower().replace(" ", "_") == cur:
+						if {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(str(w2.title).to_lower().replace(" ", "_"), str(w2.title).to_lower().replace(" ", "_")) == cur:
 							cur_dmg = float(w2.damage)
 					if float(w.damage) >= cur_dmg:
-						_slots[0] = wid.replace(" ", "_")
+						_slots[0] = wid
 
 func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
 	for i in range(from_index, to_index):
@@ -256,7 +256,7 @@ func _use_id(item_id: String, index: int) -> bool:
 	if attacker != null and abilities != null:
 		var weapons: Array = abilities.weapons
 		for i in range(weapons.size()):
-			if str(weapons[i].title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_"):
+			if {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(str(weapons[i].title).to_lower().replace(" ", "_"), str(weapons[i].title).to_lower().replace(" ", "_")) == item_id.to_lower().replace(" ", "_"):
 				attacker.weapon = weapons[i]
 				slot_used.emit(index, item_id)
 				_refresh()
@@ -396,11 +396,11 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color.darkened(0.25)
 	style.set_corner_radius_all(12)
-	var equipped := item_id.ends_with("_armor") # worn = selected
+	var equipped := false # armor never highlights (Micheal law)
 	if _hero != null:
 		var attacker: Node = _hero.get_node_or_null("Attacker")
 		if attacker != null and attacker.weapon != null:
-			equipped = equipped or str(attacker.weapon.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_")
+			equipped = not item_id.ends_with("_armor") and {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(str(attacker.weapon.title).to_lower().replace(" ", "_"), str(attacker.weapon.title).to_lower().replace(" ", "_")) == item_id.to_lower().replace(" ", "_")
 	style.border_color = Color(0.4, 1.0, 0.5) if equipped else color.lightened(0.35)
 	style.set_border_width_all(4 if equipped else 2)
 	style.shadow_color = Color(0, 0, 0, 0.45)
@@ -451,7 +451,7 @@ func _is_weapon(item_id: String) -> bool:
 	if abilities == null:
 		return false
 	for w in abilities.weapons:
-		if w != null and str(w.title).to_lower().replace(" ", "_") == item_id.to_lower().replace(" ", "_"):
+		if w != null and {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(str(w.title).to_lower().replace(" ", "_"), str(w.title).to_lower().replace(" ", "_")) == item_id.to_lower().replace(" ", "_"):
 			return true
 	return false
 

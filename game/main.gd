@@ -696,7 +696,7 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -1993,7 +1993,7 @@ func _auto_craft_tick() -> void:
 	var line: Array = CW.LINES.get(_class_id, [])
 	var highest := -1
 	for i in line.size():
-		if _abilities.weapons.any(func(w): return str(w.title).to_lower().replace(" ", "_") == line[i]):
+		if _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == line[i]):
 			highest = i
 	if highest + 1 < line.size():
 		priority.append(line[highest + 1])
@@ -2018,12 +2018,14 @@ func _auto_craft_tick() -> void:
 			if _hotbar: _hotbar.set_slot(3, armor_id)
 			_refresh_armor_mesh()
 			_apply_armor_stats()
+			# Armor never steals weapon selection/attacker/held.
+			_sync_equipped_weapon()
 			return
 	priority.append_array(["cooked_meat", "bandage"])
 	for pid in priority:
 		for recipe in _recipes:
 			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
-				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return str(w.title).to_lower().replace(" ", "_") == pid):
+				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == pid):
 					continue
 				_craft_recipe(recipe)
 				return
@@ -2532,17 +2534,16 @@ func _craft_recipe(recipe: Resource) -> void:
 			var line2: Array = CW2.LINES.get(_class_id, [])
 			var idx2 := line2.find(wid2)
 			_abilities.weapons = _abilities.weapons.filter(func(w):
-				var t := str(w.title).to_lower().replace(" ", "_")
+				var t := _weapon_id(str(w.title))
 				return w != recipe.output_weapon and t != wid2 and not (idx2 > 0 and t in line2.slice(0, idx2)))
 			var upgraded: Resource = recipe.output_weapon.duplicate()
 			upgraded.damage = float(recipe.output_weapon.damage) * [1.0, 1.5, 2.2][tier - 1]
 			# Title stays clean: "Sword II" broke bleed title
 			# match, hotbar icon id, and duplicate checks.
 			_abilities.weapons.append(upgraded)
-			_equipped = upgraded
-			_player_attacker.weapon = upgraded
-			_refresh_player_weapon()
-			_refresh_hotbar()
+			# Tools never equip; class weapon equips always.
+			# Sync enforces fists -> highest owned line weapon.
+			_sync_equipped_weapon()
 		_gain_xp(6)
 
 func _toggle_craft_panel() -> void:
@@ -3172,16 +3173,39 @@ func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
 		return 0.35
 	return 0.55
 
+## Micheal law: default always fists, upgrading through weapons
+## period. Equipped is ALWAYS the highest class-line weapon
+## owned, else fists. Axe/pickaxe are tools only, never equipped.
+static func _weapon_id(title: String) -> String:
+	var id := title.to_lower().replace(" ", "_")
+	return {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(id, id)
+
 func _best_weapon() -> Resource:
-	if _equipped != null and _equipped in _abilities.weapons and str(_equipped.kind) not in ["chop", "mine"]:
-		return _equipped
-	var best: Resource = null
+	var CW := load("res://game/class_weapons.gd")
+	var line: Array = CW.LINES.get(_class_id, [])
+	for i in range(line.size() - 1, -1, -1):
+		for weapon in _abilities.weapons:
+			if _weapon_id(str(weapon.title)) == line[i]:
+				return weapon
 	for weapon in _abilities.weapons:
-		if str(weapon.kind) in ["chop", "mine"]:
-			continue
-		if best == null or float(weapon.damage) > float(best.damage):
-			best = weapon
-	return best if best != null else _equipped
+		if str(weapon.title) == "Fists":
+			return weapon
+	for weapon in _abilities.weapons:
+		if str(weapon.kind) not in ["chop", "mine"]:
+			return weapon
+	return _equipped
+
+## Sync equipped/attacker/held/hotbar to the law weapon. During
+## farming the attacker holds the tool; equipped stays weapon.
+func _sync_equipped_weapon() -> void:
+	var weapon := _best_weapon()
+	if weapon == null:
+		return
+	_equipped = weapon
+	if not _farming:
+		_player_attacker.weapon = weapon
+	_refresh_player_weapon()
+	_refresh_hotbar()
 
 func _has_title(abilities: Resource, title: String) -> bool:
 	for weapon in abilities.weapons:
@@ -3331,11 +3355,7 @@ func _auto_farm() -> void:
 	if node == null or _player.global_position.distance_to(node.global_position) > 2.2:
 		if _farming:
 			_farming = false
-			if _pre_farm_weapon != null and _pre_farm_weapon in _abilities.weapons:
-				_equipped = _pre_farm_weapon
-				_player_attacker.weapon = _pre_farm_weapon
-				_refresh_player_weapon()
-				_refresh_hotbar()
+			_sync_equipped_weapon()
 		return
 	var tool: Resource = _best_weapon()
 	for weapon in _abilities.weapons:
@@ -3355,11 +3375,10 @@ func _auto_farm() -> void:
 	if not _farming:
 		_pre_farm_weapon = _equipped
 		_farming = true
-	if _equipped != tool:
-		_refresh_player_weapon()
-		_refresh_hotbar()
 	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)
 	_player_attacker.weapon = tool
+	_refresh_player_weapon() # tool out only while farming
+	_refresh_hotbar()
 	_player_attacker.damage_scale = 30.0 if _class_id == "monk" else 1.0
 	var dir: Vector3 = node.global_position - _player.global_position
 	_player_attacker.attack(dir)
@@ -3825,7 +3844,7 @@ func _wire_brain(body: Node3D) -> void:
 		"archer":
 			brain.craft_priority = ["bow", "rope", "axe", "bandage", "dagger"]
 		"mage":
-			brain.craft_priority = ["dagger", "bandage", "axe", "bow", "sword"]
+			brain.craft_priority = ["dagger", "bandage", "axe", "bow", "ironwood_bow", "sword"]
 		"shield":
 			brain.craft_priority = ["sword", "bandage", "pickaxe", "axe", "wooden_sword"]
 		"bomber":
@@ -4781,7 +4800,8 @@ func _refresh_player_weapon() -> void:
 	if _player_weapon_node != null and is_instance_valid(_player_weapon_node):
 		_player_weapon_node.queue_free()
 		_player_weapon_node = null
-	var title := str(_best_weapon().title).to_lower().replace(" ", "_")
+	var held: Resource = _player_attacker.weapon if _farming and _player_attacker.weapon != null else _best_weapon()
+	var title := str(held.title).to_lower().replace(" ", "_")
 	var joint: Node3D = _player.get_node_or_null("Visual/Rig/ArmR") \
 		if _player.has_node("Visual") else null
 	if joint == null:

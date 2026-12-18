@@ -30,6 +30,27 @@ const ROPE := Color(0.72, 0.58, 0.38)
 ## optional flags dictionary ("glow", "rot" degrees). Colour is a
 ## Color, or null for the accent colour passed to build().
 const PARTS := {
+	"dagger": [
+		["capsule", Vector2(0.06, 0.28), Vector3(0, 0.02, 0), LEATHER, "cloth"],
+		["box", Vector3(0.2, 0.05, 0.08), Vector3(0, 0.18, 0), STEEL, "metal"],
+		["cone", Vector2(0.09, 0.42), Vector3(0, 0.42, 0), STEEL, "metal"],
+	],
+	"stone_dagger": [
+		["capsule", Vector2(0.06, 0.28), Vector3(0, 0.02, 0), WOOD, "plank"],
+		["box", Vector3(0.2, 0.05, 0.08), Vector3(0, 0.18, 0), WOOD, "plank"],
+		["cone", Vector2(0.1, 0.4), Vector3(0, 0.4, 0), Color(0.45, 0.45, 0.48), "metal"],
+	],
+	"iron_dagger": [
+		["capsule", Vector2(0.06, 0.28), Vector3(0, 0.02, 0), LEATHER, "cloth"],
+		["box", Vector3(0.22, 0.05, 0.08), Vector3(0, 0.18, 0), STEEL, "metal"],
+		["cone", Vector2(0.09, 0.46), Vector3(0, 0.44, 0), STEEL, "metal"],
+	],
+	"mithril_double_daggers": [
+		["capsule", Vector2(0.06, 0.28), Vector3(0, 0.02, 0), LEATHER, "cloth"],
+		["box", Vector3(0.24, 0.05, 0.08), Vector3(0, 0.18, 0), Color(0.75, 0.85, 1.0), "metal"],
+		["cone", Vector2(0.09, 0.5), Vector3(0, 0.46, 0), Color(0.75, 0.85, 1.0), "metal"],
+		["cone", Vector2(0.07, 0.34), Vector3(0.12, 0.34, 0), Color(0.75, 0.85, 1.0), "metal", {"rot": Vector3(0, 0, -18)}],
+	],
 	"axe": [
 		["capsule", Vector2(0.08, 0.95), Vector3(0, 0.12, 0), WOOD, "plank"],
 		["box", Vector3(0.1, 0.42, 0.34), Vector3(0, 0.52, -0.14), STEEL, "metal"],

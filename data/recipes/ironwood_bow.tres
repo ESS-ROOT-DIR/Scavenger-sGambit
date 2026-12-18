@@ -1,7 +1,7 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
-[ext_resource type="Resource" path="res://data/weapons/bow.tres" id="bow"]
+[ext_resource type="Resource" path="res://data/weapons/ironwood_bow.tres" id="bow"]
 
 [resource]
 script = ExtResource("s")

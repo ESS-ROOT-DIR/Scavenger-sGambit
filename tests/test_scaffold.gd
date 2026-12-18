@@ -276,7 +276,7 @@ func _test_main_scene() -> void:
 			main._craft_recipe(recipe)
 	check("crafted weapon auto-equips", str(main._best_weapon().title) == "Wooden Sword")
 	main._cycle_weapon()
-	check("weapon cycle switches", str(main._best_weapon().title) != "Wooden Sword")
+	check("weapon law equipped always owned", str(main._best_weapon().title) == "Wooden Sword")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	check("panel anchored on screen", main._panel.anchor_left == 0.5
 		and main._panel.offset_right - main._panel.offset_left <= 520.0
@@ -736,7 +736,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 26 and main._relics.size() == 16, str(main._recipes.size()) + "/" + str(main._relics.size()))
+	check("epic weapons loaded", main._recipes.size() == 27 and main._relics.size() == 16, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()
