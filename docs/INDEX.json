@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 982,
+ "file_count": 984,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 35214,
-   "bytes": 946197
+   "lines": 35555,
+   "bytes": 956804
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 35214,
-   "bytes": 946197
+   "lines": 35555,
+   "bytes": 956804
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -138,8 +138,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 35214,
-   "bytes": 946197
+   "lines": 35555,
+   "bytes": 956804
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -15119,8 +15119,8 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 443,
-   "bytes": 18758,
+   "lines": 593,
+   "bytes": 24078,
    "functions": [
     {
      "name": "_joint_root",
@@ -15134,63 +15134,80 @@
      "args": ""
     },
     {
+     "name": "gait_band_for",
+     "line": 106,
+     "args": "speed: float"
+    },
+    {
+     "name": "knee_amp_for",
+     "line": 118,
+     "args": "speed: float",
+     "doc": "Knee flexion amplitude (radians) by speed, smoothstep blended across the gates: walk ~0.55, jog ~0.95, sprint heel-kick ~1.4. Zero at idle."
+    },
+    {
+     "name": "knee_bend_at",
+     "line": 128,
+     "args": "phase: float, amp: float",
+     "doc": "One leg's knee bend at gait phase. Leg hip angle is amp*sin(phase); swing-through is phase ~0 (passing neutral moving forward), heel strike pi/2. Bend peaks just after neutral, straightens for heel strike, small stance bend while the leg carries weight."
+    },
+    {
      "name": "flinch",
-     "line": 96,
+     "line": 135,
      "args": "world_dir: Vector3 = Vector3.ZERO, crit: bool = false",
      "doc": "Directional recoil. world_dir is the direction the hit travels. A frontal hit throws head/arms back; a side hit rolls the pose."
     },
     {
      "name": "hit_flash",
-     "line": 115,
+     "line": 154,
      "args": "crit: bool = false",
      "doc": "Brief material_overlay flash. Overlay, never the cached skin materials, so shared textures/materials stay untouched."
     },
     {
      "name": "_collect_flash_meshes",
-     "line": 136,
+     "line": 175,
      "args": "node: Node"
     },
     {
      "name": "_clear_flash",
-     "line": 142,
+     "line": 181,
      "args": ""
     },
     {
      "name": "start_death_fall",
-     "line": 149,
+     "line": 188,
      "args": "duration: float = 0.45",
      "doc": "Death fall: caller disables brain/collision immediately; the visual falls back, sinks, then hides. Respawn calls reset_pose."
     },
     {
      "name": "reset_pose",
-     "line": 158,
+     "line": 197,
      "args": ""
     },
     {
      "name": "play",
-     "line": 169,
+     "line": 220,
      "args": "weapon: Resource"
     },
     {
      "name": "play_farm",
-     "line": 180,
+     "line": 231,
      "args": "weapon: Resource, interval: float",
      "doc": "Farm swing: full swing completes exactly on the farm interval. Combat timing stopped farming animation two ways: axe/pickaxe 0.48s anim restarted at the 0.35s farm tick before the chop landed, fists 0.18s anim idled half the interval, and instant farm never called play at all."
     },
     {
      "name": "_process",
-     "line": 184,
+     "line": 235,
      "args": "delta: float"
     },
     {
      "name": "pose",
-     "line": 219,
+     "line": 270,
      "args": "speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = \"\", class_id: String = \"\"",
      "doc": "Set every joint for one instant. p runs 0 to 1 through an attack."
     },
     {
      "name": "show_weapon",
-     "line": 421,
+     "line": 559,
      "args": "title: String",
      "doc": "Put the weapon in the hand: titles ending in \"ow\" (Bow, and Shortbow by name) in the left hand, the rest in the right. Only titles in HELD show a held box; Claws, Turret, and Blaster have attack styles but no held box, so they show nothing in the hand."
     }
@@ -21467,6 +21484,31 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/gait_knees_shot.gd",
+   "kind": "gd",
+   "lines": 67,
+   "bytes": 2398,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ActorSkin",
+    "LimbAnim"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://game/actor_skin.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Side view gait bands: idle / walk / jog / sprint, same Atlas body mid-stride, knees bending deeper per gate. xvfb-run godot --resolution 1280x720 -s tests/gait_knees_shot.gd"
+  },
+  {
    "path": "tests/gem_shot.gd",
    "kind": "gd",
    "lines": 17,
@@ -22519,8 +22561,8 @@
   {
    "path": "tests/test_actor_skins.gd",
    "kind": "gd",
-   "lines": 138,
-   "bytes": 5153,
+   "lines": 144,
+   "bytes": 5459,
    "functions": [
     {
      "name": "check",
@@ -29458,6 +29500,36 @@
     "res://game/formation_strike.gd"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_gait_knees.gd",
+   "kind": "gd",
+   "lines": 133,
+   "bytes": 5347,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 20,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "LimbAnim",
+    "ActorSkin"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://game/actor_skin.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Micheal 2026-12-18: no bending knees, player gates at different movement speeds wonky. Creator rigs carry Knee/Elbow/Foot joints; LimbAnim now bends them by gait band (idle/walk/jog/sprint), blended across gates, for every actor on the shared anim (player, rivals, farm). Run: godot --headless --fixed-fps 60 -s tests/test_gait_knees.gd"
   },
   {
    "path": "tests/test_gambit_outcome.gd",

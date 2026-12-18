@@ -90,6 +90,45 @@ func _capture_rig_base() -> void:
 var _death_left := 0.0
 var _death_total := 0.45
 var show_held := true
+## Gait band from actual speed (Micheal 2026-12-18: no
+## bending knees, gates at different speeds wonky). Creator
+## rigs carry Knee/Elbow/Foot joints; pose() bends them by
+## band, blended smooth so crossing a gate never pops.
+## Bands: idle <0.15, walk <3, jog <5, sprint >=5 m/s.
+## Base run is 6.0 x class mult 0.8-1.25, so full stick is
+## jog-to-sprint by class, partial stick and slows walk.
+var gait_band := "idle"
+var knee_bend_l := 0.0
+var knee_bend_r := 0.0
+var elbow_bend_l := 0.0
+var elbow_bend_r := 0.0
+
+static func gait_band_for(speed: float) -> String:
+	if speed < 0.15:
+		return "idle"
+	if speed < 3.0:
+		return "walk"
+	if speed < 5.0:
+		return "jog"
+	return "sprint"
+
+## Knee flexion amplitude (radians) by speed, smoothstep
+## blended across the gates: walk ~0.55, jog ~0.95,
+## sprint heel-kick ~1.4. Zero at idle.
+static func knee_amp_for(speed: float) -> float:
+	return smoothstep(0.3, 2.5, speed) * 0.55 \
+		+ smoothstep(2.5, 4.5, speed) * 0.4 \
+		+ smoothstep(4.5, 6.5, speed) * 0.45
+
+## One leg's knee bend at gait phase. Leg hip angle is
+## amp*sin(phase); swing-through is phase ~0 (passing
+## neutral moving forward), heel strike pi/2. Bend peaks
+## just after neutral, straightens for heel strike, small
+## stance bend while the leg carries weight.
+static func knee_bend_at(phase: float, amp: float) -> float:
+	var swing_bend := pow(maxf(cos(phase - 0.35), 0.0), 2.0)
+	var stance_bend := 0.12 * maxf(sin(phase), 0.0)
+	return amp * (swing_bend + stance_bend)
 
 ## Directional recoil. world_dir is the direction the hit travels.
 ## A frontal hit throws head/arms back; a side hit rolls the pose.
@@ -165,6 +204,18 @@ func reset_pose() -> void:
 		rig.rotation = Vector3.ZERO
 		rig.position.y = _rig_base_y
 		rig.scale = _rig_base_scale
+		gait_band = "idle"
+		knee_bend_l = 0.0
+		knee_bend_r = 0.0
+		elbow_bend_l = 0.0
+		elbow_bend_r = 0.0
+		for side in ["L", "R"]:
+			var leg := _joint_root().get_node_or_null("Leg" + side)
+			if leg != null and leg.get_node_or_null("Knee") != null:
+				leg.get_node("Knee").rotation.x = 0.0
+			var arm := _joint_root().get_node_or_null("Arm" + side)
+			if arm != null and arm.get_node_or_null("Elbow") != null:
+				arm.get_node("Elbow").rotation.x = 0.0
 
 func play(weapon: Resource) -> void:
 	_style = STYLES.get(str(weapon.get("title")) if weapon else "", "punch")
@@ -254,6 +305,54 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 	if pose_flag == "" and not flavor.is_empty():
 		# Pantheon flavor: class lean + bounce head, idle and run.
 		angles["Head"] = float(flavor.get("lean", 0.0)) + sin(phase * 2.0) * float(flavor.get("bounce", 0.0))
+	# Knees and elbows (creator rigs; primitive skins and
+	# quadrupeds have no such joints and skip cleanly).
+	# Knee bend is backward shin rotation, applied negative
+	# below; elbow bend brings the forearm forward.
+	gait_band = gait_band_for(speed)
+	var knee_amp := knee_amp_for(speed)
+	knee_bend_l = knee_bend_at(phase, knee_amp)
+	knee_bend_r = knee_bend_at(phase + PI, knee_amp)
+	var elbow_base := 0.15 + smoothstep(1.5, 6.0, speed) * 0.95
+	elbow_bend_l = elbow_base + maxf(sin(phase), 0.0) * 0.25 \
+		* clampf(speed / 5.0, 0.0, 1.0)
+	elbow_bend_r = elbow_base + maxf(-sin(phase), 0.0) * 0.25 \
+		* clampf(speed / 5.0, 0.0, 1.0)
+	if pose_flag != "":
+		match pose_flag:
+			"trap_place", "climber_slam":
+				knee_bend_l = 1.25
+				knee_bend_r = 1.1
+			"rocket_tuck":
+				knee_bend_l = 1.6
+				knee_bend_r = 1.6
+			"shield_slam":
+				knee_bend_l = 0.85
+				knee_bend_r = 0.35
+			"bomb_drop":
+				knee_bend_l = 0.55
+				knee_bend_r = 0.55
+			"disengage":
+				knee_bend_l = 0.4
+				knee_bend_r = 0.9
+	elif grappling:
+		knee_bend_l = 0.5
+		knee_bend_r = 0.9
+	elif dashing:
+		# Front leg reaches, back leg heel-kicks.
+		knee_bend_l = 1.05
+		knee_bend_r = 0.3
+	elif climbing:
+		knee_bend_l = 0.9 + sin(phase) * 0.45
+		knee_bend_r = 0.9 - sin(phase) * 0.45
+	elif airborne:
+		knee_bend_l = 0.75
+		knee_bend_r = 0.45
+	if kind in ["bat", "rat", "rabbit", "beast", "turret"]:
+		knee_bend_l = 0.0
+		knee_bend_r = 0.0
+		elbow_bend_l = 0.0
+		elbow_bend_r = 0.0
 	var push := {}
 	var ease := func(t: float) -> float:
 		var c := clampf(t, 0.0, 1.0)
@@ -334,6 +433,11 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			"spin_throw":
 				angles["ArmL"] = TAU * ease.call(p)
 				angles["ArmR"] = -TAU * ease.call(p)
+		# Attacking arm straightens into the strike, elbow
+		# pump returns as the swing recovers.
+		var elbow_keep := 0.25 + 0.75 * p
+		elbow_bend_l *= elbow_keep
+		elbow_bend_r *= elbow_keep
 	var z_angles := {}
 	if kind == "bat":
 		# Wings mirror around Z so both tips rise and fall together;
@@ -385,6 +489,16 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				z_angles["ArmR"] = 0.06 + breath * 0.035
 				angles["Head"] = breath * 0.04
 				push["Head"] = breath * 0.015
+			elif kind != "bat" and pose_flag == "" \
+					and not dashing and not grappling:
+				# Sprint lean + stride bob, blended in from
+				# jog so the gate crossing never snaps.
+				var lean := smoothstep(3.5, 7.0, speed) * 0.18
+				rig.rotation.x = -lean
+				if _rig_base_ready and not airborne:
+					rig.position.y = _rig_base_y \
+						+ absf(sin(phase)) \
+						* (0.015 + smoothstep(3.0, 6.5, speed) * 0.04)
 	if body != null and body.get("gliding") == true:
 		angles["ArmL"] = 0.25
 		angles["ArmR"] = 0.25
@@ -392,6 +506,8 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		z_angles["ArmR"] = 1.25
 		angles["LegL"] = -0.45
 		angles["LegR"] = -0.55
+		knee_bend_l = 0.15
+		knee_bend_r = 0.2
 	if body != null and body.get("monk_spinning") == true:
 		angles["ArmL"] = PI * 0.5
 		angles["ArmR"] = PI * 0.5
@@ -413,6 +529,28 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		joint.rotation.x = float(angles.get(id, 0.0))
 		joint.rotation.z = float(z_angles.get(id, 0.0))
 		joint.position = joint.get_meta("rest") + Vector3(0, 0, float(push.get(id, 0.0)))
+	# Sub-joints: Knee under each leg (shin kicks back,
+	# negative x), Elbow under each arm (forearm forward,
+	# positive x), Foot compensates half the leg chain so
+	# the foot stays flatter through the stride.
+	var bends := {"L": [knee_bend_l, elbow_bend_l],
+		"R": [knee_bend_r, elbow_bend_r]}
+	for side in bends:
+		var leg := _joint_root().get_node_or_null("Leg" + side)
+		if leg != null:
+			var knee := leg.get_node_or_null("Knee")
+			if knee != null:
+				knee.rotation.x = -float(bends[side][0])
+				var foot := knee.get_node_or_null("Foot")
+				if foot != null:
+					foot.rotation.x = -(float(
+						angles.get("Leg" + side, 0.0))
+						- float(bends[side][0])) * 0.5
+		var arm := _joint_root().get_node_or_null("Arm" + side)
+		if arm != null:
+			var elbow := arm.get_node_or_null("Elbow")
+			if elbow != null:
+				elbow.rotation.x = float(bends[side][1])
 
 ## Put the weapon in the hand: titles ending in "ow" (Bow, and
 ## Shortbow by name) in the left hand, the rest in the right. Only
@@ -431,13 +569,25 @@ func show_weapon(title: String) -> void:
 	var arm := _joint_root().get_node_or_null("ArmL" if title.ends_with("ow") or title == "Shortbow" else "ArmR")
 	if arm == null:
 		return
+	# Creator rigs: parent to the Hand so the held item
+	# follows elbow bend; offset keeps the same rest spot
+	# the straight-arm placement had. Primitive skins keep
+	# the arm placement.
+	var grip: Node3D = arm
+	var grip_offset := Vector3(0, -0.56, 0)
+	var elbow := arm.get_node_or_null("Elbow")
+	if elbow != null:
+		var hand := elbow.get_node_or_null("Hand")
+		if hand != null:
+			grip = hand
+			grip_offset -= elbow.position + hand.position
 	for part in HELD.get(title, []):
 		var node := MeshInstance3D.new()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var box := BoxMesh.new()
 		box.size = part[0]
 		node.mesh = box
-		node.position = Vector3(0, -0.56, 0) + part[1]
+		node.position = grip_offset + part[1]
 		node.material_override = Textures.material("metal" if part[2] == METAL else "plank", part[2], 2.0, false)
-		arm.add_child(node)
+		grip.add_child(node)
 		_held.append(node)

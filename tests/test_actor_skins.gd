@@ -106,13 +106,19 @@ func _init() -> void:
 		arm.rotation if arm else null)
 	iris.refresh_weapon_visual()
 	anim.show_weapon("Sword")
+	# Held rides the Hand joint so elbow bend carries it
+	# (gait knees slice); count meshes under Hand, not Arm.
+	var hand: Node3D = arm.get_node_or_null("Elbow/Hand")
 	var held := 0
-	for child in arm.get_children():
-		if child is MeshInstance3D:
-			held += 1
+	if hand != null:
+		for child in hand.get_children():
+			if child is MeshInstance3D:
+				held += 1
 	check("held weapon in creator hand", held > 0, held)
 	var body_node: Node3D = iris._visual.get_node("Character")
-	var base_y := body_node.position.y
+	# Pose above ran at sprint speed: body sits at stride-bob
+	# height, so the true base is the anim's captured base.
+	var base_y: float = anim._rig_base_y
 	var base_scale := body_node.scale
 	anim.start_death_fall(0.45)
 	for i in 10:
