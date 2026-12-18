@@ -72,6 +72,7 @@ func _init() -> void:
 	_test_doc_alignment()
 	_test_rival_proc_dispatch()
 	_test_player_autos_toolkit()
+	_test_runner_truth_gate()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2306,3 +2307,29 @@ func _test_player_autos_toolkit() -> void:
 	check("player autos missing hooks inert",
 		"res://game" not in addon_text
 		and autos != null)
+
+func _test_runner_truth_gate() -> void:
+	# Runner truth gate: one runner local+CI, exact floor,
+	# positive controls. Full pin in
+	# test_runner_truth_gate.gd.
+	var runner := FileAccess.get_file_as_string(
+		"res://tests/run_suite.sh")
+	check("runner exact floor exit timeout gate",
+		"suite_floor.txt" in runner
+		and '"$passes" -ne "$expected"' in runner
+		and "124" in runner
+		and "failures: 0" in runner)
+	var ci := FileAccess.get_file_as_string(
+		"res://.github/workflows/tests.yml")
+	check("ci uses runner no swallowed exit",
+		"tests/run_suite.sh" in ci
+		and "|| true" not in ci)
+	var floor_text := FileAccess.get_file_as_string(
+		"res://tests/suite_floor.txt").strip_edges()
+	check("suite floor single source controls exist",
+		floor_text.is_valid_int()
+		and int(floor_text) > 0
+		and FileAccess.file_exists(
+			"res://tests/truth_fixtures/deliberate_error.gd")
+		and FileAccess.file_exists(
+			"res://tests/truth_fixtures/hang.gd"))

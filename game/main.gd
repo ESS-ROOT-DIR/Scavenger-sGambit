@@ -6406,7 +6406,8 @@ func _foe_candidates(body: Node3D) -> Array:
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind in ["beast", "bat"] \
-					and creature.get_meta("summon_owner", null) != body:
+					and (not creature.has_meta("summon_owner")
+						or creature.get_meta("summon_owner") != body):
 				out.append(creature)
 	elif body in _creatures:
 		if body.kind == "turret":
@@ -6421,7 +6422,8 @@ func _foe_candidates(body: Node3D) -> Array:
 			# its owner or its own team. Player-team bats
 			# hunt rivals; rival-team bats hunt the player
 			# and rival bodies except their owner.
-			var owner: Variant = body.get_meta("summon_owner", null)
+			var owner: Variant = body.get_meta("summon_owner") \
+				if body.has_meta("summon_owner") else null
 			if body.health_node.team != "player" and _started \
 					and not _run_over and not _player_stealthed():
 				out.append(_player)

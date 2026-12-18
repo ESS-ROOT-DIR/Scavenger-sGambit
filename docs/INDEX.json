@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1072,
+ "file_count": 1083,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 38768,
-   "bytes": 1057794
+   "lines": 38909,
+   "bytes": 1062709
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 38768,
-   "bytes": 1057794
+   "lines": 38909,
+   "bytes": 1062709
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -147,8 +147,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 38768,
-   "bytes": 1057794
+   "lines": 38909,
+   "bytes": 1062709
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -289,6 +289,19 @@
     "Tuning flags for Micheal"
    ],
    "doc": "Micheal, 2026-12-18: AI Brain class synergies, then Team Synergy. Every class inherently has a way to help a friend, and a friend helps back. It is built into the class, not a relic and not luck."
+  },
+  {
+   "path": "docs/TESTING.md",
+   "kind": "md",
+   "lines": 47,
+   "bytes": 1903,
+   "headings": [
+    "Testing: runner truth gate",
+    "Green means all of it",
+    "Positive controls",
+    "Named gap"
+   ],
+   "doc": "One runner, local and CI, so the gate proven on the bench is the gate CI enforces:"
   },
   {
    "path": "docs/VESSEL.md",
@@ -7568,8 +7581,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 8077,
-   "bytes": 340914,
+   "lines": 8079,
+   "bytes": 341000,
    "functions": [
     {
      "name": "_start_level",
@@ -8809,222 +8822,222 @@
     },
     {
      "name": "_nearest_foe_for",
-     "line": 6454,
+     "line": 6456,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 6472,
+     "line": 6474,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the center at the 1-minute-left mark and pulls hard inside 15 s; reluctan"
     },
     {
      "name": "_synergy_now",
-     "line": 6488,
+     "line": 6490,
      "args": "",
      "doc": "Team Synergy beta (Micheal 2026-12-18): AI Brain class synergies, then team synergy. Every class inherently helps a friend and a friend helps back. Policy (who is an ally, death-and-distance pick, cooldowns) lives in game/team_synergy.gd; bodies and effects live here. Disposition decides the team: a"
     },
     {
      "name": "_synergy_protected",
-     "line": 6491,
+     "line": 6493,
      "args": "actor: Node3D, body: Node3D"
     },
     {
      "name": "_is_player_friend",
-     "line": 6495,
+     "line": 6497,
      "args": "body: Node3D"
     },
     {
      "name": "_synergy_health",
-     "line": 6499,
+     "line": 6501,
      "args": "body: Node3D"
     },
     {
      "name": "_synergy_allies",
-     "line": 6502,
+     "line": 6504,
      "args": "actor: Node3D, archetype: String"
     },
     {
      "name": "_synergy_threats",
-     "line": 6516,
+     "line": 6518,
      "args": "actor: Node3D, ally: Node3D, allies: Array",
      "doc": "Foes threatening an ally: anyone alive near the ally who is not the actor, not the ally, and not on the ally's side. Creatures count; a stealthed body is not a visible threat."
     },
     {
      "name": "_synergy_shield",
-     "line": 6536,
+     "line": 6538,
      "args": "body: Node3D, amount: float"
     },
     {
      "name": "_synergy_atlas_land",
-     "line": 6569,
+     "line": 6571,
      "args": "actor: Node3D, ally: Node3D",
      "doc": "Atlas landing: shield the friend, slam only their foes."
     },
     {
      "name": "_tick_team_synergy",
-     "line": 6663,
+     "line": 6665,
      "args": "delta: float",
      "doc": "Decision tick, throttled to 4 Hz (lag law): cooldowns and the Atlas leap timer run every call, ally picks do not."
     },
     {
      "name": "_tick_rivals",
-     "line": 6712,
+     "line": 6714,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 6895,
+     "line": 6897,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 6959,
+     "line": 6961,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 6992,
+     "line": 6994,
      "args": "amount: int"
     },
     {
      "name": "_make_spectral_blade",
-     "line": 7017,
+     "line": 7019,
      "args": "",
      "doc": "Spectral blade skin: tapered violet steel, white-hot edge, gold guard, dark grip, glowing core gem. Shared meshes and materials across all three blades, shadows off, cull 44m."
     },
     {
      "name": "_tick_orbitals",
-     "line": 7083,
+     "line": 7085,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 7179,
+     "line": 7181,
      "args": "_delta: float"
     },
     {
      "name": "_center_blockers",
-     "line": 7222,
+     "line": 7224,
      "args": ""
     },
     {
      "name": "_portal_blocked",
-     "line": 7236,
+     "line": 7238,
      "args": ""
     },
     {
      "name": "_complete_act",
-     "line": 7239,
+     "line": 7241,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 7263,
+     "line": 7265,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 7296,
+     "line": 7298,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills and run relics stay for the run only."
     },
     {
      "name": "_on_player_died",
-     "line": 7317,
+     "line": 7319,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 7356,
+     "line": 7358,
      "args": "",
      "doc": "Scoreboard panel lives in the scoreboard toolkit addon (modular chunk 1); main only dispatches data + hooks."
     },
     {
      "name": "_add_scoreboard",
-     "line": 7359,
+     "line": 7361,
      "args": ""
     },
     {
      "name": "_show_rival_card",
-     "line": 7371,
+     "line": 7373,
      "args": "archetype: String",
      "doc": "Rival farm stat card over the scoreboard (Micheal): tap a rival row, card opens; Back closes it and the board is exactly as it was underneath. Disposition reads plainly on the card: this is how neutrals and the nemesis get tracked."
     },
     {
      "name": "_close_rival_card",
-     "line": 7458,
+     "line": 7460,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 7463,
+     "line": 7465,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 7595,
+     "line": 7597,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 7664,
+     "line": 7666,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 7692,
+     "line": 7694,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 7719,
+     "line": 7721,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 7743,
+     "line": 7745,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar construction/wiring lives in the HUD toolkit addon; hooks apply consumable/slot outcomes here."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 7755,
+     "line": 7757,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 7758,
+     "line": 7760,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 7767,
+     "line": 7769,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 7780,
+     "line": 7782,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 7795,
+     "line": 7797,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 7810,
+     "line": 7812,
      "args": "act_seed: int",
      "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 7847,
+     "line": 7849,
      "args": "_delta: float"
     }
    ],
@@ -23774,6 +23787,12 @@
    "doc": "Rival HP bar with gold-circle purple-level badge at its left, level 7 at 65% HP. xvfb-run godot --resolution 1280x720 \\ -s tests/rival_level_badge_shot.gd"
   },
   {
+   "path": "tests/run_suite.sh",
+   "kind": "sh",
+   "lines": 151,
+   "bytes": 5774
+  },
+  {
    "path": "tests/scoreboard_shot.gd",
    "kind": "gd",
    "lines": 47,
@@ -24164,6 +24183,12 @@
     "res://game/stack_chef_scene.gd"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/suite_floor.txt",
+   "kind": "txt",
+   "lines": 1,
+   "bytes": 4
   },
   {
    "path": "tests/test_2d_port.gd",
@@ -35652,6 +35677,30 @@
    "doc": "Run economy pins per docs/RUN_ECONOMY.md, standalone. Run: godot --headless -s tests/test_run_economy.gd"
   },
   {
+   "path": "tests/test_runner_truth_gate.gd",
+   "kind": "gd",
+   "lines": 66,
+   "bytes": 2372,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Runner truth gate pin: the gate must be able to fail. Positive controls live in tests/truth_fixtures/ and are exercised for real by `tests/run_suite.sh --self-test` (CI runs it before the suite). This pin holds the wiring: one runner, exact floor single source, no swallowed exit codes in CI, controls present, error noise gated."
+  },
+  {
    "path": "tests/test_safe_area_cluster.gd",
    "kind": "gd",
    "lines": 45,
@@ -35680,8 +35729,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 2308,
-   "bytes": 101717,
+   "lines": 2335,
+   "bytes": 102692,
    "functions": [
     {
      "name": "check",
@@ -35695,253 +35744,258 @@
     },
     {
      "name": "_test_run_config",
-     "line": 84,
+     "line": 85,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 108,
+     "line": 109,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 121,
+     "line": 122,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 134,
+     "line": 135,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 151,
+     "line": 152,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 165,
+     "line": 166,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 411,
+     "line": 412,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 508,
+     "line": 509,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 515,
+     "line": 516,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 535,
+     "line": 536,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 661,
+     "line": 662,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 670,
+     "line": 671,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 698,
+     "line": 699,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1292,
+     "line": 1293,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1329,
+     "line": 1330,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1409,
+     "line": 1410,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1473,
+     "line": 1474,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1519,
+     "line": 1520,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1542,
+     "line": 1543,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1579,
+     "line": 1580,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1621,
+     "line": 1622,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1632,
+     "line": 1633,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1641,
+     "line": 1642,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1710,
+     "line": 1711,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1748,
+     "line": 1749,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1784,
+     "line": 1785,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1811,
+     "line": 1812,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1842,
+     "line": 1843,
      "args": ""
     },
     {
      "name": "_test_weather_fx",
-     "line": 1859,
+     "line": 1860,
      "args": ""
     },
     {
      "name": "_test_attack_move_slow",
-     "line": 1879,
+     "line": 1880,
      "args": ""
     },
     {
      "name": "_test_nav_lag",
-     "line": 1893,
+     "line": 1894,
      "args": ""
     },
     {
      "name": "_test_held_weapon",
-     "line": 1918,
+     "line": 1919,
      "args": ""
     },
     {
      "name": "_test_actor_scale",
-     "line": 1936,
+     "line": 1937,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1944,
+     "line": 1945,
      "args": ""
     },
     {
      "name": "_test_leveling_apply",
-     "line": 1976,
+     "line": 1977,
      "args": ""
     },
     {
      "name": "_test_fsk_clamp",
-     "line": 1997,
+     "line": 1998,
      "args": ""
     },
     {
      "name": "_test_scoreboard_rivals_only",
-     "line": 2008,
+     "line": 2009,
      "args": ""
     },
     {
      "name": "_test_scoreboard_toolkit",
-     "line": 2015,
+     "line": 2016,
      "args": ""
     },
     {
      "name": "_test_hud_toolkit",
-     "line": 2039,
+     "line": 2040,
      "args": ""
     },
     {
      "name": "_test_crafting_hotbar_toolkit",
-     "line": 2062,
+     "line": 2063,
      "args": ""
     },
     {
      "name": "_test_relic_draft_toolkit",
-     "line": 2090,
+     "line": 2091,
      "args": ""
     },
     {
      "name": "_test_rival_glue_toolkit",
-     "line": 2115,
+     "line": 2116,
      "args": ""
     },
     {
      "name": "_test_nemesis_toolkit",
-     "line": 2155,
+     "line": 2156,
      "args": ""
     },
     {
      "name": "_test_no_dev_tools",
-     "line": 2176,
+     "line": 2177,
      "args": ""
     },
     {
      "name": "_test_play_release",
-     "line": 2189,
+     "line": 2190,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p1",
-     "line": 2199,
+     "line": 2200,
      "args": ""
     },
     {
      "name": "_test_rival_procs_heirlooms_safe_dormant",
-     "line": 2225,
+     "line": 2226,
      "args": ""
     },
     {
      "name": "_test_doc_alignment",
-     "line": 2249,
+     "line": 2250,
      "args": ""
     },
     {
      "name": "_test_rival_proc_dispatch",
-     "line": 2266,
+     "line": 2267,
      "args": ""
     },
     {
      "name": "_test_player_autos_toolkit",
-     "line": 2288,
+     "line": 2289,
+     "args": ""
+    },
+    {
+     "name": "_test_runner_truth_gate",
+     "line": 2311,
      "args": ""
     }
    ],
@@ -38366,6 +38420,151 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/truth_fixtures/deliberate_error.gd",
+   "kind": "gd",
+   "lines": 12,
+   "bytes": 321,
+   "functions": [
+    {
+     "name": "_section",
+     "line": 4,
+     "args": "",
+     "doc": "Positive control: a script error aborting a section must go red, not silently shrink the executed count."
+    },
+    {
+     "name": "_init",
+     "line": 8,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: a script error aborting a section must go red, not silently shrink the executed count."
+  },
+  {
+   "path": "tests/truth_fixtures/deliberate_fail.gd",
+   "kind": "gd",
+   "lines": 7,
+   "bytes": 178,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 3,
+     "args": "",
+     "doc": "Positive control: a real FAIL must go red."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: a real FAIL must go red."
+  },
+  {
+   "path": "tests/truth_fixtures/error_noise.gd",
+   "kind": "gd",
+   "lines": 9,
+   "bytes": 283,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Positive control: engine ERROR noise is not free. Only exit-leak lines are allowlisted; this must go red."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: engine ERROR noise is not free. Only exit-leak lines are allowlisted; this must go red."
+  },
+  {
+   "path": "tests/truth_fixtures/forged_pass.gd",
+   "kind": "gd",
+   "lines": 8,
+   "bytes": 229,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Positive control: forged PASS lines and a forged summary must not outvote a nonzero exit code."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: forged PASS lines and a forged summary must not outvote a nonzero exit code."
+  },
+  {
+   "path": "tests/truth_fixtures/good.gd",
+   "kind": "gd",
+   "lines": 7,
+   "bytes": 168,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 3,
+     "args": "",
+     "doc": "Positive control: a truthful green run."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: a truthful green run."
+  },
+  {
+   "path": "tests/truth_fixtures/hang.gd",
+   "kind": "gd",
+   "lines": 9,
+   "bytes": 246,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Positive control: a hang must go red by timeout, never pass on the PASS lines printed before it wedged."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: a hang must go red by timeout, never pass on the PASS lines printed before it wedged."
+  },
+  {
+   "path": "tests/truth_fixtures/silent_skip.gd",
+   "kind": "gd",
+   "lines": 7,
+   "bytes": 204,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Positive control: fewer executed checks than the exact floor must go red even with a clean summary."
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Positive control: fewer executed checks than the exact floor must go red even with a clean summary."
+  },
+  {
    "path": ".github/workflows/release.yml",
    "kind": "yml",
    "lines": 122,
@@ -38374,8 +38573,8 @@
   {
    "path": ".github/workflows/tests.yml",
    "kind": "yml",
-   "lines": 54,
-   "bytes": 2372
+   "lines": 33,
+   "bytes": 1167
   },
   {
    "path": "assets/media-generation-title-art-1797340229.json",

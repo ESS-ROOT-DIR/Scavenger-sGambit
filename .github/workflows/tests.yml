@@ -1,8 +1,9 @@
-# Headless scaffold suite. Gates fail on any FAIL, any script error,
-# and any executed-count drop: a script error that aborts a section
-# must go red, not silently shrink the suite. The floor is the exact
-# current count; raise it when checks are added, never lower it to
-# make a red run green.
+# Headless scaffold suite through the runner truth gate
+# (tests/run_suite.sh): positive controls first, then exact
+# floor, exit code, timeout, FAIL/script/parse/engine errors,
+# summary exactly once, boot clean. The floor lives only in
+# tests/suite_floor.txt; raise it in the landing that adds
+# checks, never lower it to make a red run green.
 name: Tests
 on:
   push:
@@ -28,27 +29,5 @@ jobs:
       - name: Import project
         run: ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --import
 
-      - name: Run scaffold suite
-        run: |
-          XDG_DATA_HOME=$(mktemp -d) timeout 180 ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --fixed-fps 60 -s tests/test_scaffold.gd > /tmp/scaffold.log 2>&1 || true
-          passes=$(grep -cE "^PASS" /tmp/scaffold.log || true)
-          failures=$(grep -cE "^FAIL" /tmp/scaffold.log || true)
-          errors=$(grep -cE "SCRIPT ERROR" /tmp/scaffold.log || true)
-          echo "scaffold suite: ${passes} PASS, ${failures} FAIL, ${errors} script errors"
-          grep -E "^FAIL" /tmp/scaffold.log || true
-          grep -B2 -A2 "SCRIPT ERROR" /tmp/scaffold.log || true
-          tail -15 /tmp/scaffold.log
-          red=0
-          if [ "$errors" -ne 0 ]; then echo "script errors in scaffold suite"; red=1; fi
-          if [ "$passes" -lt 455 ]; then echo "executed count dropped below 455 (silent skip)"; red=1; fi
-          if [ "$failures" -gt 0 ]; then echo "scaffold suite has failures"; red=1; fi
-          exit $red
-
-      - name: Boot main scene
-        run: |
-          XDG_DATA_HOME=$(mktemp -d) timeout 60 ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --fixed-fps 60 --quit-after 180 -- --seed=ABC234 --act=2 > /tmp/boot.log 2>&1 || true
-          cat /tmp/boot.log
-          if grep -qE "SCRIPT ERROR|Parse Error" /tmp/boot.log; then
-            echo "main scene boot has script errors"
-            exit 1
-          fi
+      - name: Runner truth gate (controls, suite, boot)
+        run: GODOT=./Godot_v${GODOT_VERSION}_linux.x86_64 bash tests/run_suite.sh
