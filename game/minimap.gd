@@ -1,6 +1,12 @@
 extends Control
-## Minimap: player white center-ish, rivals red, shrine gold, portal ring.
+## Minimap: round, borderless, blends into the scene. Player pinned
+## dead center; the world turns with the camera, camera-forward is
+## always up. Rivals red, beasts orange, portal gold at map center.
 var main: Node
+
+## World meters shown from center to rim: a third of the 120m map
+## across, never the whole map.
+const VIEW_RADIUS := 20.0
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(150, 150)
@@ -9,25 +15,51 @@ func _ready() -> void:
 var _t := 0.0
 func _process(delta: float) -> void:
 	_t += delta
-	if _t > 0.25:
+	if _t > 0.05:
 		_t = 0.0
 		queue_redraw()
 
+## World offset (x,z relative to player) to minimap offset, rotated
+## so camera-forward points up. Pure, pinned by test_minimap_round.
+static func world_to_map(rel: Vector2, cam_yaw: float, scale_f: float) -> Vector2:
+	var fwd := Vector2(-sin(cam_yaw), -cos(cam_yaw))
+	var rgt := Vector2(cos(cam_yaw), -sin(cam_yaw))
+	return Vector2(rel.dot(rgt), -rel.dot(fwd)) * scale_f
+
+func _dot(center: Vector2, offset: Vector2, radius: float, color: Color) -> void:
+	var rim := size.x * 0.5 - 4.0
+	if offset.length() > rim:
+		# Beyond view: ride the rim as a direction cue, dimmer.
+		offset = offset.normalized() * rim
+		color.a *= 0.55
+	draw_circle(center + offset, radius, color)
+
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35), false, 2.0)
-	if main == null:
-		return
-	var scale_f := size.x / 120.0
 	var center := size * 0.5
-	draw_circle(center, 5.0, Color(1.0, 0.85, 0.3))
+	var rim := size.x * 0.5
+	# Soft radial shade, strongest at center, gone at the rim.
+	# No border stroke: it melts into the scene.
+	var rings := 30
+	for i in rings:
+		var f := float(rings - i) / float(rings)
+		draw_circle(center, rim * f, Color(0.02, 0.01, 0.05, 0.013))
+	if main == null or main._player == null:
+		return
+	var scale_f := rim / VIEW_RADIUS
+	var yaw: float = main._cam_yaw
+	var pp := Vector2(main._player.global_position.x, main._player.global_position.z)
+	# Portal / map center, gold.
+	_dot(center, world_to_map(Vector2.ZERO - pp, yaw, scale_f), 5.0, Color(1.0, 0.85, 0.3))
 	for rival in main._rivals:
 		if rival.alive and not bool(rival.get_meta("stealthed", false)):
-			var p: Vector2 = center + Vector2(rival.global_position.x, rival.global_position.z) * scale_f
-			draw_circle(p, 3.5, Color(1.0, 0.25, 0.25))
+			var rp := Vector2(rival.global_position.x, rival.global_position.z)
+			_dot(center, world_to_map(rp - pp, yaw, scale_f), 3.5, Color(1.0, 0.25, 0.25))
 	for creature in main._creatures:
 		if creature.alive and creature.kind == "beast":
-			var p: Vector2 = center + Vector2(creature.global_position.x, creature.global_position.z) * scale_f
-			draw_circle(p, 3.0, Color(1.0, 0.55, 0.2))
-	var pp: Vector2 = center + Vector2(main._player.global_position.x, main._player.global_position.z) * scale_f
-	draw_circle(pp, 4.5, Color.WHITE)
+			var cp := Vector2(creature.global_position.x, creature.global_position.z)
+			_dot(center, world_to_map(cp - pp, yaw, scale_f), 3.0, Color(1.0, 0.55, 0.2))
+	# Player: dead center, arrow up the camera's nose.
+	var arrow := PackedVector2Array([
+		center + Vector2(0, -8), center + Vector2(5, 5),
+		center + Vector2(0, 2), center + Vector2(-5, 5)])
+	draw_colored_polygon(arrow, Color.WHITE)

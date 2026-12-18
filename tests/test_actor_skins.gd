@@ -28,7 +28,7 @@ func _init() -> void:
 			map_ok = false
 	check("nine archetypes map to nine creator presets", map_ok,
 		ActorSkin.PRESET_FOR)
-	check("grunt has no preset, primitive fallback stays",
+	check("grunt has no mantle preset, plain vessel wears",
 		ActorSkin.preset_for("grunt") == "")
 
 	# Every preset builds a rigged body inside lag bounds:

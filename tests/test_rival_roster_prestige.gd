@@ -159,8 +159,9 @@ func _init() -> void:
 	var text := panel_text(main)
 	check("scoreboard player class named",
 		"SCOREBOARD · You, Atlas" in text, text.left(300))
-	check("scoreboard normalized rival name and class",
-		"Iris · Atlas" in text and "Apex Champion" not in text,
+	check("scoreboard person only, no class name",
+		"Iris" in text and "Iris · Atlas" not in text
+		and "Apex Champion" not in text,
 		text.left(600))
 	check("scoreboard zero entities omitted",
 		"Nyx" not in text and "Act 2" not in text

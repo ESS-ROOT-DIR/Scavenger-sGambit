@@ -1,11 +1,9 @@
 extends CharacterBody3D
 
-const BodySkin := preload("res://addons/skins/skin.gd")
 const ClassSignatures := preload("res://addons/anim/class_signatures.gd")
 const Haptics := preload("res://addons/anim/haptics.gd")
 const ShieldBubble := preload("res://addons/anim/shield_bubble.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
-const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
@@ -44,15 +42,6 @@ var class_id := ""
 var vessel_data: Dictionary = {}
 var gliding := false
 var monk_spinning := false
-const CLASS_SKINS := {"shield": "shield", "archer": "archer",
-	"climber": "climber", "mage": "mage", "bomber": "bomber",
-	"healer": "healer", "monk": "player", "starfall": "mage",
-	"phantom": "climber"}
-const CLASS_COLORS := {"shield": Color(0.85, 0.65, 0.3),
-	"archer": Color(0.35, 0.75, 0.4), "climber": Color(0.75, 0.55, 0.25),
-	"mage": Color(0.6, 0.4, 0.95), "bomber": Color(0.9, 0.45, 0.2),
-	"monk": Color(0.95, 0.6, 0.25), "healer": Color(0.4, 0.85, 0.55),
-	"starfall": Color(0.5, 0.6, 1.0), "phantom": Color(0.55, 0.6, 0.9)}
 
 ## Class trim: swap to the class skin/colour and retarget the
 ## animator rig. Main calls this once at run start.
@@ -72,16 +61,11 @@ func set_class(id: String) -> void:
 	# Mantle over your vessel (game/vessel.gd): your face,
 	# body, and hair, the god's outfit and signature. One
 	# player body, so medium tier.
-	var rig: Node3D = null
-	if ActorSkin.preset_for(id) != "":
-		rig = ActorSkin.apply_data(_visual,
-			Vessel.mantle_data(vessel_data, id), "medium",
-			ActorSkin.preset_for(id))
-	if rig == null:
-		var pantheon: Dictionary = Pantheon.identity(id)
-		rig = BodySkin.apply(_visual, CLASS_SKINS.get(id, "player"),
-			pantheon.get("primary", CLASS_COLORS.get(id, Color(0.3, 0.5, 1.0))), 0)
-		Pantheon.attach(_visual, id)
+	# No old primitive skin fallback: unknown id wears the
+	# plain vessel, creator body either way.
+	var rig: Node3D = ActorSkin.apply_data(_visual,
+		Vessel.mantle_data(vessel_data, id), "medium",
+		ActorSkin.preset_for(id))
 	var anim := get_node_or_null("LimbAnim")
 	if anim != null:
 		anim.rig = rig

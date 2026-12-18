@@ -2370,7 +2370,8 @@ func _apply_tier_scale(node: Node3D, tier: int) -> void:
 		var w := 1.25 if tier == 2 else 1.5 if tier >= 3 else 1.0
 		node.scale = Vector3(w, 1.0, w)
 	else:
-		node.scale = Vector3.ONE * (1.6 if tier == 2 else 2.2 if tier >= 3 else node.scale.x)
+		# Tier rocks stay rock-sized: mithril was house-sized at 2.2x.
+		node.scale = Vector3.ONE * (1.2 if tier == 2 else 1.4 if tier >= 3 else node.scale.x)
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
@@ -6787,7 +6788,8 @@ func _spawn_creatures(act_seed: int) -> void:
 	_creatures.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed + 777
-	var plan := {"bat": 5, "rat": 8, "rabbit": 6, "beast": 2 + act, "raider_grunt": 2, "raider_mage": 1, "raider_bomber": 1}
+	# Wildlife only: no old raider actors in matches (Micheal).
+	var plan := {"bat": 5, "rat": 8, "rabbit": 6, "beast": 2 + act}
 	for kind in plan:
 		for i in int(plan[kind]):
 			var creature: Node3D = Creature.new()
@@ -6795,7 +6797,7 @@ func _spawn_creatures(act_seed: int) -> void:
 			## Difficulty scales hostile creatures on the same table
 			## as rivals: HP +30%/tier, damage +20%/tier. Prey
 			## (rabbit) and the friendly turret do not scale.
-			if kind in ["bat", "rat", "beast", "raider_grunt", "raider_mage", "raider_bomber"]:
+			if kind in ["bat", "rat", "beast"]:
 				creature.health_node.max_health *= Meta.enemy_hp_mult(_meta.difficulty)
 				creature.health_node.health = creature.health_node.max_health
 				creature.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty)

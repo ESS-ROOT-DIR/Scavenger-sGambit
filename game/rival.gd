@@ -11,9 +11,7 @@ const Health := preload("res://addons/combat/health.gd")
 const Brain := preload("res://addons/ai/brain.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
-const BodySkin := preload("res://addons/skins/skin.gd")
 const WeaponVisual := preload("res://addons/skins/weapon_visual.gd")
-const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 
@@ -29,12 +27,6 @@ var _weapon_node: Node3D
 var _anim: Node
 var _shown_weapon := ""
 
-## Class skin per archetype, same map the player body uses.
-## Pantheon identity pieces layer on top in setup().
-const CLASS_SKINS := {"shield": "shield", "archer": "archer",
-	"climber": "climber", "mage": "mage", "bomber": "bomber",
-	"healer": "healer", "monk": "player", "starfall": "mage",
-	"phantom": "climber", "grunt": "grunt"}
 
 var health: float:
 	get: return health_node.health if health_node else 0.0
@@ -85,18 +77,11 @@ func setup(display_name: String, color: Color,
 	# A person wearing a borrowed mantle (game/vessel.gd):
 	# identity seeded by their name, outfit and signature
 	# from the class preset, low tier (lag law in
-	# actor_skin.gd). Grunt has no mantle and keeps the
-	# primitive skin plus pantheon pieces.
-	var rig: Node3D = null
-	if ActorSkin.preset_for(archetype) != "":
-		rig = ActorSkin.apply_data(_visual,
-			Vessel.mantle_data(Vessel.rival_vessel(display_name),
-				archetype), "low", ActorSkin.preset_for(archetype))
-	if rig == null:
-		BodySkin.set_quality("ultra")
-		rig = BodySkin.apply(_visual,
-			CLASS_SKINS.get(archetype, "grunt"), color, variant + 1)
-		Pantheon.attach(_visual, archetype)
+	# actor_skin.gd). No old primitive skins on rivals, ever:
+	# an archetype without a mantle wears the plain vessel.
+	var rig: Node3D = ActorSkin.apply_data(_visual,
+		Vessel.mantle_data(Vessel.rival_vessel(display_name),
+			archetype), "low", ActorSkin.preset_for(archetype))
 	health_node = Health.new()
 	health_node.name = "Health"
 	health_node.max_health = 100.0

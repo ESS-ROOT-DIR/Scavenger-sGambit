@@ -60,7 +60,9 @@ static func tier_item(kind: String, tier: int) -> String:
 ## Act1 iron/ironwood low 2%, no mithril/heartwood.
 ## Act2 mithril/heartwood introduced low 2%, tier2 up.
 ## Act3/4 every rate up. Gold doubles every act.
-const GOLD_CHANCE := [0.01, 0.02, 0.04, 0.08]
+# Act1 gold cut hard (Micheal: spawning too much): 0.4% band,
+# floor still guarantees the one node. Acts 2-4 double as before.
+const GOLD_CHANCE := [0.004, 0.02, 0.04, 0.08]
 const IRON_CHANCE := [0.02, 0.10, 0.16, 0.22]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
