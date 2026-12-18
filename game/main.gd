@@ -401,71 +401,211 @@ func _ready() -> void:
 	_minimap.offset_top = 16
 	_minimap.offset_bottom = 166
 	layer.add_child(_minimap)
+	# WoW unit frame: ornate backing plate, big ringed portrait,
+	# HP extending right, XP sliver center-out, level badge centered.
+	var unit_nodes: Array = []
+	var plate := Panel.new()
+	plate.name = "unit_frame_plate"
+	plate.position = Vector2(8, 38)
+	plate.size = Vector2(472, 118)
+	var plate_style := StyleBoxFlat.new()
+	plate_style.bg_color = Color(0.05, 0.04, 0.08, 0.88)
+	plate_style.border_color = Color(0.85, 0.65, 0.25, 0.95)
+	plate_style.set_border_width_all(3)
+	plate_style.set_corner_radius_all(18)
+	plate_style.shadow_color = Color(0, 0, 0, 0.65)
+	plate_style.shadow_size = 8
+	plate_style.shadow_offset = Vector2(0, 3)
+	plate.add_theme_stylebox_override("panel", plate_style)
+	layer.add_child(plate)
+	unit_nodes.append(plate)
 	var portrait_frame := Panel.new()
 	portrait_frame.name = "portrait_frame"
-	portrait_frame.position = Vector2(12, 40)
-	portrait_frame.size = Vector2(72, 72)
+	portrait_frame.position = Vector2(16, 46)
+	portrait_frame.size = Vector2(102, 102)
 	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color(0.08, 0.06, 0.03, 0.95)
-	frame_style.border_color = Color(0.85, 0.65, 0.25)
-	frame_style.set_border_width_all(4)
-	frame_style.set_corner_radius_all(36)
+	frame_style.bg_color = Color(0.08, 0.06, 0.03, 0.98)
+	frame_style.border_color = Color(0.95, 0.75, 0.3)
+	frame_style.set_border_width_all(6)
+	frame_style.set_corner_radius_all(51)
+	frame_style.shadow_color = Color(0, 0, 0, 0.7)
+	frame_style.shadow_size = 6
 	portrait_frame.add_theme_stylebox_override("panel", frame_style)
 	layer.add_child(portrait_frame)
+	unit_nodes.append(portrait_frame)
 	var portrait := TextureRect.new()
 	portrait.name = "ClassPortrait"
-	portrait.position = Vector2(16, 44)
-	portrait.size = Vector2(64, 64)
+	portrait.position = Vector2(23, 53)
+	portrait.size = Vector2(88, 88)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	layer.add_child(portrait)
+	unit_nodes.append(portrait)
 	set_meta("portrait_node", portrait)
+	var inner_ring := Panel.new()
+	inner_ring.name = "portrait_inner_ring"
+	inner_ring.position = Vector2(21, 51)
+	inner_ring.size = Vector2(92, 92)
+	inner_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_style := StyleBoxFlat.new()
+	ring_style.bg_color = Color(0, 0, 0, 0)
+	ring_style.border_color = Color(1.0, 0.85, 0.45, 0.9)
+	ring_style.set_border_width_all(2)
+	ring_style.set_corner_radius_all(46)
+	inner_ring.add_theme_stylebox_override("panel", ring_style)
+	layer.add_child(inner_ring)
+	unit_nodes.append(inner_ring)
+	for rivet_pos in [Vector2(61, 42), Vector2(61, 144), Vector2(12, 93), Vector2(110, 93)]:
+		var rivet := Panel.new()
+		rivet.position = rivet_pos
+		rivet.size = Vector2(12, 12)
+		rivet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rivet_style := StyleBoxFlat.new()
+		rivet_style.bg_color = Color(0.95, 0.75, 0.3)
+		rivet_style.border_color = Color(0.35, 0.22, 0.05)
+		rivet_style.set_border_width_all(2)
+		rivet_style.set_corner_radius_all(6)
+		rivet.add_theme_stylebox_override("panel", rivet_style)
+		layer.add_child(rivet)
+		unit_nodes.append(rivet)
+	var class_label := Label.new()
+	class_label.name = "unit_frame_class"
+	class_label.position = Vector2(130, 42)
+	class_label.size = Vector2(330, 24)
+	class_label.add_theme_font_size_override("font_size", 20)
+	class_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	class_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	class_label.add_theme_constant_override("shadow_offset_x", 2)
+	class_label.add_theme_constant_override("shadow_offset_y", 2)
+	class_label.text = "Atlas"
+	layer.add_child(class_label)
+	unit_nodes.append(class_label)
+	set_meta("unit_frame_class", class_label)
 	_hp_bar = ProgressBar.new()
-	_hp_bar.position = Vector2(88, 44)
-	_hp_bar.size = Vector2(280, 26)
+	_hp_bar.position = Vector2(128, 66)
+	_hp_bar.size = Vector2(336, 32)
 	_hp_bar.min_value = 0
 	_hp_bar.max_value = 100
 	_hp_bar.value = 100
 	_hp_bar.show_percentage = false
 	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.85, 0.15, 0.2)
-	hp_fill.set_corner_radius_all(4)
+	hp_fill.bg_color = Color(0.82, 0.14, 0.18)
+	hp_fill.border_color = Color(1.0, 0.45, 0.4, 0.55)
+	hp_fill.set_border_width_all(1)
+	hp_fill.set_corner_radius_all(7)
 	_hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.08, 0.05, 0.08, 0.9)
-	hp_bg.set_corner_radius_all(4)
+	hp_bg.bg_color = Color(0.07, 0.03, 0.05, 0.95)
+	hp_bg.border_color = Color(0.85, 0.65, 0.25)
+	hp_bg.set_border_width_all(2)
+	hp_bg.set_corner_radius_all(7)
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	layer.add_child(_hp_bar)
+	var hp_gloss := ColorRect.new()
+	hp_gloss.name = "hp_gloss"
+	hp_gloss.color = Color(1, 1, 1, 0.16)
+	hp_gloss.position = Vector2(131, 68)
+	hp_gloss.size = Vector2(330, 11)
+	hp_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(hp_gloss)
+	unit_nodes.append(hp_gloss)
+	var hp_label := Label.new()
+	hp_label.name = "hp_label"
+	hp_label.position = Vector2(128, 68)
+	hp_label.size = Vector2(336, 28)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_label.add_theme_font_size_override("font_size", 19)
+	hp_label.add_theme_color_override("font_color", Color.WHITE)
+	hp_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	hp_label.add_theme_constant_override("shadow_offset_x", 2)
+	hp_label.add_theme_constant_override("shadow_offset_y", 2)
+	hp_label.text = "100 / 100"
+	layer.add_child(hp_label)
+	unit_nodes.append(hp_label)
+	set_meta("hp_label", hp_label)
 	_xp_bar = ProgressBar.new()
-	_xp_bar.position = Vector2(88, 74)
-	_xp_bar.size = Vector2(280, 12)
+	_xp_bar.position = Vector2(128, 108)
+	_xp_bar.size = Vector2(336, 10)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
 	_xp_bar.value = 0
 	_xp_bar.show_percentage = false
 	var xp_fill := StyleBoxFlat.new()
-	xp_fill.bg_color = Color(0.65, 0.3, 1.0)
-	xp_fill.set_corner_radius_all(4)
+	xp_fill.bg_color = Color(0, 0, 0, 0)
+	xp_fill.set_corner_radius_all(5)
+	xp_fill.set_content_margin_all(0)
 	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
 	var xp_bg := StyleBoxFlat.new()
-	xp_bg.bg_color = Color(0.08, 0.05, 0.12, 0.9)
-	xp_bg.set_corner_radius_all(4)
+	xp_bg.bg_color = Color(0.06, 0.04, 0.12, 0.95)
+	xp_bg.border_color = Color(0.85, 0.65, 0.25, 0.9)
+	xp_bg.set_border_width_all(1)
+	xp_bg.set_corner_radius_all(5)
+	xp_bg.set_content_margin_all(0)
+	_xp_bar.custom_minimum_size = Vector2(336, 10)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
+	_xp_bar.modulate = Color(1, 1, 1, 0)
 	layer.add_child(_xp_bar)
+	var xp_track := Panel.new()
+	xp_track.name = "xp_track"
+	xp_track.position = Vector2(128, 108)
+	xp_track.size = Vector2(336, 10)
+	xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var track_style := StyleBoxFlat.new()
+	track_style.bg_color = Color(0.06, 0.04, 0.12, 0.95)
+	track_style.border_color = Color(0.85, 0.65, 0.25, 0.9)
+	track_style.set_border_width_all(1)
+	track_style.set_corner_radius_all(5)
+	track_style.set_content_margin_all(0)
+	xp_track.add_theme_stylebox_override("panel", track_style)
+	layer.add_child(xp_track)
+	unit_nodes.append(xp_track)
 	var xp_center_fill := ColorRect.new()
 	xp_center_fill.name = "xp_center_fill"
-	xp_center_fill.color = Color(0.65, 0.3, 1.0)
-	xp_center_fill.position = Vector2(228, 74)
-	xp_center_fill.size = Vector2(0, 12)
+	xp_center_fill.color = Color(0.72, 0.38, 1.0)
+	xp_center_fill.position = Vector2(296, 109)
+	xp_center_fill.size = Vector2(0, 8)
+	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(xp_center_fill)
+	unit_nodes.append(xp_center_fill)
 	set_meta("xp_center_fill", xp_center_fill)
+	var xp_tick := ColorRect.new()
+	xp_tick.name = "xp_center_tick"
+	xp_tick.color = Color(1.0, 0.9, 0.55)
+	xp_tick.position = Vector2(295, 106)
+	xp_tick.size = Vector2(2, 14)
+	xp_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(xp_tick)
+	unit_nodes.append(xp_tick)
+	var level_badge := Panel.new()
+	level_badge.name = "level_badge"
+	level_badge.position = Vector2(281, 98)
+	level_badge.size = Vector2(30, 30)
+	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = Color(0.07, 0.05, 0.12, 0.98)
+	badge_style.border_color = Color(0.95, 0.75, 0.3)
+	badge_style.set_border_width_all(3)
+	badge_style.set_corner_radius_all(15)
+	badge_style.shadow_color = Color(0, 0, 0, 0.65)
+	badge_style.shadow_size = 4
+	level_badge.add_theme_stylebox_override("panel", badge_style)
+	layer.add_child(level_badge)
+	unit_nodes.append(level_badge)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
-	xp_level_label.position = Vector2(210, 72)
-	xp_level_label.add_theme_font_size_override("font_size", 20)
+	xp_level_label.position = Vector2(281, 101)
+	xp_level_label.size = Vector2(30, 24)
+	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	xp_level_label.add_theme_font_size_override("font_size", 14)
+	xp_level_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	xp_level_label.text = "Lv1"
 	layer.add_child(xp_level_label)
+	unit_nodes.append(xp_level_label)
 	set_meta("xp_level_label", xp_level_label)
+	set_meta("unit_frame_nodes", unit_nodes)
 	_dash_bar = ProgressBar.new()
 	_dash_bar.position = Vector2(16, 194)
 	_dash_bar.size = Vector2(160, 14)
@@ -1745,14 +1885,18 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			bv.queue_free()
 	_hp_bar.max_value = _max_health
 	_hp_bar.value = _health
+	var hp_label_node: Label = get_meta("hp_label", null)
+	if hp_label_node: hp_label_node.text = "%d / %d" % [int(ceil(_health)), int(_max_health)]
+	var class_label_node: Label = get_meta("unit_frame_class", null)
+	if class_label_node: class_label_node.text = str(CLASSES[_class_id]["title"])
 	if _xp_bar:
 		_xp_bar.max_value = 50 * _level
 		_xp_bar.value = 0
 		var xp_fill_node: ColorRect = get_meta("xp_center_fill", null)
 		if xp_fill_node:
 			var xp_frac := clampf(float(_xp) / maxf(1.0, float(50 * _level)), 0.0, 1.0)
-			xp_fill_node.size = Vector2(280.0 * xp_frac, 12)
-			xp_fill_node.position = Vector2(228.0 - 140.0 * xp_frac, 74)
+			xp_fill_node.size = Vector2(336.0 * xp_frac, 8)
+			xp_fill_node.position = Vector2(296.0 - 168.0 * xp_frac, 109)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "Lv%d" % _level
 	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
@@ -1890,6 +2034,8 @@ func _process(delta: float) -> void:
 		_hp_bar.visible = _started
 	if _xp_bar:
 		_xp_bar.visible = _started
+	for unit_node in get_meta("unit_frame_nodes", []):
+		unit_node.visible = _started
 	if _dash_bar:
 		pass # dash bar removed
 	Textures.poll_async()
