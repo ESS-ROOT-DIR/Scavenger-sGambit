@@ -10,18 +10,19 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	check("positive control: ore last hit can drop worm",
 		Loops.last_hit_drop("iron", 0.0).id == "worm"
-		and Loops.last_hit_drop("gold", 0.049).id == "worm")
-	check("ore worm is 5 percent, not more",
-		Loops.chance_for("iron") == 0.05
-		and Loops.last_hit_drop("iron", 0.05).is_empty()
+		and Loops.last_hit_drop("gold", 0.19).id == "worm")
+	check("ore worm is 20 percent, not more",
+		Loops.chance_for("iron") == 0.20
+		and Loops.last_hit_drop("iron", 0.20).is_empty()
 		and Loops.last_hit_drop("iron", 0.99).is_empty())
-	check("tree grub much lower than ore worm",
-		Loops.chance_for("tree") < Loops.chance_for("iron") * 0.5
+	check("tree grub 10 percent",
+		Loops.chance_for("tree") == 0.10
 		and Loops.last_hit_drop("tree", 0.0).id == "glow_grub"
-		and Loops.last_hit_drop("tree", 0.02).is_empty())
-	check("rock pays farm fertilizer, herb pays nothing here",
+		and Loops.last_hit_drop("tree", 0.10).is_empty())
+	check("rock fertilizer, grasses worm",
 		Loops.last_hit_drop("rock", 0.0).id == "fertilizer"
-		and Loops.last_hit_drop("herb", 0.0).is_empty()
+		and Loops.chance_for("herb") == 0.15
+		and Loops.last_hit_drop("herb", 0.0).id == "worm"
 		and Loops.last_hit_drop("unknown", 0.0).is_empty())
 	check("ironwood Act1 rare share 0.01, rises later",
 		Loops.ironwood_share(0) == 0.0

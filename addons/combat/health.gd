@@ -11,6 +11,9 @@ signal died
 ## shake) rolling on it per rendered frame would shift every fight.
 static var rng := RandomNumberGenerator.new()
 
+## Bleed DPS per stack as a fraction of weapon damage.
+const BLEED_WEAPON_FRACTION := 0.10
+
 @export var max_health := 30.0
 @export var team := ""   ## team label only; take_hit has no same-team block (see below)
 ## Damage multiplier per kind, e.g. {"chop": 1.0}. Unlisted kinds use `default_multiplier`.
@@ -168,16 +171,23 @@ func take_hit(hit: Dictionary) -> float:
 	# never same team, never teamless resource nodes (trees/rocks
 	# were showing BLEED labels). Label parents to defender.
 	var hostile: bool = from != null and is_instance_valid(from) and from != get_parent() and team != "" and str(hit.get("team", "")) != "" and str(hit.get("team", "")) != team
-	var bleed_dps := float(hit.get("bleed_dps", 0.0))
-	if bleed_dps <= 0.0 and weapon != null and str(weapon.get("title")).to_lower() in ["blowgun", "wooden sword", "sword", "greatsword"]:
-		bleed_dps = {"wooden sword": 0.2, "sword": 1.0, "greatsword": 3.0, "blowgun": 1.0}.get(str(weapon.get("title")).to_lower(), 1.0)
+	# Bleed always scales weapon damage (Micheal), every
+	# source/class/tier: 10% of weapon damage per second per
+	# stack. bleed_mult scales that (Zephyr slam 3x/5x).
+	# No flat per-title table, no flat bleed_dps override.
+	var bleed_title := str(weapon.get("title")).to_lower() if weapon != null else ""
+	var bleed_dps := 0.0
+	if weapon != null and bleed_title in ["blowgun", "wooden sword", "sword", "greatsword", "dagger", "stone dagger", "iron dagger", "mithril double daggers"]:
+		bleed_dps = float(weapon.get("damage")) * BLEED_WEAPON_FRACTION * float(hit.get("bleed_mult", 1.0))
 	if hostile and bleed_dps > 0.0:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
 			se = load("res://addons/status_effects/status_effects.gd").new()
 			se.name = "StatusEffects"
 			get_parent().add_child(se)
-		se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, not bool(hit.get("bleed_no_slow", false)))
+		# Sword bleed slows 15%; dagger bleed does not.
+		var bleed_slow: bool = bleed_title in ["wooden sword", "sword", "greatsword"] and not bool(hit.get("bleed_no_slow", false))
+		se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow)
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

@@ -386,6 +386,11 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 	return out
 
 func wipe(roll: int = 0, persist: bool = true) -> void:
+	# New Game clears relics for EVERY class (Micheal: new
+	# game didn't remove relics). Legacy union and kept too.
+	kept_relic = {}
+	drafted_relics = []
+	class_relics = {}
 	shards = 0
 	unbanked_shards = 0
 	season_week = ""

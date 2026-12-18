@@ -1,17 +1,20 @@
 extends RefCounted
 ## Farm <-> match loops (Micheal 2026-12-16): last hit of a
-## match node occasionally pays farm stock. Ore turns up a
-## worm for the pond, trees a rare glow grub, rock mineral
+## match node occasionally pays farm stock. Ore and grasses
+## turn up worms for the pond, trees glow grubs, rock mineral
 ## fertilizer for plots. Herb seeds live in act_seeds.gd.
 ## Pure roll table; main applies outcomes to meta.
+## Rates raised 2026-12-18: 5% ore / 1% tree meant a whole
+## match expected zero bait (Micheal got none).
 
 ## kind -> [chance, drop_id, label]. Drop ids are meta stock:
 ## bait_stock worm/glow_grub, fertilizer bags.
 const LAST_HIT := {
-	"iron": [0.05, "worm", "worm bait"],
-	"gold": [0.05, "worm", "worm bait"],
-	"tree": [0.01, "glow_grub", "glow grub bait"],
-	"rock": [0.03, "fertilizer", "fertilizer bag"],
+	"iron": [0.20, "worm", "worm bait"],
+	"gold": [0.20, "worm", "worm bait"],
+	"herb": [0.15, "worm", "worm bait"],
+	"tree": [0.10, "glow_grub", "glow grub bait"],
+	"rock": [0.10, "fertilizer", "fertilizer bag"],
 }
 
 static func chance_for(kind: String) -> float:

@@ -1019,8 +1019,13 @@ func _on_dash() -> void:
 		# Grapple synergy: arrival stuns melee-range foes 5s,
 		# setting up the drop slam. No word label.
 		get_tree().create_timer(0.6).timeout.connect(_zephyr_grapple_stun)
-	# Atlas dash is only a dash: ground stomp pound fires
-	# ONLY when heroic leap lands (Micheal), never dash/other.
+	# Atlas class dash is shield bash: after dash travel it
+	# damages and stuns 1s (Micheal: stun gone, restore).
+	# Distinct from ground stomp pound, which fires ONLY
+	# when heroic leap lands, never dash/other landing.
+	if _class_id == "shield":
+		get_tree().create_timer(0.18).timeout.connect(func() -> void:
+			if _class_id == "shield": _shield_bash())
 	if _class_id == "monk":
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 2.5:
@@ -1115,13 +1120,11 @@ func _class_dash_tech() -> void:
 			_sound.play_at("explode", _player.global_position)
 
 ## Zephyr synergy (Micheal): double-jump landing 3x damage
-## and 3x bleed, higher no-fall-damage drop 5x/5x, bleed
-## graded by dagger tier. Grapple arrival stuns melee-range
-## foes 5 seconds. No word labels.
-func _zephyr_bleed_dps(weapon_title: String, mult: float) -> float:
-	var base: float = float({"stone dagger": 0.2, "iron dagger": 1.0,
-		"mithril double daggers": 3.0}.get(weapon_title.to_lower(), 0.2))
-	return base * mult
+## and 3x bleed, higher no-fall-damage drop 5x/5x. Bleed
+## always scales weapon damage: 10% per stack, times mult.
+## Grapple arrival stuns melee-range foes 5s. No word labels.
+func _zephyr_bleed_dps(weapon: Resource, mult: float) -> float:
+	return float(weapon.damage) * 0.10 * mult
 
 func _zephyr_landing_mult(drop: float) -> float:
 	return 5.0 if drop > 2.2 else 3.0
@@ -1130,7 +1133,6 @@ func _zephyr_landing_slam(drop: float) -> void:
 	var mult := _zephyr_landing_mult(drop)
 	var weapon: Resource = _best_weapon()
 	var slam_dmg := float(weapon.damage) * mult
-	var bleed := _zephyr_bleed_dps(str(weapon.title), mult)
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 40, 6.0)
 	for foe in _foe_candidates(_player):
@@ -1139,7 +1141,7 @@ func _zephyr_landing_slam(drop: float) -> void:
 		if foe_d.length() < 2.5:
 			foe.health_node.take_hit({"damage": slam_dmg, "kind": "slash",
 				"mode": "melee", "team": "player", "from": _player,
-				"chain": true, "weapon": weapon, "bleed_dps": bleed,
+				"chain": true, "weapon": weapon, "bleed_mult": mult,
 				"bleed_no_slow": true})
 	_player.air_jump_used = false
 
@@ -1152,6 +1154,20 @@ func _zephyr_grapple_stun() -> void:
 			foe.set_meta("stun_left", 5.0)
 			if foe.brain: foe.brain.enabled = false
 
+## Atlas dash shield bash (level 3 class dash): 18 damage,
+## stun 1s, radius 7.5. Distinct trigger from leap stomp.
+func _shield_bash() -> void:
+	_pose("shield_slam")
+	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
+	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
+	for foe in _foe_candidates(_player):
+		if foe.global_position.distance_to(_player.global_position) < 7.5:
+			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
+				"mode": "melee", "team": "player", "from": _player, "chain": true})
+			foe.set_meta("stun_left", 1.0)
+			if foe.brain: foe.brain.enabled = false
+
+## Atlas ground stomp pound: heroic leap landing ONLY.
 func _shield_slam() -> void:
 	_pose("shield_slam")
 	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
@@ -2864,6 +2880,9 @@ func _confirm_new_game() -> void:
 	_open_panel("New Game?\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases, farm, all of it.\nThis cannot be undone.", "confirm")
 	_panel_button("Yes, wipe everything", true, func() -> void:
 		_meta.wipe()
+		_rival_relics = [[], [], [], [], [], [], []]
+		_restore_owned_relics()
+		_recompute_stats(false)
 		_show_toast("Day 1. Everything wiped.")
 		_show_main_menu())
 	_panel_button("No, keep my game", true, _show_main_menu)

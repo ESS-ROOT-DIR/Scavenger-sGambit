@@ -26,7 +26,7 @@ func _init() -> void:
 	check("downhill no slow", Trav.uphill_grade(n, Vector3(-1, 0, 0)) == 0.0)
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("boundary at visible rim", main_text.contains("const MAP_BOUND := 58.5") and not main_text.contains("-52.0, 52.0"))
-	check("dash no shield slam timer", not main_text.contains("create_timer(0.18).timeout.connect(_shield_slam)"))
+	check("dash bash not stomp timer", not main_text.contains("timeout.connect(_shield_slam)") and main_text.contains("_shield_bash()"))
 	check("landing slam leap only", main_text.contains("if _class_id == \"shield\" and _leap_was_active:"))
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)

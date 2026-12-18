@@ -13,10 +13,13 @@ var _from := {}
 var _popup_count := 0
 
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true) -> void:
-	stacks[kind] = mini(cap, int(stacks.get(kind, 0)) + 1)
+	var old_stacks := int(stacks.get(kind, 0))
+	stacks[kind] = mini(cap, old_stacks + 1)
 	if from != null and is_instance_valid(from):
 		_from[kind] = from
-	_dps[kind] = dps
+	# Per-stack DPS is the weighted average of applied stacks,
+	# so mixed weapon tiers each keep their scaled share.
+	_dps[kind] = (float(_dps.get(kind, 0.0)) * old_stacks + dps) / float(maxi(int(stacks[kind]), 1)) if old_stacks > 0 else dps
 	_left[kind] = duration
 	var parent := get_parent()
 	if parent:
