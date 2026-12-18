@@ -52,6 +52,15 @@ const MAP_SIZE := 120.0
 ## +-52 clamp was an invisible barrier 8m inside the edge
 ## on Acts 2-4 (Micheal video).
 const MAP_BOUND := 58.5
+## Hero gym edge smoke, ported (Micheal asked for the rising
+## particles around the gym map borders): four particle
+## streams rising just past the terrain rim at +-60.5, so
+## the boundary reads as smoke, not an invisible wall.
+## Hero ran 340/side always drawn; here visibility_range
+## culls far sides (lag: particles are the prime suspect),
+## density where seen is Hero's.
+const EDGE_SMOKE_AMOUNT := 340
+const EDGE_SMOKE_RANGE := 58.0
 const SPAWN_RING_RADIUS := 36.0
 const RIVAL_COUNT := 7
 ## Biome identity tints for resource nodes and spires. Scaffold
@@ -91,6 +100,8 @@ var elapsed := 0.0
 var phase := ""
 
 var _world: Node3D
+var _edge_smoke: Array = []
+var _puff_tex: ImageTexture
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _sun: DirectionalLight3D
@@ -1618,12 +1629,76 @@ func build_act(new_act: int, part: int = -1) -> void:
 	else:
 		_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
 	_build_shrine()
+	_build_edge_smoke()
 	if part == 0:
 		return
 	_build_act_part(1)
 	_build_act_part(2)
 	_build_act_part(3)
 	_build_act_part(4)
+
+## Soft round puff sprite, Hero gym verbatim: radial falloff
+## alpha, so edge smoke quads read as smoke, not squares.
+func _puff_texture() -> ImageTexture:
+	if _puff_tex != null:
+		return _puff_tex
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 32, y - 32).length() / 32.0
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a))
+	_puff_tex = ImageTexture.create_from_image(img)
+	return _puff_tex
+
+## Edge smoke: particle streams rising from the square map
+## edges (Hero gym), boundary reads as smoke not a wall.
+## Parented to _world so act cleanup frees them with the
+## terrain; rebuilt every act, never duplicated.
+func _build_edge_smoke() -> void:
+	_edge_smoke.clear()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	var qmat := StandardMaterial3D.new()
+	qmat.albedo_color = Color(0.6, 0.65, 0.75, 0.34)
+	qmat.albedo_texture = _puff_texture()
+	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	quad.material = qmat
+	for side in 4:
+		var particles := GPUParticles3D.new()
+		particles.name = "EdgeSmoke%d" % side
+		particles.amount = EDGE_SMOKE_AMOUNT
+		particles.lifetime = 3.2
+		particles.preprocess = 3.2
+		particles.local_coords = true
+		particles.visibility_aabb = AABB(
+			Vector3(-65, -2, -65), Vector3(130, 14, 130))
+		particles.visibility_range_end = EDGE_SMOKE_RANGE
+		particles.visibility_range_end_margin = 8.0
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(60.0, 0.3, 0.6) \
+			if side % 2 == 0 else Vector3(0.6, 0.3, 60.0)
+		pm.direction = Vector3(0, 1, 0)
+		pm.spread = 12.0
+		pm.initial_velocity_min = 0.9
+		pm.initial_velocity_max = 1.5
+		pm.gravity = Vector3.ZERO
+		pm.scale_min = 1.4
+		pm.scale_max = 2.6
+		pm.color = Color(0.6, 0.65, 0.75, 0.34)
+		particles.process_material = pm
+		particles.draw_pass_1 = quad
+		particles.cast_shadow = \
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		particles.position = [Vector3(0, 0.4, -60.5),
+			Vector3(60.5, 0.4, 0), Vector3(0, 0.4, 60.5),
+			Vector3(-60.5, 0.4, 0)][side]
+		_world.add_child(particles)
+		_edge_smoke.append(particles)
 
 func _build_act_part(part: int) -> void:
 	var info: Dictionary = _build_info
@@ -4996,6 +5071,8 @@ func _apply_nemesis_premium(choice: String) -> void:
 
 ## Kill bats (Micheal, reverting vengeful spirits): simple.
 ## Player kills anything, 2 normal bats spawn to roost.
+## Exception: killing a bat spawns nothing, vengeful bats
+## cannot spawn vengeful bats (no chain).
 ## Day: roost height, brain off, melee cannot reach. Night:
 ## normal bats, they come for the player like every bat.
 ## No ghost, no special hunt, no XP-only drop. Cap is lag
@@ -5140,7 +5217,8 @@ func _on_creature_died(creature: Node3D) -> void:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
 		_bag.add(_items["meat"], 1)
 		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
-		_spawn_roost_bats(creature.global_position)
+		if creature.kind != "bat":
+			_spawn_roost_bats(creature.global_position)
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)

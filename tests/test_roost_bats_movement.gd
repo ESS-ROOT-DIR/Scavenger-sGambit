@@ -104,13 +104,14 @@ func _init() -> void:
 		and bat.global_position.distance_to(main._player.global_position) < night_d - 2.0,
 		[night_d, bat.global_position.distance_to(main._player.global_position)])
 	main.elapsed = 0.0
-	# Killing a roost bat is killing anything: 2 more, normal drops.
+	# Killing a bat spawns nothing: vengeful bats cannot
+	# spawn vengeful bats. Normal drops still land.
 	var meat_before: int = main._bag.count("meat")
 	bat.health_node.health = 1.0
 	bat.health_node.take_hit({"damage": 999.0, "kind": "slash",
 		"mode": "melee", "team": "player", "from": main._player})
 	await process_frame
-	check("bat kill spawns 2 more roost bats", roost_bats(main).size() == 3,
+	check("bat kill spawns no roost bats", roost_bats(main).size() == 1,
 		roost_bats(main).size())
 	check("bat normal drops, not XP only", main._bag.count("meat") == meat_before + 1,
 		[meat_before, main._bag.count("meat")])
@@ -121,7 +122,7 @@ func _init() -> void:
 	rival.health_node.take_hit({"damage": 9999.0, "kind": "slash",
 		"mode": "melee", "team": "player", "from": main._player})
 	await process_frame
-	check("rival kill spawns 2 roost bats", roost_bats(main).size() == 5,
+	check("rival kill spawns 2 roost bats", roost_bats(main).size() == 3,
 		roost_bats(main).size())
 	# Lag cap: spawned roost bats bounded.
 	for i in 12:
