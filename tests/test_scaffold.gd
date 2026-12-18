@@ -820,7 +820,13 @@ func _test_brain() -> void:
 	var back_hit := {"damage": 1.0, "kind": "slash", "mode": "melee",
 		"team": "rival", "from": rival, "weapon": dagger}
 	main._player.get_node("Health").take_hit(back_hit)
-	check("rear arc is a back attack", bool(back_hit.get("back", false)))
+	check("atlas rear arc no back bonus", not bool(back_hit.get("back", false)))
+	main._player_health.back_immune = false
+	var back_hit2 := {"damage": 1.0, "kind": "slash", "mode": "melee",
+		"team": "rival", "from": rival, "weapon": dagger}
+	main._player.get_node("Health").take_hit(back_hit2)
+	check("rear arc is a back attack", bool(back_hit2.get("back", false)))
+	main._player_health.back_immune = true
 	rival.global_position = Vector3(1.5, 2, 0)
 	var side_hit := {"damage": 1.0, "kind": "slash", "mode": "melee",
 		"team": "rival", "from": rival, "weapon": dagger}
@@ -829,12 +835,16 @@ func _test_brain() -> void:
 	main._equipped = null
 	rival.global_position = Vector3(0, 2, -1.2)
 	main._player_attacker._wait = 0.0
+	main.set_meta("atlas_retaliate_until", 0.0)
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
 	check("auto-retaliate facing in melee range", main._player_attacker._wait > 0.0)
 	rival.global_position = Vector3(0, 2, 1.2)
 	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
-	check("no retaliate against attacker behind", main._player_attacker._wait == 0.0)
+	check("atlas retaliation icd blocks second proc", main._player_attacker._wait == 0.0)
+	main.set_meta("atlas_retaliate_until", 0.0)
+	main._on_body_damaged(1.0, {"from": rival}, main._player)
+	check("atlas retaliates against attacker behind", main._player_attacker._wait > 0.0)
 	main._level = 5
 	main._player._dash_cooldown = main._player.DASH_COOLDOWN * main._player.dash_cooldown_mult * 0.5
 	main._attack_cooldown = float(main._best_weapon().cooldown) * 0.5

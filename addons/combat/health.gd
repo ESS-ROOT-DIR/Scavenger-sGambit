@@ -40,6 +40,7 @@ var health := 0.0
 var invulnerable := false
 var dodge_chance := 0.0
 var back_damage_mult := 1.0   ## a dash sets this while it lasts
+var back_immune := false  ## Atlas: no increased back-attack damage
 ## Fraction of blast damage taken (Atlas x0.30, armor blast
 ## resist and percent reduction folded in by main). 1 = full.
 var blast_frac := 1.0
@@ -149,7 +150,7 @@ func take_hit(hit: Dictionary) -> float:
 		forward.y = 0.0
 		var to_attacker: Vector3 = (from as Node3D).global_position - defender.global_position
 		to_attacker.y = 0.0
-		if to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5:
+		if not back_immune and to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5:
 			var back_bonus := 0.0
 			var fa: Resource = from.get("abilities")
 			if fa:

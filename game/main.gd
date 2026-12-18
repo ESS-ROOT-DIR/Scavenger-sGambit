@@ -3114,6 +3114,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_apply_armor_stats()
 	_player_health.dodge_chance = 0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
+	_player_health.back_immune = _class_id == "shield"
 	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
@@ -3617,16 +3618,23 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			var to: Vector3 = attacker.global_position - _player.global_position
 			to.y = 0.0
 			var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-			if to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
-					and forward.dot(to.normalized()) > 0.5:
+			var atlas: bool = _class_id == "shield"
+			var now: float = Time.get_ticks_msec() / 1000.0
+			var icd_ok: bool = not atlas or now >= float(get_meta("atlas_retaliate_until", 0.0))
+			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
+					and (atlas or forward.dot(to.normalized()) > 0.5):
 				_player_attacker.weapon = weapon
 				var widowmaker: bool = str(weapon.title) == "Dagger" and _meta.has_heirloom("dagger")
 				var base_scale: float = _player_attacker.damage_scale
-				if widowmaker:
+				if atlas:
+					_player_attacker.damage_scale = base_scale * 3.0
+				elif widowmaker:
 					_player_attacker.damage_scale = base_scale * 2.0
 				var retaliated: bool = _player_attacker.attack(to)
 				_player_attacker.damage_scale = base_scale
 				if retaliated:
+					if atlas:
+						set_meta("atlas_retaliate_until", now + 5.0)
 					_player.press_attack()
 	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
 		var rate := 0.30 if str(body.get("kind")) == "bat" else 0.15
