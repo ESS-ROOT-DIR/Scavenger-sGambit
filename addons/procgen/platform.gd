@@ -1489,12 +1489,12 @@ static var _light_count := 0
 ## day stages pay nothing, night structures glow for real.
 static var _sparkle_count := 0
 static func _sparkle(parent: Node, at: Vector3) -> void:
-	if _sparkle_count >= 30:
+	if _sparkle_count >= 12:
 		return
 	_sparkle_count += 1
 	var particles := GPUParticles3D.new()
-	particles.amount = 14
-	particles.lifetime = 0.9
+	particles.amount = 6
+	particles.lifetime = 0.7
 	particles.preprocess = 0.9
 	particles.local_coords = true
 	particles.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 4, 4))
@@ -1708,12 +1708,12 @@ static func _lantern(parent: Node, at: Vector3) -> void:
 ## puffs, flickering fire below. Cap keeps crowds cheap.
 static var _smoke_count := 0
 static func _smoke(parent: Node, at: Vector3, h: int) -> void:
-	if _smoke_count >= 20:
+	if _smoke_count >= 8:
 		return
 	_smoke_count += 1
 	for spec in [[Color(0.85, 0.87, 0.9, 0.26), 0.9, 2.6, 0.34], [Color(1.0, 0.55, 0.15, 0.26), 0.12, 0.22, 0.043], [Color(1.0, 0.72, 0.25, 0.8), 0.9, 1.2, 0.03]]:
 		var particles := GPUParticles3D.new()
-		particles.amount = 26
+		particles.amount = 10
 		particles.lifetime = float(spec[2])
 		particles.preprocess = float(spec[2])
 		particles.local_coords = true

@@ -81,7 +81,7 @@ func blink_fx(from: Vector3, to: Vector3) -> void:
 func rocket_fx() -> void:
 	Haptics.play("rocket")
 	if _smoke == null:
-		_smoke = _particles(Color(0.35, 0.33, 0.32), 36, 0.7, 0.3)
+		_smoke = _particles(Color(0.35, 0.33, 0.32), 18, 0.5, 0.3)
 		player.add_child(_smoke)
 		_smoke.position = Vector3(0, 0.2, 0)
 	_smoke.emitting = true
@@ -98,7 +98,7 @@ func rocket_fx() -> void:
 ## Shield: directional dust and ground cracks on slam landing.
 func shield_slam_fx() -> void:
 	Haptics.play("slam")
-	var dust := _particles(Color(0.85, 0.65, 0.4), 36, 0.55, 5.0)
+	var dust := _particles(Color(0.85, 0.65, 0.4), 18, 0.4, 5.0)
 	_host().add_child(dust)
 	dust.global_position = player.global_position + Vector3(0, 0.25, 0)
 	dust.one_shot = true
@@ -200,7 +200,7 @@ func _process(delta: float) -> void:
 		and player.velocity.y < 0.5 and InputMap.has_action("jump") and Input.is_action_pressed("jump")
 	if player.gliding:
 		if _wind == null:
-			_wind = _particles(Color(0.9, 0.97, 1.0), 24, 0.35, 0.4)
+			_wind = _particles(Color(0.9, 0.97, 1.0), 12, 0.3, 0.4)
 			player.add_child(_wind)
 			_wind.position = Vector3(0, 1.0, 0)
 		_wind.emitting = true

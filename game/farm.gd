@@ -14,6 +14,9 @@ var status: Label
 var hand_seed := "herb"
 var hud_seed: Label
 var shop_b: Button
+var rewards_b: Button
+var rewards_panel: PanelContainer
+var rewards_open := false
 var ad_gold_b: Button
 var ad_gems_b: Button
 var ad_boost_b: Button
@@ -959,58 +962,81 @@ func _build_ui() -> void:
 		if farm_pc == null or farm_pc.mode == "farm":
 			cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
-	# Shop + rewarded ads: one polished panel anchored to the
-	# right edge, fixed width, exact rewards on every button.
-	# Absolute positions clipped long labels off-screen and
-	# Test Mode sat on top of them (Micheal screenshot).
+	# Shop is its own top-right button. Rewards is a separate
+	# dropdown, collapsed by default, so neither buries the
+	# other nor covers the farm touch buttons (Micheal).
+	var top_style := StyleBoxFlat.new()
+	top_style.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+	top_style.border_color = Color(0.85, 0.65, 0.25)
+	top_style.set_border_width_all(2)
+	top_style.set_corner_radius_all(12)
+	top_style.set_content_margin_all(8)
+	shop_b = Button.new()
+	shop_b.name = "ShopButton"
+	shop_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	shop_b.offset_left = -356
+	shop_b.offset_right = -216
+	shop_b.offset_top = 16
+	shop_b.offset_bottom = 64
+	shop_b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	shop_b.add_theme_font_size_override("font_size", 19)
+	shop_b.add_theme_stylebox_override("normal", top_style)
+	shop_b.pressed.connect(func() -> void: _show_bag("shop"))
+	ui.add_child(shop_b)
+	rewards_b = Button.new()
+	rewards_b.name = "RewardsButton"
+	rewards_b.text = "🎁 Rewards  ▾"
+	rewards_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	rewards_b.offset_left = -204
+	rewards_b.offset_right = -16
+	rewards_b.offset_top = 16
+	rewards_b.offset_bottom = 64
+	rewards_b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	rewards_b.add_theme_font_size_override("font_size", 19)
+	rewards_b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	rewards_b.add_theme_stylebox_override("normal", top_style)
+	rewards_b.pressed.connect(_toggle_rewards)
+	ui.add_child(rewards_b)
 	var ad_panel := PanelContainer.new()
 	ad_panel.name = "AdPanel"
+	rewards_panel = ad_panel
+	ad_panel.visible = false
 	ad_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	ad_panel.offset_left = -356
 	ad_panel.offset_right = -16
-	ad_panel.offset_top = 16
-	ad_panel.offset_bottom = 16
+	ad_panel.offset_top = 72
+	ad_panel.offset_bottom = 72
 	ad_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+	panel_style.bg_color = Color(0.10, 0.07, 0.18, 0.94)
 	panel_style.border_color = Color(0.85, 0.65, 0.25)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(14)
-	panel_style.set_content_margin_all(12)
+	panel_style.set_content_margin_all(8)
 	panel_style.shadow_color = Color(0, 0, 0, 0.45)
 	panel_style.shadow_size = 6
 	ad_panel.add_theme_stylebox_override("panel", panel_style)
 	ui.add_child(ad_panel)
 	var ad_box := VBoxContainer.new()
-	ad_box.add_theme_constant_override("separation", 8)
+	ad_box.add_theme_constant_override("separation", 4)
 	ad_panel.add_child(ad_box)
-	var ad_title := Label.new()
-	ad_title.text = "🎁 Rewards"
-	ad_title.add_theme_font_size_override("font_size", 22)
-	ad_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
-	ad_box.add_child(ad_title)
 	var ad_sub := Label.new()
 	ad_sub.text = "Watch an ad, get exactly what's listed."
 	ad_sub.add_theme_font_size_override("font_size", 14)
 	ad_sub.add_theme_color_override("font_color", Color(0.85, 0.82, 0.95))
 	ad_box.add_child(ad_sub)
-	shop_b = Button.new()
-	shop_b.custom_minimum_size = Vector2(316, 44)
-	shop_b.add_theme_font_size_override("font_size", 20)
-	shop_b.pressed.connect(func() -> void: _show_bag("shop"))
-	ad_box.add_child(shop_b)
 	var ad_btn_style := StyleBoxFlat.new()
 	ad_btn_style.bg_color = Color(0.22, 0.14, 0.38, 0.95)
 	ad_btn_style.border_color = Color(0.55, 0.40, 0.85)
 	ad_btn_style.set_border_width_all(1)
 	ad_btn_style.set_corner_radius_all(10)
-	ad_btn_style.set_content_margin_all(8)
+	ad_btn_style.set_content_margin_all(6)
 	for spec in [["farm_gold", "ad_gold_b"], ["farm_gems", "ad_gems_b"],
 			["farm_boost", "ad_boost_b"], ["farm_fishing", "ad_fishing_b"],
 			["farm_meals", "ad_meals_b"]]:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(316, 52)
-		btn.add_theme_font_size_override("font_size", 16)
+		btn.custom_minimum_size = Vector2(324, 36)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.add_theme_stylebox_override("normal", ad_btn_style)
 		btn.clip_text = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1020,7 +1046,7 @@ func _build_ui() -> void:
 		set(spec[1], btn)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
-	test_b.custom_minimum_size = Vector2(316, 36)
+	test_b.custom_minimum_size = Vector2(324, 28)
 	test_b.add_theme_font_size_override("font_size", 14)
 	test_b.pressed.connect(_toggle_test_mode)
 	ad_box.add_child(test_b)
@@ -1195,6 +1221,13 @@ func _build_ui() -> void:
 	status = label
 	label.position = Vector2(20,70)
 	ui.add_child(label)
+
+func _toggle_rewards() -> void:
+	rewards_open = not rewards_open
+	if rewards_panel:
+		rewards_panel.visible = rewards_open
+	if rewards_b:
+		rewards_b.text = "🎁 Rewards  ▴" if rewards_open else "🎁 Rewards  ▾"
 
 ## Ad hook tap. Release: starts the rewarded ad, callback claims.
 ## Dev/test mode: claims through the same gate with a dev

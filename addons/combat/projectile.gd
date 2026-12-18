@@ -144,8 +144,8 @@ func _ready() -> void:
 func _add_trail() -> void:
 	var particles := GPUParticles3D.new()
 	particles.name = "Trail"
-	particles.amount = 10
-	particles.lifetime = 0.22
+	particles.amount = 6
+	particles.lifetime = 0.16
 	particles.local_coords = false
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3.ZERO
@@ -168,7 +168,7 @@ func _add_trail() -> void:
 
 ## Burst pool: muzzle/impact particles are reused, capped at 12.
 ## Pool lives on the scene root so it survives individual shots.
-const BURST_POOL_MAX := 8
+const BURST_POOL_MAX := 6
 static var _burst_pool: Array = []
 
 static func burst_pool_size() -> int:
@@ -190,7 +190,7 @@ func _acquire_burst() -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
 	particles.one_shot = true
 	particles.explosiveness = 0.95
-	particles.lifetime = 0.35
+	particles.lifetime = 0.28
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3(0, 1, 0)
 	mat.spread = 80.0
@@ -231,7 +231,7 @@ func _burst_at(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	particles.set_deferred("emitting", true)
 
 func _muzzle_flash() -> void:
-	_burst_at(global_position, trail_color(_visual_kind), 8, 2.5)
+	_burst_at(global_position, trail_color(_visual_kind), 5, 2.5)
 
 ## Distance from a point to a segment. Pure, pin-testable.
 static func segment_distance(point: Vector3, a: Vector3, b: Vector3) -> float:
@@ -253,7 +253,7 @@ func _physics_process(delta: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, 0xFFFFFFFF, _exclude)
 	var found := get_world_3d().direct_space_state.intersect_ray(query)
 	if found:
-		_burst_at(found.position, trail_color(_visual_kind), 12, 3.5)
+		_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
 		var health: Node = found.collider.get_node_or_null("Health")
 		if health and not (_team != "" and health.team == _team):
 			health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
@@ -276,7 +276,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if segment_distance(body.global_position + Vector3(0, 0.6, 0),
 				global_position, next) <= DAMAGE_TOLERANCE:
-			_burst_at(next, trail_color(_visual_kind), 12, 3.5)
+			_burst_at(next, trail_color(_visual_kind), 8, 3.5)
 			body_health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
 			queue_free()
 			return

@@ -2224,7 +2224,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
-	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 18, 5.0)
+	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 10, 5.0)
 	# Yield is earned by damage dealt: one item per 12 damage.
 	# Punching a rock chips it, it does not pay out per punch.
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) + amount
@@ -2311,7 +2311,7 @@ func _instant_farm_node(node: Node3D) -> void:
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
-	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 18, 5.0)
+	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 10, 5.0)
 	_grant_node_yields(node, _player, yields)
 	node.health_node.last_attacker = _player
 	node.health_node.health = 0.0
@@ -4365,9 +4365,9 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
 			entry = e; break
 	if entry.is_empty():
-		if _burst_pool.size() >= 16: return
+		if _burst_pool.size() >= 10: return
 		var particles := GPUParticles3D.new()
-		particles.lifetime = 0.7; particles.one_shot = true; particles.explosiveness = 0.92
+		particles.lifetime = 0.45; particles.one_shot = true; particles.explosiveness = 0.92
 		var mat := ParticleProcessMaterial.new()
 		mat.direction = Vector3(0, 1, 0); mat.spread = 70.0; mat.gravity = Vector3(0, -6.0, 0)
 		mat.scale_min = 0.08; mat.scale_max = 0.30
@@ -4383,11 +4383,11 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	mat2.initial_velocity_min = speed * 0.4; mat2.initial_velocity_max = speed; mat2.color = color
 	var qmat2: StandardMaterial3D = (particles2.draw_pass_1 as QuadMesh).material
 	qmat2.albedo_color = color; qmat2.emission_enabled = true; qmat2.emission = color
-	particles2.amount = clampi(amount, 6, 48)
+	particles2.amount = clampi(amount, 4, 24)
 	particles2.global_position = at
 	particles2.visible = true
 	particles2.restart()
-	entry["left"] = 1.0
+	entry["left"] = 0.55
 
 const RING_CAP := 24
 func _ring(at: Vector3, color: Color, radius: float) -> void:

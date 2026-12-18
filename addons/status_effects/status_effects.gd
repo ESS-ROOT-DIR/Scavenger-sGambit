@@ -11,6 +11,7 @@ var _left := {}
 var _tick_acc := {}
 var _from := {}
 var _popup_count := 0
+var _splatter: GPUParticles3D
 
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true) -> void:
 	var old_stacks := int(stacks.get(kind, 0))
@@ -66,7 +67,7 @@ func _tick_feedback(kind: String, amount: int) -> void:
 	var live_feedback := 0
 	for ch in parent.get_children():
 		if ch.name in ["BleedDamage", "BloodSplatter"]: live_feedback += 1
-	if live_feedback >= 8: return
+	if live_feedback >= 5: return
 	_popup_count += 1
 	var slot := _popup_count % 4
 	var num := Label3D.new()
@@ -89,31 +90,34 @@ func _tick_feedback(kind: String, amount: int) -> void:
 		_blood_splatter(parent)
 
 func _blood_splatter(parent: Node3D) -> void:
-	var particles := GPUParticles3D.new()
-	particles.name = "BloodSplatter"
-	particles.amount = 22
-	particles.lifetime = 0.55
-	particles.one_shot = true
-	particles.explosiveness = 0.95
-	var mat := ParticleProcessMaterial.new()
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 80.0
-	mat.initial_velocity_min = 1.6
-	mat.initial_velocity_max = 4.2
-	mat.gravity = Vector3(0, -9.0, 0)
-	mat.scale_min = 0.06
-	mat.scale_max = 0.20
-	mat.color = Color(0.78, 0.04, 0.07)
-	particles.process_material = mat
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.18, 0.18)
-	var qmat := StandardMaterial3D.new()
-	qmat.albedo_color = Color(0.78, 0.04, 0.07)
-	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = qmat
-	particles.draw_pass_1 = quad
-	parent.add_child(particles)
-	particles.position = Vector3(0, 1.2, 0)
-	particles.emitting = true
-	if particles.is_inside_tree():
-		particles.get_tree().create_timer(0.9).timeout.connect(particles.queue_free)
+	# One reusable system per bleeding body. Before: every 1 HP
+	# tick allocated particles + 2 materials + mesh + timer,
+	# 22 particles for 0.55s, across every bleeding body.
+	if _splatter == null or not is_instance_valid(_splatter):
+		_splatter = GPUParticles3D.new()
+		_splatter.name = "BloodSplatter"
+		_splatter.amount = 10
+		_splatter.lifetime = 0.35
+		_splatter.one_shot = true
+		_splatter.explosiveness = 0.95
+		var mat := ParticleProcessMaterial.new()
+		mat.direction = Vector3(0, 1, 0)
+		mat.spread = 80.0
+		mat.initial_velocity_min = 1.6
+		mat.initial_velocity_max = 4.2
+		mat.gravity = Vector3(0, -9.0, 0)
+		mat.scale_min = 0.06
+		mat.scale_max = 0.20
+		mat.color = Color(0.78, 0.04, 0.07)
+		_splatter.process_material = mat
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.18, 0.18)
+		var qmat := StandardMaterial3D.new()
+		qmat.albedo_color = Color(0.78, 0.04, 0.07)
+		qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		quad.material = qmat
+		_splatter.draw_pass_1 = quad
+		_splatter.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+		parent.add_child(_splatter)
+		_splatter.position = Vector3(0, 1.2, 0)
+	_splatter.restart()
