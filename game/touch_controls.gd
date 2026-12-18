@@ -25,9 +25,12 @@ var stick := Vector2.ZERO  ## x strafe, y down-screen; game converts
 var attack_held := false
 var interact_held := false
 var cooldowns := {"dash": 1.0, "attack": 1.0}
-## Level-gated buttons (dash LV3, jump LV5): gray/faded
-## until unlocked, distinct from a running cooldown.
+## Dash/jump are never locked: normal dash and normal jump
+## work from level 1 with generic icons. At level 3 the dash
+## icon swaps to class art, at level 5 the jump icon does.
 var locked := {}
+var dash_class_unlocked := false
+var jump_class_unlocked := false
 var profile := "match"
 ## Farm Action task label, set by farm each frame.
 var action_label := "JUMP"
@@ -169,7 +172,7 @@ func _draw() -> void:
 		var label: String = specs[name]["label"]
 		if profile != "farm" and name in ["craft", "skill", "jump", "attack", "dash"]:
 			# Round painted medallion art, no text label.
-			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else preload("res://assets/icons/trap.png") if name == "jump" and skill_class == "archer" else preload("res://assets/icons/big_bomb.png") if name == "jump" and skill_class == "bomber" else preload("res://assets/icons/frost_nova.png") if name == "jump" and skill_class == "mage" else preload("res://assets/icons/jump_healer.png") if name == "jump" and skill_class == "healer" else _jump_icon if name == "jump" else _attack_archer_icon if name == "attack" and skill_class == "archer" else preload("res://assets/icons/attack_healer.png") if name == "attack" and skill_class == "healer" else _attack_icon if name == "attack" else _skill_icons.get(skill_class, _dash_icon)
+			var icon2: Texture2D = _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" and not jump_class_unlocked else preload("res://assets/icons/trap.png") if name == "jump" and skill_class == "archer" else preload("res://assets/icons/big_bomb.png") if name == "jump" and skill_class == "bomber" else preload("res://assets/icons/frost_nova.png") if name == "jump" and skill_class == "mage" else preload("res://assets/icons/jump_healer.png") if name == "jump" and skill_class == "healer" else _skill_icons.get(skill_class, _jump_icon) if name == "jump" else _attack_archer_icon if name == "attack" and skill_class == "archer" else preload("res://assets/icons/attack_healer.png") if name == "attack" and skill_class == "healer" else _attack_icon if name == "attack" else _dash_icon if name == "dash" and not dash_class_unlocked else _skill_icons.get(skill_class, _dash_icon)
 			_draw_round_button(at, r, f, name, icon2, pressed)
 			continue
 		if profile == "farm" and name in ["bag", "crafting"]:

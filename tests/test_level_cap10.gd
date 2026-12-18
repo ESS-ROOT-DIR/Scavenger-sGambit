@@ -15,9 +15,9 @@ func _init() -> void:
 	check("shield denied nimble", not M.allowed("shield", "nimble"))
 	check("wrong class control", M.level_for("bulwark", "archer") == 11)
 	var total := 0
-	for lv in range(1, 10): total += 50 * lv
-	check("xp total 2250", total == 2250)
+	for lv in range(1, 10): total += 65 * lv
+	check("xp total 2925 at 65x", total == 2925)
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
-	check("cap enforced both paths", text.count("while _level < 10 and _xp >= 50 * _level") == 2)
+	check("cap enforced both paths", text.count("while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level") == 2)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

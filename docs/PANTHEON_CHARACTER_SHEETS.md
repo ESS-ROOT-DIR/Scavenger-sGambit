@@ -59,7 +59,7 @@ phantom, monk, starfall.
   Frost Nova 100% for 3s, Disengage slow_left 2s with no amount set
   (defaults 50%), rocket slow decaying 90% to 10% over 5s.
   Wukong monk_slow meta is set on fist hits and read by nobody.
-- Levels: cap 10, XP to next = 50 x level, full HP on level,
+- Levels: cap 10, XP to next = 65 x level (NPC rivals 15 x level), full HP on level,
   +1 skill point per level. Skill points currently **cannot be
   spent**: the skills panel shows auto-boost text only, `_unlock_skill`
   has no UI caller, and auto_levels boosts are display strings that

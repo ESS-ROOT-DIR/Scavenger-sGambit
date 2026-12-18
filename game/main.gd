@@ -136,6 +136,13 @@ var _health := 100.0
 var _max_health := 100.0
 var _xp := 0
 var _level := 1
+## XP curve (Micheal): player 65x level, NPC rivals 15x.
+const PLAYER_XP_PER_LEVEL := 65
+const NPC_XP_PER_LEVEL := 15.0
+const NORMAL_DASH_COOLDOWN := 3.0
+const CLASS_DASH_LEVEL := 3
+const CLASS_JUMP_LEVEL := 5
+const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
 var _farm_cooldown := 0.0
 var _attack_cooldown := 0.0
 var _nodes: Array = []
@@ -154,6 +161,7 @@ var _gambit: Dictionary = {}
 var _extracted := false
 var _endless := false
 var _endless_loop := 0
+var _run_serial := 0 ## bumps each reset; rival cache grant key
 var _meat_hot_left := 0.0
 var _consumable_ready_at := 0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
@@ -730,8 +738,10 @@ func _pose(flag: String, duration: float = 0.45) -> void:
 			_player.pose_flag = "")
 
 func _on_jump() -> void:
-	if _level < 5:
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "JUMP LV5", Color(1, 1, 1))
+	if _level < CLASS_JUMP_LEVEL:
+		# Normal jump for every class until the class jump
+		# unlocks at level 5. No gate text.
+		_player.press_jump()
 		return
 	if _class_id == "mage":
 		_mage_frost_nova()
@@ -833,8 +843,11 @@ func _bomber_big_bomb() -> void:
 				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / 6.0), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
-	if _level < 3:
-		_popup(_player.global_position + Vector3(0, 2.6, 0), "DASH LV3", Color(1, 1, 1))
+	if _level < CLASS_DASH_LEVEL:
+		# Normal dash for every class, 3s cooldown, until the
+		# class dash unlocks at level 3. No gate text.
+		if _player._dash_cooldown <= 0.0:
+			_player.press_dash()
 		return
 	if _player._dash_cooldown > 0.0:
 		return
@@ -1543,6 +1556,16 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			_rivals.append(rival)
 	for i in _rivals.size():
 		_wire_brain(_rivals[i])
+		_apply_rival_mobility(_rivals[i], RIVAL_ARCHETYPES[i],
+			int(_rivals[i].get_meta("level", 1)))
+		# Acts 2, 3, 4: every rival gets the same supply cache
+		# the player can buy, whether the player bought it or
+		# not. Once per act per run, rebuilds never re-grant.
+		if act >= 1:
+			var cache_key := "%d:%d:%d" % [_run_serial, _endless_loop, act]
+			if str(_rivals[i].get_meta("supply_cache_act", "")) != cache_key:
+				_rivals[i].set_meta("supply_cache_act", cache_key)
+				_grant_supply_cache(_rivals[i].bag)
 		var at := spawns[i + 1]
 		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
 		_rivals[i].scale = Vector3.ONE
@@ -1647,6 +1670,7 @@ func _scatter(act_seed: int) -> void:
 								else Color(0.95, 0.75, 0.35), 0.9)
 				if tier >= 3 and kind in ["iron", "rock"]:
 					node.set_meta("mithril", true)
+					_apply_mithril_visual(node)
 				_apply_tier_scale(node, tier)
 				node.health_node.max_health *= tier
 				node.health_node.health = node.health_node.max_health
@@ -1704,20 +1728,43 @@ func _scatter(act_seed: int) -> void:
 					child.material_override = Textures.material(
 						"leaf", Color(0.62, 0.25, 0.16), 0.9)
 
-	# Tier-3 begins Act2 small, then more: floor 0/1/3/6.
+	# Tier-3 begins Act2 small, then more: floor 0/1/3/6, and
+	# the floor always includes mithril and heartwood both, so
+	# neither top resource is absent from Acts 2-4 (Micheal saw
+	# heartwood but never mithril: it also had no visual).
 	var tier3_count := 0
+	var mithril_count := 0
+	var heartwood_count := 0
 	for node in _nodes:
 		if int(node.get_meta("tier", 1)) >= 3:
 			tier3_count += 1
+		if node.has_meta("mithril"):
+			mithril_count += 1
+		if node.has_meta("heartwood"):
+			heartwood_count += 1
 	var want_tier3 := MatchLoops.tier3_floor(act)
-	if tier3_count < want_tier3:
+	if act >= 1:
+		want_tier3 = maxi(want_tier3, 2)
+	if tier3_count < want_tier3 or (act >= 1 and (mithril_count < 1 or heartwood_count < 1)):
 		var candidates: Array = _nodes.filter(func(n: Node) -> bool:
 			return n.kind in ["tree", "iron", "rock"] and int(n.get_meta("tier", 1)) < 3)
 		# Deterministic-ish order from seeded rng instead of global shuffle.
 		candidates.sort_custom(func(a: Node, b: Node) -> bool:
 			return hash(str(a.position) + str(act_seed)) < hash(str(b.position) + str(act_seed)))
+		# Needed kind first: mithril from rock/iron, heartwood
+		# from trees, then fill the rest of the floor.
+		var ordered: Array = []
+		if mithril_count < 1:
+			ordered.append_array(candidates.filter(func(n: Node) -> bool: return n.kind in ["iron", "rock"]))
+		if heartwood_count < 1:
+			ordered.append_array(candidates.filter(func(n: Node) -> bool: return n.kind == "tree"))
 		for node in candidates:
-			if tier3_count >= want_tier3:
+			if node not in ordered:
+				ordered.append(node)
+		for node in ordered:
+			if tier3_count >= want_tier3 and mithril_count >= 1 and heartwood_count >= 1:
+				break
+			if tier3_count >= want_tier3 and act < 1:
 				break
 			var old_tier := int(node.get_meta("tier", 1))
 			node.set_meta("tier", 3)
@@ -1729,10 +1776,47 @@ func _scatter(act_seed: int) -> void:
 						child.material_override = Textures.material("leaf", Color(0.95, 0.75, 0.35), 0.9)
 			else:
 				node.set_meta("mithril", true)
+				_apply_mithril_visual(node)
 			_apply_tier_scale(node, 3)
 			node.health_node.max_health *= 3.0 / float(old_tier)
 			node.health_node.health = node.health_node.max_health
 			tier3_count += 1
+			if node.has_meta("mithril"):
+				mithril_count += 1
+			if node.has_meta("heartwood"):
+				heartwood_count += 1
+
+## Mithril artwork: silver-blue metallic rock with bright
+## crystal flecks, unmistakable next to gray stone and rusty
+## iron. Before this the node kept plain rock material, so
+## mithril spawned invisible in plain sight.
+func _apply_mithril_visual(node: Node3D) -> void:
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.55, 0.68, 0.92)
+	rock_mat.metallic = 0.85
+	rock_mat.roughness = 0.35
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			child.material_override = rock_mat
+	for i in 5:
+		var crystal := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		prism.size = Vector3(0.34, 0.85, 0.34)
+		crystal.mesh = prism
+		var ang := TAU * float(i) / 5.0
+		crystal.position = Vector3(cos(ang) * 0.6, 0.85, sin(ang) * 0.6)
+		crystal.rotation_degrees = Vector3(18.0, rad_to_deg(ang), 12.0)
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_color = Color(0.62, 0.82, 1.0)
+		cmat.metallic = 0.9
+		cmat.roughness = 0.2
+		cmat.emission_enabled = true
+		cmat.emission = Color(0.35, 0.55, 1.0)
+		cmat.emission_energy_multiplier = 0.7
+		crystal.material_override = cmat
+		crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		crystal.name = "mithril_crystal"
+		node.add_child(crystal)
 
 func _apply_tier_scale(node: Node3D, tier: int) -> void:
 	# All trees same height; tier widens trunk/canopy only.
@@ -2080,25 +2164,30 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	var class_label_node: Label = get_meta("unit_frame_class", null)
 	if class_label_node: class_label_node.text = str(CLASSES[_class_id]["title"])
 	if _xp_bar:
-		_xp_bar.max_value = 50 * _level
+		_xp_bar.max_value = PLAYER_XP_PER_LEVEL * _level
 		_xp_bar.value = 0
 		var xp_fill_node: ColorRect = get_meta("xp_center_fill", null)
 		if xp_fill_node:
-			var xp_frac := clampf(float(_xp) / maxf(1.0, float(50 * _level)), 0.0, 1.0)
+			var xp_frac := clampf(float(_xp) / maxf(1.0, float(PLAYER_XP_PER_LEVEL * _level)), 0.0, 1.0)
 			xp_fill_node.size = Vector2(336.0 * xp_frac, 8)
 			xp_fill_node.position = Vector2(296.0 - 168.0 * xp_frac, 109)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "%d" % _level
-	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
+	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
+	if _level >= CLASS_JUMP_LEVEL and _class_id == "bomber":
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
-	if _class_id == "mage":
-		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
-	elif _class_id == "archer":
-		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / 30.0, 0.0, 1.0)
-	elif _class_id == "monk":
-		_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
-	elif _class_id == "shield":
-		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
+	if _level >= CLASS_JUMP_LEVEL:
+		if _class_id == "mage":
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
+		elif _class_id == "archer":
+			_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / 30.0, 0.0, 1.0)
+		elif _class_id == "monk":
+			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)), 0.0, 1.0)
+		elif _class_id == "shield":
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
+		elif _class_id == "phantom":
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 45.0, 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(float(_best_weapon().cooldown), 0.01), 0.0, 1.0)
 	var craft_ready := false
 	var hud_bucket := int(Time.get_ticks_msec() / 250)
@@ -2116,10 +2205,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
 			can_buy = true
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
-	_touch.locked["dash"] = _level < 3 # gray until LV3
-	_touch.locked["jump"] = _level < 5 # gray until LV5
-	if _level < 3: _touch.cooldowns["dash"] = 0.0 # gate_fade
-	if _level < 5: _touch.cooldowns["jump"] = 0.0
+	# Dash/jump are never locked or gray: normal versions work
+	# from level 1, icons swap to class art at levels 3 and 5.
+	_touch.locked["dash"] = false
+	_touch.locked["jump"] = false
+	_touch.dash_class_unlocked = _level >= CLASS_DASH_LEVEL
+	_touch.jump_class_unlocked = _level >= CLASS_JUMP_LEVEL
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _gem_hud:
@@ -2228,6 +2319,9 @@ func _process(delta: float) -> void:
 	var live: bool = _started and _revealed
 	if _loading_overlay:
 		_loading_overlay.visible = _started and not _revealed
+	var title_art := _layer.get_node_or_null("TitleArt") if _layer else null
+	if title_art:
+		title_art.visible = not live
 	if _hotbar:
 		_hotbar.visible = not want_paused and live
 	if _hud:
@@ -2663,10 +2757,7 @@ func _start_run(class_id: String) -> void:
 	for creature in _creatures:
 		creature.brain.enabled = creature.kind != "bat" or phase in ["dusk", "night", "eclipse"]
 	if _meta.has_unlock("supply_cache"):
-		_bag.add(_items["wood"], 7)
-		_bag.add(_items["herb"], 6)
-		_bag.add(_items["stone"], 4)
-		_bag.add(_items["meat"], 1)
+		_grant_supply_cache(_bag)
 	if not _meta.loadout.is_empty():
 		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
 	if _meta.has_unlock("herbalist"):
@@ -2719,6 +2810,40 @@ func _craft_recipe(recipe: Resource) -> void:
 			_sync_equipped_weapon()
 		_gain_xp(6)
 
+## Bag display lines: proper names, collected only. Empty and
+## zero entries never list (Micheal bag screenshot: raw ids at
+## x0 clutter, ironwood/heartwood/seeds missing entirely).
+const BAG_ITEM_NAMES := [["wood", "Pine Wood"], ["ironwood", "Ironwood"],
+	["heartwood", "Heartwood"], ["stone", "Stone"],
+	["iron_ore", "Iron Ore"], ["mithril", "Mithril"],
+	["gold_ore", "Gold Ore"], ["herb", "Grasses"],
+	["rope", "Rope"], ["hide", "Hide"], ["cloth", "Cloth"],
+	["bandage", "Bandage"], ["meat", "Raw Meat"],
+	["cooked_meat", "Cooked Meat"]]
+const SEED_NAMES := {"herb": "Herb Seed", "swift_mint": "Swift Mint Seed",
+	"shadow_cap": "Shadow Cap Seed", "ember_pepper": "Ember Pepper Seed",
+	"frost_mint": "Frost Mint Seed", "gold_wheat": "Gold Wheat Seed"}
+
+func _bag_lines() -> Array[String]:
+	var lines: Array[String] = []
+	for row in BAG_ITEM_NAMES:
+		var count: int = _bag.count(str(row[0]))
+		if count > 0:
+			lines.append("%s x%d" % [str(row[1]), count])
+	for kind in _meta.seed_stock:
+		var seed_count := int(_meta.seed_stock[kind])
+		if seed_count > 0:
+			var seed_name := str(SEED_NAMES.get(kind,
+				str(kind).replace("_", " ").capitalize() + " Seed"))
+			lines.append("%s x%d" % [seed_name, seed_count])
+	if int(_meta.bait_stock.get("worm", 0)) > 0:
+		lines.append("Worm Bait x%d" % int(_meta.bait_stock["worm"]))
+	if int(_meta.bait_stock.get("glow_grub", 0)) > 0:
+		lines.append("Glow Grub Bait x%d" % int(_meta.bait_stock["glow_grub"]))
+	if _meta.fertilizer > 0:
+		lines.append("Fertilizer x%d" % _meta.fertilizer)
+	return lines
+
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
 		_panel.visible = false
@@ -2727,14 +2852,16 @@ func _toggle_craft_panel() -> void:
 		return
 	_open_panel("Backpack", "craft")
 	var tally := Label.new()
-	tally.text = "Grasses %d\nWood %d\nStone %d\nIron %d\nHide %d\nMeat %d\nBandage %d\nWorms %d\nGrubs %d\nSeeds %d" % [_bag.count("herb"), _bag.count("wood"), _bag.count("stone"), _bag.count("iron_ore"), _bag.count("hide"), _bag.count("meat"), _bag.count("bandage"), _bag.count("worm"), _bag.count("grub"), _bag.count("seed")]
+	var bag_lines := _bag_lines()
+	tally.text = "\n".join(bag_lines) if not bag_lines.is_empty() else "Empty"
 	tally.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(tally)
 	var backpack_relics := _owned_relic_titles()
 	var brl := Label.new()
-	brl.text = "Relics: %s" % (", ".join(backpack_relics) if not backpack_relics.is_empty() else "none yet")
+	brl.text = "Relics: %s" % ", ".join(backpack_relics)
 	brl.add_theme_font_size_override("font_size", 20)
-	_panel_box.add_child(brl)
+	if not backpack_relics.is_empty():
+		_panel_box.add_child(brl)
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -3032,15 +3159,19 @@ func _toggle_bag_panel() -> void:
 		return
 	_open_panel("Bag", "bag")
 	var bag_relics := _owned_relic_lines()
-	_panel_button("Relics (%d):" % bag_relics.size(), false, func() -> void: pass)
-	if bag_relics.is_empty():
-		_panel_button("none yet", false, func() -> void: pass)
-	for line in bag_relics:
+	if not bag_relics.is_empty():
+		_panel_button("Relics (%d):" % bag_relics.size(), false, func() -> void: pass)
+		for line in bag_relics:
+			_panel_button(line, false, func() -> void: pass)
+	var lines := _bag_lines()
+	if lines.is_empty() and bag_relics.is_empty():
+		_panel_button("Empty", false, func() -> void: pass)
+	for line in lines:
 		_panel_button(line, false, func() -> void: pass)
-	for item_id in ["wood", "stone", "iron_ore", "rope", "hide", "bandage", "meat", "cooked_meat", "herb"]:
-		_panel_button("%s x%d" % [item_id, _bag.count(item_id)], false, func() -> void: pass)
-	_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), _bag.count("bandage") > 0, _use_bandage)
-	_panel_button("Eat cooked meat: 50%% heal over 12s (x%d)" % _bag.count("cooked_meat"), _bag.count("cooked_meat") > 0, _use_cooked_meat)
+	if _bag.count("bandage") > 0:
+		_panel_button("Use bandage: instant 20%% heal (x%d)" % _bag.count("bandage"), true, _use_bandage)
+	if _bag.count("cooked_meat") > 0:
+		_panel_button("Eat cooked meat: 50%% heal over 12s (x%d)" % _bag.count("cooked_meat"), true, _use_cooked_meat)
 
 func _toggle_use_panel() -> void:
 	if _panel.visible and _panel_id == "use":
@@ -3246,6 +3377,57 @@ func _effect(name: String) -> float:
 	var kept_relic_bonus := 0.25 if name == "damage" and bool(_meta.kept_relic.get("upgraded", false)) else 0.0
 	return total + kept_relic_bonus + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
+## Mobility gates (Micheal): levels 1-2 normal dash (3s CD)
+## and normal jump (no CD) for every class, player and NPC.
+## Level 3 unlocks the class dash, level 5 the class jump;
+## icons swap then. Class dash cooldowns in seconds:
+const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
+	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
+	"phantom": 30.0, "monk": 1.0, "starfall": 1.2, "grunt": 3.0}
+
+func _apply_mobility() -> void:
+	var class_dash := _level >= CLASS_DASH_LEVEL
+	var class_jump := _level >= CLASS_JUMP_LEVEL
+	# Jump traits: plain until level 5.
+	_player.float_mult = (0.12 if _class_id in ["archer", "healer"] else 1.5 if _class_id == "shield" else 0.25) if class_jump else 0.25
+	_player.jump_speed_mult = (1.8 if _class_id == "shield" else 1.414 if _class_id == "healer" else 1.0) if class_jump else 1.0
+	_player.air_jumps = (2 if _class_id in ["climber", "monk", "phantom"] else 1) if class_jump else 1
+	# Dash traits: plain 3s dash until level 3.
+	_player.dash_time_mult = (2.0 if _class_id in ["monk", "archer"] else 1.0) if class_dash else 1.0
+	_player.dash_reverse = class_dash and _class_id == "archer"
+	_player.dash_up_walls = class_dash and _class_id == "climber"
+	_player.dash_speed_mult = (1.5 if _class_id == "monk" else 1.0) if class_dash else 1.0
+	if class_dash:
+		_player.dash_cooldown_mult = float(CLASS_DASH_COOLDOWNS.get(_class_id, 1.0)) \
+			* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
+			* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
+	else:
+		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s flat.
+		_player.dash_cooldown_mult = NORMAL_DASH_COOLDOWN / _player.DASH_COOLDOWN
+	if _touch:
+		_touch.dash_class_unlocked = class_dash
+		_touch.jump_class_unlocked = class_jump
+		_touch.locked["dash"] = false
+		_touch.locked["jump"] = false
+
+## NPC mobility, same gates: normal dash 3s and normal jump
+## levels 1-2; class dash cooldown at 3, class jump rule at 5
+## (archer/mage/bomber jump button is their class ability, so
+## plain jumping stops, same as the player classes).
+func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void:
+	var cd := NORMAL_DASH_COOLDOWN if level < CLASS_DASH_LEVEL else float(CLASS_DASH_COOLDOWNS.get(archetype, 3.0))
+	rival.dash_cooldown = cd
+	rival.auto_dash_cooldown = cd
+	rival.abilities.can_dash = true
+	rival.abilities.can_jump = level < CLASS_JUMP_LEVEL or archetype not in ["archer", "mage", "bomber"]
+	rival.abilities.can_climb = archetype == "climber" and level >= CLASS_JUMP_LEVEL
+
+## The supply cache the player can buy: 7 wood, 6 grasses,
+## 4 stone, 1 meat. One table, player and rivals identical.
+func _grant_supply_cache(bag: Node) -> void:
+	for id in SUPPLY_CACHE:
+		bag.add(_items[id], int(SUPPLY_CACHE[id]))
+
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
 	_max_health = 100.0 + _effect("max_health")
@@ -3273,22 +3455,14 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health
-	_player.float_mult = 0.12 if _class_id in ["archer", "healer"] else 1.5 if _class_id == "shield" else 0.25
-	_player.jump_speed_mult = 1.8 if _class_id == "shield" else 1.414 if _class_id == "healer" else 1.0
-	_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"] else 1
-	_player.dash_time_mult = 2.0 if _class_id in ["monk", "archer"] else 1.0
-	_player.dash_reverse = _class_id == "archer"
-	_player.dash_up_walls = _class_id == "climber"
-	_player.dash_speed_mult = 1.5 if _class_id == "monk" else 1.0
+	_apply_mobility()
 	var climb_rule := ClimbRules.rule_for(_class_id)
-	_player.allow_climb = bool(climb_rule["can_climb"])
+	_player.allow_climb = bool(climb_rule["can_climb"]) and _level >= CLASS_JUMP_LEVEL
 	_player.climb_speed = float(climb_rule["climb_speed"])
-	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"]))
+	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) if _level >= CLASS_JUMP_LEVEL else deg_to_rad(26.0)
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste)
-	_player.dash_cooldown_mult = (0.5 if _class_id == "climber" else 1.2 if _class_id == "starfall" else 3.0 if _class_id == "shield" else 8.0 if _class_id == "archer" else 30.0 if _class_id == "phantom" else 10.0 if _class_id == "healer" else 8.0 if _class_id == "bomber" else 1.0) \
-		* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
-		* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
+	# dash_cooldown_mult is owned by _apply_mobility above.
 	var crit := CritTable.row("player", _class_id,
 		str(_equipped.title) if _equipped != null else "")
 	_abilities.crit_chance = float(crit["chance"]) + _effect("crit_chance")
@@ -3357,8 +3531,8 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 		_xp_orbs.append({"node": orb, "amount": chunk})
 	return
 	_xp += amount
-	while _level < 10 and _xp >= 50 * _level:
-		_xp -= 50 * _level
+	while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level:
+		_xp -= PLAYER_XP_PER_LEVEL * _level
 		_level += 1
 		_skill_tree.add_points(1)
 		set_meta("auto_damage_mult", 1.0 + 0.25 * float(_level >= 2) + 0.25 * float(_level >= 6) + 1.0 * float(_level >= 10))
@@ -4251,13 +4425,14 @@ func _tick_rivals(delta: float) -> void:
 		if is_instance_valid(rival):
 			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 2.0
 			var rlevel := int(rival.get_meta("level", 1))
-			while rlevel < 10 and rxp >= 20.0 * rlevel:
-				rxp -= 20.0 * rlevel
+			while rlevel < 10 and rxp >= NPC_XP_PER_LEVEL * rlevel:
+				rxp -= NPC_XP_PER_LEVEL * rlevel
 				rlevel += 1
 				rival.max_health += 10.0
 				rival.health_node.max_health = rival.max_health
 			rival.set_meta("xp", rxp)
 			rival.set_meta("level", mini(rlevel, 10))
+			_apply_rival_mobility(rival, RIVAL_ARCHETYPES[_rivals.find(rival)], mini(rlevel, 10))
 	for rival in _rivals:
 		var flat := Vector2(rival.global_position.x, rival.global_position.z)
 		if flat.length() > 57.0:
@@ -4426,10 +4601,11 @@ func _tick_gem_drops(delta: float) -> void:
 
 func _collect_xp(amount: int) -> void:
 	_xp += amount
-	while _level < 10 and _xp >= 50 * _level:
-		_xp -= 50 * _level
+	while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level:
+		_xp -= PLAYER_XP_PER_LEVEL * _level
 		_level += 1
 		_skill_tree.add_points(1)
+		_apply_mobility()
 		_player_health.health = _max_health
 		_health = _max_health
 		_show_toast("Level %d. Full HP, skill point earned." % _level)
@@ -4901,6 +5077,8 @@ func _reset_run(new_seed: bool) -> void:
 	_equipped = null
 	_xp = 0
 	_level = 1
+	_run_serial += 1
+	_apply_mobility()
 	_skill_tree.queue_free()
 	_skill_tree = SkillTree.new()
 	add_child(_skill_tree)

@@ -167,7 +167,7 @@ func consume_dash() -> bool:
 func press_dash() -> void:
 	if not consume_dash():
 		return
-	if dash_up_walls:
+	if dash_up_walls and get_world_3d() != null:
 		# Grapple rays: scan facing at rising heights for climbable
 		# wall, aim as high as it goes, pull up and to it. Collision
 		# pass-through during pull clips overhang lips.
@@ -196,6 +196,8 @@ func press_dash() -> void:
 				collision_mask = 1)
 		else:
 			_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
+	elif dash_up_walls:
+		_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
 	else:
 		var dir := -facing if dash_reverse else _wish_dir()
 		if dir.length() < 0.1:

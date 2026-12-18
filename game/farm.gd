@@ -2087,6 +2087,36 @@ func _sync_bait() -> void:
 
 var bag_panel: PanelContainer
 var bag_panel_mode := ""
+
+## Farm bag lines: proper names, collected only, never zero
+## clutter (same love as the match bag, Micheal).
+func _farm_bag_lines() -> Array[String]:
+	var lines: Array[String] = []
+	if meta.farm_herbs > 0:
+		lines.append("Grasses x%d" % meta.farm_herbs)
+	for kind in meta.crop_stock:
+		var crop_count := int(meta.crop_stock[kind])
+		if crop_count > 0:
+			lines.append("%s x%d" % [
+				str(kind).replace("_", " ").capitalize(), crop_count])
+	for kind in meta.fish_stock:
+		var fish_count := int(meta.fish_stock[kind])
+		if fish_count > 0:
+			lines.append("%s x%d" % [
+				str(kind).replace("_", " ").capitalize(), fish_count])
+	var bait_names := {"worm": "Worm Bait", "bread": "Bread Bait",
+		"glow_grub": "Glow Grub Bait", "koi_lure": "Koi Lure"}
+	for kind in bait_names:
+		var bait_count := int(meta.bait_stock.get(kind, 0))
+		if bait_count > 0:
+			lines.append("%s x%d" % [str(bait_names[kind]), bait_count])
+	if meta.meals > 0:
+		lines.append("Meals x%d" % meta.meals)
+	if meta.potions > 0:
+		lines.append("Battle Elixirs x%d" % meta.potions)
+	if meta.fertilizer > 0:
+		lines.append("Fertilizer x%d" % meta.fertilizer)
+	return lines
 func _show_bag(mode: String = "bag") -> void:
 	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
@@ -2119,11 +2149,15 @@ func _show_bag(mode: String = "bag") -> void:
 	grid.visible = mode == "bag"
 	grid.columns = 3
 	vbox.add_child(grid)
+	var any_seed := false
 	for kind in SEED_TYPES:
+		if mode == "bag" and int(meta.seed_stock.get(kind, 0)) <= 0:
+			continue
+		any_seed = true
 		var seed_b := Button.new()
 		seed_b.custom_minimum_size = Vector2(185, 74)
 		seed_b.add_theme_font_size_override("font_size", 20)
-		seed_b.text = "%s %s\nseeds ×%d%s" % [
+		seed_b.text = "%s %s Seed\n×%d%s" % [
 			SEED_ICONS.get(kind, "🌱"),
 			kind.replace("_", " ").capitalize(), int(meta.seed_stock.get(kind, 0)),
 			"  IN HAND" if kind == hand_seed else ""]
@@ -2134,11 +2168,14 @@ func _show_bag(mode: String = "bag") -> void:
 			_refresh_hud()
 			_say("%s seed in hand" % picked.replace("_", " ").capitalize()))
 		grid.add_child(seed_b)
+	if mode == "bag" and not any_seed:
+		var no_seeds := Label.new()
+		no_seeds.text = "No seeds collected yet"
+		no_seeds.add_theme_font_size_override("font_size", 20)
+		vbox.add_child(no_seeds)
 	var stock := Label.new()
-	stock.text = "Herbs x%d   Meals x%d   Potions x%d   Bait x%d\nShards x%d   Embers x%d   Plots x%d   Water %d/%d" % [
-		meta.farm_herbs, meta.meals, meta.potions, meta.bait,
-		meta.shards, meta.embers, meta.plot_count,
-		meta.water_can, meta.water_can_capacity()]
+	var bag_lines := _farm_bag_lines()
+	stock.text = "   ".join(bag_lines) if not bag_lines.is_empty() else "Empty"
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
 	if mode == "shop":
