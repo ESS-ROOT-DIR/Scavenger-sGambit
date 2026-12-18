@@ -1,9 +1,9 @@
 extends SceneTree
 ## Artemis rabbit bond (Micheal 2026-12-18): NOT a base buff.
-## Each live rabbit within 5m gives +10% movement and +10%
+## Each live rabbit within 10m gives +10% movement and +10%
 ## attack speed, capped at 3 stacks. No rabbits near means
 ## base speed 1.155 and unmodified attack cadence. Rabbits
-## are attracted from 25m but only grant stacks inside 5m.
+## are attracted from 25m but only grant stacks inside 10m.
 ## Run: godot --headless -s tests/test_artemis_rabbit_stacks.gd
 var failures := 0
 
@@ -53,10 +53,10 @@ func _init() -> void:
 		and near(main._player_attacker.base_cooldown_mult, 1.0),
 		[main._swing_cooldown(weapon),
 			main._player_attacker.effective_cooldown()])
-	# One rabbit at exactly 5m: +10% move, +10% attack.
-	rabbits[0].global_position = Vector3(5, 2, 0)
+	# One rabbit at exactly 10m: +10% move, +10% attack.
+	rabbits[0].global_position = Vector3(10, 2, 0)
 	main._tick_artemis_rabbit_bonus()
-	check("one rabbit at 5m: one stack",
+	check("one rabbit at 10m: one stack",
 		main._artemis_rabbit_stacks == 1, main._artemis_rabbit_stacks)
 	check("one rabbit: speed 1.155 x1.10",
 		near(main._player.speed_mult, 1.155 * 1.10),
@@ -96,10 +96,10 @@ func _init() -> void:
 		and near(main._player.speed_mult, 1.155)
 		and near(main._swing_cooldown(weapon), base_cd),
 		[main._artemis_rabbit_stacks, main._player.speed_mult])
-	# Outside 5m grants nothing; dead and non-rabbit grant nothing.
-	rabbits[0].global_position = Vector3(5.01, 2, 0)
+	# Outside 10m grants nothing; dead and non-rabbit grant nothing.
+	rabbits[0].global_position = Vector3(10.01, 2, 0)
 	main._tick_artemis_rabbit_bonus()
-	check("rabbit at 5.01m: no stack",
+	check("rabbit at 10.01m: no stack",
 		main._artemis_rabbit_stacks == 0, main._artemis_rabbit_stacks)
 	rabbits[0].global_position = Vector3(2, 2, 0)
 	rabbits[0].health = 0.0
@@ -112,15 +112,15 @@ func _init() -> void:
 	check("rat in radius: no stack",
 		main._artemis_rabbit_stacks == 0, main._artemis_rabbit_stacks)
 	rabbits[0].kind = "rabbit"
-	# Attraction is wider than the bonus: a rabbit 10m out
+	# Attraction is wider than the bonus: a rabbit 15m out
 	# still comes to her, it just grants no stack yet.
-	rabbits[0].global_position = Vector3(10, 2, 0)
+	rabbits[0].global_position = Vector3(15, 2, 0)
 	rabbits[0].velocity = Vector3.ZERO
 	rabbits[0].brain.enabled = true
 	for rival in main._rivals:
 		rival.global_position = Vector3(-50, 2, -50)
 	main._tick_creatures(0.016)
-	check("rabbit at 10m attracted, no stack yet",
+	check("rabbit at 15m attracted, no stack yet",
 		not rabbits[0].brain.enabled
 		and rabbits[0].velocity.x < -4.0
 		and main._artemis_rabbit_stack_count(

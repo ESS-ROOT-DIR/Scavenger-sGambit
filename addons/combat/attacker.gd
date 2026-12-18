@@ -21,6 +21,29 @@ var cooldown_mult := 1.0
 ## Dynamic attack-speed identity (Artemis rabbit stacks): separate from
 ## cooldown_mult so Wukong's attack slow stacks over it.
 var base_cooldown_mult := 1.0
+## Attacking slows movement 15% for everyone (Micheal
+## 2026-12-18): while the swing/shot window is live the
+## owner moves at x0.85. Main folds it into player slow_mult
+## and rival/creature velocity; this owns the window.
+const ATTACK_MOVE_SLOW_MULT := 0.85
+var attacking_left := 0.0
+
+func is_attacking() -> bool:
+	return attacking_left > 0.0
+
+## Swing window: melee follows the swing animation span,
+## projectile is a shorter draw/release commitment.
+func swing_duration(w: Resource = null) -> float:
+	var use: Resource = w if w != null else weapon
+	if use == null:
+		return 0.0
+	if str(use.get("mode")) == "melee":
+		return clampf(effective_cooldown(use) * 0.8, 0.18, 0.7)
+	return clampf(effective_cooldown(use) * 0.5, 0.15, 0.4)
+
+## Continuous attacks (laser held) refresh the window.
+func mark_attacking(duration: float) -> void:
+	attacking_left = maxf(attacking_left, duration)
 
 func effective_cooldown(w: Resource = null) -> float:
 	var use: Resource = w if w != null else weapon
@@ -52,6 +75,7 @@ static func contact_delay(w: Resource) -> float:
 	return attack_time * float(CONTACT_FRACTION.get(str(w.get("title")), 0.3))
 
 func _physics_process(delta: float) -> void:
+	attacking_left = maxf(attacking_left - delta, 0.0)
 	_wait = maxf(_wait - delta, 0.0)
 	_secondary_wait = maxf(_secondary_wait - delta, 0.0)
 	for entry in _pending.duplicate():
@@ -94,6 +118,7 @@ func attack(direction: Vector3) -> bool:
 	if not _spend_ammo(weapon):
 		return false
 	_wait = effective_cooldown(weapon)
+	mark_attacking(swing_duration(weapon))
 	_fire(weapon, direction, damage_scale)
 	next_hit_flags = {}
 	return true
@@ -137,6 +162,7 @@ func attack_secondary(direction: Vector3) -> bool:
 	if not _spend_ammo(secondary_weapon):
 		return false
 	_secondary_wait = effective_cooldown(secondary_weapon)
+	mark_attacking(swing_duration(secondary_weapon))
 	_fire(secondary_weapon, direction, secondary_damage_scale)
 	return true
 

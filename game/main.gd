@@ -188,6 +188,9 @@ var _level := 1
 ## XP curve (Micheal): player 65x level, NPC rivals 15x.
 const PLAYER_XP_PER_LEVEL := 65
 const NPC_XP_PER_LEVEL := 15.0
+## Gold drops 10x XP (Micheal 2026-12-18): a gold yield pays
+## 10 XP where any other node yield pays 1.
+const GOLD_XP_MULT := 10
 ## Start level by difficulty, player and rivals (Micheal
 ## 2026-12-18): Normal 1, Hard 2, Hell 3, Nightmare 5.
 const START_LEVELS := [1, 2, 3, 5]
@@ -211,15 +214,15 @@ const SUPPLY_CACHE_TIER2 := {"wood": 9, "herb": 9, "stone": 4,
 ## vines: AoE on every rival in the vicinity, graded 90% -> 10%
 ## movement reduction over 5s, CD 15s.
 ## Rabbit bond (Micheal 2026-12-18): NOT a base buff. Each live
-## rabbit within 5m gives +10% movement and +10% attack speed,
+## rabbit within 10m gives +10% movement and +10% attack speed,
 ## capped at 3 stacks (+30%). Base speed stays 1.155 and base
 ## attack cadence stays unmodified with no rabbits near.
 const ARTEMIS_SPEED_MULT := 1.155
-const ARTEMIS_RABBIT_RADIUS := 5.0
+const ARTEMIS_RABBIT_RADIUS := 10.0
 const ARTEMIS_RABBIT_BONUS := 0.10
 const ARTEMIS_RABBIT_MAX_STACKS := 3
 ## Rabbits notice and come to Artemis from farther than the
-## bonus radius; they only grant stacks once inside 5m.
+## bonus radius; they only grant stacks once inside 10m.
 const RABBIT_ATTRACT_RADIUS := 25.0
 const ROPE_TRAP_TRIGGER_RADIUS := 2.5
 const ROPE_TRAP_SLOW := 0.90
@@ -2810,7 +2813,9 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					if RunEconomy.roll_gem(RunEconomy.gem_chance_harvest(
 							int(node.get_meta("tier", 1))), _rng):
 						_spawn_gem_drop(node.global_position)
-				_gain_xp(yields, node.global_position)
+				_gain_xp(yields * (GOLD_XP_MULT
+					if node.kind == "gold" else 1),
+					node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
 					("+%d 🪙 gold" % (RunEconomy.GOLD_ORE_INSTANT_COINS * yields))
 					if node.kind == "gold"
@@ -4619,7 +4624,7 @@ const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
 	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
 	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
-## Live rabbits inside the 5m bond radius, capped at 3.
+## Live rabbits inside the 10m bond radius, capped at 3.
 ## Horizontal distance: a rabbit on the slope beside her counts
 ## the same as one on flat ground at the same map distance.
 func _artemis_rabbit_stack_count(at: Vector3) -> int:
@@ -5256,6 +5261,7 @@ func _try_attack() -> void:
 			# Attack held always lasers, target or not: visible beam
 			# down camera forward, no damage, never farms anything.
 			_beam_cylinder(beam_from, beam_from + fwd * float(weapon.reach), beam_color)
+		_player_attacker.mark_attacking(0.15)
 		_player.press_attack()
 		return
 	_attack_cooldown = _swing_cooldown(weapon)
@@ -7930,6 +7936,9 @@ func _tick_creatures(_delta: float) -> void:
 	# publishes slow_mult meta (15% a stack, cap 3); fold it
 	# into the movement var or it never touches the player.
 	_player.slow_mult *= float(_player.get_meta("slow_mult", 1.0))
+	# Attacking slows movement 15%, everyone (Micheal).
+	if _player_attacker and _player_attacker.is_attacking():
+		_player.slow_mult *= _player_attacker.ATTACK_MOVE_SLOW_MULT
 	if _player_attacker:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
 			if p_melee > 0.0 else 1.0
@@ -7980,6 +7989,11 @@ func _tick_creatures(_delta: float) -> void:
 		if chakram_mult < 1.0:
 			body.velocity.x *= chakram_mult
 			body.velocity.z *= chakram_mult
+		# Attacking slows movement 15%, rivals and creatures too.
+		if body.get("attacker") != null \
+				and body.attacker.is_attacking():
+			body.velocity.x *= body.attacker.ATTACK_MOVE_SLOW_MULT
+			body.velocity.z *= body.attacker.ATTACK_MOVE_SLOW_MULT
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
 			creature.set_meta("charmed", false)

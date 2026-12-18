@@ -7,6 +7,7 @@ extends RefCounted
 const SOUND_HOOKS := {"rain": "weather_rain_loop",
 	"storm": "weather_thunder", "wind": "weather_wind_loop",
 	"snow": "weather_snow_wind"}
+const WeatherFx := preload("res://game/weather_fx.gd")
 
 static func ground_tint(season: String, season_day: int) -> Color:
 	var t := clampf(float(season_day) / 84.0, 0.0, 1.0)
@@ -22,11 +23,11 @@ static func ground_tint(season: String, season_day: int) -> Color:
 			return Color(0.95, 0.97, 1.0)
 	return Color.WHITE
 
-static func particles_for(season: String) -> Dictionary:
+static func particles_for(season: String, weather: String = "") -> Dictionary:
 	match season:
 		"winter":
-			return {"kind": "snow", "amount": 700, "speed": 2.5,
-				"color": Color(1, 1, 1, 0.9), "size": 0.09}
+			# Snow squares/clumps/amount live in weather_fx.
+			return WeatherFx.snow_spec(weather)
 		"autumn":
 			return {"kind": "leaves", "amount": 260, "speed": 1.6,
 				"color": Color(0.95, 0.55, 0.15, 0.9), "size": 0.14}

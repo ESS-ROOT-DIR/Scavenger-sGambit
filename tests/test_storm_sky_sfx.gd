@@ -18,7 +18,12 @@ func _init() -> void:
 	farm.phase = "night"
 	farm._build_sky(1.0)
 	check("clouds emitting storm", farm._cloud_fx.emitting)
-	check("rain sfx SG_Rain loaded loop", farm._rain_sfx.stream != null and farm._rain_sfx.stream.loop)
+	# Loop is two voices overlapping 0.3s, stream loop off.
+	check("rain sfx SG_Rain two voices overlap loop",
+		farm._rain_sfx.stream != null
+		and not farm._rain_sfx.stream.loop
+		and farm._rain_sfx_b.stream == farm._rain_sfx.stream
+		and farm._rain_loop_len > 0.3)
 	check("thunder sfx SG_Lightning loaded", farm._thunder_sfx.stream != null)
 	farm.weather = "clear"
 	farm._sky_fx(0.016)

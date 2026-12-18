@@ -147,7 +147,7 @@ phantom, monk, starfall.
 
 - Unlock: free starter.
 - Stats: 80 HP, base speed x1.155, base attack cadence unmodified, crit 25% x2.5, projectile speed
-  x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 5m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
+  x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 10m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
   default). Swift Boots/Nimble excluded.

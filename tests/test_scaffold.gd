@@ -52,6 +52,8 @@ func _init() -> void:
 	_test_bubble_overlay()
 	_test_creator_looks()
 	_test_actor_scale()
+	_test_weather_fx()
+	_test_attack_move_slow()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1800,6 +1802,40 @@ func _test_bubble_overlay() -> void:
 	check("bubble over-max clamps full",
 		h.bubble_total() == 225.0 and h.bubble_frac() == 1.0)
 	h.free()
+
+func _test_weather_fx() -> void:
+	# Weather law: rain loop overlaps 0.3s, lite rain apart
+	# from storm, heat lightning signals tomorrow's storm,
+	# thunder timed after flash, snow clumped squares.
+	var fx = load("res://game/weather_fx.gd")
+	check("rain loop overlap 0.3 thunder timed",
+		fx.RAIN_LOOP_OVERLAP == 0.3
+		and fx.thunder_delay(0.0) >= 0.4
+		and fx.thunder_volume_db(2.8) < fx.thunder_volume_db(0.4))
+	check("lite rain vs storm slower shorter",
+		fx.rain_spec("rain", "spring").amount_ratio < 0.5
+		and fx.rain_spec("storm", "spring").vel_max < 16.0
+		and fx.rain_spec("storm", "spring").streak < 0.75
+		and not fx.rain_spec("rain", "winter").emitting)
+	check("heat lightning and snow clumps",
+		fx.heat_lightning("clear", "storm", "night")
+		and not fx.heat_lightning("clear", "storm", "day")
+		and fx.snow_spec("storm").scale_max > 2.0
+		and fx.snow_spec("storm").amount > fx.snow_spec("clear").amount)
+
+func _test_attack_move_slow() -> void:
+	# Attacking slows movement 15% for everyone.
+	var atk = load("res://addons/combat/attacker.gd").new()
+	check("attacking slows movement 15 all",
+		is_equal_approx(atk.ATTACK_MOVE_SLOW_MULT, 0.85)
+		and not atk.is_attacking())
+	atk.mark_attacking(0.3)
+	check("attack window live then closes",
+		atk.is_attacking())
+	atk._physics_process(1.0)
+	check("attack window closed movement whole",
+		not atk.is_attacking())
+	atk.free()
 
 func _test_actor_scale() -> void:
 	# Scale law: actors at creator scale 1.0, sized to

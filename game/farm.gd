@@ -101,10 +101,12 @@ const FishingEpic := preload("res://game/fishing_epic.gd")
 const BerryBushes := preload("res://game/berry_bushes.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
+const WeatherFx := preload("res://game/weather_fx.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 var farm_day := 0
 var weather := "clear"
+var weather_tomorrow := "clear" ## heat lightning signals this
 var phase := "day"
 var mailbox_pos := Vector3(3, 0, 12)
 var layout: Dictionary = {}
@@ -141,14 +143,28 @@ var _decor_season := ""
 var _sun: DirectionalLight3D
 var _env_res: Environment
 var _rain_fx: GPUParticles3D
+var _rain_pm: ParticleProcessMaterial
+var _rain_quad: QuadMesh
+var _rain_mat: StandardMaterial3D
+var _precip_key := ""
 var _lightning_flash := 0.0
 var _lightning_next := 4.0
+var _flash_again := -1.0 ## double-strike second flash timer
+var _thunder_delay := -1.0 ## flash-to-thunder distance timer
+var _thunder_db := 0.0
 var _ground_mat: StandardMaterial3D
 var _season_fx: GPUParticles3D
 var _season_fx_kind := ""
 var _roof_nodes: Array = []
 var _cloud_fx: GPUParticles3D
 var _rain_sfx: AudioStreamPlayer
+var _rain_sfx_b: AudioStreamPlayer ## loop overlap voice
+var _rain_on := false
+var _rain_active_b := false
+var _rain_loop_t := 0.0
+var _rain_loop_len := 0.0
+var _rain_fading := false
+var _rain_base_db := 0.0
 var _thunder_sfx: AudioStreamPlayer
 var _gift_note := ""
 var farm_pc: Node3D
@@ -183,10 +199,12 @@ func _ready() -> void:
 	var game_now := FarmWeather.game_unix(now, meta.season_start_unix)
 	farm_day = FarmWeather.day_index(game_now)
 	weather = FarmWeather.weather_for(meta.world_seed, farm_day)
+	weather_tomorrow = FarmWeather.weather_for(
+		meta.world_seed, farm_day + 1)
 	var hour := FarmWeather.game_hour(now, meta.season_start_unix)
 	phase = FarmWeather.phase_of(hour)
 	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
-		FarmWeather.weather_for(meta.world_seed, farm_day + 1))
+		weather_tomorrow)
 	# Timers OFF: stages advance by action only. Legacy clock
 	# states normalize onto the five stage looks on entry, so a
 	# crop stuck "growing" becomes seeded/watered and can move.
@@ -315,37 +333,57 @@ func _build_sky(hour: float) -> void:
 	_build_rain_fx()
 
 ## Rain visible falling day/night (Micheal): particle sheet over
-## the farm, emitting only while raining or storming.
+## the farm. Lite rain and storm are different sheets now
+## (weather_fx spec): slower fall, shorter streaks, lite is
+## sparse and quiet, winter precipitation is snow instead.
 func _build_rain_fx() -> void:
 	_rain_fx = GPUParticles3D.new()
 	_rain_fx.amount = 1400
-	_rain_fx.lifetime = 0.7
 	# Default particle AABB is 8m: emitter at y14 culled by
 	# camera frustum, rain sound with no rain (Micheal).
 	_rain_fx.visibility_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 40, 80))
 	_rain_fx.local_coords = false
 	_rain_fx.position = Vector3(0, 14, 0)
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(28, 1, 28)
-	pm.direction = Vector3(0.12, -1, 0)
-	pm.initial_velocity_min = 16.0
-	pm.initial_velocity_max = 22.0
-	pm.gravity = Vector3.ZERO
-	_rain_fx.process_material = pm
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.055, 0.75)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.8, 0.9, 1.0, 0.85)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = mat
-	_rain_fx.draw_pass_1 = quad
-	_rain_fx.emitting = weather in ["rain", "storm"]
+	_rain_pm = ParticleProcessMaterial.new()
+	_rain_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	_rain_pm.emission_box_extents = Vector3(28, 1, 28)
+	_rain_pm.direction = Vector3(0.12, -1, 0)
+	_rain_pm.gravity = Vector3.ZERO
+	_rain_fx.process_material = _rain_pm
+	_rain_quad = QuadMesh.new()
+	_rain_mat = StandardMaterial3D.new()
+	_rain_mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+	_rain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_rain_quad.material = _rain_mat
+	_rain_fx.draw_pass_1 = _rain_quad
 	add_child(_rain_fx)
+	_precip_key = ""
+	_apply_precip()
 	_build_cloud_fx()
 	_build_weather_sfx()
+
+## Push the current weather/season precip spec onto the sheet.
+## Cheap key check so _sky_fx can call it every frame.
+func _apply_precip() -> void:
+	if not _rain_fx:
+		return
+	var season := FarmWeather.season_of_day(farm_day)
+	var key := weather + "/" + season
+	if key == _precip_key:
+		return
+	_precip_key = key
+	var spec := WeatherFx.rain_spec(weather, season)
+	_rain_fx.emitting = bool(spec.emitting)
+	if not bool(spec.emitting):
+		return
+	_rain_fx.amount_ratio = float(spec.amount_ratio)
+	_rain_fx.lifetime = float(spec.lifetime)
+	_rain_fx.preprocess = float(spec.lifetime) * 0.5
+	_rain_pm.initial_velocity_min = float(spec.vel_min)
+	_rain_pm.initial_velocity_max = float(spec.vel_max)
+	_rain_quad.size = Vector2(float(spec.width), float(spec.streak))
+	_rain_mat.albedo_color = Color(0.8, 0.9, 1.0, float(spec.alpha))
 
 ## Dark storm clouds overhead, drifting, storm darkest.
 func _build_cloud_fx() -> void:
@@ -374,28 +412,93 @@ func _build_cloud_fx() -> void:
 	_cloud_fx.emitting = weather in ["rain", "storm", "fog"]
 	add_child(_cloud_fx)
 
-## Rain loop + thunder mp3 hooks, sfx slider volume. Files land
-## later (Micheal mp3s): rain_loop.mp3 / thunder.mp3, silent
-## until present, never crash.
+## Rain loop + thunder, sfx slider volume. The rain loop is
+## two voices overlapping by 0.3s (Micheal): the next voice
+## starts 0.3s before the current ends and they crossfade,
+## so the seam never clicks. Stream loop stays OFF; the
+## overlap machine in _tick_rain_loop owns looping.
 func _build_weather_sfx() -> void:
 	var sfx_vol := 0.8
 	var settings_res = load("res://addons/save/settings.gd").new()
 	if settings_res.has_method("load_settings"):
 		settings_res.load_settings()
 	sfx_vol = float(settings_res.get("sfx_volume"))
-	_rain_sfx = AudioStreamPlayer.new()
-	_rain_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
+	_rain_base_db = linear_to_db(maxf(sfx_vol, 0.001))
+	var rain_stream: AudioStream = null
 	if ResourceLoader.exists("res://assets/audio/SG_Rain.mp3"):
-		var stream = load("res://assets/audio/SG_Rain.mp3")
-		if stream is AudioStreamMP3:
-			stream.loop = true
-		_rain_sfx.stream = stream
+		rain_stream = load("res://assets/audio/SG_Rain.mp3")
+		if rain_stream is AudioStreamMP3:
+			rain_stream.loop = false
+		_rain_loop_len = rain_stream.get_length()
+	_rain_sfx = AudioStreamPlayer.new()
+	_rain_sfx.stream = rain_stream
+	_rain_sfx.volume_db = _rain_base_db
 	add_child(_rain_sfx)
+	_rain_sfx_b = AudioStreamPlayer.new()
+	_rain_sfx_b.stream = rain_stream
+	_rain_sfx_b.volume_db = _rain_base_db
+	add_child(_rain_sfx_b)
 	_thunder_sfx = AudioStreamPlayer.new()
-	_thunder_sfx.volume_db = linear_to_db(maxf(sfx_vol, 0.001))
+	_thunder_sfx.volume_db = _rain_base_db
 	if ResourceLoader.exists("res://assets/audio/SG_Lightning.mp3"):
 		_thunder_sfx.stream = load("res://assets/audio/SG_Lightning.mp3")
 	add_child(_thunder_sfx)
+
+func _rain_voice(active_b: bool) -> AudioStreamPlayer:
+	return _rain_sfx_b if active_b else _rain_sfx
+
+## Rain audio state machine: lite quieter than storm, voices
+## overlap RAIN_LOOP_OVERLAP at the seam, off stops both.
+## Winter precip is snow, so no rain audio there either.
+func _tick_rain_loop(delta: float) -> void:
+	if not _rain_sfx or not _rain_sfx.stream:
+		return
+	var season := FarmWeather.season_of_day(farm_day)
+	var spec := WeatherFx.rain_spec(weather, season)
+	if not bool(spec.emitting):
+		if _rain_on:
+			_rain_on = false
+			_rain_fading = false
+			if is_inside_tree():
+				_rain_sfx.stop()
+				_rain_sfx_b.stop()
+		return
+	var target_db := _rain_base_db + float(spec.volume_db)
+	if not _rain_on:
+		_rain_on = true
+		_rain_active_b = false
+		_rain_fading = false
+		_rain_loop_t = 0.0
+		_rain_sfx.volume_db = target_db
+		if is_inside_tree():
+			_rain_sfx.play()
+		return
+	_rain_loop_t += delta
+	var overlap := WeatherFx.RAIN_LOOP_OVERLAP
+	if not _rain_fading and _rain_loop_len > overlap \
+			and _rain_loop_t >= _rain_loop_len - overlap:
+		_rain_fading = true
+		var incoming := _rain_voice(not _rain_active_b)
+		incoming.volume_db = target_db - 60.0
+		if is_inside_tree():
+			incoming.play()
+	if _rain_fading:
+		var t := clampf((_rain_loop_t - (_rain_loop_len - overlap))
+			/ overlap, 0.0, 1.0)
+		var gains := WeatherFx.loop_gains(t)
+		_rain_voice(_rain_active_b).volume_db = target_db \
+			+ linear_to_db(maxf(float(gains[0]), 0.001))
+		_rain_voice(not _rain_active_b).volume_db = target_db \
+			+ linear_to_db(maxf(float(gains[1]), 0.001))
+		if t >= 1.0:
+			if is_inside_tree():
+				_rain_voice(_rain_active_b).stop()
+			_rain_active_b = not _rain_active_b
+			_rain_fading = false
+			# Incoming voice already played the overlap span.
+			_rain_loop_t = overlap
+	else:
+		_rain_voice(_rain_active_b).volume_db = target_db
 
 ## Seasonal visuals: ground tint by season progress, snow/leaves
 ## falling particles, sound hook id ready for Micheal mp3s.
@@ -405,10 +508,12 @@ func _apply_season_visuals() -> void:
 	if _ground_mat:
 		_ground_mat.albedo_color = Accum.blended_ground_tint(season, season_day)
 	_apply_roof_tint(season, season_day)
-	var spec := SeasonVisuals.particles_for(season)
-	if str(spec.kind) == _season_fx_kind:
+	var spec := SeasonVisuals.particles_for(season, weather)
+	# Key carries weather: winter snow amount follows the day.
+	var fx_key := str(spec.kind) + "/" + weather
+	if fx_key == _season_fx_kind:
 		return
-	_season_fx_kind = str(spec.kind)
+	_season_fx_kind = fx_key
 	if _season_fx:
 		_season_fx.queue_free()
 		_season_fx = null
@@ -416,8 +521,13 @@ func _apply_season_visuals() -> void:
 		return
 	_season_fx = GPUParticles3D.new()
 	_season_fx.amount = int(spec.amount)
-	_season_fx.lifetime = 6.0
-	_season_fx.position = Vector3(0, 12, 0)
+	_season_fx.lifetime = 4.0
+	_season_fx.preprocess = 2.0 # half: ages spread, already falling
+	_season_fx.visibility_aabb = AABB(Vector3(-40, -20, -40),
+		Vector3(80, 40, 80))
+	# Low emitter: camera sits ~5m up, a 12m sheet falls
+	# through the top of frame unseen (eyes-on root).
+	_season_fx.position = Vector3(0, 7.5, 0)
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(28, 1, 28)
@@ -425,6 +535,15 @@ func _apply_season_visuals() -> void:
 	pm.initial_velocity_min = float(spec.speed) * 0.7
 	pm.initial_velocity_max = float(spec.speed) * 1.3
 	pm.gravity = Vector3.ZERO
+	if spec.has("scale_min"):
+		# Snow: different sized squares, drifting in clumps.
+		# Tighter box than leaves so flakes read on camera.
+		pm.emission_box_extents = Vector3(20, 1, 20)
+		pm.scale_min = float(spec.scale_min)
+		pm.scale_max = float(spec.scale_max)
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.6
+		pm.turbulence_noise_scale = 2.0
 	_season_fx.process_material = pm
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * float(spec.size)
@@ -435,6 +554,22 @@ func _apply_season_visuals() -> void:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	quad.material = mat
 	_season_fx.draw_pass_1 = quad
+	if spec.has("clump_size"):
+		# Second smaller square clamped offset on every flake:
+		# same particle, two squares stuck together.
+		_season_fx.draw_passes = 2
+		var clump := QuadMesh.new()
+		clump.size = Vector2.ONE * float(spec.clump_size)
+		clump.center_offset = spec.clump_offset
+		var cmat := StandardMaterial3D.new()
+		cmat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+		var cc: Color = spec.color
+		cmat.albedo_color = Color(cc.r, cc.g, cc.b,
+			float(spec.clump_alpha))
+		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		clump.material = cmat
+		_season_fx.draw_pass_2 = clump
 	add_child(_season_fx)
 
 ## Roof tint wired into structures: snow caps scale/visible by
@@ -473,11 +608,13 @@ func _apply_roof_tint(season: String, season_day: int) -> void:
 func weather_sound_id() -> String:
 	return SeasonVisuals.sound_id(weather, FarmWeather.season_of_day(farm_day))
 
-## Per-frame sky fx: night ambient stays low, rain sheet follows
-## weather, storm lightning bright flash with fast decay.
+## Per-frame sky fx: night ambient stays low, precip sheet
+## follows weather/season, lightning flash with fast decay,
+## thunder timed after the flash, heat lightning the night
+## before a storm.
 func _sky_fx(delta: float) -> void:
+	_apply_precip()
 	if _rain_fx:
-		_rain_fx.emitting = weather in ["rain", "storm"]
 		# Emitter follows player snapped to grid: consistent
 		# density over heightmap, no gaps, no swimming/popping.
 		if player:
@@ -488,7 +625,7 @@ func _sky_fx(delta: float) -> void:
 	if _season_fx and player:
 		var snap2 := 4.0
 		_season_fx.position = Vector3(
-			snappedf(player.position.x, snap2), 12.0,
+			snappedf(player.position.x, snap2), 7.5,
 			snappedf(player.position.z, snap2))
 	if _cloud_fx:
 		_cloud_fx.emitting = weather in ["rain", "storm", "fog"]
@@ -497,18 +634,36 @@ func _sky_fx(delta: float) -> void:
 				26.0, snappedf(player.position.z, 8.0))
 	if _env_res:
 		_env_res.background_color = FarmWeather.sky_color(weather, phase)
-	if _rain_sfx and _rain_sfx.stream:
-		if weather in ["rain", "storm"] and not _rain_sfx.playing:
-			_rain_sfx.play()
-		elif weather not in ["rain", "storm"] and _rain_sfx.playing:
-			_rain_sfx.stop()
-	if weather == "storm":
+	_tick_rain_loop(delta)
+	var heat := WeatherFx.heat_lightning(weather,
+		weather_tomorrow, phase)
+	if weather == "storm" or heat:
 		_lightning_next -= delta
 		if _lightning_next <= 0.0:
-			_lightning_flash = 1.0
-			_lightning_next = randf_range(3.0, 9.0)
-			if _thunder_sfx and _thunder_sfx.stream:
-				_thunder_sfx.play()
+			_lightning_next = WeatherFx.lightning_interval(
+				heat, randf())
+			if heat:
+				# Distant silent flash: storm coming tomorrow.
+				_lightning_flash = WeatherFx.HEAT_FLASH
+			else:
+				_lightning_flash = WeatherFx.STORM_FLASH
+				if randf() < WeatherFx.DOUBLE_STRIKE_CHANCE:
+					_flash_again = WeatherFx.DOUBLE_STRIKE_GAP
+				# Thunder timed by distance, not simultaneous.
+				_thunder_delay = WeatherFx.thunder_delay(randf())
+				_thunder_db = WeatherFx.thunder_volume_db(
+					_thunder_delay)
+	if _flash_again >= 0.0:
+		_flash_again -= delta
+		if _flash_again < 0.0:
+			_lightning_flash = maxf(_lightning_flash,
+				WeatherFx.DOUBLE_STRIKE_STRENGTH)
+	if _thunder_delay >= 0.0:
+		_thunder_delay -= delta
+		if _thunder_delay < 0.0 and _thunder_sfx \
+				and _thunder_sfx.stream and is_inside_tree():
+			_thunder_sfx.volume_db = _rain_base_db + _thunder_db
+			_thunder_sfx.play()
 	_lightning_flash = maxf(0.0, _lightning_flash - delta * 6.0)
 	if _env_res:
 		var base := 0.12 if phase == "night" else 0.35

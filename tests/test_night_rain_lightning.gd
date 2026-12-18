@@ -7,6 +7,8 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	var scene: PackedScene = load("res://game/farm.tscn")
 	var farm = scene.instantiate()
+	# Spring day: winter precip is snow, not rain streaks.
+	farm.farm_day = load("res://game/farm_weather.gd").spring_start_day()
 	farm.phase = "night"
 	farm.weather = "rain"
 	farm._build_sky(1.0)
