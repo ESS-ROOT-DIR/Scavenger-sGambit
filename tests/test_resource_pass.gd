@@ -1,0 +1,28 @@
+extends SceneTree
+const Loops := preload("res://game/match_loops.gd")
+const ActSeeds := preload("res://game/act_seeds.gd")
+var failures := 0
+func check(name: String, ok: bool, detail: Variant = "") -> void:
+	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
+	if not ok: failures += 1
+func _init() -> void:
+	check("gold doubles each act", Loops.gold_chance(0)==0.01 and Loops.gold_chance(1)==0.02 and Loops.gold_chance(2)==0.04 and Loops.gold_chance(3)==0.08)
+	check("act1 low iron ironwood no tier3", Loops.iron_chance(0)==0.02 and Loops.tier2_chance(0)==0.02 and Loops.tier3_chance(0)==0.0 and Loops.roll_tier(0,0.0)==2)
+	check("act2 tier3 low 2pct tier2 up", Loops.tier3_chance(1)==0.02 and Loops.tier2_chance(1)==0.10 and Loops.iron_chance(1)==0.10)
+	check("act3 all rates up", Loops.iron_chance(2)>Loops.iron_chance(1) and Loops.rock_chance(2)>Loops.rock_chance(1) and Loops.herb_chance(2)>Loops.herb_chance(1) and Loops.tier2_chance(2)>Loops.tier2_chance(1) and Loops.tier3_chance(2)>Loops.tier3_chance(1))
+	check("act4 all rates up", Loops.iron_chance(3)>Loops.iron_chance(2) and Loops.rock_chance(3)>Loops.rock_chance(2) and Loops.herb_chance(3)>Loops.herb_chance(2) and Loops.tier2_chance(3)>Loops.tier2_chance(2) and Loops.tier3_chance(3)>Loops.tier3_chance(2))
+	check("grasses companions acts2-4", ActSeeds.seed_for_act(1)=="shadow_cap" and ActSeeds.seed_for_act(2)=="ember_pepper" and ActSeeds.seed_for_act(3)=="frost_mint")
+	var rng := RandomNumberGenerator.new(); rng.seed = 4242
+	var counts := [0,0,0,0]
+	for act in 4:
+		var tier3 := 0
+		for i in 11000:
+			if Loops.roll_tier(act, rng.randf()) == 3: tier3 += 1
+		counts[act] = tier3
+	print("seeded tier3 counts per 11000: ", counts)
+	check("seeded tier3 counts rise", counts[0]==0 and counts[1]>150 and counts[1]<300 and counts[2]>counts[1] and counts[3]>counts[2], counts)
+	var src := FileAccess.get_file_as_string("res://game/main.gd")
+	check("trees same height tier width only", src.contains("var s := 1.0 if kind == \"tree\"") and src.contains("node.scale = Vector3(w, 1.0, w)"))
+	check("companion spawn next to grasses", src.contains("act_seed_kind") and src.contains("shadow_cap"))
+	print("failures: ", failures)
+	quit(1 if failures>0 else 0)

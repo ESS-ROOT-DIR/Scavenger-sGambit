@@ -63,5 +63,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 func shake() -> void:
+	if _shake <= 0.0:
+		_base_scale = scale
 	_shake = 1.0
 	set_process(true)

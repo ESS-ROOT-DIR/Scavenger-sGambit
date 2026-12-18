@@ -20,10 +20,10 @@ func _init() -> void:
 		and Loops.tier_item("gold", 1) == "gold_ore")
 	check("tier chance rises by act, rare Act1",
 		Loops.tier_chance(0) == 0.02
-		and Loops.tier_chance(3) == 0.45
+		and Loops.tier_chance(3) == 0.42
 		and Loops.tier_chance(0) < Loops.tier_chance(1)
 		and Loops.tier_chance(1) < Loops.tier_chance(2))
 	check("positive control ironwood share Act1 present",
-		Loops.ironwood_share(0) > 0.0)
+		Loops.tier2_chance(0) == 0.02 and Loops.tier3_chance(0) == 0.0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

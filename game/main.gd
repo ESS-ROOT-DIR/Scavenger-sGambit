@@ -1526,34 +1526,35 @@ func _scatter(act_seed: int) -> void:
 		var kind := "tree"
 		# Act1 iron halved again (Micheal 2026-12-16 too much):
 		# band width 2% of 110 nodes, about 2 iron in Act1.
-		var iron_chance: float = [0.02, 0.10, 0.16, 0.22][act]
-		if roll < 0.01 + 0.005 * _meta.difficulty:
+		var gold_chance: float = MatchLoops.gold_chance(act, _meta.difficulty)
+		var iron_chance: float = MatchLoops.iron_chance(act)
+		if roll < gold_chance:
 			kind = "gold"
-		elif roll < iron_chance + 0.01:
+		elif roll < gold_chance + iron_chance:
 			kind = "iron"
-		elif roll < iron_chance + 0.20:
+		elif roll < gold_chance + iron_chance + MatchLoops.rock_chance(act):
 			kind = "rock"
-		elif roll < iron_chance + 0.344:
+		elif roll < gold_chance + iron_chance + MatchLoops.rock_chance(act) + MatchLoops.herb_chance(act):
 			kind = "herb"
 		var node := _make_node(kind, x, z, rng)
-		var tier_chance: float = MatchLoops.tier_chance(act)
-		if kind in ["tree", "iron", "rock", "herb"] and rng.randf() < tier_chance:
-			var tier := 3 if rng.randf() < MatchLoops.ironwood_share(act) else 2
-			node.set_meta("tier", tier)
-			node.item = _items[MatchLoops.tier_item(kind, tier)]
-			if kind == "tree" and tier >= 2:
-				# Ironwood rust-red, heartwood pale gold.
-				node.set_meta("ironwood" if tier == 2 else "heartwood", true)
-				for child in node.get_children():
-					if child is MeshInstance3D and child.position.y > 2.0:
-						child.material_override = Textures.material(
-							"leaf", Color(0.62, 0.25, 0.16) if tier == 2
-							else Color(0.95, 0.75, 0.35), 0.9)
-			if tier >= 3 and kind in ["iron", "rock"]:
-				node.set_meta("mithril", true)
-			node.scale *= 1.6 if tier == 2 else 2.2
-			node.health_node.max_health *= tier
-			node.health_node.health = node.health_node.max_health
+		if kind in ["tree", "iron", "rock", "herb"]:
+			var tier := MatchLoops.roll_tier(act, rng.randf())
+			if tier > 1:
+				node.set_meta("tier", tier)
+				node.item = _items[MatchLoops.tier_item(kind, tier)]
+				if kind == "tree" and tier >= 2:
+					# Ironwood rust-red, heartwood pale gold.
+					node.set_meta("ironwood" if tier == 2 else "heartwood", true)
+					for child in node.get_children():
+						if child is MeshInstance3D and child.position.y > 2.0:
+							child.material_override = Textures.material(
+								"leaf", Color(0.62, 0.25, 0.16) if tier == 2
+								else Color(0.95, 0.75, 0.35), 0.9)
+				if tier >= 3 and kind in ["iron", "rock"]:
+					node.set_meta("mithril", true)
+				_apply_tier_scale(node, tier)
+				node.health_node.max_health *= tier
+				node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
 	# Grasses doubled (Micheal): second herb pass equal to the
@@ -1577,11 +1578,11 @@ func _scatter(act_seed: int) -> void:
 		if herb_in_structure or not _terrain.placeable(hx, hz):
 			continue
 		var herb_node := _make_node("herb", hx, hz, rng)
-		if rng.randf() < MatchLoops.tier_chance(act):
-			var herb_tier := 3 if rng.randf() < MatchLoops.ironwood_share(act) else 2
+		var herb_tier := MatchLoops.roll_tier(act, rng.randf())
+		if herb_tier > 1:
 			herb_node.set_meta("tier", herb_tier)
 			herb_node.item = _items[MatchLoops.tier_item("herb", herb_tier)]
-			herb_node.scale *= 1.6 if herb_tier == 2 else 2.2
+			_apply_tier_scale(herb_node, herb_tier)
 			herb_node.health_node.max_health *= herb_tier
 			herb_node.health_node.health = herb_node.health_node.max_health
 		_nodes.append(herb_node)
@@ -1600,7 +1601,7 @@ func _scatter(act_seed: int) -> void:
 			pick.set_meta("tier", 2)
 			pick.set_meta("ironwood", true)
 			pick.item = _items["ironwood"]
-			pick.scale *= 1.6
+			_apply_tier_scale(pick, 2)
 			pick.health_node.max_health *= 2.0
 			pick.health_node.health = pick.health_node.max_health
 			for child in pick.get_children():
@@ -1633,10 +1634,18 @@ func _scatter(act_seed: int) -> void:
 						child.material_override = Textures.material("leaf", Color(0.95, 0.75, 0.35), 0.9)
 			else:
 				node.set_meta("mithril", true)
-			node.scale *= 2.2 / (1.6 if old_tier == 2 else 1.0)
+			_apply_tier_scale(node, 3)
 			node.health_node.max_health *= 3.0 / float(old_tier)
 			node.health_node.health = node.health_node.max_health
 			tier3_count += 1
+
+func _apply_tier_scale(node: Node3D, tier: int) -> void:
+	# All trees same height; tier widens trunk/canopy only.
+	if node.kind == "tree":
+		var w := 1.25 if tier == 2 else 1.5 if tier >= 3 else 1.0
+		node.scale = Vector3(w, 1.0, w)
+	else:
+		node.scale = Vector3.ONE * (1.6 if tier == 2 else 2.2 if tier >= 3 else node.scale.x)
 
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
@@ -1647,7 +1656,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	node.setup(kind, _items[item_id], hits)
 	node.position = _terrain.ground_position(x, z, 0.0)
 	node.rotation.y = rng.randf_range(0.0, TAU)
-	var s := rng.randf_range(0.85, 1.3)
+	var s := 1.0 if kind == "tree" else rng.randf_range(0.85, 1.3)
 	node.scale = Vector3.ONE * s
 	var tint: Dictionary = BIOME_TINTS.get(_biome, BIOME_TINTS["meadow"])
 	match kind:
@@ -1735,6 +1744,23 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					tint["herb"], 1.2)
 				sprig.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.add_child(sprig)
+			if act >= 1:
+				# Companion meant to spawn next to grasses:
+				# Act2 shadow cap, Act3 ember pepper, Act4 frost mint.
+				var companion: String = ActSeeds.seed_for_act(act)
+				node.set_meta("act_seed_kind", companion)
+				var cap := MeshInstance3D.new()
+				var cap_mesh := SphereMesh.new()
+				cap_mesh.radius = 0.28
+				cap_mesh.height = 0.42
+				cap.mesh = cap_mesh
+				cap.position = Vector3(0.55, 0.38, 0.2)
+				cap.material_override = Textures.material("leaf",
+					{"shadow_cap": Color(0.72, 0.45, 0.95),
+					"ember_pepper": Color(0.95, 0.35, 0.12),
+					"frost_mint": Color(0.85, 0.93, 1.0)}.get(companion, Color.WHITE), 1.2)
+				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				node.add_child(cap)
 	_world.add_child(node)
 	node.health_node.damaged.connect(_on_node_damaged.bind(node))
 	node.health_node.died.connect(_on_node_died.bind(node))

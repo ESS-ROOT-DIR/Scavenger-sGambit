@@ -30,7 +30,7 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 ## correction 2026-12-16, not never Act1): tier chance
 ## Act1 is 2% and scatter guarantees at least one
 ## ironwood tree per map, so rare never means absent.
-const IRONWOOD_SHARE := [0.01, 0.05, 0.08, 0.12]
+const IRONWOOD_SHARE := [0.0, 0.02, 0.06, 0.12]
 const TIER3_FLOOR := [0, 1, 3, 6]
 static func tier3_floor(act: int) -> int:
 	return TIER3_FLOOR[clampi(act, 0, 3)]
@@ -53,7 +53,33 @@ static func tier_item(kind: String, tier: int) -> String:
 		"herb":
 			return "herb"
 	return kind
-## Tier-roll chance by act for tree/rock/iron/herb nodes.
-const TIER_CHANCE := [0.02, 0.10, 0.25, 0.45]
+## Exact spawn rate table (Micheal resource pass).
+## Act1 iron/ironwood low 2%, no mithril/heartwood.
+## Act2 mithril/heartwood introduced low 2%, tier2 up.
+## Act3/4 every rate up. Gold doubles every act.
+const GOLD_CHANCE := [0.01, 0.02, 0.04, 0.08]
+const IRON_CHANCE := [0.02, 0.10, 0.16, 0.22]
+const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
+const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
+const TIER2_CHANCE := [0.02, 0.10, 0.20, 0.30]
+const TIER3_CHANCE := [0.0, 0.02, 0.06, 0.12]
+static func gold_chance(act: int, difficulty: int = 0) -> float:
+	return GOLD_CHANCE[clampi(act, 0, 3)] * (1.0 + 0.5 * clampi(difficulty, 0, 3))
+static func iron_chance(act: int) -> float:
+	return IRON_CHANCE[clampi(act, 0, 3)]
+static func rock_chance(act: int) -> float:
+	return ROCK_CHANCE[clampi(act, 0, 3)]
+static func herb_chance(act: int) -> float:
+	return HERB_CHANCE[clampi(act, 0, 3)]
+static func tier2_chance(act: int) -> float:
+	return TIER2_CHANCE[clampi(act, 0, 3)]
+static func tier3_chance(act: int) -> float:
+	return TIER3_CHANCE[clampi(act, 0, 3)]
 static func tier_chance(act: int) -> float:
-	return TIER_CHANCE[clampi(act, 0, 3)]
+	return tier2_chance(act) + tier3_chance(act)
+static func roll_tier(act: int, roll: float) -> int:
+	if roll < tier3_chance(act):
+		return 3
+	if roll < tier_chance(act):
+		return 2
+	return 1
