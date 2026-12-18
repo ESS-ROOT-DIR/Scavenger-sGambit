@@ -657,7 +657,9 @@ func _ready() -> void:
 		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
+	load("res://addons/save/settings.gd").load_and_apply()
 	_audio = AudioStreamPlayer.new()
+	_audio.bus = "Music"
 	add_child(_audio)
 	if ResourceLoader.exists("res://assets/audio/SG_Acts.mp3"):
 		_audio.stream = load("res://assets/audio/SG_Acts.mp3")

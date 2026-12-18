@@ -20,6 +20,7 @@ var _quality: OptionButton
 var _difficulty: OptionButton
 var _lobby: OptionButton
 var _scheme: OptionButton
+var _frames: OptionButton
 var _motion: CheckButton
 var _panel: PanelContainer
 var _box: VBoxContainer
@@ -110,6 +111,18 @@ func _ready() -> void:
 	_scheme.add_item("Warm", 2)
 	_scheme.add_item("Cool", 3)
 	srow.add_child(_scheme)
+	var frow := HBoxContainer.new()
+	box.add_child(frow)
+	var flabel := Label.new()
+	flabel.text = "Frame cap"
+	flabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frow.add_child(flabel)
+	_frames = OptionButton.new()
+	_frames.name = "FrameCap"
+	_frames.add_item("30 frames", 30)
+	_frames.add_item("60 frames", 60)
+	_frames.add_item("Max frames", 0)
+	frow.add_child(_frames)
 	_motion = CheckButton.new()
 	_motion.text = "Reduce motion"
 	box.add_child(_motion)
@@ -146,6 +159,13 @@ func _ready() -> void:
 	_apply_scale()
 	get_viewport().size_changed.connect(_apply_scale)
 
+## Extra rows (cooldown display) live in the scroll box before
+## Save, not floating absolute outside the panel.
+func add_extra_row(row: Control) -> void:
+	_box.add_child(row)
+	_box.move_child(row, _box.get_child_count() - 4)
+	_apply_scale.call_deferred()
+
 func bind(settings: Resource) -> void:
 	_settings = settings
 	_refresh()
@@ -155,6 +175,9 @@ func open() -> void:
 	_refresh()
 
 func close() -> void:
+	# Back/Close saves too: slider state is the player's intent,
+	# never silently dropped for want of the Save button.
+	_save()
 	visible = false
 	closed.emit()
 
@@ -186,6 +209,7 @@ func _refresh() -> void:
 	_lobby.selected = [5, 10, 25].find(_settings.lobby_stages) if _settings.lobby_stages in [5, 10, 25] else 0
 	_motion.button_pressed = _settings.reduce_motion
 	_scheme.selected = clampi(_settings.ui_scheme, 0, 3)
+	_frames.selected = [30, 60, 0].find(_settings.frame_cap) if _settings.frame_cap in [30, 60, 0] else 0
 
 func _save() -> void:
 	if _settings == null:
@@ -199,12 +223,15 @@ func _save() -> void:
 	_settings.lobby_stages = _lobby.get_selected_id()
 	_settings.reduce_motion = _motion.button_pressed
 	_settings.ui_scheme = _scheme.selected
+	_settings.frame_cap = _frames.get_selected_id()
 	_settings.save()
 	applied.emit()
 
 func _apply_scale() -> void:
 	var vp := get_viewport_rect().size
-	var f: float = UiScale.factor(vp)
+	# Settings only: landscape cap 1x. UiScale 2.0 flat made fonts
+	# 44, buttons 320x112, panel 1280 wide, the zoomed 3x look.
+	var f: float = minf(UiScale.factor(vp), maxf(1.0, vp.y / 720.0))
 	for label in find_children("*", "Label", true, false):
 		var size := 32 if label.name == "Title" else 22
 		label.add_theme_font_size_override("font_size", int(size * f))

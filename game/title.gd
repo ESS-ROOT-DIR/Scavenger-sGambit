@@ -1,7 +1,11 @@
 extends Control
 const Meta := preload("res://game/meta.gd")
+const SettingsRes := preload("res://addons/save/settings.gd")
+const SettingsScene := preload("res://game/settings.gd")
 func _ready() -> void:
+	SettingsRes.load_and_apply()  # boot: frame cap + volumes live
 	var music := AudioStreamPlayer.new()
+	music.bus = "Music"
 	add_child(music)
 	if ResourceLoader.exists("res://assets/audio/SG_Home.mp3"):
 		music.stream = load("res://assets/audio/SG_Home.mp3")
@@ -31,6 +35,7 @@ func _ready() -> void:
 		b.custom_minimum_size = Vector2(320, 56)
 		b.pressed.connect(func() -> void:
 			if label == "Settings":
+				SettingsScene.origin_path = "res://game/title.tscn"
 				get_tree().change_scene_to_file("res://game/settings.tscn")
 			elif label == "Continue":
 				get_tree().change_scene_to_file("res://game/hub.tscn")

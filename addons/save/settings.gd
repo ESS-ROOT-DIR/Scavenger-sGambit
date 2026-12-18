@@ -19,6 +19,7 @@ const PATH := "user://settings.json"
 @export var difficulty := 1  ## 0 Easy to 4 Nightmare; see addons/difficulty/difficulty.gd
 @export var lobby_stages := 5  ## lobby match length: 5, 10, or 25 stages
 @export var ui_scheme := 0  ## 0 default, 1 high contrast, 2 warm, 3 cool
+@export var frame_cap := 30  ## 30, 60, or 0 = Max (uncapped); Micheal plays 30
 var ui_layout := {}  ## element name -> {x, y, scale} fractions of viewport
 
 var last_error := ""
@@ -37,6 +38,7 @@ func reset() -> void:
 	difficulty = 1
 	lobby_stages = 5
 	ui_scheme = 0
+	frame_cap = 30
 	ui_layout = {}
 	save()
 
@@ -52,6 +54,7 @@ func save(path: String = PATH) -> bool:
 		"difficulty": difficulty,
 		"lobby_stages": lobby_stages,
 		"ui_scheme": ui_scheme,
+		"frame_cap": frame_cap,
 		"ui_layout": ui_layout,
 	}
 	if not AtomicJson.write(path, data):
@@ -88,5 +91,33 @@ func load_settings(path: String = PATH) -> bool:
 	if lobby_stages not in [5, 10, 25]:
 		lobby_stages = 5
 	ui_scheme = clampi(int(data.get("ui_scheme", ui_scheme)), 0, 3)
+	frame_cap = int(data.get("frame_cap", frame_cap))
+	if frame_cap not in [30, 60, 0]:
+		frame_cap = 30
 	ui_layout = data.get("ui_layout", {}) if data.get("ui_layout", {}) is Dictionary else {}
 	return true
+
+## Apply live: frame cap to Engine, volumes to the Music/SFX
+## buses (created here if absent; players route to them).
+## Called at boot (title), on settings save/close, and reset.
+static func ensure_buses() -> void:
+	for bus_name in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			var idx := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+
+func apply() -> void:
+	ensure_buses()
+	Engine.max_fps = frame_cap
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"),
+		linear_to_db(clampf(music_volume, 0.001, 1.0)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"),
+		linear_to_db(clampf(sfx_volume, 0.001, 1.0)))
+
+static func load_and_apply() -> Resource:
+	var s = load("res://addons/save/settings.gd").new()
+	s.load_settings()
+	s.apply()
+	return s

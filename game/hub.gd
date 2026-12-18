@@ -2,8 +2,12 @@ extends Control
 const SeasonClock := preload("res://game/season_clock.gd")
 const Prestige := preload("res://game/prestige.gd")
 const Meta := preload("res://game/meta.gd")
+const SettingsRes := preload("res://addons/save/settings.gd")
+const SettingsScene := preload("res://game/settings.gd")
 func _ready() -> void:
+	SettingsRes.load_and_apply()
 	var music := AudioStreamPlayer.new()
+	music.bus = "Music"
 	add_child(music)
 	if ResourceLoader.exists("res://assets/audio/SG_Main.mp3"):
 		music.stream = load("res://assets/audio/SG_Main.mp3")
@@ -62,9 +66,9 @@ func _ready() -> void:
 			portrait.texture = load(pp)
 		rivals.add_child(portrait)
 	var box := VBoxContainer.new()
-	box.position = Vector2(40, 360)
+	box.position = Vector2(40, 300)
 	add_child(box)
-	for label in ["Play Matches", "Homestead Farm", "Gem Store", "Collection", "Back to Main Menu"]:
+	for label in ["Play Matches", "Homestead Farm", "Gem Store", "Collection", "Settings", "Back to Main Menu"]:
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()
@@ -81,6 +85,7 @@ func _ready() -> void:
 			elif label == "Play Matches":
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Settings":
+				SettingsScene.origin_path = "res://game/hub.tscn"
 				get_tree().change_scene_to_file("res://game/settings.tscn")
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))

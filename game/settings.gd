@@ -11,7 +11,12 @@ const ControlsPanel := preload("res://game/controls_panel.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 
+## Where Close returns: set by title (home) or hub before the
+## scene change. Default home, never always matches/hub.
+static var origin_path := "res://game/title.tscn"
+
 var _ui: Control
+var _settings: Resource
 var _bindings_ui: Control
 var _bindings: Resource
 var _pad: RefCounted
@@ -20,10 +25,13 @@ func _ready() -> void:
 	_bindings = InputCompliance.load_bindings()
 	_pad = InputCompliance.load_pad()
 	InputCompliance.apply_all(_bindings, _pad)
+	_settings = SettingsRes.new()
+	_settings.load_settings()  # load BEFORE bind: sliders show saved values
 	_ui = SettingsUI.new()
 	add_child(_ui)
-	_ui.bind(SettingsRes.new())
-	_ui.closed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_ui.bind(_settings)
+	_ui.applied.connect(func() -> void: _settings.apply())
+	_ui.closed.connect(func() -> void: get_tree().change_scene_to_file(origin_path))
 	_ui.controls_requested.connect(_open_controls)
 	_bindings_ui = ControlsPanel.new()
 	add_child(_bindings_ui)
@@ -31,9 +39,8 @@ func _ready() -> void:
 	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
 	_bindings_ui.closed.connect(_close_controls)
 	var cd_row := CooldownSettingsRow.new()
-	cd_row.position = Vector2(40, 620)
 	cd_row.changed.connect(func(cfg): cfg.save())
-	add_child(cd_row)
+	_ui.add_extra_row(cd_row)
 	_ui.open()
 
 func _open_controls() -> void:

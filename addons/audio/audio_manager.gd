@@ -16,15 +16,18 @@ var _playlist_index := 0
 func _ready() -> void:
 	for i in range(sfx_count):
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
 		add_child(p)
 		_players.append(p)
 	for i in range(spatial_count):
 		var p := AudioStreamPlayer3D.new()
+		p.bus = "SFX"
 		p.max_distance = 35.0
 		p.unit_size = 4.0
 		add_child(p)
 		_spatial.append(p)
 	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
 	add_child(_music)
 
 func play(id: String) -> void:

@@ -32,7 +32,9 @@ func _btn(text: String, gold: bool = false) -> Button:
 	return b
 
 func _ready() -> void:
+	load("res://addons/save/settings.gd").load_and_apply()
 	var music := AudioStreamPlayer.new()
+	music.bus = "Music"
 	add_child(music)
 	if ResourceLoader.exists("res://assets/audio/SG_Wait.mp3"):
 		music.stream = load("res://assets/audio/SG_Wait.mp3")
