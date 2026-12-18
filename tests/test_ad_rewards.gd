@@ -16,7 +16,7 @@ func _init() -> void:
 	var s := AdRewards.new_state()
 	var r := AdRewards.claim(s, "farm_gems", "farm", "imp1", 100000, "2026-12-16")
 	check("rewarded claim grants stated gems",
-		r["ok"] and r["currency"] == "gems" and r["amount"] == 10 and r["shards"] == 1, r)
+		r["ok"] and r["currency"] == "gems" and r["amount"] == 10 and r["shards"] == 1 and r["premium_gems"] == 1, r)
 	r = AdRewards.claim(s, "farm_gems", "farm", "imp1", 100100, "2026-12-16")
 	check("same impression grants nothing twice", not r["ok"], r)
 	r = AdRewards.claim(s, "farm_gems", "farm", "imp2", 100200, "2026-12-16")
@@ -50,20 +50,26 @@ func _init() -> void:
 	check("all placements charter-clean", charter_ok)
 	check("button states exact reward and left",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16")
-		== "▶ Ad: +50 🪙 gold +2 💎 shards (3 left today)",
+		== "▶ Ad: +50 🪙 gold +1 ◆ premium gems +2 💎 shards (3 left today)",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16"))
 	var s3 := AdRewards.new_state()
 	var rb := AdRewards.claim(s3, "farm_boost", "farm", "b1", 400000, "2026-12-16", true)
 	check("boost hook grants 600s plus shard",
 		rb["ok"] and rb["currency"] == "boost" and rb["amount"] == 600
-		and rb["shards"] == 1, rb)
+		and rb["shards"] == 1 and rb["premium_gems"] == 1, rb)
 	check("boost button states the deal",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16")
-		== "▶ Ad: 10 min boost, full can + half tend +1 💎 shards (2 left today)",
+		== "▶ Ad: 10 min boost, full can, water -2s + half tend +1 ◆ premium gems +1 💎 shards (2 left today)",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16"))
 	var rf := AdRewards.claim(s3, "farm_fishing", "farm", "f1", 500000, "2026-12-16", true)
 	check("fishing boost grants 1800s plus shard",
 		rf["ok"] and rf["currency"] == "fishing_boost"
-		and rf["amount"] == 1800 and rf["shards"] == 1, rf)
+		and rf["amount"] == 1800 and rf["shards"] == 1
+		and rf["premium_gems"] == 1, rf)
+	var premium_ok := true
+	for id in AdRewards.PLACEMENTS:
+		if int(AdRewards.PLACEMENTS[id].get("premium_gems", 0)) != 1:
+			premium_ok = false
+	check("every placement pays small premium amount", premium_ok)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

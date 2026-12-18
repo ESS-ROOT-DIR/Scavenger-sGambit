@@ -223,12 +223,15 @@ var _blob_shadows: Array = []
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 var _vfx: Array = []  # expanding shockwave rings, ticked with popups
-# Farm consumable buffs, act-scoped: cleared by build_act and death.
+# Farm consumable buffs. Tiered food and battle elixirs share
+# one clock (25 min, ad 75/death-only): act changes keep them,
+# death clears them. The loadout meal affix stays act-scoped.
 # Meal affix and elixir promises must be real numbers in damage/heal,
 # never label-only. Loadout slots are usable in-match, lost unused
 # on death.
 var _meal_damage_bonus := 0.0
 var _meal_heal_bonus := 0.0
+var _meal_haste := 0.0
 var _elixir_damage_bonus := 0.0
 var _elixir_haste := 0.0
 # New-class state. Zones are {pos,left,radius,kind}; kind is
@@ -2888,7 +2891,7 @@ func _confirm_new_game() -> void:
 	_panel_button("No, keep my game", true, _show_main_menu)
 
 func _show_hub() -> void:
-	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Potions: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
+	_open_panel("Homestead Hub\nClass: %s   Shards: %d\nHerbs: %d Battle Elixirs: %d Fish: %d Meals: %d Furnace: %s" % [_class_id, _meta.shards, _meta.farm_herbs, _meta.potions, _meta.fish_total(), _meta.meals, "built" if _meta.furnace else "not built"], "hub")
 	_panel_button("Go to Farm (walk around)", true, _enter_farm)
 	_panel_button("Play Matches", true, _show_class_select)
 	_panel_button("Store", true, _toggle_use_panel)
@@ -3277,11 +3280,12 @@ func _build_homestead() -> void:
 		root.add_child(sprout)
 
 func _clear_act_buffs() -> void:
-	# Food buff lasts until death or last act (Micheal
-	# 2026-12-16): act changes keep it, _end_run clears it.
-	_elixir_damage_bonus = 0.0
-	_elixir_haste = 0.0
+	# Food and battle elixir share the clock (Micheal
+	# 2026-12-16/18): act changes keep both while their time
+	# runs, _end_run death clears both. Only the loadout meal
+	# affix is act-scoped, and _apply_food_buff re-derives it.
 	_apply_food_buff()
+	_apply_elixir_buff()
 	_class_zones.clear()
 	_star_timer = 8.0
 	_break_player_stealth()
@@ -3308,7 +3312,21 @@ func _apply_food_buff() -> void:
 	var e := Foods.effect(_meta.active_food)
 	_meal_damage_bonus = float(e["damage"])
 	_meal_heal_bonus = float(e["heal"])
-	_elixir_haste = float(e["haste"])
+	_meal_haste = float(e["haste"])
+
+## Battle elixir buff from the persistent clock. Expired base
+## elixirs clear; ad-extended ones run until death.
+func _apply_elixir_buff() -> void:
+	if _meta.battle_elixir_active():
+		_elixir_damage_bonus = 0.15
+		_elixir_haste = 0.15
+	else:
+		if _meta.active_elixir_until > 0 \
+				and not _meta.active_elixir_death_only:
+			_meta.clear_battle_elixir()
+			_meta.save_meta()
+		_elixir_damage_bonus = 0.0
+		_elixir_haste = 0.0
 
 func _eat_food(tier: String) -> void:
 	if int(_meta.food_stock.get(tier, 0)) <= 0:
@@ -3332,11 +3350,12 @@ func _eat_food(tier: String) -> void:
 func _apply_meal() -> void:
 	_meal_damage_bonus = 0.0
 	_meal_heal_bonus = 0.0
+	_meal_haste = 0.0
 	var pct := _affix_pct(_meta.meal_affix)
 	if _meta.meal_affix.begins_with("of_embers") or _meta.meal_affix.begins_with("of_thorns") or _meta.meal_affix.begins_with("of_ash"):
 		_meal_damage_bonus = pct
 	elif _meta.meal_affix.begins_with("of_haste"):
-		_elixir_haste = pct
+		_meal_haste = pct
 	elif _meta.meal_affix.begins_with("of_fortune"):
 		_meal_damage_bonus = pct * 0.5
 		_meal_heal_bonus = pct * 0.5
@@ -3349,17 +3368,22 @@ func _apply_meal() -> void:
 		_meta.meal_affix if _meta.meal_affix != "" else "healing only"))
 	_panel.visible = false
 
-## Battle elixir, this act: +15% damage, +15% haste, heal 30%.
+## Battle elixir: +15% damage, +15% haste, heal 30%, on the
+## food clock (25 min, ad 75 then death only). Every potion
+## is a battle elixir; drinking again refreshes, never stacks.
 ## of_the_furnace meal affix raises the heal, cap after multiplier
 ## is the health bar itself.
 func _apply_potion() -> void:
-	_elixir_damage_bonus = 0.15
-	_elixir_haste = 0.15
+	var started: Dictionary = _meta.start_battle_elixir()
+	_meta.save_meta()
+	_apply_elixir_buff()
 	_recompute_stats(false)
 	_player_health.health = minf(_max_health, _player_health.health
 		+ _max_health * 0.3 * (1.0 + _meal_heal_bonus))
 	_health = _player_health.health
-	_show_toast("Battle elixir this act: +15%% damage, +15%% haste, heal.")
+	_show_toast("Battle elixir: +15%% damage, +15%% haste, heal. %s" % (
+		"75 min, removed only by death" if bool(started["death_only"])
+		else "25 min"))
 	_panel.visible = false
 
 ## Use one loaded slot in-match. Unused slots are lost on death
@@ -3389,7 +3413,7 @@ func _show_farm() -> void:
 	_meta.farm_carry_sec = int(ticked[1])
 	_meta.farm_timestamp = now
 	_meta.save_meta()
-	_open_panel("Homestead Farm\nHerbs: %d   Potions: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
+	_open_panel("Homestead Farm\nHerbs: %d   Battle Elixirs: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
 	_panel_button("Walk Around Farm", true, _enter_farm)
 	var storage_bits: Array[String] = []
 	for id in Meta.HEIRLOOMS:
@@ -3403,12 +3427,12 @@ func _show_farm() -> void:
 		_meta.farm_herbs += 3
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Brew battle elixir (3 herbs -> 1 potion)", _meta.farm_herbs >= 3, func() -> void:
+	_panel_button("Brew battle elixir (3 herbs -> 1 battle elixir)", _meta.farm_herbs >= 3, func() -> void:
 		_meta.farm_herbs -= 3
 		_meta.potions += 1
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Drink potion this act (+15% damage, +15% haste, heal)", _meta.potions > 0 and _started, func() -> void:
+	_panel_button("Drink battle elixir (+15% damage, +15% haste, heal, 25 min)", _meta.potions > 0 and _started, func() -> void:
 		_meta.potions -= 1
 		_meta.save_meta()
 		_apply_potion())
@@ -3438,11 +3462,11 @@ func _show_farm() -> void:
 				Foods.describe(food_tier, _meta.meal_double_ready)],
 				int(_meta.food_stock.get(food_tier, 0)) > 0 and _started,
 				func() -> void: _eat_food(food_tier))
-	_panel_button("Use loadout potion (%d loaded)" % _meta.loadout.count("potion"),
+	_panel_button("Use loadout battle elixir (%d loaded)" % _meta.loadout.count("potion"),
 		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
 	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
 		_started and _meta.loadout.has("meal"), _use_loadout.bind("meal"))
-	_panel_button("Load potion into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
+	_panel_button("Load battle elixir into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
 		_meta.potions -= 1
 		_meta.loadout.append("potion")
 		_meta.save_meta()
@@ -3766,7 +3790,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) # terrain all levels; wall climb stays level 5
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else 1.10 if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
-		* (1.0 + _effect("move_speed")) * (1.0 + _elixir_haste) \
+		* (1.0 + _effect("move_speed")) * (1.0 + _meal_haste + _elixir_haste) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
 	var crit := CritTable.row("player", _class_id,
@@ -5332,11 +5356,12 @@ func _end_run(victory: bool) -> void:
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
 		_meta.save_meta()
-	if not victory:
+	if not victory and not _extracted:
 		_meta.active_food = ""
 		_meta.active_food_doubled = false
 		_meta.active_food_until = 0
 		_meta.active_food_death_only = false
+		_meta.clear_battle_elixir()
 		_meta.save_meta()
 	_clear_act_buffs()
 	var carried: Array = []
@@ -5418,8 +5443,9 @@ func _end_run(victory: bool) -> void:
 				return
 			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
 				"dev:%s:%d" % [pid, int(Time.get_unix_time_from_system() * 1000.0)], true)
-			_show_toast(("◆ +%d %s +%d shards from ad reward." % [
+			_show_toast(("◆ +%d %s +%d premium gems +%d shards from ad reward." % [
 				int(result["amount"]), str(result["currency"]),
+				int(result.get("premium_gems", 0)),
 				int(result.get("shards", 0))]) \
 				if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])))
 

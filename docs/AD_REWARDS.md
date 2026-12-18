@@ -20,10 +20,15 @@ claims left today before any tap:
 - Farm fishing boost: `▶ Ad: 30 min fishing` (2/day, 1h
   cooldown). Max bite wait cut 50%, 30s cap to 15s before
   rod and bait multipliers.
-- Farm meal duration: `▶ Ad: triple meal duration` (2/day).
-  Food eaten only at the farm, 25 minute clock, match-only.
-  Ad extends to 75 minutes and then only death removes it.
-  Stats never double; best food gives best stats. Endless
+- Farm meal duration: `▶ Ad: triple meal + battle elixir
+  duration` (2/day). Food eaten only at the farm, 25 minute
+  clock, match-only. Every potion is a battle elixir on the
+  same clock (Micheal 2026-12-18): 25 minutes base, act
+  changes keep it, death removes it. The ad extends both
+  food and battle elixir to 75 minutes and then only death
+  removes them; whichever is not active yet banks the
+  extension for its next eat/drink. Stats never double;
+  best food gives best stats. Endless
   reward, survive day 10 on Nightmare, is eating anytime,
   in matches or endless. Duration stays 25, ad 75, no 225.
 - Match results page: `▶ Ad: +50 gold` (3/day) and
@@ -33,7 +38,11 @@ claims left today before any tap:
   allowlist (`farm`, `results`, `hub`) in code, so a match or
   death placement cannot be added by data alone.
 
-Ad gems total 44/day max, under one good match of placement
+Every ad reward also pays a small premium-currency amount
+(Micheal 2026-12-18): +1 gem on top of the stated reward,
+stated on the button before the tap, including on top of the
+gems placements. Ad gems total 62/day max (44 stated plus
+18 premium bonus), under one good match of placement
 payouts. Generous rewards stay soft (gold). Grants are gold or
 gems plus a small shard trickle (farm hooks +1, results +2,
 24/day max; charter rule 3 amended 2026-12-16): never power,
@@ -79,5 +88,5 @@ grants nothing.
 - When a server exists, AdMob server-side verification (SSV)
   is the final authority; the client grants on callback for
   feel and reconciles against SSV. Until then, caps keep the
-  maximum possible abuse at 44 gems a day, which is the point
+  maximum possible abuse at 62 gems a day, which is the point
   of pricing the faucet small.

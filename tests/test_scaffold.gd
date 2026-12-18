@@ -1076,7 +1076,8 @@ func _test_brain() -> void:
 		and float(main._auto_timers["bigshot"]) <= 3.5,
 		main._auto_timers)
 	# Farm promises pinned: meal affix, elixir damage, and loadout
-	# use are real numbers, act-scoped, never label-only.
+	# use are real numbers, never label-only. Food and battle
+	# elixir share the 25 min clock: acts keep them, death clears.
 	main._started = true
 	main._run_over = false
 	main._meta.meal_affix = "of_embers +16%"
@@ -1117,14 +1118,28 @@ func _test_brain() -> void:
 		and absf(main._meal_heal_bonus - 0.20) < 0.001,
 		main._meta.loadout)
 	main.build_act(main.act)
-	check("act rebuild clears consumable buffs",
-		main._consumable_damage_bonus() == 0.0
-		and main._meal_heal_bonus == 0.0 and main._elixir_haste == 0.0)
+	check("act rebuild keeps battle elixir, clears meal affix",
+		absf(main._elixir_damage_bonus - 0.15) < 0.001
+		and absf(main._elixir_haste - 0.15) < 0.001
+		and main._meal_heal_bonus == 0.0,
+		[main._elixir_damage_bonus, main._elixir_haste,
+			main._meal_heal_bonus])
+	main._meta.active_food = "basic"
+	main._meta.active_food_until = int(Time.get_unix_time_from_system()) + 1500
+	main._apply_food_buff()
+	main._apply_elixir_buff()
+	check("food haste and elixir haste stack, neither overwrites",
+		absf(main._meal_haste - 0.05) < 0.001
+		and absf(main._elixir_haste - 0.15) < 0.001,
+		[main._meal_haste, main._elixir_haste])
 	main._meta.loadout = ["potion"]
 	main._end_run(false)
 	check("death loses unused loadout, buffs cleared",
 		main._meta.loadout.is_empty()
 		and main._consumable_damage_bonus() == 0.0)
+	check("death clears battle elixir clock",
+		main._meta.active_elixir_until == 0
+		and not main._meta.battle_elixir_active())
 	main._panel.visible = false
 	main.queue_free()
 

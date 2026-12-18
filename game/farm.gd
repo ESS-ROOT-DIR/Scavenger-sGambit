@@ -1184,14 +1184,15 @@ func _on_ad_hook(placement_id: String) -> void:
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression, true)
 	if hud_prompt:
-		hud_prompt.text = (("Meal duration tripled to 75 min, death only. +%d shards." % int(result.get("shards", 0)))
+		hud_prompt.text = (("Meal + battle elixir duration tripled to 75 min, death only. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
 			if str(result["currency"]) == "meal_boost"
-			else ("Fishing boost on: max wait half, 30 min. +%d shards." % int(result.get("shards", 0)))
+			else ("Fishing boost on: max wait half, 30 min. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
 			if str(result["currency"]) == "fishing_boost"
-			else ("Boost on: full can, half tend, 10 min. +%d shards." % int(result.get("shards", 0)))
+			else ("Boost on: full can, half tend, 10 min. +%d premium gems +%d shards." % [int(result.get("premium_gems", 0)), int(result.get("shards", 0))])
 			if str(result["currency"]) == "boost"
-			else "+%d %s +%d shards from ad reward." % [
+			else "+%d %s +%d premium gems +%d shards from ad reward." % [
 			int(result["amount"]), str(result["currency"]),
+			int(result.get("premium_gems", 0)),
 			int(result.get("shards", 0))]) \
 			if bool(result["ok"]) else "Ad reward: %s." % str(result["reason"])
 	_refresh_hud()
@@ -2289,7 +2290,7 @@ func _show_bag(mode: String = "bag") -> void:
 		vbox.add_child(grub_b)
 	if mode == "craft":
 		var brew_b := Button.new()
-		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d potions)" % [meta.farm_herbs, meta.potions]
+		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d battle elixirs)" % [meta.farm_herbs, meta.potions]
 		brew_b.pressed.connect(func() -> void:
 			if meta.farm_herbs < 3:
 				_say("Need 3 herbs to brew an elixir.")
@@ -2298,7 +2299,7 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.potions += 1
 			meta.save_meta()
 			bag_panel.visible = false
-			_say("Brewed a battle elixir. Potions %d." % meta.potions))
+			_say("Brewed a battle elixir. Battle elixirs %d." % meta.potions))
 		vbox.add_child(brew_b)
 		var cook_b := Button.new()
 		cook_b.text = "🍲 Cook meal at furnace — 1 fish (furnace %s, fish %d, meals %d)" % ["built" if meta.furnace else "not built", meta.fish_total(), meta.meals]
@@ -2433,6 +2434,20 @@ func _show_bag(mode: String = "bag") -> void:
 				bag_panel.visible = false
 				_say("Ate %s at the farm. Clock running; match buff on." % str(Foods.TIERS[food_tier]["title"])))
 			vbox.add_child(eat_b)
+	if mode == "bag" and meta.potions > 0:
+		var elixir_b := Button.new()
+		elixir_b.text = "⚗️ Drink battle elixir (x%d) - +15%% damage, +15%% haste, %s" % [
+			meta.potions,
+			"75 min, removed only by death" if meta.elixir_double_ready else "25 min"]
+		elixir_b.pressed.connect(func() -> void:
+			meta.potions -= 1
+			var started: Dictionary = meta.start_battle_elixir()
+			meta.save_meta()
+			bag_panel.visible = false
+			_say("Drank a battle elixir. Clock running; match buff on. %s" % (
+				"75 min, removed only by death." if bool(started["death_only"])
+				else "25 min.")))
+		vbox.add_child(elixir_b)
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals
@@ -2524,7 +2539,7 @@ func _show_bag(mode: String = "bag") -> void:
 		var foods := [
 			["🍲 Herb Meal", "meal_value +2"], ["🍵 Haste Tea", "haste +10%"],
 			["🌶️ Ember Stew", "damage +12%"], ["🍄 Shadow Broth", "stealth +25%"],
-			["⚗️ Battle Elixir", "damage+haste +10%"],
+			["⚗️ Battle Elixir", "damage+haste +15%, food clock"],
 			["❄️ Frost Ward", "ward +30%"], ["🔥 Fire Elixir", "burn 6 dps"],
 			["☠️ Rogue Poison", "poison 8 dps"],
 			["🍀 Fortune Tincture", "shards +15%"],

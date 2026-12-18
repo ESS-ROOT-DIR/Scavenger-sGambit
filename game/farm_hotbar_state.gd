@@ -27,7 +27,7 @@ const ITEMS := {
 	"seed": {"label": "Seed", "kind": "seed", "consumable": true},
 	"water": {"label": "Water", "kind": "tool", "consumable": false},
 	"meal": {"label": "Meal", "kind": "meal", "consumable": true},
-	"potion": {"label": "Potion", "kind": "potion", "consumable": true},
+	"potion": {"label": "Battle Elixir", "kind": "potion", "consumable": true},
 }
 
 var slots: Array = DEFAULT_SLOTS.duplicate()
@@ -175,8 +175,8 @@ func use(context: Dictionary = {}) -> Dictionary:
 		"potion":
 			if count(item_id) <= 0:
 				return _fail(item_id, "out_of_stock",
-					"No potions brewed. Herbs make potions.")
-			return _succeed(item_id, "drink_potion", "Potion drunk.")
+					"No battle elixirs brewed. Herbs make battle elixirs.")
+			return _succeed(item_id, "drink_potion", "Battle elixir drunk.")
 	return _fail(item_id, "unknown_item", "That does not belong on the farm bar.")
 
 ## Serialize for meta to persist later. slots matches the existing
