@@ -3413,7 +3413,10 @@ func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
-	if act >= 3 and rival == _rivals[0]:
+	if act >= 4 and rival == _rivals[0]:
+		set_meta("nemesis_reward", NemesisAct5.resolve_kill({"season_week": _meta.season_week}))
+		_show_toast("Nemesis down")
+	elif act >= 3 and rival == _rivals[0]:
 		_champion_dead = true
 		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
 		set_meta("nemesis_offer", nemesis_offer)
