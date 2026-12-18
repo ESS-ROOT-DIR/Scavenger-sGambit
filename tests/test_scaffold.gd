@@ -62,6 +62,7 @@ func _init() -> void:
 	_test_hud_toolkit()
 	_test_crafting_hotbar_toolkit()
 	_test_relic_draft_toolkit()
+	_test_rival_glue_toolkit()
 	_test_no_dev_tools()
 	_test_nemesis_toolkit()
 	_test_held_weapon()
@@ -2104,6 +2105,46 @@ func _test_relic_draft_toolkit() -> void:
 		and "RelicDraftToolkit.build_retain_panel("
 			in main_text
 		and "Delete both" not in main_text)
+
+func _test_rival_glue_toolkit() -> void:
+	# Modular chunk 5: rival spawn/configure glue
+	# extracted to addon, no behavior change. Full pin
+	# in tests/test_rival_glue_toolkit.gd.
+	var toolkit = load(
+		"res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")
+	var roster: Array = [
+		{"name": "Iris", "archetype": "shield", "hp": 140.0},
+		{"name": "Mara", "archetype": "archer", "hp": 80.0},
+		{"name": "Vex", "archetype": "climber", "hp": 90.0}]
+	check("rival glue archetype stale start weapon",
+		toolkit.archetype_at(roster, 1) == "archer"
+		and toolkit.archetype_at(roster, 9) == "grunt"
+		and not toolkit.roster_stale(
+			["shield", "archer", "climber"], roster)
+		and toolkit.roster_stale(["shield"], roster)
+		and toolkit.start_weapon("archer") == "stone_dagger"
+		and toolkit.start_weapon("shield") == "")
+	var block: Dictionary = toolkit.stat_block(100.0, 1.5,
+		1.2, toolkit.merged_totals(
+			{"max_health_pct": 0.1, "max_health": 5.0,
+				"damage": 0.2, "move_speed": 0.15,
+				"crit_chance": 0.05},
+			{"move_speed": 0.05}, 5),
+		{"move_speed": 0.05}, 0.1,
+		{"dash_bonus": 0.3, "kite_scale": 1.1})
+	check("rival glue stat block math",
+		absf(float(block["max_health"]) - 210.0) < 0.0001
+		and absf(float(block["damage_scale"]) - 1.4) < 0.0001
+		and absf(float(block["speed_scale"]) - 1.2) < 0.0001,
+		block)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("rival glue lives in addon",
+		"RivalGlueToolkit.fresh_relics(pool" in main_text
+		and "RivalGlueToolkit.stat_block(base_hp" in main_text
+		and "RivalGlueToolkit.portal_drive(_rivals.size()"
+			in main_text
+		and "order.append(\"eager\")" not in main_text)
 
 func _test_nemesis_toolkit() -> void:
 	# Nemesis Act 5 P0: fifth terrain profile, disposition

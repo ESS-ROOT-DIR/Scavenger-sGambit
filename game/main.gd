@@ -27,6 +27,8 @@ const CraftingHotbarToolkit := preload(
 	"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
 const RelicDraftToolkit := preload(
 	"res://addons/relic_draft_toolkit/relic_draft_toolkit.gd")
+const RivalGlueToolkit := preload(
+	"res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
@@ -536,30 +538,23 @@ func _rival_roster() -> Array:
 func _fresh_rival_relics() -> Array:
 	# Hard rivals start with 1 random relic, Hell 2, Nightmare
 	# 3, Normal none (Micheal). Synergy aligned to archetype.
-	var out: Array = []
+	# Drafting lives in the rival glue toolkit; seed and
+	# synergy policy stay here as hooks.
 	var pool: Array = []
 	for relic in _relics:
 		pool.append(relic.id)
-	var start_count := RelicSynergy.rival_start_count(
-		_meta.difficulty if _meta else 0)
-	for i in _rival_roster().size():
-		var owned: Array = []
-		var rng := RandomNumberGenerator.new()
-		rng.seed = RunConfig.derive_seed(run_seed, 0) + 90210 + i * 7919
-		for n in start_count:
-			var rest: Array = pool.filter(func(id: Variant) -> bool:
-				return str(id) not in owned)
-			var pick := RelicSynergy.draft_pick(rest, owned,
-				_rival_archetype(i), rng)
-			if pick != "":
-				owned.append(pick)
-		out.append(owned)
-	return out
+	return RivalGlueToolkit.fresh_relics(pool, _rival_roster(),
+		RelicSynergy.rival_start_count(
+			_meta.difficulty if _meta else 0),
+		func(i: int) -> int:
+			return RunConfig.derive_seed(run_seed, 0) \
+				+ 90210 + i * 7919,
+		func(rest: Array, owned: Array, archetype: String,
+				rng: RandomNumberGenerator) -> String:
+			return RelicSynergy.draft_pick(rest, owned,
+				archetype, rng))
 func _rival_archetype(i: int) -> String:
-	var roster := _rival_roster()
-	if i < 0 or i >= roster.size():
-		return "grunt"
-	return str(roster[i]["archetype"])
+	return RivalGlueToolkit.archetype_at(_rival_roster(), i)
 # Skill level gates for this game, keyed by skill id, never title:
 # a rename must not silently drop a gate. Unlisted skills open at 1.
 const SkillMatrix := preload("res://game/skill_matrix.gd")
@@ -2004,13 +1999,12 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 	# Bodies are cached across acts, but the roster is the
 	# difficulty: a size or archetype mismatch means the tier
 	# changed since these bodies were built, rebuild them.
-	var stale := _rivals.size() != roster.size()
-	if not stale:
-		for i in roster.size():
-			if str(_rivals[i].get_meta("archetype", "")) \
-					!= str(roster[i]["archetype"]):
-				stale = true
-				break
+	var body_archetypes: Array = []
+	for rival in _rivals:
+		body_archetypes.append(
+			str(rival.get_meta("archetype", "")))
+	var stale := RivalGlueToolkit.roster_stale(
+		body_archetypes, roster)
 	if stale:
 		for rival in _rivals:
 			if is_instance_valid(rival):
@@ -2024,13 +2018,12 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			var rival: Node3D = Rival.new()
 			rival.name = "Rival%d" % (i + 1)
 			rival.setup(str(entry["name"]),
-				Color.from_hsv(float(i + 1) / 10.0, 0.65, 0.95),
+				RivalGlueToolkit.body_color(i),
 				str(entry["archetype"]), i)
 			# Inherent starting weapons, player parity: Artemis
 			# stone dagger in hand, Hyperion iron chakram.
-			var start_weapon: String = str({"archer": "stone_dagger",
-				"starfall": "iron_chakram"}.get(
-				str(entry["archetype"]), ""))
+			var start_weapon := RivalGlueToolkit.start_weapon(
+				str(entry["archetype"]))
 			if start_weapon != "":
 				rival.abilities.weapons.clear()
 				rival.abilities.weapons.append(load(
@@ -2107,42 +2100,37 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		_rival_relics = _fresh_rival_relics()
 	var rival: Node3D = _rivals[i]
 	var owned: Array = _rival_relics[i]
-	var totals := RelicSynergy.effect_totals(_relics_by_id(), owned)
 	# Rival auto-level parity: same table, same totals, folded
 	# into HP/damage/speed/crit so a level 5 rival is not a
-	# level 1 body with a badge. Plus the +10 HP per level the
-	# tick already granted, kept through act rebuilds here.
+	# level 1 body with a badge. The stat block math lives in
+	# the rival glue toolkit; applying it to the body is here.
 	var arch := _rival_archetype(i)
 	var rlevel := int(rival.get_meta("level", 1))
 	var auto := AutoLevels.totals(arch, rlevel)
-	for key in auto:
-		totals[key] = float(totals.get(key, 0.0)) + float(auto[key])
-	totals["max_health"] = float(totals.get("max_health", 0.0)) \
-		+ 10.0 * float(maxi(rlevel - 1, 0))
+	var totals := RivalGlueToolkit.merged_totals(
+		RelicSynergy.effect_totals(_relics_by_id(), owned),
+		auto, rlevel)
+	var block := RivalGlueToolkit.stat_block(base_hp,
+		Meta.enemy_hp_mult(_meta.difficulty),
+		Meta.enemy_damage_mult(_meta.difficulty), totals, auto,
+		float(CritTable.row("rival", arch)["chance"]),
+		RelicSynergy.brain_bias(owned))
 	var frac := 1.0
 	if rival.health_node.max_health > 0.0:
 		frac = clampf(rival.health_node.health
 			/ rival.health_node.max_health, 0.0, 1.0)
-	var hp := base_hp * Meta.enemy_hp_mult(_meta.difficulty)
-	hp *= 1.0 + float(totals.get("max_health_pct", 0.0))
-	hp += float(totals.get("max_health", 0.0))
-	rival.health_node.max_health = maxf(10.0, hp)
+	rival.health_node.max_health = float(block["max_health"])
 	rival.health_node.health = rival.health_node.max_health * frac
-	rival.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty) \
-		+ float(totals.get("damage", 0.0))
-	rival.speed_scale = 1.0 + float(totals.get("move_speed", 0.0))
+	rival.attacker.damage_scale = float(block["damage_scale"])
+	rival.speed_scale = float(block["speed_scale"])
 	rival.set_meta("relic_move_speed",
-		float(totals.get("move_speed", 0.0))
-		- float(auto.get("move_speed", 0.0)))
+		float(block["relic_move_speed"]))
 	rival.set_meta("auto_move_speed",
-		float(auto.get("move_speed", 0.0)))
+		float(block["auto_move_speed"]))
 	if rival.abilities:
-		rival.abilities.crit_chance = float(
-			CritTable.row("rival", arch)["chance"]) \
-			+ float(totals.get("crit_chance", 0.0))
-	var bias := RelicSynergy.brain_bias(owned)
-	rival.brain.dash_bonus = float(bias["dash_bonus"])
-	rival.brain.kite_scale = float(bias["kite_scale"])
+		rival.abilities.crit_chance = float(block["crit_chance"])
+	rival.brain.dash_bonus = float(block["dash_bonus"])
+	rival.brain.kite_scale = float(block["kite_scale"])
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()
@@ -4423,20 +4411,25 @@ func _apply_mobility() -> void:
 ## (archer/mage/bomber jump button is their class ability, so
 ## plain jumping stops, same as the player classes).
 func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void:
-	var cd := NORMAL_DASH_COOLDOWN if level < CLASS_DASH_LEVEL else float(CLASS_DASH_COOLDOWNS.get(archetype, 3.0))
-	rival.dash_cooldown = cd
-	rival.auto_dash_cooldown = cd
+	# Gate math lives in the rival glue toolkit; the live
+	# rabbit bond count and applying to the body stay here.
+	var archer_mult := 1.0 / _artemis_rabbit_mult(
+		_artemis_rabbit_stack_count(rival.global_position)) \
+		if archetype == "archer" else 1.0
+	var block := RivalGlueToolkit.mobility(archetype, level,
+		NORMAL_DASH_COOLDOWN, CLASS_DASH_LEVEL,
+		CLASS_JUMP_LEVEL, CLASS_DASH_COOLDOWNS, MONK_SWING_CD,
+		archer_mult)
+	rival.dash_cooldown = float(block["dash_cooldown"])
+	rival.auto_dash_cooldown = float(block["dash_cooldown"])
 	if rival.attacker:
-		rival.attacker.cooldown_override = MONK_SWING_CD \
-			if archetype == "monk" else 0.0
+		rival.attacker.cooldown_override = \
+			float(block["cooldown_override"])
 		rival.attacker.base_cooldown_mult = \
-			1.0 / _artemis_rabbit_mult(
-				_artemis_rabbit_stack_count(rival.global_position)) \
-			if archetype == "archer" else 1.0
-	rival.abilities.can_dash = true
-	rival.abilities.can_jump = archetype != "archer" and (level < CLASS_JUMP_LEVEL or archetype not in ["mage", "bomber"])
-	rival.abilities.can_climb = level >= CLASS_JUMP_LEVEL \
-		and archetype in ["climber", "phantom"]
+			float(block["base_cooldown_mult"])
+	rival.abilities.can_dash = bool(block["can_dash"])
+	rival.abilities.can_jump = bool(block["can_jump"])
+	rival.abilities.can_climb = bool(block["can_climb"])
 
 ## The supply cache the player can buy: 7 wood, 6 grasses,
 ## 4 stone, 1 meat. One table, player and rivals identical.
@@ -6109,31 +6102,11 @@ func _nearest_foe_for(body: Node3D) -> Node3D:
 ## or fighting. Same seed, act, and roster size replay the
 ## same draw.
 func _portal_drive(rival_index: int) -> Dictionary:
-	var n := maxi(_rivals.size(), 1)
-	var eager := maxi(1, roundi(n * 3.0 / 7.0))
-	var reluctant := maxi(1, roundi(n * 2.0 / 7.0))
-	var order: Array = []
-	for i in eager:
-		order.append("eager")
-	for i in maxi(n - eager - reluctant, 0):
-		order.append("normal")
-	for i in reluctant:
-		order.append("reluctant")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = RunConfig.derive_seed(run_seed, act * 17 + 991)
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: String = order[i]
-		order[i] = order[j]
-		order[j] = tmp
-	var label: String = order[clampi(rival_index, 0, order.size() - 1)]
-	match label:
-		"eager":
-			return {"label": label, "mult": 1.35, "start": 60.0}
-		"reluctant":
-			return {"label": label, "mult": 0.12, "start": 60.0}
-		_:
-			return {"label": label, "mult": 1.0, "start": 60.0}
+	# Assignment math lives in the rival glue toolkit;
+	# the act seed stays here.
+	return RivalGlueToolkit.portal_drive(_rivals.size(),
+		rival_index,
+		RunConfig.derive_seed(run_seed, act * 17 + 991))
 
 ## Team Synergy beta (Micheal 2026-12-18): AI Brain class
 ## synergies, then team synergy. Every class inherently helps
@@ -7489,9 +7462,10 @@ func _reset_run(new_seed: bool) -> void:
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		rival.abilities.weapons.clear()
-		var start_id: String = str({"archer": "stone_dagger",
-			"starfall": "iron_chakram"}.get(
-			_rival_archetype(ri), "fists"))
+		var start_id := RivalGlueToolkit.start_weapon(
+			_rival_archetype(ri))
+		if start_id == "":
+			start_id = "fists"
 		rival.abilities.weapons.append(load(
 			"res://data/weapons/%s.tres" % start_id))
 		rival.attacker.weapon = rival.abilities.weapons[0]
