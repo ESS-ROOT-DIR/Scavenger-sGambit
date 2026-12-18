@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 883,
+ "file_count": 885,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 31469,
-   "bytes": 842363
+   "lines": 31560,
+   "bytes": 844811
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 31469,
-   "bytes": 842363
+   "lines": 31560,
+   "bytes": 844811
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,8 +124,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 31469,
-   "bytes": 842363
+   "lines": 31560,
+   "bytes": 844811
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
@@ -6711,12 +6711,27 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 92,
-   "bytes": 3794,
+   "lines": 244,
+   "bytes": 8848,
    "functions": [
     {
      "name": "_ready",
-     "line": 7,
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "_label",
+     "line": 72,
+     "args": "text: String, size: int, color: Color"
+    },
+    {
+     "name": "_build_profile_panel",
+     "line": 82,
+     "args": "meta, tier: int, season: Dictionary"
+    },
+    {
+     "name": "_build_buttons",
+     "line": 206,
      "args": ""
     }
    ],
@@ -6726,19 +6741,25 @@
     "Prestige",
     "Meta",
     "SettingsRes",
-    "SettingsScene"
+    "GOLD",
+    "GOLD_DIM",
+    "CREAM",
+    "MUTED",
+    "PURPLE",
+    "PANEL_BG"
    ],
    "exports": [],
    "refs": [
     "res://addons/save/settings.gd",
     "res://assets/audio/SG_Main.mp3",
+    "res://assets/icons/soul_shard.png",
     "res://assets/title_art.png",
     "res://game/meta.gd",
     "res://game/prestige.gd",
-    "res://game/season_clock.gd",
-    "res://game/settings.gd"
+    "res://game/season_clock.gd"
    ],
-   "extends": "Control"
+   "extends": "Control",
+   "doc": "Hub main page. Top-left panel is the player profile card: Google Play hooks in here later (avatar, display name, sign-in state via set_google_play_profile), with Soul Shards, prestige, season and featured act under a gold divider. No Settings button on this page (settings lives on the title/home screen), no class portrait row."
   },
   {
    "path": "game/hub.tscn",
@@ -19527,6 +19548,28 @@
    "extends": "SceneTree"
   },
   {
+   "path": "tests/hub_shot.gd",
+   "kind": "gd",
+   "lines": 13,
+   "bytes": 456,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Hub eyes-on: profile panel, no Settings button, no portrait row. xvfb-run godot --resolution 1280x720 -s tests/hub_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Hub eyes-on: profile panel, no Settings button, no portrait row. xvfb-run godot --resolution 1280x720 -s tests/hub_shot.gd"
+  },
+  {
    "path": "tests/hud_shot.gd",
    "kind": "gd",
    "lines": 11,
@@ -26962,6 +27005,32 @@
    "refs": [],
    "extends": "SceneTree",
    "doc": "Hotbar slot4 armor alignment audit. Slot4 = armor, never consumable/weapon swap. Minimum-1 poke in health. Run: godot --headless -s tests/test_hotbar_slot4.gd"
+  },
+  {
+   "path": "tests/test_hub_profile.gd",
+   "kind": "gd",
+   "lines": 80,
+   "bytes": 3336,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "cond: bool, name: String"
+    },
+    {
+     "name": "_init",
+     "line": 15,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Hub profile panel pins: no Settings button, no portrait row, Google Play placeholder slot, shards/prestige/season readable."
   },
   {
    "path": "tests/test_input_buffer.gd",
