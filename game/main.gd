@@ -265,6 +265,9 @@ var _rivals: Array = []
 ## Relic ids each rival has drafted this run, by rival index.
 ## Rivals draft real relics between acts; tags bend their Brains.
 var _rival_relics: Array = []
+## Cached hooks dict for the rival proc dispatch toolkit,
+## built once (per-frame tick must not allocate it).
+var _rival_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -2225,289 +2228,65 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 
 ## Rival relic procs: rivals draft real relics, so the
 ## relics fire on rival bodies at player-parity numbers.
-## Plans live in the rival_relic_procs toolkit; applying
-## them (foes, hits, VFX) is here. Relic hits carry
-## chain+relic, so they never break stealth and never
-## re-proc. Foes come from _foe_candidates, so disposition
-## still gates hunting the player and a nemesis ally's
-## procs work for the player side.
+## Plans and dispatch live in the rival_relic_procs
+## toolkit; main passes its world in as hooks and keeps
+## thin dispatch only. Foes come from _foe_candidates,
+## so disposition still gates hunting the player and a
+## nemesis ally's procs work for the player side.
+func _rival_proc_hooks() -> Dictionary:
+	if not _rival_hooks_cache.is_empty():
+		return _rival_hooks_cache
+	_rival_hooks_cache = {
+		"foe_candidates": Callable(self, "_foe_candidates"),
+		"stealthed": Callable(self, "_body_stealthed"),
+		"burst": Callable(self, "_burst"),
+		"ring": Callable(self, "_ring"),
+		"make_blade": Callable(self, "_make_spectral_blade"),
+		"parent": self,
+		"orbit_speed": BLADE_ORBIT_SPEED,
+		"orbit_radius": BLADE_ORBIT_RADIUS,
+		"orbit_height": BLADE_ORBIT_HEIGHT,
+		"ground": func(dest: Vector3) -> Vector3:
+			return _terrain.ground_position(dest.x, dest.z, 0.5) \
+				if _terrain else dest,
+		"spawn_summon": Callable(self, "_spawn_summon"),
+	}
+	return _rival_hooks_cache
+
 func _rival_owned(rival: Node3D) -> Array:
-	var i := _rivals.find(rival)
-	if i < 0 or i >= _rival_relics.size():
-		return []
-	return _rival_relics[i]
+	return RivalRelicProcs.owned_for(_rivals, _rival_relics, rival)
 
 func _rival_proc_hit(rival: Node3D, foe: Node3D, damage: float,
 		kind: String, mode: String, extra: Dictionary = {}) -> void:
-	var hit := {"damage": damage, "kind": kind, "mode": mode,
-		"team": rival.health_node.team, "from": rival,
-		"chain": true, "relic": true}
-	hit.merge(extra)
-	foe.health_node.take_hit(hit)
+	RivalRelicProcs.proc_hit(rival, foe, damage, kind, mode, extra)
 
 func _rival_foes_in(rival: Node3D, radius: float) -> Array:
-	var out: Array = []
-	for foe in _foe_candidates(rival):
-		if foe.global_position.distance_to(
-				rival.global_position) < radius:
-			out.append(foe)
-	return out
+	return RivalRelicProcs.foes_in(rival, radius, _rival_proc_hooks())
 
 func _tick_rival_relic_procs(delta: float) -> void:
-	for rival in _rivals:
-		if not is_instance_valid(rival):
-			continue
-		var owned := _rival_owned(rival)
-		_tick_rival_orbitals(rival, owned, delta)
-		if not rival.alive or owned.is_empty():
-			continue
-		var tick: Dictionary = RivalRelicProcs.tick_timers(
-			owned, rival.get_meta("relic_timers", {}), delta)
-		rival.set_meta("relic_timers", tick["timers"])
-		for key in tick["fired"]:
-			_fire_rival_timed(rival, str(key))
+	RivalRelicProcs.tick_all(_rivals, _rival_relics, delta,
+		_rival_proc_hooks())
 
 func _fire_rival_timed(rival: Node3D, key: String) -> void:
-	var quiet := _body_stealthed(rival)
-	match key:
-		"storm_crown", "auto_bigshot", "auto_mortar":
-			var radius := 15.0 if key == "storm_crown" \
-				else 24.0 if key == "auto_bigshot" else 22.0
-			var toughest: Node3D = null
-			for foe in _rival_foes_in(rival, radius):
-				if toughest == null or foe.health > toughest.health:
-					toughest = foe
-			if toughest == null:
-				return
-			if key == "auto_mortar":
-				for foe in _foe_candidates(rival):
-					if foe.global_position.distance_to(
-							toughest.global_position) < 4.5:
-						_rival_proc_hit(rival, foe, 26.0,
-							"blunt", "melee", {"blast": true})
-			else:
-				_rival_proc_hit(rival, toughest,
-					18.0 if key == "storm_crown" else 45.0,
-					"pierce", "projectile")
-			if not quiet:
-				_burst(toughest.global_position + Vector3(0, 2.0, 0),
-					Color(0.7, 0.85, 1.0), 40, 8.0)
-		"auto_nova", "cyclone_sigil":
-			var radius := 7.0 if key == "auto_nova" else 9.0
-			for foe in _rival_foes_in(rival, radius):
-				var extra := {}
-				if key == "cyclone_sigil":
-					var to_foe: Vector3 = foe.global_position \
-						- rival.global_position
-					extra = {"knockback": 6.0,
-						"direction": to_foe.normalized()}
-				_rival_proc_hit(rival, foe,
-					22.0 if key == "auto_nova" else 12.0,
-					"blunt", "melee", extra)
-			if not quiet:
-				_ring(rival.global_position + Vector3(0, 0.5, 0),
-					Color(1.0, 0.55, 0.2), radius)
-		"auto_volley":
-			for foe in _rival_foes_in(rival, 16.0):
-				_rival_proc_hit(rival, foe, 10.0,
-					"pierce", "projectile")
-				if not quiet:
-					_burst(foe.global_position + Vector3(0, 1.5, 0),
-						Color(0.95, 0.9, 0.4), 16, 6.0)
-		"auto_lance":
-			var nearest: Node3D = null
-			for foe in _rival_foes_in(rival, 18.0):
-				if nearest == null or foe.global_position.distance_to(
-						rival.global_position) \
-						< nearest.global_position.distance_to(
-							rival.global_position):
-					nearest = foe
-			if nearest != null:
-				_rival_proc_hit(rival, nearest, 20.0,
-					"pierce", "projectile")
-				if not quiet:
-					_burst(nearest.global_position
-						+ Vector3(0, 1.5, 0),
-						Color(1.0, 0.9, 0.55), 24, 8.0)
-		"auto_mend":
-			if rival.health_node.health < rival.health_node.max_health:
-				rival.health_node.health = minf(
-					rival.health_node.max_health,
-					rival.health_node.health
-						+ rival.health_node.max_health * 0.04)
-			else:
-				rival.health_node.add_shield(8.0)
-			rival.refresh_label()
-		"auto_snare":
-			for foe in _rival_foes_in(rival, 12.0):
-				foe.set_meta("slow_left", 2.5)
-			if not quiet:
-				_ring(rival.global_position + Vector3(0, 0.4, 0),
-					Color(0.55, 0.9, 0.6), 8.0)
-		"gravity_vortex":
-			for foe in _rival_foes_in(rival, 18.0):
-				foe.global_position = foe.global_position.move_toward(
-					rival.global_position, 6.0)
-			if not quiet:
-				_ring(rival.global_position + Vector3(0, 0.5, 0),
-					Color(0.7, 0.5, 1.0), 10.0)
+	RivalRelicProcs.fire_timed(rival, key, _rival_proc_hooks())
 
-## Orbiting Blade Storm on a rival: three real blades at
-## the player's orbit, shredding contact foes, plus the
-## 1s shot at the nearest foe in 8m. Blades hide with
-## stealth and free on death or relic loss.
 func _tick_rival_orbitals(rival: Node3D, owned: Array,
 		delta: float) -> void:
-	var want := RivalRelicProcs.orbital_blades(owned) \
-		if rival.alive else 0
-	var blades: Array = rival.get_meta("relic_blades", [])
-	blades = blades.filter(func(b: Variant) -> bool:
-		return is_instance_valid(b))
-	while blades.size() < want:
-		var blade := _make_spectral_blade()
-		add_child(blade)
-		blades.append(blade)
-	while blades.size() > want:
-		blades.pop_back().queue_free()
-	rival.set_meta("relic_blades", blades)
-	if blades.is_empty():
-		return
-	var t := Time.get_ticks_msec() / 1000.0
-	for i in blades.size():
-		var angle := t * BLADE_ORBIT_SPEED \
-			+ TAU * float(i) / float(blades.size())
-		blades[i].global_position = rival.global_position \
-			+ Vector3(cos(angle) * BLADE_ORBIT_RADIUS,
-				BLADE_ORBIT_HEIGHT, sin(angle) * BLADE_ORBIT_RADIUS)
-		blades[i].rotation = Vector3(0, -angle, t * 9.0)
-		blades[i].visible = not _body_stealthed(rival)
-		for foe in _foe_candidates(rival):
-			if foe.global_position.distance_to(
-					blades[i].global_position) < 2.0:
-				_rival_proc_hit(rival, foe, 6.0, "slash", "melee")
-	var shot_left := float(rival.get_meta("relic_orbital_shot", 1.0)) \
-		- delta * RivalRelicProcs.proc_rate(owned)
-	if shot_left <= 0.0:
-		shot_left = 1.0
-		for foe in _rival_foes_in(rival, 8.0):
-			if foe.get("kind") != "bat":
-				_rival_proc_hit(rival, foe, 9.0,
-					"pierce", "projectile")
-				break
-	rival.set_meta("relic_orbital_shot", shot_left)
+	RivalRelicProcs.tick_orbitals(rival, owned, delta,
+		_rival_proc_hooks())
 
 func _on_rival_dashed(rival: Node3D) -> void:
-	if not rival.alive or not _started or _run_over:
-		return
-	var plan := RivalRelicProcs.dash_plan(_rival_owned(rival))
-	var quiet := _body_stealthed(rival)
-	if bool(plan["nova"]):
-		for foe in _rival_foes_in(rival, 7.5):
-			_rival_proc_hit(rival, foe, 14.0, "blunt", "melee")
-		if not quiet:
-			_ring(rival.global_position + Vector3(0, 0.4, 0),
-				Color(0.5, 0.9, 1.0), 5.0)
-	if float(plan["aegis_shield"]) > 0.0:
-		rival.health_node.add_shield(float(plan["aegis_shield"]))
-		rival.refresh_label()
-	if bool(plan["trail"]):
-		for foe in _rival_foes_in(rival, 6.0):
-			foe.set_meta("slow_left", 2.0)
-			_rival_proc_hit(rival, foe, 8.0, "slash", "melee")
-		if not quiet:
-			_ring(rival.global_position + Vector3(0, 0.4, 0),
-				Color(0.65, 0.5, 1.0), 4.0)
-	if bool(plan["blink_strike"]):
-		var nearest: Node3D = null
-		for foe in _rival_foes_in(rival, 16.0):
-			if nearest == null or foe.global_position.distance_to(
-					rival.global_position) \
-					< nearest.global_position.distance_to(
-						rival.global_position):
-				nearest = foe
-		if nearest != null:
-			var away: Vector3 = rival.global_position \
-				- nearest.global_position
-			away.y = 0.0
-			if away.length() > 0.1:
-				var dest: Vector3 = nearest.global_position \
-					+ away.normalized() * 1.5
-				rival.global_position = _terrain.ground_position(
-					dest.x, dest.z, 0.5) if _terrain else dest
-		# Next attack always crits: crit chance pinned until
-		# the first landed hit spends it (hit procs restore).
-		if rival.abilities:
-			rival.set_meta("blink_crit_ready", true)
-			rival.set_meta("blink_crit_prev",
-				float(rival.abilities.crit_chance))
-			rival.abilities.crit_chance = 1.0
+	RivalRelicProcs.on_dashed(rival, _rival_owned(rival),
+		_started, _run_over, _rival_proc_hooks())
 
 func _rival_relic_hit_procs(rival: Node3D, body: Node3D,
 		amount: float, hit: Dictionary) -> void:
-	var owned := _rival_owned(rival)
-	if owned.is_empty() or amount <= 0.0:
-		return
-	if bool(rival.get_meta("blink_crit_ready", false)):
-		rival.set_meta("blink_crit_ready", false)
-		if rival.abilities:
-			rival.abilities.crit_chance = float(
-				rival.get_meta("blink_crit_prev", 0.05))
-	var plan := RivalRelicProcs.hit_plan(owned, amount,
-		bool(hit.get("crit", false)), bool(hit.get("chain", false)),
-		int(rival.get_meta("tempest_hits", 0)))
-	rival.set_meta("tempest_hits", int(plan["tempest_hits"]))
-	if float(plan["lifesteal"]) > 0.0 and rival.alive:
-		rival.health_node.health = minf(rival.health_node.max_health,
-			rival.health_node.health + float(plan["lifesteal"]))
-		rival.refresh_label()
-	if int(plan["chain_bounces"]) > 0:
-		var from_body: Node3D = body
-		var hit_set := [body]
-		for bounce in int(plan["chain_bounces"]):
-			var next_foe: Node3D = null
-			for foe in _foe_candidates(rival):
-				if foe not in hit_set and foe.global_position.distance_to(
-						from_body.global_position) < 8.0:
-					next_foe = foe
-					break
-			if next_foe == null:
-				break
-			hit_set.append(next_foe)
-			_rival_proc_hit(rival, next_foe, 8.0 - bounce,
-				"pierce", "projectile")
-			from_body = next_foe
-	if bool(plan["crit_blast"]):
-		for foe in _foe_candidates(rival):
-			if foe != body and foe.global_position.distance_to(
-					body.global_position) < 6.0:
-				_rival_proc_hit(rival, foe, 16.0, "blunt", "melee")
-	if float(plan["slow_seconds"]) > 0.0:
-		body.set_meta("slow_left", float(plan["slow_seconds"]))
-	if bool(plan["tempest_strike"]):
-		_rival_proc_hit(rival, body, 16.0, "pierce", "projectile")
-		if not _body_stealthed(rival):
-			_burst(body.global_position + Vector3(0, 2.0, 0),
-				Color(0.7, 0.85, 1.0), 28, 8.0)
-	if bool(plan["dash_refresh"]):
-		rival._dash_cd = 0.0
+	RivalRelicProcs.hit_procs(rival, _rival_owned(rival), body,
+		amount, hit, _rival_proc_hooks())
 
 func _rival_relic_kill(killer: Node3D, at: Vector3) -> void:
-	if killer == null or not is_instance_valid(killer) \
-			or killer not in _rivals or not killer.alive:
-		return
-	var plan := RivalRelicProcs.kill_plan(_rival_owned(killer))
-	if bool(plan["dash_refresh"]):
-		killer._dash_cd = 0.0
-	if float(plan["heal"]) > 0.0:
-		killer.health_node.health = minf(
-			killer.health_node.max_health,
-			killer.health_node.health + float(plan["heal"]))
-	if float(plan["shield"]) > 0.0:
-		killer.health_node.add_shield(float(plan["shield"]))
-	if float(plan["heal"]) > 0.0 or float(plan["shield"]) > 0.0:
-		killer.refresh_label()
-	if bool(plan["summon_bat"]):
-		_spawn_summon(at, killer.health_node.team, killer)
+	RivalRelicProcs.kill(killer, at, _rivals, _rival_relics,
+		_rival_proc_hooks())
 
 func _scatter(act_seed: int) -> void:
 	_nodes.clear()

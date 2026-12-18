@@ -70,6 +70,7 @@ func _init() -> void:
 	_test_diagnostic_p1()
 	_test_rival_procs_heirlooms_safe_dormant()
 	_test_doc_alignment()
+	_test_rival_proc_dispatch()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2260,3 +2261,25 @@ func _test_doc_alignment() -> void:
 		"res://docs/RUN_ECONOMY.md")
 	check("run economy no gem packs",
 		"No gem packs are sold" in economy)
+
+func _test_rival_proc_dispatch() -> void:
+	# Rival proc dispatch extraction: applying mass in
+	# the toolkit, main thin dispatch. Full pin in
+	# test_rival_proc_dispatch.gd.
+	var procs = load(
+		"res://addons/rival_relic_procs/rival_relic_procs.gd")
+	var addon_text := FileAccess.get_file_as_string(
+		"res://addons/rival_relic_procs/rival_relic_procs.gd")
+	check("rival proc dispatch in toolkit",
+		"static func tick_all" in addon_text
+		and "static func hit_procs" in addon_text
+		and "static func fire_timed" in addon_text)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("main rival proc dispatch only",
+		"RivalRelicProcs.tick_all" in main_text
+		and "relic_timers" not in main_text
+		and "relic_blades" not in main_text)
+	check("rival proc owned lookup inert unknown",
+		procs.owned_for([], [], Node3D.new()).is_empty()
+		and procs.foes_in(Node3D.new(), 10.0, {}).is_empty())

@@ -1,13 +1,16 @@
 extends RefCounted
-## Rival relic procs toolkit: caller-applies, pure plans.
+## Rival relic procs toolkit: plans plus dispatch.
 ## Rivals draft real relics from the player's pool; this
 ## owns what those relics DO on a rival body, at the same
 ## numbers the player's own procs use in main.gd (timed
-## autos, hit procs, dash procs, kill procs). The game
-## owns bodies, foe lists, VFX, and applying hits; this
-## owns the schedule and the plan, so a rival build is a
-## build with teeth, not a stat drip. No reach into main
-## or game data: owned relic ids arrive as an Array.
+## autos, hit procs, dash procs, kill procs, orbiting
+## blades). The game owns bodies and match state and
+## passes its world in as hooks (foe lists, stealth, VFX,
+## blade factory, terrain, summons); this owns the
+## schedule, the plan, and applying them, so a rival
+## build is a build with teeth, not a stat drip. No
+## reach into main or game data: owned relic ids arrive
+## as an Array, hooks arrive as a Dictionary.
 
 ## Timed procs: id -> cooldown seconds, player parity.
 ## storm_crown is the Stormcaller Crown effect key.
@@ -118,3 +121,359 @@ static func kill_plan(owned: Array) -> Dictionary:
 ## Orbiting Blade Storm: three blades, player parity.
 static func orbital_blades(owned: Array) -> int:
 	return 3 if has(owned, "orbiting_blades") else 0
+
+## ---- Dispatch: applying the plans on rival bodies ----
+## Extracted from main.gd (modular extraction, no
+## behavior change): the game passes its world in as
+## hooks and keeps only thin dispatch. Hooks:
+##   foe_candidates(rival) -> Array of foe bodies
+##     (disposition gating stays the game's call)
+##   stealthed(body) -> bool (quiet VFX, hidden blades)
+##   burst(at, color, amount, speed), ring(at, color, r)
+##   make_blade() -> Node3D, parent: Node (blade owner)
+##   orbit_speed / orbit_radius / orbit_height: floats
+##   ground(dest) -> Vector3 (terrain snap for blink)
+##   spawn_summon(at, team, owner)
+## Missing hooks render inert, same safety contract as
+## the other toolkits. Relic hits carry chain+relic, so
+## they never break stealth and never re-proc.
+
+static func _hook(hooks: Dictionary, key: String) -> Callable:
+	var cb: Variant = hooks.get(key, Callable())
+	return cb if cb is Callable else Callable()
+
+static func _quiet(rival: Node3D, hooks: Dictionary) -> bool:
+	var cb := _hook(hooks, "stealthed")
+	return bool(cb.call(rival)) if cb.is_valid() else false
+
+static func _burst(hooks: Dictionary, at: Vector3,
+		color: Color, amount: int, speed: float) -> void:
+	var cb := _hook(hooks, "burst")
+	if cb.is_valid():
+		cb.call(at, color, amount, speed)
+
+static func _ring(hooks: Dictionary, at: Vector3,
+		color: Color, radius: float) -> void:
+	var cb := _hook(hooks, "ring")
+	if cb.is_valid():
+		cb.call(at, color, radius)
+
+## Owned relic ids for one rival body; unknown or
+## out-of-range bodies own nothing.
+static func owned_for(rivals: Array, rival_relics: Array,
+		rival: Node3D) -> Array:
+	var i := rivals.find(rival)
+	if i < 0 or i >= rival_relics.size():
+		return []
+	return rival_relics[i]
+
+## One relic hit from a rival onto a foe.
+static func proc_hit(rival: Node3D, foe: Node3D,
+		damage: float, kind: String, mode: String,
+		extra: Dictionary = {}) -> void:
+	var hit := {"damage": damage, "kind": kind, "mode": mode,
+		"team": rival.health_node.team, "from": rival,
+		"chain": true, "relic": true}
+	hit.merge(extra)
+	foe.health_node.take_hit(hit)
+
+## Foes inside radius of the rival, foe list via hook.
+static func foes_in(rival: Node3D, radius: float,
+		hooks: Dictionary) -> Array:
+	var out: Array = []
+	var cb := _hook(hooks, "foe_candidates")
+	if not cb.is_valid():
+		return out
+	for foe in cb.call(rival):
+		if foe.global_position.distance_to(
+				rival.global_position) < radius:
+			out.append(foe)
+	return out
+
+static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
+	var cb := _hook(hooks, "foe_candidates")
+	return cb.call(rival) if cb.is_valid() else []
+
+## Advance every rival's orbital blades and timed procs.
+static func tick_all(rivals: Array, rival_relics: Array,
+		delta: float, hooks: Dictionary) -> void:
+	for rival in rivals:
+		if not is_instance_valid(rival):
+			continue
+		var owned := owned_for(rivals, rival_relics, rival)
+		tick_orbitals(rival, owned, delta, hooks)
+		if not rival.alive or owned.is_empty():
+			continue
+		var tick: Dictionary = tick_timers(
+			owned, rival.get_meta("relic_timers", {}), delta)
+		rival.set_meta("relic_timers", tick["timers"])
+		for key in tick["fired"]:
+			fire_timed(rival, str(key), hooks)
+
+## One timed proc firing on a rival body.
+static func fire_timed(rival: Node3D, key: String,
+		hooks: Dictionary) -> void:
+	var quiet := _quiet(rival, hooks)
+	match key:
+		"storm_crown", "auto_bigshot", "auto_mortar":
+			var radius := 15.0 if key == "storm_crown" \
+				else 24.0 if key == "auto_bigshot" else 22.0
+			var toughest: Node3D = null
+			for foe in foes_in(rival, radius, hooks):
+				if toughest == null or foe.health > toughest.health:
+					toughest = foe
+			if toughest == null:
+				return
+			if key == "auto_mortar":
+				for foe in _foes(rival, hooks):
+					if foe.global_position.distance_to(
+							toughest.global_position) < 4.5:
+						proc_hit(rival, foe, 26.0,
+							"blunt", "melee", {"blast": true})
+			else:
+				proc_hit(rival, toughest,
+					18.0 if key == "storm_crown" else 45.0,
+					"pierce", "projectile")
+			if not quiet:
+				_burst(hooks, toughest.global_position
+					+ Vector3(0, 2.0, 0),
+					Color(0.7, 0.85, 1.0), 40, 8.0)
+		"auto_nova", "cyclone_sigil":
+			var radius := 7.0 if key == "auto_nova" else 9.0
+			for foe in foes_in(rival, radius, hooks):
+				var extra := {}
+				if key == "cyclone_sigil":
+					var to_foe: Vector3 = foe.global_position \
+						- rival.global_position
+					extra = {"knockback": 6.0,
+						"direction": to_foe.normalized()}
+				proc_hit(rival, foe,
+					22.0 if key == "auto_nova" else 12.0,
+					"blunt", "melee", extra)
+			if not quiet:
+				_ring(hooks, rival.global_position
+					+ Vector3(0, 0.5, 0),
+					Color(1.0, 0.55, 0.2), radius)
+		"auto_volley":
+			for foe in foes_in(rival, 16.0, hooks):
+				proc_hit(rival, foe, 10.0,
+					"pierce", "projectile")
+				if not quiet:
+					_burst(hooks, foe.global_position
+						+ Vector3(0, 1.5, 0),
+						Color(0.95, 0.9, 0.4), 16, 6.0)
+		"auto_lance":
+			var nearest: Node3D = null
+			for foe in foes_in(rival, 18.0, hooks):
+				if nearest == null or foe.global_position.distance_to(
+						rival.global_position) \
+						< nearest.global_position.distance_to(
+							rival.global_position):
+					nearest = foe
+			if nearest != null:
+				proc_hit(rival, nearest, 20.0,
+					"pierce", "projectile")
+				if not quiet:
+					_burst(hooks, nearest.global_position
+						+ Vector3(0, 1.5, 0),
+						Color(1.0, 0.9, 0.55), 24, 8.0)
+		"auto_mend":
+			if rival.health_node.health < rival.health_node.max_health:
+				rival.health_node.health = minf(
+					rival.health_node.max_health,
+					rival.health_node.health
+						+ rival.health_node.max_health * 0.04)
+			else:
+				rival.health_node.add_shield(8.0)
+			rival.refresh_label()
+		"auto_snare":
+			for foe in foes_in(rival, 12.0, hooks):
+				foe.set_meta("slow_left", 2.5)
+			if not quiet:
+				_ring(hooks, rival.global_position
+					+ Vector3(0, 0.4, 0),
+					Color(0.55, 0.9, 0.6), 8.0)
+		"gravity_vortex":
+			for foe in foes_in(rival, 18.0, hooks):
+				foe.global_position = foe.global_position.move_toward(
+					rival.global_position, 6.0)
+			if not quiet:
+				_ring(hooks, rival.global_position
+					+ Vector3(0, 0.5, 0),
+					Color(0.7, 0.5, 1.0), 10.0)
+
+## Orbiting Blade Storm on a rival: three real blades at
+## the player's orbit, shredding contact foes, plus the
+## 1s shot at the nearest foe in 8m. Blades hide with
+## stealth and free on death or relic loss.
+static func tick_orbitals(rival: Node3D, owned: Array,
+		delta: float, hooks: Dictionary) -> void:
+	var want := orbital_blades(owned) if rival.alive else 0
+	var blades: Array = rival.get_meta("relic_blades", [])
+	blades = blades.filter(func(b: Variant) -> bool:
+		return is_instance_valid(b))
+	var parent: Variant = hooks.get("parent", null)
+	var make_blade := _hook(hooks, "make_blade")
+	while blades.size() < want:
+		if parent == null or not make_blade.is_valid():
+			break
+		var blade: Node3D = make_blade.call()
+		parent.add_child(blade)
+		blades.append(blade)
+	while blades.size() > want:
+		blades.pop_back().queue_free()
+	rival.set_meta("relic_blades", blades)
+	if blades.is_empty():
+		return
+	var orbit_speed := float(hooks.get("orbit_speed", 3.2))
+	var orbit_radius := float(hooks.get("orbit_radius", 2.0))
+	var orbit_height := float(hooks.get("orbit_height", 1.2))
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in blades.size():
+		var angle := t * orbit_speed \
+			+ TAU * float(i) / float(blades.size())
+		blades[i].global_position = rival.global_position \
+			+ Vector3(cos(angle) * orbit_radius,
+				orbit_height, sin(angle) * orbit_radius)
+		blades[i].rotation = Vector3(0, -angle, t * 9.0)
+		blades[i].visible = not _quiet(rival, hooks)
+		for foe in _foes(rival, hooks):
+			if foe.global_position.distance_to(
+					blades[i].global_position) < 2.0:
+				proc_hit(rival, foe, 6.0, "slash", "melee")
+	var shot_left := float(rival.get_meta("relic_orbital_shot", 1.0)) \
+		- delta * proc_rate(owned)
+	if shot_left <= 0.0:
+		shot_left = 1.0
+		for foe in foes_in(rival, 8.0, hooks):
+			if foe.get("kind") != "bat":
+				proc_hit(rival, foe, 9.0,
+					"pierce", "projectile")
+				break
+	rival.set_meta("relic_orbital_shot", shot_left)
+
+## Dash procs when a rival's motor dashes.
+static func on_dashed(rival: Node3D, owned: Array,
+		started: bool, run_over: bool,
+		hooks: Dictionary) -> void:
+	if not rival.alive or not started or run_over:
+		return
+	var plan := dash_plan(owned)
+	var quiet := _quiet(rival, hooks)
+	if bool(plan["nova"]):
+		for foe in foes_in(rival, 7.5, hooks):
+			proc_hit(rival, foe, 14.0, "blunt", "melee")
+		if not quiet:
+			_ring(hooks, rival.global_position
+				+ Vector3(0, 0.4, 0),
+				Color(0.5, 0.9, 1.0), 5.0)
+	if float(plan["aegis_shield"]) > 0.0:
+		rival.health_node.add_shield(float(plan["aegis_shield"]))
+		rival.refresh_label()
+	if bool(plan["trail"]):
+		for foe in foes_in(rival, 6.0, hooks):
+			foe.set_meta("slow_left", 2.0)
+			proc_hit(rival, foe, 8.0, "slash", "melee")
+		if not quiet:
+			_ring(hooks, rival.global_position
+				+ Vector3(0, 0.4, 0),
+				Color(0.65, 0.5, 1.0), 4.0)
+	if bool(plan["blink_strike"]):
+		var nearest: Node3D = null
+		for foe in foes_in(rival, 16.0, hooks):
+			if nearest == null or foe.global_position.distance_to(
+					rival.global_position) \
+					< nearest.global_position.distance_to(
+						rival.global_position):
+				nearest = foe
+		if nearest != null:
+			var away: Vector3 = rival.global_position \
+				- nearest.global_position
+			away.y = 0.0
+			if away.length() > 0.1:
+				var dest: Vector3 = nearest.global_position \
+					+ away.normalized() * 1.5
+				var ground := _hook(hooks, "ground")
+				rival.global_position = ground.call(dest) \
+					if ground.is_valid() else dest
+		# Next attack always crits: crit chance pinned until
+		# the first landed hit spends it (hit procs restore).
+		if rival.abilities:
+			rival.set_meta("blink_crit_ready", true)
+			rival.set_meta("blink_crit_prev",
+				float(rival.abilities.crit_chance))
+			rival.abilities.crit_chance = 1.0
+
+## Hit procs for one landed rival hit.
+static func hit_procs(rival: Node3D, owned: Array,
+		body: Node3D, amount: float, hit: Dictionary,
+		hooks: Dictionary) -> void:
+	if owned.is_empty() or amount <= 0.0:
+		return
+	if bool(rival.get_meta("blink_crit_ready", false)):
+		rival.set_meta("blink_crit_ready", false)
+		if rival.abilities:
+			rival.abilities.crit_chance = float(
+				rival.get_meta("blink_crit_prev", 0.05))
+	var plan := hit_plan(owned, amount,
+		bool(hit.get("crit", false)), bool(hit.get("chain", false)),
+		int(rival.get_meta("tempest_hits", 0)))
+	rival.set_meta("tempest_hits", int(plan["tempest_hits"]))
+	if float(plan["lifesteal"]) > 0.0 and rival.alive:
+		rival.health_node.health = minf(rival.health_node.max_health,
+			rival.health_node.health + float(plan["lifesteal"]))
+		rival.refresh_label()
+	if int(plan["chain_bounces"]) > 0:
+		var from_body: Node3D = body
+		var hit_set := [body]
+		for bounce in int(plan["chain_bounces"]):
+			var next_foe: Node3D = null
+			for foe in _foes(rival, hooks):
+				if foe not in hit_set and foe.global_position.distance_to(
+						from_body.global_position) < 8.0:
+					next_foe = foe
+					break
+			if next_foe == null:
+				break
+			hit_set.append(next_foe)
+			proc_hit(rival, next_foe, 8.0 - bounce,
+				"pierce", "projectile")
+			from_body = next_foe
+	if bool(plan["crit_blast"]):
+		for foe in _foes(rival, hooks):
+			if foe != body and foe.global_position.distance_to(
+					body.global_position) < 6.0:
+				proc_hit(rival, foe, 16.0, "blunt", "melee")
+	if float(plan["slow_seconds"]) > 0.0:
+		body.set_meta("slow_left", float(plan["slow_seconds"]))
+	if bool(plan["tempest_strike"]):
+		proc_hit(rival, body, 16.0, "pierce", "projectile")
+		if not _quiet(rival, hooks):
+			_burst(hooks, body.global_position
+				+ Vector3(0, 2.0, 0),
+				Color(0.7, 0.85, 1.0), 28, 8.0)
+	if bool(plan["dash_refresh"]):
+		rival._dash_cd = 0.0
+
+## Kill procs for one rival kill credit.
+static func kill(killer: Node3D, at: Vector3,
+		rivals: Array, rival_relics: Array,
+		hooks: Dictionary) -> void:
+	if killer == null or not is_instance_valid(killer) \
+			or killer not in rivals or not killer.alive:
+		return
+	var plan := kill_plan(owned_for(rivals, rival_relics, killer))
+	if bool(plan["dash_refresh"]):
+		killer._dash_cd = 0.0
+	if float(plan["heal"]) > 0.0:
+		killer.health_node.health = minf(
+			killer.health_node.max_health,
+			killer.health_node.health + float(plan["heal"]))
+	if float(plan["shield"]) > 0.0:
+		killer.health_node.add_shield(float(plan["shield"]))
+	if float(plan["heal"]) > 0.0 or float(plan["shield"]) > 0.0:
+		killer.refresh_label()
+	if bool(plan["summon_bat"]):
+		var summon := _hook(hooks, "spawn_summon")
+		if summon.is_valid():
+			summon.call(at, killer.health_node.team, killer)

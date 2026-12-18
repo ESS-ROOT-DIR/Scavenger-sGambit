@@ -80,9 +80,13 @@ func _init() -> void:
 		and absf(float(block["back_attack_bonus"]) - 0.5) < 0.001
 		and float(block["shield"]) == 15.0, block)
 
-	# Main dispatch is wired, not just planned.
+	# Main dispatch is wired, not just planned. The
+	# applying mass lives in the toolkit now; main keeps
+	# thin wrappers and the call sites.
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
+	var procs_text := FileAccess.get_file_as_string(
+		"res://addons/rival_relic_procs/rival_relic_procs.gd")
 	check("rival proc dispatch wired in main",
 		"_tick_rival_relic_procs(delta)" in main_text
 		and "rival.dashed.connect(_on_rival_dashed" in main_text
@@ -90,7 +94,9 @@ func _init() -> void:
 			in main_text
 		and "_rival_relic_kill(rival.health_node.last_attacker"
 			in main_text
-		and "_tick_rival_orbitals(rival, owned, delta)" in main_text)
+		and "RivalRelicProcs.tick_all" in main_text
+		and "tick_orbitals(rival, owned, delta, hooks)"
+			in procs_text)
 
 	# Heirlooms: all ten wired, every consumer site present.
 	var all := Heirlooms.new_state()
