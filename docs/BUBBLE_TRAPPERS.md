@@ -1,6 +1,7 @@
 # Bubble Trappers + first playable wave
 
-Priority cartridge, built first. Local only, no push.
+Priority cartridge, built first. Shipped in the repo; this
+file is the original design, kept as history.
 
 ## The game
 

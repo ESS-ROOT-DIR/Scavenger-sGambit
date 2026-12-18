@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1067,
+ "file_count": 1068,
  "files": [
   {
    "path": "INDEX.json",
@@ -11,31 +11,30 @@
   {
    "path": "INDEX.md",
    "kind": "md",
-   "lines": 78,
-   "bytes": 3243,
+   "lines": 95,
+   "bytes": 4311,
    "headings": [
     "Scavenger's Gambit index",
     "Scenes (`game/`)",
     "Match",
-    "Modules (`addons/`, vendored, see `VENDORED.md`)",
+    "Modules (`addons/`)",
     "Data and docs",
     "Tests",
     "Rules that bite"
    ],
-   "doc": "Godot 4.8. Head `6258fbd`, 2026-12-15. Machine index `INDEX.json`: 198 files, 666 functions. Suite floor 282 PASS. Query before grepping: `repo_index.py find INDEX.json <term>`."
+   "doc": "Godot 4.8, landscape, phone-first. Machine index `INDEX.json` (root, lowercase, and docs copies md5-identical): 1,067 files, 3,684 functions at the 2026-12-18 rival-procs landing; rebuilt after every landing, so trust the JSON over this line. Suite floor is the exact measured PASS count in `.github/workflows/tests.yml` (446 at that landing). Query before grepping: `repo_index.py find INDEX.json <t"
   },
   {
    "path": "README.md",
    "kind": "md",
-   "lines": 78,
-   "bytes": 3857,
+   "lines": 80,
+   "bytes": 3697,
    "headings": [
     "Scavenger's Gambit",
     "Core invariants",
-    "Status",
-    "Build order"
+    "Status"
    ],
-   "doc": "A symmetric 3D survival roguelite where every humanoid drops in unarmed and races to mine, craft, and gear up before rival AI strips the map first."
+   "doc": "A symmetric 3D survival roguelite. You are a mortal scavenger wearing a god's mantle (see `docs/VESSEL.md`). You and rival scavengers drop into the same map, race to mine, craft, and gear up, and fight over the relic center before the act clock runs out."
   },
   {
    "path": "VENDORED.md",
@@ -76,8 +75,8 @@
   {
    "path": "docs/ARCADE_PC.md",
    "kind": "md",
-   "lines": 197,
-   "bytes": 8763,
+   "lines": 200,
+   "bytes": 8919,
    "headings": [
     "Arcade PC and classic cartridge schema",
     "The PC",
@@ -88,13 +87,13 @@
     "Files",
     "Wiring call sites (not built)"
    ],
-   "doc": "Status: pure modules built and pinned locally, not pushed. Requested by Micheal 2026-12-15: design a PC and an interface, look at the top 10-20 classic 2D games (Pac-Man, Astro Smash, Brick Breaker, Galaga, BurgerTime, Donkey Kong, ...), spin them up ready to push into the assets repo."
+   "doc": "Status: shipped in the farm-house PC; cartridges are live in the repo. This file is the original interface contract, kept as history. Feel verdicts on individual cartridges are Micheal's phone call, not this doc's. Requested by Micheal 2026-12-15: design a PC and an interface, look at the top 10-20 classic 2D games (Pac-Man, Astro Smash, Brick Breaker, Galaga, BurgerTime, Donkey Kong, ...), spin t"
   },
   {
    "path": "docs/BUBBLE_TRAPPERS.md",
    "kind": "md",
-   "lines": 174,
-   "bytes": 7610,
+   "lines": 175,
+   "bytes": 7661,
    "headings": [
     "Bubble Trappers + first playable wave",
     "The game",
@@ -105,7 +104,7 @@
     "Flagship scene",
     "ESS ROOT boot ident + DOS check"
    ],
-   "doc": "Priority cartridge, built first. Local only, no push."
+   "doc": "Priority cartridge, built first. Shipped in the repo; this file is the original design, kept as history."
   },
   {
    "path": "docs/DORMANT_QUARANTINE.md",
@@ -239,8 +238,8 @@
   {
    "path": "docs/RUN_ECONOMY.md",
    "kind": "md",
-   "lines": 57,
-   "bytes": 2677,
+   "lines": 62,
+   "bytes": 2908,
    "headings": [
     "Run economy: farming always pays",
     "Three currencies, never mixed",
@@ -253,8 +252,8 @@
   {
    "path": "docs/SCHEMA.md",
    "kind": "md",
-   "lines": 108,
-   "bytes": 4579,
+   "lines": 115,
+   "bytes": 4914,
    "headings": [
     "Scavenger's Gambit schema",
     "Terrain and nav",
@@ -264,7 +263,7 @@
     "Progression and rivalry",
     "Build order"
    ],
-   "doc": "Design contract for the vertical slice, reconciled against the Hero3D toolbox it is built from. Where the first draft of this schema and the toolbox disagreed, the toolbox measurement wins and the difference is noted."
+   "doc": "> Historical contract, 2026-12-14 vertical slice. Kept as > history, not current truth: classes, roster, relic law, act > clocks, and progression have all been superseded. Current > truth: README.md, INDEX.md, docs/RELICS.md, > docs/RIVAL_ROSTER.md, docs/PANTHEON_CHARACTER_SHEETS.md. > Where this file disagrees with them, they win."
   },
   {
    "path": "docs/STORE_CHARTER.md",
@@ -29545,6 +29544,30 @@
    "doc": "Difficulty select row pins, standalone. Run: godot --headless -s tests/test_difficulty_select.gd"
   },
   {
+   "path": "tests/test_doc_alignment.gd",
+   "kind": "gd",
+   "lines": 44,
+   "bytes": 1892,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 15,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Doc alignment pin. README, INDEX.md, and the historical docs must describe the shipped game, not the Dec 14 slice: nine classes, 4:30 acts, roster by difficulty, no dev tools, no gem packs, SCHEMA marked historical. Run: godot --headless --fixed-fps 60 -s tests/test_doc_alignment.gd"
+  },
+  {
    "path": "tests/test_dos_shelf_all8_truth.gd",
    "kind": "gd",
    "lines": 50,
@@ -35454,8 +35477,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 2244,
-   "bytes": 99216,
+   "lines": 2262,
+   "bytes": 99893,
    "functions": [
     {
      "name": "check",
@@ -35469,238 +35492,243 @@
     },
     {
      "name": "_test_run_config",
-     "line": 81,
+     "line": 82,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 105,
+     "line": 106,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 118,
+     "line": 119,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 131,
+     "line": 132,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 148,
+     "line": 149,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 162,
+     "line": 163,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 408,
+     "line": 409,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 505,
+     "line": 506,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 512,
+     "line": 513,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 532,
+     "line": 533,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 658,
+     "line": 659,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 667,
+     "line": 668,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 695,
+     "line": 696,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1289,
+     "line": 1290,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1326,
+     "line": 1327,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1406,
+     "line": 1407,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1470,
+     "line": 1471,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1516,
+     "line": 1517,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1539,
+     "line": 1540,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1576,
+     "line": 1577,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1618,
+     "line": 1619,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1629,
+     "line": 1630,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1638,
+     "line": 1639,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1707,
+     "line": 1708,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1745,
+     "line": 1746,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1781,
+     "line": 1782,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1808,
+     "line": 1809,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1839,
+     "line": 1840,
      "args": ""
     },
     {
      "name": "_test_weather_fx",
-     "line": 1856,
+     "line": 1857,
      "args": ""
     },
     {
      "name": "_test_attack_move_slow",
-     "line": 1876,
+     "line": 1877,
      "args": ""
     },
     {
      "name": "_test_nav_lag",
-     "line": 1890,
+     "line": 1891,
      "args": ""
     },
     {
      "name": "_test_held_weapon",
-     "line": 1915,
+     "line": 1916,
      "args": ""
     },
     {
      "name": "_test_actor_scale",
-     "line": 1933,
+     "line": 1934,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1941,
+     "line": 1942,
      "args": ""
     },
     {
      "name": "_test_leveling_apply",
-     "line": 1973,
+     "line": 1974,
      "args": ""
     },
     {
      "name": "_test_fsk_clamp",
-     "line": 1994,
+     "line": 1995,
      "args": ""
     },
     {
      "name": "_test_scoreboard_rivals_only",
-     "line": 2005,
+     "line": 2006,
      "args": ""
     },
     {
      "name": "_test_scoreboard_toolkit",
-     "line": 2012,
+     "line": 2013,
      "args": ""
     },
     {
      "name": "_test_hud_toolkit",
-     "line": 2036,
+     "line": 2037,
      "args": ""
     },
     {
      "name": "_test_crafting_hotbar_toolkit",
-     "line": 2059,
+     "line": 2060,
      "args": ""
     },
     {
      "name": "_test_relic_draft_toolkit",
-     "line": 2087,
+     "line": 2088,
      "args": ""
     },
     {
      "name": "_test_rival_glue_toolkit",
-     "line": 2112,
+     "line": 2113,
      "args": ""
     },
     {
      "name": "_test_nemesis_toolkit",
-     "line": 2152,
+     "line": 2153,
      "args": ""
     },
     {
      "name": "_test_no_dev_tools",
-     "line": 2173,
+     "line": 2174,
      "args": ""
     },
     {
      "name": "_test_play_release",
-     "line": 2186,
+     "line": 2187,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p1",
-     "line": 2196,
+     "line": 2197,
      "args": ""
     },
     {
      "name": "_test_rival_procs_heirlooms_safe_dormant",
-     "line": 2222,
+     "line": 2223,
+     "args": ""
+    },
+    {
+     "name": "_test_doc_alignment",
+     "line": 2247,
      "args": ""
     }
    ],

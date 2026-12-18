@@ -69,6 +69,7 @@ func _init() -> void:
 	_test_play_release()
 	_test_diagnostic_p1()
 	_test_rival_procs_heirlooms_safe_dormant()
+	_test_doc_alignment()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2242,3 +2243,20 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
 		and registry.count("| `") == 53)
+
+func _test_doc_alignment() -> void:
+	# Doc sweep: shipped-game docs, historical docs marked.
+	# Full pin in test_doc_alignment.gd.
+	var readme := FileAccess.get_file_as_string("res://README.md")
+	check("readme nine classes no slice names",
+		"Hyperion" in readme and "4:30" in readme
+		and "Vanguard" not in readme
+		and "No dev tools ship" in readme)
+	var schema := FileAccess.get_file_as_string(
+		"res://docs/SCHEMA.md")
+	check("schema historical newer docs win",
+		"Historical contract" in schema)
+	var economy := FileAccess.get_file_as_string(
+		"res://docs/RUN_ECONOMY.md")
+	check("run economy no gem packs",
+		"No gem packs are sold" in economy)

@@ -1,6 +1,9 @@
 # Arcade PC and classic cartridge schema
 
-Status: pure modules built and pinned locally, not pushed.
+Status: shipped in the farm-house PC; cartridges are live in
+the repo. This file is the original interface contract, kept
+as history. Feel verdicts on individual cartridges are
+Micheal's phone call, not this doc's.
 Requested by Micheal 2026-12-15: design a PC and an interface,
 look at the top 10-20 classic 2D games (Pac-Man, Astro Smash,
 Brick Breaker, Galaga, BurgerTime, Donkey Kong, ...), spin them

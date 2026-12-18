@@ -1,5 +1,12 @@
 # Scavenger's Gambit schema
 
+> Historical contract, 2026-12-14 vertical slice. Kept as
+> history, not current truth: classes, roster, relic law, act
+> clocks, and progression have all been superseded. Current
+> truth: README.md, INDEX.md, docs/RELICS.md,
+> docs/RIVAL_ROSTER.md, docs/PANTHEON_CHARACTER_SHEETS.md.
+> Where this file disagrees with them, they win.
+
 Design contract for the vertical slice, reconciled against the Hero3D
 toolbox it is built from. Where the first draft of this schema and the
 toolbox disagreed, the toolbox measurement wins and the difference is

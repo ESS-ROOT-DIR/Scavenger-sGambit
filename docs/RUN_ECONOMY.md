@@ -12,10 +12,13 @@ pinned; the match and meta layers apply it.
   unit. Farming is always worth something, even when the craft
   never happened. Death brings no materials home, so death
   converts nothing. Bag capacity is the anti-farm cap.
-- **Gems** are premium. The title store sells them for cosmetics
-  and convenience only (charter rules 1-2), packs are bulk deals
-  with stated rates rounded down in the player's favor, top pack
-  under $8. In a run they are a trickle: tier 3 harvests drop a
+- **Gems** are premium. No gem packs are sold: buy-shards and
+  gem-pack SKUs were removed, and the old store guard is
+  quarantined dormant (docs/DORMANT_QUARANTINE.md). The Gem
+  Store carries the starter pack, Remove Ads, and the tentative
+  $9.99 bundle placeholder, none billing-wired; see
+  docs/STORE_CHARTER.md and docs/AD_REWARDS.md. In a run gems
+  are a trickle: tier 3 harvests drop a
   gem 1% of the time, tier 4 at 2.5%, tier 5 at 5%. Tier 1 and 2
   never drop gems, so early farming cannot be gem-farmed.
   Enemies carry a tiny 0.5% chance, elites and rivals 3%. A good
@@ -39,8 +42,10 @@ Scavenger's at a glance and never confuses with gold or shards.
 
 - Farm shop takes **gold**: seeds, consumables, convenience.
   The run feeds it through material conversion.
-- Title store takes **gems**: cosmetics and convenience, exact
-  grants listed, no power, no pressure (charter).
+- Gem Store takes **cash offers only** (starter pack, Remove
+  Ads, tentative bundle), exact grants listed, no power, no
+  pressure (charter); gems themselves are earned and spent,
+  never packed for sale.
 - Meta unlocks take **shards**: earned by playing, full stop.
 - One wallet/ledger underneath (vendored economy addon), source
   tags per faucet (`convert`, `gem_drop`, `iap`, `ad`), so
