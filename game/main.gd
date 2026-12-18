@@ -3414,16 +3414,28 @@ func _face_nemesis() -> void:
 	act = 4
 	build_act(act)
 	var nemesis_scaling: Dictionary = get_meta("nemesis_choice", {}).get("scaling", {})
-	if not _rivals.is_empty(): _rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
-	_rivals[0].health_node.max_health = _rivals[0].max_health
-	_rivals[0].health_node.health = _rivals[0].max_health
+	if not _rivals.is_empty():
+		_rivals[0].max_health *= float(nemesis_scaling.get("hp_mult", 1.0)) * NemesisAct5.strength_mult()
+		_rivals[0].health_node.max_health = _rivals[0].max_health
+		_rivals[0].health_node.health = _rivals[0].max_health
 	var nemesis_ally: Dictionary = get_meta("nemesis_choice", {}).get("ally", {})
 	for rival in _rivals:
-		if rival.rival_name == str(nemesis_ally.get("name", "")):
+		if rival != _rivals[0] and rival.rival_name == str(nemesis_ally.get("name", "")):
 			rival.visible = true
 			rival.health_node.team = "player"
 			rival.set_meta("nemesis_ally", true)
 	_show_toast("Face Nemesis")
+
+func _apply_nemesis_premium(choice: String) -> void:
+	set_meta("nemesis_premium", choice)
+	if choice == "kept_relic_upgrade" and not _meta.kept_relic.is_empty():
+		_meta.kept_relic["upgraded"] = true
+	elif choice == "epic_cartridge" and "epic" not in _meta.owned_cartridges:
+		_meta.owned_cartridges.append("epic")
+	elif choice == "main_ability_upgrade":
+		_meta.gems += 5
+	_meta.save_meta()
+	_show_toast(choice)
 
 func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
@@ -3436,7 +3448,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		if not nemesis_premium.is_empty():
 			_open_panel("Nemesis Reward", "nemesis_premium")
 			for choice in nemesis_premium:
-				_panel_button(str(choice), true, func() -> void: set_meta("nemesis_premium", choice); _show_toast(str(choice)))
+				_panel_button(str(choice), true, _apply_nemesis_premium.bind(str(choice)))
 		var nemesis_repeat: Dictionary = get_meta("nemesis_reward", {}).get("repeat_reward", {})
 		if not nemesis_repeat.is_empty():
 			_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
