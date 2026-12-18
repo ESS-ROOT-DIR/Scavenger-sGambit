@@ -159,7 +159,7 @@ func take_hit(hit: Dictionary) -> float:
 			se = load("res://addons/status_effects/status_effects.gd").new()
 			se.name = "StatusEffects"
 			get_parent().add_child(se)
-		se.apply_stack("poison", 1.0, 5.0, from if from != null and is_instance_valid(from) else null, 5)
+		se.apply_stack("bleed", {"wooden sword": 0.2, "sword": 1.0, "greatsword": 3.0, "blowgun": 1.0}.get(str(weapon.get("title")).to_lower(), 1.0), 5.0, from if from != null and is_instance_valid(from) else null, 5)
 	var pre_armor := amount
 	amount = maxf(amount - armor, 1.0) if amount > 0.0 else 0.0
 	# The shield soaks first, then overheal, then health. The amount

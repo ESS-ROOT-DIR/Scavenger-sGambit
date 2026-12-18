@@ -12529,7 +12529,7 @@
    "path": "addons/combat/health.gd",
    "kind": "gd",
    "lines": 211,
-   "bytes": 9589,
+   "bytes": 9701,
    "functions": [
     {
      "name": "_ready",
@@ -16762,13 +16762,18 @@
   {
    "path": "addons/status_effects/status_effects.gd",
    "kind": "gd",
-   "lines": 4,
-   "bytes": 188,
+   "lines": 23,
+   "bytes": 821,
    "functions": [
     {
      "name": "apply_stack",
-     "line": 3,
+     "line": 5,
      "args": "kind: String, dps: float, duration: float, from: Node = null, cap: int = 5"
+    },
+    {
+     "name": "_process",
+     "line": 12,
+     "args": "delta: float"
     }
    ],
    "signals": [],
