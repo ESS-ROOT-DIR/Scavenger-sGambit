@@ -413,7 +413,9 @@ func _paint(button: Button, item_id: String, color: Color, count: int) -> void:
 	# No collage fallback, Micheal: missing icon shows blank.
 	art.visible = false
 	button.icon = null
-	var icon_path := "res://assets/icons/%s.png" % item_id.replace(" ", "_").replace("_ii", "").replace("_iii", "")
+	var icon_alias := {"iron_bomb": "bomb", "mithril_rocket": "mithril_rocket"}
+	var icon_id: String = icon_alias.get(item_id.replace(" ", "_").replace("_ii", "").replace("_iii", ""), item_id.replace(" ", "_").replace("_ii", "").replace("_iii", ""))
+	var icon_path := "res://assets/icons/%s.png" % icon_id
 	if ResourceLoader.exists(icon_path):
 		button.icon = load(icon_path)
 		button.expand_icon = true
