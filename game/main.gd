@@ -44,6 +44,7 @@ const ActSeeds := preload("res://game/act_seeds.gd")
 const MatchLoops := preload("res://game/match_loops.gd")
 const ResourceDrops := preload("res://game/resource_drops.gd")
 const WorldDetail := preload("res://game/world_detail.gd")
+const BodyCollision := preload("res://game/body_collision.gd")
 
 const MAP_SIZE := 120.0
 const SPAWN_RING_RADIUS := 36.0
@@ -1995,14 +1996,16 @@ func _process(delta: float) -> void:
 		if is_instance_valid(body):
 			body.global_position.x = clampf(body.global_position.x, -52.0, 52.0)
 			body.global_position.z = clampf(body.global_position.z, -52.0, 52.0)
-	# Horizontal body separation only: vertical pass-through, no head standing.
+	# Horizontal body separation only: vertical pass-through, no
+	# head standing. Separation radius is bigger than the damage
+	# capsule on purpose and separate from it: rivals cannot run
+	# through the player, the runner is pushed out, and ammo that
+	# visually misses still misses. See game/body_collision.gd.
 	if _player:
 		for body in _rivals + _creatures:
 			if is_instance_valid(body):
-				var d: Vector3 = _player.global_position - body.global_position
-				d.y = 0.0
-				if d.length() > 0.001 and d.length() < 0.7 and absf(_player.global_position.y - body.global_position.y) < 1.2:
-					_player.global_position += d.normalized() * (0.7 - d.length())
+				body.global_position += BodyCollision.push_for(
+					_player.global_position, body.global_position)
 	if _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		_player.velocity.x *= 1.30
 		_player.velocity.z *= 1.30

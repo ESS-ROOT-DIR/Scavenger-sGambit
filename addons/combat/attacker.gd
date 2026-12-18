@@ -182,12 +182,19 @@ func aim(direction: Vector3, w: Resource = null) -> Vector3:
 ## Melee hit test: horizontal reach plus vertical tolerance, so a
 ## bite/claw lands on a target a ridge-step below or above. Pure,
 ## pin-testable without physics.
+## Height leniency, metres either way from the attacker origin
+## (chest height). Covers heightmap slope differences and a bat
+## that has come down to hunt height (1.2 above its ground)
+## even when the player stands well below that ground. A bat
+## roosting at 5.0 stays unreachable, as it should.
+const MELEE_VERTICAL_TOLERANCE := 2.5
+
 static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 		arc_degrees: float, forward: Vector3) -> bool:
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
 	if flat.length() > reach + 0.6:
 		return false
-	if absf(to.y - from.y) > reach + 2.5:
+	if absf(to.y - from.y) > MELEE_VERTICAL_TOLERANCE:
 		return false
 	if flat.length() < 0.05:
 		return true

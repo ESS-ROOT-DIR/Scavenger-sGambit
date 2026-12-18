@@ -30,7 +30,7 @@ const MOUSE_DOT := 0.9976  # cos 4 deg
 const LEAD_FACTOR := 0.5
 ## Tiny means tiny (Micheal): 1.2m cap bent bow aim 0.116 off
 ## axis at 10m against a strafing rival, scaffold pin red.
-## 0.35m keeps aim forward; projectile segment tolerance 1.0m
+## 0.35m keeps aim forward; projectile segment tolerance 0.5m
 ## covers the rest.
 const LEAD_CAP := 0.35
 ## Angle-weighted score shrinks distances (dead ahead 0.35x),

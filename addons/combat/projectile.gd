@@ -12,6 +12,11 @@ var _life := 3.0
 var _team := ""
 var _damage_scale := 1.0
 var _shooter: Node
+## Damage tolerance around the swept segment, metres. This is
+## the damage hitbox, deliberately NOT the body-separation
+## radius: capsule 0.35 + projectile visual ~0.15. Ammo that
+## visually misses by more than this does no damage.
+const DAMAGE_TOLERANCE := 0.5
 
 func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0) -> void:
 	_team = team
@@ -253,9 +258,9 @@ func _physics_process(delta: float) -> void:
 		return
 	# Vertical tolerance: a thin ray threads under/over a flying
 	# bat whose capsule center sits off the aim line. Bodies with
-	# Health within 1.0m of the swept segment count as hit.
+	# Health within DAMAGE_TOLERANCE of the swept segment count.
 	var sphere := SphereShape3D.new()
-	sphere.radius = 1.1
+	sphere.radius = DAMAGE_TOLERANCE + 0.1
 	var shape_query := PhysicsShapeQueryParameters3D.new()
 	shape_query.shape = sphere
 	shape_query.transform = Transform3D(Basis(), next)
@@ -267,7 +272,7 @@ func _physics_process(delta: float) -> void:
 		if body_health == null or (_team != "" and body_health.team == _team):
 			continue
 		if segment_distance(body.global_position + Vector3(0, 0.6, 0),
-				global_position, next) <= 1.0:
+				global_position, next) <= DAMAGE_TOLERANCE:
 			_burst_at(next, trail_color(_visual_kind), 12, 3.5)
 			body_health.take_hit({"damage": ceilf(_weapon.damage * _damage_scale), "kind": _weapon.kind, "mode": _weapon.mode, "direction": _velocity.normalized(), "knockback": _weapon.knockback, "team": _team, "from": _shooter, "weapon": _weapon})
 			queue_free()
