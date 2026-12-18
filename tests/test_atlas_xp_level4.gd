@@ -38,14 +38,14 @@ func _init() -> void:
 	tick_orbs(main, 3.0)
 	check("orbs collected xp12", main._xp == 12 and main._xp_orbs.is_empty(), [main._xp, main._xp_orbs.size()])
 	main._update_phase(false, 0.0)
-	var expect_w := 139.0 * 12.0 / 260.0
+	var expect_w := 143.0 * 12.0 / 260.0
 	check("bar segment moves 12/260", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
-	# Cap case (the stall): 64 orbs scattered far away, then XP
+	# Cap case (the stall): orbs scattered far away to the 32 cap, then XP
 	# earned at his feet must still collect, not merge into a
 	# distant oldest orb and freeze the bar.
 	for i in 64:
 		main._gain_xp(1, main._player.global_position + Vector3(40, 0, 40))
-	check("orb cap reached", main._xp_orbs.size() == 64, main._xp_orbs.size())
+	check("orb cap reached 32", main._xp_orbs.size() == 32, main._xp_orbs.size())
 	var xp_before_cap: int = main._xp
 	main._gain_xp(12, main._player.global_position)
 	tick_orbs(main, 3.0)
@@ -69,7 +69,7 @@ func _init() -> void:
 	main._xp = 1
 	main._update_phase(false, 0.0)
 	var fill_r: ColorRect = main.get_meta("xp_center_fill_r", null)
-	check("1xp segments visible flanking badge", fill != null and fill_r != null and fill.size.x >= 6.0 and fill_r.size.x >= 6.0 and fill.position.x + fill.size.x <= 267.0 and fill_r.position.x >= 325.0, [fill.size if fill else null, fill_r.size if fill_r else null])
+	check("1xp segments visible flanking badge", fill != null and fill_r != null and fill.size.x >= 6.0 and fill_r.size.x >= 6.0 and fill.position.x + fill.size.x <= 271.0 and fill_r.position.x >= 321.0, [fill.size if fill else null, fill_r.size if fill_r else null])
 	# Standing sucking up at his feet (Micheal exact): orbs
 	# magnet in, XP lands, popup numbers it. Magnet distance
 	# untouched at 4.5 per his word.

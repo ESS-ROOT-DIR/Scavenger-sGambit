@@ -1,10 +1,10 @@
 extends SceneTree
-## Player level badge (Micheal 2026-12-18): bigger gold
-## circle, purple level, centered on the XP track, top
-## touching the HP bar bottom, bottom touching the panel
-## bottom border. Authored unit-frame coordinates:
+## Player level badge (Micheal 2026-12-18): gold circle a
+## touch smaller, purple level, and the XP bar centered on
+## the circle both ways. Authored unit-frame coordinates:
 ## plate y38 h118 (bottom 156), HP y66 h32 (bottom 98),
-## XP track x128 w336 (center 296). Badge 58px at (267, 98).
+## XP track x128 y122 w336 h10 (center 296, 127).
+## Badge 50px at (271, 102), centered in the HP-to-panel band.
 ## Run: godot --headless -s tests/test_player_level_badge.gd
 var failures := 0
 
@@ -29,53 +29,66 @@ func _init() -> void:
 	await process_frame
 	var plate: Panel = find_named(main, "unit_frame_plate")
 	var badge: Panel = find_named(main, "level_badge")
+	var xp_track: Panel = find_named(main, "xp_track")
+	var xp_tick: ColorRect = find_named(main, "xp_center_tick")
 	var label: Label = main.get_meta("xp_level_label", null)
-	check("plate badge label exist",
-		plate != null and badge != null and label != null)
-	if plate == null or badge == null or label == null:
+	check("plate badge label xp exist",
+		plate != null and badge != null and label != null
+		and xp_track != null and xp_tick != null)
+	if plate == null or badge == null or label == null \
+			or xp_track == null or xp_tick == null:
 		print("FAILURES ", failures)
 		quit(1)
 		return
-	check("badge bigger: 58px circle",
-		badge.size == Vector2(58, 58), badge.size)
-	check("badge centered on xp track",
-		absf(badge.position.x + badge.size.x * 0.5 - 296.0) < 0.001,
-		badge.position)
-	check("badge top touches hp bottom",
+	check("badge a touch smaller: 50px circle",
+		badge.size == Vector2(50, 50), badge.size)
+	check("badge and xp bar share center",
+		badge.position + badge.size * 0.5 == Vector2(296, 127)
+		and xp_track.position + xp_track.size * 0.5
+			== Vector2(296, 127)
+		and main._xp_bar.position + main._xp_bar.size * 0.5
+			== Vector2(296, 127)
+		and xp_tick.position + xp_tick.size * 0.5
+			== Vector2(296, 127),
+		[badge.position, badge.size, xp_track.position, xp_track.size,
+			main._xp_bar.position, main._xp_bar.size,
+			xp_tick.position, xp_tick.size])
+	check("badge centered between hp bottom and panel border",
 		absf(badge.position.y
-			- (main._hp_bar.position.y + main._hp_bar.size.y)) < 0.001,
-		[badge.position.y, main._hp_bar.position.y + main._hp_bar.size.y])
-	check("badge bottom touches panel bottom border",
-		absf(badge.position.y + badge.size.y
-			- (plate.position.y + plate.size.y)) < 0.001,
-		[badge.position.y + badge.size.y,
+			- (main._hp_bar.position.y + main._hp_bar.size.y)
+			- 4.0) < 0.001
+		and absf(plate.position.y + plate.size.y
+			- badge.position.y - badge.size.y - 4.0) < 0.001,
+		[badge.position.y, badge.position.y + badge.size.y,
 			plate.position.y + plate.size.y])
 	var style := badge.get_theme_stylebox("panel") as StyleBoxFlat
 	check("gold circle border",
 		style != null and style.border_color == Color(0.95, 0.75, 0.3)
-		and style.corner_radius_top_left == 29
-		and style.border_width_left == 5,
+		and style.corner_radius_top_left == 25
+		and style.border_width_left == 4,
 		[style.border_color, style.corner_radius_top_left,
 			style.border_width_left] if style != null else "no style")
 	check("purple level number fills badge",
 		label.position == badge.position and label.size == badge.size
 		and label.get_theme_color("font_color") == Color(0.72, 0.35, 1.0)
-		and label.get_theme_font_size("font_size") == 30,
+		and label.get_theme_font_size("font_size") == 26,
 		[label.position, label.size,
 			label.get_theme_color("font_color"),
 			label.get_theme_font_size("font_size")])
-	# XP fill flanks the bigger badge, never hides behind it.
+	# XP fill flanks the badge, never hides behind it.
 	main._level = 4
 	main._xp = 130
 	main._update_phase(false, 0.0)
 	var fill: ColorRect = main.get_meta("xp_center_fill", null)
 	var fill_r: ColorRect = main.get_meta("xp_center_fill_r", null)
-	check("xp segments flank 58px badge at half level",
+	check("xp segments flank 50px badge at half level",
 		fill != null and fill_r != null
-		and absf(fill.size.x - 69.5) < 0.5
-		and absf(fill.position.x + fill.size.x - 267.0) < 0.001
-		and absf(fill_r.position.x - 325.0) < 0.001
-		and label.text == "4",
+		and absf(fill.size.x - 71.5) < 0.5
+		and absf(fill.position.x + fill.size.x - 271.0) < 0.001
+		and absf(fill_r.position.x - 321.0) < 0.001
+		and label.text == "4"
+		and fill.position.y + fill.size.y * 0.5 == 127.0
+		and fill_r.position.y + fill_r.size.y * 0.5 == 127.0,
 		[fill.size, fill.position, fill_r.position, label.text] \
 			if fill != null and fill_r != null else "no fill")
 	print("FAILURES ", failures)

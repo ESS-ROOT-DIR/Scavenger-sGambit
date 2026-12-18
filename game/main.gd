@@ -191,6 +191,13 @@ const NPC_XP_PER_LEVEL := 15.0
 ## Gold drops 10x XP (Micheal 2026-12-18): a gold yield pays
 ## 10 XP where any other node yield pays 1.
 const GOLD_XP_MULT := 10
+## Player unit frame (Micheal 2026-12-18): level circle a
+## touch smaller at 50px, XP bar centered on the circle.
+## The shared center sits midway between the HP bar bottom
+## (y98) and panel bottom border (y156).
+const PLAYER_LEVEL_BADGE_SIZE := 50.0
+const PLAYER_LEVEL_BADGE_CENTER := Vector2(296.0, 127.0)
+const PLAYER_XP_SEGMENT_MAX := 143.0
 ## Start level by difficulty, player and rivals (Micheal
 ## 2026-12-18): Normal 1, Hard 2, Hell 3, Nightmare 5.
 const START_LEVELS := [1, 2, 3, 5]
@@ -864,12 +871,15 @@ func _ready() -> void:
 	unit_nodes.append(hp_label)
 	set_meta("hp_label", hp_label)
 	_xp_bar = ProgressBar.new()
-	_xp_bar.position = Vector2(128, 108)
+	_xp_bar.position = Vector2(128, PLAYER_LEVEL_BADGE_CENTER.y - 5.0)
 	_xp_bar.size = Vector2(336, 10)
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = 20
 	_xp_bar.value = 0
 	_xp_bar.show_percentage = false
+	# Theme font otherwise forces a 27px minimum height and
+	# pulls this hidden bar off the badge center.
+	_xp_bar.add_theme_font_size_override("font_size", 1)
 	var xp_fill := StyleBoxFlat.new()
 	xp_fill.bg_color = Color(0, 0, 0, 0)
 	xp_fill.set_corner_radius_all(5)
@@ -882,12 +892,14 @@ func _ready() -> void:
 	xp_bg.set_corner_radius_all(5)
 	xp_bg.set_content_margin_all(0)
 	_xp_bar.custom_minimum_size = Vector2(336, 10)
+	_xp_bar.size = Vector2(336, 10)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	_xp_bar.modulate = Color(1, 1, 1, 0)
 	unit_root.add_child(_xp_bar)
+	_xp_bar.size = Vector2(336, 10)
 	var xp_track := Panel.new()
 	xp_track.name = "xp_track"
-	xp_track.position = Vector2(128, 108)
+	xp_track.position = Vector2(128, PLAYER_LEVEL_BADGE_CENTER.y - 5.0)
 	xp_track.size = Vector2(336, 10)
 	xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var track_style := StyleBoxFlat.new()
@@ -902,7 +914,7 @@ func _ready() -> void:
 	var xp_center_fill := ColorRect.new()
 	xp_center_fill.name = "xp_center_fill"
 	xp_center_fill.color = Color(0.72, 0.38, 1.0)
-	xp_center_fill.position = Vector2(296, 109)
+	xp_center_fill.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x - PLAYER_LEVEL_BADGE_SIZE * 0.5, PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
 	xp_center_fill.size = Vector2(0, 8)
 	xp_center_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Fill segments flank the level badge: a center segment
@@ -917,7 +929,7 @@ func _ready() -> void:
 	var xp_fill_r := ColorRect.new()
 	xp_fill_r.name = "xp_center_fill_r"
 	xp_fill_r.color = Color(0.72, 0.38, 1.0)
-	xp_fill_r.position = Vector2(325, 109)
+	xp_fill_r.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x + PLAYER_LEVEL_BADGE_SIZE * 0.5, PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
 	xp_fill_r.size = Vector2(0, 8)
 	xp_fill_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unit_root.add_child(xp_fill_r)
@@ -926,24 +938,24 @@ func _ready() -> void:
 	var xp_tick := ColorRect.new()
 	xp_tick.name = "xp_center_tick"
 	xp_tick.color = Color(1.0, 0.9, 0.55)
-	xp_tick.position = Vector2(295, 106)
+	xp_tick.position = Vector2(PLAYER_LEVEL_BADGE_CENTER.x - 1.0, PLAYER_LEVEL_BADGE_CENTER.y - 7.0)
 	xp_tick.size = Vector2(2, 14)
 	xp_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unit_root.add_child(xp_tick)
 	unit_nodes.append(xp_tick)
-	# Bigger gold circle (Micheal 2026-12-18): 58px, centered
-	# on the XP track (x 296), top touching the HP bar bottom
-	# (y 98), bottom touching the panel bottom border (y 156).
+	# Gold circle (Micheal 2026-12-18): 50px, centered on
+	# the XP bar at (296, 127), with equal 4px clearance to
+	# the HP bar bottom and the panel bottom border.
 	var level_badge := Panel.new()
 	level_badge.name = "level_badge"
-	level_badge.position = Vector2(267, 98)
-	level_badge.size = Vector2(58, 58)
+	level_badge.position = PLAYER_LEVEL_BADGE_CENTER - Vector2.ONE * PLAYER_LEVEL_BADGE_SIZE * 0.5
+	level_badge.size = Vector2.ONE * PLAYER_LEVEL_BADGE_SIZE
 	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_style := StyleBoxFlat.new()
 	badge_style.bg_color = Color(0.07, 0.05, 0.12, 0.98)
 	badge_style.border_color = Color(0.95, 0.75, 0.3)
-	badge_style.set_border_width_all(5)
-	badge_style.set_corner_radius_all(29)
+	badge_style.set_border_width_all(4)
+	badge_style.set_corner_radius_all(int(PLAYER_LEVEL_BADGE_SIZE * 0.5))
 	badge_style.shadow_color = Color(0, 0, 0, 0.65)
 	badge_style.shadow_size = 4
 	level_badge.add_theme_stylebox_override("panel", badge_style)
@@ -951,11 +963,11 @@ func _ready() -> void:
 	unit_nodes.append(level_badge)
 	var xp_level_label := Label.new()
 	xp_level_label.name = "xp_level_label"
-	xp_level_label.position = Vector2(267, 98)
-	xp_level_label.size = Vector2(58, 58)
+	xp_level_label.position = level_badge.position
+	xp_level_label.size = level_badge.size
 	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	xp_level_label.add_theme_font_size_override("font_size", 30)
+	xp_level_label.add_theme_font_size_override("font_size", 26)
 	xp_level_label.add_theme_color_override("font_color", Color(0.72, 0.35, 1.0))
 	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	xp_level_label.text = "1"
@@ -3056,15 +3068,22 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			var xp_frac := clampf(float(_xp) / maxf(1.0, float(PLAYER_XP_PER_LEVEL * _level)), 0.0, 1.0)
 			# Any XP at all shows: 1 XP at level 4 is 1.3px
 			# authored, invisible at 0.7 frame scale. Segments
-			# flank the badge (267..325) and grow outward;
-			# full track each side is 139px.
-			var seg_w := maxf(139.0 * xp_frac, 6.0) if _xp > 0 else 0.0
+			# flank the badge (271..321) and grow outward;
+			# full track each side is 143px. Fill shares the
+			# badge center y127.
+			var seg_w := maxf(PLAYER_XP_SEGMENT_MAX * xp_frac, 6.0) if _xp > 0 else 0.0
 			xp_fill_node.size = Vector2(seg_w, 8)
-			xp_fill_node.position = Vector2(267.0 - seg_w, 109)
+			xp_fill_node.position = Vector2(
+				PLAYER_LEVEL_BADGE_CENTER.x
+					- PLAYER_LEVEL_BADGE_SIZE * 0.5 - seg_w,
+				PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
 			var xp_fill_r: ColorRect = get_meta("xp_center_fill_r", null)
 			if xp_fill_r:
 				xp_fill_r.size = Vector2(seg_w, 8)
-				xp_fill_r.position = Vector2(325.0, 109)
+				xp_fill_r.position = Vector2(
+					PLAYER_LEVEL_BADGE_CENTER.x
+						+ PLAYER_LEVEL_BADGE_SIZE * 0.5,
+					PLAYER_LEVEL_BADGE_CENTER.y - 4.0)
 		var xp_label: Label = get_meta("xp_level_label", null)
 		if xp_label: xp_label.text = "%d" % _level
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
