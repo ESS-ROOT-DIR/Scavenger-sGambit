@@ -142,7 +142,15 @@ func _auto_assign() -> void:
 				elif wid == "pickaxe":
 					_slots[2] = "pickaxe"
 				else:
-					_slots[0] = wid.replace(" ", "_") # weapon slot1
+					# Slot1 is the best weapon owned, never a
+					# lower tier iterated later stealing it.
+					var cur := str(_slots[0])
+					var cur_dmg := -1.0
+					for w2 in abilities.weapons:
+						if str(w2.title).to_lower().replace(" ", "_") == cur:
+							cur_dmg = float(w2.damage)
+					if float(w.damage) >= cur_dmg:
+						_slots[0] = wid.replace(" ", "_")
 
 func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
 	for i in range(from_index, to_index):

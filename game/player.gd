@@ -129,6 +129,20 @@ var air_jumps := 1
 var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
+## Atlas heroic leap: launched hard, heavy gravity both ways,
+## heavier falling. Height = v^2/(2*g_rise) = 16^2/64 = 4.0m
+## (old floaty leap: 9.36^2/28 = 3.13m, rise 0.67s).
+## Rise time 0.50s, fall time sqrt(2*4/52) = 0.39s: down
+## faster than up, impact speed above launch speed.
+const LEAP_SPEED := 16.0
+const LEAP_GRAVITY_RISE := 32.0
+const LEAP_GRAVITY_FALL := 52.0
+var leap_active := false
+func press_heroic_leap() -> void:
+	leap_active = true
+	velocity.y = LEAP_SPEED
+func leap_gravity() -> float:
+	return LEAP_GRAVITY_RISE if velocity.y > 0.0 else LEAP_GRAVITY_FALL
 func press_jump() -> void:
 	if is_on_floor():
 		_air_jumps_left = air_jumps
@@ -203,9 +217,13 @@ func _physics_process(delta: float) -> void:
 	if _visual != null:
 		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
 	if not is_on_floor():
-		velocity.y -= GRAVITY * delta * (float_mult if velocity.y < 0.0 and Input.is_action_pressed("jump") else 1.0)
+		if leap_active:
+			velocity.y -= leap_gravity() * delta
+		else:
+			velocity.y -= GRAVITY * delta * (float_mult if velocity.y < 0.0 and Input.is_action_pressed("jump") else 1.0)
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
+		leap_active = false
 	dashing = _dash_left > 0.0
 	# Climb: pushing into a climbable wall goes up it.
 	climbing = false

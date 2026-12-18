@@ -740,8 +740,10 @@ func _on_jump() -> void:
 			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 				return
 			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + 10.0)
-		_monk_uppercut()
-		_player.press_jump()
+			_player.press_heroic_leap()
+		else:
+			_monk_uppercut()
+			_player.press_jump()
 
 func _archer_trap() -> void:
 	if _trap_tier <= 0 or _trap_cooldown > 0.0:
@@ -1951,8 +1953,13 @@ func _auto_craft_tick() -> void:
 	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage
 	var priority := ["axe", "pickaxe"]
 	var CW := load("res://game/class_weapons.gd")
-	for wid in CW.LINES.get(_class_id, []):
-		priority.append(wid)
+	var line: Array = CW.LINES.get(_class_id, [])
+	var highest := -1
+	for i in line.size():
+		if _abilities.weapons.any(func(w): return str(w.title).to_lower().replace(" ", "_") == line[i]):
+			highest = i
+	if highest + 1 < line.size():
+		priority.append(line[highest + 1])
 	# Armor before bandage: cloth from herbs first
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
@@ -2478,10 +2485,19 @@ func _craft_recipe(recipe: Resource) -> void:
 			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
 			var tier := 2 if recipe.id == "ironwood_bow" else mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
 			_weapon_tiers[wid2] = tier
-			_abilities.weapons = _abilities.weapons.filter(func(w): return w != recipe.output_weapon)
+			# Upgrade consumes previous tier: remove every lower
+			# tier of this class line and any same-id duplicate,
+			# so wooden sword never survives iron sword craft.
+			var CW2 := load("res://game/class_weapons.gd")
+			var line2: Array = CW2.LINES.get(_class_id, [])
+			var idx2 := line2.find(wid2)
+			_abilities.weapons = _abilities.weapons.filter(func(w):
+				var t := str(w.title).to_lower().replace(" ", "_")
+				return w != recipe.output_weapon and t != wid2 and not (idx2 > 0 and t in line2.slice(0, idx2)))
 			var upgraded: Resource = recipe.output_weapon.duplicate()
 			upgraded.damage = float(recipe.output_weapon.damage) * [1.0, 1.5, 2.2][tier - 1]
-			upgraded.title = str(recipe.output_weapon.title) + ["", " II", " III"][tier - 1]
+			# Title stays clean: "Sword II" broke bleed title
+			# match, hotbar icon id, and duplicate checks.
 			_abilities.weapons.append(upgraded)
 			_equipped = upgraded
 			_player_attacker.weapon = upgraded
@@ -4821,6 +4837,12 @@ func _tick_creatures(_delta: float) -> void:
 			if bool(body.get_meta("slow_decay", false)):
 				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
 			body.velocity *= 1.0 - slow_amt
+		# Atlas sword slow: status_effects sets slow_mult 0.85,
+		# consumed here or the 15% slow never touches movement.
+		var sm := float(body.get_meta("slow_mult", 1.0))
+		if sm < 1.0:
+			body.velocity.x *= sm
+			body.velocity.z *= sm
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
 			creature.set_meta("charmed", false)
