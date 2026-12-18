@@ -609,9 +609,9 @@ func _ready() -> void:
 	xp_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	xp_level_label.add_theme_font_size_override("font_size", 16)
-	xp_level_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+	xp_level_label.add_theme_color_override("font_color", Color(0.72, 0.35, 1.0))
 	xp_level_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	xp_level_label.text = "Lv1"
+	xp_level_label.text = "1"
 	unit_root.add_child(xp_level_label)
 	unit_nodes.append(xp_level_label)
 	set_meta("xp_level_label", xp_level_label)
@@ -1556,6 +1556,36 @@ func _scatter(act_seed: int) -> void:
 			node.health_node.health = node.health_node.max_health
 		_nodes.append(node)
 		placed += 1
+	# Grasses doubled (Micheal): second herb pass equal to the
+	# first, exact 2x herb count, other kinds untouched.
+	var herb_count := 0
+	for node in _nodes:
+		if node.kind == "herb":
+			herb_count += 1
+	var extra_herbs := 0
+	var herb_tries := 0
+	while extra_herbs < herb_count and herb_tries < 3000:
+		herb_tries += 1
+		var hx := rng.randf_range(-54.0, 54.0)
+		var hz := rng.randf_range(-54.0, 54.0)
+		if Vector2(hx, hz).length() < 9.0:
+			continue
+		var herb_in_structure := false
+		for a in _structure_anchors:
+			if Vector2(hx, hz).distance_to(a) < 8.0:
+				herb_in_structure = true
+		if herb_in_structure or not _terrain.placeable(hx, hz):
+			continue
+		var herb_node := _make_node("herb", hx, hz, rng)
+		if rng.randf() < MatchLoops.tier_chance(act):
+			var herb_tier := 3 if rng.randf() < MatchLoops.ironwood_share(act) else 2
+			herb_node.set_meta("tier", herb_tier)
+			herb_node.item = _items[MatchLoops.tier_item("herb", herb_tier)]
+			herb_node.scale *= 1.6 if herb_tier == 2 else 2.2
+			herb_node.health_node.max_health *= herb_tier
+			herb_node.health_node.health = herb_node.health_node.max_health
+		_nodes.append(herb_node)
+		extra_herbs += 1
 	# Ironwood guarantee: at least one per map, every act.
 	# Rare is fine, absent is the bug Micheal reported.
 	var has_ironwood := false
@@ -1937,7 +1967,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			xp_fill_node.size = Vector2(336.0 * xp_frac, 8)
 			xp_fill_node.position = Vector2(296.0 - 168.0 * xp_frac, 109)
 		var xp_label: Label = get_meta("xp_level_label", null)
-		if xp_label: xp_label.text = "Lv%d" % _level
+		if xp_label: xp_label.text = "%d" % _level
 	_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0) if _class_id == "bomber" else _touch.cooldowns.get("jump", 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _class_id == "mage":
