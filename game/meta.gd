@@ -533,6 +533,20 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	endless_food_bonus = false
 	nightmare_endless_days_total = 0
 	endless_prize_pending = false
+	# Diagnostic P1: wipe survivors. Day 1 means day 1: run
+	# flags, last class, fish casts, gift field, seed affixes,
+	# berry timers, season accumulation, farm hotbar all reset.
+	# Real-money entitlements above survive by design.
+	run_endless = false
+	death_return = false
+	last_class = "shield"
+	fish_casts = 0
+	adorned_armor = []
+	gift_field_unlocked = false
+	seed_affix_tier = {}
+	berry_picked = {}
+	season_accum = {}
+	farm_hotbar = ["seed", "water", "meal"]
 	runs = 0
 	best_act = 0
 	unlocks = []

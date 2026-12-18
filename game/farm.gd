@@ -55,6 +55,9 @@ const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and touch:
 		touch.release_all()
+	# Android back returns to hub, never quits the farm.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().change_scene_to_file("res://game/hub.tscn")
 
 func tend_seconds() -> float:
 	var season := FarmWeather.season_of_day(farm_day)
@@ -104,6 +107,7 @@ const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
 const WeatherFx := preload("res://game/weather_fx.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
+const InputCompliance := preload("res://game/input_compliance.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -188,8 +192,11 @@ func _ready() -> void:
 	meta.load_meta()
 	_apply_friend_gifts()
 	Textures.set_quality("ultra")
-	for a in ["jump","dash","move_forward","move_back","move_left","move_right"]:
-		if not InputMap.has_action(a): InputMap.add_action(a)
+	get_tree().quit_on_go_back = false
+	# ESDF primary, WASD fallback, same schema as matches:
+	# farm movement was touch-only (diagnostic P1).
+	InputCompliance.apply_all(InputCompliance.load_bindings(),
+		InputCompliance.load_pad())
 	while meta.farm_plots.size() < meta.plot_count:
 		meta.farm_plots.append({"state": "empty", "planted_at": 0})
 	var now := int(Time.get_unix_time_from_system())
@@ -1891,6 +1898,15 @@ func _process(delta: float) -> void:
 		touch.visible = not pc_open
 	var input: Vector2 = Vector2.ZERO if pc_open \
 		else (touch.stick if touch else Vector2.ZERO)
+	if not pc_open:
+		# Keyboard/pad merge: stick y is down-screen, keys
+		# read forward-positive, so flip into stick space.
+		var keys := Vector2(
+			Input.get_action_strength("move_right")
+				- Input.get_action_strength("move_left"),
+			-(Input.get_action_strength("move_forward")
+				- Input.get_action_strength("move_back")))
+		input = (input + keys).limit_length(1.0)
 	player.move_input = Vector2(input.x, -input.y)
 	if shadow_blob and terrain:
 		var ground_y: float = terrain.height_at(

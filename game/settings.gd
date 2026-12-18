@@ -21,7 +21,12 @@ var _bindings_ui: Control
 var _bindings: Resource
 var _pad: RefCounted
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _ui:
+		_ui.close()
+
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	_bindings = InputCompliance.load_bindings()
 	_pad = InputCompliance.load_pad()
 	InputCompliance.apply_all(_bindings, _pad)

@@ -589,8 +589,30 @@ const PHASE_LIGHT := {
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _touch:
 		_touch.release_all()
+	# Android back mid-match opens pause, never quits.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST \
+			and _started and _revealed and not _run_over:
+		if _pause_toolkit.settings_open():
+			_pause_toolkit.settings_ui.close()
+		else:
+			_toggle_pause_panel()
+
+## Settings fields with real consumers (diagnostic P1):
+## quality picks the texture tier, camera distance sets the
+## orbit, sensitivity scales drag orbit, reduce motion kills
+## camera shake. Volumes/frame cap ride Settings.apply().
+func _apply_live_settings() -> void:
+	if _settings_res == null:
+		return
+	_texture_quality = ["best", "ultra", "maximum"][
+		clampi(int(_settings_res.quality), 0, 2)]
+	Textures.set_quality(_texture_quality)
+	Platform.set_quality(_texture_quality)
+	_cam_dist = clampf(float(_settings_res.camera_distance),
+		6.0, 30.0)
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	_parse_args()
 	# Best tier by default: measured cold boot 6.5s, warm 2.4s on the
 	# VM, against maximum at 30s cold. Maximum stays one arg away
@@ -735,13 +757,15 @@ func _ready() -> void:
 		# the panel look around. Never both.
 		if _panel != null and _panel.visible and _panel.get_global_rect().has_point(at):
 			return
-		_cam_yaw -= relative.x * 0.0025
-		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025, 0.08, 1.35))
+		var sens := clampf(float(_settings_res.sensitivity), 0.25, 2.0) if _settings_res else 1.0
+		_cam_yaw -= relative.x * 0.0025 * sens
+		_cam_pitch = clampf(_cam_pitch + relative.y * 0.0025 * sens, 0.08, 1.35))
 	_touch.zoom_changed.connect(func(amount: float) -> void:
 		_cam_dist = clampf(_cam_dist + amount, 6.0, 30.0))
 	_settings_res = SettingsRes.new()
 	_settings_res.load_settings()
 	_settings_res.apply()
+	_apply_live_settings()
 	_audio = AudioStreamPlayer.new()
 	_audio.bus = "Music"
 	add_child(_audio)
@@ -773,7 +797,7 @@ func _ready() -> void:
 	var cd_row := CooldownSettingsRow.new()
 	cd_row.changed.connect(func(cfg): cfg.save())
 	_pause_toolkit.build_settings_ui(layer, _settings_res,
-		func() -> void: _settings_res.apply(),
+		func() -> void: _settings_res.apply(); _apply_live_settings(),
 		_return_to_origin,
 		func() -> void: _bindings_ui.open(),
 		[cd_row,
@@ -2110,9 +2134,13 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	var totals := RivalGlueToolkit.merged_totals(
 		RelicSynergy.effect_totals(_relics_by_id(), owned),
 		auto, rlevel)
+	var endless := RivalGlueToolkit.endless_mult(
+		_endless_loop if _endless else 0)
 	var block := RivalGlueToolkit.stat_block(base_hp,
-		Meta.enemy_hp_mult(_meta.difficulty),
-		Meta.enemy_damage_mult(_meta.difficulty), totals, auto,
+		Meta.enemy_hp_mult(_meta.difficulty)
+			* float(endless["hp"]),
+		Meta.enemy_damage_mult(_meta.difficulty)
+			* float(endless["damage"]), totals, auto,
 		float(CritTable.row("rival", arch)["chance"]),
 		RelicSynergy.brain_bias(owned))
 	var frac := 1.0
@@ -3169,7 +3197,7 @@ func _process(delta: float) -> void:
 		_toggle_use_panel()
 	_shake = maxf(_shake - delta, 0.0)
 	_tick_popups(delta)
-	var shake_offset := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
+	var shake_offset := Vector3.ZERO if (_settings_res and bool(_settings_res.reduce_motion)) else Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
 	_update_camera(shake_offset)
 
 var _cam_pos := Vector3.ZERO
@@ -3197,8 +3225,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Motion only tracks cursor; button/key/stick flip device.
 	_aim.feed(event)
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		_cam_yaw -= event.relative.x * 0.0025
-		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025, 0.08, 1.35)
+		var sens := clampf(float(_settings_res.sensitivity), 0.25, 2.0) if _settings_res else 1.0
+		_cam_yaw -= event.relative.x * 0.0025 * sens
+		_cam_pitch = clampf(_cam_pitch + event.relative.y * 0.0025 * sens, 0.08, 1.35)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_cam_dist = clampf(_cam_dist - 1.5, 6.0, 30.0)
@@ -3547,6 +3576,7 @@ func _start_run(class_id: String) -> void:
 	_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
 	_extracted = false
+	_endless_loop = 0 # loop count is per run, never carried
 	_meta.runs += 1
 	_meta.save_meta()
 	_panel.visible = false
@@ -4201,6 +4231,21 @@ func _finish_relic_screen() -> void:
 ## Act 4 victory: retain ONE of the five as this character's
 ## prestige kept relic, saved immediately. Then the weekly
 ## upgrade offer: one relic, one class, once per week.
+## Extract after the Apex (diagnostic P1): same Act 4
+## victory law as the portal, relic draft then retain one,
+## then the run ends extracted. Never a bare _end_run that
+## skips the retain choice and leaves _extracted dead.
+func _extract_run() -> void:
+	set_meta("nemesis_choice", NemesisAct5.choose(
+		{"apex_dead": true, "act": act,
+		"rivals": _meta.rival_state,
+		"difficulty": _meta.difficulty,
+		"banked_shards": _meta.shards}, "extract"))
+	_extracted = true
+	_panel.visible = false
+	_panel_id = ""
+	_show_relic_screen(_show_retain_screen)
+
 func _show_retain_screen() -> void:
 	_open_panel(RelicDraftToolkit.retain_title(str(CLASSES[_class_id]["title"])), "relic_retain")
 	var by_id := _relics_by_id()
@@ -5750,7 +5795,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		set_meta("nemesis_offer", nemesis_offer)
 		_show_toast("Extract or Face Nemesis")
 		_open_panel("Nemesis", "nemesis_choice")
-		_panel_button("Extract", true, func() -> void: set_meta("nemesis_choice", NemesisAct5.choose({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty, "banked_shards": _meta.shards}, "extract")); _panel.visible = false; _panel_id = ""; _end_run(true))
+		_panel_button("Extract", true, _extract_run)
 		_panel_button("Face Nemesis", true, _face_nemesis)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
@@ -7418,6 +7463,8 @@ func _reset_run(new_seed: bool) -> void:
 		_rng.randomize()
 		run_seed = _rng.randi_range(0, 1073741823)
 	_run_over = false
+	_extracted = false
+	_endless_loop = 0
 	_nemesis_toolkit.reset()
 	_rival_relics = _fresh_rival_relics()
 	_player_dying = false

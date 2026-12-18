@@ -31,7 +31,12 @@ func _btn(text: String, gold: bool = false) -> Button:
 	b.custom_minimum_size = Vector2(320, 56)
 	return b
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().change_scene_to_file("res://game/hub.tscn")
+
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	load("res://addons/save/settings.gd").load_and_apply()
 	var music := AudioStreamPlayer.new()
 	music.bus = "Music"

@@ -67,6 +67,7 @@ func _init() -> void:
 	_test_nemesis_toolkit()
 	_test_held_weapon()
 	_test_play_release()
+	_test_diagnostic_p1()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2189,3 +2190,30 @@ func _test_play_release() -> void:
 	check("play release aab gradle signed", "gradle_build/export_format=1" in release and "package/signed=true" in release)
 	check("play release target sdk 36", 'gradle_build/target_sdk="36"' in release)
 	check("play release excludes docs tests dev", "docs/*" in release and "tests/*" in release and "addons/dev_tools/*" in release and 'keystore/release_password=""' in release)
+
+
+func _test_diagnostic_p1() -> void:
+	# Diagnostic P1 batch. Full pin in test_diagnostic_p1.gd.
+	var m = load("res://game/meta.gd").new()
+	m.run_endless = true
+	m.death_return = true
+	m.fish_casts = 99
+	m.gift_field_unlocked = true
+	m.remove_ads = true
+	m.wipe(4242, false)
+	check("wipe survivors reset entitlements survive",
+		not m.run_endless and not m.death_return
+		and m.fish_casts == 0 and not m.gift_field_unlocked
+		and m.remove_ads)
+	var glue = load("res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")
+	check("endless mult scales capped",
+		glue.endless_mult(0)["hp"] == 1.0
+		and absf(float(glue.endless_mult(3)["hp"]) - 1.45) < 0.001
+		and absf(float(glue.endless_mult(99)["hp"]) - 2.5) < 0.001)
+	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
+	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
+	check("extract retain settings back wired",
+		"func _extract_run()" in main_text
+		and "_apply_live_settings" in main_text
+		and "NOTIFICATION_WM_GO_BACK_REQUEST" in main_text
+		and "InputCompliance.apply_all" in farm_text)

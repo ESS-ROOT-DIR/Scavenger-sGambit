@@ -94,6 +94,13 @@ static func merged_totals(relic_totals: Dictionary,
 ## crit from totals, Brain dash/kite from tag bias.
 ## The caller applies it, preserving health fraction
 ## so reapplying never heals or wounds by itself.
+## Endless loop scaling: each loop past Act 4 rivals hit
+## harder and take more, capped so loop 20 is not a wall of
+## arithmetic. Loop 0 is the base game, exact 1.0.
+static func endless_mult(loop: int) -> Dictionary:
+	var n := clampi(loop, 0, 10)
+	return {"hp": 1.0 + 0.15 * n, "damage": 1.0 + 0.10 * n}
+
 static func stat_block(base_hp: float, hp_mult: float,
 		damage_mult: float, totals: Dictionary,
 		auto_totals: Dictionary, crit_base: float,

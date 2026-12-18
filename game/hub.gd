@@ -38,7 +38,12 @@ var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().change_scene_to_file("res://game/title.tscn")
+
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	SettingsRes.load_and_apply()
 	var music := AudioStreamPlayer.new()
 	music.bus = "Music"
