@@ -166,8 +166,9 @@ func _test_main_scene() -> void:
 	check("chaos terrain has real relief", hi - lo > 3.0, hi - lo)
 	check("chaos still crosses", main._terrain.has_walkable_path(2.0))
 	main.build_act(0)
-	check("rivals placed with fists", main._rivals.size() == 7
-		and str(main._rivals[1].best_weapon().title) == "Fists")
+	check("rivals placed, artemis dagger start", main._rivals.size() == 7
+		and str(main._rivals[1].best_weapon().title) in ["Stone Dagger", "Bow"],
+		main._rivals[1].best_weapon().title)
 	check("resource nodes scattered", main._nodes.size() > 80, main._nodes.size())
 	var tree_pos := Vector3.ZERO
 	for node in main._nodes:
@@ -267,6 +268,7 @@ func _test_main_scene() -> void:
 	main._bag.add(main._items["wood"], 9)
 	main._bag.add(main._items["stone"], 9)
 	main._bag.add(main._items["rope"], 2)
+	main._bag.add(main._items["herb"], 9)
 	# Default class Shield cannot build dagger (weapon
 	# restrictions ruling: tank no dagger/bow), so the pin
 	# crafts a weapon Shield can build. Restricted craft must
@@ -680,8 +682,8 @@ func _test_brain() -> void:
 			and str(main._rivals[i].get_meta("archetype", "")) \
 				== main.RIVAL_ARCHETYPES[i]
 	check("rival archetypes wired by name", archetypes_ok
-		and rival.brain.craft_priority[0] == "dagger"
-		and main._rivals[3].brain.craft_priority[0] == "sword")
+		and rival.brain.craft_priority[0] == "stone_dagger"
+		and main._rivals[3].brain.craft_priority[0] == "wooden_sword")
 	var nav_ok := true
 	for r in main._rivals:
 		nav_ok = nav_ok and r.get_node_or_null("Navigator") != null \
@@ -771,7 +773,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 27 and main._relics.size() == 16, str(main._recipes.size()) + "/" + str(main._relics.size()))
+	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 16, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()
@@ -827,8 +829,10 @@ func _test_brain() -> void:
 			break
 	check("right tool 12x wrong tool", float(tree_node.health_node.multipliers["chop"]) >= 3.0
 		and float(tree_node.health_node.multipliers["mine"]) <= 0.25)
-	check("rival recipes non-epic", rival.brain.recipes.all(
-		func(r: Resource) -> bool: return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"]))
+	check("rival recipes include top tiers gated by lower tier", rival.brain.recipes.any(
+		func(r: Resource) -> bool: return r.id == "greatsword")
+		and rival.brain.recipes.any(
+		func(r: Resource) -> bool: return r.id == "repeater_crossbow"))
 	main._popup(Vector3(5, 5, 5), "PIN", Color.WHITE)
 	var pin_popup: Node3D = null
 	for entry in main._popups:

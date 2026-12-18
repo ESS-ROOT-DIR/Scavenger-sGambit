@@ -45,9 +45,23 @@ func can_craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 			var attacker: Node = body.get_node_or_null("Attacker")
 			if attacker != null and attacker.secondary_weapon == recipe.output_weapon:
 				return false
+	# Higher tier weapon: lower tier required, consumed on craft.
+	var need_weapon: Array = recipe.get("requires_weapon_any") if recipe.get("requires_weapon_any") != null else []
+	if not need_weapon.is_empty():
+		if body == null:
+			return false
+		var wab: Resource = body.get("abilities")
+		if wab == null or not wab.weapons.any(func(w):
+				return _weapon_id(str(w.title)) in need_weapon):
+			return false
 	if recipe.output != null:
 		return _fits(recipe, bag)
 	return true
+
+static func _weapon_id(title: String) -> String:
+	var id := title.to_lower().replace(" ", "_")
+	return {"hunting_bow": "bow", "iron_bomb": "bomb",
+		"mithril_rocket": "cluster_bomb"}.get(id, id)
 
 ## True when the output was made. False spends nothing.
 func craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
@@ -78,7 +92,15 @@ func craft(recipe: Resource, bag: Node, body: Node = null) -> bool:
 			for id in spent:
 				bag.add(spent[id], int(recipe.inputs[id]))
 			return false
+		# Consume the lower tier this upgrade required.
+		var need_weapon: Array = recipe.get("requires_weapon_any") if recipe.get("requires_weapon_any") != null else []
+		if not need_weapon.is_empty():
+			abilities.weapons = abilities.weapons.filter(func(w):
+				return _weapon_id(str(w.title)) not in need_weapon)
 		abilities.weapons.append(recipe.output_weapon)
+		var attacker2: Node = body.get_node_or_null("Attacker") if body != null else null
+		if attacker2 != null and attacker2.weapon != null and _weapon_id(str(attacker2.weapon.title)) in need_weapon:
+			attacker2.weapon = recipe.output_weapon
 		crafted.emit(recipe)
 		return true
 	var left: int = bag.add(recipe.output, recipe.output_amount)

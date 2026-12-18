@@ -188,9 +188,12 @@ func aim(direction: Vector3, w: Resource = null) -> Vector3:
 ## Height leniency, metres either way from the attacker origin
 ## (chest height). Covers heightmap slope differences and a bat
 ## that has come down to hunt height (1.2 above its ground)
-## even when the player stands well below that ground. A bat
-## roosting at 5.0 stays unreachable, as it should.
-const MELEE_VERTICAL_TOLERANCE := 2.5
+## even when the player stands 3m below that ground: attacker
+## origin and bat origin both sit 1.2 above their own ground,
+## so the difference is the slope itself. A bat roosting at
+## 5.0 above same ground (3.8 from attacker origin) stays
+## unreachable, as it should.
+const MELEE_VERTICAL_TOLERANCE := 3.2
 
 static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 		arc_degrees: float, forward: Vector3) -> bool:
@@ -206,16 +209,18 @@ static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 
 func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}) -> void:
 	var sphere := SphereShape3D.new()
-	# Query wider than reach so vertical-offset targets are found;
-	# melee_can_hit applies the real reach/arc/vertical rules.
-	sphere.radius = w.reach + 2.0
+	# Query wider than reach so vertical-offset targets are found:
+	# a descended bat capsule centre sits 1.6 above its origin,
+	# so a short dagger query missed it on a slope before
+	# melee_can_hit ever ran. melee_can_hit applies real rules.
+	sphere.radius = w.reach + 4.0
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), global_position)
 	query.collision_mask = 0xFFFFFFFF
 	query.exclude = [get_parent().get_rid()]
 	var forward := Vector3(direction.x, 0, direction.z).normalized()
-	for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
+	for found in get_world_3d().direct_space_state.intersect_shape(query, 64):
 		var body: Node3D = found.collider
 		var health := body.get_node_or_null("Health")
 		if health == null or (team() != "" and health.team == team()):

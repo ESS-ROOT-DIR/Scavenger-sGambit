@@ -11,6 +11,9 @@ const LINES := {
 	"monk": ["leather_gloves", "iron_knuckles", "mithril_knuckles"],
 	"starfall": ["stone_chakram", "iron_chakram", "mithril_chakram"],
 }
+## Starting weapon replaces fists (Artemis stone dagger in hand,
+## no fists); first line craft consumes it (hunting bow).
+const STARTING := {"archer": "stone_dagger"}
 const ARMOR_LINES := {
 	"mage": ["cloth_armor", "leather_armor"], "healer": ["cloth_armor", "leather_armor"],
 	"starfall": ["leather_armor", "iron_armor"], "phantom": ["cloth_armor", "leather_armor"],

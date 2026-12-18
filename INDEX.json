@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 926,
+ "file_count": 928,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 33149,
-   "bytes": 886378
+   "lines": 33250,
+   "bytes": 889656
   },
   {
    "path": "INDEX.md",
@@ -56,8 +56,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 33149,
-   "bytes": 886378
+   "lines": 33250,
+   "bytes": 889656
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -124,14 +124,14 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 33149,
-   "bytes": 886378
+   "lines": 33250,
+   "bytes": 889656
   },
   {
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
    "kind": "md",
    "lines": 436,
-   "bytes": 23675,
+   "bytes": 23835,
    "headings": [
     "Pantheon character sheets",
     "Shared rules (all nine)",
@@ -2401,33 +2401,34 @@
   {
    "path": "game/class_weapons.gd",
    "kind": "gd",
-   "lines": 43,
-   "bytes": 2321,
+   "lines": 46,
+   "bytes": 2489,
    "functions": [
     {
      "name": "hide_chance",
-     "line": 24,
+     "line": 27,
      "args": "kind: String"
     },
     {
      "name": "reduced",
-     "line": 29,
+     "line": 32,
      "args": "damage: float, armor_tier: int"
     },
     {
      "name": "blast_reduced",
-     "line": 36,
+     "line": 39,
      "args": "damage: float, armor_id: String"
     },
     {
      "name": "blast_taken_frac",
-     "line": 38,
+     "line": 41,
      "args": "class_id: String, armor_id: String"
     }
    ],
    "signals": [],
    "consts": [
     "LINES",
+    "STARTING",
     "ARMOR_LINES",
     "ARMOR",
     "ARMOR_REDUCTION",
@@ -2439,7 +2440,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Three-tier main weapon line per class. Upgrade consumes previous."
+   "doc": "Three-tier main weapon line per class. Upgrade consumes previous. Starting weapon replaces fists (Artemis stone dagger in hand, no fists); first line craft consumes it (hunting bow)."
   },
   {
    "path": "game/climb_rules.gd",
@@ -7155,8 +7156,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 6067,
-   "bytes": 257299,
+   "lines": 6158,
+   "bytes": 261645,
    "functions": [
     {
      "name": "_player_stealthed",
@@ -7409,773 +7410,779 @@
     },
     {
      "name": "_relics_by_id",
-     "line": 1901,
+     "line": 1906,
      "args": ""
     },
     {
      "name": "_apply_rival_relics",
-     "line": 1911,
+     "line": 1916,
      "args": "i: int, base_hp: float",
      "doc": "A rival's drafted relics, applied to the body: HP from base plus relic and synergy effects, damage scale from difficulty plus relic damage, Brain dash/kite from tag bias. Health fraction is preserved so reapplying never heals or wounds by itself."
     },
     {
      "name": "_scatter",
-     "line": 1933,
+     "line": 1938,
      "args": "act_seed: int"
     },
     {
      "name": "_apply_gold_visual",
-     "line": 2125,
+     "line": 2132,
      "args": "node: Node3D, rng: RandomNumberGenerator",
      "doc": "Gold artwork (Micheal 2026-12-18: gold skinned in matches?): gold nodes had no visual branch at all and spawned invisible, same failure as mithril before its skin. Dark host rock with metallic gold nuggets and veins, emissive so it reads at distance next to gray stone, rusty iron, silver-blue mithri"
     },
     {
      "name": "_apply_mithril_visual",
-     "line": 2175,
+     "line": 2182,
      "args": "node: Node3D",
      "doc": "Mithril artwork: silver-blue metallic rock with bright crystal flecks, unmistakable next to gray stone and rusty iron. Before this the node kept plain rock material, so mithril spawned invisible in plain sight."
     },
     {
      "name": "_apply_tier_scale",
-     "line": 2203,
+     "line": 2210,
      "args": "node: Node3D, tier: int"
     },
     {
      "name": "_make_node",
-     "line": 2211,
+     "line": 2218,
      "args": "kind: String, x: float, z: float, rng: RandomNumberGenerator"
     },
     {
      "name": "_on_node_damaged",
-     "line": 2332,
+     "line": 2339,
      "args": "amount: float, hit: Dictionary, node: Node3D"
     },
     {
      "name": "_grant_node_yields",
-     "line": 2350,
+     "line": 2357,
      "args": "node: Node3D, from: Variant, yields: int",
      "doc": "Grant whole yield units through the one node economy: item amount, seed/gem rolls per yield, XP, popup. Instant class farming passes every remaining yield in the node at once."
     },
     {
      "name": "_class_instant_farms",
-     "line": 2406,
+     "line": 2413,
      "args": "node: Node3D",
      "doc": "Class instant farming (Micheal): Artemis and Vesta take a whole Grasses node in one swing, Merlin takes whole tree crops, Atlas instantly mines any rock resource (stone, iron, mithril) except Gold. Whole node means every yield unit left in it through the normal node economy."
     },
     {
      "name": "_instant_farm_node",
-     "line": 2416,
+     "line": 2423,
      "args": "node: Node3D"
     },
     {
      "name": "_on_node_died",
-     "line": 2430,
+     "line": 2437,
      "args": "node: Node3D"
     },
     {
      "name": "_spires",
-     "line": 2468,
+     "line": 2475,
      "args": "act_seed: int",
      "doc": "Rock spires on the steep country: chaos silhouette where the slope contract already says climb or go around. Scenery, not resources, so they may stand on climbable and blocked ground, never on pads."
     },
     {
      "name": "_ground_material",
-     "line": 2498,
+     "line": 2505,
      "args": "biome: String",
      "doc": "Terrain material: procedural pattern multiplied by the heightmap vertex colors, so biome tint and slope shading survive texturing."
     },
     {
      "name": "_phase_snapshot",
-     "line": 2510,
+     "line": 2517,
      "args": "name: String",
      "doc": "Phase visuals blend over seconds instead of snapping. Gameplay phase (RunConfig multipliers, Brain sight) switches instantly; only light lags. Eclipse blends fast, it should feel like an event."
     },
     {
      "name": "_apply_phase_light",
-     "line": 2517,
+     "line": 2524,
      "args": "snap: Dictionary"
     },
     {
      "name": "_blend_phase",
-     "line": 2531,
+     "line": 2538,
      "args": "a: Dictionary, b: Dictionary, t: float"
     },
     {
      "name": "_update_phase",
-     "line": 2541,
+     "line": 2548,
      "args": "force: bool = false, delta: float = 0.0"
     },
     {
      "name": "_physics_process",
-     "line": 2661,
+     "line": 2668,
      "args": "delta: float"
     },
     {
      "name": "_auto_heal_tick",
-     "line": 2672,
+     "line": 2679,
      "args": "",
      "doc": "Auto-healing from available items (Micheal): bandage for moderate hurt, cooked meat for deep hurt, craft cheap instant when hurt with nothing usable. No waste at high HP, no stacking over a ticking HoT except emergency. Returns true when it acted this tick."
     },
     {
      "name": "_auto_craft_tick",
-     "line": 2697,
+     "line": 2704,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2749,
+     "line": 2762,
      "args": "delta: float"
     },
     {
      "name": "_update_camera",
-     "line": 2918,
+     "line": 2931,
      "args": "shake_offset: Vector3"
     },
     {
      "name": "_unhandled_input",
-     "line": 2935,
+     "line": 2948,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_panel",
-     "line": 2952,
+     "line": 2965,
      "args": "layer: CanvasLayer",
      "doc": "Panels: class select, craft, skills, shrine/meta. One panel, rows of real buttons, rebuilt each open so costs and points are live."
     },
     {
      "name": "_open_panel",
-     "line": 2994,
+     "line": 3007,
      "args": "title: String, panel_id: String = \"\""
     },
     {
      "name": "_panel_button",
-     "line": 3016,
+     "line": 3029,
      "args": "text: String, enabled: bool, action: Callable"
     },
     {
      "name": "_panel_close",
-     "line": 3030,
+     "line": 3043,
      "args": ""
     },
     {
      "name": "_show_main_menu",
-     "line": 3033,
+     "line": 3046,
      "args": ""
     },
     {
      "name": "_confirm_new_game",
-     "line": 3062,
+     "line": 3075,
      "args": ""
     },
     {
      "name": "_show_hub",
-     "line": 3073,
+     "line": 3086,
      "args": ""
     },
     {
      "name": "_enter_farm",
-     "line": 3081,
+     "line": 3094,
      "args": ""
     },
     {
      "name": "_diablo_wins",
-     "line": 3101,
+     "line": 3114,
      "args": "",
      "doc": "Archetype gates single source: archetype_unlocks rows over meta state. Meta difficulty indices are old order [Normal, Hard, Nightmare, Hell]; remap wins to Diablo tiers [Normal, Hard, Hell, Nightmare] for feat checks."
     },
     {
      "name": "_archetype_rows",
-     "line": 3109,
+     "line": 3122,
      "args": ""
     },
     {
      "name": "_archetype_row",
-     "line": 3121,
+     "line": 3134,
      "args": "id: String"
     },
     {
      "name": "_show_class_select",
-     "line": 3127,
+     "line": 3140,
      "args": ""
     },
     {
      "name": "_show_endless_prize_popup",
-     "line": 3162,
+     "line": 3175,
      "args": "",
      "doc": "Morning congrats popup: ten total Nightmare endless days survived. Sexy icons, here you go, prize is eat-anytime."
     },
     {
      "name": "_show_match_settings",
-     "line": 3172,
+     "line": 3185,
      "args": ""
     },
     {
      "name": "_toggle_dev_mode",
-     "line": 3189,
+     "line": 3202,
      "args": ""
     },
     {
+     "name": "_apply_starting_weapon",
+     "line": 3233,
+     "args": "",
+     "doc": "Class starting weapon (Artemis stone dagger, no fists). Idempotent: a crafted line weapon means the starting weapon is already consumed and never comes back; other classes keep fists and never carry her dagger."
+    },
+    {
      "name": "_start_run",
-     "line": 3216,
+     "line": 3252,
      "args": "class_id: String"
     },
     {
      "name": "_craft_recipe",
-     "line": 3267,
+     "line": 3305,
      "args": "recipe: Resource"
     },
     {
      "name": "_bag_lines",
-     "line": 3310,
+     "line": 3349,
      "args": ""
     },
     {
      "name": "_toggle_craft_panel",
-     "line": 3330,
+     "line": 3369,
      "args": ""
     },
     {
      "name": "_toggle_skill_panel",
-     "line": 3350,
+     "line": 3389,
      "args": ""
     },
     {
      "name": "_skill_gate",
-     "line": 3375,
+     "line": 3414,
      "args": "skill: Resource"
     },
     {
      "name": "_skill_ready",
-     "line": 3379,
+     "line": 3418,
      "args": "",
      "doc": "Lit means act: a point banked for a gated skill is not ready."
     },
     {
      "name": "_unlock_skill",
-     "line": 3385,
+     "line": 3424,
      "args": "skill: Resource"
     },
     {
      "name": "_toggle_pause_panel",
-     "line": 3396,
+     "line": 3435,
      "args": ""
     },
     {
      "name": "_show_settings_panel",
-     "line": 3408,
+     "line": 3447,
      "args": ""
     },
     {
      "name": "_build_homestead",
-     "line": 3424,
+     "line": 3463,
      "args": ""
     },
     {
      "name": "_clear_act_buffs",
-     "line": 3462,
+     "line": 3501,
      "args": ""
     },
     {
      "name": "_consumable_damage_bonus",
-     "line": 3476,
+     "line": 3515,
      "args": ""
     },
     {
      "name": "_affix_pct",
-     "line": 3480,
+     "line": 3519,
      "args": "affix: String",
      "doc": "\"of_embers +16%\" -> 0.16. Unknown or empty affix -> 0."
     },
     {
      "name": "_apply_food_buff",
-     "line": 3487,
+     "line": 3526,
      "args": "",
      "doc": "Tiered food buff, matches only, until death or last act."
     },
     {
      "name": "_apply_elixir_buff",
-     "line": 3499,
+     "line": 3538,
      "args": "",
      "doc": "Battle elixir buff from the persistent clock. Expired base elixirs clear; ad-extended ones run until death."
     },
     {
      "name": "_eat_food",
-     "line": 3511,
+     "line": 3550,
      "args": "tier: String"
     },
     {
      "name": "_apply_meal",
-     "line": 3530,
+     "line": 3569,
      "args": "",
      "doc": "One food buff at a time, this act: eating replaces the old affix."
     },
     {
      "name": "_apply_potion",
-     "line": 3556,
+     "line": 3595,
      "args": "",
      "doc": "Battle elixir: +15% damage, +15% haste, heal 30%, on the food clock (25 min, ad 75 then death only). Every potion is a battle elixir; drinking again refreshes, never stacks. of_the_furnace meal affix raises the heal, cap after multiplier is the health bar itself."
     },
     {
      "name": "_use_loadout",
-     "line": 3571,
+     "line": 3610,
      "args": "kind: String",
      "doc": "Use one loaded slot in-match. Unused slots are lost on death (_end_run clears the loadout); farm stock stays safe."
     },
     {
      "name": "_show_farm",
-     "line": 3587,
+     "line": 3626,
      "args": ""
     },
     {
      "name": "_toggle_bag_panel",
-     "line": 3662,
+     "line": 3701,
      "args": ""
     },
     {
      "name": "_toggle_use_panel",
-     "line": 3682,
+     "line": 3721,
      "args": ""
     },
     {
      "name": "_owned_relic_ids",
-     "line": 3727,
+     "line": 3766,
      "args": "class_id: String = \"\"",
      "doc": "Only relics this class earned. Another class's collection is preserved in meta but neither shown nor active here."
     },
     {
      "name": "_owned_relic_titles",
-     "line": 3736,
+     "line": 3775,
      "args": ""
     },
     {
      "name": "_owned_relic_lines",
-     "line": 3743,
+     "line": 3782,
      "args": ""
     },
     {
      "name": "_record_relic",
-     "line": 3751,
+     "line": 3790,
      "args": "relic: Resource, class_id: String = \"\""
     },
     {
      "name": "_restore_owned_relics",
-     "line": 3759,
+     "line": 3798,
      "args": "",
      "doc": "Relics stay forever, per earning class, until Micheal decides a cap/prestige rule. Legacy shared relics migrate to the current/last class with no loss. Restore only this class's collection and revoke every other class's relics from the tree."
     },
     {
      "name": "_grant_relic",
-     "line": 3768,
+     "line": 3807,
      "args": "relic: Resource"
     },
     {
      "name": "_draw_relic",
-     "line": 3778,
+     "line": 3817,
      "args": "",
      "doc": "One shared pool, class-owned collections, no choice. Draw without replacement within this class; another class may earn the same relic for its own collection."
     },
     {
      "name": "_auto_grant_relic",
-     "line": 3788,
+     "line": 3827,
      "args": ""
     },
     {
      "name": "_buy_archetype",
-     "line": 3800,
+     "line": 3839,
      "args": "id: String"
     },
     {
      "name": "_buy_unlock",
-     "line": 3826,
+     "line": 3865,
      "args": "id: String"
     },
     {
      "name": "_consumable_ready",
-     "line": 3837,
+     "line": 3876,
      "args": ""
     },
     {
      "name": "_start_consumable_gcd",
-     "line": 3840,
+     "line": 3879,
      "args": ""
     },
     {
      "name": "_use_bandage",
-     "line": 3845,
+     "line": 3884,
      "args": ""
     },
     {
      "name": "_use_cooked_meat",
-     "line": 3858,
-     "args": ""
-    },
-    {
-     "name": "_tick_meat_hot",
-     "line": 3868,
-     "args": "delta: float"
-    },
-    {
-     "name": "_effect",
-     "line": 3878,
-     "args": "name: String"
-    },
-    {
-     "name": "_apply_mobility",
      "line": 3897,
      "args": ""
     },
     {
+     "name": "_tick_meat_hot",
+     "line": 3907,
+     "args": "delta: float"
+    },
+    {
+     "name": "_effect",
+     "line": 3917,
+     "args": "name: String"
+    },
+    {
+     "name": "_apply_mobility",
+     "line": 3936,
+     "args": ""
+    },
+    {
      "name": "_apply_rival_mobility",
-     "line": 3926,
+     "line": 3965,
      "args": "rival: Node3D, archetype: String, level: int",
      "doc": "NPC mobility, same gates: normal dash 3s and normal jump levels 1-2; class dash cooldown at 3, class jump rule at 5 (archer/mage/bomber jump button is their class ability, so plain jumping stops, same as the player classes)."
     },
     {
      "name": "_grant_supply_cache",
-     "line": 3936,
+     "line": 3975,
      "args": "bag: Node",
      "doc": "The supply cache the player can buy: 7 wood, 6 grasses, 4 stone, 1 meat. One table, player and rivals identical."
     },
     {
      "name": "_recompute_stats",
-     "line": 3940,
+     "line": 3979,
      "args": "full_heal: bool"
     },
     {
      "name": "_gain_xp",
-     "line": 4016,
+     "line": 4055,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 4062,
+     "line": 4101,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 4074,
+     "line": 4113,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 4084,
+     "line": 4124,
      "args": "title: String",
-     "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else fists. Axe/pickaxe are tools only, never equipped."
+     "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else the class starting weapon (Artemis stone dagger, no fists), else fists. Axe/pickaxe tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 4088,
+     "line": 4128,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 4105,
+     "line": 4150,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 4115,
+     "line": 4162,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 4121,
+     "line": 4168,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 4128,
+     "line": 4175,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 4135,
+     "line": 4182,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 4145,
+     "line": 4192,
      "args": "delta: float"
     },
     {
      "name": "_monk_uppercut",
-     "line": 4222,
+     "line": 4269,
      "args": "",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 4230,
+     "line": 4277,
      "args": "delta: float"
     },
     {
      "name": "_monk_aoe",
-     "line": 4243,
+     "line": 4290,
      "args": "radius: float, damage: float, _label: String"
     },
     {
      "name": "_auto_farm",
-     "line": 4258,
+     "line": 4305,
      "args": ""
     },
     {
      "name": "_try_attack",
-     "line": 4308,
+     "line": 4355,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 4379,
+     "line": 4426,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 4414,
+     "line": 4461,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 4420,
+     "line": 4467,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 4423,
+     "line": 4470,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 4431,
+     "line": 4478,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 4442,
+     "line": 4489,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_burst",
-     "line": 4468,
+     "line": 4515,
      "args": "at: Vector3, color: Color, amount: int, speed: float"
     },
     {
      "name": "_ring",
-     "line": 4503,
+     "line": 4550,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 4540,
+     "line": 4587,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_on_body_damaged",
-     "line": 4543,
+     "line": 4590,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 4651,
+     "line": 4698,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_face_nemesis",
-     "line": 4660,
+     "line": 4707,
      "args": ""
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 4677,
+     "line": 4724,
      "args": "choice: String"
     },
     {
      "name": "_spawn_summon",
-     "line": 4688,
+     "line": 4735,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 4708,
+     "line": 4755,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_creature_died",
-     "line": 4760,
+     "line": 4807,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 4798,
+     "line": 4845,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 4819,
+     "line": 4866,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 4841,
+     "line": 4888,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 4849,
+     "line": 4896,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 4938,
+     "line": 4984,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 4953,
+     "line": 4999,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 4965,
+     "line": 5011,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 4995,
+     "line": 5041,
      "args": "body: Node3D"
     },
     {
      "name": "_tick_rivals",
-     "line": 5005,
+     "line": 5051,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 5097,
+     "line": 5143,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 5161,
+     "line": 5207,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 5194,
+     "line": 5240,
      "args": "amount: int"
     },
     {
      "name": "_tick_orbitals",
-     "line": 5211,
+     "line": 5257,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 5447,
+     "line": 5493,
      "args": "_delta: float"
     },
     {
      "name": "_complete_act",
-     "line": 5467,
+     "line": 5513,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 5492,
+     "line": 5538,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 5523,
+     "line": 5569,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills stay for the run; relics stay forever."
     },
     {
      "name": "_on_player_died",
-     "line": 5544,
+     "line": 5590,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_end_run",
-     "line": 5563,
+     "line": 5609,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 5680,
+     "line": 5726,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 5735,
+     "line": 5785,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 5763,
+     "line": 5813,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 5790,
+     "line": 5840,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 5814,
+     "line": 5864,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar: tap to equip, Q cycles. Equipped weapon is what Attack swings and what the skin holds."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 5829,
+     "line": 5879,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 5833,
+     "line": 5883,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 5842,
+     "line": 5892,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_armor_mesh",
-     "line": 5851,
+     "line": 5901,
      "args": ""
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 5876,
+     "line": 5926,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 5897,
+     "line": 5947,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 5912,
+     "line": 5962,
      "args": "act_seed: int",
      "doc": "Creatures: bats dive at dusk/night, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts."
     },
     {
      "name": "_tick_creatures",
-     "line": 5948,
+     "line": 5998,
      "args": "_delta: float"
     }
    ],
@@ -8294,7 +8301,9 @@
     "res://data/recipes/%s.tres",
     "res://data/relics/%s.tres",
     "res://data/skills/%s.tres",
+    "res://data/weapons/%s.tres",
     "res://data/weapons/fists.tres",
+    "res://data/weapons/stone_dagger.tres",
     "res://data/weapons/sword.tres",
     "res://game/act_seeds.gd",
     "res://game/aim_device.gd",
@@ -10347,7 +10356,7 @@
    "path": "game/rival.gd",
    "kind": "gd",
    "lines": 182,
-   "bytes": 6444,
+   "bytes": 6467,
    "functions": [
     {
      "name": "setup",
@@ -10408,7 +10417,7 @@
     "res://data/weapons/fists.tres",
     "res://game/crit_table.gd"
    ],
-   "doc": "One rival scavenger on the full Hero3D stack: motor body, Health, Inventory, Crafting, Attacker, Brain, limb animation. Same rules as the player: fists at spawn, farms, crafts from its own bag, fights with what it built."
+   "doc": "One rival scavenger on the full Hero3D stack: motor body, Health, Inventory, Crafting, Attacker, Brain, limb animation. Same rules as the player: fists at spawn (Artemis stone dagger), farms, crafts from its own bag, fights with what it built."
   },
   {
    "path": "game/rival_farms.gd",
@@ -12084,7 +12093,7 @@
    "path": "game/weapon_restrictions.gd",
    "kind": "gd",
    "lines": 36,
-   "bytes": 1361,
+   "bytes": 1377,
    "functions": [
     {
      "name": "can_use",
@@ -13031,8 +13040,8 @@
   {
    "path": "addons/crafting/crafting.gd",
    "kind": "gd",
-   "lines": 114,
-   "bytes": 4608,
+   "lines": 136,
+   "bytes": 5758,
    "functions": [
     {
      "name": "can_craft",
@@ -13040,20 +13049,25 @@
      "args": "recipe: Resource, bag: Node, body: Node = null"
     },
     {
+     "name": "_weapon_id",
+     "line": 61,
+     "args": "title: String"
+    },
+    {
      "name": "craft",
-     "line": 53,
+     "line": 67,
      "args": "recipe: Resource, bag: Node, body: Node = null",
      "doc": "True when the output was made. False spends nothing."
     },
     {
      "name": "craftable",
-     "line": 99,
+     "line": 121,
      "args": "recipes: Array, bag: Node, body: Node = null",
      "doc": "Every recipe in the list the bag can afford right now."
     },
     {
      "name": "_fits",
-     "line": 107,
+     "line": 129,
      "args": "recipe: Resource, bag: Node",
      "doc": "The output fits if a dry run on a copy of the bag takes it all."
     }
@@ -13093,8 +13107,8 @@
   {
    "path": "addons/crafting/recipe.gd",
    "kind": "gd",
-   "lines": 22,
-   "bytes": 1049,
+   "lines": 26,
+   "bytes": 1269,
    "functions": [],
    "signals": [],
    "consts": [],
@@ -13104,13 +13118,14 @@
     "inputs",
     "requires",
     "requires_skill",
+    "requires_weapon_any",
     "output",
     "output_weapon",
     "output_amount"
    ],
    "refs": [],
    "extends": "Resource",
-   "doc": "One .tres per recipe. inputs is item id -> amount. Set one output: an item (output, into the bag) or a weapon (output_weapon, onto the body's weapons list, or the secondary slot). If both are set, the weapon wins and the item is ignored, and output_amount is shown by the UI but ignored for a weapon. A weapon is crafted once: a body that already has it cannot craft another, but can_craft with no body cannot check that and returns true. A tool the body must carry to use this recipe, but is not consumed: a torch to cook with, a workbench to build at. Item id -> amount. Skill id the body must have unlocked to craft this, or \"\" for no gate. Read against the body abilities flag of the same name, set when the skill applies (crossbow). No body, no craft."
+   "doc": "One .tres per recipe. inputs is item id -> amount. Set one output: an item (output, into the bag) or a weapon (output_weapon, onto the body's weapons list, or the secondary slot). If both are set, the weapon wins and the item is ignored, and output_amount is shown by the UI but ignored for a weapon. A weapon is crafted once: a body that already has it cannot craft another, but can_craft with no body cannot check that and returns true. A tool the body must carry to use this recipe, but is not consumed: a torch to cook with, a workbench to build at. Item id -> amount. Skill id the body must have unlocked to craft this, or \"\" for no gate. Read against the body abilities flag of the same name, set when the skill applies (crossbow). No body, no craft. Lower-tier weapon ids, any one of which must be carried to craft this and is consumed by the craft (higher tier weapons consume the lower tier, Micheal, all classes)."
   },
   {
    "path": "addons/combat/README.md",
@@ -13125,8 +13140,8 @@
   {
    "path": "addons/combat/attacker.gd",
    "kind": "gd",
-   "lines": 229,
-   "bytes": 9250,
+   "lines": 234,
+   "bytes": 9526,
    "functions": [
     {
      "name": "contact_delay",
@@ -13200,7 +13215,7 @@
     },
     {
      "name": "_melee",
-     "line": 207,
+     "line": 210,
      "args": "direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}"
     }
    ],
@@ -18395,8 +18410,8 @@
   {
    "path": "data/recipes/arc_staff.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 372,
+   "lines": 13,
+   "bytes": 411,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/arc_staff.tres"
@@ -18406,7 +18421,8 @@
     "title": "\"Arc Staff\"",
     "inputs": "{\"heartwood\": 2, \"iron_ore\": 4, \"herb\": 4}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"wooden_staff\"]"
    }
   },
   {
@@ -18446,8 +18462,8 @@
   {
    "path": "data/recipes/bomb.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 346,
+   "lines": 13,
+   "bytes": 384,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/bomb.tres"
@@ -18457,14 +18473,15 @@
     "title": "\"Iron Bomb\"",
     "inputs": "{\"iron_ore\": 2, \"herb\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"firecracker\"]"
    }
   },
   {
    "path": "data/recipes/bow.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 346,
+   "lines": 13,
+   "bytes": 385,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/bow.tres"
@@ -18474,7 +18491,8 @@
     "title": "\"Hunting Bow\"",
     "inputs": "{\"wood\": 2, \"rope\": 1}",
     "output_weapon": "ExtResource(\"bow\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"stone_dagger\"]"
    }
   },
   {
@@ -18514,8 +18532,8 @@
   {
    "path": "data/recipes/cluster_bomb.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 370,
+   "lines": 13,
+   "bytes": 401,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/cluster_bomb.tres"
@@ -18525,7 +18543,8 @@
     "title": "\"Mithril Rocket\"",
     "inputs": "{\"mithril\": 1, \"iron_ore\": 2}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"bomb\"]"
    }
   },
   {
@@ -18582,8 +18601,8 @@
   {
    "path": "data/recipes/greatsword.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 388,
+   "lines": 13,
+   "bytes": 420,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/greatsword.tres"
@@ -18593,14 +18612,15 @@
     "title": "\"Greatsword\"",
     "inputs": "{\"mithril\": 3, \"iron_ore\": 3, \"hide\": 2, \"ironwood\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"sword\"]"
    }
   },
   {
    "path": "data/recipes/heartwood_staff.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 379,
+   "lines": 13,
+   "bytes": 433,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/heartwood_staff.tres"
@@ -18610,14 +18630,15 @@
     "title": "\"Heartwood Staff\"",
     "inputs": "{\"heartwood\": 1, \"ironwood\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"arc_staff\", \"ironwood_staff\"]"
    }
   },
   {
    "path": "data/recipes/iron_chakram.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 354,
+   "lines": 13,
+   "bytes": 394,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/iron_chakram.tres"
@@ -18627,14 +18648,15 @@
     "title": "\"Iron Chakram\"",
     "inputs": "{\"iron_ore\": 2}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"stone_chakram\"]"
    }
   },
   {
    "path": "data/recipes/iron_dagger.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 362,
+   "lines": 13,
+   "bytes": 401,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/iron_dagger.tres"
@@ -18644,14 +18666,15 @@
     "title": "\"Iron Dagger\"",
     "inputs": "{\"iron_ore\": 2, \"wood\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"stone_dagger\"]"
    }
   },
   {
    "path": "data/recipes/iron_knuckles.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 368,
+   "lines": 13,
+   "bytes": 409,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/iron_knuckles.tres"
@@ -18661,14 +18684,15 @@
     "title": "\"Iron Knuckles\"",
     "inputs": "{\"iron_ore\": 2, \"hide\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"leather_gloves\"]"
    }
   },
   {
    "path": "data/recipes/ironwood_bow.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 369,
+   "lines": 13,
+   "bytes": 399,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/ironwood_bow.tres"
@@ -18678,14 +18702,15 @@
     "title": "\"Ironwood Bow\"",
     "inputs": "{\"ironwood\": 2, \"herb\": 6}",
     "output_weapon": "ExtResource(\"bow\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"bow\"]"
    }
   },
   {
    "path": "data/recipes/ironwood_staff.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 360,
+   "lines": 13,
+   "bytes": 400,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/ironwood_staff.tres"
@@ -18695,7 +18720,8 @@
     "title": "\"Ironwood Staff\"",
     "inputs": "{\"ironwood\": 2}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"acolyte_staff\"]"
    }
   },
   {
@@ -18718,8 +18744,8 @@
   {
    "path": "data/recipes/mithril_chakram.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 377,
+   "lines": 13,
+   "bytes": 416,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/mithril_chakram.tres"
@@ -18729,14 +18755,15 @@
     "title": "\"Mithril Chakram\"",
     "inputs": "{\"mithril\": 1, \"iron_ore\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"iron_chakram\"]"
    }
   },
   {
    "path": "data/recipes/mithril_double_daggers.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 398,
+   "lines": 13,
+   "bytes": 436,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/mithril_double_daggers.tres"
@@ -18746,14 +18773,15 @@
     "title": "\"Mithril Double Daggers\"",
     "inputs": "{\"mithril\": 1, \"iron_ore\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"iron_dagger\"]"
    }
   },
   {
    "path": "data/recipes/mithril_knuckles.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 380,
+   "lines": 13,
+   "bytes": 420,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/mithril_knuckles.tres"
@@ -18763,7 +18791,8 @@
     "title": "\"Mithril Knuckles\"",
     "inputs": "{\"mithril\": 1, \"iron_ore\": 1}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"iron_knuckles\"]"
    }
   },
   {
@@ -18786,8 +18815,8 @@
   {
    "path": "data/recipes/repeater_crossbow.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 391,
+   "lines": 13,
+   "bytes": 430,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/repeater_crossbow.tres"
@@ -18797,7 +18826,8 @@
     "title": "\"Repeater Crossbow\"",
     "inputs": "{\"iron_ore\": 6, \"wood\": 4, \"herb\": 6}",
     "output_weapon": "ExtResource(\"w\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"ironwood_bow\"]"
    }
   },
   {
@@ -18854,8 +18884,8 @@
   {
    "path": "data/recipes/sword.tres",
    "kind": "tres",
-   "lines": 12,
-   "bytes": 352,
+   "lines": 13,
+   "bytes": 391,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/sword.tres"
@@ -18865,7 +18895,8 @@
     "title": "\"Sword\"",
     "inputs": "{\"iron_ore\": 4, \"wood\": 2}",
     "output_weapon": "ExtResource(\"sword\")",
-    "output_amount": "1"
+    "output_amount": "1",
+    "requires_weapon_any": "[\"wooden_sword\"]"
    }
   },
   {
@@ -18889,7 +18920,7 @@
    "path": "data/recipes/wooden_sword.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 372,
+   "bytes": 383,
    "refs": [
     "res://addons/crafting/recipe.gd",
     "res://data/weapons/wooden_sword.tres"
@@ -18897,7 +18928,7 @@
    "props": {
     "id": "\"wooden_sword\"",
     "title": "\"Wooden Sword\"",
-    "inputs": "{\"wood\": 3}",
+    "inputs": "{\"wood\": 3, \"herb\": 3}",
     "output_weapon": "ExtResource(\"wooden_sword\")",
     "output_amount": "1"
    }
@@ -23326,6 +23357,33 @@
    "doc": "Art quality pins: tier table vs textures constants, phone recommendation, detail saturation. Run: godot --headless --fixed-fps 60 -s tests/test_art_quality.gd"
   },
   {
+   "path": "tests/test_artemis_rabbit_grasses.gd",
+   "kind": "gd",
+   "lines": 107,
+   "bytes": 5113,
+   "functions": [
+    {
+     "name": "check",
+     "line": 5,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 10,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://data/recipes/wooden_sword.tres",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Artemis stone dagger start/no fists, hunting bow first craft, rabbits attracted to Artemis never flee her, grasses 4x original."
+  },
+  {
    "path": "tests/test_ascension.gd",
    "kind": "gd",
    "lines": 97,
@@ -24079,8 +24137,8 @@
   {
    "path": "tests/test_body_vs_damage.gd",
    "kind": "gd",
-   "lines": 155,
-   "bytes": 5752,
+   "lines": 156,
+   "bytes": 5831,
    "functions": [
     {
      "name": "check",
@@ -24112,7 +24170,7 @@
     "res://addons/combat/health.gd",
     "res://addons/combat/projectile.gd",
     "res://data/weapons/bow.tres",
-    "res://data/weapons/sword.tres",
+    "res://data/weapons/stone_dagger.tres",
     "res://game/body_collision.gd",
     "res://game/creature.gd"
    ],
@@ -24245,7 +24303,7 @@
    "path": "tests/test_bow_rope_chain.gd",
    "kind": "gd",
    "lines": 30,
-   "bytes": 1165,
+   "bytes": 1181,
    "functions": [
     {
      "name": "check",
@@ -27939,8 +27997,8 @@
   {
    "path": "tests/test_grasses_xp.gd",
    "kind": "gd",
-   "lines": 32,
-   "bytes": 1175,
+   "lines": 34,
+   "bytes": 1343,
    "functions": [
     {
      "name": "check",
@@ -27960,7 +28018,7 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Grasses doubled exact 2x, XP circle number only purple."
+   "doc": "Grasses doubled again exact 4x original, XP circle number only purple."
   },
   {
    "path": "tests/test_greenhouse_visuals.gd",
@@ -30433,8 +30491,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 1677,
-   "bytes": 74485,
+   "lines": 1681,
+   "bytes": 74677,
    "functions": [
     {
      "name": "check",
@@ -30478,103 +30536,103 @@
     },
     {
      "name": "_test_fishing",
-     "line": 363,
+     "line": 365,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 460,
+     "line": 462,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 467,
+     "line": 469,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 487,
+     "line": 489,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 613,
+     "line": 615,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 622,
+     "line": 624,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 650,
+     "line": 652,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1181,
+     "line": 1185,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1211,
+     "line": 1215,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1283,
+     "line": 1287,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1347,
+     "line": 1351,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1393,
+     "line": 1397,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1416,
+     "line": 1420,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1458,
+     "line": 1462,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1469,
+     "line": 1473,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1478,
+     "line": 1482,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1547,
+     "line": 1551,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1585,
+     "line": 1589,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1621,
+     "line": 1625,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1648,
+     "line": 1652,
      "args": ""
     }
    ],
@@ -31842,6 +31900,47 @@
    "doc": "Thumb-button truth: count/size/position/pressed. Scaffold six-thumb red verdict with evidence."
   },
   {
+   "path": "tests/test_tier_consume.gd",
+   "kind": "gd",
+   "lines": 63,
+   "bytes": 2688,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_weapon_id",
+     "line": 12,
+     "args": "title: String"
+    },
+    {
+     "name": "_init",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "CW",
+    "Crafting",
+    "Inventory"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/crafting/crafting.gd",
+    "res://addons/inventory/inventory.gd",
+    "res://data/items/%s.tres",
+    "res://data/recipes/%s.tres",
+    "res://data/weapons/%s.tres",
+    "res://game/class_weapons.gd",
+    "res://game/rival.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Higher tier weapons require and consume lower tier, all classes."
+  },
+  {
    "path": "tests/test_touch_layout.gd",
    "kind": "gd",
    "lines": 162,
@@ -32215,17 +32314,17 @@
   {
    "path": "tests/test_weapon_law.gd",
    "kind": "gd",
-   "lines": 74,
-   "bytes": 2945,
+   "lines": 81,
+   "bytes": 3233,
    "functions": [
     {
      "name": "check",
-     "line": 6,
+     "line": 7,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "_init",
-     "line": 11,
+     "line": 12,
      "args": ""
     }
    ],
@@ -32238,7 +32337,7 @@
     "res://game/main.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Micheal law all classes: fists default, upgrade through weapons, equipped always when owned, tools out only farming then back, armor slot4 never highlights / never steals weapon."
+   "doc": "Micheal law all classes: fists default (Artemis stone dagger, no fists), upgrade through weapons, equipped always when owned, tools out only farming then back, armor slot4 never highlights / never steals weapon."
   },
   {
    "path": "tests/test_weapon_restrictions.gd",

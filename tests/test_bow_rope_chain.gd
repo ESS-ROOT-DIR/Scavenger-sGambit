@@ -23,7 +23,7 @@ func _init() -> void:
 	var restrict := FileAccess.get_file_as_string(
 		"res://game/weapon_restrictions.gd")
 	check("archer bow allowed",
-		restrict.contains('"archer": ["bow"'))
+		restrict.contains('"archer": ["stone_dagger", "bow"'))
 	check("bow icon exists",
 		ResourceLoader.exists("res://assets/icons/bow.png"))
 	print("failures: ", failures)

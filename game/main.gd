@@ -876,7 +876,7 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram"]:
+	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "rope", "cloth"]:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "vengeful_spirits", "dash_nova", "proc_doubler"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -1859,6 +1859,11 @@ func _place_rivals(spawns: Array[Vector2]) -> void:
 			rival.name = "Rival%d" % (i + 1)
 			rival.setup(RIVAL_NAMES[i],
 				Color.from_hsv(float(i + 1) / 8.0, 0.65, 0.95), i)
+			if RIVAL_ARCHETYPES[i] == "archer":
+				# Rival Artemis stone dagger in hand, no fists.
+				rival.abilities.weapons.clear()
+				rival.abilities.weapons.append(load("res://data/weapons/stone_dagger.tres"))
+				rival.attacker.weapon = rival.abilities.weapons[0]
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(rival)
 			rival.health_node.died.connect(_on_rival_died.bind(rival))
@@ -2007,15 +2012,17 @@ func _scatter(act_seed: int) -> void:
 			pick.health_node.max_health = 20.0
 			pick.health_node.health = 20.0
 			_apply_gold_visual(pick, rng)
-	# Grasses doubled (Micheal): second herb pass equal to the
-	# first, exact 2x herb count, other kinds untouched.
+	# Grasses doubled again (Micheal): extra herb pass is 3x
+	# the first pass, exact 4x original herb count (double the
+	# previous doubled total). Grasses only, no other
+	# vegetation or resource kind touched.
 	var herb_count := 0
 	for node in _nodes:
 		if node.kind == "herb":
 			herb_count += 1
 	var extra_herbs := 0
 	var herb_tries := 0
-	while extra_herbs < herb_count and herb_tries < 3000:
+	while extra_herbs < herb_count * 3 and herb_tries < 9000:
 		herb_tries += 1
 		var hx := rng.randf_range(-54.0, 54.0)
 		var hz := rng.randf_range(-54.0, 54.0)
@@ -2697,7 +2704,9 @@ func _auto_heal_tick() -> bool:
 func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
-	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage
+	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage.
+	# Artemis exception (Micheal): hunting bow is her first
+	# craft, so rope (bow prerequisite) then bow outrank tools.
 	var priority := ["axe", "pickaxe"]
 	var CW := load("res://game/class_weapons.gd")
 	var line: Array = CW.LINES.get(_class_id, [])
@@ -2707,6 +2716,8 @@ func _auto_craft_tick() -> void:
 			highest = i
 	if highest + 1 < line.size():
 		priority.append(line[highest + 1])
+	if _class_id == "archer" and highest < 0:
+		priority = ["rope", "bow", "axe", "pickaxe"]
 	# Armor before bandage: cloth from herbs first
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
@@ -2739,6 +2750,8 @@ func _auto_craft_tick() -> void:
 			continue
 		if pid == "cooked_meat" and _bag.count("cooked_meat") >= 2:
 			continue
+		if pid == "rope" and _bag.count("rope") >= 1:
+			continue # one rope for the bow, never a rope pile
 		for recipe in _recipes:
 			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
 				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == pid):
@@ -3213,6 +3226,29 @@ func _toggle_dev_mode() -> void:
 		_dev_full = false
 		_show_toast("Dev mode OFF")
 
+## Class starting weapon (Artemis stone dagger, no fists).
+## Idempotent: a crafted line weapon means the starting weapon
+## is already consumed and never comes back; other classes
+## keep fists and never carry her dagger.
+func _apply_starting_weapon() -> void:
+	var CW := load("res://game/class_weapons.gd")
+	var starting_id: String = str(CW.STARTING.get(_class_id, ""))
+	var line: Array = CW.LINES.get(_class_id, [])
+	var has_line: bool = _abilities.weapons.any(func(w):
+		return _weapon_id(str(w.title)) in line)
+	_abilities.weapons = _abilities.weapons.filter(func(w):
+		var t := _weapon_id(str(w.title))
+		if starting_id != "":
+			return t != "fists" and not (has_line and t == starting_id)
+		return t != "stone_dagger" or _class_id in ["climber", "phantom"])
+	if starting_id != "" and not has_line and not _abilities.weapons.any(func(w):
+			return _weapon_id(str(w.title)) == starting_id):
+		_abilities.weapons.insert(0, load("res://data/weapons/%s.tres" % starting_id))
+	if starting_id == "" and not _abilities.weapons.any(func(w):
+			return str(w.title) == "Fists"):
+		_abilities.weapons.insert(0, load("res://data/weapons/fists.tres"))
+	_sync_equipped_weapon()
+
 func _start_run(class_id: String) -> void:
 	# Arm transition before _started: the _process reveal-sync
 	# must never reveal a run whose transition has not begun.
@@ -3255,7 +3291,9 @@ func _start_run(class_id: String) -> void:
 	_health = 100.0
 	_player_health.max_health = 100.0
 	_player_health.health = 100.0
-	_show_toast("Everyone starts with fists. Walk up to a tree.")
+	_apply_starting_weapon()
+	_show_toast("Artemis starts with a stone dagger. Craft the hunting bow first."
+		if _class_id == "archer" else "Everyone starts with fists. Walk up to a tree.")
 	if _class_id == "monk":
 		set_meta("armor_id", "leather_armor")
 		set_meta("armor_step", 2)
@@ -3280,9 +3318,10 @@ func _craft_recipe(recipe: Resource) -> void:
 			var CW2 := load("res://game/class_weapons.gd")
 			var line2: Array = CW2.LINES.get(_class_id, [])
 			var idx2 := line2.find(wid2)
+			var starting_id: String = str(CW2.STARTING.get(_class_id, ""))
 			_abilities.weapons = _abilities.weapons.filter(func(w):
 				var t := _weapon_id(str(w.title))
-				return w != recipe.output_weapon and t != wid2 and not (idx2 > 0 and t in line2.slice(0, idx2)))
+				return w != recipe.output_weapon and t != wid2 and not (idx2 > 0 and t in line2.slice(0, idx2)) and not (idx2 == 0 and starting_id != "" and t == starting_id))
 			var upgraded: Resource = recipe.output_weapon.duplicate()
 			upgraded.damage = float(recipe.output_weapon.damage) * [1.0, 1.5, 2.2][tier - 1]
 			# Title stays clean: "Sword II" broke bleed title
@@ -4080,7 +4119,8 @@ func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
 
 ## Micheal law: default always fists, upgrading through weapons
 ## period. Equipped is ALWAYS the highest class-line weapon
-## owned, else fists. Axe/pickaxe are tools only, never equipped.
+## owned, else the class starting weapon (Artemis stone dagger,
+## no fists), else fists. Axe/pickaxe tools only, never equipped.
 static func _weapon_id(title: String) -> String:
 	var id := title.to_lower().replace(" ", "_")
 	return {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(id, id)
@@ -4091,6 +4131,11 @@ func _best_weapon() -> Resource:
 	for i in range(line.size() - 1, -1, -1):
 		for weapon in _abilities.weapons:
 			if _weapon_id(str(weapon.title)) == line[i]:
+				return weapon
+	var starting_id: String = str(CW.STARTING.get(_class_id, ""))
+	if starting_id != "":
+		for weapon in _abilities.weapons:
+			if _weapon_id(str(weapon.title)) == starting_id:
 				return weapon
 	for weapon in _abilities.weapons:
 		if str(weapon.title) == "Fists":
@@ -4109,6 +4154,8 @@ func _sync_equipped_weapon() -> void:
 	_equipped = weapon
 	if not _farming:
 		_player_attacker.weapon = weapon
+	if _hotbar:
+		_hotbar.set_slot(0, _weapon_id(str(weapon.title)))
 	_refresh_player_weapon()
 	_refresh_hotbar()
 
@@ -4866,25 +4913,24 @@ func _wire_brain(body: Node3D) -> void:
 				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
 				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false})
 		return out
-	brain.recipes = _recipes.filter(func(r: Resource) -> bool:
-		return r.id not in ["arc_staff", "greatsword", "chakram", "repeater_crossbow"])
+	brain.recipes = _recipes.duplicate()
 	var archetype := "assassin"
 	if body in _rivals:
 		archetype = RIVAL_ARCHETYPES[_rivals.find(body)]
 		body.set_meta("archetype", archetype)
 	match archetype:
 		"climber":
-			brain.craft_priority = ["dagger", "rope", "axe", "bandage", "bow"]
+			brain.craft_priority = ["stone_dagger", "iron_dagger", "mithril_double_daggers", "axe", "bandage"]
 		"archer":
-			brain.craft_priority = ["bow", "rope", "axe", "bandage", "dagger"]
+			brain.craft_priority = ["rope", "bow", "ironwood_bow", "repeater_crossbow", "axe", "bandage"]
 		"mage":
-			brain.craft_priority = ["dagger", "bandage", "axe", "bow", "ironwood_bow", "sword"]
+			brain.craft_priority = ["wooden_staff", "arc_staff", "heartwood_staff", "axe", "bandage"]
 		"shield":
-			brain.craft_priority = ["sword", "bandage", "pickaxe", "axe", "wooden_sword"]
+			brain.craft_priority = ["wooden_sword", "sword", "greatsword", "pickaxe", "axe", "bandage"]
 		"bomber":
-			brain.craft_priority = ["axe", "pickaxe", "bandage", "dagger", "sword"]
+			brain.craft_priority = ["firecracker", "bomb", "cluster_bomb", "axe", "pickaxe", "bandage"]
 		"healer":
-			brain.craft_priority = ["bandage", "bandage", "axe", "wooden_sword", "sword"]
+			brain.craft_priority = ["acolyte_staff", "ironwood_staff", "heartwood_staff", "axe", "bandage"]
 		_:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
 	brain.must_have = "bandage"
@@ -4926,7 +4972,7 @@ func _wire_brain(body: Node3D) -> void:
 			brain.auto_gather = false
 			brain.behaviour = "hunt"
 			brain.u_fight = 200.0
-		elif kind == "rat":
+		elif kind in ["rat", "rabbit"]:
 			brain.auto_gather = false
 			brain.behaviour = "flee"
 		if kind == "turret":
@@ -5716,11 +5762,15 @@ func _reset_run(new_seed: bool) -> void:
 	skills.append_array(_relics)
 	_skill_tree.load_skills(skills)
 	_restore_owned_relics()
-	for rival in _rivals:
+	for ri in _rivals.size():
+		var rival: Node3D = _rivals[ri]
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
 		rival.abilities.weapons.clear()
-		rival.abilities.weapons.append(load("res://data/weapons/fists.tres"))
+		rival.abilities.weapons.append(load("res://data/weapons/stone_dagger.tres")
+			if RIVAL_ARCHETYPES[ri] == "archer"
+			else load("res://data/weapons/fists.tres"))
+		rival.attacker.weapon = rival.abilities.weapons[0]
 		rival.max_health = 100.0
 		if rival.rival_name == "Apex Champion":
 			rival.rival_name = RIVAL_NAMES[0]
@@ -5986,6 +6036,46 @@ func _tick_creatures(_delta: float) -> void:
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
+	# Rabbits never run from Artemis (Micheal): attracted to
+	# her like bats at night. Nearest Artemis (player or rival)
+	# inside sight 25m turns flee off and pulls the rabbit in
+	# at bat speed, stopping at her feet. No Artemis in sight,
+	# normal flee brain resumes.
+	for creature in _creatures:
+		if creature.kind != "rabbit" or not creature.alive:
+			continue
+		if bool(creature.get_meta("charmed", false)):
+			continue
+		var artemis: Node3D = null
+		var artemis_d := 25.0
+		if _class_id == "archer" and _started and _player_health.health > 0.0:
+			var pd: float = creature.global_position.distance_to(_player.global_position)
+			if pd <= artemis_d:
+				artemis = _player
+				artemis_d = pd
+		for ri in _rivals.size():
+			if RIVAL_ARCHETYPES[ri] != "archer" or not _rivals[ri].alive:
+				continue
+			var rd: float = creature.global_position.distance_to(_rivals[ri].global_position)
+			if rd <= artemis_d:
+				artemis = _rivals[ri]
+				artemis_d = rd
+		if artemis != null:
+			if creature.brain:
+				creature.brain.enabled = false
+				creature.brain._cached_foe = null
+			if float(creature.get_meta("stun_left", 0.0)) <= 0.0:
+				var to_her: Vector3 = artemis.global_position - creature.global_position
+				to_her.y = 0.0
+				if to_her.length() > 1.8:
+					creature.velocity.x = to_her.normalized().x * 4.5
+					creature.velocity.z = to_her.normalized().z * 4.5
+					creature.facing = to_her.normalized()
+				else:
+					creature.velocity.x = 0.0
+					creature.velocity.z = 0.0
+		elif creature.brain and _started and float(creature.get_meta("stun_left", 0.0)) <= 0.0:
+			creature.brain.enabled = true
 	# Bomber firecracker: single nearest rat/rabbit, no AoE.
 	if _class_id == "bomber":
 		var target = null
@@ -6062,6 +6152,7 @@ func _tick_creatures(_delta: float) -> void:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
 			creature.brain.enabled = _started and phase in ["dusk", "night", "eclipse"]
+			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
 			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
-			var want_y: float = ground_y + (2.0 if creature.brain.enabled else 5.0)
+			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)
 			creature.velocity.y = clampf((want_y - creature.global_position.y) * 2.0, -4.0, 4.0)

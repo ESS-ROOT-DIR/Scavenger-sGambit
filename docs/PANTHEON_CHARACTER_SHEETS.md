@@ -118,7 +118,7 @@ phantom, monk, starfall.
   beyond flat armor. Bulwark bubble is skill-gated, not inherent,
   and skills cannot be bought yet (see shared).
 - Weapons (melee slash, back x2):
-  - Wooden Sword: 3 wood. 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
+  - Wooden Sword: 3 wood + 3 grasses (herb). 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
   - Sword: 4 iron_ore + 2 wood. 14 dmg, 0.40s, 2.5m, 100 deg, kb 3.
   - Greatsword: 3 mithril + 3 iron_ore + 2 hide + 1 ironwood.
     26 dmg, 1.10s, 3.0m, 160 deg, kb 6.
@@ -139,7 +139,7 @@ phantom, monk, starfall.
 
 - Unlock: free starter.
 - Stats: 80 HP, speed x1.10 (6.6), crit 25% x2.5, projectile speed
-  x1.5. Beasts never aggro her.
+  x1.5. Beasts never aggro her. Rabbits never run from her; attracted to her like bats at night. Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
   default). Swift Boots/Nimble excluded.

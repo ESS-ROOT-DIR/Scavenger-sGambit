@@ -1,7 +1,7 @@
 extends "res://addons/hero_controller/hero_motor_3d.gd"
 ## One rival scavenger on the full Hero3D stack: motor body,
 ## Health, Inventory, Crafting, Attacker, Brain, limb animation.
-## Same rules as the player: fists at spawn, farms, crafts from
+## Same rules as the player: fists at spawn (Artemis stone dagger), farms, crafts from
 ## its own bag, fights with what it built.
 
 const Inventory := preload("res://addons/inventory/inventory.gd")

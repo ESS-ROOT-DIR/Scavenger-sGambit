@@ -110,8 +110,9 @@ func _init() -> void:
 		target2.health.health)
 
 	# Bat come down to hunt height on higher ground: player
-	# stands 1.5m below the bat's ground, bat origin is
-	# ground + 1.2 hunt height. Melee must land.
+	# stands 2.8m below the bat's ground, bat origin is
+	# ground + 1.2 hunt height. Short dagger melee must land
+	# (vertical tolerance and query sphere both used to miss).
 	var bat: Node3D = Creature.new()
 	bat.setup("bat")
 	root.add_child(bat)
@@ -121,14 +122,14 @@ func _init() -> void:
 	bat.set_physics_process(false)
 	bat.set_process(false)
 	var swordsman := _make_body(Vector3(0, 0, 12), "player")
-	swordsman.attacker.weapon = load("res://data/weapons/sword.tres")
-	bat.global_position = Vector3(1.2, 1.5 + Creature.bat_flight_height(true), 12)
+	swordsman.attacker.weapon = load("res://data/weapons/stone_dagger.tres")
+	bat.global_position = Vector3(1.2, 2.8 + Creature.bat_flight_height(true), 12)
 	await physics_frame
 	await physics_frame
 	var hp_before: float = bat.health
 	swordsman.attacker.attack(Vector3.RIGHT)
 	for i in 30:
-		bat.global_position = Vector3(1.2, 1.5 + Creature.bat_flight_height(true), 12)
+		bat.global_position = Vector3(1.2, 2.8 + Creature.bat_flight_height(true), 12)
 		bat.velocity = Vector3.ZERO
 		await physics_frame
 	check("melee hits descended bat across slope",

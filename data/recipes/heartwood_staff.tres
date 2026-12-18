@@ -10,3 +10,4 @@ title = "Heartwood Staff"
 inputs = {"heartwood": 1, "ironwood": 1}
 output_weapon = ExtResource("w")
 output_amount = 1
+requires_weapon_any = ["arc_staff", "ironwood_staff"]

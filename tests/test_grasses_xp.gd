@@ -1,5 +1,5 @@
 extends SceneTree
-## Grasses doubled exact 2x, XP circle number only purple.
+## Grasses doubled again exact 4x original, XP circle number only purple.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -18,7 +18,9 @@ func _init() -> void:
 		if node.kind == "herb":
 			herbs += 1
 	check("grasses spawn present", herbs > 0, herbs)
-	check("grasses exact double first pass", (main._nodes.size() - 110) * 2 == herbs,
+	check("grasses exact quadruple first pass", (main._nodes.size() - 110) * 4 == herbs * 3,
+		"total %d herbs %d" % [main._nodes.size(), herbs])
+	check("other spawns untouched by grasses", (main._nodes.size() - herbs) + herbs / 4 == 110,
 		"total %d herbs %d" % [main._nodes.size(), herbs])
 	main._started = true
 	main._level = 7

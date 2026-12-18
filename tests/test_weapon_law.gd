@@ -1,5 +1,6 @@
 extends SceneTree
-## Micheal law all classes: fists default, upgrade through weapons,
+## Micheal law all classes: fists default (Artemis stone dagger,
+## no fists), upgrade through weapons,
 ## equipped always when owned, tools out only farming then back,
 ## armor slot4 never highlights / never steals weapon.
 var failures := 0
@@ -36,7 +37,13 @@ func _init() -> void:
 		for id in ["wood", "stone", "iron_ore", "mithril", "herb", "hide", "heartwood", "ironwood", "rope"]:
 			if main._items.has(id):
 				main._bag.add(main._items[id], 60)
-		check(class_id + " default fists", str(main._best_weapon().title) == "Fists")
+		main._apply_starting_weapon()
+		if class_id == "archer":
+			check("archer default stone dagger no fists",
+				str(main._best_weapon().title) == "Stone Dagger"
+				and not main._abilities.weapons.any(func(w): return str(w.title) == "Fists"))
+		else:
+			check(class_id + " default fists", str(main._best_weapon().title) == "Fists")
 		for i in 14:
 			main._auto_craft_tick()
 		var line: Array = CW.LINES[class_id]

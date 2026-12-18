@@ -17,6 +17,10 @@ extends Resource
 ## no gate. Read against the body abilities flag of the same name,
 ## set when the skill applies (crossbow). No body, no craft.
 @export var requires_skill := ""
+## Lower-tier weapon ids, any one of which must be carried to
+## craft this and is consumed by the craft (higher tier weapons
+## consume the lower tier, Micheal, all classes).
+@export var requires_weapon_any: Array = []
 @export var output: Resource
 @export var output_weapon: Resource
 @export var output_amount := 1
