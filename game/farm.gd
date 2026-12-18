@@ -959,44 +959,71 @@ func _build_ui() -> void:
 		if farm_pc == null or farm_pc.mode == "farm":
 			cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
+	# Shop + rewarded ads: one polished panel anchored to the
+	# right edge, fixed width, exact rewards on every button.
+	# Absolute positions clipped long labels off-screen and
+	# Test Mode sat on top of them (Micheal screenshot).
+	var ad_panel := PanelContainer.new()
+	ad_panel.name = "AdPanel"
+	ad_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ad_panel.offset_left = -356
+	ad_panel.offset_right = -16
+	ad_panel.offset_top = 16
+	ad_panel.offset_bottom = 16
+	ad_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+	panel_style.border_color = Color(0.85, 0.65, 0.25)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(14)
+	panel_style.set_content_margin_all(12)
+	panel_style.shadow_color = Color(0, 0, 0, 0.45)
+	panel_style.shadow_size = 6
+	ad_panel.add_theme_stylebox_override("panel", panel_style)
+	ui.add_child(ad_panel)
+	var ad_box := VBoxContainer.new()
+	ad_box.add_theme_constant_override("separation", 8)
+	ad_panel.add_child(ad_box)
+	var ad_title := Label.new()
+	ad_title.text = "🎁 Rewards"
+	ad_title.add_theme_font_size_override("font_size", 22)
+	ad_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	ad_box.add_child(ad_title)
+	var ad_sub := Label.new()
+	ad_sub.text = "Watch an ad, get exactly what's listed."
+	ad_sub.add_theme_font_size_override("font_size", 14)
+	ad_sub.add_theme_color_override("font_color", Color(0.85, 0.82, 0.95))
+	ad_box.add_child(ad_sub)
 	shop_b = Button.new()
-	shop_b.position = Vector2(980, 20)
-	shop_b.add_theme_font_size_override("font_size", 22)
+	shop_b.custom_minimum_size = Vector2(316, 44)
+	shop_b.add_theme_font_size_override("font_size", 20)
 	shop_b.pressed.connect(func() -> void: _show_bag("shop"))
-	ui.add_child(shop_b)
-	# Rewarded ad hooks (docs/AD_REWARDS.md): exact reward and
-	# claims left stated on the button. Dev/test mode grants
-	# through the same claim gate an ad callback will use.
-	ad_gold_b = Button.new()
-	ad_gold_b.position = Vector2(980, 70)
-	ad_gold_b.add_theme_font_size_override("font_size", 20)
-	ad_gold_b.pressed.connect(func() -> void: _on_ad_hook("farm_gold"))
-	ui.add_child(ad_gold_b)
-	ad_gems_b = Button.new()
-	ad_gems_b.position = Vector2(980, 118)
-	ad_gems_b.add_theme_font_size_override("font_size", 20)
-	ad_gems_b.pressed.connect(func() -> void: _on_ad_hook("farm_gems"))
-	ui.add_child(ad_gems_b)
-	ad_boost_b = Button.new()
-	ad_boost_b.position = Vector2(980, 166)
-	ad_boost_b.add_theme_font_size_override("font_size", 20)
-	ad_boost_b.pressed.connect(func() -> void: _on_ad_hook("farm_boost"))
-	ui.add_child(ad_boost_b)
-	ad_fishing_b = Button.new()
-	ad_fishing_b.position = Vector2(980, 214)
-	ad_fishing_b.add_theme_font_size_override("font_size", 20)
-	ad_fishing_b.pressed.connect(func() -> void: _on_ad_hook("farm_fishing"))
-	ui.add_child(ad_fishing_b)
-	ad_meals_b = Button.new()
-	ad_meals_b.position = Vector2(980, 262)
-	ad_meals_b.add_theme_font_size_override("font_size", 20)
-	ad_meals_b.pressed.connect(func() -> void: _on_ad_hook("farm_meals"))
-	ui.add_child(ad_meals_b)
+	ad_box.add_child(shop_b)
+	var ad_btn_style := StyleBoxFlat.new()
+	ad_btn_style.bg_color = Color(0.22, 0.14, 0.38, 0.95)
+	ad_btn_style.border_color = Color(0.55, 0.40, 0.85)
+	ad_btn_style.set_border_width_all(1)
+	ad_btn_style.set_corner_radius_all(10)
+	ad_btn_style.set_content_margin_all(8)
+	for spec in [["farm_gold", "ad_gold_b"], ["farm_gems", "ad_gems_b"],
+			["farm_boost", "ad_boost_b"], ["farm_fishing", "ad_fishing_b"],
+			["farm_meals", "ad_meals_b"]]:
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(316, 52)
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.add_theme_stylebox_override("normal", ad_btn_style)
+		btn.clip_text = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var placement: String = spec[0]
+		btn.pressed.connect(func() -> void: _on_ad_hook(placement))
+		ad_box.add_child(btn)
+		set(spec[1], btn)
 	var test_b := Button.new()
 	test_b.text = "Test Mode"
-	test_b.position = Vector2(1120, 70)
+	test_b.custom_minimum_size = Vector2(316, 36)
+	test_b.add_theme_font_size_override("font_size", 14)
 	test_b.pressed.connect(_toggle_test_mode)
-	ui.add_child(test_b)
+	ad_box.add_child(test_b)
 	var b := Button.new()
 	b.text = "Back to Hub"
 	b.position = Vector2(20,20)

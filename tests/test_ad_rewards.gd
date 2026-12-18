@@ -50,7 +50,7 @@ func _init() -> void:
 	check("all placements charter-clean", charter_ok)
 	check("button states exact reward and left",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16")
-		== "▶ Ad: +50 🪙 gold +1 ◆ premium gems +2 💎 shards (3 left today)",
+		== "▶ +50 🪙 gold\n+1 ◆ premium · +2 shards · 3 left today",
 		AdRewards.button_label(s2, "results_gold", "2026-12-16"))
 	var s3 := AdRewards.new_state()
 	var rb := AdRewards.claim(s3, "farm_boost", "farm", "b1", 400000, "2026-12-16", true)
@@ -59,7 +59,7 @@ func _init() -> void:
 		and rb["shards"] == 1 and rb["premium_gems"] == 1, rb)
 	check("boost button states the deal",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16")
-		== "▶ Ad: 10 min boost, full can, water -2s + half tend +1 ◆ premium gems +1 💎 shards (2 left today)",
+		== "▶ Boost 10 min · full can, half tend\n+1 ◆ premium · +1 shard · 2 left today",
 		AdRewards.button_label(s3, "farm_boost", "2026-12-16"))
 	var rf := AdRewards.claim(s3, "farm_fishing", "farm", "f1", 500000, "2026-12-16", true)
 	check("fishing boost grants 1800s plus shard",

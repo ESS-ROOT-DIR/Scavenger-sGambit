@@ -92,7 +92,7 @@ func _init() -> void:
 			all_premium = false
 		var label := AdRewards.button_label(
 			AdRewards.new_state(), id, "2026-12-18")
-		if not label.contains("+1 ◆ premium gems"):
+		if not label.contains("+1 ◆ premium"):
 			all_stated = false
 	check("every ad placement pays +1 premium gem", all_premium)
 	check("every ad button states the premium gem", all_stated)

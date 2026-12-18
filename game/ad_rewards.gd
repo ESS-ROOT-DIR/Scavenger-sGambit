@@ -59,6 +59,7 @@ static func placement_ok(p: Dictionary) -> bool:
 		and str(p.get("currency", "")) in ["gold", "gems", "boost", "fishing_boost", "meal_boost"] \
 		and int(p.get("amount", 0)) > 0 \
 		and int(p.get("premium_gems", 0)) > 0 \
+		and int(p.get("shards", 0)) > 0 \
 		and int(p.get("daily_cap", 0)) > 0
 
 static func claims_left(state: Dictionary, placement_id: String,
@@ -76,22 +77,19 @@ static func button_label(state: Dictionary, placement_id: String,
 	if p.is_empty():
 		return ""
 	var premium := int(p.get("premium_gems", 0))
-	if str(p["currency"]) == "meal_boost":
-		return "▶ Ad: triple meal + battle elixir duration to 75 min +%d ◆ premium gems +%d 💎 shards (%d left today)" % [
-			premium, int(p.get("shards", 0)),
-			claims_left(state, placement_id, day_key)]
-	if str(p["currency"]) == "fishing_boost":
-		return "▶ Ad: %d min fishing, max wait half +%d ◆ premium gems +%d 💎 shards (%d left today)" % [
-			int(p["amount"]) / 60, premium, int(p.get("shards", 0)),
-			claims_left(state, placement_id, day_key)]
-	if str(p["currency"]) == "boost":
-		return "▶ Ad: %d min boost, full can, water -2s + half tend +%d ◆ premium gems +%d 💎 shards (%d left today)" % [
-			int(p["amount"]) / 60, premium, int(p.get("shards", 0)),
-			claims_left(state, placement_id, day_key)]
+	var shard_n := int(p.get("shards", 0))
+	var tail := "+%d ◆ premium · +%d shard%s · %d left today" % [
+		premium, shard_n, "s" if shard_n != 1 else "",
+		claims_left(state, placement_id, day_key)]
+	match str(p["currency"]):
+		"meal_boost":
+			return "▶ Meal + elixir ×3 · 75 min\n" + tail
+		"fishing_boost":
+			return "▶ Fishing %d min · wait halved\n" % (int(p["amount"]) / 60) + tail
+		"boost":
+			return "▶ Boost %d min · full can, half tend\n" % (int(p["amount"]) / 60) + tail
 	var icon := "◆" if str(p["currency"]) == "gems" else "🪙"
-	return "▶ Ad: +%d %s %s +%d ◆ premium gems +%d 💎 shards (%d left today)" % [
-		int(p["amount"]), icon, str(p["currency"]), premium,
-		int(p.get("shards", 0)), claims_left(state, placement_id, day_key)]
+	return "▶ +%d %s %s\n" % [int(p["amount"]), icon, str(p["currency"])] + tail
 
 ## The one claim gate. Mutates state only on success.
 ## Returns {ok, reason, currency, amount, shards, premium_gems}.

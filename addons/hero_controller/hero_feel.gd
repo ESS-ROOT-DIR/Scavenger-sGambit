@@ -8,7 +8,7 @@ extends Resource
 @export var acceleration := 40.0
 @export var air_acceleration := 20.0
 @export var jump_height := 2.0
-@export var time_to_apex := 0.38
+@export var time_to_apex := 0.2533 ## 0.38/1.5: jump completes 1.5x faster, same height (Micheal)
 @export var fall_gravity_scale := 1.6
 @export var jump_cut := 0.45          ## upward speed kept when jump is released early
 @export var coyote_time := 0.10
@@ -23,9 +23,12 @@ func jump_speed() -> float:
 	return 2.0 * jump_height / time_to_apex
 
 ## Flat-ground reach of a full jump. Level generators should stay under this.
+const JUMP_TIME_SCALE := 1.5
 func max_gap() -> float:
 	var fall_time := sqrt(2.0 * jump_height / (gravity() * fall_gravity_scale))
-	return run_speed * (time_to_apex + fall_time)
+	# Airborne horizontal speed scales with the faster arc, so
+	# the distance a jump covers is unchanged.
+	return run_speed * JUMP_TIME_SCALE * (time_to_apex + fall_time)
 
 @export_group("Climbing")
 @export var climb_speed := 3.0

@@ -144,7 +144,7 @@ func _ready() -> void:
 func _add_trail() -> void:
 	var particles := GPUParticles3D.new()
 	particles.name = "Trail"
-	particles.amount = 20
+	particles.amount = 10
 	particles.lifetime = 0.22
 	particles.local_coords = false
 	var mat := ParticleProcessMaterial.new()
@@ -168,7 +168,7 @@ func _add_trail() -> void:
 
 ## Burst pool: muzzle/impact particles are reused, capped at 12.
 ## Pool lives on the scene root so it survives individual shots.
-const BURST_POOL_MAX := 12
+const BURST_POOL_MAX := 8
 static var _burst_pool: Array = []
 
 static func burst_pool_size() -> int:
@@ -179,6 +179,9 @@ static func burst_pool_size() -> int:
 	return alive
 
 func _acquire_burst() -> GPUParticles3D:
+	# Act cleanup frees parented particles; stale static entries
+	# must not accumulate across acts.
+	_burst_pool = _burst_pool.filter(func(e): return is_instance_valid(e))
 	for entry in _burst_pool:
 		if is_instance_valid(entry) and not entry.emitting:
 			return entry

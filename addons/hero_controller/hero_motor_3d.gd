@@ -32,6 +32,7 @@ var _normal := Vector3.ZERO
 var _regrab := 0.0
 var _mantle := 0.0
 var _jump: RefCounted
+var jump_arc_active := false
 var _dash_timer := 0.0
 var _dash_cd := 0.0
 var _dash_cd_total := 0.0
@@ -42,8 +43,8 @@ var _capsule_y := 0.0
 
 func _ready() -> void:
 	_jump = JumpLogic.new(feel)
-	_jump.jumped.connect(jumped.emit)
-	_jump.landed.connect(landed.emit)
+	_jump.jumped.connect(func() -> void: jump_arc_active = true; jumped.emit())
+	_jump.landed.connect(func() -> void: jump_arc_active = false; landed.emit())
 	floor_max_angle = deg_to_rad(feel.max_slope_degrees)
 	# Stay glued to the floor on slopes. The default snap (0.1 m) is
 	# short enough that a fast body loses floor contact at a ramp
@@ -63,6 +64,7 @@ func press_jump() -> void:
 		_regrab = 0.3
 		velocity = _normal * feel.run_speed * speed_scale + Vector3.UP * feel.jump_speed() * 0.8
 		facing = _normal
+		jump_arc_active = true
 		jumped.emit()
 	elif _can("can_jump"):
 		_jump.press()
@@ -174,6 +176,8 @@ func _physics_process(delta: float) -> void:
 			return
 	var accel: float = feel.acceleration if is_on_floor() else feel.air_acceleration
 	var speed: float = feel.run_speed * speed_scale
+	if jump_arc_active and not is_on_floor():
+		speed *= feel.JUMP_TIME_SCALE
 	if is_on_floor():
 		speed *= Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
 	if crouching:

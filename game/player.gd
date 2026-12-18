@@ -16,8 +16,13 @@ const Traversal := preload("res://game/terrain_traversal.gd")
 ## hopping hills unless jump. Walls stay climb-class only.
 
 const SPEED := 6.0
-const JUMP_SPEED := 5.2
-const GRAVITY := 14.0
+## Jump completes 1.5x faster, same height and distance
+## (Micheal): launch x1.5, gravity x2.25 keeps height
+## v^2/2g identical, airtime 0.74s -> 0.50s, and airborne
+## horizontal speed x1.5 during the arc keeps distance.
+const JUMP_TIME_SCALE := 1.5
+const JUMP_SPEED := 7.8
+const GRAVITY := 31.5
 const DASH_SPEED := 14.0
 const DASH_TIME := 0.18
 const DASH_COOLDOWN := 1.0
@@ -126,6 +131,7 @@ func _process(_delta: float) -> void:
 	_visual.rotation.y = facing_yaw + spin_offset
 
 var air_jumps := 1
+var jump_arc_active := false ## airborne from a jump press until landing
 var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
@@ -168,10 +174,12 @@ func press_jump() -> void:
 	if is_on_floor():
 		_air_jumps_left = air_jumps
 		air_jump_used = false
+		jump_arc_active = true
 		velocity.y = JUMP_SPEED * jump_speed_mult
 	elif _air_jumps_left > 0:
 		_air_jumps_left -= 1
 		air_jump_used = true
+		jump_arc_active = true
 		velocity.y = JUMP_SPEED * 0.9
 
 ## Dash in the current move direction, or facing when standing.
@@ -255,6 +263,7 @@ func _physics_process(delta: float) -> void:
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
 		leap_active = false
+		jump_arc_active = false
 	dashing = _dash_left > 0.0
 	# Climb: pushing into a climbable wall goes up it.
 	climbing = false
@@ -280,8 +289,9 @@ func _physics_process(delta: float) -> void:
 		var slope_mult := 1.0
 		if is_on_floor():
 			slope_mult = Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
-		velocity.x = wish.x * SPEED * speed_mult * slope_mult + _lunge.x
-		velocity.z = wish.z * SPEED * speed_mult * slope_mult + _lunge.z
+		var air_mult := JUMP_TIME_SCALE if jump_arc_active and not is_on_floor() else 1.0
+		velocity.x = wish.x * SPEED * speed_mult * slope_mult * air_mult + _lunge.x
+		velocity.z = wish.z * SPEED * speed_mult * slope_mult * air_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
 

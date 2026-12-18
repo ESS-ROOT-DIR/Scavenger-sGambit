@@ -287,7 +287,10 @@ func _test_main_scene() -> void:
 		and main._panel.offset_bottom - main._panel.offset_top <= 620.0)
 	main._cam_dist = 30.0
 	main._popup(Vector3.ZERO, "99", Color.WHITE)
-	var popup: Label3D = main._popups[-1]["node"]
+	var popup: Label3D = null
+	for e in main._popups:
+		if float(e["left"]) > 0.0 and e["node"].text == "99":
+			popup = e["node"]
 	# Max zoom pixel_size is 0.01*1.2=0.012 by design; the old
 	# >0.018 pin could never pass. Pin the real contract.
 	check("damage text scales with zoom", popup.pixel_size > 0.011, popup.pixel_size)
@@ -1039,13 +1042,21 @@ func _test_brain() -> void:
 	# ASCENDED art + terrain-boss class tech, pinned: nova is an
 	# explosion not blood, rings expand, Shield slams, Mage blinks,
 	# Bomber rocket-jumps, ASCENDED primes autos for the video.
-	var vfx_before: int = main._vfx.size()
+	var live_before := 0
+	for e in main._vfx:
+		if float(e["left"]) > 0.0: live_before += 1
 	main._ring(main._player.global_position, Color(1, 0.5, 0.2), 7.0)
+	var live_after := 0
+	var ring_entry: Dictionary = {}
+	for e in main._vfx:
+		if float(e["left"]) > 0.0:
+			live_after += 1
+			if float(e["radius"]) == 7.0: ring_entry = e
 	check("shockwave ring spawns and expands",
-		main._vfx.size() == vfx_before + 1)
+		live_after == live_before + 1 and not ring_entry.is_empty())
 	main._tick_popups(0.2)
 	check("ring grows toward radius",
-		main._vfx[-1]["node"].scale.x > 1.0, main._vfx[-1]["node"].scale)
+		ring_entry["node"].scale.x > 1.0, ring_entry["node"].scale)
 	main._class_id = "mage"
 	var blink_from: Vector3 = main._player.global_position
 	main._class_dash_tech()

@@ -216,10 +216,14 @@ var _farming := false
 var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
 var _xp_orbs: Array = []
+var _xp_orb_mesh: SphereMesh
+var _xp_orb_mat: StandardMaterial3D
 var _gem_drops: Array = []
 var _gem_hud: Label
 var _gem_box: HBoxContainer
 var _blob_shadows: Array = []
+var _blob_mesh: CylinderMesh
+var _blob_mat: StandardMaterial3D
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 var _vfx: Array = []  # expanding shockwave rings, ticked with popups
@@ -422,8 +426,8 @@ func _ready() -> void:
 	_ensure_input_actions()
 	_sun = DirectionalLight3D.new()
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 70.0
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = 48.0
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun.light_angular_distance = 0.5
 	add_child(_sun)
 	_env = WorldEnvironment.new()
@@ -1239,7 +1243,11 @@ func _cleanup_between_acts() -> void:
 		for entry in _xp_orbs:
 			if entry is Dictionary: orb_total += int(entry.get("amount", 0))
 		if orb_total > 0: _collect_xp(orb_total)
-	for arr in [_popups, _vfx, _xp_orbs, _gem_drops, _pending_hits]:
+	for entry in _popups + _vfx:
+		entry["left"] = 0.0
+		if is_instance_valid(entry.get("node")):
+			entry["node"].visible = false
+	for arr in [_xp_orbs, _gem_drops, _pending_hits]:
 		for entry in arr.duplicate():
 			if entry is Dictionary:
 				_free_now(entry.get("node"))
@@ -1463,7 +1471,11 @@ func _tick_act_transition(delta: float) -> bool:
 	return true
 
 func _cleanup_between_acts_transients_only() -> void:
-	for arr in [_popups, _vfx, _pending_hits]:
+	for entry in _popups + _vfx:
+		entry["left"] = 0.0
+		if is_instance_valid(entry.get("node")):
+			entry["node"].visible = false
+	for arr in [_pending_hits]:
 		for entry in arr.duplicate():
 			if entry is Dictionary:
 				_free_now(entry.get("node"))
@@ -1569,6 +1581,63 @@ func _build_act_part(part: int) -> void:
 			Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 			Textures.release_stale()
 			Textures.poll_async()
+			_apply_render_culling()
+
+## Lag profile (Act 1, Micheal frames low by death): node count
+## was stable (~3,720 -> 3,760 in 3 min) but 2,591 visible
+## MeshInstance3D drew every frame, creatures 40+ meshes each,
+## no distance culling anywhere. Small world trim stops drawing
+## past 42m, medium past 65m, actor rigs past 52m. Big
+## structures/terrain keep full range. Fog already eats detail
+## well before these ranges.
+func _cull_range(node: Node, range_end: float) -> void:
+	if node is GeometryInstance3D:
+		var gi := node as GeometryInstance3D
+		gi.visibility_range_end = range_end
+		gi.visibility_range_end_margin = 8.0
+	if node is Label3D:
+		(node as Label3D).visibility_range_end = range_end
+	for child in node.get_children():
+		_cull_range(child, range_end)
+
+func _apply_render_culling() -> void:
+	var stack: Array = [_world]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var size: Vector3 = mi.mesh.get_aabb().size * mi.scale.abs()
+			var biggest := maxf(size.x, maxf(size.y, size.z))
+			if biggest < 1.5:
+				mi.visibility_range_end = 42.0
+				mi.visibility_range_end_margin = 8.0
+			elif biggest < 4.0:
+				mi.visibility_range_end = 65.0
+				mi.visibility_range_end_margin = 8.0
+	for body in _rivals + _creatures:
+		if is_instance_valid(body):
+			_cull_range(body, 52.0)
+
+## CPU LOD on the 250ms bucket: far actors stop posing rigs and
+## polling labels, brains think slower. Physics/combat unchanged.
+func _lod_tick() -> void:
+	if _player == null:
+		return
+	for body in _rivals + _creatures:
+		if not is_instance_valid(body):
+			continue
+		var near: bool = body.global_position.distance_squared_to(
+			_player.global_position) < 55.0 * 55.0
+		body.set_process(near)
+		var anim := _body_anim(body)
+		if anim != null:
+			anim.set_process(near)
+		if body.get("brain") != null:
+			body.brain.think_interval = 0.1 if near else 0.35
 
 ## Toolbox structures on flattened pads, six per act, picked by
 ## seeded biome weights (Platform.BIOMES) so the same seed rebuilds
@@ -2572,6 +2641,7 @@ func _process(delta: float) -> void:
 		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
 		if not _auto_heal_tick():
 			_auto_craft_tick()
+		_lod_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
 	for body in [_player] + _rivals + _creatures:
 		if is_instance_valid(body):
@@ -3840,7 +3910,7 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	# distant oldest orb in place froze the bar: earned XP was
 	# hostage to an orb across the map (Atlas level 4 stall).
 	var origin: Vector3 = _player.global_position if at == Vector3.INF else at
-	if _xp_orbs.size() >= 64:
+	if _xp_orbs.size() >= 48:
 		var entry: Dictionary = _xp_orbs.pop_front()
 		entry["amount"] = int(entry["amount"]) + amount
 		var recycled: Node3D = entry["node"]
@@ -3853,20 +3923,25 @@ func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
 	while left > 0:
 		var chunk: int = mini(left, 10)
 		left -= chunk
-		if _xp_orbs.size() >= 64:
+		if _xp_orbs.size() >= 48:
 			_gain_xp(chunk + left, origin)
 			return
 		var orb := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		var r := 0.12 + float(chunk) * 0.02
-		sphere.radius = r
-		sphere.height = r * 2.0
-		orb.mesh = sphere
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.3, 1.0, 0.35)
-		mat.emission_enabled = true
-		mat.emission = Color(0.2, 0.9, 0.25)
-		orb.material_override = mat
+		# Shared mesh/material: per-orb sphere+material was churn.
+		if _xp_orb_mesh == null:
+			_xp_orb_mesh = SphereMesh.new()
+			_xp_orb_mesh.radius = 0.16
+			_xp_orb_mesh.height = 0.32
+			_xp_orb_mesh.radial_segments = 10
+			_xp_orb_mesh.rings = 6
+			_xp_orb_mat = StandardMaterial3D.new()
+			_xp_orb_mat.albedo_color = Color(0.3, 1.0, 0.35)
+			_xp_orb_mat.emission_enabled = true
+			_xp_orb_mat.emission = Color(0.2, 0.9, 0.25)
+		orb.mesh = _xp_orb_mesh
+		orb.material_override = _xp_orb_mat
+		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		orb.scale = Vector3.ONE * ((0.12 + float(chunk) * 0.02) / 0.16)
 		add_child(orb)
 		orb.global_position = origin + Vector3(_rng.randf_range(-1.5, 1.5), 0.6, _rng.randf_range(-1.5, 1.5))
 		_xp_orbs.append({"node": orb, "amount": chunk})
@@ -4290,7 +4365,7 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
 			entry = e; break
 	if entry.is_empty():
-		if _burst_pool.size() >= 24: return
+		if _burst_pool.size() >= 16: return
 		var particles := GPUParticles3D.new()
 		particles.lifetime = 0.7; particles.one_shot = true; particles.explosiveness = 0.92
 		var mat := ParticleProcessMaterial.new()
@@ -4308,33 +4383,49 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	mat2.initial_velocity_min = speed * 0.4; mat2.initial_velocity_max = speed; mat2.color = color
 	var qmat2: StandardMaterial3D = (particles2.draw_pass_1 as QuadMesh).material
 	qmat2.albedo_color = color; qmat2.emission_enabled = true; qmat2.emission = color
-	particles2.amount = clampi(amount, 6, 96)
+	particles2.amount = clampi(amount, 6, 48)
 	particles2.global_position = at
 	particles2.visible = true
 	particles2.restart()
 	entry["left"] = 1.0
 
+const RING_CAP := 24
 func _ring(at: Vector3, color: Color, radius: float) -> void:
 	if _suppress_relic_vfx:
 		return
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.82
-	torus.outer_radius = 1.0
-	ring.mesh = torus
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color, 0.85)
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring.material_override = mat
-	add_child(ring)
-	ring.global_position = at
-	ring.scale = Vector3(0.3, 0.3, 0.3)
-	while _vfx.size() >= 32:
-		var old_ring: Dictionary = _vfx.pop_front()
-		if is_instance_valid(old_ring.get("node")): old_ring["node"].queue_free()
-	_vfx.append({"node": ring, "left": 0.45, "radius": radius, "mat": mat, "color": color})
+	# Pooled torus+material, same reason as popups.
+	var entry: Dictionary = {}
+	for e in _vfx:
+		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
+			entry = e
+			break
+	if entry.is_empty():
+		if _vfx.size() >= RING_CAP:
+			entry = _vfx[0]
+		else:
+			var ring := MeshInstance3D.new()
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.82
+			torus.outer_radius = 1.0
+			ring.mesh = torus
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mat := StandardMaterial3D.new()
+			mat.emission_enabled = true
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			ring.material_override = mat
+			add_child(ring)
+			entry = {"node": ring, "left": 0.0, "radius": radius, "mat": mat, "color": color}
+			_vfx.append(entry)
+	var ring2: MeshInstance3D = entry["node"]
+	var mat2: StandardMaterial3D = entry["mat"]
+	mat2.albedo_color = Color(color, 0.85)
+	mat2.emission = color
+	ring2.visible = true
+	ring2.global_position = at
+	ring2.scale = Vector3(0.3, 0.3, 0.3)
+	entry["left"] = 0.45
+	entry["radius"] = radius
+	entry["color"] = color
 
 func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
@@ -4495,6 +4586,7 @@ func _spawn_summon(at: Vector3) -> void:
 	bat.brain.enabled = true
 	bat.health_node.died.connect(_on_creature_died.bind(bat))
 	_creatures.append(bat)
+	_cull_range(bat, 52.0)
 
 func _on_rival_died(rival: Node3D) -> void:
 	if _rivals.find(rival) >= 0 and RIVAL_ARCHETYPES[_rivals.find(rival)] == "bomber":
@@ -4881,7 +4973,7 @@ func _tick_rivals(delta: float) -> void:
 ## sparkles, spinning and bobbing. Ground drop, never
 ## instant-banked; walk over it to bank one gem.
 func _spawn_gem_drop(at: Vector3) -> void:
-	if _gem_drops.size() >= 24:
+	if _gem_drops.size() >= 12:
 		_gem_drops[0]["amount"] = int(_gem_drops[0].get("amount", 1)) + 1
 		return
 	var root := Node3D.new()
@@ -4927,7 +5019,7 @@ func _spawn_gem_drop(at: Vector3) -> void:
 	halo.material_override = halo_mat
 	root.add_child(halo)
 	var sparkles: Array = []
-	for i in 6:
+	for i in 3:
 		var sp := MeshInstance3D.new()
 		var ss := SphereMesh.new()
 		ss.radius = 0.035
@@ -4936,6 +5028,8 @@ func _spawn_gem_drop(at: Vector3) -> void:
 		sp.material_override = core_mat
 		root.add_child(sp)
 		sparkles.append(sp)
+	for part in [gem, core, halo] + sparkles:
+		(part as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_gem_drops.append({"amount": 1, "node": root, "gem": gem, "halo": halo,
 		"sparkles": sparkles, "t": _rng.randf() * TAU})
 	if _sound:
@@ -5023,20 +5117,24 @@ func _tick_orbitals(delta: float) -> void:
 	var actors: Array = [_player] + _rivals + _creatures
 	while _blob_shadows.size() < actors.size():
 		var disc := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.55
-		cyl.bottom_radius = 0.55
-		cyl.height = 0.02
-		disc.mesh = cyl
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0, 0, 0, 0.45)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		disc.material_override = mat
+		if _blob_mesh == null:
+			_blob_mesh = CylinderMesh.new()
+			_blob_mesh.top_radius = 0.55
+			_blob_mesh.bottom_radius = 0.55
+			_blob_mesh.height = 0.02
+			_blob_mat = StandardMaterial3D.new()
+			_blob_mat.albedo_color = Color(0, 0, 0, 0.45)
+			_blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		disc.mesh = _blob_mesh
+		disc.material_override = _blob_mat
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc.visibility_range_end = 52.0
 		add_child(disc)
 		_blob_shadows.append(disc)
 	for i in actors.size():
 		var actor: Node3D = actors[i]
-		_blob_shadows[i].visible = actor.visible and not _body_stealthed(actor)
+		_blob_shadows[i].visible = actor.visible and not _body_stealthed(actor) \
+			and actor.global_position.distance_squared_to(_player.global_position) < 52.0 * 52.0
 		_blob_shadows[i].global_position = Vector3(actor.global_position.x,
 			(_terrain.height_at(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
 			actor.global_position.z)
@@ -5503,22 +5601,34 @@ func _reset_run(new_seed: bool) -> void:
 
 ## Feel: floating popups, hit beeps synthesized in code, camera
 ## shake on player damage. No audio files, same as textures.
+const POPUP_CAP := 32
 func _popup(at: Vector3, text: String, color: Color) -> void:
-	var label := Label3D.new()
+	# Pooled: allocating a Label3D (text mesh rebuild) per hit
+	# and freeing it 0.9s later was act-long churn.
+	var entry: Dictionary = {}
+	for e in _popups:
+		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
+			entry = e
+			break
+	if entry.is_empty():
+		if _popups.size() >= POPUP_CAP:
+			entry = _popups[0] # recycle oldest live
+		else:
+			var fresh := Label3D.new()
+			fresh.font_size = 48
+			fresh.outline_size = 10
+			fresh.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			fresh.visibility_range_end = 52.0
+			add_child(fresh)
+			entry = {"node": fresh, "left": 0.0}
+			_popups.append(entry)
+	var label: Label3D = entry["node"]
 	label.text = text
-	label.font_size = 48
-	# Damage text scales with zoom: constant screen size at any
-	# camera distance, readable zoomed all the way out.
 	label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 	label.modulate = color
-	label.outline_size = 10
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(label)
+	label.visible = true
 	label.global_position = at
-	while _popups.size() >= 48:
-		var old: Dictionary = _popups.pop_front()
-		if is_instance_valid(old.get("node")): old["node"].queue_free()
-	_popups.append({"node": label, "left": 0.9})
+	entry["left"] = 0.9
 
 func _tick_popups(delta: float) -> void:
 	for entry in _burst_pool + _beam_pool:
@@ -5526,24 +5636,26 @@ func _tick_popups(delta: float) -> void:
 			entry["left"] = float(entry["left"]) - delta
 			if float(entry["left"]) <= 0.0 and is_instance_valid(entry.get("node")):
 				entry["node"].visible = false
-	for entry in _vfx.duplicate():
+	for entry in _vfx:
+		if float(entry["left"]) <= 0.0:
+			continue
 		entry["left"] = float(entry["left"]) - delta
 		var t := 1.0 - clampf(float(entry["left"]) / 0.45, 0.0, 1.0)
 		var r := lerpf(0.3, float(entry["radius"]), t)
 		entry["node"].scale = Vector3(r, r, r)
 		entry["mat"].albedo_color = Color(entry["color"], 0.85 * (1.0 - t))
 		if float(entry["left"]) <= 0.0:
-			entry["node"].queue_free()
-			_vfx.erase(entry)
-	for entry in _popups.duplicate():
+			entry["node"].visible = false
+	for entry in _popups:
+		if float(entry["left"]) <= 0.0:
+			continue
 		entry["left"] = float(entry["left"]) - delta
 		var label: Label3D = entry["node"]
 		label.global_position.y += delta * 1.4
 		label.pixel_size = 0.01 * clampf(_cam_dist / 14.0, 0.6, 1.2)
 		label.modulate.a = clampf(float(entry["left"]) / 0.9, 0.0, 1.0)
 		if float(entry["left"]) <= 0.0:
-			label.queue_free()
-			_popups.erase(entry)
+			label.visible = false
 
 func _beep(freq: float, seconds: float) -> void:
 	if _sound:
