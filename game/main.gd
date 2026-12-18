@@ -332,7 +332,7 @@ func _ready() -> void:
 	if anim == null:
 		anim = LimbAnim.new()
 		anim.name = "LimbAnim"
-		anim.show_held = false
+		anim.show_held = true
 		anim.body = _player
 		for child in _player.get_children():
 			if child is Node3D and child.has_node("Rig"):
@@ -1747,6 +1747,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
 			can_buy = true
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
+	if _level < 3: _touch.cooldowns["dash"] = 0.0 # gate_fade
+	if _level < 5: _touch.cooldowns["jump"] = 0.0
 	_touch.queue_redraw()
 	_dash_bar.value = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _gem_hud:
@@ -2303,6 +2305,7 @@ func _craft_recipe(recipe: Resource) -> void:
 			upgraded.title = str(recipe.output_weapon.title) + ["", " II", " III"][tier - 1]
 			_abilities.weapons.append(upgraded)
 			_equipped = upgraded
+			_player_attacker.weapon = upgraded
 			_refresh_player_weapon()
 			_refresh_hotbar()
 		_gain_xp(6)
@@ -3121,7 +3124,6 @@ func _auto_farm() -> void:
 		_pre_farm_weapon = _equipped
 		_farming = true
 	if _equipped != tool:
-		_equipped = tool
 		_refresh_player_weapon()
 		_refresh_hotbar()
 	_farm_cooldown = (0.35 if str(tool.kind) in ["chop", "mine"] or _class_id == "monk" or node.kind == "herb" else 0.55) * (1.8 if node.has_meta("ironwood") else 1.0)

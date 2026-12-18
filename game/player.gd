@@ -108,7 +108,7 @@ func _init() -> void:
 	# add this, so farm PC glided with frozen limbs.
 	var anim: Node = LimbAnim.new()
 	anim.name = "LimbAnim"
-	anim.show_held = false
+	anim.show_held = true
 	anim.body = self
 	anim.rig = rig
 	add_child(anim)

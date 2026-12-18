@@ -90,7 +90,7 @@ func setup(display_name: String, color: Color, skin_index: int = 0) -> void:
 	add_child(brain)
 	_anim = LimbAnim.new()
 	_anim.name = "LimbAnim"
-	_anim.show_held = false
+	_anim.show_held = true
 	_anim.body = self
 	_anim.rig = rig
 	add_child(_anim)

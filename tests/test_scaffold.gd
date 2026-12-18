@@ -835,6 +835,7 @@ func _test_brain() -> void:
 	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
 	check("no retaliate against attacker behind", main._player_attacker._wait == 0.0)
+	main._level = 5
 	main._player._dash_cooldown = main._player.DASH_COOLDOWN * main._player.dash_cooldown_mult * 0.5
 	main._attack_cooldown = float(main._best_weapon().cooldown) * 0.5
 	main._update_phase()
