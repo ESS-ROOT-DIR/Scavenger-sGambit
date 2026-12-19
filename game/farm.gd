@@ -123,6 +123,8 @@ const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const FarmMarkers := preload("res://game/farm_markers.gd")
+const CookingStations := preload(
+	"res://addons/cooking_stations/cooking_stations.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -158,6 +160,8 @@ var _pole_lift := 0.0 ## 0 horizontal settle, 1 pulled up 90
 var _haptic_t := 0.0
 var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
+var cooking_refs: Dictionary = {}
+var cooking_spots: Dictionary = {}
 var decor_refs: Dictionary = {}
 var _decor_season := ""
 var _sun: DirectionalLight3D
@@ -735,6 +739,7 @@ func _build_world() -> void:
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
 	_build_hut_interior()
+	_build_cooking_stations()
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
@@ -775,6 +780,26 @@ func _build_pond() -> void:
 	water.position = pond_pos
 	add_child(water)
 	pond_refs = FarmVisuals.dress_pond(self, pond_pos, water_r, int(meta.world_seed))
+
+## Cooking yard outside the hut door (Micheal 2026-12-19):
+## grill, tiki cauldron (elixirs), brick oven (meals) as
+## Action stations. Recipes ungated by the forge.
+func _build_cooking_stations() -> void:
+	var hut := FarmLayout.hut_at()
+	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
+	var door := FarmVisuals.door_dir(hut_yaw)
+	cooking_spots = CookingStations.positions(hut, door)
+	cooking_refs = CookingStations.build(self, cooking_spots,
+		atan2(door.x, door.y),
+		func(_id: String, spot: Vector2) -> float:
+			return terrain.height_at(spot.x, spot.y))
+
+func _nearest_cooking_station() -> String:
+	if player == null or cooking_spots.is_empty():
+		return ""
+	return CookingStations.nearest(
+		Vector2(player.position.x, player.position.z),
+		cooking_spots)
 
 ## Short plank pier from the dry landing pad out over the water.
 ## Its top matches the pad height, so the walk on is flush.
@@ -2157,6 +2182,12 @@ func _process(delta: float) -> void:
 			var pulse := 1.0 + sin(_t * 5.0 + j) * 0.15
 			pest_nodes[j].scale = Vector3.ONE * pulse
 	_refresh_pond_prompt()
+	if not cooking_refs.is_empty():
+		CookingStations.animate(cooking_refs, _t)
+		var station := _nearest_cooking_station()
+		if hud_prompt and station != "" \
+				and not (bag_panel and bag_panel.visible):
+			hud_prompt.text = CookingStations.prompt_for(station)
 	if touch:
 		touch.action_label = _action_label()
 		touch.queue_redraw()
@@ -2421,6 +2452,9 @@ func _on_button(kind: String) -> void:
 		_apply_pond(pond.press_use(phase))
 		meta.save_meta()
 		_refresh_hud()
+		return
+	if kind == "Action" and _nearest_cooking_station() != "":
+		_show_bag(_nearest_cooking_station())
 		return
 	if kind == "Action" and _nearest_berry() >= 0:
 		_pick_berry(_nearest_berry())
@@ -2696,7 +2730,10 @@ func _show_bag(mode: String = "bag") -> void:
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 6)
 	scroll.add_child(vbox)
-	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting" if mode == "craft" else "🎒 Bag")
+	var station_title := "%s %s" % [
+		str(CookingStations.ICONS.get(mode, "")),
+		str(CookingStations.TITLES.get(mode, ""))]
+	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting" if mode == "craft" else station_title if mode in CookingStations.ORDER else "🎒 Bag")
 	var grid := GridContainer.new()
 	grid.visible = mode == "bag"
 	grid.columns = 3
@@ -2820,7 +2857,7 @@ func _show_bag(mode: String = "bag") -> void:
 		meta.save_meta()
 		bag_panel.visible = false
 		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
-	if mode == "craft":
+	if mode in ["craft", "oven"]:
 		vbox.add_child(bread_b)
 	var grub_b := Button.new()
 	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
@@ -2837,7 +2874,7 @@ func _show_bag(mode: String = "bag") -> void:
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
 	if mode == "craft":
 		vbox.add_child(grub_b)
-	if mode == "craft":
+	if mode in ["craft", "cauldron"]:
 		var brew_b := Button.new()
 		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d battle elixirs)" % [meta.farm_herbs, meta.potions]
 		brew_b.pressed.connect(func() -> void:
@@ -2850,12 +2887,10 @@ func _show_bag(mode: String = "bag") -> void:
 			bag_panel.visible = false
 			_say("Brewed a battle elixir. Battle elixirs %d." % meta.potions))
 		vbox.add_child(brew_b)
+	if mode in ["craft", "grill"]:
 		var cook_b := Button.new()
-		cook_b.text = "🍲 Cook meal at furnace — 1 fish (furnace %s, fish %d, meals %d)" % ["built" if meta.furnace else "not built", meta.fish_total(), meta.meals]
+		cook_b.text = "🔥 Grill a meal — 1 fish (fish %d, meals %d)" % [meta.fish_total(), meta.meals]
 		cook_b.pressed.connect(func() -> void:
-			if not meta.furnace:
-				_say("Build the furnace first, then cook fish into meals.")
-				return
 			if meta.fish_total() <= 0:
 				_say("No fish to cook. Catch one on the dock.")
 				return
@@ -2863,8 +2898,9 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.meals += 1
 			meta.save_meta()
 			bag_panel.visible = false
-			_say("Cooked a meal. Meals %d." % meta.meals))
+			_say("Grilled a meal. Meals %d." % meta.meals))
 		vbox.add_child(cook_b)
+	if mode in ["craft", "oven"]:
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:
 			var food_tier: String = tier
@@ -2876,8 +2912,8 @@ func _show_bag(mode: String = "bag") -> void:
 				int(meta.food_stock.get(food_tier, 0))]
 			craft_b.pressed.connect(func() -> void:
 				if not Foods.can_craft(food_tier, meta.fish_total(),
-						meta.farm_herbs, meta.embers, meta.furnace):
-					_say("Need furnace and ingredients for %s." % str(recipe["title"]))
+						meta.farm_herbs, meta.embers, true):
+					_say("Need ingredients for %s." % str(recipe["title"]))
 					return
 				for i in int(recipe["fish"]):
 					meta.take_fish()
@@ -2890,12 +2926,14 @@ func _show_bag(mode: String = "bag") -> void:
 			vbox.add_child(craft_b)
 	if mode == "shop":
 		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + shards"))
-	if mode == "craft":
+	if mode in ["craft", "cauldron", "oven"]:
 		vbox.add_child(_shop_section(
-			"🍞 Recipes — elixirs, foods, bread, one per synergy"))
+			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🧱 Meals and bread — bake in the brick oven" if mode == "oven" else "🍞 Recipes — elixirs, foods, bread, one per synergy"))
 		for recipe_id in FarmRecipes.ORDER:
 			var rid: String = recipe_id
 			var r := FarmRecipes.recipe(rid)
+			if mode in CookingStations.ORDER and CookingStations.station_for_kind(str(r["kind"])) != mode:
+				continue
 			var craft_r := Button.new()
 			craft_r.text = "%s Craft %s — %s (have %d) [%s]" % [
 				str(r["icon"]), str(r["title"]),
@@ -3488,6 +3526,9 @@ func _action_label() -> String:
 			and player.position.distance_to(
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:
 		return "BOOT"
+	var station := _nearest_cooking_station()
+	if station != "":
+		return "COOK" if station != "cauldron" else "BREW"
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		return "MAIL"
 	var ctx := PondContext.context_at(player.position, layout)

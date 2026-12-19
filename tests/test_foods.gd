@@ -18,8 +18,9 @@ func _init() -> void:
 		and Foods.AD_DURATION_SEC == 4500
 		and Foods.effect("legendary").damage == 0.30)
 	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
-	check("craft needs furnace and ingredients",
-		not Foods.can_craft("basic", 5, 5, 5, false)
+	check("craft ungated by forge, needs ingredients",
+		Foods.can_craft("basic", 5, 5, 5, false)
+		and not Foods.can_craft("basic", 0, 5, 5, false)
 		and Foods.can_craft("basic", 1, 0, 0, true)
 		and not Foods.can_craft("legendary", 3, 5, 9, true)
 		and Foods.can_craft("legendary", 3, 5, 10, true))

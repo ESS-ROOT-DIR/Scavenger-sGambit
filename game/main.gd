@@ -5323,7 +5323,7 @@ func _apply_recipe_buff() -> void:
 
 func _eat_food(tier: String) -> void:
 	if int(_meta.food_stock.get(tier, 0)) <= 0:
-		_show_toast("No %s in stock. Craft it at the furnace." % tier)
+		_show_toast("No %s in stock. Bake it at the hut oven." % tier)
 		return
 	_meta.food_stock[tier] = int(_meta.food_stock[tier]) - 1
 	_meta.active_food = tier
@@ -5429,7 +5429,7 @@ func _show_farm() -> void:
 		_meta.furnace = true
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Cook meal at Furnace (1 fish)", _meta.furnace and _meta.fish_total() > 0, func() -> void:
+	_panel_button("Grill meal at the hut (1 fish)", _meta.fish_total() > 0, func() -> void:
 		_meta.take_fish()
 		_meta.meals += 1
 		var rng := RandomNumberGenerator.new()

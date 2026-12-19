@@ -13,9 +13,11 @@ const Textures := preload("res://addons/skins/textures.gd")
 const HERB_GROW_SEC := 3600
 const STAGE_BARE := 0
 const STAGE_READY := 4
-## Anchors keep structure ramps (tips 12.7m hut / 13.1m forge
-## behind the anchor) inside the 60x60 farm, doors to center.
-const HUT_AT := Vector2(-15, 12)
+## Layout (Micheal 2026-12-19): hut far back center with
+## the tiki cauldron cooking yard as centerpiece in front
+## of its door, pond left, plots right. Door faces spawn.
+## Forge stays front-right. Ramps stay inside the farm.
+const HUT_AT := Vector2(0, -17)
 const FORGE_AT := Vector2(15, 12)
 const DOCK_AT := Vector2(-9, -10)
 const FARM_HALF := 30.0

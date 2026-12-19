@@ -531,3 +531,5 @@ tests/walk_check.gd	pin	90	2	headless pin
 tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_cooking_stations_1219.gd	pin	120	19	headless pin
+tests/cooking_stations_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

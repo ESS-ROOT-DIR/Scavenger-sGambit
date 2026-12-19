@@ -30,10 +30,13 @@ static func effect(tier: String) -> Dictionary:
 	return {"damage": float(t["damage"]), "heal": float(t["heal"]),
 		"haste": float(t["haste"])}
 
+## Recipes ungated by the forge (Micheal 2026-12-19):
+## meals bake at the hut brick oven from day one. The
+## furnace argument stays for caller shape, ignored.
 static func can_craft(tier: String, fish: int, herbs: int,
-		embers: int, furnace: bool) -> bool:
+		embers: int, _furnace: bool = true) -> bool:
 	var t: Dictionary = TIERS.get(tier, {})
-	return furnace and not t.is_empty() and fish >= int(t["fish"]) \
+	return not t.is_empty() and fish >= int(t["fish"]) \
 		and herbs >= int(t["herbs"]) and embers >= int(t["embers"])
 
 static func describe(tier: String, ad_extended: bool = false) -> String:
