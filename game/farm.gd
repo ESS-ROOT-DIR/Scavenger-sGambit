@@ -3089,6 +3089,7 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.meal_double_ready = false
 				meta.save_meta()
 				bag_panel.visible = false
+				_refresh_hud() # buff chip visible now
 				_say("Ate %s at the farm. Clock running; match buff on." % str(Foods.TIERS[food_tier]["title"])))
 			vbox.add_child(eat_b)
 	if mode == "bag" and meta.potions > 0:
@@ -3101,6 +3102,7 @@ func _show_bag(mode: String = "bag") -> void:
 			var started: Dictionary = meta.start_battle_elixir()
 			meta.save_meta()
 			bag_panel.visible = false
+			_refresh_hud() # buff chip visible now
 			_say("Drank a battle elixir. Clock running; match buff on. %s" % (
 				"75 min, removed only by death." if bool(started["death_only"])
 				else "25 min.")))
@@ -3133,12 +3135,25 @@ func _show_bag(mode: String = "bag") -> void:
 			vbox.add_child(eat_r)
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
-		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals
+		meal_b.text = "🍲 Eat fish dinner (x%d) - basic meal buff" % meta.meals
 		meal_b.pressed.connect(func() -> void:
+			# Fish dinner buff visible (Micheal 2026-12-19):
+			# a grilled fish is the basic meal (1 fish tier),
+			# so eating one starts that buff clock and the
+			# chip shows top right at once. It granted
+			# nothing and showed nothing before.
+			var Foods := preload("res://game/foods.gd")
 			meta.meals -= 1
+			meta.active_food = "basic"
+			meta.active_food_death_only = meta.meal_double_ready
+			meta.active_food_until = int(
+				Time.get_unix_time_from_system()) \
+				+ Foods.duration_sec(meta.meal_double_ready)
+			meta.meal_double_ready = false
 			meta.save_meta()
 			bag_panel.visible = false
-			_say("Ate a meal. Meals left %d" % meta.meals))
+			_refresh_hud()
+			_say("Ate fish dinner. Basic meal buff on, chip top right. Meals left %d" % meta.meals))
 		vbox.add_child(meal_b)
 	_style_farm_shop(vbox)
 	ui.add_child(bag_panel)

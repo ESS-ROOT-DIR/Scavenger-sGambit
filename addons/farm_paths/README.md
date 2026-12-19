@@ -2,8 +2,9 @@
 
 The homestead road and paths (Micheal 2026-12-19): a paved
 road coming in from off screen, running behind the furnace
-and behind the house, a driveway splitting off it up to the
-mailbox, stone paths running straight to the tiki hut
+and behind the house, a dirt driveway splitting off it up to the
+mailbox, a wide stepping-stone path (two stones wide,
+gaps between and each side) running straight to the tiki hut
 cooking yard, and a dirt path breaking off that, curved,
 down to the dock.
 

@@ -1134,7 +1134,18 @@ func _hyperion_spin_flash() -> void:
 			creature.set_meta("stun_left", HYPERION_SPIN_STUN)
 			if creature.brain: creature.brain.enabled = false
 
+## Player stun consumer (Micheal 2026-12-19, Atlas stun
+## not working): rival bash/leap set stun_left on the
+## player, but nothing read it, so the player moved and
+## attacked straight through. One gate for move/attack/
+## dash/jump/farm; _tick_creatures runs the clock.
+func _player_stunned() -> bool:
+	return _player != null and float(
+		_player.get_meta("stun_left", 0.0)) > 0.0
+
 func _on_jump() -> void:
+	if _player_stunned():
+		return
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
 		# from level 1, rope then entangling vines at 5.
@@ -1332,6 +1343,8 @@ func _bomber_big_bomb() -> void:
 				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / bomb_radius), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
+	if _player_stunned():
+		return
 	if _level < CLASS_DASH_LEVEL:
 		# Normal dash for every class, 3s cooldown, until the
 		# class dash unlocks at level 3. No gate text.
@@ -4473,7 +4486,7 @@ func _process(delta: float) -> void:
 		_aim.feed_stick(look)
 		_cam_yaw -= look.x * delta * 2.4
 		_cam_pitch = clampf(_cam_pitch + look.y * delta * 1.8, 0.08, 1.35)
-	_player.move_input = input.limit_length(1.0) if ((_started and _revealed) or _farm_mode) and not _run_over else Vector2.ZERO
+	_player.move_input = input.limit_length(1.0) if ((_started and _revealed) or _farm_mode) and not _run_over and not _player_stunned() else Vector2.ZERO
 	# Anti-stuck watchdog (Micheal: can't move, stuck running
 	# in place). Input held + velocity set + no displacement
 	# for 0.8s with no wall legitimately blocking = embedded
@@ -6629,7 +6642,7 @@ func _farm_tool_for(node: Node3D) -> Resource:
 	return best if str(best.mode) != "projectile" else hand_tool
 
 func _auto_farm() -> void:
-	if not _started or _run_over:
+	if not _started or _run_over or _player_stunned():
 		return
 	if _touch != null and _touch.attack_held:
 		return
@@ -6738,6 +6751,8 @@ func _is_friendly_body(body: Variant) -> bool:
 ## reach, bow shoots real projectiles with drop and lead.
 func _try_attack() -> void:
 	if not _started or _run_over or _transition_stage >= 0 or _attack_cooldown > 0.0:
+		return
+	if _player_stunned():
 		return
 	var weapon: Resource = _best_weapon()
 	if _class_id in ["healer", "mage"] and str(weapon.title) != "Fists":
@@ -6916,7 +6931,8 @@ func _enable_body(body: Node3D) -> void:
 	for child in body.get_children():
 		if child is CollisionShape3D:
 			child.set_deferred("disabled", false)
-	if body.get("brain") != null and _started:
+	if body.get("brain") != null and _started \
+			and float(body.get_meta("stun_left", 0.0)) <= 0.0:
 		body.brain.enabled = true
 
 ## Readable explosion art: colored burst plus expanding ring.
@@ -9140,6 +9156,13 @@ func _creatures_step(act_seed: int) -> bool:
 
 func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
+	if _player_stunned():
+		_player.set_meta("stun_left",
+			float(_player.get_meta("stun_left", 0.0)) - _delta)
+		_player.velocity.x = 0.0
+		_player.velocity.z = 0.0
+		_player.move_input = Vector2.ZERO
+		_player._dash_left = 0.0 # stun cuts a live dash
 	if float(_player.get_meta("slow_left", 0.0)) > 0.0:
 		var p_slow_left := float(_player.get_meta("slow_left", 0.0)) - _delta
 		_player.set_meta("slow_left", p_slow_left)
@@ -9183,6 +9206,11 @@ func _tick_creatures(_delta: float) -> void:
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
 			body.velocity = Vector3.ZERO
+			# Motor dash overrides velocity in physics;
+			# stun cuts a live dash or it rides through.
+			if body.get("_dash_timer") != null:
+				body.set("_dash_timer", 0.0)
+				body.set("dashing", false)
 			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain:
 				body.brain.enabled = true
 		if float(body.get_meta("slow_left", 0.0)) > 0.0:
@@ -9236,7 +9264,8 @@ func _tick_creatures(_delta: float) -> void:
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
 			creature.set_meta("charmed", false)
-		if bool(creature.get_meta("charmed", false)):
+		if bool(creature.get_meta("charmed", false)) \
+				and float(creature.get_meta("stun_left", 0.0)) <= 0.0:
 			var nearest: Node3D = null
 			var nd := 999.0
 			for rival in _rivals:
@@ -9308,7 +9337,8 @@ func _tick_creatures(_delta: float) -> void:
 			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
-		if rival.alive and _started and rival.velocity.length() < 0.2:
+		if rival.alive and _started and rival.velocity.length() < 0.2 \
+				and float(rival.get_meta("stun_left", 0.0)) <= 0.0:
 			var stuck: float = float(rival.get_meta("stuck_left", 5.0)) - _delta
 			if stuck <= 0.0:
 				rival.global_position = _terrain.ground_position(rival.global_position.x + 3.0, rival.global_position.z + 3.0, 0.5)
@@ -9342,14 +9372,15 @@ func _tick_creatures(_delta: float) -> void:
 			if rest > 0.0:
 				creature.set_meta("rest_left", rest - _delta)
 				if rest - _delta <= 0.0:
-					creature.brain.enabled = _started
-		if creature.kind == "bat" and _bat_swarm_active() and not bool(creature.get_meta("summoned", false)) and not _player_stealthed():
+					creature.brain.enabled = _started and float(
+						creature.get_meta("stun_left", 0.0)) <= 0.0
+		if creature.kind == "bat" and _bat_swarm_active() and not bool(creature.get_meta("summoned", false)) and not _player_stealthed() and float(creature.get_meta("stun_left", 0.0)) <= 0.0:
 			var to_player: Vector3 = _player.global_position - creature.global_position
 			to_player.y = 0.0
 			if to_player.length() > 2.0:
 				creature.velocity.x = to_player.normalized().x * 4.5
 				creature.velocity.z = to_player.normalized().z * 4.5
-		if creature.kind == "turret" and _started:
+		if creature.kind == "turret" and _started and float(creature.get_meta("stun_left", 0.0)) <= 0.0:
 			var shot: float = float(creature.get_meta("shot_left", 0.0)) - _delta
 			if shot <= 0.0:
 				creature.set_meta("shot_left", 1.0)
@@ -9368,10 +9399,11 @@ func _tick_creatures(_delta: float) -> void:
 			var cornered: bool = creature.health < creature.max_health * 0.35
 			creature.brain.behaviour = "hunt" if cornered else "flee"
 			creature.attacker.damage_scale = (3.0 if cornered else 1.0) * Meta.enemy_damage_mult(_meta.difficulty)
-			if cornered and _started and not _player_stealthed() and creature.global_position.distance_to(_player.global_position) < 1.8:
+			if cornered and _started and not _player_stealthed() and float(creature.get_meta("stun_left", 0.0)) <= 0.0 and creature.global_position.distance_to(_player.global_position) < 1.8:
 				creature.attacker.attack(_player.global_position - creature.global_position)
 		elif creature.kind == "bat":
-			creature.brain.enabled = _bat_hunting(creature)
+			creature.brain.enabled = _bat_hunting(creature) \
+				and float(creature.get_meta("stun_left", 0.0)) <= 0.0
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
 			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)

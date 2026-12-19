@@ -23,7 +23,7 @@ const DASH_LEVEL := 3
 
 ## Foes include the player, whose Health is a child node,
 ## not a health_node property (rivals/creatures carry one).
-static func _health_of(body: Node) -> Node:
+static func _health_of(body: Node) -> Variant:
 	var hn: Variant = body.get("health_node")
 	return hn if hn != null else body.get_node_or_null("Health")
 const JUMP_LEVEL := 5

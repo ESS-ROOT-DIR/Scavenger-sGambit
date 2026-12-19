@@ -302,7 +302,11 @@ static func tick(delta: float, state: Dictionary,
 		# the toolkit (gates/cooldowns), dispatch here.
 		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
 		rival.set_meta("kit_cd", kit_cd)
-		if kit_cd <= 0.0:
+		# Stun stops the kit too (Atlas bash, Micheal
+		# 2026-12-19): brain off alone let a stunned rival
+		# fire its class ability and bash straight back.
+		if kit_cd <= 0.0 and float(
+				rival.get_meta("stun_left", 0.0)) <= 0.0:
 			_call(hooks, "rival_class_ability", [rival, arch])
 		rival.refresh_label()
 		rival.refresh_weapon_visual()

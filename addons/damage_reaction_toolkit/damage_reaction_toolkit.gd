@@ -111,7 +111,8 @@ static func react(amount: float, hit: Dictionary,
 			_call(hooks, "break_rival_stealth", [dealer])
 	if body in creatures and body.kind in ["beast", "boar", "wolf", "stag", "fawn"] and amount > 0.0:
 		var attacker2: Variant = hit.get("from")
-		if attacker2 != null and is_instance_valid(attacker2) and body.brain:
+		if attacker2 != null and is_instance_valid(attacker2) and body.brain \
+				and float(body.get_meta("stun_left", 0.0)) <= 0.0:
 			body.brain.enabled = true
 			body.brain._cached_foe = attacker2
 			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
@@ -127,7 +128,10 @@ static func react(amount: float, hit: Dictionary,
 	# is never set on Atlas, so body geometry is the gate.
 	# A friendly attacker (friend disposition, nemesis
 	# ally, player-team summon) is never countered.
+	# Stun stops retaliation too: a stunned Atlas does
+	# not counter (Micheal 2026-12-19, stun not working).
 	if body == player and started and not run_over \
+			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
 			and not bool(hit.get("retaliation", false)):
 		var attacker: Variant = hit.get("from")
 		var weapon: Variant = _call(hooks, "best_weapon")
@@ -258,6 +262,7 @@ static func react(amount: float, hit: Dictionary,
 							"atlas_retaliate_pending_until",
 							0.0)
 	if body in rivals and started and not run_over \
+			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
 			and not bool(hit.get("retaliation", false)) \
 			and _flag(hooks, "is_monk_body", [body]) \
 			and body.alive \

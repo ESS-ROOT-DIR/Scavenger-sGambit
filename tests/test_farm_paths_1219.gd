@@ -45,7 +45,7 @@ func _init() -> void:
 	var dirt: Array = r["dirt"]["points"]
 	check("four routes, paved stone dirt kinds",
 		r.size() == 4 and r["road"]["kind"] == "paved"
-		and r["driveway"]["kind"] == "paved"
+		and r["driveway"]["kind"] == "dirt"
 		and r["stone"]["kind"] == "stone"
 		and r["dirt"]["kind"] == "dirt", r.keys())
 	check("road comes from off screen both ends",
@@ -117,6 +117,22 @@ func _init() -> void:
 			back2 = p.y
 	check("back road follows the front-row anchors",
 		absf((back2 - back1) - 5.0) < 0.6, [back1, back2])
+	# Stone path two wide with gaps (Micheal: currently
+	# one wide, make 2/3): route wider than the old
+	# one-stone 1.6, rows spaced past a stone diameter
+	# so grass shows between rows and each side.
+	var min_gap := 1e9
+	for i in stone.size() - 1:
+		min_gap = minf(min_gap,
+			stone[i].distance_to(stone[i + 1]))
+	check("stone path wider than one stone",
+		float(r["stone"]["width"]) > 2.4,
+		r["stone"]["width"])
+	check("stone path gaps between rows",
+		min_gap > 1.4, min_gap)
+	check("dirt road to mailbox, road stays paved",
+		r["driveway"]["kind"] == "dirt"
+		and r["road"]["kind"] == "paved")
 	# Built visuals on sloped ground: named parts, dashes,
 	# stones, ribbon vertices ride the height callable,
 	# and nothing collides.
@@ -137,10 +153,11 @@ func _init() -> void:
 			bodies += 1
 	check("built road driveway dirt edges dashes stones",
 		proot.has_node("PavedRoad") and proot.has_node("Driveway")
+		and proot.has_node("DrivewayCore")
 		and proot.has_node("DirtDockPath")
 		and proot.has_node("RoadEdgeL")
 		and proot.has_node("RoadEdgeR")
-		and dashes > 10 and stones == stone.size(),
+		and dashes > 10 and stones == stone.size() * 2,
 		[dashes, stones])
 	check("paths carry no collision", bodies == 0, bodies)
 	var road_mesh: MeshInstance3D = proot.get_node("PavedRoad")

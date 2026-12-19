@@ -149,5 +149,34 @@ func _init() -> void:
 		and bool(live_plot.get("sprinkler_clock", false)),
 		live_plot)
 	farm.meta.has_sprinkler = false
+	# Fish dinner buff visible (Micheal 2026-12-19):
+	# eating a grilled fish meal starts the basic meal
+	# buff and the chip shows without another refresh.
+	farm.meta.meals = 2
+	farm.meta.active_food = ""
+	farm.meta.active_food_until = 0
+	farm.meta.meal_double_ready = false
+	farm._refresh_hud()
+	check("no buff chip before fish dinner",
+		farm.buff_cluster.text == "", farm.buff_cluster.text)
+	farm._show_bag("bag")
+	var dinner_b: Button = null
+	for node in farm.bag_panel.find_children(
+			"*", "Button", true, false):
+		if str(node.text).begins_with("🍲 Eat fish dinner"):
+			dinner_b = node
+	check("fish dinner eat button in bag", dinner_b != null)
+	if dinner_b:
+		dinner_b.pressed.emit()
+	check("fish dinner starts basic buff clock",
+		farm.meta.meals == 1
+		and farm.meta.active_food == "basic"
+		and farm.meta.active_food_until
+			> int(Time.get_unix_time_from_system()) + 1400,
+		[farm.meta.meals, farm.meta.active_food,
+		farm.meta.active_food_until])
+	check("fish dinner buff chip visible at once",
+		"25m" in farm.buff_cluster.text,
+		farm.buff_cluster.text)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

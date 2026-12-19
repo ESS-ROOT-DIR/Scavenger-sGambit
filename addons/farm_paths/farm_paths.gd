@@ -17,7 +17,11 @@ const Textures := preload("res://addons/skins/textures.gd")
 const ROAD_WIDTH := 4.2
 const DRIVE_WIDTH := 3.0
 const DIRT_WIDTH := 1.7
-const STONE_WIDTH := 1.6
+# Two stones wide with gaps between and each side
+# (Micheal 2026-12-19: currently one wide, make 2/3):
+# a wide stepping path, grass in the seams.
+const STONE_WIDTH := 2.7
+const STONE_SPACING := 1.55
 const LIFT := 0.07 ## above terrain, under feet: no z-fight
 const EDGE := 40.0 ## farm half-size: road runs off screen
 
@@ -56,11 +60,13 @@ static func routes(anchors: Dictionary) -> Dictionary:
 	# spawn to the cooking yard edge. Straight means
 	# straight: every point shares the tiki x.
 	var stone: Array = []
-	var z := mailbox.y + 1.5
-	while z > tiki.y + 2.2:
-		stone.append(Vector2(tiki.x, z))
-		z -= 0.95
-	stone.append(Vector2(tiki.x, tiki.y + 2.2))
+	var stone_from := mailbox.y + 1.5
+	var stone_to := tiki.y + 2.2
+	var rows := maxi(2, int(ceil(
+		(stone_from - stone_to) / STONE_SPACING)))
+	for i in rows + 1:
+		stone.append(Vector2(tiki.x, lerpf(
+			stone_from, stone_to, float(i) / float(rows))))
 	# Dirt path: breaks off the stone path, curves west
 	# and north down to the dock landing.
 	var branch := Vector2(tiki.x, spawn.y - 10.0)
@@ -74,8 +80,10 @@ static func routes(anchors: Dictionary) -> Dictionary:
 	return {
 		"road": {"points": road, "width": ROAD_WIDTH,
 			"kind": "paved"},
+		# Dirt road to the mailbox (Micheal 2026-12-19):
+		# only the back road is paved.
 		"driveway": {"points": drive, "width": DRIVE_WIDTH,
-			"kind": "paved"},
+			"kind": "dirt"},
 		"stone": {"points": stone, "width": STONE_WIDTH,
 			"kind": "stone"},
 		"dirt": {"points": dirt, "width": DIRT_WIDTH,
@@ -154,8 +162,12 @@ static func build(parent: Node, anchors: Dictionary,
 		"PavedRoad", 0.0)
 	_edge_lines(root, route_map["road"], line, height_fn)
 	_center_dashes(root, route_map["road"], dash, height_fn)
-	_ribbon(root, route_map["driveway"], asphalt, height_fn,
+	_ribbon(root, route_map["driveway"], dirt_mat, height_fn,
 		"Driveway", 0.0)
+	var drive_core := {"points": route_map["driveway"]["points"],
+		"width": DRIVE_WIDTH * 0.55}
+	_ribbon(root, drive_core, dirt_core, height_fn,
+		"DrivewayCore", 0.015)
 	_ribbon(root, route_map["dirt"], dirt_mat, height_fn,
 		"DirtDockPath", 0.0)
 	var core := {"points": route_map["dirt"]["points"],
@@ -247,28 +259,32 @@ static func _center_dashes(parent: Node, route: Dictionary,
 			"RoadDash%d" % made, 0.02)
 		made += 1
 
-## Stepping stones: flat cobble discs alternating either
-## side of the center line, deterministic wobble by index
-## so the path is the same farm every load.
+## Stepping stones, two wide: wide cobble discs in
+## pairs either side of the center line, gaps between
+## the pair, between rows, and grass each side.
+## Deterministic wobble by index so the path is the
+## same farm every load.
 static func _stones(parent: Node, route: Dictionary,
 		mat: Material, height_fn: Callable) -> void:
 	var pts: Array = route["points"]
 	for i in pts.size():
 		var p: Vector2 = pts[i]
 		var wob := sin(float(i) * 12.9898) * 0.5
-		var at := Vector2(p.x + (0.3 if i % 2 == 0 else -0.3)
-			+ wob * 0.12, p.y)
-		var disc := CylinderMesh.new()
-		disc.top_radius = 0.58 + wob * 0.08
-		disc.bottom_radius = disc.top_radius + 0.06
-		disc.height = 0.1
-		disc.radial_segments = 9
-		var m := MeshInstance3D.new()
-		m.name = "Stone%d" % i
-		m.mesh = disc
-		m.material_override = mat
-		m.position = Vector3(at.x,
-			float(height_fn.call(at)) + 0.05, at.y)
-		m.rotation.y = wob * 1.7
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(m)
+		var shift := 0.22 if i % 2 == 0 else -0.22
+		for side in [-1.0, 1.0]:
+			var at := Vector2(p.x + shift + side * 0.72
+				+ wob * 0.08, p.y + wob * 0.1 * side)
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.62 + wob * 0.05 * side
+			disc.bottom_radius = disc.top_radius + 0.06
+			disc.height = 0.1
+			disc.radial_segments = 9
+			var m := MeshInstance3D.new()
+			m.name = "Stone%d_%d" % [i, 0 if side < 0.0 else 1]
+			m.mesh = disc
+			m.material_override = mat
+			m.position = Vector3(at.x,
+				float(height_fn.call(at)) + 0.05, at.y)
+			m.rotation.y = wob * 1.7 + side
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(m)
