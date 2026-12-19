@@ -35,11 +35,21 @@ class FakeAttacker:
 	var weapon: Resource
 	var damage_scale := 1.0
 	var next_hit_flags: Dictionary = {}
+	var next_swing_resolve := Callable()
+	var resolve_hits := 1
+	var fail_next := false
 	var _wait := 0.0
 	var attacks: Array = []
 	func attack(to: Vector3) -> bool:
+		if fail_next:
+			fail_next = false
+			return false
 		attacks.append([to, damage_scale,
 			next_hit_flags.duplicate()])
+		var resolve := next_swing_resolve
+		next_swing_resolve = Callable()
+		if resolve.is_valid():
+			resolve.call(resolve_hits)
 		return true
 
 class FakeAnim:
@@ -114,6 +124,10 @@ func hooks_for(world: Dictionary, log: Array) -> Dictionary:
 			log.append(["break_rival", body]),
 		"best_weapon": func() -> Resource:
 			return world["weapon"][0],
+		"damage_scale": func(_w: Resource) -> float:
+			return float(world["fresh_scale"][0]),
+		"is_friendly": func(body: Node3D) -> bool:
+			return body in world["friendly"],
 		"has_heirloom": func(id: String) -> bool:
 			return id in world["heirlooms"],
 		"is_dagger_title": func(title: String) -> bool:
@@ -160,9 +174,12 @@ func logged(log: Array, kind: String) -> Array:
 			out.append(row)
 	return out
 
-func state_for(class_id: String, started: bool = true) -> Dictionary:
+func state_for(class_id: String, started: bool = true,
+		facing_yaw: float = 0.0,
+		cam_yaw: float = 0.0) -> Dictionary:
 	return {"started": started, "run_over": false,
-		"class_id": class_id, "cam_yaw": 0.0}
+		"class_id": class_id, "facing_yaw": facing_yaw,
+		"cam_yaw": cam_yaw}
 
 func _init() -> void:
 	_run()
@@ -180,6 +197,7 @@ func _run() -> void:
 		"player_attacker": player_attacker,
 		"rivals": [rival], "creatures": [creature],
 		"weapon": [weapon("Iron Sword")],
+		"fresh_scale": [1.0], "friendly": [],
 		"heirlooms": [], "effects": {},
 		"behavior": {"stat_mult": 2.0,
 			"heal_cap_mult": 1.5, "extra_targets": 1},
@@ -234,22 +252,37 @@ func _run() -> void:
 		and float(creature.get_meta("aggro_until", 0.0))
 			> Time.get_ticks_msec() / 1000.0)
 
-	# Atlas back attack: 3x, max bleed one slow, ICD set,
-	# scale restored, press_attack fired.
+	# Atlas back attack: 3x fresh scale (stale 99 ignored),
+	# retaliation flag + target, max bleed one slow, ICD
+	# stamped on connect, scale/flags restored, press
+	# fired, mid swing-cooldown still counters, camera
+	# facing opposite the body changes nothing.
 	var behind := body_at(0.0, 2.0)
 	world["rivals"].assign([behind])
+	world["fresh_scale"] = [2.0]
+	player_attacker.damage_scale = 99.0
+	player_attacker._wait = 5.0
+	player_attacker.next_hit_flags = {"force_crit": true}
 	log.clear()
 	Kit.react(5.0, {"from": behind}, player,
-		state_for("shield"), hooks)
+		state_for("shield", true, 0.0, PI), hooks)
 	check("atlas back retaliation exact",
 		player_attacker.attacks.size() == 1
-		and player_attacker.attacks[0][1] == 3.0
+		and player_attacker.attacks[0][1] == 6.0
 		and player_attacker.attacks[0][2] == {
+			"retaliation": true,
+			"retaliation_target": behind,
 			"bleed_stacks": 5, "slow_stacks": 1}
-		and player_attacker.damage_scale == 1.0
+		and player_attacker.damage_scale == 2.0
+		and player_attacker.next_hit_flags
+			== {"force_crit": true}
 		and float(host.get_meta("atlas_retaliate_until", 0.0))
 			> Time.get_ticks_msec() / 1000.0 + 7.0
+		and float(host.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) == 0.0
 		and player.pressed == 1, player_attacker.attacks)
+	player_attacker.next_hit_flags = {}
+	world["fresh_scale"] = [1.0]
 	# Atlas front hit never procs; ICD blocks the back too.
 	var front := body_at(0.0, -2.0)
 	world["rivals"].assign([front])
@@ -264,14 +297,84 @@ func _run() -> void:
 	check("atlas front and icd never retaliate",
 		player_attacker.attacks.size() == 1,
 		player_attacker.attacks)
+	# Camera facing the attacker, body back to him: the
+	# counter still procs. Body facing him, camera away:
+	# never. Friendly behind: never. Range mirrors
+	# melee_can_hit: reach + 0.55 connects, past
+	# reach + 0.6 and 4m up never swing.
+	host.set_meta("atlas_retaliate_until", 0.0)
+	host.set_meta("atlas_retaliate_pending_until", 0.0)
+	world["friendly"] = [behind]
+	Kit.react(5.0, {"from": behind}, player,
+		state_for("shield"), hooks)
+	world["friendly"] = []
+	var edge := body_at(0.0, 3.05)
+	world["rivals"].assign([edge])
+	Kit.react(5.0, {"from": edge}, player,
+		state_for("shield", true, 0.0, PI), hooks)
+	host.set_meta("atlas_retaliate_until", 0.0)
+	var far := body_at(0.0, 3.2)
+	world["rivals"].assign([far])
+	Kit.react(5.0, {"from": far}, player,
+		state_for("shield"), hooks)
+	var high := body_at(0.0, 2.0)
+	high.position.y = 4.0
+	world["rivals"].assign([high])
+	Kit.react(5.0, {"from": high}, player,
+		state_for("shield"), hooks)
+	check("atlas friendly range vertical gates exact",
+		player_attacker.attacks.size() == 2
+		and player_attacker.attacks[1][2].get(
+			"retaliation_target") == edge,
+		player_attacker.attacks)
+	# Whiff: swing starts, contact finds air, ICD and
+	# pending both clear, next back hit counters again.
+	player_attacker.resolve_hits = 0
+	world["rivals"].assign([behind])
+	Kit.react(5.0, {"from": behind}, player,
+		state_for("shield"), hooks)
+	var whiff_ok: bool = player_attacker.attacks.size() == 3 \
+		and float(host.get_meta(
+			"atlas_retaliate_until", 0.0)) == 0.0 \
+		and float(host.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) == 0.0
+	player_attacker.resolve_hits = 1
+	Kit.react(5.0, {"from": behind}, player,
+		state_for("shield"), hooks)
+	check("atlas whiff never burns icd exact",
+		whiff_ok and player_attacker.attacks.size() == 4
+		and float(host.get_meta(
+			"atlas_retaliate_until", 0.0))
+			> Time.get_ticks_msec() / 1000.0 + 7.0,
+		player_attacker.attacks)
+	# Failed swing: flags and wait restored, nothing
+	# leaks into the next manual swing.
+	host.set_meta("atlas_retaliate_until", 0.0)
+	player_attacker.fail_next = true
+	player_attacker._wait = 5.0
+	player_attacker.next_hit_flags = {"force_crit": true}
+	Kit.react(5.0, {"from": behind}, player,
+		state_for("shield"), hooks)
+	check("atlas failed swing leaks nothing exact",
+		player_attacker.attacks.size() == 4
+		and player_attacker.next_hit_flags
+			== {"force_crit": true}
+		and player_attacker._wait == 5.0
+		and not player_attacker.next_swing_resolve.is_valid()
+		and float(host.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) == 0.0,
+		player_attacker.attacks)
+	player_attacker.next_hit_flags = {}
+	player_attacker._wait = 0.0
 	# Wukong retaliates any facing, even mid-cooldown.
 	player_attacker._wait = 5.0
 	Kit.react(5.0, {"from": behind}, player,
 		state_for("monk"), hooks)
 	check("monk retaliation any facing mid cooldown",
-		player_attacker.attacks.size() == 2
-		and player_attacker.attacks[1][2] == {
-			"retaliation": true}
+		player_attacker.attacks.size() == 5
+		and player_attacker.attacks[4][2] == {
+			"retaliation": true,
+			"retaliation_target": behind}
 		and player_attacker._wait == 0.0,
 		player_attacker.attacks)
 	# Widowmaker: dagger heirloom retaliation at 2x.
@@ -281,8 +384,11 @@ func _run() -> void:
 	Kit.react(5.0, {"from": front}, player,
 		state_for("climber"), hooks)
 	check("widowmaker retaliation double",
-		player_attacker.attacks.size() == 3
-		and player_attacker.attacks[2][1] == 2.0
+		player_attacker.attacks.size() == 6
+		and player_attacker.attacks[5][1] == 2.0
+		and player_attacker.attacks[5][2] == {
+			"retaliation": true,
+			"retaliation_target": front}
 		and player_attacker.damage_scale == 1.0,
 		player_attacker.attacks)
 	world["weapon"] = [weapon("Iron Sword")]
@@ -299,10 +405,11 @@ func _run() -> void:
 	check("rival monk retaliation exact",
 		monk_rival.attacker.attacks.size() == 1
 		and monk_rival.attacker.attacks[0][2] == {
-			"retaliation": true}
+			"retaliation": true,
+			"retaliation_target": player}
 		and monk_rival.attacker._wait == 0.0
-		and monk_rival.attacker.weapon
-			== monk_rival.own_weapon,
+		and monk_rival.attacker.weapon == null
+		and monk_rival.attacker.next_hit_flags.is_empty(),
 		monk_rival.attacker.attacks)
 
 	# Phantom lifesteal: fan vs bat 60% + bonus, plain 15%.

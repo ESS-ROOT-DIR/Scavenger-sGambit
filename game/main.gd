@@ -340,7 +340,7 @@ var _transition_hooks_cache: Dictionary = {}
 ## toolkit, built once (damage events must not allocate
 ## them). Rival/creature arrays are shared refs; player
 ## and attacker arrive as callables; started/run_over/
-## class/cam_yaw sync in around the call.
+## class/facing_yaw sync in around the call.
 var _damage_state: Dictionary = {}
 var _damage_hooks_cache: Dictionary = {}
 ## Cached state/hooks dicts for the rival tick toolkit,
@@ -619,6 +619,14 @@ func _break_player_stealth() -> void:
 ## dealt or taken still breaks it early.
 const RIVAL_STEALTH_SECONDS := 8.0
 func _set_rival_stealth(rival: Node3D, on: bool) -> void:
+	# Only Lilith veils. Any other rival asking to vanish
+	# is a leak, refused loud in the open (Vex invisible
+	# right in front, Micheal 2026-12-19).
+	if on and str(rival.get_meta("archetype", "")) != "phantom":
+		rival.set_meta("stealthed", false)
+		rival.set_meta("stealth_left", 0.0)
+		rival.visible = rival.alive
+		return
 	rival.set_meta("stealthed", on)
 	rival.set_meta("stealth_left", RIVAL_STEALTH_SECONDS if on else 0.0)
 	rival.visible = not on
@@ -1705,7 +1713,12 @@ func _reveal_act() -> void:
 			rival.collision_layer = 4
 			rival.collision_mask = 1
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
-			if rival.brain: rival.brain.enabled = true
+			rival.set_physics_process(true)
+			# Reveal never inherits a hidden cached body:
+			# alive and not veiled means visible, period.
+			rival.visible = rival.alive and not bool(
+				rival.get_meta("stealthed", false))
+			if rival.brain: rival.brain.enabled = rival.alive
 		for creature in _creatures:
 			creature.global_position = _terrain.ground_position(creature.global_position.x, creature.global_position.z, 5.0 if creature.kind == "bat" else 0.1)
 			creature.velocity = Vector3.ZERO
@@ -2151,7 +2164,12 @@ const RIVAL_SILHOUETTE_RANGE := 72.0
 func _cull_rival_silhouette(node: Node) -> void:
 	if node is GeometryInstance3D:
 		var gi := node as GeometryInstance3D
-		if gi.visibility_range_end <= 0.0:
+		gi.extra_cull_margin = maxf(gi.extra_cull_margin, 1.5)
+		# Cape/scarf/ribbon sheets are silhouette even if a
+		# detail range rode in on them (Vex wings).
+		if gi.visibility_range_end <= 0.0 \
+				or str(node.name).begins_with("WindRibbon") \
+				or str(node.name) in ["ScarfTail", "Cape"]:
 			gi.visibility_range_end = RIVAL_SILHOUETTE_RANGE
 			gi.visibility_range_end_margin = 8.0
 	if node is Label3D:
@@ -3993,19 +4011,11 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		elif _class_id == "starfall":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / HYPERION_SPIN_CD, 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
-	var craft_ready := false
-	var hud_bucket := int(Time.get_ticks_msec() / 250)
-	if hud_bucket != int(get_meta("hud_bucket", -1)):
-		set_meta("hud_bucket", hud_bucket)
-		set_meta("craft_ready_cached", _crafting.craftable(_recipes, _bag, _player).any(func(r): return r.output_weapon != null and r.output_weapon not in _abilities.weapons and not _armory_gated_weapon(str(r.id))))
-	for recipe in (_recipes if bool(get_meta("craft_ready_cached", false)) else []):
-		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons \
-				and not _armory_gated_weapon(str(recipe.id)):
-			craft_ready = true
-	# Ready lights: craft lit when a recipe is craftable.
-	# Skills never lights: auto-leveling only, there is no
-	# choice to signal (Micheal 2026-12-19).
-	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
+	# Bag and Skills never highlight (Micheal 2026-12-19:
+	# double green highlight on Bag, never highlighted;
+	# Skills never). TouchControls also refuses the ring
+	# for menu buttons, so no path can light them.
+	_touch.cooldowns["craft"] = 0.0
 	_touch.cooldowns["skill"] = 0.0
 	_touch.skill_class = _class_id
 	var can_buy := false
@@ -4808,8 +4818,9 @@ func _craft_recipe(recipe: Resource) -> void:
 ## the crafting/hotbar toolkit addon (modular chunk 3);
 ## panel open/close state and healing stay here.
 func _bag_lines() -> Array[String]:
-	return CraftingHotbarToolkit.bag_lines(_bag,
-		_meta.seed_stock, _meta.bait_stock, _meta.fertilizer)
+	# Materials found this run only, never recipes, seeds,
+	# bait, or fertilizer (Micheal 2026-12-19).
+	return CraftingHotbarToolkit.bag_lines(_bag)
 
 ## Seasonal reagent uses: Backpack crafts them, Bag uses them.
 ## Buttons only render when an input/output is owned (bag
@@ -4836,7 +4847,7 @@ func _craft_reagent_use(recipe: Resource) -> void:
 	if not _crafting.can_craft(recipe, _bag, _player):
 		return
 	_craft_recipe(recipe)
-	_show_toast("Crafted %s. Use it from the Bag." % recipe.title)
+	_show_toast("Crafted %s. Use it from the Backpack." % recipe.title)
 	if _panel.visible and _panel_id == "craft":
 		var origin := _pause_toolkit.origin
 		_toggle_craft_panel()
@@ -4857,11 +4868,11 @@ func _use_reagent_item(item_id: String) -> void:
 	_recompute_stats(false)
 	_show_toast("%s: %s" % [SeasonalAnimals.title_for(item_id),
 		_reagent_effect_text(item_id)])
-	if _panel.visible and _panel_id == "bag":
+	if _panel.visible and _panel_id == "craft":
 		var origin := _pause_toolkit.origin
-		_toggle_bag_panel()
+		_toggle_craft_panel()
 		_pause_toolkit.origin = origin
-		_toggle_bag_panel()
+		_toggle_craft_panel()
 
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
@@ -4891,6 +4902,18 @@ func _toggle_craft_panel() -> void:
 			_craft_reagent_use.bind(recipe))
 		if can:
 			btn.modulate = Color(0.55, 1.0, 0.6)
+	# Recipe outputs are used here in Backpack, never in
+	# Bag (Micheal 2026-12-19: Bag materials only).
+	for item_id in SeasonalAnimals.CRAFTED_ITEMS:
+		if _bag.count(item_id) <= 0:
+			continue
+		var use_btn := _panel_button("Use %s x%d - %s" % [
+			SeasonalAnimals.title_for(item_id),
+			_bag.count(item_id),
+			_reagent_effect_text(item_id)], _started,
+			_use_reagent_item.bind(item_id))
+		if _started:
+			use_btn.modulate = Color(0.55, 1.0, 0.6)
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -4930,22 +4953,17 @@ func _toggle_pause_panel() -> void:
 func _show_pause_panel() -> void:
 	_pause_toolkit.clear_origin()
 	_open_panel("Paused", "pause")
+	# Pause only: Resume, Settings, Main Menu (Micheal
+	# 2026-12-19). Bag/Craft/Skills keep their own buttons.
 	for entry in _pause_toolkit.pause_entries({
 			"resume": _resume_from_pause,
-			"bag": _toggle_bag_panel, "craft": _toggle_craft_panel,
-			"skills": _toggle_skill_panel, "store": _toggle_use_panel,
 			"settings": _show_settings_panel,
 			"main_menu": func() -> void:
-				_panel.visible = false
-				_panel_id = ""
-				get_tree().paused = false
-				get_tree().change_scene_to_file("res://game/hub.tscn"),
-			"exit": func() -> void:
 				_meta.save_meta()
 				_panel.visible = false
 				_panel_id = ""
 				get_tree().paused = false
-				get_tree().change_scene_to_file("res://game/title.tscn")}):
+				get_tree().change_scene_to_file("res://game/hub.tscn")}):
 		_panel_button(str(entry[0]), true, entry[1])
 
 ## Resume only hides the panel: _process flips tree.paused
@@ -5248,20 +5266,10 @@ func _toggle_bag_panel() -> void:
 		_panel_id = ""
 		return
 	_open_panel("Bag", "bag")
+	# Materials found this run only, never recipes
+	# (Micheal 2026-12-19). Recipe uses live in Backpack.
 	CraftingHotbarToolkit.build_bag_panel(
-		_bag_lines(), CLASSES[_class_id]["title"],
-		_owned_relic_lines(), _bag.count("bandage"),
-		_bag.count("cooked_meat"), _panel_button,
-		_use_bandage, _use_cooked_meat)
-	for item_id in SeasonalAnimals.CRAFTED_ITEMS:
-		if _bag.count(item_id) <= 0:
-			continue
-		var btn := _panel_button("Use %s x%d - %s" % [
-			SeasonalAnimals.title_for(item_id), _bag.count(item_id),
-			_reagent_effect_text(item_id)], _started,
-			_use_reagent_item.bind(item_id))
-		if _started:
-			btn.modulate = Color(0.55, 1.0, 0.6)
+		_bag_lines(), _panel_button)
 	_panel_close()
 
 func _toggle_use_panel() -> void:
@@ -5769,7 +5777,9 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.crouch_crit = _effect("crouch_crit") > 0.0
 	_abilities.thorns = _effect("thorns") > 0.0
 	_abilities.ambush = _effect("ambush") > 0.0
-	_abilities.armor = 1.0 + _effect("armor") + (3.0 if _class_id == "shield" else 0.0)
+	# Base armor table (Atlas 5, Hyperion 3, Wukong 4,
+	# Vulcan 2, others verified): game/class_weapons.gd.
+	_abilities.armor = load("res://game/class_weapons.gd").base_armor(_class_id) + _effect("armor")
 	_apply_armor_stats()
 	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.60)
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
@@ -6296,6 +6306,55 @@ func _auto_farm() -> void:
 		_play_farm_swing(tool, node, interval)
 		_player.press_attack()
 
+## Fresh player damage scale for a weapon, computed at
+## swing time. One source for manual swings and auto
+## retaliation: the counter must never ride whatever
+## stale scale a farm swing (monk 30x) or an expired
+## buff left on the attacker.
+func _player_damage_scale(weapon: Resource) -> float:
+	var class_damage := 0.0
+	if _class_id == "mage":
+		class_damage = -0.25 if str(weapon.mode) == "melee" else 0.30
+	elif _class_id == "starfall":
+		class_damage = -0.50 if str(weapon.mode) == "melee" else 0.40
+	elif _class_id == "healer":
+		class_damage = -0.20
+	if _class_id == "phantom" and _phantom_veil > 0.0:
+		# Veil strike x2 (auto L5) stacks on the stealth double.
+		class_damage += 1.0 + _effect("veil_strike")
+	if _in_class_zone("starlight", _player.global_position):
+		class_damage += 0.20
+	return float(get_meta("auto_damage_mult", 1.0)) \
+		+ _effect("damage") + _consumable_damage_bonus() \
+		+ float(_skill_tree.unlocked_skills().size()) * 0.02 \
+		+ (2.0 if _class_id == "monk" \
+			and str(weapon.title) == "Fists" else 0.0) \
+		+ class_damage
+
+## Friendly to the player: friend disposition, nemesis
+## ally, player-team summon/turret, charmed beast. Auto
+## retaliation never counters a friendly attacker.
+func _is_friendly_body(body: Variant) -> bool:
+	if body == null or not is_instance_valid(body):
+		return false
+	if body == _player:
+		return true
+	if body in _rivals:
+		if bool(body.get_meta("nemesis_ally", false)):
+			return true
+		var disp := str(_rival_entry(
+			_rival_name_of(body)).get("disposition", "enemy"))
+		return disp in ["friend", "friendly"]
+	if body in _creatures:
+		if str(body.get("kind")) == "turret":
+			return true
+		if bool(body.get_meta("charmed", false)):
+			return true
+		var health: Variant = body.get("health_node")
+		return health != null \
+			and str(health.get("team")) == "player"
+	return false
+
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
 ## reach, bow shoots real projectiles with drop and lead.
 func _try_attack() -> void:
@@ -6356,26 +6415,14 @@ func _try_attack() -> void:
 		return
 	_attack_cooldown = _swing_cooldown(weapon)
 	_player_attacker.weapon = weapon
-	var class_damage := 0.0
-	if _class_id == "mage":
-		class_damage = -0.25 if str(weapon.mode) == "melee" else 0.30
-	elif _class_id == "starfall":
-		class_damage = -0.50 if str(weapon.mode) == "melee" else 0.40
-	elif _class_id == "healer":
-		class_damage = -0.20
 	# Lilith opener: first weapon swing from stealth (or shadow
 	# step stab window) gets full backstab + crouch crit bonus
 	# guaranteed, any angle, no crouch posture. Veil double on
 	# top when stealthed. Flags ride the swing to contact frame.
 	var lilith_opener: bool = _class_id == "phantom" and (_phantom_veil > 0.0 or float(get_meta("stab_boost_until", 0.0)) > Time.get_ticks_msec() / 1000.0)
-	if _class_id == "phantom" and _phantom_veil > 0.0:
-		# Veil strike x2 (auto L5) stacks on the stealth double.
-		class_damage += 1.0 + _effect("veil_strike")
 	if lilith_opener:
 		_player_attacker.next_hit_flags = {"force_back": true, "force_crit": true}
-	if _in_class_zone("starlight", _player.global_position):
-		class_damage += 0.20
-	_player_attacker.damage_scale = float(get_meta("auto_damage_mult", 1.0)) + _effect("damage") + _consumable_damage_bonus() + float(_skill_tree.unlocked_skills().size()) * 0.02 + (2.0 if _class_id == "monk" and str(_best_weapon().title) == "Fists" else 0.0) + class_damage
+	_player_attacker.damage_scale = _player_damage_scale(weapon)
 	# Projectile snap reads camera forward, not movement facing:
 	# kiting sideways/backwards, facing is the run direction and
 	# the cone missed the chaser on screen (Artemis snap poor).
@@ -6689,6 +6736,8 @@ func _damage_hooks() -> Dictionary:
 		"break_rival_stealth": Callable(self,
 			"_break_rival_stealth"),
 		"best_weapon": Callable(self, "_best_weapon"),
+		"damage_scale": Callable(self, "_player_damage_scale"),
+		"is_friendly": Callable(self, "_is_friendly_body"),
 		"has_heirloom": func(id: String) -> bool:
 			return _meta.has_heirloom(id),
 		"is_dagger_title": func(title: String) -> bool:
@@ -6716,7 +6765,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	_damage_state["started"] = _started
 	_damage_state["run_over"] = _run_over
 	_damage_state["class_id"] = _class_id
-	_damage_state["cam_yaw"] = _cam_yaw
+	# Body facing, not camera: retaliation geometry must
+	# agree with health back-attack geometry.
+	_damage_state["facing_yaw"] = _player.facing_yaw
 	DamageReactionToolkit.react(amount, hit, body,
 		_damage_state, _damage_hooks())
 
@@ -6925,6 +6976,13 @@ func _on_rival_died(rival: Node3D) -> void:
 		_open_panel("Nemesis", "nemesis_choice")
 		_panel_button("Extract", true, _extract_run)
 		_panel_button("Face Nemesis", true, _face_nemesis)
+	# Dead means dead: brain, motor, and collision off
+	# now, so an invisible corpse never drives itself
+	# into the player during the respawn wait. Respawn
+	# and reveal re-enable (Vex hunt, 2026-12-19).
+	rival.velocity = Vector3.ZERO
+	rival.move_input = Vector2.ZERO
+	_disable_body(rival)
 	var rival_anim := _body_anim(rival)
 	if rival_anim != null:
 		rival_anim.start_death_fall()
@@ -7204,7 +7262,12 @@ func _wire_brain(body: Node3D) -> void:
 	if body.get("bag") != null:
 		body.bag.max_slots = 12
 	if body.health_node != null and body.get("abilities") != null:
-		body.health_node.armor = float(body.abilities.armor)
+		# Rival base armor parity with the player table;
+		# creatures keep their abilities value.
+		body.health_node.armor = load(
+			"res://game/class_weapons.gd").base_armor(
+			str(body.get_meta("archetype", ""))) \
+			if body in _rivals else float(body.abilities.armor)
 	if body in _creatures or body.get("kind") != null:
 		var kind := str(body.get("kind"))
 		if kind in ["turret", "beast", "bat", "boar", "wolf"]:

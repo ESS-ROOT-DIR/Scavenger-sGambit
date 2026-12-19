@@ -14,11 +14,17 @@ extends RefCounted
 ##
 ## State in (caller syncs its vars around the call):
 ##   started, run_over (bools), class_id (String),
-##   cam_yaw (float, retaliation facing).
+##   facing_yaw (float, player body facing; retaliation
+##     geometry reads the body, never the camera).
 ## Hooks in, all optional, missing hooks render inert:
-##   host (Node; atlas_retaliate_until / tempest_hits
-##     meta storage stays on the caller),
+##   host (Node; atlas_retaliate_until /
+##     atlas_retaliate_pending_until / tempest_hits meta
+##     storage stays on the caller),
 ##   player() -> Node3D, player_attacker() -> Node,
+##   damage_scale(weapon) -> float (fresh current scale;
+##     retaliation never rides a stale swing scale),
+##   is_friendly(body) -> bool (friend disposition,
+##     nemesis ally, player-team summon: never countered),
 ##   rivals / creatures (shared Arrays by reference),
 ##   score_damage(amount, hit, body),
 ##   break_player_stealth(), break_rival_stealth(body),
@@ -54,6 +60,13 @@ static func _call(hooks: Dictionary, key: String,
 
 static func _num(hooks: Dictionary, key: String) -> float:
 	return float(hooks.get(key, 0.0))
+
+
+## Missing hook reads false. bool(null) is a script
+## error, so never bool() a hook result directly.
+static func _flag(hooks: Dictionary, key: String,
+		args: Array = []) -> bool:
+	return _call(hooks, key, args) == true
 
 
 static func react(amount: float, hit: Dictionary,
@@ -102,79 +115,172 @@ static func react(amount: float, hit: Dictionary,
 			body.brain.enabled = true
 			body.brain._cached_foe = attacker2
 			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
-	# Auto-retaliate: melee in hand, facing the attacker, in range.
+	# Auto-retaliate: melee in hand, in real melee range.
 	# Wukong always retaliates in melee range, any facing
-	# (Micheal 2026-12-18), even mid swing-cooldown.
+	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
+	# retaliates only on a back attack, 3x, max bleed, one
+	# slow stack, 8s ICD stamped only when the counter
+	# actually connects: a range whiff never burns it.
+	# Geometry reads the player body facing, never the
+	# camera: camera and body routinely disagree while
+	# kiting, and health back-immunity means hit["back"]
+	# is never set on Atlas, so body geometry is the gate.
+	# A friendly attacker (friend disposition, nemesis
+	# ally, player-team summon) is never countered.
 	if body == player and started and not run_over \
 			and not bool(hit.get("retaliation", false)):
 		var attacker: Variant = hit.get("from")
 		var weapon: Variant = _call(hooks, "best_weapon")
 		var player_attacker: Variant = _call(hooks,
 			"player_attacker")
+		var friendly: bool = attacker != null \
+			and is_instance_valid(attacker) \
+			and _flag(hooks, "is_friendly", [attacker])
 		if attacker != null and is_instance_valid(attacker) \
+				and attacker != player and not friendly \
 				and weapon != null \
 				and player_attacker != null \
 				and str(weapon.mode) == "melee":
-			var to: Vector3 = attacker.global_position - player.global_position
-			to.y = 0.0
-			var cam_yaw := float(state.get("cam_yaw", 0.0))
-			var forward := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
+			var to_full: Vector3 = attacker.global_position \
+				- player.global_position
+			var to := Vector3(to_full.x, 0.0, to_full.z)
+			var facing_yaw := float(state.get(
+				"facing_yaw", state.get("cam_yaw", 0.0)))
+			var forward := Vector3(-sin(facing_yaw), 0,
+				-cos(facing_yaw))
 			var atlas: bool = class_id == "shield"
 			var now: float = Time.get_ticks_msec() / 1000.0
 			var host: Variant = hooks.get("host", null)
 			var icd_ok: bool = not atlas or host == null \
-				or now >= float(host.get_meta(
-					"atlas_retaliate_until", 0.0))
-			# Atlas retaliates only on a back attack (Micheal
-			# 2026-12-18): attacker behind him, flag on the hit
-			# or geometry says behind. Front hits never proc it.
+				or (now >= float(host.get_meta(
+					"atlas_retaliate_until", 0.0)) \
+				and now >= float(host.get_meta(
+					"atlas_retaliate_pending_until", 0.0)))
 			var back_attack: bool = bool(hit.get("back", false)) \
-				or (to.length() > 0.01 and forward.dot(to.normalized()) < -0.5)
+				or (to.length() > 0.01 \
+				and forward.dot(to.normalized()) < -0.5)
 			var monk: bool = class_id == "monk"
-			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
-					and (monk or (atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
+			# Range gate mirrors Attacker.melee_can_hit
+			# exactly: horizontal reach + 0.6, vertical
+			# tolerance 3.2. The old reach + 0.5 with no
+			# vertical check both refused connectable
+			# counters and swung at unreachable heights.
+			var in_range: bool = to.length() > 0.01 \
+				and to.length() <= float(weapon.reach) + 0.6 \
+				and absf(to_full.y) <= 3.2
+			if icd_ok and in_range \
+					and (monk or (atlas and back_attack) \
+					or (not atlas \
+					and forward.dot(to.normalized()) > 0.5)):
+				var widowmaker: bool = _flag(hooks,
+					"is_dagger_title", [str(weapon.title)]) \
+					and _flag(hooks, "has_heirloom",
+						["dagger"])
+				# Fresh scale from the caller, never the
+				# stale value a farm swing or an old buff
+				# left on the attacker.
+				var fresh_scale: float = float(_call(hooks,
+					"damage_scale", [weapon])) \
+					if _hook(hooks, "damage_scale").is_valid() \
+					else float(player_attacker.damage_scale)
+				var prev_weapon: Variant = \
+					player_attacker.weapon
+				var prev_flags: Dictionary = \
+					player_attacker.next_hit_flags.duplicate()
+				var prev_wait: float = \
+					float(player_attacker._wait)
 				player_attacker.weapon = weapon
-				var widowmaker: bool = bool(_call(hooks,
-					"is_dagger_title", [str(weapon.title)])) \
-					and bool(_call(hooks, "has_heirloom",
-						["dagger"]))
-				var base_scale: float = player_attacker.damage_scale
+				player_attacker.damage_scale = fresh_scale \
+					* (3.0 if atlas else 2.0 if widowmaker \
+					else 1.0)
+				var flags := {"retaliation": true,
+					"retaliation_target": attacker}
 				if atlas:
-					player_attacker.damage_scale = base_scale * 3.0
-				elif widowmaker:
-					player_attacker.damage_scale = base_scale * 2.0
-				if atlas:
-					# Max bleed, one slow stack (Micheal): the
-					# retaliation does not instant-cap the slow.
-					player_attacker.next_hit_flags = {
-						"bleed_stacks": 5, "slow_stacks": 1}
-				elif monk:
-					player_attacker.next_hit_flags = {"retaliation": true}
+					# Max bleed, one slow stack (Micheal):
+					# the counter does not instant-cap
+					# the slow.
+					flags["bleed_stacks"] = 5
+					flags["slow_stacks"] = 1
+				player_attacker.next_hit_flags = flags
+				if atlas or monk:
+					# The ICD (Atlas) / always law (Wukong)
+					# is the gate, not the swing clock: a
+					# back hit mid-swing still counters.
 					player_attacker._wait = 0.0
-				var retaliated: bool = player_attacker.attack(to)
-				player_attacker.damage_scale = base_scale
+				var resolve_wired := false
+				if atlas and host != null \
+						and "next_swing_resolve" \
+						in player_attacker:
+					resolve_wired = true
+					host.set_meta(
+						"atlas_retaliate_pending_until",
+						now + 8.0)
+					player_attacker.next_swing_resolve = \
+						func(hits: int) -> void:
+							if not is_instance_valid(host):
+								return
+							host.set_meta(
+								"atlas_retaliate_pending_until",
+								0.0)
+							if hits > 0:
+								host.set_meta(
+									"atlas_retaliate_until",
+									Time.get_ticks_msec() \
+									/ 1000.0 + 8.0)
+				var retaliated: bool = \
+					player_attacker.attack(to)
+				# Pending contact captured weapon, scale,
+				# and flags by value; restore the live
+				# attacker so no retaliation state leaks
+				# into the next manual swing, fired or not.
+				player_attacker.weapon = prev_weapon
+				player_attacker.damage_scale = fresh_scale
+				player_attacker.next_hit_flags = prev_flags
 				if retaliated:
-					if atlas and host != null:
-						host.set_meta("atlas_retaliate_until", now + 8.0)
+					if atlas and host != null \
+							and not resolve_wired:
+						host.set_meta(
+							"atlas_retaliate_until", now + 8.0)
 					player.press_attack()
+				else:
+					player_attacker._wait = prev_wait
+					if "next_swing_resolve" \
+							in player_attacker:
+						player_attacker.next_swing_resolve = \
+							Callable()
+					if atlas and host != null:
+						host.set_meta(
+							"atlas_retaliate_pending_until",
+							0.0)
 	if body in rivals and started and not run_over \
 			and not bool(hit.get("retaliation", false)) \
-			and bool(_call(hooks, "is_monk_body", [body])) \
+			and _flag(hooks, "is_monk_body", [body]) \
 			and body.alive \
 			and hit.get("from") != null \
 			and is_instance_valid(hit.get("from")):
 		var r_attacker: Node3D = hit.get("from")
-		var r_to: Vector3 = r_attacker.global_position \
+		var r_to_full: Vector3 = r_attacker.global_position \
 			- body.global_position
-		r_to.y = 0.0
+		var r_to := Vector3(r_to_full.x, 0.0, r_to_full.z)
 		var r_weapon: Resource = body.best_weapon()
 		if r_weapon != null and str(r_weapon.mode) == "melee" \
 				and r_to.length() > 0.01 \
-				and r_to.length() <= float(r_weapon.reach) + 0.5:
+				and r_to.length() <= float(r_weapon.reach) + 0.6 \
+				and absf(r_to_full.y) <= 3.2:
+			var r_prev_weapon: Variant = body.attacker.weapon
+			var r_prev_flags: Dictionary = \
+				body.attacker.next_hit_flags.duplicate()
+			var r_prev_wait: float = float(body.attacker._wait)
 			body.attacker.weapon = r_weapon
-			body.attacker.next_hit_flags = {"retaliation": true}
+			body.attacker.next_hit_flags = {
+				"retaliation": true,
+				"retaliation_target": r_attacker}
 			body.attacker._wait = 0.0
-			body.attacker.attack(r_to)
+			var r_fired: bool = body.attacker.attack(r_to)
+			body.attacker.weapon = r_prev_weapon
+			body.attacker.next_hit_flags = r_prev_flags
+			if not r_fired:
+				body.attacker._wait = r_prev_wait
 	if amount > 0.0 and hit.get("from") == player and class_id == "phantom" and body != player:
 		# Fan of bats lifesteal is double her normal rates.
 		var rate := (_num(hooks, "fan_lifesteal_vs_bat") if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
@@ -196,16 +302,16 @@ static func react(amount: float, hit: Dictionary,
 			and str(hit.get("mode", "")) == "melee" \
 			and hit.get("weapon") != null \
 			and not bool(hit.get("chain", false)) \
-			and bool(_call(hooks, "is_monk_body",
-				[hit.get("from")])):
+			and _flag(hooks, "is_monk_body",
+				[hit.get("from")]):
 		_call(hooks, "apply_monk_melee_slow", [body])
 	var kb := float(hit.get("knockback", 0.0))
 	# Gatebreaker heirloom: greatsword cleave knocks foes
 	# twice as far.
 	if hit.get("from") == player and hit.get("weapon") != null \
 			and str(hit["weapon"].get("title")) == "Greatsword" \
-			and bool(_call(hooks, "has_heirloom",
-				["greatsword"])):
+			and _flag(hooks, "has_heirloom",
+				["greatsword"]):
 		kb *= 2.0
 	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
 		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
@@ -232,8 +338,8 @@ static func react(amount: float, hit: Dictionary,
 		# Storm Ledger heirloom: chain arcs jump one extra
 		# target when the Arc Staff is in hand.
 		var bounces := 5 if str(_best_weapon_title(hooks)) == "Arc Staff" \
-			and bool(_call(hooks, "has_heirloom",
-				["arc_staff"])) else 4
+			and _flag(hooks, "has_heirloom",
+				["arc_staff"]) else 4
 		# Leveled kept Static Core jumps extra targets
 		# (behavior extra_targets had no consumer at all).
 		bounces += int(_behavior(hooks,

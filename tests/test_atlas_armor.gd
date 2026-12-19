@@ -45,9 +45,9 @@ func _init() -> void:
 		btn.icon.resource_path if btn.icon else "none")
 	check("no armor skin visual on model",
 		main._player.get_node_or_null("ArmorMesh") == null)
-	# Reduction: flat armor value 4 (+ base recompute must not wipe).
+	# Reduction: iron flat 6 (2026-12-19), recompute keeps it.
 	main._recompute_stats(false)
-	check("iron armor value survives recompute", main._player_health.armor >= 4.0,
+	check("iron armor value survives recompute", main._player_health.armor == 6.0,
 		main._player_health.armor)
 	var hp0: float = main._player_health.health
 	main._player_health.shield = 0.0
@@ -61,7 +61,10 @@ func _init() -> void:
 		{"damage": 100.0, "kind": "blunt", "mode": "melee", "blast": true})
 	check("iron blast resist applied", blast_dealt < 25.0 and blast_dealt >= 1.0,
 		blast_dealt)
-	# Mithril: consumes iron armor, 4 mithril 2 iron ore 2 hide.
+	# Mithril is top armor: Armory-gated (2026-12-19).
+	# Consumes iron armor, 4 mithril 2 iron ore 2 hide.
+	if not main._meta.has_unlock("armory"):
+		main._meta.unlocks.append("armory")
 	var mithril_before := 4
 	main._bag.add(main._items["mithril"], mithril_before)
 	var iron_ore_before: int = main._bag.count("iron_ore")
@@ -85,7 +88,7 @@ func _init() -> void:
 	check("no mithril skin visual on model",
 		main._player.get_node_or_null("ArmorMesh") == null)
 	main._recompute_stats(false)
-	check("mithril armor value survives recompute", main._player_health.armor >= 7.0,
+	check("mithril armor value survives recompute", main._player_health.armor == 8.0,
 		main._player_health.armor)
 	main._player_health.health = hp0
 	blast_dealt = main._player_health.take_hit(

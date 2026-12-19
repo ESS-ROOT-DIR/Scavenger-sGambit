@@ -95,6 +95,10 @@ static func apply_data(visual: Node3D, data: Dictionary,
 ## Shadow off everywhere on the actor; detail culling by part
 ## size so a converged center does not draw every rivet at
 ## 40 m. Big silhouette parts keep the full actor range.
+## Cape/scarf/ribbon sheets are silhouette, never detail:
+## their thin AABBs culled Vex's wings at close range on
+## phone (Micheal 2026-12-19). Every part also carries a
+## frustum margin so a rotated joint never pops a limb.
 static func _bound_render_cost(body: Node3D) -> void:
 	var stack: Array = [body]
 	while not stack.is_empty():
@@ -103,7 +107,13 @@ static func _bound_render_cost(body: Node3D) -> void:
 			var mi := node as MeshInstance3D
 			mi.cast_shadow = \
 				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if mi.mesh != null:
+			mi.extra_cull_margin = maxf(mi.extra_cull_margin, 1.5)
+			# Sibling sheets auto-rename (WindRibbon2...),
+			# so match the prefix, never the exact name.
+			if str(mi.name).begins_with("WindRibbon") \
+					or str(mi.name) in ["ScarfTail", "Cape"]:
+				mi.visibility_range_end = 0.0
+			elif mi.mesh != null:
 				var size: Vector3 = mi.mesh.get_aabb().size \
 					* mi.scale.abs() * ACTOR_SCALE
 				var biggest := maxf(size.x, maxf(size.y, size.z))

@@ -174,6 +174,17 @@ func buttons() -> Dictionary:
 	return SafeAreaCluster.anchored_buttons(specs,
 		get_viewport_rect().size, safe_insets)
 
+## Menu buttons never highlight (Micheal 2026-12-19: Bag
+## double green highlight, never highlighted; Skills
+## never). No green ring, no cooldown arc, no dim: plain
+## medallion, press tint only. Action buttons keep their
+## ready ring exactly as before.
+const NEVER_HIGHLIGHT := ["craft", "skill", "bag", "crafting"]
+static func highlight_for(name: String, frac: float,
+		is_locked: bool) -> bool:
+	return name not in NEVER_HIGHLIGHT and frac >= 1.0 \
+		and not is_locked
+
 ## Round medallion button: soft shadow so it melds into the
 ## scene, art, then cooldown fader and locked gray ON TOP
 ## (drawing them first hid them under the opaque art).
@@ -181,22 +192,24 @@ func _draw_round_button(at: Vector2, r: float, f: float, name: String,
 		icon: Texture2D, pressed: bool) -> void:
 	var is_locked: bool = bool(locked.get(name, false))
 	var frac: float = clampf(float(cooldowns.get(name, 1.0)), 0.0, 1.0)
-	var ready: bool = frac >= 1.0 and not is_locked
+	var menu: bool = name in NEVER_HIGHLIGHT
+	var ready: bool = highlight_for(name, frac, is_locked)
 	draw_circle(at + Vector2(0, 3.0 * f), r * 0.98, Color(0, 0, 0, 0.35))
-	var tint := Color(1.12, 1.12, 1.0, 0.97) if ready else Color(0.62, 0.62, 0.66, 0.9)
+	var tint := Color(1.0, 1.0, 1.0, 0.97) if menu else Color(1.12, 1.12, 1.0, 0.97) if ready else Color(0.62, 0.62, 0.66, 0.9)
 	if is_locked:
 		tint = Color(0.42, 0.42, 0.46, 0.72)
 	if pressed and not is_locked:
 		tint = Color(1.3, 1.3, 1.1, 1.0)
 	draw_texture_rect(icon, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, tint)
-	if cooldown_style != "off" and cooldowns.has(name):
+	if not menu and cooldown_style != "off" and cooldowns.has(name):
 		if cooldown_style in ["fill", "both"] and not ready and not is_locked:
 			draw_circle(at, r * (1.0 - frac) * 0.92, Color(0, 0, 0, 0.38))
 		if cooldown_style in ["arc", "both"] and not is_locked:
 			draw_arc(at, r - 5.0 * f, -PI / 2.0, -PI / 2.0 + TAU * frac, 48,
 				cooldown_ready_color if ready else cooldown_charging_color, 6.0 * f)
-		if ready and name in ["craft", "skill"] and cooldown_style in ["arc", "both"]:
-			draw_arc(at, r + 3.0 * f, 0, TAU, 48, cooldown_ready_color, 5.0 * f)
+		# One ready ring only, action buttons only: the old
+		# second outer arc on Bag/Skills was the double
+		# green highlight Micheal called out.
 	if is_locked:
 		draw_circle(at, r * 0.92, Color(0.08, 0.08, 0.1, 0.42))
 		draw_arc(at, r - 5.0 * f, 0, TAU, 48, Color(0.75, 0.75, 0.8, 0.55), 4.0 * f)

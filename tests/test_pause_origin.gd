@@ -1,10 +1,11 @@
 extends SceneTree
-## Pause origin/resume/exit + volume apply parity pins.
-## Pause Settings is the real SettingsUI: sliders show saved
-## values, Save/Back/Close save + apply Music/SFX buses, and
-## Back returns to the panel it was opened from (pause, main,
-## hub), never the match or the wrong menu. Subpanels opened
-## from pause return to pause. Resume unpauses, Exit goes home.
+## Pause origin/resume + volume apply parity pins.
+## Micheal 2026-12-19: pause only Resume, Settings, Main
+## Menu. Pause Settings is the real SettingsUI: sliders
+## show saved values, Save/Back/Close save + apply
+## Music/SFX buses, and Back returns to the panel it was
+## opened from (pause, main, hub), never the match or the
+## wrong menu. Resume unpauses, Main Menu goes hub.
 ## Run: godot --headless -s tests/test_pause_origin.gd
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
@@ -36,27 +37,24 @@ func _init() -> void:
 	var fired: Array = []
 	var entries: Array = tk.pause_entries({
 		"resume": func() -> void: fired.append("resume"),
-		"bag": func() -> void: fired.append("bag"),
-		"craft": func() -> void: fired.append("craft"),
-		"skills": func() -> void: fired.append("skills"),
-		"store": func() -> void: fired.append("store"),
 		"settings": func() -> void: fired.append("settings"),
-		"main_menu": func() -> void: fired.append("main_menu"),
-		"exit": func() -> void: fired.append("exit")})
+		"main_menu": func() -> void: fired.append("main_menu")})
 	var labels: Array = []
 	for entry in entries:
 		labels.append(entry[0])
-	check("toolkit pause entries order",
-		labels == ["Resume", "Bag", "Craft", "Skills", "Store",
-			"Settings", "Main Menu", "Exit to Home"], labels)
+	check("toolkit pause only resume settings main menu",
+		labels == ["Resume", "Settings", "Main Menu"], labels)
 	entries[1][1].call()
-	check("toolkit subpanel wraps origin pause",
-		fired == ["bag"] and tk.origin == "pause", tk.origin)
+	check("toolkit settings wraps origin pause",
+		fired == ["settings"] and tk.origin == "pause",
+		tk.origin)
 	check("toolkit take_origin consumes",
 		tk.take_origin() == "pause" and tk.origin == "")
-	entries[7][1].call()
-	check("toolkit exit clears origin",
-		fired == ["bag", "exit"] and tk.origin == "")
+	tk.origin = "pause"
+	entries[2][1].call()
+	check("toolkit main menu clears origin",
+		fired == ["settings", "main_menu"]
+		and tk.origin == "")
 
 	# Saved non-defaults: sliders must show these, not defaults.
 	var seed = SettingsRes.new()
@@ -82,14 +80,15 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	# Pause button opens pause with Resume + Exit, world frozen.
+	# Pause button opens pause: Resume, Settings, Main
+	# Menu only, world frozen.
 	main._pause_btn.pressed.emit()
 	await process_frame
 	var texts := panel_texts(main)
-	check("pause has resume settings main-menu exit",
-		main._panel_id == "pause" and texts.has("Resume")
-		and texts.has("Settings") and texts.has("Main Menu")
-		and texts.has("Exit to Home"), texts)
+	check("pause only resume settings main menu",
+		main._panel_id == "pause"
+		and texts == ["Resume", "Settings", "Main Menu"],
+		texts)
 	check("pause freezes tree", paused)
 
 	# Settings from pause: real UI, saved sliders, still paused.
@@ -140,20 +139,17 @@ func _init() -> void:
 		and main._panel_id == "pause" and paused,
 		[main._panel_id, main._panel.visible, paused])
 
-	# Subpanels from pause return to pause.
-	for label in ["Bag", "Craft", "Skills", "Store"]:
-		panel_button(main, label).pressed.emit()
-		await process_frame
-		var sub_id: String = main._panel_id
-		var back2 := panel_button(main, "Back")
-		check(label + " from pause has Back",
-			sub_id != "pause" and back2 != null, sub_id)
-		if back2:
-			back2.pressed.emit()
-			await process_frame
-		check(label + " back returns to pause",
-			main._panel_id == "pause" and main._panel.visible
-			and paused, main._panel_id)
+	# Pause carries nothing else: no Bag, Craft, Skills,
+	# Store, or Exit rows hiding in the panel.
+	for label in ["Bag", "Craft", "Skills", "Store",
+			"Exit to Home", "Backpack"]:
+		check("pause has no " + label,
+			panel_button(main, label) == null,
+			panel_texts(main))
+	check("pause settings row present",
+		panel_button(main, "Settings") != null)
+	check("pause main menu row present",
+		panel_button(main, "Main Menu") != null)
 
 	# Resume unpauses.
 	panel_button(main, "Resume").pressed.emit()
@@ -194,15 +190,15 @@ func _init() -> void:
 		main._panel_id == "hub" and main._panel.visible,
 		main._panel_id)
 
-	# Exit to Home: title scene, tree unpaused. Last: scene swap.
+	# Main Menu: hub scene, tree unpaused. Last: scene swap.
 	main._show_pause_panel()
 	await process_frame
-	panel_button(main, "Exit to Home").pressed.emit()
+	panel_button(main, "Main Menu").pressed.emit()
 	for i in 6:
 		await process_frame
-	check("exit goes home unpaused",
+	check("main menu goes hub unpaused",
 		current_scene != null
-		and current_scene.scene_file_path == "res://game/title.tscn"
+		and current_scene.scene_file_path == "res://game/hub.tscn"
 		and not paused,
 		current_scene.scene_file_path if current_scene else "none")
 

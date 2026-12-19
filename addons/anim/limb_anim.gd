@@ -214,7 +214,11 @@ func _process(delta: float) -> void:
 		rig.rotation.x = -1.35 * ease
 		rig.position.y = _rig_base_y - 0.35 * ease
 		if _death_left <= 0.0 and body != null:
-			body.visible = false
+			# Hide only a still-dead body: a respawn that
+			# raced the fall must never re-hide the living.
+			var hn: Node = body.get_node_or_null("Health")
+			if hn == null or float(hn.health) <= 0.0:
+				body.visible = false
 		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	# Physics-off body (death) keeps stale velocity: never run

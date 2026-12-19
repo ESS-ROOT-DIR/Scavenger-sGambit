@@ -1,11 +1,11 @@
 extends SceneTree
-## Crafting/hotbar panels toolkit pin (modular chunk 3,
-## 2026-12-18): extraction from main.gd, no behavior
-## change. Fixture bag/stock in, lines and panel render
-## out: proper names, zero omission, seed/bait/fertilizer
-## order, Backpack tally and relic label, Bag rows and
-## consumable hooks, empty and missing-hook safety, main
-## dispatch only.
+## Crafting/hotbar panels toolkit pin. Micheal
+## 2026-12-19: Bag only materials found this run, never
+## recipes. Fixture bag in, lines and panel render out:
+## proper names, zero omission, recipe outputs and farm
+## stock never list, Backpack tally and relic label, Bag
+## material rows only, empty and missing-hook safety,
+## main dispatch only.
 const Toolkit := preload(
 	"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
 
@@ -42,22 +42,20 @@ func texts(box: Node) -> Array:
 	return out
 
 func _init() -> void:
-	# Bag lines: display order, proper names, zeros omitted,
-	# seeds then bait then fertilizer, unknown seed fallback.
+	# Bag lines: this run's raw materials only. Recipe
+	# outputs (bandage, cooked meat, reagent uses) and
+	# farm stock never list, zeros omitted.
 	var bag := FakeBag.new()
 	bag.items = {"wood": 3, "stone": 0, "herb": 5,
-		"bandage": 2, "cooked_meat": 1, "mithril": 1}
-	var lines := Toolkit.bag_lines(bag,
-		{"herb": 4, "swift_mint": 0, "odd_root": 2},
-		{"worm": 3, "glow_grub": 0}, 2)
-	check("bag lines order names zeros omitted",
-		lines == ["Pine Wood x3", "Mithril x1", "Grasses x5",
-			"Bandage x2", "Cooked Meat x1", "Herb Seed x4",
-			"Odd Root Seed x2", "Worm Bait x3",
-			"Fertilizer x2"], lines)
+		"bandage": 2, "cooked_meat": 1, "mithril": 1,
+		"cooked_venison": 2, "fang_amulet": 1}
+	var lines := Toolkit.bag_lines(bag)
+	check("bag lines materials only names zeros omitted",
+		lines == ["Pine Wood x3", "Mithril x1",
+			"Grasses x5"], lines)
 	check("bag lines empty and null bag safe",
-		Toolkit.bag_lines(FakeBag.new(), {}, {}, 0).is_empty()
-		and Toolkit.bag_lines(null, {}, {}, 0).is_empty())
+		Toolkit.bag_lines(FakeBag.new()).is_empty()
+		and Toolkit.bag_lines(null).is_empty())
 	# Backpack (craft) panel: tally label, relic label only
 	# when owned, Empty when no lines.
 	var box := VBoxContainer.new()
@@ -73,32 +71,17 @@ func _init() -> void:
 	Toolkit.build_craft_panel(bare, [], "Atlas", [])
 	check("craft panel empty no relic label",
 		texts(bare) == ["Empty"], texts(bare))
-	# Bag panel: relic header/lines disabled, bag lines
-	# disabled, consumable rows enabled with counts, hooks.
+	# Bag panel: material rows only, all disabled. No
+	# relics, no recipe outputs, no use rows.
 	var bag_box := VBoxContainer.new()
 	root.add_child(bag_box)
 	rows.clear()
-	Toolkit.build_bag_panel(lines, "Atlas",
-		["Blood Pact Lv1 [blood]: hits heal"], 2, 1,
-		panel_button,
-		func() -> void: used.append("bandage"),
-		func() -> void: used.append("cooked_meat"))
-	# panel_button records rows; caller adds buttons in game,
-	# here rebuild into box through the same factory shape.
-	check("bag panel rows order enabled",
-		rows == [["Atlas Relics (1):", false],
-			["Blood Pact Lv1 [blood]: hits heal", false],
-			["Pine Wood x3", false], ["Mithril x1", false],
-			["Grasses x5", false], ["Bandage x2", false],
-			["Cooked Meat x1", false],
-			["Herb Seed x4", false],
-			["Odd Root Seed x2", false],
-			["Worm Bait x3", false],
-			["Fertilizer x2", false],
-			["Use bandage: instant 20% heal (x2)", true],
-			["Eat cooked meat: 50% heal over 12s (x1)",
-				true]], rows)
-	# Hooks fire through real buttons built by the factory.
+	Toolkit.build_bag_panel(lines, panel_button)
+	check("bag panel material rows only",
+		rows == [["Pine Wood x3", false],
+			["Mithril x1", false],
+			["Grasses x5", false]], rows)
+	# Empty bag reads Empty, nothing else.
 	var live_box := VBoxContainer.new()
 	root.add_child(live_box)
 	var factory := func(text: String, enabled: bool,
@@ -106,24 +89,16 @@ func _init() -> void:
 		var button := panel_button(text, enabled, action)
 		live_box.add_child(button)
 		return button
-	Toolkit.build_bag_panel([], "Atlas", [], 1, 0,
-		factory,
-		func() -> void: used.append("bandage"),
-		Callable())
-	check("bag panel empty row, no meat row at zero",
-		texts(live_box) == ["Empty",
-			"Use bandage: instant 20% heal (x1)"],
-		texts(live_box))
-	for child in live_box.get_children():
-		if child is Button and not child.disabled:
-			child.pressed.emit()
-	check("bag consumable hook fires", used == ["bandage"],
-		used)
-	# Missing factory/hooks safe: nothing renders, no error.
+	Toolkit.build_bag_panel([], factory)
+	check("bag panel empty row only",
+		texts(live_box) == ["Empty"], texts(live_box))
+	check("bag panel no enabled rows",
+		live_box.get_children().all(
+			func(c): return c is Button and c.disabled))
+	# Missing factory safe: nothing renders, no error.
 	var dead := VBoxContainer.new()
 	root.add_child(dead)
-	Toolkit.build_bag_panel(lines, "Atlas", [], 2, 1,
-		Callable(), Callable(), Callable())
+	Toolkit.build_bag_panel(lines, Callable())
 	check("bag panel missing hooks safe",
 		dead.get_child_count() == 0)
 	# Main dispatch only: no panel render mass left.
@@ -136,6 +111,6 @@ func _init() -> void:
 		and "CraftingHotbarToolkit.build_bag_panel("
 			in main_text
 		and "BAG_ITEM_NAMES" not in main_text
-		and "Use bandage: instant" not in main_text)
+		and "Use %s x%d" in main_text)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

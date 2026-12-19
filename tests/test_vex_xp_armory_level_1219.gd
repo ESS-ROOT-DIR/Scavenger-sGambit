@@ -107,9 +107,10 @@ func _init() -> void:
 	var src := FileAccess.get_file_as_string("res://game/main.gd")
 	main._touch.cooldowns["skill"] = 1.0
 	main._update_phase(false, 0.0)
-	check("craft light wired skill light dark",
-		'_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0' in src
-		and float(main._touch.cooldowns["skill"]) == 0.0,
+	check("bag and skill lights never highlight",
+		'_touch.cooldowns["craft"] = 0.0' in src
+		and float(main._touch.cooldowns["skill"]) == 0.0
+		and float(main._touch.cooldowns["craft"]) == 0.0,
 		main._touch.cooldowns["skill"])
 	# Wallet panels: two separated fancy panels top right.
 	var layer := CanvasLayer.new()

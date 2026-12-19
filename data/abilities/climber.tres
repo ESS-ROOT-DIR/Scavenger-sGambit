@@ -9,6 +9,6 @@ can_collect = false
 dash_chance = 0.4
 serpentine = 0.35
 weapons = Array[Resource]([ExtResource("fists")])
-armor = 0.0
+armor = 1.0
 armor_gain = 0.0
 predicts_shots = true

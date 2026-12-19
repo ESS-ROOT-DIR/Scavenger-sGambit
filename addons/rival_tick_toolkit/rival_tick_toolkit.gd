@@ -181,6 +181,14 @@ static func tick(delta: float, state: Dictionary,
 			rival.global_position.x = clamped.x
 			rival.global_position.z = clamped.y
 	for rival in rivals:
+		# Visibility invariant: alive and not veiled means
+		# visible, every tick, whatever hid it (cached
+		# body, death fall, stealth leak). Vex right in
+		# front invisible, Micheal 2026-12-19.
+		if rival.alive and not bool(
+				rival.get_meta("stealthed", false)) \
+				and not rival.visible:
+			rival.visible = true
 		if not rival.alive:
 			# Champion, nemesis, and downed ally never respawn:
 			# the offer/arena resolves from their death, and a

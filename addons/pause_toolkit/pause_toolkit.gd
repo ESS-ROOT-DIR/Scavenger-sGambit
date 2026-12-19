@@ -89,21 +89,18 @@ func label_button(button_name: String, text: String,
 		button.text = str(on_press.call()))
 	return button
 
-## Pause entries in order: Resume first, subpanels wrapped
-## with origin "pause" so their Back returns here, then
-## Main Menu and Exit. Actions dict keys: resume, bag, craft,
-## skills, store, settings, main_menu, exit.
+## Pause entries (Micheal 2026-12-19): Resume, Settings,
+## Main Menu. Nothing else. Bag/Craft/Skills live on their
+## own buttons, never in pause. Settings wraps origin
+## "pause" so Back returns here; Main Menu clears it.
+## Actions dict keys: resume, settings, main_menu.
 func pause_entries(actions: Dictionary) -> Array:
 	var entries: Array = [["Resume", actions["resume"]]]
-	for row in [["Bag", "bag"], ["Craft", "craft"],
-			["Skills", "skills"], ["Store", "store"],
-			["Settings", "settings"]]:
-		var action: Callable = actions[row[1]]
-		entries.append([row[0], func() -> void:
-			open_from("pause", action)])
-	for row in [["Main Menu", "main_menu"], ["Exit to Home", "exit"]]:
-		var action: Callable = actions[row[1]]
-		entries.append([row[0], func() -> void:
-			clear_origin()
-			action.call()])
+	var settings_action: Callable = actions["settings"]
+	entries.append(["Settings", func() -> void:
+		open_from("pause", settings_action)])
+	var menu_action: Callable = actions["main_menu"]
+	entries.append(["Main Menu", func() -> void:
+		clear_origin()
+		menu_action.call()])
 	return entries

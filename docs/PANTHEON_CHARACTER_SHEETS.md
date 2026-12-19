@@ -34,9 +34,11 @@ phantom, monk, starfall.
   bubble / max HP, over-max clamps full and brightens.
 - Crit: dagger +5% only when the weapon title is exactly "Dagger".
   Stone/Iron/Mithril daggers get **no** dagger crit bonus in code.
-- Armor actual effect is flat: cloth 1, leather 2, iron 4, mithril 7,
-  written straight onto health.armor at craft time, replacing the
-  base 1 (Atlas base 4). The percent reduction table
+- Armor actual effect is flat: cloth 2, leather 4, iron 6, mithril 8
+  (Micheal 2026-12-19), written onto health.armor at craft time,
+  replacing base armor only when higher. Base armor: Atlas 5,
+  Hyperion 3, Wukong 4, Vulcan 2, Artemis 2, Zephyr/Merlin/
+  Vesta/Lilith 1, player and rival parity. The percent reduction table
   (5/10/20/35%) and blast resist table (2/10/25/50%, Atlas x0.30
   taken) exist in class_weapons.gd but nothing in combat calls them.
   `_recompute_stats` (level up, skill learn) resets health.armor to
@@ -117,7 +119,7 @@ phantom, monk, starfall.
 
 - Unlock: free starter.
 - Stats: 140 HP, speed x0.90 (5.4 m/s), crit 10% x2.0, base armor
-  flat 4, bubble refill delay 10s (others 15s).
+  flat 5, bubble refill delay 10s (others 15s).
 - Dash: ground pound, 5.0s cd, lands 0.18s after dash start:
   18 dmg blunt, 5m radius, 1s stun, brain disabled during stun.
   Swift Boots and Nimble do **not** shorten Atlas dash (excluded).
@@ -129,16 +131,19 @@ phantom, monk, starfall.
   and skills cannot be bought yet (see shared).
 - Weapons (melee slash, back x2): weapon damage slow stacks,
   15% movement slow per sword-line hit, multiplicative,
-  capped at 3 stacks (0.85^3). Retaliation: max bleed, one
-  slow stack. Plain landing thud: tiny damage scaled between
+  capped at 3 stacks (0.85^3). Back-attack extra damage
+  immune (base damage still lands). Retaliation: back
+  attack only, 3x fresh damage scale, max bleed (5), one
+  slow stack, 8s ICD stamped only on connect. Plain
+  landing thud: tiny damage scaled between
   weapon damage and drop height (10% weapon per meter, capped
   at bat roost height 5m), one slow stack, radius 3m.
   - Wooden Sword: 3 wood + 3 grasses (herb). 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
   - Sword: 4 iron_ore + 2 wood. 14 dmg, 0.40s, 2.5m, 100 deg, kb 3.
   - Greatsword: 3 mithril + 3 iron_ore + 2 hide + 1 ironwood.
     26 dmg, 1.10s, 3.0m, 160 deg, kb 6.
-- Armor: iron (3 iron + 1 hide, flat 4) then mithril
-  (4 mithril + 2 iron + 2 hide, flat 7). No cloth/leather.
+- Armor: iron (3 iron + 1 hide, flat 6) then mithril
+  (4 mithril + 2 iron + 2 hide, flat 8). No cloth/leather.
 - Auto-level text (display only): L2 +25% dmg, L3 +40 HP, L4 +5%
   speed, L5 slam stun +1s, L6 +25% dmg, L7 +60 HP, L8 armor +2,
   L9 +5% speed, L10 Bulwark 50HP bubble.
@@ -177,7 +182,7 @@ phantom, monk, starfall.
   - Repeater Crossbow: 6 iron + 4 wood + 6 herb. 9 dmg, 0.28s,
     reach 20, speed 42, drop 2, back x2, arc 160, kb 6.
     No pierce in projectile code despite kind pierce; single hit.
-- Armor: leather (3 hide, flat 2) then iron (flat 4).
+- Armor: leather (3 hide, flat 4) then iron (flat 6).
 - Auto-level text: +25% dmg, +15% crit, +4% speed, scatter volley,
   +25% dmg, +20% crit, +4% speed, trap cd -30%, deadeye back x4.
 - Skills allowed (16): all except bulwark/thorns_poise/roundhouse/
@@ -210,7 +215,7 @@ phantom, monk, starfall.
     HITS=2 constant exists, nothing reads it; one hit per swing,
     so tier 3 is weaker than tier 2 as coded. No dagger crit bonus
     (title check), no bleed.
-- Armor: cloth (6 herb, flat 1) then leather (3 hide, flat 2).
+- Armor: cloth (6 herb, flat 2) then leather (3 hide, flat 4).
 - Auto-level text: +25% dmg, +4% speed, +30 HP, grapple slam,
   +25% dmg, +4% speed, elusive dodge+, landing slam x3, fan.
 - Skills allowed (16): all except bulwark/ballistics/crossbow/

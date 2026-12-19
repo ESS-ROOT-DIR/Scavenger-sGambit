@@ -102,7 +102,7 @@ func _init() -> void:
 	main._meta.bait_stock = {}
 	main._meta.fertilizer = 0
 	var lines: Array = main._bag_lines()
-	check("bag proper names collected", lines == ["Pine Wood x3", "Ironwood x2", "Heartwood x1", "Mithril x1", "Grasses x5", "Herb Seed x1", "Shadow Cap Seed x2"], lines)
+	check("bag materials this run only", lines == ["Pine Wood x3", "Ironwood x2", "Heartwood x1", "Mithril x1", "Grasses x5"], lines)
 	main._panel.visible = false
 	main._toggle_bag_panel()
 	var texts: Array[String] = []
@@ -110,7 +110,7 @@ func _init() -> void:
 		if "text" in child:
 			texts.append(str(child.text))
 	var joined := "\n".join(texts)
-	check("bag panel no zero clutter", not joined.contains("x0") and not joined.contains("Stone") and joined.contains("Pine Wood x3") and joined.contains("Shadow Cap Seed x2"), joined)
+	check("bag panel no zero or seed clutter", not joined.contains("x0") and not joined.contains("Stone") and joined.contains("Pine Wood x3") and not joined.contains("Seed"), joined)
 	var farm = load("res://game/farm.gd").new()
 	farm.meta.farm_herbs = 4
 	farm.meta.crop_stock = {"shadow_cap": 2, "frost_mint": 0}

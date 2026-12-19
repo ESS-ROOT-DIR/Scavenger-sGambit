@@ -52,22 +52,24 @@ func _init() -> void:
 		and src.contains(arc_branch) and src.contains(fill_branch))
 	check("off distinct from both",
 		off.cooldown_style == "off" and both.cooldown_style == "both"
-		and src.contains('if cooldown_style != "off" and cooldowns.has(name):'))
+		and src.contains('if not menu and cooldown_style != "off" and cooldowns.has(name):'))
 	check("arc shows charging color",
 		arc.cooldown_charging_color == Color(1.0, 0.0, 1.0, 0.95)
 		and src.contains("cooldown_ready_color if ready else cooldown_charging_color"))
 	check("off shows far less charging color",
 		off.cooldown_style == "off"
-		and src.contains('if cooldown_style != "off" and cooldowns.has(name):')
+		and src.contains('if not menu and cooldown_style != "off" and cooldowns.has(name):')
 		and src.count("cooldown_charging_color") == 3)
 	check("invalid style falls back plain (== off)",
 		bogus.cooldown_style == off.cooldown_style)
 	check("invalid ready draws no ring (== off ready)",
 		bogus.cooldown_style == "off"
-		and src.contains('if ready and name in ["craft", "skill"] and cooldown_style in ["arc", "both"]:'))
+		and not TouchControls.highlight_for("craft", 1.0, false)
+		and not TouchControls.highlight_for("skill", 1.0, false)
+		and TouchControls.highlight_for("attack", 1.0, false))
 	# Medallion law: icon dims while charging in every style
 	# (cooldown fader on top of round art), bright when ready.
-	var dim := "var tint := Color(1.12, 1.12, 1.0, 0.97) if ready else Color(0.62, 0.62, 0.66, 0.9)"
+	var dim := "Color(1.12, 1.12, 1.0, 0.97) if ready else Color(0.62, 0.62, 0.66, 0.9)"
 	check("off icon dimmed while charging (medallion fader)",
 		off.cooldown_style == "off" and src.contains(dim))
 	check("both icon dimmed while charging (positive control)",

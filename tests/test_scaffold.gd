@@ -89,7 +89,7 @@ func _init() -> void:
 	_test_open_batch3_1218()
 	_test_transition_chunking()
 	_test_transition_toolkit()
-	_test_damage_reaction_toolkit()
+	await _test_damage_reaction_toolkit()
 	_test_best_practices_1219()
 	_test_rival_tick_toolkit()
 	_test_seed_flakes_1219()
@@ -100,6 +100,7 @@ func _init() -> void:
 	_test_farm_corrections_1219()
 	_test_vex_shop_crops_1219()
 	_test_auto_leveling_only_1219()
+	_test_vex_bag_pause_armor_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1036,18 +1037,44 @@ func _test_brain() -> void:
 	main._player.get_node("Health").take_hit(side_hit)
 	check("side hit is not a back attack", not bool(side_hit.get("back", false)))
 	main._equipped = null
+	# Friendly rivals are never countered now; pin this
+	# rival enemy so the back-attack gate is what is
+	# being measured, not the seed disposition roll.
+	var retal_entry: Dictionary = main._rival_entry(
+		rival.rival_name)
+	var retal_disp_before := str(retal_entry.get(
+		"disposition", "enemy"))
+	retal_entry["disposition"] = "enemy"
 	rival.global_position = Vector3(0, 2, -1.2)
 	main._player_attacker._wait = 0.0
 	main.set_meta("atlas_retaliate_until", 0.0)
+	main.set_meta("atlas_retaliate_pending_until", 0.0)
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
 	check("atlas no retaliate on front attack", main._player_attacker._wait == 0.0)
 	rival.global_position = Vector3(0, 2, 1.2)
 	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
-	check("atlas retaliates only on back attack", main._player_attacker._wait > 0.0)
+	check("atlas retaliates only on back attack", main._player_attacker._wait > 0.0,
+		[main._player_attacker._wait, main._class_id,
+			main._started, main._run_over,
+			main._is_friendly_body(rival),
+			str(main._best_weapon().title),
+			str(main._best_weapon().mode),
+			main._player.facing_yaw,
+			rival.global_position - main._player.global_position,
+			main.get_meta("atlas_retaliate_until", 0.0),
+			main.get_meta("atlas_retaliate_pending_until", 0.0),
+			Time.get_ticks_msec() / 1000.0,
+			main._player_attacker.effective_cooldown(
+				main._best_weapon()),
+			main._player_attacker.cooldown_mult,
+			main._player_attacker.base_cooldown_mult,
+			main._player_attacker.cooldown_override,
+			main._player_attacker._pending.size()])
 	main._player_attacker._wait = 0.0
 	main._on_body_damaged(1.0, {"from": rival}, main._player)
 	check("atlas retaliation icd blocks second proc", main._player_attacker._wait == 0.0)
+	retal_entry["disposition"] = retal_disp_before
 	main._level = 5
 	main._player._dash_cooldown = main._player.DASH_COOLDOWN * main._player.dash_cooldown_mult * 0.5
 	main._attack_cooldown = float(main._best_weapon().cooldown) * 0.5
@@ -1197,13 +1224,14 @@ func _test_brain() -> void:
 	for child in main._panel_box.get_children():
 		if child is Button:
 			pause_texts.append(child.text)
-	check("pause menu has main menu bag craft skills",
-		pause_texts.has("Main Menu") and pause_texts.has("Bag")
-		and pause_texts.has("Craft") and pause_texts.has("Skills"),
+	check("pause menu only resume settings main menu",
+		pause_texts == ["Resume", "Settings", "Main Menu"],
 		pause_texts)
-	check("pause menu has resume settings exit",
-		pause_texts.has("Resume") and pause_texts.has("Settings")
-		and pause_texts.has("Exit to Home"), pause_texts)
+	check("pause menu no bag craft skills exit",
+		not pause_texts.has("Bag")
+		and not pause_texts.has("Craft")
+		and not pause_texts.has("Skills")
+		and not pause_texts.has("Exit to Home"), pause_texts)
 	# Pause Settings = real SettingsUI: volume sliders apply
 	# to buses, Back returns to pause (origin), world frozen.
 	main._open_from("pause", main._show_settings_panel)
@@ -2170,17 +2198,15 @@ func _test_crafting_hotbar_toolkit() -> void:
 	# tests/test_crafting_hotbar_toolkit.gd.
 	var toolkit = load(
 		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
-	var lines: Array = toolkit.bag_lines(null,
-		{"herb": 2, "swift_mint": 0}, {"worm": 1}, 0)
-	check("crafting hotbar bag lines zeros omitted",
-		lines == ["Herb Seed x2", "Worm Bait x1"], lines)
+	var lines: Array = toolkit.bag_lines(null)
+	check("crafting hotbar bag null materials empty",
+		lines.is_empty(), lines)
 	var box := VBoxContainer.new()
 	root.add_child(box)
-	toolkit.build_craft_panel(box, lines, "Atlas", [])
+	toolkit.build_craft_panel(box, ["Pine Wood x2"], "Atlas", [])
 	check("crafting hotbar craft panel tally",
 		box.get_child_count() == 1
-		and box.get_child(0).text
-			== "Herb Seed x2\nWorm Bait x1",
+		and box.get_child(0).text == "Pine Wood x2",
 		box.get_child(0).text if box.get_child_count() else "")
 	box.queue_free()
 	var main_text := FileAccess.get_file_as_string(
@@ -2763,6 +2789,81 @@ func _test_damage_reaction_toolkit() -> void:
 		log == ["score"], log)
 	player.free()
 	rival.free()
+	await process_frame
+	# Atlas retaliation wiring: body facing not camera,
+	# fresh scale not stale, whiff never burns ICD,
+	# friendly never countered. Full pin in
+	# test_damage_reaction_toolkit.gd.
+	var atlas_player: Node3D = load(
+		"res://game/player.gd").new()
+	get_root().add_child(atlas_player)
+	var atlas_rival := CharacterBody3D.new()
+	get_root().add_child(atlas_rival)
+	atlas_rival.position = Vector3(0, 0, 2)
+	var atlas_host := Node.new()
+	get_root().add_child(atlas_host)
+	var atlas_attacker: Node3D = load(
+		"res://addons/combat/attacker.gd").new()
+	atlas_player.add_child(atlas_attacker)
+	var atlas_sword: Resource = load(
+		"res://data/weapons/sword.tres")
+	atlas_attacker.weapon = atlas_sword
+	atlas_attacker.damage_scale = 99.0
+	atlas_attacker._wait = 5.0
+	atlas_attacker.next_hit_flags = {"force_crit": true}
+	var friendly_holder := [false]
+	var atlas_hooks := {
+		"host": atlas_host,
+		"player": func() -> Node3D: return atlas_player,
+		"player_attacker": func() -> Node:
+			return atlas_attacker,
+		"rivals": [atlas_rival], "creatures": [],
+		"best_weapon": func() -> Resource:
+			return atlas_sword,
+		"damage_scale": func(_w: Resource) -> float:
+			return 2.0,
+		"is_friendly": func(_b: Node3D) -> bool:
+			return friendly_holder[0],
+	}
+	var atlas_state := {"started": true, "run_over": false,
+		"class_id": "shield", "facing_yaw": 0.0,
+		"cam_yaw": PI}
+	kit.react(5.0, {"from": atlas_rival}, atlas_player,
+		atlas_state, atlas_hooks)
+	check("atlas counter body facing fresh scale exact",
+		atlas_attacker._pending.size() == 1
+		and float(atlas_attacker._pending[0]["scale"]) == 6.0
+		and atlas_attacker.damage_scale == 2.0
+		and atlas_attacker.next_hit_flags
+			== {"force_crit": true}
+		and float(atlas_host.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) > 0.0
+		and float(atlas_host.get_meta(
+			"atlas_retaliate_until", 0.0)) == 0.0,
+		atlas_attacker._pending)
+	if atlas_attacker._pending.size() == 1:
+		var whiff_resolve: Callable = \
+			atlas_attacker._pending[0]["resolve"]
+		atlas_attacker._pending.clear()
+		whiff_resolve.call(0)
+	check("atlas whiff never burns icd exact",
+		float(atlas_host.get_meta(
+			"atlas_retaliate_until", 0.0)) == 0.0
+		and float(atlas_host.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) == 0.0)
+	friendly_holder[0] = true
+	atlas_attacker._wait = 0.0
+	kit.react(5.0, {"from": atlas_rival}, atlas_player,
+		atlas_state, atlas_hooks)
+	check("atlas friendly never countered exact",
+		atlas_attacker._pending.is_empty()
+		and atlas_attacker._wait == 0.0)
+	for child in get_root().get_children():
+		if child.name == "MeleeArc":
+			child.free()
+	atlas_player.free()
+	atlas_rival.free()
+	atlas_host.free()
 
 func _test_rival_tick_toolkit() -> void:
 	# Rival tick extraction: leveling, respawn, Brain
@@ -3180,3 +3281,45 @@ func _test_vex_shop_crops_1219() -> void:
 		and "touch.visible = not pc_open and not panel_open" in farm_src)
 	check("shop no stock dump scaffold",
 		"if mode != \"shop\":" in farm_src)
+
+func _test_vex_bag_pause_armor_1219() -> void:
+	# Micheal 2026-12-19 live batch. Full pin in
+	# tests/test_vex_bag_pause_armor_1219.gd.
+	var cw = load("res://game/class_weapons.gd")
+	check("base armor table scaffold",
+		cw.base_armor("shield") == 5.0
+		and cw.base_armor("starfall") == 3.0
+		and cw.base_armor("monk") == 4.0
+		and cw.base_armor("bomber") == 2.0
+		and cw.base_armor("archer") == 2.0
+		and cw.base_armor("climber") == 1.0)
+	check("worn armor values scaffold",
+		cw.ARMOR_VALUES == [0.0, 2.0, 4.0, 6.0, 8.0])
+	var touch = load("res://game/touch_controls.gd")
+	check("bag skills never highlight scaffold",
+		not touch.highlight_for("craft", 1.0, false)
+		and not touch.highlight_for("skill", 1.0, false)
+		and touch.highlight_for("attack", 1.0, false))
+	var pause_tk = load(
+		"res://addons/pause_toolkit/pause_toolkit.gd").new()
+	var labels: Array = []
+	for entry in pause_tk.pause_entries({
+			"resume": Callable(), "settings": Callable(),
+			"main_menu": Callable()}):
+		labels.append(entry[0])
+	check("pause only three scaffold",
+		labels == ["Resume", "Settings", "Main Menu"], labels)
+	var bag_tk = load(
+		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
+	var bag_ids: Array = []
+	for row in bag_tk.BAG_ITEM_NAMES:
+		bag_ids.append(str(row[0]))
+	check("bag materials only scaffold",
+		"wood" in bag_ids
+		and "bandage" not in bag_ids
+		and "cooked_meat" not in bag_ids
+		and "cooked_venison" not in bag_ids)
+	var tick_src := FileAccess.get_file_as_string(
+		"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
+	check("vex visibility guards scaffold",
+		"Visibility invariant" in tick_src)

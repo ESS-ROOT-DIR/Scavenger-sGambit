@@ -49,7 +49,8 @@ func _init() -> void:
 	check("non-atlas back bonus works", other_back == other_front * 2.0,
 		[other_front, other_back])
 
-	# Retaliation on real main scene: back attacker, 3x, 5s ICD.
+	# Retaliation on real main scene: back attacker, 3x fresh
+	# scale, 8s ICD stamped on connect, body facing not camera.
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -69,9 +70,12 @@ func _init() -> void:
 	var sword: Resource = main._best_weapon()
 	sword.damage_variance = 0.0
 	main._abilities.crit_chance = 0.0
-	main._player_attacker.damage_scale = 1.0
-	main._player_attacker._wait = 0.0
-	main._cam_yaw = 0.0
+	# Stale scale and camera facing the attacker: neither
+	# may change the counter. Body facing is the gate.
+	main._player_attacker.damage_scale = 99.0
+	main._player_attacker._wait = 5.0
+	main._cam_yaw = PI
+	main._player.facing_yaw = 0.0
 	var enemy := CharacterBody3D.new()
 	root.add_child(enemy)
 	enemy.global_position = main._player.global_position + Vector3(0, 0, 2)
@@ -98,13 +102,17 @@ func _init() -> void:
 	main._player.set_physics_process(false)
 	enemy.set_physics_process(false)
 	var before: float = eh.health
+	# Facing at the hit moment: main lerps facing toward
+	# camera during the setup frames above.
+	main._player.facing_yaw = 0.0
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
-	# Capture the ICD stamp synchronously: it is wall-clock,
-	# and 30 fixed-fps frames under parallel load can take
-	# longer than the 8s ICD in wall time.
-	var icd_until := float(main.get_meta(
+	# Capture the pending lock synchronously: the ICD
+	# stamps only when the counter connects at contact
+	# frame, so no ICD exists yet at swing start.
+	var pending_until := float(main.get_meta(
+		"atlas_retaliate_pending_until", 0.0))
+	var icd_at_swing := float(main.get_meta(
 		"atlas_retaliate_until", 0.0))
-	var icd_left := icd_until - Time.get_ticks_msec() / 1000.0
 	for i in 30:
 		await physics_frame
 	var dealt: float = before - eh.health
@@ -115,8 +123,18 @@ func _init() -> void:
 	check("retaliation applies max bleed stacks",
 		int(enemy.get_meta("bleed_stacks", 0)) == 5,
 		enemy.get_meta("bleed_stacks", 0))
-	check("retaliation icd is 8 seconds",
-		icd_left > 7.0 and icd_left <= 8.0, icd_left)
+	check("retaliation icd stamps on connect",
+		pending_until > 0.0 and icd_at_swing == 0.0
+		and float(main.get_meta(
+			"atlas_retaliate_until", 0.0))
+			>= pending_until - 0.01
+		and float(main.get_meta(
+			"atlas_retaliate_pending_until", 0.0)) == 0.0,
+		[pending_until, icd_at_swing,
+			main.get_meta("atlas_retaliate_until", 0.0)])
+	check("retaliation fresh scale not stale",
+		dealt < float(sword.damage) * 10.0,
+		[dealt, sword.damage])
 	# ICD: second hit inside 8s does not proc. Pin the stamp
 	# a full ICD out so wall time spent in the bleed frames
 	# above cannot expire it before the gate is exercised.
@@ -124,6 +142,7 @@ func _init() -> void:
 		Time.get_ticks_msec() / 1000.0 + 8.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
+	main._player.facing_yaw = 0.0
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
 	for i in 30:
 		await physics_frame
@@ -131,8 +150,10 @@ func _init() -> void:
 		[before, eh.health])
 	# After ICD expires it procs again.
 	main.set_meta("atlas_retaliate_until", 0.0)
+	main.set_meta("atlas_retaliate_pending_until", 0.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
+	main._player.facing_yaw = 0.0
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
 	for i in 30:
 		await physics_frame
@@ -144,9 +165,15 @@ func _init() -> void:
 		se.free()
 	enemy.set_meta("bleed_stacks", 0)
 	enemy.global_position = main._player.global_position + Vector3(0, 0, -2)
+	# Camera away, body facing the attacker: front by
+	# body geometry, never procs.
+	main._cam_yaw = PI
+	main._player.facing_yaw = 0.0
 	main.set_meta("atlas_retaliate_until", 0.0)
+	main.set_meta("atlas_retaliate_pending_until", 0.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
+	main._player.facing_yaw = 0.0
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
 	for i in 30:
 		await physics_frame

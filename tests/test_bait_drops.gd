@@ -39,7 +39,9 @@ func _init() -> void:
 	check("grubs dropped in match", int(main._meta.bait_stock.get("glow_grub", 0)) > 0, main._meta.bait_stock)
 	check("legacy worm mirror", main._meta.bait == int(main._meta.bait_stock.get("worm", 0)), [main._meta.bait, main._meta.bait_stock])
 	var lines: Array = main._bag_lines()
-	check("bag shows bait", lines.any(func(l: String) -> bool: return l.begins_with("Worm Bait")) and lines.any(func(l: String) -> bool: return l.begins_with("Glow Grub Bait")), lines)
+	# Bag is materials found this run only (2026-12-19):
+	# bait stock lives in meta/farm, never the match Bag.
+	check("bag never shows bait stock", not lines.any(func(l: String) -> bool: return l.begins_with("Worm Bait") or l.begins_with("Glow Grub Bait")), lines)
 	# Farm transfer: saved meta stock feeds pond adapter intact.
 	var saved: Dictionary = main._meta.to_dict()
 	var pond = PondAdapter.new(12345, {"bait_stock": saved["bait_stock"]})

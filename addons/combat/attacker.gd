@@ -55,6 +55,13 @@ func effective_cooldown(w: Resource = null) -> float:
 	return base * cooldown_mult * base_cooldown_mult
 ## Flags merged into the next swing's hits only (Lilith opener).
 var next_hit_flags: Dictionary = {}
+## One-shot melee resolve callback: called with the number
+## of bodies the swing actually attempted at contact frame
+## (0 = whiff). Atlas retaliation stamps its ICD from this,
+## so a swing that connects with air never burns the ICD.
+## Captured and cleared when a swing starts; a failed
+## attack() leaves it for the caller to clear.
+var next_swing_resolve := Callable()
 var _wait := 0.0
 var _secondary_wait := 0.0
 var _pending: Array = []
@@ -88,7 +95,13 @@ func _physics_process(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
 			_pending.erase(entry)
-			_melee(entry["direction"], entry["weapon"], float(entry["scale"]), entry.get("flags", {}))
+			var hits := _melee(entry["direction"],
+				entry["weapon"], float(entry["scale"]),
+				entry.get("flags", {}))
+			var resolve: Callable = entry.get("resolve",
+				Callable())
+			if resolve.is_valid():
+				resolve.call(hits)
 
 func ready_to_attack() -> bool:
 	return _wait == 0.0
@@ -119,13 +132,20 @@ func _spend_ammo(w: Resource) -> bool:
 	return bag.remove(ammo_item, need)
 
 func attack(direction: Vector3) -> bool:
+	# Dead means dead: an invisible corpse never swings.
+	var own_health: Node = get_parent().get_node_or_null("Health") \
+		if get_parent() != null else null
+	if own_health != null and float(own_health.health) <= 0.0:
+		return false
 	if _wait > 0.0 or weapon == null:
 		return false
 	if not _spend_ammo(weapon):
 		return false
 	_wait = effective_cooldown(weapon)
 	mark_attacking(swing_duration(weapon))
-	_fire(weapon, direction, damage_scale)
+	var resolve := next_swing_resolve
+	next_swing_resolve = Callable()
+	_fire(weapon, direction, damage_scale, resolve)
 	next_hit_flags = {}
 	return true
 
@@ -172,7 +192,8 @@ func attack_secondary(direction: Vector3) -> bool:
 	_fire(secondary_weapon, direction, secondary_damage_scale)
 	return true
 
-func _fire(w: Resource, direction: Vector3, scale: float) -> void:
+func _fire(w: Resource, direction: Vector3, scale: float,
+		resolve: Callable = Callable()) -> void:
 	direction = direction.normalized()
 	if w.mode == "melee":
 		var delay := contact_delay(w)
@@ -187,23 +208,31 @@ func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 		# indicator: vegetation swings must read (Micheal).
 		if "dagger" in str(w.get("title")).to_lower() and not indicator_forced:
 			if delay <= 0.0:
-				_melee(direction, w, scale, next_hit_flags.duplicate())
+				var dagger_hits := _melee(direction, w, scale,
+					next_hit_flags.duplicate())
+				if resolve.is_valid():
+					resolve.call(dagger_hits)
 			else:
-				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate()})
+				_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate(), "resolve": resolve})
 			attacked.emit(w)
 			return
 		show_swing_indicator(w, direction,
 			indicator_duration if indicator_duration > 0.0 else delay + 0.1,
 			indicator_at, 0.8 if indicator_forced else 0.5)
 		if delay <= 0.0:
-			_melee(direction, w, scale, next_hit_flags.duplicate())
+			var hits := _melee(direction, w, scale,
+				next_hit_flags.duplicate())
+			if resolve.is_valid():
+				resolve.call(hits)
 		else:
-			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate()})
+			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate(), "resolve": resolve})
 	else:
 		var shot := Projectile.new()
 		shot.setup(w, direction, get_parent(), team(), scale)
 		get_tree().current_scene.add_child(shot) if get_tree().current_scene else get_tree().root.add_child(shot)
 		shot.global_position = global_position
+		if resolve.is_valid():
+			resolve.call(1)
 	attacked.emit(w)
 
 func team() -> String:
@@ -302,7 +331,11 @@ static func melee_can_hit(from: Vector3, to: Vector3, reach: float,
 	var fwd := Vector3(forward.x, 0, forward.z).normalized()
 	return flat.normalized().angle_to(fwd) <= deg_to_rad(arc_degrees * 0.5)
 
-func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}) -> void:
+## Returns bodies attempted at contact (0 = whiff).
+## A retaliation_target flag narrows the swing to that
+## one body: an auto-counter never cleaves a friendly
+## bystander or farms a node standing in the arc.
+func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}) -> int:
 	var sphere := SphereShape3D.new()
 	# Query wider than reach so vertical-offset targets are found:
 	# a descended bat capsule centre sits 1.6 above its origin,
@@ -315,8 +348,15 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 	query.collision_mask = 0xFFFFFFFF
 	query.exclude = [get_parent().get_rid()]
 	var forward := Vector3(direction.x, 0, direction.z).normalized()
+	var only_target: Variant = flags.get(
+		"retaliation_target", null)
+	var hit_flags := flags.duplicate()
+	hit_flags.erase("retaliation_target")
+	var attempted := 0
 	for found in get_world_3d().direct_space_state.intersect_shape(query, 64):
 		var body: Node3D = found.collider
+		if only_target != null and body != only_target:
+			continue
 		var health := body.get_node_or_null("Health")
 		if health == null or (team() != "" and health.team == team()):
 			continue
@@ -324,9 +364,11 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 		to.y = 0.0
 		if melee_can_hit(global_position, body.global_position, w.reach,
 				w.arc_degrees, forward):
+			attempted += 1
 			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w}
-			hit.merge(flags)
+			hit.merge(hit_flags)
 			var strikes := maxi(int(w.get("hits")), 1) \
 				if health.team != "" else 1
 			for strike in strikes:
 				health.take_hit(hit.duplicate())
+	return attempted

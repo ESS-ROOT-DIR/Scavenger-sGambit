@@ -823,6 +823,12 @@ func reseed(world_seed: int, salt: int) -> void:
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	var body: CharacterBody3D = get_parent()
+	# Dead means dead: no thinking, no driving an
+	# invisible corpse around during respawn wait.
+	var own_health: Node = body.get_node_or_null("Health")
+	if own_health != null and float(own_health.health) <= 0.0:
+		body.move_input = Vector2.ZERO
+		return
 	if navigator == null:
 		navigator = get_parent().get_node_or_null("Navigator")
 	if _home == Vector3.INF:

@@ -24,6 +24,17 @@ const ARMOR_LINES := {
 	"shield": ["iron_armor", "mithril_armor"],
 }
 const ARMOR := ["cloth_armor", "leather_armor", "iron_armor", "mithril_armor"]
+## Base flat armor per class (Micheal 2026-12-19: Atlas 5,
+## Hyperion 3, Wukong 4, Vulcan 2, others verified at their
+## first armor tier value: Artemis leather 2, cloth classes
+## Zephyr/Merlin/Vesta/Lilith 1). One table, player and
+## rival parity; worn armor replaces it only when higher.
+const BASE_ARMOR := {"shield": 5.0, "archer": 2.0,
+	"climber": 1.0, "bomber": 2.0, "mage": 1.0,
+	"healer": 1.0, "phantom": 1.0, "monk": 4.0,
+	"starfall": 3.0}
+static func base_armor(class_id: String) -> float:
+	return float(BASE_ARMOR.get(class_id, 1.0))
 const ARMOR_REDUCTION := [0.0, 0.05, 0.10, 0.20, 0.35]
 const ARMOR_RECIPES := {"cloth_armor": {"herb": 6}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 4, "iron_ore": 2, "hide": 2}}
 static func hide_chance(kind: String) -> float:
@@ -35,7 +46,9 @@ static func reduced(damage: float, armor_tier: int) -> float:
 	return damage * (1.0 - ARMOR_REDUCTION[clampi(armor_tier, 0, 4)])
 
 const HITS := {"mithril_double_daggers": 2}
-const ARMOR_VALUES := [0.0, 1.0, 2.0, 4.0, 7.0]
+## Worn flat armor (Micheal 2026-12-19): cloth 2,
+## leather 4, iron 6, mithril 8.
+const ARMOR_VALUES := [0.0, 2.0, 4.0, 6.0, 8.0]
 
 const BLAST_RESIST := {"cloth_armor": 0.02, "leather_armor": 0.10, "iron_armor": 0.25, "mithril_armor": 0.50}
 static func blast_reduced(damage: float, armor_id: String) -> float:

@@ -902,7 +902,10 @@ static func _part(parent: Node3D, part_name: String, mesh: Mesh,
 	if detail > 0 and lod > 0.0:
 		mi.visibility_range_end = lod * (1.0 - 0.18 * detail)
 		mi.visibility_range_end_margin = 2.0
-	parent.add_child(mi)
+	# Readable duplicate names (WindRibbon2, Ear2): the
+	# default @MeshInstance3D@N rename hid four of Vex's
+	# five ribbons from every name-based cull rule.
+	parent.add_child(mi, true)
 	return mi
 
 
@@ -988,9 +991,13 @@ static func build(raw: Dictionary, tier_name := "high") -> Node3D:
 			Color(0.78, 0.48, 0.42), 0.12),
 			{"roughness": 0.5, "clearcoat": 0.2,
 			"specular": 0.35}, tier),
+		# Glow rides cape_mesh sheets (Vex wind ribbons):
+		# a sheet culled from behind reads as wings
+		# vanishing at close range (Micheal 2026-12-19).
 		"glow": make_material(trim, {"roughness": 0.3,
 			"emissive": glow if glow != Color.BLACK else trim,
-			"emissive_energy": 1.6}, tier),
+			"emissive_energy": 1.6,
+			"double_sided": true}, tier),
 		"cape": make_material(secondary, {"roughness": 0.85,
 			"rim": 0.2, "double_sided": true}, tier),
 		"card": make_material(hair_c, {"roughness": 0.5,
@@ -1127,7 +1134,7 @@ static func build(raw: Dictionary, tier_name := "high") -> Node3D:
 		_part(root, "ScarfTail", cape_mesh(0.11, 0.3, 4, 5,
 			int(d["seed"]) + 5), mats["primary"],
 			Vector3(0.11, shoulder_y + 0.0, -0.09),
-			Vector3(0.15, 0, 0.1), 1, lod)
+			Vector3(0.15, 0, 0.1), 0, lod)
 	if bool(d["accessory"]["necklace"]):
 		# Chain links following a catenary-ish front arc, seated
 		# on the chest; pendant hangs from the lowest link.
@@ -1217,7 +1224,7 @@ static func _build_signature(root: Node3D, d: Dictionary,
 					Vector3(lerpf(-0.3, 0.3, t),
 						shoulder_y + 0.02, 0.14),
 					Vector3(-0.7, 0, lerpf(-0.8, 0.8, t)),
-					1, lod)
+					0, lod)
 			for side in [-1.0, 1.0]:
 				_part(root, "Dagger", lathe_mesh([
 					Vector3(0.02, 0, 0.008),

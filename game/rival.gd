@@ -13,6 +13,7 @@ const CritTable := preload("res://game/crit_table.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
+const ClassWeapons := preload("res://game/class_weapons.gd")
 
 ## Level badge (Micheal 2026-12-18): gold circle, purple level
 ## number, screen-left of the HP bar. No name/class text.
@@ -94,6 +95,9 @@ func setup(display_name: String, color: Color,
 	health_node.name = "Health"
 	health_node.max_health = 100.0
 	health_node.team = "rival"
+	# Base armor parity with the player table (Atlas 5,
+	# Hyperion 3, Wukong 4, Vulcan 2, others verified).
+	health_node.armor = ClassWeapons.base_armor(archetype)
 	add_child(health_node)
 	bag = Inventory.new()
 	bag.name = "Inventory"
