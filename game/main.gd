@@ -35,6 +35,8 @@ const RivalClassAbilities := preload(
 	"res://addons/rival_class_abilities/rival_class_abilities.gd")
 const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
+const TeamSynergyToolkit := preload(
+	"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
@@ -286,6 +288,11 @@ var _rival_kit_hooks_cache: Dictionary = {}
 ## sync in and out around the tick.
 var _player_autos_state: Dictionary = {}
 var _player_autos_hooks_cache: Dictionary = {}
+## Cached hooks dict for the team synergy dispatch
+## toolkit, built once. Rival/creature arrays are shared
+## refs; player and terrain arrive as callables so the
+## cache never goes stale across acts.
+var _synergy_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -6510,245 +6517,61 @@ func _portal_drive(rival_index: int) -> Dictionary:
 ## player, every other rival helps the other rivals, and
 ## Vesta always heals injured rivals within 20 m, not the
 ## player. No synergy ever damages its ally.
-func _synergy_now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+## Team synergy dispatch: applying mass lives in the
+## team_synergy_toolkit addon; pure policy stays in
+## game/team_synergy.gd and arrives as hooks. Main keeps
+## thin dispatch only, same wrapper names at call sites.
+func _synergy_hooks() -> Dictionary:
+	if not _synergy_hooks_cache.is_empty():
+		return _synergy_hooks_cache
+	_synergy_hooks_cache = {
+		"player": func() -> Node3D: return _player,
+		"player_health": func() -> Node: return _player_health,
+		"rivals": _rivals,
+		"creatures": _creatures,
+		"disposition": func(body: Node3D) -> String:
+			return str(_rival_entry(_rival_name_of(body)).get(
+				"disposition", "enemy")),
+		"synergy_for": func(archetype: String) -> Dictionary:
+			return TeamSynergy.synergy_for(archetype),
+		"ally_side": func(archetype: String, disp: String) -> String:
+			return TeamSynergy.ally_side(archetype, disp),
+		"pick_ally": func(archetype: String,
+				candidates: Array) -> Dictionary:
+			return TeamSynergy.pick_ally(archetype, candidates),
+		"is_friend_disposition": func(disp: String) -> bool:
+			return TeamSynergy.is_friend_disposition(disp),
+		"stealthed": Callable(self, "_body_stealthed"),
+		"ring": Callable(self, "_ring"),
+		"burst": Callable(self, "_burst"),
+		"beam": Callable(self, "_beam_cylinder"),
+		"ground": func(dest: Vector3) -> Vector3:
+			return _terrain.ground_position(dest.x, dest.z, 0.1) \
+				if _terrain else dest,
+		"foe_candidates": Callable(self, "_foe_candidates"),
+		"atlas_shield": TeamSynergy.ATLAS_SHIELD,
+		"vesta_heal_frac": TeamSynergy.VESTA_HEAL_FRAC,
+		"vesta_bubble": TeamSynergy.VESTA_BUBBLE,
+		"rope_trap_slow": ROPE_TRAP_SLOW,
+		"rope_trap_slow_time": ROPE_TRAP_SLOW_TIME,
+		"rope_trap_trigger_radius": ROPE_TRAP_TRIGGER_RADIUS,
+	}
+	return _synergy_hooks_cache
 
 func _synergy_protected(actor: Node3D, body: Node3D) -> bool:
-	return int(body.get_meta("synergy_ally_of", 0)) == actor.get_instance_id() \
-		and float(body.get_meta("synergy_ally_until", 0.0)) > _synergy_now()
+	return TeamSynergyToolkit.protected_by(actor, body)
 
 func _is_player_friend(body: Node3D) -> bool:
-	return body in _rivals and TeamSynergy.is_friend_disposition(
-		str(_rival_entry(_rival_name_of(body)).get("disposition", "")))
-
-func _synergy_health(body: Node3D) -> Node:
-	return _player_health if body == _player else body.health_node
-
-func _synergy_allies(actor: Node3D, archetype: String) -> Array:
-	var disp := str(_rival_entry(_rival_name_of(actor)).get(
-		"disposition", "enemy"))
-	if TeamSynergy.ally_side(archetype, disp) == "player":
-		return [_player] if _player_health.health > 0.0 else []
-	var out: Array = []
-	for rival in _rivals:
-		if rival != actor and rival.alive:
-			out.append(rival)
-	return out
-
-## Foes threatening an ally: anyone alive near the ally who is
-## not the actor, not the ally, and not on the ally's side.
-## Creatures count; a stealthed body is not a visible threat.
-func _synergy_threats(actor: Node3D, ally: Node3D, allies: Array) -> Array:
-	var out: Array = []
-	var bodies: Array = [_player] + _rivals + _creatures
-	for body in bodies:
-		if body == actor or body == ally or body in allies:
-			continue
-		if not is_instance_valid(body) or _body_stealthed(body):
-			continue
-		var h: Node = _synergy_health(body) if body == _player or body in _rivals \
-			else body.health_node
-		if h == null or float(h.health) <= 0.0:
-			continue
-		if body in _creatures and str(body.get("kind")) not in ["beast", "bat"]:
-			continue
-		out.append(body)
-	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-		return a.global_position.distance_to(ally.global_position) \
-			< b.global_position.distance_to(ally.global_position))
-	return out
+	return TeamSynergyToolkit.is_player_friend(body, _synergy_hooks())
 
 func _synergy_shield(body: Node3D, amount: float) -> void:
-	var h := _synergy_health(body)
-	h.shield_max = maxf(float(h.shield_max), amount)
-	h.shield = maxf(float(h.shield), amount)
+	TeamSynergyToolkit.shield(body, amount, _synergy_hooks())
 
-func _synergy_hit_threats(actor: Node3D, ally: Node3D, threats: Array,
-		radius: float, damage: float, stun: float = 0.0,
-		slow: float = 0.0, knockback: float = 0.0) -> int:
-	var hit_count := 0
-	for threat in threats:
-		if threat.global_position.distance_to(ally.global_position) > radius:
-			continue
-		if damage > 0.0:
-			_synergy_health(threat).take_hit({"damage": damage, "kind": "blunt",
-				"mode": "melee", "team": "rival", "from": actor,
-				"chain": true, "synergy": true})
-		if stun > 0.0:
-			threat.set_meta("stun_left", stun)
-			if threat in _rivals or threat in _creatures:
-				threat.brain.enabled = false
-		if slow > 0.0:
-			threat.set_meta("slow_left", slow)
-			threat.set_meta("slow_amount", 0.90)
-			threat.set_meta("slow_decay", false)
-		if knockback > 0.0 and threat is CharacterBody3D:
-			var away: Vector3 = threat.global_position - ally.global_position
-			away.y = 0.0
-			if away.length() > 0.01:
-				threat.velocity += away.normalized() * knockback
-		hit_count += 1
-	return hit_count
-
-## Atlas landing: shield the friend, slam only their foes.
-func _synergy_atlas_land(actor: Node3D, ally: Node3D) -> void:
-	if not is_instance_valid(ally):
-		return
-	_synergy_shield(ally, TeamSynergy.ATLAS_SHIELD)
-	_ring(ally.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
-	_burst(ally.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
-	var allies := _synergy_allies(actor, "shield")
-	_synergy_hit_threats(actor, ally,
-		_synergy_threats(actor, ally, allies), 7.5, 18.0, 1.0)
-
-func _synergy_fire(actor: Node3D, archetype: String, ally: Node3D,
-		threats: Array) -> void:
-	var action := str(TeamSynergy.synergy_for(archetype)["action"])
-	ally.set_meta("synergy_ally_of", actor.get_instance_id())
-	ally.set_meta("synergy_ally_until", _synergy_now() + 12.0)
-	actor.set_meta("synergy_last_action", action)
-	actor.set_meta("synergy_last_ally", ally)
-	match action:
-		"shield_leap":
-			# Heroic leap onto the friend: real arc movement,
-			# shield and slam land when the leap timer ends.
-			var to_ally: Vector3 = ally.global_position - actor.global_position
-			to_ally.y = 0.0
-			var dist := maxf(to_ally.length(), 0.01)
-			actor.velocity = to_ally / dist * clampf(dist / 0.85, 4.0, 18.0)
-			actor.velocity.y = 9.0
-			actor.set_meta("synergy_leap_ally", ally)
-			actor.set_meta("synergy_leap_left", 0.85)
-		"heal_rival":
-			var h := _synergy_health(ally)
-			var before := float(h.health)
-			h.health = minf(float(h.max_health),
-				before + float(h.max_health) * TeamSynergy.VESTA_HEAL_FRAC)
-			var healed := float(h.health) - before
-			_synergy_shield(ally, TeamSynergy.VESTA_BUBBLE)
-			_beam_cylinder(actor.global_position + Vector3(0, 1.2, 0),
-				ally.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55))
-			_ring(ally.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
-			_synergy_hit_threats(actor, ally, threats, 4.5, 0.0, 0.0, 0.0, 12.0)
-			if healed > 0.0 and actor.brain != null:
-				actor.brain.healed.emit(healed)
-		"cover_trap":
-			if not threats.is_empty():
-				var pursuer: Node3D = threats[0]
-				pursuer.set_meta("slow_left", ROPE_TRAP_SLOW_TIME)
-				pursuer.set_meta("slow_amount", ROPE_TRAP_SLOW)
-				pursuer.set_meta("slow_decay", false)
-				_ring(pursuer.global_position + Vector3(0, 0.2, 0),
-					Color(0.8, 0.6, 0.3), ROPE_TRAP_TRIGGER_RADIUS)
-				actor.velocity += (actor.global_position \
-					- pursuer.global_position).normalized() * 6.0
-		"grapple_peel":
-			if not threats.is_empty():
-				var foe: Node3D = threats[0]
-				var to_foe: Vector3 = foe.global_position - actor.global_position
-				to_foe.y = 0.0
-				actor.velocity = to_foe.normalized() * 14.0
-				actor.velocity.y = 7.0
-				_synergy_hit_threats(actor, ally, [foe], 6.0, 0.0, 3.0)
-		"blast_peel":
-			actor.velocity.y = 9.0
-			_ring(ally.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.5, 0.15), 6.0)
-			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 48, 8.0)
-			_synergy_hit_threats(actor, ally, threats, 6.0, 15.0, 0.0, 3.0, 12.0)
-		"frost_peel":
-			var dest: Vector3 = ally.global_position + Vector3(1.5, 0, 0)
-			actor.global_position = _terrain.ground_position(dest.x, dest.z, 0.1) \
-				if _terrain else dest
-			_ring(ally.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
-			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 48, 8.0)
-			_synergy_hit_threats(actor, ally, threats, 4.0, 20.0, 0.0, 3.0)
-		"backstab_peel":
-			if not threats.is_empty():
-				var foe2: Node3D = threats[0]
-				var fwd: Vector3 = foe2.get("facing") \
-					if foe2.get("facing") != null else Vector3(0, 0, -1)
-				fwd.y = 0.0
-				if fwd.length() < 0.01:
-					fwd = Vector3(0, 0, -1)
-				actor.global_position = foe2.global_position \
-					- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
-				_synergy_hit_threats(actor, ally, [foe2], 6.0, 18.0, 2.0)
-		"roundhouse_peel":
-			_ring(ally.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), 2.5)
-			_synergy_hit_threats(actor, ally, threats, 2.5, 20.0, 1.0, 0.0, 8.0)
-		"light_peel":
-			var dest2: Vector3 = ally.global_position + Vector3(-1.5, 0, 0)
-			actor.global_position = _terrain.ground_position(dest2.x, dest2.z, 0.1) \
-				if _terrain else dest2
-			_burst(ally.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.4), 40, 6.0)
-			_synergy_hit_threats(actor, ally, threats, 8.0, 20.0, 2.0)
-
-## Decision tick, throttled to 4 Hz (lag law): cooldowns and
-## the Atlas leap timer run every call, ally picks do not.
 func _tick_team_synergy(delta: float) -> void:
-	if not _started or _run_over or not _revealed:
-		return
-	for rival in _rivals:
-		if not is_instance_valid(rival):
-			continue
-		rival.set_meta("synergy_cd",
-			maxf(float(rival.get_meta("synergy_cd", 0.0)) - delta, 0.0))
-		var leap_left := float(rival.get_meta("synergy_leap_left", 0.0))
-		if leap_left > 0.0:
-			leap_left -= delta
-			rival.set_meta("synergy_leap_left", leap_left)
-			if leap_left <= 0.0:
-				var ally: Variant = rival.get_meta("synergy_leap_ally", null)
-				rival.set_meta("synergy_leap_ally", null)
-				if bool(rival.get_meta("kit_leap_slam", false)):
-					# Class leap lands as a slam on foes,
-					# never a shield on the target.
-					rival.set_meta("kit_leap_slam", false)
-					_ring(rival.global_position + Vector3(0, 0.3, 0),
-						Color(1.0, 0.8, 0.4), 7.5)
-					for foe in _foe_candidates(rival):
-						if foe.global_position.distance_to(
-								rival.global_position) < 7.5:
-							foe.health_node.take_hit({
-								"damage": 18.0, "kind": "blunt",
-								"mode": "melee", "team": "enemy",
-								"from": rival, "chain": true})
-							foe.set_meta("stun_left", 1.0)
-							if foe.get("brain") != null:
-								foe.brain.enabled = false
-				elif ally != null and is_instance_valid(ally):
-					_synergy_atlas_land(rival, ally)
-	_synergy_tick_left -= delta
-	if _synergy_tick_left > 0.0:
-		return
-	_synergy_tick_left = 0.25
-	for rival in _rivals:
-		if not is_instance_valid(rival) or not rival.alive:
-			continue
-		if rival.brain == null or not rival.brain.enabled:
-			continue
-		if float(rival.get_meta("synergy_cd", 0.0)) > 0.0:
-			continue
-		var archetype := str(rival.get_meta("archetype", ""))
-		var row: Dictionary = TeamSynergy.synergy_for(archetype)
-		if row.is_empty():
-			continue
-		var allies := _synergy_allies(rival, archetype)
-		var candidates: Array = []
-		for ally in allies:
-			var h := _synergy_health(ally)
-			var threats := _synergy_threats(rival, ally, allies)
-			candidates.append({"node": ally,
-				"hp_frac": float(h.health) / maxf(float(h.max_health), 1.0),
-				"dist": rival.global_position.distance_to(ally.global_position),
-				"threat_dist": threats[0].global_position.distance_to(
-					ally.global_position) if not threats.is_empty() else 1e9,
-				"threats": threats})
-		var pick: Dictionary = TeamSynergy.pick_ally(archetype, candidates)
-		if pick.is_empty():
-			continue
-		rival.set_meta("synergy_cd", float(row["cooldown"]))
-		_synergy_fire(rival, archetype, pick["node"], pick["threats"])
+	var state := {"started": _started, "run_over": _run_over,
+		"revealed": _revealed, "tick_left": _synergy_tick_left}
+	TeamSynergyToolkit.tick(delta, state, _synergy_hooks())
+	_synergy_tick_left = float(state["tick_left"])
 
 ## Rival class-ability dispatch: plan plus applying live
 ## in the rival_class_abilities toolkit; main passes its

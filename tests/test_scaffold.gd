@@ -81,6 +81,7 @@ func _init() -> void:
 	_test_open_batch_1218()
 	_test_burst_apose_string_ratchet()
 	_test_release_gate_privacy()
+	_test_team_synergy_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2526,3 +2527,29 @@ func _test_release_gate_privacy() -> void:
 		not bool(safety["collects_data"])
 		and bool(safety["local_save_only"])
 		and "only on this device" in gate.PRIVACY_SUMMARY)
+
+func _test_team_synergy_toolkit() -> void:
+	# Team synergy dispatch extraction: applying mass in
+	# the toolkit, main thin dispatch. Full pin in
+	# test_team_synergy_toolkit.gd.
+	var kit = load(
+		"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd")
+	var orphan := Node3D.new()
+	var ally := Node3D.new()
+	kit.fire(orphan, "shield", ally, [], {})
+	check("team synergy dispatch inert missing hooks",
+		not orphan.has_meta("synergy_last_action")
+		and not kit.is_player_friend(orphan, {}))
+	ally.set_meta("synergy_ally_of", orphan.get_instance_id())
+	ally.set_meta("synergy_ally_until", kit.now() + 12.0)
+	var protected_now: bool = kit.protected_by(orphan, ally)
+	ally.set_meta("synergy_ally_until", kit.now() - 1.0)
+	check("team synergy protected window exact",
+		protected_now and not kit.protected_by(orphan, ally))
+	var state := {"started": false, "run_over": false,
+		"revealed": true, "tick_left": 0.1}
+	kit.tick(0.5, state, {})
+	check("team synergy tick gate holds state",
+		absf(float(state["tick_left"]) - 0.1) < 0.001)
+	orphan.free()
+	ally.free()

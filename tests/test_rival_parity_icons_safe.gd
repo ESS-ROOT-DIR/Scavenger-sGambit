@@ -52,7 +52,9 @@ func _init() -> void:
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
 	check(main_src.contains("RivalClassAbilities.fire"),
 		"main dispatches through parity toolkit")
-	check(main_src.contains("kit_leap_slam"),
+	check(FileAccess.get_file_as_string(
+			"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd"
+			).contains("kit_leap_slam"),
 		"class leap slams, never shields target")
 	var kit_src := FileAccess.get_file_as_string(
 		"res://addons/rival_class_abilities/rival_class_abilities.gd")

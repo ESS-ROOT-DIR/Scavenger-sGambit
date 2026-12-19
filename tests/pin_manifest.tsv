@@ -466,6 +466,7 @@ tests/test_storm_rain_farm_truth.gd	pin	90	7	headless pin
 tests/test_storm_sky_sfx.gd	pin	90	6	headless pin
 tests/test_storm_truth.gd	pin	90	6	headless pin
 tests/test_team_synergy.gd	pin	125	27	headless pin
+tests/test_team_synergy_toolkit.gd	pin	90	19	headless pin
 tests/test_tend_e2e_truth.gd	pin	90	6	headless pin
 tests/test_tend_elapsed.gd	pin	117	3	headless pin
 tests/test_tend_ladder_rerun.gd	pin	90	7	headless pin

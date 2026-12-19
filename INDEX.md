@@ -55,7 +55,9 @@ repo. Scavenger toolkit addons, one removable line each, data
 in and hooks out: `scoreboard_toolkit`, `hud_toolkit`,
 `crafting_hotbar_toolkit`, `relic_draft_toolkit`,
 `rival_glue_toolkit`, `rival_relic_procs`, `nemesis_toolkit`,
-`pause_toolkit`, `held_weapon`. `dev_tools` is documentation
+`pause_toolkit`, `held_weapon`, `player_autos_toolkit`,
+`rival_class_abilities`, `team_synergy_toolkit`, `music_loop`,
+`release_gate`. `dev_tools` is documentation
 only: no dev code ships, and the pin proves it. Dormant modules
 are quarantined and export-excluded, kept not trashed:
 `docs/DORMANT_QUARANTINE.md`.
