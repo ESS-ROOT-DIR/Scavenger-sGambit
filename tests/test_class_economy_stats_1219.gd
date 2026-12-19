@@ -86,6 +86,15 @@ func _init() -> void:
 		main._player)
 	check("animal damage taken never counts",
 		int(row["damage_taken"]) == 15, row)
+	# Damage dealt lifetime, rivals only too.
+	main._score_damage(25.0, {"from": main._player},
+		main._rivals[0])
+	check("damage dealt rival recorded",
+		int(row["damage"]) == 25, row)
+	main._score_damage(60.0, {"from": main._player},
+		main._creatures[0])
+	check("animal damage dealt never counts",
+		int(row["damage"]) == 25, row)
 	var kills_before := int(row["kills"])
 	main._creatures[0].health_node.last_attacker = main._player
 	main._on_creature_died(main._creatures[0])

@@ -12,8 +12,8 @@ moves, actual paid amounts after multipliers and caps.
 
 | Stat | Recorded where |
 |---|---|
-| damage | `_score_damage`, all targets (board stays rivals-only) |
-| damage_taken | `_score_damage`, any source |
+| damage | `_score_damage`, rivals only, animals never |
+| damage_taken | `_score_damage`, rival source only, animals never |
 | healing | `_heal_player`, actual HP restored |
 | kills / deaths | rival kill / player death, once each |
 | runs | `_start_run` |

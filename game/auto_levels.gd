@@ -22,14 +22,17 @@ const TABLE := {
 	"monk": ["+25% damage", "+4% speed", "+40 HP", "Roundhouse", "+25% damage", "+15% crit", "+4% speed", "Stomp shockwave", "Fists of Fury x2"],
 	"starfall": ["+25% damage", "+4% speed", "+15% crit", "Starfall barrage", "+25% damage", "+30 HP", "Blink +50% distance", "+15% crit", "Eclipse artillery"],
 }
-## Bulwark note: Micheal's later ruling is +20 bubble, friendlies
-## only, no regen, capped. L10 therefore adds +30 to the friend
-## bubble (20 base + 30 = the table's 50), never a self bubble.
+## Bulwark note: Micheal's ruling is L10 Bulwark is Atlas's
+## OWN 50 HP bubble passive, refills after 10s clean (the
+## shield refill delay in main). Heroic Leap gives the ally
+## the 20 bubble, not himself. The earlier friend-only
+## reading left L10 Atlas with no bubble at all (his
+## 2026-12-19 level-ten report); shield effect is the fix.
 const EFFECTS := {
 	"shield": [{"damage": 0.25}, {"max_health": 40.0},
 		{"move_speed": 0.05}, {"slam_stun": 1.0}, {"damage": 0.25},
 		{"max_health": 60.0}, {"armor": 2.0}, {"move_speed": 0.05},
-		{"bulwark_friend_bubble": 30.0}],
+		{"shield": 50.0}],
 	"archer": [{"damage": 0.25}, {"crit_chance": 0.15},
 		{"move_speed": 0.04}, {"scatter_volley": 1.0},
 		{"damage": 0.25}, {"crit_chance": 0.20},
@@ -100,9 +103,9 @@ static func effect(class_id: String, level: int, name: String) -> float:
 
 ## Inherent self bubble from level 1. Merlin only: his
 ## bubble is identity. Atlas gets NO early self bubble
-## (Micheal 2026-12-19, Iris/Atlas bubble report):
-## Bulwark bubbles friendlies, never himself, and the
-## L10 line grows the friend bubble, not a self one.
+## (Micheal 2026-12-19, Iris/Atlas bubble report): his
+## own bubble is Bulwark at L10 through the shield
+## effect above, never before.
 ## Artemis and everyone else: zero. Relic/affix shield
 ## effects still apply on top through _effect.
 static func base_bubble(class_id: String) -> float:

@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1225,
+ "file_count": 1227,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 43868,
-   "bytes": 1225761
+   "lines": 44027,
+   "bytes": 1230212
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 43868,
-   "bytes": 1225761
+   "lines": 44027,
+   "bytes": 1230212
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -110,7 +110,7 @@
    "path": "docs/CLASS_STATS.md",
    "kind": "md",
    "lines": 44,
-   "bytes": 1736,
+   "bytes": 1747,
    "headings": [
     "Class lifetime stats audit",
     "Tracked per class now",
@@ -177,8 +177,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 43868,
-   "bytes": 1225761
+   "lines": 44027,
+   "bytes": 1230212
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1425,36 +1425,36 @@
   {
    "path": "game/auto_levels.gd",
    "kind": "gd",
-   "lines": 109,
-   "bytes": 5990,
+   "lines": 112,
+   "bytes": 6105,
    "functions": [
     {
      "name": "boost",
-     "line": 77,
+     "line": 80,
      "args": "class_id: String, level: int"
     },
     {
      "name": "effects_at",
-     "line": 83,
+     "line": 86,
      "args": "class_id: String, level: int",
      "doc": "Applied effects of one level's boost ({} outside 2-10)."
     },
     {
      "name": "totals",
-     "line": 90,
+     "line": 93,
      "args": "class_id: String, level: int",
      "doc": "Summed applied effects for every boost earned up to level. Level 1 (and unknown classes) total empty: no free power."
     },
     {
      "name": "effect",
-     "line": 98,
+     "line": 101,
      "args": "class_id: String, level: int, name: String"
     },
     {
      "name": "base_bubble",
-     "line": 108,
+     "line": 111,
      "args": "class_id: String",
-     "doc": "Inherent self bubble from level 1. Merlin only: his bubble is identity. Atlas gets NO early self bubble (Micheal 2026-12-19, Iris/Atlas bubble report): Bulwark bubbles friendlies, never himself, and the L10 line grows the friend bubble, not a self one. Artemis and everyone else: zero. Relic/affix sh"
+     "doc": "Inherent self bubble from level 1. Merlin only: his bubble is identity. Atlas gets NO early self bubble (Micheal 2026-12-19, Iris/Atlas bubble report): his own bubble is Bulwark at L10 through the shield effect above, never before. Artemis and everyone else: zero. Relic/affix shield effects still ap"
     }
    ],
    "signals": [],
@@ -1466,7 +1466,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Auto-level: 9 boosts levels2-10, level5 proper skill, level10 best. P0 fix (2026-12-18): these were display strings nothing applied. EFFECTS is the applied twin of TABLE, same order (level-2 index): every string has a real effect dict, totals() sums levels 2..level, and main folds totals into _effect() so every existing consumer (damage, max HP, speed, crit, shield, heal, armor) plus the named ability sites read one modular source. Named L5/L10 skills ride existing systems where one exists (Arcane Nova = auto_nova proc, Starfall barrage = auto_volley, Eclipse = auto_bigshot, Fan of Knives = the climber fan tick); the rest are named effect keys consumed at their ability site in main.gd. No hollow lines: the pin asserts every TABLE entry has a non-empty EFFECTS entry. Bulwark note: Micheal's later ruling is +20 bubble, friendlies only, no regen, capped. L10 therefore adds +30 to the friend bubble (20 base + 30 = the table's 50), never a self bubble."
+   "doc": "Auto-level: 9 boosts levels2-10, level5 proper skill, level10 best. P0 fix (2026-12-18): these were display strings nothing applied. EFFECTS is the applied twin of TABLE, same order (level-2 index): every string has a real effect dict, totals() sums levels 2..level, and main folds totals into _effect() so every existing consumer (damage, max HP, speed, crit, shield, heal, armor) plus the named ability sites read one modular source. Named L5/L10 skills ride existing systems where one exists (Arcane Nova = auto_nova proc, Starfall barrage = auto_volley, Eclipse = auto_bigshot, Fan of Knives = the climber fan tick); the rest are named effect keys consumed at their ability site in main.gd. No hollow lines: the pin asserts every TABLE entry has a non-empty EFFECTS entry. Bulwark note: Micheal's ruling is L10 Bulwark is Atlas's OWN 50 HP bubble passive, refills after 10s clean (the shield refill delay in main). Heroic Leap gives the ally the 20 bubble, not himself. The earlier friend-only reading left L10 Atlas with no bubble at all (his 2026-12-19 level-ten report); shield effect is the fix."
   },
   {
    "path": "game/backpack_grid.gd",
@@ -8110,7 +8110,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 9459,
-   "bytes": 388474,
+   "bytes": 388379,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -21308,8 +21308,8 @@
   {
    "path": "addons/rival_relic_procs/rival_relic_procs.gd",
    "kind": "gd",
-   "lines": 479,
-   "bytes": 16996,
+   "lines": 481,
+   "bytes": 17068,
    "functions": [
     {
      "name": "has",
@@ -21736,8 +21736,8 @@
   {
    "path": "addons/rival_tick_toolkit/rival_tick_toolkit.gd",
    "kind": "gd",
-   "lines": 313,
-   "bytes": 12290,
+   "lines": 328,
+   "bytes": 12940,
    "functions": [
     {
      "name": "_hook",
@@ -29879,16 +29879,16 @@
    "path": "tests/test_atlas_bubble_1219.gd",
    "kind": "gd",
    "lines": 88,
-   "bytes": 3510,
+   "bytes": 3521,
    "functions": [
     {
      "name": "check",
-     "line": 16,
+     "line": 17,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "_init",
-     "line": 22,
+     "line": 23,
      "args": ""
     }
    ],
@@ -29907,7 +29907,43 @@
     "res://game/auto_levels.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Bubble sources (Micheal 2026-12-19): Artemis bubble, attacking Iris bubble, Atlas early bubble. Atlas gets no early self bubble, Bulwark bubbles friendlies capped with no regen, Merlin keeps his inherent bubble, rival shield comes only from relic totals."
+   "doc": "Bubble sources (Micheal 2026-12-19): Artemis bubble, attacking Iris bubble, Atlas early bubble. Atlas gets no early self bubble, Bulwark is his own 50 bubble at L10 only, friend bubble capped with no regen, Merlin keeps his inherent bubble, rival shield comes only from relic totals."
+  },
+  {
+   "path": "tests/test_atlas_bulwark_1219.gd",
+   "kind": "gd",
+   "lines": 104,
+   "bytes": 3914,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "finish_transition",
+     "line": 20,
+     "args": "main: Node"
+    },
+    {
+     "name": "_init",
+     "line": 25,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "AutoLevels",
+    "RivalGlue"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/rival_glue_toolkit/rival_glue_toolkit.gd",
+    "res://game/auto_levels.gd",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Atlas L10 Bulwark (Micheal 2026-12-19, hit level ten, no bubble seen): Bulwark is his OWN 50 HP bubble passive, refills after 10s clean. Heroic Leap gives the ally the 20 bubble, not himself. No early self bubble before L10; rival Atlas L10 parity; Artemis L10 zero and Merlin inherent bubble positive controls."
   },
   {
    "path": "tests/test_atlas_landing_thud.gd",
@@ -31736,8 +31772,8 @@
   {
    "path": "tests/test_class_economy_stats_1219.gd",
    "kind": "gd",
-   "lines": 116,
-   "bytes": 4689,
+   "lines": 125,
+   "bytes": 5020,
    "functions": [
     {
      "name": "check",
@@ -36498,6 +36534,37 @@
    "doc": "Pins for the vendored quest interactables (addons/quest/). Separate from test_scaffold.gd so the farm wiring can land without touching the scaffold floor. Run: godot --headless --fixed-fps 60 -s tests/test_interaction.gd"
   },
   {
+   "path": "tests/test_iris_center_invisible_1219.gd",
+   "kind": "gd",
+   "lines": 82,
+   "bytes": 3008,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "finish_transition",
+     "line": 18,
+     "args": "main: Node"
+    },
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Iris center claimed invisible under map dot (Micheal 2026-12-19): dead rival trickle XP leveled her, the level heal raised health above zero with brain, physics, collision still off and the death pose sunk, so she blocked the center and drew a minimap dot with no standing body, and never respawned. Dead rivals gain no XP, heals never revive a corpse, and any alive-but-death-handled body is restored whole."
+  },
+  {
    "path": "tests/test_kept_relic_gap.gd",
    "kind": "gd",
    "lines": 24,
@@ -36860,8 +36927,8 @@
   {
    "path": "tests/test_leveling_apply.gd",
    "kind": "gd",
-   "lines": 128,
-   "bytes": 5232,
+   "lines": 133,
+   "bytes": 5391,
    "functions": [
     {
      "name": "check",
@@ -36884,7 +36951,8 @@
    "exports": [],
    "refs": [
     "res://game/auto_levels.gd",
-    "res://game/main.tscn"
+    "res://game/main.tscn",
+    "res://game/meta.gd"
    ],
    "extends": "SceneTree",
    "doc": "Auto-leveling only (Micheal 2026-12-19): auto-boosts apply, no skill points or choices, tree skills parked, panel is a readout, rival auto parity."
@@ -40098,7 +40166,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3388,
-   "bytes": 144637,
+   "bytes": 144625,
    "functions": [
     {
      "name": "check",

@@ -1699,7 +1699,7 @@ func _shield_slam() -> void:
 		if rival.alive and _is_player_friend(rival) \
 				and rival.global_position.distance_to(
 					_player.global_position) < 7.5:
-			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD + _effect("bulwark_friend_bubble"))
+			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD)
 	for foe in _foe_candidates(_player):
 		if _is_player_friend(foe):
 			continue
@@ -6150,7 +6150,7 @@ func _recompute_stats(full_heal: bool) -> void:
 		for rival in _rivals:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
 			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
-				var friend_bubble := 20.0 + _effect("bulwark_friend_bubble")
+				var friend_bubble := 20.0
 				# Bulwark: capped, no regen. Top up to the
 				# cap without raising shield_max, or the
 				# bubble refills forever after damage.
@@ -7111,12 +7111,12 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 			row["taken"] = float(row["taken"]) + amount
 			_record_rival_damage(from, amount, true)
 	elif from == _player:
-		# Scoreboard player damage is rivals only (Micheal):
-		# creature damage never inflates the board total.
-		# Lifetime class damage still counts everything.
-		ClassStats.record(_meta.class_stats, _class_id,
-			"damage", amount)
+		# Damage dealt is rivals only (Micheal 2026-12-19),
+		# board and lifetime class damage alike: animals
+		# never inflate either.
 		if body in _rivals:
+			ClassStats.record(_meta.class_stats, _class_id,
+				"damage", amount)
 			_score_row()["player_damage"] = float(_score_row()["player_damage"]) + amount
 			var row := _score_rival_row(body)
 			row["dealt"] = float(row["dealt"]) + amount

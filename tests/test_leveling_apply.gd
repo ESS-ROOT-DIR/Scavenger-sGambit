@@ -30,7 +30,7 @@ func _init() -> void:
 		and is_equal_approx(float(atlas10["move_speed"]), 0.10)
 		and float(atlas10["armor"]) == 2.0
 		and float(atlas10["slam_stun"]) == 1.0
-		and float(atlas10["bulwark_friend_bubble"]) == 30.0, atlas10)
+		and float(atlas10["shield"]) == 50.0, atlas10)
 	check("named L5 L10 ride real systems",
 		AutoLevels.effect("mage", 10, "auto_nova") == 1.0
 		and AutoLevels.effect("starfall", 5, "auto_volley") == 1.0
@@ -107,7 +107,7 @@ func _init() -> void:
 	check("atlas10 live effect fold",
 		is_equal_approx(main._effect("damage"), 0.50)
 		and main._effect("slam_stun") == 1.0
-		and main._effect("bulwark_friend_bubble") == 30.0,
+		and main._effect("shield") == 50.0,
 		main._effect("damage"))
 	# Rival parity: level 5 rival carries auto HP/damage/speed.
 	var rival: Node3D = main._rivals[0]
@@ -115,10 +115,15 @@ func _init() -> void:
 	rival.set_meta("level", 5)
 	main._apply_rival_relics(0, 100.0)
 	var auto5: Dictionary = AutoLevels.totals(arch, 5)
+	# Base HP rides the difficulty multiplier (Normal
+	# graded easier 2026-12-19); auto HP stacks on top.
+	var Meta := load("res://game/meta.gd")
 	check("rival auto parity hp damage speed",
 		rival.health_node.max_health >= 100.0
-			+ float(auto5.get("max_health", 0.0)) + 40.0
-		and rival.attacker.damage_scale >= 1.0
+			* Meta.enemy_hp_mult(0)
+			+ float(auto5.get("max_health", 0.0))
+		and rival.attacker.damage_scale
+			>= Meta.enemy_damage_mult(0)
 			+ float(auto5.get("damage", 0.0))
 		and is_equal_approx(float(rival.get_meta("auto_move_speed")),
 			float(auto5.get("move_speed", 0.0))),

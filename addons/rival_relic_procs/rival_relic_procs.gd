@@ -213,6 +213,8 @@ static func tick_all(rivals: Array, rival_relics: Array,
 ## One timed proc firing on a rival body.
 static func fire_timed(rival: Node3D, key: String,
 		hooks: Dictionary) -> void:
+	if not rival.alive:
+		return # procs never revive a corpse (auto_mend)
 	var quiet := _quiet(rival, hooks)
 	match key:
 		"storm_crown", "auto_bigshot", "auto_mortar":

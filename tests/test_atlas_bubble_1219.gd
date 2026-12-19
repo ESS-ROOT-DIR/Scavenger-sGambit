@@ -1,8 +1,9 @@
 extends SceneTree
 ## Bubble sources (Micheal 2026-12-19): Artemis bubble,
 ## attacking Iris bubble, Atlas early bubble. Atlas gets
-## no early self bubble, Bulwark bubbles friendlies
-## capped with no regen, Merlin keeps his inherent
+## no early self bubble, Bulwark is his own 50 bubble
+## at L10 only, friend bubble capped with no regen,
+## Merlin keeps his inherent
 ## bubble, rival shield comes only from relic totals.
 const AutoLevels := preload("res://game/auto_levels.gd")
 const Health := preload("res://addons/combat/health.gd")
@@ -29,12 +30,11 @@ func _init() -> void:
 	check("atlas artemis no early self bubble", zero_ok)
 	check("merlin inherent bubble positive control",
 		AutoLevels.base_bubble("mage") == 20.0)
-	# Auto-level shield effects: Atlas tree never grants
-	# self shield, Artemis never, Merlin L3 does.
-	check("atlas auto levels grant no self shield",
-		AutoLevels.effect("shield", 10, "shield") == 0.0
-		and AutoLevels.effect("shield", 10,
-			"bulwark_friend_bubble") == 30.0)
+	# Auto-level shield effects: Atlas self shield is
+	# Bulwark 50 at L10 only, Artemis never, Merlin L3.
+	check("atlas bulwark shield level10 only",
+		AutoLevels.effect("shield", 9, "shield") == 0.0
+		and AutoLevels.effect("shield", 10, "shield") == 50.0)
 	check("artemis auto levels grant no shield",
 		AutoLevels.effect("archer", 10, "shield") == 0.0
 		and AutoLevels.effect("mage", 3, "shield") == 20.0)

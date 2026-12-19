@@ -170,6 +170,7 @@ tests/test_ascension.gd	pin	90	19	headless pin
 tests/test_atlas_armor.gd	pin	90	17	headless pin
 tests/test_atlas_bash_newgame_relics.gd	pin	90	10	headless pin
 tests/test_atlas_bubble_1219.gd	pin	90	9	headless pin
+tests/test_atlas_bulwark_1219.gd	pin	90	10	headless pin
 tests/test_atlas_landing_thud.gd	pin	210	9	headless pin
 tests/test_atlas_leap_distance.gd	pin	151	7	headless pin
 tests/test_atlas_pass.gd	pin	210	20	headless pin
@@ -222,7 +223,7 @@ tests/test_cartridge_scores.gd	pin	90	21	headless pin
 tests/test_cartridges.gd	pin	90	14	headless pin
 tests/test_cc_visuals_1219.gd	pin	90	8	headless pin
 tests/test_class_dash.gd	pin	90	3	headless pin
-tests/test_class_economy_stats_1219.gd	pin	90	15	headless pin
+tests/test_class_economy_stats_1219.gd	pin	90	17	headless pin
 tests/test_class_instant_farm.gd	pin	210	12	headless pin
 tests/test_class_kit_buttons.gd	pin	90	10	headless pin
 tests/test_class_relics.gd	pin	90	10	headless pin
@@ -363,6 +364,7 @@ tests/test_hyperion_spin.gd	pin	90	8	headless pin
 tests/test_input_buffer.gd	pin	90	23	headless pin
 tests/test_input_compliance.gd	pin	90	52	headless pin
 tests/test_interaction.gd	pin	90	13	headless pin
+tests/test_iris_center_invisible_1219.gd	pin	90	6	headless pin
 tests/test_kept_relic_gap.gd	pin	90	5	headless pin
 tests/test_lag_jump_bounds.gd	pin	90	17	headless pin
 tests/test_lag_motor_gates.gd	pin	60	6	headless pin

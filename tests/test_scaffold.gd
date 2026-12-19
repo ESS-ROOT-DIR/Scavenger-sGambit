@@ -2179,7 +2179,7 @@ func _test_scoreboard_rivals_only() -> void:
 	# tests/test_scoreboard_rivals_only.gd.
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("scoreboard player damage rivals only",
-		"Scoreboard player damage is rivals only" in text)
+		"Damage dealt is rivals only" in text)
 
 func _test_scoreboard_toolkit() -> void:
 	# Modular chunk 1: scoreboard panel extracted to addon,

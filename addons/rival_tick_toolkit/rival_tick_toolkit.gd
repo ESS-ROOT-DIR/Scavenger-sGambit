@@ -146,7 +146,11 @@ static func tick(delta: float, state: Dictionary,
 	var health := float(state.get("health", 0.0))
 	var max_health := float(state.get("max_health", 0.0))
 	for rival in rivals:
-		if is_instance_valid(rival):
+		# Dead rivals gain no XP: the level heal raised a
+		# corpse above zero with brain/physics/collision
+		# still off, blocking the center invisible under
+		# her minimap dot (Iris, Micheal 2026-12-19).
+		if is_instance_valid(rival) and rival.alive:
 			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 2.0
 			var rlevel := int(rival.get_meta("level", 1))
 			while rlevel < 10 and rxp >= _num(hooks, "npc_xp_per_level") * rlevel:
@@ -185,6 +189,17 @@ static func tick(delta: float, state: Dictionary,
 		# visible, every tick, whatever hid it (cached
 		# body, death fall, stealth leak). Vex right in
 		# front invisible, Micheal 2026-12-19.
+		if rival.alive and bool(
+				rival.get_meta("death_handled", false)):
+			# Alive but death-handled: some heal raised a
+			# corpse. Restore the whole body, never a sunk
+			# invisible blocker.
+			rival.set_meta("death_handled", false)
+			var anim: Node = rival.get_node_or_null("LimbAnim")
+			if anim != null and anim.has_method("reset_pose"):
+				anim.reset_pose()
+			rival.visible = true
+			_call(hooks, "enable_body", [rival])
 		if rival.alive and not bool(
 				rival.get_meta("stealthed", false)) \
 				and not rival.visible:
