@@ -255,25 +255,71 @@ const HEIRLOOMS := {
 	"repeater_crossbow": {"need": 3, "title": "Second Opinion", "effect": "Every fifth bolt is explosive."},
 }
 
-func load_meta() -> void:
-	if not FileAccess.file_exists(PATH):
+## A save this build cannot read (corrupt, or written by a
+## newer version) is copied aside before anything overwrites
+## it. The old flow fell back to .bak or fresh state and the
+## next save_meta() destroyed the only copy of whatever was
+## in there, recoverable or not. Quarantine keeps it for
+## Micheal/support to inspect; gameplay continues either way.
+static func _quarantine(path: String, suffix: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.copy_absolute(
+		ProjectSettings.globalize_path(path),
+		ProjectSettings.globalize_path(path + suffix)) == OK
+
+static func _parse_quiet(body: String) -> Variant:
+	var json := JSON.new()
+	if json.parse(body) != OK:
+		return null
+	return json.data
+
+func load_meta(path: String = PATH) -> void:
+	if not FileAccess.file_exists(path):
 		ensure_rivals()
-		save_meta()
+		save_meta(path)
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if not parsed is Dictionary and FileAccess.file_exists(PATH + ".bak"):
-		parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".bak"))
+	var parsed: Variant = _parse_quiet(
+		FileAccess.get_file_as_string(path))
+	var recovered := false
+	if not parsed is Dictionary:
+		_quarantine(path, ".corrupt")
+		if FileAccess.file_exists(path + ".bak"):
+			parsed = _parse_quiet(
+				FileAccess.get_file_as_string(path + ".bak"))
+			recovered = parsed is Dictionary
+			if not recovered:
+				_quarantine(path + ".bak", ".corrupt")
 	if parsed is Dictionary:
+		var version := _int(parsed.get("version", 0), 0)
+		if version > SAVE_VERSION:
+			# Newer save: known fields still apply, but the
+			# original is preserved before a downgrade save
+			# drops fields this build does not know.
+			_quarantine(path, ".future-v%d" % version)
 		apply_parsed(parsed)
 		if season_start_unix <= 0:
 			season_start_unix = int(Time.get_unix_time_from_system())
 			season_week = ""
 		SeasonClock.set_spring_start(season_start_unix)
 		_apply_weekly_season()
-		if int(parsed.get("version", 0)) < SAVE_VERSION:
-			save_meta()
+		if version < SAVE_VERSION or recovered:
+			# Heal a corrupt primary from the .bak it fell
+			# back to, instead of re-falling-back every load.
+			save_meta(path)
 	else:
 		ensure_rivals()
+		save_meta(path)
+
+## Numeric save field or fallback: JSON numbers only, never
+## NaN/inf. int() on a dict/array errors; a wrong-typed or
+## hand-edited field falls back instead of breaking load.
+static func _int(value: Variant, fallback: int) -> int:
+	if typeof(value) in [TYPE_INT, TYPE_FLOAT] \
+			and not is_nan(float(value)) \
+			and not is_inf(float(value)):
+		return int(value)
+	return fallback
 ## Weekly season: shards gone, friendships/nemesis reroll.
 ## Everything else accumulates. Disconnect/death never wipe.
 ## Not load-only (diagnostic): a session sitting in the
@@ -322,7 +368,7 @@ func rival(name: String) -> Dictionary:
 ## migration can be tested without touching disk.
 func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var parsed: Dictionary = DifficultyMigration.migrate(parsed_in)
-	shards = int(parsed.get("shards", 0))
+	shards = maxi(0, _int(parsed.get("shards", 0), 0))
 	kept_relic = parsed.get("kept_relic", {}) if parsed.get("kept_relic", {}) is Dictionary else {}
 	kept_relics_by_class = {}
 	var raw_kept: Variant = parsed.get("kept_relics_by_class", {})
@@ -376,19 +422,47 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	death_return = bool(parsed.get("death_return", false))
 	nightmare_endless_days_total = maxi(0, int(parsed.get("nightmare_endless_days_total", 0)))
 	endless_prize_pending = bool(parsed.get("endless_prize_pending", false))
-	runs = int(parsed.get("runs", 0))
-	best_act = int(parsed.get("best_act", 0))
+	runs = maxi(0, _int(parsed.get("runs", 0), 0))
+	best_act = clampi(_int(parsed.get("best_act", 0), 0), 0, 5)
+	unlocks = []
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
-	unlocks = raw_unlocks if raw_unlocks is Array else []
+	if raw_unlocks is Array:
+		for id in raw_unlocks:
+			if typeof(id) == TYPE_STRING and id != "" \
+					and id not in unlocks:
+				unlocks.append(id)
 	last_class = str(parsed.get("last_class", "shield"))
 	vessel_data = parsed.get("vessel_data", {}) \
 		if parsed.get("vessel_data", {}) is Dictionary else {}
 	migrate_legacy_relics(last_class)
 	difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
 	victories = maxi(0, int(parsed.get("victories", 0)))
-	victories_by_difficulty = parsed.get("victories_by_difficulty", {})
-	classes_won = parsed.get("classes_won", [])
-	season_progress = parsed.get("season_progress", {})
+	# Dict shape {difficulty: wins}; an array shape from the
+	# prestige record is accepted and converted, anything
+	# else cleans to empty instead of crashing the hub loop
+	# that iterates keys and int()s them.
+	victories_by_difficulty = {}
+	var raw_wins: Variant = parsed.get("victories_by_difficulty", {})
+	if raw_wins is Dictionary:
+		for key in raw_wins:
+			var d := _int(key, -1) if typeof(key) != TYPE_STRING \
+				else int(key) if str(key).is_valid_int() else -1
+			if d >= 0 and d < 4:
+				victories_by_difficulty[str(d)] = maxi(0,
+					_int(raw_wins[key], 0))
+	elif raw_wins is Array:
+		for d in mini(4, raw_wins.size()):
+			victories_by_difficulty[str(d)] = maxi(0,
+				_int(raw_wins[d], 0))
+	classes_won = []
+	var raw_won: Variant = parsed.get("classes_won", [])
+	if raw_won is Array:
+		for id in raw_won:
+			if typeof(id) == TYPE_STRING and id != "" \
+					and id not in classes_won:
+				classes_won.append(id)
+	season_progress = parsed.get("season_progress", {}) \
+		if parsed.get("season_progress", {}) is Dictionary else {}
 	season_start_unix = maxi(int(parsed.get("season_start_unix", 0)), 0)
 	mage_victory = bool(parsed.get("mage_victory", false))
 	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
@@ -396,17 +470,17 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	## unlocked. New progress raises the ceiling from there.
 	difficulty_unlocked_max = 0 # recomputed from wins, no legacy carry
 	_refresh_difficulty_ceiling()
-	farm_herbs = int(parsed.get("farm_herbs", 0))
+	farm_herbs = maxi(0, _int(parsed.get("farm_herbs", 0), 0))
 	crop_stock = parsed.get("crop_stock", {}) if parsed.get("crop_stock", {}) is Dictionary else {}
-	potions = int(parsed.get("potions", 0))
+	potions = maxi(0, _int(parsed.get("potions", 0), 0))
 	fish_stock = _clean_stock(parsed.get("fish_stock", null), int(parsed.get("fish", 0)))
-	fish_casts = int(parsed.get("fish_casts", 0))
-	meals = int(parsed.get("meals", 0))
+	fish_casts = maxi(0, _int(parsed.get("fish_casts", 0), 0))
+	meals = maxi(0, _int(parsed.get("meals", 0), 0))
 	furnace = bool(parsed.get("furnace", false))
 	var raw_loadout: Variant = parsed.get("loadout", [])
 	loadout = (raw_loadout if raw_loadout is Array else []).slice(0, 3)
 	farm_timestamp = int(parsed.get("farm_timestamp", 0))
-	farm_carry_sec = int(parsed.get("farm_carry_sec", 0))
+	farm_carry_sec = maxi(0, _int(parsed.get("farm_carry_sec", 0), 0))
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
 	plot_count = clampi(int(parsed.get("plot_count", START_PLOTS)), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
 	gift_field_v = 3
@@ -704,14 +778,14 @@ func weekly_upgrade_available(week_key: String) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
-func save_meta() -> void:
+func save_meta(path: String = PATH) -> void:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
 	# the one save that matters). Failsafe cache mirrored
 	# the same way; load falls back to it.
 	var data := to_dict()
-	AtomicJson.write(PATH, data)
-	AtomicJson.write(PATH + ".bak", data)
+	AtomicJson.write(path, data)
+	AtomicJson.write(path + ".bak", data)
 
 func earn(amount: int) -> void:
 	# Week boundary first: shards earned in the new week

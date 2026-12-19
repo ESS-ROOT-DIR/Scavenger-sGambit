@@ -3,6 +3,8 @@
 # Secrets (Micheal's hands, docs/PLAY_STORE.md):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 name: Release AAB
+permissions:
+  contents: read
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +15,7 @@ on:
 jobs:
   release:
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     env:
       GODOT_VERSION: 4.8-stable
     steps:
@@ -67,9 +70,11 @@ jobs:
       - name: Install Godot and export templates
         run: |
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip" | sha256sum -c -
           unzip -q godot.zip
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
           curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  templates.tpz" | sha256sum -c -
           mkdir -p ~/.local/share/godot/export_templates/4.8.stable
           unzip -q templates.tpz -d /tmp/templates
           cp -r /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.8.stable/
@@ -89,6 +94,11 @@ jobs:
 
       - name: Import project
         run: ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --import
+
+      # Never sign or upload a red tree: same runner truth
+      # gate as CI, exact floor, before any signing step.
+      - name: Runner truth gate (controls, suite, boot)
+        run: GODOT=./Godot_v${GODOT_VERSION}_linux.x86_64 bash tests/run_suite.sh
 
       - name: Install Android build template
         run: ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --install-android-build-template --quit || true

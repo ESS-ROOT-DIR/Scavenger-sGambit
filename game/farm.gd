@@ -52,9 +52,19 @@ const SHOP_HOE_SHARDS := 40
 ## slower. Night never affects hoeing: phase excluded.
 const TEND_BY_SEASON := {"spring": 40.0, "summer": 30.0,
 	"autumn": 35.0, "winter": 45.0}
+var _meta_loaded := false
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and touch:
-		touch.release_all()
+	# Focus loss / app pause: release touch and save, so an OS
+	# kill in the background cannot roll the farm back to the
+	# last action that happened to save. Guarded on load: meta
+	# exists from declaration, and saving defaults before
+	# _ready loads would overwrite the real save.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED]:
+		if touch:
+			touch.release_all()
+		if _meta_loaded:
+			meta.save_meta()
 	# Android back returns to hub, never quits the farm.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		get_tree().change_scene_to_file("res://game/hub.tscn")
@@ -195,6 +205,7 @@ func _ready() -> void:
 		music.finished.connect(func(): get_tree().create_timer(30.0).timeout.connect(func(): music.play()))
 	process_priority = 100 ## after LimbAnim, arms pose sticks
 	meta.load_meta()
+	_meta_loaded = true
 	_apply_friend_gifts()
 	Textures.set_quality("ultra")
 	get_tree().quit_on_go_back = false

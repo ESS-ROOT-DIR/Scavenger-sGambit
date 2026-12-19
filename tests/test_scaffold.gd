@@ -90,6 +90,7 @@ func _init() -> void:
 	_test_transition_chunking()
 	_test_transition_toolkit()
 	_test_damage_reaction_toolkit()
+	_test_best_practices_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2449,12 +2450,14 @@ func _test_diagnostic_p2() -> void:
 		"SG_Endless.mp3" in main_text
 		and 'func _relic_behavior(relic_id: String = "")' in main_text
 		and "_relic_behavior()" not in main_text)
-	var meta_text := FileAccess.get_file_as_string(
-		"res://game/meta.gd")
+	var atomic_meta = load("res://game/meta.gd").new()
+	atomic_meta.shards = 123
+	atomic_meta.save_meta("user://scaffold_bp/meta.json")
 	check("atomic meta save weekly check public",
-		"AtomicJson.write(PATH, data)" in meta_text
-		and "func apply_weekly_season(now: int = -1) -> bool:" in meta_text
-		and "FileAccess.open(PATH, FileAccess.WRITE)" not in meta_text)
+		int(load("res://addons/save/atomic_json.gd").read(
+			"user://scaffold_bp/meta.json")["shards"]) == 123
+		and atomic_meta.apply_weekly_season(
+			int(Time.get_unix_time_from_system())) is bool)
 	var human := FileAccess.get_file_as_string(
 		"res://docs/INDEX_HUMAN.md")
 	check("index human current no stale roster",
@@ -2836,3 +2839,24 @@ func _test_open_batch3_1218() -> void:
 		float(seasonal.BUFF_CAPS.get("cold_resist", 0.0)) == 0.75)
 	check("empty buffs carry cold resist zero",
 		float(seasonal.empty_buffs().get("cold_resist", -1.0)) == 0.0)
+
+func _test_best_practices_1219() -> void:
+	# Best practices sweep: settings/save validation, corrupt
+	# quarantine, focus auto-pause, CI + sidecar integrity.
+	# Full pin test_best_practices_1219.
+	var settings = load("res://addons/save/settings.gd").new()
+	settings.sfx_volume = 99.0
+	settings.locale = "xx"
+	settings.validate()
+	check("settings validate clamps scaffold",
+		settings.sfx_volume == 1.0 and settings.locale == "en",
+		[settings.sfx_volume, settings.locale])
+	var meta = load("res://game/meta.gd").new()
+	meta.apply_parsed({"shards": -5, "best_act": 99,
+		"last_class": "shield"}, 7)
+	check("meta dirty fields clean scaffold",
+		meta.shards == 0 and meta.best_act == 5,
+		[meta.shards, meta.best_act])
+	check("atomic json nested write scaffold",
+		load("res://addons/save/atomic_json.gd").write(
+			"user://scaffold_bp/deep/x.json", {"ok": 1}))

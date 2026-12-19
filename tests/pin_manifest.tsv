@@ -175,6 +175,7 @@ tests/test_bait_drops.gd	pin	90	11	headless pin
 tests/test_bat_combat_gem_rewards.gd	pin	90	19	headless pin
 tests/test_battle_elixir_ad.gd	pin	90	12	headless pin
 tests/test_beam_escape_audit.gd	pin	90	3	headless pin
+tests/test_best_practices_1219.gd	pin	120	28	headless pin
 tests/test_biome_identity.gd	pin	90	61	headless pin
 tests/test_biome_sky.gd	pin	90	51	headless pin
 tests/test_biome_surfaces.gd	pin	90	54	headless pin

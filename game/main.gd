@@ -670,8 +670,24 @@ const PHASE_LIGHT := {
 }
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _touch:
-		_touch.release_all()
+	# Focus loss / app pause (call, notification shade, alt-tab):
+	# release touch, save, and auto-pause a live match. The old
+	# flow only released touch, so the match clock and rivals
+	# kept running behind whatever stole focus. A panel already
+	# open is already paused; never toggle it closed here.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED]:
+		if _touch:
+			_touch.release_all()
+		if _meta != null:
+			_meta.save_meta()
+		if ((_started and _revealed) or _farm_mode) \
+				and not _run_over and _panel != null \
+				and not _panel.visible \
+				and not _pause_toolkit.settings_open() \
+				and not (_bindings_ui != null \
+				and _bindings_ui.visible):
+			_show_pause_panel()
 	if what == NOTIFICATION_WM_SIZE_CHANGED:
 		_apply_safe_area()
 	# Android back mid-match opens pause, never quits.

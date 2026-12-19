@@ -1,0 +1,18 @@
+# Text stays LF on every checkout (Godot scenes/scripts are
+# line-sensitive in diffs); binary assets never get EOL
+# conversion, which corrupts them on Windows checkouts.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.svg text eol=lf
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.ogv binary
+*.ttf binary
+*.otf binary
+*.aab binary
+*.apk binary
+*.zip binary
