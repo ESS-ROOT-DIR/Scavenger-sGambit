@@ -13,6 +13,7 @@ const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
+const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
 
@@ -45,12 +46,7 @@ func _notification(what: int) -> void:
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	SettingsRes.load_and_apply()
-	var music := AudioStreamPlayer.new()
-	music.bus = "Music"
-	add_child(music)
-	if ResourceLoader.exists("res://assets/audio/SG_Main.mp3"):
-		music.stream = load("res://assets/audio/SG_Main.mp3")
-		music.play()
+	MusicLoop.make(self, "res://assets/audio/SG_Main.mp3")
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)

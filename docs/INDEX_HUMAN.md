@@ -1,0 +1,201 @@
+# Scavenger's Gambit: the one page index
+
+For Micheal. Plain version, rewritten 2026-12-18 against
+the shipped tree and current rulings. Machine index:
+`INDEX.json` (query it before grepping; counts move every
+landing, trust the JSON over any number written here).
+Suite floor is the exact measured PASS count in
+`tests/suite_floor.txt`; the runner gate
+(`tests/run_suite.sh`) proves it can fail before it is
+trusted to pass. A green suite is not eyes on the phone:
+your playtest report closes a bug, not a headless number.
+
+## What the game is
+
+A symmetric eco-race roguelite in third person. You are a
+mortal scavenger wearing a god's mantle; the god never
+shows up, you do, wearing them. Rival scavengers drop
+into the same map on the same rules: they farm, craft,
+gear up, heal, fight, draft relics, and drop what they
+built. Difficulty decides who shows up and the buttons
+show only the difficulty, because the roster is the
+surprise: Normal 3 rivals, Hard 5, Hell 7, Nightmare
+the whole pantheon of 9. Start levels ride difficulty
+too: Normal 1, Hard 2, Hell 3, Nightmare 5.
+
+A run crosses four acts at 4:30 each: day, dusk, night,
+eclipse. Between acts you draft relics behind the
+loading cover; the countdown and hot-load wait for your
+OK. Death ends the run and costs the carried loadout and
+any relics not retained. Beat Act Four on Nightmare to
+open prestige and Endless; Endless loops the acts harder
+with its own music. Between runs you live at the farm
+homestead: crops, fishing, cooking, mail, weather, and
+the house PC.
+
+## The screens
+
+Separate scenes, no panel over a live match.
+
+- Title: Continue, New Game, Settings. Music loops.
+- Hub: Play, Farm, Classes top right; Gem Store, Your
+  Scavenger, Back bottom left. Classes shows lifetime
+  damage, healing, kills, deaths, and kept relic, owned
+  classes only.
+- Matches: Acts or Endless, difficulty, class, seed.
+  Difficulty shows no rival count. No dev tools ship.
+- Match: the run itself. Round action buttons with
+  cooldowns, square hotbar, no word labels on abilities.
+  Pause opens Resume, Bag, Craft, Skills, Store,
+  Settings, Main Menu, Exit to Home. Android back
+  pauses instead of quitting.
+- Farm: walkable homestead, ESDF/WASD like matches.
+  Plots, pond, house, mailbox, shop, Rewards, PC.
+  Rain and thunder ride the SFX bus; lite rain and
+  storm are different weather, heat lightning warns.
+- Settings: Music/SFX volume, frame cap 30/60/Max,
+  quality, camera, sensitivity, reduce motion, rebinds.
+  Close returns where you came from.
+
+## The nine classes
+
+Fists are the default weapon for every class, with two
+inherent exceptions: Artemis starts with her stone
+dagger, Hyperion with his iron chakram. Tools come out
+as needed and go straight back to the weapon. Armor is
+always equipped when owned and never highlights; it
+softens damage, never erases it. Each upgrade eats the
+step before it. Levels 1-10: auto-level boosts apply
+for player and rivals, skill points spend in the Skills
+panel, class dash at level 3, class jump at level 5.
+Attacking slows movement 15% for everyone except Atlas.
+Retaliation is on hit attempted, not damage dealt.
+
+| Class | Weapon line | Armor line |
+|---|---|---|
+| Atlas | wooden sword, sword, greatsword | iron, mithril |
+| Artemis | stone dagger into bow, ironwood bow, repeater | leather, iron |
+| Zephyr | stone dagger, iron dagger, mithril daggers | cloth, leather |
+| Vulcan | firecracker, bomb, cluster bomb | iron, mithril |
+| Merlin | staff, arc staff, heartwood staff | cloth, leather |
+| Vesta | acolyte staff, ironwood staff, heartwood staff | cloth, leather |
+| Lilith | stone dagger, iron dagger, mithril daggers | cloth, leather |
+| Wukong | fists, iron knuckles, mithril knuckles | born leather |
+| Hyperion | iron chakram, mithril chakram | leather, iron |
+
+Atlas and Artemis are free. The rest are shard and
+difficulty gated. Rival cards and the scoreboard show
+the person only, never the class name; in a match there
+are HP bars, no nametags.
+
+## The core systems
+
+- Crafting: trees, rocks, iron, mithril, gold, and
+  grasses. Gold is scarce and pays 10 XP. Proper names
+  in the bag, never a zero-count line.
+- Relics: 30 in the pool, drafted never bought. Five
+  held total. Acts 1-3 relics are lost if Act Four is
+  not completed; on Act Four victory you retain exactly
+  one, chosen by you, saved at once so death after
+  cannot take it. At five you may swap any one. One
+  kept relic per character through prestige, one upgrade
+  per week across every class, levels 1-5 with behavior
+  growth at Lv3 and Lv5, scoped to that relic only.
+  Rivals draft from the same pool and their procs fire.
+- Shards: Soul Shards bank the second you earn them and
+  are earned only. No pack, ad, or conversion grants
+  them. Death cannot take banked shards.
+- Weekly reset: friendships and the nemesis reroll and
+  the shard bank clears, checked on load, on earn and
+  spend, and on the farm clock, so a session sitting
+  across the boundary resets then, not at next launch.
+  Kept relics and gift stock survive. Everything else
+  keeps accumulating.
+- Dispositions: 1 friendly, 2 neutral, 6 enemy, 1
+  nemesis across the nine match names plus Orin.
+  Gifts by mail raise hearts; neutral is the nemesis
+  threshold bar, handled with care. Team synergy: rival
+  classes help their side, Vesta heals injured rivals,
+  Atlas shield-leaps to a friend.
+- Scoreboard: per act and total, player damage counts
+  damage to rivals only. Tap a rival row for their card.
+- Cartridges: 9 playable mini games on the farm house
+  PC: Bubble Trappers, Brick Paddle, Formation Strike,
+  Rockfall Blaster, Stack Chef, Serpent Trail, River
+  Crossing, Paddle Duel, and Pellet Maze. No Mario,
+  ever. Best scores stick.
+- Fishing: cast, set, reel, drag at the farm pond.
+  Bait once, tension can snap the line, cook the catch.
+- Weather and seasons: 1 game day is 2 real hours, a
+  season is 84 game days, one real week. Rain waters
+  plots. Snow is clumped squares, not white rain.
+- Music: title, hub, and matches loop. Acts breathe 5
+  seconds between repeats; Endless has its own track.
+- Store: Gem Store only for cash. Starter Pack and
+  Remove Ads are honest placeholders, billing not wired,
+  tapping grants nothing. The $9.99 bundle is tentative
+  and conflicts with the Store Charter as written; that
+  call is Micheal's. Ad rewards are player-tapped, exact
+  reward stated first, calm contexts only, hard daily
+  ceilings, never cheat a watched reward.
+
+## Controls
+
+Touch: left stick moves, drag right side to look, pinch
+to zoom, round thumb buttons for attack, jump, dash.
+Tap the square hotbar to equip. Landscape both ways,
+safe-area aware, notch included.
+
+Keyboard: ESDF primary, WASD and arrows fallback. Space
+jumps, Shift dashes, left mouse attacks, right drag
+looks, wheel zooms, Esc or P pauses. Keys rebind in
+Settings. Farm walks on the same schema.
+
+## Where things live
+
+Trust order, right way round: current code and current
+docs over old docs, this page over stale summaries, and
+Micheal's phone verdict over all of it.
+
+- `README.md`: front door, core invariants, status.
+- `INDEX.md`: repo index for builders. `INDEX.json`:
+  machine index, query before grepping.
+- `docs/`: RELICS, RIVAL_ROSTER, TEAM_SYNERGY, VESSEL,
+  HEIRLOOMS, ENDLESS_GIFTS, AD_REWARDS, STORE_CHARTER,
+  PLAY_STORE, PANTHEON_CHARACTER_SHEETS,
+  DORMANT_QUARANTINE, TESTING. SCHEMA, ARCADE_PC, and
+  BUBBLE_TRAPPERS are earlier contracts kept as history;
+  where they disagree with the docs above, newer wins.
+- `game/`: scenes and rules. `addons/`: toolkit modules,
+  one removable preload line each, data in and hooks
+  out: scoreboard, HUD, crafting, relic draft, rival
+  glue, rival procs, player autos, nemesis, pause, held
+  weapon, music loop. Dev tools are documentation only
+  in `addons/dev_tools/`; no dev code ships and a pin
+  proves it. Dormant modules are quarantined, kept not
+  trashed, excluded from exports.
+- `data/`: relics, recipes, weapons, items, skills.
+  `tests/`: scaffold suite, per-slice pins, manifest.
+- Audit papers live outside the repo in
+  `~/workspace/scavenger-audit/`: FAILURE_LOG.md,
+  diagnostic, chunk tracker. Nothing closes on tree
+  alone; phone retest closes feel items.
+- Saves write atomically, temp file then rename, with a
+  `.bak` mirror for the meta save. A crash mid-write
+  leaves the old save or the new one, not a torn one.
+
+## Run it and test it
+
+Open the repo root in Godot 4.8 and press play, or:
+
+```text
+godot --headless --import
+GODOT=/path/to/godot bash tests/run_suite.sh
+GODOT=/path/to/godot bash tests/run_suite.sh --pin tests/test_x.gd
+```
+
+Play Store path: signed AAB release preset, target SDK
+36, runbook in `docs/PLAY_STORE.md`. No AAB has been
+built from this tree yet; first CI release run is the
+proof. Signing keys stay in Micheal's hands, never in
+the repo.

@@ -25,6 +25,7 @@ signal changed(data: Dictionary)
 signal confirmed(data: Dictionary, code: String)
 
 const UiKitScript := preload("res://addons/ui_kit/ui_kit.gd")
+const AtomicJson := preload("res://addons/save/atomic_json.gd")
 
 const VERSION := 1
 const CODE_PREFIX := "CC1."
@@ -270,11 +271,8 @@ static func decode_code(code: String) -> Dictionary:
 
 
 static func save_data(raw: Dictionary, path: String) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(normalize(raw), "\t"))
-	return true
+	# Atomic temp+rename, same as every other save here.
+	return AtomicJson.write(path, normalize(raw), "\t")
 
 
 static func load_data(path: String) -> Dictionary:

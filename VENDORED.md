@@ -79,4 +79,7 @@ the next sync from the toolbox knows what diverged and why.
   uniform "height" root scale shrinking the whole
   character or the "limb" factor shortening arms.
 
+  Local divergence 2026-12-18: character_creator
+  save_data() writes via addons/save/atomic_json.gd
+  (temp+rename) like every other save in this repo.
 - 2026-12-18 dev tools removed: character creator dev budget readout and ui_kit dev-portal actions deleted from vendored copies; restore only via a separate dev-tools addon, never in shipped code.

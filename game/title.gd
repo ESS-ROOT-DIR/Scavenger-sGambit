@@ -2,14 +2,10 @@ extends Control
 const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const SettingsScene := preload("res://game/settings.gd")
+const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 func _ready() -> void:
 	SettingsRes.load_and_apply()  # boot: frame cap + volumes live
-	var music := AudioStreamPlayer.new()
-	music.bus = "Music"
-	add_child(music)
-	if ResourceLoader.exists("res://assets/audio/SG_Home.mp3"):
-		music.stream = load("res://assets/audio/SG_Home.mp3")
-		music.play()
+	MusicLoop.make(self, "res://assets/audio/SG_Home.mp3")
 	var art := TextureRect.new()
 	art.texture = load("res://assets/title_art.png")
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)

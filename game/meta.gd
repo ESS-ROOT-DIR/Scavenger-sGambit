@@ -19,6 +19,7 @@ const EndlessGifts := preload("res://game/endless_gifts.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
 const Mailbox := preload("res://game/mailbox.gd")
 const DifficultyMigration := preload("res://game/difficulty_migration.gd")
+const AtomicJson := preload("res://addons/save/atomic_json.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
@@ -275,17 +276,23 @@ func load_meta() -> void:
 		ensure_rivals()
 ## Weekly season: shards gone, friendships/nemesis reroll.
 ## Everything else accumulates. Disconnect/death never wipe.
-func _apply_weekly_season() -> void:
-	var current := SeasonClock.progress_key(
-		int(Time.get_unix_time_from_system()))
+## Not load-only (diagnostic): a session sitting in the
+## farm or a match across the week boundary used to keep
+## last week's shards and nemesis until relaunch. Callers
+## check on earn/spend and on the farm minute tick; the
+## check is idempotent and returns true only when the
+## reset actually fired. now is injectable for pins.
+func apply_weekly_season(now: int = -1) -> bool:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var current := SeasonClock.progress_key(now)
 	if season_week == "":
 		season_week = current
 		save_meta()
-		return
+		return false
 	if season_week == current:
-		return
-	var cycle := SeasonClock.week_index(
-		int(Time.get_unix_time_from_system()))
+		return false
+	var cycle := SeasonClock.week_index(now)
 	shards = 0
 	unbanked_shards = 0
 	# Prestige kept relics survive the week; the one weekly
@@ -297,6 +304,10 @@ func _apply_weekly_season() -> void:
 	weekly_friend = {}
 	season_week = current
 	save_meta()
+	return true
+
+func _apply_weekly_season() -> void:
+	apply_weekly_season()
 
 func ensure_rivals(roll: int = 0) -> void:
 	if world_seed == 0:
@@ -694,16 +705,19 @@ func weekly_upgrade_available(week_key: String) -> bool:
 func to_dict() -> Dictionary:
 	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
 func save_meta() -> void:
-	var text := JSON.stringify(to_dict())
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
-	if file:
-		file.store_string(text)
-	# Failsafe cache: same save mirrored, load falls back to it.
-	var bak := FileAccess.open(PATH + ".bak", FileAccess.WRITE)
-	if bak:
-		bak.store_string(text)
+	# Atomic via temp+rename (diagnostic: save was a torn
+	# write waiting for a crash, atomic_json sat unused by
+	# the one save that matters). Failsafe cache mirrored
+	# the same way; load falls back to it.
+	var data := to_dict()
+	AtomicJson.write(PATH, data)
+	AtomicJson.write(PATH + ".bak", data)
 
 func earn(amount: int) -> void:
+	# Week boundary first: shards earned in the new week
+	# are new-week shards, never wiped by the reset they
+	# happened to trigger.
+	apply_weekly_season()
 	shards += amount
 	save_meta()
 
@@ -945,6 +959,7 @@ func has_unlock(id: String) -> bool:
 	return id in unlocks
 
 func buy_unlock(id: String) -> bool:
+	apply_weekly_season()
 	if has_unlock(id) or not UNLOCKS.has(id):
 		return false
 	if id == "class_monk" and not monk_gate_met() and not bundle_owned:

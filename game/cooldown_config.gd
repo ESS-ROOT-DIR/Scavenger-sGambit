@@ -12,6 +12,7 @@ extends RefCounted
 ## main applies + saves. No pinned screen redesign: one row
 ## in the existing scroll box, 56px tall touch target.
 
+const AtomicJson := preload("res://addons/save/atomic_json.gd")
 const PATH := "user://cooldown.json"
 const STYLES := ["arc", "fill", "both", "off"]
 const DEFAULT_READY := Color(0.4, 1.0, 0.5, 0.95)
@@ -50,11 +51,7 @@ static func _parse_color(value: Variant, fallback: Color) -> Color:
 	return fallback
 
 func save(path: String = PATH) -> bool:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(JSON.stringify(to_dict()))
-	return true
+	return AtomicJson.write(path, to_dict())
 
 static func load_config(path: String = PATH):
 	if not FileAccess.file_exists(path):

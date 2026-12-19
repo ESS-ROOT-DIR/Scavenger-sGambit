@@ -62,7 +62,7 @@ func hooks_for(effects: Dictionary, foes: Array,
 	return {
 		"effect": func(name: String) -> float:
 			return float(effects.get(name, 0.0)),
-		"behavior": func() -> Dictionary:
+		"behavior": func(_relic_id: String) -> Dictionary:
 			return {"extra_blades": 0, "proc_mult": 1.0,
 				"radius_mult": 1.0, "heal_cap_mult": 1.0},
 		"foe_candidates": func(_p: Node3D) -> Array:

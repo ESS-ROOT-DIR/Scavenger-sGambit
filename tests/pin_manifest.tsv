@@ -236,6 +236,7 @@ tests/test_decor_markers_isolation.gd	pin	93	23	headless pin
 tests/test_decor_roll_rebuild.gd	pin	90	6	headless pin
 tests/test_device_switch.gd	pin	90	15	headless pin
 tests/test_diagnostic_p1.gd	pin	90	15	headless pin
+tests/test_diagnostic_p2.gd	pin	90	18	headless pin
 tests/test_difficulty_buttons_visible.gd	pin	90	8	headless pin
 tests/test_difficulty_gate_truth.gd	pin	90	3	headless pin
 tests/test_difficulty_gates.gd	pin	90	16	headless pin

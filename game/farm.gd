@@ -432,12 +432,14 @@ func _build_cloud_fx() -> void:
 ## so the seam never clicks. Stream loop stays OFF; the
 ## overlap machine in _tick_rain_loop owns looping.
 func _build_weather_sfx() -> void:
-	var sfx_vol := 0.8
-	var settings_res = load("res://addons/save/settings.gd").new()
-	if settings_res.has_method("load_settings"):
-		settings_res.load_settings()
-	sfx_vol = float(settings_res.get("sfx_volume"))
-	_rain_base_db = linear_to_db(maxf(sfx_vol, 0.001))
+	# Rain/thunder ride the SFX bus (diagnostic: they
+	# bypassed it on Master, so the settings SFX slider
+	# never touched weather). The bus carries the volume;
+	# baking sfx_volume into volume_db too would count it
+	# twice, so base is unity and lite/storm offsets ride
+	# on top.
+	_rain_base_db = 0.0
+	load("res://addons/save/settings.gd").ensure_buses()
 	var rain_stream: AudioStream = null
 	if ResourceLoader.exists("res://assets/audio/SG_Rain.mp3"):
 		rain_stream = load("res://assets/audio/SG_Rain.mp3")
@@ -445,14 +447,17 @@ func _build_weather_sfx() -> void:
 			rain_stream.loop = false
 		_rain_loop_len = rain_stream.get_length()
 	_rain_sfx = AudioStreamPlayer.new()
+	_rain_sfx.bus = "SFX"
 	_rain_sfx.stream = rain_stream
 	_rain_sfx.volume_db = _rain_base_db
 	add_child(_rain_sfx)
 	_rain_sfx_b = AudioStreamPlayer.new()
+	_rain_sfx_b.bus = "SFX"
 	_rain_sfx_b.stream = rain_stream
 	_rain_sfx_b.volume_db = _rain_base_db
 	add_child(_rain_sfx_b)
 	_thunder_sfx = AudioStreamPlayer.new()
+	_thunder_sfx.bus = "SFX"
 	_thunder_sfx.volume_db = _rain_base_db
 	if ResourceLoader.exists("res://assets/audio/SG_Lightning.mp3"):
 		_thunder_sfx.stream = load("res://assets/audio/SG_Lightning.mp3")
@@ -1891,6 +1896,10 @@ func _process(delta: float) -> void:
 	var minute := int(Time.get_unix_time_from_system()) / 60
 	if minute != _calendar_minute:
 		_calendar_minute = minute
+		# Week can turn while standing here: reset then,
+		# not at next launch (diagnostic load-only weekly).
+		if meta.apply_weekly_season():
+			_say("A new week. Shards cleared, rivals rerolled.")
 		var season_now := SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 		if season_now != _decor_season and not decor_refs.is_empty():
 			_decor_season = season_now

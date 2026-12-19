@@ -85,7 +85,7 @@ func _init() -> void:
 			- (0.12 * 1.5 + 0.05)) < 0.001,
 		main._effect("move_speed"))
 	check("kept level behavior live",
-		int(main._relic_behavior()["extra_targets"]) == 1)
+		int(main._relic_behavior("feather_step")["extra_targets"]) == 1)
 	check("nightmare rivals start 3 relics unique",
 		main._rival_relics.size() == 9 and main._rival_relics.all(
 			func(ids: Array) -> bool:

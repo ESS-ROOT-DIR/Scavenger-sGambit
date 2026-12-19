@@ -21,7 +21,9 @@ extends RefCounted
 ##   class_id: String, cam_yaw / max_health: floats
 ##   player_health: Node with health + add_shield()
 ## Hooks:
-##   effect(name) -> float, behavior() -> Dictionary
+##   effect(name) -> float,
+##   behavior(relic_id) -> Dictionary (scoped: level
+##   behavior belongs to that relic only, never global)
 ##   foe_candidates(player) -> Array of foe bodies
 ##   stealthed() -> bool, set_suppress_relic_vfx(bool)
 ##   burst(at, color, amount, speed), ring(at, color, r)
@@ -42,10 +44,11 @@ static func _effect(hooks: Dictionary, name: String) -> float:
 	var cb := _hook(hooks, "effect")
 	return float(cb.call(name)) if cb.is_valid() else 0.0
 
-static func _behavior(hooks: Dictionary) -> Dictionary:
+static func _behavior(hooks: Dictionary,
+		relic_id: String) -> Dictionary:
 	var cb := _hook(hooks, "behavior")
 	if cb.is_valid():
-		return cb.call()
+		return cb.call(relic_id)
 	return {"extra_blades": 0, "proc_mult": 1.0,
 		"radius_mult": 1.0, "heal_cap_mult": 1.0}
 
@@ -103,7 +106,7 @@ static func tick(player: Node3D, state: Dictionary,
 	var parent: Variant = hooks.get("parent", null)
 	var want := (1 if companion else 0) \
 		+ int(_effect(hooks, "orbitals")) \
-		+ (int(_behavior(hooks)["extra_blades"]) \
+		+ (int(_behavior(hooks, "orbiting_blades")["extra_blades"]) \
 			if _effect(hooks, "orbitals") > 0.0 else 0)
 	while orbitals.size() < want:
 		if parent == null:
@@ -147,7 +150,8 @@ static func tick(player: Node3D, state: Dictionary,
 	# in 8m (never bats), tracer rides pending_hits.
 	var orbital_shot := float(state.get("orbital_shot", 0.0)) \
 		- delta * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
-			else 1.0) * float(_behavior(hooks)["proc_mult"])
+			else 1.0) * float(_behavior(hooks,
+				"orbiting_blades")["proc_mult"])
 	var orb_recoil := float(state.get("orb_recoil", 0.0))
 	if want > 0 and orbital_shot <= 0.0:
 		orbital_shot = 1.0
@@ -220,13 +224,15 @@ static func tick(player: Node3D, state: Dictionary,
 	var suppress := _hook(hooks, "set_suppress_relic_vfx")
 	if suppress.is_valid():
 		suppress.call(_stealthed(hooks))
+	# Base rate is build-wide (Overcharge, mage); the
+	# leveled kept-relic proc_mult is per relic, added at
+	# each timer below so it cannot leak across autos.
 	var proc_rate := (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
 		else 1.0) * (1.4 if str(state.get("class_id", "")) \
-			== "mage" else 1.0) \
-		* float(_behavior(hooks)["proc_mult"])
+			== "mage" else 1.0)
 	if _effect(hooks, "auto_nova") > 0.0:
 		auto_timers["nova"] = float(auto_timers.get("nova", 12.0)) \
-			- delta * proc_rate
+			- delta * proc_rate * float(_behavior(hooks, "auto_nova")["proc_mult"])
 		if float(auto_timers["nova"]) <= 0.0:
 			auto_timers["nova"] = 12.0
 			for foe in _foes(player, hooks):
@@ -243,7 +249,7 @@ static func tick(player: Node3D, state: Dictionary,
 			_play_at(hooks, "explode", player.global_position)
 	if _effect(hooks, "auto_volley") > 0.0:
 		auto_timers["volley"] = float(auto_timers.get("volley", 8.0)) \
-			- delta * proc_rate
+			- delta * proc_rate * float(_behavior(hooks, "auto_volley")["proc_mult"])
 		if float(auto_timers["volley"]) <= 0.0:
 			auto_timers["volley"] = 8.0
 			for foe in _foes(player, hooks):
@@ -256,7 +262,7 @@ static func tick(player: Node3D, state: Dictionary,
 						Color(0.95, 0.9, 0.4), 24, 6.0)
 	if _effect(hooks, "auto_bigshot") > 0.0:
 		auto_timers["bigshot"] = float(
-			auto_timers.get("bigshot", 15.0)) - delta * proc_rate
+			auto_timers.get("bigshot", 15.0)) - delta * proc_rate * float(_behavior(hooks, "auto_bigshot")["proc_mult"])
 		if float(auto_timers["bigshot"]) <= 0.0:
 			auto_timers["bigshot"] = 15.0
 			var toughest: Node3D = null
@@ -278,7 +284,7 @@ static func tick(player: Node3D, state: Dictionary,
 				_play(hooks, "shoot")
 	if _effect(hooks, "gravity_vortex") > 0.0:
 		auto_timers["vortex"] = float(auto_timers.get("vortex", 14.0)) \
-			- delta * proc_rate
+			- delta * proc_rate * float(_behavior(hooks, "gravity_vortex")["proc_mult"])
 		if float(auto_timers["vortex"]) <= 0.0:
 			auto_timers["vortex"] = 14.0
 			for foe in _foes(player, hooks):
@@ -297,11 +303,11 @@ static func tick(player: Node3D, state: Dictionary,
 		if _effect(hooks, rid) <= 0.0:
 			continue
 		auto_timers[rid] = float(auto_timers.get(rid,
-			float(spec[1]))) - delta * proc_rate
+			float(spec[1]))) - delta * proc_rate * float(_behavior(hooks, rid)["proc_mult"])
 		if float(auto_timers[rid]) > 0.0:
 			continue
 		auto_timers[rid] = float(spec[1])
-		var radius := float(_behavior(hooks)["radius_mult"])
+		var radius := float(_behavior(hooks, rid)["radius_mult"])
 		match rid:
 			"cyclone_sigil":
 				for foe in _foes(player, hooks):
@@ -342,7 +348,7 @@ static func tick(player: Node3D, state: Dictionary,
 						if heal.is_valid():
 							heal.call(float(state.get(
 								"max_health", 100.0)) * 0.04
-								* float(_behavior(hooks)[
+								* float(_behavior(hooks, rid)[
 									"heal_cap_mult"]))
 					else:
 						player_health.add_shield(8.0)
@@ -376,7 +382,8 @@ static func tick(player: Node3D, state: Dictionary,
 	if _effect(hooks, "storm_crown") > 0.0:
 		var storm_timer := float(state.get("storm_timer", 0.0)) \
 			- delta * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
-				else 1.0) * float(_behavior(hooks)["proc_mult"])
+				else 1.0) * float(_behavior(hooks,
+				"stormcallers_crown")["proc_mult"])
 		if storm_timer <= 0.0:
 			storm_timer = 3.0
 			var best: Node3D = null

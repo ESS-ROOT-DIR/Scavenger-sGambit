@@ -33,6 +33,7 @@ const RivalRelicProcs := preload(
 	"res://addons/rival_relic_procs/rival_relic_procs.gd")
 const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
+const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
@@ -823,16 +824,19 @@ func _ready() -> void:
 	_settings_res.load_settings()
 	_settings_res.apply()
 	_apply_live_settings()
-	_audio = AudioStreamPlayer.new()
-	_audio.bus = "Music"
-	add_child(_audio)
-	if ResourceLoader.exists("res://assets/audio/SG_Acts.mp3"):
-		_audio.stream = load("res://assets/audio/SG_Acts.mp3")
-		# Act music starts at reveal, never on a load timer.
-		_audio.finished.connect(func():
-			if _revealed:
-				get_tree().create_timer(5.0).timeout.connect(func():
-					if _revealed: _audio.play()))
+	# Act music starts at reveal, never on a load timer,
+	# and breathes 5s between repeats (shipped shape, so
+	# looped=false and the restart lives here). Endless
+	# runs get their own track, SG_Endless, which sat
+	# unreferenced until the diagnostic sweep.
+	_audio = MusicLoop.make(self,
+		"res://assets/audio/SG_Endless.mp3" if _endless \
+			else "res://assets/audio/SG_Acts.mp3",
+		"Music", false, false)
+	_audio.finished.connect(func():
+		if _revealed:
+			get_tree().create_timer(5.0).timeout.connect(func():
+				if _revealed: _audio.play()))
 	_sound = AudioManager.new()
 	var bank: Resource = SoundBank.new()
 	bank.make_placeholders()
@@ -1142,11 +1146,11 @@ func _on_dash() -> void:
 		set_meta("blink_crit_ready", true)
 
 	if _effect("dash_aegis") > 0.0:
-		_player_health.add_shield(12.0 * float(_relic_behavior()["stat_mult"]))
+		_player_health.add_shield(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
 	if _effect("dash_trail") > 0.0:
 		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 6.0 * float(_relic_behavior()["radius_mult"]):
+			if foe.global_position.distance_to(_player.global_position) < 6.0 * float(_relic_behavior("dash_trail")["radius_mult"]):
 				foe.set_meta("slow_left", 2.0)
 				foe.health_node.take_hit({"damage": 8.0, "kind": "slash", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.65, 0.5, 1.0), 4.0)
@@ -1521,6 +1525,14 @@ func _build_loading_overlay(layer: CanvasLayer) -> void:
 	_loading_overlay.add_child(_loading_timer_label)
 
 func _start_act_music() -> void:
+	# Track follows the mode at reveal: toggling Endless
+	# on class select swaps SG_Acts for SG_Endless (and
+	# back), a missing file keeps the old track playing.
+	var want := "res://assets/audio/SG_Endless.mp3" \
+		if _endless else "res://assets/audio/SG_Acts.mp3"
+	if _audio and str(_audio.get_meta("music_path", "")) != want:
+		MusicLoop.set_track(_audio, want, false)
+		_act_music_started = false
 	if _act_music_started:
 		return
 	_act_music_started = true
@@ -4633,12 +4645,21 @@ func _effect(name: String) -> float:
 	return total + level_delta + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
 ## Leveled kept relic behavior: proc rate, extra targets,
-## radius, blades, heal cap grow at Lv3 and Lv5.
-func _relic_behavior() -> Dictionary:
+## radius, blades, heal cap grow at Lv3 and Lv5. Scoped
+## to the kept relic itself (diagnostic global leak: a
+## Lv5 Glass Cannon used to speed every auto, widen every
+## radius, and add blades). Ask for a relic by id; any
+## other relic, or no id, reads neutral level 1. Fail
+## closed: a missed call site loses the bonus, it never
+## leaks it onto the whole build.
+func _relic_behavior(relic_id: String = "") -> Dictionary:
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	if kept.is_empty() or str(kept["id"]) not in _run_relics:
+	if relic_id == "" or kept.is_empty() \
+			or str(kept["id"]) != relic_id \
+			or relic_id not in _run_relics:
 		return RelicSynergy.behavior("", 1)
-	return RelicSynergy.behavior(str(kept["id"]), int(kept.get("level", 1)))
+	return RelicSynergy.behavior(relic_id,
+		int(kept.get("level", 1)))
 
 ## Mobility gates (Micheal): levels 1-2 normal dash (3s CD)
 ## and normal jump (no CD) for every class, player and NPC.
@@ -5819,7 +5840,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			+ _effect("lifesteal_bonus")
 		_heal_player(amount * rate)
 	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
-		_heal_player(minf(amount * 0.10 * float(_relic_behavior()["stat_mult"]), 3.0 * float(_relic_behavior()["heal_cap_mult"])))
+		_heal_player(minf(amount * 0.10 * float(_relic_behavior("blood_pact")["stat_mult"]), 3.0 * float(_relic_behavior("blood_pact")["heal_cap_mult"])))
 	# Wukong melee damage slows movement and attack speed
 	# 30% (Micheal 2026-12-18); weapon swings only, the
 	# kick/FoF chain AoE carries its own slow rules. The old
@@ -5860,6 +5881,9 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		# target when the Arc Staff is in hand.
 		var bounces := 5 if str(_best_weapon().title) == "Arc Staff" \
 			and _meta.has_heirloom("arc_staff") else 4
+		# Leveled kept Static Core jumps extra targets
+		# (behavior extra_targets had no consumer at all).
+		bounces += int(_relic_behavior("static_core")["extra_targets"])
 		for bounce in bounces:
 			var next_foe: Node3D = null
 			for foe in _foe_candidates(_player):
@@ -6148,9 +6172,9 @@ func _on_rival_died(rival: Node3D) -> void:
 
 func _on_relic_kill() -> void:
 	if _effect("crimson_aegis") > 0.0:
-		_player_health.add_shield(6.0 * float(_relic_behavior()["stat_mult"]))
+		_player_health.add_shield(6.0 * float(_relic_behavior("crimson_aegis")["stat_mult"]))
 	if _effect("bloodrush") > 0.0:
-		_heal_player(2.0 * float(_relic_behavior()["heal_cap_mult"]))
+		_heal_player(2.0 * float(_relic_behavior("bloodrush")["heal_cap_mult"]))
 
 ## Endless heart gifts: rare drops, Endless only, saved to
 ## mail rivals for hearts at the farm mailbox.
@@ -7747,8 +7771,6 @@ func _beep(freq: float, seconds: float) -> void:
 	if _sound:
 		_sound.play("hit" if freq < 300.0 else "pickup" if freq < 700.0 else "level")
 		return
-	if _audio == null:
-		return
 	var rate := 22050
 	var frames := int(rate * seconds)
 	var data := PackedByteArray()
@@ -7762,8 +7784,15 @@ func _beep(freq: float, seconds: float) -> void:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = rate
 	stream.data = data
-	_audio.stream = stream
-	_audio.play()
+	# Own throwaway player on SFX: swapping the music
+	# player's stream here used to silence act music for
+	# the rest of the run.
+	var beep := AudioStreamPlayer.new()
+	beep.bus = "SFX"
+	beep.stream = stream
+	add_child(beep)
+	beep.finished.connect(beep.queue_free)
+	beep.play()
 
 ## Weapon hotbar construction/wiring lives in the HUD
 ## toolkit addon; hooks apply consumable/slot outcomes here.

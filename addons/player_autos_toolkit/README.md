@@ -25,7 +25,9 @@ caller syncs back after the tick, and the
 `companion` / `fan_unlocked` / `started` / `run_over`
 / `class_id` / `cam_yaw` / `max_health` /
 `player_health` facts. `hooks` passes the world in:
-`effect(name)`, `behavior()`, `foe_candidates(player)`
+`effect(name)`, `behavior(relic_id)` (scoped to that
+relic only; level behavior never leaks build-wide),
+`foe_candidates(player)`
 (disposition gating stays the caller's call),
 `stealthed()`, `set_suppress_relic_vfx(bool)`,
 `burst(at, color, amount, speed)`, `ring(at, color,

@@ -8,6 +8,7 @@ const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 var _meta
 var _root: VBoxContainer
 var _seed := 0
@@ -38,12 +39,7 @@ func _notification(what: int) -> void:
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	load("res://addons/save/settings.gd").load_and_apply()
-	var music := AudioStreamPlayer.new()
-	music.bus = "Music"
-	add_child(music)
-	if ResourceLoader.exists("res://assets/audio/SG_Wait.mp3"):
-		music.stream = load("res://assets/audio/SG_Wait.mp3")
-		music.play()
+	MusicLoop.make(self, "res://assets/audio/SG_Wait.mp3")
 	_meta = Meta.new()
 	_meta.load_meta()
 	_seed = randi_range(100000, 999999)

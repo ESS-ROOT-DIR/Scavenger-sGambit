@@ -75,6 +75,7 @@ func _init() -> void:
 	_test_runner_truth_gate()
 	_test_pin_manifest()
 	_test_gap_fixes_1218()
+	_test_diagnostic_p2()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2356,6 +2357,29 @@ func _test_pin_manifest() -> void:
 		"res://.github/workflows/tests.yml")
 	check("ci all-pins same runner no swallow",
 		"--all-pins" in ci and "|| true" not in ci)
+
+func _test_diagnostic_p2() -> void:
+	# Diagnostic P2: music loop/endless, rain SFX bus,
+	# atomic save, weekly not load-only, relic behavior
+	# scoped, INDEX_HUMAN current. Full pin in
+	# test_diagnostic_p2.gd.
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("endless music wired scoped behavior",
+		"SG_Endless.mp3" in main_text
+		and 'func _relic_behavior(relic_id: String = "")' in main_text
+		and "_relic_behavior()" not in main_text)
+	var meta_text := FileAccess.get_file_as_string(
+		"res://game/meta.gd")
+	check("atomic meta save weekly check public",
+		"AtomicJson.write(PATH, data)" in meta_text
+		and "func apply_weekly_season(now: int = -1) -> bool:" in meta_text
+		and "FileAccess.open(PATH, FileAccess.WRITE)" not in meta_text)
+	var human := FileAccess.get_file_as_string(
+		"res://docs/INDEX_HUMAN.md")
+	check("index human current no stale roster",
+		"Pellet Maze" in human and "seven rival" not in human
+		and "30 in the pool" in human)
 
 func _test_gap_fixes_1218() -> void:
 	# Gap fixes: fall sentinel, fan bleed, mailbox digest,
