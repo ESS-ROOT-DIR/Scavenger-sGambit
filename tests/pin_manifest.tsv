@@ -1,13 +1,13 @@
 # Pin manifest: every tests/*.gd exactly once.
-# kind: suite = scaffold, gated by run_suite.sh default run;
-# pin = gated headless by run_suite.sh --all-pins at the exact
-# expected PASS count; shot = display screenshot tool, run by
-# hand under xvfb, never headless; probe = perf/audit tool with
-# no pass/fail contract. Expected counts are exact: raise in
-# the landing that adds checks, never lower to green a red.
 # Timeouts are a generous multiple of measured sweep time;
 # a timeout is a wedge, not a slow pass.
+# expected PASS count; shot = display screenshot tool, run by
+# hand under xvfb, never headless; probe = perf/audit tool with
+# kind: suite = scaffold, gated by run_suite.sh default run;
+# no pass/fail contract. Expected counts are exact: raise in
 # path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
+# pin = gated headless by run_suite.sh --all-pins at the exact
+# the landing that adds checks, never lower to green a red.
 tests/act_mesh_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/actor_proportions_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/actor_skins_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -17,14 +17,18 @@ tests/atlas_leap_icon_shot.gd	shot	0	0	display screenshot tool, run by hand unde
 tests/berry_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/bubble_overlay_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/can_crops_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/cc_visuals_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/classes_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/cooking_stations_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/creative_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/edge_smoke_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/endless_gifts_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/farm_ad_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_paths_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/farm_rain_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/farm_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/farm_shot_existing.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_status_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/fert_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gait_knees_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gem_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -49,6 +53,7 @@ tests/perf_dormant_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, ru
 tests/plot_farm_verify.gd	pin	210	45	headless pin
 tests/plot_stages_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/plot_timer_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/relic_screen_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/rival_card_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/rival_level_badge_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -85,7 +90,6 @@ tests/test_aim_device.gd	pin	90	20	headless pin
 tests/test_aim_snap.gd	pin	90	31	headless pin
 tests/test_all8_cartridge_regression.gd	pin	90	50	headless pin
 tests/test_all8_score_roundtrip.gd	pin	90	30	headless pin
-tests/test_apex_mirror_gating_1219.gd	pin	90	23	headless pin
 tests/test_animation_batch1.gd	pin	90	15	headless pin
 tests/test_animation_batch10.gd	pin	90	15	headless pin
 tests/test_animation_batch11.gd	pin	90	10	headless pin
@@ -148,6 +152,7 @@ tests/test_animation_batch62.gd	pin	90	4	headless pin
 tests/test_animation_batch7.gd	pin	90	15	headless pin
 tests/test_animation_batch8.gd	pin	90	15	headless pin
 tests/test_animation_batch9.gd	pin	90	16	headless pin
+tests/test_apex_mirror_gating_1219.gd	pin	90	23	headless pin
 tests/test_arcade_pc.gd	pin	90	58	headless pin
 tests/test_arcade_wave.gd	pin	90	15	headless pin
 tests/test_archer_speed.gd	pin	90	4	headless pin
@@ -160,6 +165,7 @@ tests/test_artemis_trap.gd	pin	90	23	headless pin
 tests/test_ascension.gd	pin	90	19	headless pin
 tests/test_atlas_armor.gd	pin	90	17	headless pin
 tests/test_atlas_bash_newgame_relics.gd	pin	90	10	headless pin
+tests/test_atlas_bubble_1219.gd	pin	90	9	headless pin
 tests/test_atlas_landing_thud.gd	pin	210	9	headless pin
 tests/test_atlas_leap_distance.gd	pin	151	7	headless pin
 tests/test_atlas_pass.gd	pin	210	20	headless pin
@@ -209,7 +215,9 @@ tests/test_cartridge_loading.gd	pin	90	7	headless pin
 tests/test_cartridge_saves.gd	pin	90	22	headless pin
 tests/test_cartridge_scores.gd	pin	90	21	headless pin
 tests/test_cartridges.gd	pin	90	14	headless pin
+tests/test_cc_visuals_1219.gd	pin	90	8	headless pin
 tests/test_class_dash.gd	pin	90	3	headless pin
+tests/test_class_economy_stats_1219.gd	pin	90	11	headless pin
 tests/test_class_instant_farm.gd	pin	210	12	headless pin
 tests/test_class_kit_buttons.gd	pin	90	10	headless pin
 tests/test_class_relics.gd	pin	90	10	headless pin
@@ -223,6 +231,7 @@ tests/test_climber_grapple.gd	pin	90	1	headless pin
 tests/test_clock_season_rerun.gd	pin	90	8	headless pin
 tests/test_collectible_signature.gd	pin	90	23	headless pin
 tests/test_cooked_meat_chain.gd	pin	90	8	headless pin
+tests/test_cooking_stations_1219.gd	pin	120	21	headless pin
 tests/test_cooldown_config.gd	pin	90	15	headless pin
 tests/test_cooldown_prewire.gd	pin	90	12	headless pin
 tests/test_cooldown_style.gd	pin	210	23	headless pin
@@ -272,6 +281,7 @@ tests/test_farm_markers.gd	pin	90	13	headless pin
 tests/test_farm_panel_input.gd	pin	90	13	headless pin
 tests/test_farm_panel_release.gd	pin	90	8	headless pin
 tests/test_farm_panel_stack.gd	pin	105	16	headless pin
+tests/test_farm_paths_1219.gd	pin	120	20	headless pin
 tests/test_farm_pc.gd	pin	90	39	headless pin
 tests/test_farm_pc_truth.gd	pin	90	9	headless pin
 tests/test_farm_pests.gd	pin	90	11	headless pin
@@ -281,6 +291,7 @@ tests/test_farm_rewards_dropdown.gd	pin	90	13	headless pin
 tests/test_farm_rulings_1219.gd	pin	120	18	headless pin
 tests/test_farm_season_decor.gd	pin	90	20	headless pin
 tests/test_farm_shop_interface_1219.gd	pin	120	9	headless pin
+tests/test_farm_status_panel_1219.gd	pin	120	21	headless pin
 tests/test_farm_touch_targets.gd	pin	137	13	headless pin
 tests/test_farm_upgrade_visuals.gd	pin	90	17	headless pin
 tests/test_farm_visits.gd	pin	90	15	headless pin
@@ -302,6 +313,7 @@ tests/test_fishing_pond_adapter.gd	pin	90	17	headless pin
 tests/test_fishing_selection.gd	pin	90	17	headless pin
 tests/test_fishing_sexy.gd	pin	90	11	headless pin
 tests/test_fishing_shop.gd	pin	90	32	headless pin
+tests/test_food_elixir_affixes_1219.gd	pin	90	14	headless pin
 tests/test_foods.gd	pin	90	5	headless pin
 tests/test_forecast_accuracy_truth.gd	pin	90	7	headless pin
 tests/test_forecast_mailbox_truth.gd	pin	90	6	headless pin
@@ -332,6 +344,7 @@ tests/test_heirlooms.gd	pin	90	17	headless pin
 tests/test_held_weapon.gd	pin	90	18	headless pin
 tests/test_herb_cut.gd	pin	90	3	headless pin
 tests/test_hero_level_gates.gd	pin	90	10	headless pin
+tests/test_hoe_tend_anim_1219.gd	pin	90	14	headless pin
 tests/test_hotbar_slot4.gd	pin	90	5	headless pin
 tests/test_hub_profile.gd	pin	90	19	headless pin
 tests/test_hud_toolkit.gd	pin	90	15	headless pin
@@ -406,6 +419,7 @@ tests/test_pond_hud.gd	pin	90	9	headless pin
 tests/test_pond_wiring.gd	pin	90	18	headless pin
 tests/test_portal_gold.gd	pin	90	15	headless pin
 tests/test_premium_persistence.gd	pin	90	6	headless pin
+tests/test_preship_security_1219.gd	pin	90	14	headless pin
 tests/test_pressed_feedback.gd	pin	90	7	headless pin
 tests/test_pressed_truth.gd	pin	130	13	headless pin
 tests/test_prestige_gate.gd	pin	90	20	headless pin
@@ -440,12 +454,12 @@ tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
 tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
 tests/test_rival_tick_toolkit.gd	pin	90	13	headless pin
-tests/test_rulings_1219.gd	pin	120	30	headless pin
 tests/test_rival_visit_plan.gd	pin	90	9	headless pin
 tests/test_river_crossing_flagship.gd	pin	90	6	headless pin
 tests/test_roof_season_tint.gd	pin	90	7	headless pin
 tests/test_roof_tint_wired.gd	pin	90	3	headless pin
 tests/test_roost_bats_movement.gd	pin	189	20	headless pin
+tests/test_rulings_1219.gd	pin	120	30	headless pin
 tests/test_run_economy.gd	pin	90	9	headless pin
 tests/test_runner_truth_gate.gd	pin	90	19	headless pin
 tests/test_safe_area_cluster.gd	pin	90	62	headless pin
@@ -532,16 +546,3 @@ tests/vessel_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/walk_check.gd	pin	90	2	headless pin
 tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_cooking_stations_1219.gd	pin	120	21	headless pin
-tests/cooking_stations_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_farm_paths_1219.gd	pin	120	20	headless pin
-tests/farm_paths_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_atlas_bubble_1219.gd	pin	90	9	headless pin
-tests/test_farm_status_panel_1219.gd	pin	120	21	headless pin
-tests/farm_status_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_food_elixir_affixes_1219.gd	pin	90	14	headless pin
-tests/test_preship_security_1219.gd	pin	90	14	headless pin
-tests/test_class_economy_stats_1219.gd	pin	90	11	headless pin
-tests/test_cc_visuals_1219.gd	pin	90	8	headless pin
-tests/cc_visuals_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

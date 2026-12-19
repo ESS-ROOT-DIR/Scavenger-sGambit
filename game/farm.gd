@@ -27,6 +27,7 @@ var ad_meals_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
+var hoe_anim = HoeTendAnim.new()
 var tool: Node3D
 var tool_name := ""
 var tool_t := 0.0
@@ -129,6 +130,8 @@ const FarmPaths := preload(
 const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
+const HoeTendAnim := preload(
+	"res://addons/hoe_tend_anim/hoe_tend_anim.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -1639,26 +1642,77 @@ func _build_hoe() -> void:
 	hoe.visible = false
 	var handle := MeshInstance3D.new()
 	var handle_mesh := CylinderMesh.new()
-	handle_mesh.top_radius = 0.05
-	handle_mesh.bottom_radius = 0.06
-	handle_mesh.height = 1.9
+	handle_mesh.top_radius = 0.034
+	handle_mesh.bottom_radius = 0.044
+	handle_mesh.height = 1.65
 	handle.mesh = handle_mesh
 	handle.material_override = Textures.material(
 		"bark", Color(0.55, 0.38, 0.2), 0.8)
-	handle.position = Vector3(0, -0.7, 0)
+	handle.position = Vector3(0, -0.60, 0)
 	hoe.add_child(handle)
 	var blade := MeshInstance3D.new()
 	var blade_mesh := BoxMesh.new()
-	blade_mesh.size = Vector3(0.55, 0.38, 0.07)
+	blade_mesh.size = Vector3(0.42, 0.27, 0.055)
 	blade.mesh = blade_mesh
+	var blade_color := Color(0.6, 0.62, 0.68)
+	if meta.has_epic_hoe:
+		blade_color = Color(0.95, 0.72, 0.25) # legendary gold
+	elif meta.hoe_tier >= 1:
+		blade_color = Color(0.72, 0.78, 0.88) # shop steel
 	blade.material_override = Textures.material(
-		"metal", Color(0.6, 0.62, 0.68), 0.8)
+		"metal", blade_color, 0.8)
 	# Blade hangs off the handle end toward the user, cutting edge
 	# down/back, near-perpendicular to the handle. The old -1.15 rad
 	# tilt folded it acute against the handle, upside down in video.
-	blade.position = Vector3(0, -1.72, 0.14)
+	blade.position = Vector3(0, -1.45, 0.14)
 	blade.rotation.x = 0.35
 	hoe.add_child(blade)
+	# Dressed hoe (Micheal 2026-12-19 sexy tend): leather
+	# grip wraps where the hands land, steel ferrule at
+	# the blade socket, bright cutting edge, rivets.
+	for grip_y in [-0.10, -0.68]:
+		var grip := MeshInstance3D.new()
+		grip.name = "GripWrap"
+		var grip_mesh := CylinderMesh.new()
+		grip_mesh.top_radius = 0.055
+		grip_mesh.bottom_radius = 0.055
+		grip_mesh.height = 0.34
+		grip.mesh = grip_mesh
+		grip.material_override = Textures.material(
+			"cloth", Color(0.32, 0.18, 0.09), 0.9)
+		grip.position = Vector3(0, grip_y, 0)
+		hoe.add_child(grip)
+	var ferrule := MeshInstance3D.new()
+	ferrule.name = "Ferrule"
+	var ferrule_mesh := CylinderMesh.new()
+	ferrule_mesh.top_radius = 0.085
+	ferrule_mesh.bottom_radius = 0.095
+	ferrule_mesh.height = 0.22
+	ferrule.mesh = ferrule_mesh
+	ferrule.material_override = Textures.material(
+		"metal", Color(0.45, 0.47, 0.52), 0.6)
+	ferrule.position = Vector3(0, -1.30, 0)
+	hoe.add_child(ferrule)
+	var edge := MeshInstance3D.new()
+	edge.name = "CuttingEdge"
+	var edge_mesh := BoxMesh.new()
+	edge_mesh.size = Vector3(0.44, 0.07, 0.04)
+	edge.mesh = edge_mesh
+	edge.material_override = Textures.material(
+		"metal", blade_color.lightened(0.35), 0.35)
+	edge.position = Vector3(0, -1.60, 0.20)
+	edge.rotation.x = 0.35
+	hoe.add_child(edge)
+	for rivet_x in [-0.16, 0.16]:
+		var rivet := MeshInstance3D.new()
+		rivet.name = "Rivet"
+		var rivet_mesh := SphereMesh.new()
+		rivet_mesh.radius = 0.045
+		rivet_mesh.height = 0.09
+		rivet.mesh = rivet_mesh
+		rivet.material_override = ferrule.material_override
+		rivet.position = Vector3(rivet_x, -1.40, 0.10)
+		hoe.add_child(rivet)
 	add_child(hoe)
 
 ## Generic farm tool visual from ToolPoses data: watering can,
@@ -1838,6 +1892,7 @@ func _start_tend(i: int) -> void:
 	tend_t = 0.0
 	tend_start_unix = Time.get_unix_time_from_system()
 	hoe.visible = true
+	hoe_anim.setup(self, player)
 	hud_hoe.visible = true
 	hud_hoe.max_value = tend_seconds()
 	hud_hoe.value = 0.0
@@ -1933,20 +1988,6 @@ func _update_growth_clock() -> void:
 		if not timer_bars[i].is_empty():
 			_refresh_timer_bar(i)
 
-## Arms move with the hoe while tending (Micheal video note).
-## Farm processes after LimbAnim so the pose sticks.
-func _swing_arms(swing: float) -> void:
-	# Arm joint positive X reaches forward (LimbAnim bow pose is
-	# +PI/2). Negative X folded both arms behind his back.
-	# Staggered grips: left hand high on the handle, right low,
-	# both reaching forward and pulling with the swing.
-	var grips := {"ArmL": [1.05, -0.18], "ArmR": [0.75, 0.18]}
-	for arm_name in grips:
-		var arm := player.find_child(arm_name, true, false) as Node3D
-		if arm:
-			arm.rotation.x = grips[arm_name][0] + swing * 0.30
-			arm.rotation.z = grips[arm_name][1]
-
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
 		return
@@ -1956,6 +1997,7 @@ func _update_tend(delta: float) -> void:
 	if drift > TEND_TOLERANCE:
 		tend_plot = -1
 		hoe.visible = false
+		hoe_anim.clear()
 		hud_hoe.visible = false
 		_say("Tending stopped, walked away from the plot.")
 		return
@@ -1964,22 +2006,17 @@ func _update_tend(delta: float) -> void:
 	tend_t = maxf(tend_t + delta,
 		Time.get_unix_time_from_system() - tend_start_unix)
 	hud_hoe.value = tend_t
-	var swing := sin(tend_t * 2.5)
-	# Hoe lives in front of the player, blade far toward the
-	# plot, pulling back toward him. Positive rotation.x sends
-	# the blade forward; negative dragged it through his body.
-	hoe.position = player.position + Vector3(0, 1.3, 0) \
-		+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
-		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.45
-	# Blade stays down at the soil, far then pulled toward feet.
-	# The old arc lifted it overhead: upside down in his video.
-	hoe.position.y += maxf(swing, 0.0) * 0.35
-	hoe.rotation = Vector3(0.45 + swing * 0.38, player.facing_yaw, swing * 0.08)
-	_swing_arms(swing)
+	# Sexy tend cycle (addons/hoe_tend_anim): lift, strike,
+	# bite with dirt, drag to feet, recover. Whole body
+	# works, blade solved onto the soil top (plot bed
+	# surface sits ~0.42 over plot_pos).
+	hoe_anim.apply(player, hoe, tend_t, delta,
+		plot_pos[tend_plot].y + 0.42)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
 		tend_plot = -1
 		hoe.visible = false
+		hoe_anim.clear()
 		hud_hoe.visible = false
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)

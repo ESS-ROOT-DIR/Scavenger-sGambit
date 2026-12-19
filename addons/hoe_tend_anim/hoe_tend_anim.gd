@@ -1,0 +1,254 @@
+extends RefCounted
+## Hoe tend animation (Micheal 2026-12-19: "hoe and tend
+## animation love, sexy"). One 1.6s chop cycle with real
+## phases, not a sine wobble: lift with anticipation, fast
+## strike, blade bites soil with a dirt burst, drag pulls
+## the blade back toward the feet trailing clods, recover.
+## The whole body works: torso lean and roll, hip drop,
+## staggered stance, knees and elbows, head tracking the
+## soil. Pure pose math (pose_at) so pins can prove the
+## cycle; apply() writes joints after LimbAnim (caller
+## runs at process_priority 100 on the farm) and owns a
+## bounded dirt-clod pool. No autoload, no game data:
+## caller passes player, hoe node, tend clock, ground y.
+
+const PERIOD := 1.6
+const BITE_PHASE := 0.46
+const DRAG_END := 0.78
+const BLADE_LOCAL := Vector3(0, -1.45, 0.14)
+const CLOD_COUNT := 16
+
+## Keyframes: [phase, hoe_pitch, hoe_forward, grip_height,
+## torso_lean,
+## hip_drop, head_pitch, arm_l, arm_r, elbow_l, elbow_r,
+## knee_l, knee_r]. Hoe pitch positive sends the blade
+## forward and up the arc; blade height comes from pitch
+## plus origin height in apply(), so the bite lands on
+## the soil, never overhead, never through the body.
+const KEYS := [
+	[0.00, 1.00, 0.20, 0.95, 0.22, 0.04, 0.42, 1.00, 1.28, 0.56, 0.40, 0.38, 0.28],
+	[0.30, 1.12, 0.18, 1.05, 0.10, 0.00, 0.34, 1.20, 1.48, 0.80, 0.58, 0.26, 0.18],
+	[0.46, 0.88, 0.28, 0.82, 0.48, 0.14, 0.60, 0.78, 1.08, 0.40, 0.22, 0.64, 0.46],
+	[0.56, 0.86, 0.24, 0.80, 0.44, 0.12, 0.58, 0.72, 1.02, 0.44, 0.26, 0.58, 0.44],
+	[0.78, 0.80, 0.02, 0.78, 0.38, 0.08, 0.52, 0.60, 0.88, 0.52, 0.34, 0.50, 0.40],
+	[1.00, 1.00, 0.20, 0.95, 0.22, 0.04, 0.42, 1.00, 1.28, 0.56, 0.40, 0.38, 0.28],
+]
+const FIELDS := ["hoe_pitch", "hoe_forward", "grip_height",
+	"torso_lean",
+	"hip_drop", "head_pitch", "arm_l", "arm_r", "elbow_l",
+	"elbow_r", "knee_l", "knee_r"]
+
+var _clods: Array = []  # {node, vel, life, spin}
+var _clod_root: Node3D
+var _prev_phase := 0.0
+var _rig: Node3D
+var _rig_base_y := 0.0
+var _rng := RandomNumberGenerator.new()
+
+static func _smooth(t: float) -> float:
+	var c := clampf(t, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
+
+## Pose at a tend clock. Strike segment (lift peak to
+## bite) eases in hard so the blade accelerates down;
+## lift and recover ease both ends like a person pacing
+## a 30s tend, not a metronome.
+static func pose_at(time: float) -> Dictionary:
+	var phase := fposmod(time, PERIOD) / PERIOD
+	var a: Array = KEYS[0]
+	var b: Array = KEYS[KEYS.size() - 1]
+	for i in KEYS.size() - 1:
+		if phase >= float(KEYS[i][0]) \
+				and phase <= float(KEYS[i + 1][0]):
+			a = KEYS[i]
+			b = KEYS[i + 1]
+			break
+	var span := maxf(float(b[0]) - float(a[0]), 0.0001)
+	var t := (phase - float(a[0])) / span
+	# Strike: ease-in (slow off the top, fast into soil).
+	# Drag: ease-out (hard pull, settling). Else smooth.
+	var e := _smooth(t)
+	if float(a[0]) >= 0.30 and float(b[0]) <= BITE_PHASE + 0.001:
+		e = t * t * t
+	elif float(a[0]) >= 0.56 and float(b[0]) <= DRAG_END + 0.001:
+		e = 1.0 - pow(1.0 - t, 3.0)
+	var out := {"phase": phase}
+	for j in FIELDS.size():
+		out[FIELDS[j]] = lerpf(float(a[j + 1]),
+			float(b[j + 1]), e)
+	# Blade height over soil from real geometry: grip
+	# origin height minus blade drop down the handle.
+	out["blade_height"] = float(out["grip_height"]) \
+		- 1.45 * cos(float(out["hoe_pitch"]))
+	out["bite"] = 1.0 if phase >= BITE_PHASE \
+		and phase < 0.56 else 0.0
+	out["drag"] = 1.0 if phase >= 0.56 \
+		and phase < DRAG_END else 0.0
+	return out
+
+func setup(parent: Node, player: Node3D) -> void:
+	_rng.seed = 1219
+	_rig = player.find_child("Character", true, false) as Node3D
+	if _rig != null:
+		_rig_base_y = _rig.position.y
+	_prev_phase = 0.0
+	if _clod_root == null or not is_instance_valid(_clod_root):
+		_clod_root = Node3D.new()
+		_clod_root.name = "HoeDirt"
+		parent.add_child(_clod_root)
+		_clods.clear()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.21, 0.12)
+		mat.roughness = 1.0
+		for i in CLOD_COUNT:
+			var clod := MeshInstance3D.new()
+			clod.name = "Clod%d" % i
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.055
+			sphere.height = 0.09
+			clod.mesh = sphere
+			clod.material_override = mat
+			clod.cast_shadow = \
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			clod.visible = false
+			_clod_root.add_child(clod)
+			_clods.append({"node": clod, "vel": Vector3.ZERO,
+				"life": 0.0, "spin": 0.0})
+
+func clear() -> void:
+	if _rig != null and is_instance_valid(_rig):
+		_rig.rotation = Vector3.ZERO
+		_rig.position.y = _rig_base_y
+	for c in _clods:
+		c["life"] = 0.0
+		if is_instance_valid(c["node"]):
+			c["node"].visible = false
+	_prev_phase = 0.0
+
+func _burst(at: Vector3, facing: Vector3, count: int,
+		power: float) -> void:
+	var side := Vector3(-facing.z, 0, facing.x)
+	var spawned := 0
+	for c in _clods:
+		if spawned >= count:
+			break
+		if float(c["life"]) > 0.0:
+			continue
+		var node: MeshInstance3D = c["node"]
+		node.visible = true
+		node.position = at + side * _rng.randf_range(-0.22, 0.22) \
+			+ Vector3(0, 0.04, 0)
+		var s := _rng.randf_range(0.7, 1.5)
+		node.scale = Vector3(s, s * 0.75, s)
+		# Dirt kicks back toward the feet and up, the way
+		# a dragged blade throws it.
+		c["vel"] = -facing * _rng.randf_range(0.5, 1.3) * power \
+			+ side * _rng.randf_range(-0.5, 0.5) \
+			+ Vector3(0, _rng.randf_range(1.1, 2.0) * power, 0)
+		c["life"] = _rng.randf_range(0.45, 0.7)
+		c["spin"] = _rng.randf_range(-9.0, 9.0)
+		spawned += 1
+
+func _tick_clods(delta: float, ground_y: float) -> void:
+	for c in _clods:
+		if float(c["life"]) <= 0.0:
+			continue
+		c["life"] = float(c["life"]) - delta
+		var node: MeshInstance3D = c["node"]
+		if float(c["life"]) <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.visible = false
+			continue
+		var vel: Vector3 = c["vel"]
+		vel.y -= 7.5 * delta
+		c["vel"] = vel
+		node.position += vel * delta
+		if node.position.y < ground_y + 0.03:
+			node.position.y = ground_y + 0.03
+			c["vel"] = Vector3(vel.x * 0.4, 0, vel.z * 0.4)
+		node.rotation.x += float(c["spin"]) * delta
+		node.rotation.z += float(c["spin"]) * 0.6 * delta
+
+## Write one tend frame. ground_y is the plot surface.
+func apply(player: Node3D, hoe: Node3D, time: float,
+		delta: float, ground_y: float) -> Dictionary:
+	var pose := pose_at(time)
+	var phase := float(pose["phase"])
+	var yaw := float(player.get("facing_yaw"))
+	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
+	var side := Vector3(cos(yaw), 0, -sin(yaw))
+	var pitch := float(pose["hoe_pitch"])
+	hoe.position = player.position \
+		+ facing * float(pose["hoe_forward"]) \
+		+ side * 0.18
+	hoe.position.y = ground_y + float(pose["grip_height"])
+	# Roll follows the drag: blade twists as it pulls
+	# through soil, settles on the lift.
+	var roll := sin(phase * TAU) * 0.07
+	hoe.rotation = Vector3(pitch, yaw, roll)
+	# Whole body: lean from the feet, hip drop, slight
+	# roll into the pull. Legs counter so feet plant.
+	if _rig == null or not is_instance_valid(_rig):
+		_rig = player.find_child("Character", true, false) as Node3D
+		if _rig != null:
+			_rig_base_y = _rig.position.y
+	if _rig != null:
+		_rig.rotation.x = -float(pose["torso_lean"])
+		_rig.rotation.z = sin(phase * TAU - 0.6) * 0.045
+		_rig.position.y = _rig_base_y - float(pose["hip_drop"])
+	var joints := {
+		"ArmL": [float(pose["arm_l"]), -0.30],
+		"ArmR": [float(pose["arm_r"]), 0.02],
+		"Head": [float(pose["head_pitch"]), 0.0],
+		# Staggered stance: left foot toward the plot,
+		# right braced back, countering the torso lean.
+		"LegL": [0.30 - float(pose["torso_lean"]) * 0.5, -0.05],
+		"LegR": [-0.22 - float(pose["torso_lean"]) * 0.5, 0.05],
+	}
+	for joint_name in joints:
+		var joint := player.find_child(joint_name, true,
+			false) as Node3D
+		if joint != null:
+			joint.rotation.x = joints[joint_name][0]
+			joint.rotation.z = joints[joint_name][1]
+	var elbows := {"ArmL": float(pose["elbow_l"]),
+		"ArmR": float(pose["elbow_r"])}
+	for arm_name in elbows:
+		var arm := player.find_child(arm_name, true,
+			false) as Node3D
+		if arm != null:
+			var elbow := arm.get_node_or_null("Elbow") as Node3D
+			if elbow != null:
+				elbow.rotation.x = elbows[arm_name]
+	var knees := {"LegL": float(pose["knee_l"]),
+		"LegR": float(pose["knee_r"])}
+	for leg_name in knees:
+		var leg := player.find_child(leg_name, true,
+			false) as Node3D
+		if leg != null:
+			var knee := leg.get_node_or_null("Knee") as Node3D
+			if knee != null:
+				knee.rotation.x = -knees[leg_name]
+				var foot := knee.get_node_or_null("Foot") as Node3D
+				if foot != null:
+					foot.rotation.x = knees[leg_name] * 0.5
+	# Dirt: burst on the bite crossing, trail on the drag.
+	var blade_at := hoe.to_global(BLADE_LOCAL) \
+		if hoe.is_inside_tree() else hoe.position
+	blade_at.y = ground_y + 0.05
+	if _prev_phase < BITE_PHASE and phase >= BITE_PHASE:
+		_burst(blade_at, facing, 7, 1.0)
+	elif float(pose["drag"]) > 0.0 \
+			and fposmod(time, 0.16) < delta:
+		_burst(blade_at, facing, 2, 0.55)
+	_prev_phase = phase
+	_tick_clods(delta, ground_y)
+	pose["blade_at"] = blade_at
+	return pose
+
+func live_clods() -> int:
+	var n := 0
+	for c in _clods:
+		if float(c["life"]) > 0.0:
+			n += 1
+	return n

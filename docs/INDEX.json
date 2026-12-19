@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1204,
+ "file_count": 1207,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 43301,
-   "bytes": 1207593
+   "lines": 43302,
+   "bytes": 1207630
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 43301,
-   "bytes": 1207593
+   "lines": 43302,
+   "bytes": 1207630
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -177,8 +177,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 43301,
-   "bytes": 1207593
+   "lines": 43302,
+   "bytes": 1207630
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -3513,497 +3513,491 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 3506,
-   "bytes": 134571,
+   "lines": 3543,
+   "bytes": 135515,
    "functions": [
     {
      "name": "_notification",
-     "line": 56,
+     "line": 57,
      "args": "what: int"
     },
     {
      "name": "tend_seconds",
-     "line": 72,
+     "line": 73,
      "args": ""
     },
     {
      "name": "_ready",
-     "line": 206,
+     "line": 209,
      "args": ""
     },
     {
      "name": "_apply_friend_gifts",
-     "line": 277,
+     "line": 280,
      "args": "",
      "doc": "Live gift caller: a friendly rival at ally tier (800+) grants every locked epic gift not yet owned. Idempotent via gift_grants; nemesis/enemy/neutral/below-ally refuse there."
     },
     {
      "name": "_apply_weather_to_plots",
-     "line": 306,
+     "line": 309,
      "args": "now_unix: int = -1",
      "doc": "now_unix injectable so pins place the clock inside a seeded rain window deterministically instead of depending on the wall clock the test happens to run at."
     },
     {
      "name": "_build_sky",
-     "line": 358,
+     "line": 361,
      "args": "hour: float"
     },
     {
      "name": "_build_rain_fx",
-     "line": 383,
+     "line": 386,
      "args": "",
      "doc": "Rain visible falling day/night (Micheal): particle sheet over the farm. Lite rain and storm are different sheets now (weather_fx spec): slower fall, shorter streaks, lite is sparse and quiet, winter precipitation is snow instead."
     },
     {
      "name": "_apply_precip",
-     "line": 412,
+     "line": 415,
      "args": "",
      "doc": "Push the current weather/season precip spec onto the sheet. Cheap key check so _sky_fx can call it every frame."
     },
     {
      "name": "_build_cloud_fx",
-     "line": 433,
+     "line": 436,
      "args": "",
      "doc": "Dark storm clouds overhead, drifting, storm darkest."
     },
     {
      "name": "_build_weather_sfx",
-     "line": 464,
+     "line": 467,
      "args": "",
      "doc": "Rain loop + thunder, sfx slider volume. The rain loop is two voices overlapping by 0.3s (Micheal): the next voice starts 0.3s before the current ends and they crossfade, so the seam never clicks. Stream loop stays OFF; the overlap machine in _tick_rain_loop owns looping."
     },
     {
      "name": "_rain_voice",
-     "line": 496,
+     "line": 499,
      "args": "active_b: bool"
     },
     {
      "name": "_tick_rain_loop",
-     "line": 502,
+     "line": 505,
      "args": "delta: float",
      "doc": "Rain audio state machine: lite quieter than storm, voices overlap RAIN_LOOP_OVERLAP at the seam, off stops both. Winter precip is snow, so no rain audio there either."
     },
     {
      "name": "_apply_season_visuals",
-     "line": 554,
+     "line": 557,
      "args": "",
      "doc": "Seasonal visuals: ground tint by season progress, snow/leaves falling particles, sound hook id ready for Micheal mp3s."
     },
     {
      "name": "_apply_roof_tint",
-     "line": 626,
+     "line": 629,
      "args": "season: String, season_day: int",
      "doc": "Roof tint wired into structures: snow caps scale/visible by cover ramp, roof materials tinted seasonally."
     },
     {
      "name": "weather_sound_id",
-     "line": 657,
+     "line": 660,
      "args": ""
     },
     {
      "name": "_sky_fx",
-     "line": 664,
+     "line": 667,
      "args": "delta: float",
      "doc": "Per-frame sky fx: night ambient stays low, precip sheet follows weather/season, lightning flash with fast decay, thunder timed after the flash, heat lightning the night before a storm."
     },
     {
      "name": "_build_world",
-     "line": 726,
+     "line": 729,
      "args": ""
     },
     {
      "name": "_build_bounds",
-     "line": 764,
+     "line": 767,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 777,
+     "line": 780,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 797,
+     "line": 800,
      "args": "",
      "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
     },
     {
      "name": "_build_paths",
-     "line": 812,
+     "line": 815,
      "args": "",
      "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 823,
+     "line": 826,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 834,
+     "line": 837,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 860,
+     "line": 863,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 878,
+     "line": 881,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 893,
+     "line": 896,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_center_gadget",
-     "line": 900,
+     "line": 903,
      "args": "c: Vector2",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 909,
+     "line": 912,
      "args": "c: Vector2, f: float"
     },
     {
      "name": "_fence_area",
-     "line": 920,
+     "line": 923,
      "args": "c: Vector2"
     },
     {
      "name": "_fence_run",
-     "line": 933,
+     "line": 936,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 950,
+     "line": 953,
      "args": ""
     },
     {
      "name": "_build_berry_bushes",
-     "line": 965,
+     "line": 968,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1000,
+     "line": 1003,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1009,
+     "line": 1012,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1025,
+     "line": 1028,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1122,
+     "line": 1125,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1154,
+     "line": 1157,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1176,
+     "line": 1179,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 1197,
+     "line": 1200,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 1207,
+     "line": 1210,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 1232,
+     "line": 1235,
      "args": ""
     },
     {
      "name": "_toggle_rewards",
-     "line": 1560,
+     "line": 1563,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1569,
+     "line": 1572,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1603,
+     "line": 1606,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_refresh_hud",
-     "line": 1606,
+     "line": 1609,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 1636,
+     "line": 1639,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 1667,
+     "line": 1721,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 1747,
+     "line": 1801,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 1825,
+     "line": 1879,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 1835,
+     "line": 1889,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 1855,
+     "line": 1910,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 1861,
+     "line": 1916,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 1874,
+     "line": 1929,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 1905,
+     "line": 1960,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
-     "name": "_swing_arms",
-     "line": 1938,
-     "args": "swing: float",
-     "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
-    },
-    {
      "name": "_update_tend",
-     "line": 1950,
+     "line": 1991,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2038,
+     "line": 2075,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2205,
+     "line": 2242,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 2219,
+     "line": 2256,
      "args": "",
      "doc": "Farm calendar: one shared reading with the hub panel."
     },
     {
      "name": "_say",
-     "line": 2222,
+     "line": 2259,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2232,
+     "line": 2269,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2271,
+     "line": 2308,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2290,
+     "line": 2327,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2309,
+     "line": 2346,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2324,
+     "line": 2361,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2338,
+     "line": 2375,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 2345,
+     "line": 2382,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 2498,
+     "line": 2535,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 2517,
+     "line": 2554,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 2523,
+     "line": 2560,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 2532,
+     "line": 2569,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 2561,
+     "line": 2598,
      "args": "items: Array, id_key: String, item_id: String",
      "doc": "Recipe synergy: class archetype tag or kept relic tag matches the recipe tag (Micheal 2026-12-19)."
     },
     {
      "name": "recipe_synergy",
-     "line": 2572,
+     "line": 2609,
      "args": "recipe_id: String"
     },
     {
      "name": "_shop_section",
-     "line": 2579,
+     "line": 2616,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 2595,
+     "line": 2632,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 2605,
+     "line": 2642,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 2613,
+     "line": 2650,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 2641,
+     "line": 2678,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_show_mail_panel",
-     "line": 3065,
+     "line": 3102,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3162,
+     "line": 3199,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3167,
+     "line": 3204,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3197,
+     "line": 3234,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 3278,
+     "line": 3315,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 3291,
+     "line": 3328,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 3342,
+     "line": 3379,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 3352,
+     "line": 3389,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 3365,
+     "line": 3402,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 3440,
+     "line": 3477,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 3444,
+     "line": 3481,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 3467,
+     "line": 3504,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -4058,6 +4052,7 @@
     "FarmPaths",
     "FarmStatus",
     "FarmStatusPanel",
+    "HoeTendAnim",
     "PEST_ICONS"
    ],
    "exports": [],
@@ -4065,6 +4060,7 @@
     "res://addons/cooking_stations/cooking_stations.gd",
     "res://addons/farm_paths/farm_paths.gd",
     "res://addons/farm_status_panel/farm_status_panel.gd",
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
     "res://addons/skins/textures.gd",
@@ -21863,6 +21859,69 @@
    "doc": "CC visuals (Micheal 2026-12-19): stunned, slowed, and rooted must read on the body, player and rivals alike, no word labels. Stun: gold stars orbit the head. Root (rope/vines ensnare): green vine coils climb the legs. Slow: a cold blue ring drags at the ankles. One bounded node per body, parts built once, visibility follows the same meta clocks the movement code reads, so the visual can never outlive the effect. Caller ticks update()."
   },
   {
+   "path": "addons/hoe_tend_anim/README.md",
+   "kind": "md",
+   "lines": 17,
+   "bytes": 709,
+   "headings": [
+    "Hoe Tend Anim Toolkit"
+   ],
+   "doc": "Sexy hoe/tend cycle (Micheal 2026-12-19): one 1.6s chop with anticipation lift, fast strike, soil bite with dirt burst, drag pull trailing clods, recover. Whole body works: torso lean/roll, hip drop, staggered stance, knees, elbows, head tracking the soil. Blade height is solved from phase so the bite lands on the plot surface at any player height, never overhead, never through the body."
+  },
+  {
+   "path": "addons/hoe_tend_anim/hoe_tend_anim.gd",
+   "kind": "gd",
+   "lines": 254,
+   "bytes": 9123,
+   "functions": [
+    {
+     "name": "_smooth",
+     "line": 48,
+     "args": "t: float"
+    },
+    {
+     "name": "pose_at",
+     "line": 56,
+     "args": "time: float",
+     "doc": "Pose at a tend clock. Strike segment (lift peak to bite) eases in hard so the blade accelerates down; lift and recover ease both ends like a person pacing a 30s tend, not a metronome."
+    },
+    {
+     "name": "setup",
+     "line": 89,
+     "args": "parent: Node, player: Node3D"
+    },
+    {
+     "name": "clear",
+     "line": 118,
+     "args": ""
+    },
+    {
+     "name": "_tick_clods",
+     "line": 152,
+     "args": "delta: float, ground_y: float"
+    },
+    {
+     "name": "live_clods",
+     "line": 249,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PERIOD",
+    "BITE_PHASE",
+    "DRAG_END",
+    "BLADE_LOCAL",
+    "CLOD_COUNT",
+    "KEYS",
+    "FIELDS"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Hoe tend animation (Micheal 2026-12-19: \"hoe and tend animation love, sexy\"). One 1.6s chop cycle with real phases, not a sine wobble: lift with anticipation, fast strike, blade bites soil with a dirt burst, drag pulls the blade back toward the feet trailing clods, recover. The whole body works: torso lean and roll, hip drop, staggered stance, knees and elbows, head tracking the soil. Pure pose math (pose_at) so pins can prove the cycle; apply() writes joints after LimbAnim (caller runs at process_priority 100 on the farm) and owns a bounded dirt-clod pool. No autoload, no game data: caller passes player, hoe node, tend clock, ground y. Keyframes: [phase, hoe_pitch, hoe_forward, grip_height, torso_lean, hip_drop, head_pitch, arm_l, arm_r, elbow_l, elbow_r, knee_l, knee_r]. Hoe pitch positive sends the blade forward and up the arc; blade height comes from pitch plus origin height in apply(), so the bite lands on the soil, never overhead, never through the body."
+  },
+  {
    "path": "data/feel_2d.tres",
    "kind": "tres",
    "lines": 17,
@@ -25623,22 +25682,24 @@
   {
    "path": "tests/hoe_shot.gd",
    "kind": "gd",
-   "lines": 19,
-   "bytes": 583,
+   "lines": 54,
+   "bytes": 1894,
    "functions": [
     {
      "name": "_init",
-     "line": 2,
-     "args": ""
+     "line": 6,
+     "args": "",
+     "doc": "Hoe tend eyes-on (Micheal 2026-12-19 sexy): four phases of the chop cycle in profile at phone aspect: lift, bite, drag, recover. xvfb-run godot --resolution 2400x1080 -s tests/hoe_shot.gd"
     }
    ],
    "signals": [],
    "consts": [],
    "exports": [],
    "refs": [
-    "res://game/farm.gd"
+    "res://game/farm.tscn"
    ],
-   "extends": "SceneTree"
+   "extends": "SceneTree",
+   "doc": "Hoe tend eyes-on (Micheal 2026-12-19 sexy): four phases of the chop cycle in profile at phone aspect: lift, bite, drag, recover. xvfb-run godot --resolution 2400x1080 -s tests/hoe_shot.gd"
   },
   {
    "path": "tests/hub_shot.gd",
@@ -27403,8 +27464,8 @@
   {
    "path": "tests/test_animation_batch17.gd",
    "kind": "gd",
-   "lines": 50,
-   "bytes": 1809,
+   "lines": 44,
+   "bytes": 1745,
    "functions": [
     {
      "name": "check",
@@ -27421,10 +27482,11 @@
    "consts": [],
    "exports": [],
    "refs": [
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd",
     "res://game/farm.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Batch 17 pins: farm hoe orientation + arm direction. Behavior, not source text (SG8-22 conversion 2026-12-19): build the real hoe and swing the real arm grips. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch17.gd"
+   "doc": "Batch 17 pins: farm hoe orientation + arm direction. Behavior, not source text (SG8-22 conversion 2026-12-19): build the real hoe and read the real tend-cycle grips. Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch17.gd"
   },
   {
    "path": "tests/test_animation_batch18.gd",
@@ -35577,6 +35639,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Hero level gate pins, standalone. Run: godot --headless -s tests/test_hero_level_gates.gd"
+  },
+  {
+   "path": "tests/test_hoe_tend_anim_1219.gd",
+   "kind": "gd",
+   "lines": 115,
+   "bytes": 4055,
+   "functions": [
+    {
+     "name": "check",
+     "line": 17,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_blade_forward",
+     "line": 23,
+     "args": "pose: Dictionary"
+    },
+    {
+     "name": "_init",
+     "line": 27,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HoeTendAnim"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Hoe tend animation pins (Micheal 2026-12-19 sexy): lift/strike/bite/drag cycle behavior, whole body, dirt burst, clear restores. Positive controls: blade really leaves soil on lift and really bites at phase. Run: godot --headless --fixed-fps 60 -s tests/test_hoe_tend_anim_1219.gd"
   },
   {
    "path": "tests/test_hotbar_slot4.gd",
