@@ -65,6 +65,8 @@ func _ready() -> void:
 ## Grant a shield (a bubble) of this much extra health. It stacks with
 ## any shield already there, up to the body's max health.
 func add_shield(amount: float) -> void:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+		return
 	shield_max = minf(shield_max + amount, max_health)
 	shield = minf(shield + amount, shield_max)
 
@@ -72,9 +74,13 @@ func add_shield(amount: float) -> void:
 ## past shield_max, soaks first, never refills on its own
 ## because shield stays above the refill ceiling.
 func add_bubble_no_regen(amount: float) -> void:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+		return
 	shield += amount
 
 func add_overheal(amount: float) -> void:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+		return
 	overheal = minf(overheal + amount, max_health * 0.5)
 
 ## Every bubble on this body as one number: shield (any
@@ -102,6 +108,9 @@ func _physics_process(delta: float) -> void:
 ## with no Attacker or no weapon has no mode, so it takes normal
 ## damage, and a hit with no mode never counters.
 func take_hit(hit: Dictionary) -> float:
+	var raw_damage: Variant = hit.get("damage", 0.0)
+	if typeof(raw_damage) not in [TYPE_INT, TYPE_FLOAT] or is_nan(float(raw_damage)) or is_inf(float(raw_damage)) or float(raw_damage) <= 0.0:
+		return 0.0
 	if projectile_immune and str(hit.get("mode", "")) == "projectile":
 		return 0.0
 	hit_attempted.emit(hit)

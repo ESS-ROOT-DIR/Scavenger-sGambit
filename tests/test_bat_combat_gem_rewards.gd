@@ -136,17 +136,17 @@ func _init() -> void:
 	var s := AdRewards.new_state()
 	var t := 2000000
 	check("gem store boost claims in hub",
-		bool(AdRewards.claim(s, "gemstore_boost", "hub", "gb1",
+		bool(AdRewards.claim(s, "gemstore_boost", "hub", "sdk:gb1",
 			t, "2026-12-18", true)["ok"]))
 	check("boost cap shared with farm",
 		AdRewards.claims_left(s, "farm_boost", "2026-12-18") == 2
 		and AdRewards.claims_left(s, "gemstore_boost", "2026-12-18") == 2)
 	check("gem store meal claims once, farm meal then capped",
-		bool(AdRewards.claim(s, "gemstore_meals", "hub", "gm1",
+		bool(AdRewards.claim(s, "gemstore_meals", "hub", "sdk:gm1",
 			t + 10, "2026-12-18", true)["ok"])
 		and AdRewards.claims_left(s, "farm_meals", "2026-12-18") == 0)
 	check("gem store fishing claims in hub",
-		bool(AdRewards.claim(s, "gemstore_fishing", "hub", "gf1",
+		bool(AdRewards.claim(s, "gemstore_fishing", "hub", "sdk:gf1",
 			t + 20, "2026-12-18", true)["ok"])
 		and AdRewards.claims_left(s, "farm_fishing", "2026-12-18") == 1)
 

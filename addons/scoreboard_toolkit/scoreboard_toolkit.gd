@@ -23,6 +23,48 @@ static func icon(title: String) -> TextureRect:
 		icon.texture = load(path)
 	return icon
 
+## Save-tamper clean for the persisted last-run board:
+## known act keys only, finite non-negative numbers, rival
+## rows keyed by archetype with plain name/title strings.
+static func clean(raw: Variant) -> Dictionary:
+	var out := {}
+	if not raw is Dictionary:
+		return out
+	for key in raw:
+		var act := str(key)
+		var parts := act.split(" ")
+		var act_ok := (parts.size() == 2 and parts[0] == "Act" and parts[1] in ["1", "2", "3", "4"]) or (parts.size() == 4 and parts[0] == "Endless" and parts[1].is_valid_int() and parts[2] == "Act" and parts[3] in ["1", "2", "3", "4"])
+		if not act_ok:
+			continue
+		var row: Variant = raw[key]
+		if not row is Dictionary:
+			continue
+		var clean_row := {"rival_damage": _num(row.get("rival_damage", 0.0)),
+			"player_damage": _num(row.get("player_damage", 0.0)),
+			"healing": _num(row.get("healing", 0.0)),
+			"rival_kills": clampi(int(_num(row.get("rival_kills", 0))), 0, 999),
+			"rivals": {}}
+		var rivals: Variant = row.get("rivals", {})
+		if rivals is Dictionary:
+			for arch in rivals:
+				var r: Variant = rivals[arch]
+				if not r is Dictionary or str(arch).length() > 24:
+					continue
+				clean_row["rivals"][str(arch)] = {
+					"dealt": _num(r.get("dealt", 0.0)),
+					"taken": _num(r.get("taken", 0.0)),
+					"kills": clampi(int(_num(r.get("kills", 0))), 0, 999),
+					"archetype": str(arch),
+					"name": str(r.get("name", arch)).substr(0, 32),
+					"title": str(r.get("title", "")).substr(0, 32)}
+		out[act] = clean_row
+	return out
+
+static func _num(value: Variant) -> float:
+	if typeof(value) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(value)) and not is_inf(float(value)):
+		return clampf(float(value), 0.0, 9999999.0)
+	return 0.0
+
 static func row_live(row: Dictionary) -> bool:
 	return float(row.get("rival_damage", 0.0)) > 0.0 \
 		or float(row.get("player_damage", 0.0)) > 0.0 \
@@ -32,7 +74,7 @@ static func row_live(row: Dictionary) -> bool:
 static func totals(scoreboard: Dictionary) -> Dictionary:
 	var totals := {"rival_damage": 0.0, "player_damage": 0.0,
 		"healing": 0.0, "rival_kills": 0}
-	for row in scoreboard.values():
+	for row in clean(scoreboard).values():
 		for key in totals:
 			totals[key] = float(totals[key]) + float(row.get(key, 0.0)) \
 				if key != "rival_kills" else int(totals[key]) + int(row.get(key, 0))
@@ -79,6 +121,7 @@ static func build(box: Container, scoreboard: Dictionary,
 		grid.add_child(label(title, gold, 15,
 			HORIZONTAL_ALIGNMENT_LEFT if title == "Act / Rival"
 			else HORIZONTAL_ALIGNMENT_RIGHT))
+	scoreboard = clean(scoreboard)
 	var keys: Array = scoreboard.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool:
 		return a.naturalnocasecmp_to(b) < 0)

@@ -8741,7 +8741,8 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
-	_meta.save_meta() # lifetime class stats ride along
+	_meta.last_scoreboard = ScoreboardToolkit.clean(_scoreboard)
+	_meta.save_meta() # lifetime class stats + last board ride along
 	if not victory:
 		# Act 4 incomplete / death: Acts 1-3 run relics lost.
 		# The prestige kept relic was saved on its victory and

@@ -41,27 +41,27 @@ func _init() -> void:
 	var t := 1000000
 	var gold_ok := 0
 	for i in 3:
-		if AdRewards.claim(s, "farm_gold", "farm", "g%d" % i,
+		if AdRewards.claim(s, "farm_gold", "farm", "sdk:g%d" % i,
 				t + i * 3601, "2026-12-18")["ok"]:
 			gold_ok += 1
 	for i in 2:
-		if AdRewards.claim(s, "results_gold", "results", "rg%d" % i,
+		if AdRewards.claim(s, "results_gold", "results", "sdk:rg%d" % i,
 				t + 20000 + i, "2026-12-18")["ok"]:
 			gold_ok += 1
 	check("gold pays 50 five times across farm and results",
 		gold_ok == 5, gold_ok)
 	check("sixth gold claim refused everywhere",
-		not AdRewards.claim(s, "results_gold", "results", "rg9",
+		not AdRewards.claim(s, "results_gold", "results", "sdk:rg9",
 			t + 30000, "2026-12-18")["ok"]
 		and AdRewards.claims_left(s, "farm_gold", "2026-12-18") == 0)
 	# Gems shared cap 3, meal cap 1.
 	var s2 := AdRewards.new_state()
 	var gems_ok := 0
 	for i in 2:
-		if AdRewards.claim(s2, "farm_gems", "farm", "gem%d" % i,
+		if AdRewards.claim(s2, "farm_gems", "farm", "sdk:gem%d" % i,
 				t + i * 3601, "2026-12-18")["ok"]:
 			gems_ok += 1
-	if AdRewards.claim(s2, "results_gems", "results", "rgem0",
+	if AdRewards.claim(s2, "results_gems", "results", "sdk:rgem0",
 			t + 20000, "2026-12-18")["ok"]:
 		gems_ok += 1
 	check("gems pay 20 three times across farm and results",
@@ -69,17 +69,17 @@ func _init() -> void:
 		and AdRewards.claims_left(s2, "farm_gems", "2026-12-18") == 0,
 		gems_ok)
 	check("meal boost once a day",
-		AdRewards.claim(s2, "farm_meals", "farm", "meal0",
+		AdRewards.claim(s2, "farm_meals", "farm", "sdk:meal0",
 			t + 21000, "2026-12-18")["ok"]
-		and not AdRewards.claim(s2, "farm_meals", "farm", "meal1",
+		and not AdRewards.claim(s2, "farm_meals", "farm", "sdk:meal1",
 			t + 25000, "2026-12-18")["ok"])
 
 	# Base claim: no extras. Extras claim: +5 premium +10 shards.
 	var s3 := AdRewards.new_state()
 	var base: Dictionary = AdRewards.claim(s3, "farm_boost", "farm",
-		"b0", t, "2026-12-18")
+		"sdk:b0", t, "2026-12-18")
 	var extra: Dictionary = AdRewards.claim(s3, "farm_fishing", "farm",
-		"b1", t + 10, "2026-12-18", true)
+		"sdk:b1", t + 10, "2026-12-18", true)
 	check("base pays no extras, entitled pays +5 +10",
 		int(base["premium_gems"]) == 0 and int(base["shards"]) == 0
 		and int(extra["premium_gems"]) == 5

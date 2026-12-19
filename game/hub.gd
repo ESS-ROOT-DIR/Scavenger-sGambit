@@ -12,6 +12,7 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
@@ -378,6 +379,9 @@ func _refresh_classes() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	head.add_child(_label("Lifetime · relic equipped", 17, MUTED))
+	var last_totals := ScoreboardToolkit.totals(_meta.last_scoreboard)
+	if float(last_totals["player_damage"]) > 0.0 or float(last_totals["rival_damage"]) > 0.0 or float(last_totals["healing"]) > 0.0 or int(last_totals["rival_kills"]) > 0:
+		col.add_child(_label("Last run · your damage %d · rival damage %d · healing %d · rival kills %d" % [int(round(float(last_totals["player_damage"]))), int(round(float(last_totals["rival_damage"]))), int(round(float(last_totals["healing"]))), int(last_totals["rival_kills"])], 16, CREAM))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

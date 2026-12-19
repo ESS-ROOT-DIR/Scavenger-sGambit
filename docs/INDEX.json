@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1195,
+ "file_count": 1197,
  "files": [
   {
    "path": "INDEX.json",
@@ -243,6 +243,19 @@
     "Known gaps, honest list"
    ],
    "doc": "Serious business. This is the one release path; no side doors. Pin: `tests/test_play_release.gd`."
+  },
+  {
+   "path": "docs/PRESHIP_SECURITY.md",
+   "kind": "md",
+   "lines": 57,
+   "bytes": 2654,
+   "headings": [
+    "Pre-ship security audit (2026-12-19)",
+    "Fixed",
+    "Honest limits (not fixed, by design or server-shaped)",
+    "Neighbor red (pre-existing, not this slice)"
+   ],
+   "doc": "Scope: god mode, save tamper, clock, ad callback, scoreboard persistence. Pin: `tests/test_preship_security_1219.gd` (14/14, positive controls: sdk claim grants, known unlock survives, real hit hurts)."
   },
   {
    "path": "docs/PRIVACY_POLICY.md",
@@ -591,8 +604,8 @@
   {
    "path": "game/ad_rewards.gd",
    "kind": "gd",
-   "lines": 200,
-   "bytes": 9093,
+   "lines": 244,
+   "bytes": 11095,
    "functions": [
     {
      "name": "new_state",
@@ -600,13 +613,19 @@
      "args": ""
     },
     {
+     "name": "clean_state",
+     "line": 85,
+     "args": "raw: Variant",
+     "doc": "Save-tamper clean: only known placements/groups, counts clamped to caps (negative counts used to mint extra claims), impressions strings only and deduped, timestamps sane ints."
+    },
+    {
      "name": "placement_ok",
-     "line": 82,
+     "line": 114,
      "args": "p: Dictionary"
     },
     {
      "name": "_cap_group",
-     "line": 88,
+     "line": 120,
      "args": "placement_id: String"
     }
    ],
@@ -2708,8 +2727,8 @@
   {
    "path": "game/class_stats.gd",
    "kind": "gd",
-   "lines": 37,
-   "bytes": 1310,
+   "lines": 38,
+   "bytes": 1443,
    "functions": [
     {
      "name": "fresh",
@@ -2723,7 +2742,7 @@
     },
     {
      "name": "row_of",
-     "line": 27,
+     "line": 28,
      "args": "state: Dictionary, class_id: String"
     }
    ],
@@ -7507,132 +7526,132 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 885,
-   "bytes": 32838,
+   "lines": 889,
+   "bytes": 33459,
    "functions": [
     {
      "name": "_notification",
-     "line": 49,
+     "line": 50,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 53,
+     "line": 54,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 99,
+     "line": 100,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 109,
+     "line": 110,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_process",
-     "line": 240,
+     "line": 241,
      "args": "delta: float",
      "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
     },
     {
      "name": "_refresh_farm_panel",
-     "line": 246,
+     "line": 247,
      "args": ""
     },
     {
      "name": "_build_buttons",
-     "line": 251,
+     "line": 252,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 333,
+     "line": 334,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): lifetime stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class i"
     },
     {
      "name": "_toggle_classes",
-     "line": 341,
+     "line": 342,
      "args": ""
     },
     {
      "name": "_refresh_classes",
-     "line": 366,
+     "line": 367,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 404,
+     "line": 408,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 419,
+     "line": 423,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 481,
+     "line": 485,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 501,
+     "line": 505,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 571,
+     "line": 575,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 636,
+     "line": 640,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 642,
+     "line": 646,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 648,
+     "line": 652,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 665,
+     "line": 669,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 678,
+     "line": 682,
      "args": "placement_id: String"
     },
     {
      "name": "_open_vessel_creator",
-     "line": 707,
+     "line": 711,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 860,
+     "line": 864,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
      "name": "_save_vessel",
-     "line": 869,
+     "line": 873,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 876,
+     "line": 880,
      "args": ""
     }
    ],
@@ -7645,6 +7664,7 @@
     "Vessel",
     "RivalRoster",
     "ClassStats",
+    "ScoreboardToolkit",
     "ArchetypeUnlocks",
     "MusicLoop",
     "ReleaseGate",
@@ -7666,6 +7686,7 @@
     "res://addons/music_loop/music_loop.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
+    "res://addons/scoreboard_toolkit/scoreboard_toolkit.gd",
     "res://assets/icons/soul_shard.png",
     "res://assets/title_art.png",
     "res://game/archetype_unlocks.gd",
@@ -8013,8 +8034,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 9430,
-   "bytes": 387716,
+   "lines": 9431,
+   "bytes": 387791,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -9682,71 +9703,71 @@
     },
     {
      "name": "_reset_run",
-     "line": 8883,
+     "line": 8884,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 8946,
+     "line": 8947,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 8974,
+     "line": 8975,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 8992,
+     "line": 8993,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 9021,
+     "line": 9022,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar construction/wiring lives in the HUD toolkit addon; hooks apply consumable/slot outcomes here."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 9033,
+     "line": 9034,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 9036,
+     "line": 9037,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 9046,
+     "line": 9047,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 9066,
+     "line": 9067,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 9081,
+     "line": 9082,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 9104,
+     "line": 9105,
      "args": "act_seed: int",
      "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts. Seasonal plan (2026-12-18): live season scales common counts and adds its signature animal (fawn/boar/stag/wolf). Creature spawn as a resumable state machine: prepare (fr"
     },
     {
      "name": "_creatures_step",
-     "line": 9109,
+     "line": 9110,
      "args": "act_seed: int"
     },
     {
      "name": "_tick_creatures",
-     "line": 9177,
+     "line": 9178,
      "args": "_delta: float"
     }
    ],
@@ -10382,489 +10403,489 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 1480,
-   "bytes": 62617,
+   "lines": 1490,
+   "bytes": 63788,
    "functions": [
     {
      "name": "water_can_capacity",
-     "line": 234,
+     "line": 236,
      "args": ""
     },
     {
      "name": "plot_price",
-     "line": 237,
+     "line": 239,
      "args": ""
     },
     {
      "name": "buy_plot",
-     "line": 244,
+     "line": 246,
      "args": ""
     },
     {
      "name": "water_seconds",
-     "line": 254,
+     "line": 256,
      "args": ""
     },
     {
      "name": "_quarantine",
-     "line": 297,
+     "line": 299,
      "args": "path: String, suffix: String",
      "doc": "A save this build cannot read (corrupt, or written by a newer version) is copied aside before anything overwrites it. The old flow fell back to .bak or fresh state and the next save_meta() destroyed the only copy of whatever was in there, recoverable or not. Quarantine keeps it for Micheal/support t"
     },
     {
      "name": "_parse_quiet",
-     "line": 304,
+     "line": 306,
      "args": "body: String"
     },
     {
      "name": "load_meta",
-     "line": 310,
+     "line": 312,
      "args": "path: String = PATH"
     },
     {
      "name": "_int",
-     "line": 350,
+     "line": 352,
      "args": "value: Variant, fallback: int",
      "doc": "Numeric save field or fallback: JSON numbers only, never NaN/inf. int() on a dict/array errors; a wrong-typed or hand-edited field falls back instead of breaking load."
     },
     {
      "name": "apply_weekly_season",
-     "line": 364,
+     "line": 366,
      "args": "now: int = -1",
      "doc": "Weekly season: shards gone, friendships/nemesis reroll. Everything else accumulates. Disconnect/death never wipe. Not load-only (diagnostic): a session sitting in the farm or a match across the week boundary used to keep last week's shards and nemesis until relaunch. Callers check on earn/spend and "
     },
     {
      "name": "_apply_weekly_season",
-     "line": 392,
+     "line": 399,
      "args": ""
     },
     {
      "name": "ensure_rivals",
-     "line": 395,
+     "line": 402,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 401,
+     "line": 408,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 408,
+     "line": 415,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 638,
+     "line": 647,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
     },
     {
      "name": "wipe",
-     "line": 649,
+     "line": 658,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "purge_removed_relics",
-     "line": 771,
+     "line": 781,
      "args": ""
     },
     {
      "name": "relics_for_class",
-     "line": 783,
+     "line": 793,
      "args": "class_id: String"
     },
     {
      "name": "all_relic_ids",
-     "line": 788,
+     "line": 798,
      "args": ""
     },
     {
      "name": "migrate_legacy_relics",
-     "line": 799,
+     "line": 809,
      "args": "class_id: String",
      "doc": "Legacy saves had one shared collection. Assign every unowned legacy relic to the last-played class, preserving all of them."
     },
     {
      "name": "record_class_relic",
-     "line": 828,
+     "line": 838,
      "args": "class_id: String, relic_id: String"
     },
     {
      "name": "kept_relic_for",
-     "line": 837,
+     "line": 847,
      "args": "class_id: String"
     },
     {
      "name": "retain_relic",
-     "line": 846,
+     "line": 856,
      "args": "class_id: String, relic_id: String",
      "doc": "Act 4 victory retain: exactly one kept relic for this character. Re-choosing the same relic keeps its level; choosing a different one replaces it at level 1. Saved immediately by the caller, so death after victory is safe."
     },
     {
      "name": "upgrade_kept_relic",
-     "line": 857,
+     "line": 867,
      "args": "class_id: String, week_key: String",
      "doc": "One upgrade per week, one relic, one class. Returns the new level, or 0 when refused (no kept relic, level cap, or this week's upgrade already spent on any class)."
     },
     {
      "name": "weekly_upgrade_available",
-     "line": 869,
+     "line": 879,
      "args": "week_key: String"
     },
     {
      "name": "to_dict",
-     "line": 872,
+     "line": 882,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 874,
+     "line": 884,
      "args": "path: String = PATH"
     },
     {
      "name": "earn",
-     "line": 883,
+     "line": 893,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 891,
+     "line": 901,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 895,
+     "line": 905,
      "args": "amount: int"
     },
     {
      "name": "spend_gold",
-     "line": 899,
+     "line": 909,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 906,
+     "line": 916,
      "args": "cost: int"
     },
     {
      "name": "_load_items",
-     "line": 914,
+     "line": 924,
      "args": "parsed: Dictionary, field: String, id_key: String, counts: Dictionary"
     },
     {
      "name": "_sync_consumable_counts",
-     "line": 928,
+     "line": 938,
      "args": ""
     },
     {
      "name": "add_consumable",
-     "line": 937,
+     "line": 947,
      "args": "kind: String, item_id: String, rng: RandomNumberGenerator = null"
     },
     {
      "name": "take_consumable",
-     "line": 948,
+     "line": 958,
      "args": "kind: String, item_id: String = \"\""
     },
     {
      "name": "start_battle_elixir",
-     "line": 969,
+     "line": 979,
      "args": "now: int = -1",
      "doc": "Drink a battle elixir: starts (or refreshes, never stacks) the food-clock duration. Consumes a ready ad extension. Caller owns the potion count and saving."
     },
     {
      "name": "battle_elixir_active",
-     "line": 980,
+     "line": 990,
      "args": "now: int = -1"
     },
     {
      "name": "clear_battle_elixir",
-     "line": 991,
+     "line": 1001,
      "args": "",
      "doc": "Death (or New Game wipe) removes the elixir. Act changes, victory, and extraction do not."
     },
     {
      "name": "record_endless_day_survived",
-     "line": 1051,
+     "line": 1061,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 1060,
+     "line": 1070,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 1068,
+     "line": 1078,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 1071,
+     "line": 1081,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 1075,
+     "line": 1085,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_button_label",
-     "line": 1084,
+     "line": 1094,
      "args": "placement_id: String"
     },
     {
      "name": "reward_extras_active",
-     "line": 1093,
+     "line": 1103,
      "args": "_now: int = -1",
      "doc": "Starter pack owned (lifetime), or Remove Ads owned."
     },
     {
      "name": "starter_pack_price_cents",
-     "line": 1097,
+     "line": 1107,
      "args": "now: int = -1",
      "doc": "$0.99 during the player's first real-life week, $1.99 after."
     },
     {
      "name": "_price_text",
-     "line": 1105,
+     "line": 1115,
      "args": "cents: int"
     },
     {
      "name": "starter_pack_label",
-     "line": 1110,
+     "line": 1120,
      "args": "now: int = -1",
      "doc": "Gem Store label: exact deal, plain price-rise warning, no urgency theatre. One-time purchase, extras for life."
     },
     {
      "name": "remove_ads_label",
-     "line": 1119,
+     "line": 1129,
      "args": ""
     },
     {
      "name": "purchase_placeholder",
-     "line": 1127,
+     "line": 1137,
      "args": "product_id: String",
      "doc": "Honest placeholder until Google Play billing is wired: a tap grants nothing and says so. Never a fake purchase."
     },
     {
      "name": "apply_starter_pack_purchase",
-     "line": 1133,
+     "line": 1143,
      "args": "_now: int = -1",
      "doc": "Verified-purchase callbacks only. Starter pack is one-time, owned for life, never expires, never renews."
     },
     {
      "name": "apply_remove_ads_purchase",
-     "line": 1137,
+     "line": 1147,
      "args": ""
     },
     {
      "name": "bundle_label",
-     "line": 1141,
+     "line": 1151,
      "args": ""
     },
     {
      "name": "apply_bundle_purchase",
-     "line": 1147,
+     "line": 1157,
      "args": "",
      "doc": "Verified callback only, idempotent: second call grants zero."
     },
     {
      "name": "soulshard_purchases_unlocked",
-     "line": 1174,
+     "line": 1184,
      "args": "",
      "doc": "Soulshard purchases buyable on Normal with the bundle: feat gates open for shard buys, difficulty never sold."
     },
     {
      "name": "endless_tier",
-     "line": 1177,
+     "line": 1187,
      "args": ""
     },
     {
      "name": "has_unlock",
-     "line": 1180,
+     "line": 1190,
      "args": "id: String"
     },
     {
      "name": "buy_unlock",
-     "line": 1183,
+     "line": 1193,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 1203,
+     "line": 1213,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 1206,
+     "line": 1216,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 1209,
+     "line": 1219,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 1212,
+     "line": 1222,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 1223,
+     "line": 1233,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 1226,
+     "line": 1236,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 1230,
+     "line": 1240,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 1236,
+     "line": 1246,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 1241,
+     "line": 1251,
      "args": ""
     },
     {
      "name": "prestige_record",
-     "line": 1253,
+     "line": 1263,
      "args": "",
      "doc": "Prestige record in prestige.gd shape, whatever key type the save carried. First gate is a Nightmare Act Four win."
     },
     {
      "name": "prestige_tier",
-     "line": 1262,
+     "line": 1272,
      "args": ""
     },
     {
      "name": "prestige_perks",
-     "line": 1267,
+     "line": 1277,
      "args": "",
      "doc": "Prestige perks, applied (SG8-09: perks_of had zero consumers, display only). Cumulative at the earned tier."
     },
     {
      "name": "apply_prestige_start",
-     "line": 1272,
+     "line": 1282,
      "args": "",
      "doc": "Run-start grant: starting bait/embers land in the real stocks once per run start. Returns what was granted ({} at tier 0)."
     },
     {
      "name": "prestige_gift_roll",
-     "line": 1287,
+     "line": 1297,
      "args": "day: int",
      "doc": "Daily mailbox gift roll (tier 3+), seeded by day so farm re-entry cannot reroll. Pure roll; farm enqueue is the latch."
     },
     {
      "name": "endless_unlocked",
-     "line": 1299,
+     "line": 1309,
      "args": "",
      "doc": "Endless lock (Micheal, 2026-12-18): locked before launch, unlocks when you first prestige. First prestige is the Nightmare Act Four gate, so Endless is the post-mastery farm where heart gifts drop."
     },
     {
      "name": "endless_lock_text",
-     "line": 1302,
+     "line": 1312,
      "args": ""
     },
     {
      "name": "mail_gift",
-     "line": 1310,
+     "line": 1320,
      "args": "name: String, gift_id: String, day: int",
      "doc": "Mail one heart gift from stock. Applies the legendary payout in the same breath when this gift maxes the weekly friend. Returns the outcome dict; saves on success."
     },
     {
      "name": "choose_weekly_friend",
-     "line": 1325,
+     "line": 1335,
      "args": "name: String"
     },
     {
      "name": "_claim_legendary_if_due",
-     "line": 1341,
+     "line": 1351,
      "args": "day: int",
      "doc": "Legendary gift when the weekly friend is maxed: next unowned epic, once per week, applied to real meta fields. Returns gift id granted or \"\"."
     },
     {
      "name": "record_act_clear",
-     "line": 1359,
+     "line": 1369,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 1365,
+     "line": 1375,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 1377,
+     "line": 1387,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him. Wukong gate (Micheal 2026-12-19): beat Hell, price 2360. No Act 3 gate."
     },
     {
      "name": "fish_total",
-     "line": 1381,
+     "line": 1391,
      "args": ""
     },
     {
      "name": "add_fish",
-     "line": 1388,
+     "line": 1398,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 1393,
+     "line": 1403,
      "args": "",
      "doc": "Takes one fish in pond order. Choosing a species is a later pass."
     },
     {
      "name": "next_cast_rng",
-     "line": 1404,
+     "line": 1414,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 1413,
+     "line": 1423,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 1421,
+     "line": 1431,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 1424,
+     "line": 1434,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 1431,
+     "line": 1441,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     },
     {
      "name": "legendary_effects",
-     "line": 1475,
+     "line": 1485,
      "args": "class_id: String"
     },
     {
      "name": "relic_affix_for",
-     "line": 1479,
+     "line": 1489,
      "args": "class_id: String"
     }
    ],
@@ -10890,6 +10911,7 @@
     "GearAffixes",
     "PermanentLegendary",
     "MirrorNemesis",
+    "ScoreboardToolkit",
     "UNLOCKS",
     "REMOVED_RELICS",
     "BUNDLE_CENTS",
@@ -10911,6 +10933,7 @@
    "exports": [],
    "refs": [
     "res://addons/save/atomic_json.gd",
+    "res://addons/scoreboard_toolkit/scoreboard_toolkit.gd",
     "res://game/ad_rewards.gd",
     "res://game/cartridge_scores.gd",
     "res://game/class_stats.gd",
@@ -15659,8 +15682,8 @@
   {
    "path": "addons/combat/health.gd",
    "kind": "gd",
-   "lines": 314,
-   "bytes": 14665,
+   "lines": 323,
+   "bytes": 15060,
    "functions": [
     {
      "name": "_ready",
@@ -15675,45 +15698,45 @@
     },
     {
      "name": "add_bubble_no_regen",
-     "line": 74,
+     "line": 76,
      "args": "amount: float",
      "doc": "Bubble with no cap and no regen (Hyperion flash): stacks past shield_max, soaks first, never refills on its own because shield stays above the refill ceiling."
     },
     {
      "name": "add_overheal",
-     "line": 77,
+     "line": 81,
      "args": "amount: float"
     },
     {
      "name": "bubble_total",
-     "line": 84,
+     "line": 90,
      "args": "",
      "doc": "Every bubble on this body as one number: shield (any source, Hyperion no-cap included) plus overheal. HP bars draw it as an overlay growing right to left (Micheal 2026-12-18), width = bubble / max health, clamped full."
     },
     {
      "name": "bubble_frac",
-     "line": 87,
+     "line": 93,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 90,
+     "line": 96,
      "args": "delta: float"
     },
     {
      "name": "take_hit",
-     "line": 104,
+     "line": 110,
      "args": "hit: Dictionary",
      "doc": "hit = { damage, kind, mode, direction, knockback } The resist cycle is mode against mode only, with no distance check: a hit whose mode differs from this body's primary weapon mode (melee against projectile, or projectile against melee) deals 1.5x, at any range. Same mode against same mode is normal"
     },
     {
      "name": "restore",
-     "line": 303,
+     "line": 312,
      "args": ""
     },
     {
      "name": "_my_weapon_mode",
-     "line": 310,
+     "line": 319,
      "args": "",
      "doc": "The mode of this body's primary weapon (melee or projectile), or \"\" when it has no Attacker or no weapon. The resist cycle uses it to decide whether an incoming hit counters this body."
     }
@@ -20838,8 +20861,8 @@
   {
    "path": "addons/scoreboard_toolkit/scoreboard_toolkit.gd",
    "kind": "gd",
-   "lines": 170,
-   "bytes": 7775,
+   "lines": 213,
+   "bytes": 9506,
    "functions": [
     {
      "name": "icon",
@@ -20847,18 +20870,29 @@
      "args": "title: String"
     },
     {
+     "name": "clean",
+     "line": 29,
+     "args": "raw: Variant",
+     "doc": "Save-tamper clean for the persisted last-run board: known act keys only, finite non-negative numbers, rival rows keyed by archetype with plain name/title strings."
+    },
+    {
+     "name": "_num",
+     "line": 63,
+     "args": "value: Variant"
+    },
+    {
      "name": "row_live",
-     "line": 26,
+     "line": 68,
      "args": "row: Dictionary"
     },
     {
      "name": "totals",
-     "line": 32,
+     "line": 74,
      "args": "scoreboard: Dictionary"
     },
     {
      "name": "_roster",
-     "line": 166,
+     "line": 209,
      "args": "roster_entry: Callable, archetype: String",
      "doc": "Roster lookup hook: archetype -> entry dict with name/title. Missing/invalid hook or non-dict reply reads as no entry, so rows fall back to the recorded name/title as before."
     }
@@ -26739,7 +26773,7 @@
    "path": "tests/test_ad_economy.gd",
    "kind": "gd",
    "lines": 202,
-   "bytes": 8391,
+   "bytes": 8427,
    "functions": [
     {
      "name": "check",
@@ -26769,7 +26803,7 @@
    "path": "tests/test_ad_rewards.gd",
    "kind": "gd",
    "lines": 73,
-   "bytes": 3399,
+   "bytes": 3435,
    "functions": [
     {
      "name": "check",
@@ -29856,7 +29890,7 @@
    "path": "tests/test_bat_combat_gem_rewards.gd",
    "kind": "gd",
    "lines": 224,
-   "bytes": 7995,
+   "bytes": 8007,
    "functions": [
     {
      "name": "check",
@@ -37766,6 +37800,40 @@
     "res://game/run_economy.gd"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_preship_security_1219.gd",
+   "kind": "gd",
+   "lines": 111,
+   "bytes": 4947,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "AdRewards",
+    "Health",
+    "ScoreboardToolkit"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/health.gd",
+    "res://addons/scoreboard_toolkit/scoreboard_toolkit.gd",
+    "res://game/ad_rewards.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Pre-ship security audit pin: god mode surface, save tamper, clock rollback, ad callback namespace, scoreboard persistence. Positive controls included: legit sdk claim, legit save roundtrip, and a real hit still hurt."
   },
   {
    "path": "tests/test_pressed_feedback.gd",

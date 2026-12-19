@@ -79,6 +79,38 @@ static func new_state() -> Dictionary:
 	return {"day": "", "counts": {}, "last": {}, "impressions": [],
 		"last_claim_unix": 0}
 
+## Save-tamper clean: only known placements/groups, counts
+## clamped to caps (negative counts used to mint extra claims),
+## impressions strings only and deduped, timestamps sane ints.
+static func clean_state(raw: Variant) -> Dictionary:
+	var out := new_state()
+	if not raw is Dictionary:
+		return out
+	var day := str(raw.get("day", ""))
+	out["day"] = day if day.length() == 10 else ""
+	var counts: Dictionary = raw.get("counts", {}) if raw.get("counts", {}) is Dictionary else {}
+	for key in counts:
+		var id := str(key)
+		var cap := 0
+		for pid in PLACEMENTS:
+			if pid == id or _cap_group(pid) == id:
+				cap = maxi(cap, int(PLACEMENTS[pid]["daily_cap"]))
+		if cap > 0 and typeof(counts[key]) in [TYPE_INT, TYPE_FLOAT]:
+			out["counts"][id] = clampi(int(counts[key]), 0, cap)
+	var lasts: Dictionary = raw.get("last", {}) if raw.get("last", {}) is Dictionary else {}
+	for pid in PLACEMENTS:
+		if typeof(lasts.get(pid, 0)) in [TYPE_INT, TYPE_FLOAT]:
+			out["last"][pid] = maxi(0, int(lasts.get(pid, 0)))
+	var impressions: Array = raw.get("impressions", []) if raw.get("impressions", []) is Array else []
+	for imp in impressions:
+		if typeof(imp) == TYPE_STRING and imp != "" and imp not in out["impressions"]:
+			out["impressions"].append(imp)
+	while out["impressions"].size() > 200:
+		out["impressions"].pop_front()
+	if typeof(raw.get("last_claim_unix", 0)) in [TYPE_INT, TYPE_FLOAT]:
+		out["last_claim_unix"] = maxi(0, int(raw.get("last_claim_unix", 0)))
+	return out
+
 static func placement_ok(p: Dictionary) -> bool:
 	return str(p.get("context", "")) in ALLOWED_CONTEXTS \
 		and str(p.get("currency", "")) in ["gold", "gems", "boost", "fishing_boost", "meal_boost"] \
@@ -149,6 +181,9 @@ static func button_label(state: Dictionary, placement_id: String,
 static func claim(state: Dictionary, placement_id: String, context: String,
 		impression_id: String, now_unix: int, day_key: String,
 		extras: bool = false, ad_free: bool = false) -> Dictionary:
+	var cleaned := clean_state(state)
+	state.clear()
+	state.merge(cleaned)
 	var fail := func(reason: String) -> Dictionary:
 		return {"ok": false, "reason": reason, "currency": "", "amount": 0,
 			"shards": 0, "premium_gems": 0}
@@ -165,18 +200,27 @@ static func claim(state: Dictionary, placement_id: String, context: String,
 		return fail.call("dev impression rejected")
 	if impression_id.begins_with("adfree:") and not ad_free:
 		return fail.call("ad-free claim without Remove Ads")
+	# Only the SDK callback namespace may claim a watched ad;
+	# a fabricated bare id from any other caller grants nothing.
+	if not ad_free and not impression_id.begins_with("sdk:"):
+		return fail.call("unverified impression")
+	if ad_free and not impression_id.begins_with("adfree:"):
+		return fail.call("ad-free claim malformed")
 	if impression_id in state.get("impressions", []):
 		return fail.call("impression already granted")
 	if now_unix < int(state.get("last_claim_unix", 0)):
 		return fail.call("clock rollback")
-	if str(state.get("day", "")) != day_key:
-		state["day"] = day_key
-		state["counts"] = {}
+	if str(state.get("day", "")) != "" and day_key < str(state["day"]):
+		return fail.call("clock rollback")
+	var new_day := str(state.get("day", "")) != day_key
 	if claims_left(state, placement_id, day_key) <= 0:
 		return fail.call("daily cap reached")
 	var last := int(state.get("last", {}).get(placement_id, 0))
 	if last > 0 and now_unix - last < int(p["cooldown_sec"]):
 		return fail.call("cooldown")
+	if new_day:
+		state["day"] = day_key
+		state["counts"] = {}
 	var group := _cap_group(placement_id)
 	var used := _used_today(state, placement_id, day_key)
 	var counts: Dictionary = state.get("counts", {})

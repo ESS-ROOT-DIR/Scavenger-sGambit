@@ -540,3 +540,4 @@ tests/test_atlas_bubble_1219.gd	pin	90	9	headless pin
 tests/test_farm_status_panel_1219.gd	pin	120	21	headless pin
 tests/farm_status_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_food_elixir_affixes_1219.gd	pin	90	14	headless pin
+tests/test_preship_security_1219.gd	pin	90	14	headless pin

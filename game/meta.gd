@@ -25,6 +25,7 @@ const GearAffixes := preload("res://game/gear_affixes.gd")
 const PermanentLegendary := preload(
 	"res://game/permanent_legendary.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
+const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
@@ -231,6 +232,7 @@ var fish_affixes: Array = [] ## rolled Diablo affix labels per fish
 var owned_cartridges: Array = []
 var cartridge_scores: Dictionary = CartScores.new_state()
 var class_stats: Dictionary = {} ## lifetime per class
+var last_scoreboard: Dictionary = {} ## last finished run board, player-visible in Classes
 func water_can_capacity() -> int:
 	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
 
@@ -371,7 +373,12 @@ func apply_weekly_season(now: int = -1) -> bool:
 		return false
 	if season_week == current:
 		return false
+	# Clock rollback must not re-fire the reset (shards wiped
+	# and friendships rerolled on every forward/back toggle).
+	var stored_cycle := int(season_week.trim_prefix("season_")) if season_week.begins_with("season_") and season_week.trim_prefix("season_").is_valid_int() else -1
 	var cycle := SeasonClock.week_index(now)
+	if stored_cycle >= 0 and cycle <= stored_cycle:
+		return false
 	shards = 0
 	unbanked_shards = 0
 	# Prestige kept relics survive the week; the one weekly
@@ -407,7 +414,7 @@ func rival(name: String) -> Dictionary:
 ## migration can be tested without touching disk.
 func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var parsed: Dictionary = DifficultyMigration.migrate(parsed_in)
-	shards = maxi(0, _int(parsed.get("shards", 0), 0))
+	shards = clampi(_int(parsed.get("shards", 0), 0), 0, 999999999)
 	kept_relic = parsed.get("kept_relic", {}) if parsed.get("kept_relic", {}) is Dictionary else {}
 	kept_relics_by_class = {}
 	var raw_kept: Variant = parsed.get("kept_relics_by_class", {})
@@ -428,7 +435,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 					if str(id) != "" and str(id) not in ids: ids.append(str(id))
 			class_relics[str(class_id)] = ids
 	purge_removed_relics()
-	unbanked_shards = maxi(0, int(parsed.get("unbanked_shards", 0)))
+	unbanked_shards = maxi(0, _int(parsed.get("unbanked_shards", 0), 0))
 	season_week = str(parsed.get("season_week", ""))
 	nemesis_reward_week = str(parsed.get("nemesis_reward_week", ""))
 	adorned_armor = []
@@ -447,29 +454,30 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 		for cid in raw_affixes:
 			relic_affixes[str(cid)] = GearAffixes.clean(
 				raw_affixes[cid])
-	gold = maxi(0, int(parsed.get("gold", 0)))
-	gems = maxi(0, int(parsed.get("gems", 0)))
-	ad_state = parsed.get("ad_state", {}) if parsed.get("ad_state", {}) is Dictionary else {}
-	starter_first_seen_unix = int(parsed.get("starter_first_seen_unix", 0))
+	gold = clampi(_int(parsed.get("gold", 0), 0), 0, 999999999)
+	gems = clampi(_int(parsed.get("gems", 0), 0), 0, 999999999)
+	ad_state = AdRewards.clean_state(parsed.get("ad_state", {}))
+	starter_first_seen_unix = maxi(0, _int(parsed.get("starter_first_seen_unix", 0), 0))
 	if starter_first_seen_unix <= 0:
 		starter_first_seen_unix = int(Time.get_unix_time_from_system())
-	starter_pack_until = int(parsed.get("starter_pack_until", 0))
+	starter_pack_until = maxi(0, _int(parsed.get("starter_pack_until", 0), 0))
 	# Lifetime revision: any legacy weekly purchase is owned
 	# for life now, never taken away.
 	starter_pack_owned = bool(parsed.get("starter_pack_owned", false)) \
 		or starter_pack_until > 0
 	remove_ads = bool(parsed.get("remove_ads", false))
 	bundle_owned = bool(parsed.get("bundle_owned", false))
-	ad_boost_until = int(parsed.get("ad_boost_until", 0))
-	ad_boost_cached_water = int(parsed.get("ad_boost_cached_water", -1))
-	ad_fishing_until = int(parsed.get("ad_fishing_until", 0))
+	var load_now := int(Time.get_unix_time_from_system())
+	ad_boost_until = mini(maxi(0, _int(parsed.get("ad_boost_until", 0), 0)), load_now + 600)
+	ad_boost_cached_water = clampi(_int(parsed.get("ad_boost_cached_water", -1), -1), -1, 36)
+	ad_fishing_until = mini(maxi(0, _int(parsed.get("ad_fishing_until", 0), 0)), load_now + 3600)
 	food_stock = parsed.get("food_stock", {}) if parsed.get("food_stock", {}) is Dictionary else {}
 	active_food = str(parsed.get("active_food", ""))
 	active_food_doubled = bool(parsed.get("active_food_doubled", false))
 	meal_double_ready = bool(parsed.get("meal_double_ready", false))
-	active_food_until = int(parsed.get("active_food_until", 0))
+	active_food_until = mini(maxi(0, _int(parsed.get("active_food_until", 0), 0)), load_now + Foods.AD_DURATION_SEC)
 	active_food_death_only = bool(parsed.get("active_food_death_only", false))
-	active_elixir_until = int(parsed.get("active_elixir_until", 0))
+	active_elixir_until = mini(maxi(0, _int(parsed.get("active_elixir_until", 0), 0)), load_now + Foods.AD_DURATION_SEC)
 	active_elixir_death_only = bool(parsed.get("active_elixir_death_only", false))
 	elixir_double_ready = bool(parsed.get("elixir_double_ready", false))
 	recipe_stock = {}
@@ -478,7 +486,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 		for id in raw_recipes:
 			recipe_stock[str(id)] = maxi(0, int(raw_recipes[id]))
 	active_recipe = str(parsed.get("active_recipe", ""))
-	active_recipe_until = int(parsed.get("active_recipe_until", 0))
+	active_recipe_until = mini(maxi(0, _int(parsed.get("active_recipe_until", 0), 0)), load_now + Foods.AD_DURATION_SEC)
 	active_recipe_synergy = bool(parsed.get("active_recipe_synergy", false))
 	active_food_rarity = str(parsed.get("active_food_rarity", "grey"))
 	active_food_affixes = FarmRecipes.clean_affixes(parsed.get("active_food_affixes", []), active_food_rarity)
@@ -502,15 +510,15 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var raw_unlocks: Variant = parsed.get("unlocks", [])
 	if raw_unlocks is Array:
 		for id in raw_unlocks:
-			if typeof(id) == TYPE_STRING and id != "" \
+			if typeof(id) == TYPE_STRING and (UNLOCKS.has(id) or id in ["class_starfall", "starfall"]) \
 					and id not in unlocks:
 				unlocks.append(id)
 	last_class = str(parsed.get("last_class", "shield"))
 	vessel_data = parsed.get("vessel_data", {}) \
 		if parsed.get("vessel_data", {}) is Dictionary else {}
 	migrate_legacy_relics(last_class)
-	difficulty = clampi(int(parsed.get("difficulty", 0)), 0, 3)
-	victories = maxi(0, int(parsed.get("victories", 0)))
+	difficulty = clampi(_int(parsed.get("difficulty", 0), 0), 0, 3)
+	victories = maxi(0, _int(parsed.get("victories", 0), 0))
 	# Dict shape {difficulty: wins}; an array shape from the
 	# prestige record is accepted and converted, anything
 	# else cleans to empty instead of crashing the hub loop
@@ -532,12 +540,12 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var raw_won: Variant = parsed.get("classes_won", [])
 	if raw_won is Array:
 		for id in raw_won:
-			if typeof(id) == TYPE_STRING and id != "" \
+			if typeof(id) == TYPE_STRING and id in ClassStats.CLASS_IDS \
 					and id not in classes_won:
 				classes_won.append(id)
 	season_progress = parsed.get("season_progress", {}) \
 		if parsed.get("season_progress", {}) is Dictionary else {}
-	season_start_unix = maxi(int(parsed.get("season_start_unix", 0)), 0)
+	season_start_unix = maxi(_int(parsed.get("season_start_unix", 0), 0), 0)
 	mage_victory = bool(parsed.get("mage_victory", false))
 	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
 	## Legacy saves predate gates: whatever tier was selected stays
@@ -556,7 +564,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	farm_timestamp = int(parsed.get("farm_timestamp", 0))
 	farm_carry_sec = maxi(0, _int(parsed.get("farm_carry_sec", 0), 0))
 	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
-	plot_count = clampi(int(parsed.get("plot_count", START_PLOTS)), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
+	plot_count = clampi(_int(parsed.get("plot_count", START_PLOTS), START_PLOTS), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
 	gift_field_v = 3
 	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false)) \
 		if int(parsed.get("gift_field_v", 0)) >= 3 else false
@@ -565,22 +573,22 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 		farm_plots = farm_plots.slice(0, START_PLOTS)
 	if farm_plots.size() > plot_count:
 		farm_plots = farm_plots.slice(0, plot_count)
-	bait = maxi(int(parsed.get("bait", 0)), 0)
+	bait = maxi(_int(parsed.get("bait", 0), 0), 0)
 	bait_stock = parsed.get("bait_stock", {}) if parsed.get("bait_stock", {}) is Dictionary else {}
 	if bait_stock.is_empty() and bait > 0:
 		bait_stock = {"worm": bait} ## seed once from legacy bait
-	casts_since_koi = maxi(int(parsed.get("casts_since_koi", 0)), 0)
+	casts_since_koi = maxi(_int(parsed.get("casts_since_koi", 0), 0), 0)
 	fish_log = parsed.get("fish_log", {}) if parsed.get("fish_log", {}) is Dictionary else {}
 	fishing_shop = parsed.get("fishing_shop", {}) if parsed.get("fishing_shop", {}) is Dictionary else {}
-	seeds = maxi(int(parsed.get("seeds", 0)), 0)
+	seeds = maxi(_int(parsed.get("seeds", 0), 0), 0)
 	seed_stock = parsed.get("seed_stock", {}) if parsed.get("seed_stock", {}) is Dictionary else {}
 	seed_affix_tier = parsed.get("seed_affix_tier", {}) if parsed.get("seed_affix_tier", {}) is Dictionary else {}
 	if seed_stock.is_empty() and seeds > 0:
 		seed_stock = {"herb": seeds} ## legacy seeds become herb
-	can_tier = clampi(int(parsed.get("can_tier", 0)), 0, WATER_CAN_TIERS.size() - 1)
+	can_tier = clampi(_int(parsed.get("can_tier", 0), 0), 0, WATER_CAN_TIERS.size() - 1)
 	has_home_pc = bool(parsed.get("has_home_pc", false))
 	has_epic_hoe = bool(parsed.get("has_epic_hoe", false))
-	hoe_tier = clampi(int(parsed.get("hoe_tier", 0)), 0, 1)
+	hoe_tier = clampi(_int(parsed.get("hoe_tier", 0), 0), 0, 1)
 	has_sprinkler = bool(parsed.get("has_sprinkler", false))
 	berry_picked = parsed.get("berry_picked", {}) if parsed.get("berry_picked", {}) is Dictionary else {}
 	has_epic_rod = bool(parsed.get("has_epic_rod", false))
@@ -590,9 +598,10 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	owned_cartridges = parsed.get("owned_cartridges", []) if parsed.get("owned_cartridges", []) is Array else []
 	cartridge_scores = CartScores.clean(parsed.get("cartridge_scores", {}))
 	class_stats = ClassStats.clean(parsed.get("class_stats", {}))
-	water_can = clampi(int(parsed.get("water_can", 0)), 0, water_can_capacity())
-	embers = maxi(int(parsed.get("embers", 0)), 0)
-	fertilizer = maxi(int(parsed.get("fertilizer", 0)), 0)
+	last_scoreboard = ScoreboardToolkit.clean(parsed.get("last_scoreboard", {}))
+	water_can = clampi(_int(parsed.get("water_can", 0), 0), 0, water_can_capacity())
+	embers = maxi(_int(parsed.get("embers", 0), 0), 0)
+	fertilizer = maxi(_int(parsed.get("fertilizer", 0), 0), 0)
 	season_accum = parsed.get("season_accum", {}) if parsed.get("season_accum", {}) is Dictionary else {}
 	mail = parsed.get("mail", []) if parsed.get("mail", []) is Array else []
 	gift_stock = parsed.get("gift_stock", {}) if parsed.get("gift_stock", {}) is Dictionary else {}
@@ -607,11 +616,11 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 				heirlooms.append(str(id))
 	if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk", "healer", "starfall", "phantom"]:
 		last_class = "shield"
-	world_seed = int(parsed.get("world_seed", 0))
-	trap_tier = clampi(int(parsed.get("trap_tier", 0)), 0, 3)
+	world_seed = _int(parsed.get("world_seed", 0), 0)
+	trap_tier = clampi(_int(parsed.get("trap_tier", 0), 0), 0, 3)
 	var raw_state: Variant = parsed.get("rival_state", null)
 	rival_state = raw_state if raw_state is Dictionary else {}
-	farm_wipe_v = int(parsed.get("farm_wipe_v", 0))
+	farm_wipe_v = _int(parsed.get("farm_wipe_v", 0), 0)
 	if farm_wipe_v < 2:
 		# Micheal 2026-12-16: wipe inventory and farm state once.
 		# Fresh spawn has nothing. Runs, victories, gold kept.
@@ -664,6 +673,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	owned_cartridges = []
 	cartridge_scores = {}
 	class_stats = {}
+	last_scoreboard = {}
 	embers = 0
 	fertilizer = 0
 	mail = []
@@ -870,7 +880,7 @@ func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes}
 func save_meta(path: String = PATH) -> void:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
@@ -1027,7 +1037,7 @@ func claim_ad_reward(placement_id: String, context: String,
 			else:
 				elixir_double_ready = true
 		elif str(result["currency"]) == "fishing_boost":
-			ad_fishing_until = maxi(ad_fishing_until, now) + int(result["amount"])
+			ad_fishing_until = mini(maxi(ad_fishing_until, now) + int(result["amount"]), now + 3600)
 		elif str(result["currency"]) == "boost":
 			# Cache the real water count like shards are cached:
 			# can reads full for the boost, count restored after.

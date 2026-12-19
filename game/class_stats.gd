@@ -20,7 +20,8 @@ static func clean(raw: Variant) -> Dictionary:
 			if row is Dictionary:
 				var entry := fresh()
 				for key in KEYS:
-					entry[key] = maxi(int(row.get(key, 0)), 0)
+					var v: Variant = row.get(key, 0)
+					entry[key] = clampi(int(v), 0, 999999999) if typeof(v) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(v)) and not is_inf(float(v)) else 0
 				out[id] = entry
 	return out
 
