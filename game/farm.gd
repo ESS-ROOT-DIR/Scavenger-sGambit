@@ -726,7 +726,10 @@ func _build_world() -> void:
 	terrain.build(self, ground_mat)
 	_build_bounds()
 	_build_pond()
-	# Pier removed (Micheal): no plank pier visual.
+	# Dock restored (Micheal 2026-12-19): plank pier
+	# back over the water; the fake pink bobber was
+	# pond dressing, not the dock.
+	_build_pier()
 	_build_field()
 	FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
@@ -811,8 +814,9 @@ func _build_pier() -> void:
 	var width: float = pier["width"]
 	var start := landing - dir * 0.8
 	var mid := start + dir * (length * 0.5)
-	_box(Vector3(mid.x, FarmLayout.PIER_TOP - 0.125, mid.y),
+	var deck := _box(Vector3(mid.x, FarmLayout.PIER_TOP - 0.125, mid.y),
 		Vector3(length, 0.25, width), Color(0.55, 0.38, 0.22), true, "plank")
+	deck.name = "DockDeck"
 	for k in 3:
 		var at := start + dir * (length * float(k) / 2.0)
 		for side in [-1.0, 1.0]:

@@ -36,5 +36,31 @@ func _init() -> void:
 		main_text.contains("WeaponRestrictions.can_use"))
 	check("tank dash cooldown slower 1.8x",
 		main_text.contains('1.8 if _class_id == "shield"'))
+	# Iris Atlas shooting Vex (2026-12-19): rival Brain
+	# recipe list must obey the same class law, or the
+	# Brain crafts off-priority weapons it can afford.
+	var all_recipes: Array = []
+	for id in ["bow", "dagger", "arc_staff", "sword",
+			"greatsword", "axe", "bandage", "cooked_meat",
+			"repeater_crossbow", "rope"]:
+		all_recipes.append(load(
+			"res://data/recipes/%s.tres" % id))
+	var shield_ids: Array = []
+	for r in Rules.rival_recipes("shield", all_recipes):
+		shield_ids.append(str(r.id))
+	check("iris atlas rival recipes no bow dagger staff",
+		"bow" not in shield_ids and "dagger" not in shield_ids
+		and "arc_staff" not in shield_ids
+		and "repeater_crossbow" not in shield_ids
+		and "sword" in shield_ids and "greatsword" in shield_ids
+		and "axe" in shield_ids and "bandage" in shield_ids
+		and "cooked_meat" in shield_ids, shield_ids)
+	var archer_ids: Array = []
+	for r in Rules.rival_recipes("archer", all_recipes):
+		archer_ids.append(str(r.id))
+	check("mara archer rival recipes keep bow repeater",
+		"bow" in archer_ids
+		and "repeater_crossbow" in archer_ids
+		and "sword" not in archer_ids, archer_ids)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

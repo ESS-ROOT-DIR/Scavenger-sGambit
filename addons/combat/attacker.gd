@@ -21,6 +21,8 @@ var cooldown_mult := 1.0
 ## Dynamic attack-speed identity (Artemis rabbit stacks): separate from
 ## cooldown_mult so Wukong's attack slow stacks over it.
 var base_cooldown_mult := 1.0
+## Extra flat armor pen (Wukong fists tier 1).
+var armor_pen_bonus := 0.0
 ## Class bleed identity set by main: Atlas double base from
 ## level 1, cap grows through the tree; Lilith double/cap
 ## 10 from L2. Defaults are the shared bleed law.
@@ -233,7 +235,8 @@ func _fire(w: Resource, direction: Vector3, scale: float,
 			_pending.append({"left": delay, "direction": direction, "weapon": w, "scale": scale, "flags": next_hit_flags.duplicate(), "resolve": resolve})
 	else:
 		var shot := Projectile.new()
-		shot.setup(w, direction, get_parent(), team(), scale)
+		shot.setup(w, direction, get_parent(), team(), scale,
+			float(w.get("armor_pen")) + armor_pen_bonus)
 		get_tree().current_scene.add_child(shot) if get_tree().current_scene else get_tree().root.add_child(shot)
 		shot.global_position = global_position
 		if resolve.is_valid():
@@ -370,7 +373,7 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 		if melee_can_hit(global_position, body.global_position, w.reach,
 				w.arc_degrees, forward):
 			attempted += 1
-			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w}
+			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w, "armor_pen": float(w.get("armor_pen")) + armor_pen_bonus}
 			hit.merge(hit_flags)
 			if not hit.has("bleed_mult"):
 				hit["bleed_mult"] = bleed_damage_mult

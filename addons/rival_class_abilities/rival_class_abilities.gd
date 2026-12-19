@@ -20,6 +20,12 @@ extends RefCounted
 ## 24, shadow step 45, flash 30, trap 20/vines 15).
 
 const DASH_LEVEL := 3
+
+## Foes include the player, whose Health is a child node,
+## not a health_node property (rivals/creatures carry one).
+static func _health_of(body: Node) -> Node:
+	var hn: Variant = body.get("health_node")
+	return hn if hn != null else body.get_node_or_null("Health")
 const JUMP_LEVEL := 5
 
 ## plan(...) -> {action, cooldown} or {} for none.
@@ -232,7 +238,7 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(at) < 6.0:
 					foe.set_meta("slow_left", 2.0)
-					foe.health_node.take_hit({"damage": 16.0,
+					_health_of(foe).take_hit({"damage": 16.0,
 						"kind": "pierce", "mode": "projectile",
 						"team": "enemy", "from": rival,
 						"chain": true})
@@ -243,7 +249,7 @@ static func fire(rival: Node3D, arch: String,
 				Color(1.0, 0.8, 0.4), 7.5)
 			for foe in foes:
 				if foe.global_position.distance_to(at) < 7.5:
-					foe.health_node.take_hit({"damage": 18.0,
+					_health_of(foe).take_hit({"damage": 18.0,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true})
@@ -279,7 +285,7 @@ static func fire(rival: Node3D, arch: String,
 				if foe.global_position.distance_to(at) < 3.0:
 					foe.set_meta("slow_left", 5.0)
 					foe.set_meta("slow_decay", true)
-					foe.health_node.take_hit({"damage": 15.0,
+					_health_of(foe).take_hit({"damage": 15.0,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true})
@@ -314,7 +320,7 @@ static func fire(rival: Node3D, arch: String,
 						var bd: float = foe.global_position \
 							.distance_to(pos)
 						if bd < 6.0:
-							foe.health_node.take_hit({
+							_health_of(foe).take_hit({
 								"damage": lerpf(60.0, 15.0,
 									bd / 6.0),
 								"kind": "blunt", "mode": "melee",
@@ -329,7 +335,7 @@ static func fire(rival: Node3D, arch: String,
 				if foe.global_position.distance_to(at) < 4.0:
 					foe.set_meta("slow_left", 3.0)
 					foe.set_meta("slow_amount", 1.0)
-					foe.health_node.take_hit({"damage": 20.0,
+					_health_of(foe).take_hit({"damage": 20.0,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true, "blast": true})
@@ -383,7 +389,7 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(at) < radius:
 					_monk_slow(hooks, foe)
-					foe.health_node.take_hit({"damage": 20.0,
+					_health_of(foe).take_hit({"damage": 20.0,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true})

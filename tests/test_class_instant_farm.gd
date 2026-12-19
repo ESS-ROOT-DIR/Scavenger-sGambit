@@ -40,6 +40,23 @@ func _init() -> void:
 	var herb := place(main, "herb", 1, "herb", 18.0)
 	main._auto_farm()
 	check("artemis grasses whole node", main._bag.count("herb") == 2 and herb.depleted() and not herb.visible, [main._bag.count("herb"), herb.health_node.health])
+	# Bow crafted consumes the dagger: bow-only Artemis must
+	# still farm (hands), never a projectile, never nothing.
+	start(main, "archer")
+	main._abilities.weapons.clear()
+	main._abilities.weapons.append(load("res://data/weapons/bow.tres"))
+	var bow_herb := place(main, "herb", 1, "herb", 18.0)
+	main._auto_farm()
+	check("bow-only artemis grasses still farm", main._bag.count("herb") == 2 and bow_herb.depleted(), [main._bag.count("herb"), bow_herb.health_node.health])
+	start(main, "archer")
+	main._abilities.weapons.clear()
+	main._abilities.weapons.append(load("res://data/weapons/bow.tres"))
+	var bow_tree := place(main, "tree", 1, "wood", 36.0)
+	main._auto_farm()
+	for i in 40:
+		await physics_frame
+	check("bow-only artemis tree takes hand swing", bow_tree.health_node.health < 36.0, bow_tree.health_node.health)
+	check("bow-only farm tool is hands not projectile", str(main._farm_tool_for(bow_tree).title) == "Fists" and str(main._farm_tool_for(bow_tree).mode) != "projectile")
 	# Vesta: tier-3 Grasses, 54 HP = 4 yields x 4 grasses.
 	start(main, "healer")
 	var herb3 := place(main, "herb", 3, "herb", 54.0)

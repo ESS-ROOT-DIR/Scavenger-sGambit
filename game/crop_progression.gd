@@ -9,6 +9,7 @@ extends RefCounted
 ## Seed rarity lineage: harvested seeds carry generation and can
 ## climb rarity, so a line you tend gets better over weeks.
 
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const HOUR := 3600
 const DAY := 24 * HOUR
 const WEEK := 7 * DAY
@@ -23,30 +24,32 @@ const UPGRADE_CHANCE := [0.22, 0.16, 0.11, 0.07, 0.0]
 const PATIENCE_PER_DAY := 0.04
 const PATIENCE_CAP := 0.40
 
-## Six crops, same kinds as farm_visuals palettes. grow_hours
-## fits inside one week so a Friday planting is harvestable
-## before the next Friday. favored_season matches season_clock
-## names; planting in it speeds growth, never required.
+## Six crops, same kinds as farm_visuals palettes.
+## favored_season matches season_clock names; it never
+## changes the clock. Crop clock law (Micheal
+## 2026-12-19): exactly 24 hours for every crop and
+## season, one source in plot_stage_visuals
+## HALF_GROW_SECONDS. No per-crop grow_hours here.
 const CROPS := {
-	"herb": {"display": "Herb", "grow_hours": 20, "base_yield": 2,
+	"herb": {"display": "Herb", "base_yield": 2,
 		"favored_season": "spring", "seed_return": 2,
 		"cooking": "seasoning for any meal",
 		"alchemy": "battle elixir base"},
-	"swift_mint": {"display": "Swift Mint", "grow_hours": 36,
+	"swift_mint": {"display": "Swift Mint",
 		"base_yield": 2, "favored_season": "spring", "seed_return": 2,
 		"cooking": "haste tea", "alchemy": "haste draught"},
-	"frost_mint": {"display": "Frost Mint", "grow_hours": 60,
+	"frost_mint": {"display": "Frost Mint",
 		"base_yield": 3, "favored_season": "winter", "seed_return": 2,
 		"cooking": "cooling stew", "alchemy": "frost ward potion"},
-	"gold_wheat": {"display": "Gold Wheat", "grow_hours": 96,
+	"gold_wheat": {"display": "Gold Wheat",
 		"base_yield": 4, "favored_season": "summer", "seed_return": 3,
 		"cooking": "golden loaf, meal value up",
 		"alchemy": "fortune tincture"},
-	"ember_pepper": {"display": "Ember Pepper", "grow_hours": 120,
+	"ember_pepper": {"display": "Ember Pepper",
 		"base_yield": 3, "favored_season": "summer", "seed_return": 2,
 		"cooking": "ember stew, damage meal",
 		"alchemy": "fire elixir"},
-	"shadow_cap": {"display": "Shadow Cap", "grow_hours": 144,
+	"shadow_cap": {"display": "Shadow Cap",
 		"base_yield": 3, "favored_season": "autumn", "seed_return": 1,
 		"cooking": "shadow broth, stealth meal",
 		"alchemy": "rogue poison, damage over time"},
@@ -107,14 +110,13 @@ static func make_seed(kind: String, rarity: String = "common",
 	return {"kind": kind, "rarity": rarity_name(rarity_tier(rarity)),
 		"generation": maxi(0, generation)}
 
-## Seconds from planting to ready. Favored season cuts 25%.
-## Unknown kind grows as herb, plainly.
-static func grow_seconds(kind: String, season: String = "") -> int:
-	var spec: Dictionary = CROPS.get(kind, CROPS["herb"])
-	var seconds := int(spec["grow_hours"]) * HOUR
-	if season != "" and season == str(spec["favored_season"]):
-		seconds = int(seconds * 0.75)
-	return seconds
+## Seconds from planting to ready: exactly 24 hours
+## for every crop and season (Micheal 2026-12-19),
+## single-sourced from plot_stage_visuals. Season and
+## kind never move it.
+static func grow_seconds(_kind: String,
+		_season: String = "") -> int:
+	return PlotStages.HALF_GROW_SECONDS
 
 ## Growth state at a moment. progress caps at 1 and stays there:
 ## ready forever, no souring, no rot, however late the harvest.

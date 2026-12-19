@@ -143,5 +143,14 @@ func _run() -> void:
 	check("no fishing texts bobber and fight bar only",
 		not farm_src.contains("BITE !! TAP")
 		and farm_src.contains('hud_prompt.text = ""'))
+	# Dock restored, fake pink bobber gone (2026-12-19):
+	# plank deck over the water, no LilyFlower ball in
+	# the pond dressing, real bobber hidden while idle.
+	check("dock deck restored over pond",
+		farm.get_node_or_null("DockDeck") != null)
+	check("no fake pink bobber in pond dressing",
+		farm.pond_refs["root"].get_node_or_null(
+			"LilyFlower") == null
+		and not farm.bobber.visible)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -1009,9 +1009,13 @@ func _test_brain() -> void:
 			break
 	check("right tool 12x wrong tool", float(tree_node.health_node.multipliers["chop"]) >= 3.0
 		and float(tree_node.health_node.multipliers["mine"]) <= 0.25)
+	# Iris Atlas top tier is greatsword; bow/repeater are
+	# Mara Artemis recipes, never Atlas (2026-12-19).
 	check("rival recipes include top tiers gated by lower tier", rival.brain.recipes.any(
 		func(r: Resource) -> bool: return r.id == "greatsword")
-		and rival.brain.recipes.any(
+		and not rival.brain.recipes.any(
+		func(r: Resource) -> bool: return r.id in ["bow", "repeater_crossbow"])
+		and main._rivals[1].brain.recipes.any(
 		func(r: Resource) -> bool: return r.id == "repeater_crossbow"))
 	main._popup(Vector3(5, 5, 5), "PIN", Color.WHITE)
 	var pin_popup: Node3D = null

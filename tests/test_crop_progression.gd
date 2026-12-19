@@ -22,10 +22,13 @@ func _init() -> void:
 			all_weekly = false
 		if str(spec["cooking"]) == "" or str(spec["alchemy"]) == "":
 			all_uses = false
-	check("every crop fits the weekly rhythm", all_weekly)
+	check("every crop exactly 24h clock", all_weekly
+		and Crops.grow_seconds("herb") == 86400
+		and Crops.grow_seconds("shadow_cap") == 86400)
 	check("every crop has cooking and alchemy use", all_uses)
-	check("favored season speeds growth",
-		Crops.grow_seconds("herb", "spring") < Crops.grow_seconds("herb"))
+	check("season never moves 24h clock",
+		Crops.grow_seconds("herb", "spring") == 86400
+		and Crops.grow_seconds("frost_mint", "winter") == 86400)
 	check("unknown kind grows as herb plainly",
 		Crops.grow_seconds("bogus") == Crops.grow_seconds("herb"))
 	var seed := Crops.make_seed("ember_pepper", "rare", 3)

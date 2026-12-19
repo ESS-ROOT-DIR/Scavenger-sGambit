@@ -58,13 +58,14 @@ func _init() -> void:
 		p0.distance_to(main._player.global_position))
 	main._touch.stick = Vector2.ZERO
 
-	# Player kills a rat in day: exactly 2 bats roost.
+	# Player kills a rabbit in day (Act 1: no rats/beasts):
+	# exactly 2 bats roost.
 	var rat: Node3D = null
 	for c in main._creatures:
-		if c.kind == "rat":
+		if c.kind == "rabbit":
 			rat = c
 			break
-	check("rat exists", rat != null)
+	check("rabbit exists", rat != null)
 	rat.global_position = main._player.global_position + Vector3(2, 0, 0)
 	rat.health_node.health = 1.0
 	rat.health_node.take_hit({"damage": 50.0, "kind": "slash",
@@ -132,6 +133,16 @@ func _init() -> void:
 	await process_frame
 	check("rival kill spawns 2 roost bats", roost_bats(main).size() == 3,
 		roost_bats(main).size())
+	# Double death emit, same life: no second bats, no
+	# second kill credit (Zephyr/Artemis, Micheal).
+	var kills_before: int = main._stats["kills"]
+	rival.health_node.died.emit()
+	await process_frame
+	check("double death spawns no more bats",
+		roost_bats(main).size() == 3, roost_bats(main).size())
+	check("double death pays no second kill",
+		main._stats["kills"] == kills_before,
+		[kills_before, main._stats["kills"]])
 	# Lag cap: spawned roost bats bounded.
 	for i in 12:
 		main._spawn_roost_bats(main._player.global_position)

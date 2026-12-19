@@ -22,6 +22,24 @@ static func can_use(class_id: String, weapon_id: String) -> bool:
 		return true
 	return weapon_id in ALLOWED.get(class_id, [])
 
+## Rival Brain recipe list for one archetype: weapon
+## recipes only where can_use allows them, non-weapon
+## crafts (bandage, cooked meat, rope) for everyone.
+## Without this the Brain walks every recipe after its
+## priority list, so Iris Atlas with wood and rope in
+## the bag crafted a bow and shot Vex (2026-12-19).
+static func rival_recipes(class_id: String,
+		recipes: Array) -> Array:
+	var out: Array = []
+	for recipe in recipes:
+		if recipe == null:
+			continue
+		if recipe.get("output_weapon") != null \
+				and not can_use(class_id, str(recipe.id)):
+			continue
+		out.append(recipe)
+	return out
+
 static func reason(class_id: String, weapon_id: String) -> String:
 	if can_use(class_id, weapon_id):
 		return ""

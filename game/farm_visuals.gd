@@ -451,8 +451,8 @@ static func dress_pond(parent: Node, center: Vector3, radius: float,
 		var d := rng.randf_range(0.25, 0.75) * radius
 		_mesh(root, _cone(0.45, 0.45, 0.05), leaf,
 			Vector3(cos(a) * d, 0.04, sin(a) * d), "LilyPad")
-	var bud := Textures.material("cloth", Color(0.95, 0.6, 0.75), 0.8)
-	_mesh(root, _ball(0.16, 0.8), bud, Vector3(radius * 0.3, 0.14, 0), "LilyFlower")
+	# No pink lily ball: it read as a fake bobber
+	# floating in the pond (Micheal 2026-12-19).
 	var ripples: Array = []
 	for i in 5:
 		var torus := TorusMesh.new()

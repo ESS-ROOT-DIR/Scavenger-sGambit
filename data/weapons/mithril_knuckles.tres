@@ -14,3 +14,4 @@ arc_degrees = 35.0
 knockback = 1.0
 back_attack_mult = 4.0
 preferred = true
+armor_pen = 4.0

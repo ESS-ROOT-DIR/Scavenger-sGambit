@@ -312,6 +312,10 @@ const ARTEMIS_BOW_COOLDOWN_MULT := 1.25
 const RIVAL_ATTACK_COOLDOWN_MULT := 1.25
 static func _artemis_attack_cooldown_mult(weapon: Resource,
 		stacks: int) -> float:
+	# Repeater is unaffected by rabbits, full stop
+	# (Micheal): no bow penalty, no rabbit cadence.
+	if weapon != null and str(weapon.get("title")) == "Repeater Crossbow":
+		return 1.0
 	var bow_mult := ARTEMIS_BOW_COOLDOWN_MULT if weapon != null \
 		and str(weapon.get("title")) in ["Bow", "Ironwood Bow"] else 1.0
 	return bow_mult / _artemis_rabbit_mult(stacks)
@@ -6061,6 +6065,9 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 			if archetype == "shield" or \
 			(archetype == "phantom" and level >= 2) else 1.0
 		rival.attacker.bleed_cap = _bleed_cap_for(archetype, level)
+		rival.attacker.armor_pen_bonus = 1.0 \
+			if archetype == "monk" and rival.attacker.weapon != null \
+			and str(rival.attacker.weapon.title) == "Fists" else 0.0
 	rival.abilities.can_dash = bool(block["can_dash"])
 	rival.abilities.can_jump = bool(block["can_jump"])
 	rival.abilities.can_climb = bool(block["can_climb"])
@@ -6268,6 +6275,8 @@ func _sync_equipped_weapon() -> void:
 	_equipped = weapon
 	if not _farming:
 		_player_attacker.weapon = weapon
+		_player_attacker.armor_pen_bonus = 1.0 \
+			if _class_id == "monk" and str(weapon.title) == "Fists" else 0.0
 		_apply_mobility()
 	if _hotbar:
 		_hotbar.set_slot(0, _weapon_id(str(weapon.title)))
@@ -6598,7 +6607,10 @@ func _farm_tool_for(node: Node3D) -> Resource:
 			hand_tool = weapon
 			break
 	if hand_tool == null:
-		return null
+		# Bow/chakram consumed the hand weapon: hands farm,
+		# projectile never does (Artemis bow stopped all
+		# farming, Micheal 2026-12-19).
+		hand_tool = load("res://data/weapons/fists.tres")
 	if node.kind == "herb" or _class_id == "monk":
 		return hand_tool
 	for weapon in _abilities.weapons:
@@ -7389,6 +7401,13 @@ func _spawn_summon(at: Vector3, team: String = "player",
 	_cull_range(bat, 44.0)
 
 func _on_rival_died(rival: Node3D) -> void:
+	# One death, one credit, one pair of bats: a second
+	# died emit for the same life pays nothing again
+	# (Zephyr/Artemis double death, Micheal 2026-12-19).
+	# Respawn clears the mark for the next life.
+	if bool(rival.get_meta("death_handled", false)):
+		return
+	rival.set_meta("death_handled", true)
 	if _rivals.find(rival) >= 0 and _rival_archetype(_rivals.find(rival)) == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
@@ -7480,6 +7499,9 @@ func _roll_endless_gift(rival_kill: bool) -> void:
 	_show_toast("Rare gift: %s. Mail it at the farm." % EndlessGifts.title_of(gift_id))
 
 func _on_creature_died(creature: Node3D) -> void:
+	if bool(creature.get_meta("death_handled", false)):
+		return
+	creature.set_meta("death_handled", true)
 	if bool(creature.get_meta("summoned", false)):
 		_creatures.erase(creature)
 		creature.queue_free()
@@ -7646,7 +7668,6 @@ func _wire_brain(body: Node3D) -> void:
 				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
 				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false})
 		return out
-	brain.recipes = _recipes.duplicate()
 	var archetype := "assassin"
 	if body in _rivals:
 		archetype = _rival_archetype(_rivals.find(body))
@@ -7673,6 +7694,10 @@ func _wire_brain(body: Node3D) -> void:
 			brain.craft_priority = ["mithril_chakram", "axe", "bandage"]
 		_:
 			brain.craft_priority = ["wooden_sword", "axe", "pickaxe", "sword", "bandage"]
+	# Class weapon law for rival crafting too: priority
+	# first in the Brain, then only allowed weapons.
+	brain.recipes = WeaponRestrictions.rival_recipes(
+		archetype, _recipes)
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
 	if str(body.get("kind")) == "bat":

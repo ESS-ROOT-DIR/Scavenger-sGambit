@@ -36,3 +36,7 @@ extends Resource
 ## Daggers hit twice, SG1-127). Resource nodes are teamless
 ## and always take one hit, so farming never doubles.
 @export var hits := 1
+## Flat armor ignored per hit (Wukong pen tiers,
+## Artemis bow pen 1/2/3). Melee and projectile hits
+## both carry it into Health.
+@export var armor_pen := 0.0

@@ -11,6 +11,10 @@ var _exclude: Array[RID] = []
 var _life := 3.0
 var _team := ""
 var _damage_scale := 1.0
+## Flat armor ignored per hit (Artemis bow pen tiers
+## 1/2/3, Micheal 2026-12-19), carried from the
+## attacker's weapon pen plus bonus at setup.
+var _armor_pen := 0.0
 var _shooter: Node
 ## Hyperion chakram (Micheal): flies out damaging any hostile
 ## it hits, then returns to the player's current position,
@@ -71,10 +75,11 @@ static func tick_chakram_slow(body: Node, delta: float) -> float:
 func _tolerance() -> float:
 	return CHAKRAM_TOLERANCE if _returning else DAMAGE_TOLERANCE
 
-func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0) -> void:
+func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0, armor_pen := 0.0) -> void:
 	_team = team
 	_weapon = weapon
 	_damage_scale = damage_scale
+	_armor_pen = armor_pen
 	_shooter = shooter
 	var speed_scale := 1.0
 	if shooter != null and is_instance_valid(shooter) and shooter.get("abilities") != null:
@@ -319,6 +324,7 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 		"direction": _velocity.normalized(),
 		"knockback": _weapon.knockback, "team": _team,
 		"from": _shooter, "weapon": _weapon,
+		"armor_pen": _armor_pen,
 		"chakram_return": _return_pass}
 	health.take_hit(hit)
 	if _explosive:

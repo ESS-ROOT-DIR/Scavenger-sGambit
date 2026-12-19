@@ -264,7 +264,7 @@ func take_hit(hit: Dictionary) -> float:
 		# flat subtraction on top would double-count.
 		amount = maxf(amount * blast_frac, 1.0) if amount > 0.0 else 0.0
 	else:
-		amount = maxf(amount - armor, 1.0) if amount > 0.0 else 0.0
+		amount = maxf(amount - maxf(armor - float(hit.get("armor_pen", 0.0)), 0.0), 1.0) if amount > 0.0 else 0.0
 	# The shield soaks first, then overheal, then health. The amount
 	# reported is what got through to health. A fully soaked hit emits
 	# damaged(0), which hit_feedback ignores: no flash, number, or

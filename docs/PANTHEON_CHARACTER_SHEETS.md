@@ -174,13 +174,13 @@ phantom, monk, starfall.
 - Weapons (projectile pierce):
   - Hunting Bow (title Bow): 2 wood + 3 herb in code.
     **Memory/Micheal ruling says 2 wood + 1 rope; code disagrees.**
-    9 dmg, 0.70s, reach 18, speed 24 (36 with class scale),
+    16 dmg, pen 1, 0.70s, reach 18, speed 24 (36 with class scale),
     drop 9.8, back x4, kb 3 default.
-  - Ironwood Bow: 2 ironwood + 6 herb, forced tier II so damage
-    13.5 x1.5 = 20.25, title "Ironwood Bow II". 0.70s, reach 18,
-    speed 30 default, drop 0, back x4, arc 35, kb 1 (template row).
-  - Repeater Crossbow: 6 iron + 4 wood + 6 herb. 9 dmg, 0.28s,
-    reach 20, speed 42, drop 2, back x2, arc 160, kb 6.
+  - Ironwood Bow: 2 ironwood + 6 herb. 22.5 dmg, pen 2,
+    0.70s, reach 18, speed 28, drop 9.8, back x4, arc 35, kb 1.
+  - Repeater Crossbow: 6 iron + 4 wood + 6 herb. 12 dmg,
+    pen 3, 0.28s, reach 12, speed 42, drop 2, back x2,
+    arc 160, kb 6.
     No pierce in projectile code despite kind pierce; single hit.
 - Armor: leather (3 hide, flat 4) then iron (flat 6).
 - Auto-level text: +25% dmg, +15% crit, +4% speed, scatter volley,

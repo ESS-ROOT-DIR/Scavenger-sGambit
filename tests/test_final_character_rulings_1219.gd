@@ -50,10 +50,16 @@ func _run() -> void:
 		and near(main._artemis_attack_cooldown_mult(ironwood, 0), 1.25))
 	check("artemis rabbits scale bow cadence",
 		near(main._artemis_attack_cooldown_mult(bow, 3), 1.25 / 1.30))
-	check("artemis repeater unaffected rabbits scale",
+	check("artemis repeater unaffected by rabbits",
 		near(main._artemis_attack_cooldown_mult(repeater, 0), 1.0)
-		and near(main._artemis_attack_cooldown_mult(repeater, 3),
-			1.0 / 1.30))
+		and near(main._artemis_attack_cooldown_mult(repeater, 3), 1.0))
+
+	# Wukong pen tiers 1/2/3/4 flat armor ignored,
+	# retaliation rides the same attacker pen.
+	check("wukong pen tiers 2 3 4 on weapons",
+		float(load("res://data/weapons/leather_gloves.tres").armor_pen) == 2.0
+		and float(load("res://data/weapons/iron_knuckles.tres").armor_pen) == 3.0
+		and float(load("res://data/weapons/mithril_knuckles.tres").armor_pen) == 4.0)
 
 	# Atlas bleed: double base from L1, cap through tree.
 	check("atlas bleed cap tree 5 10 20",

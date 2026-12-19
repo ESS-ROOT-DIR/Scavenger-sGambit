@@ -18,7 +18,7 @@ func _init() -> void:
 		"res://data/weapons/bow.tres")
 	check("bow projectile damage cooldown reach",
 		weapon.contains('mode = "projectile"')
-		and weapon.contains("damage = 9.0")
+		and weapon.contains("damage = 16.0")
 		and weapon.contains("reach = 18.0"))
 	var restrict := FileAccess.get_file_as_string(
 		"res://game/weapon_restrictions.gd")

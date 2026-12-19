@@ -190,7 +190,7 @@ tests/test_bomber_bundle.gd	pin	90	1	headless pin
 tests/test_bomber_firecracker.gd	pin	90	1	headless pin
 tests/test_boundary_smoke.gd	pin	90	4	headless pin
 tests/test_boundary_traversal_lag.gd	pin	90	18	headless pin
-tests/test_bow_damage.gd	pin	90	4	headless pin
+tests/test_bow_damage.gd	pin	90	8	headless pin
 tests/test_bow_rope_chain.gd	pin	90	5	headless pin
 tests/test_brick_scene.gd	pin	151	5	headless pin
 tests/test_bubble_buttons.gd	pin	195	4	headless pin
@@ -209,7 +209,7 @@ tests/test_cartridge_saves.gd	pin	90	22	headless pin
 tests/test_cartridge_scores.gd	pin	90	21	headless pin
 tests/test_cartridges.gd	pin	90	14	headless pin
 tests/test_class_dash.gd	pin	90	3	headless pin
-tests/test_class_instant_farm.gd	pin	210	9	headless pin
+tests/test_class_instant_farm.gd	pin	210	12	headless pin
 tests/test_class_kit_buttons.gd	pin	90	10	headless pin
 tests/test_class_relics.gd	pin	90	10	headless pin
 tests/test_class_routing.gd	pin	90	5	headless pin
@@ -287,7 +287,7 @@ tests/test_farm_visuals.gd	pin	90	35	headless pin
 tests/test_fat_scrollbar.gd	pin	90	14	headless pin
 tests/test_feel_tuning_1217.gd	pin	90	5	headless pin
 tests/test_fertilizer_truth.gd	pin	90	7	headless pin
-tests/test_final_character_rulings_1219.gd	pin	120	35	headless pin
+tests/test_final_character_rulings_1219.gd	pin	120	36	headless pin
 tests/test_fish_cooking.gd	pin	90	29	headless pin
 tests/test_fish_log.gd	pin	90	29	headless pin
 tests/test_fish_market.gd	pin	90	26	headless pin
@@ -402,7 +402,7 @@ tests/test_plot_stage_visuals.gd	pin	90	28	headless pin
 tests/test_pond_bait_regression.gd	pin	90	6	headless pin
 tests/test_pond_context.gd	pin	90	10	headless pin
 tests/test_pond_hud.gd	pin	90	9	headless pin
-tests/test_pond_wiring.gd	pin	90	16	headless pin
+tests/test_pond_wiring.gd	pin	90	18	headless pin
 tests/test_portal_gold.gd	pin	90	15	headless pin
 tests/test_premium_persistence.gd	pin	90	6	headless pin
 tests/test_pressed_feedback.gd	pin	90	7	headless pin
@@ -443,7 +443,7 @@ tests/test_rival_visit_plan.gd	pin	90	9	headless pin
 tests/test_river_crossing_flagship.gd	pin	90	6	headless pin
 tests/test_roof_season_tint.gd	pin	90	7	headless pin
 tests/test_roof_tint_wired.gd	pin	90	3	headless pin
-tests/test_roost_bats_movement.gd	pin	189	18	headless pin
+tests/test_roost_bats_movement.gd	pin	189	20	headless pin
 tests/test_run_economy.gd	pin	90	9	headless pin
 tests/test_runner_truth_gate.gd	pin	90	19	headless pin
 tests/test_safe_area_cluster.gd	pin	90	62	headless pin
@@ -513,7 +513,7 @@ tests/test_visit_weather.gd	pin	90	9	headless pin
 tests/test_water_seconds.gd	pin	120	7	headless pin
 tests/test_watering_audit.gd	pin	210	14	headless pin
 tests/test_weapon_law.gd	pin	203	63	headless pin
-tests/test_weapon_restrictions.gd	pin	90	6	headless pin
+tests/test_weapon_restrictions.gd	pin	90	8	headless pin
 tests/test_weather_fx.gd	pin	90	22	headless pin
 tests/test_weather_persistence_truth.gd	pin	90	7	headless pin
 tests/test_weather_visual_truth.gd	pin	90	51	headless pin
@@ -530,3 +530,4 @@ tests/vessel_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/walk_check.gd	pin	90	2	headless pin
 tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
