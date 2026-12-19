@@ -1,11 +1,11 @@
 extends SceneTree
 ## Micheal farm rulings 2026-12-19: bobber skin, plot
-## fence vegetation clear, seasonal crops realistic
-## timers, recipes elixirs foods bread synergy class
-## relic one each, crafting, buff icons top right
-## premium soul shard, farm store layout gold.
+## fence vegetation clear, crop clock exactly 24h,
+## recipes elixirs foods bread synergy class relic
+## one each, crafting, buff icons top right with no
+## premium or Soul Shards on farm, store layout gold.
 const Recipes := preload("res://game/farm_recipes.gd")
-const FarmScript := preload("res://game/farm.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Layout := preload("res://game/farm_layout.gd")
 
 var failures := 0
@@ -53,20 +53,23 @@ func _init() -> void:
 			> Recipes.effect("fire_elixir", false)["damage"]
 		and Recipes.duration_sec(true) == 2250
 		and Recipes.duration_sec(false) == 1500)
-	# Seasonal realistic timers: favored faster, capped.
-	check("crop timer favored season faster",
-		FarmScript.crop_grow_span("herb", "spring")
-			< FarmScript.crop_grow_span("herb", "winter"),
-		[FarmScript.crop_grow_span("herb", "spring"),
-			FarmScript.crop_grow_span("herb", "winter")])
-	check("crop timers differ by crop",
-		FarmScript.crop_grow_span("herb", "spring")
-			< FarmScript.crop_grow_span("gold_wheat", "summer")
-		and FarmScript.crop_grow_span("gold_wheat", "summer")
-			< FarmScript.crop_grow_span("shadow_cap", "autumn"))
-	check("crop timer capped weekly rhythm",
-		FarmScript.crop_grow_span("shadow_cap", "spring")
-			<= 144 * 3600)
+	# Crop clock exactly 24h, every crop and season.
+	check("crop timer exactly twenty four hours",
+		PlotStages.HALF_GROW_SECONDS == 86400
+		and PlotStages.normalized_grow_span(
+			{"state": "half", "seed_kind": "herb",
+				"grow_span": 57600}) == 86400)
+	check("crop timers same by crop",
+		PlotStages.normalized_grow_span(
+			{"state": "half", "seed_kind": "gold_wheat",
+				"grow_span": 276480}) == 86400
+		and PlotStages.normalized_grow_span(
+			{"state": "half", "seed_kind": "shadow_cap",
+				"grow_span": 518400}) == 86400)
+	check("sprinkler timer twelve hour exception",
+		PlotStages.normalized_grow_span(
+			{"state": "half", "grow_span": 43200,
+				"sprinkler_clock": true}) == 43200)
 	# Live farm: bobber skin, vegetation clear, cluster,
 	# store layout, recipe eat synergy.
 	var farm: Node = load("res://game/farm.tscn").instantiate()
@@ -107,9 +110,14 @@ func _init() -> void:
 		for child in node.get_children():
 			stack.append(child)
 	check("vegetation clear inside fences", inside == 0, inside)
-	check("buff cluster premium shards top right",
+	farm.meta.gems = 987
+	farm.meta.shards = 654
+	check("buff cluster no premium shards farm",
 		farm.buff_cluster != null
-		and "shards" in farm.buff_cluster_text()
+		and "987" not in farm.buff_cluster_text()
+		and "654" not in farm.buff_cluster_text()
+		and "premium" not in farm.buff_cluster_text()
+		and "shard" not in farm.buff_cluster_text()
 		and farm.buff_cluster.anchor_left == 1.0,
 		farm.buff_cluster_text())
 	farm.meta.gold = 777

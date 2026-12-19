@@ -6,8 +6,9 @@ extends RefCounted
 ## visibility gate, and hotbar construction/wiring. The
 ## game owns match state and passes a plain state dict to
 ## update(); consumable/slot outcomes leave as hook calls.
-## Gem icon and minimap arrive as nodes so the addon never
-## reaches into game/. No main-scene mass.
+## Gem icon, Soul Shard icon, and minimap arrive as
+## nodes so the addon never reaches into game/.
+## No main-scene mass.
 
 ## Player unit frame (Micheal 2026-12-18): level circle a
 ## touch smaller at 50px, XP bar centered on the circle.
@@ -18,7 +19,7 @@ const PLAYER_LEVEL_BADGE_CENTER := Vector2(296.0, 127.0)
 const PLAYER_XP_SEGMENT_MAX := 143.0
 
 static func build(layer: CanvasLayer, gem_icon: Node,
-		minimap: Control) -> Dictionary:
+		minimap: Control, shard_icon: Node = null) -> Dictionary:
 	var hud := Label.new()
 	hud.position = Vector2(16, 12)
 	hud.add_theme_font_size_override("font_size", 20)
@@ -31,7 +32,7 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	var gem_box := HBoxContainer.new()
 	gem_box.anchor_left = 1.0
 	gem_box.anchor_right = 1.0
-	gem_box.offset_left = -330
+	gem_box.offset_left = -390
 	gem_box.offset_right = -178
 	gem_box.offset_top = 14
 	gem_box.offset_bottom = 58
@@ -50,6 +51,9 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	# Soul shards beside premium gems, buff icons under
 	# them (Micheal 2026-12-19): top right reads wallet
 	# and active buffs at a glance, minutes remaining.
+	# Painted Soul Shard medallion, never a text glyph.
+	if shard_icon != null:
+		gem_box.add_child(shard_icon)
 	var shard_hud := Label.new()
 	shard_hud.name = "shard_hud"
 	shard_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -340,7 +344,8 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	dash_bar.show_percentage = false
 	# dash bar removed permanently
 	return {"hud": hud, "gem_box": gem_box, "gem_hud": gem_hud,
-		"shard_hud": shard_hud, "buff_box": buff_box,
+		"shard_icon": shard_icon, "shard_hud": shard_hud,
+		"buff_box": buff_box,
 		"unit_root": unit_root, "unit_nodes": unit_nodes,
 		"portrait": portrait, "class_label": class_label,
 		"hp_bar": hp_bar, "shield_overlay": shield_overlay,
@@ -440,7 +445,7 @@ static func update(nodes: Dictionary, state: Dictionary) -> String:
 		gem_hud.text = str(state.get("gems", 0))
 	var shard_node: Label = nodes.get("shard_hud")
 	if shard_node:
-		shard_node.text = "◆ %d" % int(state.get("shards", 0))
+		shard_node.text = str(int(state.get("shards", 0)))
 	var buff_node: HBoxContainer = nodes.get("buff_box")
 	if buff_node:
 		buff_node.visible = (started and revealed) or farm_mode

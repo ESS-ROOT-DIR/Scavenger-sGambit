@@ -14,7 +14,13 @@ func _init() -> void:
 	check("dry unfertilized control zero", PlotStages.clock_progress(plot, 1000) == 0.0)
 	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
 	check("15 ember bag", farm_text.contains("15 embers"))
-	check("once per plot guard", farm_text.contains('not bool(plot.get("fertilized", false))'))
+	var farm = load("res://game/farm.gd").new()
+	farm.meta.fertilizer = 1
+	var fertilized_plot := {"state": "half", "fertilized": true}
+	check("once per plot guard",
+		not farm._apply_bag_fertilizer(fertilized_plot)
+		and farm.meta.fertilizer == 1)
+	farm.free()
 	check("watered half only gate",
 		farm_text.contains('state in ["watered", "half"]') or farm_text.contains('"watered", "half"'))
 	check("white stones refresh wired", farm_text.contains("_refresh_fertilizer_stones"))

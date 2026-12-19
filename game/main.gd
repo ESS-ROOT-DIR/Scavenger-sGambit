@@ -747,7 +747,7 @@ func _apply_safe_area() -> void:
 		if unit_root != null:
 			unit_root.position = Vector2(left, top)
 	if _gem_box != null:
-		_gem_box.offset_left = -330.0 - right
+		_gem_box.offset_left = -390.0 - right
 		_gem_box.offset_right = -178.0 - right
 		_gem_box.offset_top = 14.0 + top
 		_gem_box.offset_bottom = 58.0 + top
@@ -891,8 +891,18 @@ func _ready() -> void:
 	_minimap.offset_right = -16
 	_minimap.offset_top = 16
 	_minimap.offset_bottom = 166
+	var shard_icon := TextureRect.new()
+	shard_icon.name = "SoulShardIcon"
+	shard_icon.texture = preload(
+		"res://assets/icons/soul_shard.png")
+	shard_icon.custom_minimum_size = Vector2(40, 40)
+	shard_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shard_icon.stretch_mode = \
+		TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	shard_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_nodes = HudToolkit.build(layer,
-		preload("res://game/gem_icon.gd").new(), _minimap)
+		preload("res://game/gem_icon.gd").new(), _minimap,
+		shard_icon)
 	_hud = _hud_nodes["hud"]
 	# Dedicated toast line, centered top clear of the unit
 	# frame: lore, drops, and craft feedback render here.

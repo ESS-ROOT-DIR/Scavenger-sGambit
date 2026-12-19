@@ -14,16 +14,18 @@ const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
 
 Use:
 
-- `HudToolkit.build(layer, gem_icon, minimap)` builds the act
-  label, gem counter, unit frame (portrait, HP bar, bubble
-  overlay right-to-left, XP segments flanking the 50px level
-  badge centered on the XP bar), and dash bar. Returns a
-  nodes dict; gem icon and minimap arrive as nodes so the
-  addon never reaches into `game/`.
+- `HudToolkit.build(layer, gem_icon, minimap, shard_icon)`
+  builds the act label, premium gem and Soul Shard counters,
+  buff chips, unit frame (portrait, HP bar, bubble overlay
+  right-to-left, XP segments flanking the 50px level badge
+  centered on the XP bar), and dash bar. Returns a nodes
+  dict; gem icon, painted Soul Shard icon, and minimap
+  arrive as nodes so the addon never reaches into `game/`.
 - `HudToolkit.update(nodes, state)` paints health, bubble,
-  class title, XP, level, dash fraction, gems, portrait, and
-  hud text from a plain state dict. Returns the portrait
-  class applied ("" if unchanged) for the caller to cache.
+  class title, XP, level, dash fraction, gems, shards,
+  buffs, portrait, and hud text from a plain state dict.
+  Returns the portrait class applied ("" if unchanged) for
+  the caller to cache.
 - `HudToolkit.set_live(nodes, hotbar, touch, minimap,
   pause_btn, live, farm_mode, want_paused, settings_open,
   bindings_visible)` is the visibility gate: HUD/hotbar/unit

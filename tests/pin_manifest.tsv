@@ -259,6 +259,7 @@ tests/test_endless_seed.gd	pin	90	6	headless pin
 tests/test_esdf_fallback.gd	pin	90	14	headless pin
 tests/test_ess_root_boot.gd	pin	90	5	headless pin
 tests/test_farm_cluster_audit.gd	pin	90	84	headless pin
+tests/test_farm_corrections_1219.gd	pin	120	13	headless pin
 tests/test_farm_forecast.gd	pin	90	9	headless pin
 tests/test_farm_growth_weather.gd	pin	90	14	headless pin
 tests/test_farm_hotbar_state.gd	pin	90	27	headless pin
@@ -481,6 +482,7 @@ tests/test_team_synergy.gd	pin	125	27	headless pin
 tests/test_team_synergy_toolkit.gd	pin	90	19	headless pin
 tests/test_tend_e2e_truth.gd	pin	90	6	headless pin
 tests/test_tend_elapsed.gd	pin	117	3	headless pin
+tests/test_tend_fertilizer_1219.gd	pin	120	11	headless pin
 tests/test_tend_ladder_rerun.gd	pin	90	7	headless pin
 tests/test_tend_ladder_truth.gd	pin	90	7	headless pin
 tests/test_tend_stacking_truth.gd	pin	90	11	headless pin

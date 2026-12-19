@@ -51,14 +51,27 @@ const TEND_CUT_BY_TIER := [0.2, 0.3334, 0.5]
 static func tend_cut_for_tier(tier: int) -> float:
 	return float(TEND_CUT_BY_TIER[clampi(tier, 0, 2)])
 
+## Crop clock law (Micheal correction 2026-12-19):
+## half to full is exactly 24 hours for every crop and
+## season, as discussed before. The sprinkler auto
+## tender is the one exception at exactly 12 hours.
+## Old seasonal grow_span values normalize back here,
+## so a standing crop cannot keep a multi-day clock.
+static func normalized_grow_span(plot: Dictionary) -> int:
+	if bool(plot.get("sprinkler_clock", false)) \
+			or int(plot.get("grow_span", HALF_GROW_SECONDS)) \
+				== HALF_GROW_SECONDS / 2:
+		return HALF_GROW_SECONDS / 2
+	return HALF_GROW_SECONDS
+
 ## Half-grown clock progress 0..1: elapsed real time plus tend
 ## cuts. Plot carries half_at, tend_cuts, tend_cut_total.
 static func clock_progress(plot: Dictionary, now: int,
-		span: int = HALF_GROW_SECONDS) -> float:
+		_span: int = HALF_GROW_SECONDS) -> float:
 	if str(plot.get("state", "")) != "half":
 		return 1.0 if str(plot.get("state", "")) == "full" else 0.0
 	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
-	var real_span := int(plot.get("grow_span", span))
+	var real_span := normalized_grow_span(plot)
 	# Pest growth_mult slows clock: 0.85/0.65/0.40 by severity.
 	var pest_mult := 1.0
 	if plot.get("pest") is Dictionary:

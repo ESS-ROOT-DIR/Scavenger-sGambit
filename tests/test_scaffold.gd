@@ -96,6 +96,8 @@ func _init() -> void:
 	_test_all_pins_clean_1219()
 	_test_rulings_1219()
 	_test_farm_rulings_1219()
+	_test_tend_fertilizer_1219()
+	_test_farm_corrections_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -3043,9 +3045,57 @@ func _test_farm_rulings_1219() -> void:
 		and "SYNERGY_EFFECT_MULT" in recipes_src)
 	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
-	check("farm bobber skin vegetation clear timers",
+	check("farm bobber skin vegetation clear exact clock",
 		"BobberCap" in farm_src and "fence_rects" in farm_src
-		and "crop_grow_span" in farm_src)
+		and "HALF_GROW_SECONDS" in farm_src)
 	check("farm buff cluster store layout",
 		"BuffCluster" in farm_src and "Farm Store" in farm_src
 		and "buff_cluster_text" in farm_src)
+
+func _test_tend_fertilizer_1219() -> void:
+	# Micheal: fertilizer in bag adds during first or
+	# any tend, not a separate step. Full live pin
+	# test_tend_fertilizer_1219; helper premises here.
+	var farm = load("res://game/farm.gd").new()
+	farm.meta.fertilizer = 2
+	var plot := {"state": "watered", "fertilized": false}
+	check("bag fertilizer adds on tend",
+		farm._apply_bag_fertilizer(plot)
+		and bool(plot["fertilized"])
+		and farm.meta.fertilizer == 1)
+	check("bag fertilizer once per plot",
+		not farm._apply_bag_fertilizer(plot)
+		and farm.meta.fertilizer == 1)
+	farm.meta.fertilizer = 0
+	var dry_plot := {"state": "half", "fertilized": false}
+	check("no bag fertilizer spends nothing",
+		not farm._apply_bag_fertilizer(dry_plot)
+		and not bool(dry_plot["fertilized"]))
+	farm.free()
+
+func _test_farm_corrections_1219() -> void:
+	# Micheal corrections: sexy Soul Shard icon in
+	# matches, premium/shards off farm, crop exactly
+	# 24h. Full pin test_farm_corrections_1219.
+	var plot_stages = load(
+		"res://game/plot_stage_visuals.gd")
+	check("crop clock exactly twenty four scaffold",
+		plot_stages.HALF_GROW_SECONDS == 86400
+		and plot_stages.normalized_grow_span(
+			{"state": "half", "grow_span": 518400}) == 86400
+		and plot_stages.normalized_grow_span(
+			{"state": "half", "grow_span": 43200,
+				"sprinkler_clock": true}) == 43200)
+	var shard_tex: Texture2D = load(
+		"res://assets/icons/soul_shard.png")
+	check("soul shard painted icon scaffold",
+		shard_tex != null
+		and shard_tex.resource_path.ends_with(
+			"assets/icons/soul_shard.png")
+		and shard_tex.get_width() == 512)
+	var farm_src := FileAccess.get_file_as_string(
+		"res://game/farm.gd")
+	check("farm wallet no premium shards scaffold",
+		"◆ %d shards" not in farm_src
+		and "💎 %d premium" not in farm_src
+		and "BuffCluster" in farm_src)
