@@ -81,6 +81,15 @@ const AFFIXES := [
 ]
 const RARITY_ODDS := [["grey", 55], ["green", 27],
 	["rare", 13], ["legendary", 5]] ## shaping odds
+## Odds disclosure for craft panels, single-sourced from
+## the roll table so the panel can never lie about odds.
+static func odds_text() -> String:
+	var bits: Array[String] = []
+	for row in RARITY_ODDS:
+		bits.append("%s %d%%" % [str(row[0]).capitalize(),
+			int(row[1])])
+	return "Affix roll: " + " · ".join(bits)
+
 static func roll_rarity(rng: RandomNumberGenerator) -> String:
 	var pick := rng.randi_range(1, 100)
 	for row in RARITY_ODDS:

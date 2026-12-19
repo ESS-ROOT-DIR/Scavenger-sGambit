@@ -152,6 +152,10 @@ var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
 var air_jump_used := false
+## Input buffer: a jump pressed just before landing
+## fires on landing instead of being eaten.
+var jump_buffer_left := 0.0
+const JUMP_BUFFER_SEC := 0.15
 ## Vesta's Luigi float (Micheal): invulnerable while floating,
 ## normal damage again the moment she lands. Main starts it on
 ## her level-5 class jump; landing after being airborne ends it.
@@ -197,6 +201,8 @@ func press_jump() -> void:
 		air_jump_used = true
 		jump_arc_active = true
 		velocity.y = JUMP_SPEED * 0.9
+	else:
+		jump_buffer_left = JUMP_BUFFER_SEC
 
 ## Dash in the current move direction, or facing when standing.
 ## Dashing at landing negates fall damage once fall damage exists;
@@ -268,6 +274,11 @@ func _physics_process(delta: float) -> void:
 			luigi_float_active = false
 			_luigi_airborne_seen = false
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	if jump_buffer_left > 0.0:
+		jump_buffer_left = maxf(jump_buffer_left - delta, 0.0)
+		if is_on_floor():
+			jump_buffer_left = 0.0
+			press_jump()
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	if _visual != null:
 		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))

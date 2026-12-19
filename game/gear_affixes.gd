@@ -172,9 +172,36 @@ static func clean(raw: Variant) -> Dictionary:
 	return affix_of(str(raw.get("rarity", "grey")),
 		str(raw.get("affix_id", "")))
 
+## Numbers for one affix, plain words: "+2 armor",
+## "+12% damage". Choices are never blind.
+static func effect_text(affix: Dictionary) -> String:
+	var names := {"armor": "armor", "max_health": "max HP",
+		"shield": "shield", "damage": "damage",
+		"crit_chance": "crit chance", "crit_mult": "crit damage",
+		"move_speed": "move speed", "heal_mult": "healing",
+		"projectile_speed": "projectile speed",
+		"elusive_bonus": "dodge", "dash_cooldown": "dash cooldown"}
+	var flat := ["armor", "max_health", "shield"]
+	var bits: Array[String] = []
+	var effects: Dictionary = affix.get("effects", {})
+	var keys: Array = effects.keys()
+	keys.sort()
+	for key in keys:
+		var value := float(effects[key])
+		var name := str(names.get(str(key), str(key)))
+		if str(key) in flat:
+			bits.append("%+d %s" % [roundi(value), name])
+		else:
+			bits.append("%+d%% %s" % [
+				roundi(value * 100.0), name])
+	return ", ".join(bits)
+
+
 static func label(affix: Dictionary) -> String:
 	if str(affix.get("affix_id", "")) == "":
 		return "Grey"
-	return "%s %s" % [str(RARITY_TITLES.get(
+	var text := effect_text(affix)
+	return "%s %s%s" % [str(RARITY_TITLES.get(
 		str(affix.get("rarity", "grey")), "Grey")),
-		str(affix.get("title", ""))]
+		str(affix.get("title", "")),
+		" (%s)" % text if text != "" else ""]

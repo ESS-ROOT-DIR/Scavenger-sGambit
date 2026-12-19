@@ -139,10 +139,10 @@ static func dispositions(rivals: Array, friend: String, rng: RandomNumberGenerat
 	var pool := rivals.duplicate()
 	pool.erase(friend)
 	pool.shuffle()
-	out[friend] = "friend"
+	out[friend] = "friendly"
 	for i in range(mini(2, pool.size())):
 		out[pool[i]] = "neutral"
 	for rival in pool:
 		if not out.has(rival):
-			out[rival] = "aggressive"
+			out[rival] = "enemy"
 	return out

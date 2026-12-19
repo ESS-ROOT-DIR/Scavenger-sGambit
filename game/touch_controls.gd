@@ -320,6 +320,31 @@ func _input(event: InputEvent) -> void:
 		drag_at(event.index, event.position, event.relative)
 		queue_redraw()
 
+## Fat-finger hit pad: thumbs land beside medallions, not
+## on their exact rim. Hit area grows past the art, nearest
+## button wins where pads overlap; visuals never move.
+func _hit_pad() -> float:
+	return maxf(10.0, 18.0 * _scale())
+
+func _button_at(at: Vector2) -> String:
+	var best := ""
+	var best_ratio := INF
+	var all := buttons()
+	for name in all:
+		var reach: float = float(all[name][1]) + _hit_pad()
+		var ratio: float = at.distance_to(all[name][0]) / reach
+		if ratio <= 1.0 and ratio < best_ratio:
+			best_ratio = ratio
+			best = name
+	return best
+
+## Held state is derived from live fingers, never toggled
+## by one lift: two thumbs on attack keep it held until
+## the last one leaves.
+func _sync_held() -> void:
+	attack_held = "attack" in _fingers.values()
+	interact_held = "interact" in _fingers.values()
+
 ## Public so tests can drive the controls without a touchscreen.
 func press_at(index: int, at: Vector2) -> void:
 	# Finger index reuse mid-hold must not leave the old role
@@ -327,30 +352,30 @@ func press_at(index: int, at: Vector2) -> void:
 	if _fingers.has(index):
 		lift(index)
 	_finger_pos[index] = at
-	var all := buttons()
-	for name in all:
-		if at.distance_to(all[name][0]) <= all[name][1]:
-			_fingers[index] = name
-			match name:
-				"jump":
-					jump_pressed.emit()
-				"dash":
-					dash_pressed.emit()
-				"attack":
-					attack_held = true
-					attack_pressed.emit()
-				"craft":
-					craft_pressed.emit()
-				"interact":
-					interact_held = true
-					interact_pressed.emit()
-				"skill":
-					skill_pressed.emit()
-				"bag":
-					bag_pressed.emit()
-				"crafting":
-					crafting_pressed.emit()
-			return
+	var name := _button_at(at)
+	if name != "":
+		_fingers[index] = name
+		_sync_held()
+		match name:
+			"jump":
+				jump_pressed.emit()
+			"dash":
+				dash_pressed.emit()
+			"attack":
+				attack_held = true
+				attack_pressed.emit()
+			"craft":
+				craft_pressed.emit()
+			"interact":
+				interact_held = true
+				interact_pressed.emit()
+			"skill":
+				skill_pressed.emit()
+			"bag":
+				bag_pressed.emit()
+			"crafting":
+				crafting_pressed.emit()
+		return
 	var size := get_viewport_rect().size
 	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():
 		_fingers[index] = "move"
@@ -371,6 +396,17 @@ func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
 			zoom_changed.emit((_pinch_dist - d) * 0.03)
 		_pinch_dist = d
 		return
+	# Slide-off: a thumb dragged well off its button lets go
+	# (held releases, pressed visual clears) and becomes a
+	# look finger instead of sticking the action forever.
+	var role: String = str(_fingers.get(index, ""))
+	var all := buttons()
+	if role in all:
+		var reach: float = float(all[role][1]) + _hit_pad() \
+			+ 36.0 * _scale()
+		if at.distance_to(all[role][0]) > reach:
+			_fingers[index] = "look"
+			_sync_held()
 	match _fingers.get(index):
 		"move":
 			stick = ((at - _origin) / (STICK_RADIUS * _scale())).limit_length(1.0)
@@ -394,11 +430,7 @@ func release_all() -> void:
 func lift(index: int) -> void:
 	_finger_pos.erase(index)
 	_pinch_dist = 0.0
-	match _fingers.get(index):
-		"move":
-			stick = Vector2.ZERO
-		"attack":
-			attack_held = false
-		"interact":
-			interact_held = false
+	if _fingers.get(index) == "move":
+		stick = Vector2.ZERO
 	_fingers.erase(index)
+	_sync_held()

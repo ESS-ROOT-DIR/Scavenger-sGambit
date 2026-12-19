@@ -176,13 +176,13 @@ func _init() -> void:
 		farm.meta.meals == 1
 		and farm.meta.active_food == "basic"
 		and farm.meta.active_food_until
-			> int(Time.get_unix_time_from_system()) + 1400,
+			> int(Time.get_unix_time_from_system()) + 1000,
 		[farm.meta.meals, farm.meta.active_food,
 		farm.meta.active_food_until])
 	check("fish dinner buff chip visible at once",
 		buffs_label != null
 		and "Basic Meal" in buffs_label.text
-		and "25m left" in buffs_label.text,
+		and "20m left" in buffs_label.text,
 		buffs_label.text if buffs_label else "none")
 	print("failures: ", failures)
 	quit(1 if failures else 0)

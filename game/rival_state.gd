@@ -55,6 +55,14 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 		var e := fresh(str(kinds[name]), world_seed * 31 + i)
 		if saved is Dictionary and saved.get(name) is Dictionary:
 			var src: Dictionary = saved[name]
+			# Disposition is weekly state, not a per-load seed
+			# reroll: a saved friend/neutral (earned, betrayed,
+			# or rolled) stands across reloads and match-seed
+			# changes. Only an empty saved state (weekly
+			# reset) rerolls the split. Tampered kinds fall
+			# back to the seeded roll.
+			if str(src.get("disposition", "")) in KINDS:
+				e["disposition"] = str(src["disposition"])
 			for key in INT_KEYS:
 				e[key] = maxi(0, int(src.get(key, e[key])))
 			for key in BOOL_KEYS:

@@ -167,6 +167,13 @@ static func owned_for(rivals: Array, rival_relics: Array,
 		return []
 	return rival_relics[i]
 
+## Health node for any foe body: rivals expose
+## health_node, the player body only has a Health child.
+static func health_of(body: Node3D) -> Variant:
+	var h: Variant = body.get("health_node")
+	return h if h != null else body.get_node_or_null("Health")
+
+
 ## One relic hit from a rival onto a foe.
 static func proc_hit(rival: Node3D, foe: Node3D,
 		damage: float, kind: String, mode: String,
@@ -175,7 +182,9 @@ static func proc_hit(rival: Node3D, foe: Node3D,
 		"team": rival.health_node.team, "from": rival,
 		"chain": true, "relic": true}
 	hit.merge(extra)
-	foe.health_node.take_hit(hit)
+	var foe_health: Variant = health_of(foe)
+	if foe_health != null:
+		foe_health.take_hit(hit)
 
 ## Foes inside radius of the rival, foe list via hook.
 static func foes_in(rival: Node3D, radius: float,
@@ -222,7 +231,11 @@ static func fire_timed(rival: Node3D, key: String,
 				else 24.0 if key == "auto_bigshot" else 22.0
 			var toughest: Node3D = null
 			for foe in foes_in(rival, radius, hooks):
-				if toughest == null or foe.health > toughest.health:
+				var foe_hp := float(health_of(foe).health) \
+					if health_of(foe) != null else 0.0
+				var tough_hp := float(health_of(toughest).health) \
+					if toughest != null and health_of(toughest) != null else -1.0
+				if toughest == null or foe_hp > tough_hp:
 					toughest = foe
 			if toughest == null:
 				return

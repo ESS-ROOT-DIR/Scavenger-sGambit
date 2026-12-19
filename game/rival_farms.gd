@@ -53,7 +53,16 @@ static func rival_with(world_seed: int, kind: String, prestige: int = 0) -> Stri
 ## tampered or stale save cannot rewrite who is friendly. Earned
 ## numbers survive, clamped to the disposition cap by rival_state.
 static func clean(saved: Variant, world_seed: int, prestige: int = 0) -> Dictionary:
-	return RivalState.build(effective_seed(world_seed, prestige), saved)
+	# Live RivalState.build preserves saved disposition
+	# (earned neutral/betrayal stands); this umbrella's
+	# locked-seed contract re-derives, so strip it first.
+	var stripped: Variant = saved
+	if saved is Dictionary:
+		stripped = saved.duplicate(true)
+		for name in stripped:
+			if stripped[name] is Dictionary:
+				stripped[name].erase("disposition")
+	return RivalState.build(effective_seed(world_seed, prestige), stripped)
 
 static func fresh(world_seed: int, prestige: int = 0) -> Dictionary:
 	return clean(null, world_seed, prestige)

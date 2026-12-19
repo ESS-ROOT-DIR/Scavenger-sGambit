@@ -162,6 +162,16 @@ var w_low_hp := 25.0
 var w_animal := -20.0
 var w_unseen := -10.0
 var w_avoid := -50.0
+## Tag-team focus: candidate on the player (main sets
+## "focus" for the friendly teammate) outranks distance.
+var w_focus := 30.0
+
+## Cached aggression roll vs current aggression: predator
+## hunt (aggression 1.0, player wounded) overrides a
+## cached false roll from earlier in the life.
+static func aggression_allows(cached_roll: bool,
+		aggression_value: float) -> bool:
+	return cached_roll or aggression_value >= 1.0
 var w_current := 40.0
 var w_current_animal := 60.0
 var w_prior := 8.0
@@ -959,7 +969,8 @@ func _physics_process(delta: float) -> void:
 					_aggression_rolls.clear()
 				_aggression_rolls[foe_id] = _rng.randf() < aggression
 				trace("aggression roll vs %s: %s (aggression %.2f)" % [str(nearest_foe.get_meta("foe_type", nearest_foe.name)), "fight" if _aggression_rolls[foe_id] else "leave it", aggression])
-			if not _aggression_rolls[foe_id]:
+			if not aggression_allows(
+					bool(_aggression_rolls[foe_id]), aggression):
 				nearest_foe = null
 	var farm_target: Node3D = null
 	var loot_nearby := false
@@ -1891,6 +1902,8 @@ func _pick_candidate(candidates: Array) -> Node3D:
 			score += w_unseen
 		if c["avoid"]:
 			score += w_avoid
+		if bool(c.get("focus", false)):
+			score += w_focus
 		if node == target:
 			score += w_current
 			if bool(c.get("is_animal", false)):

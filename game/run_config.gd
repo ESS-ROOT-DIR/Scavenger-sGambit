@@ -121,3 +121,14 @@ static func parse_seed_code(code: String) -> int:
 			return -1
 		n = n * 32 + idx
 	return n
+
+## Player seed input, either name for the same seed: the
+## 6-digit decimal the matches screen shows, or the
+## shareable code pause/results show. -1 when neither.
+static func parse_seed_input(text: String) -> int:
+	var clean := text.strip_edges()
+	if clean.is_valid_int():
+		var n := int(clean)
+		return n if n >= 100000 and n <= 999999 else -1
+	var code := parse_seed_code(clean)
+	return code if code >= 100000 and code <= 999999 else -1

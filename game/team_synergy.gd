@@ -67,6 +67,35 @@ static func is_friend_disposition(disposition: String) -> bool:
 	return disposition in ["friend", "friendly"]
 
 
+## Atlas teammate bubble cap by disposition. Saved state
+## writes "friendly" (rival_state.FRIENDLY); main once
+## checked the dead string "friend" and the bubble never
+## fired. One policy, grant and cleanup both read it.
+static func atlas_friend_bubble_cap(disposition: String) -> float:
+	return ATLAS_SHIELD if is_friend_disposition(disposition) else 0.0
+
+
+## Tag-team team label: the friendly rival fights on the
+## player's team. Attacker skips same-team bodies, so one
+## shared "rival" label made the teammate unable to weapon
+## -hit enemy rivals (and enemies unable to hit them back).
+static func rival_team(disposition: String) -> String:
+	return "player" if is_friend_disposition(disposition) else "rival"
+
+
+## Who a rival may hunt among rivals. The teammate tag
+## -teams enemy/nemesis only and spares neutrals; enemies
+## fight the teammate back; neutrals leave the teammate
+## alone unprovoked. Rival ecosystem otherwise stands.
+static func rival_foe(my_disposition: String,
+		their_disposition: String) -> bool:
+	if is_friend_disposition(my_disposition):
+		return their_disposition in ["enemy", "nemesis", "aggressive"]
+	if my_disposition == "neutral":
+		return not is_friend_disposition(their_disposition)
+	return true
+
+
 ## Whose side a rival actor helps. Returns "player" for a
 ## friend, "rivals" for everyone else. Vesta always heals
 ## rivals, friend or not (explicit beta rule).

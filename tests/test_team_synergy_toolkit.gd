@@ -286,13 +286,14 @@ func _run() -> void:
 		and not Kit.is_player_friend(enemy, hooks)
 		and not Kit.is_player_friend(player, hooks))
 	# Allies: friend shield helps the player, enemy helps
-	# peer rivals, friend healer still helps rivals.
+	# peer rivals only (never the teammate), friend
+	# healer still helps rivals.
 	var peer := body_at(2.0)
 	hooks = hooks_for([], [friend, enemy, peer], [], player,
 		player_health)
 	check("allies side player peers healer",
 		Kit.allies(friend, "shield", hooks) == [player]
-		and Kit.allies(enemy, "shield", hooks) == [friend, peer]
+		and Kit.allies(enemy, "shield", hooks) == [peer]
 		and Kit.allies(friend, "healer", hooks) == [enemy, peer])
 	# Threats: sorted by distance to ally, actor/ally/
 	# allies/stealthed/dead/rabbit excluded, beast counts.

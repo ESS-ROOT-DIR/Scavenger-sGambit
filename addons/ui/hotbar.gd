@@ -290,12 +290,14 @@ func _use_id(item_id: String, index: int) -> bool:
 	if heal > 0.0 or heal_pct > 0.0 or float(item.get("damage_mult")) > 1.0:
 		if Time.get_ticks_msec() < _heal_ready_at:
 			return false
-		_heal_ready_at = Time.get_ticks_msec() + 1000
 		if item_id in ["cooked_meat", "bandage"]:
 			# Main owns heal rules/GCD; hotbar only requests.
+			# No stamp here: a refused bandage (full HP)
+			# must not burn the cooldown.
 			consumable_requested.emit(item_id)
 			_refresh()
 			return true
+		_heal_ready_at = Time.get_ticks_msec() + 1000
 		# A consumable: use one, heal the hero. A percentage heals a
 		# fraction of max health; a flat heal uses the item's heal.
 		if _bag.remove(item_id, 1):

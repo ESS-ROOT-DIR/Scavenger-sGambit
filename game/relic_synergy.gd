@@ -93,10 +93,24 @@ static func effect_totals(relics_by_id: Dictionary,
 ## Synergy tier bonuses alone, for a body whose relic effects are
 ## already counted elsewhere (the player's skill tree).
 static func synergy_bonus(owned_ids: Array) -> Dictionary:
+	return synergy_bonus_with_affixes(owned_ids, [])
+
+
+## Synergy bonus counting legendary affix tags as tier
+## pressure: one storm relic + Stormheart is storm tier 1.
+## Green/purple affixes carry no tag and add nothing.
+static func synergy_bonus_with_affixes(owned_ids: Array,
+		affixes: Array) -> Dictionary:
 	var totals := {}
 	var counts := count_tags(owned_ids)
+	for affix in affixes:
+		if affix is Dictionary:
+			var tag := str(affix.get("tag", ""))
+			if tag in SYNERGY_EFFECTS:
+				counts[tag] = int(counts.get(tag, 0)) + 1
 	for tag in counts:
-		var tier := synergy_tier(owned_ids, tag)
+		var n := int(counts[tag])
+		var tier := 2 if n >= 3 else 1 if n == 2 else 0
 		if tier == 0:
 			continue
 		for stat in SYNERGY_EFFECTS[tag]:

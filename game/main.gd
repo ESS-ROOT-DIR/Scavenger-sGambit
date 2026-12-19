@@ -518,6 +518,12 @@ var _meal_heal_bonus := 0.0
 var _meal_haste := 0.0
 var _elixir_damage_bonus := 0.0
 var _elixir_haste := 0.0
+var _elixir_heal_bonus := 0.0
+## Legacy grilled-meal affix, its own vars so it stacks
+## over the tiered food buff instead of clobbering it.
+var _legacy_meal_damage := 0.0
+var _legacy_meal_heal := 0.0
+var _legacy_meal_haste := 0.0
 ## Farm recipe buff (Micheal 2026-12-19): one active
 ## recipe on the food clock, synergy baked at eat time.
 var _recipe_damage_bonus := 0.0
@@ -864,7 +870,11 @@ func _ready() -> void:
 	_meta.load_meta()
 	# Endless lock holds at launch too, whatever the save says.
 	_endless = _meta.run_endless and _meta.endless_unlocked()
-	if _meta.world_seed > 0:
+	# Run seed is its own field; legacy saves fall back to
+	# world_seed (the old conflated pick) exactly once.
+	if _meta.run_seed > 0:
+		run_seed = _meta.run_seed
+	elif _meta.world_seed > 0:
 		run_seed = _meta.world_seed
 	_class_id = _meta.last_class
 	_world = Node3D.new()
@@ -1363,8 +1373,14 @@ func _on_dash() -> void:
 		# class dash unlocks at level 3. No gate text.
 		if _player._dash_cooldown <= 0.0:
 			_player.press_dash()
+		else:
+			set_meta("dash_buffer_until",
+				Time.get_ticks_msec() + 150)
 		return
 	if _player._dash_cooldown > 0.0:
+		# Early press buffered, fires when cooldown ends.
+		set_meta("dash_buffer_until",
+			Time.get_ticks_msec() + 150)
 		return
 	if _class_id == "climber" and _level >= 7 \
 			and _effect("skyhook") > 0.0 \
@@ -3053,7 +3069,10 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			# Arena marks never carry across acts or runs:
 			# team and identity reset here, _face_nemesis
 			# re-marks the duel.
-			_rivals[i].health_node.team = "rival"
+			_rivals[i].health_node.team = TeamSynergy.rival_team(
+				str(_meta.rival_state.get(
+					str(roster[i]["name"]), {}).get(
+					"disposition", "enemy")))
 			_rivals[i].set_meta("nemesis_body", false)
 			_rivals[i].set_meta("nemesis_ally", false)
 			_rivals[i].set_meta("apex_champion", false)
@@ -4149,7 +4168,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	for rival in _rivals: # bubble_lifecycle
 		var bv = rival.get_node_or_null("bubble_visual")
-		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", "")) != "friend"):
+		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or TeamSynergy.atlas_friend_bubble_cap(str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", ""))) <= 0.0):
 			bv.queue_free()
 	var remain := maxi(0, int(RunConfig.act_length(act) - elapsed))
 	var applied_portrait := HudToolkit.update(_hud_nodes, {
@@ -4329,6 +4348,13 @@ func _auto_craft_tick() -> void:
 				return
 
 func _process(delta: float) -> void:
+	if int(get_meta("dash_buffer_until", 0)) > 0:
+		if Time.get_ticks_msec() > int(get_meta("dash_buffer_until", 0)):
+			set_meta("dash_buffer_until", 0)
+		elif _player != null and _player._dash_cooldown <= 0.0 \
+				and _started and not _run_over:
+			set_meta("dash_buffer_until", 0)
+			_on_dash()
 	if _panel_id == "relic" and _relic_reveal:
 		_relic_reveal.tick(delta)
 		for i in _relic_cards.size():
@@ -5222,6 +5248,9 @@ func _clear_act_buffs() -> void:
 	_apply_food_buff()
 	_apply_elixir_buff()
 	_apply_recipe_buff()
+	_legacy_meal_damage = 0.0
+	_legacy_meal_heal = 0.0
+	_legacy_meal_haste = 0.0
 	# Reagent uses are act-scoped, capped in SeasonalAnimals.
 	_reagent_buffs = SeasonalAnimals.empty_buffs()
 	_clear_class_zones()
@@ -5233,8 +5262,15 @@ func _clear_act_buffs() -> void:
 
 func _consumable_damage_bonus() -> float:
 	return _meal_damage_bonus + _elixir_damage_bonus \
-		+ _recipe_damage_bonus \
+		+ _recipe_damage_bonus + _legacy_meal_damage \
 		+ float(_reagent_buffs.get("damage", 0.0))
+
+
+## Healing bonus every consumable heal reads: food,
+## recipe, elixir affixes, legacy meal. One fold.
+func _consumable_heal_bonus() -> float:
+	return _meal_heal_bonus + _recipe_heal_bonus \
+		+ _elixir_heal_bonus + _legacy_meal_heal
 
 ## "of_embers +16%" -> 0.16. Unknown or empty affix -> 0.
 func _affix_pct(affix: String) -> float:
@@ -5262,15 +5298,18 @@ func _apply_elixir_buff() -> void:
 	if _meta.battle_elixir_active():
 		_elixir_damage_bonus = 0.15
 		_elixir_haste = 0.15
+		_elixir_heal_bonus = 0.0
 		for a in _meta.active_elixir_affixes:
 			_elixir_damage_bonus += float(a.get("damage", 0.0))
 			_elixir_haste += float(a.get("haste", 0.0))
+			_elixir_heal_bonus += float(a.get("heal", 0.0))
 	else:
 		if _meta.active_elixir_until > 0:
 			_meta.clear_battle_elixir()
 			_meta.save_meta()
 		_elixir_damage_bonus = 0.0
 		_elixir_haste = 0.0
+		_elixir_heal_bonus = 0.0
 
 ## Farm recipe buff from the persistent clock. Expired
 ## recipes clear on expiry; death keeps them.
@@ -5331,19 +5370,19 @@ func _eat_food(tier: String) -> void:
 
 ## One food buff at a time, this act: eating replaces the old affix.
 func _apply_meal() -> void:
-	_meal_damage_bonus = 0.0
-	_meal_heal_bonus = 0.0
-	_meal_haste = 0.0
+	_legacy_meal_damage = 0.0
+	_legacy_meal_heal = 0.0
+	_legacy_meal_haste = 0.0
 	var pct := _affix_pct(_meta.meal_affix)
 	if _meta.meal_affix.begins_with("of_embers") or _meta.meal_affix.begins_with("of_thorns") or _meta.meal_affix.begins_with("of_ash"):
-		_meal_damage_bonus = pct
+		_legacy_meal_damage = pct
 	elif _meta.meal_affix.begins_with("of_haste"):
-		_meal_haste = pct
+		_legacy_meal_haste = pct
 	elif _meta.meal_affix.begins_with("of_fortune"):
-		_meal_damage_bonus = pct * 0.5
-		_meal_heal_bonus = pct * 0.5
+		_legacy_meal_damage = pct * 0.5
+		_legacy_meal_heal = pct * 0.5
 	else:
-		_meal_heal_bonus = pct
+		_legacy_meal_heal = pct
 	_heal_player(_max_health * 0.2)
 	_show_toast("Meal buff this act: %s." % (
 		_meta.meal_affix if _meta.meal_affix != "" else "healing only"))
@@ -5360,7 +5399,7 @@ func _apply_potion() -> void:
 	_apply_elixir_buff()
 	_recompute_stats(false)
 	_heal_player(_max_health * 0.3
-		* (1.0 + _meal_heal_bonus + _recipe_heal_bonus))
+		* (1.0 + _consumable_heal_bonus()))
 	_show_toast("%s battle elixir: affixes ride damage/haste, heal. %s" % [FarmRecipes.item_label({"rarity": _meta.active_elixir_rarity, "affixes": _meta.active_elixir_affixes}),
 		"180 min (ad tripled)" if bool(started.get("extended", false))
 		else "60 min"])
@@ -5585,7 +5624,13 @@ func _owned_relic_ids(class_id: String = "") -> Array:
 ## One relic data row for the draft toolkit panels:
 ## game data (tag, level, alignment) in, render out.
 func _relic_row(relic: Resource, aligned: bool = false) -> Dictionary:
-	return RelicDraftToolkit.row(relic.id, relic.title, RelicSynergy.tag_of(relic.id), relic.description, _relic_level(relic.id), aligned)
+	var row := RelicDraftToolkit.row(relic.id, relic.title, RelicSynergy.tag_of(relic.id), relic.description, _relic_level(relic.id), aligned)
+	# Swap/retain choices see the affix riding the relic.
+	var affix: Dictionary = _run_relic_affixes.get(relic.id, {})
+	if str(affix.get("affix_id", "")) != "":
+		row["description"] = "%s\n%s" % [
+			GearAffixes.label(affix), str(row["description"])]
+	return row
 
 func _owned_relic_titles() -> Array:
 	return RelicDraftToolkit.owned_titles(_relics.map(func(r): return _relic_row(r)), _owned_relic_ids())
@@ -5719,7 +5764,8 @@ func _choose_relic_option(index: int) -> void:
 				_rng, "green", 3):
 			var option := GearAffixes.affix_of("green",
 				str(affix_id))
-			_panel_button(str(option["title"]), true,
+			_panel_button("%s (%s)" % [str(option["title"]),
+				GearAffixes.effect_text(option)], true,
 				_pick_relic_affix.bind(relic, str(affix_id)))
 		return
 	_pending_relic_affix = affix
@@ -5877,9 +5923,12 @@ func _use_bandage() -> void:
 	if not _consumable_ready():
 		_show_toast("Consumable cooldown.")
 		return
+	if _player_health.health >= _max_health:
+		_show_toast("Full HP. Bandage saved.")
+		return
 	if _bag.remove("bandage", 1):
 		_start_consumable_gcd()
-		var heal_mult := 1.0 + _effect("heal_mult") + (0.5 if _class_id == "healer" else 0.0)
+		var heal_mult := 1.0 + _effect("heal_mult") + _consumable_heal_bonus() + (0.5 if _class_id == "healer" else 0.0)
 		_heal_player(HealRules.bandage_heal(_max_health, heal_mult))
 		_show_toast("Bandaged +20%.")
 	_panel.visible = false
@@ -5899,7 +5948,7 @@ func _tick_meat_hot(delta: float) -> void:
 		return
 	var step := minf(delta, _meat_hot_left)
 	_meat_hot_left -= step
-	var heal_mult := 1.0 + _effect("heal_mult")
+	var heal_mult := 1.0 + _effect("heal_mult") + _consumable_heal_bonus()
 	_heal_player(HealRules.meat_tick(_max_health, step, heal_mult))
 
 func _effect(name: String) -> float:
@@ -5928,7 +5977,8 @@ func _effect(name: String) -> float:
 	var legendary_total := float(
 		_meta.legendary_effects(_class_id).get(name, 0.0))
 	return total + level_delta + affix_total + legendary_total \
-		+ float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
+		+ float(RelicSynergy.synergy_bonus_with_affixes(
+			owned, _run_relic_affixes.values()).get(name, 0.0))
 
 ## Leveled kept relic behavior: proc rate, extra targets,
 ## radius, blades, heal cap grow at Lv3 and Lv5. Scoped
@@ -6115,7 +6165,7 @@ func _recompute_stats(full_heal: bool) -> void:
 		* (_artemis_rabbit_mult(_artemis_rabbit_stacks) \
 			if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) \
-		* (1.0 + _meal_haste + _elixir_haste + _recipe_haste) \
+		* (1.0 + _meal_haste + _elixir_haste + _recipe_haste + _legacy_meal_haste) \
 		* (1.0 + float(_reagent_buffs.get("speed", 0.0))) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
@@ -6149,8 +6199,9 @@ func _recompute_stats(full_heal: bool) -> void:
 	if _class_id == "shield":
 		for rival in _rivals:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
-			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
-				var friend_bubble := 20.0
+			var friend_bubble := TeamSynergy.atlas_friend_bubble_cap(
+				str(entry.get("disposition", "")))
+			if friend_bubble > 0.0 and rival.alive and rival.health_node:
 				# Bulwark: capped, no regen. Top up to the
 				# cap without raising shield_max, or the
 				# bubble refills forever after damage.
@@ -7231,7 +7282,8 @@ func _gambit_pick_relic(relic_id: String) -> void:
 			_rng, "green", 3):
 		var option := GearAffixes.affix_of("green",
 			str(affix_id))
-		_panel_button(str(option["title"]), true,
+		_panel_button("%s (%s)" % [str(option["title"]),
+			GearAffixes.effect_text(option)], true,
 			_gambit_apply_affix.bind(relic_id, str(affix_id)))
 
 func _gambit_apply_affix(relic_id: String,
@@ -7732,7 +7784,10 @@ func _wire_brain(body: Node3D) -> void:
 			out.append({"node": foe,
 				"dist": body.global_position.distance_to(foe.global_position),
 				"rel_hp": float(h.health) / maxf(float(h.max_health), 1.0) if h else 1.0,
-				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false})
+				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false,
+				# Tag-team focus: the friendly teammate
+				# peels foes on the player first.
+				"focus": body in _rivals and TeamSynergy.is_friend_disposition(str(_rival_entry(body.rival_name).get("disposition", "enemy"))) and foe != _player and _player != null and foe.global_position.distance_to(_player.global_position) <= 12.0})
 		return out
 	var archetype := "assassin"
 	if body in _rivals:
@@ -7879,6 +7934,9 @@ func _foe_candidates(body: Node3D) -> Array:
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive and not _body_stealthed(rival) \
+					and TeamSynergy.rival_foe(disp, str(
+						_rival_entry(rival.rival_name).get(
+						"disposition", "enemy"))) \
 					and not _synergy_protected(body, rival):
 				out.append(rival)
 		for creature in _creatures:
@@ -7921,7 +7979,14 @@ func _foe_candidates(body: Node3D) -> Array:
 			out.append(_player)
 	elif body == _player:
 		for rival in _rivals:
-			if rival.alive and not _body_stealthed(rival):
+			# Teammate and nemesis ally are never player
+			# foes: aim, beams, stars spare them.
+			if rival.alive and not _body_stealthed(rival) \
+					and not bool(rival.get_meta(
+						"nemesis_ally", false)) \
+					and not TeamSynergy.is_friend_disposition(
+						str(_rival_entry(rival.rival_name).get(
+							"disposition", "enemy"))):
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind != "turret" \
@@ -8770,6 +8835,7 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
+	_meta.mark_run_ended()
 	_meta.last_scoreboard = ScoreboardToolkit.clean(_scoreboard)
 	_meta.save_meta() # lifetime class stats + last board ride along
 	if not victory:

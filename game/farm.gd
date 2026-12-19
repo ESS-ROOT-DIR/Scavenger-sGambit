@@ -2648,6 +2648,16 @@ func _best_item(items: Array, id_key: String, item_id: String) -> Dictionary:
 				best = item
 	return best
 
+## True when stock holds more than one rarity, so an
+## eat-lowest button earns its place.
+func _rarity_spread(items: Array, id_key: String,
+		item_id: String) -> bool:
+	var seen := {}
+	for item in items:
+		if str(item.get(id_key, "")) == item_id:
+			seen[str(item.get("rarity", "grey"))] = true
+	return seen.size() > 1
+
 func recipe_synergy(recipe_id: String) -> bool:
 	var class_id := str(meta.last_class)
 	var class_tag := str(RelicSynergy.ARCHETYPE_TAG.get(class_id, ""))
@@ -2717,8 +2727,8 @@ func _panel_header(vbox: VBoxContainer, text: String) -> void:
 		_style_line(Color(0.85, 0.65, 0.25, 0.8)))
 	vbox.add_child(rule)
 
-func _show_bag(mode: String = "bag") -> void:
-	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
+func _show_bag(mode: String = "bag", force: bool = false) -> void:
+	if not force and bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
 		return
 	if touch:
@@ -2745,6 +2755,12 @@ func _show_bag(mode: String = "bag") -> void:
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
 	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting" if mode == "craft" else station_title if mode in CookingStations.ORDER else "🎒 Bag")
+	if mode == "craft" or mode in CookingStations.ORDER:
+		var odds := Label.new()
+		odds.name = "AffixOdds"
+		odds.text = FarmRecipes.odds_text()
+		odds.add_theme_font_size_override("font_size", 17)
+		vbox.add_child(odds)
 	var grid := GridContainer.new()
 	grid.visible = mode == "bag"
 	grid.columns = 3
@@ -2866,7 +2882,7 @@ func _show_bag(mode: String = "bag") -> void:
 		pond.bait_stock.add("bread", 3)
 		_sync_bait()
 		meta.save_meta()
-		bag_panel.visible = false
+		_show_bag(mode, true)
 		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
 	if mode in ["craft", "oven"]:
 		vbox.add_child(bread_b)
@@ -2881,7 +2897,7 @@ func _show_bag(mode: String = "bag") -> void:
 		pond.bait_stock.add("glow_grub", 2)
 		_sync_bait()
 		meta.save_meta()
-		bag_panel.visible = false
+		_show_bag(mode, true)
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
 	if mode == "craft":
 		vbox.add_child(grub_b)
@@ -2895,7 +2911,7 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.farm_herbs -= 3
 			var item: Dictionary = meta.add_consumable("potion", "battle_elixir")
 			meta.save_meta()
-			bag_panel.visible = false
+			_show_bag(mode, true)
 			_say("Brewed %s battle elixir. Battle elixirs %d." % [FarmRecipes.item_label(item), meta.potions]))
 		vbox.add_child(brew_b)
 	if mode in ["craft", "grill"]:
@@ -2908,7 +2924,7 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.take_fish()
 			meta.meals += 1
 			meta.save_meta()
-			bag_panel.visible = false
+			_show_bag(mode, true)
 			_say("Grilled a meal. Meals %d." % meta.meals))
 		vbox.add_child(cook_b)
 	if mode in ["craft", "oven"]:
@@ -2917,9 +2933,10 @@ func _show_bag(mode: String = "bag") -> void:
 			var food_tier: String = tier
 			var recipe: Dictionary = Foods.TIERS[food_tier]
 			var craft_b := Button.new()
-			craft_b.text = "🍽️ Craft %s — %d fish, %d herbs, %d embers (have %d)" % [
+			craft_b.text = "🍽️ Craft %s — %d fish, %d herbs, %d embers (have %d fish, %d herbs, %d embers, %d made)" % [
 				str(recipe["title"]), int(recipe["fish"]),
 				int(recipe["herbs"]), int(recipe["embers"]),
+				meta.fish_total(), meta.farm_herbs, meta.embers,
 				int(meta.food_stock.get(food_tier, 0))]
 			craft_b.pressed.connect(func() -> void:
 				if not Foods.can_craft(food_tier, meta.fish_total(),
@@ -2932,7 +2949,7 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.embers -= int(recipe["embers"])
 				var item: Dictionary = meta.add_consumable("food", food_tier)
 				meta.save_meta()
-				bag_panel.visible = false
+				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag; affixes ride the buff." % Foods.describe(food_tier, false, item)))
 			vbox.add_child(craft_b)
 	if mode == "shop":
@@ -2961,7 +2978,7 @@ func _show_bag(mode: String = "bag") -> void:
 					meta.crop_stock, meta.farm_herbs)
 				var item: Dictionary = meta.add_consumable("recipe", rid)
 				meta.save_meta()
-				bag_panel.visible = false
+				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag at the farm." % FarmRecipes.describe(rid, false, item)))
 			vbox.add_child(craft_r)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
@@ -3046,26 +3063,32 @@ func _show_bag(mode: String = "bag") -> void:
 			var food_tier: String = tier
 			if int(meta.food_stock.get(food_tier, 0)) <= 0:
 				continue
-			var eat_b := Button.new()
-			var best_food := _best_item(meta.food_items, "tier", food_tier)
-			eat_b.text = "🍽️ Eat %s (x%d) - %s" % [
-				str(Foods.TIERS[food_tier]["title"]),
-				int(meta.food_stock[food_tier]),
-				Foods.describe(food_tier, meta.meal_double_ready, best_food)]
-			eat_b.pressed.connect(func() -> void:
-				var item: Dictionary = meta.take_consumable("food", food_tier)
-				meta.active_food = food_tier
-				meta.active_food_rarity = str(item.get("rarity", "grey"))
-				meta.active_food_affixes = item.get("affixes", [])
-				var tripled: bool = meta.meal_double_ready
-				meta.active_food_death_only = false
-				meta.active_food_until = int(Time.get_unix_time_from_system()) + Foods.duration_sec(tripled)
-				meta.meal_double_ready = false
-				meta.save_meta()
-				bag_panel.visible = false
-				_refresh_hud() # buff panel visible now
-				_say("Ate %s at the farm. Clock running; match buff on." % Foods.describe(food_tier, tripled, item)))
-			vbox.add_child(eat_b)
+			for worst in [false, true]:
+				if worst and not _rarity_spread(
+						meta.food_items, "tier", food_tier):
+					continue
+				var worst_now: bool = worst
+				var eat_b := Button.new()
+				var best_food := _best_item(meta.food_items, "tier", food_tier)
+				eat_b.text = "🍽️ Eat %s%s (x%d) - %s" % [
+					"lowest " if worst else "",
+					str(Foods.TIERS[food_tier]["title"]),
+					int(meta.food_stock[food_tier]),
+					Foods.describe(food_tier, meta.meal_double_ready, best_food)]
+				eat_b.pressed.connect(func() -> void:
+					var item: Dictionary = meta.take_consumable("food", food_tier, worst_now)
+					meta.active_food = food_tier
+					meta.active_food_rarity = str(item.get("rarity", "grey"))
+					meta.active_food_affixes = item.get("affixes", [])
+					var tripled: bool = meta.meal_double_ready
+					meta.active_food_death_only = false
+					meta.active_food_until = int(Time.get_unix_time_from_system()) + Foods.duration_sec(tripled)
+					meta.meal_double_ready = false
+					meta.save_meta()
+					bag_panel.visible = false
+					_refresh_hud() # buff panel visible now
+					_say("Ate %s at the farm. Clock running; match buff on." % Foods.describe(food_tier, tripled, item)))
+				vbox.add_child(eat_b)
 	if mode == "bag" and meta.potions > 0:
 		var elixir_b := Button.new()
 		var best_elixir := _best_item(meta.potion_items, "id", "battle_elixir")
@@ -3124,6 +3147,10 @@ func _show_bag(mode: String = "bag") -> void:
 			var Foods := preload("res://game/foods.gd")
 			meta.meals -= 1
 			meta.active_food = "basic"
+			# Plain dinner, plain buff: never inherit a
+			# stale legendary roll from the last feast.
+			meta.active_food_rarity = "grey"
+			meta.active_food_affixes = []
 			meta.active_food_death_only = false
 			meta.active_food_until = int(
 				Time.get_unix_time_from_system()) \

@@ -83,12 +83,14 @@ tests/test_act_biomes.gd	pin	90	30	headless pin
 tests/test_act_cleanup.gd	pin	117	5	headless pin
 tests/test_act_seeds.gd	pin	90	4	headless pin
 tests/test_act_transition.gd	pin	97	10	headless pin
+tests/test_action_buttons_qol_1219.gd	pin	90	8	headless pin
 tests/test_action_jump.gd	pin	90	3	headless pin
 tests/test_action_label_truth.gd	pin	101	18	headless pin
 tests/test_actor_proportions.gd	pin	90	6	headless pin
 tests/test_actor_skins.gd	pin	101	18	headless pin
 tests/test_ad_economy.gd	pin	90	26	headless pin
 tests/test_ad_rewards.gd	pin	90	16	headless pin
+tests/test_affix_effect_text_qol_1219.gd	pin	90	5	headless pin
 tests/test_affixes.gd	pin	90	25	headless pin
 tests/test_aim_device.gd	pin	90	20	headless pin
 tests/test_aim_snap.gd	pin	90	31	headless pin
@@ -236,6 +238,7 @@ tests/test_climber_fan_gate.gd	pin	90	3	headless pin
 tests/test_climber_grapple.gd	pin	90	1	headless pin
 tests/test_clock_season_rerun.gd	pin	90	8	headless pin
 tests/test_collectible_signature.gd	pin	90	23	headless pin
+tests/test_consumable_qol_1219.gd	pin	90	6	headless pin
 tests/test_cooked_meat_chain.gd	pin	90	8	headless pin
 tests/test_cooking_stations_1219.gd	pin	120	21	headless pin
 tests/test_cooldown_config.gd	pin	90	15	headless pin
@@ -244,6 +247,7 @@ tests/test_cooldown_style.gd	pin	210	23	headless pin
 tests/test_countdown_build.gd	pin	132	8	headless pin
 tests/test_countdown_gate.gd	pin	129	5	headless pin
 tests/test_countdown_input.gd	pin	90	11	headless pin
+tests/test_craft_affix_odds_qol_1219.gd	pin	90	7	headless pin
 tests/test_craft_paths.gd	pin	90	45	headless pin
 tests/test_crafting_hotbar_toolkit.gd	pin	90	9	headless pin
 tests/test_creator_presets.gd	pin	90	10	headless pin
@@ -269,6 +273,7 @@ tests/test_difficulty_select.gd	pin	90	11	headless pin
 tests/test_doc_alignment.gd	pin	90	6	headless pin
 tests/test_dos_shelf_all8_truth.gd	pin	90	20	headless pin
 tests/test_dos_shelf_best_truth.gd	pin	90	5	headless pin
+tests/test_eat_lowest_qol_1219.gd	pin	90	3	headless pin
 tests/test_edge_smoke_farm_name_1219.gd	pin	120	13	headless pin
 tests/test_edge_smoke_swing.gd	pin	105	21	headless pin
 tests/test_elusive.gd	pin	90	3	headless pin
@@ -280,6 +285,7 @@ tests/test_esdf_fallback.gd	pin	90	14	headless pin
 tests/test_ess_root_boot.gd	pin	90	5	headless pin
 tests/test_farm_cluster_audit.gd	pin	90	84	headless pin
 tests/test_farm_corrections_1219.gd	pin	120	17	headless pin
+tests/test_farm_craft_batch_qol_1219.gd	pin	90	7	headless pin
 tests/test_farm_forecast.gd	pin	90	9	headless pin
 tests/test_farm_growth_weather.gd	pin	90	14	headless pin
 tests/test_farm_hotbar_state.gd	pin	90	27	headless pin
@@ -362,6 +368,7 @@ tests/test_hyperion_chakram_slow.gd	pin	123	13	headless pin
 tests/test_hyperion_iron_start.gd	pin	143	24	headless pin
 tests/test_hyperion_spin.gd	pin	90	8	headless pin
 tests/test_input_buffer.gd	pin	90	23	headless pin
+tests/test_input_buffer_qol_1219.gd	pin	90	4	headless pin
 tests/test_input_compliance.gd	pin	90	52	headless pin
 tests/test_interaction.gd	pin	90	13	headless pin
 tests/test_iris_center_invisible_1219.gd	pin	90	6	headless pin
@@ -435,6 +442,7 @@ tests/test_preship_security_1219.gd	pin	90	14	headless pin
 tests/test_pressed_feedback.gd	pin	90	7	headless pin
 tests/test_pressed_truth.gd	pin	130	13	headless pin
 tests/test_prestige_gate.gd	pin	90	20	headless pin
+tests/test_prestige_qol_1219.gd	pin	90	11	headless pin
 tests/test_prestige_reset_preview.gd	pin	90	7	headless pin
 tests/test_projectile_farm_aim_swing.gd	pin	103	33	headless pin
 tests/test_rain_autowater_truth.gd	pin	90	7	headless pin
@@ -454,6 +462,8 @@ tests/test_resolver_acts_difficulties.gd	pin	90	131	headless pin
 tests/test_resource_drops.gd	pin	90	6	headless pin
 tests/test_resource_pass.gd	pin	90	9	headless pin
 tests/test_resource_tiers.gd	pin	90	5	headless pin
+tests/test_rival_ai_aggression_qol_1219.gd	pin	90	4	headless pin
+tests/test_rival_ai_focus_qol_1219.gd	pin	90	3	headless pin
 tests/test_rival_cadence_1219.gd	pin	90	15	headless pin
 tests/test_rival_card.gd	pin	121	19	headless pin
 tests/test_rival_class_dispatch.gd	pin	90	18	headless pin
@@ -463,6 +473,7 @@ tests/test_rival_level_badge.gd	pin	90	11	headless pin
 tests/test_rival_lilith_veil.gd	pin	90	5	headless pin
 tests/test_rival_parity_icons_safe.gd	pin	90	51	headless pin
 tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
+tests/test_rival_proc_player_qol_1219.gd	pin	90	3	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
 tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
 tests/test_rival_tick_toolkit.gd	pin	90	13	headless pin
@@ -489,6 +500,7 @@ tests/test_season_weather.gd	pin	90	15	headless pin
 tests/test_seasonal_animals.gd	pin	90	95	headless pin
 tests/test_seed_drop.gd	pin	90	3	headless pin
 tests/test_seed_flakes_1219.gd	pin	90	14	headless pin
+tests/test_seed_split_qol_1219.gd	pin	90	14	headless pin
 tests/test_serpent_river_tick_truth.gd	pin	90	3	headless pin
 tests/test_settings_fix.gd	pin	90	19	headless pin
 tests/test_settings_state.gd	pin	90	32	headless pin
@@ -511,8 +523,12 @@ tests/test_storm_offline_truth.gd	pin	90	7	headless pin
 tests/test_storm_rain_farm_truth.gd	pin	90	7	headless pin
 tests/test_storm_sky_sfx.gd	pin	90	6	headless pin
 tests/test_storm_truth.gd	pin	90	6	headless pin
+tests/test_synergy_affix_qol_1219.gd	pin	90	6	headless pin
+tests/test_synergy_ally_cd_qol_1219.gd	pin	90	7	headless pin
+tests/test_tag_team_qol_1219.gd	pin	90	13	headless pin
 tests/test_team_synergy.gd	pin	125	27	headless pin
 tests/test_team_synergy_toolkit.gd	pin	90	21	headless pin
+tests/test_teammate_bubble_qol_1219.gd	pin	90	8	headless pin
 tests/test_tend_e2e_truth.gd	pin	90	6	headless pin
 tests/test_tend_elapsed.gd	pin	117	3	headless pin
 tests/test_tend_fertilizer_1219.gd	pin	120	11	headless pin
@@ -546,6 +562,7 @@ tests/test_weather_fx.gd	pin	90	22	headless pin
 tests/test_weather_persistence_truth.gd	pin	90	7	headless pin
 tests/test_weather_visual_truth.gd	pin	90	51	headless pin
 tests/test_weekly_farm_protection.gd	pin	90	6	headless pin
+tests/test_weekly_friend_neutral_qol_1219.gd	pin	90	9	headless pin
 tests/test_weekly_reset_truth.gd	pin	90	6	headless pin
 tests/test_weekly_season_reset.gd	pin	90	10	headless pin
 tests/test_world_detail_perf.gd	pin	90	7	headless pin

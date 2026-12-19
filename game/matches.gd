@@ -11,6 +11,7 @@ const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const FatSlider := preload(
 	"res://addons/fat_slider/fat_slider.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const RunConfig := preload("res://game/run_config.gd")
 var _meta
 var _root: VBoxContainer
 var _seed := 0
@@ -255,7 +256,8 @@ func _show_classes(endless: bool) -> void:
 	stack.position = Vector2(-320, -128)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
-	var seed_btn := _btn("Seed: %d" % _seed)
+	var seed_btn := _btn("Seed: %d (%s)" % [_seed,
+		RunConfig.seed_code(_seed)])
 	seed_btn.custom_minimum_size = Vector2(0, 48)
 	seed_btn.add_theme_font_size_override("font_size", 20)
 	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -263,6 +265,20 @@ func _show_classes(endless: bool) -> void:
 		_seed = randi_range(100000, 999999)
 		_show_classes(endless))
 	stack.add_child(seed_btn)
+	# Paste a shared seed (decimal or code) from clipboard.
+	var paste_btn := _btn("Paste seed")
+	paste_btn.custom_minimum_size = Vector2(0, 48)
+	paste_btn.add_theme_font_size_override("font_size", 20)
+	paste_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	paste_btn.pressed.connect(func() -> void:
+		var parsed := RunConfig.parse_seed_input(
+			DisplayServer.clipboard_get())
+		if parsed > 0:
+			_seed = parsed
+			_show_classes(endless)
+		else:
+			paste_btn.text = "No seed on clipboard")
+	stack.add_child(paste_btn)
 	var back_btn := _btn("Back")
 	back_btn.custom_minimum_size = Vector2(0, 48)
 	back_btn.add_theme_font_size_override("font_size", 20)
@@ -319,7 +335,7 @@ func _show_classes(endless: bool) -> void:
 			_meta.last_class = class_id
 			_meta.run_endless = endless
 			_meta.death_return = false
-			_meta.world_seed = _seed
+			_meta.run_seed = _seed
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
 		grid.add_child(b)

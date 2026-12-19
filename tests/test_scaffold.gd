@@ -466,6 +466,7 @@ func _test_main_scene() -> void:
 	# star correctly spares her (health stayed exactly
 	# 1000 twice, 2026-12-19). Stage her an enemy.
 	main._rival_entry(main._rival_name_of(foe))["disposition"] = "enemy"
+	foe.health_node.team = "rival"
 	for other in main._rivals:
 		if other != foe:
 			other.global_position = main._player.global_position + Vector3(0, 0, 30)
@@ -1396,15 +1397,15 @@ func _test_brain() -> void:
 	main._meta.meal_affix = "of_embers +16%"
 	main._apply_meal()
 	check("meal of_embers applies damage bonus",
-		absf(main._meal_damage_bonus - 0.16) < 0.001
+		absf(main._legacy_meal_damage - 0.16) < 0.001
 		and absf(main._consumable_damage_bonus() - 0.16) < 0.001,
-		main._meal_damage_bonus)
+		main._legacy_meal_damage)
 	main._meta.meal_affix = "of_the_furnace +20%"
 	main._apply_meal()
 	check("meal replaces buff, furnace sets heal bonus",
-		main._meal_damage_bonus == 0.0
-		and absf(main._meal_heal_bonus - 0.20) < 0.001,
-		[main._meal_damage_bonus, main._meal_heal_bonus])
+		main._legacy_meal_damage == 0.0
+		and absf(main._legacy_meal_heal - 0.20) < 0.001,
+		[main._legacy_meal_damage, main._legacy_meal_heal])
 	main._player_health.health = 10.0
 	main._apply_potion()
 	check("elixir damage and haste real, furnace raises heal",
@@ -1428,15 +1429,15 @@ func _test_brain() -> void:
 	main._use_loadout("meal")
 	check("loadout meal usable in-match, slot consumed",
 		main._meta.loadout == ["potion"]
-		and absf(main._meal_heal_bonus - 0.20) < 0.001,
+		and absf(main._legacy_meal_heal - 0.20) < 0.001,
 		main._meta.loadout)
 	main.build_act(main.act)
 	check("act rebuild keeps battle elixir, clears meal affix",
 		absf(main._elixir_damage_bonus - 0.15) < 0.001
 		and absf(main._elixir_haste - 0.15) < 0.001
-		and main._meal_heal_bonus == 0.0,
+		and main._legacy_meal_heal == 0.0,
 		[main._elixir_damage_bonus, main._elixir_haste,
-			main._meal_heal_bonus])
+			main._legacy_meal_heal])
 	main._meta.active_food = "basic"
 	main._meta.active_food_until = int(Time.get_unix_time_from_system()) + 1500
 	main._apply_food_buff()

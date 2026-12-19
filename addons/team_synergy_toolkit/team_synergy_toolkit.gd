@@ -82,9 +82,19 @@ static func allies(actor: Node3D, archetype: String,
 		return [player.call()] if h != null \
 			and float(h.health) > 0.0 else []
 	var out: Array = []
+	var is_friend := _hook(hooks, "is_friend_disposition")
 	for rival in hooks.get("rivals", []):
-		if rival != actor and bool(rival.get("alive")):
-			out.append(rival)
+		if rival == actor or not bool(rival.get("alive")):
+			continue
+		# Peer team never includes the player's teammate or
+		# nemesis ally. Vesta heal-rival exception stands:
+		# she heals injured rivals, friendly included.
+		if archetype != "healer" and (
+				bool(rival.get_meta("nemesis_ally", false))
+				or (is_friend.is_valid() and bool(is_friend.call(
+					str(disposition.call(rival)))))):
+			continue
+		out.append(rival)
 	return out
 
 
@@ -194,15 +204,23 @@ static func _pursuing(pursuer: Node3D, ally: Node3D) -> bool:
 		and Vector2(d.x, d.z).length() <= 6.0
 
 
+## Returns true only when the action really fired, so the
+## tick burns cooldown on effect, never on a no-op.
 static func fire(actor: Node3D, archetype: String, ally: Node3D,
-		threat_list: Array, hooks: Dictionary) -> void:
+		threat_list: Array, hooks: Dictionary) -> bool:
 	var synergy_for := _hook(hooks, "synergy_for")
 	if not synergy_for.is_valid():
-		return
+		return false
 	var row: Dictionary = synergy_for.call(archetype)
 	if row.is_empty():
-		return
+		return false
 	var action := str(row["action"])
+	if action == "cover_trap" and (threat_list.is_empty()
+			or not _pursuing(threat_list[0], ally)):
+		return false
+	if action in ["grapple_peel", "backstab_peel"] \
+			and threat_list.is_empty():
+		return false
 	ally.set_meta("synergy_ally_of", actor.get_instance_id())
 	ally.set_meta("synergy_ally_until", now() + 12.0)
 	actor.set_meta("synergy_last_action", action)
@@ -224,7 +242,7 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 		"heal_rival":
 			var h := health_of(ally, hooks)
 			if h == null:
-				return
+				return false
 			var before := float(h.health)
 			h.health = minf(float(h.max_health),
 				before + float(h.max_health) * _num(hooks, "vesta_heal_frac"))
@@ -321,6 +339,7 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				burst.call(ally.global_position + Vector3(0, 1.0, 0),
 					Color(1.0, 0.9, 0.4), 40, 6.0)
 			hit_threats(actor, ally, threat_list, 8.0, 20.0, hooks, 2.0)
+	return true
 
 
 ## Decision tick, throttled to 4 Hz (lag law): cooldowns and
@@ -359,7 +378,7 @@ static func tick(delta: float, state: Dictionary,
 						for foe in foe_candidates.call(rival):
 							if foe.global_position.distance_to(
 									rival.global_position) < 7.5:
-								var foe_health: Variant = foe.get("health_node")
+								var foe_health: Variant = health_of(foe, hooks)
 								if foe_health != null:
 									foe_health.take_hit({
 										"damage": 18.0, "kind": "blunt",
@@ -408,5 +427,6 @@ static func tick(delta: float, state: Dictionary,
 		var pick: Dictionary = pick_ally.call(archetype, candidates)
 		if pick.is_empty():
 			continue
-		rival.set_meta("synergy_cd", float(row["cooldown"]))
-		fire(rival, archetype, pick["node"], pick["threats"], hooks)
+		if fire(rival, archetype, pick["node"],
+				pick["threats"], hooks):
+			rival.set_meta("synergy_cd", float(row["cooldown"]))
