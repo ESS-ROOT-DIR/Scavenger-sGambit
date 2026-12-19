@@ -39,6 +39,8 @@ const TeamSynergyToolkit := preload(
 	"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd")
 const TransitionToolkit := preload(
 	"res://addons/transition_toolkit/transition_toolkit.gd")
+const DamageReactionToolkit := preload(
+	"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
@@ -322,6 +324,13 @@ var _synergy_hooks_cache: Dictionary = {}
 ## reference; stage/countdown floats sync in and out.
 var _transition_state: Dictionary = {}
 var _transition_hooks_cache: Dictionary = {}
+## Cached state/hooks dicts for the damage reaction
+## toolkit, built once (damage events must not allocate
+## them). Rival/creature arrays are shared refs; player
+## and attacker arrive as callables; started/run_over/
+## class/cam_yaw sync in around the call.
+var _damage_state: Dictionary = {}
+var _damage_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -6391,194 +6400,56 @@ func _heal_player(amount: float) -> float:
 			"healing", healed)
 	return healed
 
+## Damage reaction dispatch: applying mass lives in the
+## damage_reaction_toolkit addon; main passes its world
+## in as cached state/hooks and keeps thin dispatch only,
+## same wrapper name at every damaged-signal call site.
+func _damage_hooks() -> Dictionary:
+	if not _damage_hooks_cache.is_empty():
+		return _damage_hooks_cache
+	_damage_hooks_cache = {
+		"host": self,
+		"player": func() -> Node3D: return _player,
+		"player_attacker": func() -> Node:
+			return _player_attacker,
+		"rivals": _rivals,
+		"creatures": _creatures,
+		"score_damage": Callable(self, "_score_damage"),
+		"break_player_stealth": Callable(self,
+			"_break_player_stealth"),
+		"break_rival_stealth": Callable(self,
+			"_break_rival_stealth"),
+		"best_weapon": Callable(self, "_best_weapon"),
+		"has_heirloom": func(id: String) -> bool:
+			return _meta.has_heirloom(id),
+		"is_dagger_title": func(title: String) -> bool:
+			return CritTable.is_dagger_title(title),
+		"heal_player": Callable(self, "_heal_player"),
+		"effect": Callable(self, "_effect"),
+		"behavior": Callable(self, "_relic_behavior"),
+		"is_monk_body": Callable(self, "_is_monk_body"),
+		"apply_monk_melee_slow": Callable(self,
+			"_apply_monk_melee_slow"),
+		"blood": Callable(self, "_blood"),
+		"popup": Callable(self, "_popup"),
+		"burst": Callable(self, "_burst"),
+		"body_anim": Callable(self, "_body_anim"),
+		"play_at": Callable(self, "_play_autos_sound_at"),
+		"foe_candidates": Callable(self, "_foe_candidates"),
+		"rival_hit_procs": Callable(self,
+			"_rival_relic_hit_procs"),
+		"fan_lifesteal": FAN_BATS_LIFESTEAL,
+		"fan_lifesteal_vs_bat": FAN_BATS_LIFESTEAL_VS_BAT,
+	}
+	return _damage_hooks_cache
+
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
-	_score_damage(amount, hit, body)
-	if bool(hit.get("status_tick", false)):
-		# Bleed/poison tick: scoreboard + stealth only. The
-		# stacked tick number is the feedback; no popup,
-		# lifesteal, or chain procs per tick. Fan-of-Bats bleed
-		# is exempt like the fan hit itself: it lands on stealth
-		# entry, so its tick must not break that stealth and
-		# kill the opener before it starts.
-		if amount > 0.0 and not bool(hit.get("fan_bats", false)):
-			if hit.get("from") == _player:
-				_break_player_stealth()
-			if body in _rivals:
-				_break_rival_stealth(body)
-		return
-	# Stealth breaks on damage dealt or taken. Relic damage
-	# (hit.relic) never breaks it, either direction for rival.
-	# Fan of bats is the stealth-entry strike; it never breaks
-	# the stealth it just started.
-	if amount > 0.0 and not bool(hit.get("relic", false)) \
-			and not bool(hit.get("fan_bats", false)):
-		if body == _player:
-			_break_player_stealth()
-		elif hit.get("from") == _player:
-			_break_player_stealth()
-		if body in _rivals:
-			_break_rival_stealth(body)
-		var dealer: Variant = hit.get("from")
-		if dealer != null and is_instance_valid(dealer) and dealer in _rivals:
-			_break_rival_stealth(dealer)
-	if body in _creatures and body.kind in ["beast", "boar", "wolf", "stag", "fawn"] and amount > 0.0:
-		var attacker2: Variant = hit.get("from")
-		if attacker2 != null and is_instance_valid(attacker2) and body.brain:
-			body.brain.enabled = true
-			body.brain._cached_foe = attacker2
-			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
-	# Auto-retaliate: melee in hand, facing the attacker, in range.
-	# Wukong always retaliates in melee range, any facing
-	# (Micheal 2026-12-18), even mid swing-cooldown.
-	if body == _player and _started and not _run_over \
-			and not bool(hit.get("retaliation", false)):
-		var attacker: Variant = hit.get("from")
-		var weapon: Resource = _best_weapon()
-		if attacker != null and is_instance_valid(attacker) and str(weapon.mode) == "melee":
-			var to: Vector3 = attacker.global_position - _player.global_position
-			to.y = 0.0
-			var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-			var atlas: bool = _class_id == "shield"
-			var now: float = Time.get_ticks_msec() / 1000.0
-			var icd_ok: bool = not atlas or now >= float(get_meta("atlas_retaliate_until", 0.0))
-			# Atlas retaliates only on a back attack (Micheal
-			# 2026-12-18): attacker behind him, flag on the hit
-			# or geometry says behind. Front hits never proc it.
-			var back_attack: bool = bool(hit.get("back", false)) \
-				or (to.length() > 0.01 and forward.dot(to.normalized()) < -0.5)
-			var monk: bool = _class_id == "monk"
-			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
-					and (monk or (atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
-				_player_attacker.weapon = weapon
-				var widowmaker: bool = CritTable.is_dagger_title(str(weapon.title)) and _meta.has_heirloom("dagger")
-				var base_scale: float = _player_attacker.damage_scale
-				if atlas:
-					_player_attacker.damage_scale = base_scale * 3.0
-				elif widowmaker:
-					_player_attacker.damage_scale = base_scale * 2.0
-				if atlas:
-					# Max bleed, one slow stack (Micheal): the
-					# retaliation does not instant-cap the slow.
-					_player_attacker.next_hit_flags = {
-						"bleed_stacks": 5, "slow_stacks": 1}
-				elif monk:
-					_player_attacker.next_hit_flags = {"retaliation": true}
-					_player_attacker._wait = 0.0
-				var retaliated: bool = _player_attacker.attack(to)
-				_player_attacker.damage_scale = base_scale
-				if retaliated:
-					if atlas:
-						set_meta("atlas_retaliate_until", now + 8.0)
-					_player.press_attack()
-	if body in _rivals and _started and not _run_over \
-			and not bool(hit.get("retaliation", false)) \
-			and _is_monk_body(body) and body.alive \
-			and hit.get("from") != null \
-			and is_instance_valid(hit.get("from")):
-		var r_attacker: Node3D = hit.get("from")
-		var r_to: Vector3 = r_attacker.global_position \
-			- body.global_position
-		r_to.y = 0.0
-		var r_weapon: Resource = body.best_weapon()
-		if r_weapon != null and str(r_weapon.mode) == "melee" \
-				and r_to.length() > 0.01 \
-				and r_to.length() <= float(r_weapon.reach) + 0.5:
-			body.attacker.weapon = r_weapon
-			body.attacker.next_hit_flags = {"retaliation": true}
-			body.attacker._wait = 0.0
-			body.attacker.attack(r_to)
-	if amount > 0.0 and hit.get("from") == _player and _class_id == "phantom" and body != _player:
-		# Fan of bats lifesteal is double her normal rates.
-		var rate := (FAN_BATS_LIFESTEAL_VS_BAT if bool(hit.get("fan_bats", false)) and str(body.get("kind")) == "bat" \
-			else FAN_BATS_LIFESTEAL if bool(hit.get("fan_bats", false)) \
-			else 0.30 if str(body.get("kind")) == "bat" else 0.15) \
-			+ _effect("lifesteal_bonus")
-		_heal_player(amount * rate)
-	if amount > 0.0 and hit.get("from") == _player and body != _player and _effect("blood_pact") > 0.0 and not bool(hit.get("chain", false)):
-		_heal_player(minf(amount * 0.10 * float(_relic_behavior("blood_pact")["stat_mult"]), 3.0 * float(_relic_behavior("blood_pact")["heal_cap_mult"])))
-	# Wukong melee damage slows movement and attack speed
-	# 30% (Micheal 2026-12-18); weapon swings only, the
-	# kick/FoF chain AoE carries its own slow rules. The old
-	# monk_slow meta was set here and read by nobody.
-	if amount > 0.0 and body != hit.get("from") \
-			and str(hit.get("mode", "")) == "melee" \
-			and hit.get("weapon") != null \
-			and not bool(hit.get("chain", false)) \
-			and _is_monk_body(hit.get("from")):
-		_apply_monk_melee_slow(body)
-	var kb := float(hit.get("knockback", 0.0))
-	# Gatebreaker heirloom: greatsword cleave knocks foes
-	# twice as far.
-	if hit.get("from") == _player and hit.get("weapon") != null \
-			and str(hit["weapon"].get("title")) == "Greatsword" \
-			and _meta.has_heirloom("greatsword"):
-		kb *= 2.0
-	if kb > 0.0 and hit.get("direction") != null and body is CharacterBody3D:
-		body.velocity += Vector3(hit["direction"].x, 0, hit["direction"].z) * kb
-	if amount > 0.0:
-		_blood(body.global_position + Vector3(0, 1.2, 0), amount)
-		var body_anim := _body_anim(body)
-		if body_anim != null:
-			body_anim.flinch(hit.get("direction", Vector3.ZERO), bool(hit.get("crit", false)))
-			body_anim.hit_flash(bool(hit.get("crit", false)))
-		if body.get("_visual") != null:
-			body._visual.scale = Vector3(1.15, 0.85, 1.15)
-		_popup(body.global_position + Vector3(0, 2.4, 0),
-			str(int(round(amount))),
-			Color(1.0, 0.4, 0.2) if bool(hit.get("crit", false)) else Color(1.0, 0.85, 0.4))
-		_sound.play_at("hit", body.global_position)
-	if hit.get("from") == _player and (_effect("static_core") > 0.0 \
-			or str(_best_weapon().title) == "Arc Staff") \
-			and not bool(hit.get("chain", false)):
-		var from_body: Node3D = body
-		var hit_set := [body]
-		# Storm Ledger heirloom: chain arcs jump one extra
-		# target when the Arc Staff is in hand.
-		var bounces := 5 if str(_best_weapon().title) == "Arc Staff" \
-			and _meta.has_heirloom("arc_staff") else 4
-		# Leveled kept Static Core jumps extra targets
-		# (behavior extra_targets had no consumer at all).
-		bounces += int(_relic_behavior("static_core")["extra_targets"])
-		for bounce in bounces:
-			var next_foe: Node3D = null
-			for foe in _foe_candidates(_player):
-				if foe not in hit_set and foe.global_position.distance_to(from_body.global_position) < 8.0:
-					next_foe = foe
-					break
-			if next_foe == null:
-				break
-			hit_set.append(next_foe)
-			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
-				"mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-			from_body = next_foe
-	if hit.get("from") == _player and _effect("crit_explosion") > 0.0 and bool(hit.get("crit", false)):
-		for foe in _foe_candidates(_player):
-			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
-				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
-					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
-	if hit.get("from") == _player and body != _player and not bool(hit.get("chain", false)):
-		if _effect("stormglass_lens") > 0.0:
-			body.set_meta("slow_left", 1.5)
-		if bool(hit.get("crit", false)):
-			if _effect("crit_cascade") > 0.0:
-				_player._dash_cooldown = 0.0
-			if _effect("deadeye_lens") > 0.0:
-				body.set_meta("slow_left", 2.0)
-		if _effect("tempest_heart") > 0.0:
-			var hits := int(get_meta("tempest_hits", 0)) + 1
-			set_meta("tempest_hits", hits)
-			if hits % 5 == 0:
-				body.health_node.take_hit({"damage": 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true, "relic": true})
-				_burst(body.global_position + Vector3(0, 2.0, 0), Color(0.7, 0.85, 1.0), 32, 8.0)
-	# Rival hit procs: same relics, rival body. Chain hits
-	# from the procs themselves never re-proc (plan gates).
-	var dealer: Variant = hit.get("from")
-	if dealer != null and is_instance_valid(dealer) \
-			and dealer in _rivals and body != dealer:
-		_rival_relic_hit_procs(dealer, body, amount, hit)
-	if body.has_method("refresh_label"):
-		body.refresh_label()
-		body.refresh_weapon_visual() if body.has_method("refresh_weapon_visual") else null
+	_damage_state["started"] = _started
+	_damage_state["run_over"] = _run_over
+	_damage_state["class_id"] = _class_id
+	_damage_state["cam_yaw"] = _cam_yaw
+	DamageReactionToolkit.react(amount, hit, body,
+		_damage_state, _damage_hooks())
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	# Death boom x2 (auto L10) is the player's boom only.

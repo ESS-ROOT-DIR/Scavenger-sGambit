@@ -231,6 +231,7 @@ tests/test_creator_presets.gd	pin	90	10	headless pin
 tests/test_creature_cost.gd	pin	90	7	headless pin
 tests/test_crit_table.gd	pin	90	7	headless pin
 tests/test_crop_progression.gd	pin	90	24	headless pin
+tests/test_damage_reaction_toolkit.gd	pin	90	22	headless pin
 tests/test_dash_trap_input.gd	pin	90	9	headless pin
 tests/test_death_rare_truth.gd	pin	90	4	headless pin
 tests/test_decor_caller_guard.gd	pin	90	4	headless pin

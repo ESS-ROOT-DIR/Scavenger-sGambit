@@ -89,6 +89,7 @@ func _init() -> void:
 	_test_open_batch3_1218()
 	_test_transition_chunking()
 	_test_transition_toolkit()
+	_test_damage_reaction_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2655,6 +2656,46 @@ func _test_transition_toolkit() -> void:
 	check("transition missing hook cannot wedge",
 		state["queue"].is_empty()
 		and int(state["stage"]) == -1 and revealed[0], state)
+
+func _test_damage_reaction_toolkit() -> void:
+	# Damage reaction extraction: stealth breaks,
+	# retaliation, lifesteal, relic hit procs in the
+	# toolkit, main thin dispatch. Full pin in
+	# test_damage_reaction_toolkit.gd.
+	var kit = load(
+		"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
+	var player := CharacterBody3D.new()
+	get_root().add_child(player)
+	var rival := CharacterBody3D.new()
+	get_root().add_child(rival)
+	var log: Array = []
+	var hooks := {
+		"player": func() -> Node3D: return player,
+		"rivals": [rival], "creatures": [],
+		"score_damage": func(_a: float, _h: Dictionary,
+				_b: Node3D) -> void: log.append("score"),
+		"break_player_stealth": func() -> void:
+			log.append("break_player"),
+		"break_rival_stealth": func(_b: Node3D) -> void:
+			log.append("break_rival"),
+	}
+	var state := {"started": true, "run_over": false,
+		"class_id": "phantom", "cam_yaw": 0.0}
+	kit.react(5.0, {"status_tick": true, "from": player},
+		rival, state, hooks)
+	check("damage tick breaks stealth exact",
+		log == ["score", "break_player", "break_rival"], log)
+	log.clear()
+	kit.react(5.0, {"status_tick": true, "fan_bats": true,
+		"from": player}, rival, state, hooks)
+	check("damage fan tick stealth exempt exact",
+		log == ["score"], log)
+	kit.react(0.0, {}, rival, {}, {})
+	kit.react(0.0, {}, null, {}, {})
+	check("damage missing hooks inert exact",
+		log == ["score"], log)
+	player.free()
+	rival.free()
 
 func _test_transition_chunking() -> void:
 	# Setup/structures/resources/spires/actors chunked
