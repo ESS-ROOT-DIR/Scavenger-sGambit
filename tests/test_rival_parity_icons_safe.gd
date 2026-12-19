@@ -50,7 +50,7 @@ func _init() -> void:
 		"no kit fires with no foe in band")
 	# Main dispatch exists and plan toolkit is isolated.
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
-	check(main_src.contains("RivalClassAbilities.plan"),
+	check(main_src.contains("RivalClassAbilities.fire"),
 		"main dispatches through parity toolkit")
 	check(main_src.contains("kit_leap_slam"),
 		"class leap slams, never shields target")

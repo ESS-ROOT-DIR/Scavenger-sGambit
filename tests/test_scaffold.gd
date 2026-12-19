@@ -77,6 +77,7 @@ func _init() -> void:
 	_test_gap_fixes_1218()
 	_test_diagnostic_p2()
 	_test_rival_parity_icons_safe()
+	_test_rival_class_dispatch()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2378,6 +2379,30 @@ func _test_rival_parity_icons_safe() -> void:
 	check("pause minimap safe shifted",
 		"_pause_btn.offset_left = -90.0 - right" in main_text
 		and "_minimap.offset_left = -166.0 - right" in main_text)
+
+func _test_rival_class_dispatch() -> void:
+	# Rival class dispatch extraction: applying mass in
+	# the toolkit, main thin dispatch. Full pin in
+	# test_rival_class_dispatch.gd.
+	var kit_text := FileAccess.get_file_as_string(
+		"res://addons/rival_class_abilities/rival_class_abilities.gd")
+	check("rival class dispatch in toolkit",
+		"static func fire" in kit_text
+		and "static func plan" in kit_text
+		and "kit_last_action" in kit_text)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("main rival class dispatch only",
+		"RivalClassAbilities.fire" in main_text
+		and "kit_last_action" not in main_text
+		and '"big_bomb":' not in main_text)
+	var kit = load(
+		"res://addons/rival_class_abilities/rival_class_abilities.gd")
+	var orphan := Node3D.new()
+	kit.fire(orphan, "shield", {})
+	check("rival class dispatch inert missing hooks",
+		not orphan.has_meta("kit_cd"))
+	orphan.free()
 
 func _test_diagnostic_p2() -> void:
 	# Diagnostic P2: music loop/endless, rain SFX bus,

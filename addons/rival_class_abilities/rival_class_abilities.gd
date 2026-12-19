@@ -1,11 +1,13 @@
 extends RefCounted
-## Rival class-ability parity toolkit, caller-applies.
-## Pure plan: given archetype, level, nearest-foe
-## distance, own HP fraction, and disposition toward
-## the player, returns the class ability a rival fires
-## now (or "" for none) with the player-matching
-## cooldown. The game owns bodies, foes, VFX, damage,
-## and applying the plan. No reach into game data.
+## Rival class-ability parity toolkit: plans plus
+## dispatch. Pure plan: given archetype, level,
+## nearest-foe distance, own HP fraction, and
+## disposition toward the player, returns the class
+## ability a rival fires now (or "" for none) with the
+## player-matching cooldown. Dispatch applies the plan
+## on the rival body at player numbers; the game owns
+## bodies and match state and passes its world in as
+## hooks. No reach into game data.
 ##
 ## Parity law (same gates as the player): Artemis trap
 ## from level 1 (vines at 5), class dash tech at
@@ -86,3 +88,337 @@ static func plan(archetype: String, level: int,
 static func archetypes() -> Array:
 	return ["shield", "archer", "climber", "bomber",
 		"mage", "healer", "phantom", "monk", "starfall"]
+
+## ---- Dispatch: applying the plan on a rival body ----
+## Extracted from main.gd (modular extraction, no
+## behavior change): the game passes its world in as
+## hooks and keeps only thin dispatch. Hooks:
+##   foe_candidates(rival) -> Array of foe bodies
+##     (disposition gating stays the game's call)
+##   disposition(rival) -> String toward the player
+##   ring(at, color, r), burst(at, color, amount, speed)
+##   add_zone(zone) (trap zones the game ticks)
+##   shield(body, amount), set_stealth(body, on)
+##   monk_slow(foe), ground(dest) -> Vector3
+##   bomb_material() -> Material, parent: Node
+##   shared player constants as floats: map_bound,
+##     jump_level, trap_armed_time, vines_trigger_radius,
+##     rope_trap_trigger_radius, vines_aoe_radius,
+##     monk_kick_radius, spin_radius, spin_heal_frac,
+##     spin_bubble_frac, spin_stun
+## Missing hooks render inert, same safety contract as
+## the other toolkits. Hits carry team "enemy" + chain:
+## health team gating spares same-team bodies and chain
+## hits never re-proc.
+
+static func _hook(hooks: Dictionary, key: String) -> Callable:
+	var cb: Variant = hooks.get(key, Callable())
+	return cb if cb is Callable else Callable()
+
+static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
+	var cb := _hook(hooks, "foe_candidates")
+	return cb.call(rival) if cb.is_valid() else []
+
+static func _disposition(rival: Node3D,
+		hooks: Dictionary) -> String:
+	var cb := _hook(hooks, "disposition")
+	return str(cb.call(rival)) if cb.is_valid() else "enemy"
+
+static func _ring(hooks: Dictionary, at: Vector3,
+		color: Color, radius: float) -> void:
+	var cb := _hook(hooks, "ring")
+	if cb.is_valid():
+		cb.call(at, color, radius)
+
+static func _burst(hooks: Dictionary, at: Vector3,
+		color: Color, amount: int, speed: float) -> void:
+	var cb := _hook(hooks, "burst")
+	if cb.is_valid():
+		cb.call(at, color, amount, speed)
+
+static func _add_zone(hooks: Dictionary,
+		zone: Dictionary) -> void:
+	var cb := _hook(hooks, "add_zone")
+	if cb.is_valid():
+		cb.call(zone)
+
+static func _shield(hooks: Dictionary, body: Node3D,
+		amount: float) -> void:
+	var cb := _hook(hooks, "shield")
+	if cb.is_valid():
+		cb.call(body, amount)
+
+static func _stealth(hooks: Dictionary, body: Node3D,
+		on: bool) -> void:
+	var cb := _hook(hooks, "set_stealth")
+	if cb.is_valid():
+		cb.call(body, on)
+
+static func _monk_slow(hooks: Dictionary,
+		foe: Node3D) -> void:
+	var cb := _hook(hooks, "monk_slow")
+	if cb.is_valid():
+		cb.call(foe)
+
+static func _ground(hooks: Dictionary,
+		dest: Vector3) -> Vector3:
+	var cb := _hook(hooks, "ground")
+	return cb.call(dest) if cb.is_valid() else dest
+
+static func _bomb_material(hooks: Dictionary) -> Material:
+	var cb := _hook(hooks, "bomb_material")
+	return cb.call() if cb.is_valid() else null
+
+## Fire one rival's class ability if the plan says so:
+## nearest disposition-gated foe, player gates and
+## cooldowns, applied at player numbers.
+static func fire(rival: Node3D, arch: String,
+		hooks: Dictionary) -> void:
+	var jump_level := int(hooks.get("jump_level", JUMP_LEVEL))
+	var trap_armed_time := float(hooks.get(
+		"trap_armed_time", 12.0))
+	var vines_trigger_radius := float(hooks.get(
+		"vines_trigger_radius", 2.5))
+	var rope_trap_trigger_radius := float(hooks.get(
+		"rope_trap_trigger_radius", 2.5))
+	var vines_aoe_radius := float(hooks.get(
+		"vines_aoe_radius", 5.0))
+	var map_bound := float(hooks.get("map_bound", 58.5))
+	var monk_kick_radius := float(hooks.get(
+		"monk_kick_radius", 5.0))
+	var spin_radius := float(hooks.get("spin_radius", 10.0))
+	var spin_heal_frac := float(hooks.get(
+		"spin_heal_frac", 0.20))
+	var spin_bubble_frac := float(hooks.get(
+		"spin_bubble_frac", 0.20))
+	var spin_stun := float(hooks.get("spin_stun", 5.0))
+	var foes := _foes(rival, hooks)
+	var nearest: Node3D = null
+	var foe_dist := 1e9
+	for foe in foes:
+		var d: float = rival.global_position.distance_to(
+			foe.global_position)
+		if d < foe_dist:
+			foe_dist = d
+			nearest = foe
+	if nearest == null:
+		return
+	var hp_frac := float(rival.health_node.health) \
+		/ maxf(float(rival.health_node.max_health), 1.0)
+	var disp := _disposition(rival, hooks)
+	var plan := plan(arch,
+		int(rival.get_meta("level", 1)), foe_dist, hp_frac, disp)
+	if plan.is_empty():
+		return
+	rival.set_meta("kit_cd", float(plan["cooldown"]))
+	rival.set_meta("kit_last_action", str(plan["action"]))
+	var at: Vector3 = rival.global_position
+	match str(plan["action"]):
+		"trap":
+			var vines := int(rival.get_meta("level", 1)) \
+				>= jump_level
+			rival.velocity += (at - nearest.global_position) \
+				.normalized() * 10.0
+			_add_zone(hooks, {"pos": at,
+				"left": trap_armed_time,
+				"radius": vines_trigger_radius if vines \
+					else rope_trap_trigger_radius,
+				"kind": "vines_trap" if vines else "rope_trap",
+				"owner": "rival"})
+			_ring(hooks, at + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3),
+				vines_aoe_radius if vines \
+					else rope_trap_trigger_radius)
+		"scatter":
+			for foe in foes:
+				if foe.global_position.distance_to(at) < 6.0:
+					foe.set_meta("slow_left", 2.0)
+					foe.health_node.take_hit({"damage": 16.0,
+						"kind": "pierce", "mode": "projectile",
+						"team": "enemy", "from": rival,
+						"chain": true})
+			rival.velocity += (at - nearest.global_position) \
+				.normalized() * 10.0
+		"bash":
+			_ring(hooks, at + Vector3(0, 0.3, 0),
+				Color(1.0, 0.8, 0.4), 7.5)
+			for foe in foes:
+				if foe.global_position.distance_to(at) < 7.5:
+					foe.health_node.take_hit({"damage": 18.0,
+						"kind": "blunt", "mode": "melee",
+						"team": "enemy", "from": rival,
+						"chain": true})
+					foe.set_meta("stun_left", 1.0)
+					if foe.get("brain") != null:
+						foe.brain.enabled = false
+		"leap":
+			var to_foe: Vector3 = nearest.global_position - at
+			to_foe.y = 0.0
+			var dist := maxf(to_foe.length(), 0.01)
+			rival.velocity = to_foe / dist \
+				* clampf(dist / 0.85, 4.0, 18.0)
+			rival.velocity.y = 9.0
+			rival.set_meta("synergy_leap_ally", nearest)
+			rival.set_meta("synergy_leap_left", 0.85)
+			rival.set_meta("kit_leap_slam", true)
+		"grapple":
+			var to_foe2: Vector3 = nearest.global_position - at
+			to_foe2.y = 0.0
+			rival.velocity = to_foe2.normalized() * 14.0
+			rival.velocity.y = 7.0
+			for foe in foes:
+				if foe.global_position.distance_to(
+						nearest.global_position) < 2.5:
+					foe.set_meta("stun_left", 5.0)
+					if foe.get("brain") != null:
+						foe.brain.enabled = false
+		"rocket":
+			rival.velocity.y = 9.0
+			_burst(hooks, at + Vector3(0, 0.3, 0),
+				Color(1.0, 0.55, 0.2), 48, 7.0)
+			for foe in foes:
+				if foe.global_position.distance_to(at) < 3.0:
+					foe.set_meta("slow_left", 5.0)
+					foe.set_meta("slow_decay", true)
+					foe.health_node.take_hit({"damage": 15.0,
+						"kind": "blunt", "mode": "melee",
+						"team": "enemy", "from": rival,
+						"chain": true})
+		"big_bomb":
+			var parent: Node = hooks.get("parent")
+			if parent == null:
+				return
+			# Same fuse and falloff as the player's: 5s,
+			# 60 center to 15 rim, radius 6. Escapable.
+			var pos := at
+			var bomb_mesh := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.7
+			sphere.height = 1.4
+			bomb_mesh.mesh = sphere
+			bomb_mesh.material_override = _bomb_material(hooks)
+			parent.add_child(bomb_mesh)
+			bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
+			_ring(hooks, pos + Vector3(0, 0.2, 0),
+				Color(1.0, 0.5, 0.15), 6.0)
+			parent.get_tree().create_timer(5.0).timeout.connect(
+				func() -> void:
+					if is_instance_valid(bomb_mesh):
+						bomb_mesh.queue_free()
+					if not is_instance_valid(rival):
+						return
+					_ring(hooks, pos + Vector3(0, 0.4, 0),
+						Color(1.0, 0.5, 0.15), 6.0)
+					_burst(hooks, pos + Vector3(0, 1.0, 0),
+						Color(1.0, 0.5, 0.15), 80, 10.0)
+					for foe in _foes(rival, hooks):
+						var bd: float = foe.global_position \
+							.distance_to(pos)
+						if bd < 6.0:
+							foe.health_node.take_hit({
+								"damage": lerpf(60.0, 15.0,
+									bd / 6.0),
+								"kind": "blunt", "mode": "melee",
+								"team": "enemy", "from": rival,
+								"chain": true, "blast": true}))
+		"frost":
+			_ring(hooks, at + Vector3(0, 0.4, 0),
+				Color(0.6, 0.9, 1.0), 4.0)
+			_burst(hooks, at + Vector3(0, 1.0, 0),
+				Color(0.6, 0.9, 1.0), 64, 8.0)
+			for foe in foes:
+				if foe.global_position.distance_to(at) < 4.0:
+					foe.set_meta("slow_left", 3.0)
+					foe.set_meta("slow_amount", 1.0)
+					foe.health_node.take_hit({"damage": 20.0,
+						"kind": "blunt", "mode": "melee",
+						"team": "enemy", "from": rival,
+						"chain": true, "blast": true})
+		"blink":
+			var away: Vector3 = at - nearest.global_position
+			away.y = 0.0
+			if away.length() > 0.1:
+				var dest: Vector3 = at \
+					+ away.normalized() * 7.56
+				dest.x = clampf(dest.x, -map_bound, map_bound)
+				dest.z = clampf(dest.z, -map_bound, map_bound)
+				rival.global_position = \
+					_ground(hooks, dest)
+			# Blink phase: invulnerable 1.5s, player parity.
+			rival.health_node.invulnerable = true
+			rival.set_meta("phase_until",
+				Time.get_ticks_msec() / 1000.0 + 1.5)
+		"hearth":
+			rival.health_node.health = minf(
+				float(rival.health_node.max_health),
+				float(rival.health_node.health)
+				+ float(rival.health_node.max_health) * 0.20)
+			_shield(hooks, rival, 50.0)
+			_ring(hooks, at + Vector3(0, 0.3, 0),
+				Color(0.4, 1.0, 0.55), 4.5)
+			for foe in foes:
+				var to_foe3: Vector3 = foe.global_position - at
+				if to_foe3.length() < 4.5 \
+						and foe is CharacterBody3D:
+					foe.velocity += to_foe3.normalized() * 12.0
+		"veil":
+			_stealth(hooks, rival, true)
+		"shadow_step":
+			var fwd: Vector3 = nearest.get("facing") \
+				if nearest.get("facing") != null \
+				else Vector3(0, 0, -1)
+			fwd.y = 0.0
+			if fwd.length() < 0.01:
+				fwd = Vector3(0, 0, -1)
+			rival.global_position = nearest.global_position \
+				- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
+			nearest.set_meta("stun_left", 3.0)
+			if nearest.get("brain") != null:
+				nearest.brain.enabled = false
+			_stealth(hooks, rival, true)
+		"kick", "fof":
+			var radius := monk_kick_radius \
+				if str(plan["action"]) == "kick" else 3.6
+			_ring(hooks, at + Vector3(0, 0.4, 0),
+				Color(1.0, 0.7, 0.3), radius)
+			for foe in foes:
+				if foe.global_position.distance_to(at) < radius:
+					_monk_slow(hooks, foe)
+					foe.health_node.take_hit({"damage": 20.0,
+						"kind": "blunt", "mode": "melee",
+						"team": "enemy", "from": rival,
+						"chain": true})
+			if str(plan["action"]) == "fof":
+				rival.velocity.y = 9.0
+		"flash":
+			# Player numbers: heal/bubble 20% max, foes
+			# stunned 5s inside 10m. Neutral/friend
+			# disposition toward the player never harmed
+			# by a friendly Hyperion: foes are gated.
+			rival.health_node.health = minf(
+				float(rival.health_node.max_health),
+				float(rival.health_node.health)
+				+ float(rival.health_node.max_health)
+				* spin_heal_frac)
+			rival.health_node.add_bubble_no_regen(
+				float(rival.health_node.max_health)
+				* spin_bubble_frac)
+			_burst(hooks, at + Vector3(0, 1.0, 0),
+				Color(1.0, 0.9, 0.4), 64, 10.0)
+			_ring(hooks, at + Vector3(0, 0.4, 0),
+				Color(1.0, 0.9, 0.4), spin_radius)
+			for foe in foes:
+				if foe.global_position.distance_to(at) \
+						<= spin_radius:
+					foe.set_meta("stun_left", spin_stun)
+					if foe.get("brain") != null:
+						foe.brain.enabled = false
+		"blink_out":
+			var away2: Vector3 = at - nearest.global_position
+			away2.y = 0.0
+			if away2.length() > 0.1:
+				var dest2: Vector3 = at \
+					+ away2.normalized() * 8.0
+				dest2.x = clampf(dest2.x, -map_bound, map_bound)
+				dest2.z = clampf(dest2.z, -map_bound, map_bound)
+				rival.global_position = \
+					_ground(hooks, dest2)

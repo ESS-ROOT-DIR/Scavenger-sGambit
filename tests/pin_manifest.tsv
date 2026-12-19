@@ -414,6 +414,7 @@ tests/test_rival_farms.gd	pin	90	11	headless pin
 tests/test_rival_glue_toolkit.gd	pin	90	25	headless pin
 tests/test_rival_level_badge.gd	pin	90	11	headless pin
 tests/test_rival_lilith_veil.gd	pin	90	5	headless pin
+tests/test_rival_class_dispatch.gd	pin	90	18	headless pin
 tests/test_rival_parity_icons_safe.gd	pin	90	51	headless pin
 tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
