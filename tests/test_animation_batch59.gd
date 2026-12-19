@@ -18,7 +18,7 @@ func _init() -> void:
 		and main.contains("_attack_cooldown = 0.1"))
 	check("beam cylinder call impact read",
 		main.contains(
-			"var beam_from := _player.global_position + Vector3(0, 1.2, 0)")
+			"beam_anim.held_origin()")
 		and main.contains(
 			"_beam_cylinder(beam_from, best_foe.global_position"))
 	check("beam visual mesh in attack path",

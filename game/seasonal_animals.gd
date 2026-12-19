@@ -84,7 +84,7 @@ const ITEM_TITLES := {
 ## full of charms never becomes infinite damage.
 const BUFF_CAPS := {"damage": 0.25, "speed": 0.25,
 	"dash_cd": -0.40, "shard_find": 0.30, "max_hp": 0.20,
-	"sight": 0.50}
+	"sight": 0.50, "cold_resist": 0.75}
 const EXISTING_ITEMS := ["wood", "stone", "iron_ore", "herb", "rope",
 	"hide", "bandage", "meat", "cooked_meat"]
 
@@ -206,8 +206,8 @@ static func title_for(item: String) -> String:
 	return str(ITEM_TITLES.get(item, item))
 
 ## One use effect as fractions main.gd can apply directly.
-## fight_pct is damage; cold_resist has no cold-damage system
-## yet, so the cloak pays its sight half only (flagged).
+## fight_pct is damage; cold_resist cuts cold (frost) slow
+## amount on the player, capped in BUFF_CAPS.
 static func effect_for(use_id: String) -> Dictionary:
 	var raw: Dictionary = USES.get(use_id, {}).get("effect", {})
 	return {
@@ -219,6 +219,7 @@ static func effect_for(use_id: String) -> Dictionary:
 		"shard_find": float(raw.get("shard_find_pct", 0)) / 100.0,
 		"max_hp": float(raw.get("max_hp_pct", 0)) / 100.0,
 		"sight": float(raw.get("sight_pct", 0)) / 100.0,
+		"cold_resist": float(raw.get("cold_resist_pct", 0)) / 100.0,
 		"fertilizer": 1 if raw.has("growth_pct") else 0,
 	}
 

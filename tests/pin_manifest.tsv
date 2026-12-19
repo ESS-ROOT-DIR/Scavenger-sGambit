@@ -1,5 +1,4 @@
 # Pin manifest: every tests/*.gd exactly once.
-# path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
 # kind: suite = scaffold, gated by run_suite.sh default run;
 # pin = gated headless by run_suite.sh --all-pins at the exact
 # expected PASS count; shot = display screenshot tool, run by
@@ -8,6 +7,7 @@
 # the landing that adds checks, never lower to green a red.
 # Timeouts are a generous multiple of measured sweep time;
 # a timeout is a wedge, not a slow pass.
+# path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
 tests/act_mesh_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/actor_proportions_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/actor_skins_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -373,6 +373,7 @@ tests/test_offline_plot_persist.gd	pin	90	3	headless pin
 tests/test_offline_rain_overlap.gd	pin	90	6	headless pin
 tests/test_offline_weather_truth.gd	pin	90	9	headless pin
 tests/test_open_batch2_1218.gd	pin	90	17	headless pin
+tests/test_open_batch3_1218.gd	pin	90	12	headless pin
 tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin

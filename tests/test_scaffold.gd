@@ -86,6 +86,7 @@ func _init() -> void:
 	_test_landmarks_lore_seasonal()
 	_test_lag_motor_gates()
 	_test_creature_cost()
+	_test_open_batch3_1218()
 	_test_transition_chunking()
 	_test_transition_toolkit()
 	await _test_brain()
@@ -2779,3 +2780,18 @@ func _test_creature_cost() -> void:
 		and creature._turn_rate == 14.0,
 		[creature._want_scale, creature._turn_rate])
 	creature.free()
+
+func _test_open_batch3_1218() -> void:
+	# Open batch 3: fist refusal toast, Merlin beam stacks
+	# pay, wolf cloak cold resist consumer, blink capsule.
+	# Full pin test_open_batch3_1218.
+	var seasonal = load("res://game/seasonal_animals.gd")
+	var buffs: Dictionary = seasonal.merge_buffs(
+		seasonal.empty_buffs(), "wolf_pelt_cloak")
+	check("cold resist buff key pays",
+		absf(float(buffs.get("cold_resist", 0.0)) - 0.5) < 0.0001,
+		buffs)
+	check("cold resist cap in table",
+		float(seasonal.BUFF_CAPS.get("cold_resist", 0.0)) == 0.75)
+	check("empty buffs carry cold resist zero",
+		float(seasonal.empty_buffs().get("cold_resist", -1.0)) == 0.0)

@@ -173,6 +173,8 @@ var _xp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
 var _toast_left := 0.0
+var _fist_refusal_key := ""
+var _fist_refusal_left := 0.0
 var _toast_label: Label
 var _terrain: RefCounted
 var _cam_yaw := 0.0
@@ -3958,6 +3960,7 @@ func _process(delta: float) -> void:
 		_tick_orbitals(delta)
 		# No nametags in matches (Micheal): HP bars only.
 	_toast_left = maxf(_toast_left - delta, 0.0)
+	_fist_refusal_left = maxf(_fist_refusal_left - delta, 0.0)
 	_update_phase(false, delta)
 	var input := Vector2(
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
@@ -5718,6 +5721,7 @@ func _tick_new_classes(delta: float) -> void:
 					VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
 				_player.set_meta("slow_amount", ROPE_TRAP_SLOW)
 				_player.set_meta("slow_decay", vines)
+				_player.set_meta("slow_kind", "")
 				_class_zones.remove_at(i)
 				continue
 		if str(zone["kind"]) == "sanctuary":
@@ -5984,7 +5988,18 @@ func _auto_farm() -> void:
 		_instant_farm_node(node)
 		return
 	if str(tool.title) == "Fists" and _class_id != "monk" and node.kind != "herb" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
-		return # fists only pine, stone, and grasses hand cut
+		# Fists only pine, stone, grasses. Say so once per node
+		# kind instead of silently doing nothing (flagged at
+		# the creature-cost landing; nearest-node sticks, so
+		# silence read as a broken game).
+		var need := "an axe" if node.kind == "tree" else "a pickaxe"
+		var label := "Ironwood" if node.has_meta("ironwood") else "Heartwood" if node.has_meta("heartwood") else str(node.kind).capitalize()
+		var key := label + need
+		if key != _fist_refusal_key or _fist_refusal_left <= 0.0:
+			_fist_refusal_key = key
+			_fist_refusal_left = 6.0
+			_show_toast("Fists cannot cut %s. Craft %s." % [label, need])
+		return
 	if not _farming:
 		_pre_farm_weapon = _equipped
 		_farming = true
@@ -6038,9 +6053,21 @@ func _try_attack() -> void:
 			if beam_anim != null else \
 			_player.global_position + Vector3(0, 1.2, 0)
 		if best_foe != null:
+			var beam_tick := tick
 			if _class_id == "mage":
-				best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1))
-			best_foe.health_node.take_hit({"damage": tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
+				# Stacks pay: +10% beam tick per stack, cap 5.
+				# They were write-only (flagged). Decay one per
+				# second off-beam, read from the last-hit stamp
+				# so no per-frame sweep over every body.
+				var now_s := Time.get_ticks_msec() / 1000.0
+				var stacks := int(best_foe.get_meta("merlin_dot_stacks", 0))
+				var last := float(best_foe.get_meta("merlin_dot_at", now_s))
+				stacks = maxi(0, stacks - int(now_s - last))
+				stacks = mini(5, stacks + 1)
+				best_foe.set_meta("merlin_dot_stacks", stacks)
+				best_foe.set_meta("merlin_dot_at", now_s)
+				beam_tick = tick * (1.0 + 0.10 * float(stacks - 1))
+			best_foe.health_node.take_hit({"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
 			_beam_cylinder(beam_from, best_foe.global_position + Vector3(0, 1.0, 0), beam_color)
 		else:
 			# Attack held always lasers, target or not: visible beam
@@ -8437,6 +8464,10 @@ func _tick_creatures(_delta: float) -> void:
 		var p_slow_amt := float(_player.get_meta("slow_amount", 0.5))
 		if bool(_player.get_meta("slow_decay", false)):
 			p_slow_amt = lerpf(0.10, 0.90, clampf(p_slow_left / VINES_SLOW_TIME, 0.0, 1.0))
+		if str(_player.get_meta("slow_kind", "")) == "cold":
+			# Wolf cloak cold resist cuts frost slow amount;
+			# traps/vines are not cold and never benefit.
+			p_slow_amt *= 1.0 - clampf(float(_reagent_buffs.get("cold_resist", 0.0)), 0.0, 0.75)
 		_player.slow_mult = 1.0 - p_slow_amt if p_slow_left > 0.0 else 1.0
 	else:
 		_player.slow_mult = 1.0

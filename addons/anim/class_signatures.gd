@@ -69,7 +69,16 @@ func fan_of_knives() -> void:
 func blink_fx(from: Vector3, to: Vector3) -> void:
 	Haptics.play("blink")
 	var color: Color = CLASS_COLORS.get(player.class_id, Color(0.8, 0.6, 1.0))
-	var ghost := _box(Vector3(0.55, 1.6, 0.4), color, 0.45)
+	# Afterimage is a body-shaped capsule, not a box (SG8-24
+	# blink ghost box). Same one effect node, same life.
+	var ghost := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.27
+	capsule.height = 1.6
+	capsule.radial_segments = 16
+	ghost.mesh = capsule
+	ghost.material_override = _mat(color, 0.45)
+	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_spawn(ghost, from + Vector3(0, 0.85, 0), 0.4)
 	var mid := (from + to) * 0.5 + Vector3(0, 1.0, 0)
 	var length := from.distance_to(to)
