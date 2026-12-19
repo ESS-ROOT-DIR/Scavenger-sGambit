@@ -62,21 +62,21 @@ phantom, monk, starfall.
   Frost Nova 100% for 3s, Disengage slow_left 2s with no amount set
   (defaults 50%), rocket slow decaying 90% to 10% over 5s.
   Wukong monk_slow meta is set on fist hits and read by nobody.
-- Levels: cap 10, XP to next = 65 x level (NPC rivals 15 x level), full HP on level,
-  +1 skill point per level. RESOLVED 2026-12-18 (P0 hollow leveling):
+- Levels: cap 10, XP to next = 65 x level, full HP on level,
+  auto-leveling only, no skill points or level choices
+  (Micheal 2026-12-19; the 2026-12-18 spend panel is removed,
+  tree skills and the skill matrix are parked in quarantine).
+  Auto boosts:
   auto_levels boosts apply through `AutoLevels.totals()` folded into
   `_effect()` (damage/HP/speed/crit/shield/heal/armor plus named
   L5/L10 ability sites; Arcane Nova/Starfall barrage/Eclipse ride
   the auto_nova/auto_volley/auto_bigshot procs, Fan of Knives the
   climber fan tick, Revive Grace once-per-run 50% revive, Atlas
   Bulwark L10 +30 on the friend bubble for 50 total, never self).
-  Skill points spend in the Skills panel: every class-allowed tree
-  skill is a button lit only when points/prereqs/gate pass, denied
-  skills neither render nor spend. All 20 tree skills load
-  (roundhouse.tres created, Wukong only). Rivals get the same
-  auto totals (HP/damage/speed/crit) plus +10 HP per level.
-  Skill gates compress each class's allowed list across levels 1-10;
-  per-class allowed/denied is in each sheet.
+  The Skills panel is a readout of applied auto boosts only:
+  no spend buttons, no ready light, toast names the boost.
+  Rivals get the same auto totals (HP/damage/speed/crit)
+  plus +10 HP per level.
 - Attacking slows movement 15% while the swing/shot window is
   live, everyone except Atlas: Atlas keeps full movement while
   attacking, player and rival alike.
@@ -431,8 +431,9 @@ phantom, monk, starfall.
 
 ## Gaps and Micheal calls (no inventing, flagged only)
 
-1. RESOLVED 2026-12-18: skill points spend in panel, auto-level
-   boosts apply, all 20 tree skills load incl. roundhouse.
+1. RESOLVED 2026-12-19: auto-leveling only, level choices
+   and skill points removed by Micheal's ruling; auto boosts
+   apply, tree skills parked in dormant quarantine.
    Interpretations flagged for Micheal: Revive Grace once-per-run
    50%, Elusive L8 +25% dodge additive (cap 60%), Deadeye back
    +2.0 bonus, Bulwark L10 friend bubble 50 total.

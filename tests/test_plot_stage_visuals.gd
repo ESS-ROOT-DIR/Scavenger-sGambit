@@ -79,13 +79,14 @@ func _init() -> void:
 		and _named(refs_by_stage["seeded"]["root"], "Droplet") == 0)
 	check("watered shows droplets and first sprouts",
 		_named(refs_by_stage["watered"]["root"], "Droplet") == 12
-		and _named(refs_by_stage["watered"]["root"], "SproutLeaf") == 3)
+		and _named(refs_by_stage["watered"]["root"], "HerbLeaf") == 12)
 	check("half grown plant, no buds yet",
-		_named(refs_by_stage["half"]["root"], "Canopy") == 5
-		and _named(refs_by_stage["half"]["root"], "Bud") == 0
+		_named(refs_by_stage["half"]["root"], "HerbHeart") == 5
+		and _named(refs_by_stage["half"]["root"], "HerbFlower") == 0
+		and _named(refs_by_stage["half"]["root"], "Canopy") == 0
 		and _named(refs_by_stage["half"]["root"], "ReadyRing") == 0)
 	check("full grown buds and ready ring",
-		_named(refs_by_stage["full"]["root"], "Bud") == 5
+		_named(refs_by_stage["full"]["root"], "HerbFlower") == 15
 		and _named(refs_by_stage["full"]["root"], "ReadyRing") == 1)
 	check("stages grow in mesh count",
 		counts["empty"] < counts["seeded"]

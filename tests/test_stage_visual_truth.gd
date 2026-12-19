@@ -30,7 +30,7 @@ func _init() -> void:
 	check("swapped-state positive control fails",
 		sigs["empty"] != sigs["full"] and sigs["seeded"] != sigs["watered"])
 	check("empty has no crop", not sigs["empty"].contains("Canopy"))
-	check("full has buds+ring", sigs["full"].contains("Bud")
+	check("full has buds+ring", sigs["full"].contains("HerbFlower")
 		and sigs["full"].contains("ReadyRing"))
 	# Fertilizer stones via real farm scene. Start is one
 	# owned plot (START_PLOTS), so reuse plot 0 sequentially.
@@ -56,7 +56,7 @@ func _init() -> void:
 		check("no ready ring " + stage, not sigs[stage].contains("ReadyRing"))
 	check("ready ring at full", sigs["full"].contains("ReadyRing"))
 	check("half neither ring nor buds", not sigs["half"].contains("ReadyRing")
-		and not sigs["half"].contains("Bud"))
+		and not sigs["half"].contains("HerbFlower"))
 	var harvested := PlotStages.advance("full", "harvest")
 	var after := PlotStages.build(host, harvested)
 	check("harvest clears ring same frame", harvested == "empty"

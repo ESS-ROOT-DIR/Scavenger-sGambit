@@ -1,7 +1,7 @@
 extends SceneTree
-## P0 leveling hollow fix: auto-boosts apply (not panel text),
-## skill points spend through the panel buttons, denied skills
-## refuse, all 19 tree skills load, rival auto parity.
+## Auto-leveling only (Micheal 2026-12-19): auto-boosts
+## apply, no skill points or choices, tree skills parked,
+## panel is a readout, rival auto parity.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name
@@ -46,14 +46,13 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("shield")
 	finish_transition(main)
-	# All tree skills load, roundhouse included.
+	# Tree skills parked, not loaded; relics ride the holder.
 	var tree_ids: Array = []
 	for skill in main._skill_tree.all_skills():
 		if str(skill.get("pool")) == "tree":
 			tree_ids.append(str(skill.id))
-	check("all 20 tree skills loaded", tree_ids.size() == 20
-		and "roundhouse" in tree_ids and "ballistics" in tree_ids
-		and "deadly_eye2" in tree_ids, tree_ids)
+	check("tree skills parked relics loaded", tree_ids.is_empty()
+		and main._skill_tree.all_skills().size() > 0, tree_ids)
 	# Level up applies: Atlas L2 +25% damage, L3 +40 HP on the bar.
 	main._level = 1
 	main._xp = 0
@@ -68,41 +67,33 @@ func _init() -> void:
 		main._level == 3 and main._max_health == hp1 + 40.0
 		and main._player_health.health == main._max_health,
 		[main._level, hp1, main._max_health])
-	check("skill points earned", main._skill_tree.points == 2,
-		main._skill_tree.points)
-	# Spend through the panel: a real enabled button exists and
-	# pressing it spends the point and applies the effect.
+	check("no skill points earned auto only",
+		main._skill_tree.points == 0, main._skill_tree.points)
+	# Panel is an auto-boost readout: no spend buttons at all.
 	main._toggle_skill_panel()
 	var buttons: Array = []
+	var readout: Array = []
 	for child in main._panel_box.get_children():
-		if child is Button and child.text.begins_with("Vitality  Lv"):
+		if child is Button and " pt -" in child.text:
 			buttons.append(child)
-	check("panel has spendable vitality button",
-		buttons.size() == 1 and not buttons[0].disabled,
-		buttons.size())
+		if child is Label and child.text.begins_with("Lv"):
+			readout.append(child.text)
+	check("panel readout no spend buttons",
+		buttons.is_empty() and readout.size() == 2,
+		[buttons.size(), readout])
 	var hp_before: float = main._max_health
-	if buttons.size() == 1:
-		buttons[0].pressed.emit()
-	check("spend applies vitality point gone hp up",
-		main._skill_tree.is_unlocked("vitality")
-		and main._skill_tree.points == 1
-		and main._max_health > hp_before,
+	check("readout changes nothing auto already applied",
+		not main._skill_tree.is_unlocked("vitality")
+		and main._skill_tree.points == 0
+		and main._max_health == hp_before,
 		[main._skill_tree.points, hp_before, main._max_health])
-	# Denied for class refuses even with points and gate met:
-	# Atlas never nimble/swift/crit, panel never renders them.
-	main._skill_tree.add_points(9)
+	# No choice API at any level, nothing unlocks by hand.
 	main._level = 10
-	var by_id := {}
-	for skill in main._skill_tree.all_skills():
-		by_id[str(skill.id)] = skill
-	var pts: int = main._skill_tree.points
-	main._unlock_skill(by_id["nimble"])
-	main._unlock_skill(by_id["swift"])
-	main._unlock_skill(by_id["deadly_eye"])
-	check("denied skills refuse spend",
-		not main._skill_tree.is_unlocked("nimble")
-		and not main._skill_tree.is_unlocked("swift")
-		and main._skill_tree.points == pts, main._skill_tree.points)
+	check("no skill choice api at level 10",
+		not main.has_method("_unlock_skill")
+		and not main.has_method("_skill_ready")
+		and not main._skill_tree.is_unlocked("nimble")
+		and main._skill_tree.points == 0, main._skill_tree.points)
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_skill_panel()
@@ -111,7 +102,7 @@ func _init() -> void:
 		if child is Button and ("Nimble" in child.text
 				or "Swift" in child.text):
 			denied_rendered = true
-	check("denied skills not rendered", not denied_rendered)
+	check("no choice skills rendered", not denied_rendered)
 	# Atlas L10 auto totals live in _effect.
 	check("atlas10 live effect fold",
 		is_equal_approx(main._effect("damage"), 0.50)

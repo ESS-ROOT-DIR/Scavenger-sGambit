@@ -29,7 +29,7 @@ func _init() -> void:
 		Control.new(), Control.new(), shard_icon)
 	check("soul shard icon in match wallet",
 		nodes.get("shard_icon") == shard_icon
-		and shard_icon.get_parent() == nodes["gem_box"]
+		and shard_icon.get_parent().get_parent() == nodes["shard_panel"]
 		and shard_icon.get_index()
 			< nodes["shard_hud"].get_index())
 	check("soul shard icon is painted asset",
@@ -98,7 +98,7 @@ func _init() -> void:
 		if str(node.text).begins_with("🛒 Farm Store"):
 			title = str(node.text)
 	check("farm store title gold embers only",
-		"777 gold" in title and "33 embers" in title
+		"777" in title and "33" in title
 		and "987" not in title and "654" not in title
 		and "premium" not in title
 		and "soul shards" not in title, title)

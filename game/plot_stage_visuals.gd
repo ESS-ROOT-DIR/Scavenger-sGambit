@@ -257,15 +257,65 @@ static func _watered(root: Node3D, kind: String = "herb") -> void:
 			_mesh(root, _ball(0.05, 1.3), drop_mat,
 				Vector3(-0.45 + float(i) * 0.3, 0.52,
 					-0.42 + float(row) * 0.42), "Droplet")
-	# First green: tiny sprouts breaking through.
+	# First green, shaped like what it will become (Micheal
+	# 2026-12-19: realistic stages, not reskins): wheat blades,
+	# pepper cotyledons, herb rosette, mint leaf pairs, cap pins.
 	var leaf := Textures.material("leaf", kind_art(kind)["leaf"], 0.8)
 	for i in 3:
 		var at := Vector3(-0.42 + float(i) * 0.42, 0.42, 0.0)
-		_mesh(root, _cone(0.03, 0.015, 0.22), leaf,
-			at + Vector3(0, 0.11, 0), "SproutStem")
-		_mesh(root, _ball(0.09, 0.75), leaf,
-			at + Vector3(0, 0.28, 0), "SproutLeaf")
+		match kind:
+			"gold_wheat":
+				for b in 3:
+					var blade := _mesh(root, _cone(0.035, 0.004, 0.34), leaf,
+						at + Vector3((float(b) - 1.0) * 0.07, 0.17, 0), "WheatBlade")
+					blade.scale.z = 0.35
+					blade.rotation.z = (float(b) - 1.0) * 0.35
+			"ember_pepper":
+				_mesh(root, _cone(0.025, 0.015, 0.2), leaf, at + Vector3(0, 0.1, 0), "PepperStem")
+				for side in [-1.0, 1.0]:
+					var cot := _mesh(root, _ball(0.085, 0.45), leaf,
+						at + Vector3(side * 0.09, 0.22, 0), "PepperLeaf")
+					cot.scale = Vector3(1.25, 1.0, 0.7)
+					cot.rotation.z = side * -0.5
+			"shadow_cap":
+				var pin_mat := StandardMaterial3D.new()
+				pin_mat.albedo_color = Color(0.92, 0.88, 0.8)
+				_mesh(root, _cone(0.035, 0.05, 0.14), pin_mat, at + Vector3(0, 0.07, 0), "CapStem")
+				_mesh(root, _ball(0.075, 0.8), leaf, at + Vector3(0, 0.17, 0), "CapTop")
+			"swift_mint", "frost_mint":
+				_mesh(root, _cone(0.02, 0.012, 0.18), leaf, at + Vector3(0, 0.09, 0), "MintStem")
+				for side in [-1.0, 1.0]:
+					var ml := _mesh(root, _ball(0.07, 0.4), leaf,
+						at + Vector3(side * 0.08, 0.16, 0), "MintLeaf")
+					ml.scale = Vector3(1.3, 1.0, 0.75)
+					ml.rotation.z = side * -0.45
+			_:
+				for b in 4:
+					var ang := float(b) * TAU / 4.0
+					var hl := _mesh(root, _ball(0.075, 0.4), leaf,
+						at + Vector3(cos(ang) * 0.09, 0.08, sin(ang) * 0.09), "HerbLeaf")
+					hl.rotation.y = -ang
+					hl.rotation.z = 0.5
 
+## Deterministic jitter so every plot of a kind reads the same
+## species but not stamped clones.
+static func _jit(i: int, salt: float) -> float:
+	return sin(float(i) * 12.9898 + salt * 78.233) * 0.5
+
+static func _oval(parent: Node, mat: Material, at: Vector3,
+		size: Vector3, part: String, tilt: float = 0.0) -> MeshInstance3D:
+	var m := _mesh(parent, _ball(0.5, 1.0), mat, at, part)
+	m.scale = size * 2.0
+	m.rotation.z = tilt
+	return m
+
+## Real morphology per crop (Micheal 2026-12-19): wheat is
+## stalks and grain heads, pepper is a branching bush with
+## hanging fruit, herb a leafy rosette, mints runners with
+## paired leaves (frost carries ice crystals), shadow cap a
+## mushroom cluster. Half reads immature (green heads, green
+## peppers, closed caps); full reads harvestable. No shared
+## canopy/bud reskin anywhere.
 static func _plant(root: Node3D, refs: Dictionary, scale: float,
 		full: bool, kind: String = "herb") -> void:
 	var crop := Node3D.new()
@@ -274,29 +324,22 @@ static func _plant(root: Node3D, refs: Dictionary, scale: float,
 	crop.position = Vector3(0, 0.34, 0)
 	root.add_child(crop)
 	refs["crop"] = crop
-	var stem := Textures.material("leaf", Color(0.3, 0.62, 0.3), 0.8)
 	var art := kind_art(kind)
-	var leaf := Textures.material("leaf",
-		art["leaf"] if full else (art["leaf"] as Color).darkened(0.15), 0.8)
-	var spots := [Vector2(-0.38, -0.38), Vector2(0.38, -0.38),
-		Vector2(0, 0), Vector2(-0.38, 0.38), Vector2(0.38, 0.38)]
-	for spot in spots:
-		var h := 1.15 * scale
-		_mesh(crop, _cone(0.05, 0.03, h), stem,
-			Vector3(spot.x, h * 0.5, spot.y), "Stem")
-		_mesh(crop, _ball(0.34 * scale + 0.08, 0.85), leaf,
-			Vector3(spot.x, h + 0.18, spot.y), "Canopy")
-		for side in [-1.0, 1.0]:
-			var blade := _mesh(crop, _cone(0.16 * scale, 0.02, 0.55 * scale),
-				leaf, Vector3(spot.x + side * 0.2 * scale, h * 0.55, spot.y),
-				"LeafBlade")
-			blade.rotation.z = side * -0.8
+	var leaf_col: Color = art["leaf"] if full else (art["leaf"] as Color).darkened(0.15)
+	var leaf := Textures.material("leaf", leaf_col, 0.8)
+	var stem := Textures.material("leaf", Color(0.3, 0.62, 0.3), 0.8)
+	match kind:
+		"gold_wheat":
+			_wheat(crop, scale, full)
+		"ember_pepper":
+			_pepper(crop, scale, full, leaf, stem)
+		"shadow_cap":
+			_shadow_cap(crop, scale, full, leaf)
+		"swift_mint", "frost_mint":
+			_mint(crop, scale, full, leaf, stem, kind == "frost_mint")
+		_:
+			_herb(crop, scale, full, leaf)
 	if full:
-		# Bright buds and a gold ring: ready to harvest, at a glance.
-		var bud := _glow(art["fruit"], 1.9)
-		for spot in spots:
-			_mesh(crop, _ball(0.16), bud,
-				Vector3(spot.x, 1.68, spot.y), "Bud")
 		var ring_mat := StandardMaterial3D.new()
 		ring_mat.albedo_color = Color(1.0, 0.82, 0.35, 0.6)
 		ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -307,6 +350,169 @@ static func _plant(root: Node3D, refs: Dictionary, scale: float,
 		torus.rings = 32
 		torus.ring_segments = 6
 		_mesh(root, torus, ring_mat, Vector3(0, 0.1, 0), "ReadyRing")
+
+static func _wheat(crop: Node3D, scale: float, full: bool) -> void:
+	# Green and upright at half; gold, heavy-headed, awned and
+	# nodding at full. Stalk color ripens with the head.
+	var stalk_mat := Textures.material("leaf",
+		Color(0.85, 0.68, 0.28) if full else Color(0.42, 0.68, 0.3), 0.8)
+	var head_mat := _glow(Color(0.92, 0.72, 0.3), 0.25) if full else \
+		Textures.material("leaf", Color(0.5, 0.72, 0.32), 0.8)
+	var i := 0
+	for row in 3:
+		for col in 3:
+			var base := Vector3(-0.42 + float(col) * 0.42 + _jit(i, 1.0) * 0.08,
+				0.0, -0.42 + float(row) * 0.42 + _jit(i, 2.0) * 0.08)
+			var h := (1.45 if full else 1.0) * scale + _jit(i, 3.0) * 0.12
+			var lean := _jit(i, 4.0) * (0.22 if full else 0.08)
+			var stalk := _mesh(crop, _cone(0.022, 0.012, h), stalk_mat,
+				base + Vector3(lean * h * 0.5, h * 0.5, 0), "WheatStalk")
+			stalk.rotation.z = -lean
+			for side in [-1.0, 1.0]:
+				var blade := _mesh(crop, _cone(0.045, 0.004, 0.6 * scale), stalk_mat,
+					base + Vector3(side * 0.14 * scale, h * 0.38, 0), "WheatBlade")
+				blade.scale.z = 0.3
+				blade.rotation.z = side * -0.85
+			var head_at := base + Vector3(lean * h, h + 0.14 * scale, 0)
+			var head := _mesh(crop, _cone(0.105 * scale, 0.03, 0.42 * scale),
+				head_mat, head_at, "WheatHead")
+			head.rotation.z = -lean * 1.6
+			if full:
+				for a in 3:
+					var awn := _mesh(crop, _cone(0.006, 0.001, 0.34), head_mat,
+						head_at + Vector3((float(a) - 1.0) * 0.05, 0.3, 0), "WheatAwn")
+					awn.rotation.z = (float(a) - 1.0) * 0.4 - lean
+			i += 1
+
+static func _pepper(crop: Node3D, scale: float, full: bool,
+		leaf: Material, stem: Material) -> void:
+	# Branching bush, broad oval leaves. Half: white flowers and
+	# small green peppers. Full: red tapered peppers hanging.
+	var flower_mat := _glow(Color(0.97, 0.96, 0.9), 0.4)
+	var green_mat := Textures.material("leaf", Color(0.35, 0.75, 0.3), 0.6)
+	var red_mat := _glow(Color(0.95, 0.22, 0.1), 0.7)
+	var spots := [Vector2(-0.36, -0.3), Vector2(0.36, -0.3), Vector2(0, 0.34)]
+	var i := 0
+	for spot in spots:
+		var h := 0.95 * scale
+		_mesh(crop, _cone(0.045, 0.025, h * 0.55), stem,
+			Vector3(spot.x, h * 0.27, spot.y), "PepperStem")
+		for b in 3:
+			var ang := float(b) * TAU / 3.0 + _jit(i, 5.0)
+			var branch := _mesh(crop, _cone(0.025, 0.012, h * 0.62), stem,
+				Vector3(spot.x + cos(ang) * 0.13 * scale, h * 0.72,
+					spot.y + sin(ang) * 0.13 * scale), "PepperBranch")
+			branch.rotation.z = cos(ang) * 0.55
+			branch.rotation.x = -sin(ang) * 0.55
+		for l in 10:
+			var ang := float(l) * TAU / 10.0 + _jit(i + l, 6.0) * 0.6
+			var rad := (0.3 if l > 0 else 0.05) * scale
+			var lf := _oval(crop, leaf,
+				Vector3(spot.x + cos(ang) * rad, h * (0.62 + 0.3 * float(l % 3) / 2.0),
+					spot.y + sin(ang) * rad),
+				Vector3(0.21, 0.05, 0.14) * scale, "PepperLeaf", cos(ang) * 0.6)
+			lf.rotation.y = -ang
+		if full:
+			for f in 5:
+				var ang := float(f) * TAU / 5.0 + 0.4
+				var fruit := _mesh(crop, _cone(0.012, 0.075, 0.34), red_mat,
+					Vector3(spot.x + cos(ang) * 0.3 * scale, h * 0.55,
+						spot.y + sin(ang) * 0.3 * scale), "PepperFruit")
+				fruit.rotation.z = cos(ang) * 0.35
+				fruit.rotation.x = -sin(ang) * 0.35
+		else:
+			for f in 3:
+				var ang := float(f) * TAU / 3.0 + 0.3
+				_mesh(crop, _ball(0.055, 0.7), flower_mat,
+					Vector3(spot.x + cos(ang) * 0.28 * scale, h * 0.85,
+						spot.y + sin(ang) * 0.28 * scale), "PepperFlower")
+			for f in 2:
+				var ang := float(f) * PI + 0.9
+				_mesh(crop, _cone(0.01, 0.05, 0.2), green_mat,
+					Vector3(spot.x + cos(ang) * 0.26 * scale, h * 0.55,
+						spot.y + sin(ang) * 0.26 * scale), "PepperFruit")
+		i += 1
+
+static func _herb(crop: Node3D, scale: float, full: bool, leaf: Material) -> void:
+	var flower_mat := _glow(Color(1.0, 0.78, 0.3), 0.9)
+	var spots := [Vector2(-0.38, -0.38), Vector2(0.38, -0.38),
+		Vector2(0, 0), Vector2(-0.38, 0.38), Vector2(0.38, 0.38)]
+	for spot in spots:
+		for l in 6:
+			var ang := float(l) * TAU / 6.0
+			var lf := _oval(crop, leaf,
+				Vector3(spot.x + cos(ang) * 0.16 * scale, 0.16 * scale + 0.1 * float(l % 2),
+					spot.y + sin(ang) * 0.16 * scale),
+				Vector3(0.19, 0.045, 0.12) * scale, "HerbLeaf", cos(ang) * 0.7)
+			lf.rotation.y = -ang
+		_oval(crop, leaf, Vector3(spot.x, 0.34 * scale, spot.y),
+			Vector3(0.16, 0.09, 0.16) * scale, "HerbHeart")
+		if full:
+			for f in 3:
+				var ang := float(f) * TAU / 3.0
+				_mesh(crop, _ball(0.06, 0.85), flower_mat,
+					Vector3(spot.x + cos(ang) * 0.12, 0.52, spot.y + sin(ang) * 0.12),
+					"HerbFlower")
+
+static func _mint(crop: Node3D, scale: float, full: bool,
+		leaf: Material, stem: Material, frost: bool) -> void:
+	# Runners creeping the rows with paired leaves; frost mint
+	# stands bluer with ice crystals at the tips.
+	var tip_mat := _glow(Color(0.85, 0.97, 1.0), 1.1) if frost else \
+		_glow(Color(0.6, 1.0, 0.9), 0.7)
+	for row in 3:
+		var z := -0.42 + float(row) * 0.42
+		var runner := _mesh(crop, _box(Vector3(1.05, 0.035, 0.05)), stem,
+			Vector3(0, 0.07, z), "MintRunner")
+		runner.rotation.y = _jit(row, 7.0) * 0.15
+		for n in 5:
+			var x := -0.44 + float(n) * 0.22
+			var lift := (0.42 if full else 0.3) * scale
+			_mesh(crop, _cone(0.018, 0.01, lift), stem,
+				Vector3(x, lift * 0.5 + 0.05, z), "MintStem")
+			for side in [-1.0, 1.0]:
+				var lf := _oval(crop, leaf,
+					Vector3(x + side * 0.1 * scale, lift + 0.08, z),
+					Vector3(0.14, 0.04, 0.095) * scale, "MintLeaf", side * -0.5)
+				lf.rotation.y = side * 0.4
+			if full or frost:
+				var tip := _mesh(crop,
+					_cone(0.045, 0.004, 0.2 if frost else 0.13), tip_mat,
+					Vector3(x, lift + 0.2, z),
+					"FrostCrystal" if frost else "MintTip")
+				if frost:
+					tip.rotation.z = _jit(row * 5 + n, 8.0) * 0.5
+
+static func _shadow_cap(crop: Node3D, scale: float, full: bool, leaf: Material) -> void:
+	# Mushroom cluster: cream stems, caps closed and dark at
+	# half, opened wide with spots and glowing gills at full.
+	var stem_mat := StandardMaterial3D.new()
+	stem_mat.albedo_color = Color(0.9, 0.85, 0.75)
+	var cap_mat := _glow(Color(0.55, 0.35, 0.9), 0.8) if full else leaf
+	var gill_mat := _glow(Color(0.75, 0.55, 1.0), 1.6)
+	var spot_mat := _glow(Color(0.95, 0.92, 1.0), 0.5)
+	var places := [Vector2(0, 0), Vector2(-0.4, -0.35), Vector2(0.42, -0.3),
+		Vector2(-0.35, 0.4), Vector2(0.38, 0.38), Vector2(-0.05, -0.45),
+		Vector2(0.1, 0.45)]
+	var i := 0
+	for at in places:
+		var big := 1.25 if i == 0 else 0.75 + absf(_jit(i, 9.0)) * 0.5
+		var h := 0.62 * scale * big
+		_mesh(crop, _cone(0.09 * big * scale, 0.06 * big * scale, h), stem_mat,
+			Vector3(at.x, h * 0.5, at.y), "CapStem")
+		var cap_r := (0.26 if full else 0.17) * scale * big
+		var cap := _mesh(crop, _ball(cap_r, 0.55 if full else 0.85), cap_mat,
+			Vector3(at.x, h + cap_r * 0.35, at.y), "CapTop")
+		cap.rotation.z = _jit(i, 10.0) * 0.25
+		if full:
+			_mesh(crop, _cone(cap_r * 0.85, cap_r * 0.3, 0.07), gill_mat,
+				Vector3(at.x, h + 0.02, at.y), "CapGills")
+			for sp in 3:
+				var ang := float(sp) * TAU / 3.0 + float(i)
+				_mesh(crop, _ball(0.045 * big, 0.5), spot_mat,
+					Vector3(at.x + cos(ang) * cap_r * 0.55,
+						h + cap_r * 0.75, at.y + sin(ang) * cap_r * 0.55), "CapSpot")
+		i += 1
 
 ## Floating timer bar above a half-grown plant: Micheal wants
 ## to see how close the 24h clock is at a glance. Fill is the

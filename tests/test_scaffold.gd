@@ -98,6 +98,8 @@ func _init() -> void:
 	_test_farm_rulings_1219()
 	_test_tend_fertilizer_1219()
 	_test_farm_corrections_1219()
+	_test_vex_shop_crops_1219()
+	_test_auto_leveling_only_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1099,38 +1101,47 @@ func _test_brain() -> void:
 	var wish: Vector3 = main._player._wish_dir()
 	check("movement stays camera-relative while facing differs",
 		wish.z < -0.99 and absf(wish.x) < 0.01, wish)
-	# Skill gate pins (2026-12-15): Bulwark at first level-up was
-	# Micheal's catch. Gates key on id, hold in _unlock_skill itself
-	# (not only the disabled button), and the Skills light stays
-	# dark when every affordable skill is still gated. Lit means act.
-	var by_id := {}
-	for skill in main._skill_tree.all_skills():
-		by_id[str(skill.id)] = skill
-	check("skill gates by id", main._skill_gate(by_id["vitality"]) == 1
-		and main._skill_gate(by_id["vitality2"]) == 4
-		and main._skill_gate(by_id["bulwark"]) == 10
-		and main._skill_gate(by_id["second_wind2"]) == 9)
+	# Auto-leveling only (Micheal 2026-12-19): level choices
+	# removed, no points, no spend panel, no signalling light
+	# or toast. Auto boosts apply on their own.
 	main._level = 1
-	main._skill_tree.add_points(99)
-	main._unlock_skill(by_id["vitality"])
-	var points_before: int = main._skill_tree.points
-	main._unlock_skill(by_id["bulwark"])
-	check("bulwark refused below its gate",
-		not main._skill_tree.is_unlocked("bulwark")
-		and main._skill_tree.points == points_before)
-	for id in ["sharpness", "swift", "nimble", "deadly_eye"]:
-		main._unlock_skill(by_id[id])
-	check("skills light dark when only gated skills remain",
-		main._skill_tree.points > 0 and not main._skill_ready())
-	main._level = 3
-	check("skills light lit when a gate opens", main._skill_ready())
-	main._unlock_skill(by_id["bulwark"])
-	check("bulwark still refused at level 3",
-		not main._skill_tree.is_unlocked("bulwark"))
-	main._level = 20
-	main._unlock_skill(by_id["vitality"])
-	main._unlock_skill(by_id["bulwark"])
-	check("bulwark opens at level 20", main._skill_tree.is_unlocked("bulwark"))
+	main._xp = 0
+	main._collect_xp(65)
+	check("level up auto only no skill points",
+		main._level == 2 and main._skill_tree.points == 0,
+		[main._level, main._skill_tree.points])
+	check("level toast names boost no choice",
+		"Level 2:" in main._toast and "Full HP." in main._toast
+		and "choose" not in main._toast
+		and "skill point" not in main._toast, main._toast)
+	check("no skill choice api in main",
+		not main.has_method("_unlock_skill")
+		and not main.has_method("_skill_ready")
+		and not main.has_method("_skill_gate"))
+	main._touch.cooldowns["skill"] = 1.0
+	main._update_phase(false, 0.0)
+	check("skills light never signals a choice",
+		float(main._touch.cooldowns["skill"]) == 0.0,
+		main._touch.cooldowns["skill"])
+	main._toggle_skill_panel()
+	var spend_buttons := 0
+	var readout_lines := 0
+	for child in main._panel_box.get_children():
+		if child is Button and " pt -" in child.text:
+			spend_buttons += 1
+		if child is Label and child.text.begins_with("Lv2:"):
+			readout_lines += 1
+	check("skills panel readout no spend buttons",
+		spend_buttons == 0 and readout_lines == 1,
+		[spend_buttons, readout_lines])
+	var head_text := ""
+	if main._panel_box.get_child_count() > 0:
+		var head = main._panel_box.get_child(0)
+		if head is Label:
+			head_text = head.text
+	check("skills panel title no points to spend",
+		head_text == "Skills  Lv2", head_text)
+	main._toggle_skill_panel()
 	check("hotbar is Hero port with touch slots",
 		main._hotbar.get_child_count() == 7)
 	check("touch input not unhandled-only",
@@ -2068,7 +2079,7 @@ func _test_creator_looks() -> void:
 			> float(f["body"]["shoulder"]))
 
 func _test_leveling_apply() -> void:
-	# P0 hollow leveling: auto-boosts apply, skill spend wired.
+	# Auto-leveling only: boosts apply, no choices.
 	# Full live pin in tests/test_leveling_apply.gd.
 	var auto = load("res://game/auto_levels.gd")
 	var hollow := 0
@@ -2083,9 +2094,9 @@ func _test_leveling_apply() -> void:
 		and auto.totals("shield", 1).is_empty())
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
-	check("skill spend panel wired all skills load",
-		"_panel_button(label, can" in main_text
-		and '"roundhouse"' in main_text
+	check("auto leveling readout tree skills parked",
+		"_toggle_skill_panel" in main_text
+		and "data/skills" not in main_text
 		and "AutoLevels.effect(_class_id, _level, name)" in main_text)
 
 func _test_fsk_clamp() -> void:
@@ -2338,7 +2349,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 49)
+		and registry.count("| `") == 50)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
@@ -3099,3 +3110,73 @@ func _test_farm_corrections_1219() -> void:
 		"◆ %d shards" not in farm_src
 		and "💎 %d premium" not in farm_src
 		and "BuffCluster" in farm_src)
+
+func _test_auto_leveling_only_1219() -> void:
+	# Micheal 2026-12-19: level choices removed, auto only.
+	# Full pin in test_auto_leveling_only_1219.gd.
+	var auto_levels = load("res://game/auto_levels.gd")
+	var hollow := 0
+	for cls in auto_levels.CLASSES:
+		for lv in range(2, 11):
+			if auto_levels.boost(cls, lv) == "":
+				hollow += 1
+	check("auto boosts every class every level", hollow == 0, hollow)
+	var main_src := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("no skill choice signalling in main",
+		"skill_flash_until" not in main_src
+		and "tap Skills to choose" not in main_src
+		and "points to spend" not in main_src
+		and "add_points" not in main_src)
+	var registry := FileAccess.get_file_as_string(
+		"res://docs/DORMANT_QUARANTINE.md")
+	var presets := FileAccess.get_file_as_string(
+		"res://export_presets.cfg")
+	check("skill matrix parked in quarantine",
+		"| `game/skill_matrix.gd` |" in registry
+		and presets.count("game/skill_matrix.gd*") >= 3)
+func _test_vex_shop_crops_1219() -> void:
+	# Micheal 2026-12-19 batch: Vex cull, relic XP,
+	# Armory gate, auto leveling, wallet panels, crop
+	# morphology, farm shop bars + frozen movement.
+	# Full pins test_vex_xp_armory_level_1219,
+	# test_crop_stages_realistic_1219,
+	# test_farm_shop_interface_1219.
+	var main_src := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("rival silhouette range scaffold",
+		"RIVAL_SILHOUETTE_RANGE := 72.0" in main_src
+		and "_cull_rival_silhouette(body)" in main_src)
+	check("relic collect all xp scaffold",
+		"_collect_all_xp_orbs()" in main_src
+		and main_src.count("_collect_all_xp_orbs()") >= 3)
+	check("armory gate scaffold",
+		"_armory_gated_weapon" in main_src
+		and "_armory_gated_armor" in main_src
+		and "repeater" in FileAccess.get_file_as_string(
+			"res://game/meta.gd").to_lower())
+	check("auto leveling only scaffold",
+		'cooldowns["skill"] = 0.0' in main_src
+		and "skill_flash_until" not in main_src
+		and "tap Skills to choose" not in main_src)
+	var hud_src := FileAccess.get_file_as_string(
+		"res://addons/hud_toolkit/hud_toolkit.gd")
+	check("wallet fancy panels scaffold",
+		"premium_panel" in hud_src and "shard_panel" in hud_src
+		and "_wallet_panel" in hud_src)
+	var plot_src := FileAccess.get_file_as_string(
+		"res://game/plot_stage_visuals.gd")
+	check("crop morphology scaffold",
+		"WheatHead" in plot_src and "PepperFruit" in plot_src
+		and "CapGills" in plot_src and "FrostCrystal" in plot_src
+		and "\"Canopy\"" not in plot_src)
+	var farm_src := FileAccess.get_file_as_string(
+		"res://game/farm.gd")
+	check("farm shop bars scaffold",
+		"RowBar" in farm_src and "PanelHeader" in farm_src
+		and "_layout_bag_panel" in farm_src)
+	check("farm panel freezes movement scaffold",
+		"panel_open" in farm_src and "frozen" in farm_src
+		and "touch.visible = not pc_open and not panel_open" in farm_src)
+	check("shop no stock dump scaffold",
+		"if mode != \"shop\":" in farm_src)

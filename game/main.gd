@@ -665,9 +665,9 @@ func _fresh_rival_relics() -> Array:
 				archetype, rng))
 func _rival_archetype(i: int) -> String:
 	return RivalGlueToolkit.archetype_at(_rival_roster(), i)
-# Skill level gates for this game, keyed by skill id, never title:
-# a rename must not silently drop a gate. Unlisted skills open at 1.
-const SkillMatrix := preload("res://game/skill_matrix.gd")
+# Auto-leveling only (Micheal 2026-12-19): no level choices,
+# no skill points, nothing to spend. Skill matrix and tree
+# skill data are parked in the dormant quarantine, not loaded.
 const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
@@ -747,10 +747,10 @@ func _apply_safe_area() -> void:
 		if unit_root != null:
 			unit_root.position = Vector2(left, top)
 	if _gem_box != null:
-		_gem_box.offset_left = -390.0 - right
+		_gem_box.offset_left = -430.0 - right
 		_gem_box.offset_right = -178.0 - right
 		_gem_box.offset_top = 14.0 + top
-		_gem_box.offset_bottom = 58.0 + top
+		_gem_box.offset_bottom = 64.0 + top
 	_minimap.offset_left = -166.0 - right
 	_minimap.offset_right = -16.0 - right
 	_minimap.offset_top = 16.0 + top
@@ -866,15 +866,9 @@ func _ready() -> void:
 	add_child(_crafting)
 	_skill_tree = SkillTree.new()
 	add_child(_skill_tree)
-	var skills: Array = []
-	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
-			"swift2", "nimble", "bulwark", "deadly_eye", "deadly_eye2",
-			"killer_blow", "offhand", "second_wind", "second_wind2",
-			"track_ambush", "crossbow", "fan_of_knives", "thorns_poise",
-			"ballistics", "roundhouse"]:
-		skills.append(load("res://data/skills/%s.tres" % path))
-	skills.append_array(_relics)
-	_skill_tree.load_skills(skills)
+	# Relics only ride the skill tree holder now; tree
+	# skills are parked, auto-level boosts are the leveling.
+	_skill_tree.load_skills(_relics)
 	_camera = Camera3D.new()
 	_camera.far = 300.0
 	add_child(_camera)
@@ -2138,9 +2132,33 @@ func _apply_render_culling() -> void:
 			elif biggest < 4.0:
 				mi.visibility_range_end = 50.0
 				mi.visibility_range_end_margin = 8.0
-	for body in _rivals + _creatures:
+	for body in _creatures:
 		if is_instance_valid(body):
 			_cull_range(body, 44.0)
+	# Rivals are people, never scenery (Micheal 2026-12-19:
+	# Vex invisible most times). She is the fastest roamer
+	# and spent most of a sampled act past the old flat
+	# 44m actor cull, body, HP bar, and badge all gone.
+	# Silhouette parts (no range yet) draw to 72m; the
+	# actor-skin detail ranges (20m/32m) stay exactly as
+	# authored, so distance cost is a handful of big
+	# parts per rival, not the whole 100-mesh rig.
+	for body in _rivals:
+		if is_instance_valid(body):
+			_cull_rival_silhouette(body)
+
+const RIVAL_SILHOUETTE_RANGE := 72.0
+func _cull_rival_silhouette(node: Node) -> void:
+	if node is GeometryInstance3D:
+		var gi := node as GeometryInstance3D
+		if gi.visibility_range_end <= 0.0:
+			gi.visibility_range_end = RIVAL_SILHOUETTE_RANGE
+			gi.visibility_range_end_margin = 8.0
+	if node is Label3D:
+		(node as Label3D).visibility_range_end = \
+			RIVAL_SILHOUETTE_RANGE
+	for child in node.get_children():
+		_cull_rival_silhouette(child)
 
 ## CPU LOD on the 250ms bucket: far actors stop posing rigs and
 ## polling labels, brains think slower. Physics/combat unchanged.
@@ -3979,12 +3997,16 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	var hud_bucket := int(Time.get_ticks_msec() / 250)
 	if hud_bucket != int(get_meta("hud_bucket", -1)):
 		set_meta("hud_bucket", hud_bucket)
-		set_meta("craft_ready_cached", _crafting.craftable(_recipes, _bag, _player).any(func(r): return r.output_weapon != null and r.output_weapon not in _abilities.weapons))
+		set_meta("craft_ready_cached", _crafting.craftable(_recipes, _bag, _player).any(func(r): return r.output_weapon != null and r.output_weapon not in _abilities.weapons and not _armory_gated_weapon(str(r.id))))
 	for recipe in (_recipes if bool(get_meta("craft_ready_cached", false)) else []):
-		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons:
+		if recipe.output_weapon != null and recipe.output_weapon not in _abilities.weapons \
+				and not _armory_gated_weapon(str(recipe.id)):
 			craft_ready = true
-	_touch.cooldowns["craft"] = 0.0
-	_touch.cooldowns["skill"] = (0.0 if int(Time.get_ticks_msec() / 300) % 2 == 0 else 1.0) if float(get_meta("skill_flash_until", 0.0)) > Time.get_ticks_msec() / 1000.0 else 0.0
+	# Ready lights: craft lit when a recipe is craftable.
+	# Skills never lights: auto-leveling only, there is no
+	# choice to signal (Micheal 2026-12-19).
+	_touch.cooldowns["craft"] = 1.0 if craft_ready else 0.0
+	_touch.cooldowns["skill"] = 0.0
 	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
@@ -4034,6 +4056,28 @@ func _auto_heal_tick() -> bool:
 				return true
 	return false
 
+## Armory gate (Micheal 2026-12-19): every tier-3 weapon
+## (crossbow repeater included) and the top armor of
+## each class line needs The Armory purchase. Tier 1/2
+## weapons and first armor stay open. Rivals are not
+## gated: the Armory is the player's blueprint shop.
+func _armory_owned() -> bool:
+	return _meta != null and _meta.has_unlock("armory")
+
+func _armory_gated_weapon(weapon_id: String) -> bool:
+	if _armory_owned():
+		return false
+	var CW := load("res://game/class_weapons.gd")
+	for class_id in CW.LINES:
+		var line: Array = CW.LINES[class_id]
+		if line.size() >= 3 and str(line[2]) == weapon_id:
+			return true
+	return false
+
+func _armory_gated_armor(armor_step: int, armor_line: Array) -> bool:
+	return not _armory_owned() and armor_line.size() > 1 \
+		and armor_step >= armor_line.size() - 1
+
 func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
@@ -4047,14 +4091,16 @@ func _auto_craft_tick() -> void:
 	for i in line.size():
 		if _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == line[i]):
 			highest = i
-	if highest + 1 < line.size():
+	if highest + 1 < line.size() \
+			and not _armory_gated_weapon(str(line[highest + 1])):
 		priority.append(line[highest + 1])
 	if _class_id == "archer" and highest < 0:
 		priority = ["rope", "bow", "axe", "pickaxe"]
 	# Armor before bandage: cloth from herbs first
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
-	if armor_step < armor_line.size():
+	if armor_step < armor_line.size() \
+			and not _armory_gated_armor(armor_step, armor_line):
 		var armor_id: String = armor_line[armor_step]
 		var costs: Dictionary = CW.ARMOR_RECIPES[armor_id]
 		if armor_id == "cloth_armor" and _bag.count("cloth") < 3 and _bag.count("herb") >= 2:
@@ -4731,6 +4777,8 @@ func _craft_recipe(recipe: Resource) -> void:
 		var weapon_id: String = recipe.output_weapon.resource_path.get_file().get_basename()
 		if not WeaponRestrictions.can_use(_class_id, weapon_id):
 			return
+		if _armory_gated_weapon(weapon_id):
+			return
 	if _crafting.craft(recipe, _bag, _player):
 		if recipe.output_weapon != null:
 			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
@@ -4853,9 +4901,7 @@ func _toggle_skill_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	_open_panel("Skills  Lv%d  %d point%s to spend" % [_level,
-		_skill_tree.points, "" if _skill_tree.points == 1 else "s"],
-		"skill")
+	_open_panel("Skills  Lv%d" % _level, "skill")
 	for lv in range(2, _level + 1):
 		var bl := Label.new()
 		bl.text = "Lv%d: %s" % [lv, AutoLevels.boost(_class_id, lv)]
@@ -4866,63 +4912,14 @@ func _toggle_skill_panel() -> void:
 		pl.text = "Passive: Born Leather (leather armor inherent)"
 		pl.add_theme_font_size_override("font_size", 20)
 		_panel_box.add_child(pl)
-	# Skill spend (P0): points were earnable but unspendable, the
-	# panel showed auto-boost text only and _unlock_skill had no
-	# UI caller. Every class-allowed tree skill is a real button:
-	# lit only when points, prereqs, and the level gate all pass;
-	# owned reads owned; denied-for-class never renders.
-	var spendable: Array = []
-	for skill in _skill_tree.all_skills():
-		if str(skill.get("pool")) == "tree" \
-				and SkillMatrix.allowed(_class_id, str(skill.id)):
-			spendable.append(skill)
-	spendable.sort_custom(func(a: Resource, b: Resource) -> bool:
-		return _skill_gate(a) < _skill_gate(b))
-	for skill in spendable:
-		var owned: bool = _skill_tree.is_unlocked(str(skill.id))
-		var gate := _skill_gate(skill)
-		var can: bool = not owned and _level >= gate \
-			and _skill_tree.can_unlock(skill)
-		var label := "%s%s  Lv%d  %d pt - %s" % [
-			"✓ " if owned else "", str(skill.title), gate,
-			int(skill.cost), str(skill.description)]
-		var target: Resource = skill
-		_panel_button(label, can, func() -> void:
-			_unlock_skill(target))
+	# Auto-level readout only: boosts above are already
+	# applied, nothing here is a choice to spend.
 	var rl := Label.new()
 	var owned_relics := _owned_relic_titles()
 	rl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
 	_panel_close()
-
-func _skill_gate(skill: Resource) -> int:
-	return SkillMatrix.level_for(str(skill.id), _class_id)
-
-## Lit means act: a point banked for a gated skill is not ready.
-func _skill_ready() -> bool:
-	for skill in _skill_tree.available():
-		if SkillMatrix.allowed(_class_id, str(skill.id)) \
-				and _skill_tree.can_unlock(skill) \
-				and _level >= _skill_gate(skill):
-			return true
-	return false
-
-func _unlock_skill(skill: Resource) -> void:
-	# The gate lives here, not only on the button: any caller,
-	# present or future, meets the same level rule. Class spirit
-	# too: a denied skill (Atlas nimble/crit/speed) never spends.
-	if not SkillMatrix.allowed(_class_id, str(skill.id)):
-		return
-	if _level < _skill_gate(skill):
-		return
-	if _skill_tree.unlock(skill):
-		_recompute_stats(false)
-		_show_toast("Learned %s" % skill.title)
-		var origin := _pause_toolkit.origin
-		_toggle_skill_panel()
-		_pause_toolkit.origin = origin
-		_toggle_skill_panel()
 
 func _toggle_pause_panel() -> void:
 	if _panel.visible and _panel_id == "pause":
@@ -5468,6 +5465,7 @@ func _extract_run() -> void:
 		"difficulty": _meta.difficulty,
 		"banked_shards": _meta.shards}, "extract"))
 	_extracted = true
+	_collect_all_xp_orbs()
 	_panel.visible = false
 	_panel_id = ""
 	_show_relic_screen(_show_retain_screen)
@@ -7625,7 +7623,6 @@ func _collect_xp(amount: int) -> void:
 	while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level:
 		_xp -= PLAYER_XP_PER_LEVEL * _level
 		_level += 1
-		_skill_tree.add_points(1)
 		# Auto-boost applies now, not as panel text: recompute
 		# folds the new level's totals (HP/damage/speed/crit)
 		# before the full heal lands on the grown bar.
@@ -7633,7 +7630,7 @@ func _collect_xp(amount: int) -> void:
 		_apply_mobility()
 		_player_health.health = _max_health
 		_health = _max_health
-		_show_toast("Level %d: %s. Full HP, skill point earned." % [
+		_show_toast("Level %d: %s. Full HP." % [
 			_level, AutoLevels.boost(_class_id, _level)])
 		var lb2 := LevelupBurst.new()
 		add_child(lb2)
@@ -7710,6 +7707,26 @@ func _make_spectral_blade() -> Node3D:
 		root.add_child(mi)
 	return root
 
+
+## Every live XP orb lands now, popup numbered. The
+## relic screen pauses the world tick, so portal suck
+## alone never got a frame when the relic triggered at
+## 4:30 with the player already at the center: orbs sat
+## on the ground behind the panel (Micheal 2026-12-19).
+## Magnet distance untouched; this is act-end only.
+func _collect_all_xp_orbs() -> int:
+	var total := 0
+	for entry in _xp_orbs.duplicate():
+		if entry is Dictionary:
+			total += int(entry.get("amount", 0))
+			if is_instance_valid(entry.get("node")):
+				entry["node"].queue_free()
+	_xp_orbs.clear()
+	if total > 0:
+		_collect_xp(total)
+		_popup(_player.global_position + Vector3(0, 2.6, 0),
+			"+%d" % total, Color(0.72, 0.38, 1.0))
+	return total
 
 func _tick_orbitals(delta: float) -> void:
 	_tick_gem_drops(delta)
@@ -7874,6 +7891,7 @@ func _complete_act() -> void:
 		return
 	_act_cleared = true
 	_portal_open = false
+	_collect_all_xp_orbs()
 	_stats["acts"] += 1
 	_meta.record_act_clear(act, _meta.difficulty)
 	# Ten total Nightmare endless days survived earns
@@ -8273,16 +8291,9 @@ func _reset_run(new_seed: bool) -> void:
 	_skill_tree.queue_free()
 	_skill_tree = SkillTree.new()
 	add_child(_skill_tree)
-	var skills: Array = []
-	for path in ["vitality", "vitality2", "sharpness", "sharpness2", "swift",
-			"swift2", "nimble", "bulwark", "deadly_eye", "deadly_eye2",
-			"killer_blow", "offhand", "second_wind", "second_wind2",
-			"track_ambush", "crossbow", "fan_of_knives", "thorns_poise",
-			"ballistics", "roundhouse"]:
-		skills.append(load("res://data/skills/%s.tres" % path))
-	skills.append_array(_relics)
-	_skill_tree.load_skills(skills)
-	_skill_tree.add_points(_level - 1) # skipped start levels
+	# Relics only ride the skill tree holder now; tree
+	# skills are parked, auto-level boosts are the leveling.
+	_skill_tree.load_skills(_relics)
 	_restore_owned_relics()
 	for ri in _rivals.size():
 		var rival: Node3D = _rivals[ri]

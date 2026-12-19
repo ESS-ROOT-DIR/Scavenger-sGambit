@@ -18,6 +18,26 @@ const PLAYER_LEVEL_BADGE_SIZE := 50.0
 const PLAYER_LEVEL_BADGE_CENTER := Vector2(296.0, 127.0)
 const PLAYER_XP_SEGMENT_MAX := 143.0
 
+## One fancy wallet panel: same plate language as the
+## hero portrait unit frame (dark, gold-rimmed, shadow).
+static func _wallet_panel(panel_name: String,
+		border: Color) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = panel_name
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.04, 0.08, 0.88)
+	style.border_color = border
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(6)
+	style.shadow_color = Color(0, 0, 0, 0.65)
+	style.shadow_size = 8
+	style.shadow_offset = Vector2(0, 3)
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
 static func build(layer: CanvasLayer, gem_icon: Node,
 		minimap: Control, shard_icon: Node = null) -> Dictionary:
 	var hud := Label.new()
@@ -27,52 +47,68 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(hud)
-	# Epic gem counter: drawn faceted diamond + count, left of
-	# minimap, clear of pause. Never a text glyph.
+	# Premium and Soul Shards, each its own fancy panel
+	# (Micheal 2026-12-19): separated, hero-portrait
+	# language, dark plate + gold border + shadow, icon
+	# medallion left, count right. Top right, left of
+	# minimap, clear of pause. Never text glyphs.
 	var gem_box := HBoxContainer.new()
+	gem_box.name = "wallet_box"
 	gem_box.anchor_left = 1.0
 	gem_box.anchor_right = 1.0
-	gem_box.offset_left = -390
+	gem_box.offset_left = -430
 	gem_box.offset_right = -178
 	gem_box.offset_top = 14
-	gem_box.offset_bottom = 58
-	gem_box.alignment = BoxContainer.ALIGNMENT_END
-	gem_box.add_theme_constant_override("separation", 4)
+	gem_box.offset_bottom = 64
+	gem_box.add_theme_constant_override("separation", 8)
 	layer.add_child(gem_box)
-	gem_box.add_child(gem_icon)
+	var premium_panel := _wallet_panel("premium_panel",
+		Color(0.85, 0.65, 0.25, 0.95))
+	gem_box.add_child(premium_panel)
+	var premium_row := HBoxContainer.new()
+	premium_row.add_theme_constant_override("separation", 2)
+	premium_panel.add_child(premium_row)
+	premium_row.add_child(gem_icon)
 	var gem_hud := Label.new()
+	gem_hud.name = "gem_hud"
+	gem_hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gem_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gem_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	gem_hud.add_theme_font_size_override("font_size", 28)
+	gem_hud.add_theme_font_size_override("font_size", 26)
 	gem_hud.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
 	gem_hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	gem_hud.add_theme_constant_override("shadow_offset_x", 2)
 	gem_hud.add_theme_constant_override("shadow_offset_y", 2)
-	gem_box.add_child(gem_hud)
-	# Soul shards beside premium gems, buff icons under
-	# them (Micheal 2026-12-19): top right reads wallet
-	# and active buffs at a glance, minutes remaining.
-	# Painted Soul Shard medallion, never a text glyph.
+	premium_row.add_child(gem_hud)
+	var shard_panel := _wallet_panel("shard_panel",
+		Color(0.45, 0.85, 1.0, 0.95))
+	gem_box.add_child(shard_panel)
+	var shard_row := HBoxContainer.new()
+	shard_row.add_theme_constant_override("separation", 2)
+	shard_panel.add_child(shard_row)
 	if shard_icon != null:
-		gem_box.add_child(shard_icon)
+		shard_row.add_child(shard_icon)
 	var shard_hud := Label.new()
 	shard_hud.name = "shard_hud"
+	shard_hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shard_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	shard_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	shard_hud.add_theme_font_size_override("font_size", 24)
+	shard_hud.add_theme_font_size_override("font_size", 26)
 	shard_hud.add_theme_color_override("font_color",
 		Color(0.65, 0.9, 1.0))
 	shard_hud.add_theme_color_override("font_shadow_color",
 		Color(0, 0, 0, 0.9))
 	shard_hud.add_theme_constant_override("shadow_offset_x", 2)
 	shard_hud.add_theme_constant_override("shadow_offset_y", 2)
-	gem_box.add_child(shard_hud)
+	shard_row.add_child(shard_hud)
 	var buff_box := HBoxContainer.new()
 	buff_box.name = "buff_box"
 	buff_box.anchor_left = 1.0
 	buff_box.anchor_right = 1.0
 	buff_box.offset_left = -430
 	buff_box.offset_right = -178
-	buff_box.offset_top = 58
-	buff_box.offset_bottom = 94
+	buff_box.offset_top = 68
+	buff_box.offset_bottom = 104
 	buff_box.alignment = BoxContainer.ALIGNMENT_END
 	buff_box.add_theme_constant_override("separation", 6)
 	layer.add_child(buff_box)
@@ -344,6 +380,7 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	dash_bar.show_percentage = false
 	# dash bar removed permanently
 	return {"hud": hud, "gem_box": gem_box, "gem_hud": gem_hud,
+		"premium_panel": premium_panel, "shard_panel": shard_panel,
 		"shard_icon": shard_icon, "shard_hud": shard_hud,
 		"buff_box": buff_box,
 		"unit_root": unit_root, "unit_nodes": unit_nodes,

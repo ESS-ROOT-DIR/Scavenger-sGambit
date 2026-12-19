@@ -66,8 +66,9 @@ as needed and go straight back to the weapon. Armor is
 always equipped when owned and never highlights; it
 softens damage, never erases it. Each upgrade eats the
 step before it. Levels 1-10: auto-level boosts apply
-for player and rivals, skill points spend in the Skills
-panel, class dash at level 3, class jump at level 5.
+for player and rivals, auto-leveling only with no skill
+choices to spend (Micheal 2026-12-19), class dash at
+level 3, class jump at level 5.
 Attacking slows movement 15% for everyone except Atlas.
 Retaliation is on hit attempted, not damage dealt.
 

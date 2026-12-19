@@ -21,6 +21,9 @@ Revived since: `game/farm_markers.gd` wired into farm.gd
 `game/landmark_lore_display.gd`, and
 `game/seasonal_animals.gd` wired into main.gd 2026-12-18
 (49 modules remain).
+Parked since: `game/skill_matrix.gd` 2026-12-19, level
+choices removed by Micheal's ruling, auto-leveling only
+(50 modules).
 
 | Module | Lines |
 | --- | --- |
@@ -67,6 +70,7 @@ Revived since: `game/farm_markers.gd` wired into farm.gd
 | `game/pressed_feedback.gd` | 27 |
 | `game/prestige_reset_preview.gd` | 88 |
 | `game/season_progress.gd` | 177 |
+| `game/skill_matrix.gd` | 30 |
 | `game/settings_state.gd` | 207 |
 | `game/store_guard.gd` | 29 |
 | `game/touch_layout.gd` | 150 |

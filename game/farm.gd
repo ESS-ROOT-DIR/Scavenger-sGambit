@@ -1234,7 +1234,8 @@ func _build_ui() -> void:
 	touch.bag_pressed.connect(func() -> void: _on_button("Bag"))
 	touch.crafting_pressed.connect(func() -> void: _on_button("Crafting"))
 	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void:
-		if farm_pc == null or farm_pc.mode == "farm":
+		if (farm_pc == null or farm_pc.mode == "farm") \
+				and not (bag_panel != null and is_instance_valid(bag_panel) and bag_panel.visible):
 			cam_yaw -= rel.x * 0.005)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
 	# Shop is its own top-right button. Rewards is a separate
@@ -2146,15 +2147,22 @@ func _process(delta: float) -> void:
 		_refresh_markers()
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
+	# Character does not move while a panel is open
+	# (Micheal 2026-12-19): shop/bag/craft/mail freeze
+	# stick, keys, and pad, and the touch cluster hides
+	# so a thumb outside the panel cannot walk him.
+	var panel_open: bool = bag_panel != null \
+		and is_instance_valid(bag_panel) and bag_panel.visible
 	# Separate scene feel: farm UI/buttons/touch fully
 	# gone while PC open, restored on exit.
 	if ui and ui.visible == pc_open:
 		ui.visible = not pc_open
-	if touch and touch.visible == pc_open:
-		touch.visible = not pc_open
-	var input: Vector2 = Vector2.ZERO if pc_open \
+	if touch:
+		touch.visible = not pc_open and not panel_open
+	var frozen: bool = pc_open or panel_open
+	var input: Vector2 = Vector2.ZERO if frozen \
 		else (touch.stick if touch else Vector2.ZERO)
-	if not pc_open:
+	if not frozen:
 		# Keyboard/pad merge: stick y is down-screen, keys
 		# read forward-positive, so flip into stick space.
 		var keys := Vector2(
@@ -2585,13 +2593,67 @@ func recipe_synergy(recipe_id: String) -> bool:
 	var kept_tag := RelicSynergy.tag_of(str(kept.get("id", "")))
 	return FarmRecipes.synergy_fires(recipe_id, class_tag, kept_tag)
 
-func _shop_section(text: String) -> Label:
+func _shop_section(text: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "ShopSection"
+	box.add_theme_constant_override("separation", 2)
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color",
 		Color(1.0, 0.85, 0.4))
-	return label
+	box.add_child(label)
+	var rule := HSeparator.new()
+	rule.add_theme_stylebox_override("separator",
+		_style_line(Color(0.85, 0.65, 0.25, 0.55)))
+	box.add_child(rule)
+	return box
+
+func _style_line(color: Color) -> StyleBoxLine:
+	var line := StyleBoxLine.new()
+	line.color = color
+	line.thickness = 2
+	return line
+
+## Panel geometry from the live viewport (Micheal
+## 2026-12-19: proper interface, bars on screen): centered,
+## margins all round at phone aspect, never the old fixed
+## 700x600 slab at 290,60.
+func _layout_bag_panel() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var w := minf(800.0, vp.x - 96.0)
+	var h := vp.y - 56.0
+	bag_panel.size = Vector2(w, h)
+	bag_panel.position = Vector2((vp.x - w) * 0.5, 28.0)
+
+## Header bar: title left, close right. One bar, no dump.
+func _panel_header(vbox: VBoxContainer, text: String) -> void:
+	var header := HBoxContainer.new()
+	header.name = "PanelHeader"
+	header.add_theme_constant_override("separation", 10)
+	var title := Label.new()
+	title.name = "PanelTitle"
+	title.text = text
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	header.add_child(title)
+	var close_b := Button.new()
+	close_b.name = "PanelClose"
+	close_b.text = "✕"
+	close_b.custom_minimum_size = Vector2(48, 42)
+	close_b.add_theme_font_size_override("font_size", 22)
+	close_b.pressed.connect(func() -> void:
+		bag_panel.visible = false)
+	header.add_child(close_b)
+	var gutter := Control.new()
+	gutter.custom_minimum_size.x = 22
+	header.add_child(gutter)
+	vbox.add_child(header)
+	var rule := HSeparator.new()
+	rule.add_theme_stylebox_override("separator",
+		_style_line(Color(0.85, 0.65, 0.25, 0.8)))
+	vbox.add_child(rule)
 
 func _show_bag(mode: String = "bag") -> void:
 	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
@@ -2603,24 +2665,21 @@ func _show_bag(mode: String = "bag") -> void:
 	if bag_panel:
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
-	bag_panel.position = Vector2(290, 60)
-	bag_panel.size = Vector2(700, 600)
-	# Fat finger sidebar scroller: everything reachable, big bar.
+	bag_panel.name = "FarmPanel"
+	_layout_bag_panel()
 	var scroll := ScrollContainer.new()
+	scroll.name = "PanelScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	var fat_bar := scroll.get_v_scroll_bar()
-	fat_bar.custom_minimum_size.x = 44
-	fat_bar.add_theme_constant_override("grabber_thickness", 40)
+	var bar := scroll.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 18
+	bar.add_theme_constant_override("grabber_thickness", 14)
 	bag_panel.add_child(scroll)
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 6)
 	scroll.add_child(vbox)
-	var title := Label.new()
-	title.text = "🛒 Farm Store. 🪙 %d gold  🔥 %d embers" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting. Spend farm stock, make farm goods." if mode == "craft" else "🎒 Bag. Click a seed: it stays in your hand."
-	title.add_theme_font_size_override("font_size", 22)
-	vbox.add_child(title)
+	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting" if mode == "craft" else "🎒 Bag")
 	var grid := GridContainer.new()
 	grid.visible = mode == "bag"
 	grid.columns = 3
@@ -2649,11 +2708,16 @@ func _show_bag(mode: String = "bag") -> void:
 		no_seeds.text = "No seeds collected yet"
 		no_seeds.add_theme_font_size_override("font_size", 20)
 		vbox.add_child(no_seeds)
-	var stock := Label.new()
-	var bag_lines := _farm_bag_lines()
-	stock.text = "   ".join(bag_lines) if not bag_lines.is_empty() else "Empty"
-	stock.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(stock)
+	# Stock dump belongs to bag/craft, never the shop
+	# (Micheal 2026-12-19: not huge useless info).
+	if mode != "shop":
+		var stock := Label.new()
+		stock.name = "PanelStock"
+		var bag_lines := _farm_bag_lines()
+		stock.text = "   ".join(bag_lines) if not bag_lines.is_empty() else "Empty"
+		stock.add_theme_font_size_override("font_size", 19)
+		stock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(stock)
 	if mode == "shop":
 		# Farm store layout (Micheal 2026-12-19): gold
 		# first, sections in order Seeds, Bait, Tools,
@@ -2702,11 +2766,9 @@ func _show_bag(mode: String = "bag") -> void:
 			"gold": meta.gold, "embers": meta.embers}) if mode == "shop" else []):
 		var bait_b := Button.new()
 		var bait_id := str(row["id"])
-		bait_b.text = "Buy %s x5 \u2014 %d %s (have %d, stock %d)%s" % [
+		bait_b.text = "Buy %s x5 \u2014 %d %s · stock %d%s" % [
 			str(row["title"]), int(row["price"]) * 5,
 			str(row["currency"]),
-			meta.gold if str(row["currency"]) == "gold"
-				else meta.embers,
 			int(row["stock"]),
 			"  SELECTED" if bool(row["selected"]) else ""]
 		bait_b.pressed.connect(func() -> void:
@@ -2901,7 +2963,7 @@ func _show_bag(mode: String = "bag") -> void:
 	if mode == "shop":
 		vbox.add_child(_shop_section("🧺 Supplies — embers"))
 	var fert_b := Button.new()
-	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers (have %d, bags %d)" % [meta.embers, meta.fertilizer]
+	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers · bags %d" % meta.fertilizer
 	fert_b.pressed.connect(func() -> void:
 		if meta.embers < 15:
 			_say("Need 15 embers for fertilizer. Fish for embers.")
@@ -2983,8 +3045,7 @@ func _show_bag(mode: String = "bag") -> void:
 			bag_panel.visible = false
 			_say("Ate a meal. Meals left %d" % meta.meals))
 		vbox.add_child(meal_b)
-	if mode == "shop":
-		_style_farm_shop(vbox)
+	_style_farm_shop(vbox)
 	ui.add_child(bag_panel)
 
 ## Mailbox panel (Micheal, 2026-12-18): read mail, mail
@@ -3002,21 +3063,19 @@ func _show_mail_panel() -> void:
 	if bag_panel:
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
-	bag_panel.position = Vector2(290, 40)
-	bag_panel.size = Vector2(700, 640)
+	bag_panel.name = "FarmPanel"
+	_layout_bag_panel()
 	var scroll := ScrollContainer.new()
+	scroll.name = "PanelScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	scroll.get_v_scroll_bar().custom_minimum_size.x = 44
+	scroll.get_v_scroll_bar().custom_minimum_size.x = 18
 	bag_panel.add_child(scroll)
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 6)
 	scroll.add_child(vbox)
-	var title := Label.new()
-	title.text = "Mailbox"
-	title.add_theme_font_size_override("font_size", 26)
-	vbox.add_child(title)
+	_panel_header(vbox, "Mailbox")
 	var read_b := Button.new()
 	read_b.text = "Read mail (%d unread)" % Mailbox.unread_count(meta.mail)
 	read_b.pressed.connect(func() -> void:
@@ -3133,6 +3192,9 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 	pst.set_border_width_all(3)
 	pst.set_corner_radius_all(16)
 	pst.set_content_margin_all(18)
+	# Scrollbar gutter: bar sits in reserved margin,
+	# never over row right edges.
+	pst.content_margin_right = 42
 	pst.shadow_color = Color(0, 0, 0, 0.5)
 	pst.shadow_size = 8
 	bag_panel.add_theme_stylebox_override("panel", pst)
@@ -3156,15 +3218,48 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 			b.add_theme_stylebox_override("normal", btn_n)
 			b.add_theme_stylebox_override("hover", btn_h)
 			b.add_theme_stylebox_override("pressed", btn_h)
-			b.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
-			b.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.4))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			if b.custom_minimum_size.y < 44.0:
-				b.custom_minimum_size.y = 44.0
+			if b.custom_minimum_size.y < 42.0:
+				b.custom_minimum_size.y = 42.0
+			if b.name == "PanelClose" or b.custom_minimum_size.y >= 60.0 or not b.text.contains(" — "):
+				b.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
+				continue
+			# Row bar: name left, price right, one line.
+			# Button text stays whole for pins/accessibility;
+			# the visible read is the two labels.
+			b.add_theme_color_override("font_color", Color(0, 0, 0, 0))
+			b.add_theme_color_override("font_hover_color", Color(0, 0, 0, 0))
+			b.add_theme_color_override("font_pressed_color", Color(0, 0, 0, 0))
+			var parts := b.text.split(" — ", false, 1)
+			var row := HBoxContainer.new()
+			row.name = "RowBar"
+			row.set_anchors_preset(Control.PRESET_FULL_RECT)
+			row.offset_left = 14
+			row.offset_right = -14
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_theme_constant_override("separation", 12)
+			var left := Label.new()
+			left.name = "RowLeft"
+			left.text = parts[0]
+			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			left.clip_text = true
+			left.add_theme_font_size_override("font_size", 19)
+			left.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
+			row.add_child(left)
+			if parts.size() > 1:
+				var right := Label.new()
+				right.name = "RowRight"
+				right.text = parts[1]
+				right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				right.add_theme_font_size_override("font_size", 19)
+				right.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+				row.add_child(right)
+			b.add_child(row)
 		elif n is Label:
 			var l := n as Label
 			l.add_theme_color_override("font_color",
-				Color(0.92, 0.72, 0.28) if l.get_theme_font_size("font_size") >= 22
+				Color(0.92, 0.72, 0.28) if l.get_theme_font_size("font_size") >= 20
 				else Color(0.85, 0.82, 0.95))
 
 ## Bobber: gentle bob while waiting, dunk on bite, thrash while

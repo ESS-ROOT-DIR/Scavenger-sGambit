@@ -31,7 +31,7 @@ const UNLOCKS := {
 	"herbalist": {"feat_tier": 0, "title": "Herbalist", "cost": 150,
 		"desc": "Start each run with 2 herbs and a bandage."},
 	"armory": {"feat_tier": 1, "title": "The Armory", "cost": 360,
-		"desc": "Unlock epic blueprints: Arc Staff, Greatsword, Chakram, Repeater."},
+		"desc": "Unlock epic blueprints: every tier-3 weapon (Repeater included) and top armor."},
 	"companion": {"feat_tier": 1, "title": "Companion Forge", "cost": 480,
 		"desc": "An orbiting familiar auto-fires at nearby foes."},
 	"class_climber": {"title": "Unlock Climber", "cost": 240, "desc": "Playable Climber Stalker class."},
