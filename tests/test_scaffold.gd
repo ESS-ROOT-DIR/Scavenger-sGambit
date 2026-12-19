@@ -86,6 +86,7 @@ func _init() -> void:
 	_test_landmarks_lore_seasonal()
 	_test_lag_motor_gates()
 	_test_transition_chunking()
+	_test_transition_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2600,6 +2601,35 @@ func _test_landmarks_lore_seasonal() -> void:
 	check("seasonal signature and reagent cap",
 		seasonal.spawn_plan("winter", 0).has("wolf")
 		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)
+
+func _test_transition_toolkit() -> void:
+	# Transition orchestration extraction: queue,
+	# countdown, budget, freeze, reveal gate in the
+	# toolkit, main thin dispatch. Full pin in
+	# test_transition_toolkit.gd.
+	var kit = load(
+		"res://addons/transition_toolkit/transition_toolkit.gd")
+	var state: Dictionary = kit.begin(1)
+	check("transition begin queue exact",
+		state["queue"].size() == 8
+		and state["queue"][0] == "setup"
+		and state["queue"][-1] == "cleanup"
+		and float(state["left"]) == 5.0, state)
+	var calls := [0]
+	var step := func() -> bool:
+		calls[0] += 1
+		return calls[0] >= 2
+	check("transition budgeted driver exact",
+		kit.budgeted(step) and calls[0] == 2
+		and kit.countdown_text(0.0) == "1", calls)
+	state["queue"] = ["setup"]
+	state["left"] = 0.0
+	var revealed := [false]
+	kit.tick(0.04, state, {
+		"on_reveal": func() -> void: revealed[0] = true})
+	check("transition missing hook cannot wedge",
+		state["queue"].is_empty()
+		and int(state["stage"]) == -1 and revealed[0], state)
 
 func _test_transition_chunking() -> void:
 	# Setup/structures/resources/spires/actors chunked

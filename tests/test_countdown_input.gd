@@ -19,13 +19,16 @@ func check(name: String, ok: bool) -> void:
 func _init() -> void:
 	await process_frame
 	var src := FileAccess.get_file_as_string("res://game/main.gd")
+	# Freeze mass lives in the transition toolkit now.
+	var kit := FileAccess.get_file_as_string(
+		"res://addons/transition_toolkit/transition_toolkit.gd")
 	# Inert actors + process gate hold.
 	check("rivals disabled in transition",
-		src.contains("rival.process_mode = Node.PROCESS_MODE_DISABLED"))
+		kit.contains("body.process_mode = Node.PROCESS_MODE_DISABLED"))
 	check("creatures disabled in transition",
-		src.contains("creature.process_mode = Node.PROCESS_MODE_DISABLED"))
+		src.contains("TransitionToolkit.freeze_bodies(_creatures)"))
 	check("brains off in transition",
-		src.contains("rival.brain.enabled = false"))
+		kit.contains("body.brain.enabled = false"))
 	check("process returns during transition",
 		src.contains("if _tick_act_transition(delta):"))
 	check("player move zeroed each tick",
@@ -43,7 +46,7 @@ func _init() -> void:
 	begin = begin.substr(0, begin.find("\nfunc "))
 	check("release_all at transition begin (b9ebf62)",
 		begin.contains("release_all"))
-	var tick := src.substr(src.find("func _tick_act_transition"))
+	var tick := src.substr(src.find("func _transition_hooks"))
 	check("release_all at go", tick.contains(
 		"release_all() # go: no held attack carries in"))
 	# Lane guard behavior: release_all at go clears held.

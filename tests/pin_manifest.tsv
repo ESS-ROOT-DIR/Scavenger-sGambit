@@ -485,6 +485,7 @@ tests/test_touch_post_menu.gd	pin	90	8	headless pin
 tests/test_touch_slide_hold_a.gd	pin	90	3	headless pin
 tests/test_transition_chunking.gd	pin	180	22	headless pin
 tests/test_transition_reveal.gd	pin	126	27	headless pin
+tests/test_transition_toolkit.gd	pin	90	17	headless pin
 tests/test_transition_traversal_leeway.gd	pin	158	12	headless pin
 tests/test_trap_persistence.gd	pin	93	4	headless pin
 tests/test_unlock_acquire_truth.gd	pin	118	10	headless pin

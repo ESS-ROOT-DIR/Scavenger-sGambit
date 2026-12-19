@@ -37,6 +37,8 @@ const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 const TeamSynergyToolkit := preload(
 	"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd")
+const TransitionToolkit := preload(
+	"res://addons/transition_toolkit/transition_toolkit.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
@@ -223,7 +225,7 @@ var _spires_state := {}
 var _actors_state := {}
 var _creatures_state := {}
 var _rivals_state := {}
-const TRANSITION_BUILD_BUDGET_MS := 8
+const TRANSITION_BUILD_BUDGET_MS := TransitionToolkit.BUILD_BUDGET_MS
 var _countdown_label: Label
 var _loading_timer_label: Label
 var _beam_pool: Array = []
@@ -312,6 +314,12 @@ var _player_autos_hooks_cache: Dictionary = {}
 ## refs; player and terrain arrive as callables so the
 ## cache never goes stale across acts.
 var _synergy_hooks_cache: Dictionary = {}
+## Cached state/hooks dicts for the transition
+## orchestration toolkit, built once (per-frame tick
+## must not allocate them). Queue array is shared by
+## reference; stage/countdown floats sync in and out.
+var _transition_state: Dictionary = {}
+var _transition_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -1650,6 +1658,10 @@ func _reveal_act() -> void:
 ## 5s act transition: cleanup, prepare, hotload map/actors/
 ## textures/skins/images, launch cleanup, all behind the loading
 ## cover. Timer on the artwork, no beep, no visible pop-in.
+## Orchestration (queue, countdown, budget, freeze, reveal
+## gate) lives in the transition_toolkit addon; the chunked
+## build state machines stay here and arrive as step hooks.
+## Main keeps thin dispatch, same wrapper names at call sites.
 func _begin_act_transition(next_act: int) -> void:
 	if _touch: _touch.release_all()
 	_revealed = false
@@ -1658,11 +1670,11 @@ func _begin_act_transition(next_act: int) -> void:
 	if _loading_timer_label: _loading_timer_label.visible = true
 	if _countdown_label: _countdown_label.visible = false
 	_open_panel("Loading...", "loading")
-	_pending_act = next_act
-	_transition_left = 5.0
-	_transition_stage = 0
-	_transition_queue = ["setup", "terrain", "structures",
-		"resources", "spires", "actors", "textures", "cleanup"]
+	var begun := TransitionToolkit.begin(next_act)
+	_pending_act = int(begun["pending_act"])
+	_transition_left = float(begun["left"])
+	_transition_stage = int(begun["stage"])
+	_transition_queue = begun["queue"]
 	_setup_state = {}
 	_structures_state = {}
 	_scatter_state = {}
@@ -1670,107 +1682,81 @@ func _begin_act_transition(next_act: int) -> void:
 	_actors_state = {}
 	_creatures_state = {}
 	_rivals_state = {}
-	if _loading_timer_label: _loading_timer_label.text = "5"
+	if _loading_timer_label:
+		_loading_timer_label.text = \
+			TransitionToolkit.countdown_text(_transition_left)
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	_cleanup_between_acts()
-	for rival in _rivals:
-		rival.velocity = Vector3.ZERO
-		rival.collision_layer = 0
-		rival.collision_mask = 0
-		rival.process_mode = Node.PROCESS_MODE_DISABLED
-		if rival.brain: rival.brain.enabled = false
-	for creature in _creatures:
-		creature.velocity = Vector3.ZERO
-		creature.collision_layer = 0
-		creature.collision_mask = 0
-		creature.process_mode = Node.PROCESS_MODE_DISABLED
-		if creature.brain: creature.brain.enabled = false
+	_freeze_transition_actors()
 	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 
+func _transition_hooks() -> Dictionary:
+	if not _transition_hooks_cache.is_empty():
+		return _transition_hooks_cache
+	_transition_hooks_cache = {
+		"setup": func() -> bool:
+			_defer_terrain_mesh = true
+			if _setup_step_budgeted(_pending_act):
+				_defer_terrain_mesh = false
+				return true
+			return false,
+		"terrain": func() -> bool:
+			return TransitionToolkit.terrain_budgeted(
+				func() -> bool: return _terrain.build_step(4)),
+		"structures": func() -> bool:
+			return _structures_step_budgeted(_build_seed,
+				str(_build_info["scaffold_biome"])),
+		"resources": func() -> bool:
+			return _scatter_step_budgeted(_build_seed),
+		"spires": func() -> bool:
+			return _spires_step_budgeted(_build_seed),
+		"actors": func() -> bool:
+			var actors_done := _actors_step_budgeted(_build_seed)
+			# Freeze every body built so far, every tick:
+			# a creature/rival created in an early slice
+			# must not process behind the cover while
+			# later slices are still building.
+			_freeze_transition_actors()
+			return actors_done,
+		"textures": func() -> bool:
+			build_act(_pending_act, 4)
+			return true,
+		"cleanup": func() -> bool:
+			_cleanup_between_acts_transients_only()
+			return true,
+		"on_tick": func(left: float) -> void:
+			if _countdown_label:
+				_countdown_label.visible = false
+			if _loading_timer_label:
+				_loading_timer_label.text = \
+					TransitionToolkit.countdown_text(left)
+			_player.move_input = Vector2.ZERO
+			_player.velocity = Vector3.ZERO,
+		"on_reveal": func() -> void:
+			if _touch: _touch.release_all() # go: no held attack carries in
+			_transition_stage = -1
+			elapsed = 0.0
+			_reveal_act(),
+	}
+	return _transition_hooks_cache
+
 func _tick_act_transition(delta: float) -> bool:
-	if _transition_stage < 0:
-		return false
-	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
-	# One build step per frame; terrain rows and the chunked
-	# setup/structures/resources/spires/actors state machines
-	# run on a small time budget so the countdown label
-	# redraws between slices and no single tick freezes it
-	# (measured worst steps before chunking: spires+overlay
-	# 143 ms, resources 109 ms, setup 81 ms, structures
-	# ~73 ms, actors ~29 ms behind the cover).
-	if not _transition_queue.is_empty():
-		var step_name: String = _transition_queue[0]
-		match step_name:
-			"setup":
-				_defer_terrain_mesh = true
-				if _setup_step_budgeted(_pending_act):
-					_defer_terrain_mesh = false
-					_transition_queue.pop_front()
-			"terrain":
-				var deadline := Time.get_ticks_msec() + 10
-				var done := false
-				while not done and Time.get_ticks_msec() < deadline:
-					done = _terrain.build_step(4)
-				if done:
-					_transition_queue.pop_front()
-			"structures":
-				if _structures_step_budgeted(_build_seed,
-						str(_build_info["scaffold_biome"])):
-					_transition_queue.pop_front()
-			"resources":
-				if _scatter_step_budgeted(_build_seed):
-					_transition_queue.pop_front()
-			"spires":
-				if _spires_step_budgeted(_build_seed):
-					_transition_queue.pop_front()
-			"actors":
-				var actors_done := _actors_step_budgeted(
-					_build_seed)
-				# Freeze every body built so far, every tick:
-				# a creature/rival created in an early slice
-				# must not process behind the cover while
-				# later slices are still building.
-				_freeze_transition_actors()
-				if actors_done:
-					_transition_queue.pop_front()
-			"textures":
-				build_act(_pending_act, 4)
-				_transition_queue.pop_front()
-			"cleanup":
-				_cleanup_between_acts_transients_only()
-				_transition_queue.pop_front()
-	if _countdown_label:
-		_countdown_label.visible = false
-	if _loading_timer_label:
-		_loading_timer_label.text = str(maxi(1, int(ceil(_transition_left))))
-	_player.move_input = Vector2.ZERO
-	_player.velocity = Vector3.ZERO
-	# Reveal only when countdown finished AND build queue empty.
-	# If build runs long, hold at 1 instead of skipping numbers
-	# or revealing a half-built act.
-	if _transition_left <= 0.0 and _transition_queue.is_empty():
-		if _touch: _touch.release_all() # go: no held attack carries in
-		_transition_stage = -1
-		elapsed = 0.0
-		_reveal_act()
-	return true
+	_transition_state["stage"] = _transition_stage
+	_transition_state["left"] = _transition_left
+	_transition_state["pending_act"] = _pending_act
+	_transition_state["queue"] = _transition_queue
+	var owned := TransitionToolkit.tick(delta,
+		_transition_state, _transition_hooks())
+	_transition_stage = int(_transition_state["stage"])
+	_transition_left = float(_transition_state["left"])
+	return owned
 
 ## Bodies built during the transition stay frozen behind
 ## the cover until reveal re-enables them.
 func _freeze_transition_actors() -> void:
-	for rival in _rivals:
-		rival.velocity = Vector3.ZERO
-		rival.collision_layer = 0
-		rival.collision_mask = 0
-		rival.process_mode = Node.PROCESS_MODE_DISABLED
-		if rival.brain: rival.brain.enabled = false
-	for creature in _creatures:
-		creature.velocity = Vector3.ZERO
-		creature.collision_layer = 0
-		creature.collision_mask = 0
-		creature.process_mode = Node.PROCESS_MODE_DISABLED
-		if creature.brain: creature.brain.enabled = false
+	TransitionToolkit.freeze_bodies(_rivals)
+	TransitionToolkit.freeze_bodies(_creatures)
 
 func _cleanup_between_acts_transients_only() -> void:
 	for entry in _popups:
@@ -1820,14 +1806,8 @@ func build_act(new_act: int, part: int = -1) -> void:
 ## Transition driver: setup steps until the build budget is
 ## spent, always at least one step so the queue cannot wedge.
 func _setup_step_budgeted(new_act: int) -> bool:
-	var deadline := Time.get_ticks_msec() \
-		+ TRANSITION_BUILD_BUDGET_MS
-	while true:
-		if _setup_step(new_act):
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			return false
-	return false
+	return TransitionToolkit.budgeted(
+		Callable(self, "_setup_step").bind(new_act))
 
 ## One setup phase per call; true when setup is complete.
 ## Phases: prepare, walkable gate (one steepness check per
@@ -2131,14 +2111,8 @@ func _build_structures(act_seed: int, biome: String) -> void:
 ## spent, always at least one step so the queue cannot wedge.
 func _structures_step_budgeted(act_seed: int,
 		biome: String) -> bool:
-	var deadline := Time.get_ticks_msec() \
-		+ TRANSITION_BUILD_BUDGET_MS
-	while true:
-		if _structures_step(act_seed, biome):
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			return false
-	return false
+	return TransitionToolkit.budgeted(
+		Callable(self, "_structures_step").bind(act_seed, biome))
 
 func _structures_step(act_seed: int, biome: String) -> bool:
 	if _structures_state.is_empty():
@@ -2485,14 +2459,8 @@ func _build_shrine() -> void:
 ## match the synchronous build_act part 3 exactly; the
 ## transition budget changes pacing only.
 func _actors_step_budgeted(act_seed: int) -> bool:
-	var deadline := Time.get_ticks_msec() \
-		+ TRANSITION_BUILD_BUDGET_MS
-	while true:
-		if _actors_step(act_seed):
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			return false
-	return false
+	return TransitionToolkit.budgeted(
+		Callable(self, "_actors_step").bind(act_seed))
 
 func _actors_step(act_seed: int) -> bool:
 	if _actors_state.is_empty():
@@ -2896,14 +2864,8 @@ func _scatter(act_seed: int) -> void:
 ## Transition driver: steps until the build budget is spent,
 ## always at least one step so the queue cannot wedge.
 func _scatter_step_budgeted(act_seed: int) -> bool:
-	var deadline := Time.get_ticks_msec() \
-		+ TRANSITION_BUILD_BUDGET_MS
-	while true:
-		if _scatter_step(act_seed):
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			return false
-	return false
+	return TransitionToolkit.budgeted(
+		Callable(self, "_scatter_step").bind(act_seed))
 
 func _scatter_step(act_seed: int) -> bool:
 	if _scatter_state.is_empty():
@@ -3587,14 +3549,8 @@ func _spires(act_seed: int) -> void:
 ## Transition driver: steps until the build budget is spent,
 ## always at least one step so the queue cannot wedge.
 func _spires_step_budgeted(act_seed: int) -> bool:
-	var deadline := Time.get_ticks_msec() \
-		+ TRANSITION_BUILD_BUDGET_MS
-	while true:
-		if _spires_step(act_seed):
-			return true
-		if Time.get_ticks_msec() >= deadline:
-			return false
-	return false
+	return TransitionToolkit.budgeted(
+		Callable(self, "_spires_step").bind(act_seed))
 
 func _spires_step(act_seed: int) -> bool:
 	if _spires_state.is_empty():
@@ -4468,11 +4424,12 @@ func _start_run(class_id: String) -> void:
 	# must never reveal a run whose transition has not begun.
 	_revealed = false
 	_transition_stage = 0
-	_transition_left = 5.0
+	_transition_left = TransitionToolkit.COUNTDOWN_SECONDS
 	if _loading_overlay: _loading_overlay.visible = true
 	if _loading_timer_label:
 		_loading_timer_label.visible = true
-		_loading_timer_label.text = "5"
+		_loading_timer_label.text = \
+			TransitionToolkit.countdown_text(_transition_left)
 	_class_id = class_id
 	set_meta("revive_grace_used", false)
 	_artemis_rabbit_stacks = 0
