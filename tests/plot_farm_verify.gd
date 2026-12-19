@@ -74,11 +74,10 @@ func _init() -> void:
 	farm._on_button("Use")
 	# Watering is timed now: can drains at start, stage lands
 	# only when the bar completes (base can 10s).
-	check("water contextual starts timed, bar drains",
-		farm.water_plot == 0
-		and farm.meta.farm_plots[0].state == "seeded"
-		and farm.meta.water_can == 0
-		and farm.hud_water.value == 0, farm.meta.farm_plots[0])
+	check("water contextual instant, no can spent",
+		farm.water_plot == -1
+		and farm.meta.farm_plots[0].state == "watered"
+		and farm.meta.water_can == 1, farm.meta.farm_plots[0])
 	farm._update_water(farm.meta.water_seconds() + 1.0)
 	check("water completes to watered",
 		farm.water_plot == -1

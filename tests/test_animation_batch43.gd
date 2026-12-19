@@ -20,7 +20,7 @@ func _init() -> void:
 		+ '== "phantom" else 0.25 if _class_id == "climber" else 0.0)'))
 	check("dodge ring feedback no word", main_text.contains("hit.get(\"dodged\", false)") and main_text.contains("Color(0.85, 0.9, 1.0), 1.6") and "\"DODGE\"" not in main_text)
 	check("mage bubble 20hp", main_text.contains(
-		"20.0 if _class_id == \"mage\""))
+		"20.0 if _class_id in [\"mage\", \"shield\"]"))
 	check("shield refill 10 mage 15", main_text.contains(
 		"shield_refill_delay = 10.0 if _class_id == \"shield\" else 15.0"))
 	var bulwark := FileAccess.get_file_as_string(

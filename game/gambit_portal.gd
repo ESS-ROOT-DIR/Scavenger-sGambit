@@ -34,7 +34,7 @@ static func presentation(state: Dictionary,
 		"Banked this run: %d" % banked,
 	]
 	if final:
-		lines.append("The Apex falls. Take it all home.")
+		lines.append("Act Four clears. Take it all home.")
 	else:
 		lines.append("Push interest: +%d shards (+%d%%)" % [
 			push_bonus, int(round(Gambit.PUSH_INTEREST * 100.0))])

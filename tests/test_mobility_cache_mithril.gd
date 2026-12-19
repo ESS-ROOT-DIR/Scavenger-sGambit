@@ -1,7 +1,7 @@
 extends SceneTree
 ## Micheal: normal dash/jump levels 1-2 all classes player+NPC,
 ## class dash level 3, class jump level 5, icons swap, no gate
-## text; player XP 65x, rival XP by difficulty (Normal
+## text; player XP Normal 35x, rival XP by difficulty (Normal
 ## 45x); rivals get the buyable
 ## supply cache Acts 2-4 regardless of player purchase; mithril
 ## actually spawns visible Acts 2-4 beside heartwood.
@@ -31,15 +31,16 @@ func _init() -> void:
 	main._player._air_jumps_left = 1
 	main._on_jump()
 	check("lvl1 archer no jump, rope trap fires CD20", main._player.velocity.y <= 4.0 and main._trap_cooldown == 20.0, [main._player.velocity.y, main._trap_cooldown])
-	# Player XP 65x exact.
-	main._collect_xp(64)
-	check("xp 64 no level", main._level == 1)
+	# Player XP Normal 35x exact.
+	main._meta.difficulty = 0
+	main._collect_xp(34)
+	check("xp 34 no level", main._level == 1)
 	main._collect_xp(1)
-	check("xp 65 level 2", main._level == 2 and main._xp == 0, [main._level, main._xp])
-	main._collect_xp(130)
+	check("xp 35 level 2", main._level == 2 and main._xp == 0, [main._level, main._xp])
+	main._collect_xp(70)
 	check("level 3 class dash unlocks", main._level == 3 and main._player.dash_reverse and main._player.dash_cooldown_mult == 8.0 and main._touch.dash_class_unlocked, [main._level, main._player.dash_cooldown_mult])
 	check("level 3 archer trap icon stays, no jump traits", main._touch.jump_class_unlocked and main._player.float_mult == 0.25)
-	main._collect_xp(195 + 260)
+	main._collect_xp(105 + 140)
 	check("level 5 class jump unlocks", main._level == 5 and main._touch.jump_class_unlocked and main._player.float_mult == 0.12, [main._level, main._player.float_mult])
 	# NPC gates + rival XP Normal 45x (2026-12-19).
 	var climber: Node3D = main._rivals[0]

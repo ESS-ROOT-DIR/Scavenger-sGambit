@@ -140,7 +140,7 @@ func _init() -> void:
 		near(rival_archer.speed_scale, 1.155 * 1.30),
 		rival_archer.speed_scale)
 	check("rival artemis: attack cooldown /1.30",
-		near(rival_archer.attacker.base_cooldown_mult, 1.0 / 1.30),
+		near(rival_archer.attacker.base_cooldown_mult, 1.25 / 1.30),
 		rival_archer.attacker.base_cooldown_mult)
 	print("FAILURES ", failures)
 	quit(1 if failures > 0 else 0)

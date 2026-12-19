@@ -91,6 +91,8 @@ func _init() -> void:
 	check("mithril armor value survives recompute", main._player_health.armor == 8.0,
 		main._player_health.armor)
 	main._player_health.health = hp0
+	main._player_health.shield = 0.0
+	main._player_health.shield_max = 0.0
 	blast_dealt = main._player_health.take_hit(
 		{"damage": 100.0, "kind": "blunt", "mode": "melee", "blast": true})
 	# Mithril tank takes 9.75% blast.

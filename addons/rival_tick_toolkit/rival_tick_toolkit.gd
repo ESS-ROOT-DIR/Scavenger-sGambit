@@ -256,7 +256,15 @@ static func tick(delta: float, state: Dictionary,
 			rival.speed_scale = _num(hooks, "artemis_speed_mult") * rabbit_mult \
 				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
 			if rival.attacker:
-				rival.attacker.base_cooldown_mult = 1.0 / rabbit_mult
+				var bow_hook := _hook(hooks,
+					"artemis_attack_cooldown_mult")
+				# Rival base attack speed -20% stacks over
+				# bow/rabbit cadence; player never slowed.
+				rival.attacker.base_cooldown_mult = 1.25 * \
+					(float(bow_hook.call(rival.attacker.weapon,
+						_rabbit_count(hooks,
+							rival.global_position))) \
+					if bow_hook.is_valid() else 1.0 / rabbit_mult)
 			rival.brain.kite_scale = 1.6
 		elif arch == "climber":
 			rival.speed_scale = 1.26

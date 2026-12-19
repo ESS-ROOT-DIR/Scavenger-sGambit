@@ -89,7 +89,7 @@ func _init() -> void:
 			label.get_theme_font_size("font_size")])
 	# XP fill flanks the badge, never hides behind it.
 	main._level = 4
-	main._xp = 130
+	main._xp = 70
 	main._update_phase(false, 0.0)
 	var fill: ColorRect = main.get_meta("xp_center_fill", null)
 	var fill_r: ColorRect = main.get_meta("xp_center_fill_r", null)

@@ -88,8 +88,10 @@ func setup(display_name: String, color: Color,
 	# from the class preset, low tier (lag law in
 	# actor_skin.gd). No old primitive skins on rivals, ever:
 	# an archetype without a mantle wears the plain vessel.
+	var skin_name := display_name if variant < 1000 \
+		else display_name + "#" + str(variant)
 	var rig: Node3D = ActorSkin.apply_data(_visual,
-		Vessel.mantle_data(Vessel.rival_vessel(display_name),
+		Vessel.mantle_data(Vessel.rival_vessel(skin_name),
 			archetype), "low", ActorSkin.preset_for(archetype))
 	health_node = Health.new()
 	health_node.name = "Health"
@@ -98,6 +100,9 @@ func setup(display_name: String, color: Color,
 	# Base armor parity with the player table (Atlas 5,
 	# Hyperion 3, Wukong 4, Vulcan 2, others verified).
 	health_node.armor = ClassWeapons.base_armor(archetype)
+	health_node.back_immune = archetype == "shield"
+	health_node.deflect_projectile_chance = 0.25 \
+		if archetype == "shield" else 0.0
 	add_child(health_node)
 	bag = Inventory.new()
 	bag.name = "Inventory"
@@ -349,4 +354,42 @@ func respawn(at: Vector3) -> void:
 		_visual.scale = Vector3.ONE
 	global_position = at
 	velocity = Vector3.ZERO
+	refresh_label()
+
+
+## Mirror nemesis body (Micheal 2026-12-19): farm skin
+## exactly as made (own clothes, no mantle), worst-enemy
+## archetype kit. Identity is the player's; the fighting
+## style is the enemy who hurt them most.
+func become_mirror(vessel_data: Dictionary,
+		archetype: String) -> void:
+	rival_name = "Mirror"
+	set_meta("archetype", archetype)
+	set_meta("mirror_nemesis", true)
+	var abilities_path := "res://data/abilities/%s.tres" % archetype
+	if not ResourceLoader.exists(abilities_path):
+		abilities_path = "res://data/abilities/grunt.tres"
+	var weapons_keep: Array = abilities.weapons.duplicate()
+	abilities = load(abilities_path).duplicate()
+	abilities.weapons.clear()
+	for weapon in weapons_keep:
+		abilities.weapons.append(weapon)
+	abilities.can_climb = archetype == "climber"
+	var crit := CritTable.row("rival", archetype)
+	abilities.crit_chance = float(crit["chance"])
+	abilities.crit_mult = float(crit["mult"])
+	if health_node:
+		health_node.armor = ClassWeapons.base_armor(archetype)
+		health_node.back_immune = archetype == "shield"
+		health_node.deflect_projectile_chance = 0.25 \
+			if archetype == "shield" else 0.0
+	if _visual:
+		for child in _visual.get_children():
+			_visual.remove_child(child)
+			child.queue_free()
+		var rig: Node3D = ActorSkin.apply_data(_visual,
+			Vessel.farm_data(vessel_data), "low",
+			ActorSkin.preset_for(archetype))
+		if _anim:
+			_anim.rig = rig
 	refresh_label()

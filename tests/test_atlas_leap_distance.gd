@@ -17,7 +17,7 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("shield")
 	finish_transition(main)
-	main._collect_xp(65 + 130 + 195 + 260)
+	main._collect_xp(35 + 70 + 105 + 140)
 	check("atlas level5 leap unlocked", main._level == 5)
 	for i in 120:
 		if main._player.is_on_floor(): break

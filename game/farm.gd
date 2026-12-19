@@ -726,7 +726,7 @@ func _build_world() -> void:
 	terrain.build(self, ground_mat)
 	_build_bounds()
 	_build_pond()
-	_build_pier()
+	# Pier removed (Micheal): no plank pier visual.
 	_build_field()
 	FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
@@ -1381,9 +1381,9 @@ func _build_ui() -> void:
 	var bob_white := StandardMaterial3D.new()
 	bob_white.albedo_color = Color(0.96, 0.94, 0.90)
 	var bob_red := StandardMaterial3D.new()
-	bob_red.albedo_color = Color(0.92, 0.16, 0.20)
+	bob_red.albedo_color = Color(0.72, 0.04, 0.07)
 	bob_red.emission_enabled = true
-	bob_red.emission = Color(0.92, 0.16, 0.20)
+	bob_red.emission = Color(0.72, 0.04, 0.07)
 	bob_red.emission_energy_multiplier = 0.35
 	var bob_gold := StandardMaterial3D.new()
 	bob_gold.albedo_color = Color(0.95, 0.72, 0.20)
@@ -1877,6 +1877,24 @@ func _start_tend(i: int) -> void:
 ## Watering takes time, same completion bar as tending:
 ## base can 10s, shop can 8s (9 slots), legendary gift can
 ## 2s (36 slots). Stage advances only when the bar completes.
+## Seeded ready plots instant-water while the player is
+## active in the farm (Micheal correction): not standing
+## on the plot, no can, no immersion break. Planting and
+## farm presence both land watered; sprinkler unchanged.
+func _instant_water_seeded_plots() -> int:
+	var watered := 0
+	for i in meta.farm_plots.size():
+		var plot: Dictionary = meta.farm_plots[i]
+		if PlotStages.stage_for(plot) == "seeded":
+			plot.state = PlotStages.advance("seeded", "water")
+			plot["watered"] = true
+			meta.farm_plots[i] = plot
+			watered += 1
+	if watered > 0:
+		meta.save_meta()
+		_refresh_crops()
+	return watered
+
 func _start_water(i: int) -> void:
 	water_plot = i
 	water_anchor = player.position
@@ -1992,7 +2010,8 @@ func _update_tend(delta: float) -> void:
 		+ Vector3(cos(player.facing_yaw), 0, -sin(player.facing_yaw)) * 0.45
 	# Blade stays down at the soil, far then pulled toward feet.
 	# The old arc lifted it overhead: upside down in his video.
-	hoe.rotation = Vector3(0.45 + swing * 0.22, player.facing_yaw, 0)
+	hoe.position.y += maxf(swing, 0.0) * 0.35
+	hoe.rotation = Vector3(0.45 + swing * 0.38, player.facing_yaw, swing * 0.08)
 	_swing_arms(swing)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
@@ -2143,6 +2162,7 @@ func _process(delta: float) -> void:
 	_clock_tick += delta
 	if _clock_tick >= 1.0:
 		_clock_tick = 0.0
+		_instant_water_seeded_plots()
 		_update_growth_clock()
 		_refresh_markers()
 	var pc_open: bool = farm_pc != null \
@@ -2471,23 +2491,16 @@ func _on_button(kind: String) -> void:
 							% meta.fertilizer
 					_say("Planted plot %d. Sprinkler and auto tender on it: 12h clock running.%s" % [
 						i + 1, fertilizer_note])
-				elif FarmWeather.is_raining_at(int(meta.world_seed), FarmWeather.game_unix(int(Time.get_unix_time_from_system()), meta.season_start_unix)):
-					# Planting in the rain: sky waters it, stage up.
+				else:
+					# Instant water, player active in farm:
+					# seeded plot lands watered, no can.
 					plot.state = PlotStages.advance("seeded", "water")
 					plot["watered"] = true
-					_say("Seeded plot %d with %s in the rain. Already watered, tend it." % [
+					_say("Seeded plot %d with %s. Watered, tend it with the hoe." % [
 						i + 1, hand_seed.replace("_", " ")])
-				else:
-					_say("Seeded plot %d with %s (seeds %d). Water it." % [
-						i + 1, hand_seed.replace("_", " "), int(meta.seed_stock.get(hand_seed, 0))])
 		elif stage == "seeded":
-			meta.ad_boost_tick()
-			if meta.water_can <= 0:
-				_say("Can is empty. Refill at the pond.")
-			else:
-				if not meta.ad_boost_active():
-					meta.water_can -= 1
-				_start_water(i)
+			_instant_water_seeded_plots()
+			_say("Watered. Tend it with the hoe.")
 		elif stage in ["watered", "half"]:
 			_start_tend(i)
 		elif stage == "full":

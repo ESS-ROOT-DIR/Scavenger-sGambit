@@ -272,12 +272,13 @@ func _run() -> void:
 		and player_attacker.attacks[0][2] == {
 			"retaliation": true,
 			"retaliation_target": behind,
-			"bleed_stacks": 5, "slow_stacks": 1}
+			"bleed_stacks": 5, "bleed_cap": 5,
+			"bleed_mult": 2.0, "slow_stacks": 1}
 		and player_attacker.damage_scale == 2.0
 		and player_attacker.next_hit_flags
 			== {"force_crit": true}
 		and float(host.get_meta("atlas_retaliate_until", 0.0))
-			> Time.get_ticks_msec() / 1000.0 + 7.0
+			> Time.get_ticks_msec() / 1000.0 + 4.0
 		and float(host.get_meta(
 			"atlas_retaliate_pending_until", 0.0)) == 0.0
 		and player.pressed == 1, player_attacker.attacks)
@@ -345,7 +346,7 @@ func _run() -> void:
 		whiff_ok and player_attacker.attacks.size() == 4
 		and float(host.get_meta(
 			"atlas_retaliate_until", 0.0))
-			> Time.get_ticks_msec() / 1000.0 + 7.0,
+			> Time.get_ticks_msec() / 1000.0 + 4.0,
 		player_attacker.attacks)
 	# Failed swing: flags and wait restored, nothing
 	# leaks into the next manual swing.

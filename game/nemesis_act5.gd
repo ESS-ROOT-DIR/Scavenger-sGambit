@@ -1,13 +1,17 @@
 extends RefCounted
 ## Nemesis Act 5 pure state (Micheal locked design).
-## Optional after Act4 Apex: Extract vs Face Nemesis.
+## Apex Champion removed 2026-12-19: Act 4 progression
+## itself is the gambit. Clearing Act 4 offers Extract
+## vs Face Nemesis.
 ## Shards bank instantly; death loses loadout only.
 const RivalState := preload("res://game/rival_state.gd")
 const REWARDS := ["kept_relic_upgrade", "main_ability_upgrade", "epic_cartridge"]
 
 static func offer(state: Dictionary) -> Dictionary:
-	var apex: bool = bool(state.get("apex_dead", false)) and int(state.get("act", 0)) >= 3
-	return {"offered": apex, "choices": ["extract", "face_nemesis"] if apex else [],
+	var cleared: bool = bool(state.get("act4_cleared",
+		state.get("apex_dead", false))) \
+		and int(state.get("act", 0)) >= 3
+	return {"offered": cleared, "choices": ["extract", "face_nemesis"] if cleared else [],
 		"ally": ally_for(state), "scaling": scaling(state)}
 
 static func ally_for(state: Dictionary) -> Dictionary:
@@ -27,7 +31,7 @@ static func scaling(state: Dictionary) -> Dictionary:
 
 static func choose(state: Dictionary, choice: String) -> Dictionary:
 	if not offer(state)["offered"]:
-		return {"ok": false, "reason": "apex_not_dead"}
+		return {"ok": false, "reason": "act4_not_cleared"}
 	if choice == "extract":
 		return {"ok": true, "ended": true, "banked_shards": int(state.get("banked_shards", 0)),
 			"loadout_kept": true, "next": "hub"}

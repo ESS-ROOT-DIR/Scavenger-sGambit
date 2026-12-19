@@ -63,14 +63,18 @@ static func tier_item(kind: String, tier: int) -> String:
 # Gold spawns half (Micheal 2026-12-18): every act band halved
 # from 0.4/2/4/8%. The old guaranteed floor node is halved too:
 # a seeded 50% floor roll, so rare can now mean absent.
-const GOLD_CHANCE := [0.002, 0.01, 0.02, 0.04]
+## Act gating (Micheal 2026-12-19) supersedes the old
+## Act 1 trickle: Act 1 no iron, no ironwood, no gold.
+const GOLD_CHANCE := [0.0, 0.01, 0.02, 0.04]
 const GOLD_FLOOR_CHANCE := 0.5
-const IRON_CHANCE := [0.02, 0.10, 0.16, 0.22]
+const IRON_CHANCE := [0.0, 0.10, 0.16, 0.22]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
-const TIER2_CHANCE := [0.02, 0.10, 0.20, 0.30]
+const TIER2_CHANCE := [0.0, 0.10, 0.20, 0.30]
 const TIER3_CHANCE := [0.0, 0.02, 0.06, 0.12]
 static func gold_chance(act: int, difficulty: int = 0) -> float:
+	if act <= 0:
+		return 0.0 # Act 1 no gold, difficulty cannot bend it
 	return GOLD_CHANCE[clampi(act, 0, 3)] * (1.0 + 0.5 * clampi(difficulty, 0, 3))
 static func iron_chance(act: int) -> float:
 	return IRON_CHANCE[clampi(act, 0, 3)]

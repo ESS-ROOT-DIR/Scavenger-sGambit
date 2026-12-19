@@ -64,7 +64,7 @@ func _init() -> void:
 		if n is MeshInstance3D and (n as MeshInstance3D).visibility_range_end > 0.0:
 			culled += 1
 			max_cull = maxf(max_cull, (n as MeshInstance3D).visibility_range_end)
-	check("culling tightened, max range 50", culled > 500 and max_cull <= 50.0,
+	check("culling tightened, rival silhouette max 72", culled > 500 and max_cull <= 72.0,
 		[culled, max_cull])
 	for i in 40:
 		main._burst(Vector3(i, 1, 0), Color.RED, 80, 8.0)

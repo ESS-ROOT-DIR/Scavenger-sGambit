@@ -65,6 +65,8 @@ func _init() -> void:
 	await physics_frame
 	main._transition_stage = -1
 	main._started = true
+	if "armory" not in main._meta.unlocks:
+		main._meta.unlocks.append("armory")
 	check("hyperion best iron chakram",
 		str(main._best_weapon().title) == "Iron Chakram",
 		main._best_weapon().title)

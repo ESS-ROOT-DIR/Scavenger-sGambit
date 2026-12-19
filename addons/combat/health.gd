@@ -48,6 +48,10 @@ var projectile_immune := false
 var dodge_chance := 0.0
 var back_damage_mult := 1.0   ## a dash sets this while it lasts
 var back_immune := false  ## Atlas: no increased back-attack damage
+## Atlas talent: chance to deflect a projectile and reflect
+## its full incoming damage back to the shooter. Reflected
+## hits cannot deflect again.
+var deflect_projectile_chance := 0.0
 ## Fraction of blast damage taken (Atlas x0.30, armor blast
 ## resist and percent reduction folded in by main). 1 = full.
 var blast_frac := 1.0
@@ -112,9 +116,37 @@ func take_hit(hit: Dictionary) -> float:
 	# a grunt can fight an archer, and an archer can fight a critter.
 	if hit.get("from") == get_parent():
 		return 0.0
-	var amount: float = hit.damage * float(multipliers.get(hit.kind, default_multiplier))
+	if deflect_projectile_chance > 0.0 \
+			and str(hit.get("mode", "")) == "projectile" \
+			and not bool(hit.get("reflected", false)) \
+			and rng.randf() < deflect_projectile_chance:
+		hit["deflected"] = true
+		var shooter: Variant = hit.get("from")
+		if shooter != null and is_instance_valid(shooter):
+			var shooter_health: Node = shooter.get_node_or_null(
+				"Health")
+			if shooter_health != null:
+				shooter_health.take_hit({
+					"damage": float(hit.get("damage", 0.0)),
+					"kind": str(hit.get("kind", "pierce")),
+					"mode": "projectile",
+					"direction": -Vector3(hit.get(
+						"direction", Vector3.ZERO)),
+					"knockback": float(hit.get("knockback", 0.0)),
+					"team": team, "from": get_parent(),
+					"weapon": hit.get("weapon"),
+					"reflected": true})
+		damaged.emit(0.0, hit)
+		return 0.0
+	var reflected := bool(hit.get("reflected", false))
+	# Reflected projectile damage is full and exact: no
+	# resist cycle, variance, accuracy, crit, or back bonus
+	# re-rolls it. Shooter armor/shield still apply below.
+	var amount: float = float(hit.damage) if reflected else \
+		float(hit.damage) * float(multipliers.get(
+			hit.kind, default_multiplier))
 	var hit_mode := str(hit.get("mode", ""))
-	if hit_mode != "":
+	if hit_mode != "" and not reflected:
 		var my_mode := _my_weapon_mode()
 		if my_mode != "" and my_mode != hit_mode:
 			# Opposite modes counter each other: melee beats ranged
@@ -138,7 +170,7 @@ func take_hit(hit: Dictionary) -> float:
 	var crit := 0.0
 	var crit_mult := 2.0
 	var diff := 0.0
-	if weapon != null:
+	if weapon != null and not reflected:
 		variance = float(weapon.get("damage_variance"))
 	if from != null and is_instance_valid(from):
 		var from_abilities: Resource = from.get("abilities")
@@ -164,7 +196,7 @@ func take_hit(hit: Dictionary) -> float:
 	# Crit: a random roll, slightly more likely when accuracy beats
 	# toughness. A crit multiplies the damage and is flagged on the hit
 	# so the damage number can say so.
-	if crit > 0.0 and rng.randf() < crit + diff * 0.005:
+	if not reflected and crit > 0.0 and rng.randf() < crit + diff * 0.005:
 		amount *= crit_mult
 		hit["crit"] = true
 	# Back attack rule, as coded: the hit's team must be "player", the
@@ -173,7 +205,7 @@ func take_hit(hit: Dictionary) -> float:
 	# body, and a defender with no Brain is immune. The attacker must
 	# be behind the defender: the direction from the defender to the
 	# attacker points opposite the defender's facing.
-	if from != null and is_instance_valid(from) and weapon != null:
+	if not reflected and from != null and is_instance_valid(from) and weapon != null:
 		var defender: Node3D = get_parent()
 		var forward: Vector3 = defender.get("facing") if defender.get("facing") != null else -defender.global_transform.basis.z
 		forward.y = 0.0
@@ -215,15 +247,17 @@ func take_hit(hit: Dictionary) -> float:
 		# movement slow per slowing bleed stack, cap 3.
 		# Dagger bleed does not slow.
 		var bleed_slow: bool = bleed_title in ["wooden sword", "sword", "greatsword"] and not bool(hit.get("bleed_no_slow", false))
-		# bleed_stacks: apply that many stacks at once, capped at
-		# max 5 (Atlas retaliation applies max bleed stacks).
-		# slow_stacks: only that many of them slow (retaliation
-		# is one slow stack, not instant cap 3).
-		var bleed_count := clampi(int(hit.get("bleed_stacks", 1)), 1, 5)
+		# bleed_stacks: apply that many stacks at once, capped
+		# by the attacker's class/tree cap (Atlas 5/10/20,
+		# Lilith 10, shared law 5). Atlas retaliation applies
+		# his current max. slow_stacks: only that many slow.
+		var bleed_cap := clampi(int(hit.get("bleed_cap", 5)), 1, 20)
+		var bleed_count := clampi(
+			int(hit.get("bleed_stacks", 1)), 1, bleed_cap)
 		var slow_limit := clampi(
 			int(hit.get("slow_stacks", bleed_count)), 0, bleed_count)
 		for i in bleed_count:
-			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow and i < slow_limit, str(hit.get("team", "")), bool(hit.get("fan_bats", false)))
+			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, bleed_cap, bleed_slow and i < slow_limit, str(hit.get("team", "")), bool(hit.get("fan_bats", false)))
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

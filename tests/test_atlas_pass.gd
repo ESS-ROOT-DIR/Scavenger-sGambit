@@ -74,6 +74,7 @@ func _init() -> void:
 	main._player.set_class("shield")
 	main._started = true
 	main._transition_stage = -1
+	main._farming = false
 	# Wooden sword recipe is 3 wood + 3 grasses (herb).
 	for id in ["wood", "stone", "iron_ore", "herb"]:
 		main._bag.add(main._items[id], 30)
@@ -84,6 +85,8 @@ func _init() -> void:
 	check("wooden sword consumed", not ("Wooden Sword" in titles), titles)
 	check("equipped is iron sword", str(main._equipped.title) == "Sword", main._equipped.title)
 	check("attacker weapon iron sword", str(main._player_attacker.weapon.title) == "Sword")
+	main._farming = false
+	main._sync_equipped_weapon()
 	main._hotbar._auto_assign()
 	check("hotbar slot1 iron sword", main._hotbar.slot_item(0) == "sword", main._hotbar.slot_item(0))
 	main._refresh_player_weapon()

@@ -15,11 +15,11 @@ func _init() -> void:
 	check("shield denied nimble", not M.allowed("shield", "nimble"))
 	check("wrong class control", M.level_for("bulwark", "archer") == 11)
 	var total := 0
-	for lv in range(1, 10): total += 65 * lv
-	check("xp total 2925 at 65x", total == 2925)
+	for lv in range(1, 10): total += 35 * lv
+	check("xp total 1575 at normal 35x", total == 1575)
 	var text := FileAccess.get_file_as_string("res://game/main.gd")
 	var tick := FileAccess.get_file_as_string(
 		"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
-	check("cap enforced both paths", text.count("while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level") == 1 and 'while rlevel < 10 and rxp >= _num(hooks, "npc_xp_per_level") * rlevel' in tick)
+	check("cap enforced both paths", text.count("while _level < 10 and _xp >= _player_xp_per_level() * _level") == 1 and 'while rlevel < 10 and rxp >= _num(hooks, "npc_xp_per_level") * rlevel' in tick)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

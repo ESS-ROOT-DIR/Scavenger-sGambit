@@ -12,6 +12,7 @@ extends RefCounted
 ## path (it would overpay hide).
 
 const SeasonClock := preload("res://game/season_clock.gd")
+const ActGating := preload("res://game/act_gating.gd")
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 ## Shipped spawn plan base counts (main.gd _spawn_creatures);
@@ -29,7 +30,8 @@ const ANIMALS := {
 		"drops": [{"item": "rabbit_foot", "chance": 0.08, "count": 1}]},
 	"rat": {"title": "Rat", "skin": "critter", "hp": 30.0,
 		"seasons": {"spring": 1.0, "summer": 1.1, "autumn": 1.3, "winter": 0.9},
-		"drops": [{"item": "sinew", "chance": 0.25, "count": 1}]},
+		"drops": [{"item": "sinew", "chance": 0.25, "count": 1},
+			{"item": "rat_poison", "chance": 0.5, "count": 1}]},
 	"bat": {"title": "Bat", "skin": "bat", "hp": 25.0,
 		"seasons": {"spring": 1.0, "summer": 1.4, "autumn": 1.2, "winter": 0.3},
 		"drops": [{"item": "bat_wing", "chance": 0.4, "count": 1},
@@ -60,7 +62,7 @@ const ANIMALS := {
 const SEASONAL_ONLY := ["fawn", "boar", "stag", "wolf"]
 const REAGENT_ITEMS := ["rabbit_foot", "sinew", "bat_wing", "guano",
 	"tallow", "venison", "boar_meat", "tusk", "antler",
-	"wolf_pelt", "fang"]
+	"wolf_pelt", "fang", "rat_poison"]
 const CRAFTED_ITEMS := ["cooked_venison", "boar_feast",
 	"tallow_candle", "bat_wing_elixir", "rabbit_foot_charm",
 	"antler_tonic", "wolf_pelt_cloak", "guano_fertilizer",
@@ -70,6 +72,7 @@ const ITEM_TITLES := {
 	"bat_wing": "Bat Wing", "guano": "Guano", "tallow": "Tallow",
 	"venison": "Venison", "boar_meat": "Boar Meat", "tusk": "Tusk",
 	"antler": "Antler", "wolf_pelt": "Wolf Pelt", "fang": "Fang",
+	"rat_poison": "Rat Poison",
 	"cooked_venison": "Cooked Venison", "boar_feast": "Boar Feast",
 	"tallow_candle": "Tallow Candle",
 	"bat_wing_elixir": "Bat Wing Elixir",
@@ -159,7 +162,10 @@ static func spawn_plan(season: String, act: int = 0) -> Dictionary:
 		var count := int(round(base * season_weight(kind, season)))
 		if count > 0:
 			plan[kind] = count
-	return plan
+	# Act gating (Micheal 2026-12-19): Act 1 no beasts,
+	# deer/boar/rats from Act 3, wolves in packs and wild
+	# bats nemesis stages only.
+	return ActGating.gate_spawn_plan(plan, act)
 
 ## Deterministic drops for a kill: shipped baseline always,
 ## reagent rolls seeded by (seed, kind) so a kill is replayable.

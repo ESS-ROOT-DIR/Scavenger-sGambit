@@ -68,7 +68,7 @@ func _init() -> void:
 		and not main._pending_class_hp, main._max_health)
 	var hp_label: Label = main.get_meta("hp_label", null)
 	check("reveal HP label class HP", hp_label != null
-		and hp_label.text == "%d / %d" % [int(main._max_health), int(main._max_health)],
+		and hp_label.text.begins_with("%d / %d" % [int(main._max_health), int(main._max_health)]),
 		hp_label.text if hp_label else "none")
 	check("reveal music started", main._act_music_started)
 	check("reveal cover panel countdown gone", not main._loading_overlay.visible

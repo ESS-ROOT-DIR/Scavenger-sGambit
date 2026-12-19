@@ -227,8 +227,14 @@ static func paint_channel(parts: Dictionary,
 	var show := progress > 0.0 and not opened
 	if bar:
 		bar.visible = show
-		bar.scale.x = clampf(progress, 0.01, 1.0)
+		# Depleting timer: full at start, drains to empty
+		# as the unlock channel completes.
+		bar.scale.x = clampf(1.0 - progress, 0.01, 1.0)
 	if bar_bg:
 		bar_bg.visible = show
 	if lid:
-		lid.rotation.x = -1.9 if opened else -0.35 * progress
+		# Unlock animation: lid rattles/cracks wider as
+		# timer depletes, flies open at completion.
+		var rattle := sin(progress * 40.0) * 0.03 * progress
+		lid.rotation.x = -1.9 if opened else -0.35 * progress + rattle
+		lid.position.y = 0.55 + (0.08 * progress if not opened else 0.0)

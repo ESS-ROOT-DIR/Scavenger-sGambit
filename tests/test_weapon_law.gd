@@ -20,6 +20,8 @@ func _init() -> void:
 	main._bag.max_slots = 0
 	main._started = true
 	main._transition_stage = -1
+	if "armory" not in main._meta.unlocks:
+		main._meta.unlocks.append("armory")
 	var CW := load("res://game/class_weapons.gd")
 	for class_id in CW.LINES.keys():
 		main._class_id = class_id

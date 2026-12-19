@@ -31,6 +31,8 @@ func _init() -> void:
 	main._player.set_class("climber")
 	main._started = true
 	main._transition_stage = -1
+	if "armory" not in main._meta.unlocks:
+		main._meta.unlocks.append("armory")
 	for id in ["wood", "stone", "iron_ore", "mithril", "herb", "hide"]:
 		main._bag.add(main._items[id], 40)
 	# A resource node seeded within auto-farm range of

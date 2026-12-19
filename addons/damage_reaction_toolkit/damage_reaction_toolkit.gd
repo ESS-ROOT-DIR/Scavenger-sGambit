@@ -119,7 +119,7 @@ static func react(amount: float, hit: Dictionary,
 	# Wukong always retaliates in melee range, any facing
 	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
 	# retaliates only on a back attack, 3x, max bleed, one
-	# slow stack, 8s ICD stamped only when the counter
+	# slow stack, 5s ICD stamped only when the counter
 	# actually connects: a range whiff never burns it.
 	# Geometry reads the player body facing, never the
 	# camera: camera and body routinely disagree while
@@ -196,10 +196,15 @@ static func react(amount: float, hit: Dictionary,
 				var flags := {"retaliation": true,
 					"retaliation_target": attacker}
 				if atlas:
-					# Max bleed, one slow stack (Micheal):
-					# the counter does not instant-cap
-					# the slow.
-					flags["bleed_stacks"] = 5
+					# Max current bleed, one slow stack:
+					# cap 5 inherent, 10 at L4, 20 at L9.
+					# Double-base bleed from level 1.
+					var level := int(state.get("level", 1))
+					var cap := 20 if level >= 9 else \
+						10 if level >= 4 else 5
+					flags["bleed_stacks"] = cap
+					flags["bleed_cap"] = cap
+					flags["bleed_mult"] = 2.0
 					flags["slow_stacks"] = 1
 				player_attacker.next_hit_flags = flags
 				if atlas or monk:
@@ -214,7 +219,7 @@ static func react(amount: float, hit: Dictionary,
 					resolve_wired = true
 					host.set_meta(
 						"atlas_retaliate_pending_until",
-						now + 8.0)
+						now + 5.0)
 					player_attacker.next_swing_resolve = \
 						func(hits: int) -> void:
 							if not is_instance_valid(host):
@@ -226,7 +231,7 @@ static func react(amount: float, hit: Dictionary,
 								host.set_meta(
 									"atlas_retaliate_until",
 									Time.get_ticks_msec() \
-									/ 1000.0 + 8.0)
+									/ 1000.0 + 5.0)
 				var retaliated: bool = \
 					player_attacker.attack(to)
 				# Pending contact captured weapon, scale,
@@ -240,7 +245,7 @@ static func react(amount: float, hit: Dictionary,
 					if atlas and host != null \
 							and not resolve_wired:
 						host.set_meta(
-							"atlas_retaliate_until", now + 8.0)
+							"atlas_retaliate_until", now + 5.0)
 					player.press_attack()
 				else:
 					player_attacker._wait = prev_wait

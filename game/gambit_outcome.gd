@@ -7,7 +7,7 @@ extends RefCounted
 ## Outcome: {kind, bank_delta, unbanked_after, lost, run_ends,
 ## counts_as_victory, season_bonus_mult}
 ## Extract banks all and ends the run but is NOT a victory
-## (banking is not beating the Apex; prestige/difficulty feats
+## (banking is not clearing Act Four; prestige/difficulty feats
 ## must not fire). Victory banks all and counts.
 
 const Gambit := preload("res://game/gambit.gd")

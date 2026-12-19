@@ -133,8 +133,8 @@ phantom, monk, starfall.
   15% movement slow per sword-line hit, multiplicative,
   capped at 3 stacks (0.85^3). Back-attack extra damage
   immune (base damage still lands). Retaliation: back
-  attack only, 3x fresh damage scale, max bleed (5), one
-  slow stack, 8s ICD stamped only on connect. Plain
+  attack only, 3x fresh damage scale, max current bleed (5/10/20 by level), double-base bleed, one
+  slow stack, 5s ICD stamped only on connect. Plain
   landing thud: tiny damage scaled between
   weapon damage and drop height (10% weapon per meter, capped
   at bat roost height 5m), one slow stack, radius 3m.
@@ -158,7 +158,7 @@ phantom, monk, starfall.
 ## Artemis (archer, female hunt)
 
 - Unlock: free starter.
-- Stats: 80 HP, base speed x1.155, base attack cadence unmodified, crit 25% x2.5, projectile speed
+- Stats: 80 HP, base speed x1.155, bow base attack speed -20% (repeater unaffected), crit 25% x2.5, projectile speed
   x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 10m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%

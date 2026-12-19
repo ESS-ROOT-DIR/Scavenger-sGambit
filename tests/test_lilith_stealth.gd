@@ -109,6 +109,7 @@ func _init() -> void:
 	main._player_health.take_hit({"damage": 10.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": rival})
 	check("damage taken breaks stealth", not main._player_stealthed())
 	# Rival Lilith stealthed: player cannot see/target her.
+	rival.set_meta("archetype", "phantom")
 	main._set_rival_stealth(rival, true)
 	check("rival stealthed hidden", not rival.visible and main._body_stealthed(rival))
 	check("player cannot target stealthed rival", rival not in main._foe_candidates(main._player))

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Micheal: Atlas at level 4, XP pickup sounds like it collects
 ## but the bar is not moving toward level 5. Real orbs, real
-## magnet tick, real bar fill, 65x threshold (260 at level 4).
+## magnet tick, real bar fill, Normal 35x threshold (140 at level 4).
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -26,8 +26,9 @@ func _init() -> void:
 	for i in 120:
 		if main._player.is_on_floor(): break
 		await physics_frame
-	# Reach level 4 exactly: 65 + 130 + 195.
-	main._collect_xp(65 + 130 + 195)
+	# Reach level 4 exactly: 35 + 70 + 105.
+	main._meta.difficulty = 0
+	main._collect_xp(35 + 70 + 105)
 	check("atlas level4 xp0", main._level == 4 and main._xp == 0, [main._level, main._xp])
 	main._update_phase(false, 0.0)
 	var fill: ColorRect = main.get_meta("xp_center_fill", null)
@@ -38,8 +39,8 @@ func _init() -> void:
 	tick_orbs(main, 3.0)
 	check("orbs collected xp12", main._xp == 12 and main._xp_orbs.is_empty(), [main._xp, main._xp_orbs.size()])
 	main._update_phase(false, 0.0)
-	var expect_w := 143.0 * 12.0 / 260.0
-	check("bar segment moves 12/260", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
+	var expect_w := 143.0 * 12.0 / 140.0
+	check("bar segment moves 12/140", fill != null and absf(fill.size.x - expect_w) < 0.5, [fill.size if fill else null, expect_w])
 	# Cap case (the stall): orbs scattered far away to the 32 cap, then XP
 	# earned at his feet must still collect, not merge into a
 	# distant oldest orb and freeze the bar.
@@ -56,8 +57,8 @@ func _init() -> void:
 	main._xp_orbs.clear()
 	main._level = 4
 	main._xp = 12
-	# Rest of the level: 248 more XP in orbs reaches level 5.
-	main._gain_xp(248, main._player.global_position)
+	# Rest of the level: 128 more XP in orbs reaches level 5.
+	main._gain_xp(128, main._player.global_position)
 	tick_orbs(main, 5.0)
 	check("level5 reached xp0", main._level == 5 and main._xp == 0, [main._level, main._xp, main._xp_orbs.size()])
 	main._update_phase(false, 0.0)

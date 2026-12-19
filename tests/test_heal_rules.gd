@@ -40,7 +40,7 @@ func _init() -> void:
 		and main_text.count("_consumable_ready()") >= 3)
 	check("hot ticks physics frames, level full hp",
 		main_text.contains("func _physics_process")
-		and main_text.contains("Full HP, skill point"))
+		and main_text.contains("Full HP."))
 	var hud_text := FileAccess.get_file_as_string(
 		"res://addons/hud_toolkit/hud_toolkit.gd")
 	check("hp red xp purple bars distinct",

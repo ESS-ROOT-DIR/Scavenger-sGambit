@@ -47,6 +47,8 @@ func _init() -> void:
 	foe.health_node.armor = 0.0
 	foe.health_node.shield = 0.0
 	foe.health_node.dodge_chance = 0.0
+	foe.health_node.back_immune = false # opener vs non-Atlas
+	foe.health_node.deflect_projectile_chance = 0.0
 	foe.abilities.toughness = 10.0
 	var foe_attacker: Node = foe.get_node_or_null("Attacker")
 	if foe_attacker != null:

@@ -64,6 +64,16 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 		e["friendship"] = mini(int(e["friendship"]), cap_of(e))
 		out[name] = e
 	return out
+## Mirror law (Micheal 2026-12-19): before first prestige
+## there is no named nemesis, the mirror is the nemesis.
+## Demote any rolled nemesis to enemy so cards, mailbox
+## and center-block never name a person as nemesis early.
+static func demote_nemesis(state: Dictionary) -> Dictionary:
+	for name in state:
+		if str(state[name].get("disposition", "")) == NEMESIS:
+			state[name]["disposition"] = NEVER
+	return state
+
 static func cap_of(e: Dictionary) -> int:
 	return maxi(CAP_FLOOR, int(BASE_CAP[e["disposition"]]) - BETRAYAL_DROP * int(e["betrayals"]))
 static func add_friendship(e: Dictionary, amount: int) -> int:

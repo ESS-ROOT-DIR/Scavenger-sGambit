@@ -43,6 +43,8 @@ func _init() -> void:
 	main._player_health.health = 80.0
 	main._max_health = 100.0
 	main._player_health.max_health = 100.0
+	main._player_health.shield = 0.0
+	main._player_health.shield_max = 0.0
 	main._player_health.take_hit({"damage": 10.0, "kind": "blunt",
 		"mode": "melee", "team": "enemy", "from": rival})
 	var act1: Dictionary = main._scoreboard["Act 1"]

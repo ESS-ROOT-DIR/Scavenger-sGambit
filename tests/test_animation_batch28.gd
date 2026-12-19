@@ -25,7 +25,7 @@ func _init() -> void:
 		if lines[i].contains("_collect_xp(") \
 				and not lines[i].contains("func _collect_xp"):
 			sites.append(i)
-	check("two level feed sites found", sites.size() == 2, sites)
+	check("three level feed sites found", sites.size() == 3, sites)
 	# Positive control: synthetic no-caller site is caught.
 	var fake := PackedStringArray(["\t\t_level += 1", "\t\t_show_toast(\"x\")"])
 	check("no-caller control caught", not _site_has_burst(fake, 0))

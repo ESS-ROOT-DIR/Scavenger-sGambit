@@ -21,6 +21,11 @@ var cooldown_mult := 1.0
 ## Dynamic attack-speed identity (Artemis rabbit stacks): separate from
 ## cooldown_mult so Wukong's attack slow stacks over it.
 var base_cooldown_mult := 1.0
+## Class bleed identity set by main: Atlas double base from
+## level 1, cap grows through the tree; Lilith double/cap
+## 10 from L2. Defaults are the shared bleed law.
+var bleed_damage_mult := 1.0
+var bleed_cap := 5
 ## Attacking slows movement 15% for everyone except Atlas
 ## (Micheal 2026-12-18): while the swing/shot window is live
 ## the owner moves at x0.85. Main folds it into player
@@ -367,6 +372,10 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 			attempted += 1
 			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w}
 			hit.merge(hit_flags)
+			if not hit.has("bleed_mult"):
+				hit["bleed_mult"] = bleed_damage_mult
+			if not hit.has("bleed_cap"):
+				hit["bleed_cap"] = bleed_cap
 			var strikes := maxi(int(w.get("hits")), 1) \
 				if health.team != "" else 1
 			for strike in strikes:

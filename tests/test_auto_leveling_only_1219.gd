@@ -38,7 +38,7 @@ func _init() -> void:
 	main._xp = 0
 	main._recompute_stats(true)
 	main._player_health.health = 1.0
-	main._collect_xp(65)
+	main._collect_xp(35)
 	check("level 2 auto damage applies",
 		main._level == 2
 		and is_equal_approx(main._effect("damage"), 0.25),
@@ -53,7 +53,7 @@ func _init() -> void:
 		and "choose" not in main._toast
 		and "skill point" not in main._toast, main._toast)
 	# Multi-level jump: still auto only, last toast wins.
-	main._collect_xp(130 + 195)
+	main._collect_xp(70 + 105)
 	check("multi level auto only no points",
 		main._level == 4 and main._skill_tree.points == 0
 		and "Level 4:" in main._toast

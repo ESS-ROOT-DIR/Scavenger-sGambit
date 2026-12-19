@@ -85,6 +85,7 @@ tests/test_aim_device.gd	pin	90	20	headless pin
 tests/test_aim_snap.gd	pin	90	31	headless pin
 tests/test_all8_cartridge_regression.gd	pin	90	50	headless pin
 tests/test_all8_score_roundtrip.gd	pin	90	30	headless pin
+tests/test_apex_mirror_gating_1219.gd	pin	90	23	headless pin
 tests/test_animation_batch1.gd	pin	90	15	headless pin
 tests/test_animation_batch10.gd	pin	90	15	headless pin
 tests/test_animation_batch11.gd	pin	90	10	headless pin
@@ -105,7 +106,7 @@ tests/test_animation_batch24.gd	pin	90	13	headless pin
 tests/test_animation_batch25.gd	pin	90	5	headless pin
 tests/test_animation_batch26.gd	pin	90	3	headless pin
 tests/test_animation_batch27.gd	pin	90	6	headless pin
-tests/test_animation_batch28.gd	pin	90	4	headless pin
+tests/test_animation_batch28.gd	pin	90	5	headless pin
 tests/test_animation_batch29.gd	pin	90	6	headless pin
 tests/test_animation_batch3.gd	pin	90	27	headless pin
 tests/test_animation_batch30.gd	pin	90	7	headless pin
@@ -286,6 +287,7 @@ tests/test_farm_visuals.gd	pin	90	35	headless pin
 tests/test_fat_scrollbar.gd	pin	90	14	headless pin
 tests/test_feel_tuning_1217.gd	pin	90	5	headless pin
 tests/test_fertilizer_truth.gd	pin	90	7	headless pin
+tests/test_final_character_rulings_1219.gd	pin	120	35	headless pin
 tests/test_fish_cooking.gd	pin	90	29	headless pin
 tests/test_fish_log.gd	pin	90	29	headless pin
 tests/test_fish_market.gd	pin	90	26	headless pin

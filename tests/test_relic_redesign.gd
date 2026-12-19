@@ -39,11 +39,18 @@ func _init() -> void:
 		check("portal act %d double options" % (expected_act + 1), main._panel_id == "relic" and main._relic_options.size() == 2, main._panel_id)
 		main._relic_reveal.tick(10.0)
 		var new_id: String = main._relic_options[0].id
+		var chosen: Resource = main._relic_options[0]
 		main._choose_relic_option(0)
+		if main._panel_id == "relic_affix":
+			main._pick_relic_affix(chosen, "of_the_bulwark")
 		if main._panel_id == "relic_swap":
 			main._swap_relic(str(main._run_relics[1]), new_id)
 		check("portal act %d ok grants one" % (expected_act + 1), main._owned_relic_ids().size() == mini(before + 1, 5) and new_id in main._owned_relic_ids(), main._owned_relic_ids())
 		if expected_act == 3:
+			if main._panel_id == "gambit_relic":
+				main._show_nemesis_offer()
+			if main._panel_id == "nemesis_choice":
+				main._extract_run()
 			main._retain_choice("blood_pact")
 			if main._panel_id == "relic_upgrade": main._end_run(true)
 		if expected_act < 3:

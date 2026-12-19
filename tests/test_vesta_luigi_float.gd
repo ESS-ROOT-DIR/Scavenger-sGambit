@@ -16,7 +16,7 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("healer")
 	finish_transition(main)
-	main._collect_xp(65 + 130 + 195 + 260)
+	main._collect_xp(35 + 70 + 105 + 140)
 	check("vesta level5 class jump", main._level == 5 and main._player.float_mult == 0.12, [main._level, main._player.float_mult])
 	for i in 120:
 		if main._player.is_on_floor(): break

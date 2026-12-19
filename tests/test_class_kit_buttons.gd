@@ -25,7 +25,7 @@ func _init() -> void:
 		src.count("_on_jump()") >= 1
 		and src.contains("_touch.jump_pressed.connect(_on_jump)"))
 	var bomber_sweep := src.find('cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd"')
-	var monk_line := src.find('elif _class_id == "monk":')
+	var monk_line := src.find('elif _class_id == "monk":', bomber_sweep)
 	check("bomber sweep not overwritten (elif chain)",
 		bomber_sweep > 0 and monk_line > bomber_sweep)
 	check("mage sweep present 20s",

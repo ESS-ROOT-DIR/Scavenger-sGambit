@@ -7,7 +7,7 @@ Fan-of-Bats bleed never breaks the stealth it entered),
 stealth breaks on damage dealt or taken (relic and fan
 hits exempt), seasonal aggro, player retaliation (Atlas
 back-attack only at 3x fresh damage scale with max bleed
-and one slow stack, 8s ICD stamped only when the counter
+and one slow stack, 5s ICD stamped only when the counter
 connects so a range whiff never burns it, body facing
 never camera, friendly attackers never countered,
 Wukong any facing even mid-cooldown, Widowmaker dagger

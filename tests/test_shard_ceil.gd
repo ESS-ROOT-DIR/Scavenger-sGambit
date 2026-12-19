@@ -18,8 +18,8 @@ func _init() -> void:
 	check("second half ceils again no remainder", main._meta.shards == 2)
 	# Remainder-carry control: floor/remainder model would give 1 total.
 	check("remainder model differs", main._meta.shards != 1)
-	var costs := {"starfall": 1000, "monk": 800, "phantom": 600,
-		"healer": 500, "mage": 400, "bomber": 350, "climber": 240}
+	var costs := {"starfall": 3000, "monk": 2360, "phantom": 1990,
+		"healer": 1320, "mage": 910, "bomber": 550, "climber": 340}
 	var AU := preload("res://game/archetype_unlocks.gd")
 	for id in costs:
 		check("price " + id, AU.cost_of(id) == costs[id])

@@ -1,5 +1,5 @@
 extends SceneTree
-## Atlas: no increased back damage, retaliation 3x, 8s ICD,
+## Atlas: no increased back damage, retaliation 3x, 5s ICD,
 ## only on back attack, applies max (5) bleed stacks.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
@@ -50,7 +50,7 @@ func _init() -> void:
 		[other_front, other_back])
 
 	# Retaliation on real main scene: back attacker, 3x fresh
-	# scale, 8s ICD stamped on connect, body facing not camera.
+	# scale, 5s ICD stamped on connect, body facing not camera.
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -135,18 +135,18 @@ func _init() -> void:
 	check("retaliation fresh scale not stale",
 		dealt < float(sword.damage) * 10.0,
 		[dealt, sword.damage])
-	# ICD: second hit inside 8s does not proc. Pin the stamp
+	# ICD: second hit inside 5s does not proc. Pin the stamp
 	# a full ICD out so wall time spent in the bleed frames
 	# above cannot expire it before the gate is exercised.
 	main.set_meta("atlas_retaliate_until",
-		Time.get_ticks_msec() / 1000.0 + 8.0)
+		Time.get_ticks_msec() / 1000.0 + 5.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
 	main._player.facing_yaw = 0.0
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
 	for i in 30:
 		await physics_frame
-	check("retaliation blocked inside 8s icd", before - eh.health < float(sword.damage) * 3.0,
+	check("retaliation blocked inside 5s icd", before - eh.health < float(sword.damage) * 3.0,
 		[before, eh.health])
 	# After ICD expires it procs again.
 	main.set_meta("atlas_retaliate_until", 0.0)

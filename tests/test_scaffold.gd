@@ -101,6 +101,8 @@ func _init() -> void:
 	_test_vex_shop_crops_1219()
 	_test_auto_leveling_only_1219()
 	_test_vex_bag_pause_armor_1219()
+	_test_final_character_rulings_1219()
+	_test_atlas_deflect_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -301,7 +303,10 @@ func _test_main_scene() -> void:
 	main._complete_act()
 	check("act clear double relic options screen", main._panel_id == "relic" and main._relic_options.size() == 2, main._panel_id)
 	main._relic_reveal.tick(10.0)
+	var chosen_relic: Resource = main._relic_options[0]
 	main._choose_relic_option(0)
+	if main._panel_id == "relic_affix":
+		main._pick_relic_affix(chosen_relic, "of_the_bulwark")
 	check("relic ok then loading countdown", main._panel_id == "loading" and main._owned_relic_ids().size() == 1 and main._loading_overlay.visible, main._owned_relic_ids())
 	for i in 900:
 		if main._transition_stage < 0:
@@ -313,17 +318,23 @@ func _test_main_scene() -> void:
 		and main._rival_relics.all(func(ids: Array) -> bool: return ids.size() == 1),
 		main._rival_relics)
 	main.build_act(3)
-	check("apex champion buffed", main._rivals[0].rival_name == "Apex Champion"
-		and main._rivals[0].max_health >= 280.0)
+	check("no apex champion act4 rivals plain",
+		main._rivals.all(func(r): return r.rival_name != "Apex Champion"))
 	main.elapsed = RunConfig.act_length(3) + 1.0
 	main._tick_run_loop(0.016)
-	check("act 4 portal shut while champion lives", not main._portal_open)
-	main._rivals[0].health_node.take_hit({"damage": 9999.0, "kind": "slash", "mode": "melee", "from": main._player})
-	main._tick_run_loop(0.016)
-	check("act 4 portal opens after champion", main._portal_open)
+	check("act 4 portal opens on clock no champion gate", main._portal_open)
 	main._complete_act()
 	main._relic_reveal.tick(10.0)
+	var chosen4: Resource = main._relic_options[0]
 	main._choose_relic_option(0)
+	if main._panel_id == "relic_affix":
+		main._pick_relic_affix(chosen4, "of_the_bulwark")
+	# Gambit grey-to-uncommon pick, then nemesis offer,
+	# then extract to retain-one.
+	if main._panel_id == "gambit_relic":
+		main._show_nemesis_offer()
+	check("act4 nemesis offer after gambit", main._panel_id == "nemesis_choice", main._panel_id)
+	main._extract_run()
 	check("act4 retain one screen", main._panel_id == "relic_retain", main._panel_id)
 	main._retain_choice(str(main._run_relics[0]))
 	if main._panel_id == "relic_upgrade":
@@ -353,13 +364,19 @@ func _test_main_scene() -> void:
 	for kind in plan:
 		plan_ok = plan_ok and int(kinds.get(kind, 0)) == int(plan[kind])
 	check("seasonal creature plan spawned", plan_ok, kinds)
+	# Rats are Act 3 (gating): none in Act 1; cornered bite
+	# law pinned on a directly built rat body.
 	var rat: Node3D = null
 	for creature in main._creatures:
 		if creature.kind == "rat":
 			rat = creature
 			break
-	rat.health = rat.max_health * 0.2
-	check("cornered rat bite triples", rat.bite_damage() == float(rat.attacker.weapon.damage) * 3.0)
+	var built_rat: Node3D = load("res://game/creature.gd").new()
+	built_rat.setup("rat")
+	built_rat.health = built_rat.max_health * 0.2
+	check("cornered rat bite triples", rat == null
+		and built_rat.bite_damage() == float(built_rat.attacker.weapon.damage) * 3.0)
+	built_rat.free()
 	check("skins applied to player and rivals",
 		main._player.get_child_count() > 2
 		and main._rivals[0]._visual.get_child_count() > 0)
@@ -843,11 +860,16 @@ func _test_brain() -> void:
 	main._run_over = run_over_before
 	check("player health attacker stack", main._player.get_node_or_null("Health") != null
 		and main._player.get_node_or_null("Attacker") != null)
+	# Act 1 gating: no beasts; rabbit prey has a brain.
 	var beast: Node3D = null
+	var rabbit: Node3D = null
 	for creature in main._creatures:
 		if creature.kind == "beast":
 			beast = creature
-	check("beast has brain", beast != null and beast.get_node_or_null("Brain") != null)
+		if creature.kind == "rabbit":
+			rabbit = creature
+	check("beast has brain", beast == null and rabbit != null
+		and rabbit.get_node_or_null("Brain") != null)
 	check("structures built", main._structures.size() == 6, main._structures)
 	var scatter_root: Node3D = main.get_node_or_null("World/ProcScatter")
 	check("scatter kept and unshifted", scatter_root != null
@@ -1621,14 +1643,13 @@ func _test_difficulty_gates() -> void:
 	m.record_act_clear(2, 2)
 	check("act clear alone unlocks nothing more",
 		not m.difficulty_unlocked(2) and m.max_difficulty() == 1)
-	m.shards = 1999
-	m.best_act = 3
-	check("Monk refused before Act 3 clear, shards kept",
-		not m.buy_unlock("class_monk") and m.shards == 1999
+	m.shards = 3000
+	check("Monk refused before Hell victory, shards kept",
+		not m.buy_unlock("class_monk") and m.shards == 3000
 		and not m.has_unlock("class_monk"))
-	m.best_act = 4
-	check("Monk sells after Act 3 clear for 800",
-		m.buy_unlock("class_monk") and m.shards == 1199
+	m.victories_by_difficulty["2"] = 1
+	check("Monk sells after Hell victory for 2360",
+		m.buy_unlock("class_monk") and m.shards == 640
 		and m.has_unlock("class_monk"))
 	var legacy := Meta.new()
 	legacy.apply_parsed({"difficulty": 3, "version": 4}, 999)
@@ -1656,11 +1677,11 @@ func _test_new_classes() -> void:
 		and MainScript.CLASSES.has("phantom"))
 	var m := Meta.new()
 	m.wipe(4242, false)
-	m.shards = 2000
-	check("Healer unlock sells for 500",
-		m.buy_unlock("class_healer") and m.shards == 1500)
-	check("Phantom unlock sells for 600",
-		m.buy_unlock("class_phantom") and m.shards == 900)
+	m.shards = 4000
+	check("Healer unlock sells for 1320",
+		m.buy_unlock("class_healer") and m.shards == 2680)
+	check("Phantom unlock sells for 1990",
+		m.buy_unlock("class_phantom") and m.shards == 690)
 	check("Starfall is mastery, not for sale",
 		not Meta.UNLOCKS.has("class_starfall") and not m.mage_victory)
 	m.mage_victory = true
@@ -2718,7 +2739,8 @@ func _test_landmarks_lore_seasonal() -> void:
 	for i in 4:
 		buffs = seasonal.merge_buffs(buffs, "fang_amulet")
 	check("seasonal signature and reagent cap",
-		seasonal.spawn_plan("winter", 0).has("wolf")
+		seasonal.spawn_plan("winter", 4).has("wolf")
+		and not seasonal.spawn_plan("winter", 0).has("wolf")
 		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)
 
 func _test_transition_toolkit() -> void:
@@ -3323,3 +3345,29 @@ func _test_vex_bag_pause_armor_1219() -> void:
 		"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
 	check("vex visibility guards scaffold",
 		"Visibility invariant" in tick_src)
+
+func _test_final_character_rulings_1219() -> void:
+	# Player XP, Artemis bow, Atlas bleed premises.
+	# Full behavior pin test_final_character_rulings_1219.
+	var main_script = load("res://game/main.gd")
+	check("player xp difficulty table scaffold",
+		main_script.PLAYER_XP_PER_LEVEL_BY_DIFFICULTY
+			== [35, 45, 55, 65])
+	var bow: Resource = load("res://data/weapons/bow.tres")
+	var repeater: Resource = load(
+		"res://data/weapons/repeater_crossbow.tres")
+	check("artemis bow slower repeater unaffected scaffold",
+		is_equal_approx(main_script._artemis_attack_cooldown_mult(
+			bow, 0), 1.25)
+		and is_equal_approx(
+			main_script._artemis_attack_cooldown_mult(repeater, 0), 1.0))
+	check("atlas bleed cap tree scaffold",
+		main_script._bleed_cap_for("shield", 1) == 5
+		and main_script._bleed_cap_for("shield", 4) == 10
+		and main_script._bleed_cap_for("shield", 9) == 20)
+
+func _test_atlas_deflect_1219() -> void:
+	var health: Node = load("res://addons/combat/health.gd").new()
+	check("atlas deflect field scaffold",
+		"deflect_projectile_chance" in health)
+	health.free()

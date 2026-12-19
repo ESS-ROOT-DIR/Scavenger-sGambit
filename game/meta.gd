@@ -20,27 +20,31 @@ const GiftGrants := preload("res://game/gift_grants.gd")
 const Mailbox := preload("res://game/mailbox.gd")
 const DifficultyMigration := preload("res://game/difficulty_migration.gd")
 const AtomicJson := preload("res://addons/save/atomic_json.gd")
+const GearAffixes := preload("res://game/gear_affixes.gd")
+const PermanentLegendary := preload(
+	"res://game/permanent_legendary.gd")
+const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
 		"desc": "Start each run with 7 wood, 6 grasses, 4 stone and 1 meat."},
-	"iron_skin": {"feat_tier": -1, "title": "Iron Skin", "cost": 600,
+	"iron_skin": {"feat_tier": -1, "title": "Iron Skin", "cost": 900,
 		"desc": "+15 max health every run."},
-	"swift_boots": {"feat_tier": 0, "title": "Swift Boots", "cost": 600,
+	"swift_boots": {"feat_tier": 0, "title": "Swift Boots", "cost": 900,
 		"desc": "Dash cooldown 30% shorter."},
-	"herbalist": {"feat_tier": 0, "title": "Herbalist", "cost": 150,
+	"herbalist": {"feat_tier": 0, "title": "Survivalist", "cost": 300,
 		"desc": "Start each run with 2 herbs and a bandage."},
-	"armory": {"feat_tier": 1, "title": "The Armory", "cost": 360,
+	"armory": {"feat_tier": 1, "title": "The Armory", "cost": 750,
 		"desc": "Unlock epic blueprints: every tier-3 weapon (Repeater included) and top armor."},
-	"companion": {"feat_tier": 1, "title": "Companion Forge", "cost": 480,
+	"companion": {"feat_tier": 1, "title": "Companion Forge", "cost": 1000,
 		"desc": "An orbiting familiar auto-fires at nearby foes."},
-	"class_climber": {"title": "Unlock Climber", "cost": 240, "desc": "Playable Climber Stalker class."},
-	"class_mage": {"title": "Unlock Mage", "cost": 400, "desc": "Playable Mage Arcanist class."},
-	"class_bomber": {"title": "Unlock Bomber", "cost": 350, "desc": "Playable Bomber Sapper class."},
-	"class_monk": {"title": "Unlock Monk", "cost": 800, "desc": "Playable Monk class. Fists only, mob farmer. Late gate: clear Act 3 first."},
-	"class_healer": {"title": "Unlock Healer", "cost": 500, "desc": "Playable Healer class. Sanctuary dash heals you and burns foes."},
-	"class_phantom": {"title": "Unlock Phantom", "cost": 600, "desc": "Playable Phantom class. Dash vanishes; strike from the veil."},
-	"shrine_mastery": {"feat_tier": 2, "title": "Shrine Mastery", "cost": 300,
+	"class_climber": {"title": "Unlock Climber", "cost": 340, "desc": "Playable Climber Stalker class."},
+	"class_mage": {"title": "Unlock Mage", "cost": 910, "desc": "Playable Mage Arcanist class."},
+	"class_bomber": {"title": "Unlock Bomber", "cost": 550, "desc": "Playable Bomber Sapper class."},
+	"class_monk": {"title": "Unlock Monk", "cost": 2360, "desc": "Playable Monk class. Fists only, mob farmer. Beat Hell to buy."},
+	"class_healer": {"title": "Unlock Healer", "cost": 1320, "desc": "Playable Healer class. Sanctuary dash heals you and burns foes."},
+	"class_phantom": {"title": "Unlock Phantom", "cost": 1990, "desc": "Playable Phantom class. Dash vanishes; strike from the veil."},
+	"shrine_mastery": {"feat_tier": 2, "title": "Shrine Mastery", "cost": 600,
 		"desc": "Portal relic also fully heals you."},
 }
 
@@ -172,6 +176,15 @@ var rival_state: Dictionary = {}
 var farm_storage: Dictionary = {}
 var heirlooms: Array = []
 var adorned_armor: Array = [] # class ids with a chest-set
+## Permanent legendary gear (Micheal 2026-12-19): wolf fur
+## from nemesis-stage wolves, one legendary armor + weapon
+## per owned class forged at the Armory. legendary_gear:
+## class_id -> {armor: piece, weapon: piece}.
+var wolf_fur := 0
+var legendary_gear: Dictionary = {}
+## Kept-relic gear affix per class (grey/green/purple/
+## legendary roll at retain; uncommon pick stored here).
+var relic_affixes: Dictionary = {}
 ## armor adornment (Micheal 2026-12-19): permanent +1 flat
 ## armor for that class, serialized, wiped on New Game.
 var farm_plots: Array = []
@@ -355,6 +368,10 @@ func apply_weekly_season(now: int = -1) -> bool:
 	# matches. Run relics are never saved, so nothing to wipe.
 	rival_state = RivalState.build(
 		PrestigeGate.cycle_seed(world_seed, cycle), {})
+	# Mirror until prestige: weekly reroll names no nemesis
+	# before first prestige; after, weekly nemesis stands.
+	if MirrorNemesis.mirror_active(prestige_tier()):
+		RivalState.demote_nemesis(rival_state)
 	# New week, new friend choice. Gift stock is saved, kept.
 	weekly_friend = {}
 	season_week = current
@@ -368,6 +385,8 @@ func ensure_rivals(roll: int = 0) -> void:
 	if world_seed == 0:
 		world_seed = roll if roll != 0 else maxi(1, randi())
 	rival_state = RivalState.build(world_seed, rival_state)
+	if MirrorNemesis.mirror_active(prestige_tier()):
+		RivalState.demote_nemesis(rival_state)
 func rival(name: String) -> Dictionary:
 	if rival_state.is_empty():
 		ensure_rivals()
@@ -408,6 +427,15 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 			if typeof(id) == TYPE_STRING and id != "" \
 					and id not in adorned_armor:
 				adorned_armor.append(id)
+	wolf_fur = maxi(0, _int(parsed.get("wolf_fur", 0), 0))
+	legendary_gear = PermanentLegendary.clean(
+		parsed.get("legendary_gear", {}))
+	relic_affixes = {}
+	var raw_affixes: Variant = parsed.get("relic_affixes", {})
+	if raw_affixes is Dictionary:
+		for cid in raw_affixes:
+			relic_affixes[str(cid)] = GearAffixes.clean(
+				raw_affixes[cid])
 	gold = maxi(0, int(parsed.get("gold", 0)))
 	gems = maxi(0, int(parsed.get("gems", 0)))
 	ad_state = parsed.get("ad_state", {}) if parsed.get("ad_state", {}) is Dictionary else {}
@@ -655,6 +683,9 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	last_class = "shield"
 	fish_casts = 0
 	adorned_armor = []
+	wolf_fur = 0
+	legendary_gear = {}
+	relic_affixes = {}
 	gift_field_unlocked = false
 	seed_affix_tier = {}
 	berry_picked = {}
@@ -668,11 +699,13 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	mage_victory = false
 	nightmare_act3_clear = false
 	difficulty_unlocked_max = 0
-	farm_herbs = 0
+	# Starter farm (Micheal): herbs, berries, bread bait,
+	# swift mint in hand; wheat bought, rare/endless later.
+	farm_herbs = 2
 	potions = 0
 	fish_stock = {}
-	bait = 0
-	bait_stock = {}
+	bait = 3
+	bait_stock = {"bread": 3}
 	casts_since_koi = 0
 	fish_log = {}
 	fishing_shop = {}
@@ -687,7 +720,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	heirlooms = []
 	plot_count = START_PLOTS
 	farm_plots = []
-	crop_stock = {}
+	crop_stock = {"berry": 2}
 	can_tier = 0
 	hoe_tier = 0
 	has_epic_hoe = false
@@ -697,8 +730,8 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	has_cook_set = false
 	has_home_pc = false
 	water_can = 0
-	seeds = 0
-	seed_stock = {}
+	seeds = 8
+	seed_stock = {"herb": 5, "swift_mint": 3}
 	ensure_rivals(roll)
 	if persist:
 		save_meta()
@@ -805,7 +838,7 @@ func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_stock": recipe_stock, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_stock": recipe_stock, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes}
 func save_meta(path: String = PATH) -> void:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
@@ -1252,8 +1285,11 @@ func record_victory() -> void:
 ## Monk is the late class: 300 shards is one good run, so the real
 ## gate is mastery. Clear Act 3 (reach the Apex) before the store
 ## will sell him.
+## Wukong gate (Micheal 2026-12-19): beat Hell, price
+## 2360. No Act 3 gate.
 func monk_gate_met() -> bool:
-	return best_act >= 4
+	return int(victories_by_difficulty.get("2",
+		victories_by_difficulty.get(2, 0))) >= 1
 
 func fish_total() -> int:
 	var n := 0
@@ -1320,3 +1356,38 @@ func bring_home(weapon_ids: Array, victory: bool) -> Array:
 			heirlooms.append(key)
 			forged.append(key)
 	return forged
+
+
+## Permanent legendary forge (Micheal 2026-12-19): Armory
+## only, per owned class, fur/jewels/gold/shards. Caller
+## passes owned class ids (archetype rows live in main).
+## Refusal debits nothing; success debits once and saves.
+func forge_legendary(class_id: String, slot: String,
+		owned_classes: Array,
+		rng: RandomNumberGenerator) -> Dictionary:
+	var wallet := {"wolf_fur": wolf_fur, "jewels": gems,
+		"gold": gold, "shards": shards,
+		"armory": has_unlock("armory"),
+		"owned_classes": owned_classes,
+		"forged": legendary_gear}
+	var result := PermanentLegendary.forge(wallet, class_id,
+		slot, rng)
+	if not bool(result.get("ok", false)):
+		return result
+	var price: Dictionary = result["cost"]
+	wolf_fur -= int(price["wolf_fur"])
+	gems -= int(price["jewels"])
+	gold -= int(price["gold"])
+	shards -= int(price["shards"])
+	if not legendary_gear.has(class_id):
+		legendary_gear[class_id] = {}
+	legendary_gear[class_id][slot] = result["piece"]
+	save_meta()
+	return result
+
+func legendary_effects(class_id: String) -> Dictionary:
+	return PermanentLegendary.class_effects(legendary_gear,
+		class_id)
+
+func relic_affix_for(class_id: String) -> Dictionary:
+	return GearAffixes.clean(relic_affixes.get(class_id, {}))

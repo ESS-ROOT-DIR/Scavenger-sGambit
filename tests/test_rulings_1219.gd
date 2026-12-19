@@ -1,7 +1,7 @@
 extends SceneTree
 ## Micheal rulings 2026-12-19: rival XP per level by
 ## difficulty (Normal 45x, Hard 35x, Hell 25x, Nightmare
-## 15x; player stays 65x), gold 25 XP per yield across
+## 15x; player Normal 35x Hard 45x Hell 55x Nightmare 65x), gold 25 XP per yield across
 ## the board all actors, transition countdown real
 ## wall-clock 5s (reveal when timer done AND build
 ## ready, never process-gated stretch), hidden loot
@@ -133,7 +133,7 @@ func _init() -> void:
 	await process_frame
 	check("rival xp table by difficulty",
 		main.NPC_XP_PER_LEVEL_BY_DIFFICULTY == [45.0, 35.0, 25.0, 15.0]
-		and main.PLAYER_XP_PER_LEVEL == 65
+		and main.PLAYER_XP_PER_LEVEL_BY_DIFFICULTY == [35, 45, 55, 65]
 		and main.GOLD_XP_MULT == 25)
 	for d in 4:
 		main._meta.difficulty = d

@@ -273,6 +273,17 @@ func _draw() -> void:
 			# Round painted medallion art, no text label.
 			var icon2: Texture2D = icon_for(name)
 			_draw_round_button(at, r, f, name, icon2, pressed)
+			if name == "jump" and skill_class == "climber" \
+					and jump_class_unlocked:
+				# Zephyr jump icon reads double jump: twin
+				# chevrons over the medallion.
+				for k in 2:
+					var cy := at.y - r * 0.52 + float(k) * r * 0.34
+					draw_polyline(PackedVector2Array([
+						at + Vector2(-r * 0.34, cy + r * 0.16),
+						at + Vector2(0, cy - r * 0.16),
+						at + Vector2(r * 0.34, cy + r * 0.16)]),
+						Color(0.65, 0.95, 1.0), 5.0 * f)
 			continue
 		if profile == "farm" and name in ["bag", "crafting"]:
 			var icon: Texture2D = _bag_icon if name == "bag" else _crafting_icon

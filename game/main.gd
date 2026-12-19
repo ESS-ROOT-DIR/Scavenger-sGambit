@@ -89,6 +89,11 @@ const TeamSynergy := preload("res://game/team_synergy.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const AutoLevels := preload("res://game/auto_levels.gd")
 const Projectile := preload("res://addons/combat/projectile.gd")
+const GearAffixes := preload("res://game/gear_affixes.gd")
+const ActGating := preload("res://game/act_gating.gd")
+const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
+const PermanentLegendary := preload(
+	"res://game/permanent_legendary.gd")
 
 const MAP_SIZE := 120.0
 ## Playable boundary at the visible terrain rim (mesh edge
@@ -247,11 +252,14 @@ var _health := 100.0
 var _max_health := 100.0
 var _xp := 0
 var _level := 1
-## XP curve (Micheal): player 65x level always. Rival XP
-## per level by difficulty (Micheal 2026-12-19): Normal
-## 45x, Hard 35x, Hell 25x, Nightmare 15x. Easier acts
-## level rivals slower; Nightmare keeps the old pace.
-const PLAYER_XP_PER_LEVEL := 65
+## XP curve (Micheal 2026-12-19): player XP per level by
+## difficulty Normal 35x, Hard 45x, Hell 55x, Nightmare
+## 65x. Rival XP per level by difficulty: Normal 45x,
+## Hard 35x, Hell 25x, Nightmare 15x.
+const PLAYER_XP_PER_LEVEL_BY_DIFFICULTY := [35, 45, 55, 65]
+func _player_xp_per_level() -> int:
+	return PLAYER_XP_PER_LEVEL_BY_DIFFICULTY[
+		clampi(_meta.difficulty if _meta else 0, 0, 3)]
 const NPC_XP_PER_LEVEL_BY_DIFFICULTY := [45.0, 35.0, 25.0, 15.0]
 func _npc_xp_per_level() -> float:
 	return NPC_XP_PER_LEVEL_BY_DIFFICULTY[
@@ -294,6 +302,19 @@ const ARTEMIS_SPEED_MULT := 1.155
 const ARTEMIS_RABBIT_RADIUS := 10.0
 const ARTEMIS_RABBIT_BONUS := 0.10
 const ARTEMIS_RABBIT_MAX_STACKS := 3
+## Artemis bow base attack speed -20% (Micheal 2026-12-19):
+## Bow and Ironwood Bow cooldown x1.25 before rabbit scaling.
+## Repeater Crossbow is unaffected. Rabbits still scale both
+## movement and attack cadence on top.
+const ARTEMIS_BOW_COOLDOWN_MULT := 1.25
+## Rival base attack speed -20% (Micheal correction
+## 2026-12-19): every rival archetype, never the player.
+const RIVAL_ATTACK_COOLDOWN_MULT := 1.25
+static func _artemis_attack_cooldown_mult(weapon: Resource,
+		stacks: int) -> float:
+	var bow_mult := ARTEMIS_BOW_COOLDOWN_MULT if weapon != null \
+		and str(weapon.get("title")) in ["Bow", "Ironwood Bow"] else 1.0
+	return bow_mult / _artemis_rabbit_mult(stacks)
 ## Rabbits notice and come to Artemis from farther than the
 ## bonus radius; they only grant stacks once inside 10m.
 const RABBIT_ATTRACT_RADIUS := 25.0
@@ -355,6 +376,12 @@ var _rival_tick_hooks_cache: Dictionary = {}
 ## Act 4 victory: choose ONE to retain as this character's
 ## prestige kept relic, saved at once; death after is safe.
 var _run_relics: Array = []
+## Gear affixes on run relics (Micheal 2026-12-19): grey
+## plain, green defense pick, purple offense, legendary
+## one synergy. Different from food affixes.
+var _run_relic_affixes: Dictionary = {}
+var _relic_option_affixes: Array = []
+var _pending_relic_affix: Dictionary = {}
 var _relic_options: Array = []
 var _relic_screen_after: Callable
 var _relic_reveal: Node
@@ -640,13 +667,13 @@ var _healer_grace := 0
 const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
 	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
-	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -25 HP. Unlock 240 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms whole tree crops. Con: -30 HP. Unlock 180 shards."},
-	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Unlock 150 shards."},
-	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Nightmare + 800 shards."},
-	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Unlock 200 shards."},
-	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Nightmare + 1000 shards."},
-	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Unlock 240 shards."},
+	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -30 HP. Unlock 340 shards in Normal."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms whole tree crops. Con: -30 HP. Beat Normal, unlock 910 shards."},
+	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Beat Normal, unlock 550 shards."},
+	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
+	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
+	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Hell + 3000 shards."},
+	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Beat Hard, unlock 1990 shards."},
 }
 ## Rival roster by difficulty lives in rival_roster.gd:
 ## Normal Atlas/Artemis/Zephyr, Hard +Vulcan/Merlin,
@@ -1165,9 +1192,71 @@ func _on_jump() -> void:
 				return
 			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + 10.0)
 			_player.press_heroic_leap()
-		else:
+		elif _class_id == "monk":
 			_monk_uppercut()
 			_player.press_jump()
+		else:
+			# Zephyr double jump etc: plain class jump,
+			# never monk uppercut / heroic leap.
+			_player.press_jump()
+
+## Artemis traps visible (Micheal): rope coil / vine ring
+## on the ground the whole armed life, ensnaring burst on
+## trigger, one-time use, visual garbage-collected on
+## trigger, expiry, act cleanup, and reset.
+func _trap_visual(kind: String, pos: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "TrapVisual"
+	root.position = pos + Vector3(0, 0.06, 0)
+	var vines := kind == "vines_trap"
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.22, 0.72, 0.28) if vines \
+		else Color(0.72, 0.52, 0.28)
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = 0.35
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.85
+	torus.outer_radius = 1.05
+	ring.mesh = torus
+	ring.material_override = mat
+	ring.rotation_degrees.x = 90
+	root.add_child(ring)
+	for k in 6:
+		var spike := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.07
+		cone.height = 0.55 if vines else 0.3
+		spike.mesh = cone
+		spike.material_override = mat
+		var a := TAU * float(k) / 6.0
+		spike.position = Vector3(cos(a) * 0.95, 0.2, sin(a) * 0.95)
+		spike.rotation = Vector3(sin(a) * 0.5, 0, -cos(a) * 0.5)
+		root.add_child(spike)
+	add_child(root)
+	return root
+
+func _free_trap_zone(zone: Dictionary) -> void:
+	var visual: Variant = zone.get("visual")
+	if visual is Node and is_instance_valid(visual):
+		_free_now(visual)
+	zone.erase("visual")
+
+func _clear_class_zones() -> void:
+	for zone in _class_zones:
+		if zone is Dictionary:
+			_free_trap_zone(zone)
+	_class_zones.clear()
+
+func _ensnare_animation(body: Node3D, vines: bool) -> void:
+	var color := Color(0.3, 0.9, 0.35) if vines \
+		else Color(0.85, 0.65, 0.35)
+	_ring(body.global_position + Vector3(0, 0.25, 0), color, 1.6)
+	_burst(body.global_position + Vector3(0, 0.7, 0), color, 28, 4.5)
+	body.set_meta("ensnared_until",
+		Time.get_ticks_msec() / 1000.0 + 0.8)
 
 ## Free ability, instant place, armed instantly (Micheal).
 ## Rope below level 5, entangling vines at 5. No tier purchase.
@@ -1177,11 +1266,12 @@ func _archer_trap() -> void:
 	var vines := _level >= CLASS_JUMP_LEVEL
 	_trap_cooldown = (VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))
 	_pose("trap_place")
+	var trap_kind := "vines_trap" if vines else "rope_trap"
 	_class_zones.append({"pos": _player.global_position,
 		"left": TRAP_ARMED_TIME,
 		"radius": VINES_TRIGGER_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS,
-		"kind": "vines_trap" if vines else "rope_trap",
-		"owner": "player"})
+		"kind": trap_kind, "owner": "player",
+		"visual": _trap_visual(trap_kind, _player.global_position)})
 	_ring(_player.global_position + Vector3(0, 0.2, 0),
 		Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
 		VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
@@ -1245,6 +1335,15 @@ func _on_dash() -> void:
 			_player.press_dash()
 		return
 	if _player._dash_cooldown > 0.0:
+		return
+	if _class_id == "climber" and _level >= 7 \
+			and _effect("skyhook") > 0.0 \
+			and _zephyr_skyhook():
+		_class_dash_tech()
+		get_tree().create_timer(0.6).timeout.connect(
+			func() -> void: _pose("climber_slam", 0.5))
+		get_tree().create_timer(0.6).timeout.connect(
+			_zephyr_grapple_stun)
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
 		return
@@ -1420,6 +1519,114 @@ func _zephyr_landing_slam(drop: float) -> void:
 				"chain": true, "weapon": weapon, "bleed_mult": mult,
 				"bleed_no_slow": true})
 	_player.air_jump_used = false
+
+## Skyhook L7 (Micheal): grapple targets an enemy and
+## pulls Zephyr TO the enemy, never reverse. Enemy does
+## not move. Wall grapple still works with no target.
+func _zephyr_skyhook_target() -> Node3D:
+	var forward := Vector3(-sin(_player.facing_yaw), 0,
+		-cos(_player.facing_yaw))
+	var best: Node3D = null
+	var best_d := 18.0
+	for foe in _foe_candidates(_player):
+		if _is_player_friend(foe):
+			continue
+		var to_foe: Vector3 = foe.global_position \
+			- _player.global_position
+		to_foe.y = 0.0
+		var d := to_foe.length()
+		if d > 2.5 and d < best_d \
+				and forward.dot(to_foe.normalized()) > 0.5:
+			best = foe
+			best_d = d
+	return best
+
+func _zephyr_skyhook() -> bool:
+	var foe := _zephyr_skyhook_target()
+	if foe == null or _player._dash_cooldown > 0.0:
+		return false
+	if not _player.consume_dash():
+		return false
+	var enemy_at := foe.global_position
+	var toward_player: Vector3 = _player.global_position \
+		- enemy_at
+	toward_player.y = 0.0
+	var anchor := enemy_at + toward_player.normalized() * 1.2 \
+		+ Vector3(0, 0.5, 0)
+	_player.grappling = true
+	_player.set_meta("grapple_anchor", anchor)
+	_player.set_meta("skyhook_target", foe)
+	_player._dash_dir = (anchor - _player.global_position).normalized()
+	_player._dash_left = 0.6
+	_player.collision_layer = 0
+	_player.collision_mask = 0
+	_ring(enemy_at + Vector3(0, 0.3, 0),
+		Color(0.6, 0.9, 1.0), 1.6)
+	get_tree().create_timer(0.6).timeout.connect(func() -> void:
+		if is_instance_valid(_player):
+			_player.grappling = false
+			_player.global_position = anchor
+			_player.velocity = Vector3.ZERO
+			_player.collision_layer = 2
+			_player.collision_mask = 1)
+	return true
+
+## Rival talk bubbles (Micheal): melee rival near the
+## player not hurting them for 2s starts Sims gibberish
+## talking bubbles, varied cooldown, ! ?? paranoia mixed.
+const TALK_GIBBERISH := ["blabba nub nub", "sulsul maroo",
+	"keeble wob wob", "dag dag choo", "mip mip sulsul",
+	"nooboo gabba", "wibble narf", "choo choo dag"]
+func _tick_rival_talk_bubbles(delta: float) -> void:
+	if not _started or not _revealed or _run_over:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for rival in _rivals:
+		if not is_instance_valid(rival) or not rival.alive:
+			continue
+		var bubble: Label3D = rival.get_node_or_null("TalkBubble")
+		if bubble and now > float(rival.get_meta("talk_until", 0.0)):
+			bubble.visible = false
+		var near: bool = rival.global_position.distance_to(
+			_player.global_position) < 3.2
+		var melee: bool = rival.attacker and rival.attacker.weapon \
+			and str(rival.attacker.weapon.mode) == "melee"
+		if not near or not melee or _is_player_friend(rival):
+			rival.set_meta("talk_near_since", 0.0)
+			continue
+		if float(rival.get_meta("talk_near_since", 0.0)) <= 0.0:
+			rival.set_meta("talk_near_since", now)
+			rival.set_meta("talk_player_hp", _player_health.health)
+			continue
+		if _player_health.health < float(
+				rival.get_meta("talk_player_hp", 9999.0)):
+			rival.set_meta("talk_near_since", now)
+			rival.set_meta("talk_player_hp", _player_health.health)
+			continue
+		if now - float(rival.get_meta("talk_near_since", now)) < 2.0:
+			continue
+		if now < float(rival.get_meta("talk_cooldown_until", 0.0)):
+			continue
+		if bubble == null:
+			bubble = Label3D.new()
+			bubble.name = "TalkBubble"
+			bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			bubble.font_size = 64
+			bubble.modulate = Color(1, 1, 1)
+			bubble.outline_size = 12
+			bubble.outline_modulate = Color(0.08, 0.05, 0.14)
+			bubble.position = Vector3(0, 2.45, 0)
+			rival.add_child(bubble)
+		var roll := _rng.randf()
+		bubble.text = "!" if roll < 0.18 else "??" if roll < 0.36 \
+			else TALK_GIBBERISH[_rng.randi_range(
+				0, TALK_GIBBERISH.size() - 1)]
+		bubble.visible = true
+		rival.set_meta("talk_until", now + 2.0)
+		# Varied cooldown, paranoia never metronome.
+		rival.set_meta("talk_cooldown_until",
+			now + _rng.randf_range(6.0, 14.0))
+		rival.set_meta("talk_near_since", now)
 
 func _zephyr_grapple_stun() -> void:
 	# Grapple slam (auto L5): arrival also slams.
@@ -1606,7 +1813,7 @@ func _cleanup_between_acts() -> void:
 	_nodes.clear()
 	_structures.clear()
 	_structure_anchors.clear()
-	_class_zones.clear()
+	_clear_class_zones()
 	_shrine_gem = null
 	_shrine_rune_mat = null
 	_shrine_column = null
@@ -2499,8 +2706,8 @@ func _loot_chest_spots() -> Array:
 
 func _spawn_loot_chests(act_seed: int) -> void:
 	_loot_chests.clear()
-	if act >= 4:
-		return # Nemesis arena stays clean duel ground.
+	if not ActGating.chests_allowed(act):
+		return # Act 1 no chests; arena stays clean duel ground.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed ^ 0x1007C4E57
 	var spots := _loot_chest_spots()
@@ -2807,9 +3014,13 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			var entry: Dictionary = roster[index]
 			var rival: Node3D = Rival.new()
 			rival.name = "Rival%d" % (index + 1)
+			# Endless rivals: random creator skins per
+			# loop, no visual cue/marker (Micheal).
 			rival.setup(str(entry["name"]),
 				RivalGlueToolkit.body_color(index),
-				str(entry["archetype"]), index)
+				str(entry["archetype"]),
+				index + (1000 + _endless_loop * 97
+					+ int(_meta.world_seed) % 89) if _endless else index)
 			# Inherent starting weapons, player parity:
 			# Artemis stone dagger in hand, Hyperion iron
 			# chakram.
@@ -2871,7 +3082,7 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			_rivals[i].set_meta("nemesis_body", false)
 			_rivals[i].set_meta("nemesis_ally", false)
 			_rivals[i].set_meta("apex_champion", false)
-			if act < 3 or act >= 4:
+			if true: # no Apex Champion: Act 4 rivals are rivals
 				_rivals[i].rival_name = str(roster[i]["name"])
 				_rivals[i].max_health = float(roster[i]["hp"]) \
 					* Meta.enemy_hp_mult(_meta.difficulty)
@@ -2880,23 +3091,7 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 				_rivals[i].refresh_label()
 			_rivals_state["index"] = index + 1
 			return false
-		_: # Apex champion, Act 4 only
-			if act == 3 and not _rivals.is_empty():
-				var champ: Node3D = _rivals[0]
-				champ.set_meta("apex_champion", true)
-				champ.rival_name = "Apex Champion"
-				champ.max_health = 280.0 \
-					* Meta.enemy_hp_mult(_meta.difficulty)
-				champ.health = champ.max_health
-				_apply_rival_relics(0, 280.0)
-				champ.max_health = maxf(champ.max_health,
-					280.0 * Meta.enemy_hp_mult(_meta.difficulty))
-				champ.health = champ.max_health
-				champ.scale = Vector3.ONE * 1.35
-				if not _has_title(champ.abilities, "Sword"):
-					champ.abilities.weapons.append(load(
-						"res://data/weapons/sword.tres"))
-				champ.refresh_label()
+		_: # Act 4 progression is the gambit, no champion
 			_rivals_state = {}
 			return true
 
@@ -3184,7 +3379,8 @@ func _scatter_step(act_seed: int) -> bool:
 				kind = "herb"
 			var node := _make_node(kind, x, z, rng)
 			if kind in ["tree", "iron", "rock", "herb"]:
-				var tier := MatchLoops.roll_tier(act, rng.randf())
+				var tier := mini(MatchLoops.roll_tier(act, rng.randf()),
+					ActGating.max_tier(act))
 				if tier > 1:
 					node.set_meta("tier", tier)
 					node.item = _items[
@@ -3215,8 +3411,8 @@ func _scatter_step(act_seed: int) -> bool:
 		1:
 			# Gold floor halved with the spawn chance (Micheal):
 			# the guaranteed node is a seeded 50% floor roll.
-			var has_gold := rng.randf() \
-				>= MatchLoops.GOLD_FLOOR_CHANCE
+			var has_gold := act <= 0 or rng.randf() \
+				>= MatchLoops.GOLD_FLOOR_CHANCE # Act 1 no gold
 			for node in _nodes:
 				if node.kind == "gold":
 					has_gold = true
@@ -3264,7 +3460,8 @@ func _scatter_step(act_seed: int) -> bool:
 			if herb_in_structure or not _terrain.placeable(hx, hz):
 				return false
 			var herb_node := _make_node("herb", hx, hz, rng)
-			var herb_tier := MatchLoops.roll_tier(act, rng.randf())
+			var herb_tier := mini(MatchLoops.roll_tier(act, rng.randf()),
+				ActGating.max_tier(act))
 			if herb_tier > 1:
 				herb_node.set_meta("tier", herb_tier)
 				herb_node.item = _items[
@@ -3278,9 +3475,9 @@ func _scatter_step(act_seed: int) -> bool:
 				int(_scatter_state["extra_herbs"]) + 1
 			return false
 		3:
-			# Ironwood guarantee: at least one per map, every
-			# act. Rare is fine, absent is the reported bug.
-			var has_ironwood := false
+			# Ironwood guarantee from Act 2 (Act 1 none,
+			# Micheal 2026-12-19): rare, never absent after.
+			var has_ironwood := act <= 0
 			for node in _nodes:
 				if node.has_meta("ironwood"):
 					has_ironwood = true
@@ -3956,7 +4153,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _run_over:
 		objective = "Run over"
 	elif act == 3:
-		objective = "Defeat the Apex Champion (%ds to portal), then take it" % int(maxf(RunConfig.act_length(act) - elapsed, 0.0))
+		objective = "Act Four: survive (%ds to portal), then take it" % int(maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	elif act >= 4:
 		objective = "Face %s (%ds)" % [
 			_nemesis_toolkit.nemesis_name if _nemesis_toolkit.nemesis_name != "" else "the Nemesis",
@@ -3982,7 +4179,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"class_id": _class_id,
 		"portrait_class": str(get_meta("portrait_class", "")),
 		"level": _level, "xp": _xp,
-		"xp_per_level": PLAYER_XP_PER_LEVEL,
+		"xp_per_level": _player_xp_per_level(),
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
 		"gems": _meta.gems, "shards": _meta.shards,
 		"buffs": _buff_chips(),
@@ -4253,6 +4450,7 @@ func _process(delta: float) -> void:
 		_tick_creatures(delta)
 		_tick_landmark_lore()
 		_tick_loot_chests(delta)
+		_tick_rival_talk_bubbles(delta)
 		_tick_orbitals(delta)
 		# No nametags in matches (Micheal): HP bars only.
 	_toast_left = maxf(_toast_left - delta, 0.0)
@@ -4313,8 +4511,14 @@ func _process(delta: float) -> void:
 		var rgt := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
 		var wish: Vector3 = (rgt * input.x + fwd * input.y).normalized()
 		var target_yaw := atan2(-wish.x, -wish.z)
-		_cam_yaw = lerp_angle(_cam_yaw, target_yaw, minf(delta * 0.7, 1.0))
-		_player.facing_yaw = lerp_angle(_player.facing_yaw, target_yaw, minf(delta * 12.0, 1.0))
+		# Backpedal spin sensitivity down (Micheal): pulling
+		# the stick toward you turns camera/facing at half
+		# rate, so kiting does not whip-spin.
+		var backpedal := input.y < -0.2
+		_cam_yaw = lerp_angle(_cam_yaw, target_yaw,
+			minf(delta * (0.35 if backpedal else 0.7), 1.0))
+		_player.facing_yaw = lerp_angle(_player.facing_yaw,
+			target_yaw, minf(delta * (6.0 if backpedal else 12.0), 1.0))
 	elif _started or _farm_mode:
 		# Standing: face where the camera looks, so attacks and
 		# retaliation read off the same clock. While running this
@@ -4625,7 +4829,7 @@ func _show_class_select() -> void:
 				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
-	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else ("▶ Acts: four acts, Apex finale" if _meta.endless_unlocked() else "🔒 Endless: unlocks at first prestige"), _endless or _meta.endless_unlocked(), func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else ("▶ Acts: four acts, then the Nemesis" if _meta.endless_unlocked() else "🔒 Endless: unlocks at first prestige"), _endless or _meta.endless_unlocked(), func() -> void: _endless = not _endless; _show_class_select())
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
@@ -5033,7 +5237,7 @@ func _clear_act_buffs() -> void:
 	_apply_recipe_buff()
 	# Reagent uses are act-scoped, capped in SeasonalAnimals.
 	_reagent_buffs = SeasonalAnimals.empty_buffs()
-	_class_zones.clear()
+	_clear_class_zones()
 	_star_timer = 8.0
 	_break_player_stealth()
 	_phantom_veil = 0.0
@@ -5315,7 +5519,55 @@ func _toggle_use_panel() -> void:
 				store_btn.modulate = Color(0.55, 1.0, 0.6)
 			elif owned:
 				store_btn.modulate = Color(1.0, 0.85, 0.45)
+		# Permanent legendary forge (Armory): one armor +
+		# one weapon per owned class, fur/jewels/gold/shards.
+		if _armory_owned():
+			var owned_classes: Array = []
+			for row in _archetype_rows():
+				if bool(row["owned"]):
+					owned_classes.append(str(row["id"]))
+			for row in _archetype_rows():
+				if not bool(row["owned"]):
+					continue
+				for slot in PermanentLegendary.SLOTS:
+					var price: Dictionary = \
+						PermanentLegendary.cost(slot)
+					var verdict := PermanentLegendary.can_forge(
+						{"wolf_fur": _meta.wolf_fur,
+						"jewels": _meta.gems, "gold": _meta.gold,
+						"shards": _meta.shards, "armory": true,
+						"owned_classes": owned_classes,
+						"forged": _meta.legendary_gear},
+						str(row["id"]), slot)
+					var forged: bool = _meta.legendary_gear.get(
+						str(row["id"]), {}).has(slot)
+					var forge_btn := _panel_button(
+						"Legendary %s %s (%d fur, %d jewels, %d gold, %d shards)%s" % [
+						row["title"], slot, int(price["wolf_fur"]),
+						int(price["jewels"]), int(price["gold"]),
+						int(price["shards"]),
+						"  forged" if forged else ""],
+						bool(verdict.get("ok", false)),
+						_forge_legendary.bind(str(row["id"]), slot))
+					if forged:
+						forge_btn.modulate = Color(1.0, 0.85, 0.45)
+					elif bool(verdict.get("ok", false)):
+						forge_btn.modulate = Color(0.55, 1.0, 0.6)
 	_panel_close()
+
+func _forge_legendary(class_id: String, slot: String) -> void:
+	var owned_classes: Array = []
+	for row in _archetype_rows():
+		if bool(row["owned"]):
+			owned_classes.append(str(row["id"]))
+	var result: Dictionary = _meta.forge_legendary(class_id, slot,
+		owned_classes, _rng)
+	if bool(result.get("ok", false)):
+		_show_toast("Forged: %s" % str(result["piece"]["title"]))
+		_recompute_stats(false)
+	else:
+		_show_toast("Cannot forge: %s" % str(
+			result.get("reason", "")))
 
 ## Active relics: this run's five. Another class shows only
 ## its one prestige kept relic. Old forever-collections are
@@ -5362,15 +5614,29 @@ func _restore_owned_relics() -> void:
 	_meta.migrate_legacy_relics(_class_id)
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
 	_run_relics = [str(kept["id"])] if not kept.is_empty() else []
+	_run_relic_affixes = {}
+	if not kept.is_empty():
+		_run_relic_affixes[str(kept["id"])] = \
+			_meta.relic_affix_for(_class_id)
 	_sync_relic_tree()
 
 ## Grant into the run, cap five, unique. Never saved: only the
 ## Act 4 victory retain choice writes meta.
-func _grant_relic(relic: Resource) -> bool:
+func _relic_luck() -> float:
+	# Luck/grind shaping: prestige and act depth bend the
+	# grey-heavy table a little, never guarantee rarity.
+	return clampf(float(_meta.prestige_tier()) * 0.1
+		+ float(act) * 0.05, 0.0, 1.0)
+
+func _grant_relic(relic: Resource,
+		affix: Dictionary = {}) -> bool:
 	if relic == null or relic.id in _run_relics \
 			or _run_relics.size() >= RelicSynergy.PLAYER_RELIC_CAP:
 		return false
 	_run_relics.append(relic.id)
+	_run_relic_affixes[relic.id] = GearAffixes.clean(affix) \
+		if not affix.is_empty() else GearAffixes.roll(
+			_rng, _relic_luck())
 	_sync_relic_tree()
 	return true
 
@@ -5378,6 +5644,7 @@ func _remove_run_relic(relic_id: String) -> bool:
 	if relic_id not in _run_relics:
 		return false
 	_run_relics.erase(relic_id)
+	_run_relic_affixes.erase(relic_id)
 	_sync_relic_tree()
 	return true
 
@@ -5391,8 +5658,11 @@ func _draw_relic_options() -> Array:
 	var ids := RelicSynergy.draw_two_options(pool, _run_relics, _class_id, rng)
 	var by_id := _relics_by_id()
 	var out: Array = []
+	_relic_option_affixes = []
 	for id in ids:
 		out.append(by_id[str(id)])
+		_relic_option_affixes.append(GearAffixes.roll(
+			rng, _relic_luck()))
 	return out
 
 func _draw_relic() -> Resource:
@@ -5418,7 +5688,16 @@ func _show_relic_screen(after: Callable) -> void:
 	_relic_reveal.start(_relic_options.size())
 	var class_tag := str(RelicSynergy.ARCHETYPE_TAG.get(_class_id, ""))
 	var tag_counts := RelicSynergy.count_tags(_run_relics)
-	var rows := _relic_options.map(func(r): return _relic_row(r, RelicDraftToolkit.is_aligned(RelicSynergy.tag_of(r.id), class_tag, tag_counts)))
+	var rows: Array = []
+	for i in _relic_options.size():
+		var r: Resource = _relic_options[i]
+		var row := _relic_row(r, RelicDraftToolkit.is_aligned(
+			RelicSynergy.tag_of(r.id), class_tag, tag_counts))
+		if i < _relic_option_affixes.size():
+			row["description"] = "%s\n%s" % [
+				GearAffixes.label(_relic_option_affixes[i]),
+				str(row["description"])]
+		rows.append(row)
 	_relic_cards = RelicDraftToolkit.build_draft_panel(rows, _panel_button, _choose_relic_option, _finish_relic_screen)
 
 func _choose_relic_option(index: int) -> void:
@@ -5427,8 +5706,22 @@ func _choose_relic_option(index: int) -> void:
 	if _relic_reveal and not _relic_reveal.all_revealed():
 		_relic_reveal.tick(10.0)
 	var relic: Resource = _relic_options[index]
+	var affix: Dictionary = _relic_option_affixes[index] \
+		if index < _relic_option_affixes.size() else {}
+	if str(affix.get("rarity", "")) == "green":
+		# Uncommon affix PICK: choose one defense affix.
+		_pending_relic_affix = affix
+		_open_panel("Uncommon: pick a defense affix", "relic_affix")
+		for affix_id in GearAffixes.roll_affix_options(
+				_rng, "green", 3):
+			var option := GearAffixes.affix_of("green",
+				str(affix_id))
+			_panel_button(str(option["title"]), true,
+				_pick_relic_affix.bind(relic, str(affix_id)))
+		return
+	_pending_relic_affix = affix
 	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
-		_grant_relic(relic)
+		_grant_relic(relic, affix)
 		if _meta.has_unlock("shrine_mastery"):
 			_heal_player(_max_health)
 		_show_toast("OK: %s gained." % relic.title)
@@ -5440,9 +5733,31 @@ func _choose_relic_option(index: int) -> void:
 	var rows := _run_relics.map(func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_swap_panel(rows, relic.title, _panel_button, _swap_relic.bind(relic.id), _finish_relic_screen)
 
+func _pick_relic_affix(relic: Resource,
+		affix_id: String) -> void:
+	var picked := GearAffixes.pick_affix("green", affix_id)
+	if not bool(picked.get("ok", false)):
+		return
+	_pending_relic_affix = picked
+	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+		_grant_relic(relic, picked)
+		if _meta.has_unlock("shrine_mastery"):
+			_heal_player(_max_health)
+		_show_toast("OK: %s gained." % relic.title)
+		_finish_relic_screen()
+		return
+	_open_panel(RelicDraftToolkit.swap_title(relic.title,
+		relic.description), "relic_swap")
+	var by_id := _relics_by_id()
+	var rows := _run_relics.map(
+		func(id): return _relic_row(by_id[str(id)]))
+	RelicDraftToolkit.build_swap_panel(rows, relic.title,
+		_panel_button, _swap_relic.bind(relic.id),
+		_finish_relic_screen)
+
 func _swap_relic(old_id: String, new_id: String) -> void:
 	_remove_run_relic(old_id)
-	_grant_relic(_relics_by_id()[new_id])
+	_grant_relic(_relics_by_id()[new_id], _pending_relic_affix)
 	_show_toast("Swapped in %s." % str(_relics_by_id()[new_id].title))
 	_finish_relic_screen()
 
@@ -5462,13 +5777,13 @@ func _finish_relic_screen() -> void:
 ## Act 4 victory: retain ONE of the five as this character's
 ## prestige kept relic, saved immediately. Then the weekly
 ## upgrade offer: one relic, one class, once per week.
-## Extract after the Apex (diagnostic P1): same Act 4
+## Extract after Act 4 (no Apex): same Act 4
 ## victory law as the portal, relic draft then retain one,
 ## then the run ends extracted. Never a bare _end_run that
 ## skips the retain choice and leaves _extracted dead.
 func _extract_run() -> void:
 	set_meta("nemesis_choice", NemesisAct5.choose(
-		{"apex_dead": true, "act": act,
+		{"act4_cleared": true, "act": act,
 		"rivals": _meta.rival_state,
 		"difficulty": _meta.difficulty,
 		"banked_shards": _meta.shards}, "extract"))
@@ -5476,7 +5791,9 @@ func _extract_run() -> void:
 	_collect_all_xp_orbs()
 	_panel.visible = false
 	_panel_id = ""
-	_show_relic_screen(_show_retain_screen)
+	# Relic draft already paid at Act 4 clear; extract
+	# goes straight to retain-one, never a second draft.
+	_show_retain_screen()
 
 func _show_retain_screen() -> void:
 	_open_panel(RelicDraftToolkit.retain_title(str(CLASSES[_class_id]["title"])), "relic_retain")
@@ -5486,6 +5803,8 @@ func _show_retain_screen() -> void:
 
 func _retain_choice(relic_id: String) -> void:
 	var kept: Dictionary = _meta.retain_relic(_class_id, relic_id)
+	_meta.relic_affixes[_class_id] = GearAffixes.clean(
+		_run_relic_affixes.get(relic_id, {}))
 	_meta.save_meta() # victory saved: death cannot take it now
 	_show_toast("Retained %s Lv%d for %s." % [
 		str(_relics_by_id()[relic_id].title),
@@ -5601,7 +5920,12 @@ func _effect(name: String) -> float:
 		if relic != null:
 			level_delta = float(relic.effects.get(name, 0.0)) \
 				* (RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0)
-	return total + level_delta + float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
+	var affix_total := float(GearAffixes.effect_totals(
+		_run_relic_affixes.values()).get(name, 0.0))
+	var legendary_total := float(
+		_meta.legendary_effects(_class_id).get(name, 0.0))
+	return total + level_delta + affix_total + legendary_total \
+		+ float(RelicSynergy.synergy_bonus(owned).get(name, 0.0))
 
 ## Leveled kept relic behavior: proc rate, extra targets,
 ## radius, blades, heal cap grow at Lv3 and Lv5. Scoped
@@ -5649,6 +5973,18 @@ static func _artemis_rabbit_mult(stacks: int) -> float:
 	return 1.0 + ARTEMIS_RABBIT_BONUS \
 		* float(clampi(stacks, 0, ARTEMIS_RABBIT_MAX_STACKS))
 
+## Bleed caps through the passive tree: Atlas 5 inherent,
+## 10 at L4, 20 at L9; Lilith 10 from L2. Atlas bleed is
+## double base from level 1 through the tree (Micheal
+## 2026-12-19), so his sword bleed is 20% weapon damage
+## per stack instead of the shared 10%.
+static func _bleed_cap_for(class_id: String, level: int) -> int:
+	if class_id == "shield":
+		return 20 if level >= 9 else 10 if level >= 4 else 5
+	if class_id == "phantom":
+		return 10 if level >= 2 else 5
+	return 5
+
 ## Refresh the player's stacks from the live rabbit positions.
 ## Recompute only on a stack change, so movement and attack
 ## cadence track rabbits arriving, leaving, or dying without
@@ -5666,8 +6002,13 @@ func _apply_mobility() -> void:
 		_player_attacker.cooldown_override = MONK_SWING_CD \
 			if _class_id == "monk" else 0.0
 		_player_attacker.base_cooldown_mult = \
-			1.0 / _artemis_rabbit_mult(_artemis_rabbit_stacks) \
+			_artemis_attack_cooldown_mult(_player_attacker.weapon,
+				_artemis_rabbit_stacks) \
 			if _class_id == "archer" else 1.0
+		_player_attacker.bleed_damage_mult = 2.0 \
+			if _class_id == "shield" or \
+			(_class_id == "phantom" and _level >= 2) else 1.0
+		_player_attacker.bleed_cap = _bleed_cap_for(_class_id, _level)
 	var class_dash := _level >= CLASS_DASH_LEVEL
 	var class_jump := _level >= CLASS_JUMP_LEVEL
 	# Jump traits: plain until level 5.
@@ -5700,7 +6041,8 @@ func _apply_mobility() -> void:
 func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void:
 	# Gate math lives in the rival glue toolkit; the live
 	# rabbit bond count and applying to the body stay here.
-	var archer_mult := 1.0 / _artemis_rabbit_mult(
+	var archer_mult := _artemis_attack_cooldown_mult(
+		rival.attacker.weapon if rival.attacker else null,
 		_artemis_rabbit_stack_count(rival.global_position)) \
 		if archetype == "archer" else 1.0
 	var block := RivalGlueToolkit.mobility(archetype, level,
@@ -5713,7 +6055,12 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 		rival.attacker.cooldown_override = \
 			float(block["cooldown_override"])
 		rival.attacker.base_cooldown_mult = \
-			float(block["base_cooldown_mult"])
+			float(block["base_cooldown_mult"]) \
+			* RIVAL_ATTACK_COOLDOWN_MULT
+		rival.attacker.bleed_damage_mult = 2.0 \
+			if archetype == "shield" or \
+			(archetype == "phantom" and level >= 2) else 1.0
+		rival.attacker.bleed_cap = _bleed_cap_for(archetype, level)
 	rival.abilities.can_dash = bool(block["can_dash"])
 	rival.abilities.can_jump = bool(block["can_jump"])
 	rival.abilities.can_climb = bool(block["can_climb"])
@@ -5731,7 +6078,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	if _class_id == "shield":
 		_max_health += 40.0
 	elif _class_id == "climber":
-		_max_health -= 10.0
+		_max_health -= 30.0 # Zephyr base HP 70 (-20)
 	elif _class_id == "mage":
 		_max_health -= 30.0
 	elif _class_id == "archer":
@@ -5784,7 +6131,11 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.60)
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	_player_health.back_immune = _class_id == "shield"
-	var shield_want := _effect("shield") + (20.0 if _class_id == "mage" else 0.0)
+	# Atlas deflect talent: 25% shaping chance, reflect
+	# full projectile damage to the shooter.
+	_player_health.deflect_projectile_chance = 0.25 \
+		if _class_id == "shield" else 0.0
+	var shield_want := _effect("shield") + (20.0 if _class_id in ["mage", "shield"] else 0.0) # Atlas L1 bubble 20
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
@@ -5917,6 +6268,7 @@ func _sync_equipped_weapon() -> void:
 	_equipped = weapon
 	if not _farming:
 		_player_attacker.weapon = weapon
+		_apply_mobility()
 	if _hotbar:
 		_hotbar.set_slot(0, _weapon_id(str(weapon.title)))
 	_refresh_player_weapon()
@@ -5962,6 +6314,7 @@ func _tick_new_classes(delta: float) -> void:
 		var zone: Dictionary = _class_zones[i]
 		zone["left"] = float(zone["left"]) - delta
 		if float(zone["left"]) <= 0.0:
+			_free_trap_zone(zone)
 			_class_zones.remove_at(i)
 			continue
 		_class_zones[i] = zone
@@ -5971,6 +6324,10 @@ func _tick_new_classes(delta: float) -> void:
 				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
 					foe.health_node.take_hit({"damage": 6.0 * delta, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 		if str(zone["kind"]) in ["rope_trap", "vines_trap"]:
+			if not zone.has("visual"):
+				zone["visual"] = _trap_visual(
+					str(zone["kind"]), zone["pos"])
+				_class_zones[i] = zone
 			# Armed instantly; triggers once, then consumed.
 			# Player trap catches rivals, rival trap catches
 			# the player. Rope: one target, 90% for 2s.
@@ -5999,9 +6356,11 @@ func _tick_new_classes(delta: float) -> void:
 							VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
 						rival.set_meta("slow_amount", ROPE_TRAP_SLOW)
 						rival.set_meta("slow_decay", vines)
+						_ensnare_animation(rival, vines)
 					_ring(zone["pos"] + Vector3(0, 0.2, 0),
 						Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
 						VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
+					_free_trap_zone(zone)
 					_class_zones.remove_at(i)
 					continue
 			elif _player.global_position.distance_to(zone["pos"]) <= float(zone["radius"]):
@@ -6010,6 +6369,8 @@ func _tick_new_classes(delta: float) -> void:
 				_player.set_meta("slow_amount", ROPE_TRAP_SLOW)
 				_player.set_meta("slow_decay", vines)
 				_player.set_meta("slow_kind", "")
+				_ensnare_animation(_player, vines)
+				_free_trap_zone(zone)
 				_class_zones.remove_at(i)
 				continue
 		if str(zone["kind"]) == "sanctuary":
@@ -6074,7 +6435,8 @@ func _swing_cooldown(weapon: Resource) -> float:
 	var base: float = MONK_SWING_CD if _class_id == "monk" \
 		else float(weapon.cooldown)
 	if _class_id == "archer":
-		base /= _artemis_rabbit_mult(_artemis_rabbit_stacks)
+		base *= _artemis_attack_cooldown_mult(weapon,
+			_artemis_rabbit_stacks)
 	if float(_player.get_meta("monk_melee_slow_left", 0.0)) > 0.0:
 		base /= MONK_MELEE_SLOW_MULT
 	return base
@@ -6619,7 +6981,8 @@ func _score_rival_row(rival: Node3D) -> Dictionary:
 		var entry := RivalRoster.entry_for(archetype)
 		rivals[archetype] = {"dealt": 0.0, "taken": 0.0, "kills": 0,
 			"archetype": archetype,
-			"name": str(entry.get("name", rival.rival_name)),
+			"name": "Mirror" if rival.rival_name == "Mirror" \
+				else str(entry.get("name", rival.rival_name)),
 			"title": str(entry.get("title", archetype))}
 	return rivals[archetype]
 
@@ -6649,8 +7012,8 @@ func _rival_name_of(rival: Node3D) -> String:
 ## about what happened. Rounded whole HP, actual loss only.
 func _record_rival_damage(rival: Node3D, amount: float,
 		to_player: bool) -> void:
-	if amount <= 0.0:
-		return
+	if amount <= 0.0 or rival.rival_name == "Mirror":
+		return # mirror damage names no person as worst enemy
 	var entry := _rival_entry(_rival_name_of(rival))
 	entry["met"] = true
 	var key := "damage_to_player" if to_player \
@@ -6765,6 +7128,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	_damage_state["started"] = _started
 	_damage_state["run_over"] = _run_over
 	_damage_state["class_id"] = _class_id
+	_damage_state["level"] = _level
 	# Body facing, not camera: retaliation geometry must
 	# agree with health back-attack geometry.
 	_damage_state["facing_yaw"] = _player.facing_yaw
@@ -6782,6 +7146,70 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
 		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 
+## Gambit reward (Micheal 2026-12-19): Act 4 progression
+## success turns ONE grey relic uncommon. Player picks the
+## relic, then picks its green defense affix; luck/grind
+## repeatable every Act 4 clear. Skip keeps grey.
+func _show_gambit_relic_upgrade() -> void:
+	var grey: Array = []
+	for id in _run_relics:
+		if str(_run_relic_affixes.get(id, {}).get(
+				"rarity", "grey")) == "grey":
+			grey.append(str(id))
+	if grey.is_empty():
+		_show_nemesis_offer()
+		return
+	_open_panel("Gambit: make one grey relic uncommon",
+		"gambit_relic")
+	var by_id := _relics_by_id()
+	for id in grey:
+		_panel_button(str(by_id[id].title), true,
+			_gambit_pick_relic.bind(id))
+	_panel_button("Skip", true, _show_nemesis_offer)
+
+func _gambit_pick_relic(relic_id: String) -> void:
+	_open_panel("Uncommon: pick a defense affix",
+		"gambit_affix")
+	for affix_id in GearAffixes.roll_affix_options(
+			_rng, "green", 3):
+		var option := GearAffixes.affix_of("green",
+			str(affix_id))
+		_panel_button(str(option["title"]), true,
+			_gambit_apply_affix.bind(relic_id, str(affix_id)))
+
+func _gambit_apply_affix(relic_id: String,
+		affix_id: String) -> void:
+	var picked := GearAffixes.pick_affix("green", affix_id)
+	if bool(picked.get("ok", false)):
+		_run_relic_affixes[relic_id] = picked
+		_sync_relic_tree()
+		_show_toast("%s is uncommon now: %s" % [
+			str(_relics_by_id()[relic_id].title),
+			str(picked["title"])])
+	_show_nemesis_offer()
+
+## Extract vs Face Nemesis after Act 4 clears. Extract
+## keeps the Act 4 victory law: retain one, then end.
+func _show_nemesis_offer() -> void:
+	var offer: Dictionary = NemesisAct5.offer(
+		{"act4_cleared": true, "act": act,
+		"rivals": _meta.rival_state,
+		"difficulty": _meta.difficulty})
+	set_meta("nemesis_offer", offer)
+	_open_panel("Nemesis", "nemesis_choice")
+	_panel_button("Extract", true, _extract_run)
+	_panel_button("Face Nemesis", true, _face_nemesis)
+
+## Nemesis identity: mirror (farm skin, worst-enemy
+## archetype) until prestige, weekly named rival after.
+func _nemesis_identity() -> Dictionary:
+	var name_to_arch := {}
+	for entry in RivalRoster.ENTRIES:
+		name_to_arch[str(entry["name"])] = str(entry["archetype"])
+	return MirrorNemesis.identity(_meta.prestige_tier(),
+		_meta.rival_state, name_to_arch, _scoreboard,
+		_class_id, _meta.vessel_data, _meta.class_stats)
+
 ## Face Nemesis: the toolkit plans the arena by disposition
 ## lookup (never rivals[0]), opens it exactly once, and this
 ## dispatch builds Act 5 and marks the duel bodies. The choice
@@ -6789,7 +7217,7 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 func _face_nemesis() -> void:
 	if act != 3 or _run_over or _rivals.is_empty():
 		return
-	var choice: Dictionary = NemesisAct5.choose({"apex_dead": true,
+	var choice: Dictionary = NemesisAct5.choose({"act4_cleared": true,
 		"act": act, "rivals": _meta.rival_state,
 		"difficulty": _meta.difficulty}, "face_nemesis")
 	if not bool(choice.get("ok", false)):
@@ -6797,8 +7225,21 @@ func _face_nemesis() -> void:
 	var names: Array = []
 	for entry in _rival_roster():
 		names.append(str(entry["name"]))
+	var identity := _nemesis_identity()
+	set_meta("nemesis_identity", identity)
 	var plan: Dictionary = _nemesis_toolkit.begin_arena(
 		names, _meta.rival_state)
+	if bool(identity.get("mirror", false)):
+		# Mirror body: worst-enemy archetype if fielded,
+		# else repurpose slot 0; farm skin either way.
+		var mirror_idx := 0
+		for i in _rivals.size():
+			if _rival_archetype(i) == str(identity["archetype"]):
+				mirror_idx = i
+				break
+		plan["nemesis_index"] = mirror_idx
+		plan["nemesis_name"] = "Mirror"
+		plan["ok"] = not _rivals.is_empty()
 	if not bool(plan.get("ok", false)):
 		return
 	set_meta("nemesis_choice", choice)
@@ -6810,7 +7251,13 @@ func _face_nemesis() -> void:
 	var nemesis_idx := int(plan.get("nemesis_index", -1))
 	if nemesis_idx >= 0 and nemesis_idx < _rivals.size():
 		var nemesis: Node3D = _rivals[nemesis_idx]
-		if str(plan.get("nemesis_name", "")) != "":
+		if bool(identity.get("mirror", false)):
+			nemesis.become_mirror(_meta.vessel_data,
+				str(identity["archetype"]))
+			_apply_rival_mobility(nemesis,
+				str(identity["archetype"]),
+				int(nemesis.get_meta("level", 1)))
+		elif str(plan.get("nemesis_name", "")) != "":
 			nemesis.rival_name = str(plan["nemesis_name"])
 		nemesis.set_meta("nemesis_body", true)
 		nemesis.max_health *= float(scaling.get("hp_mult", 1.0)) \
@@ -6830,7 +7277,8 @@ func _face_nemesis() -> void:
 		ally.health_node.team = "player"
 		ally.set_meta("nemesis_ally", true)
 		ally.refresh_label()
-	_show_toast("Face Nemesis: %s" % _nemesis_toolkit.nemesis_name)
+	_show_toast("Face Nemesis: %s" % str(
+		identity.get("name", _nemesis_toolkit.nemesis_name)))
 
 ## Premium claim: the toolkit bounds it to exactly one offered
 ## choice. A refused kept-relic upgrade does not spend the claim,
@@ -6968,14 +7416,6 @@ func _on_rival_died(rival: Node3D) -> void:
 				_meta.gems += int(nemesis_repeat.get("gems", 0))
 				_meta.save_meta()
 				finish_nemesis_repeat = true
-	elif act == 3 and bool(rival.get_meta("apex_champion", false)):
-		_champion_dead = true
-		var nemesis_offer: Dictionary = NemesisAct5.offer({"apex_dead": true, "act": act, "rivals": _meta.rival_state, "difficulty": _meta.difficulty})
-		set_meta("nemesis_offer", nemesis_offer)
-		_show_toast("Extract or Face Nemesis")
-		_open_panel("Nemesis", "nemesis_choice")
-		_panel_button("Extract", true, _extract_run)
-		_panel_button("Face Nemesis", true, _face_nemesis)
 	# Dead means dead: brain, motor, and collision off
 	# now, so an invisible corpse never drives itself
 	# into the player during the respawn wait. Respawn
@@ -7089,6 +7529,11 @@ func _on_creature_died(creature: Node3D) -> void:
 				int(reagents[item_id])])
 			if item_id in ["venison", "boar_meat"]:
 				got_meat = true
+		if creature.kind == "wolf" and act >= 4:
+			# Wolf fur: top-tier permanent armor material,
+			# banked to meta for the Armory legendary forge.
+			_meta.wolf_fur += PermanentLegendary.FUR_PER_WOLF
+			loot_bits.append("+wolf fur")
 		if not got_meat:
 			_bag.add(_items["meat"], 1)
 			loot_bits.append("+meat")
@@ -7103,6 +7548,18 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
+	# Poison arrives Act 3 (Micheal): rat bites poison from
+	# Act 3 on, never before.
+	var hitter: Variant = hit.get("from", null)
+	if amount > 0.0 and ActGating.poison_allowed(act) \
+			and hitter != null and is_instance_valid(hitter) \
+			and str(hitter.get("kind")) == "rat":
+		var se: Node = _player.get_node_or_null("StatusEffects")
+		if se == null:
+			se = load("res://addons/status_effects/status_effects.gd").new()
+			se.name = "StatusEffects"
+			_player.add_child(se)
+		se.apply_stack("poison", 2.0, 4.0, hitter, 5, false, "enemy")
 	if amount > 0.0:
 		# Chest channel is live (Micheal 2026-12-19):
 		# damage breaks it. Fight or flee.
@@ -7557,6 +8014,9 @@ func _rival_tick_hooks() -> Dictionary:
 			"_artemis_rabbit_stack_count"),
 		"rabbit_mult": func(stacks: int) -> float:
 			return _artemis_rabbit_mult(stacks),
+		"artemis_attack_cooldown_mult": func(weapon: Resource,
+				stacks: int) -> float:
+			return _artemis_attack_cooldown_mult(weapon, stacks),
 		"rival_class_ability": Callable(self,
 			"_rival_class_ability"),
 		"tick_team_synergy": Callable(self,
@@ -7683,8 +8143,8 @@ func _tick_gem_drops(delta: float) -> void:
 
 func _collect_xp(amount: int) -> void:
 	_xp += amount
-	while _level < 10 and _xp >= PLAYER_XP_PER_LEVEL * _level:
-		_xp -= PLAYER_XP_PER_LEVEL * _level
+	while _level < 10 and _xp >= _player_xp_per_level() * _level:
+		_xp -= _player_xp_per_level() * _level
 		_level += 1
 		# Auto-boost applies now, not as panel text: recompute
 		# folds the new level's totals (HP/damage/speed/crit)
@@ -7901,8 +8361,8 @@ func _tick_run_loop(_delta: float) -> void:
 		return
 	if not _portal_open and act < 4 \
 			and elapsed >= RunConfig.act_length(act):
-		if act < 3 or _champion_dead:
-			_portal_open = true
+		_portal_open = true
+		if true:
 			_show_toast("Portal open at the shrine.")
 			_beep(880.0, 0.25)
 	if _shrine_gem != null and is_instance_valid(_shrine_gem):
@@ -7915,6 +8375,13 @@ func _tick_run_loop(_delta: float) -> void:
 		var wake := 1.6 + 0.7 * sin(Time.get_ticks_msec() / 220.0) if _portal_open else 0.4
 		_shrine_rune_mat.emission_energy_multiplier = wake
 		_shrine_rune_mat.albedo_color.a = 0.85 if _portal_open else 0.35
+	_ensure_relic_clear_circle()
+	if _relic_clear_circle:
+		_relic_clear_circle.visible = _portal_open \
+			and not _act_cleared
+		var pulse_c := 1.0 + 0.02 * sin(
+			Time.get_ticks_msec() / 220.0)
+		_relic_clear_circle.scale = Vector3(pulse_c, pulse_c, 1)
 	if _portal_open and not _act_cleared and Vector2(
 			_player.global_position.x, _player.global_position.z).length() < 3.2:
 		# Relic center block (Micheal, 2026-12-18): an enemy
@@ -7932,6 +8399,32 @@ func _tick_run_loop(_delta: float) -> void:
 ## enemy or nemesis rival inside it blocks the portal relic;
 ## neutral and friendly rivals never block, dead never block.
 const CENTER_BLOCK_RADIUS := 7.0
+var _relic_clear_circle: MeshInstance3D
+func _ensure_relic_clear_circle() -> void:
+	# Relic clear (Micheal): live rivals in the purple
+	# circle only, nothing else. One purple ring, no
+	# names, no extra markers.
+	if _relic_clear_circle != null \
+			and is_instance_valid(_relic_clear_circle):
+		return
+	_relic_clear_circle = MeshInstance3D.new()
+	_relic_clear_circle.name = "RelicClearCircle"
+	var torus := TorusMesh.new()
+	torus.inner_radius = CENTER_BLOCK_RADIUS - 0.18
+	torus.outer_radius = CENTER_BLOCK_RADIUS + 0.18
+	_relic_clear_circle.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.72, 0.35, 1.0, 0.9)
+	mat.emission_enabled = true
+	mat.emission = Color(0.72, 0.35, 1.0)
+	mat.emission_energy_multiplier = 1.8
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_relic_clear_circle.material_override = mat
+	_relic_clear_circle.rotation_degrees.x = 90
+	_relic_clear_circle.position = Vector3(0, 0.12, 0)
+	_relic_clear_circle.visible = false
+	add_child(_relic_clear_circle)
 func _center_blockers() -> Array:
 	var out: Array = []
 	for rival in _rivals:
@@ -7965,7 +8458,9 @@ func _complete_act() -> void:
 	# Continue, swap at five), then countdown + hotload +
 	# cleanup, or on Act 4 victory the retain-one choice.
 	if act >= 3 and not _endless:
-		_show_relic_screen(_show_retain_screen)
+		# Act 4 progression is the gambit (no Apex): relic,
+		# then Extract or Face Nemesis, then retain one.
+		_show_relic_screen(_show_gambit_relic_upgrade)
 		return
 	_heal_player(_max_health * 0.3)
 	if act >= 3 and _endless:
@@ -8260,7 +8755,7 @@ func _end_run(victory: bool) -> void:
 		_meta.save_meta()
 	# Death and Act 4 victory both land on the scoreboard
 	# (Micheal): no instant scene change hiding the run.
-	var end_title := "Victory. The Apex falls." if victory else \
+	var end_title := "Victory. The gambit pays." if victory else \
 		"Extracted safe." if _extracted else \
 		"Death. %s claims you." % _score_act_key()
 	_open_panel(end_title, "summary")
@@ -8371,8 +8866,9 @@ func _reset_run(new_seed: bool) -> void:
 			"res://data/weapons/%s.tres" % start_id))
 		rival.attacker.weapon = rival.abilities.weapons[0]
 		rival.max_health = 100.0
-		if rival.rival_name == "Apex Champion":
-			rival.rival_name = str(_rival_roster()[0]["name"])
+		if rival.rival_name in ["Apex Champion", "Mirror"]:
+			rival.rival_name = str(_rival_roster()[ri]["name"]) \
+				if ri < _rival_roster().size() else rival.rival_name
 	build_act(0)
 	_refresh_hotbar()
 	_refresh_player_weapon()
@@ -8474,6 +8970,7 @@ func _refresh_hotbar() -> void:
 func _equip_weapon(weapon: Resource) -> void:
 	_equipped = weapon
 	_player_attacker.weapon = weapon
+	_apply_mobility()
 	_refresh_player_weapon()
 	_refresh_hotbar()
 	_show_toast("Weapon: %s" % weapon.title)
@@ -8587,6 +9084,13 @@ func _creatures_step(act_seed: int) -> bool:
 	var radius := rng.randf_range(14.0, 48.0)
 	var x := cos(angle) * radius
 	var z := sin(angle) * radius
+	if kind == "wolf":
+		# Wolves in packs: one anchor, packmates around it.
+		if not _creatures_state.has("wolf_anchor"):
+			_creatures_state["wolf_anchor"] = Vector2(x, z)
+		var anchor: Vector2 = _creatures_state["wolf_anchor"]
+		x = anchor.x + rng.randf_range(-3.0, 3.0)
+		z = anchor.y + rng.randf_range(-3.0, 3.0)
 	if kind not in ["rabbit", "fawn", "stag"]:
 		var safe := _safe_spawn_pos(x, z)
 		x = safe.x

@@ -6,7 +6,7 @@ func ok(c: bool, n: String) -> void:
 func _init() -> void:
 	var main := FileAccess.get_file_as_string("res://game/main.gd")
 	var bul := FileAccess.get_file_as_string("res://data/skills/bulwark.tres")
-	ok('20.0 if _class_id == "mage"' in main, "mage latent 20")
+	ok('20.0 if _class_id in ["mage", "shield"]' in main, "mage latent 20")
 	ok('10.0 if _class_id == "shield" else 15.0' in main, "shield refill10 mage15")
 	ok('"shield": 50.0' in bul, "bulwark 50")
 	var H = load("res://addons/combat/health.gd")

@@ -192,7 +192,7 @@ func _run() -> void:
 	Kit.tick(0.016, state, hooks)
 	check("archer rabbit bond exact",
 		near(rival.speed_scale, 1.155 * 1.2 * 1.1 * 1.05)
-		and near(rival.attacker.base_cooldown_mult, 1.0 / 1.2)
+		and near(rival.attacker.base_cooldown_mult, 1.25 / 1.2)
 		and near(rival.brain.kite_scale, 1.6),
 		rival.speed_scale)
 	rival.set_meta("relic_move_speed", 0.0)

@@ -28,36 +28,36 @@ func _meta(wins: Array, shards: int) -> Dictionary:
 
 func _init() -> void:
 	var fresh := Progress.view(_meta([0, 0, 0, 0], 0))
-	check("Zephyr 240 shards purchasable in Normal, nearest",
+	check("Zephyr 340 shards purchasable in Normal, nearest",
 		not _row(fresh, "climber")["can_unlock"]
-		and _row(Progress.view(_meta([0, 0, 0, 0], 240)),
+		and _row(Progress.view(_meta([0, 0, 0, 0], 340)),
 			"climber")["can_unlock"]
-		and _row(fresh, "climber")["cost"] == 240
+		and _row(fresh, "climber")["cost"] == 340
 		and fresh["nearest_unlock"] == "climber"
 		and _row(fresh, "climber")["nearest"])
-	check("Wukong locked before Nightmare clear, reason plain",
+	check("Wukong locked before Hell clear, reason plain",
 		not _row(fresh, "monk")["can_unlock"]
-		and str(_row(fresh, "monk")["missing"]).contains("Nightmare"))
-	var nightmare := Progress.view(_meta([1, 1, 1, 1], 800))
-	check("Wukong open after Nightmare clear with shards",
+		and str(_row(fresh, "monk")["missing"]).contains("Hell"))
+	var nightmare := Progress.view(_meta([1, 1, 1, 0], 2360))
+	check("Wukong open after Hell clear with shards",
 		_row(nightmare, "monk")["can_unlock"]
 		and _row(nightmare, "monk")["missing"] == "")
-	var hell_only := Progress.view(_meta([1, 1, 1, 0], 9999))
-	check("Wukong still locked after Hell only, shards no mask",
+	var hell_only := Progress.view(_meta([1, 1, 0, 0], 9999))
+	check("Wukong still locked after Hard only, shards no mask",
 		not _row(hell_only, "monk")["can_unlock"]
 		and str(_row(hell_only, "monk")["missing"])
-			.contains("Nightmare"))
+			.contains("Hell"))
 	# Nearest changes when a difficulty clears.
-	var before := Progress.view(_meta([1, 0, 0, 0], 400))
+	var before := Progress.view(_meta([0, 0, 0, 0], 400))
 	before["archetypes"] = before["archetypes"]
-	var owned_climber := _meta([1, 0, 0, 0], 400)
+	var owned_climber := _meta([0, 0, 0, 0], 600)
 	owned_climber["owned"] = ["climber"]
-	var after_hard := _meta([1, 1, 0, 0], 400)
+	var after_hard := _meta([1, 0, 0, 0], 600)
 	after_hard["owned"] = ["climber"]
-	check("nearest goal opens when Hard clears",
+	check("nearest goal opens when Normal clears",
 		Progress.view(owned_climber)["nearest_unlock"] == "bomber"
 		and str(_row(Progress.view(owned_climber),
-			"bomber")["missing"]).contains("Hard")
+			"bomber")["missing"]).contains("Normal")
 		and _row(Progress.view(after_hard),
 			"bomber")["can_unlock"])
 	# Single-source pins against the three tables.
@@ -75,13 +75,13 @@ func _init() -> void:
 		and fresh["next_skill_gate"] == HeroLevelGates.next_gate(5)
 		and fresh["next_skill_gate"]["level"] == 7)
 	check("missing shards exact words",
-		str(_row(Progress.view(_meta([1, 1, 0, 0], 100)),
-			"bomber")["missing"]) == "Need 250 more shards.")
+		str(_row(Progress.view(_meta([1, 0, 0, 0], 100)),
+			"bomber")["missing"]) == "Need 450 more shards.")
 	check("next goal line actionable",
 		Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
 			.contains("Zephyr")
 		and Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
-			.contains("240"))
+			.contains("340"))
 	var all_owned := _meta([1, 1, 1, 1], 0)
 	all_owned["classes_won"] = ["mage"]
 	all_owned["owned"] = ["climber", "bomber", "mage", "healer",

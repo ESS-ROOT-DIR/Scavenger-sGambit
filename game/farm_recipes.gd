@@ -59,6 +59,39 @@ const RECIPES := {
 		"effect": {"damage": 0.0, "heal": 0.18, "haste": 0.05},
 		"blurb": "Cold that holds you together."},
 }
+## Rarity affixes (Micheal): grey 0, green 1, rare 2,
+## legendary 3 affixes. Diablo basic lineup, all usable
+## through effect(): damage/heal/haste seams.
+const RARITIES := {"grey": 0, "green": 1, "rare": 2,
+	"legendary": 3}
+const RARITY_COLORS := {"grey": Color(0.62, 0.62, 0.62),
+	"green": Color(0.35, 0.9, 0.4), "rare": Color(0.35, 0.6, 1.0),
+	"legendary": Color(1.0, 0.62, 0.15)}
+const AFFIXES := [
+	{"id": "of_the_bear", "title": "of the Bear", "heal": 0.04},
+	{"id": "of_the_wolf", "title": "of the Wolf", "damage": 0.03},
+	{"id": "of_haste", "title": "of Haste", "haste": 0.03},
+	{"id": "of_the_fox", "title": "of the Fox", "haste": 0.02, "damage": 0.02},
+	{"id": "of_vigor", "title": "of Vigor", "heal": 0.03, "haste": 0.01},
+	{"id": "of_ruin", "title": "of Ruin", "damage": 0.05},
+	{"id": "of_the_owl", "title": "of the Owl", "heal": 0.02, "damage": 0.02},
+	{"id": "of_storms", "title": "of Storms", "haste": 0.04},
+]
+static func roll_affixes(rarity: String,
+		rng: RandomNumberGenerator) -> Array:
+	var count := int(RARITIES.get(rarity, 0))
+	var pool := AFFIXES.duplicate()
+	var out: Array = []
+	for i in count:
+		if pool.is_empty(): break
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	return out
+static func affix_titles(affixes: Array) -> String:
+	var bits: Array[String] = []
+	for a in affixes:
+		bits.append(str(a.get("title", "")))
+	return " ".join(bits)
+
 const ORDER := ["golden_loaf", "herb_meal", "storm_tea",
 	"ember_stew", "shadow_broth", "fire_elixir", "frost_ward"]
 
@@ -116,12 +149,16 @@ static func synergy_fires(recipe_id: String,
 		or tag == kept_relic_tag)
 
 static func effect(recipe_id: String,
-		synergy: bool = false) -> Dictionary:
+		synergy: bool = false, affixes: Array = []) -> Dictionary:
 	var e: Dictionary = recipe(recipe_id).get("effect", {})
 	var mult := SYNERGY_EFFECT_MULT if synergy else 1.0
-	return {"damage": float(e.get("damage", 0.0)) * mult,
+	var out := {"damage": float(e.get("damage", 0.0)) * mult,
 		"heal": float(e.get("heal", 0.0)) * mult,
 		"haste": float(e.get("haste", 0.0)) * mult}
+	for a in affixes:
+		for key in out:
+			out[key] = float(out[key]) + float(a.get(key, 0.0))
+	return out
 
 static func duration_sec(synergy: bool = false) -> int:
 	return int(BASE_DURATION_SEC
