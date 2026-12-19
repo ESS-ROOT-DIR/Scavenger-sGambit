@@ -22,13 +22,15 @@ func _init() -> void:
 	for b in hub.find_children("*", "Button", true, false):
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
-	check(buttons == ["Play", "Farm", "Classes",
-		"Gem Store", "Your Scavenger", "Back to Main Menu"],
-		"hub buttons exact six, Classes third")
+	check(buttons == ["Play", "Classes",
+		"Gem Store", "Your Scavenger", "Back to Main Menu",
+		"Farm"],
+		"hub buttons exact six, Farm in farm panel")
 	check(hub.get_node_or_null("RivalPanels") == null,
 		"class portrait row gone")
 
-	# Primary Play/Farm/Classes top-right, same box; secondary
+	# Primary Play/Classes top-right, same box; Farm in its
+	# live bottom-right panel; secondary
 	# actions bottom-left clear of the logo (Micheal screenshot).
 	var primary_box = hub.get_node_or_null("HubPrimaryButtons")
 	var box = hub.get_node_or_null("HubButtons")
@@ -47,11 +49,15 @@ func _init() -> void:
 		"secondary left justified, clear of logo")
 	var exact := true
 	for b in hub.find_children("*", "Button", true, false):
-		if b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Farm", "Classes"] else 42) \
-				or b.size != Vector2(250, 56 if b.text in ["Play", "Farm", "Classes"] else 42) \
+		if b.text == "Farm":
+			if b.custom_minimum_size.y != 52 \
+					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
+				exact = false
+		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 42) \
+				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 42) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 			exact = false
-	check(exact, "primary three same 250x56, secondary 250x42, left justified")
+	check(exact, "primary two same 250x56, secondary 250x42, Farm panel button")
 
 	var panel = hub.get_node_or_null("ProfilePanel")
 	check(panel != null, "profile panel exists")

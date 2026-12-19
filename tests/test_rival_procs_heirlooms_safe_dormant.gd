@@ -161,8 +161,8 @@ func _init() -> void:
 	for line in registry.split("\n"):
 		if line.begins_with("| `"):
 			quarantined.append(line.split("`")[1])
-	check("quarantine registry lists 50 modules",
-		quarantined.size() == 50, quarantined.size())
+	check("quarantine registry lists 51 modules",
+		quarantined.size() == 51, quarantined.size())
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
 	var excluded_everywhere := true
@@ -175,9 +175,10 @@ func _init() -> void:
 	var callerless := true
 	var offenders: Array = []
 	for path in quarantined:
-		var base := str(path).get_file()
 		for source_path in shipped:
-			if base in shipped[source_path]:
+			# Exact preload path: gear_affixes.gd is not
+			# the quarantined affixes.gd.
+			if ("res://" + str(path)) in shipped[source_path]:
 				callerless = false
 				offenders.append(path + " <- " + source_path)
 	check("quarantined modules have no shipped caller",

@@ -63,11 +63,14 @@ func _init() -> void:
 		min_dist(Layout.FIELD2_AT, road) > 6.0
 		and min_dist(Layout.FIELD_AT, road) > 6.0,
 		min_dist(Layout.FIELD2_AT, road))
-	check("driveway splits off the road to the mailbox",
+	check("driveway aligned stone line meets stones by mailbox",
 		min_dist(drive[0], road) < 0.6
+		and drive.all(func(p: Vector2) -> bool:
+			return absf(p.x - tiki.x) < 0.01)
 		and drive[drive.size() - 1].distance_to(
-			Layout.MAILBOX_AT) < 2.5,
-		[drive[0], drive[drive.size() - 1]])
+			stone[0]) < 0.6
+		and absf(Layout.MAILBOX_AT.x - tiki.x) > 2.0,
+		[drive[0], drive[drive.size() - 1], stone[0]])
 	check("driveway up to mailbox clear of both buildings",
 		min_dist(forge, drive) > 8.0
 		and min_dist(hut, drive) > 8.0,

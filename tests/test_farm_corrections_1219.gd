@@ -157,8 +157,12 @@ func _init() -> void:
 	farm.meta.active_food_until = 0
 	farm.meta.meal_double_ready = false
 	farm._refresh_hud()
+	var buffs_label = farm.find_child("FarmBuffsLabel",
+		true, false)
 	check("no buff chip before fish dinner",
-		farm.buff_cluster.text == "", farm.buff_cluster.text)
+		buffs_label != null
+		and buffs_label.text == "No battle buffs on you.",
+		buffs_label.text if buffs_label else "none")
 	farm._show_bag("bag")
 	var dinner_b: Button = null
 	for node in farm.bag_panel.find_children(
@@ -176,7 +180,9 @@ func _init() -> void:
 		[farm.meta.meals, farm.meta.active_food,
 		farm.meta.active_food_until])
 	check("fish dinner buff chip visible at once",
-		"25m" in farm.buff_cluster.text,
-		farm.buff_cluster.text)
+		buffs_label != null
+		and "Basic Meal" in buffs_label.text
+		and "25m left" in buffs_label.text,
+		buffs_label.text if buffs_label else "none")
 	print("failures: ", failures)
 	quit(1 if failures else 0)

@@ -116,9 +116,10 @@ func _farm_pc_chain() -> void:
 	check("interactable prompt and range set",
 		interactable.prompt == "Use PC"
 		and interactable.range > 0.0)
-	check("starts in farm mode with prompt up",
+	check("starts in farm mode no floating prompt",
 		scene.mode == "farm"
-		and scene.get_node("PcPrompt").visible)
+		and scene.get_node_or_null("PcPrompt") == null
+		and scene.get_node_or_null("PcRing") == null)
 	interactable.interact(scene)
 	check("interact opens DOS terminal",
 		scene.mode == "terminal")
@@ -169,7 +170,7 @@ func _farm_pc_chain() -> void:
 	scene.back()
 	check("BACK returns terminal -> farm",
 		scene.mode == "farm"
-		and scene.get_node("PcPrompt").visible)
+		and scene.get_node_or_null("PcPrompt") == null)
 	scene.queue_free()
 	_hidden_until_acquired()
 
@@ -179,7 +180,7 @@ func _hidden_until_acquired() -> void:
 	scene.setup(null, ["bubble_trappers"], false, false)
 	check("PC hidden before acquisition",
 		not scene.acquired
-		and not scene.get_node("PcPrompt").visible
+		and scene.get_node_or_null("PcPrompt") == null
 		and not scene.get_node("PcInteractable").visible
 		and not scene.get_node("PcInteractable") \
 			.is_in_group("interactables"))
@@ -187,9 +188,9 @@ func _hidden_until_acquired() -> void:
 	check("terminal unreachable before acquisition",
 		scene.mode == "farm")
 	scene.acquire()
-	check("acquire reveals PC and prompt",
+	check("acquire reveals PC no floating prompt",
 		scene.acquired
-		and scene.get_node("PcPrompt").visible
+		and scene.get_node_or_null("PcPrompt") == null
 		and scene.get_node("PcInteractable") \
 			.is_in_group("interactables"))
 	scene.open_terminal()
@@ -214,11 +215,10 @@ func _click_reachable() -> void:
 	var area = scene.get_node("PcClickArea")
 	check("PC has a big click target, pickable",
 		area != null and area.input_ray_pickable)
-	check("gold ring marks the desk",
-		scene.get_node("PcRing").visible)
-	check("prompt reads click and shows through roof",
-		"Click" in scene.get_node("PcPrompt").text
-		and scene.get_node("PcPrompt").no_depth_test)
+	check("no gold ring indicator at desk",
+		scene.get_node_or_null("PcRing") == null)
+	check("no floating prompt through roof",
+		scene.get_node_or_null("PcPrompt") == null)
 	var button = scene.get_node("PcOverlay/UsePcButton")
 	check("Use PC button exists for touch",
 		button != null and button.text == "Use PC")

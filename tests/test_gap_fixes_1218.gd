@@ -116,20 +116,20 @@ func _init() -> void:
 		not Mailbox.enqueue(mail, "Farm", "digest", 6, "again"))
 	check("other kind same sender lands",
 		Mailbox.enqueue(mail, "Farm", "gift_thanks", 6, "thanks"))
-	# Farm markers wired live, out of quarantine.
+	# Floating marker icons removed (Micheal 2026-12-19):
+	# module parked back in quarantine, farm builds none.
 	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
-	check("farm markers wired in farm",
-		"FarmMarkers.build" in farm_src
-		and "FarmMarkers.animate" in farm_src
-		and "_refresh_markers" in farm_src)
+	check("farm markers removed from farm",
+		"FarmMarkers" not in farm_src
+		and "_refresh_markers" not in farm_src)
 	var registry := FileAccess.get_file_as_string(
 		"res://docs/DORMANT_QUARANTINE.md")
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
-	check("farm markers out of quarantine",
-		"| `game/farm_markers.gd`" not in registry
-		and "game/farm_markers.gd*" not in presets)
+	check("farm markers back in quarantine",
+		"| `game/farm_markers.gd`" in registry
+		and "game/farm_markers.gd*" in presets)
 	check("signature row live marker values",
 		float(Sig.COLLECTIBLES.farm_marker.emission) == 2.0
 		and float(Sig.COLLECTIBLES.farm_marker.bob) == 0.22)
@@ -137,30 +137,28 @@ func _init() -> void:
 	root.add_child(farm)
 	await process_frame
 	await process_frame
-	var markers: Array = farm._marker_refs.get("markers", [])
-	var marker_kinds: Array = []
-	for m in markers:
-		marker_kinds.append(str(m.kind))
-	check("farm scene markers built five stations",
-		marker_kinds == ["hut", "forge", "pond", "plots",
-			"mailbox"], marker_kinds)
-	var old_root: Node = farm._marker_refs.get("root")
-	farm.meta.furnace = not farm.meta.furnace
-	farm._refresh_markers()
-	check("marker rebuild on state change",
-		farm._marker_refs.get("root") != old_root
-		and ("forge:ready" in farm._marker_sig)
-			== bool(farm.meta.furnace), farm._marker_sig)
-	var hut_icon: Node3D = farm._marker_refs.markers[0].icon
-	var y_before := hut_icon.position.y
-	FarmMarkers.animate(farm._marker_refs, 0.9)
-	check("ready marker bobs live",
-		absf(hut_icon.position.y - y_before) > 0.01,
-		[y_before, hut_icon.position.y])
-	farm.player.position = farm.mailbox_pos
-	farm._update_marker_visibility()
-	check("marker hides on arrival, far ones stay",
-		not farm._marker_refs.markers[4].root.visible
-		and farm._marker_refs.markers[2].root.visible)
+	check("farm scene builds no floating markers",
+		farm.find_child("FarmMarkers", true, false) == null
+		and farm.find_child("Marker_tiki", true, false) == null
+		and farm.find_child("Marker_hut", true, false) == null)
+	check("cooking action labels match stations",
+		farm._nearest_cooking_station() in ["", "grill",
+			"cauldron", "oven"])
+	farm.player.position = Vector3(
+		farm.cooking_spots["grill"].x, 0.5,
+		farm.cooking_spots["grill"].y)
+	check("grill action label painted grill",
+		farm._action_label() == "GRILL", farm._action_label())
+	farm.player.position = Vector3(
+		farm.cooking_spots["cauldron"].x, 0.5,
+		farm.cooking_spots["cauldron"].y)
+	check("cauldron action label painted cauldron",
+		farm._action_label() == "CAULDRON",
+		farm._action_label())
+	farm.player.position = Vector3(
+		farm.cooking_spots["oven"].x, 0.5,
+		farm.cooking_spots["oven"].y)
+	check("oven action label painted oven",
+		farm._action_label() == "OVEN", farm._action_label())
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

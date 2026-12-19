@@ -58,6 +58,11 @@ var _action_icons := {
 	"DRAG": preload("res://assets/icons/action_drag.png"),
 	"BOOT": preload("res://assets/icons/action_boot.png"),
 	"READ": preload("res://assets/icons/action_read.png"),
+	# Cooking stations: painted art matches the station
+	# you are standing at (Micheal 2026-12-19).
+	"GRILL": preload("res://assets/icons/action_grill.png"),
+	"CAULDRON": preload("res://assets/icons/action_cauldron.png"),
+	"OVEN": preload("res://assets/icons/action_oven.png"),
 }
 var _skills_icon: Texture2D = preload("res://assets/icons/skills_button.png")
 var _jump_icon: Texture2D = preload("res://assets/icons/jump_button.png")

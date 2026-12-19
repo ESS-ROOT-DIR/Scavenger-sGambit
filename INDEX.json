@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1186,
+ "file_count": 1194,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 42766,
-   "bytes": 1191725
+   "lines": 42767,
+   "bytes": 1191814
   },
   {
    "path": "INDEX.md",
@@ -50,13 +50,13 @@
    "path": "export_presets.cfg",
    "kind": "cfg",
    "lines": 113,
-   "bytes": 6911
+   "bytes": 6977
   },
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 42766,
-   "bytes": 1191725
+   "lines": 42767,
+   "bytes": 1191814
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -109,8 +109,8 @@
   {
    "path": "docs/DORMANT_QUARANTINE.md",
    "kind": "md",
-   "lines": 79,
-   "bytes": 2873,
+   "lines": 82,
+   "bytes": 3015,
    "headings": [
     "Dormant module quarantine"
    ],
@@ -164,8 +164,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 42766,
-   "bytes": 1191725
+   "lines": 42767,
+   "bytes": 1191814
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -3480,8 +3480,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 3607,
-   "bytes": 138104,
+   "lines": 3489,
+   "bytes": 133301,
    "functions": [
     {
      "name": "_notification",
@@ -3580,409 +3580,392 @@
     },
     {
      "name": "_build_bounds",
-     "line": 765,
+     "line": 764,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 778,
+     "line": 777,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 798,
+     "line": 797,
      "args": "",
      "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
     },
     {
      "name": "_build_paths",
-     "line": 813,
+     "line": 812,
      "args": "",
      "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 824,
+     "line": 823,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 835,
+     "line": 834,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 861,
+     "line": 860,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 879,
+     "line": 878,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 894,
+     "line": 893,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_center_gadget",
-     "line": 901,
+     "line": 900,
      "args": "c: Vector2",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 910,
+     "line": 909,
      "args": "c: Vector2, f: float"
     },
     {
      "name": "_fence_area",
-     "line": 921,
+     "line": 920,
      "args": "c: Vector2"
     },
     {
      "name": "_fence_run",
-     "line": 934,
+     "line": 933,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 951,
+     "line": 950,
      "args": ""
     },
     {
-     "name": "_marker_specs",
-     "line": 963,
-     "args": "",
-     "doc": "Interactable prompt markers (farm_markers.gd, revived from quarantine 2026-12-18): one glyph per station, state-colored. Ready bobs bright (collectible language), growing green, empty dim, locked dark with padlock. Rebuilt only when the state signature changes; animated every frame in _process."
-    },
-    {
-     "name": "_refresh_markers",
-     "line": 997,
-     "args": "force: bool = false"
-    },
-    {
-     "name": "_update_marker_visibility",
-     "line": 1016,
-     "args": "",
-     "doc": "Glyph guides from afar, gone on arrival: standing at the mailbox the envelope loomed over the action buttons."
-    },
-    {
      "name": "_build_berry_bushes",
-     "line": 1026,
+     "line": 965,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1061,
+     "line": 1000,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1070,
+     "line": 1009,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1086,
+     "line": 1025,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1183,
+     "line": 1122,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1215,
+     "line": 1154,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1237,
+     "line": 1176,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 1258,
+     "line": 1197,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 1268,
+     "line": 1207,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 1293,
+     "line": 1232,
      "args": ""
     },
     {
      "name": "_toggle_rewards",
-     "line": 1644,
+     "line": 1560,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1653,
+     "line": 1569,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1686,
+     "line": 1603,
      "args": "",
-     "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Top-right cluster text: active buff chips only, with minutes remaining. No premium, no Soul Shards here."
+     "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_refresh_hud",
-     "line": 1704,
+     "line": 1606,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 1734,
+     "line": 1636,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 1765,
+     "line": 1667,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 1845,
+     "line": 1747,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 1923,
+     "line": 1825,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 1933,
+     "line": 1835,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_instant_water_seeded_plots",
-     "line": 1953,
+     "line": 1855,
      "args": "",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Seeded ready plots instant-water while the player is active in the farm (Micheal correction): not standing on the plot, no can, no i"
     },
     {
      "name": "_start_water",
-     "line": 1967,
+     "line": 1869,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 1980,
+     "line": 1882,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 2011,
+     "line": 1913,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 2044,
+     "line": 1946,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 2056,
+     "line": 1958,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2144,
+     "line": 2046,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2315,
+     "line": 2214,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 2332,
+     "line": 2228,
      "args": "",
-     "doc": "Farm calendar: season, month, day, clock, phase icon, weather."
+     "doc": "Farm calendar: one shared reading with the hub panel."
     },
     {
      "name": "_say",
-     "line": 2350,
+     "line": 2231,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2358,
+     "line": 2241,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2397,
+     "line": 2280,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2416,
+     "line": 2299,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2436,
+     "line": 2318,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2451,
+     "line": 2333,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2465,
+     "line": 2347,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 2472,
+     "line": 2354,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 2617,
+     "line": 2499,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 2636,
+     "line": 2518,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 2642,
+     "line": 2524,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 2651,
+     "line": 2533,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "recipe_synergy",
-     "line": 2680,
+     "line": 2562,
      "args": "recipe_id: String",
      "doc": "Recipe synergy: class archetype tag or kept relic tag matches the recipe tag (Micheal 2026-12-19)."
     },
     {
      "name": "_shop_section",
-     "line": 2687,
+     "line": 2569,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 2703,
+     "line": 2585,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 2713,
+     "line": 2595,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 2721,
+     "line": 2603,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 2749,
+     "line": 2631,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_show_mail_panel",
-     "line": 3166,
+     "line": 3048,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3263,
+     "line": 3145,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3268,
+     "line": 3150,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3298,
+     "line": 3180,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 3379,
+     "line": 3261,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 3392,
+     "line": 3274,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 3443,
+     "line": 3325,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 3453,
+     "line": 3335,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 3466,
+     "line": 3348,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 3541,
+     "line": 3423,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 3545,
+     "line": 3427,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 3568,
+     "line": 3450,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -4033,17 +4016,17 @@
     "RoofTint",
     "Accum",
     "InputCompliance",
-    "FarmMarkers",
     "CookingStations",
     "FarmPaths",
-    "PHASE_ICONS",
-    "WEATHER_ICONS",
+    "FarmStatus",
+    "FarmStatusPanel",
     "PEST_ICONS"
    ],
    "exports": [],
    "refs": [
     "res://addons/cooking_stations/cooking_stations.gd",
     "res://addons/farm_paths/farm_paths.gd",
+    "res://addons/farm_status_panel/farm_status_panel.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
     "res://addons/skins/textures.gd",
@@ -4057,12 +4040,12 @@
     "res://game/farm_growth_weather.gd",
     "res://game/farm_interior_visuals.gd",
     "res://game/farm_layout.gd",
-    "res://game/farm_markers.gd",
     "res://game/farm_pc.gd",
     "res://game/farm_pests.gd",
     "res://game/farm_recipes.gd",
     "res://game/farm_season_decor.gd",
     "res://game/farm_season_visuals.gd",
+    "res://game/farm_status.gd",
     "res://game/farm_visuals.gd",
     "res://game/farm_weather.gd",
     "res://game/fishing.gd",
@@ -4566,92 +4549,92 @@
   {
    "path": "game/farm_pc.gd",
    "kind": "gd",
-   "lines": 515,
-   "bytes": 16016,
+   "lines": 477,
+   "bytes": 14845,
    "functions": [
     {
      "name": "_make_screen_green",
-     "line": 180,
+     "line": 149,
      "args": "",
      "doc": "The installed screen glows DOS green now, not blue."
     },
     {
      "name": "_build_overlays",
-     "line": 191,
+     "line": 160,
      "args": ""
     },
     {
      "name": "_apply_acquired",
-     "line": 301,
+     "line": 271,
      "args": "",
-     "doc": "Hidden until acquired: no prompt, no interact, and the interactable leaves the group so farm scans skip it."
+     "doc": "Hidden until acquired: no floating prompt or ring (Micheal 2026-12-19), no interact, and the interactable leaves the group so farm scans skip it."
     },
     {
      "name": "acquire",
-     "line": 316,
+     "line": 282,
      "args": "",
      "doc": "The gift lands: swap the ghost slot for the real PC."
     },
     {
      "name": "_on_game_finished",
-     "line": 329,
+     "line": 295,
      "args": "summary: Dictionary"
     },
     {
      "name": "open_terminal",
-     "line": 335,
+     "line": 301,
      "args": ""
     },
     {
      "name": "launch_game",
-     "line": 346,
+     "line": 311,
      "args": "game_id: String",
      "doc": "Every cartridge boots through MDL image + LX video first."
     },
     {
      "name": "_on_boot_finished",
-     "line": 354,
+     "line": 319,
      "args": ""
     },
     {
      "name": "back",
-     "line": 397,
+     "line": 362,
      "args": "",
      "doc": "BACK chain: game -> terminal -> farm."
     },
     {
      "name": "_on_terminal_closed",
-     "line": 417,
+     "line": 382,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 435,
+     "line": 397,
      "args": "_delta: float"
     },
     {
      "name": "_physics_process",
-     "line": 457,
+     "line": 419,
      "args": "delta: float"
     },
     {
      "name": "_merge",
-     "line": 468,
+     "line": 430,
      "args": "a: Dictionary, b: Dictionary"
     },
     {
      "name": "_p2_frame",
-     "line": 481,
+     "line": 443,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 495,
+     "line": 457,
      "args": "event: InputEvent"
     },
     {
      "name": "_ready",
-     "line": 509,
+     "line": 471,
      "args": ""
     }
    ],
@@ -4908,6 +4891,45 @@
    ],
    "extends": "RefCounted",
    "doc": "Seasonal farm visuals (Micheal): winter snow falling + snow cover tint, fall leaves orange, spring brownish grass gradually green by summer, summer lush. Cheap tints/particles. Sound hooks ready: rain/thunder/wind ids, mp3s later."
+  },
+  {
+   "path": "game/farm_status.gd",
+   "kind": "gd",
+   "lines": 121,
+   "bytes": 4457,
+   "functions": [
+    {
+     "name": "_effect_text",
+     "line": 65,
+     "args": "e: Dictionary"
+    },
+    {
+     "name": "buff_lines",
+     "line": 81,
+     "args": "meta, now: int = -1",
+     "doc": "Buffs on you, named with what they do and how long they run: meal, battle elixir, recipe. Expired clocks never list. This is the before-battle check."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmWeather",
+    "SeasonClock",
+    "Mailbox",
+    "Foods",
+    "FarmRecipes",
+    "PHASE_ICONS",
+    "WEATHER_ICONS"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm_recipes.gd",
+    "res://game/farm_weather.gd",
+    "res://game/foods.gd",
+    "res://game/mailbox.gd",
+    "res://game/season_clock.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm status data (Micheal 2026-12-19): the one reading of season / game time / weather / mail and the buffs on you, shared by the farm top-left panel and the hub bottom-right farm panel so both always agree. Pure over meta: caller renders, caller ticks. Calendar line exactly as the farm has always read it: season month, day in season, game clock, phase, weather, unread mail. Weather/phase overrides let the farm pass its live sky; the hub derives both."
   },
   {
    "path": "game/farm_upgrade_visuals.gd",
@@ -7441,121 +7463,132 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 862,
-   "bytes": 32057,
+   "lines": 885,
+   "bytes": 32838,
    "functions": [
     {
      "name": "_notification",
-     "line": 44,
+     "line": 49,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 48,
+     "line": 53,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 93,
+     "line": 99,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 103,
+     "line": 109,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
+     "name": "_process",
+     "line": 240,
+     "args": "delta: float",
+     "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
+    },
+    {
+     "name": "_refresh_farm_panel",
+     "line": 246,
+     "args": ""
+    },
+    {
      "name": "_build_buttons",
-     "line": 232,
+     "line": 251,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 310,
+     "line": 333,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): lifetime stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class i"
     },
     {
      "name": "_toggle_classes",
-     "line": 318,
+     "line": 341,
      "args": ""
     },
     {
      "name": "_refresh_classes",
-     "line": 343,
+     "line": 366,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 381,
+     "line": 404,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 396,
+     "line": 419,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 458,
+     "line": 481,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 478,
+     "line": 501,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 548,
+     "line": 571,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 613,
+     "line": 636,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 619,
+     "line": 642,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 625,
+     "line": 648,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 642,
+     "line": 665,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 655,
+     "line": 678,
      "args": "placement_id: String"
     },
     {
      "name": "_open_vessel_creator",
-     "line": 684,
+     "line": 707,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 837,
+     "line": 860,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
      "name": "_save_vessel",
-     "line": 846,
+     "line": 869,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 853,
+     "line": 876,
      "args": ""
     }
    ],
@@ -7572,6 +7605,8 @@
     "MusicLoop",
     "ReleaseGate",
     "Creator",
+    "FarmStatus",
+    "FarmStatusPanel",
     "GOLD",
     "GOLD_DIM",
     "CREAM",
@@ -7583,6 +7618,7 @@
    "exports": [],
    "refs": [
     "res://addons/character_creator/character_creator.gd",
+    "res://addons/farm_status_panel/farm_status_panel.gd",
     "res://addons/music_loop/music_loop.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
@@ -7590,6 +7626,7 @@
     "res://assets/title_art.png",
     "res://game/archetype_unlocks.gd",
     "res://game/class_stats.gd",
+    "res://game/farm_status.gd",
     "res://game/meta.gd",
     "res://game/prestige.gd",
     "res://game/rival_roster.gd",
@@ -13949,71 +13986,71 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 399,
-   "bytes": 16202,
+   "lines": 404,
+   "bytes": 16478,
    "functions": [
     {
      "name": "_ready",
-     "line": 151,
+     "line": 156,
      "args": ""
     },
     {
      "name": "_notification",
-     "line": 156,
+     "line": 161,
      "args": "what: int"
     },
     {
      "name": "_refresh_safe_insets",
-     "line": 161,
+     "line": 166,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 168,
+     "line": 173,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 172,
+     "line": 177,
      "args": ""
     },
     {
      "name": "icon_for",
-     "line": 220,
+     "line": 225,
      "args": "name: String",
      "doc": "Button medallion for a name, class-aware. Hyperion: dash previous skill medallion, jump spin cone, attack chakram donut; all three distinct (Micheal)."
     },
     {
      "name": "_draw",
-     "line": 258,
+     "line": 263,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 307,
+     "line": 312,
      "args": "event: InputEvent"
     },
     {
      "name": "press_at",
-     "line": 319,
+     "line": 324,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 357,
+     "line": 362,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "release_all",
-     "line": 380,
+     "line": 385,
      "args": "",
      "doc": "Device switch / panel close: drop every held role so no movement or action sticks. Call site packet for main: on aim device change away from touch, _touch.release_all()."
     },
     {
      "name": "lift",
-     "line": 389,
+     "line": 394,
      "args": "index: int"
     }
    ],
@@ -14040,9 +14077,12 @@
    "refs": [
     "res://assets/icons/action_boot.png",
     "res://assets/icons/action_cast.png",
+    "res://assets/icons/action_cauldron.png",
     "res://assets/icons/action_drag.png",
     "res://assets/icons/action_fill.png",
+    "res://assets/icons/action_grill.png",
     "res://assets/icons/action_jump.png",
+    "res://assets/icons/action_oven.png",
     "res://assets/icons/action_pick.png",
     "res://assets/icons/action_plant.png",
     "res://assets/icons/action_read.png",
@@ -21561,8 +21601,8 @@
   {
    "path": "addons/farm_paths/farm_paths.gd",
    "kind": "gd",
-   "lines": 290,
-   "bytes": 10415,
+   "lines": 293,
+   "bytes": 10571,
    "functions": [
     {
      "name": "routes",
@@ -21572,18 +21612,18 @@
     },
     {
      "name": "_seg_dist",
-     "line": 107,
+     "line": 110,
      "args": "p: Vector2, a: Vector2, b: Vector2"
     },
     {
      "name": "_sample",
-     "line": 117,
+     "line": 120,
      "args": "ctrl: Array, step: float",
      "doc": "Catmull-Rom through control points, resampled every step meters so ribbons hug terrain and curves read curved, not faceted."
     },
     {
      "name": "_dir_at",
-     "line": 224,
+     "line": 227,
      "args": "pts: Array, i: int"
     }
    ],
@@ -21604,6 +21644,46 @@
    ],
    "extends": "RefCounted",
    "doc": "Farm paths (Micheal 2026-12-19): a paved road coming in from off screen, running behind the furnace and behind the house, with a driveway splitting off it up to the mailbox. Stone paths run straight from the spawn/driveway side to the tiki hut cooking yard, and a dirt path breaks off that, curved, to the dock.  Caller owns terrain and anchors. This module owns the routes, what they look like, and the clearance test dressing/scatter use so nothing grows in the road. Visual only: no collision, walk over all of it. One preload line installs it. Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock} where dock is the pier landing. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
+  },
+  {
+   "path": "addons/farm_status_panel/README.md",
+   "kind": "md",
+   "lines": 21,
+   "bytes": 749,
+   "headings": [
+    "Farm Status Panel Toolkit"
+   ],
+   "doc": "One nice panel, two homes (Micheal 2026-12-19): top-left on the farm with the need-to-know stuff, the buffs on you named with what they do, a message line, and the back-to-home-menu button; bottom-right on the hub under Play/Classes with the Farm button and the same live season / game time / weather / mail / buffs, so the farm reads from the main page."
+  },
+  {
+   "path": "addons/farm_status_panel/farm_status_panel.gd",
+   "kind": "gd",
+   "lines": 178,
+   "bytes": 5955,
+   "functions": [
+    {
+     "name": "_panel_style",
+     "line": 21,
+     "args": ""
+    },
+    {
+     "name": "_divider",
+     "line": 72,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GOLD",
+    "CREAM",
+    "MUTED",
+    "BUFF",
+    "PANEL_BG"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "RefCounted",
+   "doc": "Farm status panel toolkit (Micheal 2026-12-19). One nice panel, two homes: top-left on the farm with the need-to-know stuff, the buffs on you, and the back-to-home button; bottom-right on the hub under Play/Classes with the Farm button and the same live season / time / weather / mail / buffs, so the farm reads from the main page without going there.  Data dict in, hooks out: the caller builds {calendar: String, buffs: Array[String]} and passes one Callable for the button. No autoload, no reach into game state. Install: one preload line."
   },
   {
    "path": "data/feel_2d.tres",
@@ -25016,7 +25096,7 @@
    "path": "tests/cooking_stations_shot.gd",
    "kind": "gd",
    "lines": 29,
-   "bytes": 998,
+   "bytes": 1032,
    "functions": [
     {
      "name": "_init",
@@ -25206,6 +25286,29 @@
    ],
    "extends": "SceneTree",
    "doc": "Reproduce Micheal save: gift true persisted, plot_count 16."
+  },
+  {
+   "path": "tests/farm_status_shot.gd",
+   "kind": "gd",
+   "lines": 42,
+   "bytes": 1410,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Farm status panels eyes-on: farm top-left panel and hub bottom-right farm panel, buffs on. xvfb-run godot --resolution 1280x720 -s tests/farm_status_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm status panels eyes-on: farm top-left panel and hub bottom-right farm panel, buffs on. xvfb-run godot --resolution 1280x720 -s tests/farm_status_shot.gd"
   },
   {
    "path": "tests/fert_shot.gd",
@@ -32579,8 +32682,8 @@
   {
    "path": "tests/test_farm_corrections_1219.gd",
    "kind": "gd",
-   "lines": 182,
-   "bytes": 7173,
+   "lines": 188,
+   "bytes": 7392,
    "functions": [
     {
      "name": "check",
@@ -32867,8 +32970,8 @@
   {
    "path": "tests/test_farm_paths_1219.gd",
    "kind": "gd",
-   "lines": 179,
-   "bytes": 6727,
+   "lines": 182,
+   "bytes": 6862,
    "functions": [
     {
      "name": "check",
@@ -32905,7 +33008,7 @@
    "path": "tests/test_farm_pc.gd",
    "kind": "gd",
    "lines": 228,
-   "bytes": 7960,
+   "bytes": 8004,
    "functions": [
     {
      "name": "check",
@@ -32934,12 +33037,12 @@
     },
     {
      "name": "_hidden_until_acquired",
-     "line": 177,
+     "line": 178,
      "args": ""
     },
     {
      "name": "_click_reachable",
-     "line": 211,
+     "line": 212,
      "args": ""
     }
    ],
@@ -33096,8 +33199,8 @@
   {
    "path": "tests/test_farm_rulings_1219.gd",
    "kind": "gd",
-   "lines": 157,
-   "bytes": 6069,
+   "lines": 160,
+   "bytes": 6158,
    "functions": [
     {
      "name": "check",
@@ -33186,6 +33289,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Micheal 2026-12-19: farm shop proper respectable interface, bars on screen, no huge useless info, character does not move while using it."
+  },
+  {
+   "path": "tests/test_farm_status_panel_1219.gd",
+   "kind": "gd",
+   "lines": 172,
+   "bytes": 6225,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 20,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FarmStatus",
+    "Meta"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/farm_status.gd",
+    "res://game/hub.tscn",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm status panels (Micheal 2026-12-19): nice panel top-left on the farm with need-to-know + buffs on you + back to home; hub Play/Classes stay top, live farm panel bottom-right under them with the Farm button."
   },
   {
    "path": "tests/test_farm_touch_targets.gd",
@@ -34772,8 +34907,8 @@
   {
    "path": "tests/test_gap_fixes_1218.gd",
    "kind": "gd",
-   "lines": 166,
-   "bytes": 6172,
+   "lines": 164,
+   "bytes": 6113,
    "functions": [
     {
      "name": "check",
@@ -35168,8 +35303,8 @@
   {
    "path": "tests/test_hub_profile.gd",
    "kind": "gd",
-   "lines": 87,
-   "bytes": 3756,
+   "lines": 93,
+   "bytes": 3914,
    "functions": [
     {
      "name": "check",
@@ -38522,8 +38657,8 @@
   {
    "path": "tests/test_rival_procs_heirlooms_safe_dormant.gd",
    "kind": "gd",
-   "lines": 222,
-   "bytes": 9174,
+   "lines": 223,
+   "bytes": 9238,
    "functions": [
     {
      "name": "check",
@@ -38537,7 +38672,7 @@
     },
     {
      "name": "_shipped_sources",
-     "line": 195,
+     "line": 196,
      "args": "quarantined: Array",
      "doc": "Shipped source text by path, quarantined files excluded (a quarantined module referencing another is still dormant). Tests and docs are not shipped callers."
     }
@@ -38925,7 +39060,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3377,
-   "bytes": 144055,
+   "bytes": 144046,
    "functions": [
     {
      "name": "check",
@@ -39220,92 +39355,92 @@
     },
     {
      "name": "_test_open_batch_1218",
-     "line": 2604,
+     "line": 2603,
      "args": ""
     },
     {
      "name": "_test_burst_apose_string_ratchet",
-     "line": 2621,
+     "line": 2620,
      "args": ""
     },
     {
      "name": "_test_release_gate_privacy",
-     "line": 2665,
+     "line": 2664,
      "args": ""
     },
     {
      "name": "_test_team_synergy_toolkit",
-     "line": 2683,
+     "line": 2682,
      "args": ""
     },
     {
      "name": "_test_open_batch2_1218",
-     "line": 2709,
+     "line": 2708,
      "args": ""
     },
     {
      "name": "_test_landmarks_lore_seasonal",
-     "line": 2727,
+     "line": 2726,
      "args": ""
     },
     {
      "name": "_test_transition_toolkit",
-     "line": 2750,
+     "line": 2749,
      "args": ""
     },
     {
      "name": "_test_damage_reaction_toolkit",
-     "line": 2779,
+     "line": 2778,
      "args": ""
     },
     {
      "name": "_test_rival_tick_toolkit",
-     "line": 2894,
+     "line": 2893,
      "args": ""
     },
     {
      "name": "_test_transition_chunking",
-     "line": 2917,
+     "line": 2916,
      "args": ""
     },
     {
      "name": "_test_lag_motor_gates",
-     "line": 3006,
+     "line": 3005,
      "args": ""
     },
     {
      "name": "_test_creature_cost",
-     "line": 3022,
+     "line": 3021,
      "args": ""
     },
     {
      "name": "_test_open_batch3_1218",
-     "line": 3042,
+     "line": 3041,
      "args": ""
     },
     {
      "name": "_test_best_practices_1219",
-     "line": 3057,
+     "line": 3056,
      "args": ""
     },
     {
      "name": "_test_seed_flakes_1219",
-     "line": 3078,
+     "line": 3077,
      "args": ""
     },
     {
      "name": "_test_all_pins_clean_1219",
-     "line": 3106,
+     "line": 3105,
      "args": ""
     },
     {
      "name": "_test_rulings_1219",
-     "line": 3155,
+     "line": 3154,
      "args": ""
     },
     {
      "name": "_test_farm_rulings_1219",
-     "line": 3176,
+     "line": 3175,
      "args": ""
     },
     {
@@ -42261,6 +42396,24 @@
   },
   {
    "path": "assets/icons/media-generation-create-a-high-definition-realistic-paint-1797491397.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-create-a-new-painted-game-action-button-1797703682.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-create-a-new-painted-game-action-button-1797703683.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-create-a-new-painted-game-action-button-1797703684.json",
    "kind": "json",
    "lines": 12,
    "bytes": 402

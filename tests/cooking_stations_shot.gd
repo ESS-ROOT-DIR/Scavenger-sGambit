@@ -13,7 +13,7 @@ func _init() -> void:
 	for i in 40:
 		await process_frame
 	var center: Vector2 = farm.cooking_spots["cauldron"]
-	var stand := center + Vector2(0, 7.5)
+	var stand := center + Vector2(0, 2.0) # at cauldron: action art matches
 	farm.player.position = Vector3(stand.x, 0.2, stand.y)
 	farm.player.velocity = Vector3.ZERO
 	farm.cam_yaw = 0.0

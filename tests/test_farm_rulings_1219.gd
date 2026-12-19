@@ -112,13 +112,16 @@ func _init() -> void:
 	check("vegetation clear inside fences", inside == 0, inside)
 	farm.meta.gems = 987
 	farm.meta.shards = 654
+	var farm_panel = farm.find_child("FarmStatusPanel",
+		true, false)
 	check("buff cluster no premium shards farm",
-		farm.buff_cluster != null
+		farm_panel != null
 		and "987" not in farm.buff_cluster_text()
 		and "654" not in farm.buff_cluster_text()
 		and "premium" not in farm.buff_cluster_text()
 		and "shard" not in farm.buff_cluster_text()
-		and farm.buff_cluster.anchor_left == 1.0,
+		and farm_panel.anchor_left == 0.0
+		and farm_panel.anchor_top == 0.0,
 		farm.buff_cluster_text())
 	farm.meta.gold = 777
 	farm._show_bag("shop")

@@ -23,7 +23,9 @@ Revived since: `game/farm_markers.gd` wired into farm.gd
 (49 modules remain).
 Parked since: `game/skill_matrix.gd` 2026-12-19, level
 choices removed by Micheal's ruling, auto-leveling only
-(50 modules).
+(50 modules); `game/farm_markers.gd` re-parked
+2026-12-19, floating marker icons removed by Micheal's
+ruling (51 modules).
 
 | Module | Lines |
 | --- | --- |
@@ -51,6 +53,7 @@ choices removed by Micheal's ruling, auto-leveling only
 | `game/difficulty_select.gd` | 89 |
 | `game/ess_root_boot.gd` | 186 |
 | `game/farm_hotbar_state.gd` | 212 |
+| `game/farm_markers.gd` | 208 |
 | `game/farm_upgrade_visuals.gd` | 374 |
 | `game/fish_cooking.gd` | 200 |
 | `game/fish_market.gd` | 185 |

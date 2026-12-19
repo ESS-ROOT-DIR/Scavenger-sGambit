@@ -48,12 +48,15 @@ static func routes(anchors: Dictionary) -> Dictionary:
 		Vector2(forge.x, road_z),
 		Vector2(EDGE + 2.0, road_z),
 	], 1.4)
-	# Driveway: splits off the road and runs up to the
-	# mailbox, ending at its road side.
+	# Driveway: dirt, splits off the road and runs
+	# straight in line with the stone path, meeting it
+	# near the mailbox (Micheal 2026-12-19 alignment:
+	# one line road -> driveway -> stones -> tiki, the
+	# mailbox stands beside the driveway, not in it).
 	var drive := _sample([
-		Vector2(mailbox.x, road_z),
-		Vector2(mailbox.x, mailbox.y + 6.0),
-		Vector2(mailbox.x, mailbox.y + 1.8),
+		Vector2(tiki.x, road_z),
+		Vector2(tiki.x, mailbox.y + 6.0),
+		Vector2(tiki.x, mailbox.y + 1.5),
 	], 1.2)
 	# Stone path: straight up the center line the tiki
 	# cauldron sits on, from the driveway side through

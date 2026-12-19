@@ -2400,7 +2400,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 50)
+		and registry.count("| `") == 51)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
@@ -2596,10 +2596,9 @@ func _test_gap_fixes_1218() -> void:
 		"res://game/mailbox.gd")
 	var farm_text := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
-	check("mailbox kind dedupe markers wired",
+	check("mailbox kind dedupe markers removed",
 		'str(m.get("kind", "")) == kind' in mailbox_text
-		and "FarmMarkers.build" in farm_text
-		and "FarmMarkers.animate" in farm_text)
+		and "FarmMarkers" not in farm_text)
 
 func _test_open_batch_1218() -> void:
 	# Open batch: prestige perks applied, beam staff tip,
@@ -3186,8 +3185,9 @@ func _test_farm_rulings_1219() -> void:
 	check("farm bobber skin vegetation clear exact clock",
 		"BobberCap" in farm_src and "fence_rects" in farm_src
 		and "HALF_GROW_SECONDS" in farm_src)
-	check("farm buff cluster store layout",
-		"BuffCluster" in farm_src and "Farm Store" in farm_src
+	check("farm status panel store layout",
+		"FarmStatusPanel.build_farm" in farm_src
+		and "Farm Store" in farm_src
 		and "buff_cluster_text" in farm_src)
 
 func _test_tend_fertilizer_1219() -> void:
@@ -3236,7 +3236,7 @@ func _test_farm_corrections_1219() -> void:
 	check("farm wallet no premium shards scaffold",
 		"◆ %d shards" not in farm_src
 		and "💎 %d premium" not in farm_src
-		and "BuffCluster" in farm_src)
+		and "FarmStatusPanel.build_farm" in farm_src)
 
 func _test_auto_leveling_only_1219() -> void:
 	# Micheal 2026-12-19: level choices removed, auto only.

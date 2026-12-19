@@ -68,7 +68,6 @@ var acquired := false
 
 var _interior: Dictionary
 var _interactable: Node3D
-var _prompt: Label3D
 var _terminal: Control
 var _runner: Node2D
 var _touch: Control
@@ -88,7 +87,6 @@ var _paddle: Node2D
 var _backdrop: ColorRect
 var _pending_game := ""
 var _click_area: Area3D
-var _ring: MeshInstance3D
 var _use_button: Button
 var _player: Node3D
 
@@ -119,17 +117,6 @@ func setup(interior_refs: Variant = null,
 	add_child(_interactable)
 	_interactable.interacted.connect(
 		func(_by: Node3D) -> void: open_terminal())
-	_prompt = Label3D.new()
-	_prompt.name = "PcPrompt"
-	_prompt.text = "[Click / G] Use PC"
-	_prompt.position = DESK + Vector3(0, 1.05, 0.4)
-	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_prompt.no_depth_test = true
-	_prompt.font_size = 64
-	_prompt.pixel_size = 0.0035
-	_prompt.outline_size = 12
-	_prompt.modulate = Color(0.45, 1.0, 0.55)
-	add_child(_prompt)
 	# Big click target on the desk: clicking the PC opens
 	# it, no hunting for the interact key.
 	_click_area = Area3D.new()
@@ -151,24 +138,6 @@ func setup(interior_refs: Variant = null,
 					and event.button_index \
 						== MOUSE_BUTTON_LEFT:
 				open_terminal())
-	# Gold ring on the floor at the desk, findable.
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.85
-	torus.outer_radius = 1.0
-	torus.rings = 28
-	torus.ring_segments = 6
-	_ring = MeshInstance3D.new()
-	_ring.name = "PcRing"
-	_ring.mesh = torus
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color(1, 0.85, 0.25)
-	ring_mat.emission_enabled = true
-	ring_mat.emission = Color(1, 0.75, 0.2)
-	ring_mat.emission_energy_multiplier = 1.6
-	ring_mat.no_depth_test = true
-	_ring.material_override = ring_mat
-	_ring.position = DESK + Vector3(-0.25, -1.12, 0.9)
-	add_child(_ring)
 	_apply_acquired()
 	_bindings = Bindings.new()
 	_bindings.load_bindings()
@@ -296,15 +265,12 @@ func _build_overlays() -> void:
 	layer.add_child(_boot)
 	_boot.finished.connect(_on_boot_finished)
 
-## Hidden until acquired: no prompt, no interact, and the
+## Hidden until acquired: no floating prompt or ring
+## (Micheal 2026-12-19), no interact, and the
 ## interactable leaves the group so farm scans skip it.
 func _apply_acquired() -> void:
-	if _prompt:
-		_prompt.visible = acquired and mode == "farm"
 	if _click_area:
 		_click_area.input_ray_pickable = acquired
-	if _ring:
-		_ring.visible = acquired and mode == "farm"
 	if _interactable:
 		_interactable.visible = acquired
 		if acquired:
@@ -336,7 +302,6 @@ func open_terminal() -> void:
 	if mode != "farm" or not acquired:
 		return
 	mode = "terminal"
-	_prompt.visible = false
 	_backdrop.visible = true
 	_use_button.visible = false
 	_terminal.open(owned_ids, free_play, scores_state)
@@ -427,9 +392,6 @@ func _on_terminal_closed() -> void:
 	_serpent.visible = false
 	_river.visible = false
 	_paddle.visible = false
-	_prompt.visible = acquired
-	if _ring:
-		_ring.visible = acquired
 	pc_closed.emit()
 
 func _process(_delta: float) -> void:

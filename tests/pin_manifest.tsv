@@ -320,7 +320,7 @@ tests/test_gamepad_bindings_ui.gd	pin	90	31	headless pin
 tests/test_gamepad_layout.gd	pin	90	22	headless pin
 tests/test_gamepad_tab_surface.gd	pin	210	9	headless pin
 tests/test_gamepad_truth.gd	pin	90	7	headless pin
-tests/test_gap_fixes_1218.gd	pin	210	17	headless pin
+tests/test_gap_fixes_1218.gd	pin	210	18	headless pin
 tests/test_gift_grants.gd	pin	90	12	headless pin
 tests/test_grasses_xp.gd	pin	115	5	headless pin
 tests/test_greenhouse_visuals.gd	pin	90	14	headless pin
@@ -537,3 +537,5 @@ tests/cooking_stations_shot.gd	shot	0	0	display screenshot tool, run by hand und
 tests/test_farm_paths_1219.gd	pin	120	20	headless pin
 tests/farm_paths_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_atlas_bubble_1219.gd	pin	90	9	headless pin
+tests/test_farm_status_panel_1219.gd	pin	120	18	headless pin
+tests/farm_status_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

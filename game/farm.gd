@@ -122,11 +122,13 @@ const ReleaseGate := preload(
 const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
-const FarmMarkers := preload("res://game/farm_markers.gd")
 const CookingStations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")
 const FarmPaths := preload(
 	"res://addons/farm_paths/farm_paths.gd")
+const FarmStatus := preload("res://game/farm_status.gd")
+const FarmStatusPanel := preload(
+	"res://addons/farm_status_panel/farm_status_panel.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -147,7 +149,7 @@ var pond
 var gear_ui
 var hud_prompt: Label
 var bobber: Node3D
-var buff_cluster: Label
+var farm_panel: Dictionary = {}
 var reel_bar: ProgressBar
 var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
@@ -198,8 +200,6 @@ var farm_pc: Node3D
 var _farm_music: AudioStreamPlayer
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
-var _marker_refs: Dictionary = {}
-var _marker_sig := ""
 var _t := 0.0
 var _refresh_clock := 0.0
 
@@ -747,7 +747,6 @@ func _build_world() -> void:
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
-	_refresh_markers(true)
 	_build_dressing()
 	_build_berry_bushes()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
@@ -955,70 +954,10 @@ func _build_mailbox() -> void:
 	_box(Vector3(mailbox_pos.x, y + 1.15, mailbox_pos.z), Vector3(0.9, 0.55, 0.6),
 		Color(0.85, 0.2, 0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35, 0.4, 0.5), false, "stone")
 
-## Interactable prompt markers (farm_markers.gd, revived from
-## quarantine 2026-12-18): one glyph per station, state-colored.
-## Ready bobs bright (collectible language), growing green,
-## empty dim, locked dark with padlock. Rebuilt only when the
-## state signature changes; animated every frame in _process.
-func _marker_specs() -> Array:
-	var plots_state := "empty"
-	for plot in meta.farm_plots:
-		var stage := PlotStages.stage_for(plot)
-		if stage == "full":
-			plots_state = "ready"
-			break
-		if stage in ["seeded", "watered", "half"]:
-			plots_state = "growing"
-	var hut := FarmLayout.hut_at()
-	var forge := FarmLayout.forge_at()
-	var tiki := FarmLayout.tiki_at()
-	var field := FarmLayout.FIELD2_AT
-	return [
-		{"kind": "hut", "state": "ready", "height": 4.6,
-			"at": Vector3(hut.x, terrain.height_at(hut.x, hut.y), hut.y)},
-		{"kind": "tiki", "state": "ready", "height": 7.2,
-			"at": Vector3(tiki.x,
-				terrain.height_at(tiki.x, tiki.y), tiki.y)},
-		{"kind": "forge", "height": 3.4,
-			"state": "ready" if meta.furnace else "locked",
-			"at": Vector3(forge.x,
-				terrain.height_at(forge.x, forge.y), forge.y)},
-		{"kind": "pond", "state": "ready", "height": 2.6,
-			"at": pond_pos},
-		{"kind": "plots", "state": plots_state, "height": 3.2,
-			"at": Vector3(field.x,
-				terrain.height_at(field.x, field.y), field.y)},
-		{"kind": "mailbox", "height": 2.4,
-			"state": "ready" if Mailbox.unread_count(meta.mail) > 0
-				else "empty",
-			"at": mailbox_pos},
-	]
-
-func _refresh_markers(force: bool = false) -> void:
-	if terrain == null:
-		return
-	var specs := _marker_specs()
-	var sig := ""
-	for spec in specs:
-		sig += str(spec.kind) + ":" + str(spec.state) + ";"
-	if not force and sig == _marker_sig:
-		return
-	_marker_sig = sig
-	var old_root: Node = _marker_refs.get("root")
-	if old_root != null and is_instance_valid(old_root):
-		remove_child(old_root)
-		old_root.free()
-	_marker_refs = FarmMarkers.build(self, specs)
-	_update_marker_visibility()
-
-## Glyph guides from afar, gone on arrival: standing at the
-## mailbox the envelope loomed over the action buttons.
-func _update_marker_visibility() -> void:
-	for m in _marker_refs.get("markers", []):
-		var marker_root: Node3D = m["root"]
-		marker_root.visible = player == null \
-			or player.position.distance_to(
-				marker_root.position) > 6.0
+## No floating marker icons over stations (Micheal
+## 2026-12-19): hut, tiki, forge, pond, plots, mailbox
+## read as themselves; the action button artwork names
+## the task when you are standing at it.
 
 ## Sexy farm dressing: grass tufts, flowers, bushes, path stones,
 ## extra trees round the rim. Seeded, keepouts respected by hand.
@@ -1346,26 +1285,6 @@ func _build_ui() -> void:
 	rewards_b.visible = ReleaseGate.ad_rewards_visible_now(
 		meta.remove_ads)
 	ui.add_child(rewards_b)
-	# Buff icons top right under Shop/Rewards. Premium
-	# and Soul Shards are not farm wallet (Micheal
-	# 2026-12-19 correction); they stay in matches.
-	buff_cluster = Label.new()
-	buff_cluster.name = "BuffCluster"
-	buff_cluster.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	buff_cluster.offset_left = -560
-	buff_cluster.offset_right = -16
-	buff_cluster.offset_top = 68
-	buff_cluster.offset_bottom = 100
-	buff_cluster.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	buff_cluster.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	buff_cluster.add_theme_font_size_override("font_size", 20)
-	buff_cluster.add_theme_color_override("font_color",
-		Color(1.0, 0.9, 0.6))
-	buff_cluster.add_theme_color_override("font_shadow_color",
-		Color(0, 0, 0, 0.9))
-	buff_cluster.add_theme_constant_override("shadow_offset_x", 2)
-	buff_cluster.add_theme_constant_override("shadow_offset_y", 2)
-	ui.add_child(buff_cluster)
 	var ad_panel := PanelContainer.new()
 	ad_panel.name = "AdPanel"
 	rewards_panel = ad_panel
@@ -1416,11 +1335,13 @@ func _build_ui() -> void:
 		set(spec[1], btn)
 	# No Gem Store stuff on the farm (Micheal): cash offers
 	# live in the hub Gem Store only. Rewards ads stay here.
-	var b := Button.new()
-	b.text = "Back to Hub"
-	b.position = Vector2(20,20)
-	b.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://game/hub.tscn"))
-	ui.add_child(b)
+	# Nice panel top-left (Micheal 2026-12-19): calendar,
+	# buffs on you named with effects, message line, and
+	# the back-to-home-menu button in one place.
+	farm_panel = FarmStatusPanel.build_farm(ui,
+		func() -> void: get_tree().change_scene_to_file(
+			"res://game/hub.tscn"))
+	status = farm_panel["message"]
 	hud_seed = Label.new()
 	hud_seed.position = Vector2(430, 14)
 	hud_seed.add_theme_font_size_override("font_size", 26)
@@ -1635,11 +1556,6 @@ func _build_ui() -> void:
 	ui.add_child(hud_hoe)
 	_build_hoe()
 	_refresh_hud()
-	var label := Label.new()
-	label.text = "Homestead Farm\n" + _calendar_line()
-	status = label
-	label.position = Vector2(20,70)
-	ui.add_child(label)
 
 func _toggle_rewards() -> void:
 	rewards_open = not rewards_open
@@ -1680,26 +1596,12 @@ func _on_ad_hook(placement_id: String) -> void:
 			if bool(result["ok"]) else "Reward: %s." % str(result["reason"])
 	_refresh_hud()
 
-## Top HUD: seed in hand with count, blue water bar, hoe timer.
-## Top-right cluster text: active buff chips only, with
-## minutes remaining. No premium, no Soul Shards here.
+## Top HUD: seed in hand with count, blue water bar, hoe
+## timer. Buffs on you live in the top-left panel, named
+## with effects (Micheal 2026-12-19); no premium, no
+## Soul Shards on the farm.
 func buff_cluster_text() -> String:
-	var chips: Array[String] = []
-	var now := int(Time.get_unix_time_from_system())
-	if meta.active_food != "":
-		chips.append("🍽️ %s" % ("∞" if meta.active_food_death_only
-			else "%dm" % maxi(1, int(ceil(
-				(meta.active_food_until - now) / 60.0)))))
-	if meta.battle_elixir_active():
-		chips.append("⚗️ %s" % ("∞" if meta.active_elixir_death_only
-			else "%dm" % maxi(1, int(ceil(
-				(meta.active_elixir_until - now) / 60.0)))))
-	if meta.active_recipe != "" and meta.active_recipe_until > now:
-		var r := FarmRecipes.recipe(meta.active_recipe)
-		chips.append("%s %dm%s" % [str(r.get("icon", "🍞")),
-			maxi(1, int(ceil((meta.active_recipe_until - now) / 60.0))),
-			" ✦" if meta.active_recipe_synergy else ""])
-	return "   ".join(chips)
+	return "\n".join(FarmStatus.buff_lines(meta))
 
 func _refresh_hud() -> void:
 	meta.ad_boost_tick()
@@ -1712,8 +1614,8 @@ func _refresh_hud() -> void:
 		hud_water.value = meta.water_can
 	if shop_b:
 		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
-	if buff_cluster:
-		buff_cluster.text = buff_cluster_text()
+	FarmStatusPanel.update(farm_panel,
+		FarmStatus.data(meta, -1, weather, phase))
 	if ad_gold_b:
 		ad_gold_b.text = meta.ad_button_label("farm_gold")
 	if ad_gems_b:
@@ -2143,9 +2045,6 @@ func _update_tend(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _marker_refs.is_empty():
-		FarmMarkers.animate(_marker_refs, _t)
-		_update_marker_visibility()
 	if _farm_music and farm_pc:
 		# Farm music stops while a PC game is selected.
 		var in_game: bool = farm_pc.mode in ["boot", "game"]
@@ -2183,6 +2082,7 @@ func _process(delta: float) -> void:
 			_apply_weather_to_plots()
 			if _weather_note != "":
 				_last_say = _weather_note
+		_refresh_hud() # calendar + buff clocks stay live
 		if status and _last_say != "":
 			_say(_last_say)
 	if pond != null and pond.state() != "idle":
@@ -2239,7 +2139,6 @@ func _process(delta: float) -> void:
 		_clock_tick = 0.0
 		_instant_water_seeded_plots()
 		_update_growth_clock()
-		_refresh_markers()
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
 	# Character does not move while a panel is open
@@ -2325,31 +2224,15 @@ func _camera_clear(target: Vector3, desired: Vector3, delta: float) -> Vector3:
 	_cam_pos = _cam_pos.lerp(goal, minf(delta * 10.0, 1.0))
 	return _cam_pos
 
-const PHASE_ICONS := {"dawn": "🌅", "day": "☀️", "dusk": "🌇", "night": "🌙"}
-const WEATHER_ICONS := {"clear": "🌤️", "rain": "🌧️", "fog": "🌫️", "storm": "⛈️"}
-
-## Farm calendar: season, month, day, clock, phase icon, weather.
+## Farm calendar: one shared reading with the hub panel.
 func _calendar_line() -> String:
-	var now := int(Time.get_unix_time_from_system())
-	var game_now := FarmWeather.game_unix(now, meta.season_start_unix)
-	# Season turns on the real week; day counts game days, 1..84.
-	var clock := SeasonClock.at(now)
-	var season_game_start := FarmWeather.game_unix(
-		meta.season_start_unix, meta.season_start_unix) \
-		+ int(clock.week) * FarmWeather.GAME_DAYS_PER_SEASON * FarmWeather.DAY_SEC
-	var day_in_season := clampi((game_now - season_game_start) / FarmWeather.DAY_SEC + 1,
-		1, FarmWeather.GAME_DAYS_PER_SEASON)
-	var t := Time.get_datetime_dict_from_unix_time(game_now)
-	return "%s %s · Day %d · %02d:%02d %s %s · %s %s · Mail %d" % [
-		str(clock.season).capitalize(), clock.month_name,
-		day_in_season, int(t.hour), int(t.minute),
-		PHASE_ICONS.get(phase, ""), phase.capitalize(),
-		WEATHER_ICONS.get(weather, ""), weather.capitalize(),
-		Mailbox.unread_count(meta.mail)]
+	return FarmStatus.calendar_line(meta, -1, weather, phase)
 
 func _say(t: String) -> void:
 	_last_say = t
-	status.text = "Homestead Farm\n" + _calendar_line() + "\n" + t
+	if status:
+		status.text = t
+	_refresh_hud()
 
 ## One plot visual per stage, bed included: empty looks empty,
 ## seeded, watered, half, full. Rebuilt only when stage changes.
@@ -2429,7 +2312,6 @@ func _refresh_crops() -> void:
 		crop_nodes[i] = refs["root"]
 		crop_refs[i] = refs
 		_refresh_timer_bar(i)
-	_refresh_markers()
 
 ## Floating bar over half-grown plants only: fill is the 24h
 ## clock (tend cuts included), label is real time left.
@@ -3089,7 +2971,7 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.meal_double_ready = false
 				meta.save_meta()
 				bag_panel.visible = false
-				_refresh_hud() # buff chip visible now
+				_refresh_hud() # buff panel visible now
 				_say("Ate %s at the farm. Clock running; match buff on." % str(Foods.TIERS[food_tier]["title"])))
 			vbox.add_child(eat_b)
 	if mode == "bag" and meta.potions > 0:
@@ -3102,7 +2984,7 @@ func _show_bag(mode: String = "bag") -> void:
 			var started: Dictionary = meta.start_battle_elixir()
 			meta.save_meta()
 			bag_panel.visible = false
-			_refresh_hud() # buff chip visible now
+			_refresh_hud() # buff panel visible now
 			_say("Drank a battle elixir. Clock running; match buff on. %s" % (
 				"75 min, removed only by death." if bool(started["death_only"])
 				else "25 min.")))
@@ -3140,7 +3022,7 @@ func _show_bag(mode: String = "bag") -> void:
 			# Fish dinner buff visible (Micheal 2026-12-19):
 			# a grilled fish is the basic meal (1 fish tier),
 			# so eating one starts that buff clock and the
-			# chip shows top right at once. It granted
+			# panel shows it top left at once. It granted
 			# nothing and showed nothing before.
 			var Foods := preload("res://game/foods.gd")
 			meta.meals -= 1
@@ -3153,7 +3035,7 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.save_meta()
 			bag_panel.visible = false
 			_refresh_hud()
-			_say("Ate fish dinner. Basic meal buff on, chip top right. Meals left %d" % meta.meals))
+			_say("Ate fish dinner. Basic meal buff on, panel top left. Meals left %d" % meta.meals))
 		vbox.add_child(meal_b)
 	_style_farm_shop(vbox)
 	ui.add_child(bag_panel)
@@ -3583,7 +3465,7 @@ func _action_label() -> String:
 		return "BOOT"
 	var station := _nearest_cooking_station()
 	if station != "":
-		return "COOK" if station != "cauldron" else "BREW"
+		return station.to_upper() # GRILL / CAULDRON / OVEN art
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		return "MAIL"
 	var ctx := PondContext.context_at(player.position, layout)

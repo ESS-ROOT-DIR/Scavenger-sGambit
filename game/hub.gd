@@ -18,6 +18,9 @@ const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
 const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
+const FarmStatus := preload("res://game/farm_status.gd")
+const FarmStatusPanel := preload(
+	"res://addons/farm_status_panel/farm_status_panel.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
 const GOLD_DIM := Color(0.85, 0.65, 0.2, 0.9)
@@ -40,6 +43,8 @@ var _classes_panel: PanelContainer
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
+var _farm_panel: Dictionary = {}
+var _farm_tick := 0.0
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -76,6 +81,7 @@ func _ready() -> void:
 
 	_build_profile_panel(meta, tier, season)
 	_build_buttons()
+	_refresh_farm_panel()
 
 ## Google Play hook: call with the signed-in player's display name
 ## and avatar texture when Play Games sign-in lands. Until then the
@@ -229,11 +235,24 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	featured.name = "FeaturedLabel"
 	season_row.add_child(featured)
 
+## Farm panel stays live on the main page: game clock,
+## weather, mail, and buff clocks tick every second.
+func _process(delta: float) -> void:
+	_farm_tick += delta
+	if _farm_tick >= 1.0:
+		_farm_tick = 0.0
+		_refresh_farm_panel()
+
+func _refresh_farm_panel() -> void:
+	if _meta and not _farm_panel.is_empty():
+		FarmStatusPanel.update(_farm_panel,
+			FarmStatus.data(_meta))
+
 func _build_buttons() -> void:
-	# Primary home boxes top-right (Micheal screenshot
-	# 2026-12-18): Play / Farm / Classes, all exactly the
-	# same box size and height. Secondary actions stay
-	# bottom-left, clear of the logo.
+	# Play / Classes stay up top (Micheal 2026-12-19);
+	# Farm moves into its own live panel justified to
+	# the bottom right under them. Secondary actions
+	# stay bottom-left, clear of the logo.
 	var primary_box := VBoxContainer.new()
 	primary_box.name = "HubPrimaryButtons"
 	primary_box.anchor_left = 1.0
@@ -243,7 +262,7 @@ func _build_buttons() -> void:
 	primary_box.offset_left = -250
 	primary_box.offset_top = 20
 	primary_box.offset_right = 0
-	primary_box.offset_bottom = 200
+	primary_box.offset_bottom = 138
 	primary_box.add_theme_constant_override("separation", 6)
 	add_child(primary_box)
 	var box := VBoxContainer.new()
@@ -264,7 +283,7 @@ func _build_buttons() -> void:
 	box.offset_bottom = -20
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
-	for label in ["Play", "Farm", "Classes",
+	for label in ["Play", "Classes",
 			"Gem Store", "Your Scavenger", "Back to Main Menu"]:
 		if label == "Gem Store" and not store_visible:
 			continue
@@ -278,7 +297,7 @@ func _build_buttons() -> void:
 		st.content_margin_left = 18
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_stylebox_override("normal", st)
-		var primary: bool = label in ["Play", "Farm", "Classes"]
+		var primary: bool = label in ["Play", "Classes"]
 		b.add_theme_font_size_override("font_size",
 			22 if primary else 20)
 		b.custom_minimum_size = Vector2(250, 56 if primary else 42)
@@ -286,9 +305,7 @@ func _build_buttons() -> void:
 			st.border_color = GOLD
 			st.bg_color = Color(0.10, 0.05, 0.20, 0.90)
 		b.pressed.connect(func() -> void:
-			if label == "Farm":
-				get_tree().change_scene_to_file("res://game/farm.tscn")
-			elif label == "Play":
+			if label == "Play":
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Classes":
 				_toggle_classes()
@@ -299,6 +316,12 @@ func _build_buttons() -> void:
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
 		(primary_box if primary else box).add_child(b)
+	# Live farm panel bottom-right under Play/Classes:
+	# season, game time, weather, mail, buffs on you,
+	# and the Farm button itself (Micheal 2026-12-19).
+	_farm_panel = FarmStatusPanel.build_hub(self,
+		func() -> void: get_tree().change_scene_to_file(
+			"res://game/farm.tscn"))
 
 
 ## Classes (Micheal 2026-12-18): lifetime stats per class,
