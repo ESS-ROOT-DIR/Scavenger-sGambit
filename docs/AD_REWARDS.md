@@ -18,10 +18,11 @@ reward and claims left today before any tap:
   expiry; tend time cut 50% from seasonal base.
 - Farm fishing boost: `▶ Ad: Fishing 30 min` (2/day). Max bite
   wait cut 50%, 30s cap to 15s before rod and bait multipliers.
-- Farm meal duration: `▶ Ad: Meal + elixir ×3 · 75 min`
-  (1/day). Food and battle elixir share the 25 minute clock;
-  the reward extends both to 75 minutes, then only death
-  removes them; whichever is not active yet banks the extension.
+- Farm meal duration: `▶ Ad: Meal 60 + elixir 180 min ×3`
+  (1/day). Meals run 20 minutes, elixirs 60; the reward
+  triples both clocks. Both persist through death and tick
+  while the game is closed; whichever is not active yet
+  banks the extension.
 - Match results page reuses the gold and gems hooks. The daily
   caps are shared with the farm dropdown, so gold is 5/day and
   gems 3/day total no matter where they are claimed. Results

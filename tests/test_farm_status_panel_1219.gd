@@ -60,9 +60,8 @@ func _init() -> void:
 		FarmStatus.buff_lines(meta, now).is_empty(),
 		FarmStatus.buff_lines(meta, now))
 	meta.active_food_death_only = true
-	check("death-only meal still lists until death",
-		"until death" in "\n".join(
-			FarmStatus.buff_lines(meta, now)),
+	check("legacy death-only flag ignored, expired lists nothing",
+		FarmStatus.buff_lines(meta, now).is_empty(),
 		FarmStatus.buff_lines(meta, now))
 
 	# Live farm: panel top-left, home button, buffs in it.
@@ -90,7 +89,7 @@ func _init() -> void:
 	var btn_rect: Rect2 = home_b.get_global_rect() \
 		if home_b else Rect2()
 	check("farm panel shrunk narrow",
-		panel_w <= 308.0, panel_w)
+		panel_w <= 344.0, panel_w)
 	check("home button small not panel wide",
 		btn_rect.size.y <= 34.0
 		and btn_rect.size.x < panel_w * 0.4,

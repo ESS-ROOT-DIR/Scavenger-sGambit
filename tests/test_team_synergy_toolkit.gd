@@ -23,6 +23,8 @@ class FakeHealth:
 	var hits: Array = []
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
+	func add_bubble_no_regen(amount: float) -> void:
+		shield += amount
 
 class FakeBrain:
 	extends RefCounted
@@ -132,7 +134,7 @@ func _run() -> void:
 		hooks_for(log, [actor, ally], [foe], player, player_health))
 	check("atlas land shield slam vfx",
 		ally.health_node.shield == 20.0
-		and ally.health_node.shield_max == 20.0
+		and ally.health_node.shield_max == 0.0
 		and ally.health_node.hits.is_empty()
 		and foe.health_node.hits[0]["damage"] == 18.0
 		and foe.health_node.hits[0]["team"] == "rival"

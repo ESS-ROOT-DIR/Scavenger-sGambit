@@ -132,6 +132,8 @@ const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
 const HoeTendAnim := preload(
 	"res://addons/hoe_tend_anim/hoe_tend_anim.gd")
+const EdgeSmoke := preload(
+	"res://addons/edge_smoke/edge_smoke.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -153,6 +155,7 @@ var gear_ui
 var hud_prompt: Label
 var bobber: Node3D
 var farm_panel: Dictionary = {}
+var edge_smoke_refs: Array = []
 var reel_bar: ProgressBar
 var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
@@ -735,6 +738,11 @@ func _build_world() -> void:
 	_apply_season_visuals()
 	terrain.build(self, ground_mat)
 	_build_bounds()
+	# Rising smoke past the rim (Micheal 2026-12-19):
+	# the farm barrier reads like the match border,
+	# not an invisible wall. Same toolkit, farm rim.
+	edge_smoke_refs = EdgeSmoke.build(self,
+		FarmLayout.SIZE * 0.5, 340, 52.0, 0.55)
 	_build_pond()
 	# Dock restored (Micheal 2026-12-19): plank pier
 	# back over the water; the fake pink bobber was
@@ -763,7 +771,8 @@ func _build_world() -> void:
 		else:
 			_rock(item["at"], float(item["scale"]), float(item["yaw"]))
 
-## The map is 80m with a flat rim; invisible walls keep the player on it.
+## The map is 80m with a flat rim; walls keep the
+## player on it, edge smoke shows where they are.
 func _build_bounds() -> void:
 	var edge := FarmLayout.SIZE * 0.5 - 1.0
 	for side in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
@@ -1343,7 +1352,10 @@ func _build_ui() -> void:
 	# the back-to-home-menu button in one place.
 	farm_panel = FarmStatusPanel.build_farm(ui,
 		func() -> void: get_tree().change_scene_to_file(
-			"res://game/hub.tscn"))
+			"res://game/hub.tscn"),
+		func(new_name: String) -> void:
+			meta.set_farm_name(new_name)
+			_refresh_hud())
 	status = farm_panel["message"]
 	hud_seed = Label.new()
 	hud_seed.position = Vector2(430, 14)
@@ -1588,7 +1600,7 @@ func _on_ad_hook(placement_id: String) -> void:
 			extra = " +%d premium gems +%d shards." % [
 				int(result.get("premium_gems", 0)),
 				int(result.get("shards", 0))]
-		hud_prompt.text = (("Meal + battle elixir duration tripled to 75 min, death only." + extra)
+		hud_prompt.text = (("Meal tripled to 60 min, elixir to 180. Clocks tick closed, persist death." + extra)
 			if str(result["currency"]) == "meal_boost"
 			else ("Fishing boost on: max wait half, 30 min." + extra)
 			if str(result["currency"]) == "fishing_boost"
@@ -3015,13 +3027,14 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.active_food = food_tier
 				meta.active_food_rarity = str(item.get("rarity", "grey"))
 				meta.active_food_affixes = item.get("affixes", [])
-				meta.active_food_death_only = meta.meal_double_ready
-				meta.active_food_until = int(Time.get_unix_time_from_system()) + Foods.duration_sec(meta.meal_double_ready)
+				var tripled: bool = meta.meal_double_ready
+				meta.active_food_death_only = false
+				meta.active_food_until = int(Time.get_unix_time_from_system()) + Foods.duration_sec(tripled)
 				meta.meal_double_ready = false
 				meta.save_meta()
 				bag_panel.visible = false
 				_refresh_hud() # buff panel visible now
-				_say("Ate %s at the farm. Clock running; match buff on." % Foods.describe(food_tier, meta.active_food_death_only, item)))
+				_say("Ate %s at the farm. Clock running; match buff on." % Foods.describe(food_tier, tripled, item)))
 			vbox.add_child(eat_b)
 	if mode == "bag" and meta.potions > 0:
 		var elixir_b := Button.new()
@@ -3029,7 +3042,7 @@ func _show_bag(mode: String = "bag") -> void:
 		elixir_b.text = "⚗️ Drink %s battle elixir (x%d) - +15%% damage, +15%% haste%s, %s" % [
 			FarmRecipes.item_label(best_elixir), meta.potions,
 			" + affixes" if not best_elixir.get("affixes", []).is_empty() else "",
-			"75 min, removed only by death" if meta.elixir_double_ready else "25 min"]
+			"180 min (ad tripled)" if meta.elixir_double_ready else "60 min"]
 		elixir_b.pressed.connect(func() -> void:
 			var item: Dictionary = meta.take_consumable("potion", "battle_elixir")
 			meta.active_elixir_rarity = str(item.get("rarity", "grey"))
@@ -3038,7 +3051,7 @@ func _show_bag(mode: String = "bag") -> void:
 			meta.save_meta()
 			bag_panel.visible = false
 			_refresh_hud() # buff panel visible now
-			var clock_text := "75 min, removed only by death." if bool(started["death_only"]) else "25 min."
+			var clock_text := "180 min (ad tripled)." if bool(started.get("extended", false)) else "60 min."
 			_say("Drank %s battle elixir. Clock running; match buff on. %s" % [FarmRecipes.item_label(item), clock_text]))
 		vbox.add_child(elixir_b)
 	if mode == "bag":
@@ -3061,7 +3074,7 @@ func _show_bag(mode: String = "bag") -> void:
 				meta.active_recipe_synergy = synergy
 				meta.active_recipe_until = int(
 					Time.get_unix_time_from_system()) \
-					+ FarmRecipes.duration_sec(synergy)
+					+ FarmRecipes.duration_sec(synergy, rid2)
 				meta.save_meta()
 				bag_panel.visible = false
 				_refresh_hud()
@@ -3081,7 +3094,7 @@ func _show_bag(mode: String = "bag") -> void:
 			var Foods := preload("res://game/foods.gd")
 			meta.meals -= 1
 			meta.active_food = "basic"
-			meta.active_food_death_only = meta.meal_double_ready
+			meta.active_food_death_only = false
 			meta.active_food_until = int(
 				Time.get_unix_time_from_system()) \
 				+ Foods.duration_sec(meta.meal_double_ready)

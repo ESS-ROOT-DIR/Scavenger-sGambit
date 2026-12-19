@@ -2,7 +2,8 @@ extends RefCounted
 ## Farm recipes (Micheal 2026-12-19): elixirs, foods,
 ## bread, and one recipe for each synergy. Crafted from
 ## crop stock at the farm, eaten/drunk at the farm, one
-## recipe buff at a time on the 25 minute food clock.
+## recipe buff at a time: meals 20 min, elixirs 60 min
+## (Micheal 2026-12-19), persist death, tick closed.
 ##
 ## Synergy, class, relic: every recipe carries one
 ## synergy tag (storm/auto/dash/blood/crit). If the
@@ -15,7 +16,8 @@ extends RefCounted
 ## logic: farm.gd crafts and eats, main.gd applies the
 ## buff, meta persists stock and the active clock.
 
-const BASE_DURATION_SEC := 1500 ## 25 min, the food clock
+const BASE_DURATION_SEC := 1200 ## meal 20 min
+const ELIXIR_DURATION_SEC := 3600 ## elixir 60 min
 const SYNERGY_EFFECT_MULT := 1.25
 const SYNERGY_DURATION_MULT := 1.5
 
@@ -206,8 +208,12 @@ static func effect(recipe_id: String,
 			out[key] = float(out[key]) + float(a.get(key, 0.0))
 	return out
 
-static func duration_sec(synergy: bool = false) -> int:
-	return int(BASE_DURATION_SEC
+static func duration_sec(synergy: bool = false,
+		recipe_id: String = "") -> int:
+	var base := ELIXIR_DURATION_SEC \
+		if str(recipe(recipe_id).get("kind", "")) == "elixir" \
+		else BASE_DURATION_SEC
+	return int(base
 		* (SYNERGY_DURATION_MULT if synergy else 1.0))
 
 static func describe(recipe_id: String,
@@ -226,5 +232,5 @@ static func describe(recipe_id: String,
 	return "%s %s %s: %s, %d min%s" % [str(r["icon"]),
 		item_label(item) if not item.is_empty() else "Grey",
 		str(r["title"]), ", ".join(bits),
-		duration_sec(synergy) / 60,
+		duration_sec(synergy, recipe_id) / 60,
 		" (synergy!)" if synergy else ""]

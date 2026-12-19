@@ -1,4 +1,6 @@
 extends Control
+const FatSlider := preload(
+	"res://addons/fat_slider/fat_slider.gd")
 ## Paused, and game over. Same buttons, different title.
 ## Buttons are 2x in landscape, 1x in portrait, and re-scale on rotation.
 ## The hub for the panels: Skills, Crafting, Bag, Settings, and the save slots.
@@ -198,6 +200,7 @@ func _add_aggression_row() -> void:
 	_aggression_slider.step = 0.05
 	_aggression_slider.value = 0.5
 	_aggression_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	FatSlider.apply(_aggression_slider)
 	row.add_child(_aggression_slider)
 	_aggression_label = Label.new()
 	_aggression_label.name = "AggressionValue"

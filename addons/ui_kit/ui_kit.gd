@@ -1,5 +1,7 @@
 class_name UiKit
 extends RefCounted
+const FatSlider := preload(
+	"res://addons/fat_slider/fat_slider.gd")
 ## UI Kit: standardized buttons, panels, scrolling and the
 ## difficult stuff, automatic. Theme tokens + factories +
 ## auto-layout + fat-scrollbar scroll areas + focus chains +
@@ -417,6 +419,7 @@ func slider(opts: Dictionary = {}) -> HBoxContainer:
 	s.step = float(opts.get("step", 0.01))
 	s.value = float(opts.get("value", s.min_value))
 	s.custom_minimum_size = Vector2(160, touch_height())
+	FatSlider.apply(s, maxf(touch_height(), FatSlider.HEIGHT))
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.focus_mode = Control.FOCUS_ALL
 	row.add_child(s)

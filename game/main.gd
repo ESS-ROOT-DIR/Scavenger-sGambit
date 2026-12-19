@@ -91,6 +91,10 @@ const MiniQuests := preload("res://game/mini_quests.gd")
 const AutoLevels := preload("res://game/auto_levels.gd")
 const Projectile := preload("res://addons/combat/projectile.gd")
 const CCVisuals := preload("res://addons/cc_visuals/cc_visuals.gd")
+const EdgeSmoke := preload(
+	"res://addons/edge_smoke/edge_smoke.gd")
+const StunGate := preload(
+	"res://addons/stun_gate/stun_gate.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
 const ActGating := preload("res://game/act_gating.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
@@ -173,7 +177,6 @@ var phase := ""
 
 var _world: Node3D
 var _edge_smoke: Array = []
-var _puff_tex: ImageTexture
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _sun: DirectionalLight3D
@@ -500,8 +503,8 @@ var _blob_mat: StandardMaterial3D
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 # Farm consumable buffs. Tiered food and battle elixirs share
-# one clock (25 min, ad 75/death-only): act changes keep them,
-# death clears them. The loadout meal affix stays act-scoped.
+# meals 20 min, elixirs 60, ad triples: act changes and
+# death keep them, clocks tick closed. Loadout meal act-scoped.
 # Meal affix and elixir promises must be real numbers in damage/heal,
 # never label-only. Loadout slots are usable in-match, lost unused
 # on death.
@@ -1127,14 +1130,16 @@ func _hyperion_spin_flash() -> void:
 		elif disp == "neutral":
 			pass # flash never harms neutral or friend
 		else:
-			rival.set_meta("stun_left", HYPERION_SPIN_STUN)
-			if rival.brain: rival.brain.enabled = false
+			if StunGate.apply(rival, HYPERION_SPIN_STUN) \
+					and rival.brain:
+				rival.brain.enabled = false
 	for creature in _creatures:
 		if is_instance_valid(creature) and creature.alive \
 				and creature.global_position.distance_to(
 					_player.global_position) <= HYPERION_SPIN_RADIUS:
-			creature.set_meta("stun_left", HYPERION_SPIN_STUN)
-			if creature.brain: creature.brain.enabled = false
+			if StunGate.apply(creature, HYPERION_SPIN_STUN) \
+					and creature.brain:
+				creature.brain.enabled = false
 
 ## Player stun consumer (Micheal 2026-12-19, Atlas stun
 ## not working): rival bash/leap set stun_left on the
@@ -1180,7 +1185,7 @@ func _on_jump() -> void:
 			_player.global_position = nearest.global_position - foe_fwd * 1.5 + Vector3(0, 0.5, 0)
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
-			nearest.set_meta("stun_left", 3.0)
+			StunGate.apply(nearest, 3.0)
 			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 2.0)
 	elif _class_id == "starfall":
 		# Level 5 Flash of Light is reactive on ONE press
@@ -1657,8 +1662,8 @@ func _zephyr_grapple_stun() -> void:
 		var foe_d: Vector3 = foe.global_position - _player.global_position
 		foe_d.y = 0.0
 		if foe_d.length() < 2.5:
-			foe.set_meta("stun_left", 5.0)
-			if foe.brain: foe.brain.enabled = false
+			if StunGate.apply(foe, 5.0) and foe.brain:
+				foe.brain.enabled = false
 
 ## Atlas dash shield bash (level 3 class dash): 18 damage,
 ## stun 1s, radius 7.5. Distinct trigger from leap stomp.
@@ -1672,8 +1677,9 @@ func _shield_bash() -> void:
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
-			foe.set_meta("stun_left", 1.0 + _effect("slam_stun"))
-			if foe.brain: foe.brain.enabled = false
+			if StunGate.apply(foe,
+					1.0 + _effect("slam_stun")) and foe.brain:
+				foe.brain.enabled = false
 
 ## Atlas ground stomp pound: heroic leap landing ONLY.
 func _shield_slam() -> void:
@@ -1695,8 +1701,9 @@ func _shield_slam() -> void:
 		if foe.global_position.distance_to(_player.global_position) < 7.5:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
-			foe.set_meta("stun_left", 1.0 + _effect("slam_stun"))
-			if foe.brain: foe.brain.enabled = false
+			if StunGate.apply(foe,
+					1.0 + _effect("slam_stun")) and foe.brain:
+				foe.brain.enabled = false
 
 
 ## Atlas landing thud (Micheal 2026-12-18): plain landing,
@@ -2251,68 +2258,13 @@ func _setup_step(new_act: int) -> bool:
 			_setup_state = {}
 			return true
 
-## Soft round puff sprite, Hero gym verbatim: radial falloff
-## alpha, so edge smoke quads read as smoke, not squares.
-func _puff_texture() -> ImageTexture:
-	if _puff_tex != null:
-		return _puff_tex
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var d := Vector2(x - 32, y - 32).length() / 32.0
-			var a := clampf(1.0 - d, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, a * a))
-	_puff_tex = ImageTexture.create_from_image(img)
-	return _puff_tex
-
-## Edge smoke: particle streams rising from the square map
-## edges (Hero gym), boundary reads as smoke not a wall.
-## Parented to _world so act cleanup frees them with the
-## terrain; rebuilt every act, never duplicated.
+## Edge smoke: rising streams past the rim, shared
+## toolkit with the farm (addons/edge_smoke). Parented
+## to _world so act cleanup frees them with terrain;
+## rebuilt every act, never duplicated.
 func _build_edge_smoke() -> void:
-	_edge_smoke.clear()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2.0, 2.0)
-	var qmat := StandardMaterial3D.new()
-	qmat.albedo_color = Color(0.6, 0.65, 0.75, 0.34)
-	qmat.albedo_texture = _puff_texture()
-	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	quad.material = qmat
-	for side in 4:
-		var particles := GPUParticles3D.new()
-		particles.name = "EdgeSmoke%d" % side
-		particles.amount = EDGE_SMOKE_AMOUNT
-		particles.lifetime = 3.2
-		particles.preprocess = 3.2
-		particles.local_coords = true
-		particles.visibility_aabb = AABB(
-			Vector3(-65, -2, -65), Vector3(130, 14, 130))
-		particles.visibility_range_end = EDGE_SMOKE_RANGE
-		particles.visibility_range_end_margin = 8.0
-		var pm := ParticleProcessMaterial.new()
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		pm.emission_box_extents = Vector3(60.0, 0.3, 0.6) \
-			if side % 2 == 0 else Vector3(0.6, 0.3, 60.0)
-		pm.direction = Vector3(0, 1, 0)
-		pm.spread = 12.0
-		pm.initial_velocity_min = 0.9
-		pm.initial_velocity_max = 1.5
-		pm.gravity = Vector3.ZERO
-		pm.scale_min = 1.4
-		pm.scale_max = 2.6
-		pm.color = Color(0.6, 0.65, 0.75, 0.34)
-		particles.process_material = pm
-		particles.draw_pass_1 = quad
-		particles.cast_shadow = \
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		particles.position = [Vector3(0, 0.4, -60.5),
-			Vector3(60.5, 0.4, 0), Vector3(0, 0.4, 60.5),
-			Vector3(-60.5, 0.4, 0)][side]
-		_world.add_child(particles)
-		_edge_smoke.append(particles)
+	_edge_smoke = EdgeSmoke.build(_world, MAP_SIZE * 0.5,
+		EDGE_SMOKE_AMOUNT, EDGE_SMOKE_RANGE)
 
 func _build_act_part(part: int) -> void:
 	var info: Dictionary = _build_info
@@ -5254,9 +5206,8 @@ func _build_homestead() -> void:
 		root.add_child(sprout)
 
 func _clear_act_buffs() -> void:
-	# Food and battle elixir share the clock (Micheal
-	# 2026-12-16/18): act changes keep both while their time
-	# runs, _end_run death clears both. Only the loadout meal
+	# Meals 20, elixirs 60 (Micheal 2026-12-19): act changes
+	# and death keep both while time runs. Only loadout meal
 	# affix is act-scoped, and _apply_food_buff re-derives it.
 	_apply_food_buff()
 	_apply_elixir_buff()
@@ -5282,9 +5233,9 @@ func _affix_pct(affix: String) -> float:
 		return 0.0
 	return float(affix.substr(at + 1).trim_suffix("%")) / 100.0
 
-## Tiered food buff, matches only, until death or last act.
+## Tiered food buff, matches only, until its clock ends.
 func _apply_food_buff() -> void:
-	if _meta.active_food != "" and not _meta.active_food_death_only \
+	if _meta.active_food != "" \
 			and int(Time.get_unix_time_from_system()) >= _meta.active_food_until:
 		_meta.active_food = ""
 		_meta.active_food_rarity = "grey"
@@ -5295,8 +5246,8 @@ func _apply_food_buff() -> void:
 	_meal_heal_bonus = float(e["heal"])
 	_meal_haste = float(e["haste"])
 
-## Battle elixir buff from the persistent clock. Expired base
-## elixirs clear; ad-extended ones run until death.
+## Battle elixir buff from the persistent clock. Expired
+## elixirs clear; death never does.
 func _apply_elixir_buff() -> void:
 	if _meta.battle_elixir_active():
 		_elixir_damage_bonus = 0.15
@@ -5305,15 +5256,14 @@ func _apply_elixir_buff() -> void:
 			_elixir_damage_bonus += float(a.get("damage", 0.0))
 			_elixir_haste += float(a.get("haste", 0.0))
 	else:
-		if _meta.active_elixir_until > 0 \
-				and not _meta.active_elixir_death_only:
+		if _meta.active_elixir_until > 0:
 			_meta.clear_battle_elixir()
 			_meta.save_meta()
 		_elixir_damage_bonus = 0.0
 		_elixir_haste = 0.0
 
 ## Farm recipe buff from the persistent clock. Expired
-## recipes clear; death clears in _end_run like food.
+## recipes clear on expiry; death keeps them.
 ## Buff icons top right (Micheal 2026-12-19): active
 ## food, battle elixir, and recipe buffs as icon +
 ## minutes remaining chips beside premium and shards.
@@ -5322,12 +5272,12 @@ func _buff_chips() -> Array:
 	var now := int(Time.get_unix_time_from_system())
 	if _meta.active_food != "":
 		var left: int = _meta.active_food_until - now
-		chips.append("🍽️ %s" % ("∞" if _meta.active_food_death_only
-			else "%dm" % maxi(1, int(ceil(left / 60.0)))))
+		chips.append("🍽️ %dm" % maxi(1,
+			int(ceil(left / 60.0))))
 	if _meta.battle_elixir_active():
 		var left2: int = _meta.active_elixir_until - now
-		chips.append("⚗️ %s" % ("∞" if _meta.active_elixir_death_only
-			else "%dm" % maxi(1, int(ceil(left2 / 60.0)))))
+		chips.append("⚗️ %dm" % maxi(1,
+			int(ceil(left2 / 60.0))))
 	if _meta.active_recipe != "" and _meta.active_recipe_until > now:
 		var r := FarmRecipes.recipe(_meta.active_recipe)
 		chips.append("%s %dm%s" % [str(r.get("icon", "🍞")),
@@ -5358,14 +5308,15 @@ func _eat_food(tier: String) -> void:
 	_meta.active_food = tier
 	_meta.active_food_rarity = str(item.get("rarity", "grey"))
 	_meta.active_food_affixes = item.get("affixes", [])
-	_meta.active_food_death_only = _meta.meal_double_ready
+	var tripled: bool = _meta.meal_double_ready
+	_meta.active_food_death_only = false
 	_meta.active_food_until = int(Time.get_unix_time_from_system()) \
-		+ Foods.duration_sec(_meta.meal_double_ready)
+		+ Foods.duration_sec(tripled)
 	_meta.meal_double_ready = false
 	_meta.save_meta()
 	_apply_food_buff()
 	_heal_player(_max_health * 0.2)
-	_show_toast(Foods.describe(tier, _meta.active_food_doubled, item))
+	_show_toast(Foods.describe(tier, tripled, item))
 	_panel.visible = false
 
 ## One food buff at a time, this act: eating replaces the old affix.
@@ -5389,7 +5340,7 @@ func _apply_meal() -> void:
 	_panel.visible = false
 
 ## Battle elixir: +15% damage, +15% haste, heal 30%, on the
-## food clock (25 min, ad 75 then death only). Every potion
+## elixir clock (60 min, ad triples to 180). Every potion
 ## is a battle elixir; drinking again refreshes, never stacks.
 ## of_the_furnace meal affix raises the heal, cap after multiplier
 ## is the health bar itself.
@@ -5401,8 +5352,8 @@ func _apply_potion() -> void:
 	_heal_player(_max_health * 0.3
 		* (1.0 + _meal_heal_bonus + _recipe_heal_bonus))
 	_show_toast("%s battle elixir: affixes ride damage/haste, heal. %s" % [FarmRecipes.item_label({"rarity": _meta.active_elixir_rarity, "affixes": _meta.active_elixir_affixes}),
-		"75 min, removed only by death" if bool(started["death_only"])
-		else "25 min"])
+		"180 min (ad tripled)" if bool(started.get("extended", false))
+		else "60 min"])
 	_panel.visible = false
 
 ## Use one loaded slot in-match. Unused slots are lost on death
@@ -5455,7 +5406,7 @@ func _show_farm() -> void:
 		var item: Dictionary = _meta.add_consumable("potion", "battle_elixir")
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Drink battle elixir (+15% damage, +15% haste, heal, 25 min)", _meta.potions > 0 and _started, func() -> void:
+	_panel_button("Drink battle elixir (+15% damage, +15% haste, heal, 60 min)", _meta.potions > 0 and _started, func() -> void:
 		var item: Dictionary = _meta.take_consumable("potion", "battle_elixir")
 		_meta.active_elixir_rarity = str(item.get("rarity", "grey"))
 		_meta.active_elixir_affixes = item.get("affixes", [])
@@ -8825,19 +8776,8 @@ func _end_run(victory: bool) -> void:
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
 		_meta.save_meta()
-	if not victory and not _extracted:
-		_meta.active_food = ""
-		_meta.active_food_doubled = false
-		_meta.active_food_until = 0
-		_meta.active_food_death_only = false
-		_meta.active_food_rarity = "grey"
-		_meta.active_food_affixes = []
-		_meta.active_recipe = ""
-		_meta.active_recipe_synergy = false
-		_meta.active_recipe_rarity = "grey"
-		_meta.active_recipe_affixes = []
-		_meta.clear_battle_elixir()
-		_meta.save_meta()
+	# Meals and elixirs persist through death (Micheal
+	# 2026-12-19): only their clocks remove them.
 	_clear_act_buffs()
 	var carried: Array = []
 	for weapon in _abilities.weapons:
@@ -9246,6 +9186,7 @@ func _tick_creatures(_delta: float) -> void:
 	for rival in _rivals:
 		if is_instance_valid(rival):
 			CCVisuals.update(rival, cc_time)
+	StunGate.tick(_player, _delta)
 	if _player_stunned():
 		_player.set_meta("stun_left",
 			float(_player.get_meta("stun_left", 0.0)) - _delta)
@@ -9293,6 +9234,7 @@ func _tick_creatures(_delta: float) -> void:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
 			if p_melee > 0.0 else 1.0
 	for body in _rivals + _creatures:
+		StunGate.tick(body, _delta)
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
 			body.velocity = Vector3.ZERO

@@ -16,6 +16,8 @@ signal changed
 const GamepadLayout := preload("res://game/gamepad_layout.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatSlider := preload(
+	"res://addons/fat_slider/fat_slider.gd")
 
 const CONTROL_NAMES := {
 	"a": "A", "b": "B", "x": "X", "y": "Y", "back": "Back",
@@ -95,6 +97,7 @@ func _ready() -> void:
 	_deadzone.max_value = 0.4
 	_deadzone.step = 0.01
 	_deadzone.custom_minimum_size = Vector2(240, 0)
+	FatSlider.apply(_deadzone)
 	_deadzone.value_changed.connect(_on_deadzone_changed)
 	dz_row.add_child(_deadzone)
 	var defaults := Button.new()

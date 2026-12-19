@@ -1,7 +1,7 @@
 extends SceneTree
 ## Battle elixir + ad premium pins (Micheal 2026-12-18):
-## every potion is a battle elixir on the food clock (25 min,
-## ad 75/death-only), the meal ad extends elixir time too,
+## meals 20 min, elixirs 60, ad triples, persist death,
+## tick closed; the meal ad extends elixir time too,
 ## Extras (+5 premium +10 shards) need starter pack / Remove Ads.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_battle_elixir_ad.gd
 
@@ -20,32 +20,33 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
-	# Base elixir: same 25-minute clock as food, then expires.
+	# Base elixir: 60-minute clock, then expires.
 	var m = Meta.new()
 	var started: Dictionary = m.start_battle_elixir(100000)
-	check("elixir base duration matches food 25 min",
-		int(started["duration_sec"]) == Foods.BASE_DURATION_SEC
-		and m.active_elixir_until == 100000 + 1500
+	check("elixir base duration 60 min",
+		int(started["duration_sec"]) == 3600
+		and m.active_elixir_until == 100000 + 3600
 		and not m.active_elixir_death_only, started)
 	check("elixir active inside clock, expired after",
-		m.battle_elixir_active(100000 + 1499)
-		and not m.battle_elixir_active(100000 + 1500))
+		m.battle_elixir_active(100000 + 3599)
+		and not m.battle_elixir_active(100000 + 3600))
 	# Drinking again refreshes, never stacks duration.
 	m.start_battle_elixir(100500)
 	check("redrink refreshes instead of stacking",
-		m.active_elixir_until == 100500 + 1500, m.active_elixir_until)
-	# Ad extension banked before drinking: 75 min, death only.
+		m.active_elixir_until == 100500 + 3600, m.active_elixir_until)
+	# Ad extension banked: 180 min, clock still governs.
 	var m2 = Meta.new()
 	m2.elixir_double_ready = true
 	var boosted: Dictionary = m2.start_battle_elixir(200000)
-	check("banked ad extension makes elixir 75 min death-only",
-		int(boosted["duration_sec"]) == Foods.AD_DURATION_SEC
-		and bool(boosted["death_only"])
+	check("banked ad extension makes elixir 180 min, expires",
+		int(boosted["duration_sec"]) == 10800
+		and not bool(boosted["death_only"])
 		and not m2.elixir_double_ready
-		and m2.battle_elixir_active(200000 + 999999), boosted)
-	# Death clears; the ready extension is not death state.
+		and m2.battle_elixir_active(200000 + 10799)
+		and not m2.battle_elixir_active(200000 + 10800), boosted)
+	# Explicit clear still works (expiry/wipe path).
 	m2.clear_battle_elixir()
-	check("death clears active elixir",
+	check("explicit clear removes active elixir",
 		not m2.battle_elixir_active(200000)
 		and m2.active_elixir_until == 0)
 	# Save roundtrip keeps the elixir clock.
@@ -56,7 +57,7 @@ func _init() -> void:
 	var restored = Meta.new()
 	restored.apply_parsed(m3.to_dict())
 	check("elixir clock survives save roundtrip",
-		restored.active_elixir_until == 300000 + 1500
+		restored.active_elixir_until == 300000 + 3600
 		and restored.elixir_double_ready
 		and restored.battle_elixir_active(300100),
 		[restored.active_elixir_until, restored.elixir_double_ready])
@@ -72,11 +73,12 @@ func _init() -> void:
 	m4.start_battle_elixir(now)
 	var r: Dictionary = m4.claim_ad_reward(
 		"farm_meals", "farm", "sdk:meal-elixir")
-	check("meal ad extends food and elixir to death-only",
-		bool(r["ok"]) and m4.active_food_death_only
-		and m4.active_elixir_death_only
-		and m4.active_elixir_until >= now + Foods.AD_DURATION_SEC - 5
-		and m4.battle_elixir_active(now + 999999),
+	check("meal ad triples meal 60 and elixir 180, clocks govern",
+		bool(r["ok"]) and not m4.active_food_death_only
+		and not m4.active_elixir_death_only
+		and m4.active_food_until >= now + 3600 - 5
+		and m4.active_elixir_until >= now + 10800 - 5
+		and not m4.battle_elixir_active(now + 10800),
 		[r, m4.active_elixir_until - now])
 	# Meal ad with neither active banks both extensions.
 	var m5 = Meta.new()

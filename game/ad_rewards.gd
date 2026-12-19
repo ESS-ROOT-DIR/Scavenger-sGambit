@@ -44,8 +44,8 @@ const PLACEMENTS := {
 	"farm_fishing": {"context": "farm", "currency": "fishing_boost",
 		"cap_group": "fishing_boost", "amount": 1800,
 		"daily_cap": 2, "cooldown_sec": 3600},
-	# Meal duration: triples food and battle elixir to 75 min,
-	# then only death removes them. Once a day.
+	# Meal duration: triples meal to 60 min and elixir to
+	# 180 min; clocks tick closed, persist death. Once a day.
 	"farm_meals": {"context": "farm", "currency": "meal_boost",
 		"cap_group": "meal_boost", "amount": 1,
 		"daily_cap": 1, "cooldown_sec": 3600},
@@ -161,7 +161,7 @@ static func button_label(state: Dictionary, placement_id: String,
 	var verb := "🎁 Claim:" if ad_free else "▶ Ad:"
 	match str(p["currency"]):
 		"meal_boost":
-			return "%s Meal + elixir ×3 · 75 min\n" % verb + tail
+			return "%s Meal 60 + elixir 180 min ×3\n" % verb + tail
 		"fishing_boost":
 			return "%s Fishing %d min · wait halved\n" % [
 				verb, int(p["amount"]) / 60] + tail

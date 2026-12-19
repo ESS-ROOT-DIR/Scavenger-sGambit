@@ -76,6 +76,10 @@ func _init() -> void:
 	foe.set_meta("kit_cd", 0.0)
 	foe.set_meta("kit_last_action", "")
 	main._player.set_meta("stun_left", 0.0)
+	# Stun ICD (2026-12-19): an earlier kit bash during
+	# the recovery wait may have started the player's
+	# freedom window; stage a clean body for this check.
+	main._player.set_meta("stun_icd_left", 0.0)
 	var arch: String = main._rival_archetype(0)
 	main._rival_class_ability(foe, arch)
 	check("rival atlas bash stuns player",

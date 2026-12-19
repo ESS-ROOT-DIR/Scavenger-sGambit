@@ -1,4 +1,6 @@
 extends RefCounted
+const StunGate := preload(
+	"res://addons/stun_gate/stun_gate.gd")
 ## Team Synergy dispatch toolkit (modular extraction,
 ## 2026-12-18): applying mass for the inherent class
 ## synergies, moved verbatim from main.gd, no behavior
@@ -146,8 +148,7 @@ static func hit_threats(actor: Node3D, ally: Node3D, threat_list: Array,
 				h.take_hit({"damage": damage, "kind": "blunt",
 					"mode": "melee", "team": "rival", "from": actor,
 					"chain": true, "synergy": true})
-		if stun > 0.0:
-			threat.set_meta("stun_left", stun)
+		if stun > 0.0 and StunGate.apply(threat, stun):
 			if threat in rivals or threat in creatures:
 				var brain: Variant = threat.get("brain")
 				if brain != null:
@@ -349,10 +350,10 @@ static func tick(delta: float, state: Dictionary,
 										"damage": 18.0, "kind": "blunt",
 										"mode": "melee", "team": "enemy",
 										"from": rival, "chain": true})
-								foe.set_meta("stun_left", 1.0)
-								var foe_brain: Variant = foe.get("brain")
-								if foe_brain != null:
-									foe_brain.enabled = false
+								if StunGate.apply(foe, 1.0):
+									var foe_brain: Variant = foe.get("brain")
+									if foe_brain != null:
+										foe_brain.enabled = false
 				elif ally != null and is_instance_valid(ally):
 					atlas_land(rival, ally, hooks)
 	var tick_left := float(state.get("tick_left", 0.0)) - delta

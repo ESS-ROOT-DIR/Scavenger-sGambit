@@ -10,6 +10,8 @@ signal locale_requested(code: String)
 signal controls_requested
 
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatSlider := preload(
+	"res://addons/fat_slider/fat_slider.gd")
 
 var _settings: Resource
 var _sfx: HSlider
@@ -194,6 +196,7 @@ func _slider(box: VBoxContainer, text: String, low: float, high: float, step: fl
 	slider.max_value = high
 	slider.step = step
 	slider.custom_minimum_size = Vector2(240, 0)
+	FatSlider.apply(slider)
 	row.add_child(slider)
 	return slider
 

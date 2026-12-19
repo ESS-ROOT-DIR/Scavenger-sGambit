@@ -51,8 +51,9 @@ func _init() -> void:
 	check("synergy effect and duration up",
 		Recipes.effect("fire_elixir", true)["damage"]
 			> Recipes.effect("fire_elixir", false)["damage"]
-		and Recipes.duration_sec(true) == 2250
-		and Recipes.duration_sec(false) == 1500)
+		and Recipes.duration_sec(true) == 1800
+		and Recipes.duration_sec(false) == 1200
+		and Recipes.duration_sec(false, "fire_elixir") == 3600)
 	# Crop clock exactly 24h, every crop and season.
 	check("crop timer exactly twenty four hours",
 		PlotStages.HALF_GROW_SECONDS == 86400

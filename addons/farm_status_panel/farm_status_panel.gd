@@ -100,7 +100,8 @@ static func _build(parent: Node, panel_name: String,
 		title: String, button_text: String,
 		button_height: float, with_message: bool,
 		compact: bool,
-		on_pressed: Callable) -> Dictionary:
+		on_pressed: Callable,
+		on_rename: Callable = Callable()) -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.name = panel_name
 	panel.add_theme_stylebox_override("panel",
@@ -113,9 +114,21 @@ static func _build(parent: Node, panel_name: String,
 	var head := _label(title, 19 if compact else 24,
 		STRAW)
 	head.name = "FarmPanelTitle"
+	if compact:
+		head.autowrap_mode = TextServer.AUTOWRAP_OFF
+		head.text_overrun_behavior = \
+			TextServer.OVERRUN_TRIM_ELLIPSIS
 	var button := _button(button_text, button_height,
 		16 if compact else 20, on_pressed)
 	button.name = "FarmPanelButton"
+	var edit_b: Button = null
+	var edit_row: HBoxContainer = null
+	var name_edit: LineEdit = null
+	if compact and on_rename.is_valid():
+		edit_b = _button("✎", 32.0, 20, Callable())
+		edit_b.name = "FarmNameEditButton"
+		edit_b.tooltip_text = "Rename farm"
+		edit_b.custom_minimum_size = Vector2(42, 32)
 	if compact:
 		var header := HBoxContainer.new()
 		header.add_theme_constant_override("separation", 8)
@@ -127,8 +140,45 @@ static func _build(parent: Node, panel_name: String,
 		button.size_flags_vertical = \
 			Control.SIZE_SHRINK_CENTER
 		header.add_child(head)
+		if edit_b:
+			header.add_child(edit_b)
 		header.add_child(button)
 		col.add_child(header)
+		if edit_b:
+			edit_row = HBoxContainer.new()
+			edit_row.name = "FarmNameEditRow"
+			edit_row.add_theme_constant_override(
+				"separation", 6)
+			name_edit = LineEdit.new()
+			name_edit.name = "FarmNameEdit"
+			name_edit.max_length = 28
+			name_edit.placeholder_text = "Farm name"
+			name_edit.size_flags_horizontal = \
+				Control.SIZE_EXPAND_FILL
+			name_edit.add_theme_font_size_override(
+				"font_size", 15)
+			name_edit.add_theme_color_override(
+				"font_color", CREAM)
+			var save_b := _button("Save", 32.0, 15,
+				Callable())
+			save_b.name = "FarmNameSaveButton"
+			edit_row.add_child(name_edit)
+			edit_row.add_child(save_b)
+			edit_row.visible = false
+			col.add_child(edit_row)
+			edit_b.pressed.connect(func() -> void:
+				edit_row.visible = not edit_row.visible
+				if edit_row.visible:
+					name_edit.text = head.text \
+						.trim_prefix("🌾 ")
+					name_edit.grab_focus()
+					name_edit.select_all())
+			var commit := func() -> void:
+				edit_row.visible = false
+				on_rename.call(name_edit.text)
+			save_b.pressed.connect(commit)
+			name_edit.text_submitted.connect(
+				func(_t: String) -> void: commit.call())
 	else:
 		col.add_child(head)
 	var calendar := _label("", 15 if compact else 18,
@@ -148,21 +198,24 @@ static func _build(parent: Node, panel_name: String,
 		col.add_child(button)
 	return {"panel": panel, "calendar": calendar,
 		"buffs": buffs, "message": message,
-		"button": button}
+		"button": button, "title": head,
+		"edit_button": edit_b, "edit_row": edit_row,
+		"name_edit": name_edit}
 
 ## Farm home: top-left, compact and cozy, need-to-know
 ## + buffs + message + small home button in the header.
 ## Caller anchors nothing; the panel owns its corner.
 static func build_farm(parent: Node,
-		on_home: Callable) -> Dictionary:
+		on_home: Callable,
+		on_rename: Callable = Callable()) -> Dictionary:
 	var refs := _build(parent, "FarmStatusPanel",
 		"🌾 Homestead Farm", "⌂ Home",
-		32.0, true, true, on_home)
+		32.0, true, true, on_home, on_rename)
 	var panel: PanelContainer = refs["panel"]
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	panel.offset_left = 12
 	panel.offset_top = 12
-	panel.offset_right = 320
+	panel.offset_right = 356
 	panel.offset_bottom = 12
 	panel.grow_vertical = Control.GROW_DIRECTION_END
 	return refs
@@ -195,6 +248,11 @@ static func update(refs: Dictionary,
 		data: Dictionary) -> void:
 	if refs.is_empty():
 		return
+	var title: Label = refs.get("title")
+	var edit_row: Control = refs.get("edit_row")
+	if title and str(data.get("name", "")) != "" \
+			and not (edit_row and edit_row.visible):
+		title.text = "🌾 " + str(data["name"])
 	var calendar: Label = refs.get("calendar")
 	if calendar:
 		calendar.text = str(data.get("calendar", ""))

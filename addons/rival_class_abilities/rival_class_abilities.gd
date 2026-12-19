@@ -1,4 +1,6 @@
 extends RefCounted
+const StunGate := preload(
+	"res://addons/stun_gate/stun_gate.gd")
 ## Rival class-ability parity toolkit: plans plus
 ## dispatch. Pure plan: given archetype, level,
 ## nearest-foe distance, own HP fraction, and
@@ -253,8 +255,8 @@ static func fire(rival: Node3D, arch: String,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true})
-					foe.set_meta("stun_left", 1.0)
-					if foe.get("brain") != null:
+					if StunGate.apply(foe, 1.0) \
+							and foe.get("brain") != null:
 						foe.brain.enabled = false
 		"leap":
 			var to_foe: Vector3 = nearest.global_position - at
@@ -274,8 +276,8 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(
 						nearest.global_position) < 2.5:
-					foe.set_meta("stun_left", 5.0)
-					if foe.get("brain") != null:
+					if StunGate.apply(foe, 5.0) \
+							and foe.get("brain") != null:
 						foe.brain.enabled = false
 		"rocket":
 			rival.velocity.y = 9.0
@@ -377,8 +379,8 @@ static func fire(rival: Node3D, arch: String,
 				fwd = Vector3(0, 0, -1)
 			rival.global_position = nearest.global_position \
 				- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
-			nearest.set_meta("stun_left", 3.0)
-			if nearest.get("brain") != null:
+			if StunGate.apply(nearest, 3.0) \
+					and nearest.get("brain") != null:
 				nearest.brain.enabled = false
 			_stealth(hooks, rival, true)
 		"kick", "fof":
@@ -415,8 +417,8 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(at) \
 						<= spin_radius:
-					foe.set_meta("stun_left", spin_stun)
-					if foe.get("brain") != null:
+					if StunGate.apply(foe, spin_stun) \
+							and foe.get("brain") != null:
 						foe.brain.enabled = false
 		"blink_out":
 			var away2: Vector3 = at - nearest.global_position

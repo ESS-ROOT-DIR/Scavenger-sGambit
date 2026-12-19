@@ -55,10 +55,8 @@ static func calendar_line(meta, now: int = -1,
 		weather.capitalize(),
 		Mailbox.unread_count(meta.mail)]
 
-static func _left_text(until: int, death_only: bool,
+static func _left_text(until: int, _death_only: bool,
 		now: int) -> String:
-	if death_only:
-		return "until death"
 	return "%dm left" % maxi(1,
 		int(ceil((until - now) / 60.0)))
 
@@ -90,8 +88,7 @@ static func buff_lines(meta, now: int = -1) -> Array:
 		now = int(Time.get_unix_time_from_system())
 	var lines: Array[String] = []
 	if meta.active_food != "" \
-			and (meta.active_food_death_only
-			or meta.active_food_until > now):
+			and meta.active_food_until > now:
 		var tier: Dictionary = Foods.TIERS.get(
 			meta.active_food, {})
 		var title := str(tier.get("title",
@@ -127,6 +124,7 @@ static func buff_lines(meta, now: int = -1) -> Array:
 static func data(meta, now: int = -1,
 		weather_override: String = "",
 		phase_override: String = "") -> Dictionary:
-	return {"calendar": calendar_line(meta, now,
+	return {"name": meta.farm_name,
+		"calendar": calendar_line(meta, now,
 			weather_override, phase_override),
 		"buffs": buff_lines(meta, now)}

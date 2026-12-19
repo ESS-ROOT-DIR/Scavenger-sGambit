@@ -461,6 +461,12 @@ func _test_main_scene() -> void:
 	foe.health_node.invulnerable = false
 	foe.health_node.dodge_chance = 0.0
 	foe.set_meta("stealthed", false)
+	# Disposition is the other half of that seed roll: a
+	# friendly/neutral Iris is not a foe candidate and the
+	# star correctly spares her (health stayed exactly
+	# 1000 twice, 2026-12-19). Stage her an enemy.
+	if main._meta.rival_state.has(foe.rival_name):
+		main._meta.rival_state[foe.rival_name]["disposition"] = "enemy"
 	foe.health_node.health = 1000.0
 	main._star_timer = 0.0
 	main._tick_new_classes(0.016)
@@ -1382,7 +1388,7 @@ func _test_brain() -> void:
 	check("no dev ascended grant in shipped main", main.get("_dev_full") == null and not main.has_method("_toggle_dev_mode"))
 	# Farm promises pinned: meal affix, elixir damage, and loadout
 	# use are real numbers, never label-only. Food and battle
-	# elixir share the 25 min clock: acts keep them, death clears.
+	# meals 20, elixirs 60: acts and death keep them.
 	main._started = true
 	main._run_over = false
 	main._meta.meal_affix = "of_embers +16%"
@@ -1439,12 +1445,13 @@ func _test_brain() -> void:
 		[main._meal_haste, main._elixir_haste])
 	main._meta.loadout = ["potion"]
 	main._end_run(false)
-	check("death loses unused loadout, buffs cleared",
+	check("death loses unused loadout, meal/elixir persist",
 		main._meta.loadout.is_empty()
-		and main._consumable_damage_bonus() == 0.0)
-	check("death clears battle elixir clock",
-		main._meta.active_elixir_until == 0
-		and not main._meta.battle_elixir_active())
+		and main._consumable_damage_bonus() > 0.0
+		and main._meta.active_food == "basic")
+	check("death keeps battle elixir clock running",
+		main._meta.active_elixir_until > int(Time.get_unix_time_from_system())
+		and main._meta.battle_elixir_active())
 	main._panel.visible = false
 	main.queue_free()
 

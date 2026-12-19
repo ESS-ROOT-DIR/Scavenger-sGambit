@@ -1,9 +1,9 @@
 extends RefCounted
-## Crafted foods (Micheal 2026-12-16): basic, rare, legendary.
-## Eaten only at the farm, 25 minute clock begins. Affects
-## matches only, strength climbs by tier, best food best stats
-## period. Ad triples duration to 75 minutes and then only
-## death removes it. Stats never double. One active food.
+## Crafted foods (Micheal 2026-12-16; clocks 2026-12-19):
+## basic, rare, legendary. Meals run 20 minutes, elixirs
+## 60. Both persist through death and tick while the game
+## is closed (unix clock). Ad triples the clock: meal 60,
+## elixir 180. Stats never double. One active food.
 
 const TIERS := {
 	"basic": {"title": "Basic Meal", "damage": 0.08, "heal": 0.08,
@@ -14,13 +14,15 @@ const TIERS := {
 		"heal": 0.30, "haste": 0.18, "fish": 3, "herbs": 5,
 		"embers": 10},
 }
-const BASE_DURATION_SEC := 1500
-const AD_DURATION_SEC := 4500
-## Endless achievement reward is eating anytime, in matches or
-## endless (Micheal 2026-12-16). Duration stays 25, ad 75.
-## No 225.
+const BASE_DURATION_SEC := 1200 ## meal 20 min
+const AD_DURATION_SEC := 3600 ## meal ad-tripled 60 min
+const ELIXIR_BASE_DURATION_SEC := 3600 ## elixir 60 min
+const ELIXIR_AD_DURATION_SEC := 10800 ## elixir ad 180 min
 static func duration_sec(ad: bool) -> int:
 	return AD_DURATION_SEC if ad else BASE_DURATION_SEC
+static func elixir_duration_sec(ad: bool) -> int:
+	return ELIXIR_AD_DURATION_SEC if ad \
+		else ELIXIR_BASE_DURATION_SEC
 const ORDER := ["basic", "rare", "legendary"]
 
 const FarmRecipes := preload("res://game/farm_recipes.gd")
@@ -53,4 +55,4 @@ static func describe(tier: String, ad_extended: bool = false, item: Dictionary =
 		FarmRecipes.item_label(item) if not item.is_empty() else "Grey", str(t["title"]), roundi(float(e["damage"]) * 100.0),
 		roundi(float(e["heal"]) * 100.0),
 		roundi(float(e["haste"]) * 100.0),
-		"75 min, removed only by death" if ad_extended else "25 min"]
+		"60 min (ad tripled)" if ad_extended else "20 min"]
