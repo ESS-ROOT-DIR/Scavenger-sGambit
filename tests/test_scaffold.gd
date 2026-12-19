@@ -80,6 +80,7 @@ func _init() -> void:
 	_test_rival_class_dispatch()
 	_test_open_batch_1218()
 	_test_burst_apose_string_ratchet()
+	_test_release_gate_privacy()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2507,3 +2508,21 @@ func _test_burst_apose_string_ratchet() -> void:
 		"res://tests/string_pin_budget.txt").strip_edges())
 	check("string pin total within ratchet budget",
 		total > 0 and total <= budget, [total, budget])
+
+func _test_release_gate_privacy() -> void:
+	# Play gaps: release builds hide unwired cash/ad/sign-in
+	# surfaces, data safety derives from wired flags.
+	# Full pin in test_release_gate_privacy.gd.
+	var gate = load("res://addons/release_gate/release_gate.gd")
+	check("release hides unwired store and ads",
+		not gate.cash_store_visible(true)
+		and not gate.ad_rewards_visible(true)
+		and gate.cash_store_visible(false))
+	check("remove ads claim stays visible in release",
+		gate.ad_rewards_visible(true, true)
+		and gate.cash_store_visible(true, true))
+	var safety: Dictionary = gate.data_safety()
+	check("data safety nothing collected local only",
+		not bool(safety["collects_data"])
+		and bool(safety["local_save_only"])
+		and "only on this device" in gate.PRIVACY_SUMMARY)

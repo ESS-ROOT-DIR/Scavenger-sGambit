@@ -14,6 +14,8 @@ const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const ReleaseGate := preload(
+	"res://addons/release_gate/release_gate.gd")
 const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
 
@@ -83,8 +85,8 @@ func set_google_play_profile(display_name: String, signed_in: bool,
 	if _profile_name:
 		_profile_name.text = display_name if signed_in else "Guest Scavenger"
 	if _profile_state:
-		_profile_state.text = "Google Play · Signed in" if signed_in \
-			else "Google Play · Not signed in"
+		_profile_state.text = ReleaseGate.profile_state_text_now(
+			signed_in)
 	if avatar and _avatar_tex:
 		_avatar_tex.texture = avatar
 
@@ -173,7 +175,8 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 		34, CREAM)
 	_profile_name.name = "ProfileName"
 	names.add_child(_profile_name)
-	_profile_state = _label("Google Play · Not signed in", 19, MUTED)
+	_profile_state = _label(
+		ReleaseGate.profile_state_text_now(false), 19, MUTED)
 	_profile_state.name = "ProfileSignIn"
 	names.add_child(_profile_state)
 
@@ -250,13 +253,21 @@ func _build_buttons() -> void:
 	box.anchor_right = 0.0
 	box.anchor_bottom = 1.0
 	box.offset_left = 0
-	box.offset_top = -158
+	# Release builds hide the unwired cash/ad store (release
+	# gate); the box shrinks so no dead gap hangs below.
+	var store_visible := ReleaseGate.cash_store_visible_now() \
+		or ReleaseGate.ad_rewards_visible_now(_meta.remove_ads)
+	var secondary_count := 3 if store_visible else 2
+	box.offset_top = -20 - (secondary_count * 42 \
+		+ (secondary_count - 1) * 6)
 	box.offset_right = 250
 	box.offset_bottom = -20
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	for label in ["Play", "Farm", "Classes",
 			"Gem Store", "Your Scavenger", "Back to Main Menu"]:
+		if label == "Gem Store" and not store_visible:
+			continue
 		var b := Button.new()
 		b.text = label
 		var st := StyleBoxFlat.new()
@@ -478,9 +489,15 @@ func _toggle_gem_store() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_gem_store.add_child(col)
-	col.add_child(_label("◆ Gem Store", 34, GOLD))
-	col.add_child(_label("Premium purchases, one-time, yours for life.", 17, MUTED))
-	for offer in [["starter_pack"], ["remove_ads"], ["bundle"]]:
+	var cash_visible := ReleaseGate.cash_store_visible_now()
+	var ads_visible := ReleaseGate.ad_rewards_visible_now(
+		_meta.remove_ads)
+	col.add_child(_label("◆ Gem Store" if cash_visible \
+		else "🎁 Rewards", 34, GOLD))
+	if cash_visible:
+		col.add_child(_label("Premium purchases, one-time, yours for life.", 17, MUTED))
+	for offer in ([["starter_pack"], ["remove_ads"], ["bundle"]]
+			if cash_visible else []):
 		var b := Button.new()
 		b.name = "Offer_" + str(offer[0])
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -495,8 +512,9 @@ func _toggle_gem_store() -> void:
 			_refresh_gem_store())
 		col.add_child(b)
 		_gem_ad_buttons[product_id] = b
-	var divider := HSeparator.new()
-	col.add_child(divider)
+	if cash_visible and ads_visible:
+		var divider := HSeparator.new()
+		col.add_child(divider)
 	# Rewards button: separate page, full scrollable ad list.
 	var rewards_b := Button.new()
 	rewards_b.name = "RewardsButton"
@@ -506,6 +524,7 @@ func _toggle_gem_store() -> void:
 	rewards_b.add_theme_font_size_override("font_size", 20)
 	_style_store_button(rewards_b)
 	rewards_b.pressed.connect(func() -> void: _show_gem_rewards())
+	rewards_b.visible = ads_visible
 	col.add_child(rewards_b)
 	_gem_ad_buttons["rewards"] = rewards_b
 	_gem_store_status = _label("", 15, CREAM)

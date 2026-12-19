@@ -132,8 +132,10 @@ are HP bars, no nametags.
 - Music: title, hub, and matches loop. Acts breathe 5
   seconds between repeats; Endless has its own track.
 - Store: Gem Store only for cash. Starter Pack and
-  Remove Ads are honest placeholders, billing not wired,
-  tapping grants nothing. The $9.99 bundle is tentative
+  Remove Ads are honest placeholders in debug builds,
+  billing not wired, tapping grants nothing; release
+  builds hide the unwired store/ad/sign-in surfaces
+  entirely (addons/release_gate/). The $9.99 bundle is tentative
   and conflicts with the Store Charter as written; that
   call is Micheal's. Ad rewards are player-tapped, exact
   reward stated first, calm contexts only, hard daily

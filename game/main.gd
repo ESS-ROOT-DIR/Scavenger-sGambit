@@ -36,6 +36,8 @@ const RivalClassAbilities := preload(
 const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
+const ReleaseGate := preload(
+	"res://addons/release_gate/release_gate.gd")
 const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
 const NemesisToolkit := preload("res://addons/nemesis_toolkit/nemesis_toolkit.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
@@ -7623,7 +7625,12 @@ func _end_run(victory: bool) -> void:
 		end_button.custom_minimum_size.y = 42
 	# Rewarded ad hooks on the results page only, never in a live
 	# match or on death (docs/AD_REWARDS.md).
-	for placement_id in (["results_gold", "results_gems"] if victory else []):
+	# Release gate: no unwired ad hooks on a release results
+	# page; Remove Ads entitlement keeps the real claim.
+	var reward_placements: Array = ["results_gold", "results_gems"] \
+		if victory and ReleaseGate.ad_rewards_visible_now(
+			_meta.remove_ads) else []
+	for placement_id in reward_placements:
 		var pid: String = placement_id
 		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
 			# Remove Ads: claim with no ad, extras included,

@@ -10,6 +10,8 @@ const SettingsUI := preload("res://addons/save/settings_ui.gd")
 const ControlsPanel := preload("res://game/controls_panel.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
+const ReleaseGate := preload(
+	"res://addons/release_gate/release_gate.gd")
 
 ## Where Close returns: set by title (home) or hub before the
 ## scene change. Default home, never always matches/hub.
@@ -46,6 +48,16 @@ func _ready() -> void:
 	var cd_row := CooldownSettingsRow.new()
 	cd_row.changed.connect(func(cfg): cfg.save())
 	_ui.add_extra_row(cd_row)
+	# Privacy, plainly, where players look for it. The full
+	# policy draft is docs/PRIVACY_POLICY.md, hosted before
+	# any service wires in (docs/PLAY_STORE.md).
+	var privacy := Label.new()
+	privacy.name = "PrivacySummary"
+	privacy.text = ReleaseGate.PRIVACY_SUMMARY
+	privacy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	privacy.custom_minimum_size.y = 56.0
+	privacy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_ui.add_extra_row(privacy)
 	_ui.open()
 
 func _open_controls() -> void:

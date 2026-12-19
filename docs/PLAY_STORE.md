@@ -24,7 +24,9 @@ Pin: `tests/test_play_release.gd`.
 - Permissions: vibrate only. **Internet is off.** No accounts, no
   analytics, no ads SDK, no billing SDK in the package today, so
   data safety is the simplest honest form: no data collected,
-  no data shared. That changes the day ads/billing wire in.
+  no data shared. Release builds also hide the unwired
+  store/ad/sign-in surfaces (addons/release_gate/). That
+  changes the day ads/billing wire in.
 - `.gitignore` blocks keystores and signing property files.
   The release keystore never enters the repo, chat, or this VM.
 
@@ -78,9 +80,9 @@ by construction. CI is the path until that changes.
   least 2, landscape), short + full description, contact email.
 - Content rating questionnaire, target audience, ads declaration
   (no ads today), data safety (no collection today).
-- Privacy policy URL: required if ads/billing/accounts ever wire
-  in, and Play may ask regardless; cheapest honest move is a
-  one-page policy before first production submission.
+- Privacy policy URL: host docs/PRIVACY_POLICY.md and enter
+  the URL before production submission (see Data safety
+  section below).
 - Personal accounts created after 2023-11-13 generally must run
   closed testing with at least 12 testers opted in for 14 days
   before production access. Verify the exact requirement in
@@ -88,22 +90,55 @@ by construction. CI is the path until that changes.
   it is the long pole, not the build.
 - Tax/banking profile before any paid/IAP revenue.
 
-## Monetization gate: decide before submitting
+## Monetization gate: release builds hide the unwired surfaces
 
-Today the store/ad buttons are honest placeholders: tap charges
-nothing, grants nothing, billing and ads are not wired, internet
-permission is off. Shipping placeholder purchase UI to Play risks
-a misleading-content rejection. Two clean options, Micheal's call:
+Decided in code 2026-12-18 (addons/release_gate/): a release
+build shows no placeholder purchase, ad, or sign-in UI.
+Billing, rewarded ads, and Play Games are not wired (no SDK,
+internet off), so the release AAB hides the Gem Store cash
+offers, every Rewards ad entry point (hub, farm, results),
+and the Google Play sign-in line, which instead says
+progress stays on this device. Debug/editor builds keep
+every surface: that is Micheal's phone testing and the pins.
+One exception: a save that already owns Remove Ads keeps
+Rewards visible in release, because the no-ad claim is real
+functionality with the same daily caps.
 
-- **Fast v1**: hide cash/ad entry points in the release build,
-  ship free with no IAP/ads declarations, wire monetization in
-  an update.
-- **Full**: wire Play Billing (current library version Play
-  requires at submission) and/or AdMob + UMP consent, turn on
-  internet permission, privacy policy, data-safety update, ads
-  declaration, test purchases on a license-tester account.
-  The $9.99 bundle is still tentative and conflicts with the
-  Store Charter as written; final call before it can be sold.
+That makes the v1 declarations simple and true: free app,
+no in-app purchases, no ads, no account. Wiring any service
+later is one landing: flip the release-gate flag, add the
+SDK and internet permission, host the privacy policy,
+update data safety and the ads/IAP declarations, test
+purchases on a license-tester account. The pin fails if a
+flag flips while the preset still says internet=false.
+The $9.99 bundle is still tentative and conflicts with the
+Store Charter as written; final call before it can be sold,
+and it cannot appear in a release build until billing wires.
+
+## Data safety and privacy, exact answers for v1
+
+Derived in code (ReleaseGate.data_safety()) so the form
+cannot drift from the build:
+
+- Data collected: none. Data shared: none.
+- Account creation: none. No sign-in of any kind.
+- Ads: no. In-app purchases: no.
+- Internet: not required, permission off. Vibrate only.
+- Saves are local app-private files; Android backup is off
+  (user_data_backup/allow=false) and data is not retained
+  on uninstall, so uninstall deletes everything. New Game
+  wipes progress in-app.
+- Privacy policy: docs/PRIVACY_POLICY.md is the ready-to-host
+  draft (collects nothing, local only, deletion by
+  uninstall). Host it and put the URL in Play Console before
+  production; Play can require a policy URL even when
+  nothing is collected, and it becomes mandatory the day
+  any service wires in. The same summary is in the game,
+  in Settings.
+- Content rating / target audience: answer from the game as
+  shipped (fantasy combat, no user-generated content, no
+  communication between players, no gambling mechanics, no
+  ads, no purchases in v1).
 
 ## Known gaps, honest list
 

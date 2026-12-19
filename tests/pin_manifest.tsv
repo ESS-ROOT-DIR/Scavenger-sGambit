@@ -401,6 +401,7 @@ tests/test_rain_growth.gd	pin	90	13	headless pin
 tests/test_rare_fish_source_truth.gd	pin	90	7	headless pin
 tests/test_rare_fish_wording_truth.gd	pin	90	5	headless pin
 tests/test_release_all_truth.gd	pin	90	5	headless pin
+tests/test_release_gate_privacy.gd	pin	90	21	headless pin
 tests/test_release_transitions.gd	pin	90	16	headless pin
 tests/test_relic_draft_toolkit.gd	pin	90	17	headless pin
 tests/test_relic_lag_loading.gd	pin	90	20	headless pin

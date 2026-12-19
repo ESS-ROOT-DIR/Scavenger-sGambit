@@ -105,6 +105,8 @@ const BerryBushes := preload("res://game/berry_bushes.gd")
 const TendLadder := preload("res://game/tend_ladder.gd")
 const SeasonVisuals := preload("res://game/farm_season_visuals.gd")
 const WeatherFx := preload("res://game/weather_fx.gd")
+const ReleaseGate := preload(
+	"res://addons/release_gate/release_gate.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
@@ -1244,6 +1246,10 @@ func _build_ui() -> void:
 	rewards_b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	rewards_b.add_theme_stylebox_override("normal", top_style)
 	rewards_b.pressed.connect(_toggle_rewards)
+	# Release gate: unwired ad Rewards hide in release builds
+	# unless Remove Ads makes the no-ad claim real.
+	rewards_b.visible = ReleaseGate.ad_rewards_visible_now(
+		meta.remove_ads)
 	ui.add_child(rewards_b)
 	var ad_panel := PanelContainer.new()
 	ad_panel.name = "AdPanel"
