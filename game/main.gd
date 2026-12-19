@@ -2242,7 +2242,7 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 			* float(endless["hp"]),
 		Meta.enemy_damage_mult(_meta.difficulty)
 			* float(endless["damage"]), totals, auto,
-		float(CritTable.row("rival", arch)["chance"]),
+		float(CritTable.row("rival", arch, str(rival.attacker.weapon.title) if rival.attacker and rival.attacker.weapon else "")["chance"]),
 		RelicSynergy.brain_bias(owned))
 	var frac := 1.0
 	if rival.health_node.max_health > 0.0:
@@ -2899,9 +2899,15 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 		var bag: Node = from.get_node_or_null("Inventory")
 		if bag:
 			var per_yield: int = int(node.get_meta("tier", 1)) + (1 if node.kind == "herb" else 0)
+			var gold_paid := 0
 			if node.kind == "gold" and from == _player:
-				_meta.earn_gold(RunEconomy.GOLD_ORE_INSTANT_COINS * yields)
-				_stats["gold"] += RunEconomy.GOLD_ORE_INSTANT_COINS * yields
+				# Premium payout live (SG1-95): each gold yield
+				# rolls 80-120, averaging the old fixed 100, so
+				# the economy holds and the node feels alive.
+				for yield_i in yields:
+					gold_paid += ResourceDrops.gold_payout("gold", _rng)
+				_meta.earn_gold(gold_paid)
+				_stats["gold"] += gold_paid
 			else:
 				bag.add(node.item, per_yield * yields)
 			if from == _player:
@@ -2939,7 +2945,7 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					if node.kind == "gold" else 1),
 					node.global_position)
 				_popup(node.global_position + Vector3(0, 2.2, 0),
-					("+%d 🪙 gold" % (RunEconomy.GOLD_ORE_INSTANT_COINS * yields))
+					("+%d 🪙 gold" % gold_paid)
 					if node.kind == "gold"
 					else "+%d %s" % [per_yield * yields, node.item.title],
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
@@ -2986,6 +2992,16 @@ func _on_node_died(node: Node3D) -> void:
 		if node.kind == "iron" and _meta.has_heirloom("pickaxe"):
 			_bag.add(_items["iron_ore"], 1)
 		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
+		# Premium payout (SG1-95): depleting mithril or
+		# heartwood sometimes pays bonus gold on top.
+		var premium_kind := "mithril" if node.has_meta("mithril") \
+			else "heartwood" if node.has_meta("heartwood") else ""
+		if premium_kind != "":
+			var premium := ResourceDrops.gold_payout(premium_kind, _rng)
+			if premium > 0:
+				_meta.earn_gold(premium)
+				_stats["gold"] += premium
+				toast += "  +%d 🪙 premium" % premium
 		# Last hit occasionally pays farm stock: ore worm,
 		# tree glow grub, rock fertilizer (match_loops.gd).
 		var loop_drop: Dictionary = MatchLoops.last_hit_drop(
@@ -5777,7 +5793,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			if icd_ok and to.length() <= float(weapon.reach) + 0.5 and to.length() > 0.01 \
 					and (monk or (atlas and back_attack) or (not atlas and forward.dot(to.normalized()) > 0.5)):
 				_player_attacker.weapon = weapon
-				var widowmaker: bool = str(weapon.title) == "Dagger" and _meta.has_heirloom("dagger")
+				var widowmaker: bool = CritTable.is_dagger_title(str(weapon.title)) and _meta.has_heirloom("dagger")
 				var base_scale: float = _player_attacker.damage_scale
 				if atlas:
 					_player_attacker.damage_scale = base_scale * 3.0

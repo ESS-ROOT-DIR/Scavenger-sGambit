@@ -32,3 +32,7 @@ extends Resource
 @export var speed := 30.0          ## projectile only
 @export var drop := 0.0            ## projectile gravity
 @export var knockback := 3.0
+## Strikes per swing against a teamed foe (Mithril Double
+## Daggers hit twice, SG1-127). Resource nodes are teamless
+## and always take one hit, so farming never doubles.
+@export var hits := 1

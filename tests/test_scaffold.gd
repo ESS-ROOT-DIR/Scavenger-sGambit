@@ -82,6 +82,7 @@ func _init() -> void:
 	_test_burst_apose_string_ratchet()
 	_test_release_gate_privacy()
 	_test_team_synergy_toolkit()
+	_test_open_batch2_1218()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2553,3 +2554,21 @@ func _test_team_synergy_toolkit() -> void:
 		absf(float(state["tick_left"]) - 0.1) < 0.001)
 	orphan.free()
 	ally.free()
+
+func _test_open_batch2_1218() -> void:
+	# Dagger family crit, double-dagger two strikes, premium
+	# payout, export source exclusion. Full pin in
+	# test_open_batch2_1218.gd.
+	var crit = load("res://game/crit_table.gd")
+	check("dagger family crit bonus shipped titles",
+		crit.is_dagger_title("Iron Dagger")
+		and crit.is_dagger_title("Mithril Double Daggers")
+		and not crit.is_dagger_title("Sword"))
+	var mithril: Resource = load(
+		"res://data/weapons/mithril_double_daggers.tres")
+	check("mithril double daggers two strikes",
+		int(mithril.get("hits")) == 2)
+	var presets := FileAccess.get_file_as_string(
+		"res://export_presets.cfg")
+	check("export excludes generation sources",
+		presets.count("assets/icons/*.webp") == 3)

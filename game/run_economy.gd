@@ -23,7 +23,8 @@ extends RefCounted
 const GOLD_BY_TIER := {1: 1, 2: 3, 3: 8, 4: 20, 5: 50}
 
 ## Gold ore pays instantly on yield, with the XP (Micheal
-## 2026-12-16): 100 coins straight to the bank, no bag item
+## 2026-12-16): premium roll 80-120 per yield (SG1-95),
+## averaging this 100 straight to the bank, no bag item
 ## to sell later, no double dip at act end.
 const GOLD_ORE_INSTANT_COINS := 100
 

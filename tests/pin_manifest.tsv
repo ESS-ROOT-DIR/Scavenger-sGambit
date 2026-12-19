@@ -369,6 +369,7 @@ tests/test_offline_plot_persist.gd	pin	90	3	headless pin
 tests/test_offline_rain_overlap.gd	pin	90	6	headless pin
 tests/test_offline_weather_truth.gd	pin	90	9	headless pin
 tests/test_open_batch_1218.gd	pin	90	16	headless pin
+tests/test_open_batch2_1218.gd	pin	90	17	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
 tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin

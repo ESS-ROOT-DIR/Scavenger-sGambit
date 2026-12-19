@@ -26,10 +26,18 @@ const CREATURE := {
 	"turret": {"chance": 0.0, "mult": 1.0},
 }
 
+## Dagger family, not one exact title: shipped daggers are
+## Stone Dagger / Iron Dagger / Mithril Double Daggers, and
+## keying the bonus to "Dagger" alone meant no shipped
+## dagger ever crit-bonused (SG1-126). Single source for
+## every dagger-family check.
+static func is_dagger_title(title: String) -> bool:
+	return "dagger" in title.to_lower()
+
 ## kind: player, rival, creature. id: class or creature skin.
 static func row(kind: String, id: String,
 		weapon_title: String = "") -> Dictionary:
-	var dagger := DAGGER_BONUS if weapon_title == "Dagger" else 0.0
+	var dagger := DAGGER_BONUS if is_dagger_title(weapon_title) else 0.0
 	if kind == "creature":
 		var entry: Dictionary = CREATURE.get(id,
 			{"chance": BASE_CHANCE, "mult": 1.5})

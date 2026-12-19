@@ -73,7 +73,10 @@ static func contact_delay(w: Resource) -> float:
 	if w == null or str(w.get("mode")) != "melee":
 		return 0.0
 	var attack_time := clampf(float(w.get("cooldown")) * 0.8, 0.18, 0.7)
-	return attack_time * float(CONTACT_FRACTION.get(str(w.get("title")), 0.3))
+	var title := str(w.get("title"))
+	var frac := 0.25 if "dagger" in title.to_lower() \
+		else float(CONTACT_FRACTION.get(title, 0.3))
+	return attack_time * frac
 
 func _physics_process(delta: float) -> void:
 	attacking_left = maxf(attacking_left - delta, 0.0)
@@ -180,7 +183,7 @@ func _fire(w: Resource, direction: Vector3, scale: float) -> void:
 		# Stab weapons thrust, they do not swoosh in combat: no
 		# arc VFX and damage arc is narrow. Farming forces the
 		# indicator: vegetation swings must read (Micheal).
-		if str(w.get("title")) in ["Dagger"] and not indicator_forced:
+		if "dagger" in str(w.get("title")).to_lower() and not indicator_forced:
 			if delay <= 0.0:
 				_melee(direction, w, scale, next_hit_flags.duplicate())
 			else:
@@ -321,4 +324,7 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 				w.arc_degrees, forward):
 			var hit := {"damage": ceilf(w.damage * scale), "kind": w.kind, "mode": w.mode, "direction": to.normalized(), "knockback": w.knockback, "team": team(), "from": get_parent(), "weapon": w}
 			hit.merge(flags)
-			health.take_hit(hit)
+			var strikes := maxi(int(w.get("hits")), 1) \
+				if health.team != "" else 1
+			for strike in strikes:
+				health.take_hit(hit.duplicate())
