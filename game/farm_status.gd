@@ -78,6 +78,13 @@ static func _effect_text(e: Dictionary) -> String:
 ## Buffs on you, named with what they do and how long
 ## they run: meal, battle elixir, recipe. Expired
 ## clocks never list. This is the before-battle check.
+static func _elixir_effect(meta) -> Dictionary:
+	var out := {"damage": 0.15, "heal": 0.0, "haste": 0.15}
+	for a in meta.active_elixir_affixes:
+		for key in out:
+			out[key] = float(out[key]) + float(a.get(key, 0.0))
+	return out
+
 static func buff_lines(meta, now: int = -1) -> Array:
 	if now < 0:
 		now = int(Time.get_unix_time_from_system())
@@ -89,26 +96,30 @@ static func buff_lines(meta, now: int = -1) -> Array:
 			meta.active_food, {})
 		var title := str(tier.get("title",
 			meta.active_food.capitalize()))
-		lines.append("🍽️ %s: %s · %s" % [title,
-			_effect_text(Foods.effect(meta.active_food)),
+		lines.append("🍽️ %s %s: %s · %s" % [
+			FarmRecipes.item_label({"rarity": meta.active_food_rarity, "affixes": meta.active_food_affixes}), title,
+			_effect_text(Foods.effect(meta.active_food, meta.active_food_affixes)),
 			_left_text(meta.active_food_until,
 				meta.active_food_death_only, now)])
 	if meta.battle_elixir_active(now):
 		lines.append(
-			"⚗️ Battle Elixir: +15%% damage, +15%% haste · %s"
-			% _left_text(meta.active_elixir_until,
-				meta.active_elixir_death_only, now))
+			"⚗️ %s Battle Elixir: %s · %s" % [
+				FarmRecipes.item_label({"rarity": meta.active_elixir_rarity, "affixes": meta.active_elixir_affixes}),
+				_effect_text(_elixir_effect(meta)),
+				_left_text(meta.active_elixir_until,
+				meta.active_elixir_death_only, now)])
 	if meta.active_recipe != "" \
 			and meta.active_recipe_until > now:
 		var r := FarmRecipes.recipe(meta.active_recipe)
 		if not r.is_empty():
-			lines.append("%s %s%s: %s · %s" % [
+			lines.append("%s %s %s%s: %s · %s" % [
 				str(r.get("icon", "🍞")),
+				FarmRecipes.item_label({"rarity": meta.active_recipe_rarity, "affixes": meta.active_recipe_affixes}),
 				str(r.get("title", meta.active_recipe)),
 				" ✦" if meta.active_recipe_synergy else "",
 				_effect_text(FarmRecipes.effect(
 					meta.active_recipe,
-					meta.active_recipe_synergy)),
+					meta.active_recipe_synergy, meta.active_recipe_affixes)),
 				_left_text(meta.active_recipe_until,
 					false, now)])
 	return lines

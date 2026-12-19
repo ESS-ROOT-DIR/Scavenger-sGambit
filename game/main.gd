@@ -5278,8 +5278,10 @@ func _apply_food_buff() -> void:
 	if _meta.active_food != "" and not _meta.active_food_death_only \
 			and int(Time.get_unix_time_from_system()) >= _meta.active_food_until:
 		_meta.active_food = ""
+		_meta.active_food_rarity = "grey"
+		_meta.active_food_affixes = []
 		_meta.save_meta()
-	var e := Foods.effect(_meta.active_food)
+	var e := Foods.effect(_meta.active_food, _meta.active_food_affixes)
 	_meal_damage_bonus = float(e["damage"])
 	_meal_heal_bonus = float(e["heal"])
 	_meal_haste = float(e["haste"])
@@ -5290,6 +5292,9 @@ func _apply_elixir_buff() -> void:
 	if _meta.battle_elixir_active():
 		_elixir_damage_bonus = 0.15
 		_elixir_haste = 0.15
+		for a in _meta.active_elixir_affixes:
+			_elixir_damage_bonus += float(a.get("damage", 0.0))
+			_elixir_haste += float(a.get("haste", 0.0))
 	else:
 		if _meta.active_elixir_until > 0 \
 				and not _meta.active_elixir_death_only:
@@ -5327,9 +5332,11 @@ func _apply_recipe_buff() -> void:
 				>= _meta.active_recipe_until:
 		_meta.active_recipe = ""
 		_meta.active_recipe_synergy = false
+		_meta.active_recipe_rarity = "grey"
+		_meta.active_recipe_affixes = []
 		_meta.save_meta()
 	var e := FarmRecipes.effect(_meta.active_recipe,
-		_meta.active_recipe_synergy)
+		_meta.active_recipe_synergy, _meta.active_recipe_affixes)
 	_recipe_damage_bonus = float(e["damage"])
 	_recipe_heal_bonus = float(e["heal"])
 	_recipe_haste = float(e["haste"])
@@ -5338,8 +5345,10 @@ func _eat_food(tier: String) -> void:
 	if int(_meta.food_stock.get(tier, 0)) <= 0:
 		_show_toast("No %s in stock. Bake it at the hut oven." % tier)
 		return
-	_meta.food_stock[tier] = int(_meta.food_stock[tier]) - 1
+	var item: Dictionary = _meta.take_consumable("food", tier)
 	_meta.active_food = tier
+	_meta.active_food_rarity = str(item.get("rarity", "grey"))
+	_meta.active_food_affixes = item.get("affixes", [])
 	_meta.active_food_death_only = _meta.meal_double_ready
 	_meta.active_food_until = int(Time.get_unix_time_from_system()) \
 		+ Foods.duration_sec(_meta.meal_double_ready)
@@ -5347,7 +5356,7 @@ func _eat_food(tier: String) -> void:
 	_meta.save_meta()
 	_apply_food_buff()
 	_heal_player(_max_health * 0.2)
-	_show_toast(Foods.describe(tier, _meta.active_food_doubled))
+	_show_toast(Foods.describe(tier, _meta.active_food_doubled, item))
 	_panel.visible = false
 
 ## One food buff at a time, this act: eating replaces the old affix.
@@ -5382,9 +5391,9 @@ func _apply_potion() -> void:
 	_recompute_stats(false)
 	_heal_player(_max_health * 0.3
 		* (1.0 + _meal_heal_bonus + _recipe_heal_bonus))
-	_show_toast("Battle elixir: +15%% damage, +15%% haste, heal. %s" % (
+	_show_toast("%s battle elixir: affixes ride damage/haste, heal. %s" % [FarmRecipes.item_label({"rarity": _meta.active_elixir_rarity, "affixes": _meta.active_elixir_affixes}),
 		"75 min, removed only by death" if bool(started["death_only"])
-		else "25 min"))
+		else "25 min"])
 	_panel.visible = false
 
 ## Use one loaded slot in-match. Unused slots are lost on death
@@ -5399,6 +5408,10 @@ func _use_loadout(kind: String) -> void:
 	_meta.loadout.remove_at(at)
 	_meta.save_meta()
 	if kind == "potion":
+		if not _meta.loadout_potion_items.is_empty():
+			var item: Dictionary = _meta.loadout_potion_items.pop_front()
+			_meta.active_elixir_rarity = str(item.get("rarity", "grey"))
+			_meta.active_elixir_affixes = item.get("affixes", [])
 		_start_consumable_gcd()
 		_apply_potion()
 	elif kind == "meal":
@@ -5430,11 +5443,13 @@ func _show_farm() -> void:
 		_show_farm())
 	_panel_button("Brew battle elixir (3 herbs -> 1 battle elixir)", _meta.farm_herbs >= 3, func() -> void:
 		_meta.farm_herbs -= 3
-		_meta.potions += 1
+		var item: Dictionary = _meta.add_consumable("potion", "battle_elixir")
 		_meta.save_meta()
 		_show_farm())
 	_panel_button("Drink battle elixir (+15% damage, +15% haste, heal, 25 min)", _meta.potions > 0 and _started, func() -> void:
-		_meta.potions -= 1
+		var item: Dictionary = _meta.take_consumable("potion", "battle_elixir")
+		_meta.active_elixir_rarity = str(item.get("rarity", "grey"))
+		_meta.active_elixir_affixes = item.get("affixes", [])
 		_meta.save_meta()
 		_apply_potion())
 	_panel_button("Build Furnace (4 iron from matches)", not _meta.furnace and _bag.count("iron_ore") >= 4, func() -> void:
@@ -5468,7 +5483,8 @@ func _show_farm() -> void:
 	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
 		_started and _meta.loadout.has("meal"), _use_loadout.bind("meal"))
 	_panel_button("Load battle elixir into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
-		_meta.potions -= 1
+		var item: Dictionary = _meta.take_consumable("potion", "battle_elixir")
+		_meta.loadout_potion_items.append(item)
 		_meta.loadout.append("potion")
 		_meta.save_meta()
 		_show_farm())
@@ -8750,8 +8766,12 @@ func _end_run(victory: bool) -> void:
 		_meta.active_food_doubled = false
 		_meta.active_food_until = 0
 		_meta.active_food_death_only = false
+		_meta.active_food_rarity = "grey"
+		_meta.active_food_affixes = []
 		_meta.active_recipe = ""
 		_meta.active_recipe_synergy = false
+		_meta.active_recipe_rarity = "grey"
+		_meta.active_recipe_affixes = []
 		_meta.clear_battle_elixir()
 		_meta.save_meta()
 	_clear_act_buffs()

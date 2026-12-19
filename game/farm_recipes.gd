@@ -77,6 +77,52 @@ const AFFIXES := [
 	{"id": "of_the_owl", "title": "of the Owl", "heal": 0.02, "damage": 0.02},
 	{"id": "of_storms", "title": "of Storms", "haste": 0.04},
 ]
+const RARITY_ODDS := [["grey", 55], ["green", 27],
+	["rare", 13], ["legendary", 5]] ## shaping odds
+static func roll_rarity(rng: RandomNumberGenerator) -> String:
+	var pick := rng.randi_range(1, 100)
+	for row in RARITY_ODDS:
+		pick -= int(row[1])
+		if pick <= 0:
+			return str(row[0])
+	return "grey"
+static func affix_by_id(affix_id: String) -> Dictionary:
+	for a in AFFIXES:
+		if str(a["id"]) == affix_id:
+			return a.duplicate()
+	return {}
+static func clean_affixes(raw: Variant, rarity: String) -> Array:
+	var out: Array = []
+	if raw is Array:
+		for value in raw:
+			var a := affix_by_id(str(value.get("id", value)) if value is Dictionary else str(value))
+			if not a.is_empty() and a not in out:
+				out.append(a)
+	return out.slice(0, int(RARITIES.get(rarity, 0)))
+static func clean_item(raw: Variant, id_key: String) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var rarity := str(raw.get("rarity", "grey"))
+	if not RARITIES.has(rarity):
+		rarity = "grey"
+	return {id_key: str(raw.get(id_key, "")), "rarity": rarity,
+		"affixes": clean_affixes(raw.get("affixes", []), rarity)}
+static func make_item(id_key: String, item_id: String,
+		rng: RandomNumberGenerator) -> Dictionary:
+	var rarity := roll_rarity(rng)
+	return {id_key: item_id, "rarity": rarity,
+		"affixes": roll_affixes(rarity, rng)}
+static func item_label(item: Dictionary) -> String:
+	var rarity := str(item.get("rarity", "grey")).capitalize()
+	var titles := affix_titles(item.get("affixes", []))
+	return rarity + (" " + titles if titles != "" else "")
+static func effect_text(e: Dictionary) -> String:
+	var bits: Array[String] = []
+	for key in ["damage", "heal", "haste"]:
+		if float(e.get(key, 0.0)) > 0.0:
+			bits.append("+%d%% %s" % [roundi(float(e[key]) * 100.0),
+				"healing" if key == "heal" else key])
+	return ", ".join(bits)
 static func roll_affixes(rarity: String,
 		rng: RandomNumberGenerator) -> Array:
 	var count := int(RARITIES.get(rarity, 0))
@@ -165,11 +211,11 @@ static func duration_sec(synergy: bool = false) -> int:
 		* (SYNERGY_DURATION_MULT if synergy else 1.0))
 
 static func describe(recipe_id: String,
-		synergy: bool = false) -> String:
+		synergy: bool = false, item: Dictionary = {}) -> String:
 	var r := recipe(recipe_id)
 	if r.is_empty():
 		return "no recipe"
-	var e := effect(recipe_id, synergy)
+	var e := effect(recipe_id, synergy, item.get("affixes", []))
 	var bits: Array[String] = []
 	if float(e["damage"]) > 0.0:
 		bits.append("+%d%% damage" % roundi(float(e["damage"]) * 100.0))
@@ -177,7 +223,8 @@ static func describe(recipe_id: String,
 		bits.append("+%d%% healing" % roundi(float(e["heal"]) * 100.0))
 	if float(e["haste"]) > 0.0:
 		bits.append("+%d%% haste" % roundi(float(e["haste"]) * 100.0))
-	return "%s %s: %s, %d min%s" % [str(r["icon"]),
+	return "%s %s %s: %s, %d min%s" % [str(r["icon"]),
+		item_label(item) if not item.is_empty() else "Grey",
 		str(r["title"]), ", ".join(bits),
 		duration_sec(synergy) / 60,
 		" (synergy!)" if synergy else ""]
