@@ -452,6 +452,7 @@ tests/test_season_visuals.gd	pin	90	7	headless pin
 tests/test_season_weather.gd	pin	90	15	headless pin
 tests/test_seasonal_animals.gd	pin	90	95	headless pin
 tests/test_seed_drop.gd	pin	90	3	headless pin
+tests/test_seed_flakes_1219.gd	pin	90	14	headless pin
 tests/test_serpent_river_tick_truth.gd	pin	90	3	headless pin
 tests/test_settings_fix.gd	pin	90	19	headless pin
 tests/test_settings_state.gd	pin	90	32	headless pin

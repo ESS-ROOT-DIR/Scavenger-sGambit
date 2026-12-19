@@ -92,6 +92,7 @@ func _init() -> void:
 	_test_damage_reaction_toolkit()
 	_test_best_practices_1219()
 	_test_rival_tick_toolkit()
+	_test_seed_flakes_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -424,11 +425,22 @@ func _test_main_scene() -> void:
 	foe = main._rivals[0]
 	foe.global_position = main._player.global_position + Vector3(0, 0, -5)
 	foe.health_node.armor = 0.0
-	foe.health_node.health = 100.0
+	# Same seed flake family: when rivals[0] rolled friendly,
+	# the healer dash above shielded this foe (+50 bubble)
+	# and the star soaked into it, health unmoved. Pin the
+	# bubble/invulnerable/dodge state the check assumes, and
+	# give the foe the highest health in the cone so the
+	# star's toughest-foe pick cannot land elsewhere.
+	foe.health_node.shield = 0.0
+	foe.health_node.overheal = 0.0
+	foe.health_node.invulnerable = false
+	foe.health_node.dodge_chance = 0.0
+	foe.set_meta("stealthed", false)
+	foe.health_node.health = 1000.0
 	main._star_timer = 0.0
 	main._tick_new_classes(0.016)
 	check("starfall star hits facing foe, leaves starlight",
-		foe.health_node.health < 100.0
+		foe.health_node.health < 1000.0
 		and main._in_class_zone("starlight", foe.global_position),
 		foe.health_node.health)
 	main._reset_run(false)
@@ -793,12 +805,34 @@ func _test_brain() -> void:
 	check("act rebuild rewires rival nav", rewire_ok)
 	rival.global_position = Vector3(50, 5, 50)
 	main._player.global_position = Vector3(-50, 5, -50)
+	# Disposition is rolled from the fresh save's world_seed
+	# (randi() on first load), so rivals[0] is friendly or
+	# neutral on roughly 3 runs in 10. Those rivals never
+	# hunt the player: the player is absent from candidates
+	# entirely, which the old player_seen=true sentinel read
+	# as "seen". That was the unseen/shield-slam flake, not
+	# timing. Pin enemy for this synchronous check, require
+	# the player actually present, restore after.
+	var rival_entry: Dictionary = main._rival_entry(rival.rival_name)
+	var rival_disp_before := str(rival_entry.get("disposition", "enemy"))
+	rival_entry["disposition"] = "enemy"
+	var started_before: bool = main._started
+	var run_over_before: bool = main._run_over
+	main._started = true
+	main._run_over = false
+	rival.set_meta("nemesis_ally", false)
+	var player_found := false
 	var player_seen := true
 	for cand in rival.brain.target_candidates.call():
 		if cand["node"] == main._player:
+			player_found = true
 			player_seen = bool(cand["seen"])
-	check("unseen foe reads unseen", not player_seen
-		and not rival.brain.sees_finder.call(main._player))
+	check("unseen foe reads unseen", player_found and not player_seen
+		and not rival.brain.sees_finder.call(main._player),
+		[player_found, player_seen, rival_disp_before])
+	rival_entry["disposition"] = rival_disp_before
+	main._started = started_before
+	main._run_over = run_over_before
 	check("player health attacker stack", main._player.get_node_or_null("Health") != null
 		and main._player.get_node_or_null("Attacker") != null)
 	var beast: Node3D = null
@@ -1257,11 +1291,24 @@ func _test_brain() -> void:
 	slam_foe.alive = true
 	slam_foe.health = 100.0
 	slam_foe.health_node.health = 100.0
+	# Seed flake, not timing: a friendly-rolled rivals[0]
+	# is spared (and shielded) by the slam by law, and a
+	# leftover bubble soaks it whole. Pin enemy plus the
+	# health-node state, restore disposition after.
+	var slam_entry: Dictionary = main._rival_entry(slam_foe.rival_name)
+	var slam_disp_before := str(slam_entry.get("disposition", "enemy"))
+	slam_entry["disposition"] = "enemy"
+	slam_foe.health_node.shield = 0.0
+	slam_foe.health_node.overheal = 0.0
+	slam_foe.health_node.invulnerable = false
+	slam_foe.health_node.dodge_chance = 0.0
+	slam_foe.set_meta("stealthed", false)
 	slam_foe.global_position = main._player.global_position + Vector3(2, 0, 0)
 	var slam_hp: float = slam_foe.health
 	main._shield_slam()
 	check("shield slam damages close foes", slam_foe.health < slam_hp,
-		[slam_hp, slam_foe.health])
+		[slam_hp, slam_foe.health, slam_disp_before])
+	slam_entry["disposition"] = slam_disp_before
 	check("no dev ascended grant in shipped main", main.get("_dev_full") == null and not main.has_method("_toggle_dev_mode"))
 	# Farm promises pinned: meal affix, elixir damage, and loadout
 	# use are real numbers, never label-only. Food and battle
@@ -2884,3 +2931,31 @@ func _test_best_practices_1219() -> void:
 	check("atomic json nested write scaffold",
 		load("res://addons/save/atomic_json.gd").write(
 			"user://scaffold_bp/deep/x.json", {"ok": 1}))
+
+func _test_seed_flakes_1219() -> void:
+	# Unseen-foe / shield-slam / starfall "timing" flakes
+	# were seed rolls: a fresh save rolls world_seed with
+	# randi(), RivalState.assign shuffles dispositions from
+	# it, and rivals[0] (Iris) lands friendly or neutral on
+	# roughly 3 runs in 10. Friendly/neutral rivals never
+	# hunt the player and a friendly is spared/shielded by
+	# slam and healer dash, so checks that assumed an enemy
+	# foe failed together. Full pin test_seed_flakes_1219.
+	var iris_kinds := {}
+	for seed_value in range(1, 201):
+		iris_kinds[str(RivalState.assign(seed_value).get("Iris", ""))] = true
+	check("iris disposition really rolls with seed",
+		iris_kinds.has("friendly") and iris_kinds.has("neutral")
+		and iris_kinds.has("enemy"), iris_kinds.keys())
+	var split_ok := true
+	for seed_value in range(1, 51):
+		var counts := {"friendly": 0, "neutral": 0,
+			"enemy": 0, "nemesis": 0}
+		for kind in RivalState.assign(seed_value).values():
+			counts[str(kind)] = int(counts[str(kind)]) + 1
+		split_ok = split_ok and counts == {"friendly": 1,
+			"neutral": 2, "enemy": 6, "nemesis": 1}
+	check("disposition split exact every seed", split_ok)
+	check("assign deterministic per seed",
+		RivalState.assign(4242) == RivalState.assign(4242)
+		and RivalState.assign(4242) != RivalState.assign(4243))

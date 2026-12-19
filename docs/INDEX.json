@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1153,
+ "file_count": 1154,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 41186,
-   "bytes": 1135493
+   "lines": 41292,
+   "bytes": 1139856
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 41186,
-   "bytes": 1135493
+   "lines": 41292,
+   "bytes": 1139856
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -147,8 +147,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 41186,
-   "bytes": 1135493
+   "lines": 41292,
+   "bytes": 1139856
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -37653,8 +37653,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 2886,
-   "bytes": 124547,
+   "lines": 2961,
+   "bytes": 128058,
    "functions": [
     {
      "name": "check",
@@ -37668,353 +37668,358 @@
     },
     {
      "name": "_test_run_config",
-     "line": 104,
+     "line": 105,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 128,
+     "line": 129,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 141,
+     "line": 142,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 154,
+     "line": 155,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 171,
+     "line": 172,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 185,
+     "line": 186,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 457,
+     "line": 469,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 554,
+     "line": 566,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 561,
+     "line": 573,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 581,
+     "line": 593,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 707,
+     "line": 719,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 716,
+     "line": 728,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 744,
+     "line": 756,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1334,
+     "line": 1381,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1371,
+     "line": 1418,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1451,
+     "line": 1498,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1515,
+     "line": 1562,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1561,
+     "line": 1608,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1584,
+     "line": 1631,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1621,
+     "line": 1668,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1663,
+     "line": 1710,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1674,
+     "line": 1721,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1683,
+     "line": 1730,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1752,
+     "line": 1799,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1790,
+     "line": 1837,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1826,
+     "line": 1873,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1853,
+     "line": 1900,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1884,
+     "line": 1931,
      "args": ""
     },
     {
      "name": "_test_weather_fx",
-     "line": 1901,
+     "line": 1948,
      "args": ""
     },
     {
      "name": "_test_attack_move_slow",
-     "line": 1921,
+     "line": 1968,
      "args": ""
     },
     {
      "name": "_test_nav_lag",
-     "line": 1935,
+     "line": 1982,
      "args": ""
     },
     {
      "name": "_test_held_weapon",
-     "line": 1960,
+     "line": 2007,
      "args": ""
     },
     {
      "name": "_test_actor_scale",
-     "line": 1978,
+     "line": 2025,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1986,
+     "line": 2033,
      "args": ""
     },
     {
      "name": "_test_leveling_apply",
-     "line": 2018,
+     "line": 2065,
      "args": ""
     },
     {
      "name": "_test_fsk_clamp",
-     "line": 2039,
+     "line": 2086,
      "args": ""
     },
     {
      "name": "_test_scoreboard_rivals_only",
-     "line": 2050,
+     "line": 2097,
      "args": ""
     },
     {
      "name": "_test_scoreboard_toolkit",
-     "line": 2057,
-     "args": ""
-    },
-    {
-     "name": "_test_hud_toolkit",
-     "line": 2081,
-     "args": ""
-    },
-    {
-     "name": "_test_crafting_hotbar_toolkit",
      "line": 2104,
      "args": ""
     },
     {
+     "name": "_test_hud_toolkit",
+     "line": 2128,
+     "args": ""
+    },
+    {
+     "name": "_test_crafting_hotbar_toolkit",
+     "line": 2151,
+     "args": ""
+    },
+    {
      "name": "_test_relic_draft_toolkit",
-     "line": 2132,
+     "line": 2179,
      "args": ""
     },
     {
      "name": "_test_rival_glue_toolkit",
-     "line": 2157,
+     "line": 2204,
      "args": ""
     },
     {
      "name": "_test_nemesis_toolkit",
-     "line": 2197,
+     "line": 2244,
      "args": ""
     },
     {
      "name": "_test_no_dev_tools",
-     "line": 2218,
+     "line": 2265,
      "args": ""
     },
     {
      "name": "_test_play_release",
-     "line": 2231,
+     "line": 2278,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p1",
-     "line": 2241,
+     "line": 2288,
      "args": ""
     },
     {
      "name": "_test_rival_procs_heirlooms_safe_dormant",
-     "line": 2267,
+     "line": 2314,
      "args": ""
     },
     {
      "name": "_test_doc_alignment",
-     "line": 2291,
+     "line": 2338,
      "args": ""
     },
     {
      "name": "_test_rival_proc_dispatch",
-     "line": 2308,
+     "line": 2355,
      "args": ""
     },
     {
      "name": "_test_player_autos_toolkit",
-     "line": 2330,
+     "line": 2377,
      "args": ""
     },
     {
      "name": "_test_runner_truth_gate",
-     "line": 2352,
-     "args": ""
-    },
-    {
-     "name": "_test_pin_manifest",
-     "line": 2378,
-     "args": ""
-    },
-    {
-     "name": "_test_rival_parity_icons_safe",
      "line": 2399,
      "args": ""
     },
     {
+     "name": "_test_pin_manifest",
+     "line": 2425,
+     "args": ""
+    },
+    {
+     "name": "_test_rival_parity_icons_safe",
+     "line": 2446,
+     "args": ""
+    },
+    {
      "name": "_test_rival_class_dispatch",
-     "line": 2419,
+     "line": 2466,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p2",
-     "line": 2443,
-     "args": ""
-    },
-    {
-     "name": "_test_gap_fixes_1218",
-     "line": 2468,
-     "args": ""
-    },
-    {
-     "name": "_test_open_batch_1218",
      "line": 2490,
      "args": ""
     },
     {
+     "name": "_test_gap_fixes_1218",
+     "line": 2515,
+     "args": ""
+    },
+    {
+     "name": "_test_open_batch_1218",
+     "line": 2537,
+     "args": ""
+    },
+    {
      "name": "_test_burst_apose_string_ratchet",
-     "line": 2507,
+     "line": 2554,
      "args": ""
     },
     {
      "name": "_test_release_gate_privacy",
-     "line": 2551,
+     "line": 2598,
      "args": ""
     },
     {
      "name": "_test_team_synergy_toolkit",
-     "line": 2569,
+     "line": 2616,
      "args": ""
     },
     {
      "name": "_test_open_batch2_1218",
-     "line": 2595,
+     "line": 2642,
      "args": ""
     },
     {
      "name": "_test_landmarks_lore_seasonal",
-     "line": 2613,
+     "line": 2660,
      "args": ""
     },
     {
      "name": "_test_transition_toolkit",
-     "line": 2635,
+     "line": 2682,
      "args": ""
     },
     {
      "name": "_test_damage_reaction_toolkit",
-     "line": 2664,
+     "line": 2711,
      "args": ""
     },
     {
      "name": "_test_rival_tick_toolkit",
-     "line": 2704,
+     "line": 2751,
      "args": ""
     },
     {
      "name": "_test_transition_chunking",
-     "line": 2727,
+     "line": 2774,
      "args": ""
     },
     {
      "name": "_test_lag_motor_gates",
-     "line": 2816,
+     "line": 2863,
      "args": ""
     },
     {
      "name": "_test_creature_cost",
-     "line": 2832,
+     "line": 2879,
      "args": ""
     },
     {
      "name": "_test_open_batch3_1218",
-     "line": 2852,
+     "line": 2899,
      "args": ""
     },
     {
      "name": "_test_best_practices_1219",
-     "line": 2867,
+     "line": 2914,
+     "args": ""
+    },
+    {
+     "name": "_test_seed_flakes_1219",
+     "line": 2935,
      "args": ""
     }
    ],
@@ -38510,6 +38515,40 @@
    ],
    "extends": "SceneTree",
    "doc": "Harvest seed drop pins: occasionally, not self-sustaining. Run: godot --headless --fixed-fps 60 -s tests/test_seed_drop.gd"
+  },
+  {
+   "path": "tests/test_seed_flakes_1219.gd",
+   "kind": "gd",
+   "lines": 155,
+   "bytes": 5941,
+   "functions": [
+    {
+     "name": "check",
+     "line": 23,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_candidate",
+     "line": 29,
+     "args": "main: Node3D, rival: Node3D"
+    },
+    {
+     "name": "_init",
+     "line": 35,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "RivalState"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn",
+    "res://game/rival_state.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Seed-flake pin (2026-12-19): the unseen-foe, shield-slam and starfall scaffold checks failed together on some suite runs and were filed as timing flakes under CPU contention. Mechanism, reproduced 2026-12-19 (run 2 of 3: all three FAIL, 515/518): a fresh save rolls world_seed with randi(), RivalState.assign shuffles dispositions from that seed, and rivals[0] (Iris) lands friendly or neutral on roughly 3 runs in 10. Friendly/neutral rivals never hunt the player, so the player is absent from target_candidates and the old player_seen=true sentinel read absent as seen. A friendly Iris is spared and shielded by the shield slam by law, and the healer dash shields her +50 so the starfall star soaks into the bubble. None of it is timing. This pin proves the roll varies, the disposition law behind each failure, and that pinning disposition + bubble state makes each check deterministic. Scaffold checks pin and restore."
   },
   {
    "path": "tests/test_serpent_river_tick_truth.gd",
