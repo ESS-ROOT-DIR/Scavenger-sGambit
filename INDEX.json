@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1180,
+ "file_count": 1185,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 42416,
-   "bytes": 1179520
+   "lines": 42563,
+   "bytes": 1184478
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 42416,
-   "bytes": 1179520
+   "lines": 42563,
+   "bytes": 1184478
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -164,8 +164,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 42416,
-   "bytes": 1179520
+   "lines": 42563,
+   "bytes": 1184478
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1378,8 +1378,8 @@
   {
    "path": "game/auto_levels.gd",
    "kind": "gd",
-   "lines": 99,
-   "bytes": 5523,
+   "lines": 109,
+   "bytes": 5990,
    "functions": [
     {
      "name": "boost",
@@ -1402,6 +1402,12 @@
      "name": "effect",
      "line": 98,
      "args": "class_id: String, level: int, name: String"
+    },
+    {
+     "name": "base_bubble",
+     "line": 108,
+     "args": "class_id: String",
+     "doc": "Inherent self bubble from level 1. Merlin only: his bubble is identity. Atlas gets NO early self bubble (Micheal 2026-12-19, Iris/Atlas bubble report): Bulwark bubbles friendlies, never himself, and the L10 line grows the friend bubble, not a self one. Artemis and everyone else: zero. Relic/affix sh"
     }
    ],
    "signals": [],
@@ -3474,8 +3480,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 3552,
-   "bytes": 135960,
+   "lines": 3592,
+   "bytes": 137407,
    "functions": [
     {
      "name": "_notification",
@@ -3489,488 +3495,494 @@
     },
     {
      "name": "_ready",
-     "line": 203,
+     "line": 206,
      "args": ""
     },
     {
      "name": "_apply_friend_gifts",
-     "line": 274,
+     "line": 277,
      "args": "",
      "doc": "Live gift caller: a friendly rival at ally tier (800+) grants every locked epic gift not yet owned. Idempotent via gift_grants; nemesis/enemy/neutral/below-ally refuse there."
     },
     {
      "name": "_apply_weather_to_plots",
-     "line": 303,
+     "line": 306,
      "args": "now_unix: int = -1",
      "doc": "now_unix injectable so pins place the clock inside a seeded rain window deterministically instead of depending on the wall clock the test happens to run at."
     },
     {
      "name": "_build_sky",
-     "line": 355,
+     "line": 358,
      "args": "hour: float"
     },
     {
      "name": "_build_rain_fx",
-     "line": 380,
+     "line": 383,
      "args": "",
      "doc": "Rain visible falling day/night (Micheal): particle sheet over the farm. Lite rain and storm are different sheets now (weather_fx spec): slower fall, shorter streaks, lite is sparse and quiet, winter precipitation is snow instead."
     },
     {
      "name": "_apply_precip",
-     "line": 409,
+     "line": 412,
      "args": "",
      "doc": "Push the current weather/season precip spec onto the sheet. Cheap key check so _sky_fx can call it every frame."
     },
     {
      "name": "_build_cloud_fx",
-     "line": 430,
+     "line": 433,
      "args": "",
      "doc": "Dark storm clouds overhead, drifting, storm darkest."
     },
     {
      "name": "_build_weather_sfx",
-     "line": 461,
+     "line": 464,
      "args": "",
      "doc": "Rain loop + thunder, sfx slider volume. The rain loop is two voices overlapping by 0.3s (Micheal): the next voice starts 0.3s before the current ends and they crossfade, so the seam never clicks. Stream loop stays OFF; the overlap machine in _tick_rain_loop owns looping."
     },
     {
      "name": "_rain_voice",
-     "line": 493,
+     "line": 496,
      "args": "active_b: bool"
     },
     {
      "name": "_tick_rain_loop",
-     "line": 499,
+     "line": 502,
      "args": "delta: float",
      "doc": "Rain audio state machine: lite quieter than storm, voices overlap RAIN_LOOP_OVERLAP at the seam, off stops both. Winter precip is snow, so no rain audio there either."
     },
     {
      "name": "_apply_season_visuals",
-     "line": 551,
+     "line": 554,
      "args": "",
      "doc": "Seasonal visuals: ground tint by season progress, snow/leaves falling particles, sound hook id ready for Micheal mp3s."
     },
     {
      "name": "_apply_roof_tint",
-     "line": 623,
+     "line": 626,
      "args": "season: String, season_day: int",
      "doc": "Roof tint wired into structures: snow caps scale/visible by cover ramp, roof materials tinted seasonally."
     },
     {
      "name": "weather_sound_id",
-     "line": 654,
+     "line": 657,
      "args": ""
     },
     {
      "name": "_sky_fx",
-     "line": 661,
+     "line": 664,
      "args": "delta: float",
      "doc": "Per-frame sky fx: night ambient stays low, precip sheet follows weather/season, lightning flash with fast decay, thunder timed after the flash, heat lightning the night before a storm."
     },
     {
      "name": "_build_world",
-     "line": 723,
+     "line": 726,
      "args": ""
     },
     {
      "name": "_build_bounds",
-     "line": 756,
+     "line": 765,
      "args": "",
      "doc": "The map is 80m with a flat rim; invisible walls keep the player on it."
     },
     {
      "name": "_build_pond",
-     "line": 769,
+     "line": 778,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 787,
+     "line": 798,
      "args": "",
-     "doc": "Cooking yard outside the hut door (Micheal 2026-12-19): grill, tiki cauldron (elixirs), brick oven (meals) as Action stations. Recipes ungated by the forge."
+     "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
+    },
+    {
+     "name": "_build_paths",
+     "line": 813,
+     "args": "",
+     "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 797,
+     "line": 824,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 808,
+     "line": 835,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 834,
+     "line": 861,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 852,
+     "line": 879,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 867,
+     "line": 894,
      "args": "",
      "doc": "Fence round the beds with a gate gap facing the spawn side."
     },
     {
      "name": "_center_gadget",
-     "line": 874,
+     "line": 901,
      "args": "c: Vector2",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 883,
+     "line": 910,
      "args": "c: Vector2, f: float"
     },
     {
      "name": "_fence_area",
-     "line": 894,
+     "line": 921,
      "args": "c: Vector2"
     },
     {
      "name": "_fence_run",
-     "line": 907,
+     "line": 934,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "_build_mailbox",
-     "line": 924,
+     "line": 951,
      "args": ""
     },
     {
      "name": "_marker_specs",
-     "line": 936,
+     "line": 963,
      "args": "",
      "doc": "Interactable prompt markers (farm_markers.gd, revived from quarantine 2026-12-18): one glyph per station, state-colored. Ready bobs bright (collectible language), growing green, empty dim, locked dark with padlock. Rebuilt only when the state signature changes; animated every frame in _process."
     },
     {
      "name": "_refresh_markers",
-     "line": 966,
+     "line": 997,
      "args": "force: bool = false"
     },
     {
      "name": "_update_marker_visibility",
-     "line": 985,
+     "line": 1016,
      "args": "",
      "doc": "Glyph guides from afar, gone on arrival: standing at the mailbox the envelope loomed over the action buttons."
     },
     {
      "name": "_build_berry_bushes",
-     "line": 995,
+     "line": 1026,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1030,
+     "line": 1061,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1039,
+     "line": 1070,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1055,
+     "line": 1086,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1143,
+     "line": 1183,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1175,
+     "line": 1215,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1197,
+     "line": 1237,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 1218,
+     "line": 1258,
      "args": "color: Color"
     },
     {
      "name": "_build_player",
-     "line": 1228,
+     "line": 1268,
      "args": ""
     },
     {
      "name": "_build_ui",
-     "line": 1253,
+     "line": 1293,
      "args": ""
     },
     {
      "name": "_toggle_rewards",
-     "line": 1604,
+     "line": 1644,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1613,
+     "line": 1653,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1646,
+     "line": 1686,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Top-right cluster text: active buff chips only, with minutes remaining. No premium, no Soul Shards here."
     },
     {
      "name": "_refresh_hud",
-     "line": 1664,
+     "line": 1704,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 1694,
+     "line": 1734,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 1725,
+     "line": 1765,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 1805,
+     "line": 1845,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 1883,
+     "line": 1923,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 1893,
+     "line": 1933,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_instant_water_seeded_plots",
-     "line": 1913,
+     "line": 1953,
      "args": "",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Seeded ready plots instant-water while the player is active in the farm (Micheal correction): not standing on the plot, no can, no i"
     },
     {
      "name": "_start_water",
-     "line": 1927,
+     "line": 1967,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 1940,
+     "line": 1980,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 1971,
+     "line": 2011,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 2004,
+     "line": 2044,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 2016,
+     "line": 2056,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2104,
+     "line": 2144,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2275,
+     "line": 2315,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 2292,
+     "line": 2332,
      "args": "",
      "doc": "Farm calendar: season, month, day, clock, phase icon, weather."
     },
     {
      "name": "_say",
-     "line": 2310,
+     "line": 2350,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2318,
+     "line": 2358,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2357,
+     "line": 2397,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2376,
+     "line": 2416,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2396,
+     "line": 2436,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2411,
+     "line": 2451,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2425,
+     "line": 2465,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 2432,
+     "line": 2472,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 2577,
+     "line": 2617,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 2596,
+     "line": 2636,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 2602,
+     "line": 2642,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 2611,
+     "line": 2651,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "recipe_synergy",
-     "line": 2640,
+     "line": 2680,
      "args": "recipe_id: String",
      "doc": "Recipe synergy: class archetype tag or kept relic tag matches the recipe tag (Micheal 2026-12-19)."
     },
     {
      "name": "_shop_section",
-     "line": 2647,
+     "line": 2687,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 2663,
+     "line": 2703,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 2673,
+     "line": 2713,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 2681,
+     "line": 2721,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 2709,
+     "line": 2749,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_show_mail_panel",
-     "line": 3111,
+     "line": 3151,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3208,
+     "line": 3248,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3213,
+     "line": 3253,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3243,
+     "line": 3283,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 3324,
+     "line": 3364,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 3337,
+     "line": 3377,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 3388,
+     "line": 3428,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 3398,
+     "line": 3438,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 3411,
+     "line": 3451,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 3486,
+     "line": 3526,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 3490,
+     "line": 3530,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 3513,
+     "line": 3553,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -4023,6 +4035,7 @@
     "InputCompliance",
     "FarmMarkers",
     "CookingStations",
+    "FarmPaths",
     "PHASE_ICONS",
     "WEATHER_ICONS",
     "PEST_ICONS"
@@ -4030,6 +4043,7 @@
    "exports": [],
    "refs": [
     "res://addons/cooking_stations/cooking_stations.gd",
+    "res://addons/farm_paths/farm_paths.gd",
     "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
     "res://addons/skins/textures.gd",
@@ -4402,8 +4416,8 @@
   {
    "path": "game/farm_layout.gd",
    "kind": "gd",
-   "lines": 157,
-   "bytes": 6206,
+   "lines": 163,
+   "bytes": 6417,
    "functions": [
     {
      "name": "field_centers",
@@ -4432,20 +4446,25 @@
      "args": ""
     },
     {
+     "name": "tiki_at",
+     "line": 71,
+     "args": ""
+    },
+    {
      "name": "build",
-     "line": 73,
+     "line": 76,
      "args": "seed_value: int, plot_count: int",
      "doc": "Terrain plus everything that must be true of it. Returns {terrain, plots, field_half, water_r, pier, pads, keepouts}."
     },
     {
      "name": "_water_radius",
-     "line": 111,
+     "line": 117,
      "args": "t: RefCounted",
      "doc": "Radius where the basin climbs back above the waterline, worst case over eight bearings, so the water disc never leaves a dry hole inside it and never floods far past the shore."
     },
     {
      "name": "_keepout",
-     "line": 127,
+     "line": 133,
      "args": "keepouts: Array, p: Vector2"
     }
    ],
@@ -4484,8 +4503,8 @@
   {
    "path": "game/farm_markers.gd",
    "kind": "gd",
-   "lines": 203,
-   "bytes": 7509,
+   "lines": 208,
+   "bytes": 7710,
    "functions": [
     {
      "name": "normalize_kind",
@@ -4519,13 +4538,13 @@
     },
     {
      "name": "build",
-     "line": 172,
+     "line": 177,
      "args": "parent: Node, specs: Array",
      "doc": "Build a set. specs: Array of {kind, state, at, height?}. Returns {root, markers}."
     },
     {
      "name": "animate",
-     "line": 189,
+     "line": 194,
      "args": "refs: Dictionary, t: float",
      "doc": "Bob, spin, ring pulse per state. Deterministic in t; safe on an empty set."
     }
@@ -5010,141 +5029,141 @@
   {
    "path": "game/farm_visuals.gd",
    "kind": "gd",
-   "lines": 791,
-   "bytes": 33207,
+   "lines": 793,
+   "bytes": 33264,
    "functions": [
     {
      "name": "stage_for",
-     "line": 29,
+     "line": 31,
      "args": "elapsed_sec: int, grow_sec: int = HERB_GROW_SEC",
      "doc": "Fraction of grow time to stage. 0 bare, 1 sprout, 2 stem, 3 buds, 4 ready. Boundaries are pinned in the suite."
     },
     {
      "name": "door_dir",
-     "line": 71,
+     "line": 73,
      "args": "facing: float",
      "doc": "Door direction for a structure facing: local +z after rotation."
     },
     {
      "name": "facing_toward",
-     "line": 75,
+     "line": 77,
      "args": "at: Vector2, target: Vector2",
      "doc": "Facing that points a structure's door at a target point."
     },
     {
      "name": "footprint",
-     "line": 83,
+     "line": 85,
      "args": "data: Dictionary",
      "doc": "Axis-aligned footprint of every piece in structure data. Walls/cover use length, platforms use size, ramps use length; rotation is approximated by the piece diagonal, so this is a conservative bound, which is what a fence pin wants."
     },
     {
      "name": "build_structures",
-     "line": 114,
+     "line": 116,
      "args": "parent: Node, opts: Dictionary = {}",
      "doc": "Hut, forge (furnace), dock. Each under its own root so the unbuilt furnace can ghost alone. opts: hut_at, forge_at, dock_at (Vector2, or null to skip the dock), furnace_built, seed, biome. Returns roots, footprints, placed_kinds."
     },
     {
      "name": "_mute",
-     "line": 142,
+     "line": 144,
      "args": "root: Node"
     },
     {
      "name": "_construction_props",
-     "line": 156,
+     "line": 158,
      "args": "parent: Node, at: Vector2"
     },
     {
      "name": "make_ghost",
-     "line": 171,
+     "line": 173,
      "args": "root: Node",
      "doc": "Unbuilt look: translucent, no collision, no light, no smoke."
     },
     {
      "name": "_ghost_walk",
-     "line": 178,
+     "line": 180,
      "args": "node: Node, mat: Material"
     },
     {
      "name": "_cone",
-     "line": 202,
+     "line": 204,
      "args": "r_bottom: float, r_top: float, height: float"
     },
     {
      "name": "_ball",
-     "line": 210,
+     "line": 212,
      "args": "radius: float, squash: float = 1.0"
     },
     {
      "name": "crop_kinds",
-     "line": 270,
+     "line": 272,
      "args": ""
     },
     {
      "name": "favored_season",
-     "line": 273,
+     "line": 275,
      "args": "kind: String, season: String"
     },
     {
      "name": "crop_palette",
-     "line": 280,
+     "line": 282,
      "args": "kind: String, season: String = \"\"",
      "doc": "Resolved palette for a kind in a season: base colors, seasonal tint applied, shape multipliers carried through. Feed the result to build_crop, or use build_crop_kind directly."
     },
     {
      "name": "build_crop",
-     "line": 301,
+     "line": 303,
      "args": "stage: int, palette: Dictionary = {}",
      "doc": "One crop at a growth stage. Palette swaps make crop variety: {leaf: Color, bud: Color}. Origin at soil surface. Animate with animate_crop; ready crops bob, everything sways."
     },
     {
      "name": "animate_crop",
-     "line": 387,
+     "line": 389,
      "args": "crop: Node3D, t: float, phase: float",
      "doc": "Sway + ready bob. phase is per-plot (index * 1.7 works); deterministic, no RNG stream to disturb."
     },
     {
      "name": "build_plot_bed",
-     "line": 397,
+     "line": 399,
      "args": "size: Vector2 = Vector2(1.4, 1.4",
      "doc": "Raised bed: dirt soil, plank frame. Origin at bed center, soil top at y=0.36 so crops sit at that height."
     },
     {
      "name": "animate_pond",
-     "line": 508,
+     "line": 510,
      "args": "refs: Dictionary, t: float",
      "doc": "Ripple rings expand and fade on a 3s loop, fish shadow drifts a slow circle, ember bobs. Call every frame with elapsed t."
     },
     {
      "name": "count_meshes",
-     "line": 532,
+     "line": 534,
      "args": "node: Node",
      "doc": "Mesh count under a node, for budget pins."
     },
     {
      "name": "_lantern",
-     "line": 546,
+     "line": 548,
      "args": "parent: Node, at: Vector3, part_name: String"
     },
     {
      "name": "lantern_strength",
-     "line": 576,
+     "line": 578,
      "args": "weather: String, phase: String",
      "doc": "Lantern strength by weather+phase: fog and dark phases glow, clear day is off. Returns 0..1."
     },
     {
      "name": "_apply_lanterns",
-     "line": 589,
+     "line": 591,
      "args": "refs: Dictionary, weather: String, phase: String"
     },
     {
      "name": "animate_weather",
-     "line": 760,
+     "line": 762,
      "args": "refs: Dictionary, t: float",
      "doc": "Per-frame weather motion: rain ripples cycle fast, puddle sheen pulses, lanterns flicker and swing in storm, shutters rattle. Deterministic in t, no RNG."
     },
     {
      "name": "animate_crop_storm",
-     "line": 788,
+     "line": 790,
      "args": "crop: Node3D, t: float, phase: float",
      "doc": "Storm lean for crops: stronger, one-directional sway layered on animate_crop. Call instead of animate_crop in storm."
     }
@@ -5158,6 +5177,7 @@
     "STAGE_READY",
     "HUT_AT",
     "FORGE_AT",
+    "TIKI_AT",
     "DOCK_AT",
     "FARM_HALF",
     "CROP_KINDS",
@@ -5172,7 +5192,7 @@
     "res://addons/skins/textures.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Farm art builder: hut/forge/dock from the Platform structure grammar, crop growth stages, pond dressing. No raw albedo boxes: every material is Textures.material with an explicit kind, or a named ghost/water/glow material built here. Pure helpers (stage_for, footprint) carry the pins; builders return refs the farm scene animates. Pond geometry itself is main lane's; this file only dresses a pond it is handed (center + radius). Layout (Micheal 2026-12-19): hut far back center with the tiki cauldron cooking yard as centerpiece in front of its door, pond left, plots right. Door faces spawn. Forge stays front-right. Ramps stay inside the farm. Fraction of grow time to stage. 0 bare, 1 sprout, 2 stem, 3 buds, 4 ready. Boundaries are pinned in the suite."
+   "doc": "Farm art builder: hut/forge/dock from the Platform structure grammar, crop growth stages, pond dressing. No raw albedo boxes: every material is Textures.material with an explicit kind, or a named ghost/water/glow material built here. Pure helpers (stage_for, footprint) carry the pins; builders return refs the farm scene animates. Pond geometry itself is main lane's; this file only dresses a pond it is handed (center + radius). Layout (Micheal 2026-12-19, corrected same day): the house stays where it always was, front-left, forge front-right, doors to center, ramps inside the farm. The tiki cooking yard is its own place way back center, pond left, plots right. Fraction of grow time to stage. 0 bare, 1 sprout, 2 stem, 3 buds, 4 ready. Boundaries are pinned in the suite."
   },
   {
    "path": "game/farm_weather.gd",
@@ -7912,8 +7932,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 9373,
-   "bytes": 384960,
+   "lines": 9378,
+   "bytes": 385022,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -9054,592 +9074,592 @@
     },
     {
      "name": "_gain_xp",
-     "line": 6170,
+     "line": 6175,
      "args": "amount: int, at: Vector3 = Vector3.INF"
     },
     {
      "name": "_nearest_node",
-     "line": 6216,
+     "line": 6221,
      "args": "from: Vector3, kinds: Array = []",
      "doc": "Auto-farm: walk up to a node and swings happen. The right tool swings faster; fists work, slowly. No clicking a tree."
     },
     {
      "name": "_farm_swing_seconds",
-     "line": 6232,
+     "line": 6237,
      "args": "abilities: Resource, node_kind: String"
     },
     {
      "name": "_weapon_id",
-     "line": 6245,
+     "line": 6250,
      "args": "title: String",
      "doc": "Micheal law: default always fists, upgrading through weapons period. Equipped is ALWAYS the highest class-line weapon owned, else the class starting weapon (Artemis stone dagger, no fists), else fists. Axe/pickaxe tools only, never equipped."
     },
     {
      "name": "_best_weapon",
-     "line": 6249,
+     "line": 6254,
      "args": ""
     },
     {
      "name": "_sync_equipped_weapon",
-     "line": 6271,
+     "line": 6276,
      "args": "",
      "doc": "Sync equipped/attacker/held/hotbar to the law weapon. During farming the attacker holds the tool; equipped stays weapon."
     },
     {
      "name": "_has_title",
-     "line": 6286,
+     "line": 6291,
      "args": "abilities: Resource, title: String"
     },
     {
      "name": "_cycle_weapon",
-     "line": 6292,
+     "line": 6297,
      "args": ""
     },
     {
      "name": "_in_class_zone",
-     "line": 6299,
+     "line": 6304,
      "args": "kind: String, at: Vector3",
      "doc": "Healer / Starfall / Phantom tick. Sanctuary heals and burns, Starfall drops a star on the toughest foe in the facing arc, Phantom veil decays. Zones expire on their own clock."
     },
     {
      "name": "_healer_kill_grace",
-     "line": 6306,
+     "line": 6311,
      "args": "at: Vector3"
     },
     {
      "name": "_tick_new_classes",
-     "line": 6315,
+     "line": 6320,
      "args": "delta: float"
     },
     {
      "name": "_swing_cooldown",
-     "line": 6443,
+     "line": 6448,
      "args": "weapon: Resource",
      "doc": "Auto-farm: walk up and the Attacker swings at the node. Kind multipliers make axe chop and pickaxe mine bite harder. Player swing clock: Wukong 0.15 in hand, stretched by an enemy Wukong melee slow on the player (attack speed -30%), shortened by Artemis rabbit stacks (+10% attack speed each, cap 3)."
     },
     {
      "name": "_is_monk_body",
-     "line": 6453,
+     "line": 6458,
      "args": "body: Variant"
     },
     {
      "name": "_apply_monk_kick_slow",
-     "line": 6462,
+     "line": 6467,
      "args": "foe: Node3D",
      "doc": "Serpent kick slow: movement halved. Melee slow: movement and attack speed -30%. Separate metas so they stack (0.5 x 0.7 movement) instead of overwriting each other."
     },
     {
      "name": "_apply_monk_melee_slow",
-     "line": 6465,
+     "line": 6470,
      "args": "foe: Node3D"
     },
     {
      "name": "_monk_uppercut",
-     "line": 6468,
+     "line": 6473,
      "args": ""
     },
     {
      "name": "_clamp_monk_kick_flight",
-     "line": 6479,
+     "line": 6484,
      "args": "from: Vector3, to: Vector3",
      "doc": "Clamp one FSK flight step: map bound, terrain-height cap, structure obstacles. Returns {pos, blocked}: blocked means map edge or obstacle stopped the flight, land there."
     },
     {
      "name": "_tick_monk_landing",
-     "line": 6526,
+     "line": 6531,
      "args": "delta: float"
     },
     {
      "name": "_monk_kick_corridor",
-     "line": 6555,
+     "line": 6560,
      "args": "from: Vector3, to: Vector3",
      "doc": "Enemies the serpent kick passes through: horizontal distance to the swept segment within the AoE radius (corridor width = AoE diameter). Slow only, no damage; launch and landing carry the damage."
     },
     {
      "name": "_farm_tool_for",
-     "line": 6603,
+     "line": 6608,
      "args": "node: Node3D"
     },
     {
      "name": "_auto_farm",
-     "line": 6626,
+     "line": 6631,
      "args": ""
     },
     {
      "name": "_player_damage_scale",
-     "line": 6688,
+     "line": 6693,
      "args": "weapon: Resource",
      "doc": "Fresh player damage scale for a weapon, computed at swing time. One source for manual swings and auto retaliation: the counter must never ride whatever stale scale a farm swing (monk 30x) or an expired buff left on the attacker."
     },
     {
      "name": "_is_friendly_body",
-     "line": 6711,
+     "line": 6716,
      "args": "body: Variant",
      "doc": "Friendly to the player: friend disposition, nemesis ally, player-team summon/turret, charmed beast. Auto retaliation never counters a friendly attacker."
     },
     {
      "name": "_try_attack",
-     "line": 6734,
+     "line": 6739,
      "args": "",
      "doc": "Auto-attack: hold Attack, Attacker auto-aims nearest enemy in reach, bow shoots real projectiles with drop and lead."
     },
     {
      "name": "_player_aim",
-     "line": 6852,
+     "line": 6857,
      "args": "weapon: Resource, forward: Vector3",
      "doc": "Player aim: nearest enemy inside a forward cone, else camera forward. Attacker.aim picks any direction, which made the bow shoot sideways at whatever stood nearest."
     },
     {
      "name": "_snap_facing",
-     "line": 6892,
+     "line": 6897,
      "args": "point: Vector3"
     },
     {
      "name": "_body_anim",
-     "line": 6898,
+     "line": 6903,
      "args": "body: Node3D"
     },
     {
      "name": "_disable_body",
-     "line": 6901,
+     "line": 6906,
      "args": "body: Node3D"
     },
     {
      "name": "_enable_body",
-     "line": 6909,
+     "line": 6914,
      "args": "body: Node3D"
     },
     {
      "name": "_beam_cylinder",
-     "line": 6920,
+     "line": 6925,
      "args": "from: Vector3, to: Vector3, color: Color",
      "doc": "Readable explosion art: colored burst plus expanding ring. Nova used to call _blood, so the god-mode video showed red splatter where the explosion should read. Never again."
     },
     {
      "name": "_ensure_vfx_pool",
-     "line": 6949,
+     "line": 6954,
      "args": ""
     },
     {
      "name": "_burst",
-     "line": 6960,
+     "line": 6965,
      "args": "at: Vector3, color: Color, amount: int, speed: float",
      "doc": "Thin dispatch: amount tiers, priority cap, reuse and lifetimes live in the VfxPool addon (SG8-24). Stealth suppression stays here, it is match state."
     },
     {
      "name": "_ring",
-     "line": 6965,
+     "line": 6970,
      "args": "at: Vector3, color: Color, radius: float"
     },
     {
      "name": "_blood",
-     "line": 6970,
+     "line": 6975,
      "args": "at: Vector3, amount: float"
     },
     {
      "name": "_score_act_key",
-     "line": 6973,
-     "args": ""
-    },
-    {
-     "name": "_score_row",
      "line": 6978,
      "args": ""
     },
     {
+     "name": "_score_row",
+     "line": 6983,
+     "args": ""
+    },
+    {
      "name": "_score_rival_row",
-     "line": 6987,
+     "line": 6992,
      "args": "rival: Node3D",
      "doc": "Rival rows key by archetype, display normalized name plus class title (Iris, Atlas), never the Apex Champion rename."
     },
     {
      "name": "_rival_entry",
-     "line": 7004,
+     "line": 7009,
      "args": "rival_name: String",
      "doc": "Persistent rival entry for stat cards, created on first contact if an older save predates the name. Disposition re-derives from the locked seed, never invented per rival."
     },
     {
      "name": "_rival_name_of",
-     "line": 7015,
+     "line": 7020,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_rival_healed",
-     "line": 7035,
+     "line": 7040,
      "args": "amount: float, rival: Node3D"
     },
     {
      "name": "_record_rival_kill",
-     "line": 7045,
+     "line": 7050,
      "args": "rival: Node3D",
      "doc": "Player kill on a rival: lifetime kills and grudge rise. Killing a rival at truce or better is betrayal, remembered as a permanent friendship cap drop (rival_state.betray)."
     },
     {
      "name": "_score_damage",
-     "line": 7058,
+     "line": 7063,
      "args": "amount: float, hit: Dictionary, body: Node3D",
      "doc": "One recording point for damage scoreboard rows. Called from rival/creature damaged and player damaged, bleed ticks included via StatusEffects damaged emit."
     },
     {
      "name": "_heal_player",
-     "line": 7081,
+     "line": 7086,
      "args": "amount: float",
      "doc": "Actual HP restored only: overheal past the bar never counts."
     },
     {
      "name": "_damage_hooks",
-     "line": 7098,
+     "line": 7103,
      "args": "",
      "doc": "Damage reaction dispatch: applying mass lives in the damage_reaction_toolkit addon; main passes its world in as cached state/hooks and keeps thin dispatch only, same wrapper name at every damaged-signal call site."
     },
     {
      "name": "_on_body_damaged",
-     "line": 7139,
+     "line": 7144,
      "args": "amount: float, hit: Dictionary, body: Node3D"
     },
     {
      "name": "_bomber_death_boom",
-     "line": 7150,
+     "line": 7155,
      "args": "pos: Vector3, source: Node3D"
     },
     {
      "name": "_show_gambit_relic_upgrade",
-     "line": 7165,
+     "line": 7170,
      "args": "",
      "doc": "Gambit reward (Micheal 2026-12-19): Act 4 progression success turns ONE grey relic uncommon. Player picks the relic, then picks its green defense affix; luck/grind repeatable every Act 4 clear. Skip keeps grey."
     },
     {
      "name": "_gambit_pick_relic",
-     "line": 7182,
+     "line": 7187,
      "args": "relic_id: String"
     },
     {
      "name": "_show_nemesis_offer",
-     "line": 7205,
+     "line": 7210,
      "args": "",
      "doc": "Extract vs Face Nemesis after Act 4 clears. Extract keeps the Act 4 victory law: retain one, then end."
     },
     {
      "name": "_nemesis_identity",
-     "line": 7217,
+     "line": 7222,
      "args": "",
      "doc": "Nemesis identity: mirror (farm skin, worst-enemy archetype) until prestige, weekly named rival after."
     },
     {
      "name": "_face_nemesis",
-     "line": 7229,
+     "line": 7234,
      "args": "",
      "doc": "Face Nemesis: the toolkit plans the arena by disposition lookup (never rivals[0]), opens it exactly once, and this dispatch builds Act 5 and marks the duel bodies. The choice panel closes first, so no live button can rebuild the arena."
     },
     {
      "name": "_apply_nemesis_premium",
-     "line": 7300,
+     "line": 7305,
      "args": "choice: String",
      "doc": "Premium claim: the toolkit bounds it to exactly one offered choice. A refused kept-relic upgrade does not spend the claim, so another choice stays live. Claiming closes the panel and ends the run; repeat clicks land on a spent claim and do nothing, which ends the unbounded +0.5."
     },
     {
      "name": "_bat_swarm_active",
-     "line": 7339,
+     "line": 7344,
      "args": "",
      "doc": "Bat swarm boundary (Micheal 2026-12-18): bats roost until 1 minute left in the act, then swarm the player. Phase no longer gates them; dusk/night/eclipse alone do not start it."
     },
     {
      "name": "_bat_hunting",
-     "line": 7344,
+     "line": 7349,
      "args": "creature: Node3D",
      "doc": "Wild bats hunt only in the swarm; a summoned player bat (Vampiric Swarm) hunts whenever it exists."
     },
     {
      "name": "_spawn_roost_bats",
-     "line": 7346,
+     "line": 7351,
      "args": "at: Vector3"
     },
     {
      "name": "_on_rival_died",
-     "line": 7403,
+     "line": 7408,
      "args": "rival: Node3D"
     },
     {
      "name": "_on_relic_kill",
-     "line": 7485,
+     "line": 7490,
      "args": ""
     },
     {
      "name": "_roll_endless_gift",
-     "line": 7493,
+     "line": 7498,
      "args": "rival_kill: bool",
      "doc": "Endless heart gifts: rare drops, Endless only, saved to mail rivals for hearts at the farm mailbox."
     },
     {
      "name": "_on_creature_died",
-     "line": 7501,
+     "line": 7506,
      "args": "creature: Node3D"
     },
     {
      "name": "_on_player_damaged",
-     "line": 7571,
+     "line": 7576,
      "args": "amount: float, hit: Dictionary"
     },
     {
      "name": "_earn_shards",
-     "line": 7619,
+     "line": 7624,
      "args": "amount: int, source: String = \"misc\"",
      "doc": "Shards bank the second they are earned, no pile at risk. Featured season act pays x1.5; every earn ceils, no remainder."
     },
     {
      "name": "_damage_player",
-     "line": 7643,
+     "line": 7648,
      "args": "amount: float"
     },
     {
      "name": "_wire_brain",
-     "line": 7651,
+     "line": 7656,
      "args": "body: Node3D",
      "doc": "Full Brain wiring: finders, policy, phase utility bias. Day farms, night hunts, same utility shape as the toolbox."
     },
     {
      "name": "_nearest_resource_for",
-     "line": 7768,
+     "line": 7773,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_resource_candidates",
-     "line": 7790,
+     "line": 7795,
      "args": "body: Node3D, type_id: String"
     },
     {
      "name": "_foe_candidates",
-     "line": 7805,
+     "line": 7810,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 7867,
+     "line": 7872,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 7885,
+     "line": 7890,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the center at the 1-minute-left mark and pulls hard inside 15 s; reluctan"
     },
     {
      "name": "_synergy_hooks",
-     "line": 7905,
+     "line": 7910,
      "args": "",
      "doc": "Team Synergy beta (Micheal 2026-12-18): AI Brain class synergies, then team synergy. Every class inherently helps a friend and a friend helps back. Policy (who is an ally, death-and-distance pick, cooldowns) lives in game/team_synergy.gd; bodies and effects live here. Disposition decides the team: a"
     },
     {
      "name": "_synergy_protected",
-     "line": 7942,
+     "line": 7947,
      "args": "actor: Node3D, body: Node3D"
     },
     {
      "name": "_is_player_friend",
-     "line": 7945,
+     "line": 7950,
      "args": "body: Node3D"
     },
     {
      "name": "_synergy_shield",
-     "line": 7948,
+     "line": 7953,
      "args": "body: Node3D, amount: float"
     },
     {
      "name": "_tick_team_synergy",
-     "line": 7951,
+     "line": 7956,
      "args": "delta: float"
     },
     {
      "name": "_rival_kit_hooks",
-     "line": 7963,
+     "line": 7968,
      "args": "",
      "doc": "Rival class-ability dispatch: plan plus applying live in the rival_class_abilities toolkit; main passes its world in as cached hooks and keeps thin dispatch only. Foes are the disposition-gated candidates, so a friendly rival's kit works for the player side and neutral/friendly Lilith never vanishes"
     },
     {
      "name": "_rival_class_ability",
-     "line": 7999,
+     "line": 8004,
      "args": "rival: Node3D, arch: String"
     },
     {
      "name": "_rival_tick_hooks",
-     "line": 8008,
+     "line": 8013,
      "args": "",
      "doc": "Rival tick dispatch: the per-frame rival update lives in the rival_tick_toolkit addon; main passes its world in as cached state/hooks and keeps thin dispatch only, same wrapper name at every call site. Rival relics are reassigned between acts, so they ride state, never the cached hooks; rival/spawn "
     },
     {
      "name": "_tick_rivals",
-     "line": 8054,
+     "line": 8059,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 8072,
+     "line": 8077,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 8136,
+     "line": 8141,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 8169,
+     "line": 8174,
      "args": "amount: int"
     },
     {
      "name": "_make_spectral_blade",
-     "line": 8193,
+     "line": 8198,
      "args": "",
      "doc": "Spectral blade skin: tapered violet steel, white-hot edge, gold guard, dark grip, glowing core gem. Shared meshes and materials across all three blades, shadows off, cull 44m."
     },
     {
      "name": "_collect_all_xp_orbs",
-     "line": 8265,
+     "line": 8270,
      "args": "",
      "doc": "Every live XP orb lands now, popup numbered. The relic screen pauses the world tick, so portal suck alone never got a frame when the relic triggered at 4:30 with the player already at the center: orbs sat on the ground behind the panel (Micheal 2026-12-19). Magnet distance untouched; this is act-end"
     },
     {
      "name": "_tick_orbitals",
-     "line": 8279,
+     "line": 8284,
      "args": "delta: float"
     },
     {
      "name": "_tick_run_loop",
-     "line": 8377,
+     "line": 8382,
      "args": "_delta: float"
     },
     {
      "name": "_ensure_relic_clear_circle",
-     "line": 8428,
+     "line": 8433,
      "args": ""
     },
     {
      "name": "_center_blockers",
-     "line": 8453,
+     "line": 8458,
      "args": ""
     },
     {
      "name": "_portal_blocked",
-     "line": 8467,
+     "line": 8472,
      "args": ""
     },
     {
      "name": "_complete_act",
-     "line": 8470,
+     "line": 8475,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 8497,
+     "line": 8502,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 8530,
+     "line": 8535,
      "args": "",
      "doc": "Act win: sell all materials for gold, next act barehanded. Level/skills and run relics stay for the run only."
     },
     {
      "name": "_on_player_died",
-     "line": 8557,
+     "line": 8562,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 8596,
+     "line": 8601,
      "args": "",
      "doc": "Scoreboard panel lives in the scoreboard toolkit addon (modular chunk 1); main only dispatches data + hooks."
     },
     {
      "name": "_add_scoreboard",
-     "line": 8599,
+     "line": 8604,
      "args": ""
     },
     {
      "name": "_show_rival_card",
-     "line": 8611,
+     "line": 8616,
      "args": "archetype: String",
      "doc": "Rival farm stat card over the scoreboard (Micheal): tap a rival row, card opens; Back closes it and the board is exactly as it was underneath. Disposition reads plainly on the card: this is how neutrals and the nemesis get tracked."
     },
     {
      "name": "_close_rival_card",
-     "line": 8698,
+     "line": 8703,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 8703,
+     "line": 8708,
      "args": "victory: bool"
     },
     {
      "name": "_reset_run",
-     "line": 8842,
+     "line": 8847,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 8905,
+     "line": 8910,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 8933,
+     "line": 8938,
      "args": "delta: float"
     },
     {
      "name": "_beep",
-     "line": 8951,
+     "line": 8956,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 8980,
+     "line": 8985,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar construction/wiring lives in the HUD toolkit addon; hooks apply consumable/slot outcomes here."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 8992,
+     "line": 8997,
      "args": ""
     },
     {
      "name": "_equip_weapon",
-     "line": 8995,
+     "line": 9000,
      "args": "weapon: Resource"
     },
     {
      "name": "_apply_armor_stats",
-     "line": 9005,
+     "line": 9010,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 9025,
+     "line": 9030,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 9040,
+     "line": 9045,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 9063,
+     "line": 9068,
      "args": "act_seed: int",
      "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts. Seasonal plan (2026-12-18): live season scales common counts and adds its signature animal (fawn/boar/stag/wolf). Creature spawn as a resumable state machine: prepare (fr"
     },
     {
      "name": "_creatures_step",
-     "line": 9068,
+     "line": 9073,
      "args": "act_seed: int"
     },
     {
      "name": "_tick_creatures",
-     "line": 9136,
+     "line": 9141,
      "args": "_delta: float"
     }
    ],
@@ -21212,8 +21232,8 @@
   {
    "path": "addons/team_synergy_toolkit/team_synergy_toolkit.gd",
    "kind": "gd",
-   "lines": 393,
-   "bytes": 14730,
+   "lines": 396,
+   "bytes": 14864,
    "functions": [
     {
      "name": "_hook",
@@ -21448,59 +21468,59 @@
   {
    "path": "addons/cooking_stations/README.md",
    "kind": "md",
-   "lines": 25,
-   "bytes": 923,
+   "lines": 27,
+   "bytes": 1017,
    "headings": [
     "Cooking Stations Toolkit"
    ],
-   "doc": "Grill, tiki cauldron, and brick oven in an arc outside the farm hut door (Micheal 2026-12-19). Action stations: walk up, the prompt names the station, Action opens its recipes. Elixirs bubble in the cauldron, bread and meals bake in the brick oven, fish grills on the grill."
+   "doc": "Grill, tiki cauldron, and brick oven in an arc under a grass-roof tiki hut way back on the farm, separate from the house, sitting logs in front and torches at the edges (Micheal 2026-12-19). Action stations: walk up, the prompt names the station, Action opens its recipes. Elixirs bubble in the cauldron, bread and meals bake in the brick oven, fish grills on the grill."
   },
   {
    "path": "addons/cooking_stations/cooking_stations.gd",
    "kind": "gd",
-   "lines": 321,
-   "bytes": 11530,
+   "lines": 412,
+   "bytes": 14933,
    "functions": [
     {
      "name": "station_for_kind",
-     "line": 33,
+     "line": 35,
      "args": "kind: String",
      "doc": "Which station cooks a farm recipe kind. Elixirs bubble in the cauldron; bread and foods bake in the brick oven. Unknown kinds fall back to the oven so a new recipe is never uncookable."
     },
     {
      "name": "nearest",
-     "line": 52,
+     "line": 53,
      "args": "at: Vector2, spots: Dictionary",
      "doc": "Nearest station within ACTION_RANGE of a ground point, or \"\" when none. Pure: the farm asks every Action press and every prompt refresh."
     },
     {
      "name": "prompt_for",
-     "line": 64,
+     "line": 65,
      "args": "station_id: String"
     },
     {
      "name": "_glow",
-     "line": 76,
+     "line": 77,
      "args": "color: Color, energy: float"
     },
     {
      "name": "_build_grill",
-     "line": 154,
+     "line": 155,
      "args": "root: Node3D, refs: Dictionary"
     },
     {
      "name": "_build_cauldron",
-     "line": 186,
+     "line": 187,
      "args": "root: Node3D, refs: Dictionary"
     },
     {
      "name": "_build_oven",
-     "line": 239,
+     "line": 240,
      "args": "root: Node3D, refs: Dictionary"
     },
     {
      "name": "animate",
-     "line": 302,
+     "line": 393,
      "args": "refs: Dictionary, t: float",
      "doc": "Idle fire/bubble motion. Cheap: a handful of scale writes, no allocation, safe every frame."
     }
@@ -21512,15 +21532,71 @@
     "TITLES",
     "ICONS",
     "ACTION_RANGE",
-    "DOOR_DIST",
-    "SPREAD"
+    "SPREAD",
+    "ARC_BOW"
    ],
    "exports": [],
    "refs": [
     "res://addons/skins/textures.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Cooking stations at the hut (Micheal 2026-12-19): a grill, a tiki cauldron for elixirs, and a brick oven for meals, standing in an arc outside the hut door as Action stations. Recipes are NOT gated by the forge/furnace: a new scavenger who checks the farm out gets to work with herbs, berries, bread, Chub and swift mint from day one. The forge stays the forge (rods, iron work); cooking lives here.  Caller owns panels and economy. This module owns where the stations stand, what they look like, which station a recipe kind belongs to, and the fire/bubble idle animation. One preload line installs it. Arc outside the hut door: far enough to clear the shell and interior, close enough to read as one cooking yard with the hut. Which station cooks a farm recipe kind. Elixirs bubble in the cauldron; bread and foods bake in the brick oven. Unknown kinds fall back to the oven so a new recipe is never uncookable."
+   "doc": "Tiki cooking yard (Micheal 2026-12-19): a grill, a tiki cauldron for elixirs, and a brick oven for meals under a grass-roof tiki hut way back on the farm, separate from the house, sitting logs in front and torches at the edges. Action stations. Recipes are NOT gated by the forge/furnace: a new scavenger who checks the farm out gets to work with herbs, berries, bread, Chub and swift mint from day one. The forge stays the forge (rods, iron work); cooking lives here.  Caller owns panels and economy. This module owns where the stations stand, what they look like, which station a recipe kind belongs to, and the fire/bubble idle animation. One preload line installs it. Arc under the tiki roof: cauldron centerpiece, grill and oven flanking a step toward the yard front, all inside the roof footprint. Which station cooks a farm recipe kind. Elixirs bubble in the cauldron; bread and foods bake in the brick oven. Unknown kinds fall back to the oven so a new recipe is never uncookable."
+  },
+  {
+   "path": "addons/farm_paths/README.md",
+   "kind": "md",
+   "lines": 22,
+   "bytes": 793,
+   "headings": [
+    "Farm Paths Toolkit"
+   ],
+   "doc": "The homestead road and paths (Micheal 2026-12-19): a paved road coming in from off screen, running behind the furnace and behind the house, a driveway splitting off it up to the mailbox, stone paths running straight to the tiki hut cooking yard, and a dirt path breaking off that, curved, down to the dock."
+  },
+  {
+   "path": "addons/farm_paths/farm_paths.gd",
+   "kind": "gd",
+   "lines": 274,
+   "bytes": 9669,
+   "functions": [
+    {
+     "name": "routes",
+     "line": 28,
+     "args": "anchors: Dictionary",
+     "doc": "Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock} where dock is the pier landing. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
+    },
+    {
+     "name": "_seg_dist",
+     "line": 99,
+     "args": "p: Vector2, a: Vector2, b: Vector2"
+    },
+    {
+     "name": "_sample",
+     "line": 109,
+     "args": "ctrl: Array, step: float",
+     "doc": "Catmull-Rom through control points, resampled every step meters so ribbons hug terrain and curves read curved, not faceted."
+    },
+    {
+     "name": "_dir_at",
+     "line": 212,
+     "args": "pts: Array, i: int"
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Textures",
+    "ROAD_WIDTH",
+    "DRIVE_WIDTH",
+    "DIRT_WIDTH",
+    "STONE_WIDTH",
+    "LIFT",
+    "EDGE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Farm paths (Micheal 2026-12-19): a paved road coming in from off screen, running behind the furnace and behind the house, with a driveway splitting off it up to the mailbox. Stone paths run straight from the spawn/driveway side to the tiki hut cooking yard, and a dirt path breaks off that, curved, to the dock.  Caller owns terrain and anchors. This module owns the routes, what they look like, and the clearance test dressing/scatter use so nothing grows in the road. Visual only: no collision, walk over all of it. One preload line installs it. Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock} where dock is the pier landing. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
   },
   {
    "path": "data/feel_2d.tres",
@@ -24932,8 +25008,8 @@
   {
    "path": "tests/cooking_stations_shot.gd",
    "kind": "gd",
-   "lines": 31,
-   "bytes": 1127,
+   "lines": 29,
+   "bytes": 998,
    "functions": [
     {
      "name": "_init",
@@ -24948,7 +25024,7 @@
     "res://game/farm.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Cooking stations eyes-on shot: farm scene, player in the cooking yard, camera looking at grill / tiki cauldron / brick oven with the hut behind. xvfb-run godot --resolution 2400x1080 -s tests/cooking_stations_shot.gd"
+   "doc": "Tiki cooking yard eyes-on shot: farm scene, player in front of the grass-roof tiki hut way back, grill / cauldron / oven under it, sitting logs and torches. xvfb-run godot --resolution 2400x1080 -s tests/cooking_stations_shot.gd"
   },
   {
    "path": "tests/creative_shot.gd",
@@ -25037,6 +25113,27 @@
    ],
    "extends": "SceneTree",
    "doc": "Farm shop/rewards screenshot, phone aspect: xvfb-run godot --resolution 1280x720 -s tests/farm_ad_shot.gd Collapsed default, then dropdown open."
+  },
+  {
+   "path": "tests/farm_paths_shot.gd",
+   "kind": "gd",
+   "lines": 46,
+   "bytes": 1676,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm paths eyes-on shots: spawn looking straight up the stone path to the tiki hut, the paved road and driveway to the mailbox behind house and furnace, and the tiki hut close with grass roof, sitting logs, and edge torches. xvfb-run godot --resolution 2400x1080 -s tests/farm_paths_shot.gd"
   },
   {
    "path": "tests/farm_rain_shot.gd",
@@ -29041,6 +29138,40 @@
    "doc": "Micheal: Atlas shield bash stun gone, restore dash bash; stomp only on heroic leap landing, distinct. New Game didn't remove relics: wipe clears every class collection."
   },
   {
+   "path": "tests/test_atlas_bubble_1219.gd",
+   "kind": "gd",
+   "lines": 88,
+   "bytes": 3510,
+   "functions": [
+    {
+     "name": "check",
+     "line": 16,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "AutoLevels",
+    "Health",
+    "Synergy",
+    "RivalGlue"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/health.gd",
+    "res://addons/rival_glue_toolkit/rival_glue_toolkit.gd",
+    "res://addons/team_synergy_toolkit/team_synergy_toolkit.gd",
+    "res://game/auto_levels.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Bubble sources (Micheal 2026-12-19): Artemis bubble, attacking Iris bubble, Atlas early bubble. Atlas gets no early self bubble, Bulwark bubbles friendlies capped with no regen, Merlin keeps his inherent bubble, rival shield comes only from relic totals."
+  },
+  {
    "path": "tests/test_atlas_landing_thud.gd",
    "kind": "gd",
    "lines": 123,
@@ -31125,8 +31256,8 @@
   {
    "path": "tests/test_cooking_stations_1219.gd",
    "kind": "gd",
-   "lines": 123,
-   "bytes": 5229,
+   "lines": 136,
+   "bytes": 5775,
    "functions": [
     {
      "name": "check",
@@ -31144,19 +31275,17 @@
     "Stations",
     "Foods",
     "Recipes",
-    "Layout",
-    "Visuals"
+    "Layout"
    ],
    "exports": [],
    "refs": [
     "res://addons/cooking_stations/cooking_stations.gd",
     "res://game/farm_layout.gd",
     "res://game/farm_recipes.gd",
-    "res://game/farm_visuals.gd",
     "res://game/foods.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Cooking hut stations (Micheal 2026-12-19): grill, tiki cauldron for elixirs, brick oven for meals as Action stations outside the hut door; recipes ungated by the forge/furnace."
+   "doc": "Tiki cooking yard (Micheal 2026-12-19): grill, tiki cauldron for elixirs, brick oven for meals under a grass-roof tiki hut way back, separate from the house, sitting logs and edge torches; recipes ungated by the forge/furnace."
   },
   {
    "path": "tests/test_cooldown_config.gd",
@@ -32575,8 +32704,8 @@
   {
    "path": "tests/test_farm_markers.gd",
    "kind": "gd",
-   "lines": 86,
-   "bytes": 3536,
+   "lines": 87,
+   "bytes": 3584,
    "functions": [
     {
      "name": "check",
@@ -32696,6 +32825,43 @@
    ],
    "extends": "SceneTree",
    "doc": "Panel-stack sequence truth. Headless state only."
+  },
+  {
+   "path": "tests/test_farm_paths_1219.gd",
+   "kind": "gd",
+   "lines": 162,
+   "bytes": 6089,
+   "functions": [
+    {
+     "name": "check",
+     "line": 13,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "min_dist",
+     "line": 19,
+     "args": "p: Vector2, pts: Array"
+    },
+    {
+     "name": "_init",
+     "line": 30,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Paths",
+    "Layout",
+    "Stations"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/cooking_stations/cooking_stations.gd",
+    "res://addons/farm_paths/farm_paths.gd",
+    "res://game/farm_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Farm paths (Micheal 2026-12-19): paved road from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki hut, dirt path breaking off curved to the dock."
   },
   {
    "path": "tests/test_farm_pc.gd",

@@ -31,7 +31,7 @@ func _init() -> void:
 		specs.append({"kind": Markers.KINDS[i], "state": "ready",
 			"at": Vector3(float(i) * 4.0, 0, 0)})
 	var refs := Markers.build(host, specs)
-	check("all kinds built", refs["markers"].size() == 5)
+	check("all kinds built", refs["markers"].size() == 6)
 	check("markers mesh budget",
 		FarmVisuals.count_meshes(refs["root"]) < 60,
 		FarmVisuals.count_meshes(refs["root"]))
@@ -43,10 +43,11 @@ func _init() -> void:
 		and _named(refs["root"], "IconFlame") == 1
 		and _named(refs["root"], "IconDrop") == 1
 		and _named(refs["root"], "IconLeaf") == 2
-		and _named(refs["root"], "IconEnvelope") == 1)
+		and _named(refs["root"], "IconEnvelope") == 1
+		and _named(refs["root"], "IconTikiRoof") == 1)
 	check("every marker has ring and chevron",
-		_named(refs["root"], "Ring") == 5
-		and _named(refs["root"], "Chevron") == 5)
+		_named(refs["root"], "Ring") == 6
+		and _named(refs["root"], "Chevron") == 6)
 	var locked := Markers.marker(host, "forge", "locked", Vector3.ZERO)
 	check("locked marker padlock", _named(locked["root"], "Padlock") == 1
 		and _named(locked["root"], "PadlockShackle") == 1)

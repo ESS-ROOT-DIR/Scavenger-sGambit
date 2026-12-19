@@ -6142,7 +6142,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	# full projectile damage to the shooter.
 	_player_health.deflect_projectile_chance = 0.25 \
 		if _class_id == "shield" else 0.0
-	var shield_want := _effect("shield") + (20.0 if _class_id in ["mage", "shield"] else 0.0) # Atlas L1 bubble 20
+	var shield_want := _effect("shield") \
+		+ AutoLevels.base_bubble(_class_id)
 	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
@@ -6151,8 +6152,12 @@ func _recompute_stats(full_heal: bool) -> void:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
 			if str(entry.get("disposition", "")) == "friend" and rival.alive and rival.health_node:
 				var friend_bubble := 20.0 + _effect("bulwark_friend_bubble")
-				rival.health_node.shield_max = maxf(rival.health_node.shield_max, friend_bubble)
-				rival.health_node.shield = maxf(rival.health_node.shield, friend_bubble) # friendly_bubble
+				# Bulwark: capped, no regen. Top up to the
+				# cap without raising shield_max, or the
+				# bubble refills forever after damage.
+				if rival.health_node.shield < friend_bubble:
+					rival.health_node.add_bubble_no_regen(
+						friend_bubble - rival.health_node.shield)
 				if rival.get_node_or_null("bubble_visual") == null:
 					var bubble := MeshInstance3D.new()
 					bubble.name = "bubble_visual"

@@ -123,8 +123,11 @@ static func shield(body: Node3D, amount: float,
 	var h := health_of(body, hooks)
 	if h == null:
 		return
-	h.shield_max = maxf(float(h.shield_max), amount)
-	h.shield = maxf(float(h.shield), amount)
+	# Synergy bubbles are capped and do not regen: top
+	# up to amount without raising shield_max, or the
+	# bubble refills on its own after damage.
+	if float(h.shield) < amount:
+		h.add_bubble_no_regen(amount - float(h.shield))
 
 
 static func hit_threats(actor: Node3D, ally: Node3D, threat_list: Array,

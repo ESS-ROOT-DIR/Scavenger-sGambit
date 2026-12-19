@@ -11,7 +11,7 @@ extends RefCounted
 
 const Textures := preload("res://addons/skins/textures.gd")
 
-const KINDS := ["hut", "forge", "pond", "plots", "mailbox"]
+const KINDS := ["hut", "tiki", "forge", "pond", "plots", "mailbox"]
 const STATES := ["ready", "growing", "empty", "locked"]
 ## State language: ready is bright and bobs fast (collectible
 ## language), growing is green and slow, empty is dim and still,
@@ -82,6 +82,11 @@ static func _icon(parent: Node3D, kind: String, mat: Material) -> void:
 			var roof := _mesh(parent, _cone(0.55, 0.02, 0.45, 4), mat,
 				Vector3(0, 0.35, 0), "IconHutRoof")
 			roof.rotation.y = PI * 0.25
+		"tiki":
+			_mesh(parent, _cone(0.55, 0.03, 0.5), mat,
+				Vector3(0, 0.3, 0), "IconTikiRoof")
+			_mesh(parent, _box(Vector3(0.16, 0.55, 0.16)), mat,
+				Vector3(0, -0.25, 0), "IconTikiPost")
 		"forge":
 			_mesh(parent, _cone(0.3, 0.02, 0.85), mat,
 				Vector3(0, 0.1, 0), "IconFlame")

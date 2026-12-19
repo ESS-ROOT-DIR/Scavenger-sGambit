@@ -68,6 +68,9 @@ static func hut_at() -> Vector2:
 static func forge_at() -> Vector2:
 	return FarmVisuals.FORGE_AT
 
+static func tiki_at() -> Vector2:
+	return FarmVisuals.TIKI_AT
+
 ## Terrain plus everything that must be true of it. Returns
 ## {terrain, plots, field_half, water_r, pier, pads, keepouts}.
 static func build(seed_value: int, plot_count: int) -> Dictionary:
@@ -82,6 +85,9 @@ static func build(seed_value: int, plot_count: int) -> Dictionary:
 	_pad(t, pads, FIELD2_AT, field_r, 6.0, DATUM)
 	_pad(t, pads, hut_at(), STRUCT_PAD_R, STRUCT_PAD_FEATHER, DATUM)
 	_pad(t, pads, forge_at(), STRUCT_PAD_R, STRUCT_PAD_FEATHER, DATUM)
+	# Tiki cooking yard way back center: its own flat pad,
+	# separate from the house (Micheal 2026-12-19).
+	_pad(t, pads, tiki_at(), 7.0, 5.0, DATUM)
 	_pad(t, pads, (SPAWN_AT + MAILBOX_AT) * 0.5, 6.0, 6.0, DATUM)
 	# Wide level apron first so the basin always sits in flat country
 	# and the waterline stays a bounded, measurable ring.

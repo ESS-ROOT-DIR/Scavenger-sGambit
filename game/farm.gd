@@ -125,6 +125,8 @@ const InputCompliance := preload("res://game/input_compliance.gd")
 const FarmMarkers := preload("res://game/farm_markers.gd")
 const CookingStations := preload(
 	"res://addons/cooking_stations/cooking_stations.gd")
+const FarmPaths := preload(
+	"res://addons/farm_paths/farm_paths.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -162,6 +164,7 @@ var _last_pond_state := "idle"
 var interior_refs: Dictionary = {}
 var cooking_refs: Dictionary = {}
 var cooking_spots: Dictionary = {}
+var path_refs: Dictionary = {}
 var decor_refs: Dictionary = {}
 var _decor_season := ""
 var _sun: DirectionalLight3D
@@ -740,6 +743,7 @@ func _build_world() -> void:
 		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
 	_build_hut_interior()
 	_build_cooking_stations()
+	_build_paths()
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
@@ -747,6 +751,11 @@ func _build_world() -> void:
 	_build_dressing()
 	_build_berry_bushes()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
+		var at: Vector3 = item["at"]
+		if not path_refs.is_empty() \
+				and not FarmPaths.clear_of_paths(
+					Vector2(at.x, at.z), path_refs["routes"], 0.8):
+			continue
 		if item["kind"] == "tree":
 			_tree(item["at"], float(item["scale"]))
 		else:
@@ -781,18 +790,36 @@ func _build_pond() -> void:
 	add_child(water)
 	pond_refs = FarmVisuals.dress_pond(self, pond_pos, water_r, int(meta.world_seed))
 
-## Cooking yard outside the hut door (Micheal 2026-12-19):
-## grill, tiki cauldron (elixirs), brick oven (meals) as
-## Action stations. Recipes ungated by the forge.
+## Tiki cooking yard way back center, separate from the
+## house (Micheal 2026-12-19): grass-roof tiki hut over
+## grill, tiki cauldron (elixirs), brick oven (meals)
+## as Action stations, sitting logs and edge torches.
+## Recipes ungated by the forge.
 func _build_cooking_stations() -> void:
-	var hut := FarmLayout.hut_at()
-	var hut_yaw := FarmVisuals.facing_toward(hut, Vector2.ZERO)
-	var door := FarmVisuals.door_dir(hut_yaw)
-	cooking_spots = CookingStations.positions(hut, door)
+	var yard := FarmLayout.tiki_at()
+	var facing := (FarmLayout.SPAWN_AT - yard).normalized()
+	cooking_spots = CookingStations.positions(yard, facing)
 	cooking_refs = CookingStations.build(self, cooking_spots,
-		atan2(door.x, door.y),
+		atan2(facing.x, facing.y),
 		func(_id: String, spot: Vector2) -> float:
 			return terrain.height_at(spot.x, spot.y))
+
+## Road and paths (Micheal 2026-12-19): paved road in
+## from off screen behind furnace and house, driveway
+## splitting off up to the mailbox, stone path straight
+## to the tiki yard, dirt path breaking off curved to
+## the dock. Built before dressing so nothing grows in
+## the road; dressing and scatter clear it by route.
+func _build_paths() -> void:
+	path_refs = FarmPaths.build(self, {
+		"hut": FarmLayout.hut_at(),
+		"forge": FarmLayout.forge_at(),
+		"mailbox": Vector2(mailbox_pos.x, mailbox_pos.z),
+		"spawn": FarmLayout.SPAWN_AT,
+		"tiki": cooking_spots["cauldron"],
+		"dock": layout["pier"]["landing"]},
+		func(p: Vector2) -> float:
+			return terrain.height_at(p.x, p.y))
 
 func _nearest_cooking_station() -> String:
 	if player == null or cooking_spots.is_empty():
@@ -944,10 +971,14 @@ func _marker_specs() -> Array:
 			plots_state = "growing"
 	var hut := FarmLayout.hut_at()
 	var forge := FarmLayout.forge_at()
+	var tiki := FarmLayout.tiki_at()
 	var field := FarmLayout.FIELD2_AT
 	return [
 		{"kind": "hut", "state": "ready", "height": 4.6,
 			"at": Vector3(hut.x, terrain.height_at(hut.x, hut.y), hut.y)},
+		{"kind": "tiki", "state": "ready", "height": 7.2,
+			"at": Vector3(tiki.x,
+				terrain.height_at(tiki.x, tiki.y), tiki.y)},
 		{"kind": "forge", "height": 3.4,
 			"state": "ready" if meta.furnace else "locked",
 			"at": Vector3(forge.x,
@@ -1062,7 +1093,8 @@ func _build_dressing() -> void:
 		Color(0.75, 0.6, 0.95), Color(0.98, 0.95, 0.9)]
 	var centers := [FarmLayout.POND_AT, FarmLayout.FIELD_AT,
 		FarmLayout.FIELD2_AT, FarmLayout.SPAWN_AT,
-		FarmLayout.hut_at(), FarmLayout.forge_at()]
+		FarmLayout.hut_at(), FarmLayout.forge_at(),
+		FarmLayout.tiki_at()]
 	# Vegetation clear inside the plot fences (Micheal
 	# 2026-12-19): dressing never spawns in a fenced
 	# field, either one, gift field included. The old
@@ -1085,6 +1117,10 @@ func _build_dressing() -> void:
 		for rect in fence_rects:
 			if rect.has_point(p):
 				clear = false
+		if clear and not path_refs.is_empty() \
+				and not FarmPaths.clear_of_paths(p,
+					path_refs["routes"], 0.3):
+			clear = false
 		if not clear:
 			continue
 		var y: float = terrain.height_at(p.x, p.y)
@@ -1137,6 +1173,10 @@ func _build_dressing() -> void:
 		var a := TAU * float(i) / 26.0 + rng.randf_range(-0.06, 0.06)
 		var r := rng.randf_range(33.0, 37.5)
 		var p := Vector2(cos(a) * r, sin(a) * r)
+		if not path_refs.is_empty() \
+				and not FarmPaths.clear_of_paths(p,
+					path_refs["routes"], 1.2):
+			continue
 		_tree(Vector3(p.x, terrain.height_at(p.x, p.y), p.y),
 			rng.randf_range(1.2, 1.9))
 

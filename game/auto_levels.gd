@@ -97,3 +97,13 @@ static func totals(class_id: String, level: int) -> Dictionary:
 
 static func effect(class_id: String, level: int, name: String) -> float:
 	return float(totals(class_id, level).get(name, 0.0))
+
+## Inherent self bubble from level 1. Merlin only: his
+## bubble is identity. Atlas gets NO early self bubble
+## (Micheal 2026-12-19, Iris/Atlas bubble report):
+## Bulwark bubbles friendlies, never himself, and the
+## L10 line grows the friend bubble, not a self one.
+## Artemis and everyone else: zero. Relic/affix shield
+## effects still apply on top through _effect.
+static func base_bubble(class_id: String) -> float:
+	return 20.0 if class_id == "mage" else 0.0

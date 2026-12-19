@@ -13,12 +13,14 @@ const Textures := preload("res://addons/skins/textures.gd")
 const HERB_GROW_SEC := 3600
 const STAGE_BARE := 0
 const STAGE_READY := 4
-## Layout (Micheal 2026-12-19): hut far back center with
-## the tiki cauldron cooking yard as centerpiece in front
-## of its door, pond left, plots right. Door faces spawn.
-## Forge stays front-right. Ramps stay inside the farm.
-const HUT_AT := Vector2(0, -17)
+## Layout (Micheal 2026-12-19, corrected same day): the
+## house stays where it always was, front-left, forge
+## front-right, doors to center, ramps inside the farm.
+## The tiki cooking yard is its own place way back
+## center, pond left, plots right.
+const HUT_AT := Vector2(-15, 12)
 const FORGE_AT := Vector2(15, 12)
+const TIKI_AT := Vector2(0, -16)
 const DOCK_AT := Vector2(-9, -10)
 const FARM_HALF := 30.0
 

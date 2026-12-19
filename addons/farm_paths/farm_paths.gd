@@ -1,0 +1,274 @@
+extends RefCounted
+## Farm paths (Micheal 2026-12-19): a paved road coming
+## in from off screen, running behind the furnace and
+## behind the house, with a driveway splitting off it up
+## to the mailbox. Stone paths run straight from the
+## spawn/driveway side to the tiki hut cooking yard,
+## and a dirt path breaks off that, curved, to the dock.
+##
+## Caller owns terrain and anchors. This module owns the
+## routes, what they look like, and the clearance test
+## dressing/scatter use so nothing grows in the road.
+## Visual only: no collision, walk over all of it.
+## One preload line installs it.
+
+const Textures := preload("res://addons/skins/textures.gd")
+
+const ROAD_WIDTH := 4.2
+const DRIVE_WIDTH := 3.0
+const DIRT_WIDTH := 1.7
+const STONE_WIDTH := 1.6
+const LIFT := 0.07 ## above terrain, under feet: no z-fight
+const EDGE := 40.0 ## farm half-size: road runs off screen
+
+## Routes from the caller's anchors (Vector2 xz):
+## {hut, forge, mailbox, spawn, tiki, dock} where dock is
+## the pier landing. Returns id -> {points, width, kind}
+## with points sampled smooth, ready to ribbon or measure.
+static func routes(anchors: Dictionary) -> Dictionary:
+	var hut: Vector2 = anchors["hut"]
+	var forge: Vector2 = anchors["forge"]
+	var mailbox: Vector2 = anchors["mailbox"]
+	var spawn: Vector2 = anchors["spawn"]
+	var tiki: Vector2 = anchors["tiki"]
+	var dock: Vector2 = anchors["dock"]
+	# Paved road: in from off screen, straight behind
+	# the house and the furnace (both front-row anchors
+	# share a line; the road runs behind that line,
+	# clear of their rear ramps), out the other side.
+	var road_z := maxf(hut.y, forge.y) + 12.0
+	var road := _sample([
+		Vector2(-EDGE - 2.0, road_z),
+		Vector2(hut.x, road_z),
+		Vector2(mailbox.x, road_z),
+		Vector2(forge.x, road_z),
+		Vector2(EDGE + 2.0, road_z),
+	], 1.4)
+	# Driveway: splits off the road and runs up to the
+	# mailbox, ending at its road side.
+	var drive := _sample([
+		Vector2(mailbox.x, road_z),
+		Vector2(mailbox.x, mailbox.y + 6.0),
+		Vector2(mailbox.x, mailbox.y + 1.8),
+	], 1.2)
+	# Stone path: straight up the center line the tiki
+	# cauldron sits on, from the driveway side through
+	# spawn to the cooking yard edge. Straight means
+	# straight: every point shares the tiki x.
+	var stone: Array = []
+	var z := mailbox.y + 1.5
+	while z > tiki.y + 2.2:
+		stone.append(Vector2(tiki.x, z))
+		z -= 0.95
+	stone.append(Vector2(tiki.x, tiki.y + 2.2))
+	# Dirt path: breaks off the stone path, curves west
+	# and north down to the dock landing.
+	var branch := Vector2(tiki.x, spawn.y - 10.0)
+	var dirt := _sample([
+		branch,
+		Vector2(tiki.x - 4.5, branch.y - 0.5),
+		Vector2(dock.x + 3.5, branch.y - 4.0),
+		Vector2(dock.x + 1.6, dock.y + 3.0),
+		Vector2(dock.x + 0.6, dock.y),
+	], 1.1)
+	return {
+		"road": {"points": road, "width": ROAD_WIDTH,
+			"kind": "paved"},
+		"driveway": {"points": drive, "width": DRIVE_WIDTH,
+			"kind": "paved"},
+		"stone": {"points": stone, "width": STONE_WIDTH,
+			"kind": "stone"},
+		"dirt": {"points": dirt, "width": DIRT_WIDTH,
+			"kind": "dirt"},
+	}
+
+## True when a ground point clears every route by its
+## half width plus margin. Dressing and scatter ask this
+## so grass tufts and trees never grow in the road.
+static func clear_of_paths(p: Vector2, route_map: Dictionary,
+		margin: float = 0.4) -> bool:
+	for id in route_map:
+		var route: Dictionary = route_map[id]
+		var reach := float(route["width"]) * 0.5 + margin
+		var pts: Array = route["points"]
+		for i in pts.size() - 1:
+			if _seg_dist(p, pts[i], pts[i + 1]) < reach:
+				return false
+	return true
+
+static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := 0.0
+	if ab.length_squared() > 0.0001:
+		t = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+## Catmull-Rom through control points, resampled every
+## step meters so ribbons hug terrain and curves read
+## curved, not faceted.
+static func _sample(ctrl: Array, step: float) -> Array:
+	var out: Array = []
+	for i in ctrl.size() - 1:
+		var p0: Vector2 = ctrl[maxi(i - 1, 0)]
+		var p1: Vector2 = ctrl[i]
+		var p2: Vector2 = ctrl[i + 1]
+		var p3: Vector2 = ctrl[mini(i + 2, ctrl.size() - 1)]
+		var n := maxi(1, int(ceil(p1.distance_to(p2) / step)))
+		for k in n:
+			var t := float(k) / float(n)
+			out.append(_catmull(p0, p1, p2, p3, t))
+	out.append(ctrl[ctrl.size() - 1])
+	return out
+
+static func _catmull(p0: Vector2, p1: Vector2, p2: Vector2,
+		p3: Vector2, t: float) -> Vector2:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * t
+		+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+		+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+
+# --- visuals -------------------------------------------------------
+
+## Build every route under one root. height_fn(Vector2)
+## returns terrain height. Returns {root, routes}.
+static func build(parent: Node, anchors: Dictionary,
+		height_fn: Callable) -> Dictionary:
+	var route_map := routes(anchors)
+	var root := Node3D.new()
+	root.name = "FarmPaths"
+	parent.add_child(root)
+	var asphalt := Textures.material("ground",
+		Color(0.23, 0.24, 0.27), 0.9)
+	var line := Textures.material("stone",
+		Color(0.92, 0.9, 0.82), 0.5)
+	var dash := Textures.material("stone",
+		Color(0.95, 0.78, 0.3), 0.5)
+	var dirt_mat := Textures.material("dirt",
+		Color(0.6, 0.46, 0.29), 0.8)
+	var dirt_core := Textures.material("dirt",
+		Color(0.5, 0.37, 0.22), 0.8)
+	var cobble := Textures.material("cobble",
+		Color(0.66, 0.64, 0.58), 0.7)
+	_ribbon(root, route_map["road"], asphalt, height_fn,
+		"PavedRoad", 0.0)
+	_edge_lines(root, route_map["road"], line, height_fn)
+	_center_dashes(root, route_map["road"], dash, height_fn)
+	_ribbon(root, route_map["driveway"], asphalt, height_fn,
+		"Driveway", 0.0)
+	_ribbon(root, route_map["dirt"], dirt_mat, height_fn,
+		"DirtDockPath", 0.0)
+	var core := {"points": route_map["dirt"]["points"],
+		"width": DIRT_WIDTH * 0.55}
+	_ribbon(root, core, dirt_core, height_fn,
+		"DirtDockCore", 0.015)
+	_stones(root, route_map["stone"], cobble, height_fn)
+	return {"root": root, "routes": route_map}
+
+static func _ribbon(parent: Node, route: Dictionary,
+		mat: Material, height_fn: Callable, part_name: String,
+		extra_lift: float) -> MeshInstance3D:
+	var pts: Array = route["points"]
+	var half := float(route["width"]) * 0.5
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var dist := 0.0
+	for i in pts.size():
+		var p: Vector2 = pts[i]
+		var dir := _dir_at(pts, i)
+		var side := Vector2(-dir.y, dir.x)
+		if i > 0:
+			dist += p.distance_to(pts[i - 1])
+		for s in [-1.0, 1.0]:
+			var q: Vector2 = p + side * half * s
+			verts.append(Vector3(q.x,
+				float(height_fn.call(q)) + LIFT + extra_lift, q.y))
+			normals.append(Vector3.UP)
+			uvs.append(Vector2(s * 0.5 + 0.5, dist * 0.25))
+		if i > 0:
+			var a := (i - 1) * 2
+			# Godot front faces wind clockwise seen from
+			# above; the naive order faces down and the
+			# whole ribbon culls (eyes-on shot caught it).
+			idx.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var m := MeshInstance3D.new()
+	m.name = part_name
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(m)
+	return m
+
+static func _dir_at(pts: Array, i: int) -> Vector2:
+	var a: Vector2 = pts[maxi(i - 1, 0)]
+	var b: Vector2 = pts[mini(i + 1, pts.size() - 1)]
+	var d := b - a
+	return d.normalized() if d.length() > 0.001 else Vector2(0, -1)
+
+static func _edge_lines(parent: Node, route: Dictionary,
+		mat: Material, height_fn: Callable) -> void:
+	var pts: Array = route["points"]
+	var half := float(route["width"]) * 0.5 - 0.28
+	for s in [-1.0, 1.0]:
+		var shifted: Array = []
+		for i in pts.size():
+			var dir := _dir_at(pts, i)
+			shifted.append(pts[i] + Vector2(-dir.y, dir.x) * half * s)
+		_ribbon(parent, {"points": shifted, "width": 0.18},
+			mat, height_fn,
+			"RoadEdgeL" if s < 0.0 else "RoadEdgeR", 0.02)
+
+static func _center_dashes(parent: Node, route: Dictionary,
+		mat: Material, height_fn: Callable) -> void:
+	var pts: Array = route["points"]
+	var dist := 0.0
+	var made := 0
+	for i in pts.size() - 1:
+		var seg: float = pts[i].distance_to(pts[i + 1])
+		dist += seg
+		if dist < 3.2:
+			continue
+		dist = 0.0
+		var p: Vector2 = pts[i]
+		var dir := _dir_at(pts, i)
+		var dash_route := {"points": [p - dir * 0.7, p + dir * 0.7],
+			"width": 0.24}
+		_ribbon(parent, dash_route, mat, height_fn,
+			"RoadDash%d" % made, 0.02)
+		made += 1
+
+## Stepping stones: flat cobble discs alternating either
+## side of the center line, deterministic wobble by index
+## so the path is the same farm every load.
+static func _stones(parent: Node, route: Dictionary,
+		mat: Material, height_fn: Callable) -> void:
+	var pts: Array = route["points"]
+	for i in pts.size():
+		var p: Vector2 = pts[i]
+		var wob := sin(float(i) * 12.9898) * 0.5
+		var at := Vector2(p.x + (0.3 if i % 2 == 0 else -0.3)
+			+ wob * 0.12, p.y)
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.58 + wob * 0.08
+		disc.bottom_radius = disc.top_radius + 0.06
+		disc.height = 0.1
+		disc.radial_segments = 9
+		var m := MeshInstance3D.new()
+		m.name = "Stone%d" % i
+		m.mesh = disc
+		m.material_override = mat
+		m.position = Vector3(at.x,
+			float(height_fn.call(at)) + 0.05, at.y)
+		m.rotation.y = wob * 1.7
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(m)

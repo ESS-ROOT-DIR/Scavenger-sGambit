@@ -1,8 +1,10 @@
 extends RefCounted
-## Cooking stations at the hut (Micheal 2026-12-19):
-## a grill, a tiki cauldron for elixirs, and a brick
-## oven for meals, standing in an arc outside the hut
-## door as Action stations. Recipes are NOT gated by
+## Tiki cooking yard (Micheal 2026-12-19): a grill, a
+## tiki cauldron for elixirs, and a brick oven for
+## meals under a grass-roof tiki hut way back on the
+## farm, separate from the house, sitting logs in
+## front and torches at the edges. Action stations.
+## Recipes are NOT gated by
 ## the forge/furnace: a new scavenger who checks the
 ## farm out gets to work with herbs, berries, bread,
 ## Chub and swift mint from day one. The forge stays
@@ -20,11 +22,11 @@ const TITLES := {"grill": "Grill", "cauldron": "Tiki Cauldron",
 	"oven": "Brick Oven"}
 const ICONS := {"grill": "🔥", "cauldron": "🗿", "oven": "🧱"}
 const ACTION_RANGE := 2.8
-## Arc outside the hut door: far enough to clear the
-## shell and interior, close enough to read as one
-## cooking yard with the hut.
-const DOOR_DIST := 7.6
+## Arc under the tiki roof: cauldron centerpiece,
+## grill and oven flanking a step toward the yard
+## front, all inside the roof footprint.
 const SPREAD := 3.4
+const ARC_BOW := 0.8
 
 ## Which station cooks a farm recipe kind. Elixirs
 ## bubble in the cauldron; bread and foods bake in the
@@ -33,18 +35,17 @@ const SPREAD := 3.4
 static func station_for_kind(kind: String) -> String:
 	return "cauldron" if kind == "elixir" else "oven"
 
-## Station ground spots (Vector2 xz) for a hut at
-## hut_at whose door faces door_dir (normalized).
-## Grill left, cauldron center, oven right, seen from
-## the door looking out.
-static func positions(hut_at: Vector2,
-		door_dir: Vector2) -> Dictionary:
-	var dir := door_dir.normalized()
+## Station ground spots (Vector2 xz) for a tiki yard
+## centered at yard_at whose front faces facing_dir
+## (normalized, toward spawn). Cauldron on the anchor,
+## grill left and oven right seen from the front.
+static func positions(yard_at: Vector2,
+		facing_dir: Vector2) -> Dictionary:
+	var dir := facing_dir.normalized()
 	var perp := Vector2(-dir.y, dir.x)
-	var center := hut_at + dir * DOOR_DIST
-	return {"grill": center - perp * SPREAD,
-		"cauldron": center,
-		"oven": center + perp * SPREAD}
+	return {"grill": yard_at + perp * SPREAD + dir * ARC_BOW,
+		"cauldron": yard_at,
+		"oven": yard_at - perp * SPREAD + dir * ARC_BOW}
 
 ## Nearest station within ACTION_RANGE of a ground
 ## point, or "" when none. Pure: the farm asks every
@@ -266,6 +267,94 @@ static func _build_oven(root: Node3D, refs: Dictionary) -> void:
 		loaf.scale = Vector3(1.35, 1.0, 0.8)
 	_collider(root, 1.15, 1.6)
 
+## The tiki hut over the yard (Micheal 2026-12-19):
+## grass thatch roof on four posts, sitting logs in
+## front of the cauldron, torches burning at the yard
+## edges. Local +z is the yard front. Posts collide,
+## roof and torches do not; walk in under it.
+static func _build_tiki_hut(yard: Node3D, center: Vector2,
+		facing_yaw: float, ground_y: Callable,
+		refs: Dictionary) -> void:
+	var root := Node3D.new()
+	root.name = "TikiHut"
+	root.position = Vector3(center.x,
+		float(ground_y.call("cauldron", center)), center.y)
+	root.rotation.y = facing_yaw
+	yard.add_child(root)
+	refs["hut"] = root
+	var bark := _mat("bark", Color(0.42, 0.3, 0.18), 0.6)
+	var plank := _mat("plank", Color(0.55, 0.38, 0.22), 0.6)
+	var grass := _mat("thatch", Color(0.52, 0.6, 0.28), 0.9)
+	var grass_dark := _mat("thatch", Color(0.4, 0.48, 0.2), 0.9)
+	# Four posts and the beams they carry.
+	var body := StaticBody3D.new()
+	body.name = "TikiPostBody"
+	root.add_child(body)
+	for sx in [-4.6, 4.6]:
+		for sz in [-2.6, 2.6]:
+			_cyl(root, 0.16, 0.13, 3.4, bark,
+				Vector3(sx, 1.7, sz), "TikiPost", 8)
+			var col := CollisionShape3D.new()
+			var shape := CylinderShape3D.new()
+			shape.radius = 0.22
+			shape.height = 3.4
+			col.shape = shape
+			col.position = Vector3(sx, 1.7, sz)
+			body.add_child(col)
+	for sz in [-2.6, 2.6]:
+		_box(root, Vector3(9.8, 0.18, 0.18), plank,
+			Vector3(0, 3.35, sz), "TikiBeam")
+	for sx in [-4.6, 4.6]:
+		_box(root, Vector3(0.18, 0.18, 5.6), plank,
+			Vector3(sx, 3.35, 0), "TikiBeamSide")
+	# Grass roof: wide thatch skirt, steep cone over it,
+	# oval so it covers the arc without swallowing the
+	# yard. Crest ball and hanging beads on the front.
+	var skirt := _cyl(root, 6.7, 5.6, 0.8, grass_dark,
+		Vector3(0, 3.7, 0), "GrassRoofSkirt", 12)
+	skirt.scale = Vector3(1.0, 1.0, 0.64)
+	var roof := _cyl(root, 5.9, 0.35, 2.3, grass,
+		Vector3(0, 4.9, 0), "GrassRoof", 12)
+	roof.scale = Vector3(1.0, 1.0, 0.64)
+	_ball(root, 0.34, 0.9, plank, Vector3(0, 6.15, 0),
+		"RoofCrest")
+	for i in 7:
+		var x := -3.6 + float(i) * 1.2
+		_ball(root, 0.11, 1.0,
+			_glow(Color(1.0, 0.75, 0.35), 1.6),
+			Vector3(x, 3.05 - absf(x) * 0.03, 2.75),
+			"FrontBead%d" % i)
+	# Sitting logs in front, angled toward the cauldron,
+	# stump seats between them.
+	for sx in [-2.3, 2.3]:
+		var log := _cyl(root, 0.27, 0.27, 2.3, bark,
+			Vector3(sx, 0.34, 3.15), "SittingLog", 9)
+		log.rotation.z = PI * 0.5
+		log.rotation.y = -signf(sx) * 0.35
+		for lx in [-0.85, 0.85]:
+			_cyl(root, 0.2, 0.24, 0.3, plank,
+				Vector3(sx + lx, 0.15, 3.15), "LogLeg", 8)
+	for i in 3:
+		_cyl(root, 0.34, 0.38, 0.45, plank,
+			Vector3(-1.1 + float(i) * 1.1, 0.22, 3.6),
+			"StumpSeat%d" % i, 9)
+	# Torches at the four yard edges, flames and light
+	# riding the same animate refs as the stations.
+	var torch_i := 0
+	for sx in [-5.3, 5.3]:
+		for sz in [-3.3, 3.3]:
+			var torch := Node3D.new()
+			torch.name = "Torch%d" % torch_i
+			torch.position = Vector3(sx, 0, sz)
+			root.add_child(torch)
+			_cyl(torch, 0.07, 0.05, 1.7, bark,
+				Vector3(0, 0.85, 0), "TorchPole", 7)
+			_cyl(torch, 0.16, 0.1, 0.34,
+				_mat("cloth", Color(0.5, 0.32, 0.16), 0.6),
+				Vector3(0, 1.82, 0), "TorchWrap", 8)
+			_flames(torch, Vector3(0, 2.15, 0), 0.7, refs)
+			torch_i += 1
+
 ## Build all three stations under parent. spots from
 ## positions(); ground_y(id, spot) -> float is the
 ## caller's terrain height hook. facing_yaw turns each
@@ -295,6 +384,8 @@ static func build(parent: Node, spots: Dictionary,
 			"oven":
 				_build_oven(root, refs)
 		refs["roots"][id] = root
+	_build_tiki_hut(yard, spots["cauldron"], facing_yaw,
+		ground_y, refs)
 	return refs
 
 ## Idle fire/bubble motion. Cheap: a handful of scale
