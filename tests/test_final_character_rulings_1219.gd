@@ -194,13 +194,14 @@ func _run() -> void:
 		[sky_ok, sky_foe.global_position,
 			main._player.get_meta("grapple_anchor", Vector3.ZERO)])
 
-	# Atlas L1 bubble, Zephyr HP70, chest depleting timer.
+	# Atlas no L1 self bubble (Bulwark friendlies only,
+	# Micheal 2026-12-19), Zephyr HP70, chest timer.
 	main._class_id = "shield"
 	main._level = 1
 	main._recompute_stats(true)
-	check("atlas level1 bubble 20",
-		main._player_health.shield_max >= 20.0
-		and main._player_health.shield >= 20.0,
+	check("atlas level1 no self bubble",
+		main._player_health.shield_max == 0.0
+		and main._player_health.shield == 0.0,
 		[main._player_health.shield, main._player_health.shield_max])
 	main._class_id = "climber"
 	main._recompute_stats(true)

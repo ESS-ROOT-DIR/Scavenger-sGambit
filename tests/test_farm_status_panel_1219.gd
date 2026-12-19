@@ -1,7 +1,8 @@
 extends SceneTree
-## Farm status panels (Micheal 2026-12-19): nice panel
-## top-left on the farm with need-to-know + buffs on you
-## + back to home; hub Play/Classes stay top, live farm
+## Farm status panels (Micheal 2026-12-19): compact
+## cozy panel top-left on the farm, homestead colors,
+## small home button in the header, need-to-know +
+## buffs on you; hub Play/Classes stay top, live farm
 ## panel bottom-right under them with the Farm button.
 const FarmStatus := preload("res://game/farm_status.gd")
 const Meta := preload("res://game/meta.gd")
@@ -73,15 +74,40 @@ func _init() -> void:
 	check("farm status panel exists top left",
 		panel != null and panel.anchor_left == 0.0
 		and panel.anchor_top == 0.0
-		and panel.offset_left == 16
-		and panel.offset_top == 16,
+		and panel.offset_left == 12
+		and panel.offset_top == 12,
 		panel)
 	var home_b = panel.find_child("FarmPanelButton",
 		true, false) if panel else null
-	check("farm panel back to home menu button",
-		home_b != null
-		and home_b.text == "⌂ Back to Home Menu",
+	check("farm panel small home button",
+		home_b != null and home_b.text == "⌂ Home",
 		home_b.text if home_b else "none")
+	# Compact and cozy (Micheal 2026-12-19): narrow
+	# panel, button hugs its text in the header row,
+	# moss and bark, never gold on purple.
+	await process_frame
+	var panel_w: float = panel.size.x if panel else 9999.0
+	var btn_rect: Rect2 = home_b.get_global_rect() \
+		if home_b else Rect2()
+	check("farm panel shrunk narrow",
+		panel_w <= 308.0, panel_w)
+	check("home button small not panel wide",
+		btn_rect.size.y <= 34.0
+		and btn_rect.size.x < panel_w * 0.4,
+		btn_rect)
+	var panel_style: StyleBoxFlat = \
+		panel.get_theme_stylebox("panel") if panel else null
+	check("farm panel homestead colors moss bark",
+		panel_style != null
+		and panel_style.bg_color.g \
+			> panel_style.bg_color.b
+		and panel_style.border_color.r \
+			> panel_style.border_color.g
+		and panel_style.border_color.g \
+			> panel_style.border_color.b,
+		[panel_style.bg_color,
+			panel_style.border_color]
+			if panel_style else "none")
 	check("old top right buff cluster gone",
 		farm.find_child("BuffCluster", true, false) == null)
 	farm.meta.active_food = "basic"

@@ -1,36 +1,47 @@
 extends RefCounted
 ## Farm status panel toolkit (Micheal 2026-12-19).
-## One nice panel, two homes: top-left on the farm with
+## One panel, two homes: top-left on the farm with
 ## the need-to-know stuff, the buffs on you, and the
 ## back-to-home button; bottom-right on the hub under
 ## Play/Classes with the Farm button and the same live
 ## season / time / weather / mail / buffs, so the farm
 ## reads from the main page without going there.
 ##
+## Homestead colors, cozy not loud (Micheal
+## 2026-12-19): moss, bark, straw, sage. No gold and
+## purple in the cozy homestead. The farm home is
+## compact: narrow panel, small home button tucked
+## into the header row, everything packed neat.
+##
 ## Data dict in, hooks out: the caller builds
 ## {calendar: String, buffs: Array[String]} and passes
 ## one Callable for the button. No autoload, no reach
 ## into game state. Install: one preload line.
 
-const GOLD := Color(0.92, 0.72, 0.28)
-const CREAM := Color(0.98, 0.94, 0.85)
-const MUTED := Color(0.80, 0.76, 0.88)
-const BUFF := Color(0.62, 0.95, 0.62)
-const PANEL_BG := Color(0.05, 0.03, 0.12, 0.90)
+const STRAW := Color(0.92, 0.85, 0.66)
+const CREAM := Color(0.96, 0.93, 0.84)
+const SAGE := Color(0.76, 0.80, 0.68)
+const BUFF := Color(0.66, 0.90, 0.60)
+const BARK := Color(0.48, 0.35, 0.22)
+const PANEL_BG := Color(0.13, 0.16, 0.10, 0.88)
+const BUTTON_BG := Color(0.33, 0.24, 0.15, 0.95)
+const BUTTON_HOVER := Color(0.44, 0.32, 0.20, 0.97)
 
-static func _panel_style() -> StyleBoxFlat:
+static func _panel_style(compact: bool) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
 	st.bg_color = PANEL_BG
-	st.border_color = GOLD
+	st.border_color = BARK
 	st.set_border_width_all(2)
-	st.set_corner_radius_all(14)
-	st.shadow_color = Color(0, 0, 0, 0.5)
-	st.shadow_size = 8
-	st.shadow_offset = Vector2(0, 3)
-	st.content_margin_left = 16
-	st.content_margin_right = 16
-	st.content_margin_top = 12
-	st.content_margin_bottom = 12
+	st.set_corner_radius_all(10 if compact else 14)
+	st.shadow_color = Color(0, 0, 0, 0.35)
+	st.shadow_size = 5 if compact else 8
+	st.shadow_offset = Vector2(0, 2)
+	var side := 10 if compact else 16
+	var cap := 8 if compact else 12
+	st.content_margin_left = side
+	st.content_margin_right = side
+	st.content_margin_top = cap
+	st.content_margin_bottom = cap
 	return st
 
 static func _label(text: String, size: int,
@@ -41,28 +52,30 @@ static func _label(text: String, size: int,
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_shadow_color",
-		Color(0, 0, 0, 0.85))
+		Color(0, 0, 0, 0.7))
 	l.add_theme_constant_override("shadow_offset_x", 1)
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	return l
 
 static func _button(text: String, height: float,
-		on_pressed: Callable) -> Button:
+		font_size: int, on_pressed: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, height)
-	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_color_override("font_color", CREAM)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.14, 0.07, 0.28, 0.95)
-	st.border_color = GOLD
+	st.bg_color = BUTTON_BG
+	st.border_color = BARK
 	st.set_border_width_all(2)
-	st.set_corner_radius_all(10)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	st.content_margin_top = 2
+	st.content_margin_bottom = 2
 	b.add_theme_stylebox_override("normal", st)
 	var hover := st.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.24, 0.12, 0.42, 0.97)
+	hover.bg_color = BUTTON_HOVER
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
 	if on_pressed.is_valid():
@@ -72,7 +85,7 @@ static func _button(text: String, height: float,
 static func _divider() -> HSeparator:
 	var d := HSeparator.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.85, 0.65, 0.2, 0.8)
+	st.bg_color = Color(0.55, 0.62, 0.45, 0.55)
 	st.content_margin_top = 1
 	st.content_margin_bottom = 1
 	d.add_theme_stylebox_override("separator", st)
@@ -80,55 +93,77 @@ static func _divider() -> HSeparator:
 
 ## Shared skeleton: title, calendar line, divider,
 ## buffs-on-you lines, optional message line, button.
-## Returns refs {panel, calendar, buffs, message, button}.
+## Compact packs the button into the header row and
+## tightens type and spacing. Returns refs
+## {panel, calendar, buffs, message, button}.
 static func _build(parent: Node, panel_name: String,
 		title: String, button_text: String,
 		button_height: float, with_message: bool,
+		compact: bool,
 		on_pressed: Callable) -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.name = panel_name
-	panel.add_theme_stylebox_override("panel", _panel_style())
+	panel.add_theme_stylebox_override("panel",
+		_panel_style(compact))
 	parent.add_child(panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation",
+		3 if compact else 6)
 	panel.add_child(col)
-	var head := _label(title, 24, GOLD)
+	var head := _label(title, 19 if compact else 24,
+		STRAW)
 	head.name = "FarmPanelTitle"
-	col.add_child(head)
-	var calendar := _label("", 18, CREAM)
+	var button := _button(button_text, button_height,
+		16 if compact else 20, on_pressed)
+	button.name = "FarmPanelButton"
+	if compact:
+		var header := HBoxContainer.new()
+		header.add_theme_constant_override("separation", 8)
+		head.size_flags_horizontal = \
+			Control.SIZE_EXPAND_FILL
+		head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		button.size_flags_horizontal = \
+			Control.SIZE_SHRINK_END
+		button.size_flags_vertical = \
+			Control.SIZE_SHRINK_CENTER
+		header.add_child(head)
+		header.add_child(button)
+		col.add_child(header)
+	else:
+		col.add_child(head)
+	var calendar := _label("", 15 if compact else 18,
+		CREAM)
 	calendar.name = "FarmCalendarLabel"
 	col.add_child(calendar)
 	col.add_child(_divider())
-	var buffs := _label("", 17, BUFF)
+	var buffs := _label("", 15 if compact else 17, BUFF)
 	buffs.name = "FarmBuffsLabel"
 	col.add_child(buffs)
 	var message: Label = null
 	if with_message:
-		message = _label("", 16, MUTED)
+		message = _label("", 14 if compact else 16, SAGE)
 		message.name = "FarmMessageLabel"
 		col.add_child(message)
-	var button := _button(button_text, button_height,
-		on_pressed)
-	button.name = "FarmPanelButton"
-	col.add_child(button)
+	if not compact:
+		col.add_child(button)
 	return {"panel": panel, "calendar": calendar,
 		"buffs": buffs, "message": message,
 		"button": button}
 
-## Farm home: top-left, need-to-know + buffs + message
-## + back to home menu. Caller anchors nothing; the
-## panel owns its corner.
+## Farm home: top-left, compact and cozy, need-to-know
+## + buffs + message + small home button in the header.
+## Caller anchors nothing; the panel owns its corner.
 static func build_farm(parent: Node,
 		on_home: Callable) -> Dictionary:
 	var refs := _build(parent, "FarmStatusPanel",
-		"🌾 Homestead Farm", "⌂ Back to Home Menu",
-		46.0, true, on_home)
+		"🌾 Homestead Farm", "⌂ Home",
+		32.0, true, true, on_home)
 	var panel: PanelContainer = refs["panel"]
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.offset_left = 16
-	panel.offset_top = 16
-	panel.offset_right = 396
-	panel.offset_bottom = 16
+	panel.offset_left = 12
+	panel.offset_top = 12
+	panel.offset_right = 320
+	panel.offset_bottom = 12
 	panel.grow_vertical = Control.GROW_DIRECTION_END
 	return refs
 
@@ -137,7 +172,8 @@ static func build_farm(parent: Node,
 static func build_hub(parent: Node,
 		on_farm: Callable) -> Dictionary:
 	var refs := _build(parent, "HubFarmPanel",
-		"🌾 Homestead Farm", "Farm", 52.0, false, on_farm)
+		"🌾 Homestead Farm", "Farm", 52.0, false,
+		false, on_farm)
 	var panel: PanelContainer = refs["panel"]
 	panel.anchor_left = 1.0
 	panel.anchor_top = 1.0
@@ -168,7 +204,7 @@ static func update(refs: Dictionary,
 		if lines.is_empty():
 			buffs.text = "No battle buffs on you."
 			buffs.add_theme_color_override("font_color",
-				MUTED)
+				SAGE)
 		else:
 			var bits: Array[String] = []
 			for line in lines:
