@@ -203,8 +203,10 @@ var _build_info := {}
 var _build_seed := 0
 var _countdown_label: Label
 var _loading_timer_label: Label
-var _burst_pool: Array = []
 var _beam_pool: Array = []
+## Burst/ring VFX single owner (addons/anim/vfx_pool.gd),
+## created lazily on first burst/ring, survives act cleanup.
+var _vfx_pool: Node
 var _hud_tick := 0.0
 var _farm_mode := false
 var _health := 100.0
@@ -387,7 +389,6 @@ var _blob_mesh: CylinderMesh
 var _blob_mat: StandardMaterial3D
 var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
-var _vfx: Array = []  # expanding shockwave rings, ticked with popups
 # Farm consumable buffs. Tiered food and battle elixirs share
 # one clock (25 min, ad 75/death-only): act changes keep them,
 # death clears them. The loadout meal affix stays act-scoped.
@@ -1422,10 +1423,12 @@ func _cleanup_between_acts() -> void:
 		for entry in _xp_orbs:
 			if entry is Dictionary: orb_total += int(entry.get("amount", 0))
 		if orb_total > 0: _collect_xp(orb_total)
-	for entry in _popups + _vfx:
+	for entry in _popups:
 		entry["left"] = 0.0
 		if is_instance_valid(entry.get("node")):
 			entry["node"].visible = false
+	if _vfx_pool != null and is_instance_valid(_vfx_pool):
+		_vfx_pool.clear_live()
 	for arr in [_xp_orbs, _gem_drops, _pending_hits]:
 		for entry in arr.duplicate():
 			if entry is Dictionary:
@@ -1443,11 +1446,12 @@ func _cleanup_between_acts() -> void:
 		if child != _player and child not in _rivals and child not in _creatures and child.get_script() != null and (str(child.get_script().resource_path).ends_with("rival.gd") or str(child.get_script().resource_path).ends_with("creature.gd")):
 			_free_now(child)
 	# Projectiles/particles parented to main, not tracked in
-	# arrays. Pooled burst/beam nodes are cached across acts:
-	# freeing them left invalid pool entries, bursts died
-	# after Act 2 and the pool array grew stale (Act 3 lag).
+	# arrays. Pooled beam nodes and the VfxPool node (burst/ring
+	# children live under it) are cached across acts: freeing
+	# them left invalid pool entries, bursts died after Act 2
+	# and the pool array grew stale (Act 3 lag).
 	var pooled: Array = []
-	for entry in _burst_pool + _beam_pool:
+	for entry in _beam_pool:
 		if is_instance_valid(entry.get("node")):
 			pooled.append(entry["node"])
 	for child in get_children().duplicate():
@@ -1458,7 +1462,6 @@ func _cleanup_between_acts() -> void:
 			path = str(child.get_script().resource_path)
 		if path.ends_with("projectile.gd") or child is GPUParticles3D:
 			_free_now(child)
-	_burst_pool = _burst_pool.filter(func(e): return is_instance_valid(e.get("node")))
 	_beam_pool = _beam_pool.filter(func(e): return is_instance_valid(e.get("node")))
 	_nodes.clear()
 	_structures.clear()
@@ -1478,7 +1481,7 @@ func _cleanup_between_acts() -> void:
 		rival.visible = false # cached body, hidden until placed
 		if rival.brain:
 			rival.brain._cached_foe = null
-	for entry in _burst_pool + _beam_pool:
+	for entry in _beam_pool:
 		if is_instance_valid(entry.get("node")): entry["node"].visible = false
 		entry["left"] = 0.0
 	Textures.release_stale()
@@ -1689,10 +1692,12 @@ func _tick_act_transition(delta: float) -> bool:
 	return true
 
 func _cleanup_between_acts_transients_only() -> void:
-	for entry in _popups + _vfx:
+	for entry in _popups:
 		entry["left"] = 0.0
 		if is_instance_valid(entry.get("node")):
 			entry["node"].visible = false
+	if _vfx_pool != null and is_instance_valid(_vfx_pool):
+		_vfx_pool.clear_live()
 	for arr in [_pending_hits]:
 		for entry in arr.duplicate():
 			if entry is Dictionary:
@@ -5560,77 +5565,26 @@ func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 	beam.scale = Vector3(1, maxf(from.distance_to(to), 0.01), 1)
 	entry["left"] = 0.12
 
+func _ensure_vfx_pool() -> Node:
+	if _vfx_pool == null or not is_instance_valid(_vfx_pool):
+		_vfx_pool = VfxPool.new()
+		_vfx_pool.name = "VfxPool"
+		_vfx_pool.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(_vfx_pool)
+	return _vfx_pool
+
+## Thin dispatch: amount tiers, priority cap, reuse and
+## lifetimes live in the VfxPool addon (SG8-24). Stealth
+## suppression stays here, it is match state.
 func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 	if _suppress_relic_vfx:
 		return
-	# Bounded pool, ticked in _tick_popups, no per-hit timer/material/
-	# mesh allocation. Cap 24 live bursts; excess is dropped visual.
-	var entry: Dictionary = {}
-	for e in _burst_pool:
-		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
-			entry = e; break
-	if entry.is_empty():
-		if _burst_pool.size() >= 8: return
-		var particles := GPUParticles3D.new()
-		particles.lifetime = 0.45; particles.one_shot = true; particles.explosiveness = 0.92
-		var mat := ParticleProcessMaterial.new()
-		mat.direction = Vector3(0, 1, 0); mat.spread = 70.0; mat.gravity = Vector3(0, -6.0, 0)
-		mat.scale_min = 0.08; mat.scale_max = 0.30
-		particles.process_material = mat
-		var quad := QuadMesh.new(); quad.size = Vector2(0.22, 0.22)
-		var qmat := StandardMaterial3D.new(); qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		quad.material = qmat; particles.draw_pass_1 = quad
-		add_child(particles)
-		entry = {"node": particles, "left": 0.0}
-		_burst_pool.append(entry)
-	var particles2: GPUParticles3D = entry["node"]
-	var mat2: ParticleProcessMaterial = particles2.process_material
-	mat2.initial_velocity_min = speed * 0.4; mat2.initial_velocity_max = speed; mat2.color = color
-	var qmat2: StandardMaterial3D = (particles2.draw_pass_1 as QuadMesh).material
-	qmat2.albedo_color = color; qmat2.emission_enabled = true; qmat2.emission = color
-	particles2.amount = clampi(amount, 4, 16)
-	particles2.global_position = at
-	particles2.visible = true
-	particles2.restart()
-	entry["left"] = 0.55
+	_ensure_vfx_pool().burst(at, color, amount, speed)
 
-const RING_CAP := 24
 func _ring(at: Vector3, color: Color, radius: float) -> void:
 	if _suppress_relic_vfx:
 		return
-	# Pooled torus+material, same reason as popups.
-	var entry: Dictionary = {}
-	for e in _vfx:
-		if float(e.get("left", 0.0)) <= 0.0 and is_instance_valid(e.get("node")):
-			entry = e
-			break
-	if entry.is_empty():
-		if _vfx.size() >= RING_CAP:
-			entry = _vfx[0]
-		else:
-			var ring := MeshInstance3D.new()
-			var torus := TorusMesh.new()
-			torus.inner_radius = 0.82
-			torus.outer_radius = 1.0
-			ring.mesh = torus
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var mat := StandardMaterial3D.new()
-			mat.emission_enabled = true
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			ring.material_override = mat
-			add_child(ring)
-			entry = {"node": ring, "left": 0.0, "radius": radius, "mat": mat, "color": color}
-			_vfx.append(entry)
-	var ring2: MeshInstance3D = entry["node"]
-	var mat2: StandardMaterial3D = entry["mat"]
-	mat2.albedo_color = Color(color, 0.85)
-	mat2.emission = color
-	ring2.visible = true
-	ring2.global_position = at
-	ring2.scale = Vector3(0.3, 0.3, 0.3)
-	entry["left"] = 0.45
-	entry["radius"] = radius
-	entry["color"] = color
+	_ensure_vfx_pool().ring(at, color, radius)
 
 func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
@@ -7787,21 +7741,12 @@ func _popup(at: Vector3, text: String, color: Color) -> void:
 	entry["left"] = 0.9
 
 func _tick_popups(delta: float) -> void:
-	for entry in _burst_pool + _beam_pool:
+	# Bursts/rings tick themselves in VfxPool._process.
+	for entry in _beam_pool:
 		if float(entry.get("left", 0.0)) > 0.0:
 			entry["left"] = float(entry["left"]) - delta
 			if float(entry["left"]) <= 0.0 and is_instance_valid(entry.get("node")):
 				entry["node"].visible = false
-	for entry in _vfx:
-		if float(entry["left"]) <= 0.0:
-			continue
-		entry["left"] = float(entry["left"]) - delta
-		var t := 1.0 - clampf(float(entry["left"]) / 0.45, 0.0, 1.0)
-		var r := lerpf(0.3, float(entry["radius"]), t)
-		entry["node"].scale = Vector3(r, r, r)
-		entry["mat"].albedo_color = Color(entry["color"], 0.85 * (1.0 - t))
-		if float(entry["left"]) <= 0.0:
-			entry["node"].visible = false
 	for entry in _popups:
 		if float(entry["left"]) <= 0.0:
 			continue

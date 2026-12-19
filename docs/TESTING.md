@@ -78,3 +78,29 @@ overwritten every frame, silent dodge feedback). Timing
 pins (nav lag, countdown tick, retaliation ICD) measure
 wall time and can flake under CPU contention; rerun quiet
 before calling them red.
+
+## Behavior pins, text pins, and the ratchet (SG8-22)
+
+A pin proves behavior by exercising it: instantiate the
+scene or module, drive the real call, assert the observable
+result. Reading shipped source as text and asserting a
+substring is not proof of wiring or behavior. It passed for
+months on `VfxPool` while main preloaded the script and
+never instantiated it (fixed 2026-12-18: main bursts/rings
+now land in the pool, proven in the real scene).
+
+Text assertions are legitimate only when text is the
+contract: docs alignment, export presets, absence of dev
+tools, addon isolation (no reach into `res://game`), and
+the manifest itself. Even then, pair them with a positive
+control so a blind read cannot pass as a clean zero.
+
+`tests/string_pin_budget.txt` is a ratchet over the total
+text-assertion patterns (`.contains(` plus `in *_text`) in
+`tests/test_*.gd`, counted by
+`test_burst_apose_string_ratchet.gd` and the scaffold.
+New pins add behavior checks, not text checks. Converting
+a text pin to behavior lowers the budget in the same
+landing. The budget never rises to green a red; if a slice
+truly needs a new text-contract assertion, it converts at
+least as many elsewhere in the same landing.

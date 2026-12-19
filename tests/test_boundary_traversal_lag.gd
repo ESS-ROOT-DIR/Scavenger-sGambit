@@ -54,10 +54,10 @@ func _init() -> void:
 		finish_transition(main)
 		counts.append(count_nodes(main))
 		print("ACT", act_i + 1, " rebuild ms ", Time.get_ticks_msec() - t0, " nodes ", counts[-1])
-		var pool_valid := true
-		for e in main._burst_pool:
-			pool_valid = pool_valid and is_instance_valid(e.get("node"))
-		check("act%d burst pool survives cleanup" % (act_i + 1), pool_valid and main._burst_pool.size() <= 24, main._burst_pool.size())
+		var pool_valid := main._vfx_pool == null \
+			or is_instance_valid(main._vfx_pool)
+		var live_burst: int = main._ensure_vfx_pool().stats()["live_burst"]
+		check("act%d burst pool survives cleanup" % (act_i + 1), pool_valid and live_burst <= 12, live_burst)
 	check("node count stable acts", abs(counts[0] - counts[1]) < 600, counts)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -27,18 +27,29 @@ func _init() -> void:
 	await process_frame
 	for i in 30:
 		main._burst(Vector3(i, 1, 0), Color.RED, 80, 8.0)
-	check("burst pool capped 10", main._burst_pool.size() <= 10,
-		main._burst_pool.size())
+	var burst_stats: Dictionary = main._ensure_vfx_pool().stats()
+	check("burst pool capped 12", int(burst_stats["live_burst"]) <= 12,
+		burst_stats)
 	var max_amount := 0
 	var max_life := 0.0
-	for e in main._burst_pool:
-		max_amount = maxi(max_amount, e["node"].amount)
-		max_life = maxf(max_life, e["node"].lifetime)
-	check("burst amount capped 24", max_amount <= 24, max_amount)
+	for child in main._ensure_vfx_pool().get_children():
+		if child is GPUParticles3D:
+			max_amount = maxi(max_amount, child.amount)
+			max_life = maxf(max_life, child.lifetime)
+	check("burst amount tiered cap 48", max_amount == 48, max_amount)
 	check("burst lifetime capped", max_life <= 0.45, max_life)
-	var platform_src := FileAccess.get_file_as_string(
-		"res://addons/procgen/platform.gd")
-	check("ambient smoke cap 8", "_smoke_count >= 8" in platform_src)
-	check("ambient sparkle cap 12", "_sparkle_count >= 12" in platform_src)
+	var platform = load("res://addons/procgen/platform.gd")
+	var host := Node3D.new()
+	root.add_child(host)
+	platform._smoke_count = 8
+	platform._smoke(host, Vector3.ZERO, 0)
+	check("ambient smoke cap 8", host.get_child_count() == 0,
+		host.get_child_count())
+	platform._sparkle_count = 12
+	platform._sparkle(host, Vector3.ZERO)
+	check("ambient sparkle cap 12", host.get_child_count() == 0,
+		host.get_child_count())
+	platform._smoke_count = 0
+	platform._sparkle_count = 0
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

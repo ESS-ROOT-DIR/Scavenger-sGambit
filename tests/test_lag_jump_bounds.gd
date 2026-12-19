@@ -73,16 +73,21 @@ func _init() -> void:
 	# Ring pool bounded + reused.
 	for i in 100:
 		main._ring(Vector3.ZERO, Color.RED, 3.0)
-	check("ring pool capped", main._vfx.size() <= 24, main._vfx.size())
-	main._tick_popups(2.0)
-	var ring_count: int = main._vfx.size()
+	check("ring pool capped",
+		int(main._ensure_vfx_pool().stats()["live_ring"]) <= 16,
+		main._ensure_vfx_pool().stats())
+	main._ensure_vfx_pool().tick(2.0)
+	var ring_children: int = main._ensure_vfx_pool().get_child_count()
 	main._ring(Vector3.ZERO, Color.RED, 3.0)
-	check("ring reused after expiry", main._vfx.size() == ring_count)
+	check("ring reused after expiry",
+		main._ensure_vfx_pool().get_child_count() == ring_children)
 	# Burst pool bounded.
 	for i in 60:
 		main._burst(Vector3.ZERO, Color.RED, 96, 5.0)
 		main._tick_popups(0.01)
-	check("burst pool capped", main._burst_pool.size() <= 16, main._burst_pool.size())
+	check("burst pool capped",
+		int(main._ensure_vfx_pool().stats()["live_burst"]) <= 12,
+		main._ensure_vfx_pool().stats())
 	# XP orbs bounded, amount preserved through merge.
 	main._started = true
 	for i in 40:

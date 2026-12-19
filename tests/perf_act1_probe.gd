@@ -19,12 +19,12 @@ func _snap(main: Node, tag: String) -> void:
 	for k in keys.slice(0, 14):
 		top.append("%s=%d" % [k, int(acc[k])])
 	print("SNAP ", tag, " total=", acc["_total"], " ", " ".join(top))
-	print("  arrays popups=", main._popups.size(), " vfx=", main._vfx.size(),
+	print("  arrays popups=", main._popups.size(), " vfx=", main._ensure_vfx_pool().stats()["live_ring"],
 		" xp=", main._xp_orbs.size(), " gems=", main._gem_drops.size(),
 		" creatures=", main._creatures.size(), " rivals=", main._rivals.size(),
 		" nodes=", main._nodes.size(), " zones=", main._class_zones.size(),
 		" traps=", main._traps.size(), " orbitals=", main._orbitals.size(),
-		" burst_pool=", main._burst_pool.size(), " beam_pool=", main._beam_pool.size(),
+		" burst_pool=", main._ensure_vfx_pool().stats()["live_burst"], " beam_pool=", main._beam_pool.size(),
 		" pending_hits=", main._pending_hits.size(),
 		" projectiles_grp=", get_nodes_in_group("projectiles").size(),
 		" targets_grp=", get_nodes_in_group("targets").size())

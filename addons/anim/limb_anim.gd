@@ -166,6 +166,10 @@ func reset_pose() -> void:
 		knee_bend_r = 0.0
 		elbow_bend_l = 0.0
 		elbow_bend_r = 0.0
+		for joint in _joint_root().get_children():
+			if joint.has_meta("rest"):
+				joint.rotation = Vector3(0, 0,
+					float(joint.get_meta("rest_rot_z", 0.0)))
 		for side in ["L", "R"]:
 			var leg := _joint_root().get_node_or_null("Leg" + side)
 			if leg != null and leg.get_node_or_null("Knee") != null:
@@ -484,7 +488,12 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			continue
 		var id := str(joint.name)
 		joint.rotation.x = float(angles.get(id, 0.0))
-		joint.rotation.z = float(z_angles.get(id, 0.0))
+		# A-pose rest is additive, never erased (SG8-24): the
+		# creator rig sets arm rest_rot_z +-0.19, and writing
+		# z_angles alone flattened arms dead-vertical every
+		# frame. Idle breath/flinch/glide ride on top of rest.
+		joint.rotation.z = float(joint.get_meta("rest_rot_z", 0.0)) \
+			+ float(z_angles.get(id, 0.0))
 		joint.position = joint.get_meta("rest") + Vector3(0, 0, float(push.get(id, 0.0)))
 	# Sub-joints: Knee under each leg (shin kicks back,
 	# negative x), Elbow under each arm (forearm forward,

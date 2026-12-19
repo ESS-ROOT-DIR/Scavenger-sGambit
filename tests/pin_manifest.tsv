@@ -196,6 +196,7 @@ tests/test_bubble_scene.gd	pin	90	9	headless pin
 tests/test_bubble_trappers.gd	pin	90	19	headless pin
 tests/test_bubble_truth.gd	pin	90	5	headless pin
 tests/test_bundle.gd	pin	90	9	headless pin
+tests/test_burst_apose_string_ratchet.gd	pin	210	16	headless pin
 tests/test_camera_framing.gd	pin	90	22	headless pin
 tests/test_cartridge_catalog_audit.gd	pin	90	49	headless pin
 tests/test_cartridge_gating.gd	pin	90	7	headless pin

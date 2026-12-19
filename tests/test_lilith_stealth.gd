@@ -70,12 +70,12 @@ func _init() -> void:
 	rival.health_node.armor = 0.0
 	rival.health_node.health = 200.0
 	rival.health_node.max_health = 200.0
-	var bursts_before: int = main._burst_pool.filter(func(e): return float(e.get("left", 0.0)) > 0.0).size()
+	var bursts_before: int = main._ensure_vfx_pool().stats()["live_burst"]
 	main._suppress_relic_vfx = main._player_stealthed()
 	main._burst(main._player.global_position, Color.RED, 40, 7.0)
 	main._ring(main._player.global_position, Color.RED, 5.0)
 	main._suppress_relic_vfx = false
-	var bursts_after: int = main._burst_pool.filter(func(e): return float(e.get("left", 0.0)) > 0.0).size()
+	var bursts_after: int = main._ensure_vfx_pool().stats()["live_burst"]
 	check("relic animation hidden stealthed", bursts_after == bursts_before, [bursts_before, bursts_after])
 	var hp_before: float = rival.health_node.health
 	rival.health_node.take_hit({"damage": 10.0, "kind": "blunt", "mode": "melee", "team": "player", "from": main._player, "chain": true, "relic": true})

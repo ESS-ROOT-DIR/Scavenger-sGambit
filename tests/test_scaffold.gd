@@ -79,6 +79,7 @@ func _init() -> void:
 	_test_rival_parity_icons_safe()
 	_test_rival_class_dispatch()
 	_test_open_batch_1218()
+	_test_burst_apose_string_ratchet()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -1191,21 +1192,17 @@ func _test_brain() -> void:
 	# ASCENDED art + terrain-boss class tech, pinned: nova is an
 	# explosion not blood, rings expand, Shield slams, Mage blinks,
 	# Bomber rocket-jumps, ASCENDED primes autos for the video.
-	var live_before := 0
-	for e in main._vfx:
-		if float(e["left"]) > 0.0: live_before += 1
+	var live_before: int = main._ensure_vfx_pool().stats()["live_ring"]
 	main._ring(main._player.global_position, Color(1, 0.5, 0.2), 7.0)
-	var live_after := 0
-	var ring_entry: Dictionary = {}
-	for e in main._vfx:
-		if float(e["left"]) > 0.0:
-			live_after += 1
-			if float(e["radius"]) == 7.0: ring_entry = e
+	var live_after: int = main._ensure_vfx_pool().stats()["live_ring"]
 	check("shockwave ring spawns and expands",
-		live_after == live_before + 1 and not ring_entry.is_empty())
-	main._tick_popups(0.2)
-	check("ring grows toward radius",
-		ring_entry["node"].scale.x > 1.0, ring_entry["node"].scale)
+		live_after == live_before + 1, [live_before, live_after])
+	main._ensure_vfx_pool().tick(0.2)
+	var ring_scale_x := 0.0
+	for child in main._ensure_vfx_pool().get_children():
+		if child is MeshInstance3D and child.visible:
+			ring_scale_x = maxf(ring_scale_x, child.scale.x)
+	check("ring grows toward radius", ring_scale_x > 1.0, ring_scale_x)
 	main._class_id = "mage"
 	var blink_from: Vector3 = main._player.global_position
 	main._class_dash_tech()
@@ -2466,3 +2463,47 @@ func _test_open_batch_1218() -> void:
 	var meta = load("res://game/meta.gd").new()
 	check("prestige tier0 grant is empty",
 		meta.apply_prestige_start() == {"bait": 0, "embers": 0})
+
+func _test_burst_apose_string_ratchet() -> void:
+	# SG8-24 burst tiers + A-pose rest, SG8-22 string-pin
+	# ratchet. Behavior only, no source-text assertions.
+	# Full pin in test_burst_apose_string_ratchet.gd.
+	var pool_script = load("res://addons/anim/vfx_pool.gd")
+	check("burst amount tiered spark exact ceiling 48",
+		pool_script.burst_amount(10) == 10
+		and pool_script.burst_amount(64) == 44
+		and pool_script.burst_amount(80) == 48)
+	var anim: Node = load("res://addons/anim/limb_anim.gd").new()
+	root.add_child(anim)
+	var rig := Node3D.new()
+	root.add_child(rig)
+	var arm_l := Node3D.new()
+	arm_l.name = "ArmL"
+	arm_l.set_meta("rest", Vector3(-0.4, 1.4, 0))
+	arm_l.set_meta("rest_rot_z", -0.19)
+	rig.add_child(arm_l)
+	var arm_r := Node3D.new()
+	arm_r.name = "ArmR"
+	arm_r.set_meta("rest", Vector3(0.4, 1.4, 0))
+	arm_r.set_meta("rest_rot_z", 0.19)
+	rig.add_child(arm_r)
+	anim.rig = rig
+	anim.pose(5.0, 0.0, "punch", 1.0, false, false)
+	check("moving arms keep A pose rest",
+		absf(arm_l.rotation.z + 0.19) < 0.001
+		and absf(arm_r.rotation.z - 0.19) < 0.001,
+		[arm_l.rotation.z, arm_r.rotation.z])
+	var needle := "." + "contains" + "("
+	var re := RegEx.new()
+	re.compile("\\bin\\s+\\w+_text\\b")
+	var total := 0
+	var dir := DirAccess.open("res://tests")
+	for file_name in dir.get_files():
+		if file_name.begins_with("test_") and file_name.ends_with(".gd"):
+			var text := FileAccess.get_file_as_string(
+				"res://tests/" + file_name)
+			total += text.count(needle) + re.search_all(text).size()
+	var budget := int(FileAccess.get_file_as_string(
+		"res://tests/string_pin_budget.txt").strip_edges())
+	check("string pin total within ratchet budget",
+		total > 0 and total <= budget, [total, budget])

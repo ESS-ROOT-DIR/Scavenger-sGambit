@@ -1,7 +1,8 @@
 extends SceneTree
-## Batch 24 pre-wire pins: FAIL today for the right reason
-## (module not called in main), green the moment schema wires
-## each one. Positive control per module: direct call passes.
+## Batch 24 wiring pins. Positive control per module: direct
+## call passes. VfxPool wiring is proven in the real scene
+## (SG8-22/24); the remaining modules still use text checks
+## and count against tests/string_pin_budget.txt.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_animation_batch24.gd
 
 const LevelupBurst := preload("res://addons/anim/levelup_burst.gd")
@@ -56,8 +57,17 @@ func _init() -> void:
 	root.add_child(pool)
 	check("control pool direct fires",
 		pool.burst(Vector3.ZERO, Color.ORANGE, 8, 3.0) != null)
-	check("wired pool in main", main_text.contains("VfxPool")
-		or main_text.contains("vfx_pool"), "not called in real scene")
+	# Wiring is behavior, not a preload grep (SG8-22): the old
+	# text check passed while main never instantiated the pool.
+	var main: Node = load("res://game/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	await process_frame
+	main._burst(Vector3.ZERO, Color.ORANGE, 80, 8.0)
+	check("wired pool in main",
+		main._vfx_pool != null
+		and int(main._vfx_pool.stats()["live_amount"]) == 48,
+		main._vfx_pool.stats() if main._vfx_pool else "no pool")
 
 	var impact: Node = ImpactFeedback.new()
 	root.add_child(impact)

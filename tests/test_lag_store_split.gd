@@ -68,10 +68,11 @@ func _init() -> void:
 		[culled, max_cull])
 	for i in 40:
 		main._burst(Vector3(i, 1, 0), Color.RED, 80, 8.0)
-	check("burst pool capped 8 amount 16",
-		main._burst_pool.size() <= 8
-		and main._burst_pool.all(func(e): return e["node"].amount <= 16),
-		main._burst_pool.size())
+	var burst_stats: Dictionary = main._ensure_vfx_pool().stats()
+	check("burst pool capped 12 tiered amount 48",
+		int(burst_stats["live_burst"]) <= 12
+		and int(burst_stats["live_amount"]) <= 12 * 48,
+		burst_stats)
 	main._started = true
 	for i in 40:
 		main._gain_xp(25, Vector3(30, 1, 30))

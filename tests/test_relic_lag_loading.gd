@@ -38,8 +38,9 @@ func _init() -> void:
 	for e in main._gem_drops: gem_total += int(e.get("amount", 1))
 	check("gem amount preserved", gem_total == 200, gem_total)
 	check("popups bounded", main._popups.size() <= 48, main._popups.size())
-	check("burst pool bounded", main._burst_pool.size() <= 24, main._burst_pool.size())
-	check("rings bounded", main._vfx.size() <= 32, main._vfx.size())
+	var vfx_stats: Dictionary = main._ensure_vfx_pool().stats()
+	check("burst pool bounded", int(vfx_stats["live_burst"]) <= 12, vfx_stats)
+	check("rings bounded", int(vfx_stats["live_ring"]) <= 16, vfx_stats)
 	for i in 20: main._spawn_summon(main._player.global_position)
 	var summons := 0
 	for c in main._creatures:
