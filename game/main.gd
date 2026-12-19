@@ -360,7 +360,10 @@ var _blade_meshes: Dictionary = {}
 var _storm_timer := 0.0
 var _rerolled := false
 var _pending_hits: Array = []
-var _fall_peak := 0.0
+## -INF = grounded / not tracking. Terrain sits below y=0 in
+## places, so 0.0 as the sentinel ate every landing whose
+## whole fall stayed under y=0 (thud, slam, fall damage).
+var _fall_peak := -INF
 var _leap_was_active := false
 var _orbital_shot := 0.0
 var _pre_farm_weapon: Resource
@@ -1687,6 +1690,8 @@ func build_act(new_act: int, part: int = -1) -> void:
 	_act_cleared = false
 	_champion_dead = false
 	_rerolled = false
+	_fall_peak = -INF
+	_leap_was_active = false
 	_meta.best_act = maxi(_meta.best_act, act + 1)
 	_meta.save_meta()
 	_cleanup_between_acts()
@@ -5715,8 +5720,11 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	if bool(hit.get("status_tick", false)):
 		# Bleed/poison tick: scoreboard + stealth only. The
 		# stacked tick number is the feedback; no popup,
-		# lifesteal, or chain procs per tick.
-		if amount > 0.0:
+		# lifesteal, or chain procs per tick. Fan-of-Bats bleed
+		# is exempt like the fan hit itself: it lands on stealth
+		# entry, so its tick must not break that stealth and
+		# kill the opener before it starts.
+		if amount > 0.0 and not bool(hit.get("fan_bats", false)):
 			if hit.get("from") == _player:
 				_break_player_stealth()
 			if body in _rivals:
@@ -6200,7 +6208,8 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
-	if amount > 0.0 and not bool(hit.get("relic", false)):
+	if amount > 0.0 and not bool(hit.get("relic", false)) \
+			and not bool(hit.get("fan_bats", false)):
 		_break_player_stealth()
 	if bool(hit.get("status_tick", false)):
 		_health = _player_health.health
@@ -7175,8 +7184,10 @@ func _tick_orbitals(delta: float) -> void:
 		_fall_peak = maxf(_fall_peak, _player.global_position.y)
 		if _player.leap_active:
 			_leap_was_active = true
-	elif _fall_peak > 0.0 or _leap_was_active:
-		var drop := _fall_peak - _player.global_position.y
+	elif _fall_peak != -INF or _leap_was_active:
+		var drop := (_fall_peak if _fall_peak != -INF \
+			else _player.global_position.y) \
+			- _player.global_position.y
 		# Heroic leap landing always slams (stun 1s in
 		# _shield_slam), even landing uphill with a small drop.
 		if _class_id == "shield" and _leap_was_active:
@@ -7188,7 +7199,7 @@ func _tick_orbitals(delta: float) -> void:
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
 			_show_toast("Fall damage. Dash at landing to negate.")
-		_fall_peak = 0.0
+		_fall_peak = -INF
 		_leap_was_active = false
 	_tick_player_autos(delta)
 

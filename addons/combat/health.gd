@@ -223,7 +223,7 @@ func take_hit(hit: Dictionary) -> float:
 		var slow_limit := clampi(
 			int(hit.get("slow_stacks", bleed_count)), 0, bleed_count)
 		for i in bleed_count:
-			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow and i < slow_limit, str(hit.get("team", "")))
+			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, 5, bleed_slow and i < slow_limit, str(hit.get("team", "")), bool(hit.get("fan_bats", false)))
 	var pre_armor := amount
 	if bool(hit.get("blast", false)):
 		# Percent pipeline already includes armor reduction;

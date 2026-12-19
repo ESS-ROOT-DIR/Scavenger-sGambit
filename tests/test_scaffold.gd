@@ -74,6 +74,7 @@ func _init() -> void:
 	_test_player_autos_toolkit()
 	_test_runner_truth_gate()
 	_test_pin_manifest()
+	_test_gap_fixes_1218()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2246,7 +2247,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 53)
+		and registry.count("| `") == 52)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
@@ -2355,3 +2356,25 @@ func _test_pin_manifest() -> void:
 		"res://.github/workflows/tests.yml")
 	check("ci all-pins same runner no swallow",
 		"--all-pins" in ci and "|| true" not in ci)
+
+func _test_gap_fixes_1218() -> void:
+	# Gap fixes: fall sentinel, fan bleed, mailbox digest,
+	# farm markers. Full pin in test_gap_fixes_1218.gd.
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("fall sentinel below zero safe",
+		"var _fall_peak := -INF" in main_text
+		and "_fall_peak > 0.0" not in main_text)
+	var status_text := FileAccess.get_file_as_string(
+		"res://addons/status_effects/status_effects.gd")
+	check("fan bleed exemption rides stack",
+		'"fan_bats": _all_fan_bats(kind)' in status_text
+		and 'not bool(hit.get("fan_bats", false))' in main_text)
+	var mailbox_text := FileAccess.get_file_as_string(
+		"res://game/mailbox.gd")
+	var farm_text := FileAccess.get_file_as_string(
+		"res://game/farm.gd")
+	check("mailbox kind dedupe markers wired",
+		'str(m.get("kind", "")) == kind' in mailbox_text
+		and "FarmMarkers.build" in farm_text
+		and "FarmMarkers.animate" in farm_text)

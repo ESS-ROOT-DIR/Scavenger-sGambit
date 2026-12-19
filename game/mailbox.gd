@@ -2,8 +2,11 @@ extends RefCounted
 ## Mailbox rules: hate mail, pun mail, forecast. Pure logic over the
 ## meta.mail array. Each rival has a hate voice; friendship at truce
 ## (400) flips the same sender to pun mail. Nemesis never flips.
-## Anti-spam law: max 1 mail per sender per farm day, 20 stored,
-## oldest read drops first, unread never drops.
+## Anti-spam law: max 1 mail per sender per kind per farm day,
+## 20 stored, oldest read drops first, unread never drops.
+## Kind is in the key on purpose: the Farm forecast and the
+## Farm digest are different mail, and sender-only dedupe
+## silently refused the digest behind the forecast every day.
 
 const MAX_MAIL := 20
 const PUN_AT := 400
@@ -41,11 +44,14 @@ static func unread_count(mail: Array) -> int:
 			n += 1
 	return n
 
-## Returns true if the mail landed. Same sender same day is refused,
-## which also makes daily generation idempotent across farm entries.
+## Returns true if the mail landed. Same sender, same kind,
+## same day is refused, which also makes daily generation
+## idempotent across farm entries without eating other kinds.
 static func enqueue(mail: Array, sender: String, kind: String, day: int, body: String) -> bool:
 	for m in mail:
-		if m is Dictionary and str(m.get("sender", "")) == sender and int(m.get("day", -1)) == day:
+		if m is Dictionary and str(m.get("sender", "")) == sender \
+				and str(m.get("kind", "")) == kind \
+				and int(m.get("day", -1)) == day:
 			return false
 	while mail.size() >= MAX_MAIL:
 		var dropped := false

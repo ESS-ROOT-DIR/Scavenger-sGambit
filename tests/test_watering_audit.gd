@@ -36,19 +36,23 @@ func _init() -> void:
 	farm.farm_day = rain_day
 	farm.meta.water_can = 2
 	farm.meta.farm_plots[0] = {"state": "seeded", "seed_kind": "herb"}
-	farm._apply_weather_to_plots()
-	# game_now is real clock; rain check uses farm_day window
-	# to game_now, so only assert when window covers shower.
-	var hrs: float = FW.rain_hours_between(777,
-		rain_day * FW.DAY_SEC,
-		FW.game_unix(int(Time.get_unix_time_from_system()),
-			farm.meta.season_start_unix))
-	if hrs > 0.0:
-		check(str(farm.meta.farm_plots[0].state) == "watered",
-			"rain advances seeded to watered")
-		check(farm.meta.water_can == 2, "rain spends no can charge")
-	else:
-		print("NOTE rain window not covering game_now, hrs=", hrs)
+	# Deterministic clock: invert game_unix so game_now lands
+	# at the end of the seeded rain day, shower fully inside
+	# the window whatever the wall clock says. PASS count is
+	# exact-gated, so no check may depend on run time.
+	var start_unix: int = farm.meta.season_start_unix
+	var game_target: int = (rain_day + 1) * FW.DAY_SEC
+	var real_now: int = start_unix + int(round(float(
+		game_target - (FW.day_index(start_unix) * FW.DAY_SEC
+			+ FW.GAME_MORNING_HOUR * 3600))
+		/ float(FW.GAME_TIME_SCALE)))
+	check(FW.rain_hours_between(777, rain_day * FW.DAY_SEC,
+		FW.game_unix(real_now, start_unix)) > 0.0,
+		"positive control injected clock inside rain window")
+	farm._apply_weather_to_plots(real_now)
+	check(str(farm.meta.farm_plots[0].state) == "watered",
+		"rain advances seeded to watered")
+	check(farm.meta.water_can == 2, "rain spends no can charge")
 	# Walk-away: charge spent at start, stage not advanced.
 	# Start is one owned plot (START_PLOTS): reuse plot 0.
 	farm.meta.ad_boost_until = 0

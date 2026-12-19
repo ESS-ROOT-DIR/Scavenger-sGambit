@@ -5,12 +5,9 @@ extends RefCounted
 ## unknown state falls back to empty. Pure visual: what a prompt
 ## does is farm.gd's call, this only shows where and how ready.
 ##
-## The one call in farm.gd later:
-##   var markers := FarmMarkers.build(self, [
-##       {"kind": "hut", "state": "ready", "at": hut_pos},
-##       {"kind": "plots", "state": "growing", "at": plot_pos}])
-##   # per frame: FarmMarkers.animate(markers, t)
-## Rebuild (free old root) when states change.
+## Wired live in farm.gd (2026-12-18): _marker_specs feeds
+## hut/forge/pond/plots/mailbox states, _refresh_markers
+## rebuilds on signature change, _process animates per frame.
 
 const Textures := preload("res://addons/skins/textures.gd")
 
@@ -145,6 +142,9 @@ static func marker(parent: Node, kind: String, state: String,
 	var icon := Node3D.new()
 	icon.name = "Icon"
 	icon.position = Vector3(0, height, 0)
+	# 0.75: full-size glyph loomed over the action buttons
+	# when standing at the mailbox (farm shot 2026-12-18).
+	icon.scale = Vector3.ONE * 0.75
 	root.add_child(icon)
 	_icon(icon, kind, _mat(style["color"], float(style["energy"])))
 	# Chevron under the glyph pointing at the spot.

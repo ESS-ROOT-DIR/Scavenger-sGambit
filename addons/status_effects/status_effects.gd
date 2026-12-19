@@ -25,12 +25,15 @@ var _from := {}
 var _popup_count := 0
 var _splatter: GPUParticles3D
 
-func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "") -> void:
+func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "", fan_bats: bool = false) -> void:
 	var entries: Array = _entries.get(kind, [])
 	if int(stacks.get(kind, 0)) <= 0:
 		entries.clear()
+	# fan_bats rides the stack: Fan of Bats is the stealth-entry
+	# strike and never breaks the stealth it just started, so
+	# its dagger bleed ticking a frame later must not either.
 	var entry := {"from": from, "team": team, "dps": dps,
-		"left": duration, "slow": apply_slow}
+		"left": duration, "slow": apply_slow, "fan_bats": fan_bats}
 	if entries.size() < cap:
 		entries.append(entry)
 	else:
@@ -131,6 +134,7 @@ func _process(delta: float) -> void:
 			if dmg > 0.0 and health.has_signal("damaged"):
 				health.damaged.emit(dmg, {"damage": dmg, "kind": kind,
 					"mode": "status", "status_tick": true,
+					"fan_bats": _all_fan_bats(kind),
 					"from": credit_source(kind),
 					"team": "player" if credit_source(kind) != null and _has_player_stack(kind) else ""})
 			if float(_tick_acc[kind]) >= 1.0:
@@ -152,6 +156,21 @@ func _process(delta: float) -> void:
 					get_parent().set_meta("bleed_stacks", 0)
 				health.died.emit()
 				return
+
+## True only when every damaging live stack came from Fan of
+## Bats. A mixed tick (fan stack plus a plain dagger stack)
+## is plain damage dealt and breaks stealth like any other
+## tick. Zero-dps slow-only entries deal no tick damage, so
+## they neither grant nor poison the exemption.
+func _all_fan_bats(kind: String) -> bool:
+	var damaging := false
+	for entry in _entries.get(kind, []):
+		if float(entry.get("dps", 0.0)) <= 0.0:
+			continue
+		damaging = true
+		if not bool(entry.get("fan_bats", false)):
+			return false
+	return damaging
 
 func _has_player_stack(kind: String) -> bool:
 	for entry in _entries.get(kind, []):

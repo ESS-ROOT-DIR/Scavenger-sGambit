@@ -108,6 +108,7 @@ const WeatherFx := preload("res://game/weather_fx.gd")
 const RoofTint := preload("res://game/roof_season_tint.gd")
 const Accum := preload("res://game/season_accumulation.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
+const FarmMarkers := preload("res://game/farm_markers.gd")
 var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
@@ -175,6 +176,8 @@ var farm_pc: Node3D
 var _farm_music: AudioStreamPlayer
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
+var _marker_refs: Dictionary = {}
+var _marker_sig := ""
 var _t := 0.0
 var _refresh_clock := 0.0
 
@@ -267,11 +270,15 @@ func _apply_friend_gifts() -> void:
 var _weather_note := ""
 var _calendar_minute := -1
 var _last_say := ""
-func _apply_weather_to_plots() -> void:
+## now_unix injectable so pins place the clock inside a seeded
+## rain window deterministically instead of depending on the
+## wall clock the test happens to run at.
+func _apply_weather_to_plots(now_unix: int = -1) -> void:
 	var watered := 0
 	var pested := 0
 	var rain_boosted := 0.0
-	var now_unix := int(Time.get_unix_time_from_system())
+	if now_unix < 0:
+		now_unix = int(Time.get_unix_time_from_system())
 	var game_now := FarmWeather.game_unix(now_unix, meta.season_start_unix)
 	for i in meta.farm_plots.size():
 		var plot: Dictionary = meta.farm_plots[i]
@@ -700,6 +707,7 @@ func _build_world() -> void:
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
+	_refresh_markers(true)
 	_build_dressing()
 	_build_berry_bushes()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
@@ -862,6 +870,67 @@ func _build_mailbox() -> void:
 	_box(Vector3(mailbox_pos.x, y + 0.5, mailbox_pos.z), Vector3(0.18, 1.0, 0.18), Color(0.45, 0.3, 0.18), false, "bark")
 	_box(Vector3(mailbox_pos.x, y + 1.15, mailbox_pos.z), Vector3(0.9, 0.55, 0.6),
 		Color(0.85, 0.2, 0.15) if Mailbox.unread_count(meta.mail) > 0 else Color(0.35, 0.4, 0.5), false, "stone")
+
+## Interactable prompt markers (farm_markers.gd, revived from
+## quarantine 2026-12-18): one glyph per station, state-colored.
+## Ready bobs bright (collectible language), growing green,
+## empty dim, locked dark with padlock. Rebuilt only when the
+## state signature changes; animated every frame in _process.
+func _marker_specs() -> Array:
+	var plots_state := "empty"
+	for plot in meta.farm_plots:
+		var stage := PlotStages.stage_for(plot)
+		if stage == "full":
+			plots_state = "ready"
+			break
+		if stage in ["seeded", "watered", "half"]:
+			plots_state = "growing"
+	var hut := FarmLayout.hut_at()
+	var forge := FarmLayout.forge_at()
+	var field := FarmLayout.FIELD2_AT
+	return [
+		{"kind": "hut", "state": "ready", "height": 4.6,
+			"at": Vector3(hut.x, terrain.height_at(hut.x, hut.y), hut.y)},
+		{"kind": "forge", "height": 3.4,
+			"state": "ready" if meta.furnace else "locked",
+			"at": Vector3(forge.x,
+				terrain.height_at(forge.x, forge.y), forge.y)},
+		{"kind": "pond", "state": "ready", "height": 2.6,
+			"at": pond_pos},
+		{"kind": "plots", "state": plots_state, "height": 3.2,
+			"at": Vector3(field.x,
+				terrain.height_at(field.x, field.y), field.y)},
+		{"kind": "mailbox", "height": 2.4,
+			"state": "ready" if Mailbox.unread_count(meta.mail) > 0
+				else "empty",
+			"at": mailbox_pos},
+	]
+
+func _refresh_markers(force: bool = false) -> void:
+	if terrain == null:
+		return
+	var specs := _marker_specs()
+	var sig := ""
+	for spec in specs:
+		sig += str(spec.kind) + ":" + str(spec.state) + ";"
+	if not force and sig == _marker_sig:
+		return
+	_marker_sig = sig
+	var old_root: Node = _marker_refs.get("root")
+	if old_root != null and is_instance_valid(old_root):
+		remove_child(old_root)
+		old_root.free()
+	_marker_refs = FarmMarkers.build(self, specs)
+	_update_marker_visibility()
+
+## Glyph guides from afar, gone on arrival: standing at the
+## mailbox the envelope loomed over the action buttons.
+func _update_marker_visibility() -> void:
+	for m in _marker_refs.get("markers", []):
+		var marker_root: Node3D = m["root"]
+		marker_root.visible = player == null \
+			or player.position.distance_to(
+				marker_root.position) > 6.0
 
 ## Sexy farm dressing: grass tufts, flowers, bushes, path stones,
 ## extra trees round the rim. Seeded, keepouts respected by hand.
@@ -1806,6 +1875,9 @@ func _update_tend(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _marker_refs.is_empty():
+		FarmMarkers.animate(_marker_refs, _t)
+		_update_marker_visibility()
 	if _farm_music and farm_pc:
 		# Farm music stops while a PC game is selected.
 		var in_game: bool = farm_pc.mode in ["boot", "game"]
@@ -1888,6 +1960,7 @@ func _process(delta: float) -> void:
 	if _clock_tick >= 1.0:
 		_clock_tick = 0.0
 		_update_growth_clock()
+		_refresh_markers()
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
 	# Separate scene feel: farm UI/buttons/touch fully
@@ -2070,6 +2143,7 @@ func _refresh_crops() -> void:
 		crop_nodes[i] = refs["root"]
 		crop_refs[i] = refs
 		_refresh_timer_bar(i)
+	_refresh_markers()
 
 ## Floating bar over half-grown plants only: fill is the 24h
 ## clock (tend cuts included), label is real time left.

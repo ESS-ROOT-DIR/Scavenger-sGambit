@@ -16,6 +16,8 @@ still listed, or if a listed module is missing from any
 export preset's exclude filter.
 
 Measured at lock: 53 modules, 7172 lines.
+Revived since: `game/farm_markers.gd` wired into farm.gd
+2026-12-18 (52 modules remain).
 
 | Module | Lines |
 | --- | --- |
@@ -43,7 +45,6 @@ Measured at lock: 53 modules, 7172 lines.
 | `game/difficulty_select.gd` | 89 |
 | `game/ess_root_boot.gd` | 186 |
 | `game/farm_hotbar_state.gd` | 212 |
-| `game/farm_markers.gd` | 203 |
 | `game/farm_upgrade_visuals.gd` | 374 |
 | `game/fish_cooking.gd` | 200 |
 | `game/fish_market.gd` | 185 |

@@ -302,6 +302,7 @@ tests/test_gait_knees.gd	pin	90	20	headless pin
 tests/test_gambit_outcome.gd	pin	90	7	headless pin
 tests/test_gambit_portal.gd	pin	90	13	headless pin
 tests/test_game_clock_truth.gd	pin	90	8	headless pin
+tests/test_gap_fixes_1218.gd	pin	210	17	headless pin
 tests/test_gamepad_bindings_ui.gd	pin	90	31	headless pin
 tests/test_gamepad_layout.gd	pin	90	22	headless pin
 tests/test_gamepad_tab_surface.gd	pin	210	9	headless pin
@@ -480,7 +481,7 @@ tests/test_vessel.gd	pin	90	21	headless pin
 tests/test_vesta_luigi_float.gd	pin	131	10	headless pin
 tests/test_visit_weather.gd	pin	90	9	headless pin
 tests/test_water_seconds.gd	pin	120	7	headless pin
-tests/test_watering_audit.gd	pin	210	13	headless pin
+tests/test_watering_audit.gd	pin	210	14	headless pin
 tests/test_weapon_law.gd	pin	203	63	headless pin
 tests/test_weapon_restrictions.gd	pin	90	6	headless pin
 tests/test_weather_fx.gd	pin	90	22	headless pin
