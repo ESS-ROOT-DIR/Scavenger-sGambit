@@ -20,7 +20,9 @@ func _init() -> void:
 	for difficulty in [0, 1, 2, 3]:
 		main._meta.difficulty = difficulty
 		main.build_act(0)
-		await physics_frame
+		# Placement is the build contract: read it before a
+		# physics frame can depenetrate a body off its space
+		# (landmark/structure overlap is seed dependent).
 		main._transition_stage = -1
 		var want: int = [4, 6, 8, 10][difficulty]
 		check("difficulty %d spawn spaces %d incl player"

@@ -1,0 +1,146 @@
+extends RefCounted
+## Farm recipes (Micheal 2026-12-19): elixirs, foods,
+## bread, and one recipe for each synergy. Crafted from
+## crop stock at the farm, eaten/drunk at the farm, one
+## recipe buff at a time on the 25 minute food clock.
+##
+## Synergy, class, relic: every recipe carries one
+## synergy tag (storm/auto/dash/blood/crit). If the
+## class you play reaches for that tag, or your kept
+## relic for that class carries it, the recipe lands
+## harder: effect x1.25 and duration x1.5. One each,
+## never stacked, toast names the synergy when it fires.
+##
+## Numbers are shaping for Micheal's feel call. Pure
+## logic: farm.gd crafts and eats, main.gd applies the
+## buff, meta persists stock and the active clock.
+
+const BASE_DURATION_SEC := 1500 ## 25 min, the food clock
+const SYNERGY_EFFECT_MULT := 1.25
+const SYNERGY_DURATION_MULT := 1.5
+
+## ingredients are crop_stock kinds; farm_herbs count as
+## "herb". effect keys are the consumable seams main
+## already applies: damage, heal, haste fractions.
+const RECIPES := {
+	"golden_loaf": {"title": "Golden Loaf", "icon": "🍞",
+		"kind": "bread", "tag": "blood",
+		"ingredients": {"gold_wheat": 2},
+		"effect": {"damage": 0.04, "heal": 0.14, "haste": 0.03},
+		"blurb": "Real bread, not bait. Warm, gold, filling."},
+	"herb_meal": {"title": "Herb Meal", "icon": "🥗",
+		"kind": "food", "tag": "blood",
+		"ingredients": {"herb": 2, "gold_wheat": 1},
+		"effect": {"damage": 0.05, "heal": 0.12, "haste": 0.05},
+		"blurb": "Garden food that keeps you standing."},
+	"storm_tea": {"title": "Storm Tea", "icon": "🍵",
+		"kind": "food", "tag": "storm",
+		"ingredients": {"swift_mint": 2, "herb": 1},
+		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.12},
+		"blurb": "Mint lightning in a cup."},
+	"ember_stew": {"title": "Ember Stew", "icon": "🍲",
+		"kind": "food", "tag": "auto",
+		"ingredients": {"ember_pepper": 2, "gold_wheat": 1},
+		"effect": {"damage": 0.14, "heal": 0.05, "haste": 0.0},
+		"blurb": "Slow fire, fast hands."},
+	"shadow_broth": {"title": "Shadow Broth", "icon": "🍵",
+		"kind": "food", "tag": "dash",
+		"ingredients": {"shadow_cap": 2, "swift_mint": 1},
+		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
+		"blurb": "Dark, quick, gone."},
+	"fire_elixir": {"title": "Fire Elixir", "icon": "🧪",
+		"kind": "elixir", "tag": "crit",
+		"ingredients": {"ember_pepper": 2, "herb": 1},
+		"effect": {"damage": 0.16, "heal": 0.0, "haste": 0.04},
+		"blurb": "Bottled pepper fire."},
+	"frost_ward": {"title": "Frost Ward Elixir", "icon": "⚗️",
+		"kind": "elixir", "tag": "storm",
+		"ingredients": {"frost_mint": 2, "herb": 1},
+		"effect": {"damage": 0.0, "heal": 0.18, "haste": 0.05},
+		"blurb": "Cold that holds you together."},
+}
+const ORDER := ["golden_loaf", "herb_meal", "storm_tea",
+	"ember_stew", "shadow_broth", "fire_elixir", "frost_ward"]
+
+static func recipe(recipe_id: String) -> Dictionary:
+	return RECIPES.get(recipe_id, {})
+
+static func stock_of(crop_stock: Dictionary, farm_herbs: int,
+		kind: String) -> int:
+	if kind == "herb":
+		return farm_herbs + int(crop_stock.get("herb", 0))
+	return int(crop_stock.get(kind, 0))
+
+static func can_craft(recipe_id: String,
+		crop_stock: Dictionary, farm_herbs: int) -> bool:
+	var r := recipe(recipe_id)
+	if r.is_empty():
+		return false
+	for kind in r["ingredients"]:
+		if stock_of(crop_stock, farm_herbs, kind) \
+				< int(r["ingredients"][kind]):
+			return false
+	return true
+
+## Spend ingredients from crop_stock / farm_herbs.
+## Returns the new farm_herbs count; crop_stock mutates.
+## Refusal spends nothing.
+static func spend(recipe_id: String,
+		crop_stock: Dictionary, farm_herbs: int) -> int:
+	if not can_craft(recipe_id, crop_stock, farm_herbs):
+		return farm_herbs
+	for kind in recipe(recipe_id)["ingredients"]:
+		var need := int(recipe(recipe_id)["ingredients"][kind])
+		if kind == "herb":
+			var from_herbs := mini(farm_herbs, need)
+			farm_herbs -= from_herbs
+			need -= from_herbs
+		if need > 0:
+			crop_stock[kind] = int(crop_stock.get(kind, 0)) - need
+	return farm_herbs
+
+static func ingredients_text(recipe_id: String) -> String:
+	var parts: Array[String] = []
+	for kind in recipe(recipe_id).get("ingredients", {}):
+		parts.append("%d %s" % [
+			int(recipe(recipe_id)["ingredients"][kind]),
+			str(kind).replace("_", " ")])
+	return ", ".join(parts)
+
+## Synergy fires when the class archetype tag or the
+## kept relic tag matches the recipe tag.
+static func synergy_fires(recipe_id: String,
+		class_tag: String, kept_relic_tag: String) -> bool:
+	var tag := str(recipe(recipe_id).get("tag", ""))
+	return tag != "" and (tag == class_tag
+		or tag == kept_relic_tag)
+
+static func effect(recipe_id: String,
+		synergy: bool = false) -> Dictionary:
+	var e: Dictionary = recipe(recipe_id).get("effect", {})
+	var mult := SYNERGY_EFFECT_MULT if synergy else 1.0
+	return {"damage": float(e.get("damage", 0.0)) * mult,
+		"heal": float(e.get("heal", 0.0)) * mult,
+		"haste": float(e.get("haste", 0.0)) * mult}
+
+static func duration_sec(synergy: bool = false) -> int:
+	return int(BASE_DURATION_SEC
+		* (SYNERGY_DURATION_MULT if synergy else 1.0))
+
+static func describe(recipe_id: String,
+		synergy: bool = false) -> String:
+	var r := recipe(recipe_id)
+	if r.is_empty():
+		return "no recipe"
+	var e := effect(recipe_id, synergy)
+	var bits: Array[String] = []
+	if float(e["damage"]) > 0.0:
+		bits.append("+%d%% damage" % roundi(float(e["damage"]) * 100.0))
+	if float(e["heal"]) > 0.0:
+		bits.append("+%d%% healing" % roundi(float(e["heal"]) * 100.0))
+	if float(e["haste"]) > 0.0:
+		bits.append("+%d%% haste" % roundi(float(e["haste"]) * 100.0))
+	return "%s %s: %s, %d min%s" % [str(r["icon"]),
+		str(r["title"]), ", ".join(bits),
+		duration_sec(synergy) / 60,
+		" (synergy!)" if synergy else ""]

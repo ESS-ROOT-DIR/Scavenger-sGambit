@@ -99,6 +99,12 @@ func _init() -> void:
 	enemy.set_physics_process(false)
 	var before: float = eh.health
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)
+	# Capture the ICD stamp synchronously: it is wall-clock,
+	# and 30 fixed-fps frames under parallel load can take
+	# longer than the 8s ICD in wall time.
+	var icd_until := float(main.get_meta(
+		"atlas_retaliate_until", 0.0))
+	var icd_left := icd_until - Time.get_ticks_msec() / 1000.0
 	for i in 30:
 		await physics_frame
 	var dealt: float = before - eh.health
@@ -110,10 +116,12 @@ func _init() -> void:
 		int(enemy.get_meta("bleed_stacks", 0)) == 5,
 		enemy.get_meta("bleed_stacks", 0))
 	check("retaliation icd is 8 seconds",
-		absf(float(main.get_meta("atlas_retaliate_until", 0.0))
-			- Time.get_ticks_msec() / 1000.0 - 8.0) < 1.0,
-		main.get_meta("atlas_retaliate_until", 0.0))
-	# ICD: second hit inside 8s does not proc.
+		icd_left > 7.0 and icd_left <= 8.0, icd_left)
+	# ICD: second hit inside 8s does not proc. Pin the stamp
+	# a full ICD out so wall time spent in the bleed frames
+	# above cannot expire it before the gate is exercised.
+	main.set_meta("atlas_retaliate_until",
+		Time.get_ticks_msec() / 1000.0 + 8.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
 	main._on_body_damaged(5.0, {"from": enemy}, main._player)

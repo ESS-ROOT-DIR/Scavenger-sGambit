@@ -47,6 +47,31 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	gem_hud.add_theme_constant_override("shadow_offset_x", 2)
 	gem_hud.add_theme_constant_override("shadow_offset_y", 2)
 	gem_box.add_child(gem_hud)
+	# Soul shards beside premium gems, buff icons under
+	# them (Micheal 2026-12-19): top right reads wallet
+	# and active buffs at a glance, minutes remaining.
+	var shard_hud := Label.new()
+	shard_hud.name = "shard_hud"
+	shard_hud.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	shard_hud.add_theme_font_size_override("font_size", 24)
+	shard_hud.add_theme_color_override("font_color",
+		Color(0.65, 0.9, 1.0))
+	shard_hud.add_theme_color_override("font_shadow_color",
+		Color(0, 0, 0, 0.9))
+	shard_hud.add_theme_constant_override("shadow_offset_x", 2)
+	shard_hud.add_theme_constant_override("shadow_offset_y", 2)
+	gem_box.add_child(shard_hud)
+	var buff_box := HBoxContainer.new()
+	buff_box.name = "buff_box"
+	buff_box.anchor_left = 1.0
+	buff_box.anchor_right = 1.0
+	buff_box.offset_left = -430
+	buff_box.offset_right = -178
+	buff_box.offset_top = 58
+	buff_box.offset_bottom = 94
+	buff_box.alignment = BoxContainer.ALIGNMENT_END
+	buff_box.add_theme_constant_override("separation", 6)
+	layer.add_child(buff_box)
 	layer.add_child(minimap)
 	# WoW unit frame: ornate backing plate, big ringed portrait,
 	# HP extending right, XP sliver center-out, level badge centered.
@@ -315,6 +340,7 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	dash_bar.show_percentage = false
 	# dash bar removed permanently
 	return {"hud": hud, "gem_box": gem_box, "gem_hud": gem_hud,
+		"shard_hud": shard_hud, "buff_box": buff_box,
 		"unit_root": unit_root, "unit_nodes": unit_nodes,
 		"portrait": portrait, "class_label": class_label,
 		"hp_bar": hp_bar, "shield_overlay": shield_overlay,
@@ -412,6 +438,33 @@ static func update(nodes: Dictionary, state: Dictionary) -> String:
 	if gem_hud:
 		gem_box.visible = (started and revealed) or farm_mode
 		gem_hud.text = str(state.get("gems", 0))
+	var shard_node: Label = nodes.get("shard_hud")
+	if shard_node:
+		shard_node.text = "◆ %d" % int(state.get("shards", 0))
+	var buff_node: HBoxContainer = nodes.get("buff_box")
+	if buff_node:
+		buff_node.visible = (started and revealed) or farm_mode
+		var want: Array = state.get("buffs", [])
+		var have: Array = []
+		for child in buff_node.get_children():
+			have.append(str(child.get_meta("buff_text", "")))
+		if have != want:
+			for child in buff_node.get_children():
+				child.queue_free()
+			for text in want:
+				var chip := Label.new()
+				chip.text = str(text)
+				chip.set_meta("buff_text", str(text))
+				chip.add_theme_font_size_override("font_size", 20)
+				chip.add_theme_color_override("font_color",
+					Color(1.0, 0.9, 0.6))
+				chip.add_theme_color_override(
+					"font_shadow_color", Color(0, 0, 0, 0.9))
+				chip.add_theme_constant_override(
+					"shadow_offset_x", 2)
+				chip.add_theme_constant_override(
+					"shadow_offset_y", 2)
+				buff_node.add_child(chip)
 	var portrait_node: TextureRect = nodes.get("portrait")
 	if portrait_node and str(state.get("portrait_class", "")) != class_id:
 		applied_portrait_class = class_id

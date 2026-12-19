@@ -32,6 +32,10 @@ func _init() -> void:
 		print("failures: ", failures)
 		quit(1)
 		return
+	# Manual veil does not set kit cooldown; without this
+	# the expiry tick can immediately re-veil her and the
+	# expiry law reads as never expiring.
+	lilith.set_meta("kit_cd", 999.0)
 	main._set_rival_stealth(lilith, true)
 	check("veil hides body timed",
 		not lilith.visible

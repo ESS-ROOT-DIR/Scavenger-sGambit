@@ -31,9 +31,20 @@ func _init() -> void:
 	var dodged: float = h.take_hit({"damage": 5.0, "kind": "slash",
 		"mode": "melee"})
 	check("dodge zero only", dodged == 0.0, dodged)
+	# Popup guard is behavior now: the landed min-1 poke
+	# reaches the popup hook as a nonzero number, never "0".
+	var popups: Array = []
+	var kit = load("res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
+	kit.react(landed, {}, body,
+		{"started": false, "run_over": false,
+			"class_id": "shield", "cam_yaw": 0.0},
+		{"popup": func(_at: Vector3, text: String,
+				_color: Color) -> void:
+			popups.append(text)})
+	check("popup amount guard", popups.size() == 1
+		and popups[0] == str(int(round(landed)))
+		and popups[0] != "0", popups)
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
-	check("popup amount guard", main_text.contains(
-		"str(int(round(amount)))"))
 	check("dodge ring feedback no word", main_text.contains("hit.get(\"dodged\", false)") and main_text.contains("Color(0.85, 0.9, 1.0), 1.6") and "\"DODGE\"" not in main_text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -53,6 +53,17 @@ func _init() -> void:
 	check("player attacking movement x0.85",
 		near(main._player.slow_mult, 0.85), main._player.slow_mult)
 	main._class_id = "shield"
+	# Bodies may carry slow metas from the live ticks above
+	# (seed dependent); clear them so velocity math is the
+	# attack slow alone.
+	for b in main._rivals + main._creatures:
+		b.set_meta("slow_mult", 1.0)
+		b.set_meta("slow_left", 0.0)
+		b.set_meta("monk_kick_slow_left", 0.0)
+		b.set_meta("monk_melee_slow_left", 0.0)
+		b.set_meta("stun_left", 0.0)
+		b.set_meta("chakram_slow_stacks", [])
+		b.set_meta("charmed", false)
 	var rival: Node = main._rivals[1]
 	rival.velocity = Vector3(10, 0, 0)
 	rival.attacker.attacking_left = 0.0
@@ -74,7 +85,13 @@ func _init() -> void:
 	check("Atlas rival attacking full velocity",
 		atlas != null and near(atlas.velocity.x, 10.0),
 		atlas.velocity.x if atlas else "no atlas rival")
-	var creature: Node = main._creatures[0]
+	# Not a rabbit: the Artemis-attraction loop overwrites
+	# rabbit velocity after the attack-slow fold.
+	var creature: Node = null
+	for c in main._creatures:
+		if c.kind != "rabbit" and c.alive:
+			creature = c
+			break
 	creature.velocity = Vector3(10, 0, 0)
 	creature.attacker.mark_attacking(0.3)
 	main._tick_creatures(0.0)

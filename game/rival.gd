@@ -57,7 +57,7 @@ func setup(display_name: String, color: Color,
 	rival_name = display_name
 	set_meta("archetype", archetype)
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 65.0
+	feel.max_slope_degrees = 75.0
 	var abilities_path := "res://data/abilities/%s.tres" % archetype
 	if not ResourceLoader.exists(abilities_path):
 		abilities_path = "res://data/abilities/grunt.tres"

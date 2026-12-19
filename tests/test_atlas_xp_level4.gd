@@ -87,6 +87,13 @@ func _init() -> void:
 		if is_instance_valid(c) and c.alive: creature = c; break
 	if creature:
 		creature.global_position = main._player.global_position + Vector3(1, 0, 0)
+		# Pin it in place: a fleeing creature dies outside
+		# magnet range and its orbs sit uncollected (seed
+		# dependent), which is not the credit law under test.
+		if creature.brain:
+			creature.brain.enabled = false
+		creature.velocity = Vector3.ZERO
+		creature.set_physics_process(false)
 		creature.health_node.health = 0.5
 		creature.health_node.last_attacker = null
 		var xp_pre_bleed: int = main._xp
@@ -96,7 +103,13 @@ func _init() -> void:
 			se.name = "StatusEffects"
 			creature.add_child(se)
 		se.apply_stack("bleed", 10.0, 5.0, main._player, 5, false)
-		for i in 60: await process_frame
+		# Drive the status tick with fixed delta: headless
+		# process frames run uncapped, so awaiting frames
+		# gives the bleed almost no simulated time solo and
+		# plenty under load. Same tick, deterministic clock.
+		for i in 120:
+			if not creature.alive: break
+			se._process(1.0 / 60.0)
 		tick_orbs(main, 3.0)
 		check("bleed kill credits xp", main._xp > xp_pre_bleed, [xp_pre_bleed, main._xp])
 	# Cleanup credits uncollected orbs, never deletes unpaid.

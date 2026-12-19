@@ -3,9 +3,10 @@
 Orchestration for the 5s act transition, moved verbatim
 from main.gd: the build queue order (setup, terrain,
 structures, resources, spires, actors, textures,
-cleanup), the countdown that a build hitch cannot eat
-(one tick advances it at most a 30 fps frame, label
-holds at 1), the 8 ms build-budget driver and 10 ms
+cleanup), the real wall-clock 5s countdown (Micheal
+2026-12-19: never process-gated stretch; a hitch eats
+timer time like real time, label holds at 1 while a
+long build finishes), the 8 ms build-budget driver and 10 ms
 terrain-row driver (always at least one step, so the
 queue cannot wedge), freezing bodies built behind the
 loading cover, and the reveal gate (countdown finished

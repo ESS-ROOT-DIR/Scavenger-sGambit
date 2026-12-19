@@ -90,10 +90,10 @@ func _init() -> void:
 		not Kit.tick(0.04, state, {})
 		and float(state["left"]) == 5.0)
 
-	# Tick sequencing: countdown clamped per tick, one
-	# step per tick, unfinished step holds the queue,
-	# on_tick sees the clamped left, reveal only when
-	# countdown and queue both end.
+	# Tick sequencing: countdown is real wall-clock
+	# (Micheal 2026-12-19, a hitch eats timer time),
+	# one step per tick, unfinished step holds the
+	# queue, reveal only when countdown and queue end.
 	var log: Array = []
 	var setup_calls := [0]
 	var hooks := {
@@ -110,20 +110,20 @@ func _init() -> void:
 	}
 	state = Kit.begin(1)
 	state["queue"] = ["setup", "terrain"]
-	check("tick owned countdown clamped",
+	check("tick owned countdown wall clock",
 		Kit.tick(1.0, state, hooks)
-		and absf(float(state["left"]) - (5.0 - 1.0 / 30.0)) < 0.0001
+		and absf(float(state["left"]) - 4.0) < 0.0001
 		and state["queue"] == ["setup", "terrain"], [state, log])
 	Kit.tick(0.04, state, hooks)
 	check("step done pops next step waits a tick",
 		state["queue"] == ["terrain"] and log == ["setup",
-			"tick %.4f" % (5.0 - 1.0 / 30.0), "setup",
-			"tick %.4f" % (5.0 - 2.0 / 30.0)], log)
+			"tick %.4f" % 4.0, "setup",
+			"tick %.4f" % 3.96], log)
 	state["left"] = 0.01
 	Kit.tick(0.04, state, hooks)
 	check("reveal gate queue empty countdown done",
 		int(state["stage"]) == -1
-		and log[-2] == "tick %.4f" % (0.01 - 1.0 / 30.0)
+		and log[-2] == "tick %.4f" % -0.03
 		and log[-1] == "reveal", log)
 
 	# Long build holds reveal past countdown zero.
@@ -159,7 +159,7 @@ func _init() -> void:
 		kit_src.find("res://game") == -1
 		and main_src.find("TransitionToolkit.tick") != -1
 		and main_src.find("TransitionToolkit.begin") != -1
-		and main_src.find("minf(delta, 1.0 / 30.0)") == -1
+		and kit_src.find("MAX_COUNTDOWN_DELTA") == -1
 		and main_src.find("body.process_mode") == -1)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

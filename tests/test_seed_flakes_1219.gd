@@ -126,6 +126,10 @@ func _init() -> void:
 	# (the healer-dash cascade), unshielded foe takes it.
 	main._class_id = "starfall"
 	main._cam_yaw = 0.0
+	# Star damage is phase-scaled and can crit (eclipse 50
+	# crits past the 50 bubble); pin both.
+	main.phase = "day"
+	main._abilities.crit_chance = 0.0
 	entry["disposition"] = "enemy"
 	rival.global_position = \
 		main._player.global_position + Vector3(0, 0, -5)

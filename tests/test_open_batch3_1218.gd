@@ -104,6 +104,9 @@ func _run() -> void:
 		"res://data/weapons/wooden_staff.tres").duplicate()
 	staff.damage = 100.0
 	main._abilities.weapons.append(staff)
+	# Beam ticks can crit; a crit on the decay hit out-damages
+	# the capped ramp hit and false-reds the decay check.
+	main._abilities.crit_chance = 0.0
 	var foe: Node3D = null
 	for rival in main._rivals:
 		if is_instance_valid(rival):
@@ -137,6 +140,8 @@ func _run() -> void:
 		check("beam stacks decay off-beam",
 			int(foe.get_meta("merlin_dot_stacks", 0)) == 1
 			and before_decay - foe.health_node.health
-				< dealt[4], dealt)
+				< dealt[4],
+			[dealt, foe.get_meta("merlin_dot_stacks", 0),
+				before_decay - foe.health_node.health])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

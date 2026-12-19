@@ -87,11 +87,13 @@ func _init() -> void:
 		"res://game/main.gd")
 	var procs_text := FileAccess.get_file_as_string(
 		"res://addons/rival_relic_procs/rival_relic_procs.gd")
+	var damage_text := FileAccess.get_file_as_string(
+		"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
 	check("rival proc dispatch wired in main",
 		"_tick_rival_relic_procs(delta)" in main_text
 		and "rival.dashed.connect(_on_rival_dashed" in main_text
-		and "_rival_relic_hit_procs(dealer, body, amount, hit)"
-			in main_text
+		and "\"_rival_relic_hit_procs\"" in main_text
+		and "[dealer, body, amount, hit])" in damage_text
 		and "_rival_relic_kill(rival.health_node.last_attacker"
 			in main_text
 		and "RivalRelicProcs.tick_all" in main_text
@@ -111,13 +113,13 @@ func _init() -> void:
 		"res://addons/combat/projectile.gd")
 	check("heirloom consumers present",
 		'has_heirloom("wooden_sword")' in main_text
-		and 'has_heirloom("dagger")' in main_text
+		and '["dagger"]' in damage_text
 		and 'has_heirloom("sword")' in main_text
 		and 'has_heirloom("bow")' in main_text
 		and 'has_heirloom("axe")' in main_text
 		and 'has_heirloom("pickaxe")' in main_text
-		and 'has_heirloom("arc_staff")' in main_text
-		and 'has_heirloom("greatsword")' in main_text
+		and '["arc_staff"]' in damage_text
+		and '["greatsword"]' in damage_text
 		and 'has_heirloom("chakram")' in main_text
 		and 'has_heirloom("repeater_crossbow")' in main_text
 		and '"projectile_pierce"' in projectile_text

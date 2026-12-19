@@ -57,10 +57,10 @@ func _init() -> void:
 		check("%s cleared" % transition, not held(tc))
 
 	check("focus-loss caller main", src.contains(
-		"NOTIFICATION_APPLICATION_FOCUS_OUT and _touch"))
+		"NOTIFICATION_APPLICATION_PAUSED]:\n\t\tif _touch:\n\t\t\t_touch.release_all()"))
 	var farm := FileAccess.get_file_as_string("res://game/farm.gd")
 	check("focus-loss caller farm", farm.contains(
-		"NOTIFICATION_APPLICATION_FOCUS_OUT and touch"))
+		"NOTIFICATION_APPLICATION_PAUSED]:\n\t\tif touch:\n\t\t\ttouch.release_all()"))
 	check("device-switch caller", src.contains("last_aim_device")
 		and src.count("release_all()") >= 5)
 

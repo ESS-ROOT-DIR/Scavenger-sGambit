@@ -33,6 +33,9 @@ func _init() -> void:
 	# Enemies: one will be at landing, one far away.
 	var near_foe: Node3D = main._rivals[0]
 	var far_foe: Node3D = main._rivals[1]
+	# Landing slam spares a friendly rival by law; Iris
+	# disposition rolls with world seed, so pin enemy.
+	main._rival_entry(near_foe.rival_name)["disposition"] = "enemy"
 	for foe in [near_foe, far_foe]:
 		foe.alive = true
 		foe.health_node.health = 1000.0

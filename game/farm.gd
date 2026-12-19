@@ -108,6 +108,9 @@ const ToolPoses := preload("res://game/tool_poses.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
 const RivalState := preload("res://game/rival_state.gd")
+const FarmRecipes := preload("res://game/farm_recipes.gd")
+const CropProgression := preload("res://game/crop_progression.gd")
+const RelicSynergy := preload("res://game/relic_synergy.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
@@ -140,7 +143,8 @@ var pond_refs: Dictionary = {}
 var pond
 var gear_ui
 var hud_prompt: Label
-var bobber: MeshInstance3D
+var bobber: Node3D
+var buff_cluster: Label
 var reel_bar: ProgressBar
 var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
@@ -1028,8 +1032,16 @@ func _build_dressing() -> void:
 	var stone := Textures.material("stone", Color(0.62, 0.6, 0.55), 0.8)
 	var flower_cols := [Color(0.95, 0.55, 0.7), Color(0.98, 0.85, 0.35),
 		Color(0.75, 0.6, 0.95), Color(0.98, 0.95, 0.9)]
-	var centers := [FarmLayout.POND_AT, FarmLayout.FIELD_AT, FarmLayout.SPAWN_AT,
+	var centers := [FarmLayout.POND_AT, FarmLayout.FIELD_AT,
+		FarmLayout.FIELD2_AT, FarmLayout.SPAWN_AT,
 		FarmLayout.hut_at(), FarmLayout.forge_at()]
+	# Vegetation clear inside the plot fences (Micheal
+	# 2026-12-19): dressing never spawns in a fenced
+	# field, either one, gift field included. The old
+	# clear list forgot FIELD2 and weeds grew in plots.
+	var fence_rects := [
+		Rect2(FarmLayout.FIELD_AT - Vector2(3.4, 3.4), Vector2(6.8, 6.8)),
+		Rect2(FarmLayout.FIELD2_AT - Vector2(3.4, 3.4), Vector2(6.8, 6.8))]
 	var season := FarmWeather.season_of_day(farm_day)
 	var season_day := posmod(farm_day - FarmWeather.spring_start_day(), 84)
 	var flower_p := 0.18 * Accum.flower_density(season, season_day)
@@ -1041,6 +1053,9 @@ func _build_dressing() -> void:
 		var clear := true
 		for c in centers:
 			if p.distance_to(c) < 7.0:
+				clear = false
+		for rect in fence_rects:
+			if rect.has_point(p):
 				clear = false
 		if not clear:
 			continue
@@ -1187,7 +1202,7 @@ func _build_player() -> void:
 	player.set_vessel(meta.vessel_data)
 	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 	player.allow_climb = false
-	player.floor_max_angle = deg_to_rad(65.0) # leeway higher than grass, crawl steep
+	player.floor_max_angle = deg_to_rad(75.0) # all slopes traversable (2026-12-19), crawl steep
 	add_child(player)
 	# Shadow blob under feet for 3D grounding (Micheal
 	# 2026-12-16): dark disc on terrain, shrinks as you jump.
@@ -1262,6 +1277,25 @@ func _build_ui() -> void:
 	rewards_b.visible = ReleaseGate.ad_rewards_visible_now(
 		meta.remove_ads)
 	ui.add_child(rewards_b)
+	# Buff icons + premium + soul shards top right
+	# (Micheal 2026-12-19), under Shop/Rewards.
+	buff_cluster = Label.new()
+	buff_cluster.name = "BuffCluster"
+	buff_cluster.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	buff_cluster.offset_left = -560
+	buff_cluster.offset_right = -16
+	buff_cluster.offset_top = 68
+	buff_cluster.offset_bottom = 100
+	buff_cluster.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	buff_cluster.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	buff_cluster.add_theme_font_size_override("font_size", 20)
+	buff_cluster.add_theme_color_override("font_color",
+		Color(1.0, 0.9, 0.6))
+	buff_cluster.add_theme_color_override("font_shadow_color",
+		Color(0, 0, 0, 0.9))
+	buff_cluster.add_theme_constant_override("shadow_offset_x", 2)
+	buff_cluster.add_theme_constant_override("shadow_offset_y", 2)
+	ui.add_child(buff_cluster)
 	var ad_panel := PanelContainer.new()
 	ad_panel.name = "AdPanel"
 	rewards_panel = ad_panel
@@ -1338,14 +1372,67 @@ func _build_ui() -> void:
 	reel_bar.max_value = 1.0
 	reel_bar.visible = false
 	ui.add_child(reel_bar)
-	bobber = MeshInstance3D.new()
+	# Bobber skin (Micheal 2026-12-19): classic red over
+	# white, gold waist ring, stem with a glowing tip
+	# bead so the bite read survives distance and dusk.
+	bobber = Node3D.new()
+	bobber.name = "Bobber"
+	var bob_white := StandardMaterial3D.new()
+	bob_white.albedo_color = Color(0.96, 0.94, 0.90)
+	var bob_red := StandardMaterial3D.new()
+	bob_red.albedo_color = Color(0.92, 0.16, 0.20)
+	bob_red.emission_enabled = true
+	bob_red.emission = Color(0.92, 0.16, 0.20)
+	bob_red.emission_energy_multiplier = 0.35
+	var bob_gold := StandardMaterial3D.new()
+	bob_gold.albedo_color = Color(0.95, 0.72, 0.20)
+	bob_gold.metallic = 0.9
+	bob_gold.roughness = 0.3
+	var bob_body := MeshInstance3D.new()
 	var bob_mesh := SphereMesh.new()
 	bob_mesh.radius = 0.16
 	bob_mesh.height = 0.32
-	bobber.mesh = bob_mesh
-	var bob_mat := StandardMaterial3D.new()
-	bob_mat.albedo_color = Color(1.0, 0.35, 0.45)
-	bobber.material_override = bob_mat
+	bob_body.mesh = bob_mesh
+	bob_body.material_override = bob_white
+	bob_body.name = "BobberBody"
+	bobber.add_child(bob_body)
+	var bob_cap := MeshInstance3D.new()
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.155
+	cap_mesh.height = 0.20
+	bob_cap.mesh = cap_mesh
+	bob_cap.material_override = bob_red
+	bob_cap.position.y = 0.07
+	bob_cap.name = "BobberCap"
+	bobber.add_child(bob_cap)
+	var bob_ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.145
+	ring_mesh.outer_radius = 0.175
+	bob_ring.mesh = ring_mesh
+	bob_ring.material_override = bob_gold
+	bob_ring.rotation_degrees.x = 90
+	bob_ring.name = "BobberRing"
+	bobber.add_child(bob_ring)
+	var bob_stem := MeshInstance3D.new()
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.018
+	stem_mesh.bottom_radius = 0.018
+	stem_mesh.height = 0.30
+	bob_stem.mesh = stem_mesh
+	bob_stem.material_override = bob_white
+	bob_stem.position.y = 0.28
+	bob_stem.name = "BobberStem"
+	bobber.add_child(bob_stem)
+	var bob_tip := MeshInstance3D.new()
+	var tip_mesh := SphereMesh.new()
+	tip_mesh.radius = 0.05
+	tip_mesh.height = 0.10
+	bob_tip.mesh = tip_mesh
+	bob_tip.material_override = bob_red
+	bob_tip.position.y = 0.45
+	bob_tip.name = "BobberTip"
+	bobber.add_child(bob_tip)
 	bobber.visible = false
 	add_child(bobber)
 	# Fishing juice: shadow circling the bobber, jumping fish on
@@ -1524,6 +1611,27 @@ func _on_ad_hook(placement_id: String) -> void:
 	_refresh_hud()
 
 ## Top HUD: seed in hand with count, blue water bar, hoe timer.
+## Top-right cluster text: premium gems, soul shards,
+## and active buff chips with minutes remaining.
+func buff_cluster_text() -> String:
+	var chips: Array[String] = ["💎 %d" % meta.gems,
+		"◆ %d shards" % meta.shards]
+	var now := int(Time.get_unix_time_from_system())
+	if meta.active_food != "":
+		chips.append("🍽️ %s" % ("∞" if meta.active_food_death_only
+			else "%dm" % maxi(1, int(ceil(
+				(meta.active_food_until - now) / 60.0)))))
+	if meta.battle_elixir_active():
+		chips.append("⚗️ %s" % ("∞" if meta.active_elixir_death_only
+			else "%dm" % maxi(1, int(ceil(
+				(meta.active_elixir_until - now) / 60.0)))))
+	if meta.active_recipe != "" and meta.active_recipe_until > now:
+		var r := FarmRecipes.recipe(meta.active_recipe)
+		chips.append("%s %dm%s" % [str(r.get("icon", "🍞")),
+			maxi(1, int(ceil((meta.active_recipe_until - now) / 60.0))),
+			" ✦" if meta.active_recipe_synergy else ""])
+	return "   ".join(chips)
+
 func _refresh_hud() -> void:
 	meta.ad_boost_tick()
 	if hud_seed:
@@ -1535,6 +1643,8 @@ func _refresh_hud() -> void:
 		hud_water.value = meta.water_can
 	if shop_b:
 		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
+	if buff_cluster:
+		buff_cluster.text = buff_cluster_text()
 	if ad_gold_b:
 		ad_gold_b.text = meta.ad_button_label("farm_gold")
 	if ad_gems_b:
@@ -1817,6 +1927,17 @@ func _update_growth_clock() -> void:
 		if not timer_bars[i].is_empty():
 			_refresh_timer_bar(i)
 
+## Half-to-full clock per crop (Micheal 2026-12-19):
+## base grow_hours from crop progression, favored
+## season x0.8, off season x1.1, capped at 6 days so
+## the weekly rhythm holds. Tend/rain/fertilizer cuts
+## still apply on top. Shaping numbers, his feel call.
+static func crop_grow_span(kind: String, season: String) -> int:
+	var row: Dictionary = CropProgression.CROPS.get(kind, {})
+	var hours := float(row.get("grow_hours", 24))
+	var mult := 0.8 if str(row.get("favored_season", "")) == season else 1.1
+	return int(minf(hours * mult, 144.0) * 3600.0)
+
 ## Arms move with the hoe while tending (Micheal video note).
 ## Farm processes after LimbAnim so the pose sticks.
 func _swing_arms(swing: float) -> void:
@@ -1873,13 +1994,22 @@ func _update_tend(delta: float) -> void:
 			# Tend to half grown: the clock starts now.
 			plot.state = "half"
 			plot["half_at"] = int(Time.get_unix_time_from_system())
+			# Seasonal realistic timers (Micheal
+			# 2026-12-19): each crop grows on its own
+			# clock, favored season faster, off season
+			# slower, capped inside the weekly rhythm.
+			plot["grow_span"] = crop_grow_span(
+				str(plot.get("seed_kind", "herb")),
+				FarmWeather.season_of_day(farm_day))
 			plot["tend_cuts"] = 0
 			plot["tend_cut_total"] = 0.0
 			plot["rain_cuts"] = 0
 			plot["rain_bonus"] = 0.0
 			plot["rain_credited_unix"] = 0
 			plot["rain_credited_day"] = -1
-			_say("Plot %d half grown. Clock running, tend to cut it." % (i + 1))
+			_say("Plot %d half grown. %s clock %dh, tend to cut it." % [
+				i + 1, str(plot.get("seed_kind", "herb")).replace("_", " "),
+				int(plot.get("grow_span", 86400)) / 3600])
 		elif stage == "half":
 			# Tend cut by hoe tier: base 20% x5, shop 33.34% x3,
 			# legendary 50% x2 (Micheal).
@@ -2425,6 +2555,23 @@ func _farm_bag_lines() -> Array[String]:
 	if meta.fertilizer > 0:
 		lines.append("Fertilizer x%d" % meta.fertilizer)
 	return lines
+## Recipe synergy: class archetype tag or kept relic
+## tag matches the recipe tag (Micheal 2026-12-19).
+func recipe_synergy(recipe_id: String) -> bool:
+	var class_id := str(meta.last_class)
+	var class_tag := str(RelicSynergy.ARCHETYPE_TAG.get(class_id, ""))
+	var kept := meta.kept_relic_for(class_id)
+	var kept_tag := RelicSynergy.tag_of(str(kept.get("id", "")))
+	return FarmRecipes.synergy_fires(recipe_id, class_tag, kept_tag)
+
+func _shop_section(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color",
+		Color(1.0, 0.85, 0.4))
+	return label
+
 func _show_bag(mode: String = "bag") -> void:
 	if bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
@@ -2450,7 +2597,7 @@ func _show_bag(mode: String = "bag") -> void:
 	vbox.add_theme_constant_override("separation", 10)
 	scroll.add_child(vbox)
 	var title := Label.new()
-	title.text = "🛒 Shop. 🪙 %d gold  💎 %d shards  🔥 %d embers" % [meta.gold, meta.shards, meta.embers] if mode == "shop" else "🔨 Crafting. Spend farm stock, make farm goods." if mode == "craft" else "🎒 Bag. Click a seed: it stays in your hand."
+	title.text = "🛒 Farm Store. 🪙 %d gold  💎 %d premium  ◆ %d soul shards  🔥 %d embers" % [meta.gold, meta.gems, meta.shards, meta.embers] if mode == "shop" else "🔨 Crafting. Spend farm stock, make farm goods." if mode == "craft" else "🎒 Bag. Click a seed: it stays in your hand."
 	title.add_theme_font_size_override("font_size", 22)
 	vbox.add_child(title)
 	var grid := GridContainer.new()
@@ -2487,6 +2634,11 @@ func _show_bag(mode: String = "bag") -> void:
 	stock.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(stock)
 	if mode == "shop":
+		# Farm store layout (Micheal 2026-12-19): gold
+		# first, sections in order Seeds, Bait, Tools,
+		# Plots, Supplies. Farm goods for farm currency
+		# only; premium cash is Gem Store only.
+		vbox.add_child(_shop_section("🌱 Seeds — gold"))
 		# Farm shop sells farm goods for farm currency only.
 		# Premium cash purchases are Gem Store only (Micheal).
 		var seed_prices := {"herb": 50, "swift_mint": 80, "frost_mint": 80,
@@ -2523,6 +2675,8 @@ func _show_bag(mode: String = "bag") -> void:
 					buy_kind.replace("_", " "),
 					int(meta.seed_stock[buy_kind])]))
 			vbox.add_child(seed_buy)
+	if mode == "shop":
+		vbox.add_child(_shop_section("🎣 Bait"))
 	for row in (gear_ui.bait_rows({"shards": meta.shards,
 			"gold": meta.gold, "embers": meta.embers}) if mode == "shop" else []):
 		var bait_b := Button.new()
@@ -2634,6 +2788,34 @@ func _show_bag(mode: String = "bag") -> void:
 				bag_panel.visible = false
 				_say("Crafted %s. Eat it in a match; lasts until death or last act." % str(recipe["title"])))
 			vbox.add_child(craft_b)
+	if mode == "shop":
+		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + shards"))
+	if mode == "craft":
+		vbox.add_child(_shop_section(
+			"🍞 Recipes — elixirs, foods, bread, one per synergy"))
+		for recipe_id in FarmRecipes.ORDER:
+			var rid: String = recipe_id
+			var r := FarmRecipes.recipe(rid)
+			var craft_r := Button.new()
+			craft_r.text = "%s Craft %s — %s (have %d) [%s]" % [
+				str(r["icon"]), str(r["title"]),
+				FarmRecipes.ingredients_text(rid),
+				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
+			craft_r.pressed.connect(func() -> void:
+				if not FarmRecipes.can_craft(rid,
+						meta.crop_stock, meta.farm_herbs):
+					_say("Need %s for %s." % [
+						FarmRecipes.ingredients_text(rid),
+						str(r["title"])])
+					return
+				meta.farm_herbs = FarmRecipes.spend(rid,
+					meta.crop_stock, meta.farm_herbs)
+				meta.recipe_stock[rid] = int(
+					meta.recipe_stock.get(rid, 0)) + 1
+				meta.save_meta()
+				bag_panel.visible = false
+				_say("Crafted %s. Eat it from the bag at the farm." % str(r["title"])))
+			vbox.add_child(craft_r)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Gold + shards, reasonable both.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
@@ -2695,6 +2877,8 @@ func _show_bag(mode: String = "bag") -> void:
 			_refresh_hud()
 			_say("Plot %d yours. Re-enter the farm to see the new bed." % meta.plot_count))
 		vbox.add_child(plot_b)
+	if mode == "shop":
+		vbox.add_child(_shop_section("🧺 Supplies — embers"))
 	var fert_b := Button.new()
 	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers (have %d, bags %d)" % [meta.embers, meta.fertilizer]
 	fert_b.pressed.connect(func() -> void:
@@ -2743,6 +2927,32 @@ func _show_bag(mode: String = "bag") -> void:
 				"75 min, removed only by death." if bool(started["death_only"])
 				else "25 min.")))
 		vbox.add_child(elixir_b)
+	if mode == "bag":
+		for recipe_id in FarmRecipes.ORDER:
+			var rid2: String = recipe_id
+			if int(meta.recipe_stock.get(rid2, 0)) <= 0:
+				continue
+			var synergy := recipe_synergy(rid2)
+			var eat_r := Button.new()
+			eat_r.text = "%s (x%d) - %s" % [
+				FarmRecipes.describe(rid2, synergy),
+				int(meta.recipe_stock[rid2]),
+				str(FarmRecipes.recipe(rid2)["blurb"])]
+			eat_r.pressed.connect(func() -> void:
+				meta.recipe_stock[rid2] = int(
+					meta.recipe_stock[rid2]) - 1
+				meta.active_recipe = rid2
+				meta.active_recipe_synergy = synergy
+				meta.active_recipe_until = int(
+					Time.get_unix_time_from_system()) \
+					+ FarmRecipes.duration_sec(synergy)
+				meta.save_meta()
+				bag_panel.visible = false
+				_refresh_hud()
+				_say("%s. Clock running; match buff on.%s" % [
+					FarmRecipes.describe(rid2, synergy),
+					" Synergy with your class/relic!" if synergy else ""]))
+			vbox.add_child(eat_r)
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat a meal (x%d)" % meta.meals

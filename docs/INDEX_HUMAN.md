@@ -91,7 +91,7 @@ are HP bars, no nametags.
 ## The core systems
 
 - Crafting: trees, rocks, iron, mithril, gold, and
-  grasses. Gold is scarce and pays 10 XP. Proper names
+  grasses. Gold is scarce and pays 25 XP. Proper names
   in the bag, never a zero-count line.
 - Relics: 30 in the pool, drafted never bought. Five
   held total. Acts 1-3 relics are lost if Act Four is

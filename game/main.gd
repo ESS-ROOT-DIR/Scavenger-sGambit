@@ -43,6 +43,9 @@ const DamageReactionToolkit := preload(
 	"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
 const RivalTickToolkit := preload(
 	"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
+const LootChestToolkit := preload(
+	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+const FarmRecipes := preload("res://game/farm_recipes.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
@@ -244,12 +247,19 @@ var _health := 100.0
 var _max_health := 100.0
 var _xp := 0
 var _level := 1
-## XP curve (Micheal): player 65x level, NPC rivals 15x.
+## XP curve (Micheal): player 65x level always. Rival XP
+## per level by difficulty (Micheal 2026-12-19): Normal
+## 45x, Hard 35x, Hell 25x, Nightmare 15x. Easier acts
+## level rivals slower; Nightmare keeps the old pace.
 const PLAYER_XP_PER_LEVEL := 65
-const NPC_XP_PER_LEVEL := 15.0
-## Gold drops 10x XP (Micheal 2026-12-18): a gold yield pays
-## 10 XP where any other node yield pays 1.
-const GOLD_XP_MULT := 10
+const NPC_XP_PER_LEVEL_BY_DIFFICULTY := [45.0, 35.0, 25.0, 15.0]
+func _npc_xp_per_level() -> float:
+	return NPC_XP_PER_LEVEL_BY_DIFFICULTY[
+		clampi(_meta.difficulty if _meta else 0, 0, 3)]
+## Gold pays 25 XP per yield (Micheal 2026-12-19, was
+## 10), across the board, all actors: player orbs and
+## rival XP alike. Any other node yield pays 1.
+const GOLD_XP_MULT := 25
 ## Player unit frame geometry lives in the HUD toolkit.
 const PLAYER_LEVEL_BADGE_SIZE := HudToolkit.PLAYER_LEVEL_BADGE_SIZE
 const PLAYER_LEVEL_BADGE_CENTER := HudToolkit.PLAYER_LEVEL_BADGE_CENTER
@@ -411,6 +421,10 @@ var _structures: Array = []
 ## real structures between ring and spawn, lore toast on
 ## approach, minimap diamonds. Act 5 arena stays clean.
 var _landmarks: Array = []
+## Hidden loot chests (Micheal 2026-12-19): rooms/tops
+## only, as often as gold, live 5s channel, no menu.
+var _loot_chests: Array = []
+var _chest_interrupt := false
 var _lore_display: RefCounted = LandmarkLoreDisplay.new()
 var _lore_toast_text := ""
 var _current_season := "spring"
@@ -463,6 +477,11 @@ var _meal_heal_bonus := 0.0
 var _meal_haste := 0.0
 var _elixir_damage_bonus := 0.0
 var _elixir_haste := 0.0
+## Farm recipe buff (Micheal 2026-12-19): one active
+## recipe on the food clock, synergy baked at eat time.
+var _recipe_damage_bonus := 0.0
+var _recipe_heal_bonus := 0.0
+var _recipe_haste := 0.0
 # New-class state. Zones are {pos,left,radius,kind}; kind is
 # "sanctuary" (Healer) or "starlight" (Starfall). Cleared per act
 # by build_act alongside the other act-scoped buffs.
@@ -942,10 +961,17 @@ func _ready() -> void:
 		"res://assets/audio/SG_Endless.mp3" if _endless \
 			else "res://assets/audio/SG_Acts.mp3",
 		"Music", false, false)
+	# Pause pauses game AND music (Micheal 2026-12-19):
+	# main runs ALWAYS for panels, so the music player
+	# must opt back into pausable or it plays through
+	# the pause panel. The breath restart also refuses
+	# to fire while paused.
+	_audio.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_audio.finished.connect(func():
 		if _revealed:
 			get_tree().create_timer(5.0).timeout.connect(func():
-				if _revealed: _audio.play()))
+				if _revealed and not get_tree().paused:
+					_audio.play()))
 	_sound = AudioManager.new()
 	var bank: Resource = SoundBank.new()
 	bank.make_placeholders()
@@ -1506,6 +1532,8 @@ func _free_now(node: Variant) -> void:
 
 func _cleanup_between_acts() -> void:
 	_nodes.clear()
+	_loot_chests.clear() # roots die with _world children
+	_chest_interrupt = false
 	for child in _world.get_children().duplicate():
 		_free_now(child)
 	for creature in _creatures.duplicate():
@@ -2305,6 +2333,10 @@ func _structures_step(act_seed: int, biome: String) -> bool:
 			_build_landmark_marker(index)
 			_structures_state["index"] = index + 1
 			return false
+		7: # hidden loot chests in rooms / on tops
+			_spawn_loot_chests(act_seed)
+			_structures_state["phase"] = 8
+			return false
 		_: # nav grid last, structures are its obstacles
 			_nav_grid = preload(
 				"res://addons/nav/nav_grid.gd").new()
@@ -2312,7 +2344,13 @@ func _structures_step(act_seed: int, biome: String) -> bool:
 			_nav_grid.cell = 2.0
 			_nav_grid.height_func = _terrain.height_at
 			_nav_grid.slope_func = _terrain.slope_at
-			_nav_grid.max_slope = 0.90
+			# Slopes traversable (Micheal 2026-12-19):
+			# Act 2 terrain reaches grade 2.73 (69.9
+			# degrees), past the old 65 degree floor
+			# limit, so edges blocked normal walking.
+			# Bodies now walk 75 degrees and nav routes
+			# over the same country; walls stay walls.
+			_nav_grid.max_slope = 2.8
 			_structures_state = {}
 			return true
 
@@ -2373,6 +2411,156 @@ func _tick_landmark_lore() -> void:
 		_toast = ""
 		_toast_left = 0.0
 		_lore_toast_text = ""
+
+## Candidate spots from built structure pieces: tops are
+## platform pieces big enough to stand on (deck roofs,
+## towers, bridges, stairs tops), rooms are structure
+## anchors with walls around them. One spot per anchor:
+## the highest standable top, else the room floor.
+func _loot_chest_spots() -> Array:
+	var spots: Array = []
+	var platforms: Array = []
+	for child in _world.get_children():
+		if str(child.name) == "ProcPlatform" and child is Node3D:
+			platforms.append(child)
+	for anchor in _structure_anchors:
+		var best: Node3D = null
+		var best_top := -INF
+		for plat in platforms:
+			var flat := Vector2(plat.global_position.x,
+				plat.global_position.z)
+			if flat.distance_to(anchor) > 9.0:
+				continue
+			var mesh := plat.get_child(0) as MeshInstance3D
+			if mesh == null or not (mesh.mesh is BoxMesh):
+				continue
+			var size: Vector3 = (mesh.mesh as BoxMesh).size
+			if size.x < 3.0 or size.z < 2.4:
+				continue
+			var top: float = plat.global_position.y + size.y * 0.5
+			if top > best_top:
+				best_top = top
+				best = plat
+		if best != null and best_top > _terrain.height_at(
+				anchor.x, anchor.y) + 1.2:
+			spots.append({"at": Vector3(best.global_position.x,
+				best_top, best.global_position.z),
+				"kind": "top"})
+		else:
+			spots.append({"at": _terrain.ground_position(
+				anchor.x, anchor.y, 0.0), "kind": "room"})
+	return spots
+
+func _spawn_loot_chests(act_seed: int) -> void:
+	_loot_chests.clear()
+	if act >= 4:
+		return # Nemesis arena stays clean duel ground.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = act_seed ^ 0x1007C4E57
+	var spots := _loot_chest_spots()
+	var count := LootChestToolkit.roll_count(
+		MatchLoops.gold_chance(act, _meta.difficulty),
+		spots.size(), rng)
+	for spot in LootChestToolkit.pick_spots(spots, count, rng):
+		var parts := LootChestToolkit.build_chest()
+		var root: Node3D = parts["root"]
+		root.position = spot["at"]
+		root.rotation.y = rng.randf_range(0.0, TAU)
+		_world.add_child(root)
+		_loot_chests.append({"parts": parts,
+			"state": {"progress": 0.0, "opened": false},
+			"kind": str(spot["kind"]), "paid": false})
+
+func _tick_loot_chests(delta: float) -> void:
+	if _loot_chests.is_empty() or not _started \
+			or not _revealed or _run_over:
+		_chest_interrupt = false
+		return
+	for chest in _loot_chests:
+		var parts: Dictionary = chest["parts"]
+		var root: Node3D = parts["root"]
+		if not is_instance_valid(root):
+			continue
+		var state: Dictionary = chest["state"]
+		var dist := root.global_position.distance_to(
+			_player.global_position)
+		var result := LootChestToolkit.channel_tick(
+			state, delta, dist, _chest_interrupt)
+		LootChestToolkit.paint_channel(parts,
+			float(state["progress"]), bool(state["opened"]))
+		if result == "channeling" \
+				and float(state["progress"]) <= delta \
+					/ LootChestToolkit.CHANNEL_SECONDS + 0.001:
+			_show_toast("Unlocking... hold the ground.")
+		if result == "opened" and not bool(chest["paid"]):
+			chest["paid"] = true
+			_pay_loot_chest(root.global_position)
+	_chest_interrupt = false
+
+## Payout: gold, shards, jewels instant-banked; tiny
+## mithril and supplies to the bag; chance events for a
+## new/rerolled relic and an armor adornment. No menu.
+func _pay_loot_chest(at: Vector3) -> void:
+	var loot := LootChestToolkit.roll_loot(act, _rng)
+	_meta.earn_gold(int(loot["gold"]))
+	_stats["gold"] += int(loot["gold"])
+	_earn_shards(int(loot["shards"]), "chest")
+	_meta.earn_gems(int(loot["jewels"]))
+	_stats["gems"] += int(loot["jewels"])
+	_bag.add(_items["mithril"], int(loot["mithril"]))
+	_bag.add(_items["bandage"], int(loot["bandage"]))
+	_bag.add(_items["cooked_meat"], int(loot["cooked_meat"]))
+	_burst(at + Vector3(0, 1.0, 0), Color(0.72, 0.35, 1.0), 28, 6.0)
+	_ring(at + Vector3(0, 0.3, 0), Color(0.95, 0.72, 0.2), 2.2)
+	if _sound:
+		_sound.play("pickup")
+	_popup(at + Vector3(0, 2.0, 0), "+%d gold" % int(loot["gold"]),
+		Color(1.0, 0.85, 0.3))
+	var lines := ["Chest: +%d gold, +%d shards, +%d jewels, +%d mithril" % [
+		int(loot["gold"]), int(loot["shards"]),
+		int(loot["jewels"]), int(loot["mithril"])]]
+	if bool(loot["relic_event"]):
+		lines.append(_chest_relic_event())
+	if bool(loot["adorn_event"]):
+		lines.append(_chest_adorn_event())
+	_show_toast(" ".join(lines))
+
+## Relic chance: under cap a new relic joins the run;
+## at five, one run relic (never the prestige kept)
+## rerolls into a new one. Auto, no menu, toast names it.
+func _chest_relic_event() -> String:
+	var drawn := _draw_relic()
+	if drawn == null:
+		_meta.earn_gems(2)
+		return "+2 jewels (relic pool complete)."
+	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+		_grant_relic(drawn)
+		return "Relic: %s." % drawn.title
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	var rerollable := _run_relics.filter(
+		func(id): return str(id) != str(kept.get("id", "")))
+	if rerollable.is_empty():
+		_meta.earn_gems(2)
+		return "+2 jewels."
+	var old_id := str(rerollable[_rng.randi_range(
+		0, rerollable.size() - 1)])
+	var old_title := str(_relics_by_id()[old_id].title)
+	_remove_run_relic(old_id)
+	_grant_relic(drawn)
+	return "Rerolled %s into %s." % [old_title, drawn.title]
+
+## Armor adornment chance: permanent jewel-setting for
+## this class's armor, +1 flat armor while worn (or
+## inherent). Already adorned converts to jewels so the
+## roll never pays nothing.
+func _chest_adorn_event() -> String:
+	if _class_id in _meta.adorned_armor:
+		_meta.earn_gems(3)
+		return "+3 jewels (armor already adorned)."
+	_meta.adorned_armor.append(_class_id)
+	_meta.save_meta()
+	_apply_armor_stats()
+	return "Armor adorned: +1 armor, permanent."
 
 func _build_shrine() -> void:
 	# Stale queue-freed shrine nodes would mangle new names.
@@ -3489,6 +3677,13 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					else "+%d %s" % [per_yield * yields, node.item.title],
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
 					else Color(0.7, 1.0, 0.7))
+			elif node.kind == "gold" and from in _rivals:
+				# Gold 25 XP across the board, all actors
+				# (Micheal 2026-12-19): a rival mining gold
+				# banks the same XP into its level curve.
+				from.set_meta("xp",
+					float(from.get_meta("xp", 0.0))
+					+ yields * GOLD_XP_MULT)
 
 ## Class instant farming (Micheal): Artemis and Vesta take a
 ## whole Grasses node in one swing, Merlin takes whole tree
@@ -3743,7 +3938,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"level": _level, "xp": _xp,
 		"xp_per_level": PLAYER_XP_PER_LEVEL,
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
-		"gems": _meta.gems,
+		"gems": _meta.gems, "shards": _meta.shards,
+		"buffs": _buff_chips(),
 		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
 	if _toast_label:
 		_toast_label.text = _toast
@@ -3990,6 +4186,7 @@ func _process(delta: float) -> void:
 		_tick_rival_relic_procs(delta)
 		_tick_creatures(delta)
 		_tick_landmark_lore()
+		_tick_loot_chests(delta)
 		_tick_orbitals(delta)
 		# No nametags in matches (Micheal): HP bars only.
 	_toast_left = maxf(_toast_left - delta, 0.0)
@@ -4808,6 +5005,7 @@ func _clear_act_buffs() -> void:
 	# affix is act-scoped, and _apply_food_buff re-derives it.
 	_apply_food_buff()
 	_apply_elixir_buff()
+	_apply_recipe_buff()
 	# Reagent uses are act-scoped, capped in SeasonalAnimals.
 	_reagent_buffs = SeasonalAnimals.empty_buffs()
 	_class_zones.clear()
@@ -4819,6 +5017,7 @@ func _clear_act_buffs() -> void:
 
 func _consumable_damage_bonus() -> float:
 	return _meal_damage_bonus + _elixir_damage_bonus \
+		+ _recipe_damage_bonus \
 		+ float(_reagent_buffs.get("damage", 0.0))
 
 ## "of_embers +16%" -> 0.16. Unknown or empty affix -> 0.
@@ -4852,6 +5051,42 @@ func _apply_elixir_buff() -> void:
 			_meta.save_meta()
 		_elixir_damage_bonus = 0.0
 		_elixir_haste = 0.0
+
+## Farm recipe buff from the persistent clock. Expired
+## recipes clear; death clears in _end_run like food.
+## Buff icons top right (Micheal 2026-12-19): active
+## food, battle elixir, and recipe buffs as icon +
+## minutes remaining chips beside premium and shards.
+func _buff_chips() -> Array:
+	var chips: Array = []
+	var now := int(Time.get_unix_time_from_system())
+	if _meta.active_food != "":
+		var left: int = _meta.active_food_until - now
+		chips.append("🍽️ %s" % ("∞" if _meta.active_food_death_only
+			else "%dm" % maxi(1, int(ceil(left / 60.0)))))
+	if _meta.battle_elixir_active():
+		var left2: int = _meta.active_elixir_until - now
+		chips.append("⚗️ %s" % ("∞" if _meta.active_elixir_death_only
+			else "%dm" % maxi(1, int(ceil(left2 / 60.0)))))
+	if _meta.active_recipe != "" and _meta.active_recipe_until > now:
+		var r := FarmRecipes.recipe(_meta.active_recipe)
+		chips.append("%s %dm%s" % [str(r.get("icon", "🍞")),
+			maxi(1, int(ceil((_meta.active_recipe_until - now) / 60.0))),
+			" ✦" if _meta.active_recipe_synergy else ""])
+	return chips
+
+func _apply_recipe_buff() -> void:
+	if _meta.active_recipe != "" \
+			and int(Time.get_unix_time_from_system()) \
+				>= _meta.active_recipe_until:
+		_meta.active_recipe = ""
+		_meta.active_recipe_synergy = false
+		_meta.save_meta()
+	var e := FarmRecipes.effect(_meta.active_recipe,
+		_meta.active_recipe_synergy)
+	_recipe_damage_bonus = float(e["damage"])
+	_recipe_heal_bonus = float(e["heal"])
+	_recipe_haste = float(e["haste"])
 
 func _eat_food(tier: String) -> void:
 	if int(_meta.food_stock.get(tier, 0)) <= 0:
@@ -4899,7 +5134,8 @@ func _apply_potion() -> void:
 	_meta.save_meta()
 	_apply_elixir_buff()
 	_recompute_stats(false)
-	_heal_player(_max_health * 0.3 * (1.0 + _meal_heal_bonus))
+	_heal_player(_max_health * 0.3
+		* (1.0 + _meal_heal_bonus + _recipe_heal_bonus))
 	_show_toast("Battle elixir: +15%% damage, +15%% haste, heal. %s" % (
 		"75 min, removed only by death" if bool(started["death_only"])
 		else "25 min"))
@@ -5509,7 +5745,8 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else ARTEMIS_SPEED_MULT if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
 		* (_artemis_rabbit_mult(_artemis_rabbit_stacks) \
 			if _class_id == "archer" else 1.0) \
-		* (1.0 + _effect("move_speed")) * (1.0 + _meal_haste + _elixir_haste) \
+		* (1.0 + _effect("move_speed")) \
+		* (1.0 + _meal_haste + _elixir_haste + _recipe_haste) \
 		* (1.0 + float(_reagent_buffs.get("speed", 0.0))) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
@@ -6800,6 +7037,10 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
+	if amount > 0.0:
+		# Chest channel is live (Micheal 2026-12-19):
+		# damage breaks it. Fight or flee.
+		_chest_interrupt = true
 	if amount > 0.0 and not bool(hit.get("relic", false)) \
 			and not bool(hit.get("fan_bats", false)):
 		_break_player_stealth()
@@ -7249,12 +7490,15 @@ func _rival_tick_hooks() -> Dictionary:
 			"_rival_class_ability"),
 		"tick_team_synergy": Callable(self,
 			"_tick_team_synergy"),
-		"npc_xp_per_level": NPC_XP_PER_LEVEL,
+		"npc_xp_per_level": _npc_xp_per_level(),
 		"artemis_speed_mult": ARTEMIS_SPEED_MULT,
 	}
 	return _rival_tick_hooks_cache
 
 func _tick_rivals(delta: float) -> void:
+	# Difficulty can change between runs; the cached hooks
+	# dict must never carry a stale rival XP rate.
+	_rival_tick_hooks()["npc_xp_per_level"] = _npc_xp_per_level()
 	_rival_tick_state["elapsed"] = elapsed
 	_rival_tick_state["act"] = act
 	_rival_tick_state["phase"] = phase
@@ -7874,6 +8118,8 @@ func _end_run(victory: bool) -> void:
 		_meta.active_food_doubled = false
 		_meta.active_food_until = 0
 		_meta.active_food_death_only = false
+		_meta.active_recipe = ""
+		_meta.active_recipe_synergy = false
 		_meta.clear_battle_elixir()
 		_meta.save_meta()
 	_clear_act_buffs()
@@ -8156,6 +8402,13 @@ func _apply_armor_stats() -> void:
 	var worn := 0.0
 	if armor_id in CW.ARMOR:
 		worn = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1] + _effect("armor")
+	# Armor adornment (Micheal 2026-12-19): a chest-set
+	# jewel, permanent per class, +1 flat armor while
+	# armor is worn or inherent (Wukong born leather).
+	# Stats only, no armor skin visual, per the law.
+	if _class_id in _meta.adorned_armor \
+			and (armor_id in CW.ARMOR or _class_id == "monk"):
+		worn = maxf(worn, _abilities.armor) + 1.0
 	_player_health.armor = maxf(_abilities.armor, worn)
 	_player_health.blast_frac = CW.blast_taken_frac(_class_id, armor_id)
 

@@ -40,6 +40,9 @@ func _init() -> void:
 	main._level = 3
 	main._player._dash_cooldown = 0.0
 	var foe = main._rivals[0]
+	# Bash/stomp spare a friendly rival by law; disposition
+	# rolls with world seed, so pin enemy.
+	main._rival_entry(foe.rival_name)["disposition"] = "enemy"
 	foe.alive = true
 	foe.health = 200.0
 	foe.health_node.health = 200.0

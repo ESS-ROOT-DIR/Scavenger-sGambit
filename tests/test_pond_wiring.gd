@@ -45,6 +45,10 @@ func _run() -> void:
 		and farm.hud_prompt.text == "", farm.pond.state())
 
 	# Positive control: dock cast runs the real minigame.
+	# Pin the pond RNG: it seeds from world_seed, which a
+	# fresh save rolls, and some rolls snap the line even
+	# with perfect easing at coarse ticks.
+	farm.pond._rng.seed = 1219
 	farm.pond.bait_stock.apply_parsed({"stock": {"worm": 5}})
 	farm._on_button("Use")
 	check("positive control: dock Use starts a cast sweep",
@@ -64,10 +68,12 @@ func _run() -> void:
 		farm.pond.state() == "reeling", farm.pond.state())
 	farm.pond.set_holding(true)
 	guard = 0
-	while farm.pond.state() == "reeling" and guard < 400:
-		# Ease off during struggles like a player would.
+	while farm.pond.state() == "reeling" and guard < 4000:
+		# Ease off during struggles like a player would,
+		# at frame-size ticks: 100 ms steps let tension
+		# spike a whole step before the ease lands.
 		farm.pond.set_holding(not farm.pond.session.struggling)
-		farm._apply_pond(farm.pond.tick(100.0))
+		farm._apply_pond(farm.pond.tick(25.0))
 		guard += 1
 	check("hold-reel resolves, exactly one bait spent, fish stocked",
 		farm.pond.state() == "idle"

@@ -87,7 +87,8 @@ func _init() -> void:
 		skinned == gold_nodes.size() and skinned > 0,
 		[skinned, gold_nodes.size(), first_kids])
 
-	# Gold drops 10x XP: one gold yield = 10 XP in orbs,
+	# Gold pays 25 XP (Micheal 2026-12-19): one yield
+	# = 25 XP in orbs,
 	# one rock yield = 1. Same grant path both.
 	main._xp_orbs.clear()
 	main._grant_node_yields(gold_nodes[0], main._player, 1)
@@ -105,8 +106,8 @@ func _init() -> void:
 	var rock_xp := 0
 	for entry in main._xp_orbs:
 		rock_xp += int(entry["amount"])
-	check("gold yield drops 10x XP of rock yield",
-		gold_xp == 10 and rock_xp == 1, [gold_xp, rock_xp])
+	check("gold yield drops 25 XP, rock yield 1",
+		gold_xp == 25 and rock_xp == 1, [gold_xp, rock_xp])
 
 	# Rival portal wiring: weight follows the act clock.
 	var rival: Node3D = main._rivals[1]

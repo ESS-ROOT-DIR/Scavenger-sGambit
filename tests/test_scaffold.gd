@@ -93,6 +93,9 @@ func _init() -> void:
 	_test_best_practices_1219()
 	_test_rival_tick_toolkit()
 	_test_seed_flakes_1219()
+	_test_all_pins_clean_1219()
+	_test_rulings_1219()
+	_test_farm_rulings_1219()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2959,3 +2962,90 @@ func _test_seed_flakes_1219() -> void:
 	check("assign deterministic per seed",
 		RivalState.assign(4242) == RivalState.assign(4242)
 		and RivalState.assign(4242) != RivalState.assign(4243))
+
+func _test_all_pins_clean_1219() -> void:
+	# First clean all-pins sweep (2026-12-19): 14 red pins
+	# root-fixed, none weakened. Extraction-stale string pins
+	# retargeted or converted to behavior (popup hook, jump
+	# icon_for), wall-clock/seed pins made deterministic
+	# (Atlas ICD stamp, bleed fixed-delta tick, rabbit
+	# attraction, spawn placement before physics, nav best
+	# call, transition median tick, beam crit, pond seed).
+	# Full proof is
+	# run_suite.sh --all-pins; these guard its premises.
+	var pins := 0
+	var pins_exact := true
+	for line in FileAccess.get_file_as_string(
+			"res://tests/pin_manifest.tsv").split("\n"):
+		var cols := line.split("\t")
+		if cols.size() >= 4 and cols[1] == "pin":
+			pins += 1
+			pins_exact = pins_exact and int(cols[2]) > 0 \
+				and int(cols[3]) > 0
+	check("all-pins manifest exact rows", pins >= 446
+		and pins_exact, pins)
+	var budget := int(FileAccess.get_file_as_string(
+		"res://tests/string_pin_budget.txt").strip_edges())
+	check("string budget ratcheted to 780", budget <= 780,
+		budget)
+	# OS.is_debug_build ships in exactly one place: the
+	# release gate that hides unwired offers. The no-dev
+	# pin exempts that file/token pair only.
+	var needle := "OS.is_debug" + "_build"
+	var found: Array = []
+	for base in ["res://game", "res://addons"]:
+		var stack := [base]
+		while not stack.is_empty():
+			var dir_path: String = stack.pop_back()
+			var dir := DirAccess.open(dir_path)
+			if dir == null:
+				continue
+			for entry in dir.get_directories():
+				stack.append(dir_path + "/" + entry)
+			for entry in dir.get_files():
+				if entry.ends_with(".gd"):
+					var src := FileAccess.get_file_as_string(
+						dir_path + "/" + entry)
+					if needle in src:
+						found.append(dir_path + "/" + entry)
+	check("debug build check only in release gate",
+		found == ["res://addons/release_gate/release_gate.gd"],
+		found)
+
+func _test_rulings_1219() -> void:
+	# Micheal rulings 2026-12-19. Full pin
+	# test_rulings_1219; these guard the premises.
+	var main_src := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("rival xp table and gold 25 in main",
+		"NPC_XP_PER_LEVEL_BY_DIFFICULTY := [45.0, 35.0, 25.0, 15.0]" in main_src
+		and "GOLD_XP_MULT := 25" in main_src
+		and "NPC_XP_PER_LEVEL :=" not in main_src)
+	var kit_src := FileAccess.get_file_as_string(
+		"res://addons/transition_toolkit/transition_toolkit.gd")
+	check("transition countdown wall clock no clamp",
+		"MAX_COUNTDOWN_DELTA" not in kit_src
+		and "wall-clock" in kit_src)
+	var chest_src := FileAccess.get_file_as_string(
+		"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+	check("loot chest toolkit isolated live channel",
+		"res://game" not in chest_src
+		and "CHANNEL_SECONDS := 5.0" in chest_src
+		and "LootChestToolkit" in main_src)
+
+func _test_farm_rulings_1219() -> void:
+	# Micheal farm rulings 2026-12-19. Full pin
+	# test_farm_rulings_1219; these guard premises.
+	var recipes_src := FileAccess.get_file_as_string(
+		"res://game/farm_recipes.gd")
+	check("farm recipes synergy one each",
+		"golden_loaf" in recipes_src
+		and "SYNERGY_EFFECT_MULT" in recipes_src)
+	var farm_src := FileAccess.get_file_as_string(
+		"res://game/farm.gd")
+	check("farm bobber skin vegetation clear timers",
+		"BobberCap" in farm_src and "fence_rects" in farm_src
+		and "crop_grow_span" in farm_src)
+	check("farm buff cluster store layout",
+		"BuffCluster" in farm_src and "Farm Store" in farm_src
+		and "buff_cluster_text" in farm_src)

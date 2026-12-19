@@ -23,6 +23,15 @@ func _scan(dir_path: String, forbidden: Array, hits: Array) -> void:
 			elif entry.ends_with(".gd"):
 				var src := FileAccess.get_file_as_string(path)
 				for token in forbidden:
+					# The release gate itself must ask
+					# is_debug_build to hide unwired
+					# offers in release; that one file,
+					# that one token. Every other token
+					# there, and this token anywhere
+					# else, still hits.
+					if path == "res://addons/release_gate/release_gate.gd" \
+							and token == "OS.is_debug_build":
+						continue
 					if src.contains(token):
 						hits.append(path + " :: " + token)
 		entry = dir.get_next()

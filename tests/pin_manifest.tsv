@@ -273,6 +273,7 @@ tests/test_farm_pests.gd	pin	90	11	headless pin
 tests/test_farm_pinned_guard.gd	pin	90	7	headless pin
 tests/test_farm_rain_ui.gd	pin	90	10	headless pin
 tests/test_farm_rewards_dropdown.gd	pin	90	13	headless pin
+tests/test_farm_rulings_1219.gd	pin	120	18	headless pin
 tests/test_farm_season_decor.gd	pin	90	20	headless pin
 tests/test_farm_touch_targets.gd	pin	137	13	headless pin
 tests/test_farm_upgrade_visuals.gd	pin	90	17	headless pin
@@ -431,6 +432,7 @@ tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
 tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
 tests/test_rival_tick_toolkit.gd	pin	90	13	headless pin
+tests/test_rulings_1219.gd	pin	120	30	headless pin
 tests/test_rival_visit_plan.gd	pin	90	9	headless pin
 tests/test_river_crossing_flagship.gd	pin	90	6	headless pin
 tests/test_roof_season_tint.gd	pin	90	7	headless pin

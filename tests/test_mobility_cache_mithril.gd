@@ -1,7 +1,8 @@
 extends SceneTree
 ## Micheal: normal dash/jump levels 1-2 all classes player+NPC,
 ## class dash level 3, class jump level 5, icons swap, no gate
-## text; player XP 65x, NPC XP 15x; rivals get the buyable
+## text; player XP 65x, rival XP by difficulty (Normal
+## 45x); rivals get the buyable
 ## supply cache Acts 2-4 regardless of player purchase; mithril
 ## actually spawns visible Acts 2-4 beside heartwood.
 var failures := 0
@@ -40,7 +41,7 @@ func _init() -> void:
 	check("level 3 archer trap icon stays, no jump traits", main._touch.jump_class_unlocked and main._player.float_mult == 0.25)
 	main._collect_xp(195 + 260)
 	check("level 5 class jump unlocks", main._level == 5 and main._touch.jump_class_unlocked and main._player.float_mult == 0.12, [main._level, main._player.float_mult])
-	# NPC gates + XP 15x.
+	# NPC gates + rival XP Normal 45x (2026-12-19).
 	var climber: Node3D = main._rivals[0]
 	var archer: Node3D = main._rivals[1]
 	main._apply_rival_mobility(climber, "climber", 1)
@@ -52,9 +53,10 @@ func _init() -> void:
 	main._apply_rival_mobility(archer, "archer", 5)
 	check("npc archer lvl5 class dash8 no plain jump", archer.dash_cooldown == 8.0 and not archer.abilities.can_jump)
 	climber.set_meta("level", 1)
-	climber.set_meta("xp", 14.9)
+	main._meta.difficulty = 0
+	climber.set_meta("xp", 44.9)
 	main._tick_rivals(0.1)
-	check("npc xp 15x level up", int(climber.get_meta("level", 1)) == 2, climber.get_meta("level", 1))
+	check("npc xp normal 45x level up", int(climber.get_meta("level", 1)) == 2, climber.get_meta("level", 1))
 	# Rival supply cache Acts 2-4, player never bought it.
 	check("player did not buy cache", not main._meta.has_unlock("supply_cache"))
 	for rival in main._rivals:

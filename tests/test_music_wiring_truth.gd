@@ -11,7 +11,7 @@ func _init() -> void:
 	var hub := FileAccess.get_file_as_string("res://game/hub.gd")
 	var farm := FileAccess.get_file_as_string("res://game/farm.gd")
 	var title := FileAccess.get_file_as_string("res://game/title.gd")
-	check("hub requests SG_Main", hub.contains("SG_Main.mp3") and hub.contains("music.play()"))
+	check("hub requests SG_Main", hub.contains("SG_Main.mp3") and hub.contains("MusicLoop.make"))
 	check("farm requests SG_Farm replay gap", farm.contains("SG_Farm.mp3") and farm.contains("create_timer(30.0)"))
 	check("title requests SG_Home", title.contains("SG_Home.mp3"))
 	print("failures: ", failures)

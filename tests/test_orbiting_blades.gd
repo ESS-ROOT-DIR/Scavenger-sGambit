@@ -65,8 +65,11 @@ func _init() -> void:
 	check("all blades same speed",
 		absf(travels[0] - travels[1]) < 0.02
 		and absf(travels[1] - travels[2]) < 0.02, travels)
+	# absf: under parallel load the 0.25s timer can stretch
+	# past PI of travel and the angle wrap flips the sign.
 	check("one shared speed constant",
-		main.BLADE_ORBIT_SPEED == 3.2 and travels[0] > 0.1, travels)
+		main.BLADE_ORBIT_SPEED == 3.2
+		and absf(travels[0]) > 0.1, travels)
 	# Skin: layered parts, not one box. Shared meshes.
 	var blade0: Node3D = main._orbitals[0]
 	check("blade skin layered parts", blade0.get_child_count() == 6,

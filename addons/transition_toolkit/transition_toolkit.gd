@@ -22,9 +22,12 @@ extends RefCounted
 ## uninstall; transitions stop ticking.
 
 const COUNTDOWN_SECONDS := 5.0
-## Build hitch cannot eat the countdown: one tick never
-## advances it more than a 30 fps frame.
-const MAX_COUNTDOWN_DELTA := 1.0 / 30.0
+## Real wall-clock 5s (Micheal 2026-12-19): the timer is
+## not process-gated. A build hitch eats countdown time
+## exactly like real time does; reveal waits for BOTH
+## the timer done AND the build queue empty, so a long
+## build holds at 1 instead of revealing half-built,
+## and a fast build never stretches the 5s.
 ## Chunked build steps run on this budget per tick, so
 ## the countdown label redraws between slices and no
 ## single tick freezes it (measured worst steps before
@@ -105,8 +108,7 @@ static func tick(delta: float, state: Dictionary,
 		hooks: Dictionary) -> bool:
 	if int(state.get("stage", -1)) < 0:
 		return false
-	state["left"] = float(state.get("left", 0.0)) \
-		- minf(delta, MAX_COUNTDOWN_DELTA)
+	state["left"] = float(state.get("left", 0.0)) - delta
 	var queue: Array = state.get("queue", [])
 	if not queue.is_empty():
 		var step := _hook(hooks, str(queue[0]))

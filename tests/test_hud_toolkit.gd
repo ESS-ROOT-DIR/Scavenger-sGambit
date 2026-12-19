@@ -32,11 +32,12 @@ func _init() -> void:
 	check("hud nodes built", nodes["hud"] != null
 		and nodes["hp_bar"] != null and nodes["xp_bar"] != null
 		and nodes["unit_nodes"].size() > 10, nodes.keys())
-	check("layer order hud gem minimap unit",
+	check("layer order hud gem buffs minimap unit",
 		layer.get_child(0) == nodes["hud"]
 		and layer.get_child(1) == nodes["gem_box"]
-		and layer.get_child(2) == minimap
-		and layer.get_child(3) == nodes["unit_root"])
+		and layer.get_child(2) == nodes["buff_box"]
+		and layer.get_child(3) == minimap
+		and layer.get_child(4) == nodes["unit_root"])
 	var badge: Panel = nodes["unit_root"].get_node("level_badge")
 	check("badge 50px centered xp",
 		badge.size == Vector2(50, 50)

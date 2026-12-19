@@ -26,15 +26,27 @@ func find_named(node: Node, want: String) -> Node:
 func _init() -> void:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
-	await process_frame
-	var plate: Panel = find_named(main, "unit_frame_plate")
-	var badge: Panel = find_named(main, "level_badge")
-	var xp_track: Panel = find_named(main, "xp_track")
-	var xp_tick: ColorRect = find_named(main, "xp_center_tick")
-	var label: Label = main.get_meta("xp_level_label", null)
+	# HUD build can land after the first process frame
+	# under parallel load; wait for the nodes, capped.
+	var plate: Panel = null
+	var badge: Panel = null
+	var xp_track: Panel = null
+	var xp_tick: ColorRect = null
+	var label: Label = null
+	for i in 240:
+		await process_frame
+		plate = find_named(main, "unit_frame_plate")
+		badge = find_named(main, "level_badge")
+		xp_track = find_named(main, "xp_track")
+		xp_tick = find_named(main, "xp_center_tick")
+		label = main.get_meta("xp_level_label", null)
+		if plate != null and badge != null and label != null \
+				and xp_track != null and xp_tick != null:
+			break
 	check("plate badge label xp exist",
 		plate != null and badge != null and label != null
-		and xp_track != null and xp_tick != null)
+		and xp_track != null and xp_tick != null,
+		[plate, badge, label, xp_track, xp_tick])
 	if plate == null or badge == null or label == null \
 			or xp_track == null or xp_tick == null:
 		print("FAILURES ", failures)

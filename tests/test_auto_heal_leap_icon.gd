@@ -41,8 +41,14 @@ func _init() -> void:
 	var img := leap.get_image()
 	check("leap icon 512 transparent corner", leap.get_width() == 512 and img.get_pixel(0, 0).a == 0.0, leap.get_size())
 	check("leap icon not shield bash art", leap.resource_path != shield.resource_path)
-	var touch_text := FileAccess.get_file_as_string("res://game/touch_controls.gd")
-	check("shield jump wired leap icon", touch_text.contains("jump_shield.png") and touch_text.contains("skill_class == \"shield\""))
+	var tc: Control = load("res://game/touch_controls.gd").new()
+	tc.skill_class = "shield"
+	tc.jump_class_unlocked = true
+	check("shield jump wired leap icon",
+		tc.icon_for("jump").resource_path.ends_with(
+			"jump_shield.png"),
+		tc.icon_for("jump").resource_path)
+	tc.free()
 	# Real scene behavior.
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
