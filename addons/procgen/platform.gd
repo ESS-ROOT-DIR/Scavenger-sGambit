@@ -1117,7 +1117,14 @@ static func _wall(rng: RandomNumberGenerator, origin: Vector2, zone: float, clim
 ## heights. Structure pieces keep authored heights because pads
 ## flatten their ground to 0. Null terrain is the flat fallback,
 ## byte-for-byte the historical build.
-static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) -> Dictionary:
+## Resumable build: build_begin/build_step turn data into
+## nodes one piece per step, in the exact order build()
+## always did, so a transition can spread the work across
+## ticks behind the loading cover. build() is the
+## synchronous loop over the same steps; farm and other
+## one-shot callers see identical nodes in identical order.
+static func build_begin(parent: Node, data: Dictionary,
+		terrain: RefCounted = null) -> Dictionary:
 	_light_count = 0
 	_smoke_count = 0
 	_sparkle_count = 0
@@ -1125,80 +1132,150 @@ static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) ->
 	if _mesh_cache.size() > 512: _mesh_cache.clear()
 	if _glow_cache.size() > 256: _glow_cache.clear()
 	if _ghost_cache.size() > 256: _ghost_cache.clear()
-	var built := {"walls": [], "ramps": [], "platforms": [], "cover": [], "clusters": [], "ground": [], "scatter": []}
-	var size: float = data["size"]
-	if bool(data.get("no_ground", false)):
+	return {"parent": parent, "data": data, "terrain": terrain,
+		"built": {"walls": [], "ramps": [], "platforms": [],
+			"cover": [], "clusters": [], "ground": [],
+			"scatter": []},
+		"phase": 0, "index": 0, "scatter_state": {}}
+
+## One build piece per call; true when the build is complete
+## and state["built"] holds the same Dictionary build()
+## returns.
+static func build_step(state: Dictionary) -> bool:
+	var parent: Node = state["parent"]
+	var data: Dictionary = state["data"]
+	var terrain: RefCounted = state["terrain"]
+	var built: Dictionary = state["built"]
+	var index: int = int(state["index"])
+	match int(state["phase"]):
+		0: # ground (skipped whole when no_ground)
+			var size: float = data["size"]
+			if bool(data.get("no_ground", false)):
+				pass
+			elif terrain != null:
+				# Textured heightmap ground: biome texture
+				# triplanar over the mesh, vertex colours
+				# carry biome tint and hill shade.
+				var biome0: String = str(data.get("biome", "meadow"))
+				if not BIOMES.has(biome0):
+					biome0 = "meadow"
+				var gmat: StandardMaterial3D = Textures.material(
+					_ground_kind(biome0), Color.WHITE, 0.08).duplicate()
+				gmat.vertex_color_use_as_albedo = true
+				var ground_body: Node = terrain.build(parent, gmat)
+				ground_body.name = "ProcHeightmap"
+				built["ground"].append(ground_body)
+			else:
+				var floor := _box(parent, Vector3(0, -0.5, 0), Vector3(size, 1.0, size), Color(0.35, 0.5, 0.35))
+				floor.name = "ProcFloor"
+				built["ground"].append(floor)
+				# A thin tinted quad over each zone, all four
+				# in the one stage biome's ground colour, so
+				# the platform reads as one place.
+				var half := size * 0.5
+				var zone := size * 0.5
+				var origins := [Vector2(-half, -half), Vector2(0, -half), Vector2(-half, 0), Vector2(0, 0)]
+				for z in range(4):
+					var biome: String = str(data["biomes"].get(z, "meadow"))
+					var ground: Color = BIOMES[biome]["ground"]
+					# Real ground texture per biome, tiled wide
+					# (one repeat about every 12 m) so it reads
+					# as ground variation at 120 m instead of
+					# shimmering.
+					var tint := _box(parent, Vector3(origins[z].x + zone * 0.5, 0.02, origins[z].y + zone * 0.5), Vector3(zone, 0.05, zone), ground, _ground_kind(biome), 0.08)
+					tint.name = "ProcBiome_" + biome
+					built["ground"].append(tint)
+			state["phase"] = 1
+			state["index"] = 0
+			return false
+		1: # ramps, one per step
+			if index >= data["ramps"].size():
+				state["phase"] = 2
+				state["index"] = 0
+				return false
+			var ramp: Dictionary = data["ramps"][index]
+			var node := _ramp_node(parent, ramp)
+			_dress_ramp(node, ramp)
+			built["ramps"].append(node)
+			state["index"] = index + 1
+			return false
+		2: # platforms, one per step
+			if index >= data["platforms"].size():
+				state["phase"] = 3
+				state["index"] = 0
+				return false
+			var plat: Dictionary = data["platforms"][index]
+			# A deck platform is a slab at its height, walkable
+			# under (hut roof, gate lintel). Every other
+			# platform is the solid block it always was.
+			var deck: bool = bool(plat.get("deck", false))
+			var box_h: float = 0.4 if deck else plat["height"]
+			var centre_y: float = plat["height"] - 0.2 if deck else plat["height"] * 0.5
+			var node := _box(parent, Vector3(plat["at"].x, centre_y, plat["at"].z), Vector3(plat["size"].x, box_h, plat["size"].y), _tone(plat, Color(0.5, 0.5, 0.55), 0.85), _surface(plat))
+			node.name = "ProcPlatform"
+			# A platform is a structure, and unless it is
+			# stairs, a ramp, or jump-over-able, it is
+			# climbable. A rabbit that jumps up there is
+			# reachable by climbing, not a target to give up on.
+			node.add_to_group("climbable")
+			node.rotation.y = float(plat.get("angle", 0.0))
+			_dress_platform(node, plat)
+			built["platforms"].append(node)
+			state["index"] = index + 1
+			return false
+		3: # cover, one per step
+			if index >= data["cover"].size():
+				state["phase"] = 4
+				state["index"] = 0
+				return false
+			var c: Dictionary = data["cover"][index]
+			var node := _wall_node(parent, c["at"], c["angle"], c["length"], c["height"], false, _tone(c, Color(0.4, 0.4, 0.45), 0.6), _surface(c))
+			node.name = "ProcCover"
+			_dress_wall(node, c)
+			built["cover"].append(node)
+			state["index"] = index + 1
+			return false
+		4: # walls, one per step
+			if index >= data["walls"].size():
+				state["phase"] = 5
+				state["index"] = 0
+				return false
+			var w: Dictionary = data["walls"][index]
+			var node := _wall_node(parent, w["at"], w["angle"], w["length"], w["height"], bool(w["climbable"]), _tone(w, Color(0.7, 0.6, 0.5), 1.0 if bool(w["climbable"]) else 0.6), _surface(w))
+			node.name = "ProcWallClimb" if bool(w["climbable"]) else "ProcWallSolid"
+			_dress_wall(node, w)
+			built["walls"].append(node)
+			state["index"] = index + 1
+			return false
+		5: # scatter (never when no_ground: caller runs its own)
+			if bool(data.get("no_ground", false)):
+				return true
+			if (state["scatter_state"] as Dictionary).is_empty():
+				var scatter_root := Node3D.new()
+				scatter_root.name = "ProcScatter"
+				parent.add_child(scatter_root)
+				state["scatter_root"] = scatter_root
+				state["scatter_state"] = _scatter_begin(
+					scatter_root, data, terrain)
+				return false
+			if not _scatter_step(state["scatter_state"], 16):
+				return false
+			state["phase"] = 6
+			return false
+		6:
+			_ore_veins(state["scatter_root"], data, terrain)
+			state["phase"] = 7
+			return false
+		_:
+			_trees(state["scatter_root"], data, terrain)
+			built["scatter"].append(state["scatter_root"])
+			return true
+
+static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) -> Dictionary:
+	var state := build_begin(parent, data, terrain)
+	while not build_step(state):
 		pass
-	elif terrain != null:
-		# Textured heightmap ground: biome texture triplanar over
-		# the mesh, vertex colours carry biome tint and hill shade.
-		var biome0: String = str(data.get("biome", "meadow"))
-		if not BIOMES.has(biome0):
-			biome0 = "meadow"
-		var gmat: StandardMaterial3D = Textures.material(
-			_ground_kind(biome0), Color.WHITE, 0.08).duplicate()
-		gmat.vertex_color_use_as_albedo = true
-		var ground_body: Node = terrain.build(parent, gmat)
-		ground_body.name = "ProcHeightmap"
-		built["ground"].append(ground_body)
-	else:
-		var floor := _box(parent, Vector3(0, -0.5, 0), Vector3(size, 1.0, size), Color(0.35, 0.5, 0.35))
-		floor.name = "ProcFloor"
-		built["ground"].append(floor)
-		# A thin tinted quad over each zone, all four in the one stage
-		# biome's ground colour, so the platform reads as one place.
-		var half := size * 0.5
-		var zone := size * 0.5
-		var origins := [Vector2(-half, -half), Vector2(0, -half), Vector2(-half, 0), Vector2(0, 0)]
-		for z in range(4):
-			var biome: String = str(data["biomes"].get(z, "meadow"))
-			var ground: Color = BIOMES[biome]["ground"]
-			# Real ground texture per biome, tiled wide (one repeat
-			# about every 12 m) so it reads as ground variation at
-			# 120 m instead of shimmering.
-			var tint := _box(parent, Vector3(origins[z].x + zone * 0.5, 0.02, origins[z].y + zone * 0.5), Vector3(zone, 0.05, zone), ground, _ground_kind(biome), 0.08)
-			tint.name = "ProcBiome_" + biome
-			built["ground"].append(tint)
-	for ramp in data["ramps"]:
-		var node := _ramp_node(parent, ramp)
-		_dress_ramp(node, ramp)
-		built["ramps"].append(node)
-	for plat in data["platforms"]:
-		# A deck platform is a slab at its height, walkable under
-		# (hut roof, gate lintel). Every other platform is the
-		# solid block it always was.
-		var deck: bool = bool(plat.get("deck", false))
-		var box_h: float = 0.4 if deck else plat["height"]
-		var centre_y: float = plat["height"] - 0.2 if deck else plat["height"] * 0.5
-		var node := _box(parent, Vector3(plat["at"].x, centre_y, plat["at"].z), Vector3(plat["size"].x, box_h, plat["size"].y), _tone(plat, Color(0.5, 0.5, 0.55), 0.85), _surface(plat))
-		node.name = "ProcPlatform"
-		# A platform is a structure, and unless it is stairs, a ramp,
-		# or jump-over-able, it is climbable. A rabbit that jumps up
-		# there is reachable by climbing, not a target to give up on.
-		node.add_to_group("climbable")
-		node.rotation.y = float(plat.get("angle", 0.0))
-		_dress_platform(node, plat)
-		built["platforms"].append(node)
-	for c in data["cover"]:
-		var node := _wall_node(parent, c["at"], c["angle"], c["length"], c["height"], false, _tone(c, Color(0.4, 0.4, 0.45), 0.6), _surface(c))
-		node.name = "ProcCover"
-		_dress_wall(node, c)
-		built["cover"].append(node)
-	for w in data["walls"]:
-		var node := _wall_node(parent, w["at"], w["angle"], w["length"], w["height"], bool(w["climbable"]), _tone(w, Color(0.7, 0.6, 0.5), 1.0 if bool(w["climbable"]) else 0.6), _surface(w))
-		node.name = "ProcWallClimb" if bool(w["climbable"]) else "ProcWallSolid"
-		_dress_wall(node, w)
-		built["walls"].append(node)
-	if bool(data.get("no_ground", false)):
-		return built
-	var scatter_root := Node3D.new()
-	scatter_root.name = "ProcScatter"
-	parent.add_child(scatter_root)
-	_scatter(scatter_root, data, terrain)
-	_ore_veins(scatter_root, data, terrain)
-	_trees(scatter_root, data, terrain)
-	built["scatter"].append(scatter_root)
-	return built
+	return state["built"]
 
 ## A ramp as a sloped box, rotated around the Y axis by its angle and
 ## tilted up by its height over its length.
@@ -1886,24 +1963,48 @@ static func _maximum_platform(node: Node3D, plat: Dictionary) -> void:
 ## SCATTER_COUNT items a world, a flower costing one extra mesh.
 const SCATTER_COUNT := 70
 
-static func _scatter(parent: Node, data: Dictionary, terrain: RefCounted = null) -> void:
+## Resumable scatter: _scatter_begin/_scatter_step place
+## the same tufts/stones/flowers in the same hash order,
+## a slice of attempts per step, so the transition can
+## spread it across ticks. _scatter is the synchronous
+## loop over the same steps.
+static func _scatter_begin(parent: Node, data: Dictionary,
+		terrain: RefCounted = null) -> Dictionary:
 	var biome: String = str(data.get("biome", "meadow"))
 	if not BIOMES.has(biome):
 		biome = "meadow"
-	var ground: Color = BIOMES[biome]["ground"]
-	var stone: Color = BIOMES[biome]["stone_color"]
-	var half := float(data.get("size", DEFAULT_SIZE)) * 0.5 - 2.0
-	var seed_v: int = int(data.get("seed", 0))
-	var placed := 0
-	var want := 210 if quality == "maximum" else (150 if quality == "ultra" else (SCATTER_COUNT * 3 / 2 if quality == "best" else SCATTER_COUNT))
-	for i in range(want * 3):
-		if placed >= want:
-			break
-		# Splitmix-style integer mixing, not string hashes: hashing
-		# "scatter-x|seed|i" against "scatter-z|seed|i" correlates
-		# on some seeds and the scatter lines up on a diagonal
-		# (seed 13 put 110 of 210 points on it; Micheal spotted the
-		# dotted line in game, 2026-12-13).
+	return {"parent": parent, "data": data, "terrain": terrain,
+		"biome": biome, "ground": BIOMES[biome]["ground"],
+		"stone": BIOMES[biome]["stone_color"],
+		"half": float(data.get("size", DEFAULT_SIZE)) * 0.5 - 2.0,
+		"seed_v": int(data.get("seed", 0)), "placed": 0, "i": 0,
+		"want": 210 if quality == "maximum" else (150 if quality == "ultra" else (SCATTER_COUNT * 3 / 2 if quality == "best" else SCATTER_COUNT))}
+
+## Up to `attempts` scatter tries per call; true when the
+## want count is placed or the try budget is spent, exactly
+## where the one-shot loop stopped.
+static func _scatter_step(state: Dictionary,
+		attempts: int = 16) -> bool:
+	var parent: Node = state["parent"]
+	var data: Dictionary = state["data"]
+	var terrain: RefCounted = state["terrain"]
+	var biome: String = state["biome"]
+	var ground: Color = state["ground"]
+	var stone: Color = state["stone"]
+	var half: float = state["half"]
+	var seed_v: int = state["seed_v"]
+	var want: int = state["want"]
+	for _try in attempts:
+		if int(state["placed"]) >= want \
+				or int(state["i"]) >= want * 3:
+			return true
+		var i: int = int(state["i"])
+		state["i"] = i + 1
+		# Splitmix-style integer mixing, not string hashes:
+		# hashing "scatter-x|seed|i" against "scatter-z|seed|i"
+		# correlates on some seeds and the scatter lines up on
+		# a diagonal (seed 13 put 110 of 210 points on it;
+		# Micheal spotted the dotted line in game, 2026-12-13).
 		var hx := _mix(seed_v * 1000003 + i * 97 + 11)
 		var hz := _mix(seed_v * 999983 + i * 131 + 7919)
 		var p := Vector3(-half + float(hx % 10000) / 10000.0 * half * 2.0, 0,
@@ -1911,8 +2012,8 @@ static func _scatter(parent: Node, data: Dictionary, terrain: RefCounted = null)
 		if not _clear_of_structures(p, data):
 			continue
 		if terrain != null:
-			# Slope rejection: scatter never clings to a face too
-			# steep to stand on, and roots at sampled height.
+			# Slope rejection: scatter never clings to a face
+			# too steep to stand on, and roots at sampled height.
 			if terrain.slope_at(p.x, p.z) > Heightmap.WALK_SLOPE:
 				continue
 			p.y = terrain.height_at(p.x, p.z)
@@ -1941,7 +2042,14 @@ static func _scatter(parent: Node, data: Dictionary, terrain: RefCounted = null)
 					_scatter_ball(parent, p, 0.14, 0.6, grow, stone.darkened(0.15), "cobble")
 				else:
 					_scatter_cone(parent, p, 0.16, 0.28, grow, ground.darkened(0.2), "grass")
-		placed += 1
+		state["placed"] = int(state["placed"]) + 1
+	return int(state["placed"]) >= want \
+		or int(state["i"]) >= want * 3
+
+static func _scatter(parent: Node, data: Dictionary, terrain: RefCounted = null) -> void:
+	var state := _scatter_begin(parent, data, terrain)
+	while not _scatter_step(state, 100000):
+		pass
 
 ## Splitmix64 finalizer: decorrelates nearby inputs so scatter
 ## x and z land independently. Deterministic, no RNG stream.

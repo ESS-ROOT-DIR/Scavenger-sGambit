@@ -2602,7 +2602,8 @@ func _test_landmarks_lore_seasonal() -> void:
 		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)
 
 func _test_transition_chunking() -> void:
-	# Setup/resources/spires chunked behind the cover on an
+	# Setup/structures/resources/spires/actors chunked
+	# behind the cover on an
 	# 8 ms budget. Full pin test_transition_chunking.
 	var terrain = Heightmap.new(4242, 120.0, "meadow")
 	var detail = load("res://game/world_detail.gd")
@@ -2634,6 +2635,60 @@ func _test_transition_chunking() -> void:
 		slices > 1 and bool(walkable["result"]) \
 			== terrain.has_walkable_path(4.0),
 		[slices, walkable["result"]])
+	# Structures/actors chunking: Platform build and proc
+	# scatter slice without changing what lands. Full pin
+	# test_transition_chunking.
+	var platform = load("res://addons/procgen/platform.gd")
+	var sliced_parent := Node3D.new()
+	var sliced_data: Dictionary = platform.generate(777)
+	sliced_data["no_ground"] = true
+	var build_state: Dictionary = platform.build_begin(
+		sliced_parent, sliced_data, terrain)
+	var build_first_done: bool = platform.build_step(
+		build_state)
+	check("platform build first slice partial",
+		not build_first_done, build_state["phase"])
+	var build_guard := 0
+	while not platform.build_step(build_state) \
+			and build_guard < 5000:
+		build_guard += 1
+	var sync_parent := Node3D.new()
+	var sync_data: Dictionary = platform.generate(777)
+	sync_data["no_ground"] = true
+	var sync_built: Dictionary = platform.build(
+		sync_parent, sync_data, terrain)
+	check("platform build sliced equals one-shot",
+		build_state["built"]["walls"].size() \
+			== sync_built["walls"].size()
+		and build_state["built"]["platforms"].size() \
+			== sync_built["platforms"].size()
+		and sliced_parent.get_child_count() \
+			== sync_parent.get_child_count(),
+		[build_guard, sliced_parent.get_child_count(),
+			sync_parent.get_child_count()])
+	sliced_parent.free()
+	sync_parent.free()
+	var scatter_data := {"seed": 4242, "size": 120.0,
+		"biome": "meadow", "platforms": [], "walls": [],
+		"cover": [], "ramps": []}
+	var sliced_root := Node3D.new()
+	var scatter_state: Dictionary = platform._scatter_begin(
+		sliced_root, scatter_data, terrain)
+	var scatter_guard := 0
+	while not platform._scatter_step(scatter_state, 16) \
+			and scatter_guard < 500:
+		scatter_guard += 1
+	var sync_root := Node3D.new()
+	platform._scatter(sync_root, scatter_data, terrain)
+	check("proc scatter sliced equals one-shot",
+		scatter_guard > 1
+		and sliced_root.get_child_count() > 0
+		and sliced_root.get_child_count() \
+			== sync_root.get_child_count(),
+		[scatter_guard, sliced_root.get_child_count(),
+			sync_root.get_child_count()])
+	sliced_root.free()
+	sync_root.free()
 
 func _test_lag_motor_gates() -> void:
 	# Motor physics gates: climb ray only for climbers,

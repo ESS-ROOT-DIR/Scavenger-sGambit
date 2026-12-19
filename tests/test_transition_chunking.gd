@@ -1,8 +1,10 @@
 extends SceneTree
-## Transition chunking: setup, resources, and spires+overlay
-## were the worst single ticks behind the loading cover
-## (setup 81 ms, resources 109 ms, spires+overlay 143 ms
-## measured). Each is now a resumable state machine driven
+## Transition chunking: setup, structures, resources,
+## spires+overlay, and actors were the worst single ticks
+## behind the loading cover (setup 81 ms, structures
+## ~73 ms, resources 109 ms, spires+overlay 143 ms,
+## actors ~29 ms measured). Each is now a resumable
+## state machine driven
 ## on an 8 ms budget per tick, seeded RNG held across ticks.
 ## This pin proves the chunking is real (each step spans
 ## many ticks, no tick freezes), reveal still waits for the
@@ -10,6 +12,7 @@ extends SceneTree
 ## build_act act: same nodes, same spires, same tufts.
 ## Behavior only, no source text.
 const WorldDetail := preload("res://game/world_detail.gd")
+const Platform := preload("res://addons/procgen/platform.gd")
 var failures := 0
 
 func check(name: String, ok: bool, detail: Variant = "") -> void:
@@ -55,6 +58,50 @@ func _matte_signature(main: Node) -> Array:
 			origin.z])
 	return rows
 
+func _structure_signature(main: Node) -> Array:
+	var rows: Array = [str(main._structures),
+		str(main._structure_anchors)]
+	var stack: Array = [main._world]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		var node_name := str(node.name)
+		if node is Node3D and (node_name.begins_with("Proc")
+				or node_name.begins_with("Landmark")):
+			rows.append("%s|%.2f,%.2f,%.2f" % [node_name,
+				node.position.x, node.position.y,
+				node.position.z])
+	rows.sort()
+	var scatter: Node = main._world.get_node_or_null(
+		"ProcScatter")
+	rows.append("scatter_children=%d" % (
+		scatter.get_child_count() if scatter else -1))
+	return rows
+
+func _actor_signature(main: Node) -> Array:
+	var rows: Array = ["player|%.2f,%.2f,%.2f" % [
+		main._player.global_position.x,
+		main._player.global_position.y,
+		main._player.global_position.z]]
+	for creature in main._creatures:
+		rows.append("creature|%s|%.2f,%.2f,%.2f|%.1f" % [
+			creature.kind, creature.global_position.x,
+			creature.global_position.y,
+			creature.global_position.z,
+			creature.health_node.max_health])
+	for rival in main._rivals:
+		# Rival y excluded: reveal lifts rivals to ground+0.2,
+		# synchronous build leaves respawn ground+0.1; that
+		# offset is reveal law, not chunking drift.
+		rows.append("rival|%s|%s|%.2f,%.2f|%.1f|%.2f" % [
+			rival.rival_name,
+			str(rival.get_meta("archetype", "")),
+			rival.global_position.x,
+			rival.global_position.z,
+			rival.health_node.max_health, rival.scale.x])
+	return rows
+
 func _init() -> void:
 	_run.call_deferred()
 
@@ -87,7 +134,8 @@ func _run() -> void:
 		if main._revealed and not main._transition_queue.is_empty():
 			revealed_early = true
 		ticks += 1
-	for step in ["setup", "resources", "spires"]:
+	for step in ["setup", "structures", "resources",
+			"spires", "actors"]:
 		check(step + " chunked across ticks",
 			int(ticks_per_step.get(step, 0)) > 1,
 			ticks_per_step.get(step, 0))
@@ -99,6 +147,8 @@ func _run() -> void:
 		and main._transition_queue.is_empty()
 		and main._nodes.size() > 110,
 		[main._revealed, main._nodes.size()])
+	var chunked_structures := _structure_signature(main)
+	var chunked_actors := _actor_signature(main)
 	var chunked_nodes := _node_signature(main)
 	var chunked_spires := _spire_signature(main)
 	var chunked_matte := _matte_signature(main)
@@ -109,6 +159,14 @@ func _run() -> void:
 	# Synchronous build of the same act and seed must produce
 	# the identical act: chunking changed pacing, not content.
 	main.build_act(1)
+	check("chunked structures identical to synchronous",
+		_structure_signature(main) == chunked_structures,
+		[_structure_signature(main).size(),
+			chunked_structures.size()])
+	check("chunked actors identical to synchronous",
+		_actor_signature(main) == chunked_actors,
+		[_actor_signature(main).size(),
+			chunked_actors.size()])
 	check("chunked nodes identical to synchronous",
 		_node_signature(main) == chunked_nodes,
 		[_node_signature(main).size(), chunked_nodes.size()])
@@ -148,5 +206,63 @@ func _run() -> void:
 		and bool(walkable["result"]) \
 			== main._terrain.has_walkable_path(2.0),
 		[walk_slices, walkable["result"]])
+	# Platform build slices: many steps, same built nodes
+	# as the one-shot build of the same generated data.
+	var sliced_parent := Node3D.new()
+	root.add_child(sliced_parent)
+	var sliced_data: Dictionary = Platform.generate(777)
+	sliced_data["no_ground"] = true
+	var build_state: Dictionary = Platform.build_begin(
+		sliced_parent, sliced_data, main._terrain)
+	var build_slices := 0
+	while not Platform.build_step(build_state) \
+			and build_slices < 5000:
+		build_slices += 1
+	var sync_parent := Node3D.new()
+	root.add_child(sync_parent)
+	var sync_data: Dictionary = Platform.generate(777)
+	sync_data["no_ground"] = true
+	var sync_built: Dictionary = Platform.build(
+		sync_parent, sync_data, main._terrain)
+	var sliced_counts: Array = []
+	var sync_counts: Array = []
+	for key in sync_built:
+		sliced_counts.append(
+			build_state["built"][key].size())
+		sync_counts.append(sync_built[key].size())
+	check("platform build sliced equals one-shot",
+		build_slices > 1 and sliced_counts == sync_counts
+		and sliced_parent.get_child_count() \
+			== sync_parent.get_child_count(),
+		[build_slices, sliced_counts, sync_counts])
+	sliced_parent.free()
+	sync_parent.free()
+	# Proc scatter slices: many steps, same tufts placed
+	# as the one-shot scatter over the same terrain.
+	var scatter_data := {"seed": 4242, "size": 120.0,
+		"biome": "meadow", "platforms": [], "walls": [],
+		"cover": [], "ramps": []}
+	var sliced_root := Node3D.new()
+	root.add_child(sliced_root)
+	var scatter_state: Dictionary = Platform._scatter_begin(
+		sliced_root, scatter_data, main._terrain)
+	var scatter_slices := 0
+	while not Platform._scatter_step(scatter_state, 16) \
+			and scatter_slices < 500:
+		scatter_slices += 1
+	var sync_root := Node3D.new()
+	root.add_child(sync_root)
+	Platform._scatter(sync_root, scatter_data, main._terrain)
+	check("proc scatter sliced equals one-shot",
+		scatter_slices > 1
+		and sliced_root.get_child_count() > 0
+		and sliced_root.get_child_count() \
+			== sync_root.get_child_count()
+		and sliced_root.get_child(0).position \
+			== sync_root.get_child(0).position,
+		[scatter_slices, sliced_root.get_child_count(),
+			sync_root.get_child_count()])
+	sliced_root.free()
+	sync_root.free()
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

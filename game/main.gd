@@ -210,14 +210,19 @@ var _transition_queue: Array = []
 var _defer_terrain_mesh := false
 var _build_info := {}
 var _build_seed := 0
-## Chunked transition build state (setup/resources/spires):
+## Chunked transition build state (setup/structures/
+## resources/spires/actors):
 ## each step is a resumable state machine with its seeded RNG
 ## held across ticks, so chunking changes frame pacing only,
 ## never placement, counts, or RNG order. Synchronous
 ## build_act drives the same steps to completion in a loop.
 var _setup_state := {}
+var _structures_state := {}
 var _scatter_state := {}
 var _spires_state := {}
+var _actors_state := {}
+var _creatures_state := {}
+var _rivals_state := {}
 const TRANSITION_BUILD_BUDGET_MS := 8
 var _countdown_label: Label
 var _loading_timer_label: Label
@@ -1659,8 +1664,12 @@ func _begin_act_transition(next_act: int) -> void:
 	_transition_queue = ["setup", "terrain", "structures",
 		"resources", "spires", "actors", "textures", "cleanup"]
 	_setup_state = {}
+	_structures_state = {}
 	_scatter_state = {}
 	_spires_state = {}
+	_actors_state = {}
+	_creatures_state = {}
+	_rivals_state = {}
 	if _loading_timer_label: _loading_timer_label.text = "5"
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
@@ -1684,11 +1693,12 @@ func _tick_act_transition(delta: float) -> bool:
 		return false
 	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
 	# One build step per frame; terrain rows and the chunked
-	# setup/resources/spires state machines run on a small
-	# time budget so the countdown label redraws between
-	# slices and no single tick freezes it (measured worst
-	# steps before chunking: spires+overlay 143 ms, resources
-	# 109 ms, setup 81 ms behind the cover).
+	# setup/structures/resources/spires/actors state machines
+	# run on a small time budget so the countdown label
+	# redraws between slices and no single tick freezes it
+	# (measured worst steps before chunking: spires+overlay
+	# 143 ms, resources 109 ms, setup 81 ms, structures
+	# ~73 ms, actors ~29 ms behind the cover).
 	if not _transition_queue.is_empty():
 		var step_name: String = _transition_queue[0]
 		match step_name:
@@ -1705,8 +1715,9 @@ func _tick_act_transition(delta: float) -> bool:
 				if done:
 					_transition_queue.pop_front()
 			"structures":
-				build_act(_pending_act, 1)
-				_transition_queue.pop_front()
+				if _structures_step_budgeted(_build_seed,
+						str(_build_info["scaffold_biome"])):
+					_transition_queue.pop_front()
 			"resources":
 				if _scatter_step_budgeted(_build_seed):
 					_transition_queue.pop_front()
@@ -1714,20 +1725,15 @@ func _tick_act_transition(delta: float) -> bool:
 				if _spires_step_budgeted(_build_seed):
 					_transition_queue.pop_front()
 			"actors":
-				build_act(_pending_act, 3)
-				for rival in _rivals:
-					rival.velocity = Vector3.ZERO
-					rival.collision_layer = 0
-					rival.collision_mask = 0
-					rival.process_mode = Node.PROCESS_MODE_DISABLED
-					if rival.brain: rival.brain.enabled = false
-				for creature in _creatures:
-					creature.velocity = Vector3.ZERO
-					creature.collision_layer = 0
-					creature.collision_mask = 0
-					creature.process_mode = Node.PROCESS_MODE_DISABLED
-					if creature.brain: creature.brain.enabled = false
-				_transition_queue.pop_front()
+				var actors_done := _actors_step_budgeted(
+					_build_seed)
+				# Freeze every body built so far, every tick:
+				# a creature/rival created in an early slice
+				# must not process behind the cover while
+				# later slices are still building.
+				_freeze_transition_actors()
+				if actors_done:
+					_transition_queue.pop_front()
 			"textures":
 				build_act(_pending_act, 4)
 				_transition_queue.pop_front()
@@ -1749,6 +1755,22 @@ func _tick_act_transition(delta: float) -> bool:
 		elapsed = 0.0
 		_reveal_act()
 	return true
+
+## Bodies built during the transition stay frozen behind
+## the cover until reveal re-enables them.
+func _freeze_transition_actors() -> void:
+	for rival in _rivals:
+		rival.velocity = Vector3.ZERO
+		rival.collision_layer = 0
+		rival.collision_mask = 0
+		rival.process_mode = Node.PROCESS_MODE_DISABLED
+		if rival.brain: rival.brain.enabled = false
+	for creature in _creatures:
+		creature.velocity = Vector3.ZERO
+		creature.collision_layer = 0
+		creature.collision_mask = 0
+		creature.process_mode = Node.PROCESS_MODE_DISABLED
+		if creature.brain: creature.brain.enabled = false
 
 func _cleanup_between_acts_transients_only() -> void:
 	for entry in _popups:
@@ -1778,8 +1800,12 @@ func build_act(new_act: int, part: int = -1) -> void:
 	# setup interrupted mid-slice must not leave the terrain
 	# mesh deferred or stale chunk state behind.
 	_defer_terrain_mesh = false
+	_structures_state = {}
 	_scatter_state = {}
 	_spires_state = {}
+	_actors_state = {}
+	_creatures_state = {}
+	_rivals_state = {}
 	_setup_state = {}
 	while not _setup_step(new_act):
 		pass
@@ -2005,26 +2031,19 @@ func _build_act_part(part: int) -> void:
 	var info: Dictionary = _build_info
 	var act_seed := _build_seed
 	match part:
-		1: # structures
+		1: # structures (chunked in transition; synchronous
+			# here drives the same steps to completion, nav
+			# grid included as the final structures phase)
 			_build_structures(act_seed, str(info["scaffold_biome"]))
-			_nav_grid = preload("res://addons/nav/nav_grid.gd").new()
-			_nav_grid.bounds = Rect2(-57, -57, 114, 114)
-			_nav_grid.cell = 2.0
-			_nav_grid.height_func = _terrain.height_at
-			_nav_grid.slope_func = _terrain.slope_at
-			_nav_grid.max_slope = 0.90
 		2: # resources (chunked in transition; synchronous
 			# here drives the same steps to completion)
 			_scatter(act_seed)
 		5: # spires + ground overlay (chunked in transition)
 			_spires(act_seed)
-		3: # actors
-			_spawn_creatures(act_seed)
-			_player.global_position = _terrain.ground_position(_spawns[0].x, _spawns[0].y, 0.2)
-			_player.velocity = Vector3.ZERO
-			_cam_yaw = atan2(_spawns[0].x, _spawns[0].y)
-			_place_rivals(_spawns)
-			_update_phase(true)
+		3: # actors (chunked in transition; synchronous
+			# here drives the same steps to completion)
+			while not _actors_step(act_seed):
+				pass
 		4: # textures, then skins/images
 			Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
 			Textures.release_stale()
@@ -2093,112 +2112,240 @@ func _lod_tick() -> void:
 ## (pyramid, igloo, treehouse, graveyard). Context kinds that need
 ## water or a crossing are rerolled. Climbable walls join the
 ## climbable group for motor and Brain.
+##
+## Resumable state machine: one ring/landmark structure
+## planned per step, Platform build one piece per step,
+## proc scatter a slice of attempts per step, anchor shift
+## a slice of nodes per step, one landmark marker per
+## step, nav grid last. The seeded RNG lives in the state
+## across ticks, so the transition budget changes pacing
+## only: same picks, same pieces, same order as the
+## synchronous build. _build_structures drives the steps
+## to completion.
 func _build_structures(act_seed: int, biome: String) -> void:
-	_structures.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = act_seed ^ 0x57A7
-	var data := {"seed": act_seed, "size": MAP_SIZE, "ramps": [],
-		"platforms": [], "cover": [], "walls": [], "clusters": [],
-		"biome": biome, "biomes": {0: biome, 1: biome, 2: biome, 3: biome},
-		"placed_kinds": [], "no_ground": true}
-	Platform.set_quality(_texture_quality)
-	_structure_anchors.clear()
-	for i in 6:
-		var angle := TAU * float(i) / 6.0 + 0.4
-		var at := Vector2(cos(angle), sin(angle)) * 24.0
-		_structure_anchors.append(at)
-		var kind := "hut"
-		for attempt in 12:
-			kind = Platform._pick(rng, biome, data)
-			if kind not in STRUCTURE_EXCLUDE:
-				break
-		if kind in STRUCTURE_EXCLUDE:
-			kind = "hut"
-		Platform.structure(kind, rng, data, at,
-			angle + PI + rng.randf_range(-0.35, 0.35))
-	# Ring kinds are _structures (six, pinned); landmarks join
-	# the same Platform data so scatter clears their pieces and
-	# the anchor height shift seats them, but stay their own
-	# list. Row scale drives the ground ring + minimap diamond,
-	# not the footprint: scaling whole structures 2x would eat
-	# the spawn/structure clearance the placement pin proves.
-	_structures = data["placed_kinds"].duplicate()
-	for row in _landmarks:
-		var at: Vector2 = row["position"]
-		_structure_anchors.append(at)
-		Platform.structure(str(row["kind"]), rng, data, at,
-			float(row["angle"]) + PI)
-	var built: Dictionary = Platform.build(_world, data, _terrain)
-	# no_ground makes Platform.build return before its scatter pass,
-	# so run the biome scatter here: tufts/stones/flowers rooted at
-	# sampled terrain height, clear of structures. Anchor shift
-	# below must never touch this root.
-	var scatter_root := Node3D.new()
-	scatter_root.name = "ProcScatter"
-	var stale_scatter := _world.get_node_or_null("ProcScatter")
-	if stale_scatter:
-		# Queue-freed sibling would mangle the new root's name.
-		_world.remove_child(stale_scatter)
-		stale_scatter.free()
-	_world.add_child(scatter_root)
-	Platform._scatter(scatter_root, data, _terrain)
-	for key in built:
-		for node in built[key]:
-			if key in ["ground"]:
-				node.queue_free()
-			elif key in ["scatter"]:
-				# Scatter roots at sampled terrain height already;
-				# the anchor shift below would float/sink the whole
-				# scatter sheet by one pad's height. Leave it.
-				pass
-			elif node is Node3D:
-				var anchor: Vector2 = _structure_anchors[0]
-				var best := 1e9
-				for a in _structure_anchors:
-					var d := Vector2(node.position.x, node.position.z).distance_to(a)
-					if d < best:
-						best = d
-						anchor = a
-				node.position.y += _terrain.height_at(anchor.x, anchor.y) - 0.15
+	_structures_state = {}
+	while not _structures_step(act_seed, biome):
+		pass
 
-	_build_landmark_markers()
+## Transition driver: steps until the build budget is
+## spent, always at least one step so the queue cannot wedge.
+func _structures_step_budgeted(act_seed: int,
+		biome: String) -> bool:
+	var deadline := Time.get_ticks_msec() \
+		+ TRANSITION_BUILD_BUDGET_MS
+	while true:
+		if _structures_step(act_seed, biome):
+			return true
+		if Time.get_ticks_msec() >= deadline:
+			return false
+	return false
+
+func _structures_step(act_seed: int, biome: String) -> bool:
+	if _structures_state.is_empty():
+		_structures_state = {"phase": 0, "index": 0}
+	var index: int = int(_structures_state["index"])
+	match int(_structures_state["phase"]):
+		0: # prepare data + seeded RNG
+			_structures.clear()
+			var rng := RandomNumberGenerator.new()
+			rng.seed = act_seed ^ 0x57A7
+			_structures_state["rng"] = rng
+			_structures_state["data"] = {"seed": act_seed,
+				"size": MAP_SIZE, "ramps": [], "platforms": [],
+				"cover": [], "walls": [], "clusters": [],
+				"biome": biome,
+				"biomes": {0: biome, 1: biome, 2: biome,
+					3: biome},
+				"placed_kinds": [], "no_ground": true}
+			Platform.set_quality(_texture_quality)
+			_structure_anchors.clear()
+			_structures_state["phase"] = 1
+			_structures_state["index"] = 0
+			return false
+		1: # ring structures, one planned per step
+			if index >= 6:
+				# Ring kinds are _structures (six, pinned);
+				# landmarks join the same Platform data so
+				# scatter clears their pieces and the anchor
+				# height shift seats them, but stay their own
+				# list. Row scale drives the ground ring +
+				# minimap diamond, not the footprint: scaling
+				# whole structures 2x would eat the
+				# spawn/structure clearance the placement pin
+				# proves.
+				_structures = _structures_state["data"][
+					"placed_kinds"].duplicate()
+				_structures_state["phase"] = 2
+				_structures_state["index"] = 0
+				return false
+			var rng: RandomNumberGenerator = \
+				_structures_state["rng"]
+			var data: Dictionary = _structures_state["data"]
+			var angle := TAU * float(index) / 6.0 + 0.4
+			var at := Vector2(cos(angle), sin(angle)) * 24.0
+			_structure_anchors.append(at)
+			var kind := "hut"
+			for attempt in 12:
+				kind = Platform._pick(rng, biome, data)
+				if kind not in STRUCTURE_EXCLUDE:
+					break
+			if kind in STRUCTURE_EXCLUDE:
+				kind = "hut"
+			Platform.structure(kind, rng, data, at,
+				angle + PI + rng.randf_range(-0.35, 0.35))
+			_structures_state["index"] = index + 1
+			return false
+		2: # landmarks, one planned per step
+			if index >= _landmarks.size():
+				_structures_state["build_state"] = \
+					Platform.build_begin(_world,
+						_structures_state["data"], _terrain)
+				_structures_state["phase"] = 3
+				_structures_state["index"] = 0
+				return false
+			var row: Dictionary = _landmarks[index]
+			var at: Vector2 = row["position"]
+			_structure_anchors.append(at)
+			Platform.structure(str(row["kind"]),
+				_structures_state["rng"],
+				_structures_state["data"], at,
+				float(row["angle"]) + PI)
+			_structures_state["index"] = index + 1
+			return false
+		3: # Platform build, one piece per step
+			if not Platform.build_step(
+					_structures_state["build_state"]):
+				return false
+			_structures_state["built"] = \
+				_structures_state["build_state"]["built"]
+			_structures_state["phase"] = 4
+			_structures_state["index"] = 0
+			return false
+		4: # proc scatter, a slice of attempts per step
+			# no_ground makes Platform.build return before its
+			# scatter pass, so run the biome scatter here:
+			# tufts/stones/flowers rooted at sampled terrain
+			# height, clear of structures. Anchor shift below
+			# must never touch this root.
+			if not _structures_state.has("scatter_state"):
+				var scatter_root := Node3D.new()
+				scatter_root.name = "ProcScatter"
+				var stale_scatter := \
+					_world.get_node_or_null("ProcScatter")
+				if stale_scatter:
+					# Queue-freed sibling would mangle the
+					# new root's name.
+					_world.remove_child(stale_scatter)
+					stale_scatter.free()
+				_world.add_child(scatter_root)
+				_structures_state["scatter_state"] = \
+					Platform._scatter_begin(scatter_root,
+						_structures_state["data"], _terrain)
+				return false
+			if not Platform._scatter_step(
+					_structures_state["scatter_state"], 16):
+				return false
+			# Flatten built nodes in the exact key/node order
+			# the one-shot anchor shift walked them.
+			var shift: Array = []
+			var built: Dictionary = _structures_state["built"]
+			for key in built:
+				for node in built[key]:
+					shift.append([key, node])
+			_structures_state["shift"] = shift
+			_structures_state["phase"] = 5
+			_structures_state["index"] = 0
+			return false
+		5: # anchor height shift, a slice of nodes per step
+			var shift: Array = _structures_state["shift"]
+			var stop := mini(index + 24, shift.size())
+			while index < stop:
+				var key: String = shift[index][0]
+				var node: Variant = shift[index][1]
+				index += 1
+				if key in ["ground"]:
+					node.queue_free()
+				elif key in ["scatter"]:
+					# Scatter roots at sampled terrain height
+					# already; the anchor shift would
+					# float/sink the whole scatter sheet by
+					# one pad's height. Leave it.
+					pass
+				elif node is Node3D:
+					var anchor: Vector2 = _structure_anchors[0]
+					var best := 1e9
+					for a in _structure_anchors:
+						var d := Vector2(node.position.x,
+							node.position.z).distance_to(a)
+						if d < best:
+							best = d
+							anchor = a
+					node.position.y += _terrain.height_at(
+						anchor.x, anchor.y) - 0.15
+			_structures_state["index"] = index
+			if index < shift.size():
+				return false
+			_structures_state["phase"] = 6
+			_structures_state["index"] = 0
+			return false
+		6: # landmark markers, one per step
+			if index >= _landmarks.size():
+				_structures_state["phase"] = 7
+				_structures_state["index"] = 0
+				return false
+			_build_landmark_marker(index)
+			_structures_state["index"] = index + 1
+			return false
+		_: # nav grid last, structures are its obstacles
+			_nav_grid = preload(
+				"res://addons/nav/nav_grid.gd").new()
+			_nav_grid.bounds = Rect2(-57, -57, 114, 114)
+			_nav_grid.cell = 2.0
+			_nav_grid.height_func = _terrain.height_at
+			_nav_grid.slope_func = _terrain.slope_at
+			_nav_grid.max_slope = 0.90
+			_structures_state = {}
+			return true
 
 ## Ground ring per landmark, radius from row scale, so a
 ## landmark reads as a named place, not a seventh ring hut.
 ## Parented to _world: act cleanup frees them with the act.
 func _build_landmark_markers() -> void:
 	for i in _landmarks.size():
-		var row: Dictionary = _landmarks[i]
-		var at: Vector2 = row["position"]
-		var ring := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		var radius := 3.4 * float(row["scale"])
-		torus.inner_radius = radius - 0.18
-		torus.outer_radius = radius
-		ring.mesh = torus
-		ring.position = _terrain.ground_position(at.x, at.y, 0.25)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.45, 0.95, 0.85, 0.55)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.emission_enabled = true
-		mat.emission = Color(0.3, 0.9, 0.8)
-		mat.emission_energy_multiplier = 0.7
-		ring.material_override = mat
-		ring.name = "LandmarkMarker%d" % i
-		_world.add_child(ring)
-		# Floating gem over the roofline: the ground ring alone
-		# hides under big footprints (treehouse shot proof).
-		var gem := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		var gem_size := 0.55 * float(row["scale"])
-		prism.size = Vector3(gem_size, gem_size * 1.8, gem_size)
-		gem.mesh = prism
-		gem.position = _terrain.ground_position(
-			at.x, at.y, 5.2 * float(row["scale"]))
-		gem.rotation_degrees = Vector3(0, 45, 180)
-		gem.material_override = mat
-		gem.name = "LandmarkGem%d" % i
-		_world.add_child(gem)
+		_build_landmark_marker(i)
+
+func _build_landmark_marker(i: int) -> void:
+	var row: Dictionary = _landmarks[i]
+	var at: Vector2 = row["position"]
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	var radius := 3.4 * float(row["scale"])
+	torus.inner_radius = radius - 0.18
+	torus.outer_radius = radius
+	ring.mesh = torus
+	ring.position = _terrain.ground_position(at.x, at.y, 0.25)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.45, 0.95, 0.85, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.3, 0.9, 0.8)
+	mat.emission_energy_multiplier = 0.7
+	ring.material_override = mat
+	ring.name = "LandmarkMarker%d" % i
+	_world.add_child(ring)
+	# Floating gem over the roofline: the ground ring alone
+	# hides under big footprints (treehouse shot proof).
+	var gem := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	var gem_size := 0.55 * float(row["scale"])
+	prism.size = Vector3(gem_size, gem_size * 1.8, gem_size)
+	gem.mesh = prism
+	gem.position = _terrain.ground_position(
+		at.x, at.y, 5.2 * float(row["scale"]))
+	gem.rotation_degrees = Vector3(0, 45, 180)
+	gem.material_override = mat
+	gem.name = "LandmarkGem%d" % i
+	_world.add_child(gem)
 
 ## Lore toast on approach: show inside 6m once per act per
 ## landmark, hide past 9m. Hide only clears the toast if it
@@ -2332,95 +2479,189 @@ func _build_shrine() -> void:
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_world.add_child(flame)
 
+## Actors as a resumable state machine: creatures one per
+## step, player placement, rivals created/placed one per
+## step, champion, phase. Order and every seeded choice
+## match the synchronous build_act part 3 exactly; the
+## transition budget changes pacing only.
+func _actors_step_budgeted(act_seed: int) -> bool:
+	var deadline := Time.get_ticks_msec() \
+		+ TRANSITION_BUILD_BUDGET_MS
+	while true:
+		if _actors_step(act_seed):
+			return true
+		if Time.get_ticks_msec() >= deadline:
+			return false
+	return false
+
+func _actors_step(act_seed: int) -> bool:
+	if _actors_state.is_empty():
+		_actors_state = {"phase": 0}
+	match int(_actors_state["phase"]):
+		0: # creatures, one spawned per step
+			if not _creatures_step(act_seed):
+				return false
+			_actors_state["phase"] = 1
+			return false
+		1: # player on spawn pad zero, camera facing out
+			_player.global_position = _terrain.ground_position(
+				_spawns[0].x, _spawns[0].y, 0.2)
+			_player.velocity = Vector3.ZERO
+			_cam_yaw = atan2(_spawns[0].x, _spawns[0].y)
+			_actors_state["phase"] = 2
+			return false
+		2: # rivals, one created/placed per step
+			if not _rivals_step(_spawns):
+				return false
+			_actors_state["phase"] = 3
+			return false
+		_:
+			_update_phase(true)
+			_actors_state = {}
+			return true
+
+## Rival placement as a resumable state machine: roster
+## prepare, one body created per step (cached bodies skip
+## creation whole), one rival placed per step, champion
+## last. _place_rivals drives the steps to completion.
 func _place_rivals(spawns: Array[Vector2]) -> void:
-	var roster := _rival_roster()
-	# Bodies are cached across acts, but the roster is the
-	# difficulty: a size or archetype mismatch means the tier
-	# changed since these bodies were built, rebuild them.
-	var body_archetypes: Array = []
-	for rival in _rivals:
-		body_archetypes.append(
-			str(rival.get_meta("archetype", "")))
-	var stale := RivalGlueToolkit.roster_stale(
-		body_archetypes, roster)
-	if stale:
-		for rival in _rivals:
-			if is_instance_valid(rival):
-				remove_child(rival)
-				rival.queue_free()
-		_rivals.clear()
-		_rival_relics = _fresh_rival_relics()
-	if _rivals.is_empty():
-		for i in roster.size():
-			var entry: Dictionary = roster[i]
+	_rivals_state = {}
+	while not _rivals_step(spawns):
+		pass
+
+func _rivals_step(spawns: Array[Vector2]) -> bool:
+	if _rivals_state.is_empty():
+		_rivals_state = {"phase": 0, "index": 0}
+	var index: int = int(_rivals_state["index"])
+	match int(_rivals_state["phase"]):
+		0: # roster + stale-body check
+			var roster := _rival_roster()
+			_rivals_state["roster"] = roster
+			# Bodies are cached across acts, but the roster
+			# is the difficulty: a size or archetype mismatch
+			# means the tier changed since these bodies were
+			# built, rebuild them.
+			var body_archetypes: Array = []
+			for rival in _rivals:
+				body_archetypes.append(
+					str(rival.get_meta("archetype", "")))
+			var stale := RivalGlueToolkit.roster_stale(
+				body_archetypes, roster)
+			if stale:
+				for rival in _rivals:
+					if is_instance_valid(rival):
+						remove_child(rival)
+						rival.queue_free()
+				_rivals.clear()
+				_rival_relics = _fresh_rival_relics()
+			_rivals_state["creating"] = _rivals.is_empty()
+			_rivals_state["phase"] = 1
+			_rivals_state["index"] = 0
+			return false
+		1: # create bodies, one per step (cached: none)
+			var roster: Array = _rivals_state["roster"]
+			if not bool(_rivals_state["creating"]) \
+					or index >= roster.size():
+				if _rival_relics.size() != roster.size():
+					_rival_relics = _fresh_rival_relics()
+				_rivals_state["phase"] = 2
+				_rivals_state["index"] = 0
+				return false
+			var entry: Dictionary = roster[index]
 			var rival: Node3D = Rival.new()
-			rival.name = "Rival%d" % (i + 1)
+			rival.name = "Rival%d" % (index + 1)
 			rival.setup(str(entry["name"]),
-				RivalGlueToolkit.body_color(i),
-				str(entry["archetype"]), i)
-			# Inherent starting weapons, player parity: Artemis
-			# stone dagger in hand, Hyperion iron chakram.
+				RivalGlueToolkit.body_color(index),
+				str(entry["archetype"]), index)
+			# Inherent starting weapons, player parity:
+			# Artemis stone dagger in hand, Hyperion iron
+			# chakram.
 			var start_weapon := RivalGlueToolkit.start_weapon(
 				str(entry["archetype"]))
 			if start_weapon != "":
 				rival.abilities.weapons.clear()
 				rival.abilities.weapons.append(load(
 					"res://data/weapons/%s.tres" % start_weapon))
-				rival.attacker.weapon = rival.abilities.weapons[0]
+				rival.attacker.weapon = \
+					rival.abilities.weapons[0]
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(rival)
-			rival.health_node.died.connect(_on_rival_died.bind(rival))
-			rival.health_node.damaged.connect(_on_body_damaged.bind(rival))
+			rival.health_node.died.connect(
+				_on_rival_died.bind(rival))
+			rival.health_node.damaged.connect(
+				_on_body_damaged.bind(rival))
 			rival.dashed.connect(_on_rival_dashed.bind(rival))
 			_rivals.append(rival)
-	if _rival_relics.size() != roster.size():
-		_rival_relics = _fresh_rival_relics()
-	for i in _rivals.size():
-		if int(_rivals[i].get_meta("level_run", -1)) != _run_serial:
-			_rivals[i].set_meta("level_run", _run_serial)
-			_rivals[i].set_meta("level", _start_level())
-			_rivals[i].set_meta("xp", 0.0)
-		_wire_brain(_rivals[i])
-		_apply_rival_mobility(_rivals[i], _rival_archetype(i),
-			int(_rivals[i].get_meta("level", 1)))
-		# Acts 2, 3, 4: every rival gets the same supply cache
-		# the player can buy, whether the player bought it or
-		# not. Once per act per run, rebuilds never re-grant.
-		# The nemesis arena is a duel, not a farm act: no cache.
-		if act >= 1 and act < 4:
-			var cache_key := "%d:%d:%d" % [_run_serial, _endless_loop, act]
-			if str(_rivals[i].get_meta("supply_cache_act", "")) != cache_key:
-				_rivals[i].set_meta("supply_cache_act", cache_key)
-				_grant_supply_cache(_rivals[i].bag)
-		var at := spawns[i + 1]
-		_rivals[i].respawn(_terrain.ground_position(at.x, at.y, 0.1))
-		_rivals[i].scale = Vector3.ONE
-		# Arena marks never carry across acts or runs: team and
-		# identity reset here, _face_nemesis re-marks the duel.
-		_rivals[i].health_node.team = "rival"
-		_rivals[i].set_meta("nemesis_body", false)
-		_rivals[i].set_meta("nemesis_ally", false)
-		_rivals[i].set_meta("apex_champion", false)
-		if act < 3 or act >= 4:
-			_rivals[i].rival_name = str(roster[i]["name"])
-			_rivals[i].max_health = float(roster[i]["hp"]) \
-				* Meta.enemy_hp_mult(_meta.difficulty)
-			_rivals[i].health = _rivals[i].max_health
-			_apply_rival_relics(i, float(roster[i]["hp"]))
-			_rivals[i].refresh_label()
-	if act == 3 and not _rivals.is_empty():
-		var champ: Node3D = _rivals[0]
-		champ.set_meta("apex_champion", true)
-		champ.rival_name = "Apex Champion"
-		champ.max_health = 280.0 * Meta.enemy_hp_mult(_meta.difficulty)
-		champ.health = champ.max_health
-		_apply_rival_relics(0, 280.0)
-		champ.max_health = maxf(champ.max_health, 280.0 * Meta.enemy_hp_mult(_meta.difficulty))
-		champ.health = champ.max_health
-		champ.scale = Vector3.ONE * 1.35
-		if not _has_title(champ.abilities, "Sword"):
-			champ.abilities.weapons.append(load("res://data/weapons/sword.tres"))
-		champ.refresh_label()
+			_rivals_state["index"] = index + 1
+			return false
+		2: # place rivals, one per step
+			var roster: Array = _rivals_state["roster"]
+			if index >= _rivals.size():
+				_rivals_state["phase"] = 3
+				_rivals_state["index"] = 0
+				return false
+			var i := index
+			if int(_rivals[i].get_meta("level_run", -1)) \
+					!= _run_serial:
+				_rivals[i].set_meta("level_run", _run_serial)
+				_rivals[i].set_meta("level", _start_level())
+				_rivals[i].set_meta("xp", 0.0)
+			_wire_brain(_rivals[i])
+			_apply_rival_mobility(_rivals[i],
+				_rival_archetype(i),
+				int(_rivals[i].get_meta("level", 1)))
+			# Acts 2, 3, 4: every rival gets the same supply
+			# cache the player can buy, whether the player
+			# bought it or not. Once per act per run, rebuilds
+			# never re-grant. The nemesis arena is a duel, not
+			# a farm act: no cache.
+			if act >= 1 and act < 4:
+				var cache_key := "%d:%d:%d" % [_run_serial,
+					_endless_loop, act]
+				if str(_rivals[i].get_meta(
+						"supply_cache_act", "")) != cache_key:
+					_rivals[i].set_meta("supply_cache_act",
+						cache_key)
+					_grant_supply_cache(_rivals[i].bag)
+			var at := spawns[i + 1]
+			_rivals[i].respawn(_terrain.ground_position(
+				at.x, at.y, 0.1))
+			_rivals[i].scale = Vector3.ONE
+			# Arena marks never carry across acts or runs:
+			# team and identity reset here, _face_nemesis
+			# re-marks the duel.
+			_rivals[i].health_node.team = "rival"
+			_rivals[i].set_meta("nemesis_body", false)
+			_rivals[i].set_meta("nemesis_ally", false)
+			_rivals[i].set_meta("apex_champion", false)
+			if act < 3 or act >= 4:
+				_rivals[i].rival_name = str(roster[i]["name"])
+				_rivals[i].max_health = float(roster[i]["hp"]) \
+					* Meta.enemy_hp_mult(_meta.difficulty)
+				_rivals[i].health = _rivals[i].max_health
+				_apply_rival_relics(i, float(roster[i]["hp"]))
+				_rivals[i].refresh_label()
+			_rivals_state["index"] = index + 1
+			return false
+		_: # Apex champion, Act 4 only
+			if act == 3 and not _rivals.is_empty():
+				var champ: Node3D = _rivals[0]
+				champ.set_meta("apex_champion", true)
+				champ.rival_name = "Apex Champion"
+				champ.max_health = 280.0 \
+					* Meta.enemy_hp_mult(_meta.difficulty)
+				champ.health = champ.max_health
+				_apply_rival_relics(0, 280.0)
+				champ.max_health = maxf(champ.max_health,
+					280.0 * Meta.enemy_hp_mult(_meta.difficulty))
+				champ.health = champ.max_health
+				champ.scale = Vector3.ONE * 1.35
+				if not _has_title(champ.abilities, "Sword"):
+					champ.abilities.weapons.append(load(
+						"res://data/weapons/sword.tres"))
+				champ.refresh_label()
+			_rivals_state = {}
+			return true
 
 func _relics_by_id() -> Dictionary:
 	var out := {}
@@ -8159,44 +8400,77 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
 ## Seasonal plan (2026-12-18): live season scales common counts
 ## and adds its signature animal (fawn/boar/stag/wolf).
+## Creature spawn as a resumable state machine: prepare
+## (free old, seeded RNG, seasonal plan flattened in plan
+## order), then one creature spawned per step. The RNG
+## lives in the state across ticks, so spawn positions
+## match the synchronous spawn exactly. _spawn_creatures
+## drives the steps to completion.
 func _spawn_creatures(act_seed: int) -> void:
-	for creature in _creatures.duplicate():
-		_free_now(creature)
-	_creatures.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = act_seed + 777
-	# Wildlife only: no old raider actors in matches (Micheal).
-	_current_season = SeasonalAnimals.season_at(
-		int(Time.get_unix_time_from_system()))
-	var plan := SeasonalAnimals.spawn_plan(_current_season, act)
-	for kind in plan:
-		for i in int(plan[kind]):
-			var creature: Node3D = Creature.new()
-			creature.setup(kind)
-			## Difficulty scales hostile creatures on the same table
-			## as rivals: HP +30%/tier, damage +20%/tier. Prey
-			## (rabbit/fawn/stag) and the friendly turret do not.
-			if kind in ["bat", "rat", "beast", "boar", "wolf"]:
-				creature.health_node.max_health *= Meta.enemy_hp_mult(_meta.difficulty)
-				creature.health_node.health = creature.health_node.max_health
-				creature.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty)
-				creature.refresh_label()
-			var angle := rng.randf_range(0.0, TAU)
-			var radius := rng.randf_range(14.0, 48.0)
-			var x := cos(angle) * radius
-			var z := sin(angle) * radius
-			if kind not in ["rabbit", "fawn", "stag"]:
-				var safe := _safe_spawn_pos(x, z)
-				x = safe.x
-				z = safe.y
-			_wire_brain(creature)
-			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
-			add_child(creature)
-			creature.global_position = _terrain.ground_position(x, z,
-				5.0 if kind == "bat" else 0.1)
-			creature.health_node.died.connect(_on_creature_died.bind(creature))
-			creature.health_node.damaged.connect(_on_body_damaged.bind(creature))
-			_creatures.append(creature)
+	_creatures_state = {}
+	while not _creatures_step(act_seed):
+		pass
+
+func _creatures_step(act_seed: int) -> bool:
+	if _creatures_state.is_empty():
+		for creature in _creatures.duplicate():
+			_free_now(creature)
+		_creatures.clear()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = act_seed + 777
+		# Wildlife only: no old raider actors in matches
+		# (Micheal).
+		_current_season = SeasonalAnimals.season_at(
+			int(Time.get_unix_time_from_system()))
+		var plan := SeasonalAnimals.spawn_plan(
+			_current_season, act)
+		var kinds: Array = []
+		for kind in plan:
+			for i in int(plan[kind]):
+				kinds.append(kind)
+		_creatures_state = {"rng": rng, "kinds": kinds,
+			"index": 0}
+		return false
+	var kinds: Array = _creatures_state["kinds"]
+	var index: int = int(_creatures_state["index"])
+	if index >= kinds.size():
+		_creatures_state = {}
+		return true
+	var rng: RandomNumberGenerator = _creatures_state["rng"]
+	var kind: String = str(kinds[index])
+	var creature: Node3D = Creature.new()
+	creature.setup(kind)
+	## Difficulty scales hostile creatures on the same table
+	## as rivals: HP +30%/tier, damage +20%/tier. Prey
+	## (rabbit/fawn/stag) and the friendly turret do not.
+	if kind in ["bat", "rat", "beast", "boar", "wolf"]:
+		creature.health_node.max_health *= \
+			Meta.enemy_hp_mult(_meta.difficulty)
+		creature.health_node.health = \
+			creature.health_node.max_health
+		creature.attacker.damage_scale = \
+			Meta.enemy_damage_mult(_meta.difficulty)
+		creature.refresh_label()
+	var angle := rng.randf_range(0.0, TAU)
+	var radius := rng.randf_range(14.0, 48.0)
+	var x := cos(angle) * radius
+	var z := sin(angle) * radius
+	if kind not in ["rabbit", "fawn", "stag"]:
+		var safe := _safe_spawn_pos(x, z)
+		x = safe.x
+		z = safe.y
+	_wire_brain(creature)
+	creature.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(creature)
+	creature.global_position = _terrain.ground_position(x, z,
+		5.0 if kind == "bat" else 0.1)
+	creature.health_node.died.connect(
+		_on_creature_died.bind(creature))
+	creature.health_node.damaged.connect(
+		_on_body_damaged.bind(creature))
+	_creatures.append(creature)
+	_creatures_state["index"] = index + 1
+	return false
 
 func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
