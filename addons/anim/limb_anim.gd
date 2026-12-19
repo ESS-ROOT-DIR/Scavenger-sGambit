@@ -517,6 +517,20 @@ func show_weapon(title: String) -> void:
 		return
 	held.show(_joint_root(), title)
 
+## World position of the held weapon's tip end (staff box is
+## ~1.1 long, grip at origin, blade up local -Y in box space;
+## tip reads half a metre past the grip along the node's up).
+## Falls back to chest height over the rig root when fists.
+func held_origin() -> Vector3:
+	if held != null and held.node != null \
+			and is_instance_valid(held.node) \
+			and held.node.is_inside_tree():
+		return held.node.global_position \
+			+ held.node.global_transform.basis.y * -0.55
+	if rig != null and is_instance_valid(rig):
+		return rig.global_position + Vector3(0, 1.2, 0)
+	return Vector3(0, 1.2, 0)
+
 ## Stealth fade rides the owner, so swaps re-fade.
 func set_held_fade(fade: float) -> void:
 	held.set_fade(fade)

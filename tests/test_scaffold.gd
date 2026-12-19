@@ -78,6 +78,7 @@ func _init() -> void:
 	_test_diagnostic_p2()
 	_test_rival_parity_icons_safe()
 	_test_rival_class_dispatch()
+	_test_open_batch_1218()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2448,3 +2449,20 @@ func _test_gap_fixes_1218() -> void:
 		'str(m.get("kind", "")) == kind' in mailbox_text
 		and "FarmMarkers.build" in farm_text
 		and "FarmMarkers.animate" in farm_text)
+
+func _test_open_batch_1218() -> void:
+	# Open batch: prestige perks applied, beam staff tip,
+	# Glass Cannon clamp. Full pin test_open_batch_1218.gd.
+	var meta_text := FileAccess.get_file_as_string(
+		"res://game/meta.gd")
+	check("prestige perks consumers in meta",
+		"func apply_prestige_start()" in meta_text
+		and "func prestige_gift_roll(day: int)" in meta_text)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("prestige grant and beam tip in main",
+		"_meta.apply_prestige_start()" in main_text
+		and "beam_anim.held_origin()" in main_text)
+	var meta = load("res://game/meta.gd").new()
+	check("prestige tier0 grant is empty",
+		meta.apply_prestige_start() == {"bait": 0, "embers": 0})

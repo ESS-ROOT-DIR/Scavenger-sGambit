@@ -3882,6 +3882,7 @@ func _start_run(class_id: String) -> void:
 		_grant_supply_cache(_bag)
 	if not _meta.loadout.is_empty():
 		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
+	_meta.apply_prestige_start() # prestige perks: bait/embers
 	if _meta.has_unlock("herbalist"):
 		_bag.add(_items["herb"], 2)
 		_bag.add(_items["bandage"], 1)
@@ -5370,7 +5371,12 @@ func _try_attack() -> void:
 					creature.set_meta("charm_until", Time.get_ticks_msec() / 1000.0 + 0.3)
 					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
 		var beam_color := Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55)
-		var beam_from := _player.global_position + Vector3(0, 1.2, 0)
+		# Beam leaves the staff tip in hand, not the chest
+		# (SG8-24). Fallback chest height when no visual rides.
+		var beam_anim := _body_anim(_player)
+		var beam_from: Vector3 = beam_anim.held_origin() \
+			if beam_anim != null else \
+			_player.global_position + Vector3(0, 1.2, 0)
 		if best_foe != null:
 			if _class_id == "mage":
 				best_foe.set_meta("merlin_dot_stacks", mini(5, int(best_foe.get_meta("merlin_dot_stacks", 0)) + 1))
@@ -6281,7 +6287,8 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
 	# Ceil to whole shard, no remainder math. Responsive earn.
-	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 * (1.0 + 0.25 * _endless_loop)
+	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 * (1.0 + 0.25 * _endless_loop) \
+		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0)))
 	var base := int(ceil(exact))
 	var added := 0
 	if source.begins_with("rival:"):

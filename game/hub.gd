@@ -207,7 +207,9 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	var prestige_text := "Prestige · %s" % Prestige.title_of(tier)
 	if tier > 0:
 		prestige_text += " · Tier %d" % tier
-	var prestige := _label(prestige_text, 22, PURPLE)
+	var prestige := _label(prestige_text, 22,
+		GOLD if bool(Prestige.perks_of(tier).get("title_glow", false))
+		else PURPLE)
 	prestige.name = "PrestigeLabel"
 	stats.add_child(prestige)
 

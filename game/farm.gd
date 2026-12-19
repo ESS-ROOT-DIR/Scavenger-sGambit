@@ -215,6 +215,13 @@ func _ready() -> void:
 	phase = FarmWeather.phase_of(hour)
 	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
 		weather_tomorrow)
+	# Prestige tier 3+ daily gift chance, seeded per day; the
+	# enqueue dedupe (sender+kind+day) latches it to once a day.
+	if meta.prestige_gift_roll(farm_day) \
+			and Mailbox.enqueue(meta.mail, "Prestige", "gift", farm_day,
+					"A Gilded Heartseed, for the road you have walked."):
+			meta.gift_stock["gilded_heartseed"] = \
+				int(meta.gift_stock.get("gilded_heartseed", 0)) + 1
 	# Timers OFF: stages advance by action only. Legacy clock
 	# states normalize onto the five stage looks on entry, so a
 	# crop stuck "growing" becomes seeded/watered and can move.

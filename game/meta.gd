@@ -1040,6 +1040,36 @@ func prestige_record() -> Dictionary:
 func prestige_tier() -> int:
 	return Prestige.tier_of(prestige_record())
 
+## Prestige perks, applied (SG8-09: perks_of had zero consumers,
+## display only). Cumulative at the earned tier.
+func prestige_perks() -> Dictionary:
+	return Prestige.perks_of(prestige_tier())
+
+## Run-start grant: starting bait/embers land in the real stocks
+## once per run start. Returns what was granted ({} at tier 0).
+func apply_prestige_start() -> Dictionary:
+	var perks := prestige_perks()
+	var bait_n := int(perks.get("starting_bait", 0))
+	var ember_n := int(perks.get("starting_embers", 0))
+	if bait_n > 0:
+		bait_stock["worm"] = int(bait_stock.get("worm", 0)) + bait_n
+		bait = int(bait_stock["worm"])
+	if ember_n > 0:
+		embers += ember_n
+	if bait_n > 0 or ember_n > 0:
+		save_meta()
+	return {"bait": bait_n, "embers": ember_n}
+
+## Daily mailbox gift roll (tier 3+), seeded by day so farm
+## re-entry cannot reroll. Pure roll; farm enqueue is the latch.
+func prestige_gift_roll(day: int) -> bool:
+	var chance := float(prestige_perks().get("mailbox_gift_chance", 0.0))
+	if chance <= 0.0:
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("prestige_gift:%d:%d" % [world_seed, day])
+	return rng.randf() < chance
+
 ## Endless lock (Micheal, 2026-12-18): locked before launch,
 ## unlocks when you first prestige. First prestige is the
 ## Nightmare Act Four gate, so Endless is the post-mastery
