@@ -12,6 +12,7 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const MiniQuests := preload("res://game/mini_quests.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
@@ -41,6 +42,8 @@ var _gem_ad_buttons := {}
 const GEM_REWARD_PLACEMENTS := ["gemstore_gold", "gemstore_gems",
 	"gemstore_boost", "gemstore_fishing", "gemstore_meals"]
 var _classes_panel: PanelContainer
+var _quests_panel: PanelContainer
+var _quests_button: Button
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
@@ -277,7 +280,7 @@ func _build_buttons() -> void:
 	# gate); the box shrinks so no dead gap hangs below.
 	var store_visible := ReleaseGate.cash_store_visible_now() \
 		or ReleaseGate.ad_rewards_visible_now(_meta.remove_ads)
-	var secondary_count := 3 if store_visible else 2
+	var secondary_count := 4 if store_visible else 3
 	box.offset_top = -20 - (secondary_count * 42 \
 		+ (secondary_count - 1) * 6)
 	box.offset_right = 250
@@ -285,7 +288,8 @@ func _build_buttons() -> void:
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	for label in ["Play", "Classes",
-			"Gem Store", "Your Scavenger", "Back to Main Menu"]:
+			"Quests", "Gem Store", "Your Scavenger",
+			"Back to Main Menu"]:
 		if label == "Gem Store" and not store_visible:
 			continue
 		var b := Button.new()
@@ -310,6 +314,8 @@ func _build_buttons() -> void:
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Classes":
 				_toggle_classes()
+			elif label == "Quests":
+				_toggle_quests()
 			elif label == "Gem Store":
 				_toggle_gem_store()
 			elif label == "Your Scavenger":
@@ -317,6 +323,9 @@ func _build_buttons() -> void:
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
 		(primary_box if primary else box).add_child(b)
+		if label == "Quests":
+			_quests_button = b
+	_refresh_quests_button()
 	# Live farm panel bottom-right under Play/Classes:
 	# season, game time, weather, mail, buffs on you,
 	# and the Farm button itself (Micheal 2026-12-19).
@@ -404,6 +413,170 @@ func _refresh_classes() -> void:
 	close_b.pressed.connect(func() -> void:
 		_classes_panel.visible = false)
 	col.add_child(close_b)
+
+## Mini quests (Micheal 2026-12-19): one-time collect
+## quotas over lifetime collected stats. Doing the thing
+## anyway earns it; the button click collects the reward.
+## Every quota claimed unlocks the large final gift,
+## unnamed yet. Ready-light: Quests button and each Claim
+## button lit exactly when a claim is waiting.
+func _quests_ready() -> bool:
+	for q in MiniQuests.QUESTS:
+		if MiniQuests.claimable(_meta.collected,
+				_meta.mini_quests_claimed, q):
+			return true
+	return not _meta.final_gift_claimed \
+		and MiniQuests.all_claimed(_meta.mini_quests_claimed)
+
+func _refresh_quests_button() -> void:
+	if _quests_button == null:
+		return
+	var st := _quests_button.get_theme_stylebox(
+		"normal") as StyleBoxFlat
+	if st:
+		st.border_color = GOLD if _quests_ready() else GOLD_DIM
+		st.bg_color = Color(0.16, 0.10, 0.02, 0.92) \
+			if _quests_ready() else Color(0.05, 0.03, 0.12, 0.82)
+
+func _toggle_quests() -> void:
+	if _quests_panel and is_instance_valid(_quests_panel):
+		_quests_panel.visible = not _quests_panel.visible
+		if _quests_panel.visible:
+			_refresh_quests()
+		return
+	_quests_panel = PanelContainer.new()
+	_quests_panel.name = "QuestsPanel"
+	_quests_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_quests_panel.offset_left = -420
+	_quests_panel.offset_right = 420
+	_quests_panel.offset_top = -345
+	_quests_panel.offset_bottom = 345
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.07, 0.04, 0.16, 0.97)
+	pst.border_color = GOLD
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(18)
+	pst.set_content_margin_all(22)
+	pst.shadow_color = Color(0, 0, 0, 0.6)
+	pst.shadow_size = 12
+	_quests_panel.add_theme_stylebox_override("panel", pst)
+	add_child(_quests_panel)
+	_refresh_quests()
+
+func _refresh_quests() -> void:
+	if _quests_panel == null:
+		return
+	for child in _quests_panel.get_children():
+		child.queue_free()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_quests_panel.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	head.add_child(_label("◆ Quests", 36, GOLD))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	head.add_child(_label("Collect · claim · once each",
+		17, MUTED))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 8)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	for q in MiniQuests.QUESTS:
+		rows.add_child(_quest_row(q))
+	rows.add_child(_final_gift_row())
+	var close_b := Button.new()
+	close_b.name = "QuestsClose"
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		_quests_panel.visible = false)
+	col.add_child(close_b)
+	_refresh_quests_button()
+
+func _quest_row(q: Dictionary) -> PanelContainer:
+	var claimed: bool = str(q["id"]) \
+		in _meta.mini_quests_claimed
+	var ready: bool = MiniQuests.claimable(
+		_meta.collected, _meta.mini_quests_claimed, q)
+	var card := PanelContainer.new()
+	card.name = "QuestRow_" + str(q["id"])
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.13, 0.08, 0.26, 0.96)
+	cst.border_color = GOLD if ready else GOLD_DIM
+	cst.set_border_width_all(2)
+	cst.set_corner_radius_all(14)
+	cst.set_content_margin_all(14)
+	card.add_theme_stylebox_override("panel", cst)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
+	lines.add_child(_label("Collect %s" % str(q["title"]),
+		22, GOLD))
+	lines.add_child(_label("%d / %d · %s" % [
+		MiniQuests.progress(_meta.collected, q),
+		int(q["quota"]),
+		MiniQuests.reward_text(q["reward"])], 17, CREAM))
+	var claim_b := Button.new()
+	claim_b.name = "QuestClaim_" + str(q["id"])
+	claim_b.text = "Claimed" if claimed else "Claim"
+	claim_b.custom_minimum_size = Vector2(140, 48)
+	claim_b.disabled = not ready
+	_style_store_button(claim_b)
+	var qid := str(q["id"])
+	claim_b.pressed.connect(func() -> void:
+		_meta.claim_mini_quest(qid)
+		_refresh_quests())
+	row.add_child(claim_b)
+	return card
+
+func _final_gift_row() -> PanelContainer:
+	var all_done: bool = MiniQuests.all_claimed(
+		_meta.mini_quests_claimed)
+	var ready: bool = all_done and not _meta.final_gift_claimed
+	var card := PanelContainer.new()
+	card.name = "QuestRow_final_gift"
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.16, 0.10, 0.02, 0.96)
+	cst.border_color = GOLD if ready else GOLD_DIM
+	cst.set_border_width_all(2)
+	cst.set_corner_radius_all(14)
+	cst.set_content_margin_all(14)
+	card.add_theme_stylebox_override("panel", cst)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
+	lines.add_child(_label("The Final Gift", 22, GOLD))
+	lines.add_child(_label("%d / %d quests · %s" % [
+		_meta.mini_quests_claimed.size(),
+		MiniQuests.QUESTS.size(),
+		MiniQuests.reward_text(MiniQuests.FINAL_GIFT)],
+		17, CREAM))
+	var claim_b := Button.new()
+	claim_b.name = "QuestClaim_final_gift"
+	claim_b.text = "Claimed" if _meta.final_gift_claimed \
+		else "Claim"
+	claim_b.custom_minimum_size = Vector2(140, 48)
+	claim_b.disabled = not ready
+	_style_store_button(claim_b)
+	claim_b.pressed.connect(func() -> void:
+		_meta.claim_final_gift()
+		_refresh_quests())
+	row.add_child(claim_b)
+	return card
 
 func _owned_class_ids() -> Array:
 	var wins := [0, 0, 0, 0]

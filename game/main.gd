@@ -87,6 +87,7 @@ const WorldDetail := preload("res://game/world_detail.gd")
 const BodyCollision := preload("res://game/body_collision.gd")
 const TeamSynergy := preload("res://game/team_synergy.gd")
 const ClassStats := preload("res://game/class_stats.gd")
+const MiniQuests := preload("res://game/mini_quests.gd")
 const AutoLevels := preload("res://game/auto_levels.gd")
 const Projectile := preload("res://addons/combat/projectile.gd")
 const CCVisuals := preload("res://addons/cc_visuals/cc_visuals.gd")
@@ -3900,6 +3901,13 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				_stats["farmed"] += yields
 				ClassStats.record(_meta.class_stats, _class_id,
 					"farmed", yields)
+				# Mini quest quotas ride the same grant:
+				# actual items collected, gold yields count
+				# as gold collected (Micheal 2026-12-19).
+				MiniQuests.record(_meta.collected,
+					str(node.item.id),
+					yields if node.kind == "gold"
+					else per_yield * yields)
 				for yield_i in yields:
 					if node.kind == "herb":
 						# Herb harvest drops seeds occasionally: herb

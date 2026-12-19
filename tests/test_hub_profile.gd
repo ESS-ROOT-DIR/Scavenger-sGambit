@@ -23,9 +23,9 @@ func _init() -> void:
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
 	check(buttons == ["Play", "Classes",
-		"Gem Store", "Your Scavenger", "Back to Main Menu",
-		"Farm"],
-		"hub buttons exact six, Farm in farm panel")
+		"Quests", "Gem Store", "Your Scavenger",
+		"Back to Main Menu", "Farm"],
+		"hub buttons exact seven, Farm in farm panel")
 	check(hub.get_node_or_null("RivalPanels") == null,
 		"class portrait row gone")
 
