@@ -61,14 +61,14 @@ func _init() -> void:
 	farm.meta.farm_plots[0] = {"state": "seeded", "seed_kind": "herb"}
 	farm.player.position = farm.plot_pos[0] + Vector3(0.5, 0, 0)
 	farm._on_button("Action")
-	check(farm.water_plot == -1, "instant watering no timed plot")
-	check(farm.meta.water_can == 3, "instant watering spends no can")
+	check(farm.water_plot == 0, "dry Action starts timed watering")
+	check(farm.meta.water_can == 2, "watering spends one can charge at start")
 	farm.player.position += Vector3(10, 0, 0)
 	farm._update_water(0.016)
 	check(farm.water_plot == -1, "walk-away interrupts watering")
-	check(str(farm.meta.farm_plots[0].state) == "watered",
-		"instant watering already advanced stage")
-	check(farm.meta.water_can == 3, "instant watering can untouched")
+	check(str(farm.meta.farm_plots[0].state) == "seeded",
+		"walk-away stage stays seeded")
+	check(farm.meta.water_can == 2, "walk-away charge stays spent")
 	# Tab-out wall clock completes.
 	farm.player.position = farm.plot_pos[0] + Vector3(0.5, 0, 0)
 	farm._on_button("Action")

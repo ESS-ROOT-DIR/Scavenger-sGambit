@@ -1848,23 +1848,15 @@ func _start_tend(i: int) -> void:
 ## Watering takes time, same completion bar as tending:
 ## base can 10s, shop can 8s (9 slots), legendary gift can
 ## 2s (36 slots). Stage advances only when the bar completes.
-## Seeded ready plots instant-water while the player is
-## active in the farm (Micheal correction): not standing
-## on the plot, no can, no immersion break. Planting and
-## farm presence both land watered; sprinkler unchanged.
-func _instant_water_seeded_plots() -> int:
-	var watered := 0
-	for i in meta.farm_plots.size():
-		var plot: Dictionary = meta.farm_plots[i]
-		if PlotStages.stage_for(plot) == "seeded":
-			plot.state = PlotStages.advance("seeded", "water")
-			plot["watered"] = true
-			meta.farm_plots[i] = plot
-			watered += 1
-	if watered > 0:
-		meta.save_meta()
-		_refresh_crops()
-	return watered
+## Watering is a real step (Micheal 2026-12-19: it had
+## disappeared): dry planting lands seeded, Action at the
+## plot waters with the can. Only an actual rain shower
+## (or the sprinkler) waters for free.
+func _raining_now(now_unix: int = -1) -> bool:
+	if now_unix < 0:
+		now_unix = int(Time.get_unix_time_from_system())
+	return FarmWeather.is_raining_at(int(meta.world_seed),
+		FarmWeather.game_unix(now_unix, meta.season_start_unix))
 
 func _start_water(i: int) -> void:
 	water_plot = i
@@ -2137,7 +2129,6 @@ func _process(delta: float) -> void:
 	_clock_tick += delta
 	if _clock_tick >= 1.0:
 		_clock_tick = 0.0
-		_instant_water_seeded_plots()
 		_update_growth_clock()
 	var pc_open: bool = farm_pc != null \
 		and farm_pc.mode != "farm"
@@ -2451,16 +2442,24 @@ func _on_button(kind: String) -> void:
 							% meta.fertilizer
 					_say("Planted plot %d. Sprinkler and auto tender on it: 12h clock running.%s" % [
 						i + 1, fertilizer_note])
-				else:
-					# Instant water, player active in farm:
-					# seeded plot lands watered, no can.
+				elif _raining_now():
+					# Planting inside an actual shower:
+					# rain waters it, can untouched.
 					plot.state = PlotStages.advance("seeded", "water")
 					plot["watered"] = true
-					_say("Seeded plot %d with %s. Watered, tend it with the hoe." % [
+					_say("Seeded plot %d with %s. Rain watered it, tend it with the hoe." % [
+						i + 1, hand_seed.replace("_", " ")])
+				else:
+					_say("Seeded plot %d with %s. Water it." % [
 						i + 1, hand_seed.replace("_", " ")])
 		elif stage == "seeded":
-			_instant_water_seeded_plots()
-			_say("Watered. Tend it with the hoe.")
+			if water_plot >= 0:
+				_say("Watering...")
+			elif meta.water_can <= 0:
+				_say("Can is empty. Fill it at the pond.")
+			else:
+				meta.water_can -= 1
+				_start_water(i)
 		elif stage in ["watered", "half"]:
 			_start_tend(i)
 		elif stage == "full":

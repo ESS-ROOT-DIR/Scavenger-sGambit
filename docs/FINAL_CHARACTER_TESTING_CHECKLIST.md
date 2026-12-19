@@ -81,7 +81,7 @@ He resets repeatedly. Every reset must be a true fresh start:
   untouched. Artemis traps visible armed, ensnaring
   animation on trigger, one-time use, visual cleanup on
   trigger/expiry/reset. Backpedal joystick spin half rate.
-- Farm: seeded ready plots instant-water while player is
+- Farm: seeded plots water with the can; rain shower auto-waters while player is
   active in farm, not standing, no can. Pier visual
   removed, bobber deep red/white only while fishing,
   tending hoe swing arc strengthened.

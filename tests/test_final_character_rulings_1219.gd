@@ -158,11 +158,12 @@ func _run() -> void:
 	check("trap garbage collect cleanup",
 		not is_instance_valid(trap_visual))
 	main._clear_class_zones()
-	# Farm instant water, pier removed, deep red bobber,
+	# Farm watering step + rain shower, pier removed,
 	# hoe swing, backpedal sensitivity: source pins.
 	var farm_probe: Node = load("res://game/farm.gd").new()
-	check("farm seeded instant water no pier pink bobber",
-		farm_probe.has_method("_instant_water_seeded_plots")
+	check("farm watering step rain shower no pier pink bobber",
+		farm_probe.has_method("_raining_now")
+		and farm_probe.has_method("_start_water")
 		and farm_probe.has_method("_update_tend"))
 	farm_probe.free()
 	check("backpedal joystick sensitivity down",

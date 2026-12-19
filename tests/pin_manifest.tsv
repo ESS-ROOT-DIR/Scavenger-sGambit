@@ -512,7 +512,7 @@ tests/test_vesta_luigi_float.gd	pin	131	10	headless pin
 tests/test_vex_bag_pause_armor_1219.gd	pin	120	19	headless pin
 tests/test_vex_xp_armory_level_1219.gd	pin	120	20	headless pin
 tests/test_visit_weather.gd	pin	90	9	headless pin
-tests/test_water_seconds.gd	pin	120	7	headless pin
+tests/test_water_seconds.gd	pin	120	13	headless pin
 tests/test_watering_audit.gd	pin	210	14	headless pin
 tests/test_weapon_law.gd	pin	203	63	headless pin
 tests/test_weapon_restrictions.gd	pin	90	8	headless pin

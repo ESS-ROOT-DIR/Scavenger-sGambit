@@ -5,8 +5,8 @@
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 43256,
-   "bytes": 1206158
+   "lines": 43301,
+   "bytes": 1207593
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 43256,
-   "bytes": 1206158
+   "lines": 43301,
+   "bytes": 1207593
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -147,7 +147,7 @@
    "path": "docs/FINAL_CHARACTER_TESTING_CHECKLIST.md",
    "kind": "md",
    "lines": 151,
-   "bytes": 7292,
+   "bytes": 7316,
    "headings": [
     "Final character testing readiness",
     "Wiring audit, every character",
@@ -177,8 +177,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 43256,
-   "bytes": 1206158
+   "lines": 43301,
+   "bytes": 1207593
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -222,7 +222,7 @@
    "path": "docs/PASSIVE_LEVELS_PROPOSAL.md",
    "kind": "md",
    "lines": 236,
-   "bytes": 10699,
+   "bytes": 10723,
    "headings": [
     "Passive levels proposal",
     "Atlas, slow tank, dare hit his back",
@@ -3513,8 +3513,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 3507,
-   "bytes": 134552,
+   "lines": 3506,
+   "bytes": 134571,
    "functions": [
     {
      "name": "_notification",
@@ -3789,221 +3789,221 @@
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
-     "name": "_instant_water_seeded_plots",
+     "name": "_raining_now",
      "line": 1855,
-     "args": "",
-     "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Seeded ready plots instant-water while the player is active in the farm (Micheal correction): not standing on the plot, no can, no i"
+     "args": "now_unix: int = -1",
+     "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 1869,
+     "line": 1861,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 1882,
+     "line": 1874,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 1913,
+     "line": 1905,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_swing_arms",
-     "line": 1946,
+     "line": 1938,
      "args": "swing: float",
      "doc": "Arms move with the hoe while tending (Micheal video note). Farm processes after LimbAnim so the pose sticks."
     },
     {
      "name": "_update_tend",
-     "line": 1958,
+     "line": 1950,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2046,
+     "line": 2038,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2214,
+     "line": 2205,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_calendar_line",
-     "line": 2228,
+     "line": 2219,
      "args": "",
      "doc": "Farm calendar: one shared reading with the hub panel."
     },
     {
      "name": "_say",
-     "line": 2231,
+     "line": 2222,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2241,
+     "line": 2232,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2280,
+     "line": 2271,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2299,
+     "line": 2290,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2318,
+     "line": 2309,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2333,
+     "line": 2324,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2347,
+     "line": 2338,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, about a third drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources."
     },
     {
      "name": "_on_button",
-     "line": 2354,
+     "line": 2345,
      "args": "kind: String"
     },
     {
      "name": "_apply_pond",
-     "line": 2499,
+     "line": 2498,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 2518,
+     "line": 2517,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 2524,
+     "line": 2523,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 2533,
+     "line": 2532,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 2562,
+     "line": 2561,
      "args": "items: Array, id_key: String, item_id: String",
      "doc": "Recipe synergy: class archetype tag or kept relic tag matches the recipe tag (Micheal 2026-12-19)."
     },
     {
      "name": "recipe_synergy",
-     "line": 2573,
+     "line": 2572,
      "args": "recipe_id: String"
     },
     {
      "name": "_shop_section",
-     "line": 2580,
+     "line": 2579,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 2596,
+     "line": 2595,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 2606,
+     "line": 2605,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 2614,
+     "line": 2613,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 2642,
+     "line": 2641,
      "args": "mode: String = \"bag\""
     },
     {
      "name": "_show_mail_panel",
-     "line": 3066,
+     "line": 3065,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3163,
+     "line": 3162,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3168,
+     "line": 3167,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3198,
+     "line": 3197,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 3279,
+     "line": 3278,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 3292,
+     "line": 3291,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 3343,
+     "line": 3342,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 3353,
+     "line": 3352,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 3366,
+     "line": 3365,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 3441,
+     "line": 3440,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 3445,
+     "line": 3444,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 3468,
+     "line": 3467,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -33827,8 +33827,8 @@
   {
    "path": "tests/test_final_character_rulings_1219.gd",
    "kind": "gd",
-   "lines": 312,
-   "bytes": 12375,
+   "lines": 313,
+   "bytes": 12406,
    "functions": [
     {
      "name": "check",
@@ -42008,8 +42008,8 @@
   {
    "path": "tests/test_water_seconds.gd",
    "kind": "gd",
-   "lines": 32,
-   "bytes": 1430,
+   "lines": 87,
+   "bytes": 3655,
    "functions": [
     {
      "name": "check",
@@ -42027,6 +42027,7 @@
    "exports": [],
    "refs": [
     "res://game/farm.tscn",
+    "res://game/farm_weather.gd",
     "res://game/meta.gd"
    ],
    "extends": "SceneTree"
@@ -42035,7 +42036,7 @@
    "path": "tests/test_watering_audit.gd",
    "kind": "gd",
    "lines": 80,
-   "bytes": 3385,
+   "bytes": 3381,
    "functions": [
     {
      "name": "check",
