@@ -234,3 +234,25 @@ Artemis rabbit buff, Wukong always retaliate.
   Sims gibberish talk bubbles, ! ?? paranoia, varied
   6-14s cooldown, bubble 2s.
 - Relic clear: live enemy/nemesis rivals inside the purple circle only block; one purple ring visual, nothing else.
+
+## Wired 2026-12-19 overnight round four
+
+The table is live in game/auto_levels.gd: NAMES, TABLE
+(short line), DETAIL (click guts with numbers, caps,
+cooldowns), EFFECTS (applied twin), levels 2-10 all
+nine classes. Strength law enforced by pin: no speed
+for Atlas/Merlin, no max-HP lines for the squishy six.
+L7 passive_dash_cd and passive_jump_cd both -20% every
+class, folded player dash/jump sites and rival dash/kit
+cooldowns. L9 hp_regen HoT tier every class (Atlas/
+Merlin/Vesta 5, Vulcan/Wukong 4, Artemis/Zephyr/Lilith/
+Hyperion 3 HP/s), ticked player and rivals same rate,
+never revives, bypasses healing scoreboard. Skills
+panel rows are named buttons; tap shows detail under
+the row. Rival parity: passive armor stacks on class
+base, Vulcan big-bomb radius and death explosion 100
+fire at L10 both sides, Wukong kick/FoF player numbers,
+Hyperion blink +50% distance at L7. Pin
+tests/test_passive_table_1219.gd 17/17, eyes
+docs/shots/passive_table_panel.png. Numbers shaping
+for Micheal's hands; phone verdict owed.

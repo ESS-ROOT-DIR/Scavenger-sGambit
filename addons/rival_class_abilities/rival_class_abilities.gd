@@ -218,7 +218,16 @@ static func fire(rival: Node3D, arch: String,
 		int(rival.get_meta("level", 1)), foe_dist, hp_frac, disp)
 	if plan.is_empty():
 		return
-	rival.set_meta("kit_cd", float(plan["cooldown"]))
+	# L7 passive parity: kit cooldowns (dash and jump
+	# abilities share this clock) run 20% shorter from
+	# level 7, same passive_jump_cd the player folds.
+	var kit_mult := 1.0
+	var auto_hook: Callable = hooks.get("auto_effect", Callable())
+	if auto_hook.is_valid():
+		kit_mult = clampf(1.0 + float(auto_hook.call(arch,
+			int(rival.get_meta("level", 1)),
+			"passive_jump_cd")), 0.3, 1.0)
+	rival.set_meta("kit_cd", float(plan["cooldown"]) * kit_mult)
 	rival.set_meta("kit_last_action", str(plan["action"]))
 	var at: Vector3 = rival.global_position
 	match str(plan["action"]):
@@ -296,7 +305,13 @@ static func fire(rival: Node3D, arch: String,
 			if parent == null:
 				return
 			# Same fuse and falloff as the player's: 5s,
-			# 60 center to 15 rim, radius 6. Escapable.
+			# 60 center to 15 rim, radius 6, +50% at L5
+			# Big Bomb passive, player parity. Escapable.
+			var bomb_radius := 6.0
+			if auto_hook.is_valid():
+				bomb_radius *= 1.0 + float(auto_hook.call(
+					arch, int(rival.get_meta("level", 1)),
+					"big_bomb_radius"))
 			var pos := at
 			var bomb_mesh := MeshInstance3D.new()
 			var sphere := SphereMesh.new()
@@ -321,10 +336,10 @@ static func fire(rival: Node3D, arch: String,
 					for foe in _foes(rival, hooks):
 						var bd: float = foe.global_position \
 							.distance_to(pos)
-						if bd < 6.0:
+						if bd < bomb_radius:
 							_health_of(foe).take_hit({
 								"damage": lerpf(60.0, 15.0,
-									bd / 6.0),
+									bd / bomb_radius),
 								"kind": "blunt", "mode": "melee",
 								"team": "enemy", "from": rival,
 								"chain": true, "blast": true}))
@@ -384,14 +399,31 @@ static func fire(rival: Node3D, arch: String,
 				nearest.brain.enabled = false
 			_stealth(hooks, rival, true)
 		"kick", "fof":
-			var radius := monk_kick_radius \
-				if str(plan["action"]) == "kick" else 3.6
+			# Player numbers: kick 20 x(1+roundhouse),
+			# FoF 40 x(1+fists_of_fury), radius 3.6
+			# x(1+0.5 stomp_shockwave) at L9.
+			var rlevel := int(rival.get_meta("level", 1))
+			var is_fof := str(plan["action"]) == "fof"
+			var radius := monk_kick_radius if not is_fof else 3.6
+			var monk_damage := 20.0
+			if auto_hook.is_valid():
+				if is_fof:
+					radius *= 1.0 + 0.5 * float(
+						auto_hook.call(arch, rlevel,
+							"stomp_shockwave"))
+					monk_damage = 40.0 * (1.0 + float(
+						auto_hook.call(arch, rlevel,
+							"fists_of_fury")))
+				else:
+					monk_damage = 20.0 * (1.0 + float(
+						auto_hook.call(arch, rlevel,
+							"roundhouse")))
 			_ring(hooks, at + Vector3(0, 0.4, 0),
 				Color(1.0, 0.7, 0.3), radius)
 			for foe in foes:
 				if foe.global_position.distance_to(at) < radius:
 					_monk_slow(hooks, foe)
-					_health_of(foe).take_hit({"damage": 20.0,
+					_health_of(foe).take_hit({"damage": monk_damage,
 						"kind": "blunt", "mode": "melee",
 						"team": "enemy", "from": rival,
 						"chain": true})
@@ -424,8 +456,14 @@ static func fire(rival: Node3D, arch: String,
 			var away2: Vector3 = at - nearest.global_position
 			away2.y = 0.0
 			if away2.length() > 0.1:
+				# L7 Lightstep parity: blink +50% distance.
+				var blink_dist := 8.0
+				if auto_hook.is_valid():
+					blink_dist *= 1.0 + float(auto_hook.call(
+						arch, int(rival.get_meta("level", 1)),
+						"blink_distance"))
 				var dest2: Vector3 = at \
-					+ away2.normalized() * 8.0
+					+ away2.normalized() * blink_dist
 				dest2.x = clampf(dest2.x, -map_bound, map_bound)
 				dest2.z = clampf(dest2.z, -map_bound, map_bound)
 				rival.global_position = \

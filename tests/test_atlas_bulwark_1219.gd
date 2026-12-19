@@ -28,7 +28,7 @@ func _init() -> void:
 		AutoLevels.effect("shield", 9, "shield") == 0.0
 		and AutoLevels.effect("shield", 10, "shield") == 50.0
 		and AutoLevels.boost("shield", 10)
-			== "Bulwark 50HP bubble")
+			== "Bulwark: 50 HP bubble, refills 10s clean")
 	check("artemis level10 no shield merlin control",
 		AutoLevels.effect("archer", 10, "shield") == 0.0
 		and AutoLevels.base_bubble("mage") == 20.0

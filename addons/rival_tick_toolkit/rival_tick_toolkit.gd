@@ -173,6 +173,16 @@ static func tick(delta: float, state: Dictionary,
 				if rival.abilities:
 					rival.abilities.crit_chance += float(
 						delta_fx.get("crit_chance", 0.0))
+			# L9 HoT tier parity: same hp_regen rate the
+			# player ticks, alive only, capped at max.
+			var regen := _auto_effect(hooks,
+				_arch(hooks, rivals.find(rival)),
+				mini(rlevel, 10), "hp_regen")
+			if regen > 0.0 and rival.health_node.health > 0.0:
+				rival.health_node.health = minf(
+					float(rival.health_node.max_health),
+					float(rival.health_node.health)
+						+ regen * delta)
 			rival.set_meta("xp", rxp)
 			rival.set_meta("level", mini(rlevel, 10))
 			_call(hooks, "apply_rival_mobility",

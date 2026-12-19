@@ -383,7 +383,7 @@ tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
 tests/test_landmarks_lore_seasonal_wiring.gd	pin	90	20	headless pin
 tests/test_laser_beam.gd	pin	174	20	headless pin
 tests/test_level_cap10.gd	pin	90	95	headless pin
-tests/test_leveling_apply.gd	pin	90	14	headless pin
+tests/test_leveling_apply.gd	pin	90	15	headless pin
 tests/test_lilith_fan_bats.gd	pin	90	16	headless pin
 tests/test_lilith_opener.gd	pin	190	11	headless pin
 tests/test_lilith_stealth.gd	pin	169	25	headless pin
@@ -423,6 +423,8 @@ tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin
 tests/test_panel_readability.gd	pin	90	19	headless pin
 tests/test_panel_stuck_input.gd	pin	90	8	headless pin
 tests/test_particle_bounds.gd	pin	90	8	headless pin
+tests/test_passive_table_1219.gd	pin	90	17	headless pin
+tests/passive_table_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_pause_origin.gd	pin	122	24	headless pin
 tests/test_pc_no_click_anywhere.gd	pin	90	5	headless pin
 tests/test_pc_tap.gd	pin	108	4	headless pin

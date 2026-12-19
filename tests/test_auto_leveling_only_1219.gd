@@ -39,10 +39,11 @@ func _init() -> void:
 	main._recompute_stats(true)
 	main._player_health.health = 1.0
 	main._collect_xp(35)
-	check("level 2 auto damage applies",
+	check("level 2 auto hardened applies",
 		main._level == 2
-		and is_equal_approx(main._effect("damage"), 0.25),
-		[main._level, main._effect("damage")])
+		and main._effect("armor") == 1.0
+		and main._max_health == 180.0,
+		[main._level, main._effect("armor"), main._max_health])
 	check("level up earns no skill point",
 		main._skill_tree.points == 0, main._skill_tree.points)
 	check("level up full hp on grown bar",
@@ -77,7 +78,7 @@ func _init() -> void:
 	for child in main._panel_box.get_children():
 		if child is Button and " pt -" in child.text:
 			spend_buttons += 1
-		if child is Label and child.text.begins_with("Lv"):
+		if child is Button and child.text.begins_with("Lv"):
 			readout_lines += 1
 	if main._panel_box.get_child_count() > 0:
 		var head = main._panel_box.get_child(0)

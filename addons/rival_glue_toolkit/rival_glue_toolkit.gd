@@ -135,6 +135,8 @@ static func stat_block(base_hp: float, hp_mult: float,
 		"back_attack_bonus": maxf(
 			float(totals.get("ambush", 0.0)) - 1.0, 0.0),
 		"shield": float(totals.get("shield", 0.0)),
+		"armor": float(totals.get("armor", 0.0)),
+		"hp_regen": float(totals.get("hp_regen", 0.0)),
 	}
 
 ## NPC mobility, same gates as the player: normal dash

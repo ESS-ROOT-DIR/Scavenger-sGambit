@@ -466,6 +466,7 @@ func _test_main_scene() -> void:
 	# star correctly spares her (health stayed exactly
 	# 1000 twice, 2026-12-19). Stage her an enemy.
 	main._rival_entry(main._rival_name_of(foe))["disposition"] = "enemy"
+	foe.set_meta("nemesis_ally", false)
 	foe.health_node.team = "rival"
 	for other in main._rivals:
 		if other != foe:
@@ -1191,7 +1192,7 @@ func _test_brain() -> void:
 	for child in main._panel_box.get_children():
 		if child is Button and " pt -" in child.text:
 			spend_buttons += 1
-		if child is Label and child.text.begins_with("Lv2:"):
+		if child is Button and child.text.begins_with("Lv2 "):
 			readout_lines += 1
 	check("skills panel readout no spend buttons",
 		spend_buttons == 0 and readout_lines == 1,

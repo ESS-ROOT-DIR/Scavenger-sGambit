@@ -24,12 +24,14 @@ func _init() -> void:
 	check("level1 totals empty",
 		AutoLevels.totals("shield", 1).is_empty())
 	var atlas10: Dictionary = AutoLevels.totals("shield", 10)
-	check("atlas10 totals damage hp speed armor slam bulwark",
+	# Strength only: Atlas gets NO speed line, ever.
+	check("atlas10 totals damage hp armor slam regen bulwark no speed",
 		is_equal_approx(float(atlas10["damage"]), 0.50)
 		and float(atlas10["max_health"]) == 100.0
-		and is_equal_approx(float(atlas10["move_speed"]), 0.10)
-		and float(atlas10["armor"]) == 2.0
+		and not atlas10.has("move_speed")
+		and float(atlas10["armor"]) == 3.0
 		and float(atlas10["slam_stun"]) == 1.0
+		and float(atlas10["hp_regen"]) == 5.0
 		and float(atlas10["shield"]) == 50.0, atlas10)
 	check("named L5 L10 ride real systems",
 		AutoLevels.effect("mage", 10, "auto_nova") == 1.0
@@ -53,34 +55,50 @@ func _init() -> void:
 			tree_ids.append(str(skill.id))
 	check("tree skills parked relics loaded", tree_ids.is_empty()
 		and main._skill_tree.all_skills().size() > 0, tree_ids)
-	# Level up applies: Atlas L2 +25% damage, L3 +40 HP on the bar.
+	# Level up applies: Atlas L2 Hardened +40 HP/+1 armor,
+	# L3 Shield Bash slam stun.
 	main._level = 1
 	main._xp = 0
 	main._recompute_stats(true)
 	var hp1: float = main._max_health
 	main._collect_xp(65)
-	check("level2 damage applies", main._level == 2
-		and is_equal_approx(main._effect("damage"), 0.25),
-		[main._level, main._effect("damage")])
-	main._collect_xp(130)
-	check("level3 hp applies full heal grown bar",
-		main._level == 3 and main._max_health == hp1 + 40.0
+	check("level2 hardened hp armor applies full heal grown bar",
+		main._level == 2 and main._max_health == hp1 + 40.0
+		and main._effect("armor") == 1.0
 		and main._player_health.health == main._max_health,
+		[main._level, hp1, main._max_health])
+	main._collect_xp(130)
+	check("level3 shield bash slam applies",
+		main._level == 3 and main._effect("slam_stun") == 1.0
+		and main._max_health == hp1 + 40.0,
 		[main._level, hp1, main._max_health])
 	check("no skill points earned auto only",
 		main._skill_tree.points == 0, main._skill_tree.points)
-	# Panel is an auto-boost readout: no spend buttons at all.
+	# Panel is a named-passive readout: click rows show
+	# detail, no spend buttons at all.
 	main._toggle_skill_panel()
 	var buttons: Array = []
 	var readout: Array = []
+	var detail_label: Label = null
 	for child in main._panel_box.get_children():
 		if child is Button and " pt -" in child.text:
 			buttons.append(child)
-		if child is Label and child.text.begins_with("Lv"):
-			readout.append(child.text)
+		if child is Button and child.text.begins_with("Lv"):
+			readout.append(child)
+		if child is Label and child.name == "PassiveDetail":
+			detail_label = child
 	check("panel readout no spend buttons",
-		buttons.is_empty() and readout.size() == 2,
-		[buttons.size(), readout])
+		buttons.is_empty() and readout.size() == 2
+		and detail_label != null,
+		[buttons.size(), readout.size()])
+	if readout.size() == 2 and detail_label != null:
+		readout[0].pressed.emit()
+	check("panel click shows passive detail guts",
+		detail_label != null
+		and "Hardened" in detail_label.text
+		and "+40 max HP" in detail_label.text
+		and "never faster" in detail_label.text,
+		detail_label.text if detail_label else "none")
 	var hp_before: float = main._max_health
 	check("readout changes nothing auto already applied",
 		not main._skill_tree.is_unlocked("vitality")

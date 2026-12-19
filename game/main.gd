@@ -301,6 +301,14 @@ func _swift_cd(duration: float) -> float:
 	return duration * SWIFT_CDR_MULT if _swift_owned() else duration
 func _swift_cdr_mult() -> float:
 	return SWIFT_CDR_MULT if _swift_owned() else 1.0
+## L7 passive jump cut: every class, jump-button ability
+## cooldowns (leap, bomb, nova, flash, shadow step, trap,
+## FoF) run 20% shorter from level 7. Dash half rides
+## dash_cooldown_mult in _apply_mobility. Faders divide
+## by this same helper so the arc tells the truth.
+func _jump_cd(duration: float) -> float:
+	return _swift_cd(duration) * clampf(
+		1.0 + _effect("passive_jump_cd"), 0.3, 1.0)
 const CLASS_DASH_LEVEL := 3
 const CLASS_JUMP_LEVEL := 5
 const HYPERION_SPIN_CD := 30.0
@@ -1208,7 +1216,7 @@ func _on_jump() -> void:
 	elif _class_id == "phantom":
 		if float(get_meta("lilith_blink_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 			return
-		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(45.0))
+		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(45.0))
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
@@ -1236,7 +1244,7 @@ func _on_jump() -> void:
 		# foes stunned 5s, neutral and friend never harmed.
 		var now := Time.get_ticks_msec() / 1000.0
 		if float(get_meta("hyperion_spin_cd", 0.0)) <= now:
-			set_meta("hyperion_spin_cd", now + _swift_cd(HYPERION_SPIN_CD))
+			set_meta("hyperion_spin_cd", now + _jump_cd(HYPERION_SPIN_CD))
 			_player.spin_offset = TAU
 			_hyperion_spin_flash()
 		_player.press_jump()
@@ -1250,7 +1258,7 @@ func _on_jump() -> void:
 		if _class_id == "shield":
 			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 				return
-			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(10.0))
+			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(10.0))
 			_player.press_heroic_leap()
 		elif _class_id == "monk":
 			_monk_uppercut()
@@ -1324,7 +1332,7 @@ func _archer_trap() -> void:
 	if _trap_cooldown > 0.0:
 		return
 	var vines := _level >= CLASS_JUMP_LEVEL
-	_trap_cooldown = _swift_cd((VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown")))
+	_trap_cooldown = _jump_cd((VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown")))
 	_pose("trap_place")
 	var trap_kind := "vines_trap" if vines else "rope_trap"
 	_class_zones.append({"pos": _player.global_position,
@@ -1340,7 +1348,7 @@ func _archer_trap() -> void:
 func _mage_frost_nova() -> void:
 	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
-	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(20.0))
+	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(20.0))
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
 	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
 	var frost := FrostCrystals.new()
@@ -1356,7 +1364,7 @@ func _mage_frost_nova() -> void:
 func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
-	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(24.0))
+	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(24.0))
 	_pose("bomb_drop")
 	var pos := _player.global_position
 	var bomb_mesh := MeshInstance3D.new()
@@ -3184,6 +3192,11 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	if shield_want > rival.health_node.shield_max:
 		rival.health_node.add_shield(
 			shield_want - rival.health_node.shield_max)
+	# Passive armor parity: Atlas/Vulcan passive armor
+	# stacks on the class base the spawn configure set.
+	rival.health_node.armor = load(
+		"res://game/class_weapons.gd").base_armor(arch) \
+		+ float(block.get("armor", 0.0))
 	rival.brain.dash_bonus = float(block["dash_bonus"])
 	rival.brain.kite_scale = float(block["kite_scale"])
 
@@ -4226,21 +4239,21 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		set_meta("portrait_class", applied_portrait)
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
 	if _class_id == "archer":
-		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / _swift_cd((VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))), 0.0, 1.0)
+		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / _jump_cd((VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL and _class_id == "bomber":
-		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(24.0), 0.0, 1.0)
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(24.0), 0.0, 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL:
 		if _class_id == "mage":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(20.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(20.0), 0.0, 1.0)
 		elif _class_id == "monk":
-			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / _swift_cd(MONK_FOF_CD), 0.0, 1.0)
+			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / _jump_cd(MONK_FOF_CD), 0.0, 1.0)
 		elif _class_id == "shield":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(10.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(10.0), 0.0, 1.0)
 		elif _class_id == "phantom":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(45.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(45.0), 0.0, 1.0)
 		elif _class_id == "starfall":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(HYPERION_SPIN_CD), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(HYPERION_SPIN_CD), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
 	# Bag and Skills never highlight (Micheal 2026-12-19:
 	# double green highlight on Bag, never highlighted;
@@ -4266,6 +4279,7 @@ func _physics_process(delta: float) -> void:
 	# fixed rate regardless of render frame rate.
 	if _started and not _run_over:
 		_tick_meat_hot(delta)
+		_tick_hp_regen(delta)
 
 ## Auto-healing from available items (Micheal): bandage for
 ## moderate hurt, cooked meat for deep hurt, craft cheap
@@ -5186,11 +5200,33 @@ func _toggle_skill_panel() -> void:
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
 	_open_panel("Skills  Lv%d" % _level, "skill")
+	# Named passives, click for the guts: each row is a
+	# button, the detail label under the list carries
+	# numbers, caps, and cooldowns for the tapped passive.
+	# Readout only, everything already applied, no spend.
+	var detail_label := Label.new()
+	detail_label.name = "PassiveDetail"
+	detail_label.text = "Tap a passive for its guts."
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_label.add_theme_font_size_override("font_size", 18)
+	_panel_box.add_child(detail_label)
 	for lv in range(2, _level + 1):
-		var bl := Label.new()
-		bl.text = "Lv%d: %s" % [lv, AutoLevels.boost(_class_id, lv)]
-		bl.add_theme_font_size_override("font_size", 20)
-		_panel_box.add_child(bl)
+		var row_lv := lv
+		var btn := _panel_button("Lv%d %s" % [lv,
+			AutoLevels.boost(_class_id, lv)], true,
+			func() -> void:
+				detail_label.text = "Lv%d %s\n%s" % [row_lv,
+					AutoLevels.passive_name(_class_id, row_lv),
+					AutoLevels.detail(_class_id, row_lv)])
+		# Detail rides under the tapped row, never below
+		# the fold where nobody reads it. Second connect:
+		# the first lambda cannot capture btn before it
+		# exists.
+		btn.pressed.connect(func() -> void:
+			var target := btn.get_index() + 1
+			if detail_label.get_index() < btn.get_index():
+				target -= 1
+			_panel_box.move_child(detail_label, target))
 	if _class_id == "monk":
 		var pl := Label.new()
 		pl.text = "Passive: Born Leather (leather armor inherent)"
@@ -5998,6 +6034,18 @@ func _tick_meat_hot(delta: float) -> void:
 	var heal_mult := 1.0 + _effect("heal_mult") + _consumable_heal_bonus()
 	_heal_player(HealRules.meat_tick(_max_health, step, heal_mult))
 
+## L9 HoT tier: passive HP regen per second, same rate
+## rivals tick in the rival tick toolkit. Bypasses the
+## healing scoreboard on purpose: regen is not healing
+## done, it is the body knitting. Dead stays dead.
+func _tick_hp_regen(delta: float) -> void:
+	var rate := _effect("hp_regen")
+	if rate <= 0.0 or _player_health.health <= 0.0:
+		return
+	_player_health.health = minf(_max_health,
+		_player_health.health + rate * delta)
+	_health = _player_health.health
+
 func _effect(name: String) -> float:
 	# Auto-level boosts apply here, one modular fold: every
 	# consumer of _effect reads skill tree + relics + the
@@ -6142,7 +6190,8 @@ func _apply_mobility() -> void:
 		# included; Nimble/gear dash_cooldown below keeps
 		# its own exclusion for those three.
 		_player.dash_cooldown_mult = _swift_cd(float(CLASS_DASH_COOLDOWNS.get(_class_id, 1.0))) \
-			* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
+			* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0)) \
+			* clampf(1.0 + _effect("passive_dash_cd"), 0.3, 1.0)
 	else:
 		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s
 		# flat, x0.9 with Swift (normal dash included).
@@ -6170,8 +6219,11 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 		NORMAL_DASH_COOLDOWN, CLASS_DASH_LEVEL,
 		CLASS_JUMP_LEVEL, CLASS_DASH_COOLDOWNS, MONK_SWING_CD,
 		archer_mult)
-	rival.dash_cooldown = float(block["dash_cooldown"])
-	rival.auto_dash_cooldown = float(block["dash_cooldown"])
+	var dash_cd := float(block["dash_cooldown"]) * clampf(
+		1.0 + AutoLevels.effect(archetype, level,
+			"passive_dash_cd"), 0.3, 1.0)
+	rival.dash_cooldown = dash_cd
+	rival.auto_dash_cooldown = dash_cd
 	if rival.attacker:
 		rival.attacker.cooldown_override = \
 			float(block["cooldown_override"])
@@ -6636,7 +6688,7 @@ func _monk_uppercut() -> void:
 		return
 	if float(get_meta("monk_stomp_cooldown", 0.0)) > 0.0:
 		return
-	set_meta("monk_stomp_cooldown", _swift_cd(MONK_FOF_CD))
+	set_meta("monk_stomp_cooldown", _jump_cd(MONK_FOF_CD))
 	_monk_aoe(MONK_FOF_RADIUS * (1.0 + 0.5 * _effect("stomp_shockwave")), 40.0 * (1.0 + _effect("fists_of_fury")), "FISTS OF FURY")
 
 ## Clamp one FSK flight step: map bound, terrain-height cap,
@@ -7325,15 +7377,20 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		_damage_state, _damage_hooks())
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
-	# Death boom x2 (auto L10) is the player's boom only.
-	var boom_damage := 25.0 * (1.0 + (_effect("death_boom") if source == _player else 0.0))
+	# Death explosion 100 fire at L10, both sides: base
+	# 50, Auto-Cracker doubles it. Rival Bram reads his
+	# own level from the same table, never player-only.
+	var boom_mult := _effect("death_boom") if source == _player \
+		else AutoLevels.effect("bomber",
+			int(source.get_meta("level", 1)), "death_boom")
+	var boom_damage := 50.0 * (1.0 + boom_mult)
 	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
 	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
 	for foe in _foe_candidates(source):
 		if foe != source and foe.global_position.distance_to(pos) < 3.5:
 			foe.health_node.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
-		_player_health.take_hit({"damage": 25.0, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
+		_player_health.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
 
 ## Gambit reward (Micheal 2026-12-19): Act 4 progression
 ## success turns ONE grey relic uncommon. Player picks the
@@ -8205,6 +8262,9 @@ func _rival_kit_hooks() -> Dictionary:
 		"spin_heal_frac": HYPERION_SPIN_HEAL_FRAC,
 		"spin_bubble_frac": HYPERION_SPIN_BUBBLE_FRAC,
 		"spin_stun": HYPERION_SPIN_STUN,
+		"auto_effect": func(arch: String, level: int,
+				key: String) -> float:
+			return AutoLevels.effect(arch, level, key),
 	}
 	return _rival_kit_hooks_cache
 
