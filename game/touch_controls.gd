@@ -80,6 +80,22 @@ var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
 var _attack_archer_icon: Texture2D = preload("res://assets/icons/attack_archer.png")
 var _attack_mage_icon: Texture2D = preload("res://assets/icons/attack_mage.png")
 var _attack_healer_icon: Texture2D = preload("res://assets/icons/attack_healer.png")
+## Distinct attack medallions per class (icon reuse
+## sweep): no class shares the generic crossed swords
+## or another class's art on attack/dash/jump.
+var _attack_icons := {
+	"shield": preload("res://assets/icons/attack_shield.png"),
+	"archer": preload("res://assets/icons/attack_archer.png"),
+	"climber": preload("res://assets/icons/attack_climber.png"),
+	"bomber": preload("res://assets/icons/attack_bomber.png"),
+	"mage": preload("res://assets/icons/attack_mage.png"),
+	"healer": preload("res://assets/icons/attack_healer.png"),
+	"phantom": preload("res://assets/icons/attack_phantom.png"),
+	"monk": preload("res://assets/icons/attack_monk.png"),
+	"starfall": preload("res://assets/icons/chakram.png"),
+}
+var _jump_climber_icon: Texture2D = preload("res://assets/icons/jump_climber.png")
+var _jump_phantom_icon: Texture2D = preload("res://assets/icons/jump_phantom.png")
 var _dash_icon: Texture2D = preload("res://assets/icons/dash_button.png")
 ## Dash button image is the class dash replacement, purple
 ## border really faded/melded like farm. Skill button generic
@@ -189,7 +205,42 @@ func _draw_round_button(at: Vector2, r: float, f: float, name: String,
 ## previous skill medallion, jump spin cone, attack chakram
 ## donut; all three distinct (Micheal).
 func icon_for(name: String) -> Texture2D:
-	return _craft_icon if name == "craft" else _skills_icon if name == "skill" else _jump_icon if name == "jump" and not jump_class_unlocked else preload("res://assets/icons/trap.png") if name == "jump" and skill_class == "archer" else preload("res://assets/icons/big_bomb.png") if name == "jump" and skill_class == "bomber" else preload("res://assets/icons/frost_nova.png") if name == "jump" and skill_class == "mage" else preload("res://assets/icons/jump_healer.png") if name == "jump" and skill_class == "healer" else _jump_shield_icon if name == "jump" and skill_class == "shield" else _jump_starfall_icon if name == "jump" and skill_class == "starfall" else _jump_monk_icon if name == "jump" and skill_class == "monk" else _skill_icons.get(skill_class, _jump_icon) if name == "jump" else _attack_archer_icon if name == "attack" and skill_class == "archer" else _attack_mage_icon if name == "attack" and skill_class == "mage" else _attack_healer_icon if name == "attack" and skill_class == "healer" else _attack_starfall_icon if name == "attack" and skill_class == "starfall" else _attack_icon if name == "attack" else _dash_icon if name == "dash" and not dash_class_unlocked else _dash_monk_icon if name == "dash" and skill_class == "monk" else _skill_icons.get(skill_class, _dash_icon)
+	if name == "craft":
+		return _craft_icon
+	if name == "skill":
+		return _skills_icon
+	if name == "attack":
+		return _attack_icons.get(skill_class, _attack_icon)
+	if name == "jump":
+		if not jump_class_unlocked:
+			return _jump_icon
+		match skill_class:
+			"archer":
+				return preload("res://assets/icons/trap.png")
+			"bomber":
+				return preload("res://assets/icons/big_bomb.png")
+			"mage":
+				return preload("res://assets/icons/frost_nova.png")
+			"healer":
+				return preload("res://assets/icons/jump_healer.png")
+			"shield":
+				return _jump_shield_icon
+			"starfall":
+				return _jump_starfall_icon
+			"monk":
+				return _jump_monk_icon
+			"climber":
+				return _jump_climber_icon
+			"phantom":
+				return _jump_phantom_icon
+		return _jump_icon
+	if name == "dash":
+		if not dash_class_unlocked:
+			return _dash_icon
+		if skill_class == "monk":
+			return _dash_monk_icon
+		return _skill_icons.get(skill_class, _dash_icon)
+	return _dash_icon
 
 func _draw() -> void:
 	var font := get_theme_default_font()

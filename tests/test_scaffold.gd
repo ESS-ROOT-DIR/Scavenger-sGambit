@@ -76,6 +76,7 @@ func _init() -> void:
 	_test_pin_manifest()
 	_test_gap_fixes_1218()
 	_test_diagnostic_p2()
+	_test_rival_parity_icons_safe()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2357,6 +2358,26 @@ func _test_pin_manifest() -> void:
 		"res://.github/workflows/tests.yml")
 	check("ci all-pins same runner no swallow",
 		"--all-pins" in ci and "|| true" not in ci)
+
+func _test_rival_parity_icons_safe() -> void:
+	# Rival parity/icons/safe. Full pin in
+	# test_rival_parity_icons_safe.gd.
+	var RCA = load("res://addons/rival_class_abilities/rival_class_abilities.gd")
+	check("rival kits all nine gated",
+		RCA.archetypes().size() == 9
+		and RCA.plan("shield", 2, 3.0, 1.0, "enemy").is_empty()
+		and RCA.plan("mage", 5, 3.0, 1.0, "enemy").get("action") == "frost")
+	var touch_text := FileAccess.get_file_as_string(
+		"res://game/touch_controls.gd")
+	check("distinct attack icons wired",
+		"attack_shield.png" in touch_text
+		and "attack_phantom.png" in touch_text
+		and "jump_climber.png" in touch_text)
+	var main_text := FileAccess.get_file_as_string(
+		"res://game/main.gd")
+	check("pause minimap safe shifted",
+		"_pause_btn.offset_left = -90.0 - right" in main_text
+		and "_minimap.offset_left = -166.0 - right" in main_text)
 
 func _test_diagnostic_p2() -> void:
 	# Diagnostic P2: music loop/endless, rain SFX bus,

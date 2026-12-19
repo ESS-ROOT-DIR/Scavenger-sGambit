@@ -303,11 +303,11 @@ tests/test_gait_knees.gd	pin	90	20	headless pin
 tests/test_gambit_outcome.gd	pin	90	7	headless pin
 tests/test_gambit_portal.gd	pin	90	13	headless pin
 tests/test_game_clock_truth.gd	pin	90	8	headless pin
-tests/test_gap_fixes_1218.gd	pin	210	17	headless pin
 tests/test_gamepad_bindings_ui.gd	pin	90	31	headless pin
 tests/test_gamepad_layout.gd	pin	90	22	headless pin
 tests/test_gamepad_tab_surface.gd	pin	210	9	headless pin
 tests/test_gamepad_truth.gd	pin	90	7	headless pin
+tests/test_gap_fixes_1218.gd	pin	210	17	headless pin
 tests/test_gift_grants.gd	pin	90	12	headless pin
 tests/test_grasses_xp.gd	pin	115	5	headless pin
 tests/test_greenhouse_visuals.gd	pin	90	14	headless pin
@@ -414,6 +414,7 @@ tests/test_rival_farms.gd	pin	90	11	headless pin
 tests/test_rival_glue_toolkit.gd	pin	90	25	headless pin
 tests/test_rival_level_badge.gd	pin	90	11	headless pin
 tests/test_rival_lilith_veil.gd	pin	90	5	headless pin
+tests/test_rival_parity_icons_safe.gd	pin	90	51	headless pin
 tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
 tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
