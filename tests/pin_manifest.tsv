@@ -337,6 +337,7 @@ tests/test_landmark_collision.gd	pin	90	7	headless pin
 tests/test_landmark_lore.gd	pin	90	40	headless pin
 tests/test_landmark_lore_display.gd	pin	90	13	headless pin
 tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
+tests/test_lag_motor_gates.gd	pin	60	6	headless pin
 tests/test_landmarks_lore_seasonal_wiring.gd	pin	90	20	headless pin
 tests/landmark_seasonal_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_laser_beam.gd	pin	174	18	headless pin

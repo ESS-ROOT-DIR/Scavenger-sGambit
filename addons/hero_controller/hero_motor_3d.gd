@@ -40,8 +40,29 @@ var _dash_dir := Vector3.ZERO
 var _capsule: CollisionShape3D
 var _capsule_height := 0.0
 var _capsule_y := 0.0
+## Live bodies whose abilities refuse stacking. The no-stack
+## slide-off query below can only fire when one exists, and no
+## shipped body sets can_stack false, so gating on this count
+## removes a shape query per grounded body per physics frame
+## (Act 2 lag) with identical shipped behavior. A body that
+## flips can_stack after _ready still queries for itself via
+## the own-flag check at the call site.
+static var _no_stack_bodies := 0
+var _counted_no_stack := false
+var _flight_ray_left := 0
+var _flight_ground_y := 0.0
+var _flight_ground_valid := false
+
+func _exit_tree() -> void:
+	if _counted_no_stack:
+		_no_stack_bodies = maxi(_no_stack_bodies - 1, 0)
+		_counted_no_stack = false
 
 func _ready() -> void:
+	_flight_ray_left = int(get_instance_id() % 4)
+	if abilities != null and not bool(abilities.get("can_stack")):
+		_no_stack_bodies += 1
+		_counted_no_stack = true
 	_jump = JumpLogic.new(feel)
 	_jump.jumped.connect(func() -> void: jump_arc_active = true; jumped.emit())
 	_jump.landed.connect(func() -> void: jump_arc_active = false; landed.emit())
@@ -169,7 +190,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if wish.length() > 0.2:
 		facing = wish.normalized()
-		var wall := _wall(facing)
+		# Wall ray only for bodies that can climb (Act 2 lag):
+		# every creature/rival paid a physics ray per frame for
+		# a branch its abilities always refused.
+		var wall := _wall(facing) if _can("can_climb") else Vector3.ZERO
 		if _can("can_climb") and _regrab == 0.0 and wall != Vector3.ZERO and wish.normalized().dot(-wall) > 0.3 and not _overhang(facing) and _auto_climb_ok(facing):
 			_normal = wall
 			_set_climbing(true)
@@ -193,14 +217,24 @@ func _physics_process(delta: float) -> void:
 		# flight_height is height ABOVE GROUND. Treating it as absolute
 		# Y pinned bats at y=1.2, inside terrain on any raised ground:
 		# bats on the ground in daylight, never roosting, never hunting.
+		# Ground ray cached 4 physics frames, staggered per body
+		# (Act 2 lag): terrain under a bat changes slowly and the
+		# hover spring already smooths vy, so a 66ms-old ground
+		# sample is invisible in flight.
 		var hover := global_position.y + float(get_meta("flight_height"))
-		var space := get_world_3d().direct_space_state
-		var ray := PhysicsRayQueryParameters3D.create(
-			global_position + Vector3.UP * 2.0,
-			global_position + Vector3.DOWN * 40.0, 1, [get_rid()])
-		var ground := space.intersect_ray(ray)
-		if not ground.is_empty():
-			hover = float(ground["position"].y) + float(get_meta("flight_height"))
+		_flight_ray_left -= 1
+		if _flight_ray_left <= 0 or not _flight_ground_valid:
+			_flight_ray_left = 4
+			var space := get_world_3d().direct_space_state
+			var ray := PhysicsRayQueryParameters3D.create(
+				global_position + Vector3.UP * 2.0,
+				global_position + Vector3.DOWN * 40.0, 1, [get_rid()])
+			var ground := space.intersect_ray(ray)
+			_flight_ground_valid = not ground.is_empty()
+			if _flight_ground_valid:
+				_flight_ground_y = float(ground["position"].y)
+		if _flight_ground_valid:
+			hover = _flight_ground_y + float(get_meta("flight_height"))
 		if has_meta("swoop_y"):
 			hover = float(get_meta("swoop_y"))
 		vy = clampf((hover - global_position.y) * 3.0, -6.0, 4.0)
@@ -239,7 +273,8 @@ func _physics_process(delta: float) -> void:
 	# A ray down, not slide collisions: floor snap rests a body on a
 	# head with is_on_floor true and zero slide collisions, so the
 	# collision list never sees the body below.
-	if is_on_floor():
+	if is_on_floor() and (_no_stack_bodies > 0 \
+			or (abilities != null and not bool(abilities.get("can_stack")))):
 		var space2: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 		var sphere := SphereShape3D.new()
 		sphere.radius = 0.45

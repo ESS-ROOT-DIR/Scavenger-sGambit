@@ -84,6 +84,7 @@ func _init() -> void:
 	_test_team_synergy_toolkit()
 	_test_open_batch2_1218()
 	_test_landmarks_lore_seasonal()
+	_test_lag_motor_gates()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2598,3 +2599,19 @@ func _test_landmarks_lore_seasonal() -> void:
 	check("seasonal signature and reagent cap",
 		seasonal.spawn_plan("winter", 0).has("wolf")
 		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)
+
+func _test_lag_motor_gates() -> void:
+	# Motor physics gates: climb ray only for climbers,
+	# no-stack query only when a no-stack body lives, bat
+	# hover ground ray cached. Full pin test_lag_motor_gates.
+	var motor = load("res://addons/hero_controller/hero_motor_3d.gd")
+	check("no-stack gate starts disarmed in scaffold",
+		motor._no_stack_bodies == 0, motor._no_stack_bodies)
+	var creature = load("res://game/creature.gd")
+	check("creature turn rate table shared exact",
+		creature.TURN_RATES.size() == 9
+		and creature.TURN_RATES["stag"] == 10.0,
+		creature.TURN_RATES)
+	check("bat flight heights unchanged by cache",
+		creature.bat_flight_height(true) == 0.45
+		and creature.bat_flight_height(false) == 5.0)

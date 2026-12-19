@@ -175,17 +175,21 @@ const BAT_ROOST_HEIGHT := 5.0
 static func bat_flight_height(hunting: bool) -> float:
 	return BAT_COMBAT_HEIGHT if hunting else BAT_ROOST_HEIGHT
 
+const TURN_RATES := {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
+	"turret": 5.0, "bat": 12.0, "fawn": 16.0, "boar": 8.0,
+	"stag": 10.0, "wolf": 12.0}
+
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
 	if kind == "bat":
 		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
 	if _visual:
-		_visual.scale = _visual.scale.lerp(visual_scale_for(kind), minf(delta * 10.0, 1.0))
+		var want_scale := visual_scale_for(kind)
+		if _visual.scale.distance_squared_to(want_scale) > 0.000001:
+			_visual.scale = _visual.scale.lerp(want_scale, minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
-		var turn_rate: float = {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
-			"turret": 5.0, "bat": 12.0, "fawn": 16.0, "boar": 8.0,
-			"stag": 10.0, "wolf": 12.0}.get(kind, 14.0)
+		var turn_rate: float = TURN_RATES.get(kind, 14.0)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
 			1.0 - exp(-delta * turn_rate))
 

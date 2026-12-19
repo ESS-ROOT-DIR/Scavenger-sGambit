@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1139,
+ "file_count": 1140,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 39894,
-   "bytes": 1096841
+   "lines": 40563,
+   "bytes": 1113238
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 39894,
-   "bytes": 1096841
+   "lines": 40563,
+   "bytes": 1113238
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -147,8 +147,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 39894,
-   "bytes": 1096841
+   "lines": 40563,
+   "bytes": 1113238
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -2916,8 +2916,8 @@
   {
    "path": "game/creature.gd",
    "kind": "gd",
-   "lines": 242,
-   "bytes": 10011,
+   "lines": 246,
+   "bytes": 10134,
    "functions": [
     {
      "name": "visual_scale_for",
@@ -2937,22 +2937,22 @@
     },
     {
      "name": "_process",
-     "line": 178,
+     "line": 182,
      "args": "delta: float"
     },
     {
      "name": "refresh_label",
-     "line": 194,
+     "line": 198,
      "args": ""
     },
     {
      "name": "bite_damage",
-     "line": 205,
+     "line": 209,
      "args": ""
     },
     {
      "name": "_update_shield_overlay",
-     "line": 213,
+     "line": 217,
      "args": "",
      "doc": "Bubble overlay anchored to the bar's screen-right edge (+0.48), growing left by bubble / max HP, clamped full."
     }
@@ -2967,7 +2967,8 @@
     "BodySkin",
     "SPECS",
     "BAT_COMBAT_HEIGHT",
-    "BAT_ROOST_HEIGHT"
+    "BAT_ROOST_HEIGHT",
+    "TURN_RATES"
    ],
    "exports": [],
    "refs": [
@@ -16722,97 +16723,102 @@
   {
    "path": "addons/hero_controller/hero_motor_3d.gd",
    "kind": "gd",
-   "lines": 347,
-   "bytes": 14474,
+   "lines": 382,
+   "bytes": 16055,
    "functions": [
     {
-     "name": "_ready",
-     "line": 44,
+     "name": "_exit_tree",
+     "line": 56,
      "args": ""
     },
     {
-     "name": "press_jump",
+     "name": "_ready",
      "line": 61,
      "args": ""
     },
     {
+     "name": "press_jump",
+     "line": 82,
+     "args": ""
+    },
+    {
      "name": "release_jump",
-     "line": 72,
+     "line": 93,
      "args": ""
     },
     {
      "name": "dash_cooldown_fraction",
-     "line": 77,
+     "line": 98,
      "args": "",
      "doc": "How ready the dash is, 0 just used to 1 ready. The status ring draws this as a ring that fills as the cooldown finishes."
     },
     {
      "name": "dash",
-     "line": 87,
+     "line": 108,
      "args": "direction: Vector3",
      "doc": "A dash in the given (horizontal) direction. True when it starts, false when still on cooldown or dashing is not allowed. Invulnerable while it lasts. The cooldown is 1 s by hand and 5 s when this body's Brain is enabled, scaled by dash_cooldown_scale; that Brain check, not the caller, picks the pric"
     },
     {
      "name": "_has_headroom",
-     "line": 112,
+     "line": 133,
      "args": "",
      "doc": "True when the full-height capsule fits where the body stands. Standing up under a slope or a low ceiling would wedge the body, so the stand-up is refused and the body stays crouched until it moves out from under the cover."
     },
     {
      "name": "set_crouch",
-     "line": 126,
+     "line": 147,
      "args": "on: bool"
     },
     {
      "name": "apply_knockback",
-     "line": 145,
+     "line": 166,
      "args": "direction: Vector3, force: float",
      "doc": "A shove in the given direction, as a one-time impulse to the velocity. The motor's normal acceleration bleeds it off, so a heavy hit throws the body and a light one just nudges it. It is an impulse, not a held push, but repeated calls do stack: each one adds to velocity. A dash overrides the horizon"
     },
     {
      "name": "_set_invulnerable",
-     "line": 151,
+     "line": 172,
      "args": "on: bool"
     },
     {
      "name": "_physics_process",
-     "line": 156,
+     "line": 177,
      "args": "delta: float"
     },
     {
      "name": "_can",
-     "line": 269,
+     "line": 304,
      "args": "what: String"
     },
     {
      "name": "_climb",
-     "line": 272,
+     "line": 307,
      "args": "wish: Vector3"
     },
     {
      "name": "_slope_above",
-     "line": 303,
+     "line": 338,
      "args": "",
      "doc": "Roof lip overhanging the wall: climbing hits its underside and loops. Only an underside, or a face protruding past the wall plane toward the climber, is a lip. The wall face itself is neither: this ray crosses it on every tall wall (the face is 0.4 m ahead, the ray runs 0.8 m forward), so counting a"
     },
     {
      "name": "_auto_climb_ok",
-     "line": 319,
+     "line": 354,
      "args": "direction: Vector3"
     },
     {
      "name": "_overhang",
-     "line": 331,
+     "line": 366,
      "args": "direction: Vector3"
     },
     {
      "name": "_wall",
-     "line": 337,
+     "line": 372,
      "args": "direction: Vector3"
     },
     {
      "name": "_set_climbing",
-     "line": 344,
+     "line": 379,
      "args": "on: bool"
     }
    ],
@@ -16841,7 +16847,7 @@
     "res://game/terrain_traversal.gd"
    ],
    "extends": "CharacterBody3D",
-   "doc": "Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. Walls in the \"climbable\" group can be climbed by pushing into them. dash(direction) is a quick dash with brief invulnerability; set_crouch lowers the body and halves speed, so it can pass under low cover."
+   "doc": "Drive it with move_input, press_jump() and release_jump(). Skins listen to the signals. Walls in the \"climbable\" group can be climbed by pushing into them. dash(direction) is a quick dash with brief invulnerability; set_crouch lowers the body and halves speed, so it can pass under low cover. Live bodies whose abilities refuse stacking. The no-stack slide-off query below can only fire when one exists, and no shipped body sets can_stack false, so gating on this count removes a shape query per grounded body per physics frame (Act 2 lag) with identical shipped behavior. A body that flips can_stack after _ready still queries for itself via the own-flag check at the call site."
   },
   {
    "path": "addons/hero_controller/jump_logic.gd",
@@ -33830,6 +33836,48 @@
    "doc": "Lag bounds + faster jump pins (Micheal 2026-12-18). Jump: 1.5x faster press-to-land, same height, same distance. Lag: pools bounded and reused, distance culling applied."
   },
   {
+   "path": "tests/test_lag_motor_gates.gd",
+   "kind": "gd",
+   "lines": 83,
+   "bytes": 3055,
+   "functions": [
+    {
+     "name": "check",
+     "line": 12,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_body",
+     "line": 18,
+     "args": "can_stack: bool, can_climb: bool"
+    },
+    {
+     "name": "_init",
+     "line": 34,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 37,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Motor",
+    "Creature"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/hero_controller/abilities.gd",
+    "res://addons/hero_controller/hero_feel.gd",
+    "res://addons/hero_controller/hero_motor_3d.gd",
+    "res://game/creature.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Act 2 lag, landmarks/seasonal era: motor physics gates. Every moving body paid a climb-wall ray per physics frame even when can_climb was false, and every grounded body paid a no-stack shape query though no shipped body disables stacking. Both gated exactly; bat hover ground ray cached 4 frames staggered. Behavior only, no source text."
+  },
+  {
    "path": "tests/test_lag_store_split.gd",
    "kind": "gd",
    "lines": 132,
@@ -37061,8 +37109,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 2600,
-   "bytes": 113710,
+   "lines": 2617,
+   "bytes": 114449,
    "functions": [
     {
      "name": "check",
@@ -37076,313 +37124,318 @@
     },
     {
      "name": "_test_run_config",
-     "line": 96,
+     "line": 97,
      "args": ""
     },
     {
      "name": "_test_seed_codes",
-     "line": 120,
+     "line": 121,
      "args": ""
     },
     {
      "name": "_test_heightmap",
-     "line": 133,
+     "line": 134,
      "args": ""
     },
     {
      "name": "_test_skill_pools",
-     "line": 146,
+     "line": 147,
      "args": ""
     },
     {
      "name": "_test_draft",
-     "line": 163,
+     "line": 164,
      "args": ""
     },
     {
      "name": "_test_main_scene",
-     "line": 177,
+     "line": 178,
      "args": ""
     },
     {
      "name": "_test_fishing",
-     "line": 426,
+     "line": 427,
      "args": ""
     },
     {
      "name": "_session",
-     "line": 523,
+     "line": 524,
      "args": "seed_value: int, casts_since_koi: int = 0"
     },
     {
      "name": "_drive_cast",
-     "line": 530,
+     "line": 531,
      "args": "session, sweep_ms: float, hook_delay_ms: float",
      "doc": "Drive one full cast: lock at sweep_ms, wait out the bite, hook after hook_delay_ms. Returns the resolution dictionary."
     },
     {
      "name": "_test_fishing_session",
-     "line": 550,
+     "line": 551,
      "args": ""
     },
     {
      "name": "_test_textures",
-     "line": 676,
+     "line": 677,
      "args": ""
     },
     {
      "name": "_test_touch_controls",
-     "line": 685,
+     "line": 686,
      "args": ""
     },
     {
      "name": "_test_brain",
-     "line": 713,
+     "line": 714,
      "args": ""
     },
     {
      "name": "_test_rival_state",
-     "line": 1303,
+     "line": 1304,
      "args": ""
     },
     {
      "name": "_test_gambit_prestige",
-     "line": 1340,
+     "line": 1341,
      "args": ""
     },
     {
      "name": "_test_relic_synergy",
-     "line": 1420,
+     "line": 1421,
      "args": ""
     },
     {
      "name": "_test_difficulty_gates",
-     "line": 1484,
+     "line": 1485,
      "args": ""
     },
     {
      "name": "_test_new_classes",
-     "line": 1530,
+     "line": 1531,
      "args": ""
     },
     {
      "name": "_test_atlas_sword_slow",
-     "line": 1553,
+     "line": 1554,
      "args": ""
     },
     {
      "name": "_test_heirlooms",
-     "line": 1590,
+     "line": 1591,
      "args": ""
     },
     {
      "name": "_test_store_guard",
-     "line": 1632,
+     "line": 1633,
      "args": ""
     },
     {
      "name": "_test_farm_rules",
-     "line": 1643,
+     "line": 1644,
      "args": ""
     },
     {
      "name": "_test_farm_visuals",
-     "line": 1652,
+     "line": 1653,
      "args": ""
     },
     {
      "name": "_test_farm_weather_mailbox",
-     "line": 1721,
+     "line": 1722,
      "args": ""
     },
     {
      "name": "_test_biome_identity",
-     "line": 1759,
+     "line": 1760,
      "args": ""
     },
     {
      "name": "_test_phase_shrine_paths",
-     "line": 1795,
+     "line": 1796,
      "args": ""
     },
     {
      "name": "_test_season_clock",
-     "line": 1822,
+     "line": 1823,
      "args": ""
     },
     {
      "name": "_test_bubble_overlay",
-     "line": 1853,
+     "line": 1854,
      "args": ""
     },
     {
      "name": "_test_weather_fx",
-     "line": 1870,
+     "line": 1871,
      "args": ""
     },
     {
      "name": "_test_attack_move_slow",
-     "line": 1890,
+     "line": 1891,
      "args": ""
     },
     {
      "name": "_test_nav_lag",
-     "line": 1904,
+     "line": 1905,
      "args": ""
     },
     {
      "name": "_test_held_weapon",
-     "line": 1929,
+     "line": 1930,
      "args": ""
     },
     {
      "name": "_test_actor_scale",
-     "line": 1947,
+     "line": 1948,
      "args": ""
     },
     {
      "name": "_test_creator_looks",
-     "line": 1955,
+     "line": 1956,
      "args": ""
     },
     {
      "name": "_test_leveling_apply",
-     "line": 1987,
+     "line": 1988,
      "args": ""
     },
     {
      "name": "_test_fsk_clamp",
-     "line": 2008,
+     "line": 2009,
      "args": ""
     },
     {
      "name": "_test_scoreboard_rivals_only",
-     "line": 2019,
+     "line": 2020,
      "args": ""
     },
     {
      "name": "_test_scoreboard_toolkit",
-     "line": 2026,
+     "line": 2027,
      "args": ""
     },
     {
      "name": "_test_hud_toolkit",
-     "line": 2050,
+     "line": 2051,
      "args": ""
     },
     {
      "name": "_test_crafting_hotbar_toolkit",
-     "line": 2073,
+     "line": 2074,
      "args": ""
     },
     {
      "name": "_test_relic_draft_toolkit",
-     "line": 2101,
+     "line": 2102,
      "args": ""
     },
     {
      "name": "_test_rival_glue_toolkit",
-     "line": 2126,
+     "line": 2127,
      "args": ""
     },
     {
      "name": "_test_nemesis_toolkit",
-     "line": 2166,
+     "line": 2167,
      "args": ""
     },
     {
      "name": "_test_no_dev_tools",
-     "line": 2187,
+     "line": 2188,
      "args": ""
     },
     {
      "name": "_test_play_release",
-     "line": 2200,
+     "line": 2201,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p1",
-     "line": 2210,
+     "line": 2211,
      "args": ""
     },
     {
      "name": "_test_rival_procs_heirlooms_safe_dormant",
-     "line": 2236,
+     "line": 2237,
      "args": ""
     },
     {
      "name": "_test_doc_alignment",
-     "line": 2260,
+     "line": 2261,
      "args": ""
     },
     {
      "name": "_test_rival_proc_dispatch",
-     "line": 2277,
+     "line": 2278,
      "args": ""
     },
     {
      "name": "_test_player_autos_toolkit",
-     "line": 2299,
+     "line": 2300,
      "args": ""
     },
     {
      "name": "_test_runner_truth_gate",
-     "line": 2321,
+     "line": 2322,
      "args": ""
     },
     {
      "name": "_test_pin_manifest",
-     "line": 2347,
+     "line": 2348,
      "args": ""
     },
     {
      "name": "_test_rival_parity_icons_safe",
-     "line": 2368,
+     "line": 2369,
      "args": ""
     },
     {
      "name": "_test_rival_class_dispatch",
-     "line": 2388,
+     "line": 2389,
      "args": ""
     },
     {
      "name": "_test_diagnostic_p2",
-     "line": 2412,
+     "line": 2413,
      "args": ""
     },
     {
      "name": "_test_gap_fixes_1218",
-     "line": 2435,
+     "line": 2436,
      "args": ""
     },
     {
      "name": "_test_open_batch_1218",
-     "line": 2457,
+     "line": 2458,
      "args": ""
     },
     {
      "name": "_test_burst_apose_string_ratchet",
-     "line": 2474,
+     "line": 2475,
      "args": ""
     },
     {
      "name": "_test_release_gate_privacy",
-     "line": 2518,
+     "line": 2519,
      "args": ""
     },
     {
      "name": "_test_team_synergy_toolkit",
-     "line": 2536,
+     "line": 2537,
      "args": ""
     },
     {
      "name": "_test_open_batch2_1218",
-     "line": 2562,
+     "line": 2563,
      "args": ""
     },
     {
      "name": "_test_landmarks_lore_seasonal",
-     "line": 2580,
+     "line": 2581,
+     "args": ""
+    },
+    {
+     "name": "_test_lag_motor_gates",
+     "line": 2603,
      "args": ""
     }
    ],
@@ -37422,6 +37475,7 @@
     "res://addons/draft/draft.gd",
     "res://addons/heightmap/heightmap.gd",
     "res://addons/held_weapon/held_weapon.gd",
+    "res://addons/hero_controller/hero_motor_3d.gd",
     "res://addons/hud_toolkit/hud_toolkit.gd",
     "res://addons/nav/nav_grid.gd",
     "res://addons/nav/navigator.gd",
@@ -37449,6 +37503,7 @@
     "res://game/actor_skin.gd",
     "res://game/auto_levels.gd",
     "res://game/class_weapons.gd",
+    "res://game/creature.gd",
     "res://game/crit_table.gd",
     "res://game/farm_rules.gd",
     "res://game/farm_visuals.gd",
