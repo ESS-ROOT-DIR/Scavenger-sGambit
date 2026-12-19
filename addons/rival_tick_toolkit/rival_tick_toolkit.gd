@@ -1,0 +1,293 @@
+extends RefCounted
+## Rival tick dispatch toolkit (modular extraction,
+## 2026-12-19): the per-frame rival update moved verbatim
+## from main.gd, no behavior change. Passive XP leveling
+## with the auto-level table (HP/damage/speed/crit deltas
+## land with the level), mobility reapply, map-bound
+## clamp, respawn timer (champion/nemesis/ally never
+## respawn), Brain bias and portal drive from act-constant
+## caches (recomputing per frame rebuilt an RNG and
+## reshuffled the roster 60x a second, lag hunt), phase
+## multipliers, center preference from the 1-minute mark,
+## predator hunt on a wounded player, class speed/kite
+## kits with the Artemis rabbit bond, phase-invulnerable
+## and stealth timers, class-ability dispatch on its
+## cooldown, label/weapon refresh, then team synergy.
+##
+## State in (caller syncs its vars around the call):
+##   elapsed, health, max_health (floats), act,
+##   run_serial (ints), phase (String), rival_relics
+##   (Array by rival index; reassigned between acts, so
+##   it rides state, never the cached hooks).
+## Hooks in, all optional, missing hooks render inert:
+##   rivals / spawns (shared Arrays by reference; the
+##     caller only clears/appends them),
+##   rival_archetype(i) -> String,
+##   auto_effects_at(arch, level) -> Dictionary,
+##   auto_effect(arch, level, key) -> float,
+##   apply_rival_mobility(rival, arch, level),
+##   ground(spawn: Vector2) -> Vector3,
+##   set_rival_stealth(rival, on), enable_body(rival),
+##   brain_bias(owned) -> Dictionary,
+##   run_mult(phase, key) -> float,
+##   act_length(act) -> float,
+##   portal_drive(i) -> Dictionary,
+##   rabbit_stack_count(at) -> int,
+##   rabbit_mult(stacks) -> float,
+##   rival_class_ability(rival, arch),
+##   tick_team_synergy(delta),
+##   npc_xp_per_level / artemis_speed_mult (numbers,
+##     caller is the single source).
+## No autoload, no reach into game data or main state.
+## Remove the caller's preload and thin dispatch to
+## uninstall; rivals stop leveling, respawning, and
+## thinking.
+
+
+static func _hook(hooks: Dictionary, key: String) -> Callable:
+	var value: Variant = hooks.get(key, null)
+	return value if value is Callable else Callable()
+
+
+static func _call(hooks: Dictionary, key: String,
+		args: Array = []) -> Variant:
+	var hook := _hook(hooks, key)
+	return hook.callv(args) if hook.is_valid() else null
+
+
+static func _num(hooks: Dictionary, key: String) -> float:
+	return float(hooks.get(key, 0.0))
+
+
+static func _arch(hooks: Dictionary, i: int) -> String:
+	var hook := _hook(hooks, "rival_archetype")
+	return str(hook.call(i)) if hook.is_valid() else ""
+
+
+static func _effects_at(hooks: Dictionary, arch: String,
+		level: int) -> Dictionary:
+	var hook := _hook(hooks, "auto_effects_at")
+	if not hook.is_valid():
+		return {}
+	var out: Variant = hook.call(arch, level)
+	return out if out is Dictionary else {}
+
+
+static func _auto_effect(hooks: Dictionary, arch: String,
+		level: int, key: String) -> float:
+	var hook := _hook(hooks, "auto_effect")
+	return float(hook.call(arch, level, key)) \
+		if hook.is_valid() else 0.0
+
+
+static func _ground(hooks: Dictionary, at: Vector2) -> Vector3:
+	var hook := _hook(hooks, "ground")
+	if not hook.is_valid():
+		return Vector3(at.x, 0.1, at.y)
+	var out: Variant = hook.call(at)
+	return out if out is Vector3 else Vector3(at.x, 0.1, at.y)
+
+
+static func _brain_bias(hooks: Dictionary,
+		owned: Array) -> Dictionary:
+	var hook := _hook(hooks, "brain_bias")
+	if hook.is_valid():
+		var out: Variant = hook.call(owned)
+		if out is Dictionary and not out.is_empty():
+			return out
+	return {"u_farm": 1.0, "u_fight": 1.0, "sight": 1.0,
+		"aggression": 0.0}
+
+
+static func _run_mult(hooks: Dictionary, phase: String,
+		key: String) -> float:
+	var hook := _hook(hooks, "run_mult")
+	return float(hook.call(phase, key)) \
+		if hook.is_valid() else 1.0
+
+
+static func _act_length(hooks: Dictionary, act: int) -> float:
+	var hook := _hook(hooks, "act_length")
+	return float(hook.call(act)) if hook.is_valid() else 0.0
+
+
+static func _portal_drive(hooks: Dictionary,
+		i: int) -> Dictionary:
+	var hook := _hook(hooks, "portal_drive")
+	if hook.is_valid():
+		var out: Variant = hook.call(i)
+		if out is Dictionary and not out.is_empty():
+			return out
+	return {"label": "", "mult": 1.0, "start": 0.0}
+
+
+static func _rabbit_count(hooks: Dictionary,
+		at: Vector3) -> int:
+	var hook := _hook(hooks, "rabbit_stack_count")
+	return int(hook.call(at)) if hook.is_valid() else 0
+
+
+static func _rabbit_mult(hooks: Dictionary,
+		stacks: int) -> float:
+	var hook := _hook(hooks, "rabbit_mult")
+	return float(hook.call(stacks)) \
+		if hook.is_valid() else 1.0
+
+
+static func tick(delta: float, state: Dictionary,
+		hooks: Dictionary) -> void:
+	var rivals: Array = hooks.get("rivals", [])
+	var spawns: Array = hooks.get("spawns", [])
+	var rival_relics: Array = state.get("rival_relics", [])
+	var elapsed := float(state.get("elapsed", 0.0))
+	var act := int(state.get("act", 0))
+	var phase := str(state.get("phase", ""))
+	var run_serial := int(state.get("run_serial", 0))
+	var health := float(state.get("health", 0.0))
+	var max_health := float(state.get("max_health", 0.0))
+	for rival in rivals:
+		if is_instance_valid(rival):
+			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 2.0
+			var rlevel := int(rival.get_meta("level", 1))
+			while rlevel < 10 and rxp >= _num(hooks, "npc_xp_per_level") * rlevel:
+				rxp -= _num(hooks, "npc_xp_per_level") * rlevel
+				rlevel += 1
+				# Auto-boost delta lands with the level, same
+				# table as the player (HP/damage/speed/crit).
+				var rarch := _arch(hooks, rivals.find(rival))
+				var delta_fx := _effects_at(hooks, rarch, rlevel)
+				var hp_gain := 10.0 + float(delta_fx.get("max_health", 0.0))
+				rival.max_health += hp_gain
+				rival.health_node.max_health = rival.max_health
+				rival.health_node.health = minf(rival.max_health,
+					rival.health_node.health + hp_gain)
+				if rival.attacker:
+					rival.attacker.damage_scale += float(
+						delta_fx.get("damage", 0.0))
+				rival.set_meta("auto_move_speed",
+					_auto_effect(hooks, rarch, rlevel, "move_speed"))
+				if rival.abilities:
+					rival.abilities.crit_chance += float(
+						delta_fx.get("crit_chance", 0.0))
+			rival.set_meta("xp", rxp)
+			rival.set_meta("level", mini(rlevel, 10))
+			_call(hooks, "apply_rival_mobility",
+				[rival, _arch(hooks, rivals.find(rival)),
+					mini(rlevel, 10)])
+	for rival in rivals:
+		var flat := Vector2(rival.global_position.x, rival.global_position.z)
+		if flat.length() > 57.0:
+			var clamped := flat.normalized() * 57.0
+			rival.global_position.x = clamped.x
+			rival.global_position.z = clamped.y
+	for rival in rivals:
+		if not rival.alive:
+			# Champion, nemesis, and downed ally never respawn:
+			# the offer/arena resolves from their death, and a
+			# respawned nemesis could be re-killed for rewards.
+			if bool(rival.get_meta("apex_champion", false)) \
+					or bool(rival.get_meta("nemesis_body", false)) \
+					or bool(rival.get_meta("nemesis_ally", false)):
+				continue
+			var left := float(rival.get_meta("respawn_left", 12.0)) - delta
+			rival.set_meta("respawn_left", left)
+			if left <= 0.0:
+				var spawn_i := rivals.find(rival) + 1
+				var at: Vector2 = spawns[spawn_i] \
+					if spawn_i < spawns.size() else Vector2.ZERO
+				rival.respawn(_ground(hooks, at))
+				_call(hooks, "set_rival_stealth", [rival, false])
+				_call(hooks, "enable_body", [rival])
+			continue
+		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
+		# Bias + portal drive are act-constant (relics and the
+		# seeded drive draw change between acts, never within);
+		# recomputing them per rival per frame rebuilt an RNG
+		# and reshuffled the roster 60x a second (lag hunt).
+		var owned: Array = rival_relics[rivals.find(rival)] \
+			if rivals.find(rival) < rival_relics.size() else []
+		var bias_key := hash(owned)
+		var bias: Dictionary = rival.get_meta("brain_bias_cache", {})
+		if bias.is_empty() or int(rival.get_meta("brain_bias_key", 0)) != bias_key:
+			bias = _brain_bias(hooks, owned)
+			rival.set_meta("brain_bias_cache", bias)
+			rival.set_meta("brain_bias_key", bias_key)
+		rival.brain.u_farm = 55.0 * _run_mult(hooks, phase, "farm") \
+			* tech_rush * float(bias["u_farm"])
+		rival.brain.u_fight = 25.0 * _run_mult(hooks, phase, "fight") \
+			* float(bias["u_fight"])
+		rival.brain.sight = 25.0 * _run_mult(hooks, phase, "sight") \
+			* float(bias["sight"])
+		rival.brain.engage_range = rival.brain.sight
+		# Center relic preference from the 1-minute mark,
+		# harder inside 15 s, lively drive: some come, some do not.
+		var drive_key := "%d:%d:%d" % [run_serial, act, rivals.size()]
+		var drive: Dictionary = rival.get_meta("portal_drive_cache", {})
+		if drive.is_empty() or str(rival.get_meta("portal_drive_key", "")) != drive_key:
+			drive = _portal_drive(hooks, rivals.find(rival))
+			rival.set_meta("portal_drive_cache", drive)
+			rival.set_meta("portal_drive_key", drive_key)
+		rival.set_meta("portal_drive", drive["label"])
+		rival.brain.u_portal = rival.brain.portal_weight(
+			_act_length(hooks, act) - elapsed,
+			float(drive["mult"]), float(drive["start"]))
+		rival.brain.portal_pos = Vector3.ZERO
+		# Predator: wounded player gets hunted, third-party cleanup.
+		if health < max_health * 0.35:
+			rival.brain.u_fight *= 3.0
+			rival.brain.aggression = 1.0
+		else:
+			rival.brain.aggression = clampf(0.75
+				+ float(bias["aggression"]), 0.0, 1.0)
+		# Brain class kits: Archer kites/traps range, Climber height/speed,
+		# Bomber slow distance + big bomb/death boom awareness.
+		var arch: String = _arch(hooks, rivals.find(rival))
+		if arch == "archer":
+			var rabbit_mult := _rabbit_mult(hooks,
+				_rabbit_count(hooks, rival.global_position))
+			rival.speed_scale = _num(hooks, "artemis_speed_mult") * rabbit_mult \
+				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
+			if rival.attacker:
+				rival.attacker.base_cooldown_mult = 1.0 / rabbit_mult
+			rival.brain.kite_scale = 1.6
+		elif arch == "climber":
+			rival.speed_scale = 1.26
+			rival.brain.kite_scale = 0.7
+		elif arch == "bomber":
+			rival.speed_scale = 0.70
+			rival.brain.kite_scale = 1.4
+		elif arch == "phantom":
+			rival.speed_scale = 1.15
+			rival.brain.kite_scale = 0.8
+		elif arch == "starfall":
+			rival.speed_scale = 1.15
+			rival.brain.kite_scale = 1.5
+		elif arch == "shield":
+			rival.speed_scale = 0.90
+			rival.brain.kite_scale = 0.8
+		else:
+			rival.speed_scale = 1.0
+		# Auto-level speed folds on every class, archer included
+		# (its branch already folded relic speed; auto is apart).
+		rival.speed_scale *= 1.0 + float(
+			rival.get_meta("auto_move_speed", 0.0))
+		if rival.health_node.invulnerable and float(
+				rival.get_meta("phase_until", 0.0)) > 0.0 and float(
+				rival.get_meta("phase_until", 0.0)) \
+				<= Time.get_ticks_msec() / 1000.0:
+			rival.health_node.invulnerable = false
+			rival.set_meta("phase_until", 0.0)
+		if bool(rival.get_meta("stealthed", false)):
+			var stealth_left := float(rival.get_meta("stealth_left", 0.0)) - delta
+			rival.set_meta("stealth_left", stealth_left)
+			if stealth_left <= 0.0:
+				_call(hooks, "set_rival_stealth", [rival, false])
+		# Rival class abilities, player parity: plan from
+		# the toolkit (gates/cooldowns), dispatch here.
+		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
+		rival.set_meta("kit_cd", kit_cd)
+		if kit_cd <= 0.0:
+			_call(hooks, "rival_class_ability", [rival, arch])
+		rival.refresh_label()
+		rival.refresh_weapon_visual()
+	_call(hooks, "tick_team_synergy", [delta])

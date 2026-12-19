@@ -41,6 +41,8 @@ const TransitionToolkit := preload(
 	"res://addons/transition_toolkit/transition_toolkit.gd")
 const DamageReactionToolkit := preload(
 	"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
+const RivalTickToolkit := preload(
+	"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
@@ -331,6 +333,12 @@ var _transition_hooks_cache: Dictionary = {}
 ## class/cam_yaw sync in around the call.
 var _damage_state: Dictionary = {}
 var _damage_hooks_cache: Dictionary = {}
+## Cached state/hooks dicts for the rival tick toolkit,
+## built once (per-frame tick must not allocate them).
+## Rival/spawn arrays are shared refs; elapsed/act/phase/
+## health and the relic draft sync in around the call.
+var _rival_tick_state: Dictionary = {}
+var _rival_tick_hooks_cache: Dictionary = {}
 ## Player run relics (Micheal 2026-12-18): five total, counting
 ## the prestige kept relic brought in. End-of-act relics are
 ## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
@@ -7197,149 +7205,65 @@ func _rival_kit_hooks() -> Dictionary:
 func _rival_class_ability(rival: Node3D, arch: String) -> void:
 	RivalClassAbilities.fire(rival, arch, _rival_kit_hooks())
 
+## Rival tick dispatch: the per-frame rival update lives
+## in the rival_tick_toolkit addon; main passes its world
+## in as cached state/hooks and keeps thin dispatch only,
+## same wrapper name at every call site. Rival relics are
+## reassigned between acts, so they ride state, never the
+## cached hooks; rival/spawn arrays are shared refs.
+func _rival_tick_hooks() -> Dictionary:
+	if not _rival_tick_hooks_cache.is_empty():
+		return _rival_tick_hooks_cache
+	_rival_tick_hooks_cache = {
+		"rivals": _rivals,
+		"spawns": _spawns,
+		"rival_archetype": Callable(self,
+			"_rival_archetype"),
+		"auto_effects_at": func(arch: String,
+				level: int) -> Dictionary:
+			return AutoLevels.effects_at(arch, level),
+		"auto_effect": func(arch: String, level: int,
+				key: String) -> float:
+			return AutoLevels.effect(arch, level, key),
+		"apply_rival_mobility": Callable(self,
+			"_apply_rival_mobility"),
+		"ground": func(at: Vector2) -> Vector3:
+			return _terrain.ground_position(at.x, at.y, 0.1) \
+				if _terrain else Vector3(at.x, 0.1, at.y),
+		"set_rival_stealth": Callable(self,
+			"_set_rival_stealth"),
+		"enable_body": Callable(self, "_enable_body"),
+		"brain_bias": func(owned: Array) -> Dictionary:
+			return RelicSynergy.brain_bias(owned),
+		"run_mult": func(phase_name: String,
+				key: String) -> float:
+			return RunConfig.mult(phase_name, key),
+		"act_length": func(act_i: int) -> float:
+			return RunConfig.act_length(act_i),
+		"portal_drive": Callable(self, "_portal_drive"),
+		"rabbit_stack_count": Callable(self,
+			"_artemis_rabbit_stack_count"),
+		"rabbit_mult": func(stacks: int) -> float:
+			return _artemis_rabbit_mult(stacks),
+		"rival_class_ability": Callable(self,
+			"_rival_class_ability"),
+		"tick_team_synergy": Callable(self,
+			"_tick_team_synergy"),
+		"npc_xp_per_level": NPC_XP_PER_LEVEL,
+		"artemis_speed_mult": ARTEMIS_SPEED_MULT,
+	}
+	return _rival_tick_hooks_cache
 
 func _tick_rivals(delta: float) -> void:
-	for rival in _rivals:
-		if is_instance_valid(rival):
-			var rxp := float(rival.get_meta("xp", 0.0)) + delta * 2.0
-			var rlevel := int(rival.get_meta("level", 1))
-			while rlevel < 10 and rxp >= NPC_XP_PER_LEVEL * rlevel:
-				rxp -= NPC_XP_PER_LEVEL * rlevel
-				rlevel += 1
-				# Auto-boost delta lands with the level, same
-				# table as the player (HP/damage/speed/crit).
-				var rarch := _rival_archetype(_rivals.find(rival))
-				var delta_fx := AutoLevels.effects_at(rarch, rlevel)
-				var hp_gain := 10.0 + float(delta_fx.get("max_health", 0.0))
-				rival.max_health += hp_gain
-				rival.health_node.max_health = rival.max_health
-				rival.health_node.health = minf(rival.max_health,
-					rival.health_node.health + hp_gain)
-				if rival.attacker:
-					rival.attacker.damage_scale += float(
-						delta_fx.get("damage", 0.0))
-				rival.set_meta("auto_move_speed",
-					AutoLevels.effect(rarch, rlevel, "move_speed"))
-				if rival.abilities:
-					rival.abilities.crit_chance += float(
-						delta_fx.get("crit_chance", 0.0))
-			rival.set_meta("xp", rxp)
-			rival.set_meta("level", mini(rlevel, 10))
-			_apply_rival_mobility(rival, _rival_archetype(_rivals.find(rival)), mini(rlevel, 10))
-	for rival in _rivals:
-		var flat := Vector2(rival.global_position.x, rival.global_position.z)
-		if flat.length() > 57.0:
-			var clamped := flat.normalized() * 57.0
-			rival.global_position.x = clamped.x
-			rival.global_position.z = clamped.y
-	for rival in _rivals:
-		if not rival.alive:
-			# Champion, nemesis, and downed ally never respawn:
-			# the offer/arena resolves from their death, and a
-			# respawned nemesis could be re-killed for rewards.
-			if bool(rival.get_meta("apex_champion", false)) \
-					or bool(rival.get_meta("nemesis_body", false)) \
-					or bool(rival.get_meta("nemesis_ally", false)):
-				continue
-			var left := float(rival.get_meta("respawn_left", 12.0)) - delta
-			rival.set_meta("respawn_left", left)
-			if left <= 0.0:
-				var at := _spawns[_rivals.find(rival) + 1]
-				rival.respawn(_terrain.ground_position(at.x, at.y, 0.1))
-				_set_rival_stealth(rival, false)
-				_enable_body(rival)
-			continue
-		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
-		# Bias + portal drive are act-constant (relics and the
-		# seeded drive draw change between acts, never within);
-		# recomputing them per rival per frame rebuilt an RNG
-		# and reshuffled the roster 60x a second (lag hunt).
-		var owned: Array = _rival_relics[_rivals.find(rival)]
-		var bias_key := hash(owned)
-		var bias: Dictionary = rival.get_meta("brain_bias_cache", {})
-		if bias.is_empty() or int(rival.get_meta("brain_bias_key", 0)) != bias_key:
-			bias = RelicSynergy.brain_bias(owned)
-			rival.set_meta("brain_bias_cache", bias)
-			rival.set_meta("brain_bias_key", bias_key)
-		rival.brain.u_farm = 55.0 * RunConfig.mult(phase, "farm") \
-			* tech_rush * float(bias["u_farm"])
-		rival.brain.u_fight = 25.0 * RunConfig.mult(phase, "fight") \
-			* float(bias["u_fight"])
-		rival.brain.sight = 25.0 * RunConfig.mult(phase, "sight") \
-			* float(bias["sight"])
-		rival.brain.engage_range = rival.brain.sight
-		# Center relic preference from the 1-minute mark,
-		# harder inside 15 s, lively drive: some come, some do not.
-		var drive_key := "%d:%d:%d" % [_run_serial, act, _rivals.size()]
-		var drive: Dictionary = rival.get_meta("portal_drive_cache", {})
-		if drive.is_empty() or str(rival.get_meta("portal_drive_key", "")) != drive_key:
-			drive = _portal_drive(_rivals.find(rival))
-			rival.set_meta("portal_drive_cache", drive)
-			rival.set_meta("portal_drive_key", drive_key)
-		rival.set_meta("portal_drive", drive["label"])
-		rival.brain.u_portal = rival.brain.portal_weight(
-			RunConfig.act_length(act) - elapsed,
-			float(drive["mult"]), float(drive["start"]))
-		rival.brain.portal_pos = Vector3.ZERO
-		# Predator: wounded player gets hunted, third-party cleanup.
-		if _health < _max_health * 0.35:
-			rival.brain.u_fight *= 3.0
-			rival.brain.aggression = 1.0
-		else:
-			rival.brain.aggression = clampf(0.75
-				+ float(bias["aggression"]), 0.0, 1.0)
-		# Brain class kits: Archer kites/traps range, Climber height/speed,
-		# Bomber slow distance + big bomb/death boom awareness.
-		var arch: String = _rival_archetype(_rivals.find(rival))
-		if arch == "archer":
-			var rabbit_mult := _artemis_rabbit_mult(
-				_artemis_rabbit_stack_count(rival.global_position))
-			rival.speed_scale = ARTEMIS_SPEED_MULT * rabbit_mult \
-				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
-			if rival.attacker:
-				rival.attacker.base_cooldown_mult = 1.0 / rabbit_mult
-			rival.brain.kite_scale = 1.6
-		elif arch == "climber":
-			rival.speed_scale = 1.26
-			rival.brain.kite_scale = 0.7
-		elif arch == "bomber":
-			rival.speed_scale = 0.70
-			rival.brain.kite_scale = 1.4
-		elif arch == "phantom":
-			rival.speed_scale = 1.15
-			rival.brain.kite_scale = 0.8
-		elif arch == "starfall":
-			rival.speed_scale = 1.15
-			rival.brain.kite_scale = 1.5
-		elif arch == "shield":
-			rival.speed_scale = 0.90
-			rival.brain.kite_scale = 0.8
-		else:
-			rival.speed_scale = 1.0
-		# Auto-level speed folds on every class, archer included
-		# (its branch already folded relic speed; auto is apart).
-		rival.speed_scale *= 1.0 + float(
-			rival.get_meta("auto_move_speed", 0.0))
-		if rival.health_node.invulnerable and float(
-				rival.get_meta("phase_until", 0.0)) > 0.0 and float(
-				rival.get_meta("phase_until", 0.0)) \
-				<= Time.get_ticks_msec() / 1000.0:
-			rival.health_node.invulnerable = false
-			rival.set_meta("phase_until", 0.0)
-		if bool(rival.get_meta("stealthed", false)):
-			var stealth_left := float(rival.get_meta("stealth_left", 0.0)) - delta
-			rival.set_meta("stealth_left", stealth_left)
-			if stealth_left <= 0.0:
-				_set_rival_stealth(rival, false)
-		# Rival class abilities, player parity: plan from
-		# the toolkit (gates/cooldowns), dispatch here.
-		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
-		rival.set_meta("kit_cd", kit_cd)
-		if kit_cd <= 0.0:
-			_rival_class_ability(rival, arch)
-		rival.refresh_label()
-		rival.refresh_weapon_visual()
-	_tick_team_synergy(delta)
+	_rival_tick_state["elapsed"] = elapsed
+	_rival_tick_state["act"] = act
+	_rival_tick_state["phase"] = phase
+	_rival_tick_state["run_serial"] = _run_serial
+	_rival_tick_state["health"] = _health
+	_rival_tick_state["max_health"] = _max_health
+	_rival_tick_state["rival_relics"] = _rival_relics
+	RivalTickToolkit.tick(delta, _rival_tick_state,
+		_rival_tick_hooks())
 
 ## Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted
 ## violet octahedron, white-hot core, halo ring, orbiting

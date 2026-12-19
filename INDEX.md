@@ -58,6 +58,7 @@ in and hooks out: `scoreboard_toolkit`, `hud_toolkit`,
 `pause_toolkit`, `held_weapon`, `player_autos_toolkit`,
 `rival_class_abilities`, `team_synergy_toolkit`,
 `transition_toolkit`, `damage_reaction_toolkit`,
+`rival_tick_toolkit`,
 `music_loop`,
 `release_gate`. `dev_tools` is documentation
 only: no dev code ships, and the pin proves it. Dormant modules

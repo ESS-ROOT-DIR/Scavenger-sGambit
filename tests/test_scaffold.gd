@@ -91,6 +91,7 @@ func _init() -> void:
 	_test_transition_toolkit()
 	_test_damage_reaction_toolkit()
 	_test_best_practices_1219()
+	_test_rival_tick_toolkit()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2699,6 +2700,29 @@ func _test_damage_reaction_toolkit() -> void:
 		log == ["score"], log)
 	player.free()
 	rival.free()
+
+func _test_rival_tick_toolkit() -> void:
+	# Rival tick extraction: leveling, respawn, Brain
+	# caches, class kits in the toolkit, main thin
+	# dispatch. Full pin in test_rival_tick_toolkit.gd.
+	var kit = load(
+		"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
+	var log: Array = []
+	kit.tick(0.5, {}, {"rivals": [],
+		"tick_team_synergy": func(delta: float) -> void:
+			log.append(delta)})
+	check("rival tick synergy dispatch exact",
+		log == [0.5], log)
+	check("rival tick missing hook defaults exact",
+		kit._brain_bias({}, [])["u_farm"] == 1.0
+		and kit._portal_drive({}, 0)["mult"] == 1.0
+		and kit._rabbit_mult({}, 3) == 1.0
+		and kit._run_mult({}, "day", "farm") == 1.0
+		and kit._arch({}, 0) == "")
+	kit.tick(0.016, {}, {})
+	kit.tick(0.016, {}, {"rivals": []})
+	check("rival tick missing hooks inert exact",
+		log == [0.5], log)
 
 func _test_transition_chunking() -> void:
 	# Setup/structures/resources/spires/actors chunked

@@ -430,6 +430,7 @@ tests/test_rival_parity_icons_safe.gd	pin	90	51	headless pin
 tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
 tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
 tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
+tests/test_rival_tick_toolkit.gd	pin	90	13	headless pin
 tests/test_rival_visit_plan.gd	pin	90	9	headless pin
 tests/test_river_crossing_flagship.gd	pin	90	6	headless pin
 tests/test_roof_season_tint.gd	pin	90	7	headless pin
