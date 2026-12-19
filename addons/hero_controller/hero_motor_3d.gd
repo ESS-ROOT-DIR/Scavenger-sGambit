@@ -52,6 +52,13 @@ var _counted_no_stack := false
 var _flight_ray_left := 0
 var _flight_ground_y := 0.0
 var _flight_ground_valid := false
+## Step-up ray pairs actually fired. Pin-visible: flat-ground
+## walking pays at most one pair per STEP_RAY_PERIOD frames
+## (creature cost slice), never one per frame.
+var step_ray_checks := 0
+const STEP_RAY_PERIOD := 4
+var _step_ray_left := 0
+var _step_active := false
 
 func _exit_tree() -> void:
 	if _counted_no_stack:
@@ -60,6 +67,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_flight_ray_left = int(get_instance_id() % 4)
+	_step_ray_left = int(get_instance_id() % STEP_RAY_PERIOD)
 	if abilities != null and not bool(abilities.get("can_stack")):
 		_no_stack_bodies += 1
 		_counted_no_stack = true
@@ -247,12 +255,25 @@ func _physics_process(delta: float) -> void:
 	# wants to move, but barely moved, and the way is blocked at ankle
 	# height yet clear at knee height, the lip is low enough to step
 	# over, so lift the body onto it instead of staying wedged.
-	if is_on_floor() and wish.length() > 0.2:
+	# Ray schedule (creature cost): the pair used to run every
+	# physics frame for every grounded moving body. Discovery
+	# staggers on a 4-frame schedule (bat-ray pattern): at run
+	# speed the 1 m ankle ray still catches a lip several frames
+	# before contact. Once a lip is found, lifting runs full
+	# rate until the ankle ray clears; staggered lifting alone
+	# drops the body between checks and contact depenetrates it
+	# back out (pinned). Flat walking pays a quarter of the
+	# rays, spread across bodies.
+	_step_ray_left -= 1
+	if is_on_floor() and wish.length() > 0.2 \
+			and (_step_active or _step_ray_left <= 0):
+		_step_ray_left = STEP_RAY_PERIOD
 		# No speed gate: a body sliding along a lip moves fast sideways,
 		# so any speed check stays over threshold even though it is
 		# making no progress across the lip. The rays are the gate: an
 		# ankle hit with a clear knee means the lip is low enough.
 		if _capsule != null:
+			step_ray_checks += 1
 			var feet_y := global_position.y + _capsule_y - _capsule_height * 0.5
 			var fwd := wish.normalized()
 			var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -260,7 +281,9 @@ func _physics_process(delta: float) -> void:
 			var knee := Vector3(global_position.x, feet_y + 1.2, global_position.z)
 			var low_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(ankle, ankle + fwd * 1.0, 1, [get_rid()]))
 			var high_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + fwd * 1.0, 1, [get_rid()]))
-			if not low_hit.is_empty() and high_hit.is_empty():
+			_step_active = not low_hit.is_empty() \
+				and high_hit.is_empty()
+			if _step_active:
 				global_position.y += 0.4 # step, never a hop (Micheal)
 	# No stacking: if this body is resting on another body's head and
 	# either of them has can_stack off, slide off instead of riding.

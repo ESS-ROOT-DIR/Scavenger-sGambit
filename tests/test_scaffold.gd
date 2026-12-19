@@ -85,6 +85,7 @@ func _init() -> void:
 	_test_open_batch2_1218()
 	_test_landmarks_lore_seasonal()
 	_test_lag_motor_gates()
+	_test_creature_cost()
 	_test_transition_chunking()
 	_test_transition_toolkit()
 	await _test_brain()
@@ -230,12 +231,35 @@ func _test_main_scene() -> void:
 		if main._transition_stage < 0 and main._nodes.size() > 80:
 			break
 		await process_frame
+	# Seed-robust tree pick (auto-farm flake): world_seed rolls
+	# fresh every suite run, so the first tree can be tier-2
+	# ironwood (fists refuse it by law) or have a nearer iron
+	# vein (fists refuse, nearest-node sticks forever). Pick a
+	# tier-1 tree that is the nearest live node to the teleport
+	# spot, then wait for the yield instead of a fixed frame
+	# count a slow machine can starve.
 	for node in main._nodes:
-		if is_instance_valid(node) and node.kind == "tree":
+		if not is_instance_valid(node) or node.kind != "tree" \
+				or int(node.get_meta("tier", 1)) > 1 \
+				or node.depleted():
+			continue
+		var spot: Vector3 = node.global_position + Vector3(1.5, 0.2, 0)
+		var nearest_is_tree := true
+		for other in main._nodes:
+			if other == node or not is_instance_valid(other) \
+					or other.depleted():
+				continue
+			if spot.distance_to(other.global_position) \
+					< spot.distance_to(node.global_position):
+				nearest_is_tree = false
+				break
+		if nearest_is_tree:
 			tree_pos = node.global_position
 			break
 	main._player.global_position = tree_pos + Vector3(1.5, 0.2, 0)
-	for i in 400:
+	for i in 900:
+		if main._bag.count("wood") > 0:
+			break
 		await process_frame
 	check("auto-farm yields wood by walking up", main._bag.count("wood") > 0,
 		main._bag.count("wood"))
@@ -2735,3 +2759,23 @@ func _test_lag_motor_gates() -> void:
 	check("bat flight heights unchanged by cache",
 		creature.bat_flight_height(true) == 0.45
 		and creature.bat_flight_height(false) == 5.0)
+
+func _test_creature_cost() -> void:
+	# Creature cost: step-up rays gated on opposing slide
+	# contact, anim gait table shared, creature scale/turn
+	# cached. Full pin test_creature_cost.
+	var anim = load("res://addons/anim/limb_anim.gd")
+	check("gait rate table shared exact",
+		anim.GAIT_RATES == {"rat": 2.2, "rabbit": 1.4,
+			"beast": 0.7, "turret": 0.0}, anim.GAIT_RATES)
+	var motor = load("res://addons/hero_controller/hero_motor_3d.gd")
+	var body = motor.new()
+	check("step ray counter starts zero",
+		body.step_ray_checks == 0, body.step_ray_checks)
+	body.free()
+	var creature = load("res://game/creature.gd").new()
+	check("creature cache defaults sane",
+		creature._want_scale == Vector3.ONE
+		and creature._turn_rate == 14.0,
+		[creature._want_scale, creature._turn_rate])
+	creature.free()

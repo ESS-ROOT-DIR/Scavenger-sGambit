@@ -6,6 +6,12 @@ const Pantheon := preload("res://addons/anim/pantheon_identity.gd")
 
 const HeldWeapon := preload("res://addons/held_weapon/held_weapon.gd")
 const ATTACK_TIME := 0.3
+## One shared table: a dict literal here allocated per body
+## per frame (creature cost slice).
+const GAIT_RATES := {"rat": 2.2, "rabbit": 1.4, "beast": 0.7,
+	"turret": 0.0}
+var _attacker_cache: Node
+var _shown_weapon: Resource
 var body: Node
 var rig: Node3D
 var kind := ""
@@ -215,16 +221,24 @@ func _process(delta: float) -> void:
 	# in place on a body that cannot move (Micheal).
 	if body is CharacterBody3D and not body.is_physics_processing():
 		speed = 0.0
-	var gait_rate: float = {"rat": 2.2, "rabbit": 1.4, "beast": 0.7,
-		"turret": 0.0}.get(kind, 1.0)
+	var gait_rate: float = GAIT_RATES.get(kind, 1.0)
 	_phase += delta * speed * 2.0 * gait_rate
 	_flap_phase += delta * TAU * 8.0
 	_idle_phase += delta
 	_attack = minf(_attack + delta / _attack_time, 1.0)
 	_flinch = maxf(_flinch - delta * 6.0, 0.0)
-	var attacker := body.get_node_or_null("Attacker")
-	if attacker and attacker.weapon:
-		show_weapon(str(attacker.weapon.get("title")))
+	if _attacker_cache == null \
+			or not is_instance_valid(_attacker_cache):
+		_attacker_cache = body.get_node_or_null("Attacker")
+		_shown_weapon = null
+	if _attacker_cache and _attacker_cache.weapon \
+			and (_attacker_cache.weapon != _shown_weapon \
+			or (held.node == null \
+			and held.shown not in ["", "Fists"]) \
+			or (held.node != null \
+			and not is_instance_valid(held.node))):
+		_shown_weapon = _attacker_cache.weapon
+		show_weapon(str(_shown_weapon.get("title")))
 	pose(speed, _phase, _style, _attack, body.get("climbing") == true, not body.is_on_floor(), body.get("dashing") == true, body.get("grappling") == true, str(body.get("pose_flag")) if body.get("pose_flag") != null else "", str(body.get("class_id")) if body.get("class_id") != null else "")
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.

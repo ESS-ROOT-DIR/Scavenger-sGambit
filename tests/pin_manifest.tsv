@@ -1,13 +1,13 @@
 # Pin manifest: every tests/*.gd exactly once.
-# Timeouts are a generous multiple of measured sweep time;
-# a timeout is a wedge, not a slow pass.
+# path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
+# kind: suite = scaffold, gated by run_suite.sh default run;
+# pin = gated headless by run_suite.sh --all-pins at the exact
 # expected PASS count; shot = display screenshot tool, run by
 # hand under xvfb, never headless; probe = perf/audit tool with
-# kind: suite = scaffold, gated by run_suite.sh default run;
 # no pass/fail contract. Expected counts are exact: raise in
-# path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
-# pin = gated headless by run_suite.sh --all-pins at the exact
 # the landing that adds checks, never lower to green a red.
+# Timeouts are a generous multiple of measured sweep time;
+# a timeout is a wedge, not a slow pass.
 tests/act_mesh_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/actor_proportions_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/actor_skins_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -35,6 +35,7 @@ tests/hub_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/hud_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/hut_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/hyperion_chakram_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/landmark_seasonal_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/laser_beam_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/lilith_stealth_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/loading_countdown_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -227,6 +228,7 @@ tests/test_countdown_input.gd	pin	90	11	headless pin
 tests/test_craft_paths.gd	pin	90	45	headless pin
 tests/test_crafting_hotbar_toolkit.gd	pin	90	9	headless pin
 tests/test_creator_presets.gd	pin	90	10	headless pin
+tests/test_creature_cost.gd	pin	90	7	headless pin
 tests/test_crit_table.gd	pin	90	7	headless pin
 tests/test_crop_progression.gd	pin	90	24	headless pin
 tests/test_dash_trap_input.gd	pin	90	9	headless pin
@@ -332,14 +334,13 @@ tests/test_input_compliance.gd	pin	90	52	headless pin
 tests/test_interaction.gd	pin	90	13	headless pin
 tests/test_kept_relic_gap.gd	pin	90	5	headless pin
 tests/test_lag_jump_bounds.gd	pin	90	17	headless pin
+tests/test_lag_motor_gates.gd	pin	60	6	headless pin
 tests/test_lag_store_split.gd	pin	90	14	headless pin
 tests/test_landmark_collision.gd	pin	90	7	headless pin
 tests/test_landmark_lore.gd	pin	90	40	headless pin
 tests/test_landmark_lore_display.gd	pin	90	13	headless pin
 tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
-tests/test_lag_motor_gates.gd	pin	60	6	headless pin
 tests/test_landmarks_lore_seasonal_wiring.gd	pin	90	20	headless pin
-tests/landmark_seasonal_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_laser_beam.gd	pin	174	18	headless pin
 tests/test_level_cap10.gd	pin	90	95	headless pin
 tests/test_leveling_apply.gd	pin	90	14	headless pin
@@ -371,8 +372,8 @@ tests/test_no_old_actors.gd	pin	127	15	headless pin
 tests/test_offline_plot_persist.gd	pin	90	3	headless pin
 tests/test_offline_rain_overlap.gd	pin	90	6	headless pin
 tests/test_offline_weather_truth.gd	pin	90	9	headless pin
-tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_open_batch2_1218.gd	pin	90	17	headless pin
+tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
 tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin

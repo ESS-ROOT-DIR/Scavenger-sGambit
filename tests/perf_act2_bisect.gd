@@ -1,6 +1,7 @@
 extends SceneTree
 ## Bisect Act2 CPU: godot --headless --fixed-fps 60 -s tests/perf_act2_bisect.gd -- <act> <variant> <frames>
 ## variants: base nobrain nonav norivalbrain nocreaturebrain norivals nocreatures noanim
+## nocreatureanim nocreaturemotor nocreatureprocess nocreaturecombat
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -49,6 +50,22 @@ func _init() -> void:
 			for b in main._rivals + main._creatures:
 				var anim: Node = main._body_anim(b)
 				if anim: anim.set_process(false)
+		"nocreatureanim":
+			for b in main._creatures:
+				var anim: Node = main._body_anim(b)
+				if anim: anim.set_process(false)
+		"nocreaturemotor":
+			for b in main._creatures:
+				b.set_physics_process(false)
+		"nocreatureprocess":
+			for b in main._creatures:
+				b.set_process(false)
+				var anim: Node = main._body_anim(b)
+				if anim: anim.set_process(false)
+		"nocreaturecombat":
+			for b in main._creatures:
+				if b.attacker: b.attacker.set_physics_process(false)
+				if b.health_node: b.health_node.set_physics_process(false)
 	await physics_frame
 	var times: Array = []
 	for f in frames:
@@ -65,6 +82,14 @@ func _init() -> void:
 			if variant == "nocreaturebrain": bodies = main._creatures
 			for b in bodies:
 				if b.brain: b.brain.enabled = false
+		# LOD tick re-enables near body/anim process every 250ms.
+		if variant in ["noanim", "nocreatureanim", "nocreatureprocess"] and f % 10 == 0:
+			var bodies2: Array = main._rivals + main._creatures \
+				if variant == "noanim" else main._creatures
+			for b in bodies2:
+				if variant == "nocreatureprocess": b.set_process(false)
+				var anim: Node = main._body_anim(b)
+				if anim: anim.set_process(false)
 	times.sort()
 	var sum := 0
 	for t in times: sum += int(t)

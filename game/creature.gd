@@ -61,6 +61,8 @@ var alive: bool:
 
 func setup(creature_kind: String) -> void:
 	kind = creature_kind
+	_want_scale = visual_scale_for(kind)
+	_turn_rate = TURN_RATES.get(kind, 14.0)
 	var spec: Dictionary = SPECS[kind]
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 65.0
@@ -179,17 +181,17 @@ const TURN_RATES := {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
 	"turret": 5.0, "bat": 12.0, "fawn": 16.0, "boar": 8.0,
 	"stag": 10.0, "wolf": 12.0}
 
+var _want_scale := Vector3.ONE
+var _turn_rate := 14.0
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
 	if kind == "bat":
 		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
-	if _visual:
-		var want_scale := visual_scale_for(kind)
-		if _visual.scale.distance_squared_to(want_scale) > 0.000001:
-			_visual.scale = _visual.scale.lerp(want_scale, minf(delta * 10.0, 1.0))
+	if _visual and _visual.scale.distance_squared_to(_want_scale) > 0.000001:
+		_visual.scale = _visual.scale.lerp(_want_scale, minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
-		var turn_rate: float = TURN_RATES.get(kind, 14.0)
+		var turn_rate: float = _turn_rate
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
 			1.0 - exp(-delta * turn_rate))
 

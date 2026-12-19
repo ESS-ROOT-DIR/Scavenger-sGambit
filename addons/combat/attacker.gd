@@ -82,6 +82,8 @@ func _physics_process(delta: float) -> void:
 	attacking_left = maxf(attacking_left - delta, 0.0)
 	_wait = maxf(_wait - delta, 0.0)
 	_secondary_wait = maxf(_secondary_wait - delta, 0.0)
+	if _pending.is_empty():
+		return # no duplicate alloc per body per physics frame
 	for entry in _pending.duplicate():
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
