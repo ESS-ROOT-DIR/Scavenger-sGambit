@@ -17,7 +17,10 @@ export preset's exclude filter.
 
 Measured at lock: 53 modules, 7172 lines.
 Revived since: `game/farm_markers.gd` wired into farm.gd
-2026-12-18 (52 modules remain).
+2026-12-18; `game/landmark_lore.gd`,
+`game/landmark_lore_display.gd`, and
+`game/seasonal_animals.gd` wired into main.gd 2026-12-18
+(49 modules remain).
 
 | Module | Lines |
 | --- | --- |
@@ -56,8 +59,6 @@ Revived since: `game/farm_markers.gd` wired into farm.gd
 | `game/heal_slots.gd` | 39 |
 | `game/heirlooms.gd` | 151 |
 | `game/input_buffer.gd` | 126 |
-| `game/landmark_lore.gd` | 71 |
-| `game/landmark_lore_display.gd` | 61 |
 | `game/meal_affix_roll.gd` | 89 |
 | `game/menu_stack.gd` | 226 |
 | `game/meta_state.gd` | 124 |
@@ -66,7 +67,6 @@ Revived since: `game/farm_markers.gd` wired into farm.gd
 | `game/pressed_feedback.gd` | 27 |
 | `game/prestige_reset_preview.gd` | 88 |
 | `game/season_progress.gd` | 177 |
-| `game/seasonal_animals.gd` | 163 |
 | `game/settings_state.gd` | 207 |
 | `game/store_guard.gd` | 29 |
 | `game/touch_layout.gd` | 150 |

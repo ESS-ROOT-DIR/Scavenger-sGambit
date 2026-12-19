@@ -337,6 +337,8 @@ tests/test_landmark_collision.gd	pin	90	7	headless pin
 tests/test_landmark_lore.gd	pin	90	40	headless pin
 tests/test_landmark_lore_display.gd	pin	90	13	headless pin
 tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
+tests/test_landmarks_lore_seasonal_wiring.gd	pin	90	20	headless pin
+tests/landmark_seasonal_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_laser_beam.gd	pin	174	18	headless pin
 tests/test_level_cap10.gd	pin	90	95	headless pin
 tests/test_leveling_apply.gd	pin	90	14	headless pin
@@ -442,7 +444,7 @@ tests/test_season_progress.gd	pin	90	19	headless pin
 tests/test_season_reset_keep.gd	pin	90	5	headless pin
 tests/test_season_visuals.gd	pin	90	7	headless pin
 tests/test_season_weather.gd	pin	90	15	headless pin
-tests/test_seasonal_animals.gd	pin	90	85	headless pin
+tests/test_seasonal_animals.gd	pin	90	95	headless pin
 tests/test_seed_drop.gd	pin	90	3	headless pin
 tests/test_serpent_river_tick_truth.gd	pin	90	3	headless pin
 tests/test_settings_fix.gd	pin	90	19	headless pin

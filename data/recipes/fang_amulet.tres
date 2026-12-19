@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/fang_amulet.tres" id="fang_amulet"]
+
+[resource]
+script = ExtResource("s")
+id = "fang_amulet"
+title = "Fang Amulet"
+inputs = {"fang": 1, "iron_ore": 1}
+output = ExtResource("fang_amulet")
+output_amount = 1

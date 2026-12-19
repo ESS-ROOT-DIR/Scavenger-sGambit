@@ -2,6 +2,8 @@ extends Control
 ## Minimap: round, borderless, blends into the scene. Player pinned
 ## dead center; the world turns with the camera, camera-forward is
 ## always up. Rivals red, beasts orange, portal gold at map center.
+## Landmarks teal diamonds sized by row scale (2026-12-18);
+## tallow candle / wolf cloak sight buff widens the view.
 var main: Node
 
 ## World meters shown from center to rim: a third of the 120m map
@@ -26,6 +28,22 @@ static func world_to_map(rel: Vector2, cam_yaw: float, scale_f: float) -> Vector
 	var rgt := Vector2(cos(cam_yaw), -sin(cam_yaw))
 	return Vector2(rel.dot(rgt), -rel.dot(fwd)) * scale_f
 
+## Live view radius: base 20m, sight buffs widen it.
+func view_radius() -> float:
+	if main == null:
+		return VIEW_RADIUS
+	return VIEW_RADIUS * (1.0 + float(main._reagent_buffs.get("sight", 0.0)))
+
+func _diamond(center: Vector2, offset: Vector2, radius: float, color: Color) -> void:
+	var rim := size.x * 0.5 - 4.0
+	if offset.length() > rim:
+		offset = offset.normalized() * rim
+		color.a *= 0.55
+	var at := center + offset
+	draw_colored_polygon(PackedVector2Array([
+		at + Vector2(0, -radius), at + Vector2(radius, 0),
+		at + Vector2(0, radius), at + Vector2(-radius, 0)]), color)
+
 func _dot(center: Vector2, offset: Vector2, radius: float, color: Color) -> void:
 	var rim := size.x * 0.5 - 4.0
 	if offset.length() > rim:
@@ -45,7 +63,7 @@ func _draw() -> void:
 		draw_circle(center, rim * f, Color(0.02, 0.01, 0.05, 0.013))
 	if main == null or main._player == null:
 		return
-	var scale_f := rim / VIEW_RADIUS
+	var scale_f := rim / view_radius()
 	var yaw: float = main._cam_yaw
 	var pp := Vector2(main._player.global_position.x, main._player.global_position.z)
 	# Portal / map center, gold.
@@ -54,8 +72,12 @@ func _draw() -> void:
 		if rival.alive and not bool(rival.get_meta("stealthed", false)):
 			var rp := Vector2(rival.global_position.x, rival.global_position.z)
 			_dot(center, world_to_map(rp - pp, yaw, scale_f), 3.5, Color(1.0, 0.25, 0.25))
+	for row in main._landmarks:
+		var lp: Vector2 = row["position"]
+		_diamond(center, world_to_map(lp - pp, yaw, scale_f),
+			3.0 * float(row["scale"]), Color(0.35, 0.95, 0.85))
 	for creature in main._creatures:
-		if creature.alive and creature.kind == "beast":
+		if creature.alive and creature.kind in ["beast", "boar", "wolf"]:
 			var cp := Vector2(creature.global_position.x, creature.global_position.z)
 			_dot(center, world_to_map(cp - pp, yaw, scale_f), 3.0, Color(1.0, 0.55, 0.2))
 	# Player: dead center, arrow up the camera's nose.

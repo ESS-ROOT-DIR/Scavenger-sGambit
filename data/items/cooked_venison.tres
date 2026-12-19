@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/inventory/item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cooked_venison"
+title = "Cooked Venison"
+color = Color(0.62, 0.34, 0.22, 1)
+heal_percent = 0.35
+value = 14

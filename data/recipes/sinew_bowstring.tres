@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/sinew_bowstring.tres" id="sinew_bowstring"]
+
+[resource]
+script = ExtResource("s")
+id = "sinew_bowstring"
+title = "Sinew Bowstring"
+inputs = {"sinew": 2, "wood": 1}
+output = ExtResource("sinew_bowstring")
+output_amount = 1

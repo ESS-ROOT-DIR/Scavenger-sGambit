@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/antler_tonic.tres" id="antler_tonic"]
+
+[resource]
+script = ExtResource("s")
+id = "antler_tonic"
+title = "Antler Tonic"
+inputs = {"antler": 1, "herb": 1}
+output = ExtResource("antler_tonic")
+output_amount = 1

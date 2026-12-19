@@ -3,6 +3,8 @@ extends "res://addons/hero_controller/hero_motor_3d.gd"
 ## Attacker, Brain, limb animation, toolbox skins.
 ## Bat hunts at dusk/night, rat flees and bites triple cornered,
 ## beast charges, turret shoots rivals and beasts, never player.
+## Seasonal kinds (2026-12-18): fawn/stag flee prey, boar/wolf
+## hunt, all on existing critter/beast skins with own colors.
 
 const Attacker := preload("res://addons/combat/attacker.gd")
 const Health := preload("res://addons/combat/health.gd")
@@ -26,10 +28,26 @@ const SPECS := {
 	"beast": {"skin": "beast", "hp": 160.0, "color": Color(0.4, 0.28, 0.2), "title": "Beast"},
 	"turret": {"skin": "turret", "hp": 120.0, "color": Color(0.55, 0.58, 0.65), "title": "Turret"},
 	"rabbit": {"skin": "critter", "hp": 12.0, "color": Color(0.9, 0.85, 0.8), "title": "Rabbit"},
+	"fawn": {"skin": "critter", "hp": 20.0, "color": Color(0.72, 0.52, 0.34), "title": "Fawn"},
+	"boar": {"skin": "beast", "hp": 110.0, "color": Color(0.36, 0.27, 0.22), "title": "Boar"},
+	"stag": {"skin": "beast", "hp": 90.0, "color": Color(0.55, 0.40, 0.26), "title": "Stag"},
+	"wolf": {"skin": "beast", "hp": 80.0, "color": Color(0.48, 0.52, 0.60), "title": "Wolf"},
 	"raider_grunt": {"skin": "grunt", "hp": 60.0, "color": Color(0.6, 0.3, 0.3), "title": "Raider"},
 	"raider_mage": {"skin": "mage", "hp": 45.0, "color": Color(0.5, 0.3, 0.7), "title": "Raider Mage"},
 	"raider_bomber": {"skin": "bomber", "hp": 40.0, "color": Color(0.8, 0.5, 0.2), "title": "Raider Bomber"},
 }
+
+## Per-kind visual scale on the shared skins: fawn small,
+## boar low and wide, stag tall, wolf lean. Rat keeps its
+## shipped squash.
+static func visual_scale_for(creature_kind: String) -> Vector3:
+	match creature_kind:
+		"rat": return Vector3(1.15, 0.8, 1.3)
+		"fawn": return Vector3(0.72, 0.72, 0.72)
+		"boar": return Vector3(1.08, 0.82, 1.18)
+		"stag": return Vector3(0.92, 1.12, 1.05)
+		"wolf": return Vector3(0.88, 0.9, 1.12)
+		_: return Vector3.ONE
 
 var health: float:
 	get: return health_node.health if health_node else 0.0
@@ -67,8 +85,7 @@ func setup(creature_kind: String) -> void:
 	add_child(_visual)
 	BodySkin.set_quality("ultra")
 	var rig := BodySkin.apply(_visual, spec["skin"], spec["color"])
-	if kind == "rat":
-		_visual.scale = Vector3(1.15, 0.8, 1.3)
+	_visual.scale = visual_scale_for(kind)
 	health_node = Health.new()
 	health_node.name = "Health"
 	health_node.max_health = spec["hp"]
@@ -88,7 +105,7 @@ func setup(creature_kind: String) -> void:
 	add_child(attacker)
 	brain = Brain.new()
 	brain.name = "Brain"
-	brain.behaviour = "flee" if kind in ["rat", "rabbit"] else "hunt"
+	brain.behaviour = "flee" if kind in ["rat", "rabbit", "fawn", "stag"] else "hunt"
 	add_child(brain)
 	var anim: Node = LimbAnim.new()
 	anim.name = "LimbAnim"
@@ -163,11 +180,12 @@ func _process(delta: float) -> void:
 	if kind == "bat":
 		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
 	if _visual:
-		_visual.scale = _visual.scale.lerp(Vector3(1.15, 0.8, 1.3) if kind == "rat" else Vector3.ONE, minf(delta * 10.0, 1.0))
+		_visual.scale = _visual.scale.lerp(visual_scale_for(kind), minf(delta * 10.0, 1.0))
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
 		var turn_rate: float = {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
-			"turret": 5.0, "bat": 12.0}.get(kind, 14.0)
+			"turret": 5.0, "bat": 12.0, "fawn": 16.0, "boar": 8.0,
+			"stag": 10.0, "wolf": 12.0}.get(kind, 14.0)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
 			1.0 - exp(-delta * turn_rate))
 

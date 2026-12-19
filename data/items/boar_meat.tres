@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/inventory/item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "boar_meat"
+title = "Boar Meat"
+color = Color(0.78, 0.38, 0.3, 1)
+value = 5

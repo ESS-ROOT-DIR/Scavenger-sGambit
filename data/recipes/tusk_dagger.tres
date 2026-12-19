@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/tusk_dagger.tres" id="tusk_dagger"]
+
+[resource]
+script = ExtResource("s")
+id = "tusk_dagger"
+title = "Tusk Dagger"
+inputs = {"tusk": 1, "wood": 1, "rope": 1}
+output = ExtResource("tusk_dagger")
+output_amount = 1

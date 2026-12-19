@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/guano_fertilizer.tres" id="guano_fertilizer"]
+
+[resource]
+script = ExtResource("s")
+id = "guano_fertilizer"
+title = "Guano Fertilizer"
+inputs = {"guano": 1}
+output = ExtResource("guano_fertilizer")
+output_amount = 1

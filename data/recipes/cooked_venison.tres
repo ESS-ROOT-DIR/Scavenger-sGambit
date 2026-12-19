@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/cooked_venison.tres" id="cooked_venison"]
+
+[resource]
+script = ExtResource("s")
+id = "cooked_venison"
+title = "Cooked Venison"
+inputs = {"venison": 1, "wood": 1}
+output = ExtResource("cooked_venison")
+output_amount = 1

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/inventory/item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rabbit_foot_charm"
+title = "Rabbit Foot Charm"
+color = Color(0.98, 0.8, 0.45, 1)
+value = 24

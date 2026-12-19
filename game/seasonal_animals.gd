@@ -3,15 +3,13 @@ extends RefCounted
 ## appear in certain seasons, drop meats and reagents, and feed
 ## cooking and alchemy uses.
 ##
-## Shipped truth pinned in tests/test_seasonal_animals.gd:
-## creature.gd SPECS kinds (bat/rat/beast/turret/rabbit/raiders),
-## main.gd creature death drop (+1 hide +1 meat +2 shards for any
-## creature the player kills), spawn plan counts, cooked_meat
-## recipe (meat + wood), season_clock SEASONS.
-## Seasonal weights, seasonal-only animals, reagent drops, and
-## cooking/alchemy uses below are design data for schema to wire.
-## New item ids are flagged NEW_ITEMS: they have no data/items
-## .tres yet, so nothing here can be bagged until those land.
+## Wired 2026-12-18: main.gd spawns spawn_plan for the live
+## season, creature.gd carries the seasonal kinds, player kills
+## roll reagent_drops_for, and USES craft into bag consumables
+## whose act buffs main.gd applies. Shipped hide law and the
+## generic meat baseline stay in main.gd; drops_for below is
+## the old design baseline kept for its pin, never the death
+## path (it would overpay hide).
 
 const SeasonClock := preload("res://game/season_clock.gd")
 
@@ -60,15 +58,40 @@ const ANIMALS := {
 			{"item": "fang", "chance": 0.4, "count": 1}]},
 }
 const SEASONAL_ONLY := ["fawn", "boar", "stag", "wolf"]
-const NEW_ITEMS := ["rabbit_foot", "sinew", "bat_wing", "guano",
+const REAGENT_ITEMS := ["rabbit_foot", "sinew", "bat_wing", "guano",
 	"tallow", "venison", "boar_meat", "tusk", "antler",
 	"wolf_pelt", "fang"]
+const CRAFTED_ITEMS := ["cooked_venison", "boar_feast",
+	"tallow_candle", "bat_wing_elixir", "rabbit_foot_charm",
+	"antler_tonic", "wolf_pelt_cloak", "guano_fertilizer",
+	"sinew_bowstring", "tusk_dagger", "fang_amulet"]
+const ITEM_TITLES := {
+	"rabbit_foot": "Rabbit Foot", "sinew": "Sinew",
+	"bat_wing": "Bat Wing", "guano": "Guano", "tallow": "Tallow",
+	"venison": "Venison", "boar_meat": "Boar Meat", "tusk": "Tusk",
+	"antler": "Antler", "wolf_pelt": "Wolf Pelt", "fang": "Fang",
+	"cooked_venison": "Cooked Venison", "boar_feast": "Boar Feast",
+	"tallow_candle": "Tallow Candle",
+	"bat_wing_elixir": "Bat Wing Elixir",
+	"rabbit_foot_charm": "Rabbit Foot Charm",
+	"antler_tonic": "Antler Tonic",
+	"wolf_pelt_cloak": "Wolf Pelt Cloak",
+	"guano_fertilizer": "Guano Fertilizer",
+	"sinew_bowstring": "Sinew Bowstring",
+	"tusk_dagger": "Tusk Dagger", "fang_amulet": "Fang Amulet",
+}
+## Act-buff caps: stacking uses is real but bounded, so a bag
+## full of charms never becomes infinite damage.
+const BUFF_CAPS := {"damage": 0.25, "speed": 0.25,
+	"dash_cd": -0.40, "shard_find": 0.30, "max_hp": 0.20,
+	"sight": 0.50}
 const EXISTING_ITEMS := ["wood", "stone", "iron_ore", "herb", "rope",
 	"hide", "bandage", "meat", "cooked_meat"]
 
-## Cooking and alchemy uses. kind cooking = furnace/meal buff,
-## alchemy = potion/reagent. Buff numbers are design data in the
-## existing meal-affix style (percent, one act).
+## Cooking and alchemy uses: Backpack recipes craft these into
+## bag consumables; using one applies its effect for the act
+## (guano fertilizer banks farm fertilizer instead). Percent
+## numbers in the existing meal-affix style.
 const USES := {
 	"cooked_venison": {"kind": "cooking", "title": "Cooked Venison",
 		"inputs": {"venison": 1, "wood": 1},
@@ -161,3 +184,56 @@ static func uses_for(item: String) -> Array:
 
 static func season_at(unix_sec: int) -> String:
 	return SeasonClock.season_of(unix_sec)
+
+## Reagent-only drops for the shipped death path: no hide, no
+## generic meat, no shards (main.gd owns those laws). Venison
+## and boar meat ride here and replace generic meat there.
+static func reagent_drops_for(kind: String, seed_value: int) -> Dictionary:
+	var out := {}
+	if not ANIMALS.has(kind):
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value ^ hash(kind)
+	for drop in ANIMALS[kind]["drops"]:
+		var item := str(drop["item"])
+		if item == "meat":
+			continue
+		if rng.randf() < float(drop["chance"]):
+			out[item] = int(out.get(item, 0)) + int(drop["count"])
+	return out
+
+static func title_for(item: String) -> String:
+	return str(ITEM_TITLES.get(item, item))
+
+## One use effect as fractions main.gd can apply directly.
+## fight_pct is damage; cold_resist has no cold-damage system
+## yet, so the cloak pays its sight half only (flagged).
+static func effect_for(use_id: String) -> Dictionary:
+	var raw: Dictionary = USES.get(use_id, {}).get("effect", {})
+	return {
+		"heal": float(raw.get("heal_pct", 0)) / 100.0,
+		"damage": (float(raw.get("damage_pct", 0))
+			+ float(raw.get("fight_pct", 0))) / 100.0,
+		"speed": float(raw.get("speed_pct", 0)) / 100.0,
+		"dash_cd": float(raw.get("dash_cd_pct", 0)) / 100.0,
+		"shard_find": float(raw.get("shard_find_pct", 0)) / 100.0,
+		"max_hp": float(raw.get("max_hp_pct", 0)) / 100.0,
+		"sight": float(raw.get("sight_pct", 0)) / 100.0,
+		"fertilizer": 1 if raw.has("growth_pct") else 0,
+	}
+
+## Merge one use into the act buffs, capped per BUFF_CAPS.
+static func merge_buffs(current: Dictionary, use_id: String) -> Dictionary:
+	var out := current.duplicate()
+	var effect := effect_for(use_id)
+	for key in BUFF_CAPS:
+		var cap := float(BUFF_CAPS[key])
+		var merged := float(out.get(key, 0.0)) + float(effect[key])
+		out[key] = maxf(merged, cap) if cap < 0.0 else minf(merged, cap)
+	return out
+
+static func empty_buffs() -> Dictionary:
+	var out := {}
+	for key in BUFF_CAPS:
+		out[key] = 0.0
+	return out

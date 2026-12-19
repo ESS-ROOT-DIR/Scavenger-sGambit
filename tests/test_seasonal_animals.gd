@@ -1,6 +1,8 @@
 extends SceneTree
 ## Seasonal animals pins: shipped facts exact, seasonal presence,
-## drops and uses actually work.
+## drops and uses actually work. Wired 2026-12-18: seasonal
+## kinds in creature SPECS, reagent/crafted items and recipes
+## ship as real resources.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_seasonal_animals.gd
 
 const SeasonalAnimals := preload("res://game/seasonal_animals.gd")
@@ -40,13 +42,30 @@ func _test_shipped() -> void:
 	for kind in SeasonalAnimals.ANIMALS:
 		skins_ok = skins_ok and skins.has(SeasonalAnimals.ANIMALS[kind]["skin"])
 	check("all skins exist in creature specs", skins_ok)
-	# New items really are new: no item file ships for them yet.
-	var new_ok := true
-	for item in SeasonalAnimals.NEW_ITEMS:
-		new_ok = new_ok and not FileAccess.file_exists(
-			"res://data/items/" + item + ".tres")
-		new_ok = new_ok and item not in SeasonalAnimals.EXISTING_ITEMS
-	check("new items flagged and absent", new_ok)
+	# Seasonal kinds ship in creature SPECS, same skin/hp/title.
+	for kind in SeasonalAnimals.SEASONAL_ONLY:
+		check("seasonal animal spec " + kind,
+			Creature.SPECS.has(kind)
+			and SeasonalAnimals.ANIMALS[kind]["skin"] == Creature.SPECS[kind]["skin"]
+			and SeasonalAnimals.ANIMALS[kind]["hp"] == Creature.SPECS[kind]["hp"]
+			and SeasonalAnimals.ANIMALS[kind]["title"] == Creature.SPECS[kind]["title"])
+	# Reagent and crafted items ship as real resources whose
+	# id/title match the table; crafted recipes match USES.
+	var items_ok := true
+	for item in SeasonalAnimals.REAGENT_ITEMS + SeasonalAnimals.CRAFTED_ITEMS:
+		var res: Resource = load("res://data/items/" + item + ".tres")
+		items_ok = items_ok and res != null and res.id == item \
+			and res.title == SeasonalAnimals.title_for(item)
+		items_ok = items_ok and item not in SeasonalAnimals.EXISTING_ITEMS
+	check("reagent and crafted items ship", items_ok)
+	var recipes_ok := true
+	for use_id in SeasonalAnimals.USES:
+		var recipe: Resource = load(
+			"res://data/recipes/" + use_id + ".tres")
+		recipes_ok = recipes_ok and recipe != null \
+			and recipe.inputs == SeasonalAnimals.USES[use_id]["inputs"] \
+			and recipe.output != null and recipe.output.id == use_id
+	check("use recipes match table", recipes_ok)
 	for item in SeasonalAnimals.EXISTING_ITEMS:
 		check("existing item ships " + item,
 			FileAccess.file_exists("res://data/items/" + item + ".tres"))
@@ -116,9 +135,34 @@ func _test_drops_uses() -> void:
 		kinds_seen[SeasonalAnimals.USES[use_id]["kind"]] = true
 		for item in SeasonalAnimals.USES[use_id]["inputs"]:
 			check("use input known " + use_id + " " + item,
-				item in SeasonalAnimals.NEW_ITEMS
+				item in SeasonalAnimals.REAGENT_ITEMS
 				or item in SeasonalAnimals.EXISTING_ITEMS)
 	check("cooking and alchemy both present",
 		kinds_seen.has("cooking") and kinds_seen.has("alchemy"))
 	check("venison cooks",
 		SeasonalAnimals.uses_for("venison").has("cooked_venison"))
+
+	# Shipped death path rolls reagents only: never hide, generic
+	# meat, or shards (main.gd owns those laws).
+	var reagent_only := true
+	for kind in SeasonalAnimals.ANIMALS:
+		for seed_v in range(60):
+			var rolled := SeasonalAnimals.reagent_drops_for(kind, seed_v)
+			reagent_only = reagent_only and not rolled.has("hide") \
+				and not rolled.has("meat") and not rolled.has("shards")
+	check("reagent drops never overpay baseline", reagent_only)
+	check("stag reagent venison guaranteed",
+		SeasonalAnimals.reagent_drops_for("stag", 1).get("venison", 0) == 2)
+	# Use effects normalize and stacking caps hold.
+	check("boar feast effect fractions",
+		SeasonalAnimals.effect_for("boar_feast")["heal"] == 0.5
+		and SeasonalAnimals.effect_for("boar_feast")["damage"] == 0.12)
+	var buffs := SeasonalAnimals.empty_buffs()
+	for i in 6:
+		buffs = SeasonalAnimals.merge_buffs(buffs, "fang_amulet")
+		buffs = SeasonalAnimals.merge_buffs(buffs, "bat_wing_elixir")
+	check("buff stacking caps hold",
+		buffs["damage"] == SeasonalAnimals.BUFF_CAPS["damage"]
+		and buffs["dash_cd"] == SeasonalAnimals.BUFF_CAPS["dash_cd"], buffs)
+	check("guano fertilizer banks fertilizer",
+		SeasonalAnimals.effect_for("guano_fertilizer")["fertilizer"] == 1)

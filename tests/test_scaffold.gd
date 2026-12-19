@@ -83,6 +83,7 @@ func _init() -> void:
 	_test_release_gate_privacy()
 	_test_team_synergy_toolkit()
 	_test_open_batch2_1218()
+	_test_landmarks_lore_seasonal()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -306,9 +307,12 @@ func _test_main_scene() -> void:
 	var kinds := {}
 	for creature in main._creatures:
 		kinds[creature.kind] = int(kinds.get(creature.kind, 0)) + 1
-	check("bats rats beasts turrets spawned", int(kinds.get("bat", 0)) == 5
-		and int(kinds.get("rat", 0)) == 8 and int(kinds.get("beast", 0)) >= 2
-		and int(kinds.get("turret", 0)) == 0, kinds)
+	var seasonal = load("res://game/seasonal_animals.gd")
+	var plan: Dictionary = seasonal.spawn_plan(main._current_season, main.act)
+	var plan_ok: bool = int(kinds.get("turret", 0)) == 0
+	for kind in plan:
+		plan_ok = plan_ok and int(kinds.get(kind, 0)) == int(plan[kind])
+	check("seasonal creature plan spawned", plan_ok, kinds)
 	var rat: Node3D = null
 	for creature in main._creatures:
 		if creature.kind == "rat":
@@ -821,7 +825,7 @@ func _test_brain() -> void:
 	rival.set_process(true)
 	for i in 120:
 		await process_frame
-	check("player turns with camera", absf(main._player._visual.rotation.y - 1.2) < 0.05, [main._player._visual.rotation.y, main._player.facing_yaw, main._cam_yaw, main._touch.stick, main._player.move_input, main._started, main._revealed, main._run_over, main._farm_mode, paused, main._panel_id, main._panel.visible, main._transition_stage, main._transition_queue.size(), main.process_mode, main.is_processing()])
+	check("player turns with camera", absf(angle_difference(main._player._visual.rotation.y, 1.2)) < 0.05, [main._player._visual.rotation.y, main._player.facing_yaw, main._cam_yaw, main._touch.stick, main._player.move_input, main._started, main._revealed, main._run_over, main._farm_mode, paused, main._panel_id, main._panel.visible, main._transition_stage, main._transition_queue.size(), main.process_mode, main.is_processing()])
 	check("rival turns toward facing", absf(rival._visual.rotation.y) > 0.1,
 		rival._visual.rotation.y)
 	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -856,7 +860,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 30, str(main._recipes.size()) + "/" + str(main._relics.size()))
+	check("epic weapons loaded", main._recipes.size() == 40 and main._relics.size() == 30, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()
@@ -1186,7 +1190,7 @@ func _test_brain() -> void:
 	main.build_act(main.act)
 	var window_ok := true
 	for c in main._creatures:
-		if c.kind != "rabbit" and Vector2(c.global_position.x, c.global_position.z).distance_to(main._spawns[0]) < 24.99:
+		if c.kind not in ["rabbit", "fawn", "stag"] and Vector2(c.global_position.x, c.global_position.z).distance_to(main._spawns[0]) < 24.99:
 			window_ok = false
 	for r in main._rivals:
 		if Vector2(r.global_position.x, r.global_position.z).distance_to(main._spawns[0]) < 24.99:
@@ -2251,7 +2255,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 52)
+		and registry.count("| `") == 49)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
@@ -2572,3 +2576,25 @@ func _test_open_batch2_1218() -> void:
 		"res://export_presets.cfg")
 	check("export excludes generation sources",
 		presets.count("assets/icons/*.webp") == 3)
+
+func _test_landmarks_lore_seasonal() -> void:
+	# Landmarks/lore/seasonal reagents wired. Full pin in
+	# test_landmarks_lore_seasonal_wiring.gd.
+	var landmarks = load("res://game/world_landmarks.gd")
+	var rows: Array = landmarks.landmarks(12345, 0)
+	check("three landmarks per act", rows.size() == 3
+		and landmarks.landmarks(12345, 3).size() == 3, rows.size())
+	var display = load("res://game/landmark_lore_display.gd").new()
+	display.reset(rows)
+	var shown: Dictionary = display.update(rows[0]["position"])
+	var hidden: Dictionary = display.update(Vector2(0, 0))
+	check("lore shows on approach hides away",
+		shown["action"] == "show" and str(shown["text"]) != ""
+		and hidden["action"] == "hide", shown)
+	var seasonal = load("res://game/seasonal_animals.gd")
+	var buffs: Dictionary = seasonal.empty_buffs()
+	for i in 4:
+		buffs = seasonal.merge_buffs(buffs, "fang_amulet")
+	check("seasonal signature and reagent cap",
+		seasonal.spawn_plan("winter", 0).has("wolf")
+		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)

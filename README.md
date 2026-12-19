@@ -44,6 +44,8 @@ for player and rivals, skill trees, team synergy between rival
 classes, dispositions and friendship with a nemesis, scoreboard
 with rival stat cards, homestead farm with weather, fishing,
 mailbox gifts, and a farm-house PC with collectible cartridges.
+Three seeded landmarks with lore per act, and seasonal animals
+whose reagents craft into act-buff uses.
 
 Match composition is modular: scoreboard, HUD/hotbar, crafting
 panels, relic draft, rival glue, rival relic procs, nemesis,

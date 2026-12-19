@@ -64,6 +64,10 @@ const Platform := preload("res://addons/procgen/platform.gd")
 const SoundBank := preload("res://addons/audio/sound_bank.gd")
 const AudioManager := preload("res://addons/audio/audio_manager.gd")
 const Creature := preload("res://game/creature.gd")
+const WorldLandmarks := preload("res://game/world_landmarks.gd")
+const LandmarkLoreDisplay := preload(
+	"res://game/landmark_lore_display.gd")
+const SeasonalAnimals := preload("res://game/seasonal_animals.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const AimSnap := preload("res://game/aim_snap.gd")
 const AimDevice := preload("res://game/aim_device.gd")
@@ -167,6 +171,7 @@ var _xp_bar: ProgressBar
 var _touch: Control
 var _toast := ""
 var _toast_left := 0.0
+var _toast_label: Label
 var _terrain: RefCounted
 var _cam_yaw := 0.0
 ## Sticky projectile snap target: held while Attack is held
@@ -361,6 +366,14 @@ var _player_health: Node
 var _player_attacker: Node3D
 var _sound: Node
 var _structures: Array = []
+## Landmarks (2026-12-18): three seeded rows per act built as
+## real structures between ring and spawn, lore toast on
+## approach, minimap diamonds. Act 5 arena stays clean.
+var _landmarks: Array = []
+var _lore_display: RefCounted = LandmarkLoreDisplay.new()
+var _lore_toast_text := ""
+var _current_season := "spring"
+var _reagent_buffs: Dictionary = SeasonalAnimals.empty_buffs()
 var _biome := "meadow"
 var _panel_id := ""
 var _act_cleared := false
@@ -630,7 +643,7 @@ func _notification(what: int) -> void:
 		_apply_safe_area()
 	# Android back mid-match opens pause, never quits.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST \
-			and _started and _revealed and not _run_over:
+			and ((_started and _revealed) or _farm_mode) and not _run_over:
 		if _pause_toolkit.settings_open():
 			_pause_toolkit.settings_ui.close()
 		else:
@@ -805,6 +818,23 @@ func _ready() -> void:
 	_hud_nodes = HudToolkit.build(layer,
 		preload("res://game/gem_icon.gd").new(), _minimap)
 	_hud = _hud_nodes["hud"]
+	# Dedicated toast line, centered top clear of the unit
+	# frame: lore, drops, and craft feedback render here.
+	# (Toast state existed but nothing painted it.)
+	_toast_label = Label.new()
+	_toast_label.name = "ToastLabel"
+	_toast_label.anchor_left = 0.22
+	_toast_label.anchor_right = 0.78
+	_toast_label.offset_top = 12.0
+	_toast_label.offset_bottom = 76.0
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.add_theme_font_size_override("font_size", 22)
+	_toast_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toast_label.add_theme_constant_override("outline_size", 6)
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label.visible = false
+	layer.add_child(_toast_label)
 	_gem_box = _hud_nodes["gem_box"]
 	_gem_hud = _hud_nodes["gem_hud"]
 	_hp_bar = _hud_nodes["hp_bar"]
@@ -927,7 +957,11 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
+	for id in SeasonalAnimals.REAGENT_ITEMS + SeasonalAnimals.CRAFTED_ITEMS:
+		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "rope", "cloth"]:
+		_recipes.append(load("res://data/recipes/%s.tres" % id))
+	for id in SeasonalAnimals.CRAFTED_ITEMS:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "dash_nova", "proc_doubler", "tempest_heart", "cyclone_sigil", "stormglass_lens", "auto_mortar", "auto_mend", "auto_snare", "auto_lance", "dash_aegis", "dash_trail", "slipstream", "crimson_aegis", "bloodrush", "keen_edge", "crit_cascade", "deadeye_lens"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -1764,6 +1798,15 @@ func build_act(new_act: int, part: int = -1) -> void:
 	for i in 6:
 		var sangle := TAU * float(i) / 6.0 + 0.4
 		_terrain.add_pad(Vector2(cos(sangle), sin(sangle)) * 24.0, 9.0, 11.0)
+	# Landmarks: three seeded kinds between ring and spawn,
+	# flattened pads so structures sit level. Act 5 is the
+	# Nemesis arena; no landmarks, no lore, clean duel ground.
+	_landmarks = WorldLandmarks.landmarks(act_seed, act) if act < 4 else []
+	_lore_display.reset(_landmarks)
+	_lore_toast_text = ""
+	for row in _landmarks:
+		var at: Vector2 = row["position"]
+		_terrain.add_pad(at, 7.0, 9.0)
 	# Worn paths: shrine spokes to structures and spawns, baked
 	# into terrain vertex colours. Navigation aid, zero meshes.
 	var path_color: Color = {"meadow": Color(0.5, 0.42, 0.3),
@@ -1970,7 +2013,18 @@ func _build_structures(act_seed: int, biome: String) -> void:
 			kind = "hut"
 		Platform.structure(kind, rng, data, at,
 			angle + PI + rng.randf_range(-0.35, 0.35))
+	# Ring kinds are _structures (six, pinned); landmarks join
+	# the same Platform data so scatter clears their pieces and
+	# the anchor height shift seats them, but stay their own
+	# list. Row scale drives the ground ring + minimap diamond,
+	# not the footprint: scaling whole structures 2x would eat
+	# the spawn/structure clearance the placement pin proves.
 	_structures = data["placed_kinds"].duplicate()
+	for row in _landmarks:
+		var at: Vector2 = row["position"]
+		_structure_anchors.append(at)
+		Platform.structure(str(row["kind"]), rng, data, at,
+			float(row["angle"]) + PI)
 	var built: Dictionary = Platform.build(_world, data, _terrain)
 	# no_ground makes Platform.build return before its scatter pass,
 	# so run the biome scatter here: tufts/stones/flowers rooted at
@@ -2003,6 +2057,63 @@ func _build_structures(act_seed: int, biome: String) -> void:
 						best = d
 						anchor = a
 				node.position.y += _terrain.height_at(anchor.x, anchor.y) - 0.15
+
+	_build_landmark_markers()
+
+## Ground ring per landmark, radius from row scale, so a
+## landmark reads as a named place, not a seventh ring hut.
+## Parented to _world: act cleanup frees them with the act.
+func _build_landmark_markers() -> void:
+	for i in _landmarks.size():
+		var row: Dictionary = _landmarks[i]
+		var at: Vector2 = row["position"]
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		var radius := 3.4 * float(row["scale"])
+		torus.inner_radius = radius - 0.18
+		torus.outer_radius = radius
+		ring.mesh = torus
+		ring.position = _terrain.ground_position(at.x, at.y, 0.25)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.45, 0.95, 0.85, 0.55)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.emission_enabled = true
+		mat.emission = Color(0.3, 0.9, 0.8)
+		mat.emission_energy_multiplier = 0.7
+		ring.material_override = mat
+		ring.name = "LandmarkMarker%d" % i
+		_world.add_child(ring)
+		# Floating gem over the roofline: the ground ring alone
+		# hides under big footprints (treehouse shot proof).
+		var gem := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		var gem_size := 0.55 * float(row["scale"])
+		prism.size = Vector3(gem_size, gem_size * 1.8, gem_size)
+		gem.mesh = prism
+		gem.position = _terrain.ground_position(
+			at.x, at.y, 5.2 * float(row["scale"]))
+		gem.rotation_degrees = Vector3(0, 45, 180)
+		gem.material_override = mat
+		gem.name = "LandmarkGem%d" % i
+		_world.add_child(gem)
+
+## Lore toast on approach: show inside 6m once per act per
+## landmark, hide past 9m. Hide only clears the toast if it
+## still shows that lore; a newer toast is never erased.
+func _tick_landmark_lore() -> void:
+	if _landmarks.is_empty() or not _started or _run_over \
+			or not _revealed or _transition_stage >= 0:
+		return
+	var result: Dictionary = _lore_display.update(
+		Vector2(_player.global_position.x, _player.global_position.z))
+	if str(result["action"]) == "show":
+		_lore_toast_text = str(result["text"])
+		_show_toast(_lore_toast_text)
+		_toast_left = 4.0
+	elif str(result["action"]) == "hide" and _toast == _lore_toast_text:
+		_toast = ""
+		_toast_left = 0.0
+		_lore_toast_text = ""
 
 func _build_shrine() -> void:
 	# Stale queue-freed shrine nodes would mangle new names.
@@ -3169,6 +3280,10 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
 		"gems": _meta.gems,
 		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
+	if _toast_label:
+		_toast_label.text = _toast
+		_toast_label.visible = _toast_left > 0.0 and _toast != "" \
+			and _started and _revealed and not _run_over
 	if applied_portrait != "":
 		set_meta("portrait_class", applied_portrait)
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
@@ -3409,6 +3524,7 @@ func _process(delta: float) -> void:
 		_tick_rivals(delta)
 		_tick_rival_relic_procs(delta)
 		_tick_creatures(delta)
+		_tick_landmark_lore()
 		_tick_orbitals(delta)
 		# No nametags in matches (Micheal): HP bars only.
 	_toast_left = maxf(_toast_left - delta, 0.0)
@@ -3973,6 +4089,58 @@ func _bag_lines() -> Array[String]:
 	return CraftingHotbarToolkit.bag_lines(_bag,
 		_meta.seed_stock, _meta.bait_stock, _meta.fertilizer)
 
+## Seasonal reagent uses: Backpack crafts them, Bag uses them.
+## Buttons only render when an input/output is owned (bag
+## clutter law); lit green exactly when craftable now.
+func _reagent_effect_text(use_id: String) -> String:
+	var raw: Dictionary = SeasonalAnimals.USES[use_id]["effect"]
+	var bits: Array[String] = []
+	for key in raw:
+		var label := str(key).trim_suffix("_pct").replace("_", " ")
+		bits.append("%s %+d%%" % [label, int(raw[key])])
+	return ", ".join(bits) + " this act"
+
+func _reagent_input_text(use_id: String) -> String:
+	var bits: Array[String] = []
+	var inputs: Dictionary = SeasonalAnimals.USES[use_id]["inputs"]
+	for item_id in inputs:
+		var title := SeasonalAnimals.title_for(item_id)
+		if title == item_id:
+			title = str(_items[item_id].title) if _items.has(item_id) else item_id
+		bits.append("%s x%d" % [title, int(inputs[item_id])])
+	return ", ".join(bits)
+
+func _craft_reagent_use(recipe: Resource) -> void:
+	if not _crafting.can_craft(recipe, _bag, _player):
+		return
+	_craft_recipe(recipe)
+	_show_toast("Crafted %s. Use it from the Bag." % recipe.title)
+	if _panel.visible and _panel_id == "craft":
+		var origin := _pause_toolkit.origin
+		_toggle_craft_panel()
+		_pause_toolkit.origin = origin
+		_toggle_craft_panel()
+
+func _use_reagent_item(item_id: String) -> void:
+	if _bag.count(item_id) <= 0 or not _started:
+		return
+	_bag.remove(item_id, 1)
+	var effect := SeasonalAnimals.effect_for(item_id)
+	if float(effect["heal"]) > 0.0:
+		_heal_player(_max_health * float(effect["heal"]))
+	if int(effect["fertilizer"]) > 0:
+		_meta.fertilizer += int(effect["fertilizer"])
+		_meta.save_meta()
+	_reagent_buffs = SeasonalAnimals.merge_buffs(_reagent_buffs, item_id)
+	_recompute_stats(false)
+	_show_toast("%s: %s" % [SeasonalAnimals.title_for(item_id),
+		_reagent_effect_text(item_id)])
+	if _panel.visible and _panel_id == "bag":
+		var origin := _pause_toolkit.origin
+		_toggle_bag_panel()
+		_pause_toolkit.origin = origin
+		_toggle_bag_panel()
+
 func _toggle_craft_panel() -> void:
 	if _panel.visible and _panel_id == "craft":
 		_pause_toolkit.origin = ""
@@ -3985,6 +4153,22 @@ func _toggle_craft_panel() -> void:
 	CraftingHotbarToolkit.build_craft_panel(_panel_box,
 		_bag_lines(), CLASSES[_class_id]["title"],
 		_owned_relic_titles())
+	for recipe in _recipes:
+		if str(recipe.id) not in SeasonalAnimals.CRAFTED_ITEMS:
+			continue
+		var any_owned := false
+		for item_id in recipe.inputs:
+			if _bag.count(item_id) > 0:
+				any_owned = true
+		if not any_owned:
+			continue
+		var can: bool = _crafting.can_craft(recipe, _bag, _player)
+		var btn := _panel_button("Craft %s (%s) - %s" % [
+			recipe.title, _reagent_input_text(str(recipe.id)),
+			_reagent_effect_text(str(recipe.id))], can,
+			_craft_reagent_use.bind(recipe))
+		if can:
+			btn.modulate = Color(0.55, 1.0, 0.6)
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -4157,6 +4341,8 @@ func _clear_act_buffs() -> void:
 	# affix is act-scoped, and _apply_food_buff re-derives it.
 	_apply_food_buff()
 	_apply_elixir_buff()
+	# Reagent uses are act-scoped, capped in SeasonalAnimals.
+	_reagent_buffs = SeasonalAnimals.empty_buffs()
 	_class_zones.clear()
 	_star_timer = 8.0
 	_break_player_stealth()
@@ -4165,7 +4351,8 @@ func _clear_act_buffs() -> void:
 	_healer_grace = 0
 
 func _consumable_damage_bonus() -> float:
-	return _meal_damage_bonus + _elixir_damage_bonus
+	return _meal_damage_bonus + _elixir_damage_bonus \
+		+ float(_reagent_buffs.get("damage", 0.0))
 
 ## "of_embers +16%" -> 0.16. Unknown or empty affix -> 0.
 func _affix_pct(affix: String) -> float:
@@ -4356,6 +4543,15 @@ func _toggle_bag_panel() -> void:
 		_owned_relic_lines(), _bag.count("bandage"),
 		_bag.count("cooked_meat"), _panel_button,
 		_use_bandage, _use_cooked_meat)
+	for item_id in SeasonalAnimals.CRAFTED_ITEMS:
+		if _bag.count(item_id) <= 0:
+			continue
+		var btn := _panel_button("Use %s x%d - %s" % [
+			SeasonalAnimals.title_for(item_id), _bag.count(item_id),
+			_reagent_effect_text(item_id)], _started,
+			_use_reagent_item.bind(item_id))
+		if _started:
+			btn.modulate = Color(0.55, 1.0, 0.6)
 	_panel_close()
 
 func _toggle_use_panel() -> void:
@@ -4771,6 +4967,7 @@ func _apply_mobility() -> void:
 	else:
 		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s flat.
 		_player.dash_cooldown_mult = NORMAL_DASH_COOLDOWN / _player.DASH_COOLDOWN
+	_player.dash_cooldown_mult *= 1.0 + float(_reagent_buffs.get("dash_cd", 0.0))
 	if _touch:
 		_touch.dash_class_unlocked = class_dash
 		_touch.jump_class_unlocked = class_jump or _class_id == "archer"
@@ -4831,6 +5028,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	if _meta.has_unlock("iron_skin"):
 		_max_health += 15.0
 	_max_health *= 1.0 + _effect("max_health_pct")
+	_max_health *= 1.0 + float(_reagent_buffs.get("max_hp", 0.0))
 	_max_health = maxf(_max_health, 20.0)
 	_player_health.max_health = _max_health
 	_player_health.health = _max_health if full_heal else clampf(
@@ -4845,6 +5043,7 @@ func _recompute_stats(full_heal: bool) -> void:
 		* (_artemis_rabbit_mult(_artemis_rabbit_stacks) \
 			if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) * (1.0 + _meal_haste + _elixir_haste) \
+		* (1.0 + float(_reagent_buffs.get("speed", 0.0))) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
 	var crit := CritTable.row("player", _class_id,
@@ -5394,7 +5593,7 @@ func _try_attack() -> void:
 		if best_foe != null:
 			_snap_facing(best_foe.global_position)
 		for creature in _creatures:
-			if is_instance_valid(creature) and creature.kind == "beast":
+			if is_instance_valid(creature) and creature.kind in ["beast", "boar", "stag", "wolf"]:
 				var to_rat: Vector3 = creature.global_position - _player.global_position
 				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
 					creature.set_meta("charmed", true)
@@ -5764,7 +5963,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 		var dealer: Variant = hit.get("from")
 		if dealer != null and is_instance_valid(dealer) and dealer in _rivals:
 			_break_rival_stealth(dealer)
-	if body in _creatures and body.kind == "beast" and amount > 0.0:
+	if body in _creatures and body.kind in ["beast", "boar", "wolf", "stag", "fawn"] and amount > 0.0:
 		var attacker2: Variant = hit.get("from")
 		if attacker2 != null and is_instance_valid(attacker2) and body.brain:
 			body.brain.enabled = true
@@ -6217,13 +6416,31 @@ func _on_creature_died(creature: Node3D) -> void:
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
 		_earn_shards(2, "creature")
-		var hide_chance := 0.40 if creature.kind in ["rat", "rabbit"] else 0.10 if creature.kind == "bat" else 1.0 if creature.kind == "beast" else 0.0
+		# Hide law: prey 40%, bat 10%, beast-skin seasonal 100%.
+		var hide_chance := 0.40 if creature.kind in ["rat", "rabbit", "fawn"] else 0.10 if creature.kind == "bat" else 1.0 if creature.kind in ["beast", "boar", "stag", "wolf"] else 0.0
 		if _rng.randf() < hide_chance:
 			_bag.add(_items["hide"], _rng.randi_range(1, 3) if creature.kind == "beast" else 1)
-		_bag.add(_items["meat"], 1)
+		# Reagents roll seeded; venison/boar meat replace the
+		# generic meat, everything else pays meat as shipped.
+		var reagents := SeasonalAnimals.reagent_drops_for(
+			creature.kind, _rng.randi())
+		var loot_bits: Array[String] = []
+		var got_meat := false
+		for item_id in reagents:
+			_bag.add(_items[item_id], int(reagents[item_id]))
+			loot_bits.append("+%s x%d" % [
+				SeasonalAnimals.title_for(item_id),
+				int(reagents[item_id])])
+			if item_id in ["venison", "boar_meat"]:
+				got_meat = true
+		if not got_meat:
+			_bag.add(_items["meat"], 1)
+			loot_bits.append("+meat")
 		ClassStats.record(_meta.class_stats, _class_id, "kills", 1)
 		_meta.save_meta()
-		_show_toast("%s down. +meat +2 shards" % creature.SPECS[creature.kind]["title"])
+		_show_toast("%s down. %s +2 shards" % [
+			creature.SPECS[creature.kind]["title"],
+			" ".join(loot_bits)])
 		_roll_endless_gift(false)
 		if creature.kind != "bat":
 			_spawn_roost_bats(creature.global_position)
@@ -6267,7 +6484,8 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	var unix := int(Time.get_unix_time_from_system())
 	# Ceil to whole shard, no remainder math. Responsive earn.
 	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 * (1.0 + 0.25 * _endless_loop) \
-		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0)))
+		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0))) \
+		* (1.0 + float(_reagent_buffs.get("shard_find", 0.0)))
 	var base := int(ceil(exact))
 	var added := 0
 	if source.begins_with("rival:"):
@@ -6387,11 +6605,11 @@ func _wire_brain(body: Node3D) -> void:
 		body.health_node.armor = float(body.abilities.armor)
 	if body in _creatures or body.get("kind") != null:
 		var kind := str(body.get("kind"))
-		if kind in ["turret", "beast", "bat"]:
+		if kind in ["turret", "beast", "bat", "boar", "wolf"]:
 			brain.auto_gather = false
 			brain.behaviour = "hunt"
 			brain.u_fight = 200.0
-		elif kind in ["rat", "rabbit"]:
+		elif kind in ["rat", "rabbit", "fawn", "stag"]:
 			brain.auto_gather = false
 			brain.behaviour = "flee"
 		if kind == "turret":
@@ -6451,7 +6669,7 @@ func _foe_candidates(body: Node3D) -> Array:
 					and not _synergy_protected(body, rival):
 				out.append(rival)
 		for creature in _creatures:
-			if creature.alive and creature.kind in ["beast", "bat"] \
+			if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
 					and (not creature.has_meta("summon_owner")
 						or creature.get_meta("summon_owner") != body):
 				out.append(creature)
@@ -6461,7 +6679,7 @@ func _foe_candidates(body: Node3D) -> Array:
 				if rival.alive and not _body_stealthed(rival):
 					out.append(rival)
 			for creature in _creatures:
-				if creature.alive and creature.kind in ["beast", "bat"]:
+				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"]:
 					out.append(creature)
 		elif bool(body.get_meta("summoned", false)):
 			# A summoned bat hunts its owner's foes, never
@@ -6482,7 +6700,7 @@ func _foe_candidates(body: Node3D) -> Array:
 					out.append(rival)
 			for creature in _creatures:
 				if creature != body and creature.alive \
-						and creature.kind in ["beast", "bat"] \
+						and creature.kind in ["beast", "bat", "boar", "wolf"] \
 						and not bool(creature.get_meta(
 							"summoned", false)):
 					out.append(creature)
@@ -7189,6 +7407,12 @@ func _sell_all_barehanded() -> void:
 	var tiers := {"wood": 1, "stone": 1, "herb": 1, "iron_ore": 2,
 		"hide": 2, "meat": 2, "rope": 2, "bandage": 2,
 		"cooked_meat": 3, "gold_ore": 5}
+	# Reagents sell tier 2, crafted uses tier 3: nothing
+	# seasonal silently rides in the bag across acts.
+	for id in SeasonalAnimals.REAGENT_ITEMS:
+		tiers[id] = 2
+	for id in SeasonalAnimals.CRAFTED_ITEMS:
+		tiers[id] = 3
 	var haul: Array = []
 	for id in tiers:
 		if _bag.count(id) > 0:
@@ -7700,6 +7924,8 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 
 ## Creatures: bats swarm at 1 minute left, rats graze and bite when
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
+## Seasonal plan (2026-12-18): live season scales common counts
+## and adds its signature animal (fawn/boar/stag/wolf).
 func _spawn_creatures(act_seed: int) -> void:
 	for creature in _creatures.duplicate():
 		_free_now(creature)
@@ -7707,15 +7933,17 @@ func _spawn_creatures(act_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed + 777
 	# Wildlife only: no old raider actors in matches (Micheal).
-	var plan := {"bat": 5, "rat": 8, "rabbit": 6, "beast": 2 + act}
+	_current_season = SeasonalAnimals.season_at(
+		int(Time.get_unix_time_from_system()))
+	var plan := SeasonalAnimals.spawn_plan(_current_season, act)
 	for kind in plan:
 		for i in int(plan[kind]):
 			var creature: Node3D = Creature.new()
 			creature.setup(kind)
 			## Difficulty scales hostile creatures on the same table
 			## as rivals: HP +30%/tier, damage +20%/tier. Prey
-			## (rabbit) and the friendly turret do not scale.
-			if kind in ["bat", "rat", "beast"]:
+			## (rabbit/fawn/stag) and the friendly turret do not.
+			if kind in ["bat", "rat", "beast", "boar", "wolf"]:
 				creature.health_node.max_health *= Meta.enemy_hp_mult(_meta.difficulty)
 				creature.health_node.health = creature.health_node.max_health
 				creature.attacker.damage_scale = Meta.enemy_damage_mult(_meta.difficulty)
@@ -7724,7 +7952,7 @@ func _spawn_creatures(act_seed: int) -> void:
 			var radius := rng.randf_range(14.0, 48.0)
 			var x := cos(angle) * radius
 			var z := sin(angle) * radius
-			if kind != "rabbit":
+			if kind not in ["rabbit", "fawn", "stag"]:
 				var safe := _safe_spawn_pos(x, z)
 				x = safe.x
 				z = safe.y
@@ -7844,7 +8072,7 @@ func _tick_creatures(_delta: float) -> void:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)
 			creature.set_meta("charm_cd", float(creature.get_meta("charm_cd", 0.0)) - _delta)
-		var never: bool = ((creature.kind == "beast" and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
+		var never: bool = ((creature.kind in ["beast", "boar", "stag", "wolf"] and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
@@ -7919,6 +8147,9 @@ func _tick_creatures(_delta: float) -> void:
 				_traps.erase(trap)
 				break
 	for creature in _creatures:
+		if creature.kind in ["boar", "wolf", "stag", "fawn"]:
+			creature.speed_scale = {"boar": 0.9, "wolf": 1.1,
+				"stag": 1.0, "fawn": 0.9}[creature.kind]
 		if creature.kind == "beast":
 			creature.speed_scale = 0.8
 			var chase: float = float(creature.get_meta("chase_left", 5.0))

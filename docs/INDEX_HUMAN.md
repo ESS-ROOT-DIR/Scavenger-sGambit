@@ -129,6 +129,16 @@ are HP bars, no nametags.
 - Weather and seasons: 1 game day is 2 real hours, a
   season is 84 game days, one real week. Rain waters
   plots. Snow is clumped squares, not white rain.
+- Landmarks and lore: three seeded landmark structures
+  per act between the structure ring and spawn ring,
+  teal ground ring and floating gem, minimap diamonds,
+  lore toast on approach once per act. Act 5 arena has
+  none. Seasonal animals ride the live season: common
+  counts scale and each season brings its signature
+  (spring fawn, summer boar, autumn stag, winter wolf).
+  Kills drop reagents (venison, tusk, fang, and kin);
+  Backpack crafts them into act-buff uses, Bag uses
+  them, act-win sale clears what is left.
 - Music: title, hub, and matches loop. Acts breathe 5
   seconds between repeats; Endless has its own track.
 - Store: Gem Store only for cash. Starter Pack and
