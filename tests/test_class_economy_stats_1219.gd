@@ -30,6 +30,14 @@ func _init() -> void:
 	ClassStats.record(state, "monk", "premium_earned", 7)
 	ClassStats.record(state, "bogus", "premium_earned", 7)
 	ClassStats.record(state, "monk", "not_a_stat", 7)
+	var legacy: Dictionary = ClassStats.clean(
+		{"shield": {"deaths": 4, "runs": 1}})
+	check("legacy deaths squash runs to truth",
+		int(legacy["shield"]["runs"]) == 4, legacy)
+	ClassStats.record(legacy, "shield", "deaths", 1)
+	check("death never outruns runs",
+		int(legacy["shield"]["deaths"]) == 5
+		and int(legacy["shield"]["runs"]) == 5, legacy)
 	check("record known only",
 		int(state["monk"]["premium_earned"]) == 7, state)
 
@@ -70,10 +78,19 @@ func _init() -> void:
 		int(row["gold_earned"]) == 123
 		and int(row["premium_earned"]) == 4
 		and main._meta.gold - gold_before == 123, row)
-	# Damage taken lifetime, any source.
+	# Damage taken lifetime, rivals only.
 	main._score_damage(15.0, {"from": main._rivals[0]}, main._player)
 	check("damage taken recorded",
 		int(row["damage_taken"]) == 15, row)
+	main._score_damage(40.0, {"from": main._creatures[0]},
+		main._player)
+	check("animal damage taken never counts",
+		int(row["damage_taken"]) == 15, row)
+	var kills_before := int(row["kills"])
+	main._creatures[0].health_node.last_attacker = main._player
+	main._on_creature_died(main._creatures[0])
+	check("animal kill never counts",
+		int(row["kills"]) == kills_before, row)
 	# Act clear and victory wiring.
 	main._complete_act()
 	check("act cleared recorded",
@@ -88,7 +105,7 @@ func _init() -> void:
 	back.load_meta()
 	var brow: Dictionary = back.class_stats.get("monk", {})
 	check("economy persists save/load",
-		int(brow.get("gold_earned", 0)) == 123
+		int(brow.get("gold_earned", 0)) == int(row["gold_earned"])
 		and int(brow.get("premium_earned", 0)) == 4
 		and int(brow.get("shards_earned", 0))
 			== int(row["shards_earned"])

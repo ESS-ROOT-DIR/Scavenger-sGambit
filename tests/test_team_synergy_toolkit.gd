@@ -174,6 +174,24 @@ func _run() -> void:
 		and not bool(foe.get_meta("slow_decay"))
 		and logged(log, "ring")[0][2] == 2.5
 		and near(actor.velocity.x, -6.0))
+	# Cover trap far/roof hunt (Micheal 2026-12-19):
+	# pursuer far from ally or on a roof above the
+	# ally is not pursuing, never rooted.
+	actor = body_at(0.0)
+	ally = body_at(5.0)
+	foe = body_at(40.0)
+	Kit.fire(actor, "archer", ally, [foe],
+		hooks_for([], [actor, ally, foe], [], player, player_health))
+	check("cover trap far pursuer not rooted",
+		float(foe.get_meta("slow_left", 0.0)) == 0.0,
+		foe.get_meta("slow_left", 0.0))
+	foe = body_at(7.0)
+	foe.global_position.y = 4.0
+	Kit.fire(actor, "archer", ally, [foe],
+		hooks_for([], [actor, ally, foe], [], player, player_health))
+	check("cover trap roof pursuer not rooted",
+		float(foe.get_meta("slow_left", 0.0)) == 0.0,
+		foe.get_meta("slow_left", 0.0))
 	# Grapple peel: velocity at foe, stun 3, no damage.
 	actor = body_at(0.0)
 	ally = body_at(5.0)

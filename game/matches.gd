@@ -1,13 +1,15 @@
 extends Control
 ## Matches HUD, Micheal exact 2026-12-16: Acts, Endless,
-## Difficulty buttons, period. Acts screen: seed button,
-## class buttons with lock icon. No dev tools in shipped code.
-## Endless screen: same. Difficulty screen: difficulty buttons
-## with lock icon.
+## Difficulty, period. Acts screen: seed button, class
+## buttons with lock icon. No dev tools in shipped code.
+## Endless screen: same. Difficulty slider 2026-12-19:
+## Normal/Nightmare end labels only, stops gated.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatSlider := preload(
+	"res://addons/fat_slider/fat_slider.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 var _meta
 var _root: VBoxContainer
@@ -111,31 +113,60 @@ func _show_menu() -> void:
 	shop.pressed.connect(func() -> void: _show_shard_shop())
 	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
+	diffs.name = "DifficultySliderBox"
 	diffs.anchor_left = 1.0
 	diffs.anchor_right = 1.0
 	diffs.offset_left = -344
 	diffs.offset_right = -24
 	diffs.offset_top = 24
 	diffs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	diffs.add_theme_constant_override("separation", 12)
+	diffs.add_theme_constant_override("separation", 4)
 	_add_overlay(diffs)
-	for di in [0, 1, 2, 3]:
-		var unlocked: bool = _meta.difficulty_unlocked(di)
-		# Just the difficulty (Micheal): no rival count, no
-		# roster tooltip. Who shows up is the surprise.
-		var db := _btn(Meta.DIFFICULTY_NAMES[di])
-		db.toggle_mode = true
-		db.button_pressed = di == _meta.difficulty
-		db.custom_minimum_size = Vector2(320, 56)
-		db.size_flags_horizontal = Control.SIZE_SHRINK_END
-		if not unlocked:
-			_add_lock(db)
-		db.disabled = not unlocked
-		db.pressed.connect(func() -> void:
-			_meta.difficulty = di
-			_meta.save_meta()
-			_show_menu())
-		diffs.add_child(db)
+	# Difficulty slider (Micheal 2026-12-19): Normal
+	# and Nightmare labels only, at the ends. Stops
+	# between stay gated by victories; sliding into a
+	# locked stop clamps back to the highest unlocked.
+	# Current difficulty named above, nothing else.
+	var diff_title := Label.new()
+	diff_title.name = "DifficultyTitle"
+	diff_title.text = Meta.DIFFICULTY_NAMES[
+		clampi(_meta.difficulty, 0, 3)]
+	diff_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	diff_title.add_theme_font_size_override("font_size", 24)
+	diff_title.add_theme_color_override(
+		"font_color", Color(1, 0.94, 0.8))
+	diffs.add_child(diff_title)
+	var diff_slider := HSlider.new()
+	diff_slider.name = "DifficultySlider"
+	diff_slider.min_value = 0.0
+	diff_slider.max_value = 3.0
+	diff_slider.step = 1.0
+	diff_slider.value = clampi(_meta.difficulty, 0, 3)
+	diff_slider.custom_minimum_size = Vector2(320, 56)
+	FatSlider.apply(diff_slider)
+	diff_slider.value_changed.connect(func(v: float) -> void:
+		var di := clampi(int(round(v)), 0, 3)
+		if not _meta.difficulty_unlocked(di):
+			di = _meta.max_difficulty()
+			diff_slider.set_value_no_signal(di)
+		_meta.difficulty = di
+		_meta.save_meta()
+		diff_title.text = Meta.DIFFICULTY_NAMES[di])
+	diffs.add_child(diff_slider)
+	var diff_ends := HBoxContainer.new()
+	var normal_end := Label.new()
+	normal_end.text = "Normal"
+	normal_end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	normal_end.add_theme_color_override(
+		"font_color", Color(1, 0.94, 0.8))
+	diff_ends.add_child(normal_end)
+	var nightmare_end := Label.new()
+	nightmare_end.text = "Nightmare"
+	nightmare_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	nightmare_end.add_theme_color_override(
+		"font_color", Color(1, 0.94, 0.8))
+	diff_ends.add_child(nightmare_end)
+	diffs.add_child(diff_ends)
 	var back := _btn("Back")
 	back.custom_minimum_size = Vector2(0, 64)
 	back.anchor_left = 1.0

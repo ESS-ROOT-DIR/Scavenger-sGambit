@@ -179,6 +179,28 @@ func _init() -> void:
 		and trap_zones(main).size() == 1,
 		r0.get_meta("slow_left", 0.0))
 	main._class_zones.clear()
+	# Roof hunt (Micheal 2026-12-19): ground vines
+	# sprung by a ground foe never root a foe on a
+	# roof inside the old 5m sphere; same-level foe
+	# in the AoE still roots (positive control).
+	for r in main._rivals:
+		r.global_position = main._player.global_position + Vector3(30, 0, 0)
+		r.set_meta("slow_left", 0.0)
+	main._rival_entry(main._rival_name_of(r2))["disposition"] = "enemy"
+	r0.global_position = main._player.global_position + Vector3(1, 0, 0)
+	r1.global_position = main._player.global_position + Vector3(2, 4.0, 0)
+	r2.global_position = main._player.global_position + Vector3(4.5, 0, 0)
+	main._class_zones.append({"pos": main._player.global_position,
+		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
+		"owner": "player", "owner_body": main._player})
+	main._tick_new_classes(0.016)
+	check("roof foe above ground vines not rooted",
+		float(r1.get_meta("slow_left", 0.0)) == 0.0,
+		r1.get_meta("slow_left", 0.0))
+	check("control: ground foe in AoE rooted",
+		float(r2.get_meta("slow_left", 0.0)) > 0.0,
+		r2.get_meta("slow_left", 0.0))
+	main._class_zones.clear()
 	# Rival Artemis parity: no jump at any level.
 	var archer_rival: Node3D = main._rivals[1]
 	main._apply_rival_mobility(archer_rival, "archer", 1)

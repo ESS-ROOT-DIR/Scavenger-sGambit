@@ -5,6 +5,7 @@ extends RefCounted
 ## vs Face Nemesis.
 ## Shards bank instantly; death loses loadout only.
 const RivalState := preload("res://game/rival_state.gd")
+const Meta := preload("res://game/meta.gd")
 const REWARDS := ["kept_relic_upgrade", "main_ability_upgrade", "epic_cartridge"]
 
 static func offer(state: Dictionary) -> Dictionary:
@@ -25,8 +26,8 @@ static func ally_for(state: Dictionary) -> Dictionary:
 static func scaling(state: Dictionary) -> Dictionary:
 	var difficulty := clampi(int(state.get("difficulty", 0)), 0, 3)
 	var farm := clampf(float(state.get("nemesis_farm_growth", 0.0)), 0.0, 1.0)
-	return {"hp_mult": 1.0 + 0.30 * difficulty + 0.50 * farm,
-		"damage_mult": 1.0 + 0.20 * difficulty + 0.30 * farm,
+	return {"hp_mult": Meta.enemy_hp_mult(difficulty) + 0.50 * farm,
+		"damage_mult": Meta.enemy_damage_mult(difficulty) + 0.30 * farm,
 		"farm_growth_capped": farm}
 
 static func choose(state: Dictionary, choice: String) -> Dictionary:

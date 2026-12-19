@@ -2,8 +2,8 @@ extends SceneTree
 ## Edge smoke farm + farm name edit/save (Micheal
 ## 2026-12-19): match barrier particles confirmed via
 ## the shared toolkit, farm rim gets the same rising
-## smoke; pencil icon on the farm panel renames the
-## farm and saves.
+## smoke; pencil icon on the HOME page farm panel
+## renames the farm and saves, never on the farm.
 ## Run: godot --headless -s tests/test_edge_smoke_farm_name_1219.gd
 const EdgeSmoke := preload(
 	"res://addons/edge_smoke/edge_smoke.gd")
@@ -75,9 +75,21 @@ func _init() -> void:
 		and streams[0].process_material \
 			.gravity.length() < 0.01)
 
-	# Farm name: edit icon, save, title, persistence.
+	# Farm name edit lives on home page, not farm
+	# (Micheal 2026-12-19).
 	var panel = farm.find_child("FarmStatusPanel",
 		true, false)
+	check("no edit icon on farm panel",
+		panel != null and panel.find_child(
+			"FarmNameEditButton", true, false) == null)
+	var original: String = farm.meta.farm_name
+	farm.queue_free()
+	await process_frame
+	var hub = load("res://game/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	await process_frame
+	panel = hub.find_child("HubFarmPanel", true, false)
 	var edit_b = panel.find_child("FarmNameEditButton",
 		true, false) if panel else null
 	var edit_row = panel.find_child("FarmNameEditRow",
@@ -88,11 +100,10 @@ func _init() -> void:
 		true, false) if panel else null
 	var title = panel.find_child("FarmPanelTitle",
 		true, false) if panel else null
-	check("edit icon on farm name panel",
+	check("edit icon on home farm panel",
 		edit_b != null and edit_b.text == "✎"
 		and edit_row != null and not edit_row.visible
 		and save_b != null and save_b.text == "Save")
-	var original: String = farm.meta.farm_name
 	if edit_b:
 		edit_b.pressed.emit()
 	check("edit icon opens name field prefilled",
@@ -105,11 +116,11 @@ func _init() -> void:
 		save_b.pressed.emit()
 	await process_frame
 	check("save renames farm and title",
-		farm.meta.farm_name == "Ember Hollow Farm"
+		hub._meta.farm_name == "Ember Hollow Farm"
 		and title != null
 		and title.text == "🌾 Ember Hollow Farm"
 		and edit_row != null and not edit_row.visible,
-		[farm.meta.farm_name,
+		[hub._meta.farm_name,
 			title.text if title else "none"])
 	# Persistence roundtrip on a temp save.
 	var m = Meta.new()
@@ -131,8 +142,8 @@ func _init() -> void:
 	check("new game wipe resets farm name",
 		m2.farm_name == "Homestead Farm", m2.farm_name)
 	# Restore the real save exactly as found.
-	farm.meta.set_farm_name(original)
-	farm.queue_free()
+	hub._meta.set_farm_name(original)
+	hub.queue_free()
 	print("EDGE SMOKE FARM NAME ", _pass, " PASS ",
 		_fail, " FAIL")
 	quit(1 if _fail else 0)

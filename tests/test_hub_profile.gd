@@ -23,9 +23,15 @@ func _init() -> void:
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
 	check(buttons == ["Play", "Classes",
-		"Quests", "Gem Store", "Your Scavenger",
-		"Back to Main Menu", "Farm"],
-		"hub buttons exact seven, Farm in farm panel")
+		"Quests", "Gem Store",
+		"Back to Main Menu", "✎", "Save", "Farm",
+		"Your Scavenger"],
+		"hub buttons exact, Your Scavenger in farm panel")
+	var farm_panel = hub.find_child("HubFarmPanel", true, false)
+	var scav_btn = hub.find_child("YourScavengerButton", true, false)
+	check(farm_panel != null and scav_btn != null
+		and farm_panel.is_ancestor_of(scav_btn),
+		"Your Scavenger inside home farm panel")
 	check(hub.get_node_or_null("RivalPanels") == null,
 		"class portrait row gone")
 
@@ -51,6 +57,12 @@ func _init() -> void:
 	for b in hub.find_children("*", "Button", true, false):
 		if b.text == "Farm":
 			if b.custom_minimum_size.y != 52 \
+					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
+				exact = false
+		elif b.text in ["✎", "Save"]:
+			pass
+		elif b.text == "Your Scavenger":
+			if b.custom_minimum_size.y != 42 \
 					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 				exact = false
 		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 42) \

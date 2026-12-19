@@ -309,7 +309,7 @@ var _last_say := ""
 ## now_unix injectable so pins place the clock inside a seeded
 ## rain window deterministically instead of depending on the
 ## wall clock the test happens to run at.
-func _apply_weather_to_plots(now_unix: int = -1) -> void:
+func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 	var watered := 0
 	var pested := 0
 	var rain_boosted := 0.0
@@ -360,6 +360,7 @@ func _apply_weather_to_plots(now_unix: int = -1) -> void:
 	if weather == "storm":
 		bits.append("Storm day. Plots stall, rare fish bite.")
 	_weather_note = " ".join(bits)
+	return watered > 0 or rain_boosted > 0.001 or pested > 0
 
 func _build_sky(hour: float) -> void:
 	var sun := DirectionalLight3D.new()
@@ -1216,10 +1217,34 @@ func _water_mat(color: Color) -> StandardMaterial3D:
 
 # --- player, camera, ui --------------------------------------------
 
+## Persist spawn + camera when they moved, so leaving
+## and returning lands close to where you were.
+func _save_farm_spawn() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var before: Dictionary = meta.farm_spawn
+	meta.set_farm_spawn(player.position.x, player.position.z,
+		cam_yaw, cam_dist)
+	if meta.farm_spawn != before:
+		meta.save_meta()
+
+func _exit_tree() -> void:
+	_save_farm_spawn()
+
 func _build_player() -> void:
 	player = preload("res://game/player.gd").new()
 	player.set_vessel(meta.vessel_data)
-	player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
+	# Spawn where you left, camera angle preserved
+	# (Micheal 2026-12-19); fresh save uses spawn pad.
+	var saved_spawn: Dictionary = meta.farm_spawn
+	if saved_spawn.is_empty():
+		player.position = terrain.ground_position(
+			FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
+	else:
+		player.position = terrain.ground_position(
+			float(saved_spawn["x"]), float(saved_spawn["z"]), 0.1)
+		cam_yaw = float(saved_spawn["yaw"])
+		cam_dist = float(saved_spawn["dist"])
 	player.allow_climb = false
 	player.floor_max_angle = deg_to_rad(75.0) # all slopes traversable (2026-12-19), crawl steep
 	add_child(player)
@@ -1352,10 +1377,7 @@ func _build_ui() -> void:
 	# the back-to-home-menu button in one place.
 	farm_panel = FarmStatusPanel.build_farm(ui,
 		func() -> void: get_tree().change_scene_to_file(
-			"res://game/hub.tscn"),
-		func(new_name: String) -> void:
-			meta.set_farm_name(new_name)
-			_refresh_hud())
+			"res://game/hub.tscn"))
 	status = farm_panel["message"]
 	hud_seed = Label.new()
 	hud_seed.position = Vector2(430, 14)
@@ -2120,7 +2142,14 @@ func _process(delta: float) -> void:
 		if new_day != farm_day:
 			farm_day = new_day
 			weather = FarmWeather.weather_for(meta.world_seed, farm_day)
-			_apply_weather_to_plots()
+		# Rain lands live on every plot (Micheal
+		# 2026-12-19): seeded waters, half earns bonus,
+		# each minute standing here, not only entry or
+		# day turn. Idempotent latches inside.
+		_save_farm_spawn()
+		if _apply_weather_to_plots():
+			_refresh_crops()
+			meta.save_meta()
 			if _weather_note != "":
 				_last_say = _weather_note
 		_refresh_hud() # calendar + buff clocks stay live
@@ -2219,7 +2248,8 @@ func _process(delta: float) -> void:
 		var wish: Vector3 = player._wish_dir()
 		player.facing_yaw = atan2(-wish.x, -wish.z)
 	if player.position.y < -6.0:
-		player.position = terrain.ground_position(FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
+		player.position = terrain.ground_position(
+			FarmLayout.SPAWN_AT.x, FarmLayout.SPAWN_AT.y, 0.1)
 		player.velocity = Vector3.ZERO
 	var target := player.position + Vector3(0, 1.4, 0)
 	var hut := FarmLayout.hut_at()

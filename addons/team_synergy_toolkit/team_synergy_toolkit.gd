@@ -185,6 +185,15 @@ static func atlas_land(actor: Node3D, ally: Node3D,
 		threats(actor, ally, ally_list, hooks), 7.5, 18.0, hooks, 1.0)
 
 
+## Cover-trap gate: horizontal pursuit range of the
+## ally (team_synergy THREAT_RADIUS) plus height gate.
+static func _pursuing(pursuer: Node3D, ally: Node3D) -> bool:
+	var d: Vector3 = pursuer.global_position \
+		- ally.global_position
+	return absf(d.y) <= 1.6 \
+		and Vector2(d.x, d.z).length() <= 6.0
+
+
 static func fire(actor: Node3D, archetype: String, ally: Node3D,
 		threat_list: Array, hooks: Dictionary) -> void:
 	var synergy_for := _hook(hooks, "synergy_for")
@@ -235,7 +244,13 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 			if healed > 0.0 and brain != null:
 				brain.healed.emit(healed)
 		"cover_trap":
-			if not threat_list.is_empty():
+			# Pursuer must actually be pursuing: near the
+			# ally on the same level. Threats are sorted
+			# with no distance cap, so without this gate
+			# a hurt ally rooted the player across the
+			# map on a roof (Micheal 2026-12-19).
+			if not threat_list.is_empty() \
+					and _pursuing(threat_list[0], ally):
 				var pursuer: Node3D = threat_list[0]
 				pursuer.set_meta("slow_left", _num(hooks, "rope_trap_slow_time"))
 				pursuer.set_meta("slow_amount", _num(hooks, "rope_trap_slow"))

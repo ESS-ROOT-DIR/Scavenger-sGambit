@@ -335,6 +335,11 @@ const VINES_TRIGGER_RADIUS := 2.5
 const VINES_AOE_RADIUS := 5.0
 const VINES_SLOW_TIME := 5.0
 const VINES_COOLDOWN := 15.0
+## Traps are ground zones, not spheres (Micheal
+## 2026-12-19, rooted on a roof from far): horizontal
+## reach plus a height gate, so a ground trap never
+## catches a roof and a roof trap never catches ground.
+const TRAP_HEIGHT_GATE := 1.6
 const TRAP_ARMED_TIME := 12.0
 var _farm_cooldown := 0.0
 var _attack_cooldown := 0.0
@@ -4897,6 +4902,11 @@ func _restore_player_body() -> void:
 		anim.reset_pose()
 
 func _start_run(class_id: String) -> void:
+	# Duplicate start (double tap / reentry) must not
+	# squash the board with phantom runs.
+	if _started and not _run_over and _class_id == class_id \
+			and _run_time > 0.0:
+		return
 	_restore_player_body()
 	_run_over = false
 	_player_dying = false
@@ -6370,15 +6380,20 @@ func _tick_new_classes(delta: float) -> void:
 					targets.append(_player)
 			var reach := VINES_AOE_RADIUS if vines \
 				else float(zone["radius"])
+			var zone_pos: Vector3 = zone["pos"]
 			var caught: Array = []
 			for target in targets:
-				if target.global_position.distance_to(
-						zone["pos"]) <= reach:
+				var tp: Vector3 = target.global_position
+				if absf(tp.y - zone_pos.y) <= TRAP_HEIGHT_GATE \
+						and Vector2(tp.x - zone_pos.x,
+							tp.z - zone_pos.z).length() <= reach:
 					caught.append(target)
 			var triggered := false
 			for target in caught:
-				if target.global_position.distance_to(
-						zone["pos"]) <= float(zone["radius"]):
+				var tp2: Vector3 = target.global_position
+				if Vector2(tp2.x - zone_pos.x,
+						tp2.z - zone_pos.z).length() \
+						<= float(zone["radius"]):
 					triggered = true
 					break
 			if triggered:
@@ -7086,9 +7101,11 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 		return
 	var from: Variant = hit.get("from", null)
 	if body == _player:
-		ClassStats.record(_meta.class_stats, _class_id,
-			"damage_taken", amount)
+		# Damage taken is rivals only (Micheal 2026-12-19):
+		# animals never inflate the Classes board.
 		if from != null and is_instance_valid(from) and from in _rivals:
+			ClassStats.record(_meta.class_stats, _class_id,
+				"damage_taken", amount)
 			_score_row()["rival_damage"] = float(_score_row()["rival_damage"]) + amount
 			var row := _score_rival_row(from)
 			row["taken"] = float(row["taken"]) + amount
@@ -7586,7 +7603,7 @@ func _on_creature_died(creature: Node3D) -> void:
 		if not got_meat:
 			_bag.add(_items["meat"], 1)
 			loot_bits.append("+meat")
-		ClassStats.record(_meta.class_stats, _class_id, "kills", 1)
+		# Kills are rivals only; animals never count.
 		_meta.save_meta()
 		_show_toast("%s down. %s +2 shards" % [
 			creature.SPECS[creature.kind]["title"],
@@ -8618,11 +8635,11 @@ func _on_player_died() -> void:
 			Color(0.4, 1.0, 0.55), 64, 7.0)
 		_show_toast("Revive Grace.")
 		return
+	if _run_over or _player_dying:
+		return
 	if _class_id == "bomber":
 		_bomber_death_boom(_player.global_position, _player)
 	if _touch: _touch.release_all()
-	if _run_over or _player_dying:
-		return
 	ClassStats.record(_meta.class_stats, _class_id, "deaths", 1)
 	_meta.save_meta()
 	_player_dying = true

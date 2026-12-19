@@ -2,7 +2,7 @@ extends RefCounted
 ## Ascension tiers: difficulty past Hell, as pure data. Caller
 ## applies the multipliers; this module never touches a save.
 ## Tier 0 is identity, pinned exactly against the shipped game:
-## meta.gd difficulty table (enemy HP 1+0.3/d, damage 1+0.2/d,
+## meta.gd difficulty table (enemy HP/damage per tier,
 ## rewards 1+0.75/d), main.gd rival Brain base (u_farm 55,
 ## u_fight 25, sight 25, aggression 0.75, tech rush 1.6 for 60s),
 ## run_config.gd phase multipliers (read-only reference, no
@@ -14,6 +14,7 @@ extends RefCounted
 ## duplicates meta's reward formula; ascension reward_mult stacks
 ## on top of difficulty reward, it does not replace it.
 
+const Meta := preload("res://game/meta.gd")
 const MAX_TIER := 10
 
 ## Shipped base numbers, tier 0 identity.
@@ -42,8 +43,8 @@ static func combined(difficulty: int, tier: int) -> Dictionary:
 	var d := clampi(difficulty, 0, 3)
 	var a := tier_table(tier)
 	return {
-		"enemy_hp_mult": (1.0 + 0.3 * d) * a["enemy_hp_mult"],
-		"enemy_damage_mult": (1.0 + 0.2 * d) * a["enemy_damage_mult"],
+		"enemy_hp_mult": Meta.enemy_hp_mult(d) * a["enemy_hp_mult"],
+		"enemy_damage_mult": Meta.enemy_damage_mult(d) * a["enemy_damage_mult"],
 		"reward_mult": (1.0 + 0.75 * d) * a["reward_mult"],
 		"rival_eco_mult": a["rival_eco_mult"],
 		"rival_aggression": a["rival_aggression"],

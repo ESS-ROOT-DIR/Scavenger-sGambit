@@ -280,7 +280,7 @@ func _build_buttons() -> void:
 	# gate); the box shrinks so no dead gap hangs below.
 	var store_visible := ReleaseGate.cash_store_visible_now() \
 		or ReleaseGate.ad_rewards_visible_now(_meta.remove_ads)
-	var secondary_count := 4 if store_visible else 3
+	var secondary_count := 3 if store_visible else 2
 	box.offset_top = -20 - (secondary_count * 42 \
 		+ (secondary_count - 1) * 6)
 	box.offset_right = 250
@@ -288,7 +288,7 @@ func _build_buttons() -> void:
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	for label in ["Play", "Classes",
-			"Quests", "Gem Store", "Your Scavenger",
+			"Quests", "Gem Store",
 			"Back to Main Menu"]:
 		if label == "Gem Store" and not store_visible:
 			continue
@@ -318,8 +318,6 @@ func _build_buttons() -> void:
 				_toggle_quests()
 			elif label == "Gem Store":
 				_toggle_gem_store()
-			elif label == "Your Scavenger":
-				_open_vessel_creator()
 			elif label == "Back to Main Menu":
 				get_tree().change_scene_to_file("res://game/title.tscn"))
 		(primary_box if primary else box).add_child(b)
@@ -331,7 +329,28 @@ func _build_buttons() -> void:
 	# and the Farm button itself (Micheal 2026-12-19).
 	_farm_panel = FarmStatusPanel.build_hub(self,
 		func() -> void: get_tree().change_scene_to_file(
-			"res://game/farm.tscn"))
+			"res://game/farm.tscn"),
+		func(new_name: String) -> void:
+			_meta.set_farm_name(new_name)
+			_refresh_farm_panel())
+	# Your Scavenger lives inside the home farm panel
+	# (Micheal 2026-12-19), under the Farm button.
+	var scav := Button.new()
+	scav.name = "YourScavengerButton"
+	scav.text = "Your Scavenger"
+	scav.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	scav.custom_minimum_size = Vector2(0, 42)
+	scav.add_theme_font_size_override("font_size", 20)
+	var sst := StyleBoxFlat.new()
+	sst.bg_color = Color(0.05, 0.03, 0.12, 0.82)
+	sst.border_color = GOLD_DIM
+	sst.set_border_width_all(2)
+	sst.set_corner_radius_all(10)
+	sst.content_margin_left = 18
+	scav.add_theme_stylebox_override("normal", sst)
+	scav.pressed.connect(func() -> void:
+		_open_vessel_creator())
+	(_farm_panel["col"] as VBoxContainer).add_child(scav)
 
 
 ## Classes (Micheal 2026-12-18): lifetime stats per class,

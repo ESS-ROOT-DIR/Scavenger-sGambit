@@ -465,8 +465,10 @@ func _test_main_scene() -> void:
 	# friendly/neutral Iris is not a foe candidate and the
 	# star correctly spares her (health stayed exactly
 	# 1000 twice, 2026-12-19). Stage her an enemy.
-	if main._meta.rival_state.has(foe.rival_name):
-		main._meta.rival_state[foe.rival_name]["disposition"] = "enemy"
+	main._rival_entry(main._rival_name_of(foe))["disposition"] = "enemy"
+	for other in main._rivals:
+		if other != foe:
+			other.global_position = main._player.global_position + Vector3(0, 0, 30)
 	foe.health_node.health = 1000.0
 	main._star_timer = 0.0
 	main._tick_new_classes(0.016)
@@ -1671,11 +1673,13 @@ func _test_difficulty_gates() -> void:
 	check("gates survive save round trip",
 		back.victories == 1 and back.nightmare_act3_clear
 		and back.max_difficulty() == 1 and back.has_unlock("class_monk"))
-	check("enemy scaling table Hell",
-		absf(Meta.enemy_hp_mult(3) - 1.9) < 0.001
-		and absf(Meta.enemy_damage_mult(3) - 1.6) < 0.001
-		and absf(Meta.reward_mult(3) - 3.25) < 0.001
-		and Meta.enemy_hp_mult(0) == 1.0)
+	check("enemy scaling table down a level",
+		absf(Meta.enemy_hp_mult(0) - 0.85) < 0.001
+		and absf(Meta.enemy_hp_mult(1) - 1.3) < 0.001
+		and absf(Meta.enemy_hp_mult(2) - 1.3) < 0.001
+		and absf(Meta.enemy_hp_mult(3) - 1.6) < 0.001
+		and absf(Meta.enemy_damage_mult(3) - 1.4) < 0.001
+		and absf(Meta.reward_mult(3) - 3.25) < 0.001)
 	m.wipe(31338, false)
 	check("wipe resets gates and Monk",
 		m.max_difficulty() == 0 and m.victories == 0

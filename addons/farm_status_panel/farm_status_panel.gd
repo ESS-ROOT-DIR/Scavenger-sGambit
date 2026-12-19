@@ -124,12 +124,12 @@ static func _build(parent: Node, panel_name: String,
 	var edit_b: Button = null
 	var edit_row: HBoxContainer = null
 	var name_edit: LineEdit = null
-	if compact and on_rename.is_valid():
+	if on_rename.is_valid():
 		edit_b = _button("✎", 32.0, 20, Callable())
 		edit_b.name = "FarmNameEditButton"
 		edit_b.tooltip_text = "Rename farm"
 		edit_b.custom_minimum_size = Vector2(42, 32)
-	if compact:
+	if compact or edit_b:
 		var header := HBoxContainer.new()
 		header.add_theme_constant_override("separation", 8)
 		head.size_flags_horizontal = \
@@ -142,7 +142,8 @@ static func _build(parent: Node, panel_name: String,
 		header.add_child(head)
 		if edit_b:
 			header.add_child(edit_b)
-		header.add_child(button)
+		if compact:
+			header.add_child(button)
 		col.add_child(header)
 		if edit_b:
 			edit_row = HBoxContainer.new()
@@ -196,7 +197,7 @@ static func _build(parent: Node, panel_name: String,
 		col.add_child(message)
 	if not compact:
 		col.add_child(button)
-	return {"panel": panel, "calendar": calendar,
+	return {"panel": panel, "col": col, "calendar": calendar,
 		"buffs": buffs, "message": message,
 		"button": button, "title": head,
 		"edit_button": edit_b, "edit_row": edit_row,
@@ -206,11 +207,12 @@ static func _build(parent: Node, panel_name: String,
 ## + buffs + message + small home button in the header.
 ## Caller anchors nothing; the panel owns its corner.
 static func build_farm(parent: Node,
-		on_home: Callable,
-		on_rename: Callable = Callable()) -> Dictionary:
+		on_home: Callable) -> Dictionary:
+	# No rename here (Micheal 2026-12-19): farm name
+	# edit lives on the home page panel, not the farm.
 	var refs := _build(parent, "FarmStatusPanel",
 		"🌾 Homestead Farm", "⌂ Home",
-		32.0, true, true, on_home, on_rename)
+		32.0, true, true, on_home)
 	var panel: PanelContainer = refs["panel"]
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	panel.offset_left = 12
@@ -223,10 +225,11 @@ static func build_farm(parent: Node,
 ## Hub home: bottom-right justified under Play/Classes,
 ## right edge flush with them, Farm button inside.
 static func build_hub(parent: Node,
-		on_farm: Callable) -> Dictionary:
+		on_farm: Callable,
+		on_rename: Callable = Callable()) -> Dictionary:
 	var refs := _build(parent, "HubFarmPanel",
 		"🌾 Homestead Farm", "Farm", 52.0, false,
-		false, on_farm)
+		false, on_farm, on_rename)
 	var panel: PanelContainer = refs["panel"]
 	panel.anchor_left = 1.0
 	panel.anchor_top = 1.0

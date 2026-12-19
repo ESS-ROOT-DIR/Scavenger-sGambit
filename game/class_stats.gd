@@ -33,6 +33,11 @@ static func clean(raw: Variant) -> Dictionary:
 				for key in KEYS:
 					var v: Variant = row.get(key, 0)
 					entry[key] = clampi(int(v), 0, CAP) if typeof(v) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(v)) and not is_inf(float(v)) else 0
+				# A death proves a run happened: legacy rows
+				# where deaths outran runs squash back to
+				# truth on the Classes board.
+				entry["runs"] = maxi(int(entry["runs"]),
+					int(entry["deaths"]))
 				out[id] = entry
 	return out
 
@@ -47,3 +52,6 @@ static func record(state: Dictionary, class_id: String,
 		return
 	var row := row_of(state, class_id)
 	row[key] = clampi(int(row.get(key, 0)) + int(round(amount)), 0, CAP)
+	if key == "deaths":
+		row["runs"] = maxi(int(row.get("runs", 0)),
+			int(row["deaths"]))

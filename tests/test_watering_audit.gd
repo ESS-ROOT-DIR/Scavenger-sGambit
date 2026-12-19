@@ -49,9 +49,28 @@ func _init() -> void:
 	check(FW.rain_hours_between(777, rain_day * FW.DAY_SEC,
 		FW.game_unix(real_now, start_unix)) > 0.0,
 		"positive control injected clock inside rain window")
+	# All plots (Micheal 2026-12-19): every seeded
+	# plot waters, every half plot earns rain bonus,
+	# empty stays empty.
+	while farm.meta.farm_plots.size() < 6:
+		farm.meta.farm_plots.append({"state": "empty"})
+	farm.meta.farm_plots[1] = {"state": "seeded", "seed_kind": "herb"}
+	farm.meta.farm_plots[2] = {"state": "half", "seed_kind": "herb",
+		"half_at": real_now - 86400, "rain_bonus": 0.0}
+	farm.meta.farm_plots[3] = {"state": "half", "seed_kind": "herb",
+		"half_at": real_now - 86400, "rain_bonus": 0.0}
+	farm.meta.farm_plots[4] = {"state": "watered", "seed_kind": "herb"}
+	farm.meta.farm_plots[5] = {"state": "empty"}
 	farm._apply_weather_to_plots(real_now)
 	check(str(farm.meta.farm_plots[0].state) == "watered",
 		"rain advances seeded to watered")
+	check(str(farm.meta.farm_plots[1].state) == "watered",
+		"rain waters every seeded plot")
+	check(float(farm.meta.farm_plots[2].get("rain_bonus", 0.0)) > 0.0
+		and float(farm.meta.farm_plots[3].get("rain_bonus", 0.0)) > 0.0,
+		"rain bonus every half plot")
+	check(str(farm.meta.farm_plots[5].state) == "empty",
+		"rain leaves empty plot empty")
 	check(farm.meta.water_can == 2, "rain spends no can charge")
 	# Walk-away: charge spent at start, stage not advanced.
 	# Start is one owned plot (START_PLOTS): reuse plot 0.
