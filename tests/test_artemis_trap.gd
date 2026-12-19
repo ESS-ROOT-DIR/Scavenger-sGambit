@@ -26,6 +26,10 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("archer")
 	finish_transition(main)
+	# Traps catch foes: stage the roster as enemies, the
+	# disposition checks below flip individuals.
+	for r in main._rivals:
+		main._rival_entry(main._rival_name_of(r))["disposition"] = "enemy"
 	check("base speed 1.155 no rabbits counted yet",
 		is_equal_approx(main._player.speed_mult, 1.155),
 		main._player.speed_mult)
@@ -111,6 +115,70 @@ func _init() -> void:
 	main._tick_creatures(0.016)
 	check("graded end ~10% reduction",
 		r0.velocity.x > 8.5 and r0.velocity.x < 9.5, r0.velocity.x)
+	# Self-root hunt (Micheal 2026-12-19): a friendly
+	# rival's entangling vines must never root the player,
+	# and player vines must never root friend/neutral.
+	main._class_zones.clear()
+	for r in main._rivals:
+		r.global_position = main._player.global_position + Vector3(30, 0, 0)
+		r.set_meta("slow_left", 0.0)
+	main._rival_entry(main._rival_name_of(r1))["disposition"] = "friend"
+	main._player.set_meta("slow_left", 0.0)
+	main._class_zones.append({"pos": main._player.global_position,
+		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
+		"owner": "rival", "owner_body": r1})
+	main._tick_new_classes(0.016)
+	check("friendly vines never root player",
+		float(main._player.get_meta("slow_left", 0.0)) == 0.0
+		and trap_zones(main).size() == 1,
+		main._player.get_meta("slow_left", 0.0))
+	main._class_zones.clear()
+	main._level = 5
+	main._trap_cooldown = 0.0
+	main._on_jump()
+	zones = trap_zones(main)
+	at = zones[0]["pos"]
+	main._rival_entry(main._rival_name_of(r2))["disposition"] = "neutral"
+	r0.global_position = at + Vector3(1.0, 0, 0)
+	r1.global_position = at + Vector3(2.0, 0, 0)
+	r2.global_position = at + Vector3(3.0, 0, 0)
+	for r in [r0, r1, r2]:
+		r.set_meta("slow_left", 0.0)
+	main._tick_new_classes(0.016)
+	check("player vines root enemy only, friend/neutral spared",
+		float(r0.get_meta("slow_left", 0.0)) > 0.0
+		and float(r1.get_meta("slow_left", 0.0)) == 0.0
+		and float(r2.get_meta("slow_left", 0.0)) == 0.0,
+		[r0.get_meta("slow_left"), r1.get_meta("slow_left"),
+			r2.get_meta("slow_left")])
+	# Positive control: enemy rival vines still root player.
+	main._class_zones.clear()
+	for r in main._rivals:
+		r.global_position = main._player.global_position + Vector3(30, 0, 0)
+	main._player.set_meta("slow_left", 0.0)
+	main._class_zones.append({"pos": main._player.global_position,
+		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
+		"owner": "rival", "owner_body": r0})
+	main._tick_new_classes(0.016)
+	check("control: enemy vines root player",
+		is_equal_approx(float(main._player.get_meta("slow_left", 0.0)), 5.0),
+		main._player.get_meta("slow_left", 0.0))
+	# Owner standing in own trap: never self-rooted.
+	main._class_zones.clear()
+	main._player.set_meta("slow_left", 0.0)
+	r0.set_meta("slow_left", 0.0)
+	for r in main._rivals:
+		if r != r0:
+			r.global_position = r0.global_position + Vector3(30, 0, 0)
+	main._class_zones.append({"pos": r0.global_position,
+		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
+		"owner": "rival", "owner_body": r0})
+	main._tick_new_classes(0.016)
+	check("owner never self-rooted",
+		float(r0.get_meta("slow_left", 0.0)) == 0.0
+		and trap_zones(main).size() == 1,
+		r0.get_meta("slow_left", 0.0))
+	main._class_zones.clear()
 	# Rival Artemis parity: no jump at any level.
 	var archer_rival: Node3D = main._rivals[1]
 	main._apply_rival_mobility(archer_rival, "archer", 1)

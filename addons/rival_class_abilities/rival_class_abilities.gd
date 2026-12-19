@@ -230,7 +230,7 @@ static func fire(rival: Node3D, arch: String,
 				"radius": vines_trigger_radius if vines \
 					else rope_trap_trigger_radius,
 				"kind": "vines_trap" if vines else "rope_trap",
-				"owner": "rival"})
+				"owner": "rival", "owner_body": rival})
 			_ring(hooks, at + Vector3(0, 0.2, 0), Color(0.8, 0.6, 0.3),
 				vines_aoe_radius if vines \
 					else rope_trap_trigger_radius)

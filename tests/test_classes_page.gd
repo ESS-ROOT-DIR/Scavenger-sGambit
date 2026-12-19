@@ -1,8 +1,10 @@
 extends SceneTree
 ## Classes page lifetime stats + home buttons (Micheal
-## 2026-12-18): damage/healing/kills/deaths per class,
-## relic equipped, three primary Play/Farm/Classes boxes
-## same size/height top-right. Cards hidden until owned.
+## 2026-12-18, economy 2026-12-19): damage/healing/kills/
+## deaths and gold/shards/premium earned per class, relic
+## equipped, Play/Classes boxes same size/height top-right
+## (Farm lives in its live hub panel). Cards hidden until
+## owned.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -63,7 +65,7 @@ func _init() -> void:
 	back.wipe(0, false)
 	check("new game wipe clears lifetime", back.class_stats.is_empty())
 
-	# Hub: three primary boxes same size/height top-right,
+	# Hub: Play/Classes boxes same size/height top-right,
 	# Classes page cards with stats + relic equipped.
 	var hub = load("res://game/hub.tscn").instantiate()
 	root.add_child(hub)
@@ -73,11 +75,11 @@ func _init() -> void:
 	var primaries: Array = []
 	for child in box.get_children():
 		if child is Button and child.text in [
-				"Play", "Farm", "Classes"]:
+				"Play", "Classes"]:
 			primaries.append(child)
-	check("three primary home boxes", primaries.size() == 3,
+	check("two primary home boxes", primaries.size() == 2,
 		primaries.size())
-	var same := primaries.size() == 3
+	var same := primaries.size() == 2
 	for b in primaries:
 		same = same and b.custom_minimum_size == Vector2(250, 56)
 	check("primary boxes same size/height", same)
@@ -86,7 +88,10 @@ func _init() -> void:
 		and box.anchor_right == 1.0 and box.offset_top == 20.0
 		and box.offset_right == 0.0)
 	hub._meta.class_stats = {"monk": {"damage": 100,
-		"healing": 40, "kills": 9, "deaths": 2}}
+		"damage_taken": 55, "healing": 40, "kills": 9,
+		"deaths": 2, "runs": 6, "victories": 1,
+		"acts_cleared": 14, "gold_earned": 900,
+		"shards_earned": 77, "premium_earned": 5}}
 	hub._meta.kept_relics_by_class = {
 		"monk": {"id": "feather_step", "level": 3}}
 	# Unowned classes have no card at all, stats or not:
@@ -110,17 +115,20 @@ func _init() -> void:
 	for i in 6:
 		await process_frame
 	var cards := 0
-	var monk_text := ""
+	var monk_lines: Array = []
 	for node in hub.find_children("ClassCard_*", "PanelContainer",
 			true, false):
 		cards += 1
 		if node.name == "ClassCard_monk":
 			for l in node.find_children("*", "Label", true, false):
-				monk_text += l.text + "|"
+				monk_lines.append(l.text)
 	check("owned cards only after unlock", cards == 3, cards)
+	# Exact card lines as displayed, economy included.
 	check("monk card lifetime + relic equipped",
-		"Damage  100" in monk_text and "Healing  40" in monk_text
-		and "Kills 9" in monk_text and "Deaths 2" in monk_text
-		and "Relic: Feather Step Lv3" in monk_text, monk_text)
+		"Damage 100   Taken 55" in monk_lines
+		and "Healing 40   Kills 9   Deaths 2" in monk_lines
+		and "Runs 6   Victories 1   Acts 14" in monk_lines
+		and "Gold 900   Shards 77   Premium 5" in monk_lines
+		and "Relic: Feather Step Lv3" in monk_lines, monk_lines)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

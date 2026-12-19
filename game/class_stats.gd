@@ -1,16 +1,27 @@
 extends RefCounted
-## Lifetime stats per class (Micheal 2026-12-18): damage,
-## healing, kills, deaths, shown on the Classes page with
-## the relic equipped (prestige kept relic). Pure state;
-## meta persists it, main records at the scoreboard points
-## so lifetime and scoreboard can never disagree.
+## Lifetime stats per class (Micheal 2026-12-18, economy
+## 2026-12-19): damage, healing, kills, deaths, plus what
+## the class actually earned and how far it got: runs,
+## victories, acts cleared, farmed yields, gold, Soul
+## Shards, and premium (gems) earned in matches. Shown on
+## the Classes page with the relic equipped. Pure state;
+## meta persists it, main records at the same points the
+## scoreboard and wallets move, so they can never disagree.
+## Out-of-match grants (ads, store) name no class and are
+## never attributed to one.
 
 const CLASS_IDS := ["shield", "archer", "climber", "bomber",
 	"mage", "healer", "phantom", "monk", "starfall"]
-const KEYS := ["damage", "healing", "kills", "deaths"]
+const KEYS := ["damage", "damage_taken", "healing", "kills",
+	"deaths", "runs", "victories", "acts_cleared", "farmed",
+	"gold_earned", "shards_earned", "premium_earned"]
+const CAP := 999999999
 
 static func fresh() -> Dictionary:
-	return {"damage": 0, "healing": 0, "kills": 0, "deaths": 0}
+	var out := {}
+	for key in KEYS:
+		out[key] = 0
+	return out
 
 static func clean(raw: Variant) -> Dictionary:
 	var out := {}
@@ -21,7 +32,7 @@ static func clean(raw: Variant) -> Dictionary:
 				var entry := fresh()
 				for key in KEYS:
 					var v: Variant = row.get(key, 0)
-					entry[key] = clampi(int(v), 0, 999999999) if typeof(v) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(v)) and not is_inf(float(v)) else 0
+					entry[key] = clampi(int(v), 0, CAP) if typeof(v) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(v)) and not is_inf(float(v)) else 0
 				out[id] = entry
 	return out
 
@@ -35,4 +46,4 @@ static func record(state: Dictionary, class_id: String,
 	if class_id not in CLASS_IDS or key not in KEYS or amount <= 0.0:
 		return
 	var row := row_of(state, class_id)
-	row[key] = int(row[key]) + int(round(amount))
+	row[key] = clampi(int(row.get(key, 0)) + int(round(amount)), 0, CAP)

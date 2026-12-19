@@ -427,7 +427,7 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 		_meta.class_stats, class_id)
 	var card := PanelContainer.new()
 	card.name = "ClassCard_" + class_id
-	card.custom_minimum_size = Vector2(332, 128)
+	card.custom_minimum_size = Vector2(332, 176)
 	var cst := StyleBoxFlat.new()
 	cst.bg_color = Color(0.13, 0.08, 0.26, 0.96)
 	cst.border_color = GOLD_DIM
@@ -452,15 +452,26 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lines)
 	lines.add_child(_label(title, 24, GOLD))
-	var played: bool = int(stats["damage"]) + int(stats["healing"]) \
-		+ int(stats["kills"]) + int(stats["deaths"]) > 0
+	var played: bool = int(stats.get("runs", 0)) \
+		+ int(stats.get("damage", 0)) \
+		+ int(stats.get("shards_earned", 0)) \
+		+ int(stats.get("premium_earned", 0)) > 0
 	if played:
-		lines.add_child(_label("Damage  %d" % int(stats["damage"]),
-			17, CREAM))
-		lines.add_child(_label("Healing  %d" % int(stats["healing"]),
-			17, CREAM))
-		lines.add_child(_label("Kills %d   Deaths %d" % [
-			int(stats["kills"]), int(stats["deaths"])], 17, CREAM))
+		lines.add_child(_label("Damage %d   Taken %d" % [
+			int(stats.get("damage", 0)),
+			int(stats.get("damage_taken", 0))], 17, CREAM))
+		lines.add_child(_label("Healing %d   Kills %d   Deaths %d" % [
+			int(stats.get("healing", 0)),
+			int(stats.get("kills", 0)),
+			int(stats.get("deaths", 0))], 17, CREAM))
+		lines.add_child(_label("Runs %d   Victories %d   Acts %d" % [
+			int(stats.get("runs", 0)),
+			int(stats.get("victories", 0)),
+			int(stats.get("acts_cleared", 0))], 17, CREAM))
+		lines.add_child(_label("Gold %d   Shards %d   Premium %d" % [
+			int(stats.get("gold_earned", 0)),
+			int(stats.get("shards_earned", 0)),
+			int(stats.get("premium_earned", 0))], 17, CREAM))
 	else:
 		lines.add_child(_label("No lifetime yet.", 17, MUTED))
 	var kept: Dictionary = _meta.kept_relic_for(class_id)

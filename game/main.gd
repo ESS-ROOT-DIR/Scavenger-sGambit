@@ -89,6 +89,7 @@ const TeamSynergy := preload("res://game/team_synergy.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const AutoLevels := preload("res://game/auto_levels.gd")
 const Projectile := preload("res://addons/combat/projectile.gd")
+const CCVisuals := preload("res://addons/cc_visuals/cc_visuals.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
 const ActGating := preload("res://game/act_gating.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
@@ -1286,6 +1287,7 @@ func _archer_trap() -> void:
 		"left": TRAP_ARMED_TIME,
 		"radius": VINES_TRIGGER_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS,
 		"kind": trap_kind, "owner": "player",
+		"owner_body": _player,
 		"visual": _trap_visual(trap_kind, _player.global_position)})
 	_ring(_player.global_position + Vector3(0, 0.2, 0),
 		Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
@@ -2772,11 +2774,9 @@ func _tick_loot_chests(delta: float) -> void:
 ## new/rerolled relic and an armor adornment. No menu.
 func _pay_loot_chest(at: Vector3) -> void:
 	var loot := LootChestToolkit.roll_loot(act, _rng)
-	_meta.earn_gold(int(loot["gold"]))
-	_stats["gold"] += int(loot["gold"])
+	_earn_gold_class(int(loot["gold"]))
 	_earn_shards(int(loot["shards"]), "chest")
-	_meta.earn_gems(int(loot["jewels"]))
-	_stats["gems"] += int(loot["jewels"])
+	_earn_premium_class(int(loot["jewels"]))
 	_bag.add(_items["mithril"], int(loot["mithril"]))
 	_bag.add(_items["bandage"], int(loot["bandage"]))
 	_bag.add(_items["cooked_meat"], int(loot["cooked_meat"]))
@@ -2801,7 +2801,7 @@ func _pay_loot_chest(at: Vector3) -> void:
 func _chest_relic_event() -> String:
 	var drawn := _draw_relic()
 	if drawn == null:
-		_meta.earn_gems(2)
+		_earn_premium_class(2)
 		return "+2 jewels (relic pool complete)."
 	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
 		_grant_relic(drawn)
@@ -2810,7 +2810,7 @@ func _chest_relic_event() -> String:
 	var rerollable := _run_relics.filter(
 		func(id): return str(id) != str(kept.get("id", "")))
 	if rerollable.is_empty():
-		_meta.earn_gems(2)
+		_earn_premium_class(2)
 		return "+2 jewels."
 	var old_id := str(rerollable[_rng.randi_range(
 		0, rerollable.size() - 1)])
@@ -2825,7 +2825,7 @@ func _chest_relic_event() -> String:
 ## roll never pays nothing.
 func _chest_adorn_event() -> String:
 	if _class_id in _meta.adorned_armor:
-		_meta.earn_gems(3)
+		_earn_premium_class(3)
 		return "+3 jewels (armor already adorned)."
 	_meta.adorned_armor.append(_class_id)
 	_meta.save_meta()
@@ -3893,12 +3893,13 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				# the economy holds and the node feels alive.
 				for yield_i in yields:
 					gold_paid += ResourceDrops.gold_payout("gold", _rng)
-				_meta.earn_gold(gold_paid)
-				_stats["gold"] += gold_paid
+				_earn_gold_class(gold_paid)
 			else:
 				bag.add(node.item, per_yield * yields)
 			if from == _player:
 				_stats["farmed"] += yields
+				ClassStats.record(_meta.class_stats, _class_id,
+					"farmed", yields)
 				for yield_i in yields:
 					if node.kind == "herb":
 						# Herb harvest drops seeds occasionally: herb
@@ -3993,8 +3994,7 @@ func _on_node_died(node: Node3D) -> void:
 		if premium_kind != "":
 			var premium := ResourceDrops.gold_payout(premium_kind, _rng)
 			if premium > 0:
-				_meta.earn_gold(premium)
-				_stats["gold"] += premium
+				_earn_gold_class(premium)
 				toast += "  +%d 🪙 premium" % premium
 		# Last hit occasionally pays farm stock: ore worm,
 		# tree glow grub, rock fertilizer (match_loops.gd).
@@ -4961,6 +4961,7 @@ func _start_run(class_id: String) -> void:
 	_extracted = false
 	_endless_loop = 0 # loop count is per run, never carried
 	_meta.runs += 1
+	ClassStats.record(_meta.class_stats, _class_id, "runs", 1)
 	_meta.save_meta()
 	_panel.visible = false
 	_panel_id = ""
@@ -6372,47 +6373,76 @@ func _tick_new_classes(delta: float) -> void:
 					str(zone["kind"]), zone["pos"])
 				_class_zones[i] = zone
 			# Armed instantly; triggers once, then consumed.
-			# Player trap catches rivals, rival trap catches
-			# the player. Rope: one target, 90% for 2s.
-			# Vines: every rival in the vicinity, graded
-			# 90% -> 10% over 5s (slow_decay in creature tick).
+			# Targets are foes of the owner's side only
+			# (Micheal 2026-12-19, entangling roots self
+			# root): a friendly rival's vines never root
+			# the player, player vines never root friend
+			# or neutral rivals, owner never self-rooted.
+			# Rope: one target, 90% for 2s. Vines: every
+			# foe in the vicinity, graded 90% -> 10% 5s.
 			var vines := str(zone["kind"]) == "vines_trap"
-			if str(zone.get("owner", "player")) == "player":
-				var caught: Array = []
-				for rival in _rivals:
-					if not is_instance_valid(rival) or not rival.alive:
-						continue
-					var d: float = rival.global_position.distance_to(zone["pos"])
-					if vines and d <= VINES_AOE_RADIUS:
-						caught.append(rival)
-					elif not vines and d <= float(zone["radius"]):
-						caught.append(rival)
-						break
-				var triggered := false
-				for rival in caught:
-					if rival.global_position.distance_to(zone["pos"]) <= float(zone["radius"]):
-						triggered = true
-						break
-				if triggered:
-					for rival in caught:
-						rival.set_meta("slow_left",
-							VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
-						rival.set_meta("slow_amount", ROPE_TRAP_SLOW)
-						rival.set_meta("slow_decay", vines)
-						_ensnare_animation(rival, vines)
-					_ring(zone["pos"] + Vector3(0, 0.2, 0),
-						Color(0.35, 0.85, 0.35) if vines else Color(0.8, 0.6, 0.3),
-						VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
-					_free_trap_zone(zone)
-					_class_zones.remove_at(i)
+			var owner_body: Variant = zone.get("owner_body", null)
+			if owner_body == null or not is_instance_valid(owner_body):
+				owner_body = _player if str(zone.get(
+					"owner", "player")) == "player" else null
+			var player_side: bool = owner_body == _player \
+				or (owner_body != null
+					and _is_friendly_body(owner_body))
+			var targets: Array = []
+			for rival in _rivals:
+				if not is_instance_valid(rival) or not rival.alive \
+						or rival == owner_body:
 					continue
-			elif _player.global_position.distance_to(zone["pos"]) <= float(zone["radius"]):
-				_player.set_meta("slow_left",
-					VINES_SLOW_TIME if vines else ROPE_TRAP_SLOW_TIME)
-				_player.set_meta("slow_amount", ROPE_TRAP_SLOW)
-				_player.set_meta("slow_decay", vines)
-				_player.set_meta("slow_kind", "")
-				_ensnare_animation(_player, vines)
+				var disp := str(_rival_entry(
+					_rival_name_of(rival)).get(
+					"disposition", "enemy"))
+				var hostile: bool = disp in ["enemy",
+					"nemesis", "aggressive"] \
+					and not bool(rival.get_meta(
+						"nemesis_ally", false))
+				if player_side == hostile:
+					targets.append(rival)
+			if not player_side and owner_body != null:
+				var owner_disp := str(_rival_entry(
+					_rival_name_of(owner_body)).get(
+					"disposition", "enemy"))
+				if owner_disp in ["enemy", "nemesis",
+						"aggressive"]:
+					targets.append(_player)
+			var reach := VINES_AOE_RADIUS if vines \
+				else float(zone["radius"])
+			var caught: Array = []
+			for target in targets:
+				if target.global_position.distance_to(
+						zone["pos"]) <= reach:
+					caught.append(target)
+			var triggered := false
+			for target in caught:
+				if target.global_position.distance_to(
+						zone["pos"]) <= float(zone["radius"]):
+					triggered = true
+					break
+			if triggered:
+				if not vines and caught.size() > 1:
+					var nearest: Node3D = caught[0]
+					for target in caught:
+						if target.global_position.distance_to(zone["pos"]) < nearest.global_position.distance_to(zone["pos"]):
+							nearest = target
+					caught = [nearest]
+				for target in caught:
+					target.set_meta("slow_left",
+						VINES_SLOW_TIME if vines
+						else ROPE_TRAP_SLOW_TIME)
+					target.set_meta("slow_amount", ROPE_TRAP_SLOW)
+					target.set_meta("slow_decay", vines)
+					if target == _player:
+						target.set_meta("slow_kind", "")
+					_ensnare_animation(target, vines)
+				_ring(zone["pos"] + Vector3(0, 0.2, 0),
+					Color(0.35, 0.85, 0.35) if vines
+					else Color(0.8, 0.6, 0.3),
+					VINES_AOE_RADIUS if vines
+					else ROPE_TRAP_TRIGGER_RADIUS)
 				_free_trap_zone(zone)
 				_class_zones.remove_at(i)
 				continue
@@ -7097,6 +7127,8 @@ func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 		return
 	var from: Variant = hit.get("from", null)
 	if body == _player:
+		ClassStats.record(_meta.class_stats, _class_id,
+			"damage_taken", amount)
 		if from != null and is_instance_valid(from) and from in _rivals:
 			_score_row()["rival_damage"] = float(_score_row()["rival_damage"]) + amount
 			var row := _score_rival_row(from)
@@ -7469,8 +7501,7 @@ func _on_rival_died(rival: Node3D) -> void:
 			var nemesis_repeat: Dictionary = reward.get("repeat_reward", {})
 			if not nemesis_repeat.is_empty():
 				_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
-				_meta.gems += int(nemesis_repeat.get("gems", 0))
-				_meta.save_meta()
+				_earn_premium_class(int(nemesis_repeat.get("gems", 0)))
 				finish_nemesis_repeat = true
 	# Dead means dead: brain, motor, and collision off
 	# now, so an invisible corpse never drives itself
@@ -7651,6 +7682,26 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		_shake = 0.35 * _impact_scale()
 		_beep(110.0, 0.12)
 
+## Class economy recording (Micheal 2026-12-19): every
+## gold / premium gem this class earns in a match lands in
+## lifetime class stats at the same point the wallet moves.
+## Record before earn_* so its save carries the stat too.
+func _earn_gold_class(amount: int) -> void:
+	if amount <= 0:
+		return
+	ClassStats.record(_meta.class_stats, _class_id,
+		"gold_earned", amount)
+	_stats["gold"] += amount
+	_meta.earn_gold(amount)
+
+func _earn_premium_class(amount: int) -> void:
+	if amount <= 0:
+		return
+	ClassStats.record(_meta.class_stats, _class_id,
+		"premium_earned", amount)
+	_stats["gems"] += amount
+	_meta.earn_gems(amount)
+
 ## Shards bank the second they are earned, no pile at risk.
 ## Featured season act pays x1.5; every earn ceils, no remainder.
 func _earn_shards(amount: int, source: String = "misc") -> void:
@@ -7672,6 +7723,8 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	if source.begins_with("rival:"):
 		added = int(ceil(added * 0.5))
 	_stats["shards"] += added
+	ClassStats.record(_meta.class_stats, _class_id,
+		"shards_earned", added)
 	# No bank, no lose-half: shards are yours the second earned.
 	_meta.earn(added)
 	_meta.unbanked_shards = 0
@@ -8195,8 +8248,7 @@ func _tick_gem_drops(delta: float) -> void:
 				_player.global_position + Vector3(0, 0.9, 0), delta * 10.0)
 		if _started and gem_dist < 1.5:
 			var gem_amount := int(entry.get("amount", 1))
-			_meta.earn_gems(gem_amount)
-			_stats["gems"] += gem_amount
+			_earn_premium_class(gem_amount)
 			_show_toast("◆ +%d gem (bank: %d)" % [gem_amount, _meta.gems])
 			if _sound:
 				_sound.play("pickup")
@@ -8511,6 +8563,8 @@ func _complete_act() -> void:
 	_portal_open = false
 	_collect_all_xp_orbs()
 	_stats["acts"] += 1
+	ClassStats.record(_meta.class_stats, _class_id,
+		"acts_cleared", 1)
 	_meta.record_act_clear(act, _meta.difficulty)
 	# Ten total Nightmare endless days survived earns
 	# eat-anytime. Unannounced easter egg: no toast here.
@@ -8581,8 +8635,7 @@ func _sell_all_barehanded() -> void:
 			_bag.remove(id, _bag.count(id))
 	var gold := RunEconomy.convert_home(haul, true)
 	if gold > 0:
-		_meta.earn_gold(gold)
-		_stats["gold"] += gold
+		_earn_gold_class(gold)
 		_show_toast("Act win: materials sold for %d gold. Tools and weapons keep building." % gold)
 	_refresh_player_weapon()
 	_refresh_hotbar()
@@ -8758,6 +8811,8 @@ func _end_run(victory: bool) -> void:
 		var won := GambitOutcome.settle(_gambit, "victory")
 		_gambit = won["state_after"]
 		_meta.earn(int(won["bank_delta"]))
+		ClassStats.record(_meta.class_stats, _class_id,
+			"victories", 1)
 		_meta.record_victory()
 		if _class_id not in _meta.classes_won:
 			_meta.classes_won.append(_class_id)
@@ -8801,8 +8856,7 @@ func _end_run(victory: bool) -> void:
 						4 if int(Meta.HEIRLOOMS[id]["need"]) == 3 else 2)
 				seen_families[id] = true
 		if gold_home > 0:
-			_meta.earn_gold(gold_home)
-			_stats["gold"] += gold_home
+			_earn_gold_class(gold_home)
 	if not victory and not _extracted:
 		_meta.loadout.clear()
 	if not victory and not _extracted:
@@ -9177,6 +9231,13 @@ func _creatures_step(act_seed: int) -> bool:
 
 func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
+	# CC reads on the body (Micheal 2026-12-19): stun
+	# stars, root coils, slow ring, player and rivals.
+	var cc_time := Time.get_ticks_msec() / 1000.0
+	CCVisuals.update(_player, cc_time)
+	for rival in _rivals:
+		if is_instance_valid(rival):
+			CCVisuals.update(rival, cc_time)
 	if _player_stunned():
 		_player.set_meta("stun_left",
 			float(_player.get_meta("stun_left", 0.0)) - _delta)
