@@ -210,6 +210,15 @@ var _transition_queue: Array = []
 var _defer_terrain_mesh := false
 var _build_info := {}
 var _build_seed := 0
+## Chunked transition build state (setup/resources/spires):
+## each step is a resumable state machine with its seeded RNG
+## held across ticks, so chunking changes frame pacing only,
+## never placement, counts, or RNG order. Synchronous
+## build_act drives the same steps to completion in a loop.
+var _setup_state := {}
+var _scatter_state := {}
+var _spires_state := {}
+const TRANSITION_BUILD_BUDGET_MS := 8
 var _countdown_label: Label
 var _loading_timer_label: Label
 var _beam_pool: Array = []
@@ -1649,6 +1658,9 @@ func _begin_act_transition(next_act: int) -> void:
 	_transition_stage = 0
 	_transition_queue = ["setup", "terrain", "structures",
 		"resources", "spires", "actors", "textures", "cleanup"]
+	_setup_state = {}
+	_scatter_state = {}
+	_spires_state = {}
 	if _loading_timer_label: _loading_timer_label.text = "5"
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
@@ -1671,16 +1683,20 @@ func _tick_act_transition(delta: float) -> bool:
 	if _transition_stage < 0:
 		return false
 	_transition_left -= minf(delta, 1.0 / 30.0) # build hitch cannot eat countdown
-	# One build step per frame; terrain rows run on a 10 ms
-	# budget so the countdown label redraws between slices.
+	# One build step per frame; terrain rows and the chunked
+	# setup/resources/spires state machines run on a small
+	# time budget so the countdown label redraws between
+	# slices and no single tick freezes it (measured worst
+	# steps before chunking: spires+overlay 143 ms, resources
+	# 109 ms, setup 81 ms behind the cover).
 	if not _transition_queue.is_empty():
 		var step_name: String = _transition_queue[0]
 		match step_name:
 			"setup":
 				_defer_terrain_mesh = true
-				build_act(_pending_act, 0)
-				_defer_terrain_mesh = false
-				_transition_queue.pop_front()
+				if _setup_step_budgeted(_pending_act):
+					_defer_terrain_mesh = false
+					_transition_queue.pop_front()
 			"terrain":
 				var deadline := Time.get_ticks_msec() + 10
 				var done := false
@@ -1692,11 +1708,11 @@ func _tick_act_transition(delta: float) -> bool:
 				build_act(_pending_act, 1)
 				_transition_queue.pop_front()
 			"resources":
-				build_act(_pending_act, 2)
-				_transition_queue.pop_front()
+				if _scatter_step_budgeted(_build_seed):
+					_transition_queue.pop_front()
 			"spires":
-				build_act(_pending_act, 5)
-				_transition_queue.pop_front()
+				if _spires_step_budgeted(_build_seed):
+					_transition_queue.pop_front()
 			"actors":
 				build_act(_pending_act, 3)
 				for rival in _rivals:
@@ -1750,81 +1766,23 @@ func _cleanup_between_acts_transients_only() -> void:
 
 ## Build one act: terrain from the derived seed, spawn ring pads,
 ## shrine pad at center, rivals on their pads, seeded scatter.
+## Setup is a resumable state machine (_setup_step): the
+## transition drives one phase per tick behind the cover,
+## synchronous build_act drives the same phases to completion.
+## Phase order and every seeded choice are unchanged.
 func build_act(new_act: int, part: int = -1) -> void:
 	if part > 0:
 		_build_act_part(part)
 		return
-	act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
-	_clear_act_buffs()
-	set_meta("oathkeeper_spent", false)
-	elapsed = 0.0
-	phase = ""
-	_portal_open = false
-	_act_cleared = false
-	_champion_dead = false
-	_rerolled = false
-	_fall_peak = -INF
-	_leap_was_active = false
-	_meta.best_act = maxi(_meta.best_act, act + 1)
-	_meta.save_meta()
-	_cleanup_between_acts()
-	var info: Dictionary = RunConfig.ACTS[act]
-	_build_info = info
-	_biome = str(info["scaffold_biome"])
-	var act_seed := RunConfig.derive_seed(run_seed, act)
-	_build_seed = act_seed
-	_terrain = Heightmap.new(act_seed, MAP_SIZE, str(info["scaffold_biome"]))
-	# Chaos profile per act lives in the nemesis toolkit table:
-	# five rows for five acts. The arena row was missing, so
-	# build_act(4) indexed past the table and crashed Act 5.
-	var profile: Array = NemesisToolkit.terrain_profile(act)
-	_terrain.set_shaping(profile[0], profile[1], 4)
-	var steep: float = profile[5]
-	_terrain.set_features(profile[2], profile[3], profile[4], steep)
-	# Generation gate: shipped country must cross corner to corner.
-	# Wilder acts back steepness off until it does, deterministically.
-	while steep > 1.0 and not _terrain.has_walkable_path(2.0):
-		steep = maxf(1.0, steep - 0.15)
-		_terrain.set_features(profile[2], profile[3], profile[4], steep)
-	_spawns.clear()
-	var spawn_count := RivalRoster.count_for(_meta.difficulty) + 1
-	for i in spawn_count:
-		var angle := TAU * float(i) / float(spawn_count)
-		var at := Vector2(cos(angle), sin(angle)) * SPAWN_RING_RADIUS
-		_spawns.append(at)
-		_terrain.add_pad(at, 4.0, 6.0)
-	var spawns := _spawns
-	_terrain.add_pad(Vector2.ZERO, 6.0, 7.0)
-	for i in 6:
-		var sangle := TAU * float(i) / 6.0 + 0.4
-		_terrain.add_pad(Vector2(cos(sangle), sin(sangle)) * 24.0, 9.0, 11.0)
-	# Landmarks: three seeded kinds between ring and spawn,
-	# flattened pads so structures sit level. Act 5 is the
-	# Nemesis arena; no landmarks, no lore, clean duel ground.
-	_landmarks = WorldLandmarks.landmarks(act_seed, act) if act < 4 else []
-	_lore_display.reset(_landmarks)
-	_lore_toast_text = ""
-	for row in _landmarks:
-		var at: Vector2 = row["position"]
-		_terrain.add_pad(at, 7.0, 9.0)
-	# Worn paths: shrine spokes to structures and spawns, baked
-	# into terrain vertex colours. Navigation aid, zero meshes.
-	var path_color: Color = {"meadow": Color(0.5, 0.42, 0.3),
-		"forest": Color(0.42, 0.34, 0.24), "desert": Color(0.68, 0.52, 0.34),
-		"snow": Color(0.62, 0.68, 0.78)}.get(_biome, Color(0.5, 0.42, 0.3))
-	for i in 6:
-		var sangle2 := TAU * float(i) / 6.0 + 0.4
-		_terrain.add_path(Vector2.ZERO,
-			Vector2(cos(sangle2), sin(sangle2)) * 24.0, 1.9, path_color)
-	for at in spawns:
-		_terrain.add_path(Vector2.ZERO, at, 1.5, path_color)
-	Textures.warm_async(["grass", "dirt", "sand", "snow", "stone", "cobble", "bark", "leaf", "cloth", "metal"])
-	if _defer_terrain_mesh:
-		_terrain.build_begin(_world, _ground_material(str(info["scaffold_biome"])))
-	else:
-		_terrain.build(_world, _ground_material(str(info["scaffold_biome"])))
-	_build_shrine()
-	_build_edge_smoke()
+	# Synchronous build owns the whole act now: a transition
+	# setup interrupted mid-slice must not leave the terrain
+	# mesh deferred or stale chunk state behind.
+	_defer_terrain_mesh = false
+	_scatter_state = {}
+	_spires_state = {}
+	_setup_state = {}
+	while not _setup_step(new_act):
+		pass
 	if part == 0:
 		return
 	_build_act_part(1)
@@ -1832,6 +1790,153 @@ func build_act(new_act: int, part: int = -1) -> void:
 	_build_act_part(5)
 	_build_act_part(3)
 	_build_act_part(4)
+
+## Transition driver: setup steps until the build budget is
+## spent, always at least one step so the queue cannot wedge.
+func _setup_step_budgeted(new_act: int) -> bool:
+	var deadline := Time.get_ticks_msec() \
+		+ TRANSITION_BUILD_BUDGET_MS
+	while true:
+		if _setup_step(new_act):
+			return true
+		if Time.get_ticks_msec() >= deadline:
+			return false
+	return false
+
+## One setup phase per call; true when setup is complete.
+## Phases: prepare, walkable gate (one steepness check per
+## call), pads/landmarks/paths, terrain begin + shrine,
+## edge smoke.
+func _setup_step(new_act: int) -> bool:
+	if _setup_state.is_empty():
+		_setup_state = {"phase": 0, "act": new_act}
+	var phase_i: int = int(_setup_state["phase"])
+	match phase_i:
+		0:
+			act = clampi(new_act, 0, RunConfig.ACTS.size() - 1)
+			_clear_act_buffs()
+			set_meta("oathkeeper_spent", false)
+			elapsed = 0.0
+			phase = ""
+			_portal_open = false
+			_act_cleared = false
+			_champion_dead = false
+			_rerolled = false
+			_fall_peak = -INF
+			_leap_was_active = false
+			_meta.best_act = maxi(_meta.best_act, act + 1)
+			_meta.save_meta()
+			_cleanup_between_acts()
+			var info: Dictionary = RunConfig.ACTS[act]
+			_build_info = info
+			_biome = str(info["scaffold_biome"])
+			var act_seed := RunConfig.derive_seed(run_seed, act)
+			_build_seed = act_seed
+			_terrain = Heightmap.new(act_seed, MAP_SIZE,
+				str(info["scaffold_biome"]))
+			# Chaos profile per act lives in the nemesis toolkit
+			# table: five rows for five acts. The arena row was
+			# missing, so build_act(4) indexed past the table
+			# and crashed Act 5.
+			var profile: Array = NemesisToolkit.terrain_profile(act)
+			_terrain.set_shaping(profile[0], profile[1], 4)
+			var steep: float = profile[5]
+			_terrain.set_features(profile[2], profile[3],
+				profile[4], steep)
+			_setup_state["profile"] = profile
+			_setup_state["steep"] = steep
+			_setup_state["phase"] = 1
+			return false
+		1:
+			# Generation gate: shipped country must cross corner
+			# to corner. Wilder acts back steepness off until it
+			# does, deterministically. The check itself is
+			# sliced (grid rows, then BFS pops) so no tick pays
+			# the whole corner-to-corner proof at once.
+			var profile: Array = _setup_state["profile"]
+			var steep: float = float(_setup_state["steep"])
+			if steep <= 1.0:
+				_setup_state["phase"] = 2
+				return false
+			if not _setup_state.has("walkable"):
+				_setup_state["walkable"] = \
+					_terrain.walkable_begin(2.0)
+			var walkable: Dictionary = _setup_state["walkable"]
+			if not _terrain.walkable_step(walkable, 4):
+				return false
+			_setup_state.erase("walkable")
+			if not bool(walkable["result"]):
+				steep = maxf(1.0, steep - 0.15)
+				_terrain.set_features(profile[2], profile[3],
+					profile[4], steep)
+				_setup_state["steep"] = steep
+				return false
+			_setup_state["phase"] = 2
+			return false
+		2:
+			var act_seed := _build_seed
+			_spawns.clear()
+			var spawn_count := RivalRoster.count_for(
+				_meta.difficulty) + 1
+			for i in spawn_count:
+				var angle := TAU * float(i) / float(spawn_count)
+				var at := Vector2(cos(angle), sin(angle)) \
+					* SPAWN_RING_RADIUS
+				_spawns.append(at)
+				_terrain.add_pad(at, 4.0, 6.0)
+			var spawns := _spawns
+			_terrain.add_pad(Vector2.ZERO, 6.0, 7.0)
+			for i in 6:
+				var sangle := TAU * float(i) / 6.0 + 0.4
+				_terrain.add_pad(
+					Vector2(cos(sangle), sin(sangle)) * 24.0,
+					9.0, 11.0)
+			# Landmarks: three seeded kinds between ring and
+			# spawn, flattened pads so structures sit level.
+			# Act 5 is the Nemesis arena; no landmarks, no
+			# lore, clean duel ground.
+			_landmarks = WorldLandmarks.landmarks(act_seed, act) \
+				if act < 4 else []
+			_lore_display.reset(_landmarks)
+			_lore_toast_text = ""
+			for row in _landmarks:
+				var at: Vector2 = row["position"]
+				_terrain.add_pad(at, 7.0, 9.0)
+			# Worn paths: shrine spokes to structures and
+			# spawns, baked into terrain vertex colours.
+			# Navigation aid, zero meshes.
+			var path_color: Color = {
+				"meadow": Color(0.5, 0.42, 0.3),
+				"forest": Color(0.42, 0.34, 0.24),
+				"desert": Color(0.68, 0.52, 0.34),
+				"snow": Color(0.62, 0.68, 0.78)}.get(_biome,
+					Color(0.5, 0.42, 0.3))
+			for i in 6:
+				var sangle2 := TAU * float(i) / 6.0 + 0.4
+				_terrain.add_path(Vector2.ZERO,
+					Vector2(cos(sangle2), sin(sangle2)) * 24.0,
+					1.9, path_color)
+			for at in spawns:
+				_terrain.add_path(Vector2.ZERO, at, 1.5, path_color)
+			Textures.warm_async(["grass", "dirt", "sand", "snow",
+				"stone", "cobble", "bark", "leaf", "cloth", "metal"])
+			_setup_state["phase"] = 3
+			return false
+		3:
+			var info: Dictionary = _build_info
+			if _defer_terrain_mesh:
+				_terrain.build_begin(_world, _ground_material(
+					str(info["scaffold_biome"])))
+			else:
+				_terrain.build(_world, _ground_material(
+					str(info["scaffold_biome"])))
+			_build_shrine()
+			_setup_state["phase"] = 4
+			return false
+		_:
+			_build_edge_smoke()
+			_setup_state = {}
+			return true
 
 ## Soft round puff sprite, Hero gym verbatim: radial falloff
 ## alpha, so edge smoke quads read as smoke, not squares.
@@ -1908,13 +2013,11 @@ func _build_act_part(part: int) -> void:
 			_nav_grid.height_func = _terrain.height_at
 			_nav_grid.slope_func = _terrain.slope_at
 			_nav_grid.max_slope = 0.90
-		2: # resources (scatter alone was the longest
-			# transition freeze, ~330 ms measured; spires and
-			# the ground overlay get their own frame)
+		2: # resources (chunked in transition; synchronous
+			# here drives the same steps to completion)
 			_scatter(act_seed)
-		5: # spires + ground overlay
+		5: # spires + ground overlay (chunked in transition)
 			_spires(act_seed)
-			_world.add_child(WorldDetail.ground_overlay(_terrain, _biome, act_seed))
 		3: # actors
 			_spawn_creatures(act_seed)
 			_player.global_position = _terrain.ground_position(_spawns[0].x, _spawns[0].y, 0.2)
@@ -2537,193 +2640,280 @@ func _tick_player_autos(delta: float) -> void:
 	_storm_timer = float(_player_autos_state["storm_timer"])
 	_shake = float(_player_autos_state["shake"])
 
+## Resource scatter as a resumable state machine: one
+## placement attempt per step, guarantee passes (gold floor,
+## extra grasses, ironwood, tier-3 floor) as their own steps.
+## The seeded RNG lives in the state across ticks, so the
+## transition budget changes pacing only: same tries, same
+## rolls, same nodes in the same order as the synchronous
+## scatter. _scatter drives the steps to completion.
 func _scatter(act_seed: int) -> void:
-	_nodes.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = act_seed + 999
-	var placed := 0
-	var tries := 0
-	while placed < 110 and tries < 3000:
-		tries += 1
-		var x := rng.randf_range(-54.0, 54.0)
-		var z := rng.randf_range(-54.0, 54.0)
-		if Vector2(x, z).length() < 9.0:
-			continue
-		var in_structure := false
-		for a in _structure_anchors:
-			if Vector2(x, z).distance_to(a) < 8.0:
-				in_structure = true
-		if in_structure:
-			continue
-		if not _terrain.placeable(x, z):
-			continue
-		var roll := rng.randf()
-		var kind := "tree"
-		# Act1 iron halved again (Micheal 2026-12-16 too much):
-		# band width 2% of 110 nodes, about 2 iron in Act1.
-		var gold_chance: float = MatchLoops.gold_chance(act, _meta.difficulty)
-		var iron_chance: float = MatchLoops.iron_chance(act)
-		if roll < gold_chance:
-			kind = "gold"
-		elif roll < gold_chance + iron_chance:
-			kind = "iron"
-		elif roll < gold_chance + iron_chance + MatchLoops.rock_chance(act):
-			kind = "rock"
-		elif roll < gold_chance + iron_chance + MatchLoops.rock_chance(act) + MatchLoops.herb_chance(act):
-			kind = "herb"
-		var node := _make_node(kind, x, z, rng)
-		if kind in ["tree", "iron", "rock", "herb"]:
-			var tier := MatchLoops.roll_tier(act, rng.randf())
-			if tier > 1:
-				node.set_meta("tier", tier)
-				node.item = _items[MatchLoops.tier_item(kind, tier)]
-				if kind == "tree" and tier >= 2:
-					# Ironwood rust-red, heartwood pale gold.
-					node.set_meta("ironwood" if tier == 2 else "heartwood", true)
-					for child in node.get_children():
-						if child is MeshInstance3D and child.position.y > 2.0:
-							child.material_override = Textures.material(
-								"leaf", Color(0.62, 0.25, 0.16) if tier == 2
-								else Color(0.95, 0.75, 0.35), 0.9)
-				if tier >= 3 and kind in ["iron", "rock"]:
-					node.set_meta("mithril", true)
-					_apply_mithril_visual(node)
-				_apply_tier_scale(node, tier)
-				node.health_node.max_health *= tier
-				node.health_node.health = node.health_node.max_health
-		_nodes.append(node)
-		placed += 1
-	# Gold floor halved with the spawn chance (Micheal): the
-	# guaranteed node is now a seeded 50% floor roll.
-	var has_gold := rng.randf() >= MatchLoops.GOLD_FLOOR_CHANCE
-	for node in _nodes:
-		if node.kind == "gold":
-			has_gold = true
-	if not has_gold:
-		var rocks: Array = _nodes.filter(
-			func(n: Node) -> bool: return n.kind == "rock")
-		if not rocks.is_empty():
-			var pick: Node3D = rocks[rng.randi_range(0, rocks.size() - 1)]
-			for child in pick.get_children():
-				if child is MeshInstance3D:
-					pick.remove_child(child)
-					child.free()
-			pick.kind = "gold"
-			pick.item = _items["gold_ore"]
-			pick.health_node.max_health = 20.0
-			pick.health_node.health = 20.0
-			_apply_gold_visual(pick, rng)
-	# Grasses doubled again (Micheal): extra herb pass is 3x
-	# the first pass, exact 4x original herb count (double the
-	# previous doubled total). Grasses only, no other
-	# vegetation or resource kind touched.
-	var herb_count := 0
-	for node in _nodes:
-		if node.kind == "herb":
-			herb_count += 1
-	var extra_herbs := 0
-	var herb_tries := 0
-	while extra_herbs < herb_count * 3 and herb_tries < 9000:
-		herb_tries += 1
-		var hx := rng.randf_range(-54.0, 54.0)
-		var hz := rng.randf_range(-54.0, 54.0)
-		if Vector2(hx, hz).length() < 9.0:
-			continue
-		var herb_in_structure := false
-		for a in _structure_anchors:
-			if Vector2(hx, hz).distance_to(a) < 8.0:
-				herb_in_structure = true
-		if herb_in_structure or not _terrain.placeable(hx, hz):
-			continue
-		var herb_node := _make_node("herb", hx, hz, rng)
-		var herb_tier := MatchLoops.roll_tier(act, rng.randf())
-		if herb_tier > 1:
-			herb_node.set_meta("tier", herb_tier)
-			herb_node.item = _items[MatchLoops.tier_item("herb", herb_tier)]
-			_apply_tier_scale(herb_node, herb_tier)
-			herb_node.health_node.max_health *= herb_tier
-			herb_node.health_node.health = herb_node.health_node.max_health
-		_nodes.append(herb_node)
-		extra_herbs += 1
-	# Ironwood guarantee: at least one per map, every act.
-	# Rare is fine, absent is the bug Micheal reported.
-	var has_ironwood := false
-	for node in _nodes:
-		if node.has_meta("ironwood"):
-			has_ironwood = true
-	if not has_ironwood:
-		var trees: Array = _nodes.filter(
-			func(n: Node) -> bool: return n.kind == "tree")
-		if not trees.is_empty():
-			var pick: Node3D = trees[rng.randi_range(0, trees.size() - 1)]
-			pick.set_meta("tier", 2)
-			pick.set_meta("ironwood", true)
-			pick.item = _items["ironwood"]
-			_apply_tier_scale(pick, 2)
-			pick.health_node.max_health *= 2.0
-			pick.health_node.health = pick.health_node.max_health
-			for child in pick.get_children():
-				if child is MeshInstance3D and child.position.y > 2.0:
-					child.material_override = Textures.material(
-						"leaf", Color(0.62, 0.25, 0.16), 0.9)
+	_scatter_state = {}
+	while not _scatter_step(act_seed):
+		pass
 
-	# Tier-3 begins Act2 small, then more: floor 0/1/3/6, and
-	# the floor always includes mithril and heartwood both, so
-	# neither top resource is absent from Acts 2-4 (Micheal saw
-	# heartwood but never mithril: it also had no visual).
-	var tier3_count := 0
-	var mithril_count := 0
-	var heartwood_count := 0
-	for node in _nodes:
-		if int(node.get_meta("tier", 1)) >= 3:
-			tier3_count += 1
-		if node.has_meta("mithril"):
-			mithril_count += 1
-		if node.has_meta("heartwood"):
-			heartwood_count += 1
-	var want_tier3 := MatchLoops.tier3_floor(act)
-	if act >= 1:
-		want_tier3 = maxi(want_tier3, 2)
-	if tier3_count < want_tier3 or (act >= 1 and (mithril_count < 1 or heartwood_count < 1)):
-		var candidates: Array = _nodes.filter(func(n: Node) -> bool:
-			return n.kind in ["tree", "iron", "rock"] and int(n.get_meta("tier", 1)) < 3)
-		# Deterministic-ish order from seeded rng instead of global shuffle.
-		candidates.sort_custom(func(a: Node, b: Node) -> bool:
-			return hash(str(a.position) + str(act_seed)) < hash(str(b.position) + str(act_seed)))
-		# Needed kind first: mithril from rock/iron, heartwood
-		# from trees, then fill the rest of the floor.
-		var ordered: Array = []
-		if mithril_count < 1:
-			ordered.append_array(candidates.filter(func(n: Node) -> bool: return n.kind in ["iron", "rock"]))
-		if heartwood_count < 1:
-			ordered.append_array(candidates.filter(func(n: Node) -> bool: return n.kind == "tree"))
-		for node in candidates:
-			if node not in ordered:
-				ordered.append(node)
-		for node in ordered:
-			if tier3_count >= want_tier3 and mithril_count >= 1 and heartwood_count >= 1:
-				break
-			if tier3_count >= want_tier3 and act < 1:
-				break
-			var old_tier := int(node.get_meta("tier", 1))
-			node.set_meta("tier", 3)
-			node.item = _items[MatchLoops.tier_item(node.kind, 3)]
-			if node.kind == "tree":
-				node.set_meta("heartwood", true)
-				for child in node.get_children():
-					if child is MeshInstance3D and child.position.y > 2.0:
-						child.material_override = Textures.material("leaf", Color(0.95, 0.75, 0.35), 0.9)
-			else:
-				node.set_meta("mithril", true)
-				_apply_mithril_visual(node)
-			_apply_tier_scale(node, 3)
-			node.health_node.max_health *= 3.0 / float(old_tier)
-			node.health_node.health = node.health_node.max_health
-			tier3_count += 1
-			if node.has_meta("mithril"):
-				mithril_count += 1
-			if node.has_meta("heartwood"):
-				heartwood_count += 1
+## Transition driver: steps until the build budget is spent,
+## always at least one step so the queue cannot wedge.
+func _scatter_step_budgeted(act_seed: int) -> bool:
+	var deadline := Time.get_ticks_msec() \
+		+ TRANSITION_BUILD_BUDGET_MS
+	while true:
+		if _scatter_step(act_seed):
+			return true
+		if Time.get_ticks_msec() >= deadline:
+			return false
+	return false
+
+func _scatter_step(act_seed: int) -> bool:
+	if _scatter_state.is_empty():
+		_nodes.clear()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = act_seed + 999
+		_scatter_state = {"phase": 0, "rng": rng, "placed": 0,
+			"tries": 0, "herb_count": 0, "extra_herbs": 0,
+			"herb_tries": 0}
+	var rng: RandomNumberGenerator = _scatter_state["rng"]
+	match int(_scatter_state["phase"]):
+		0:
+			if int(_scatter_state["placed"]) >= 110 \
+					or int(_scatter_state["tries"]) >= 3000:
+				_scatter_state["phase"] = 1
+				return false
+			_scatter_state["tries"] = int(_scatter_state["tries"]) + 1
+			var x := rng.randf_range(-54.0, 54.0)
+			var z := rng.randf_range(-54.0, 54.0)
+			if Vector2(x, z).length() < 9.0:
+				return false
+			var in_structure := false
+			for a in _structure_anchors:
+				if Vector2(x, z).distance_to(a) < 8.0:
+					in_structure = true
+			if in_structure:
+				return false
+			if not _terrain.placeable(x, z):
+				return false
+			var roll := rng.randf()
+			var kind := "tree"
+			# Act1 iron halved again (Micheal 2026-12-16 too
+			# much): band width 2% of 110 nodes, about 2 iron.
+			var gold_chance: float = MatchLoops.gold_chance(
+				act, _meta.difficulty)
+			var iron_chance: float = MatchLoops.iron_chance(act)
+			if roll < gold_chance:
+				kind = "gold"
+			elif roll < gold_chance + iron_chance:
+				kind = "iron"
+			elif roll < gold_chance + iron_chance \
+					+ MatchLoops.rock_chance(act):
+				kind = "rock"
+			elif roll < gold_chance + iron_chance \
+					+ MatchLoops.rock_chance(act) \
+					+ MatchLoops.herb_chance(act):
+				kind = "herb"
+			var node := _make_node(kind, x, z, rng)
+			if kind in ["tree", "iron", "rock", "herb"]:
+				var tier := MatchLoops.roll_tier(act, rng.randf())
+				if tier > 1:
+					node.set_meta("tier", tier)
+					node.item = _items[
+						MatchLoops.tier_item(kind, tier)]
+					if kind == "tree" and tier >= 2:
+						# Ironwood rust-red, heartwood pale gold.
+						node.set_meta("ironwood" if tier == 2
+							else "heartwood", true)
+						for child in node.get_children():
+							if child is MeshInstance3D \
+									and child.position.y > 2.0:
+								child.material_override = \
+									Textures.material("leaf",
+										Color(0.62, 0.25, 0.16)
+										if tier == 2 else
+										Color(0.95, 0.75, 0.35), 0.9)
+					if tier >= 3 and kind in ["iron", "rock"]:
+						node.set_meta("mithril", true)
+						_apply_mithril_visual(node)
+					_apply_tier_scale(node, tier)
+					node.health_node.max_health *= tier
+					node.health_node.health = \
+						node.health_node.max_health
+			_nodes.append(node)
+			_scatter_state["placed"] = \
+				int(_scatter_state["placed"]) + 1
+			return false
+		1:
+			# Gold floor halved with the spawn chance (Micheal):
+			# the guaranteed node is a seeded 50% floor roll.
+			var has_gold := rng.randf() \
+				>= MatchLoops.GOLD_FLOOR_CHANCE
+			for node in _nodes:
+				if node.kind == "gold":
+					has_gold = true
+			if not has_gold:
+				var rocks: Array = _nodes.filter(
+					func(n: Node) -> bool: return n.kind == "rock")
+				if not rocks.is_empty():
+					var pick: Node3D = rocks[rng.randi_range(
+						0, rocks.size() - 1)]
+					for child in pick.get_children():
+						if child is MeshInstance3D:
+							pick.remove_child(child)
+							child.free()
+					pick.kind = "gold"
+					pick.item = _items["gold_ore"]
+					pick.health_node.max_health = 20.0
+					pick.health_node.health = 20.0
+					_apply_gold_visual(pick, rng)
+			# Grasses doubled again (Micheal): extra herb pass
+			# is 3x the first pass, exact 4x original herb
+			# count. Grasses only, nothing else touched.
+			var herb_count := 0
+			for node in _nodes:
+				if node.kind == "herb":
+					herb_count += 1
+			_scatter_state["herb_count"] = herb_count
+			_scatter_state["phase"] = 2
+			return false
+		2:
+			if int(_scatter_state["extra_herbs"]) \
+					>= int(_scatter_state["herb_count"]) * 3 \
+					or int(_scatter_state["herb_tries"]) >= 9000:
+				_scatter_state["phase"] = 3
+				return false
+			_scatter_state["herb_tries"] = \
+				int(_scatter_state["herb_tries"]) + 1
+			var hx := rng.randf_range(-54.0, 54.0)
+			var hz := rng.randf_range(-54.0, 54.0)
+			if Vector2(hx, hz).length() < 9.0:
+				return false
+			var herb_in_structure := false
+			for a in _structure_anchors:
+				if Vector2(hx, hz).distance_to(a) < 8.0:
+					herb_in_structure = true
+			if herb_in_structure or not _terrain.placeable(hx, hz):
+				return false
+			var herb_node := _make_node("herb", hx, hz, rng)
+			var herb_tier := MatchLoops.roll_tier(act, rng.randf())
+			if herb_tier > 1:
+				herb_node.set_meta("tier", herb_tier)
+				herb_node.item = _items[
+					MatchLoops.tier_item("herb", herb_tier)]
+				_apply_tier_scale(herb_node, herb_tier)
+				herb_node.health_node.max_health *= herb_tier
+				herb_node.health_node.health = \
+					herb_node.health_node.max_health
+			_nodes.append(herb_node)
+			_scatter_state["extra_herbs"] = \
+				int(_scatter_state["extra_herbs"]) + 1
+			return false
+		3:
+			# Ironwood guarantee: at least one per map, every
+			# act. Rare is fine, absent is the reported bug.
+			var has_ironwood := false
+			for node in _nodes:
+				if node.has_meta("ironwood"):
+					has_ironwood = true
+			if not has_ironwood:
+				var trees: Array = _nodes.filter(
+					func(n: Node) -> bool: return n.kind == "tree")
+				if not trees.is_empty():
+					var pick: Node3D = trees[rng.randi_range(
+						0, trees.size() - 1)]
+					pick.set_meta("tier", 2)
+					pick.set_meta("ironwood", true)
+					pick.item = _items["ironwood"]
+					_apply_tier_scale(pick, 2)
+					pick.health_node.max_health *= 2.0
+					pick.health_node.health = \
+						pick.health_node.max_health
+					for child in pick.get_children():
+						if child is MeshInstance3D \
+								and child.position.y > 2.0:
+							child.material_override = \
+								Textures.material("leaf",
+									Color(0.62, 0.25, 0.16), 0.9)
+			_scatter_state["phase"] = 4
+			return false
+		_:
+			# Tier-3 begins Act2 small, then more: floor
+			# 0/1/3/6, and the floor always includes mithril
+			# and heartwood both, so neither top resource is
+			# absent from Acts 2-4.
+			var tier3_count := 0
+			var mithril_count := 0
+			var heartwood_count := 0
+			for node in _nodes:
+				if int(node.get_meta("tier", 1)) >= 3:
+					tier3_count += 1
+				if node.has_meta("mithril"):
+					mithril_count += 1
+				if node.has_meta("heartwood"):
+					heartwood_count += 1
+			var want_tier3 := MatchLoops.tier3_floor(act)
+			if act >= 1:
+				want_tier3 = maxi(want_tier3, 2)
+			if tier3_count < want_tier3 or (act >= 1
+					and (mithril_count < 1
+						or heartwood_count < 1)):
+				var candidates: Array = _nodes.filter(
+					func(n: Node) -> bool:
+						return n.kind in ["tree", "iron", "rock"] \
+							and int(n.get_meta("tier", 1)) < 3)
+				# Deterministic order from the act seed
+				# instead of a global shuffle.
+				candidates.sort_custom(
+					func(a: Node, b: Node) -> bool:
+						return hash(str(a.position)
+							+ str(act_seed)) < hash(
+							str(b.position) + str(act_seed)))
+				# Needed kind first: mithril from rock/iron,
+				# heartwood from trees, then fill the floor.
+				var ordered: Array = []
+				if mithril_count < 1:
+					ordered.append_array(candidates.filter(
+						func(n: Node) -> bool:
+							return n.kind in ["iron", "rock"]))
+				if heartwood_count < 1:
+					ordered.append_array(candidates.filter(
+						func(n: Node) -> bool:
+							return n.kind == "tree"))
+				for node in candidates:
+					if node not in ordered:
+						ordered.append(node)
+				for node in ordered:
+					if tier3_count >= want_tier3 \
+							and mithril_count >= 1 \
+							and heartwood_count >= 1:
+						break
+					if tier3_count >= want_tier3 and act < 1:
+						break
+					var old_tier := int(node.get_meta("tier", 1))
+					node.set_meta("tier", 3)
+					node.item = _items[
+						MatchLoops.tier_item(node.kind, 3)]
+					if node.kind == "tree":
+						node.set_meta("heartwood", true)
+						for child in node.get_children():
+							if child is MeshInstance3D \
+									and child.position.y > 2.0:
+								child.material_override = \
+									Textures.material("leaf",
+										Color(0.95, 0.75, 0.35),
+										0.9)
+					else:
+						node.set_meta("mithril", true)
+						_apply_mithril_visual(node)
+					_apply_tier_scale(node, 3)
+					node.health_node.max_health *= \
+						3.0 / float(old_tier)
+					node.health_node.health = \
+						node.health_node.max_health
+					tier3_count += 1
+					if node.has_meta("mithril"):
+						mithril_count += 1
+					if node.has_meta("heartwood"):
+						heartwood_count += 1
+			_scatter_state = {}
+			return true
 
 ## Gold artwork (Micheal 2026-12-18: gold skinned in matches?):
 ## gold nodes had no visual branch at all and spawned invisible,
@@ -3140,37 +3330,80 @@ func _on_node_died(node: Node3D) -> void:
 				toast += "  +%s" % drop.replace("_", " ")
 		_show_toast(toast)
 
-## Rock spires on the steep country: chaos silhouette where the
-## slope contract already says climb or go around. Scenery, not
-## resources, so they may stand on climbable and blocked ground,
-## never on pads.
+## Rock spires on the steep country: chaos silhouette where
+## the slope contract already says climb or go around.
+## Scenery, not resources, so they may stand on climbable and
+## blocked ground, never on pads. Resumable like the scatter:
+## one placement attempt per step, then the ground overlay
+## in budgeted tuft slices, seeded RNG held across ticks so
+## chunking changes pacing only. The overlay instance joins
+## the world only when complete.
 func _spires(act_seed: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = act_seed + 4242
-	var placed := 0
-	var tries := 0
-	while placed < 26 and tries < 500:
-		tries += 1
+	_spires_state = {}
+	while not _spires_step(act_seed):
+		pass
+
+## Transition driver: steps until the build budget is spent,
+## always at least one step so the queue cannot wedge.
+func _spires_step_budgeted(act_seed: int) -> bool:
+	var deadline := Time.get_ticks_msec() \
+		+ TRANSITION_BUILD_BUDGET_MS
+	while true:
+		if _spires_step(act_seed):
+			return true
+		if Time.get_ticks_msec() >= deadline:
+			return false
+	return false
+
+func _spires_step(act_seed: int) -> bool:
+	if _spires_state.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = act_seed + 4242
+		_spires_state = {"phase": 0, "rng": rng, "placed": 0,
+			"tries": 0, "overlay": {}}
+	if int(_spires_state["phase"]) == 0:
+		if int(_spires_state["placed"]) >= 26 \
+				or int(_spires_state["tries"]) >= 500:
+			_spires_state["overlay"] = \
+				WorldDetail.ground_overlay_begin(
+					_terrain, _biome, act_seed)
+			_spires_state["phase"] = 1
+			return false
+		_spires_state["tries"] = int(_spires_state["tries"]) + 1
+		var rng: RandomNumberGenerator = _spires_state["rng"]
 		var x := rng.randf_range(-56.0, 56.0)
 		var z := rng.randf_range(-56.0, 56.0)
 		if Vector2(x, z).length() < 11.0:
-			continue
+			return false
 		if _terrain.slope_at(x, z) < 0.35:
-			continue
+			return false
 		var spire := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.08
 		cone.bottom_radius = rng.randf_range(0.9, 1.8)
 		cone.height = rng.randf_range(3.0, 7.0)
 		spire.mesh = cone
-		spire.position = _terrain.ground_position(x, z, cone.height * 0.32)
-		spire.rotation_degrees = Vector3(rng.randf_range(-7, 7), rng.randf_range(0, 360),
+		spire.position = _terrain.ground_position(
+			x, z, cone.height * 0.32)
+		spire.rotation_degrees = Vector3(
+			rng.randf_range(-7, 7), rng.randf_range(0, 360),
 			rng.randf_range(-7, 7))
 		spire.material_override = Textures.material("stone",
-			BIOME_TINTS.get(_biome, BIOME_TINTS["meadow"])["spire"], 0.55)
-		spire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			BIOME_TINTS.get(_biome,
+				BIOME_TINTS["meadow"])["spire"], 0.55)
+		spire.cast_shadow = \
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_world.add_child(spire)
-		placed += 1
+		_spires_state["placed"] = int(_spires_state["placed"]) + 1
+		return false
+	# Overlay slices: 60 tuft attempts per step, the budgeted
+	# driver decides how many steps a tick gets.
+	var overlay: Dictionary = _spires_state["overlay"]
+	if WorldDetail.ground_overlay_step(overlay, 60):
+		_world.add_child(overlay["inst"])
+		_spires_state = {}
+		return true
+	return false
 
 ## Terrain material: procedural pattern multiplied by the heightmap
 ## vertex colors, so biome tint and slope shading survive texturing.

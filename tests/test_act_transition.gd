@@ -9,10 +9,12 @@ func _init() -> void:
 	checks.append(main._transition_left == 5.0)
 	main._process(0.016)
 	checks.append(not paused and main._player.move_input == Vector2.ZERO)
-	# Staged build queue, one step per tick behind the cover:
-	# first tick consumes setup only, resources not scattered yet.
-	checks.append(main._transition_queue == ["terrain", "structures",
-		"resources", "spires", "actors", "textures", "cleanup"]
+	# Staged build queue behind the cover: setup itself is
+	# chunked on a budget now, so the first tick may still be
+	# inside setup; either way nothing past setup has run and
+	# resources are not scattered yet.
+	checks.append(main._transition_queue[0] in ["setup", "terrain"]
+		and main._transition_queue[-1] == "cleanup"
 		and main._nodes.size() == 0)
 	for i in 34: main._tick_act_transition(1.0) # huge hitch deltas clamped
 	# Each huge delta clamps to 1/30: 5 - 0.016 - 34/30 = 3.85

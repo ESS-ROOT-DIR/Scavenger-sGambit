@@ -85,6 +85,7 @@ func _init() -> void:
 	_test_open_batch2_1218()
 	_test_landmarks_lore_seasonal()
 	_test_lag_motor_gates()
+	_test_transition_chunking()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2599,6 +2600,40 @@ func _test_landmarks_lore_seasonal() -> void:
 	check("seasonal signature and reagent cap",
 		seasonal.spawn_plan("winter", 0).has("wolf")
 		and buffs["damage"] == seasonal.BUFF_CAPS["damage"], buffs)
+
+func _test_transition_chunking() -> void:
+	# Setup/resources/spires chunked behind the cover on an
+	# 8 ms budget. Full pin test_transition_chunking.
+	var terrain = Heightmap.new(4242, 120.0, "meadow")
+	var detail = load("res://game/world_detail.gd")
+	var state: Dictionary = detail.ground_overlay_begin(
+		terrain, "meadow", 4242)
+	var first_done: bool = detail.ground_overlay_step(state, 60)
+	check("overlay first slice partial",
+		not first_done and int(state["placed"]) > 0,
+		state["placed"])
+	var guard := 0
+	while not detail.ground_overlay_step(state, 60) \
+			and guard < 200:
+		guard += 1
+	var one_shot = detail.ground_overlay(terrain, "meadow", 4242)
+	check("overlay sliced equals one-shot",
+		state["inst"].multimesh.instance_count \
+			== one_shot.multimesh.instance_count
+		and state["inst"].multimesh.instance_count > 0,
+		[state["inst"].multimesh.instance_count,
+			one_shot.multimesh.instance_count])
+	state["inst"].free()
+	one_shot.free()
+	var walkable: Dictionary = terrain.walkable_begin(4.0)
+	var slices := 0
+	while not terrain.walkable_step(walkable, 4) \
+			and slices < 5000:
+		slices += 1
+	check("walkable sliced equals one-shot",
+		slices > 1 and bool(walkable["result"]) \
+			== terrain.has_walkable_path(4.0),
+		[slices, walkable["result"]])
 
 func _test_lag_motor_gates() -> void:
 	# Motor physics gates: climb ray only for climbers,

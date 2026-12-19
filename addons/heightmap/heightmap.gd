@@ -183,40 +183,93 @@ func placeable(x: float, z: float, max_slope: float = WALK_SLOPE, margin: float 
 ## flatten a road when a seed ever fails; the test suite proves
 ## shipped biome tunings pass across many seeds.
 func has_walkable_path(step: float = 2.0) -> bool:
+	var state := walkable_begin(step)
+	while not walkable_step(state, 1 << 30):
+		pass
+	return bool(state["result"])
+
+## Resumable walkable check: grid sampling rows and BFS pops
+## in slices, so the act transition can budget it behind the
+## loading cover instead of freezing one tick on the whole
+## corner-to-corner proof. Same grid, same BFS order, same
+## result as the synchronous call.
+func walkable_begin(step: float = 2.0) -> Dictionary:
 	var half := size * 0.5 - step
 	var n := int((half * 2.0) / step) + 1
-	if n < 2:
+	var grid := PackedFloat32Array()
+	grid.resize(maxi(n, 0) * maxi(n, 0))
+	return {"step": step, "half": half, "n": n, "grid": grid,
+		"row": 0, "seen": {}, "queue": [], "head": 0,
+		"result": false, "done": false}
+
+## Advance up to max_work units (grid rows while sampling,
+## BFS pops after); true when the verdict is in state.result.
+func walkable_step(state: Dictionary, max_work: int) -> bool:
+	if bool(state["done"]):
 		return true
+	var n: int = int(state["n"])
+	if n < 2:
+		state["result"] = true
+		state["done"] = true
+		return true
+	var step: float = float(state["step"])
+	var half: float = float(state["half"])
+	var grid: PackedFloat32Array = state["grid"]
 	# Sample the height grid once; slope from grid neighbours.
 	# Per-cell gradient_at re-ran the full noise field 4x per
 	# cell and dominated act-build time (Act 3 start lag).
-	var grid := PackedFloat32Array()
-	grid.resize(n * n)
-	for iz in n:
+	var work := 0
+	while int(state["row"]) < n and work < max_work:
+		var iz: int = int(state["row"])
 		for ix in n:
-			grid[iz * n + ix] = height_at(-half + float(ix) * step, -half + float(iz) * step)
-	var walkable := func(ix: int, iz: int) -> bool:
-		var gx := (grid[iz * n + mini(ix + 1, n - 1)] - grid[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
-		var gz := (grid[mini(iz + 1, n - 1) * n + ix] - grid[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
-		return Vector2(gx, gz).length() <= WALK_SLOPE
-	var seen := {}
-	var queue: Array[Vector2i] = [Vector2i(0, 0)]
-	seen[Vector2i(0, 0)] = true
+			grid[iz * n + ix] = height_at(
+				-half + float(ix) * step,
+				-half + float(iz) * step)
+		state["row"] = iz + 1
+		work += 1
+	state["grid"] = grid
+	if int(state["row"]) < n:
+		return false
+	var seen: Dictionary = state["seen"]
+	var queue: Array = state["queue"]
+	if queue.is_empty() and int(state["head"]) == 0:
+		queue.append(Vector2i(0, 0))
+		seen[Vector2i(0, 0)] = true
 	var goal := Vector2i(n - 1, n - 1)
-	var head := 0
-	while head < queue.size():
+	var head: int = int(state["head"])
+	var pops := 0
+	while head < queue.size() and pops < max_work:
 		var cur: Vector2i = queue[head]
 		head += 1
+		pops += 1
 		if cur == goal:
+			state["result"] = true
+			state["done"] = true
+			state["head"] = head
 			return true
-		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0),
+				Vector2i(0, 1), Vector2i(0, -1)]:
 			var nxt: Vector2i = cur + dir
-			if nxt.x < 0 or nxt.y < 0 or nxt.x >= n or nxt.y >= n or seen.has(nxt):
+			if nxt.x < 0 or nxt.y < 0 or nxt.x >= n \
+					or nxt.y >= n or seen.has(nxt):
 				continue
-			if not walkable.call(nxt.x, nxt.y):
+			var gx := (grid[nxt.y * n + mini(nxt.x + 1, n - 1)]
+				- grid[nxt.y * n + maxi(nxt.x - 1, 0)]) \
+				/ (2.0 * step)
+			var gz := (grid[mini(nxt.y + 1, n - 1) * n + nxt.x]
+				- grid[maxi(nxt.y - 1, 0) * n + nxt.x]) \
+				/ (2.0 * step)
+			if Vector2(gx, gz).length() > WALK_SLOPE:
 				continue
 			seen[nxt] = true
 			queue.append(nxt)
+	state["head"] = head
+	state["seen"] = seen
+	state["queue"] = queue
+	if head >= queue.size():
+		state["result"] = false
+		state["done"] = true
+		return true
 	return false
 
 ## Build visual ground + collision under parent. One ArrayMesh and

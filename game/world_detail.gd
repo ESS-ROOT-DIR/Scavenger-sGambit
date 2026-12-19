@@ -11,13 +11,28 @@ const TUFTS := 1200
 
 static func ground_overlay(terrain: RefCounted, biome: String,
 		seed_v: int) -> MultiMeshInstance3D:
+	var state := ground_overlay_begin(terrain, biome, seed_v)
+	while not ground_overlay_step(state, 1 << 30):
+		pass
+	return state["inst"]
+
+## Resumable overlay build: the transition places tufts in
+## budgeted slices behind the cover. The seeded RNG and the
+## placed/tries counters live in the state, so chunking
+## changes pacing only, never which tufts land where. The
+## instance is not added to the world until the caller sees
+## the step return true, so unplaced identity transforms
+## never render.
+static func ground_overlay_begin(terrain: RefCounted,
+		biome: String, seed_v: int) -> Dictionary:
 	var tint: Color = {"meadow": Color(0.35, 0.6, 0.25),
 		"forest": Color(0.25, 0.5, 0.25),
 		"desert": Color(0.7, 0.6, 0.35),
 		"snow": Color(0.85, 0.9, 0.95),
 		"ruin": Color(0.4, 0.55, 0.35),
 		"wastes": Color(0.55, 0.45, 0.35),
-		"sanctum": Color(0.7, 0.8, 0.9)}.get(biome, Color(0.35, 0.6, 0.25))
+		"sanctum": Color(0.7, 0.8, 0.9)}.get(biome,
+			Color(0.35, 0.6, 0.25))
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.01
 	cone.bottom_radius = 0.16
@@ -30,10 +45,28 @@ static func ground_overlay(terrain: RefCounted, biome: String,
 	mm.instance_count = TUFTS
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v ^ 0x6A55
-	var placed := 0
-	var tries := 0
-	while placed < TUFTS and tries < TUFTS * 4:
+	var inst := MultiMeshInstance3D.new()
+	inst.name = "GroundMatte"
+	inst.multimesh = mm
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.custom_aabb = AABB(Vector3(-58, -2, -58),
+		Vector3(116, 12, 116))
+	return {"terrain": terrain, "mm": mm, "inst": inst,
+		"rng": rng, "placed": 0, "tries": 0}
+
+## Place up to max_tries tuft attempts; true when complete.
+static func ground_overlay_step(state: Dictionary,
+		max_tries: int) -> bool:
+	var terrain: RefCounted = state["terrain"]
+	var mm: MultiMesh = state["mm"]
+	var rng: RandomNumberGenerator = state["rng"]
+	var placed: int = int(state["placed"])
+	var tries: int = int(state["tries"])
+	var slice_tries := 0
+	while placed < TUFTS and tries < TUFTS * 4 \
+			and slice_tries < max_tries:
 		tries += 1
+		slice_tries += 1
 		var x := rng.randf_range(-56.0, 56.0)
 		var z := rng.randf_range(-56.0, 56.0)
 		if terrain and terrain.slope_at(x, z) > 0.9:
@@ -45,13 +78,12 @@ static func ground_overlay(terrain: RefCounted, biome: String,
 		mm.set_instance_transform(placed,
 			Transform3D(basis, Vector3(x, y + 0.18, z)))
 		placed += 1
-	mm.instance_count = placed
-	var inst := MultiMeshInstance3D.new()
-	inst.name = "GroundMatte"
-	inst.multimesh = mm
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	inst.custom_aabb = AABB(Vector3(-58, -2, -58), Vector3(116, 12, 116))
-	return inst
+	state["placed"] = placed
+	state["tries"] = tries
+	if placed >= TUFTS or tries >= TUFTS * 4:
+		mm.instance_count = placed
+		return true
+	return false
 
 ## +2 meshes: canopy mid layer + root flare, biome tinted.
 static func tree_detail(node: Node3D, tint: Dictionary) -> void:
