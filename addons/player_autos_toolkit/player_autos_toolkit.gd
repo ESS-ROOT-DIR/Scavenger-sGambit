@@ -18,6 +18,10 @@ extends RefCounted
 ##     floats
 ##   companion / fan_unlocked / started / run_over:
 ##     bools
+##   cdr_mult: float duration multiplier (Swift Boots
+##     0.9, default 1.0): every timed relic/ability
+##     timer here ticks at 1/cdr_mult rate, so periods
+##     land at exactly duration x cdr_mult.
 ##   class_id: String, cam_yaw / max_health: floats
 ##   player_health: Node with health + add_shield()
 ## Hooks:
@@ -103,6 +107,9 @@ static func tick(player: Node3D, state: Dictionary,
 	var pending_hits: Array = state.get("pending_hits", [])
 	var auto_timers: Dictionary = state.get("auto_timers", {})
 	var companion := bool(state.get("companion", false))
+	var cdr_mult := float(state.get("cdr_mult", 1.0))
+	if cdr_mult <= 0.0:
+		cdr_mult = 1.0
 	var parent: Variant = hooks.get("parent", null)
 	var want := (1 if companion else 0) \
 		+ int(_effect(hooks, "orbitals")) \
@@ -129,7 +136,7 @@ static func tick(player: Node3D, state: Dictionary,
 			and bool(state.get("fan_unlocked", false)) \
 			and bool(state.get("started", false)) \
 			and not bool(state.get("run_over", false)):
-		var fan: float = float(player.get_meta("fan_left", 30.0)) - delta
+		var fan: float = float(player.get_meta("fan_left", 30.0)) - delta / cdr_mult
 		if fan <= 0.0:
 			player.set_meta("fan_left", 30.0)
 			for foe in _foes(player, hooks):
@@ -149,7 +156,7 @@ static func tick(player: Node3D, state: Dictionary,
 	# Orbital shot: 9 pierce every 1s at the first foe
 	# in 8m (never bats), tracer rides pending_hits.
 	var orbital_shot := float(state.get("orbital_shot", 0.0)) \
-		- delta * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
+		- delta / cdr_mult * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
 			else 1.0) * float(_behavior(hooks,
 				"orbiting_blades")["proc_mult"])
 	var orb_recoil := float(state.get("orb_recoil", 0.0))
@@ -227,9 +234,11 @@ static func tick(player: Node3D, state: Dictionary,
 	# Base rate is build-wide (Overcharge, mage); the
 	# leveled kept-relic proc_mult is per relic, added at
 	# each timer below so it cannot leak across autos.
+	# Swift CDR rides proc_rate at 1/cdr_mult so timed
+	# relic periods are duration x0.9, not /1.1.
 	var proc_rate := (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
 		else 1.0) * (1.4 if str(state.get("class_id", "")) \
-			== "mage" else 1.0)
+			== "mage" else 1.0) / cdr_mult
 	if _effect(hooks, "auto_nova") > 0.0:
 		auto_timers["nova"] = float(auto_timers.get("nova", 12.0)) \
 			- delta * proc_rate * float(_behavior(hooks, "auto_nova")["proc_mult"])
@@ -378,10 +387,11 @@ static func tick(player: Node3D, state: Dictionary,
 						+ Vector3(0, 1.5, 0),
 						Color(1.0, 0.9, 0.55), 28, 8.0)
 	# Stormcaller Crown: 18 pierce to the toughest foe
-	# in 15m every 3s. No mage proc-rate bonus here.
+	# in 15m every 3s. No mage proc-rate bonus here;
+	# Swift CDR still applies (relic timer).
 	if _effect(hooks, "storm_crown") > 0.0:
 		var storm_timer := float(state.get("storm_timer", 0.0)) \
-			- delta * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
+			- delta / cdr_mult * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
 				else 1.0) * float(_behavior(hooks,
 				"stormcallers_crown")["proc_mult"])
 		if storm_timer <= 0.0:

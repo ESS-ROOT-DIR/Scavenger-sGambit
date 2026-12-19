@@ -3,9 +3,11 @@ extends RefCounted
 ## act by act. Act 1 is the shallow end: no beasts, no
 ## iron, no ironwood, no gold, no chests. Act 3 is where
 ## deer, boar, rats and poison arrive. Wolves travel in
-## packs and only in nemesis stages; bats belong to the
-## nemesis too (roost/swarm bats from kills are the
-## vengeful-bat law, separate from wild bat spawns).
+## packs and only in nemesis stages. Wild bats roost in
+## every act, floor five, plus five extra in the nemesis
+## stage (Micheal 2026-12-19 endgame fix: the endgame
+## swarm needs wild bats present to swarm; roost/swarm
+## bats from kills are the vengeful-bat law, separate).
 ##
 ## Act index is 0-based here (act 0 = Act 1), matching
 ## main.gd. Act 4 (index 4) is the nemesis arena.
@@ -16,13 +18,13 @@ const NEMESIS_ACT := 4
 
 ## Wild creature kinds allowed per act. Rabbits graze from
 ## Act 1 (Artemis bond). Beasts start Act 2. Deer (stag/
-## fawn), boar and rats start Act 3. Wolves and wild bats
-## are nemesis-stage only, in packs.
+## fawn), boar and rats start Act 3. Wild bats roost in
+## every act. Wolves are nemesis-stage only, in packs.
 const CREATURES_BY_ACT := {
-	0: ["rabbit"],
-	1: ["rabbit", "beast"],
-	2: ["rabbit", "beast", "stag", "fawn", "boar", "rat"],
-	3: ["rabbit", "beast", "stag", "fawn", "boar", "rat"],
+	0: ["rabbit", "bat"],
+	1: ["rabbit", "beast", "bat"],
+	2: ["rabbit", "beast", "stag", "fawn", "boar", "rat", "bat"],
+	3: ["rabbit", "beast", "stag", "fawn", "boar", "rat", "bat"],
 	4: ["rabbit", "beast", "stag", "fawn", "boar", "rat",
 		"wolf", "bat"],
 }
@@ -47,6 +49,9 @@ const POISON_FIRST_ACT := 2
 ## Wolves in packs (shaping: 3-5), nemesis stages only.
 const WOLF_PACK_MIN := 3
 const WOLF_PACK_MAX := 5
+## Wild bats: floor five every act, five extra nemesis.
+const BAT_FLOOR := 5
+const BAT_NEMESIS_EXTRA := 5
 
 static func creature_allowed(kind: String, act: int) -> bool:
 	var row: Array = CREATURES_BY_ACT.get(
@@ -71,8 +76,10 @@ static func is_nemesis_stage(act: int) -> bool:
 	return act >= NEMESIS_ACT
 
 ## Filter a spawn plan through the gate. Wolves collapse
-## to one pack roll in nemesis stages and vanish elsewhere;
-## wild bats vanish outside nemesis stages.
+## to one pack roll in nemesis stages and vanish elsewhere.
+## Wild bats floor at five in every act whatever the
+## season said (winter crash included), plus five extra
+## in the nemesis stage.
 static func gate_spawn_plan(plan: Dictionary, act: int,
 		rng: RandomNumberGenerator = null) -> Dictionary:
 	var out := {}
@@ -88,11 +95,11 @@ static func gate_spawn_plan(plan: Dictionary, act: int,
 			out["stag"] = 2
 		if int(out.get("rat", 0)) <= 0:
 			out["rat"] = 6
+	out["bat"] = maxi(int(out.get("bat", 0)), BAT_FLOOR)
 	if is_nemesis_stage(act):
 		var pack := WOLF_PACK_MIN
 		if rng != null:
 			pack = rng.randi_range(WOLF_PACK_MIN, WOLF_PACK_MAX)
 		out["wolf"] = pack
-		if int(out.get("bat", 0)) <= 0:
-			out["bat"] = 5
+		out["bat"] = int(out["bat"]) + BAT_NEMESIS_EXTRA
 	return out

@@ -283,6 +283,24 @@ const START_LEVELS := [1, 2, 3, 5]
 func _start_level() -> int:
 	return START_LEVELS[clampi(_meta.difficulty if _meta else 0, 0, 3)]
 const NORMAL_DASH_COOLDOWN := 3.0
+## Swift Boots (Micheal 2026-12-19 shard ruling, 800):
+## 10% cooldown reduction on abilities and relics, every
+## class including the normal dash and the classes the
+## old dash-only boots excluded (Atlas/Artemis/Lilith);
+## +10% attack speed, +5% move speed. Durations x0.9
+## through _swift_cd at every ability site and fader
+## denominator; relic timers tick at 1/0.9 rate through
+## the autos toolkit cdr_mult state, same x0.9 period.
+## Nimble/gear dash_cooldown keeps its own exclusion.
+const SWIFT_CDR_MULT := 0.9
+const SWIFT_ATTACK_SPEED_MULT := 1.1
+const SWIFT_MOVE_MULT := 1.05
+func _swift_owned() -> bool:
+	return _meta != null and _meta.has_unlock("swift_boots")
+func _swift_cd(duration: float) -> float:
+	return duration * SWIFT_CDR_MULT if _swift_owned() else duration
+func _swift_cdr_mult() -> float:
+	return SWIFT_CDR_MULT if _swift_owned() else 1.0
 const CLASS_DASH_LEVEL := 3
 const CLASS_JUMP_LEVEL := 5
 const HYPERION_SPIN_CD := 30.0
@@ -299,14 +317,19 @@ const SUPPLY_CACHE_TIER2 := {"wood": 9, "herb": 9, "stone": 4,
 ## slows ONE rival 90% for 2s, CD 20s. Level 5 entangling
 ## vines: AoE on every rival in the vicinity, graded 90% -> 10%
 ## movement reduction over 5s, CD 15s.
-## Rabbit bond (Micheal 2026-12-18): NOT a base buff. Each live
-## rabbit within 10m gives +10% movement and +10% attack speed,
-## capped at 3 stacks (+30%). Base speed stays 1.155 and base
-## attack cadence stays unmodified with no rabbits near.
+## Rabbit bond (Micheal 2026-12-19 scaling): NOT a base buff.
+## Each live rabbit within 10m gives movement and attack speed:
+## +4% per rabbit capped at 3 inherent, +6% capped at 4 from
+## L6, +7% capped at 5 from L9. Base speed stays 1.155 and
+## base attack cadence stays unmodified with no rabbits near.
 const ARTEMIS_SPEED_MULT := 1.155
 const ARTEMIS_RABBIT_RADIUS := 10.0
-const ARTEMIS_RABBIT_BONUS := 0.10
+const ARTEMIS_RABBIT_BONUS := 0.04
+const ARTEMIS_RABBIT_BONUS_L6 := 0.06
+const ARTEMIS_RABBIT_BONUS_L9 := 0.07
 const ARTEMIS_RABBIT_MAX_STACKS := 3
+const ARTEMIS_RABBIT_MAX_STACKS_L6 := 4
+const ARTEMIS_RABBIT_MAX_STACKS_L9 := 5
 ## Artemis bow base attack speed -20% (Micheal 2026-12-19):
 ## Bow and Ironwood Bow cooldown x1.25 before rabbit scaling.
 ## Repeater Crossbow is unaffected. Rabbits still scale both
@@ -316,14 +339,14 @@ const ARTEMIS_BOW_COOLDOWN_MULT := 1.25
 ## 2026-12-19): every rival archetype, never the player.
 const RIVAL_ATTACK_COOLDOWN_MULT := 1.25
 static func _artemis_attack_cooldown_mult(weapon: Resource,
-		stacks: int) -> float:
+		stacks: int, level: int = 1) -> float:
 	# Repeater is unaffected by rabbits, full stop
 	# (Micheal): no bow penalty, no rabbit cadence.
 	if weapon != null and str(weapon.get("title")) == "Repeater Crossbow":
 		return 1.0
 	var bow_mult := ARTEMIS_BOW_COOLDOWN_MULT if weapon != null \
 		and str(weapon.get("title")) in ["Bow", "Ironwood Bow"] else 1.0
-	return bow_mult / _artemis_rabbit_mult(stacks)
+	return bow_mult / _artemis_rabbit_mult(stacks, level)
 ## Rabbits notice and come to Artemis from farther than the
 ## bonus radius; they only grant stacks once inside 10m.
 const RABBIT_ATTRACT_RADIUS := 25.0
@@ -688,9 +711,9 @@ const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
 	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -30 HP. Unlock 340 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms whole tree crops. Con: -30 HP. Beat Normal, unlock 910 shards."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Grasses, never trees. Con: -30 HP. Beat Normal, unlock 910 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Beat Normal, unlock 550 shards."},
-	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, one-shot regular trees and rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
+	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, instant-farms whole trees, one-shot regular rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
 	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Hell + 3000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Beat Hard, unlock 1990 shards."},
@@ -1185,7 +1208,7 @@ func _on_jump() -> void:
 	elif _class_id == "phantom":
 		if float(get_meta("lilith_blink_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 			return
-		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + 45.0)
+		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(45.0))
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
@@ -1213,7 +1236,7 @@ func _on_jump() -> void:
 		# foes stunned 5s, neutral and friend never harmed.
 		var now := Time.get_ticks_msec() / 1000.0
 		if float(get_meta("hyperion_spin_cd", 0.0)) <= now:
-			set_meta("hyperion_spin_cd", now + HYPERION_SPIN_CD)
+			set_meta("hyperion_spin_cd", now + _swift_cd(HYPERION_SPIN_CD))
 			_player.spin_offset = TAU
 			_hyperion_spin_flash()
 		_player.press_jump()
@@ -1227,7 +1250,7 @@ func _on_jump() -> void:
 		if _class_id == "shield":
 			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 				return
-			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + 10.0)
+			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(10.0))
 			_player.press_heroic_leap()
 		elif _class_id == "monk":
 			_monk_uppercut()
@@ -1301,7 +1324,7 @@ func _archer_trap() -> void:
 	if _trap_cooldown > 0.0:
 		return
 	var vines := _level >= CLASS_JUMP_LEVEL
-	_trap_cooldown = (VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))
+	_trap_cooldown = _swift_cd((VINES_COOLDOWN if vines else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown")))
 	_pose("trap_place")
 	var trap_kind := "vines_trap" if vines else "rope_trap"
 	_class_zones.append({"pos": _player.global_position,
@@ -1317,7 +1340,7 @@ func _archer_trap() -> void:
 func _mage_frost_nova() -> void:
 	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
-	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + 20.0)
+	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(20.0))
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
 	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
 	var frost := FrostCrystals.new()
@@ -1333,7 +1356,7 @@ func _mage_frost_nova() -> void:
 func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		return
-	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + 24.0)
+	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + _swift_cd(24.0))
 	_pose("bomb_drop")
 	var pos := _player.global_position
 	var bomb_mesh := MeshInstance3D.new()
@@ -1547,7 +1570,7 @@ func _zephyr_bleed_dps(weapon: Resource, mult: float) -> float:
 	return float(weapon.damage) * 0.10 * mult
 
 func _zephyr_landing_mult(drop: float) -> float:
-	# Landing slam x3 (auto L9) stacks on the base 3x/5x.
+	# Landing slam x3 (auto L8) stacks on the base 3x/5x.
 	return (5.0 if drop > 2.2 else 3.0) + _effect("landing_slam_bonus")
 
 func _zephyr_landing_slam(drop: float) -> void:
@@ -3298,6 +3321,7 @@ func _tick_player_autos(delta: float) -> void:
 	_player_autos_state["run_over"] = _run_over
 	_player_autos_state["class_id"] = _class_id
 	_player_autos_state["cam_yaw"] = _cam_yaw
+	_player_autos_state["cdr_mult"] = _swift_cdr_mult()
 	_player_autos_state["max_health"] = _max_health
 	_player_autos_state["player_health"] = _player_health
 	PlayerAutosToolkit.tick(_player, _player_autos_state,
@@ -3930,16 +3954,25 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					float(from.get_meta("xp", 0.0))
 					+ yields * GOLD_XP_MULT)
 
-## Class instant farming (Micheal): Artemis and Vesta take a
-## whole Grasses node in one swing, Merlin takes whole tree
-## crops, Atlas instantly mines any rock resource (stone,
-## iron, mithril) except Gold. Whole node means every yield
-## unit left in it through the normal node economy.
+## Class instant farming (Micheal 2026-12-19): Artemis and
+## Vesta take a whole Grasses node in one swing, Merlin takes
+## whole vegetation that is not Grasses and never trees,
+## Wukong takes whole trees, Atlas instantly mines any rock
+## resource (stone, iron, mithril) except Gold. Whole node
+## means every yield unit left in it through the normal node
+## economy. Match vegetation today is only Grasses (herb) and
+## trees, both excluded for Merlin, so no current match node
+## qualifies for him; a new vegetation kind joins
+## VEGETATION_NODE_KINDS and Merlin takes it whole at once.
+const VEGETATION_NODE_KINDS := ["herb", "tree"]
 func _class_instant_farms(node: Node3D) -> bool:
 	match _class_id:
 		"archer", "healer":
 			return node.kind == "herb"
 		"mage":
+			return node.kind in VEGETATION_NODE_KINDS \
+				and node.kind not in ["herb", "tree"]
+		"monk":
 			return node.kind == "tree"
 		"shield":
 			return node.kind in ["rock", "iron"]
@@ -4193,21 +4226,21 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		set_meta("portrait_class", applied_portrait)
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
 	if _class_id == "archer":
-		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / (VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN), 0.0, 1.0)
+		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / _swift_cd((VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL and _class_id == "bomber":
-		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 24.0, 0.0, 1.0)
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(24.0), 0.0, 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL:
 		if _class_id == "mage":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 20.0, 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(20.0), 0.0, 1.0)
 		elif _class_id == "monk":
-			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / MONK_FOF_CD, 0.0, 1.0)
+			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / _swift_cd(MONK_FOF_CD), 0.0, 1.0)
 		elif _class_id == "shield":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 10.0, 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(10.0), 0.0, 1.0)
 		elif _class_id == "phantom":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / 45.0, 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(45.0), 0.0, 1.0)
 		elif _class_id == "starfall":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / HYPERION_SPIN_CD, 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _swift_cd(HYPERION_SPIN_CD), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
 	# Bag and Skills never highlight (Micheal 2026-12-19:
 	# double green highlight on Bag, never highlighted;
@@ -4927,6 +4960,17 @@ func _restore_player_body() -> void:
 	if anim != null:
 		anim.reset_pose()
 
+## Survivalist kit (Micheal 2026-12-19, 1000 shards, id
+## stays herbalist): the old 2 herbs + bandage, plus
+## 1 meat, 2 hide, 2 iron ore, 2 ironwood, every run.
+func _grant_survivalist_kit() -> void:
+	_bag.add(_items["herb"], 2)
+	_bag.add(_items["bandage"], 1)
+	_bag.add(_items["meat"], 1)
+	_bag.add(_items["hide"], 2)
+	_bag.add(_items["iron_ore"], 2)
+	_bag.add(_items["ironwood"], 2)
+
 func _start_run(class_id: String) -> void:
 	# Duplicate start (double tap / reentry) must not
 	# squash the board with phantom runs.
@@ -4978,8 +5022,7 @@ func _start_run(class_id: String) -> void:
 		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
 	_meta.apply_prestige_start() # prestige perks: bait/embers
 	if _meta.has_unlock("herbalist"):
-		_bag.add(_items["herb"], 2)
-		_bag.add(_items["bandage"], 1)
+		_grant_survivalist_kit()
 	_restore_owned_relics()
 	_recompute_stats(true)
 	# Class HP is pending until reveal: loading reads base 100,
@@ -5807,6 +5850,10 @@ func _pick_relic_affix(relic: Resource,
 func _swap_relic(old_id: String, new_id: String) -> void:
 	_remove_run_relic(old_id)
 	_grant_relic(_relics_by_id()[new_id], _pending_relic_affix)
+	# Shrine Mastery heals on the swap path too, not only
+	# the under-cap take (Micheal 2026-12-19).
+	if _meta.has_unlock("shrine_mastery"):
+		_heal_player(_max_health)
 	_show_toast("Swapped in %s." % str(_relics_by_id()[new_id].title))
 	_finish_relic_screen()
 
@@ -6005,7 +6052,8 @@ const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
 	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
 	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
-## Live rabbits inside the 10m bond radius, capped at 3.
+## Live rabbits inside the 10m bond radius, counted up to the
+## L9 cap of 5; the level cap itself applies in the mult.
 ## Horizontal distance: a rabbit on the slope beside her counts
 ## the same as one on flat ground at the same map distance.
 func _artemis_rabbit_stack_count(at: Vector3) -> int:
@@ -6018,13 +6066,24 @@ func _artemis_rabbit_stack_count(at: Vector3) -> int:
 			creature.global_position.z - at.z)
 		if flat.length() <= ARTEMIS_RABBIT_RADIUS:
 			stacks += 1
-			if stacks >= ARTEMIS_RABBIT_MAX_STACKS:
+			if stacks >= ARTEMIS_RABBIT_MAX_STACKS_L9:
 				break
 	return stacks
 
-static func _artemis_rabbit_mult(stacks: int) -> float:
-	return 1.0 + ARTEMIS_RABBIT_BONUS \
-		* float(clampi(stacks, 0, ARTEMIS_RABBIT_MAX_STACKS))
+static func _artemis_rabbit_bonus(level: int) -> float:
+	return ARTEMIS_RABBIT_BONUS_L9 if level >= 9 \
+		else ARTEMIS_RABBIT_BONUS_L6 if level >= 6 \
+		else ARTEMIS_RABBIT_BONUS
+
+static func _artemis_rabbit_cap(level: int) -> int:
+	return ARTEMIS_RABBIT_MAX_STACKS_L9 if level >= 9 \
+		else ARTEMIS_RABBIT_MAX_STACKS_L6 if level >= 6 \
+		else ARTEMIS_RABBIT_MAX_STACKS
+
+static func _artemis_rabbit_mult(stacks: int,
+		level: int = 1) -> float:
+	return 1.0 + _artemis_rabbit_bonus(level) \
+		* float(clampi(stacks, 0, _artemis_rabbit_cap(level)))
 
 ## Bleed caps through the passive tree: Atlas 5 inherent,
 ## 10 at L4, 20 at L9; Lilith 10 from L2. Atlas bleed is
@@ -6054,10 +6113,15 @@ func _apply_mobility() -> void:
 	if _player_attacker:
 		_player_attacker.cooldown_override = MONK_SWING_CD \
 			if _class_id == "monk" else 0.0
+		# Swift +10% attack speed, seam two of two (the
+		# Attacker wait; _swing_cooldown is seam one):
+		# divide by 1.1 whatever the class/weapon, the
+		# repeater rabbit exemption does not exempt Swift.
 		_player_attacker.base_cooldown_mult = \
-			_artemis_attack_cooldown_mult(_player_attacker.weapon,
-				_artemis_rabbit_stacks) \
-			if _class_id == "archer" else 1.0
+			(_artemis_attack_cooldown_mult(_player_attacker.weapon,
+				_artemis_rabbit_stacks, _level) \
+			if _class_id == "archer" else 1.0) \
+			/ (SWIFT_ATTACK_SPEED_MULT if _swift_owned() else 1.0)
 		_player_attacker.bleed_damage_mult = 2.0 \
 			if _class_id == "shield" or \
 			(_class_id == "phantom" and _level >= 2) else 1.0
@@ -6074,12 +6138,15 @@ func _apply_mobility() -> void:
 	_player.dash_up_walls = class_dash and _class_id == "climber"
 	_player.dash_speed_mult = (1.5 if _class_id == "monk" else 1.0) if class_dash else 1.0
 	if class_dash:
-		_player.dash_cooldown_mult = float(CLASS_DASH_COOLDOWNS.get(_class_id, 1.0)) \
-			* (0.7 if _meta.has_unlock("swift_boots") and _class_id not in ["shield", "archer", "phantom"] else 1.0) \
+		# Swift CDR x0.9 every class, Atlas/Artemis/Lilith
+		# included; Nimble/gear dash_cooldown below keeps
+		# its own exclusion for those three.
+		_player.dash_cooldown_mult = _swift_cd(float(CLASS_DASH_COOLDOWNS.get(_class_id, 1.0))) \
 			* (1.0 if _class_id in ["shield", "archer", "phantom"] else clampf(1.0 + _effect("dash_cooldown"), 0.3, 1.0))
 	else:
-		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s flat.
-		_player.dash_cooldown_mult = NORMAL_DASH_COOLDOWN / _player.DASH_COOLDOWN
+		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s
+		# flat, x0.9 with Swift (normal dash included).
+		_player.dash_cooldown_mult = _swift_cd(NORMAL_DASH_COOLDOWN) / _player.DASH_COOLDOWN
 	_player.dash_cooldown_mult *= 1.0 + float(_reagent_buffs.get("dash_cd", 0.0))
 	if _touch:
 		_touch.dash_class_unlocked = class_dash
@@ -6096,7 +6163,8 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 	# rabbit bond count and applying to the body stay here.
 	var archer_mult := _artemis_attack_cooldown_mult(
 		rival.attacker.weapon if rival.attacker else null,
-		_artemis_rabbit_stack_count(rival.global_position)) \
+		_artemis_rabbit_stack_count(rival.global_position),
+		level) \
 		if archetype == "archer" else 1.0
 	var block := RivalGlueToolkit.mobility(archetype, level,
 		NORMAL_DASH_COOLDOWN, CLASS_DASH_LEVEL,
@@ -6148,7 +6216,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	elif _class_id == "phantom":
 		_max_health -= 30.0
 	if _meta.has_unlock("iron_skin"):
-		_max_health += 15.0
+		_max_health += 25.0
 	_max_health *= 1.0 + _effect("max_health_pct")
 	_max_health *= 1.0 + float(_reagent_buffs.get("max_hp", 0.0))
 	_max_health = maxf(_max_health, 20.0)
@@ -6162,11 +6230,12 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player.climb_speed = float(climb_rule["climb_speed"])
 	_player.floor_max_angle = deg_to_rad(float(climb_rule["floor_angle_deg"])) # terrain all levels; wall climb stays level 5
 	_player.speed_mult = (1.25 if _class_id == "climber" else 1.15 if _class_id == "phantom" else 0.90 if _class_id == "shield" else ARTEMIS_SPEED_MULT if _class_id == "archer" else 0.80 if _class_id == "bomber" else 1.15 if _class_id == "starfall" else 1.0) \
-		* (_artemis_rabbit_mult(_artemis_rabbit_stacks) \
+		* (_artemis_rabbit_mult(_artemis_rabbit_stacks, _level) \
 			if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) \
 		* (1.0 + _meal_haste + _elixir_haste + _recipe_haste + _legacy_meal_haste) \
 		* (1.0 + float(_reagent_buffs.get("speed", 0.0))) \
+		* (SWIFT_MOVE_MULT if _swift_owned() else 1.0) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
 	var crit := CritTable.row("player", _class_id,
@@ -6184,7 +6253,11 @@ func _recompute_stats(full_heal: bool) -> void:
 	# Vulcan 2, others verified): game/class_weapons.gd.
 	_abilities.armor = load("res://game/class_weapons.gd").base_armor(_class_id) + _effect("armor")
 	_apply_armor_stats()
-	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.60)
+	# Dodge scaling (Micheal 2026-12-19): Zephyr 25 / Lilith 30
+	# inherent, Elusive +10 at L6 and +10 at L9, 45% total cap
+	# for both (gear affixes cannot push past it). Other
+	# classes keep the old 60% ceiling on affix dodge alone.
+	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.45 if _class_id in ["climber", "phantom"] else 0.60)
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	_player_health.back_immune = _class_id == "shield"
 	# Atlas deflect talent: 25% shaping chance, reflect
@@ -6526,17 +6599,21 @@ func _tick_new_classes(delta: float) -> void:
 ## multipliers make axe chop and pickaxe mine bite harder.
 ## Player swing clock: Wukong 0.15 in hand, stretched by an
 ## enemy Wukong melee slow on the player (attack speed -30%),
-## shortened by Artemis rabbit stacks (+10% attack speed each,
-## cap 3). This gate, not just the Attacker wait, is what the
+## shortened by Artemis rabbit stacks (level-scaled bonus and
+## cap). This gate, not just the Attacker wait, is what the
 ## held-attack cadence actually feels.
 func _swing_cooldown(weapon: Resource) -> float:
 	var base: float = MONK_SWING_CD if _class_id == "monk" \
 		else float(weapon.cooldown)
 	if _class_id == "archer":
 		base *= _artemis_attack_cooldown_mult(weapon,
-			_artemis_rabbit_stacks)
+			_artemis_rabbit_stacks, _level)
 	if float(_player.get_meta("monk_melee_slow_left", 0.0)) > 0.0:
 		base /= MONK_MELEE_SLOW_MULT
+	# Swift +10% attack speed, seam one of two (held
+	# cadence; Attacker base_cooldown_mult is seam two).
+	if _swift_owned():
+		base /= SWIFT_ATTACK_SPEED_MULT
 	return base
 
 func _is_monk_body(body: Variant) -> bool:
@@ -6559,7 +6636,7 @@ func _monk_uppercut() -> void:
 		return
 	if float(get_meta("monk_stomp_cooldown", 0.0)) > 0.0:
 		return
-	set_meta("monk_stomp_cooldown", MONK_FOF_CD)
+	set_meta("monk_stomp_cooldown", _swift_cd(MONK_FOF_CD))
 	_monk_aoe(MONK_FOF_RADIUS * (1.0 + 0.5 * _effect("stomp_shockwave")), 40.0 * (1.0 + _effect("fists_of_fury")), "FISTS OF FURY")
 
 ## Clamp one FSK flight step: map bound, terrain-height cap,
@@ -6828,7 +6905,10 @@ func _try_attack() -> void:
 	var weapon: Resource = _best_weapon()
 	if _class_id in ["healer", "mage"] and str(weapon.title) != "Fists":
 		_attack_cooldown = 0.1
-		var dps := float(weapon.damage) * float(get_meta("auto_damage_mult", 1.0)) / maxf(float(weapon.cooldown), 0.01)
+		# Beam DPS folds the same fresh damage scale as a swing
+		# (_effect damage, class scale, consumables, auto mult
+		# inside it once, never multiplied on top again).
+		var dps := float(weapon.damage) * _player_damage_scale(weapon) / maxf(float(weapon.cooldown), 0.01)
 		var tick := dps * 0.1 * (0.5 if _class_id == "mage" else 1.0)
 		# Laser snap reads camera forward like projectiles, sticky
 		# while held; facing_yaw cone missed side targets entirely
@@ -7240,6 +7320,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	# Body facing, not camera: retaliation geometry must
 	# agree with health back-attack geometry.
 	_damage_state["facing_yaw"] = _player.facing_yaw
+	_damage_state["cdr_mult"] = _swift_cdr_mult()
 	DamageReactionToolkit.react(amount, hit, body,
 		_damage_state, _damage_hooks())
 
@@ -8168,11 +8249,12 @@ func _rival_tick_hooks() -> Dictionary:
 		"portal_drive": Callable(self, "_portal_drive"),
 		"rabbit_stack_count": Callable(self,
 			"_artemis_rabbit_stack_count"),
-		"rabbit_mult": func(stacks: int) -> float:
-			return _artemis_rabbit_mult(stacks),
+		"rabbit_mult": func(stacks: int, level: int = 1) -> float:
+			return _artemis_rabbit_mult(stacks, level),
 		"artemis_attack_cooldown_mult": func(weapon: Resource,
-				stacks: int) -> float:
-			return _artemis_attack_cooldown_mult(weapon, stacks),
+				stacks: int, level: int = 1) -> float:
+			return _artemis_attack_cooldown_mult(weapon, stacks,
+				level),
 		"rival_class_ability": Callable(self,
 			"_rival_class_ability"),
 		"tick_team_synergy": Callable(self,
@@ -9143,6 +9225,11 @@ func _apply_armor_stats() -> void:
 			and (armor_id in CW.ARMOR or _class_id == "monk"):
 		worn = maxf(worn, _abilities.armor) + 1.0
 	_player_health.armor = maxf(_abilities.armor, worn)
+	# Iron Skin +2 armor AFTER the maxf (Micheal
+	# 2026-12-19): it stacks on worn armor, never gets
+	# swallowed by the flat-replace max.
+	if _meta.has_unlock("iron_skin"):
+		_player_health.armor += 2.0
 	_player_health.blast_frac = CW.blast_taken_frac(_class_id, armor_id)
 
 ## No armor skin visual (Micheal 2026-12-18): worn armor is

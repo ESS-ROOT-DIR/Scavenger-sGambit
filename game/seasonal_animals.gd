@@ -66,7 +66,8 @@ const REAGENT_ITEMS := ["rabbit_foot", "sinew", "bat_wing", "guano",
 const CRAFTED_ITEMS := ["cooked_venison", "boar_feast",
 	"tallow_candle", "bat_wing_elixir", "rabbit_foot_charm",
 	"antler_tonic", "wolf_pelt_cloak", "guano_fertilizer",
-	"sinew_bowstring", "tusk_dagger", "fang_amulet"]
+	"sinew_bowstring", "tusk_dagger", "fang_amulet",
+	"venom_elixir"]
 const ITEM_TITLES := {
 	"rabbit_foot": "Rabbit Foot", "sinew": "Sinew",
 	"bat_wing": "Bat Wing", "guano": "Guano", "tallow": "Tallow",
@@ -82,6 +83,7 @@ const ITEM_TITLES := {
 	"guano_fertilizer": "Guano Fertilizer",
 	"sinew_bowstring": "Sinew Bowstring",
 	"tusk_dagger": "Tusk Dagger", "fang_amulet": "Fang Amulet",
+	"venom_elixir": "Venom Elixir",
 }
 ## Act-buff caps: stacking uses is real but bounded, so a bag
 ## full of charms never becomes infinite damage.
@@ -129,6 +131,12 @@ const USES := {
 	"fang_amulet": {"kind": "alchemy", "title": "Fang Amulet",
 		"inputs": {"fang": 1, "iron_ore": 1},
 		"effect": {"fight_pct": 10}},
+	# Rat poison's use: brewed venom, +10% damage this act
+	# through the same capped reagent buff fold as every
+	# other use (damage cap in BUFF_CAPS).
+	"venom_elixir": {"kind": "alchemy", "title": "Venom Elixir",
+		"inputs": {"rat_poison": 1},
+		"effect": {"damage_pct": 10}},
 }
 
 static func season_weight(kind: String, season: String) -> float:
@@ -163,8 +171,8 @@ static func spawn_plan(season: String, act: int = 0) -> Dictionary:
 		if count > 0:
 			plan[kind] = count
 	# Act gating (Micheal 2026-12-19): Act 1 no beasts,
-	# deer/boar/rats from Act 3, wolves in packs and wild
-	# bats nemesis stages only.
+	# deer/boar/rats from Act 3, wolves in packs nemesis
+	# only, wild bats floor five every act (+5 nemesis).
 	return ActGating.gate_spawn_plan(plan, act)
 
 ## Deterministic drops for a kill: shipped baseline always,

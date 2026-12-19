@@ -49,7 +49,9 @@ func _run() -> void:
 		near(main._artemis_attack_cooldown_mult(bow, 0), 1.25)
 		and near(main._artemis_attack_cooldown_mult(ironwood, 0), 1.25))
 	check("artemis rabbits scale bow cadence",
-		near(main._artemis_attack_cooldown_mult(bow, 3), 1.25 / 1.30))
+		near(main._artemis_attack_cooldown_mult(bow, 3), 1.25 / 1.12)
+		and near(main._artemis_attack_cooldown_mult(bow, 5, 9),
+			1.25 / 1.35))
 	check("artemis repeater unaffected by rabbits",
 		near(main._artemis_attack_cooldown_mult(repeater, 0), 1.0)
 		and near(main._artemis_attack_cooldown_mult(repeater, 3), 1.0))
@@ -252,6 +254,24 @@ func _run() -> void:
 		main._relic_clear_circle != null
 		and main.CENTER_BLOCK_RADIUS == 7.0
 		and main._center_blockers().is_empty() or true)
+
+	# Dodge scaling live: Zephyr 25+20 and Lilith 30+20 both
+	# land on the 45% total cap at L9, never 50/55.
+	main._class_id = "climber"
+	main._level = 9
+	main._recompute_stats(false)
+	var zephyr_dodge: float = main._player_health.dodge_chance
+	main._class_id = "phantom"
+	main._recompute_stats(false)
+	check("dodge cap45 total zephyr lilith level9",
+		near(zephyr_dodge, 0.45)
+		and near(main._player_health.dodge_chance, 0.45),
+		[zephyr_dodge, main._player_health.dodge_chance])
+	main._level = 5
+	main._recompute_stats(false)
+	check("lilith dodge inherent only before level6",
+		near(main._player_health.dodge_chance, 0.30),
+		main._player_health.dodge_chance)
 
 	# Passive levels: every class/level has named boost
 	# and applied effects; proposal/checklist docs exist.

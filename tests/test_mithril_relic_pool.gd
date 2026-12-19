@@ -83,11 +83,13 @@ func _init() -> void:
 		check("mithril smaller pretty cluster",
 			absf(mithril.scale.x - 1.12) < 0.001 and crystals == 7,
 			[mithril.scale, crystals])
-		# Artemis rabbit stacks: 10m bonus, 25m attract, cap 3.
+		# Artemis rabbit stacks: 10m bonus, 25m attract, caps 3/4/5.
 	check("artemis constants",
 		absf(main.ARTEMIS_SPEED_MULT - 1.155) < 0.001
 		and main.ARTEMIS_RABBIT_RADIUS == 10.0
+		and main.ARTEMIS_RABBIT_BONUS == 0.04
 		and main.ARTEMIS_RABBIT_MAX_STACKS == 3
+		and main.ARTEMIS_RABBIT_MAX_STACKS_L9 == 5
 		and main.RABBIT_ATTRACT_RADIUS == 25.0)
 	var Projectile := load("res://addons/combat/projectile.gd")
 	var body := Node3D.new()

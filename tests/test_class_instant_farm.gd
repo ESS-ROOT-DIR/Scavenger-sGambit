@@ -1,7 +1,9 @@
 extends SceneTree
-## Micheal: Artemis+Vesta instant farm Grasses whole node,
-## Merlin instant farms all other crops in matches (tree
-## crops), Atlas instant mines any rock resource except Gold.
+## Micheal 2026-12-19: Artemis+Vesta instant farm Grasses
+## whole node, Merlin instant farms vegetation that is not
+## Grasses and never trees (no such match node ships yet, so
+## he instant-farms nothing current), Wukong instant farms
+## whole trees, Atlas instant mines rock except Gold.
 ## Whole node = every remaining yield unit at once.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
@@ -68,12 +70,20 @@ func _init() -> void:
 	partial.set_meta("yield_bank", 6.0)
 	main._auto_farm()
 	check("partial grasses remainder pays", main._bag.count("herb") == 2 and partial.depleted(), main._bag.count("herb"))
-	# Merlin: tier-2 tree crop, 72 HP = 6 yields x 2 ironwood.
+	# Merlin: trees are Wukong's, never his. Tier-2 tree in
+	# reach pays him nothing whole.
 	start(main, "mage")
 	var tree := place(main, "tree", 2, "ironwood", 72.0)
 	main._auto_farm()
-	check("merlin tree crop whole node", main._bag.count("ironwood") == 12 and tree.depleted(), [main._bag.count("ironwood"), tree.health_node.health])
+	check("merlin tree not instant", not main._class_instant_farms(tree) and not tree.depleted() and main._bag.count("ironwood") == 0, [main._bag.count("ironwood"), tree.health_node.health])
 	check("merlin grasses not instant", not main._class_instant_farms(place(main, "herb", 1, "herb", 18.0)))
+	check("merlin non-vegetation not instant", not main._class_instant_farms(place(main, "rock", 1, "stone", 36.0)) and not main._class_instant_farms(place(main, "iron", 1, "iron_ore", 48.0)) and not main._class_instant_farms(place(main, "gold", 1, "gold_ore", 120.0)))
+	# Wukong: tier-2 tree whole node, 72 HP = 6 yields x 2.
+	start(main, "monk")
+	var monk_tree := place(main, "tree", 2, "ironwood", 72.0)
+	main._auto_farm()
+	check("wukong tree whole node", main._bag.count("ironwood") == 12 and monk_tree.depleted(), [main._bag.count("ironwood"), monk_tree.health_node.health])
+	check("wukong grasses not instant", not main._class_instant_farms(place(main, "herb", 1, "herb", 18.0)))
 	# Atlas: tier-3 rock is mithril, 108 HP = 9 yields x 3.
 	start(main, "shield")
 	var mithril := place(main, "rock", 3, "mithril", 108.0)

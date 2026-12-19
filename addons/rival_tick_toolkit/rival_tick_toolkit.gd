@@ -33,7 +33,7 @@ extends RefCounted
 ##   act_length(act) -> float,
 ##   portal_drive(i) -> Dictionary,
 ##   rabbit_stack_count(at) -> int,
-##   rabbit_mult(stacks) -> float,
+##   rabbit_mult(stacks, level) -> float,
 ##   rival_class_ability(rival, arch),
 ##   tick_team_synergy(delta),
 ##   npc_xp_per_level / artemis_speed_mult (numbers,
@@ -128,9 +128,9 @@ static func _rabbit_count(hooks: Dictionary,
 
 
 static func _rabbit_mult(hooks: Dictionary,
-		stacks: int) -> float:
+		stacks: int, level: int = 1) -> float:
 	var hook := _hook(hooks, "rabbit_mult")
-	return float(hook.call(stacks)) \
+	return float(hook.call(stacks, level)) \
 		if hook.is_valid() else 1.0
 
 
@@ -267,7 +267,8 @@ static func tick(delta: float, state: Dictionary,
 		var arch: String = _arch(hooks, rivals.find(rival))
 		if arch == "archer":
 			var rabbit_mult := _rabbit_mult(hooks,
-				_rabbit_count(hooks, rival.global_position))
+				_rabbit_count(hooks, rival.global_position),
+				int(rival.get_meta("level", 1)))
 			rival.speed_scale = _num(hooks, "artemis_speed_mult") * rabbit_mult \
 				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
 			if rival.attacker:
@@ -278,7 +279,8 @@ static func tick(delta: float, state: Dictionary,
 				rival.attacker.base_cooldown_mult = 1.25 * \
 					(float(bow_hook.call(rival.attacker.weapon,
 						_rabbit_count(hooks,
-							rival.global_position))) \
+							rival.global_position),
+						int(rival.get_meta("level", 1)))) \
 					if bow_hook.is_valid() else 1.0 / rabbit_mult)
 			rival.brain.kite_scale = 1.6
 		elif arch == "climber":

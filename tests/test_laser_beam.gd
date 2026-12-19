@@ -43,12 +43,35 @@ func run_class(class_id: String, color_name: String) -> void:
 		c.global_position = main._player.global_position + Vector3(-40, 0, 40)
 	var ang := deg_to_rad(40.0)
 	rival.global_position = main._player.global_position + Vector3(sin(ang), 0, -cos(ang)) * 10.0
-	rival.health_node.health = rival.health_node.max_health
+	# Exact beam tick: crit/accuracy/armor/dodge/mode-counter
+	# neutralized, auto mult boosted so the tick clears the
+	# 1 HP armor floor. Expected folds _player_damage_scale
+	# once (effect + class scale + auto inside it); the old
+	# auto-only DPS and a double-counted auto both miss it.
+	main.set_meta("auto_damage_mult", 10.0)
+	main._abilities.crit_chance = 0.0
+	main._abilities.accuracy = 10.0
+	rival.abilities.toughness = 10.0
+	rival.attacker.weapon = null
+	rival.health_node.armor = 0.0
+	rival.health_node.dodge_chance = 0.0
+	rival.health_node.shield = 0.0
+	rival.health_node.shield_max = 0.0
+	rival.health_node.max_health = 1000.0
+	rival.health_node.health = 1000.0
 	var hp0: float = rival.health_node.health
+	var beam_weapon: Resource = main._best_weapon()
+	var expected_tick: float = float(beam_weapon.damage) \
+		* main._player_damage_scale(beam_weapon) \
+		/ float(beam_weapon.cooldown) * 0.1 \
+		* (0.5 if class_id == "mage" else 1.0)
 	main._attack_cooldown = 0.0
 	main._try_attack()
 	check(class_id + " laser damages side foe", rival.health_node.health < hp0,
 		[hp0, rival.health_node.health])
+	check(class_id + " beam tick folds damage scale once",
+		absf((hp0 - rival.health_node.health) - expected_tick) < 0.01,
+		[hp0 - rival.health_node.health, expected_tick])
 	var beam := live_beam(main)
 	check(class_id + " beam visible", beam != null)
 	if beam != null:

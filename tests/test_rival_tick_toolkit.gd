@@ -124,7 +124,7 @@ func _run() -> void:
 				"start": 60.0},
 		"rabbit_stack_count": func(_at: Vector3) -> int:
 			return int(world["rabbits"]),
-		"rabbit_mult": func(stacks: int) -> float:
+		"rabbit_mult": func(stacks: int, _level: int = 1) -> float:
 			return 1.0 + 0.1 * float(stacks),
 		"rival_class_ability": func(_r: Node3D,
 				arch: String) -> void:

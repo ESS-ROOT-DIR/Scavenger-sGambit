@@ -215,7 +215,33 @@ func _run() -> void:
 		and logged(log, "break_player").size() == 1
 		and logged(log, "break_rival").size() == 1
 		and logged(log, "popup").is_empty()
+		and logged(log, "heal").is_empty()
 		and logged(log, "blood").is_empty(), log)
+	# Lilith bleed tick lifesteals at base + bonus (positive);
+	# poison tick and non-phantom bleed do not (negative);
+	# Fan-of-Bats bleed pays base, never the fan double.
+	world["effects"] = {"lifesteal_bonus": 0.05}
+	log.clear()
+	Kit.react(10.0, {"status_tick": true, "kind": "bleed",
+		"from": player}, rival, state_for("phantom"), hooks)
+	check("phantom bleed tick lifesteal base plus bonus",
+		logged(log, "heal").size() == 1
+		and near(float(logged(log, "heal")[0][1]), 2.0), log)
+	log.clear()
+	Kit.react(10.0, {"status_tick": true, "kind": "poison",
+		"from": player}, rival, state_for("phantom"), hooks)
+	Kit.react(10.0, {"status_tick": true, "kind": "bleed",
+		"from": player}, rival, state_for("shield"), hooks)
+	check("poison and plain bleed ticks no lifesteal",
+		logged(log, "heal").is_empty(), log)
+	world["effects"] = {}
+	log.clear()
+	Kit.react(10.0, {"status_tick": true, "kind": "bleed",
+		"fan_bats": true, "from": player}, rival,
+		state_for("phantom"), hooks)
+	check("fan bleed tick lifesteal base not double",
+		logged(log, "heal").size() == 1
+		and near(float(logged(log, "heal")[0][1]), 1.5), log)
 	# Fan-of-Bats bleed never breaks its own stealth.
 	log.clear()
 	Kit.react(5.0, {"status_tick": true, "fan_bats": true,

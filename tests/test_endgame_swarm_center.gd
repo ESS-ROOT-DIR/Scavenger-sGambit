@@ -56,6 +56,14 @@ func _init() -> void:
 	live(main)
 	var bats := wild_bats(main)
 	check("wild bats exist to swarm", bats.size() > 0, bats.size())
+	if bats.is_empty():
+		# Guard bats[0]: a batless act is a clean FAIL
+		# with the summary line, never a crash that
+		# masks the count.
+		print("endgame swarm/center pin: %d PASS %d FAIL"
+			% [checks - failures, failures])
+		quit(1)
+		return
 	var bat: Node3D = bats[0]
 	bat.global_position = main._player.global_position + Vector3(10, 5, 0)
 

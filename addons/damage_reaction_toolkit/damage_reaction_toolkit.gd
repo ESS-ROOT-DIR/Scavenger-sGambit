@@ -15,7 +15,9 @@ extends RefCounted
 ## State in (caller syncs its vars around the call):
 ##   started, run_over (bools), class_id (String),
 ##   facing_yaw (float, player body facing; retaliation
-##     geometry reads the body, never the camera).
+##     geometry reads the body, never the camera),
+##   cdr_mult (float duration multiplier, Swift Boots
+##     0.9 default 1.0; Atlas retaliation ICD x cdr_mult).
 ## Hooks in, all optional, missing hooks render inert:
 ##   host (Node; atlas_retaliate_until /
 ##     atlas_retaliate_pending_until / tempest_hits meta
@@ -80,11 +82,17 @@ static func react(amount: float, hit: Dictionary,
 	var started := bool(state.get("started", false))
 	var run_over := bool(state.get("run_over", false))
 	var class_id := str(state.get("class_id", ""))
+	var cdr_mult := float(state.get("cdr_mult", 1.0))
+	if cdr_mult <= 0.0:
+		cdr_mult = 1.0
 	_call(hooks, "score_damage", [amount, hit, body])
 	if bool(hit.get("status_tick", false)):
-		# Bleed/poison tick: scoreboard + stealth only. The
-		# stacked tick number is the feedback; no popup,
-		# lifesteal, or chain procs per tick. Fan-of-Bats bleed
+		# Bleed/poison tick: scoreboard + stealth, plus Lilith
+		# bleed lifesteal at her base rate (bat 30%, else 15%,
+		# plus lifesteal_bonus; never the Fan-of-Bats double).
+		# Poison and every other class tick lifesteal-free.
+		# The stacked tick number is the feedback; no popup
+		# or chain procs per tick. Fan-of-Bats bleed
 		# is exempt like the fan hit itself: it lands on stealth
 		# entry, so its tick must not break that stealth and
 		# kill the opener before it starts.
@@ -93,6 +101,12 @@ static func react(amount: float, hit: Dictionary,
 				_call(hooks, "break_player_stealth")
 			if body in rivals:
 				_call(hooks, "break_rival_stealth", [body])
+		if amount > 0.0 and class_id == "phantom" \
+				and str(hit.get("kind", "")) == "bleed" \
+				and hit.get("from") == player and body != player:
+			var bleed_rate := (0.30 if str(body.get("kind")) == "bat"
+				else 0.15) + _effect(hooks, "lifesteal_bonus")
+			_call(hooks, "heal_player", [amount * bleed_rate])
 		return
 	# Stealth breaks on damage dealt or taken. Relic damage
 	# (hit.relic) never breaks it, either direction for rival.
@@ -120,7 +134,8 @@ static func react(amount: float, hit: Dictionary,
 	# Wukong always retaliates in melee range, any facing
 	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
 	# retaliates only on a back attack, 3x, max bleed, one
-	# slow stack, 5s ICD stamped only when the counter
+	# slow stack, 5s ICD (x cdr_mult, Swift) stamped
+	# only when the counter
 	# actually connects: a range whiff never burns it.
 	# Geometry reads the player body facing, never the
 	# camera: camera and body routinely disagree while
@@ -223,7 +238,7 @@ static func react(amount: float, hit: Dictionary,
 					resolve_wired = true
 					host.set_meta(
 						"atlas_retaliate_pending_until",
-						now + 5.0)
+						now + 5.0 * cdr_mult)
 					player_attacker.next_swing_resolve = \
 						func(hits: int) -> void:
 							if not is_instance_valid(host):
@@ -235,7 +250,7 @@ static func react(amount: float, hit: Dictionary,
 								host.set_meta(
 									"atlas_retaliate_until",
 									Time.get_ticks_msec() \
-									/ 1000.0 + 5.0)
+									/ 1000.0 + 5.0 * cdr_mult)
 				var retaliated: bool = \
 					player_attacker.attack(to)
 				# Pending contact captured weapon, scale,
@@ -249,7 +264,7 @@ static func react(amount: float, hit: Dictionary,
 					if atlas and host != null \
 							and not resolve_wired:
 						host.set_meta(
-							"atlas_retaliate_until", now + 5.0)
+							"atlas_retaliate_until", now + 5.0 * cdr_mult)
 					player.press_attack()
 				else:
 					player_attacker._wait = prev_wait

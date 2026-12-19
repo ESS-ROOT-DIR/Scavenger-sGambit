@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://addons/crafting/recipe.gd" id="s"]
+[ext_resource type="Resource" path="res://data/items/venom_elixir.tres" id="venom_elixir"]
+
+[resource]
+script = ExtResource("s")
+id = "venom_elixir"
+title = "Venom Elixir"
+inputs = {"rat_poison": 1}
+output = ExtResource("venom_elixir")
+output_amount = 1

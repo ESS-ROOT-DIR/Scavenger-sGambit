@@ -232,7 +232,7 @@ func _show_shard_shop() -> void:
 		var owned: bool = _meta.has_unlock(id)
 		var feat := int(info.get("feat_tier", -1))
 		var feat_ok: bool = feat < 0 or wins[feat] >= 1
-		var b2 := _btn("%s (%d)%s" % [info["title"], int(info["cost"]), " owned" if owned else ""])
+		var b2 := _btn("%s (%d): %s%s" % [info["title"], int(info["cost"]), info["desc"], " owned" if owned else ""])
 		b2.custom_minimum_size = Vector2(520, 48)
 		b2.disabled = owned or not feat_ok or _meta.shards < int(info["cost"])
 		var uid: String = id

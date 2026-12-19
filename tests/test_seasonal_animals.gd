@@ -98,9 +98,13 @@ func _test_seasons() -> void:
 		< SeasonalAnimals.spawn_plan("summer")["bat"])
 	check("fawn absent winter plan",
 		not SeasonalAnimals.spawn_plan("winter").has("fawn"))
+	# Beast act scaling inside allowed acts: Act 1 (0)
+	# gates beasts out entirely, so scale Act 4 vs Act 2.
 	check("beast act scaling",
 		SeasonalAnimals.spawn_plan("summer", 3)["beast"]
-		> SeasonalAnimals.spawn_plan("summer", 0)["beast"])
+		> SeasonalAnimals.spawn_plan("summer", 1)["beast"]
+		and not SeasonalAnimals.spawn_plan(
+			"summer", 0).has("beast"))
 
 func _test_drops_uses() -> void:
 	# Baseline always, deterministic per seed, reagents actually
@@ -139,8 +143,13 @@ func _test_drops_uses() -> void:
 				or item in SeasonalAnimals.EXISTING_ITEMS)
 	check("cooking and alchemy both present",
 		kinds_seen.has("cooking") and kinds_seen.has("alchemy"))
-	check("venison cooks",
-		SeasonalAnimals.uses_for("venison").has("cooked_venison"))
+	check("venison cooks rat poison brews venom elixir",
+		SeasonalAnimals.uses_for("venison").has("cooked_venison")
+		and SeasonalAnimals.uses_for("rat_poison") == ["venom_elixir"]
+		and SeasonalAnimals.effect_for("venom_elixir")["damage"] == 0.10
+		and SeasonalAnimals.merge_buffs(
+			SeasonalAnimals.empty_buffs(),
+			"venom_elixir")["damage"] == 0.10)
 
 	# Shipped death path rolls reagents only: never hide, generic
 	# meat, or shards (main.gd owns those laws).

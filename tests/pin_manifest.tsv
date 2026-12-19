@@ -166,7 +166,7 @@ tests/test_archetype_ladder.gd	pin	90	13	headless pin
 tests/test_archetype_unlocks.gd	pin	90	14	headless pin
 tests/test_art_quality.gd	pin	90	15	headless pin
 tests/test_artemis_rabbit_grasses.gd	pin	210	20	headless pin
-tests/test_artemis_rabbit_stacks.gd	pin	106	17	headless pin
+tests/test_artemis_rabbit_stacks.gd	pin	106	20	headless pin
 tests/test_artemis_trap.gd	pin	90	25	headless pin
 tests/test_ascension.gd	pin	90	19	headless pin
 tests/test_atlas_armor.gd	pin	90	17	headless pin
@@ -226,7 +226,7 @@ tests/test_cartridges.gd	pin	90	14	headless pin
 tests/test_cc_visuals_1219.gd	pin	90	8	headless pin
 tests/test_class_dash.gd	pin	90	3	headless pin
 tests/test_class_economy_stats_1219.gd	pin	90	17	headless pin
-tests/test_class_instant_farm.gd	pin	210	12	headless pin
+tests/test_class_instant_farm.gd	pin	210	15	headless pin
 tests/test_class_kit_buttons.gd	pin	90	10	headless pin
 tests/test_class_relics.gd	pin	90	10	headless pin
 tests/test_class_routing.gd	pin	90	5	headless pin
@@ -255,7 +255,7 @@ tests/test_creature_cost.gd	pin	90	7	headless pin
 tests/test_crit_table.gd	pin	90	7	headless pin
 tests/test_crop_progression.gd	pin	90	24	headless pin
 tests/test_crop_stages_realistic_1219.gd	pin	120	15	headless pin
-tests/test_damage_reaction_toolkit.gd	pin	90	25	headless pin
+tests/test_damage_reaction_toolkit.gd	pin	90	28	headless pin
 tests/test_dash_trap_input.gd	pin	90	9	headless pin
 tests/test_death_rare_truth.gd	pin	90	4	headless pin
 tests/test_decor_caller_guard.gd	pin	90	4	headless pin
@@ -276,7 +276,7 @@ tests/test_dos_shelf_best_truth.gd	pin	90	5	headless pin
 tests/test_eat_lowest_qol_1219.gd	pin	90	3	headless pin
 tests/test_edge_smoke_farm_name_1219.gd	pin	120	13	headless pin
 tests/test_edge_smoke_swing.gd	pin	105	21	headless pin
-tests/test_elusive.gd	pin	90	3	headless pin
+tests/test_elusive.gd	pin	90	4	headless pin
 tests/test_endgame_swarm_center.gd	pin	90	12	headless pin
 tests/test_endless_gifts_heal_order.gd	pin	90	40	headless pin
 tests/test_endless_loop_truth.gd	pin	90	3	headless pin
@@ -314,7 +314,7 @@ tests/test_fat_scrollbar.gd	pin	90	14	headless pin
 tests/test_fat_slider_1219.gd	pin	90	6	headless pin
 tests/test_feel_tuning_1217.gd	pin	90	5	headless pin
 tests/test_fertilizer_truth.gd	pin	90	7	headless pin
-tests/test_final_character_rulings_1219.gd	pin	120	36	headless pin
+tests/test_final_character_rulings_1219.gd	pin	120	38	headless pin
 tests/test_fish_cooking.gd	pin	90	29	headless pin
 tests/test_fish_log.gd	pin	90	29	headless pin
 tests/test_fish_market.gd	pin	90	26	headless pin
@@ -381,7 +381,7 @@ tests/test_landmark_lore.gd	pin	90	40	headless pin
 tests/test_landmark_lore_display.gd	pin	90	13	headless pin
 tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
 tests/test_landmarks_lore_seasonal_wiring.gd	pin	90	20	headless pin
-tests/test_laser_beam.gd	pin	174	18	headless pin
+tests/test_laser_beam.gd	pin	174	20	headless pin
 tests/test_level_cap10.gd	pin	90	95	headless pin
 tests/test_leveling_apply.gd	pin	90	14	headless pin
 tests/test_lilith_fan_bats.gd	pin	90	16	headless pin
@@ -497,7 +497,7 @@ tests/test_season_progress.gd	pin	90	19	headless pin
 tests/test_season_reset_keep.gd	pin	90	5	headless pin
 tests/test_season_visuals.gd	pin	90	7	headless pin
 tests/test_season_weather.gd	pin	90	15	headless pin
-tests/test_seasonal_animals.gd	pin	90	95	headless pin
+tests/test_seasonal_animals.gd	pin	90	97	headless pin
 tests/test_seed_drop.gd	pin	90	3	headless pin
 tests/test_seed_flakes_1219.gd	pin	90	14	headless pin
 tests/test_seed_split_qol_1219.gd	pin	90	14	headless pin
@@ -508,6 +508,7 @@ tests/test_settings_surface.gd	pin	210	11	headless pin
 tests/test_shard_balance.gd	pin	90	4	headless pin
 tests/test_shard_ceil.gd	pin	94	10	headless pin
 tests/test_shard_earn_table.gd	pin	90	8	headless pin
+tests/test_shard_shop_1219.gd	pin	90	22	headless pin
 tests/test_shooter_upgrades.gd	pin	90	6	headless pin
 tests/test_shooters.gd	pin	126	8	headless pin
 tests/test_skill_matrix.gd	pin	90	9	headless pin

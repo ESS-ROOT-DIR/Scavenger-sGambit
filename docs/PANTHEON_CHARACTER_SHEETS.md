@@ -122,7 +122,9 @@ phantom, monk, starfall.
   flat 5, bubble refill delay 10s (others 15s).
 - Dash: ground pound, 5.0s cd, lands 0.18s after dash start:
   18 dmg blunt, 5m radius, 1s stun, brain disabled during stun.
-  Swift Boots and Nimble do **not** shorten Atlas dash (excluded).
+  Swift Boots shorten Atlas dash like every class (10% CDR on
+  abilities and relics, +10% attack speed, +5% move); Nimble
+  does **not** shorten Atlas dash (excluded).
 - Jump: jump speed x1.414 (double height), 1 air jump.
   Landing from drop over 2.5m triggers the same slam free.
 - Inherent: blast taken x0.30 exists only in the uncalled
@@ -162,7 +164,7 @@ phantom, monk, starfall.
   x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 10m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
-  default). Swift Boots/Nimble excluded.
+  default). Swift Boots apply (10% CDR, all classes); Nimble excluded.
 - Jump button: she starts with NO jump, ever. The button is her
   trap from level 1, free, instant place at feet, armed instantly,
   trigger radius 2.5m, armed 12s, consumed on trigger. Rope trap
@@ -336,7 +338,7 @@ phantom, monk, starfall.
   bats deal zero to her (damage refunded as heal), bats never aggro.
 - Dash: vanish, 30.0s cd, invisible 8s (body hidden, smoke burst),
   first attack from veil +100% damage and ends veil.
-  Swift Boots/Nimble excluded.
+  Swift Boots apply (10% CDR, all classes); Nimble excluded.
 - Jump: 2 air jumps. Veil-cling climb: climb speed 2.4, floor
   angle 36 degrees (mid slopes), slower than Zephyr.
 - Weapons: same dagger line as Zephyr (stone 6 / iron 9 /

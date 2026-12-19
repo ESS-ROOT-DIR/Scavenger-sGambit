@@ -80,16 +80,26 @@ func _run() -> void:
 		and not ActGating.creature_allowed("rat", 1)
 		and not ActGating.poison_allowed(1))
 	var plan1 := Seasonal.spawn_plan("winter", 0)
-	check("act1 spawn plan rabbits only",
-		plan1.keys() == ["rabbit"], plan1)
+	check("act1 spawn plan rabbits and bat floor",
+		plan1.keys() == ["rabbit", "bat"]
+		and int(plan1["bat"]) == ActGating.BAT_FLOOR, plan1)
 	var plan_nem := ActGating.gate_spawn_plan(
 		{"rabbit": 6, "wolf": 1, "bat": 5}, 4, rng)
-	check("wolves pack nemesis only bats nemesis",
+	check("wolves pack nemesis only bats every act",
 		int(plan_nem["wolf"]) >= ActGating.WOLF_PACK_MIN
 		and int(plan_nem["wolf"]) <= ActGating.WOLF_PACK_MAX
-		and int(plan_nem["bat"]) > 0
+		and int(plan_nem["bat"]) == 5 + ActGating.BAT_NEMESIS_EXTRA
 		and not ActGating.creature_allowed("wolf", 3)
-		and not ActGating.creature_allowed("bat", 3))
+		and ActGating.creature_allowed("bat", 0)
+		and ActGating.creature_allowed("bat", 3)
+		and int(ActGating.gate_spawn_plan({}, 0)["bat"])
+			== ActGating.BAT_FLOOR
+		and int(ActGating.gate_spawn_plan(
+			{"bat": 2, "wolf": 9}, 2)["bat"]) == ActGating.BAT_FLOOR
+		and not ActGating.gate_spawn_plan(
+			{"wolf": 9}, 2).has("wolf")
+		and int(ActGating.gate_spawn_plan({}, 4, rng)["bat"])
+			== ActGating.BAT_FLOOR + ActGating.BAT_NEMESIS_EXTRA)
 	# Mirror nemesis until prestige, weekly after.
 	var state := {"Iris": {"disposition": "enemy",
 			"damage_to_player": 10},
