@@ -706,8 +706,11 @@ func _execute_inner(body: CharacterBody3D, intent: Dictionary) -> void:
 		if tool_target != null and is_instance_valid(tool_target) and tool_target.has_meta("resource_kind"):
 			var at: Vector3 = tool_target.global_position + Vector3(0,
 				0.55 if str(tool_target.get_meta("resource_kind")) == "herb" else 1.0, 0)
+			# Farm interval rides effective cooldown, so the
+			# rival -20% attack speed governs farm cleave too
+			# (371 damage in seconds, Micheal 2026-12-19).
 			attacker.attack_farm(attacker.lead(intent["swing_point"]),
-				clampf(float(attacker.weapon.cooldown) * 0.8, 0.18, 0.7), at)
+				attacker.effective_cooldown() * 0.8, at)
 		else:
 			attacker.attack(attacker.lead(intent["swing_point"]))
 	_try_craft()
@@ -1707,7 +1710,7 @@ func _physics_process(delta: float) -> void:
 					var at := resource.global_position + Vector3(0,
 						0.55 if resource.has_meta("resource_kind") and str(resource.get_meta("resource_kind")) == "herb" else 1.0, 0)
 					attacker.attack_farm(attacker.lead(resource.global_position),
-						clampf(float(attacker.weapon.cooldown) * 0.8, 0.18, 0.7), at)
+						attacker.effective_cooldown() * 0.8, at)
 			else:
 				# Nothing to gather: stand still, apart from climbing,
 				# serpentine, and defense reactions below. A roam goal

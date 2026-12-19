@@ -162,15 +162,24 @@ func attack(direction: Vector3) -> bool:
 ## is forced, full interval, at vegetation height: arms
 ## moved but no swing indicator showed on grasses/trees,
 ## instant farm bypassed Attacker entirely (Micheal).
+## The interval GOVERNS, it never resets: resetting the
+## wait let a Brain calling attack_farm every physics
+## frame cleave a bystander at frame rate (371 damage in
+## seconds, Micheal 2026-12-19). One clock for farm and
+## combat, so alternating them cannot bypass either.
 func attack_farm(direction: Vector3, interval: float,
 		at: Vector3 = Vector3.ZERO) -> bool:
 	if weapon == null or str(weapon.get("mode")) == "projectile":
 		return false
-	_wait = 0.0
+	if _wait > 0.0:
+		return false
 	_next_indicator_duration = clampf(interval, 0.12, 1.2)
 	_next_indicator_at = at
 	_next_indicator_forced = true
-	return attack(direction)
+	if not attack(direction):
+		return false
+	_wait = maxf(interval, 0.05) * cooldown_mult
+	return true
 
 ## Indicator only, for instant class farming that grants the
 ## whole node without an Attacker swing.

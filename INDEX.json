@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1203,
+ "file_count": 1204,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 43090,
-   "bytes": 1201128
+   "lines": 43256,
+   "bytes": 1206158
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 43090,
-   "bytes": 1201128
+   "lines": 43256,
+   "bytes": 1206158
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -177,8 +177,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 43090,
-   "bytes": 1201128
+   "lines": 43256,
+   "bytes": 1206158
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -15588,8 +15588,8 @@
   {
    "path": "addons/combat/attacker.gd",
    "kind": "gd",
-   "lines": 386,
-   "bytes": 15764,
+   "lines": 395,
+   "bytes": 16134,
    "functions": [
     {
      "name": "is_attacking",
@@ -15652,35 +15652,35 @@
     },
     {
      "name": "attack_secondary",
-     "line": 192,
+     "line": 201,
      "args": "direction: Vector3"
     },
     {
      "name": "team",
-     "line": 246,
+     "line": 255,
      "args": ""
     },
     {
      "name": "lead",
-     "line": 251,
+     "line": 260,
      "args": "point: Vector3, w: Resource = null",
      "doc": "Direction to a point, lifted to cancel projectile drop."
     },
     {
      "name": "_sees",
-     "line": 266,
+     "line": 275,
      "args": "target: Node3D",
      "doc": "True when nothing solid stands between the attacker and the target. A target behind a wall is not a target at all: the shot would die on the wall, so the aim never picks it in the first place."
     },
     {
      "name": "aim",
-     "line": 283,
+     "line": 292,
      "args": "direction: Vector3, w: Resource = null",
      "doc": "Auto-aim: enemies before resources, closest first within each class, in any direction. Enemy priority is absolute: a resource at arm's length loses to an enemy at the edge of reach. Distance is horizontal (x,z) only. Same-team targets are skipped here even though Health.take_hit has no same-team blo"
     },
     {
      "name": "_melee",
-     "line": 346,
+     "line": 355,
      "args": "direction: Vector3, w: Resource, scale: float, flags: Dictionary = {}",
      "doc": "Returns bodies attempted at contact (0 = whiff). A retaliation_target flag narrows the swing to that one body: an auto-counter never cleaves a friendly bystander or farms a node standing in the arc."
     }
@@ -16000,8 +16000,8 @@
   {
    "path": "addons/ai/brain.gd",
    "kind": "gd",
-   "lines": 2691,
-   "bytes": 132116,
+   "lines": 2694,
+   "bytes": 132229,
    "functions": [
     {
      "name": "trace",
@@ -16067,256 +16067,256 @@
     },
     {
      "name": "_execute_crouch",
-     "line": 720,
+     "line": 723,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_ambush_crouch",
-     "line": 736,
+     "line": 739,
      "args": "body: CharacterBody3D",
      "doc": "Feasible ambush only: target turned away, close enough to reach before it turns. Radius grows dusk/night, never constant creep."
     },
     {
      "name": "_execute_hop",
-     "line": 751,
+     "line": 754,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool"
     },
     {
      "name": "_execute_stuck",
-     "line": 761,
+     "line": 764,
      "args": "body: CharacterBody3D, flat: Vector3, move: bool, intent: Dictionary",
      "doc": "Stuck check, for goals that ask for it: barely moved in a second while trying to move means jump if jumpable, then back up when the head ray hits or sidestep otherwise. The farm variant skips climbable walls and never resets on idle; the main variant resets when not moving. Both preserved as-is."
     },
     {
      "name": "reseed",
-     "line": 807,
+     "line": 810,
      "args": "world_seed: int, salt: int",
      "doc": "Determinism seam: the game reseeds actor Brains from the world seed, salted by sorted actor order, after building a procedural world. Handbuilt worlds (negative seed) are not reseeded; their staged checks were tuned to the unreseeded stream. Without this the hero Brain stream carries across worlds, "
     },
     {
      "name": "_physics_process",
-     "line": 823,
+     "line": 826,
      "args": "delta: float"
     },
     {
      "name": "_blacklisted",
-     "line": 1833,
+     "line": 1836,
      "args": "node: Node3D",
      "doc": "True while a goal is blacklisted: no progress was made on it, so the Brain ignores it until the entry expires. Fleeing bodies and foes actively hurting this body are exempt at the call sites, not here."
     },
     {
      "name": "_blacklist_for",
-     "line": 1838,
+     "line": 1841,
      "args": "node: Node3D, seconds: float"
     },
     {
      "name": "_finish_lock",
-     "line": 1847,
+     "line": 1850,
      "args": "node: Node",
      "doc": "Feed the monitor one frame of chasing a goal. Returns true when the window ran out with no distance improvement: the caller blacklists the goal and moves on. `kind` names what the distance measures (direct, route); a slot recorded under another kind resets instead of comparing incomparable metres."
     },
     {
      "name": "_progress_tick",
-     "line": 1853,
+     "line": 1856,
      "args": "goal: Node3D, dist: float, delta: float, window: float, kind := \"\""
     },
     {
      "name": "_pick_candidate",
-     "line": 1874,
+     "line": 1877,
      "args": "candidates: Array",
      "doc": "Score foe candidates with this Brain's weights and return the best. Blacklisted candidates are skipped unless they are actively hurting this body. The current target gets a bonus, so near-equal candidates do not flip-flop every frame."
     },
     {
      "name": "_target_is_dead",
-     "line": 1903,
+     "line": 1906,
      "args": ""
     },
     {
      "name": "_nearest_resource",
-     "line": 1925,
+     "line": 1928,
      "args": ""
     },
     {
      "name": "_nearest_resource_scan",
-     "line": 1944,
+     "line": 1947,
      "args": ""
     },
     {
      "name": "_tool_penalty",
-     "line": 2018,
+     "line": 2021,
      "args": "node: Node3D, body: Node",
      "doc": "Tool gate penalty: a node weak to chop or mine needs the matching tool kind owned. Barefist or wrong tool pays 10000: exhaust everything else first (Micheal 2026-12-13). Nothing else to farm still punches, must-have emergency still punches."
     },
     {
      "name": "_must_have_missing",
-     "line": 2042,
+     "line": 2045,
      "args": "body: Node",
      "doc": "True when the must-have item is set and the bag holds none."
     },
     {
      "name": "_resource_pick",
-     "line": 2059,
+     "line": 2062,
      "args": "type_id: String, skip_gated := false",
      "doc": "The nearest resource of one type that is not blacklisted. With a candidate list wired, a blacklisted nearest entry is skipped for the next one; without it, the single pick stands or falls on the blacklist alone. With skip_gated, entries this body cannot damage at all (INF tool penalty: elder/ore wit"
     },
     {
      "name": "_try_craft",
-     "line": 2081,
+     "line": 2084,
      "args": "",
      "doc": "Craft one recipe: the first affordable one, in craft_priority order then recipes order, whose output the body lacks. Stacking a consumable waits until the body has every listed output and weapon. The body needs a Crafting child and an Inventory child, and the game sets `recipes`. must_have is not re"
     },
     {
      "name": "_use_heal_if_hurt",
-     "line": 2139,
+     "line": 2142,
      "args": "",
      "doc": "Heal when hurt, by the heal policy the game supplied. The body needs an Inventory child carrying a policy item. Called every enabled frame; it only acts when health is low enough for a carried heal. The policy is strongest first, so the strongest fitting heal wins: at 40% health the 40% cooked meat "
     },
     {
      "name": "_pick_weapon",
-     "line": 2178,
+     "line": 2181,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Pick the best weapon for a fight target: kind multiplier times DPS, plus range bonuses (projectile favored past 3 m and 6 m, cut to a fifth inside 3 m; melee favored inside its reach), a fleeing-target penalty for slow projectiles, and a small reach tiebreak. A challenger must beat the weapon in han"
     },
     {
      "name": "_dash_low_hp",
-     "line": 2251,
+     "line": 2254,
      "args": "body: CharacterBody3D",
      "doc": "Low on health (below 35%): dash toward a heal pickup if there is one to run to, else away from the target or the foe finder's pick. Called through _execute on the farm, pickup, search, escape, and main intents; a bare unstick intent returns before it, so that frame skips the dash. The Motor enforces"
     },
     {
      "name": "_pickup_collectable",
-     "line": 2279,
+     "line": 2282,
      "args": "body: CharacterBody3D, pickup: Node3D",
      "doc": "The nearest pickup that heals on pickup (a heart), strictly inside 30 m and not blacklisted. Low on health, this is what the Brain retargets for: a heal it can walk to, instead of a fight it cannot win hurt."
     },
     {
      "name": "_nearest_heal_pickup",
-     "line": 2292,
+     "line": 2295,
      "args": "body: CharacterBody3D"
     },
     {
      "name": "_is_hero",
-     "line": 2313,
+     "line": 2316,
      "args": "body: CharacterBody3D",
      "doc": "True when this body's team is in `chase_dash_teams` (the game sets the player team). It gates both the hunt chase dash and the farm dash-close on fleeing prey; the name is historical, the check is team membership, not hero identity."
     },
     {
      "name": "_is_immobile",
-     "line": 2320,
+     "line": 2323,
      "args": "node: Node",
      "doc": "True when the node carries the game's \"immobile\" meta: it cannot chase, so a body with no ranged weapon farms first instead of rushing it. The game sets the meta; the Brain names no foe type."
     },
     {
      "name": "_guarded_by_immobile",
-     "line": 2329,
+     "line": 2332,
      "args": "node: Node3D, body: CharacterBody3D",
      "doc": "True when a farm node sits inside a visible, living, other-team immobile enemy's range (a turret guarding the trees) and this body cannot answer at range. Farming there is walking into a one-shot. The range is the guard's weapon reach plus 1 m, or 14 m with no weapon. It only deprioritizes or re-pic"
     },
     {
      "name": "_is_prey",
-     "line": 2354,
+     "line": 2357,
      "args": "node: Node",
      "doc": "True when the node has a Brain in flee behaviour: farm prey for the dash-close and tool-penalty exemptions."
     },
     {
      "name": "_has_ranged_weapon",
-     "line": 2361,
+     "line": 2364,
      "args": "body: CharacterBody3D",
      "doc": "True when the body carries any projectile-mode weapon: the thing that lets it fight a turret at range instead of rushing it."
     },
     {
      "name": "_is_unarmed",
-     "line": 2373,
+     "line": 2376,
      "args": "body: CharacterBody3D",
      "doc": "Whether the body has only fists: no crafted weapon yet. An unarmed body farms for a weapon before it engages, the same as the player does, instead of rushing a fight with bare hands while wood and stone are right there."
     },
     {
      "name": "_pick_tool",
-     "line": 2387,
+     "line": 2390,
      "args": "target: Node3D, attacker: Node3D",
      "doc": "Pick the best tool for a resource: kind multiplier times DPS, no range term, so a bow never out-ranges the axe for a tree. The axe wins wood and the pickaxe stone at any distance; the body walks to the resource and swings in reach. Projectiles are excluded outright for every resource, grasses includ"
     },
     {
      "name": "_use_secondary",
-     "line": 2436,
+     "line": 2439,
      "args": "target: Node3D, distance: float, attacker: Node3D",
      "doc": "Use the secondary weapon. It fires when the primary is on cooldown and the secondary is ready, at any distance the caller allowed (inside primary reach, or inside secondary reach on the at-range call), or when the target is inside 40% of secondary reach. secondary_cooldown_scale stretches the wait b"
     },
     {
      "name": "_on_target_attacked",
-     "line": 2465,
+     "line": 2468,
      "args": "_weapon: Resource",
      "doc": "The target attacked. Inside 6 m, sidestep when the stacked dash chance roll passes; when dash() refuses, jump if can_jump allows. Disabled Brains and a dead or freed target skip it."
     },
     {
      "name": "_escape_vector",
-     "line": 2497,
+     "line": 2500,
      "args": "body: CharacterBody3D, away_full: Vector3",
      "doc": "An escape direction that tries not to run into a wall: straight away when clear, else the first clear rotation among 50, -50, 100, -100, 150, and -150 degrees, with no check that it still gains distance. When every rotation is blocked it returns straight away, into the wall. Fleeing, kiting, and bre"
     },
     {
      "name": "_blocked",
-     "line": 2514,
+     "line": 2517,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "Something solid 0.5 m below the body origin, 1 m ahead, that we should hop. Climbable walls are left to the motor when the body can climb."
     },
     {
      "name": "_climbable_ahead",
-     "line": 2529,
+     "line": 2532,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the wall straight ahead is climbable and has no overhang lip above, so the body should push into it and climb instead of jumping at it or stepping away. The ray starts 0.5 m below the body origin and reaches 1 m; the Motor's own wall check starts at the origin and reaches 0.75 m, so the tw"
     },
     {
      "name": "_jumpable",
-     "line": 2549,
+     "line": 2552,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when a ray 1.8 m above the body origin, 1 m ahead, hits nothing: the obstacle ahead is below that line and the jump is assumed to clear it. A hit means the wall runs past the line and no jump clears it, so the Brain lets nav route around instead of jumping at it forever."
     },
     {
      "name": "_low_ceiling",
-     "line": 2558,
+     "line": 2561,
      "args": "body: CharacterBody3D",
      "doc": "True when a ray from 0.5 m above the body origin straight up 1.2 m hits something. The Brain crouches under it, including while disabled, not only when the way ahead is low."
     },
     {
      "name": "_needs_crouch",
-     "line": 2569,
+     "line": 2572,
      "args": "body: CharacterBody3D, direction: Vector3",
      "doc": "True when the way ahead is low: a ray 1.5 m above the body origin hits 1 m ahead, but a ray at 0.9 m is clear. The body crouches to go under it while moving. When the high ray is clear, or the body stops, it stands back up unless a ceiling holds it down."
     },
     {
      "name": "_to_move_input",
-     "line": 2591,
+     "line": 2594,
      "args": "body: CharacterBody3D, world_dir: Vector3, pace: float",
      "doc": "A world-space direction as the move_input the motor expects. The motor rotates move_input by view_yaw, so the Brain has to un-rotate its world direction first, or the body walks the wrong way whenever the player looks around with the right finger."
     },
     {
      "name": "_intercept_point",
-     "line": 2602,
+     "line": 2605,
      "args": "body: CharacterBody3D, target: Node3D",
      "doc": "Where to steer to catch a moving target: its position plus its smoothed velocity scaled by the time it takes this body to reach it, capped at one second of lead. Pure pursuit trails a fleeing critter in circles; intercepting cuts the corner. Speeds are not equal: fleeing bodies get a speed scale abo"
     },
     {
      "name": "_aim_point",
-     "line": 2635,
+     "line": 2638,
      "args": "attacker: Node3D, target: Node3D, weapon: Resource",
      "doc": "Where a predicting body aims a projectile: where the target will be when the shot arrives, not where it is now. Who predicts is an ability flag (predicts_shots), not a team check: foe ability files carry it, the player file does not, so Auto aims at the current position and a game can hand the flag "
     },
     {
      "name": "_sight_range_for",
-     "line": 2655,
+     "line": 2658,
      "args": "target: Node3D",
      "doc": "How far this body can see a target. A crouched target drops the range to a quarter of sight; a crouched target with the ambush ability is capped at min(quarter sight, 8 m), which only binds when sight exceeds 32 m. A target without a crouching flag counts as standing. This is range only; line of sig"
     },
     {
      "name": "_can_see",
-     "line": 2675,
+     "line": 2678,
      "args": "target: Variant",
      "doc": "True when this body can see the target. When the game wired a line-of-sight callable, that decides; when it did not, this returns true unconditionally, with no range or wall check."
     },
     {
      "name": "_dash_projectile",
-     "line": 2684,
+     "line": 2687,
      "args": "body: CharacterBody3D",
      "doc": "Ballistics L17: dash-dodge incoming projectiles."
     }
@@ -38125,8 +38125,8 @@
   {
    "path": "tests/test_projectile_farm_aim_swing.gd",
    "kind": "gd",
-   "lines": 265,
-   "bytes": 10105,
+   "lines": 279,
+   "bytes": 10693,
    "functions": [
     {
      "name": "check",
@@ -38700,6 +38700,51 @@
     "res://game/match_loops.gd"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/test_rival_cadence_1219.gd",
+   "kind": "gd",
+   "lines": 164,
+   "bytes": 6172,
+   "functions": [
+    {
+     "name": "check",
+     "line": 14,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_body",
+     "line": 18,
+     "args": "at: Vector3, team: String"
+    },
+    {
+     "name": "_swings",
+     "line": 40,
+     "args": "attacker: Node3D, frames: int",
+     "doc": "Count swings over `frames` physics frames while calling attack() every frame, exactly like a Brain in reach."
+    },
+    {
+     "name": "_init",
+     "line": 50,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Attacker",
+    "Health"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/attacker.gd",
+    "res://addons/combat/health.gd",
+    "res://data/weapons/%s.tres",
+    "res://data/weapons/axe.tres",
+    "res://data/weapons/dagger.tres",
+    "res://data/weapons/greatsword.tres"
+   ],
+   "extends": "SceneTree",
+   "doc": "Rival cadence, permanent (Micheal 2026-12-19: \"Tank hit me as fast as a dagger would. 371 damage in seconds.\"). Behavior, not constants: a Brain calls attack() / attack_farm() every physics frame, so this pin does the same and counts real swings and real HP lost. The 371 root: attack_farm reset the attack wait to zero, so a rival farming a node beside the player cleaved at frame rate. Farm interval must govern, rival -20% included."
   },
   {
    "path": "tests/test_rival_card.gd",

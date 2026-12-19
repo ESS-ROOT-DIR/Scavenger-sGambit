@@ -146,8 +146,21 @@ func _init() -> void:
 	check("axe farm swing fires inside weapon cooldown",
 		swing_attacker.attack_farm(Vector3(0, 0, -1), 0.35,
 			Vector3(-20, 1.0, -1)))
-	# Second farm swing 0.35s later in farm time: weapon
-	# cooldown 0.6 would eat it without attack_farm.
+	# Farm interval governs, never resets (371 damage in
+	# seconds, Micheal 2026-12-19): an immediate second
+	# farm swing is refused, one 0.35s later in real farm
+	# time fires even though weapon cooldown is 0.6.
+	check("immediate second farm swing refused",
+		not swing_attacker.attack_farm(Vector3(0, 0, -1), 0.35,
+			Vector3(-20, 1.0, -1)))
+	# Count before the first arc expires: one indicator
+	# shown, the refused swing added none.
+	var arcs_mid := 0
+	for child in root.get_children():
+		if child.get_script() != null and str(child.get_script().resource_path).ends_with("melee_arc.gd"):
+			arcs_mid += 1
+	for i in 24:
+		await physics_frame
 	check("second axe farm swing not eaten by cooldown",
 		swing_attacker.attack_farm(Vector3(0, 0, -1), 0.35,
 			Vector3(-20, 1.0, -1)))
@@ -155,8 +168,9 @@ func _init() -> void:
 	for child in root.get_children():
 		if child.get_script() != null and str(child.get_script().resource_path).ends_with("melee_arc.gd"):
 			arcs.append(child)
-	check("farm swing indicators shown", arcs.size() >= arcs_before + 2,
-		arcs.size())
+	check("farm swing indicators shown",
+		arcs_mid >= arcs_before + 1 and not arcs.is_empty(),
+		[arcs_before, arcs_mid, arcs.size()])
 	if not arcs.is_empty():
 		check("indicator lasts full farm interval",
 			is_equal_approx(float(arcs[-1].life), 0.35), arcs[-1].life)

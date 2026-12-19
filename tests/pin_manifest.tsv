@@ -410,7 +410,7 @@ tests/test_pressed_feedback.gd	pin	90	7	headless pin
 tests/test_pressed_truth.gd	pin	130	13	headless pin
 tests/test_prestige_gate.gd	pin	90	20	headless pin
 tests/test_prestige_reset_preview.gd	pin	90	7	headless pin
-tests/test_projectile_farm_aim_swing.gd	pin	103	32	headless pin
+tests/test_projectile_farm_aim_swing.gd	pin	103	33	headless pin
 tests/test_rain_autowater_truth.gd	pin	90	7	headless pin
 tests/test_rain_emitter_follows.gd	pin	90	4	headless pin
 tests/test_rain_growth.gd	pin	90	13	headless pin
@@ -428,6 +428,7 @@ tests/test_resolver_acts_difficulties.gd	pin	90	131	headless pin
 tests/test_resource_drops.gd	pin	90	6	headless pin
 tests/test_resource_pass.gd	pin	90	9	headless pin
 tests/test_resource_tiers.gd	pin	90	5	headless pin
+tests/test_rival_cadence_1219.gd	pin	90	15	headless pin
 tests/test_rival_card.gd	pin	121	19	headless pin
 tests/test_rival_class_dispatch.gd	pin	90	18	headless pin
 tests/test_rival_farms.gd	pin	90	11	headless pin
