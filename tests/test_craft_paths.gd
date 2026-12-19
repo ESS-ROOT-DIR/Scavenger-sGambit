@@ -10,4 +10,5 @@ func _init() -> void:
 		for wid in CW.LINES[cls]:
 			ok(ResourceLoader.exists("res://data/recipes/%s.tres" % wid), wid + " recipe")
 		ok(CW.ARMOR_LINES[cls].size() == 2, cls + " armor 2 tiers")
+	print("failures: ", f)
 	quit(f)

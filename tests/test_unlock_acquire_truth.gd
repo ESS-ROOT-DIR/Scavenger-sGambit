@@ -27,13 +27,17 @@ func _init() -> void:
 		await process_frame
 	check("owned launch boots",
 		scene.farm_pc.mode == "boot", scene.farm_pc.mode)
-	# Dev grant source contains all 8 playable.
+	# Dev grant ripped out: all 8 playable boot via
+	# farm_pc branches, none granted from farm.gd.
 	var src := FileAccess.get_file_as_string(
+		"res://game/farm_pc.gd")
+	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
 	for id in ["bubble_trappers", "formation_strike",
 			"rockfall_blaster", "stack_chef",
 			"serpent_trail", "brick_paddle",
 			"paddle_duel", "river_crossing"]:
-		check("dev grants " + id, id in src)
+		check("playable, no dev grant " + id,
+			id in src and id not in farm_src)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

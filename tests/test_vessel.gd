@@ -28,6 +28,12 @@ func label_texts(node: Node) -> Array:
 	return out
 
 func _init() -> void:
+	# player.gd reads Input "jump" in _physics_process;
+	# the action is registered by InputCompliance.apply_all
+	# in farm/main, which this pin never boots. Register it
+	# here so a falling body does not error per physics tick.
+	if not InputMap.has_action("jump"):
+		InputMap.add_action("jump")
 	# A made person: distinctive identity, own farm clothes.
 	var made := Vessel.default_vessel()
 	made["name"] = "Test Scavenger"
@@ -166,5 +172,5 @@ func _init() -> void:
 	hub._close_vessel_creator()
 	await process_frame
 	check("creator closes clean", hub._vessel_creator == null)
-	print("FAILURES ", failures)
+	print("failures: ", failures)
 	quit(1 if failures else 0)

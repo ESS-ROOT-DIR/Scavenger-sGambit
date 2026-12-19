@@ -17,9 +17,13 @@ func _init() -> void:
 	check("no storm-only promise in wording",
 		not farm_text.contains("only storm") and not forecast_text.contains("only storm")
 		and not farm_text.contains("storm only") and not forecast_text.contains("storm only"))
-	# Gap: night opens rare fish but no announcement text names it.
+	# Night opens rare fish silently: no fishing texts law
+	# (bobber + bar only), so no floating/prompt announcement.
 	check("night source opens rare fish", bool(FarmWeather.effects("clear", "night").rare_fish))
-	check("RED night rare fish announced",
-		farm_text.contains("night") and farm_text.contains("rare fish at night"))
+	check("night rare fish wired, no fishing text",
+		farm_text.contains("pond.rare_fish = bool(FarmWeather.effects(weather, phase).rare_fish)")
+		and farm_text.contains("No fishing texts")
+		and farm_text.contains('hud_prompt.text = ""')
+		and not farm_text.contains("rare fish at night"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

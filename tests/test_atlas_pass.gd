@@ -86,7 +86,11 @@ func _init() -> void:
 	check("attacker weapon iron sword", str(main._player_attacker.weapon.title) == "Sword")
 	main._hotbar._auto_assign()
 	check("hotbar slot1 iron sword", main._hotbar.slot_item(0) == "sword", main._hotbar.slot_item(0))
-	check("held visual iron sword", main._player_weapon_node != null)
+	main._refresh_player_weapon()
+	var anim: Node = main._body_anim(main._player)
+	check("held visual iron sword", anim != null
+		and anim.held.node != null and anim.held.shown == "Sword",
+		anim.held.shown if anim else "no anim")
 	# More ticks with wood in bag must not remake wooden over iron.
 	for i in 4:
 		main._auto_craft_tick()

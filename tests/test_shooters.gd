@@ -10,7 +10,7 @@ func tap(at: Vector2, pressed: bool) -> void:
 	e.index = 0
 	e.pressed = pressed
 	e.position = at
-	root.push_input(e)
+	root.push_input(e, true) # local coords: stretch must not remap
 func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	var scene = load("res://game/farm.tscn").instantiate()
@@ -31,8 +31,9 @@ func _init() -> void:
 			"PcOverlay/" + pair[1])
 		check(pair[0] + " flagship up", game.visible
 			and scene.farm_pc.mode == "game")
-		var btns: Dictionary = game._touch.buttons(
-			Vector2(1280, 720))
+		# Headless stretch-expand viewport is not 1280x720;
+		# _press hit-tests against the real viewport rect.
+		var btns: Dictionary = game._touch.buttons()
 		var x0: float = game.state()["ship_x"]
 		tap(btns["right"][0], true)
 		for i in 20:

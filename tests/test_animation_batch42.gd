@@ -32,6 +32,6 @@ func _init() -> void:
 	check("nova erupt caller wired", main_text.contains(
 		"frost.erupt(_player.global_position)"))
 	check("nova feet caller wired", main_text.contains(
-		"frost.attach_feet(foe, 3.0)"))
+		"frost.attach_feet(foe, 3.0 + _effect(\"frost_freeze\"))"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

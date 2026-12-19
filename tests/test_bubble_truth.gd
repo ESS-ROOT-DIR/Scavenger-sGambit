@@ -19,4 +19,5 @@ func _init() -> void:
 	h.armor = 99
 	h.take_hit({"damage": 10.0, "kind": "blunt", "mode": "melee", "team": "wild"})
 	ok(h.health == 99.0, "min1 poke after bubble")
+	print("failures: ", f)
 	quit(f)

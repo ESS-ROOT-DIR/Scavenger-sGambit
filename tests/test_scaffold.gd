@@ -73,6 +73,7 @@ func _init() -> void:
 	_test_rival_proc_dispatch()
 	_test_player_autos_toolkit()
 	_test_runner_truth_gate()
+	_test_pin_manifest()
 	await _test_brain()
 	_test_textures()
 	await _test_touch_controls()
@@ -2333,3 +2334,24 @@ func _test_runner_truth_gate() -> void:
 			"res://tests/truth_fixtures/deliberate_error.gd")
 		and FileAccess.file_exists(
 			"res://tests/truth_fixtures/hang.gd"))
+
+func _test_pin_manifest() -> void:
+	# All-pins manifest gate: every tests/*.gd listed once,
+	# pins exact-count gated. Full pin in
+	# test_pin_manifest.gd.
+	var manifest := FileAccess.get_file_as_string(
+		"res://tests/pin_manifest.tsv")
+	check("pin manifest exists pins gated",
+		manifest.length() > 0
+		and "\tpin\t" in manifest
+		and "tests/test_scaffold.gd\tsuite\t" in manifest)
+	var runner := FileAccess.get_file_as_string(
+		"res://tests/run_suite.sh")
+	check("runner all-pins manifest gate xdg cleanup",
+		"--all-pins" in runner
+		and "pin_manifest.tsv" in runner
+		and 'rm -rf "$xdg"' in runner)
+	var ci := FileAccess.get_file_as_string(
+		"res://.github/workflows/tests.yml")
+	check("ci all-pins same runner no swallow",
+		"--all-pins" in ci and "|| true" not in ci)

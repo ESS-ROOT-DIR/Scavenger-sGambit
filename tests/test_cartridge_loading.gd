@@ -15,7 +15,10 @@ func _init() -> void:
 		ResourceLoader.exists(Loading.VIDEO_PATH))
 	var screen = Loading.new()
 	root.add_child(screen)
-	screen._ready()
+	# Let _ready run inside the tree; a manual _ready() in
+	# _init leaves children off-tree and _start_video's
+	# get_viewport_rect() / video play() error !is_inside_tree.
+	await process_frame
 	var finished := [0]
 	screen.finished.connect(func() -> void: finished[0] += 1)
 	screen.play()

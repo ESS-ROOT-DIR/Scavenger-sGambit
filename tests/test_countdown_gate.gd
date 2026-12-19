@@ -27,7 +27,10 @@ func _init() -> void:
 	# Held again, go releases.
 	main._touch.attack_held = true
 	main._transition_left = 0.0
-	main._tick_act_transition(0.016)
+	var guard := 0
+	while main._transition_stage >= 0 and guard < 600:
+		main._tick_act_transition(0.016)
+		guard += 1
 	check("release_all at go", not main._touch.attack_held)
 	check("transition done", main._transition_stage == -1)
 	# Attack works after go.

@@ -244,7 +244,10 @@ func build_begin(parent: Node, material: Material = null) -> void:
 ## Process up to max_rows rows of the current phase.
 ## Returns true when the ground body is in the tree.
 func build_step(max_rows: int) -> bool:
-	if _build.is_empty():
+	# After _finish_build, _build holds only {"body": ...};
+	# a late step call is done, not an error. (Calling it
+	# spammed 'n' key errors every frame: scatter pin.)
+	if not _build.has("n"):
 		return true
 	var n: int = _build["n"]
 	var step: float = _build["step"]

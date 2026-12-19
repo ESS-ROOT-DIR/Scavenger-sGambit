@@ -38,7 +38,7 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("shield")
 	check("transition queue armed with build steps",
-		main._transition_queue.size() == 7, main._transition_queue)
+		main._transition_queue.size() == 8, main._transition_queue)
 	var first := run_transition(main)
 	check("act1 countdown shows 5 down to 1, no skip",
 		first["labels"] == ["5", "4", "3", "2", "1"], first["labels"])
@@ -49,8 +49,9 @@ func _init() -> void:
 		and main._revealed)
 	# Act 2 entry: the reported freeze/skip path.
 	main._complete_act()
+	main._advance_act() # relic screen Continue path
 	check("act2 transition armed", main._transition_stage >= 0
-		and main._transition_queue.size() == 7,
+		and main._transition_queue.size() == 8,
 		main._transition_queue)
 	var second := run_transition(main)
 	check("act2 countdown shows 5 down to 1, no skip",

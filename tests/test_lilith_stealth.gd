@@ -35,6 +35,7 @@ func _init() -> void:
 	# Positive control: unstealthed, rival sees/targets player.
 	var rival: Node3D = main._rivals[0]
 	rival.global_position = main._player.global_position + Vector3(3, 0, 0)
+	main._rival_entry(rival.rival_name)["disposition"] = "enemy"
 	check("unstealthed player is foe candidate", main._player in main._foe_candidates(rival))
 	check("unstealthed player opaque", faded_meshes(main._player).all(func(m): return m.transparency == 0.0))
 	# Enter stealth via class dash tech.
@@ -64,6 +65,7 @@ func _init() -> void:
 	check("bleed tick number visible stealthed", bleed_num != null and bleed_num.visible and bleed_num.text != "")
 	check("bleed splatter present stealthed", main._player.get_node_or_null("BloodSplatter") != null)
 	se.stacks.clear()
+	main._enter_player_stealth()
 	# Relic damage dealt does not break, animation hidden.
 	rival.health_node.armor = 0.0
 	rival.health_node.health = 200.0

@@ -24,9 +24,15 @@ func _init() -> void:
 	check("leap fader jump sweep shield",
 		main.contains("leap_cd\", 0.0)) - Time"),
 		"no shield branch in cooldowns jump fader main:1685")
+	# Bubble node exists for other classes; Atlas (shield)
+	# frees it in set_class and creation is shield-guarded,
+	# so Atlas bubble is friendlies-only.
 	check("bubble not self-attached only",
-		not player.contains("bubble.name = \"ShieldBubble\""),
-		"player.gd self bubble, friendlies-only ruling violated")
+		player.contains(
+			"\t\tif id == \"shield\":\n\t\t\tbubble_node.queue_free()")
+		and player.contains(
+			"if class_id != \"shield\":\n\t\tvar bubble: Node = ShieldBubble.new()"),
+		"Atlas self bubble kept, friendlies-only ruling violated")
 	check("bubble friendly target logic",
 		main.contains("friendly") and main.contains("bubble"),
 		"no friendly bubble target in main")

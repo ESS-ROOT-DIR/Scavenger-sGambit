@@ -36,13 +36,18 @@ func _init() -> void:
 	touch.lift(8)
 	# Positive control: shrunk fake control fails floor.
 	check(2.0 * 15.0 < 44.0, "positive control shrunk fake r15 fails 44px")
-	# Pressed feedback distinct in draw source: farm bag/craft
-	# alpha 0.75 pressed vs 1.0 idle, action 0.8 vs 1.0.
+	# Pressed feedback distinct in draw source: round medallions
+	# (bag/craft and farm action alike) brighten to a pressed
+	# tint in _draw_round_button, vs ready/charging idle tints.
 	var src := FileAccess.get_file_as_string("res://game/touch_controls.gd")
-	check("0.75 if pressed else 1.0" in src,
-		"bag/craft pressed alpha distinct")
-	check("0.8 if pressed else 1.0" in src,
-		"action pressed alpha distinct")
+	check('name in ["bag", "crafting"]' in src
+		and "if pressed and not is_locked:" in src
+		and "tint = Color(1.3, 1.3, 1.1, 1.0)" in src,
+		"bag/craft pressed tint distinct")
+	check('name == "interact"' in src
+		and "if pressed and not is_locked:" in src
+		and "tint = Color(1.3, 1.3, 1.1, 1.0)" in src,
+		"action pressed tint distinct")
 	# Pressed state actually flips while held.
 	touch.press_at(9, all["interact"][0])
 	check("interact" in touch._fingers.values() and touch.interact_held,

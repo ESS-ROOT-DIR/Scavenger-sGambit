@@ -7,6 +7,7 @@ the gate CI enforces:
 GODOT=/path/to/godot bash tests/run_suite.sh
 GODOT=/path/to/godot bash tests/run_suite.sh --self-test
 GODOT=/path/to/godot bash tests/run_suite.sh --pin tests/test_x.gd
+GODOT=/path/to/godot bash tests/run_suite.sh --all-pins [jobs]
 ```
 
 ## Green means all of it
@@ -25,6 +26,8 @@ GODOT=/path/to/godot bash tests/run_suite.sh --pin tests/test_x.gd
 - Summary `failures: 0` exactly once: proof the suite
   reached its end instead of dying mid-section.
 - Main scene boots clean under the same error rules.
+- The runner removes its XDG temp dir after every run.
+  Leaking one per run filled /tmp to 100% twice.
 
 ## Positive controls
 
@@ -36,12 +39,42 @@ that prints a clean summary before wedging. The gate must
 call the green green and every lie red. A check that only
 ever passes is not a check.
 
-## Named gap
+## All pins gated: the manifest
 
-There are 400+ `tests/test_*.gd` pin files; only the
-scaffold suite is gated in CI. Pins are run by hand with
-`--pin` (same truth rules, no per-pin floor yet). Wiring
-every pin into CI needs a per-pin manifest with timeouts
-and display needs (shots/probes), and fixing whatever red
-that surfaces. Until then, a green scaffold is not proof
-every pin is green, and nobody should claim it is.
+`tests/pin_manifest.tsv` lists every `tests/*.gd` exactly
+once with a kind:
+
+- `suite`: the scaffold, gated by the default run at the
+  exact floor.
+- `pin`: gated headless by `--all-pins` at its exact
+  expected PASS count and per-pin timeout. Summary-only
+  pins (`name: N PASS, 0 FAIL`) gate on the summary count;
+  a summary FAIL count is red even with no FAIL lines.
+- `shot`: display screenshot tool, run by hand under xvfb,
+  never headless.
+- `probe`: perf/audit tool with no pass/fail contract.
+
+A new test file without a manifest row fails the scaffold
+coverage check (`test_pin_manifest.gd`) in the same landing,
+so nothing is silently ungated. Expected counts are exact:
+raise in the landing that adds checks, never lower to green
+a red. Timeouts are a generous multiple of measured sweep
+time; a timeout is a wedge, not a slow pass.
+
+CI runs the scaffold gate on every push and `--all-pins 4`
+nightly and on manual dispatch: hundreds of Godot runs is
+too many Actions minutes for every push, and the coverage
+check still fails fast on an unlisted pin.
+
+First full sweep (2026-12-18): 427 pins run headless, 148
+red by the first verdict logic, 98 still red under the
+exact logic. Fixes landed in the same slice: stale pins
+retargeted to where behavior lives now (toolkit addons,
+9 cartridges, no floating word labels), summary/error-noise
+pins normalized, hang pins un-wedged, and product bugs the
+pins caught (heightmap build_step error spam after finish,
+brick/paddle bounce velocity units, Merlin blink phase
+overwritten every frame, silent dodge feedback). Timing
+pins (nav lag, countdown tick, retaliation ICD) measure
+wall time and can flake under CPU contention; rerun quiet
+before calling them red.

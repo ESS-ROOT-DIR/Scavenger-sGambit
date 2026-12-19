@@ -22,7 +22,9 @@ func _init() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _test_shipped() -> void:
-	for act in RunConfig.ACTS.size():
+	# Biome bands cover acts 1-4; RunConfig row 4 is the
+	# separate Nemesis Arena, checked below.
+	for act in ActBiomes.ACT_COUNT:
 		var info := ActBiomes.shipped_act(act)
 		var src: Dictionary = RunConfig.ACTS[act]
 		check("shipped act " + str(act),
@@ -31,6 +33,15 @@ func _test_shipped() -> void:
 			and info["schedule"] == src["schedule"], info)
 		check("shipped scaffold resolves " + str(act),
 			BiomeIdentity.resolve(info["biome"]) == info["scaffold_biome"])
+	var nemesis: Dictionary = RunConfig.ACTS[4]
+	check("shipped act 4",
+		nemesis["name"] == "Nemesis Arena"
+		and nemesis["biome"] == "sanctum"
+		and nemesis["scaffold_biome"] == "snow"
+		and nemesis["schedule"] == [["eclipse", 270.0]], nemesis)
+	check("shipped scaffold resolves 4",
+		BiomeIdentity.resolve(nemesis["biome"])
+			== nemesis["scaffold_biome"])
 	check("shipped clamps past end like build_act",
 		ActBiomes.shipped_act(9)["act"] == 3
 		and ActBiomes.shipped_act(-2)["act"] == 0)

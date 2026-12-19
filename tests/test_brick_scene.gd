@@ -12,7 +12,7 @@ func tap(at: Vector2, pressed: bool) -> void:
 	e.index = 0
 	e.pressed = pressed
 	e.position = at
-	root.push_input(e)
+	root.push_input(e, true) # local coords: stretch transform must not remap the tap
 func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	var scene = load("res://game/farm.tscn").instantiate()
@@ -32,8 +32,7 @@ func _init() -> void:
 	check("brick flagship up", brick.visible
 		and scene.farm_pc.mode == "game")
 	check("serving at start", brick.state()["serving"])
-	var btns: Dictionary = brick._touch.buttons(
-		Vector2(1280, 720))
+	var btns: Dictionary = brick._touch.buttons() # live viewport (headless rect is not 1280x720)
 	tap(btns["a"][0], true)
 	for i in 8:
 		await physics_frame

@@ -19,7 +19,8 @@ func _init() -> void:
 	farm.player.position = farm.mailbox_pos + Vector3(0.5, 0, 0)
 	farm._on_button("Action")
 	await process_frame
-	check("forecast" in farm._last_say, "mailbox read in sequence")
+	check(farm.bag_panel.visible and farm.bag_panel_mode == "mail",
+		"mailbox panel opens in sequence")
 	check(input_live(farm), "input live after mailbox")
 	# PC terminal open/close.
 	var pc = farm.farm_pc

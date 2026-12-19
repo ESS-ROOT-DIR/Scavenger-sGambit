@@ -16,7 +16,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _make_bat(at: Vector3) -> Node3D:
 	var bat: Node3D = Creature.new()
 	bat.setup("bat")
-	bat.global_position = at
+	bat.position = at # parent is root; global_* errors off-tree
 	root.add_child(bat)
 	bat.brain.queue_free()
 	bat.brain = null
@@ -46,7 +46,7 @@ func _make_player(at: Vector3, weapon_path: String) -> Dictionary:
 	attacker.position.y = 1.2
 	attacker.weapon = load(weapon_path)
 	body.add_child(attacker)
-	body.global_position = at
+	body.position = at # parent is root; global_* errors off-tree
 	root.add_child(body)
 	return {"body": body, "attacker": attacker}
 

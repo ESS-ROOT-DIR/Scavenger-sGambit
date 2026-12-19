@@ -46,12 +46,14 @@ func _init() -> void:
 		and FishTiers.TIERS[2].gate == Gates.TIERS[1]
 		and FishTiers.TIERS[3].gate == Gates.TIERS[2]
 		and FishTiers.TIERS[4].gate == Gates.TIERS[3])
-	# Old meta indices remap by name: old 2 = Nightmare, old 3 = Hell.
-	var old_save := {"victories_by_difficulty":
-		{"0": 1, "1": 1, "3": 1}}
-	check("old-index wins remap: Hell beaten opens tier 3, not 4",
-		FishTiers.max_open_tier(old_save) == 3,
-		FishTiers.wins_by_tier(old_save))
+	# Meta load migrates old indices to Diablo order
+	# (difficulty_migration.gd), so stored wins key Hell at 2.
+	var migrated_save := {"victories_by_difficulty":
+		{"0": 1, "1": 1, "2": 1}}
+	check("migrated-index wins: Hell beaten opens tier 3, not 4",
+		FishTiers.max_open_tier(migrated_save) == 3
+		and FishTiers.wins_by_tier(migrated_save) == [1, 1, 1, 0],
+		FishTiers.wins_by_tier(migrated_save))
 	check("no skipping: Nightmare win alone opens nothing past 0",
 		FishTiers.max_open_tier({"victories_by_tier":
 			[0, 0, 0, 5]}) == 0)

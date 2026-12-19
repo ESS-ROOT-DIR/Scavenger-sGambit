@@ -206,6 +206,5 @@ func _init() -> void:
 		and not paused,
 		current_scene.scene_file_path if current_scene else "none")
 
-	print("test_pause_origin: %s" % ("FAILURES %d" % failures
-		if failures else "ALL PASS"))
+	print("failures: ", failures)
 	quit(1 if failures else 0)

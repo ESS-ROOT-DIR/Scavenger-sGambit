@@ -68,6 +68,14 @@ func _init() -> void:
 		+ Vector3(2, 0, 0)
 	far.global_position = main._player.global_position \
 		+ Vector3(10, 0, 0)
+	# Stage at a known height: spawn terrain can sit below
+	# y=0, where the _fall_peak > 0 landing sentinel never
+	# fires. Exact 1.0m / 0.3m drops below either way.
+	var base_y := maxf(main._player.global_position.y, 1.0)
+	for body in [main._player, foe, far]:
+		body.global_position = Vector3(
+			body.global_position.x, base_y,
+			body.global_position.z)
 	var hp_before: float = foe.health_node.health
 	var far_hp: float = far.health_node.health
 	# Plain landing through the real landing tick.
@@ -103,8 +111,10 @@ func _init() -> void:
 		[hp_before, foe.health_node.health])
 	# Held visual attaches (creator body joint lookup).
 	main._refresh_player_weapon()
+	var anim: Node = main._body_anim(main._player)
 	check("held weapon visual attaches",
-		main._player_weapon_node != null,
+		anim != null and anim.held.node != null
+		and anim.held.shown == str(main._best_weapon().title),
 		[str(main._best_weapon().title),
 			main._player.get_node_or_null(
 				"Visual/Character/Rig/ArmR"),

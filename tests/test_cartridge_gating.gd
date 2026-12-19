@@ -36,9 +36,9 @@ func _init() -> void:
 		if row["id"] == "formation_strike":
 			detail = str(row["detail"])
 	check("acquired BEST shows", "BEST 777" in detail, detail)
-	# Free play positive control shows all 8.
+	# Free play positive control shows all 9 (Pellet Maze added).
 	rows = Terminal.entries([], true, scores)
-	check("free play shows 8", rows.size() == 8, rows.size())
+	check("free play shows 9", rows.size() == 9, rows.size())
 	# Save/load round-trip isolation via meta dict.
 	var meta = Meta.new()
 	meta.owned_cartridges = ["formation_strike"]

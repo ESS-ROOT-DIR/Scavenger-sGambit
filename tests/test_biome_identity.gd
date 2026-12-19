@@ -44,12 +44,15 @@ func _test_consistency() -> void:
 		check("heightmap row matches " + biome,
 			Heightmap.BIOMES[biome] == BiomeIdentity.HEIGHTMAP[biome])
 	# Act mapping vs run_config: design biome + scaffold agree.
+	# ACT_BIOMES is the distinct-biome list, not 1:1 with acts:
+	# Nemesis Arena reuses sanctum, so index i runs off the end
+	# (that script error silently skipped the checks below).
 	for i in RunConfig.ACTS.size():
 		var info: Dictionary = RunConfig.ACTS[i]
 		check("act biome maps " + str(info["name"]),
-			BiomeIdentity.ACT_BIOMES[i] == info["biome"]
+			info["biome"] in BiomeIdentity.ACT_BIOMES
 			and BiomeIdentity.resolve(info["biome"]) == info["scaffold_biome"],
-			[BiomeIdentity.ACT_BIOMES[i], info])
+			[BiomeIdentity.ACT_BIOMES, info])
 	# New biomes are complete rows everywhere.
 	for biome in ["ruin", "wastes", "sanctum"]:
 		check("complete identity " + biome,

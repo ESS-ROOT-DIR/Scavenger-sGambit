@@ -26,8 +26,12 @@ func _init() -> void:
 		"velocity = Vector3.ZERO"))
 	check("grapple facing preserved anchor", player_text.contains(
 		"hit.position + facing * 1.2"))
+	# Player layer is 2, mask 1; restore lands in the grapple
+	# arrival lambda, not just the _init defaults.
 	check("grapple collision restored", player_text.contains(
-		"collision_layer = 1"))
+		"global_position = anchor\n\t\t\t\tvelocity = Vector3.ZERO"
+		+ "\n\t\t\t\tcollision_layer = 2"
+		+ "\n\t\t\t\tcollision_mask = 1)"))
 	check("climb state set on wall", player_text.contains("climbing = true"))
 	check("climb velocity up", player_text.contains("velocity.y = climb_speed"))
 	check("climb pose arms up", limb_text.contains("angles[\"ArmL\"] = 2.6"))

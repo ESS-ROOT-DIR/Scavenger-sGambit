@@ -14,9 +14,14 @@ func _init() -> void:
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("no-caller control caught",
 		not "func _gain_xp(): pass".contains("LevelupBurst.new()"))
-	check("levelup burst both sites",
-		main_text.count("LevelupBurst.new()") >= 2,
-		main_text.count("LevelupBurst.new()"))
+	# One burst in _collect_xp, both feed sites reach it:
+	# orb collect and act-cleanup credit.
+	check("levelup burst both feed sites",
+		main_text.count("LevelupBurst.new()") == 1
+		and main_text.contains("lb2.trigger(_level)")
+		and main_text.contains("_collect_xp(orb_total)")
+		and main_text.contains('_collect_xp(int(entry["amount"]))'),
+		main_text.count("_collect_xp("))
 	check("toast function caller surface",
 		main_text.contains("func _show_toast"))
 	check("toast callers live", main_text.count("_show_toast(") > 10,

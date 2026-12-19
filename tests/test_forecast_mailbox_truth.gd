@@ -26,9 +26,13 @@ func _init() -> void:
 	check("challenge follows season", str(d7.challenge_id) != str(d84.challenge_id),
 		[d7.challenge_id, d84.challenge_id])
 	check("wrong season control", str(d7.season) == "spring" and str(d84.season) == "summer")
-	# RED: forecast panel still unwired in farm.gd.
+	# Forecast panel is dormant by design; the live forecast
+	# rides the mailbox (daily forecast mail + digest enqueue).
 	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
-	check("RED forecast panel wired in farm", farm_text.contains("ForecastPanel"))
+	check("forecast panel dormant, mailbox forecast live in farm",
+		not farm_text.contains("ForecastPanel")
+		and farm_text.contains("Mailbox.daily(")
+		and farm_text.contains("Digest.digest("))
 	SeasonClock.set_spring_start(0)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

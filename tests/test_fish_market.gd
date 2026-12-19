@@ -47,7 +47,8 @@ func _test_single_source_prices() -> void:
 		and Market.sell_price("catfish") == 10)
 	var sellable: Array = Market.sellable_species()
 	var expected_sellable: Array = []
-	for fish_id in Fishing.ORDER:
+	# Pond order plus the tier-4 epic fish fish_log converts.
+	for fish_id in Fishing.ORDER + ["nightmare_pike", "gloom_sturgeon"]:
 		if FishLog.meal_value(fish_id) > 0:
 			expected_sellable.append(fish_id)
 	check("sellable species are exactly what fish_log converts",

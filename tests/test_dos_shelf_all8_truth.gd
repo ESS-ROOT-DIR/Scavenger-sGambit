@@ -15,12 +15,12 @@ func _init() -> void:
 	for i in Terminal.PLAYABLE.size():
 		var id: String = Terminal.PLAYABLE[i]
 		if i == 7:
-			continue  # last stays unplayed
+			continue  # river_crossing stays unplayed
 		Scores.record(s, {"game_id": id,
 			"score": 500 + i * 10}, "YOU")
 		Scores.record(s, {"game_id": id, "score": 25}, "YOU")
 	var rows := Scores.dos_rows(s, Terminal.PLAYABLE)
-	check("8 shelf rows", rows.size() == 8, rows.size())
+	check("9 shelf rows", rows.size() == 9, rows.size())
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		if i == 7:

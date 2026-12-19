@@ -25,7 +25,10 @@ func _init() -> void:
 	var scene = load(
 		"res://game/bubble_trappers_scene.tscn").instantiate()
 	root.add_child(scene)
-	scene._ready()
+	# Let _ready run inside the tree; a manual _ready() in
+	# _init leaves the SFX child off-tree, its _player null,
+	# and game_over's tone assignment script-errors.
+	await process_frame
 	check("scene starts a live sim",
 		scene.state()["players"].size() == 2
 		and scene.state()["enemies"].size() >= 3)

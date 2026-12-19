@@ -17,6 +17,15 @@
 #   GODOT=/path/to/godot bash tests/run_suite.sh
 #   GODOT=/path/to/godot bash tests/run_suite.sh --self-test
 #   GODOT=/path/to/godot bash tests/run_suite.sh --pin tests/test_x.gd
+#   GODOT=/path/to/godot bash tests/run_suite.sh --all-pins [jobs]
+#
+# --all-pins gates every pin in tests/pin_manifest.tsv
+# (kind=pin) at its exact expected PASS count and timeout.
+# The manifest lists every tests/*.gd exactly once: suite
+# (gated by the default run), pin (gated here), shot and
+# probe (display/perf tools, listed so nothing is silently
+# ungated, never run headless). A new test file without a
+# manifest row fails the scaffold coverage check.
 #
 # --self-test runs the positive controls in
 # tests/truth_fixtures/: one truthful green and six ways a
@@ -42,11 +51,29 @@ verdict() {
 	local passes failures script_errors parse_errors errors summaries
 	passes=$(grep -cE '^PASS ' "$log" || true)
 	failures=$(grep -cE '^FAIL ' "$log" || true)
+	if [ "$mode" = pin ] && [ "$passes" -eq 0 ]; then
+		# Summary-only pins print "name: N PASS, 0 FAIL"
+		# with no PASS lines; the summary count is the
+		# exact count the manifest gates.
+		passes=$(grep -oE '[0-9]+ PASS' "$log" | tail -1 \
+			| grep -oE '^[0-9]+' || true)
+		passes="${passes:-0}"
+	fi
+	if [ "$mode" = pin ]; then
+		# A summary FAIL count is red even when the pin
+		# printed no FAIL lines.
+		local summary_fails
+		summary_fails=$(grep -oE '[0-9]+ FAIL$' "$log" \
+			| tail -1 | grep -oE '^[0-9]+' || true)
+		if [ -n "$summary_fails" ] && [ "$summary_fails" -gt 0 ]; then
+			failures=$((failures + summary_fails))
+		fi
+	fi
 	script_errors=$(grep -c 'SCRIPT ERROR' "$log" || true)
 	parse_errors=$(grep -c 'Parse Error' "$log" || true)
 	errors=$(grep -E '^ERROR:' "$log" | grep -cvE "$ALLOW_ERROR" || true)
 	if [ "$mode" = pin ]; then
-		summaries=$(grep -cE 'failures:? 0$| 0 FAIL$' "$log" || true)
+		summaries=$(grep -cE 'failures:? 0$|FAILURES:? 0$| 0 FAIL$' "$log" || true)
 	else
 		summaries=$(grep -cE '^failures: 0$' "$log" || true)
 	fi
@@ -65,11 +92,16 @@ verdict() {
 }
 
 # run_script <script> <timeout_s> <log> ; echoes exit code.
+# The XDG dir is removed after every run: leaking one per
+# run filled /tmp to 100% twice (2026-12-18).
 run_script() {
-	local script="$1" limit="$2" log="$3"
-	XDG_DATA_HOME="$(mktemp -d)" timeout "$limit" "$GODOT" \
+	local script="$1" limit="$2" log="$3" xdg code
+	xdg="$(mktemp -d)"
+	XDG_DATA_HOME="$xdg" timeout "$limit" "$GODOT" \
 		--headless --fixed-fps 60 -s "$script" >"$log" 2>&1
-	echo $?
+	code=$?
+	rm -rf "$xdg"
+	echo $code
 }
 
 self_test() {
@@ -106,20 +138,86 @@ self_test() {
 	return 0
 }
 
+# manifest_row <path> ; echoes "kind timeout expected".
+manifest_row() {
+	awk -F'\t' -v p="$1" '$1 == p {print $2, $3, $4}' \
+		tests/pin_manifest.tsv
+}
+
+# all_pins <jobs> ; gate every kind=pin row at its exact
+# expected PASS count. Reds print their FAIL/error lines.
+all_pins() {
+	local jobs="${1:-2}" work total=0 green=0 red=0 running=0
+	local path kind limit expected note name
+	work="$(mktemp -d)"
+	while IFS="$(printf '\t')" read -r path kind limit expected note; do
+		case "$path" in ''|'#'*) continue ;; esac
+		[ "$kind" = pin ] || continue
+		total=$((total + 1))
+		name="$(basename "$path")"
+		(
+			code=$(run_script "$path" "$limit" "$work/$name.log")
+			echo "$code" >"$work/$name.code"
+			echo "$expected" >"$work/$name.expected"
+			echo "$path" >"$work/$name.path"
+		) &
+		running=$((running + 1))
+		if [ "$running" -ge "$jobs" ]; then
+			wait -n || true
+			running=$((running - 1))
+		fi
+	done < tests/pin_manifest.tsv
+	wait
+	for codefile in "$work"/*.code; do
+		name="$(basename "$codefile" .code)"
+		path="$(cat "$work/$name.path")"
+		expected="$(cat "$work/$name.expected")"
+		if verdict "$work/$name.log" "$(cat "$codefile")" \
+				"$expected" pin >"$work/$name.verdict"; then
+			green=$((green + 1))
+		else
+			red=$((red + 1))
+			echo "RED pin $path"
+			cat "$work/$name.verdict"
+			grep -E '^FAIL |SCRIPT ERROR|Parse Error' \
+				"$work/$name.log" | head -10 || true
+			grep -E '^ERROR:' "$work/$name.log" \
+				| grep -vE "$ALLOW_ERROR" | head -5 || true
+		fi
+	done
+	rm -rf "$work"
+	echo "all-pins: $green/$total green, $red red"
+	[ "$red" -eq 0 ] && [ "$total" -gt 0 ]
+}
+
 case "${1:-}" in
 	--self-test)
 		self_test ;;
+	--all-pins)
+		all_pins "${2:-2}" ;;
 	--pin)
-		# One pin file, same truth rules, its own PASS count
-		# is reported but only failures/errors/exit gate it:
-		# pins print their own totals, there is no floor file
-		# per pin yet (named gap in docs/TESTING.md).
+		# One pin file, same truth rules. Expected PASS
+		# count and timeout come from the manifest when
+		# the pin is listed; unlisted pins gate on
+		# failures/errors/exit only and say so.
+		pin="${2:?pin path required}"
+		row="$(manifest_row "$pin")"
+		if [ -n "$row" ]; then
+			limit="$(echo "$row" | cut -d' ' -f2)"
+			expected="$(echo "$row" | cut -d' ' -f3)"
+		else
+			echo "pin $pin not in manifest: no exact count gate"
+			limit=180
+			expected=""
+		fi
 		log="$(mktemp)"
-		code=$(run_script "${2:?pin path required}" 180 "$log")
+		code=$(run_script "$pin" "$limit" "$log")
 		cat "$log"
-		passes=$(grep -cE '^PASS ' "$log" || true)
-		echo "pin $2:"
-		verdict "$log" "$code" "$passes" pin ;;
+		if [ -z "$expected" ]; then
+			expected=$(grep -cE '^PASS ' "$log" || true)
+		fi
+		echo "pin $pin:"
+		verdict "$log" "$code" "$expected" pin ;;
 	"")
 		self_test || exit 1
 		log="$(mktemp)"
@@ -133,10 +231,12 @@ case "${1:-}" in
 			exit 1
 		fi
 		blog="$(mktemp)"
-		XDG_DATA_HOME="$(mktemp -d)" timeout 60 "$GODOT" --headless \
+		bxdg="$(mktemp -d)"
+		XDG_DATA_HOME="$bxdg" timeout 60 "$GODOT" --headless \
 			--fixed-fps 60 --quit-after 180 -- --seed=ABC234 --act=2 \
 			>"$blog" 2>&1
 		bcode=$?
+		rm -rf "$bxdg"
 		berrors=$(grep -E '^ERROR:' "$blog" | grep -cvE "$ALLOW_ERROR" || true)
 		echo "boot main scene: exit=$bcode errors=$berrors"
 		if [ "$bcode" -ne 0 ] || [ "$berrors" -ne 0 ] \

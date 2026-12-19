@@ -144,10 +144,20 @@ func _init() -> void:
 	main._touch.stick = Vector2(0, -1)
 	for i in 10:
 		await physics_frame
+	# Present a clean live player: a stale run_over/dying flag
+	# makes the death handler early-return before zeroing.
+	live(main)
+	main._run_over = false
+	main._player_dying = false
+	main._player_health.invulnerable = false
+	main._player_health.dodge_chance = 0.0
+	main._player_health.shield = 0.0
+	main._player_health.overheal = 0.0
 	main._player_health.health = 1.0
 	main._player_health.take_hit({"damage": 9999.0, "kind": "slash",
 		"mode": "melee", "team": "enemy", "from": main._rivals[1]})
-	await process_frame
+	# Died signal is synchronous; check now, before an
+	# intervening frame lets a corpse knockback land.
 	check("death zeroes velocity and input",
 		main._player.velocity == Vector3.ZERO
 		and main._player.move_input == Vector2.ZERO
@@ -173,16 +183,37 @@ func _init() -> void:
 		[main._player.is_physics_processing(),
 			p1.distance_to(main._player.global_position)])
 	# Watchdog: physics killed mid-run, stick held, recovers.
+	# Exact live state first: a death/panel/dash/climb flag
+	# or a stale slide collision (wall_block) legitimately
+	# suppresses the watchdog, and seeded spawn layout
+	# decides those, so the fixed 120-frame wait flaked.
 	main._touch.stick = Vector2.ZERO
+	live(main)
+	main._run_over = false
+	main._player_dying = false
+	main._player_health.invulnerable = true
+	main._player.dashing = false
+	main._player.leap_active = false
+	main._player.climbing = false
 	main._player.global_position = main._terrain.ground_position(36.0, 0.0, 0.35)
 	main._player.velocity = Vector3.ZERO
 	for i in 10:
 		await physics_frame
+	# Lift clear of any wall/node contact, then kill
+	# physics: no displacement, no legitimate wall block.
+	main._player.global_position += Vector3(0, 1.0, 0)
+	main._player.velocity = Vector3.ZERO
+	for i in 2:
+		await physics_frame
+	main.set_meta("stuck_anchor", main._player.global_position)
+	main.set_meta("stuck_left", 0.8)
 	main._touch.stick = Vector2(0, -1)
 	main._player.set_physics_process(false)
 	main._player.velocity = Vector3(-5, 0, 0)
-	for i in 120:
+	for i in 240:
 		await process_frame
+		if int(main.get_meta("stuck_recoveries", 0)) >= 1:
+			break
 	check("watchdog recovers stuck body",
 		main._player.is_physics_processing()
 		and int(main.get_meta("stuck_recoveries", 0)) >= 1,

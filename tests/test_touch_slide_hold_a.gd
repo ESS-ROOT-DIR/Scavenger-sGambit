@@ -21,7 +21,10 @@ func _init() -> void:
 	var t = load("res://game/arcade_touch.gd").new()
 	root.add_child(t)
 	await process_frame
-	var b: Dictionary = t.buttons(Vector2(1280, 720))
+	# Headless stretch-expand viewport is not 1280x720;
+	# _press hit-tests against the real viewport rect.
+	var vp: Vector2 = t.get_viewport_rect().size
+	var b: Dictionary = t.buttons(vp)
 	t._input(touch(0, b["a"][0], true))
 	t._input(touch(1, b["left"][0], true))
 	var f: Dictionary = t.frame()
@@ -30,7 +33,7 @@ func _init() -> void:
 	f = t.frame()
 	check("slide to right while A held",
 		f["a"] and f["dir"].x == 1, f)
-	t._input(drag(1, Vector2(640, 200)))
+	t._input(drag(1, vp * Vector2(0.5, 0.16)))
 	f = t.frame()
 	check("slide off dpad stops, A still held",
 		f["a"] and f["dir"].x == 0, f)

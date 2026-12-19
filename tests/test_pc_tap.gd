@@ -39,14 +39,14 @@ func _init() -> void:
 	print("BUTTON RECT ", button.get_global_rect(),
 		" filter ", button.mouse_filter,
 		" layer ", scene.farm_pc.get_node("PcOverlay").layer)
-	root.push_input(tap)
+	root.push_input(tap, true) # local coords: headless viewport is not 1280x720, stretch must not remap the tap
 	for i in 3:
 		await process_frame
 	var release := InputEventScreenTouch.new()
 	release.index = 0
 	release.pressed = false
 	release.position = tap.position
-	root.push_input(release)
+	root.push_input(release, true)
 	for i in 5:
 		await process_frame
 	check("simulated tap opens DOS terminal",

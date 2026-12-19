@@ -22,7 +22,7 @@ func _init() -> void:
 		# Full chain: starting weapon (Artemis) or tier1 craft,
 		# then each next tier requires and consumes the previous.
 		var body: Node = load("res://game/rival.gd").new()
-		body.setup("Pin", Color.WHITE, 0)
+		body.setup("Pin", Color.WHITE, class_id, 0)
 		root.add_child(body)
 		var abilities: Resource = body.abilities
 		abilities.weapons.clear()
@@ -55,7 +55,7 @@ func _init() -> void:
 			prev = tier_id
 		# Skipping is refused: fresh body, top tier recipe, no lower.
 		var skip_body: Node = load("res://game/rival.gd").new()
-		skip_body.setup("Skip", Color.WHITE, 0)
+		skip_body.setup("Skip", Color.WHITE, class_id, 0)
 		root.add_child(skip_body)
 		skip_body.abilities.weapons.clear()
 		var top_recipe: Resource = load("res://data/recipes/%s.tres" % line[line.size() - 1])

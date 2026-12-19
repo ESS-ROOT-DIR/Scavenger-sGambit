@@ -31,13 +31,13 @@ func _init() -> void:
 		and Select.archetypes_for_tier(2) == ["healer", "phantom"]
 		and Select.archetypes_for_tier(3) == ["monk", "starfall"]
 		and Select.archetypes_for_tier(0).is_empty())
-	check("Monk row tied to Nightmare beating_opens",
-		"Monk archetype" in Select.rows(
+	check("Wukong row tied to Nightmare beating_opens",
+		"Wukong archetype" in Select.rows(
 			{"victories_by_tier": [1, 1, 1, 0]})[3]["beating_opens"])
 	check("beating Hard opens Hell plus pair",
 		Select.rows({"victories_by_tier": [1, 0, 0, 0]})[1][
 			"beating_opens"] == ["Hell difficulty",
-			"Bomber archetype", "Mage archetype"])
+			"Vulcan archetype", "Merlin archetype"])
 	# Recommendation advances after clears.
 	check("recommendation advances after a clear",
 		Select.recommended_tier({"victories_by_tier": [0, 0, 0, 0]})
@@ -68,7 +68,7 @@ func _init() -> void:
 		winter[0]["season"] == "winter"
 		and winter[0]["featured_act"] == 4)
 	var special := Select.special_rows()
-	check("special rows Climber 240 Normal Starfall Nightmare 1000",
+	check("special rows Zephyr 240 Normal Hyperion Nightmare 1000",
 		special[0]["cost"] == 240
 		and special[1]["cost"] == 1000
 		and str(special[1]["note"]).contains("Nightmare"))

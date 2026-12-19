@@ -124,5 +124,5 @@ func _init() -> void:
 		uniq_s[season_sigs[k]] = true
 	check("four seasons distinct sets", uniq_s.size() == 4)
 	check("wrong-season control fails", season_sigs["spring"] != season_sigs["winter"])
-	print("RESULT ", "PASS" if fails == 0 else "FAIL")
+	print("failures: ", fails)
 	quit(1 if fails else 0)

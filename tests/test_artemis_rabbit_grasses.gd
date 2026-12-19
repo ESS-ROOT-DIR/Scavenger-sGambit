@@ -38,7 +38,12 @@ func _init() -> void:
 		main._hotbar.slot_item(0))
 	check("artemis no fists carried",
 		not main._abilities.weapons.any(func(w): return str(w.title) == "Fists"))
-	check("artemis dagger held visual", main._player_weapon_node != null)
+	main._refresh_player_weapon()
+	var anim: Node = main._body_anim(main._player)
+	check("artemis dagger held visual", anim != null
+		and anim.held.node != null
+		and anim.held.shown == "Stone Dagger",
+		anim.held.shown if anim else "no anim")
 	# Rival Artemis same start.
 	var rival_archer: Node = main._rivals[1]
 	check("rival artemis stone dagger no fists",

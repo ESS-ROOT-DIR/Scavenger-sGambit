@@ -18,6 +18,13 @@ func _init() -> void:
 	mat.albedo_color = Color(0.94, 0.96, 1.0)
 	box.material = mat
 	cap.mesh = box
+	# Pre-owned roof material: _apply_roof_tint otherwise
+	# duplicates it into a surface override, and freeing
+	# that duplicate errors in the headless dummy
+	# renderer (material null). Tint still applies.
+	cap.set_surface_override_material(0, mat)
+	cap.set_meta("roof_mat_own", true)
+	cap.set_meta("roof_base_albedo", mat.albedo_color)
 	farm.add_child(cap)
 	farm.meta.world_seed = 4242
 	farm.farm_day = FarmWeather.spring_start_day() + 252 + 40

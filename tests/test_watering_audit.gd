@@ -50,26 +50,27 @@ func _init() -> void:
 	else:
 		print("NOTE rain window not covering game_now, hrs=", hrs)
 	# Walk-away: charge spent at start, stage not advanced.
+	# Start is one owned plot (START_PLOTS): reuse plot 0.
 	farm.meta.ad_boost_until = 0
 	farm.meta.can_tier = 0
 	farm.meta.water_can = 3
-	farm.meta.farm_plots[1] = {"state": "seeded", "seed_kind": "herb"}
-	farm.player.position = farm.plot_pos[1] + Vector3(0.5, 0, 0)
+	farm.meta.farm_plots[0] = {"state": "seeded", "seed_kind": "herb"}
+	farm.player.position = farm.plot_pos[0] + Vector3(0.5, 0, 0)
 	farm._on_button("Action")
-	check(farm.water_plot == 1, "watering started at seeded plot")
+	check(farm.water_plot == 0, "watering started at seeded plot")
 	check(farm.meta.water_can == 2, "charge spent at watering start")
 	farm.player.position += Vector3(10, 0, 0)
 	farm._update_water(0.016)
 	check(farm.water_plot == -1, "walk-away interrupts watering")
-	check(str(farm.meta.farm_plots[1].state) == "seeded",
+	check(str(farm.meta.farm_plots[0].state) == "seeded",
 		"interrupted watering does not advance stage")
 	check(farm.meta.water_can == 2, "interrupted charge stays spent")
 	# Tab-out wall clock completes.
-	farm.player.position = farm.plot_pos[1] + Vector3(0.5, 0, 0)
+	farm.player.position = farm.plot_pos[0] + Vector3(0.5, 0, 0)
 	farm._on_button("Action")
 	farm.water_start_unix = Time.get_unix_time_from_system() - 11.0
 	farm._update_water(0.016)
-	check(str(farm.meta.farm_plots[1].state) == "watered",
+	check(str(farm.meta.farm_plots[0].state) == "watered",
 		"tab-out 11s wall clock completes 10s watering")
 	print("failures: ", failures)
 	quit(1 if failures else 0)

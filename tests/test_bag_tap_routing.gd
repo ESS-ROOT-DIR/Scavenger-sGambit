@@ -39,7 +39,10 @@ func _init() -> void:
 	# Current tree state, plain.
 	var hotbar := FileAccess.get_file_as_string("res://addons/ui/hotbar.gd")
 	check("current auto-assign aligns spec",
-		hotbar.contains("_place_first_free(wid, 0, 3)"))
+		hotbar.contains("_slots[0] = wid")
+		and hotbar.contains('_slots[1] = "axe"')
+		and hotbar.contains('_slots[2] = "pickaxe"')
+		and hotbar.contains('const CONSUMABLE_SPOTS := ["bandage", "cooked_meat"]'))
 	check("set_slot index3 armor guard landed",
 		hotbar.contains('if index == 3 and not item_id.ends_with("_armor"):'))
 	check("armor tap no-op landed",

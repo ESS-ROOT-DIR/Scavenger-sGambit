@@ -56,11 +56,14 @@ static func tick(state: Dictionary, frames: Array,
 		return {"state": state, "events": events}
 	var pos: Vector2 = state["ball_pos"]
 	var vel: Vector2 = state["ball_vel"]
-	pos += vel * dt
-	var bx := Grid.bounce_1d(pos.x, vel.x, BALL_R,
+	# bounce_1d takes per-tick displacement, not px/sec:
+	# passing vel.x teleported the ball ~150px/tick.
+	var bx := Grid.bounce_1d(pos.x, vel.x * dt, BALL_R,
 		BOARD.x - BALL_R)
 	pos.x = bx[0]
-	vel.x = bx[1]
+	if dt > 0.0:
+		vel.x = bx[1] / dt
+	pos.y += vel.y * dt
 	if pos.y < BALL_R:
 		pos.y = BALL_R
 		vel.y = absf(vel.y)

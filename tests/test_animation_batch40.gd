@@ -23,8 +23,11 @@ func _init() -> void:
 	check("mage shield bubble tints distinct",
 		bubble.contains("tint_for") and bubble.contains("\"mage\"")
 		and bubble.contains("\"shield\""))
-	check("frost nova ring caller", main_text.contains("\"FROST NOVA\"")
-		and main_text.contains("Color(0.6, 0.9, 1.0), 4.0"))
-	check("dodge popup control distinct", main_text.contains("\"DODGE\""))
+	# No word label: the ring itself, from _mage_frost_nova.
+	check("frost nova ring caller", main_text.contains("_mage_frost_nova()")
+		and main_text.contains(
+			"_ring(_player.global_position + Vector3(0, 0.4, 0), "
+			+ "Color(0.6, 0.9, 1.0), 4.0)"))
+	check("dodge ring feedback no word", main_text.contains("hit.get(\"dodged\", false)") and main_text.contains("Color(0.85, 0.9, 1.0), 1.6") and "\"DODGE\"" not in main_text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

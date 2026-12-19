@@ -16,7 +16,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _bat(at: Vector3) -> Node3D:
 	var bat: Node3D = Creature.new()
 	bat.setup("bat")
-	bat.global_position = at
+	bat.position = at # parent is root; global_* errors off-tree
 	root.add_child(bat)
 	bat.brain.queue_free()
 	bat.brain = null
@@ -46,7 +46,7 @@ func _player(at: Vector3, weapon_path: String) -> Dictionary:
 	attacker.position.y = 1.2
 	attacker.weapon = load(weapon_path)
 	body.add_child(attacker)
-	body.global_position = at
+	body.position = at # parent is root; global_* errors off-tree
 	root.add_child(body)
 	return {"body": body, "attacker": attacker}
 
@@ -68,7 +68,7 @@ func _init() -> void:
 	for angle_deg in [90.0, 45.0, 135.0]:
 		var bat := _bat(Vector3(1.4, hunt_y, -3.0))
 		var player := _player(Vector3(0, 0, angle_deg), "res://data/weapons/sword.tres")
-		bat.global_position = Vector3(1.4, hunt_y, angle_deg - 3.0)
+		bat.position = Vector3(1.4, hunt_y, angle_deg - 3.0) # pre-tree first pass
 		await physics_frame
 		await physics_frame
 		var hp: float = bat.health

@@ -9,9 +9,16 @@ func _init() -> void:
 	checks.append(main._transition_left == 5.0)
 	main._process(0.016)
 	checks.append(not paused and main._player.move_input == Vector2.ZERO)
-	checks.append(main._world.get_child_count() == 0)
+	# Staged build queue, one step per tick behind the cover:
+	# first tick consumes setup only, resources not scattered yet.
+	checks.append(main._transition_queue == ["terrain", "structures",
+		"resources", "spires", "actors", "textures", "cleanup"]
+		and main._nodes.size() == 0)
 	for i in 34: main._tick_act_transition(1.0) # huge hitch deltas clamped
-	checks.append(main.act == 1 and main._nodes.size() == 0) # world before resources
+	# Each huge delta clamps to 1/30: 5 - 0.016 - 34/30 = 3.85
+	# left, and reveal waits for countdown zero, queue or not.
+	checks.append(main.act == 1 and not main._revealed
+		and absf(main._transition_left - 3.8507) < 0.01)
 	# Reveal ruling: no countdown numbers ever; loading cover and
 	# panel hold the screen, HP stays base 100, music unstarted.
 	for i in 90: main._tick_act_transition(0.04)

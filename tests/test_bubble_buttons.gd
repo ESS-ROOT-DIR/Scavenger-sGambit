@@ -12,7 +12,7 @@ func tap(at: Vector2, pressed: bool) -> void:
 	e.index = 0
 	e.pressed = pressed
 	e.position = at
-	root.push_input(e)
+	root.push_input(e, true) # local coords: stretch transform must not remap the tap
 func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	var scene = load("res://game/farm.tscn").instantiate()
@@ -31,8 +31,7 @@ func _init() -> void:
 		"PcOverlay/BubbleFlagship")
 	check("flagship up", bubble.visible
 		and scene.farm_pc.mode == "game")
-	var btns: Dictionary = bubble._touch.buttons(
-		Vector2(1280, 720))
+	var btns: Dictionary = bubble._touch.buttons() # live viewport (headless rect is not 1280x720)
 	var x0: float = bubble.state()["players"][0]["pos"].x
 	tap(btns["right"][0], true)
 	for i in 3:

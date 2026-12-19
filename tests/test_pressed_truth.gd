@@ -28,8 +28,18 @@ func _init() -> void:
 	await process_frame
 	var touch = farm.touch
 	var src := FileAccess.get_file_as_string("res://game/touch_controls.gd")
-	check("0.75 if pressed else 1.0" in src, "farm bag/craft pressed distinct")
-	check("0.8 if pressed else 1.0" in src, "farm action pressed distinct")
+	# Farm bag/crafting and action are round medallions now:
+	# pressed tint in _draw_round_button, distinct from ready.
+	check('name in ["bag", "crafting"]' in src
+		and "_draw_round_button(at, r, f, name, icon, pressed)" in src
+		and "if pressed and not is_locked:" in src
+		and "tint = Color(1.3, 1.3, 1.1, 1.0)" in src,
+		"farm bag/craft pressed distinct")
+	check('name == "interact"' in src
+		and "_draw_round_button(at, r, f, name, aicon, pressed)" in src
+		and "Color(1.3, 1.3, 1.1, 1.0)" in src
+		and "Color(1.12, 1.12, 1.0, 0.97)" in src,
+		"farm action pressed distinct")
 	touch.press_at(5, touch.buttons()["interact"][0])
 	check("interact" in touch._fingers.values(), "farm action pressed state")
 	touch.lift(5)

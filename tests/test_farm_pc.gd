@@ -15,6 +15,12 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
+	# Scenes added during _init are not inside the tree
+	# yet: cartridge loading then errors on
+	# get_viewport_rect / video play. Wait one frame and
+	# host under a Node3D (parent is not Window, so the
+	# demo _ready autostart does not preempt setup()).
+	await process_frame
 	_terminal_model()
 	_farm_pc_chain()
 	_click_reachable()
@@ -93,9 +99,15 @@ func _terminal_model() -> void:
 		out3["action"] == "launch"
 		and out3["game_id"] == "bubble_trappers")
 
-func _farm_pc_chain() -> void:
+func _pc_scene() -> Node:
+	var host := Node3D.new()
+	root.add_child(host)
 	var scene = load("res://game/farm_pc.tscn").instantiate()
-	root.add_child(scene)
+	host.add_child(scene)
+	return scene
+
+func _farm_pc_chain() -> void:
+	var scene = _pc_scene()
 	scene.setup(null, [], true, true)
 	check("demo builds interior + interactable",
 		scene.get_node_or_null("HutInterior") != null
@@ -113,7 +125,7 @@ func _farm_pc_chain() -> void:
 	var terminal = scene.get_node("PcOverlay/PcTerminal")
 	check("terminal visible with entries",
 		terminal.visible
-		and terminal.state["entries"].size() == 8,
+		and terminal.state["entries"].size() == 9,
 		terminal.state["entries"].size())
 	terminal._do("run")
 	check("RUN boots loading screen first",
@@ -163,8 +175,7 @@ func _farm_pc_chain() -> void:
 
 
 func _hidden_until_acquired() -> void:
-	var scene = load("res://game/farm_pc.tscn").instantiate()
-	root.add_child(scene)
+	var scene = _pc_scene()
 	scene.setup(null, ["bubble_trappers"], false, false)
 	check("PC hidden before acquisition",
 		not scene.acquired
@@ -198,9 +209,7 @@ func _hidden_until_acquired() -> void:
 
 
 func _click_reachable() -> void:
-	var scene = load("res://game/farm_pc.tscn").instantiate()
-	root.add_child(scene)
-	scene._ready()
+	var scene = _pc_scene()
 	scene.setup(null, ["bubble_trappers"], false, true)
 	var area = scene.get_node("PcClickArea")
 	check("PC has a big click target, pickable",

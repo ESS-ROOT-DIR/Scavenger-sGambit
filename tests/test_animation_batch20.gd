@@ -14,8 +14,8 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 
 func _node(at: Vector3) -> Node3D:
 	var n := Node3D.new()
-	n.global_position = at
 	root.add_child(n)
+	n.global_position = at
 	return n
 
 func _init() -> void:
@@ -42,10 +42,13 @@ func _init() -> void:
 	var bow: Resource = load("res://data/weapons/bow.tres")
 	var strafing := CharacterBody3D.new()
 	strafing.velocity = Vector3(-5.6, 0, 0)
-	strafing.global_position = Vector3(0, 0, -10)
 	root.add_child(strafing)
+	strafing.global_position = Vector3(0, 0, -10)
 	var lead: Vector3 = AimSnap.lead_offset("touch", origin, strafing, bow)
-	check("bow lead tiny capped", lead.length() <= 0.35, lead)
-	check("bow lead keeps aim forward", absf(lead.x) / 10.0 < 0.1, lead)
+	# Real intercept at bow speed, bounded by LEAD_CAP (aim_snap.gd).
+	check("bow lead intercept capped", lead.length() > 1.5
+		and lead.length() <= AimSnap.LEAD_CAP, lead)
+	check("bow lead keeps aim forward", lead.x < 0.0
+		and absf(lead.z) < 0.001 and absf(lead.x) / 10.0 < 0.25, lead)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

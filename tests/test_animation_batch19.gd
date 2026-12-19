@@ -28,7 +28,7 @@ func _body(at: Vector3, team: String) -> Dictionary:
 	health.health = 100.0
 	health.team = team
 	body.add_child(health)
-	body.global_position = at
+	body.position = at # parent is root; global_* errors off-tree
 	root.add_child(body)
 	return {"body": body, "health": health}
 

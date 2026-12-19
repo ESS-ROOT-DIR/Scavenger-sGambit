@@ -14,6 +14,11 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
+	# Player physics reads "jump" while falling; main
+	# normally registers it via InputCompliance, this
+	# standalone pin must register it itself.
+	if not InputMap.has_action("jump"):
+		InputMap.add_action("jump")
 	var player: CharacterBody3D = PlayerScript.new()
 	root.add_child(player)
 	await process_frame
@@ -25,7 +30,7 @@ func _init() -> void:
 		player.set_class(id)
 		await process_frame
 		check("set_class " + id, player.class_id == id
-			and player._visual.get_node_or_null("Rig") != null)
+			and player._visual.get_node_or_null("Character/Rig") != null)
 
 	# Climber knives: 10 radial blades spawned.
 	player.set_class("climber")
@@ -56,7 +61,8 @@ func _init() -> void:
 	check("bomber smoke emitting", sig._smoke != null and sig._smoke.emitting)
 
 	# Glide and monk poses through LimbAnim.
-	var rig: Node3D = player._visual.get_node("Rig")
+	# Creator body: Character root is the rig, joints under Rig.
+	var rig: Node3D = player._visual.get_node("Character")
 	var anim: Node = LimbAnim.new()
 	anim.body = player
 	anim.rig = rig
@@ -65,14 +71,14 @@ func _init() -> void:
 	player.gliding = true
 	anim.pose(4.0, 0.0, "punch", 1.0, false, true)
 	check("glide arms spread",
-		rig.get_node("ArmL").rotation.z < -1.0 and rig.get_node("ArmR").rotation.z > 1.0,
-		[rig.get_node("ArmL").rotation.z, rig.get_node("ArmR").rotation.z])
+		rig.get_node("Rig/ArmL").rotation.z < -1.0 and rig.get_node("Rig/ArmR").rotation.z > 1.0,
+		[rig.get_node("Rig/ArmL").rotation.z, rig.get_node("Rig/ArmR").rotation.z])
 	player.gliding = false
 	player.monk_spinning = true
 	anim.pose(0.0, 0.0, "punch", 1.0, false, false)
 	check("monk spin arms extended",
-		absf(rig.get_node("ArmL").rotation.x - PI * 0.5) < 0.01,
-		rig.get_node("ArmL").rotation.x)
+		absf(rig.get_node("Rig/ArmL").rotation.x - PI * 0.5) < 0.01,
+		rig.get_node("Rig/ArmL").rotation.x)
 	player.monk_spinning = false
 
 	# Burst pool: reuse and cap.

@@ -36,8 +36,17 @@ func _init() -> void:
 		Pantheon.identity("archer")["gender"] == "f"
 		and Pantheon.identity("healer")["gender"] == "f"
 		and Pantheon.identity("phantom")["gender"] == "f")
+	# Pantheon silhouette now wears via the creator mantle:
+	# vessel identity plus the class preset (atlas, lilith, ...).
 	var player := FileAccess.get_file_as_string("res://game/player.gd")
-	check("set_class pantheon wired", player.contains(
-		"Pantheon.attach(_visual, id)"))
+	var actor_skin := FileAccess.get_file_as_string(
+		"res://game/actor_skin.gd")
+	check("set_class mantle preset wired",
+		player.contains("Vessel.mantle_data(vessel_data, id)")
+		and player.contains("ActorSkin.preset_for(id)")
+		and player.contains("ActorSkin.apply_data(_visual,")
+		and actor_skin.contains('"shield": "atlas"')
+		and actor_skin.contains('"phantom": "lilith"')
+		and actor_skin.contains('"starfall": "hyperion"'))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

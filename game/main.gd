@@ -414,6 +414,10 @@ const FAN_BATS_DAMAGE_MULT := 2.0
 const FAN_BATS_LIFESTEAL := 0.30
 const FAN_BATS_LIFESTEAL_VS_BAT := 0.60
 var _suppress_relic_vfx := false
+# Merlin blink phase: invulnerable until this tick time.
+# The per-frame assignment ORs it in; a bare
+# invulnerable=true was overwritten next frame.
+var _phase_until := 0.0
 func _player_stealthed() -> bool:
 	return _class_id == "phantom" and _phantom_veil > 0.0
 func _body_stealthed(body: Node3D) -> bool:
@@ -1213,8 +1217,9 @@ func _class_dash_tech() -> void:
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
 		if _class_id == "mage":
+			_phase_until = Time.get_ticks_msec() / 1000.0 \
+				+ 1.5 + _effect("blink_phase")
 			_player_health.invulnerable = true
-			get_tree().create_timer(1.5 + _effect("blink_phase")).timeout.connect(func() -> void: _player_health.invulnerable = false)
 	elif _class_id == "bomber":
 		_pose("rocket_tuck", 0.6)
 		_player.velocity.y = 9.0
@@ -3420,7 +3425,9 @@ func _process(delta: float) -> void:
 		elif _touch != null and _touch.attack_held and str(_best_weapon().mode) == "projectile":
 			_snap_facing(_aim_snap_target.global_position)
 	_player.move_yaw = _cam_yaw
-	_player_health.invulnerable = _player.dashing or _player.luigi_float_active
+	_player_health.invulnerable = _player.dashing \
+		or _player.luigi_float_active \
+		or Time.get_ticks_msec() / 1000.0 < _phase_until
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
@@ -6203,6 +6210,13 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		return
 	_health = _player_health.health
 	if bool(hit.get("dodged", false)):
+		# No floating word labels: a dodge reads as a pale
+		# ring + burst + tick, never silent like a whiff.
+		_ring(_player.global_position + Vector3(0, 0.4, 0),
+			Color(0.85, 0.9, 1.0), 1.6)
+		_burst(_player.global_position + Vector3(0, 1.0, 0),
+			Color(0.85, 0.9, 1.0), 18, 4.0)
+		_beep(880.0, 0.06)
 		return
 	if amount > 0.0:
 		_blood(_player.global_position + Vector3(0, 1.2, 0), amount)

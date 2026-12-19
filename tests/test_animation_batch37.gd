@@ -20,8 +20,13 @@ func _init() -> void:
 	check("archer trap pose now distinct", limb.contains("trap_place"))
 	check("bomber big bomb state fires",
 		main_text.contains("func _bomber_big_bomb"))
+	# No word label: rocket state is the bomber dash branch
+	# itself, tuck pose plus upward velocity plus speed window.
 	check("bomber rocket state fires",
-		main_text.contains("\"ROCKET JUMP\""))
+		main_text.contains('elif _class_id == "bomber":\n'
+			+ '\t\t_pose("rocket_tuck", 0.6)\n'
+			+ "\t\t_player.velocity.y = 9.0")
+		and main_text.contains("rocket_speed_until"))
 	check("bomber poses now distinct", limb.contains("rocket_tuck")
 		and limb.contains("bomb_drop"))
 	check("shield slam state fires", main_text.contains("func _shield_slam"))

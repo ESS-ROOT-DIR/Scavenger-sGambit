@@ -1,6 +1,7 @@
 extends SceneTree
 ## Micheal: Atlas heroic leap 50% further without breaking
-## feel (same height/airtime), landing enemy stunned 1 sec.
+## feel (same height/airtime), landing stun 1 sec base
+## +1 slam_stun at level 5 (leap unlock level) = 2 sec.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -70,7 +71,7 @@ func _init() -> void:
 	var travelled: float = Vector2(p.global_position.x - start.x, p.global_position.z - start.z).length()
 	check("leap distance about 50 percent further", travelled > old_distance * 1.35, [travelled, old_distance])
 	var stun: float = max_stun
-	check("landing enemy stunned 1 sec", stun > 0.5 and stun <= 1.0, stun)
+	check("landing enemy stunned 2 sec at level5", stun > 1.5 and stun <= 2.0, stun)
 	check("landing stun brain disabled", brain_off_when_stunned)
 	check("far enemy not stunned positive control", float(far_foe.get_meta("stun_left", 0.0)) == 0.0, far_foe.get_meta("stun_left", 0.0))
 	print("failures: ", failures)

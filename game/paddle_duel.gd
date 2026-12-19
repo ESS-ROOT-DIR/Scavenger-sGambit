@@ -57,10 +57,13 @@ static func tick(state: Dictionary, frames: Array,
 		return {"state": state, "events": events}
 	var pos: Vector2 = state["ball_pos"]
 	var vel: Vector2 = state["ball_vel"]
-	pos += vel * dt
-	var by := Grid.bounce_1d(pos.y, vel.y, 8.0, BOARD.y - 8.0)
+	# bounce_1d takes per-tick displacement, not px/sec.
+	var by := Grid.bounce_1d(pos.y, vel.y * dt, 8.0,
+		BOARD.y - 8.0)
 	pos.y = by[0]
-	vel.y = by[1]
+	if dt > 0.0:
+		vel.y = by[1] / dt
+	pos.x += vel.x * dt
 	# Paddles at x=36 and x=BOARD.x-36.
 	for i in 2:
 		var px := 36.0 if i == 0 else BOARD.x - 36.0

@@ -32,7 +32,7 @@ func _init() -> void:
 	check("due week zeroes shards, rerolls dispositions",
 		due["due"] and due["meta"]["shards"] == 0
 		and due["meta"]["unbanked_shards"] == 0
-		and due["meta"]["rival_state"].size() == 7
+		and due["meta"]["rival_state"].size() == 10
 		and due["meta"]["season_week"] == "season_13", due)
 	var fresh_ok := true
 	for name in due["meta"]["rival_state"]:

@@ -1,0 +1,501 @@
+# Pin manifest: every tests/*.gd exactly once.
+# path<TAB>kind<TAB>timeout_s<TAB>expected_passes<TAB>note
+# kind: suite = scaffold, gated by run_suite.sh default run;
+# pin = gated headless by run_suite.sh --all-pins at the exact
+# expected PASS count; shot = display screenshot tool, run by
+# hand under xvfb, never headless; probe = perf/audit tool with
+# no pass/fail contract. Expected counts are exact: raise in
+# the landing that adds checks, never lower to green a red.
+# Timeouts are a generous multiple of measured sweep time;
+# a timeout is a wedge, not a slow pass.
+tests/act_mesh_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/actor_proportions_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/actor_skins_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/art_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/art_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/atlas_leap_icon_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/berry_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/bubble_overlay_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/can_crops_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/classes_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/creative_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/edge_smoke_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/endless_gifts_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_ad_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_rain_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/farm_shot_existing.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/fert_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/gait_knees_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/gem_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/gem_store_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/gold_node_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/hoe_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/hub_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/hud_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/hut_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/hyperion_chakram_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/laser_beam_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/lilith_stealth_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/loading_countdown_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/minimap_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/mithril_node_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/orbiting_blades_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/perf_act1_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/perf_act2_bisect.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/perf_act2_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/perf_dormant_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/plot_farm_verify.gd	pin	210	45	headless pin
+tests/plot_stages_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/plot_timer_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/relic_screen_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/rival_card_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/rival_level_badge_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/scoreboard_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_aim_snap.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_boot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_brick.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_bubble.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_dos.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_gamepad_bindings.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_house.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_loading.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_pause.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_pc_states.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_pellet.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_river_paddle.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_serpent.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_settings_input.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_shooters.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/shot_stack.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_2d_port.gd	pin	90	12	headless pin
+tests/test_act_biomes.gd	pin	90	30	headless pin
+tests/test_act_cleanup.gd	pin	117	5	headless pin
+tests/test_act_seeds.gd	pin	90	4	headless pin
+tests/test_act_transition.gd	pin	97	10	headless pin
+tests/test_action_jump.gd	pin	90	3	headless pin
+tests/test_action_label_truth.gd	pin	101	18	headless pin
+tests/test_actor_proportions.gd	pin	90	6	headless pin
+tests/test_actor_skins.gd	pin	101	18	headless pin
+tests/test_ad_economy.gd	pin	90	26	headless pin
+tests/test_ad_rewards.gd	pin	90	16	headless pin
+tests/test_affixes.gd	pin	90	25	headless pin
+tests/test_aim_device.gd	pin	90	20	headless pin
+tests/test_aim_snap.gd	pin	90	31	headless pin
+tests/test_all8_cartridge_regression.gd	pin	90	50	headless pin
+tests/test_all8_score_roundtrip.gd	pin	90	30	headless pin
+tests/test_animation_batch1.gd	pin	90	15	headless pin
+tests/test_animation_batch10.gd	pin	90	15	headless pin
+tests/test_animation_batch11.gd	pin	90	10	headless pin
+tests/test_animation_batch12.gd	pin	90	8	headless pin
+tests/test_animation_batch13.gd	pin	90	17	headless pin
+tests/test_animation_batch14.gd	pin	90	4	headless pin
+tests/test_animation_batch15.gd	pin	90	5	headless pin
+tests/test_animation_batch16.gd	pin	90	14	headless pin
+tests/test_animation_batch17.gd	pin	90	6	headless pin
+tests/test_animation_batch18.gd	pin	90	9	headless pin
+tests/test_animation_batch19.gd	pin	90	6	headless pin
+tests/test_animation_batch2.gd	pin	90	21	headless pin
+tests/test_animation_batch20.gd	pin	90	6	headless pin
+tests/test_animation_batch21.gd	pin	90	11	headless pin
+tests/test_animation_batch22.gd	pin	90	4	headless pin
+tests/test_animation_batch23.gd	pin	90	7	headless pin
+tests/test_animation_batch24.gd	pin	90	13	headless pin
+tests/test_animation_batch25.gd	pin	90	5	headless pin
+tests/test_animation_batch26.gd	pin	90	3	headless pin
+tests/test_animation_batch27.gd	pin	90	6	headless pin
+tests/test_animation_batch28.gd	pin	90	4	headless pin
+tests/test_animation_batch29.gd	pin	90	6	headless pin
+tests/test_animation_batch3.gd	pin	90	27	headless pin
+tests/test_animation_batch30.gd	pin	90	7	headless pin
+tests/test_animation_batch31.gd	pin	90	6	headless pin
+tests/test_animation_batch32.gd	pin	90	7	headless pin
+tests/test_animation_batch33.gd	pin	90	7	headless pin
+tests/test_animation_batch34.gd	pin	90	5	headless pin
+tests/test_animation_batch35.gd	pin	90	12	headless pin
+tests/test_animation_batch36.gd	pin	90	7	headless pin
+tests/test_animation_batch37.gd	pin	90	8	headless pin
+tests/test_animation_batch38.gd	pin	90	14	headless pin
+tests/test_animation_batch39.gd	pin	90	5	headless pin
+tests/test_animation_batch4.gd	pin	210	19	headless pin
+tests/test_animation_batch40.gd	pin	90	7	headless pin
+tests/test_animation_batch41.gd	pin	90	4	headless pin
+tests/test_animation_batch42.gd	pin	90	8	headless pin
+tests/test_animation_batch43.gd	pin	90	7	headless pin
+tests/test_animation_batch44.gd	pin	90	21	headless pin
+tests/test_animation_batch45.gd	pin	90	27	headless pin
+tests/test_animation_batch46.gd	pin	90	7	headless pin
+tests/test_animation_batch47.gd	pin	90	12	headless pin
+tests/test_animation_batch48.gd	pin	90	8	headless pin
+tests/test_animation_batch49.gd	pin	90	14	headless pin
+tests/test_animation_batch5.gd	pin	90	18	headless pin
+tests/test_animation_batch50.gd	pin	90	12	headless pin
+tests/test_animation_batch51.gd	pin	90	15	headless pin
+tests/test_animation_batch52.gd	pin	90	5	headless pin
+tests/test_animation_batch53.gd	pin	90	11	headless pin
+tests/test_animation_batch54.gd	pin	90	21	headless pin
+tests/test_animation_batch55.gd	pin	90	21	headless pin
+tests/test_animation_batch56.gd	pin	90	14	headless pin
+tests/test_animation_batch57.gd	pin	90	11	headless pin
+tests/test_animation_batch58.gd	pin	90	9	headless pin
+tests/test_animation_batch59.gd	pin	90	6	headless pin
+tests/test_animation_batch6.gd	pin	90	15	headless pin
+tests/test_animation_batch60.gd	pin	90	4	headless pin
+tests/test_animation_batch61.gd	pin	90	6	headless pin
+tests/test_animation_batch62.gd	pin	90	4	headless pin
+tests/test_animation_batch7.gd	pin	90	15	headless pin
+tests/test_animation_batch8.gd	pin	90	15	headless pin
+tests/test_animation_batch9.gd	pin	90	16	headless pin
+tests/test_arcade_pc.gd	pin	90	58	headless pin
+tests/test_arcade_wave.gd	pin	90	15	headless pin
+tests/test_archer_speed.gd	pin	90	4	headless pin
+tests/test_archetype_ladder.gd	pin	90	13	headless pin
+tests/test_archetype_unlocks.gd	pin	90	14	headless pin
+tests/test_art_quality.gd	pin	90	15	headless pin
+tests/test_artemis_rabbit_grasses.gd	pin	210	20	headless pin
+tests/test_artemis_rabbit_stacks.gd	pin	106	17	headless pin
+tests/test_artemis_trap.gd	pin	90	19	headless pin
+tests/test_ascension.gd	pin	90	19	headless pin
+tests/test_atlas_armor.gd	pin	90	17	headless pin
+tests/test_atlas_bash_newgame_relics.gd	pin	90	10	headless pin
+tests/test_atlas_landing_thud.gd	pin	210	9	headless pin
+tests/test_atlas_leap_distance.gd	pin	151	7	headless pin
+tests/test_atlas_pass.gd	pin	210	20	headless pin
+tests/test_atlas_retaliation.gd	pin	240	11	headless pin
+tests/test_atlas_sword_slow_stacks.gd	pin	90	8	headless pin
+tests/test_atlas_xp_level4.gd	pin	90	15	headless pin
+tests/test_attack_move_slow.gd	pin	90	9	headless pin
+tests/test_auto_heal_leap_icon.gd	pin	90	26	headless pin
+tests/test_backpack_grid.gd	pin	90	35	headless pin
+tests/test_bag_shop_split.gd	pin	90	8	headless pin
+tests/test_bag_state.gd	pin	90	30	headless pin
+tests/test_bag_tap_routing.gd	pin	90	10	headless pin
+tests/test_bait_drops.gd	pin	90	11	headless pin
+tests/test_bat_combat_gem_rewards.gd	pin	90	19	headless pin
+tests/test_battle_elixir_ad.gd	pin	90	12	headless pin
+tests/test_beam_escape_audit.gd	pin	90	3	headless pin
+tests/test_biome_identity.gd	pin	90	61	headless pin
+tests/test_biome_sky.gd	pin	90	51	headless pin
+tests/test_biome_surfaces.gd	pin	90	54	headless pin
+tests/test_biome_texture_truth.gd	pin	90	36	headless pin
+tests/test_bleed_kill_scoreboard.gd	pin	137	18	headless pin
+tests/test_bleed_scaling.gd	pin	90	11	headless pin
+tests/test_bleed_target.gd	pin	90	12	headless pin
+tests/test_body_vs_damage.gd	pin	90	11	headless pin
+tests/test_bomber_bundle.gd	pin	90	1	headless pin
+tests/test_bomber_firecracker.gd	pin	90	1	headless pin
+tests/test_boundary_smoke.gd	pin	90	4	headless pin
+tests/test_boundary_traversal_lag.gd	pin	90	18	headless pin
+tests/test_bow_damage.gd	pin	90	4	headless pin
+tests/test_bow_rope_chain.gd	pin	90	5	headless pin
+tests/test_brick_scene.gd	pin	151	5	headless pin
+tests/test_bubble_buttons.gd	pin	195	4	headless pin
+tests/test_bubble_overlay.gd	pin	111	12	headless pin
+tests/test_bubble_reach.gd	pin	90	4	headless pin
+tests/test_bubble_scene.gd	pin	90	9	headless pin
+tests/test_bubble_trappers.gd	pin	90	19	headless pin
+tests/test_bubble_truth.gd	pin	90	5	headless pin
+tests/test_bundle.gd	pin	90	9	headless pin
+tests/test_camera_framing.gd	pin	90	22	headless pin
+tests/test_cartridge_catalog_audit.gd	pin	90	49	headless pin
+tests/test_cartridge_gating.gd	pin	90	7	headless pin
+tests/test_cartridge_loading.gd	pin	90	7	headless pin
+tests/test_cartridge_saves.gd	pin	90	22	headless pin
+tests/test_cartridge_scores.gd	pin	90	21	headless pin
+tests/test_cartridges.gd	pin	90	14	headless pin
+tests/test_class_dash.gd	pin	90	3	headless pin
+tests/test_class_instant_farm.gd	pin	210	9	headless pin
+tests/test_class_kit_buttons.gd	pin	90	10	headless pin
+tests/test_class_relics.gd	pin	90	10	headless pin
+tests/test_class_routing.gd	pin	90	5	headless pin
+tests/test_class_weapons.gd	pin	90	7	headless pin
+tests/test_classes_page.gd	pin	90	12	headless pin
+tests/test_climb_rules.gd	pin	90	8	headless pin
+tests/test_climber_fall_brain.gd	pin	90	1	headless pin
+tests/test_climber_fan_gate.gd	pin	90	3	headless pin
+tests/test_climber_grapple.gd	pin	90	1	headless pin
+tests/test_clock_season_rerun.gd	pin	90	8	headless pin
+tests/test_collectible_signature.gd	pin	90	23	headless pin
+tests/test_cooked_meat_chain.gd	pin	90	8	headless pin
+tests/test_cooldown_config.gd	pin	90	15	headless pin
+tests/test_cooldown_prewire.gd	pin	90	12	headless pin
+tests/test_cooldown_style.gd	pin	210	23	headless pin
+tests/test_countdown_build.gd	pin	132	8	headless pin
+tests/test_countdown_gate.gd	pin	129	5	headless pin
+tests/test_countdown_input.gd	pin	90	11	headless pin
+tests/test_craft_paths.gd	pin	90	45	headless pin
+tests/test_crafting_hotbar_toolkit.gd	pin	90	9	headless pin
+tests/test_creator_presets.gd	pin	90	10	headless pin
+tests/test_crit_table.gd	pin	90	7	headless pin
+tests/test_crop_progression.gd	pin	90	24	headless pin
+tests/test_dash_trap_input.gd	pin	90	9	headless pin
+tests/test_death_rare_truth.gd	pin	90	4	headless pin
+tests/test_decor_caller_guard.gd	pin	90	4	headless pin
+tests/test_decor_live_truth.gd	pin	90	10	headless pin
+tests/test_decor_markers_isolation.gd	pin	93	23	headless pin
+tests/test_decor_roll_rebuild.gd	pin	90	6	headless pin
+tests/test_device_switch.gd	pin	90	15	headless pin
+tests/test_diagnostic_p1.gd	pin	90	15	headless pin
+tests/test_difficulty_buttons_visible.gd	pin	90	8	headless pin
+tests/test_difficulty_gate_truth.gd	pin	90	3	headless pin
+tests/test_difficulty_gates.gd	pin	90	16	headless pin
+tests/test_difficulty_migration.gd	pin	90	9	headless pin
+tests/test_difficulty_select.gd	pin	90	11	headless pin
+tests/test_doc_alignment.gd	pin	90	6	headless pin
+tests/test_dos_shelf_all8_truth.gd	pin	90	20	headless pin
+tests/test_dos_shelf_best_truth.gd	pin	90	5	headless pin
+tests/test_edge_smoke_swing.gd	pin	105	21	headless pin
+tests/test_elusive.gd	pin	90	3	headless pin
+tests/test_endgame_swarm_center.gd	pin	90	12	headless pin
+tests/test_endless_gifts_heal_order.gd	pin	90	40	headless pin
+tests/test_endless_loop_truth.gd	pin	90	3	headless pin
+tests/test_endless_seed.gd	pin	90	6	headless pin
+tests/test_esdf_fallback.gd	pin	90	14	headless pin
+tests/test_ess_root_boot.gd	pin	90	5	headless pin
+tests/test_farm_cluster_audit.gd	pin	90	84	headless pin
+tests/test_farm_forecast.gd	pin	90	9	headless pin
+tests/test_farm_growth_weather.gd	pin	90	14	headless pin
+tests/test_farm_hotbar_state.gd	pin	90	27	headless pin
+tests/test_farm_interior_visuals.gd	pin	90	13	headless pin
+tests/test_farm_markers.gd	pin	90	13	headless pin
+tests/test_farm_panel_input.gd	pin	90	13	headless pin
+tests/test_farm_panel_release.gd	pin	90	8	headless pin
+tests/test_farm_panel_stack.gd	pin	105	16	headless pin
+tests/test_farm_pc.gd	pin	90	39	headless pin
+tests/test_farm_pc_truth.gd	pin	90	9	headless pin
+tests/test_farm_pests.gd	pin	90	11	headless pin
+tests/test_farm_pinned_guard.gd	pin	90	7	headless pin
+tests/test_farm_rain_ui.gd	pin	90	10	headless pin
+tests/test_farm_rewards_dropdown.gd	pin	90	13	headless pin
+tests/test_farm_season_decor.gd	pin	90	20	headless pin
+tests/test_farm_touch_targets.gd	pin	137	13	headless pin
+tests/test_farm_upgrade_visuals.gd	pin	90	17	headless pin
+tests/test_farm_visits.gd	pin	90	15	headless pin
+tests/test_farm_visuals.gd	pin	90	35	headless pin
+tests/test_fat_scrollbar.gd	pin	90	14	headless pin
+tests/test_feel_tuning_1217.gd	pin	90	5	headless pin
+tests/test_fertilizer_truth.gd	pin	90	7	headless pin
+tests/test_fish_cooking.gd	pin	90	29	headless pin
+tests/test_fish_log.gd	pin	90	29	headless pin
+tests/test_fish_market.gd	pin	90	26	headless pin
+tests/test_fish_tier_shop.gd	pin	90	9	headless pin
+tests/test_fish_tiers.gd	pin	90	10	headless pin
+tests/test_fish_trophies.gd	pin	90	28	headless pin
+tests/test_fishing_bait.gd	pin	90	20	headless pin
+tests/test_fishing_epic.gd	pin	90	29	headless pin
+tests/test_fishing_gear.gd	pin	90	34	headless pin
+tests/test_fishing_pond_adapter.gd	pin	90	17	headless pin
+tests/test_fishing_selection.gd	pin	90	17	headless pin
+tests/test_fishing_sexy.gd	pin	90	11	headless pin
+tests/test_fishing_shop.gd	pin	90	32	headless pin
+tests/test_foods.gd	pin	90	5	headless pin
+tests/test_forecast_accuracy_truth.gd	pin	90	7	headless pin
+tests/test_forecast_mailbox_truth.gd	pin	90	6	headless pin
+tests/test_forecast_panel.gd	pin	90	10	headless pin
+tests/test_forecast_panel_truth.gd	pin	90	8	headless pin
+tests/test_forecast_panel_wire.gd	pin	90	6	headless pin
+tests/test_forecast_vs_actual.gd	pin	90	5	headless pin
+tests/test_forecast_wire_refresh.gd	pin	90	3	headless pin
+tests/test_formation_powerups.gd	pin	90	5	headless pin
+tests/test_fsk_clamp.gd	pin	90	8	headless pin
+tests/test_gait_knees.gd	pin	90	20	headless pin
+tests/test_gambit_outcome.gd	pin	90	7	headless pin
+tests/test_gambit_portal.gd	pin	90	13	headless pin
+tests/test_game_clock_truth.gd	pin	90	8	headless pin
+tests/test_gamepad_bindings_ui.gd	pin	90	31	headless pin
+tests/test_gamepad_layout.gd	pin	90	22	headless pin
+tests/test_gamepad_tab_surface.gd	pin	210	9	headless pin
+tests/test_gamepad_truth.gd	pin	90	7	headless pin
+tests/test_gift_grants.gd	pin	90	12	headless pin
+tests/test_grasses_xp.gd	pin	115	5	headless pin
+tests/test_greenhouse_visuals.gd	pin	90	14	headless pin
+tests/test_heal_rules.gd	pin	90	11	headless pin
+tests/test_heal_slots.gd	pin	90	15	headless pin
+tests/test_healing_slot_truth.gd	pin	90	6	headless pin
+tests/test_healing_slots_layout.gd	pin	90	9	headless pin
+tests/test_heirlooms.gd	pin	90	17	headless pin
+tests/test_held_weapon.gd	pin	90	18	headless pin
+tests/test_herb_cut.gd	pin	90	3	headless pin
+tests/test_hero_level_gates.gd	pin	90	10	headless pin
+tests/test_hotbar_slot4.gd	pin	90	5	headless pin
+tests/test_hub_profile.gd	pin	90	19	headless pin
+tests/test_hud_toolkit.gd	pin	90	15	headless pin
+tests/test_hyperion_chakram_return.gd	pin	90	8	headless pin
+tests/test_hyperion_chakram_slow.gd	pin	123	13	headless pin
+tests/test_hyperion_iron_start.gd	pin	143	24	headless pin
+tests/test_hyperion_spin.gd	pin	90	8	headless pin
+tests/test_input_buffer.gd	pin	90	23	headless pin
+tests/test_input_compliance.gd	pin	90	52	headless pin
+tests/test_interaction.gd	pin	90	13	headless pin
+tests/test_kept_relic_gap.gd	pin	90	5	headless pin
+tests/test_lag_jump_bounds.gd	pin	90	17	headless pin
+tests/test_lag_store_split.gd	pin	90	14	headless pin
+tests/test_landmark_collision.gd	pin	90	7	headless pin
+tests/test_landmark_lore.gd	pin	90	40	headless pin
+tests/test_landmark_lore_display.gd	pin	90	13	headless pin
+tests/test_landmark_lore_truth.gd	pin	90	26	headless pin
+tests/test_laser_beam.gd	pin	174	18	headless pin
+tests/test_level_cap10.gd	pin	90	95	headless pin
+tests/test_leveling_apply.gd	pin	90	14	headless pin
+tests/test_lilith_fan_bats.gd	pin	90	16	headless pin
+tests/test_lilith_opener.gd	pin	190	11	headless pin
+tests/test_lilith_stealth.gd	pin	169	25	headless pin
+tests/test_mailbox_digest.gd	pin	90	7	headless pin
+tests/test_mailbox_digest_rerun.gd	pin	90	5	headless pin
+tests/test_mailbox_forecast_accuracy.gd	pin	90	3	headless pin
+tests/test_mailbox_panel_truth.gd	pin	273	6	headless pin
+tests/test_mailbox_tomorrow_truth.gd	pin	90	4	headless pin
+tests/test_match_clock_center_block.gd	pin	90	15	headless pin
+tests/test_match_loops.gd	pin	90	5	headless pin
+tests/test_matches_layout.gd	pin	90	24	headless pin
+tests/test_meal_affix_roll.gd	pin	90	21	headless pin
+tests/test_menu_stack.gd	pin	90	36	headless pin
+tests/test_meta_state.gd	pin	90	9	headless pin
+tests/test_minimap_round.gd	pin	193	13	headless pin
+tests/test_mithril_relic_pool.gd	pin	234	12	headless pin
+tests/test_mobility_cache_mithril.gd	pin	90	29	headless pin
+tests/test_music_wiring_truth.gd	pin	90	7	headless pin
+tests/test_nav_lag_act2.gd	pin	90	12	headless pin
+tests/test_nemesis_act5.gd	pin	90	9	headless pin
+tests/test_nemesis_toolkit.gd	pin	90	15	headless pin
+tests/test_nemesis_wire.gd	pin	90	3	headless pin
+tests/test_night_rain_lightning.gd	pin	90	6	headless pin
+tests/test_no_dev_tools.gd	pin	90	4	headless pin
+tests/test_no_old_actors.gd	pin	127	15	headless pin
+tests/test_offline_plot_persist.gd	pin	90	3	headless pin
+tests/test_offline_rain_overlap.gd	pin	90	6	headless pin
+tests/test_offline_weather_truth.gd	pin	90	9	headless pin
+tests/test_orbiting_blades.gd	pin	90	19	headless pin
+tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
+tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin
+tests/test_panel_readability.gd	pin	90	19	headless pin
+tests/test_panel_stuck_input.gd	pin	90	8	headless pin
+tests/test_particle_bounds.gd	pin	90	8	headless pin
+tests/test_pause_origin.gd	pin	122	24	headless pin
+tests/test_pc_no_click_anywhere.gd	pin	90	5	headless pin
+tests/test_pc_tap.gd	pin	108	4	headless pin
+tests/test_pellet_maze.gd	pin	90	3	headless pin
+tests/test_pin_manifest.gd	pin	60	9	manifest coverage gate
+tests/test_play_release.gd	pin	90	12	headless pin
+tests/test_player_autos_toolkit.gd	pin	90	11	headless pin
+tests/test_player_level_badge.gd	pin	90	7	headless pin
+tests/test_plot_stage_visuals.gd	pin	90	28	headless pin
+tests/test_pond_bait_regression.gd	pin	90	6	headless pin
+tests/test_pond_context.gd	pin	90	10	headless pin
+tests/test_pond_hud.gd	pin	90	9	headless pin
+tests/test_pond_wiring.gd	pin	90	16	headless pin
+tests/test_portal_gold.gd	pin	90	15	headless pin
+tests/test_premium_persistence.gd	pin	90	6	headless pin
+tests/test_pressed_feedback.gd	pin	90	7	headless pin
+tests/test_pressed_truth.gd	pin	130	13	headless pin
+tests/test_prestige_gate.gd	pin	90	20	headless pin
+tests/test_prestige_reset_preview.gd	pin	90	7	headless pin
+tests/test_projectile_farm_aim_swing.gd	pin	103	32	headless pin
+tests/test_rain_autowater_truth.gd	pin	90	7	headless pin
+tests/test_rain_emitter_follows.gd	pin	90	4	headless pin
+tests/test_rain_growth.gd	pin	90	13	headless pin
+tests/test_rare_fish_source_truth.gd	pin	90	7	headless pin
+tests/test_rare_fish_wording_truth.gd	pin	90	5	headless pin
+tests/test_release_all_truth.gd	pin	90	5	headless pin
+tests/test_release_transitions.gd	pin	90	16	headless pin
+tests/test_relic_draft_toolkit.gd	pin	90	17	headless pin
+tests/test_relic_lag_loading.gd	pin	90	20	headless pin
+tests/test_relic_overhaul.gd	pin	90	35	headless pin
+tests/test_relic_redesign.gd	pin	90	23	headless pin
+tests/test_remap_persistence.gd	pin	90	18	headless pin
+tests/test_resolver_acts_difficulties.gd	pin	90	131	headless pin
+tests/test_resource_drops.gd	pin	90	6	headless pin
+tests/test_resource_pass.gd	pin	90	9	headless pin
+tests/test_resource_tiers.gd	pin	90	5	headless pin
+tests/test_rival_card.gd	pin	121	19	headless pin
+tests/test_rival_farms.gd	pin	90	11	headless pin
+tests/test_rival_glue_toolkit.gd	pin	90	25	headless pin
+tests/test_rival_level_badge.gd	pin	90	11	headless pin
+tests/test_rival_lilith_veil.gd	pin	90	5	headless pin
+tests/test_rival_proc_dispatch.gd	pin	90	17	headless pin
+tests/test_rival_procs_heirlooms_safe_dormant.gd	pin	90	19	headless pin
+tests/test_rival_roster_prestige.gd	pin	104	29	headless pin
+tests/test_rival_visit_plan.gd	pin	90	9	headless pin
+tests/test_river_crossing_flagship.gd	pin	90	6	headless pin
+tests/test_roof_season_tint.gd	pin	90	7	headless pin
+tests/test_roof_tint_wired.gd	pin	90	3	headless pin
+tests/test_roost_bats_movement.gd	pin	189	18	headless pin
+tests/test_run_economy.gd	pin	90	9	headless pin
+tests/test_runner_truth_gate.gd	pin	90	19	headless pin
+tests/test_safe_area_cluster.gd	pin	90	62	headless pin
+tests/test_scaffold.gd	suite	300	461	exact floor in tests/suite_floor.txt
+tests/test_scatter_count.gd	pin	151	4	headless pin
+tests/test_score_persistence_truth.gd	pin	90	9	headless pin
+tests/test_scoreboard_rivals_only.gd	pin	125	6	headless pin
+tests/test_scoreboard_toolkit.gd	pin	90	10	headless pin
+tests/test_season_accumulation.gd	pin	90	8	headless pin
+tests/test_season_bias_shift.gd	pin	90	2	headless pin
+tests/test_season_progress.gd	pin	90	19	headless pin
+tests/test_season_reset_keep.gd	pin	90	5	headless pin
+tests/test_season_visuals.gd	pin	90	7	headless pin
+tests/test_season_weather.gd	pin	90	15	headless pin
+tests/test_seasonal_animals.gd	pin	90	85	headless pin
+tests/test_seed_drop.gd	pin	90	3	headless pin
+tests/test_serpent_river_tick_truth.gd	pin	90	3	headless pin
+tests/test_settings_fix.gd	pin	90	19	headless pin
+tests/test_settings_state.gd	pin	90	32	headless pin
+tests/test_settings_surface.gd	pin	210	11	headless pin
+tests/test_shard_balance.gd	pin	90	4	headless pin
+tests/test_shard_ceil.gd	pin	94	10	headless pin
+tests/test_shard_earn_table.gd	pin	90	8	headless pin
+tests/test_shooter_upgrades.gd	pin	90	6	headless pin
+tests/test_shooters.gd	pin	126	8	headless pin
+tests/test_skill_matrix.gd	pin	90	9	headless pin
+tests/test_spawn_spaces.gd	pin	138	12	headless pin
+tests/test_spring_start.gd	pin	90	11	headless pin
+tests/test_stack_chef.gd	pin	90	4	headless pin
+tests/test_stage_visual_truth.gd	pin	210	35	headless pin
+tests/test_starfall_wiring.gd	pin	90	8	headless pin
+tests/test_start_plots.gd	pin	90	25	headless pin
+tests/test_stick_deadzone.gd	pin	132	5	headless pin
+tests/test_storm_forecast_truth.gd	pin	90	4	headless pin
+tests/test_storm_offline_truth.gd	pin	90	7	headless pin
+tests/test_storm_rain_farm_truth.gd	pin	90	7	headless pin
+tests/test_storm_sky_sfx.gd	pin	90	6	headless pin
+tests/test_storm_truth.gd	pin	90	6	headless pin
+tests/test_team_synergy.gd	pin	125	27	headless pin
+tests/test_tend_e2e_truth.gd	pin	90	6	headless pin
+tests/test_tend_elapsed.gd	pin	117	3	headless pin
+tests/test_tend_ladder_rerun.gd	pin	90	7	headless pin
+tests/test_tend_ladder_truth.gd	pin	90	7	headless pin
+tests/test_tend_stacking_truth.gd	pin	90	11	headless pin
+tests/test_texture_completeness.gd	pin	90	16	headless pin
+tests/test_texture_resolver_wire.gd	pin	90	13	headless pin
+tests/test_thumb_buttons_truth.gd	pin	90	26	headless pin
+tests/test_tier_consume.gd	pin	210	102	headless pin
+tests/test_touch_layout.gd	pin	90	49	headless pin
+tests/test_touch_post_menu.gd	pin	90	8	headless pin
+tests/test_touch_slide_hold_a.gd	pin	90	3	headless pin
+tests/test_transition_reveal.gd	pin	126	27	headless pin
+tests/test_transition_traversal_leeway.gd	pin	158	12	headless pin
+tests/test_trap_persistence.gd	pin	93	4	headless pin
+tests/test_unlock_acquire_truth.gd	pin	118	10	headless pin
+tests/test_unlock_progress.gd	pin	90	11	headless pin
+tests/test_vessel.gd	pin	90	21	headless pin
+tests/test_vesta_luigi_float.gd	pin	131	10	headless pin
+tests/test_visit_weather.gd	pin	90	9	headless pin
+tests/test_water_seconds.gd	pin	120	7	headless pin
+tests/test_watering_audit.gd	pin	210	13	headless pin
+tests/test_weapon_law.gd	pin	203	63	headless pin
+tests/test_weapon_restrictions.gd	pin	90	6	headless pin
+tests/test_weather_fx.gd	pin	90	22	headless pin
+tests/test_weather_persistence_truth.gd	pin	90	7	headless pin
+tests/test_weather_visual_truth.gd	pin	90	51	headless pin
+tests/test_weekly_farm_protection.gd	pin	90	6	headless pin
+tests/test_weekly_reset_truth.gd	pin	90	6	headless pin
+tests/test_weekly_season_reset.gd	pin	90	10	headless pin
+tests/test_world_detail_perf.gd	pin	90	7	headless pin
+tests/test_world_landmarks.gd	pin	90	102	headless pin
+tests/test_wukong_kick.gd	pin	126	24	headless pin
+tests/test_zephyr_dagger_equip.gd	pin	210	17	headless pin
+tests/test_zephyr_synergy.gd	pin	127	17	headless pin
+tests/unit_frame_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/vessel_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/walk_check.gd	pin	90	2	headless pin
+tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

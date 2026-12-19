@@ -32,7 +32,8 @@ func _init() -> void:
 	check("empty has no crop", not sigs["empty"].contains("Canopy"))
 	check("full has buds+ring", sigs["full"].contains("Bud")
 		and sigs["full"].contains("ReadyRing"))
-	# Fertilizer stones via real farm scene.
+	# Fertilizer stones via real farm scene. Start is one
+	# owned plot (START_PLOTS), so reuse plot 0 sequentially.
 	var farm = load("res://game/farm.tscn").instantiate()
 	root.add_child(farm)
 	await process_frame
@@ -46,10 +47,10 @@ func _init() -> void:
 	farm.meta.farm_plots[0]["state"] = "empty"
 	farm._refresh_fertilizer_stones(0)
 	check("stones gone plot empties", farm.fert_nodes[0] == null)
-	farm.meta.farm_plots[1]["state"] = "half"
-	farm.meta.farm_plots[1]["fertilized"] = false
-	farm._refresh_fertilizer_stones(1)
-	check("no stones unfertilized", farm.fert_nodes[1] == null)
+	farm.meta.farm_plots[0]["state"] = "half"
+	farm.meta.farm_plots[0]["fertilized"] = false
+	farm._refresh_fertilizer_stones(0)
+	check("no stones unfertilized", farm.fert_nodes[0] == null)
 	# Ready ring/prompt only at full; harvest clears same frame.
 	for stage in ["empty", "seeded", "watered", "half"]:
 		check("no ready ring " + stage, not sigs[stage].contains("ReadyRing"))
@@ -83,21 +84,21 @@ func _init() -> void:
 	# Buried-stone positive control: old y=0.16 fails visibility
 	# floor soil top 0.42; live stones y=0.5 pass, white albedo.
 	check("buried stone control fails", 0.16 <= 0.42)
-	farm.meta.farm_plots[2]["state"] = "full"
-	farm.meta.farm_plots[2]["fertilized"] = true
-	farm._refresh_fertilizer_stones(2)
+	farm.meta.farm_plots[0]["state"] = "full"
+	farm.meta.farm_plots[0]["fertilized"] = true
+	farm._refresh_fertilizer_stones(0)
 	var all_raised := true
 	var all_white := true
-	for st in farm.fert_nodes[2].get_children():
+	for st in farm.fert_nodes[0].get_children():
 		if st.position.y <= 0.42:
 			all_raised = false
 		if st.material_override.albedo_color.r < 0.9:
 			all_white = false
 	check("all stones raised visible", all_raised)
 	check("all stones white", all_white)
-	farm.meta.farm_plots[2]["state"] = PlotStages.advance("full", "harvest")
-	farm._refresh_fertilizer_stones(2)
-	check("stones clear on harvest", farm.fert_nodes[2] == null)
+	farm.meta.farm_plots[0]["state"] = PlotStages.advance("full", "harvest")
+	farm._refresh_fertilizer_stones(0)
+	check("stones clear on harvest", farm.fert_nodes[0] == null)
 	# Collectible vs scenery: full crop bobs+bright buds,
 	# ready marker energy/bob high; empty/half scenery still.
 	var full_refs := PlotStages.build(host, "full")
@@ -116,5 +117,5 @@ func _init() -> void:
 		and Markers.STATE_STYLE["empty"]["bob_amp"] == 0.0)
 	check("swapped signature control fails",
 		Markers.STATE_STYLE["ready"]["energy"] != Markers.STATE_STYLE["empty"]["energy"])
-	print("RESULT ", "PASS" if fails == 0 else "FAIL")
+	print("failures: ", fails)
 	quit(1 if fails else 0)

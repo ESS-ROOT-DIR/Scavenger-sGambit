@@ -6,9 +6,10 @@ func check(name: String, ok: bool) -> void:
 func _init() -> void:
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
 	var idx := main_text.find("func _on_player_died")
-	var first := main_text.substr(idx, 120)
-	check("release_all first on death", first.contains("release_all()")
-		and first.find("release_all()") < first.find("_run_over"))
+	var first := main_text.substr(idx, 1400)
+	check("release_all before run_over on death", first.contains("release_all()")
+		and first.find("release_all()") < first.find("_run_over = true")
+		and first.find("release_all()") < first.find("_player_dying = true"))
 	var adapter := FileAccess.get_file_as_string(
 		"res://game/fishing_pond_adapter.gd")
 	check("rare weight gated by flag", adapter.contains("if rare_fish and"))

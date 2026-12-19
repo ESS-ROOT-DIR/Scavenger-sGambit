@@ -14,13 +14,15 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	# Live values single-sourced: grep main/farm emission lines.
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
-	var farm_src := FileAccess.get_file_as_string("res://game/farm.gd")
+	var farm_src := FileAccess.get_file_as_string("res://game/farm_markers.gd")
 	check("shrine rune emission live",
 		main_src.contains("emission_energy_multiplier = 0.4"))
 	check("brazier flame emission live",
 		main_src.contains("emission_energy_multiplier = 2.2"))
 	check("farm marker emission live",
-		farm_src.contains("emission_energy_multiplier = 1.5"))
+		farm_src.contains('"ready": {"color": Color(1.0, 0.82, 0.3), "energy": 2.0,')
+		and farm_src.contains('"bob_amp": 0.22')
+		and farm_src.contains("mat.emission_energy_multiplier = energy"))
 	# Every biome: collectibles signed, scenery never.
 	for biome in Sig.BIOMES:
 		check("audit clean " + biome, Sig.audit(Sig.live_rows()).is_empty())

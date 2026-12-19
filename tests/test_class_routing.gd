@@ -19,15 +19,19 @@ func _init() -> void:
 		src.count("_archer_trap()") == 2)
 	check("bomber rocket on dash tech",
 		src.contains('elif _class_id == "bomber":')
-		and src.contains('"ROCKET JUMP"'))
-	check("climber dash up walls; grapple is rival popup only",
-		src.contains('_player.dash_up_walls = _class_id == "climber"')
-		and src.count('"GRAPPLE"') == 1)
+		and src.contains('_pose("rocket_tuck", 0.6)')
+		and src.contains("_player.velocity.y = 9.0")
+		and not src.contains('"ROCKET JUMP"'))
+	check("climber dash up walls; grapple stun, no word label",
+		src.contains('_player.dash_up_walls = class_dash and _class_id == "climber"')
+		and src.contains("_zephyr_grapple_stun")
+		and src.count('"GRAPPLE"') == 0)
 	check("climber air jumps 2",
-		src.contains('_player.air_jumps = 2 if _class_id in ["climber", "monk", "phantom"]'))
+		src.contains('_player.air_jumps = (2 if _class_id in ["climber", "monk", "phantom"] else 1) if class_jump else 1'))
 	# Wrong-class control: rocket branch only bomber.
 	check("rocket only bomber branch",
-		src.count('"ROCKET JUMP"') == 2)
+		src.count('_pose("rocket_tuck"') == 1
+		and src.count('"rocket_speed_until"') == 2)
 	# Unchanged controls rerun separately: esdf/gamepad/touch.
 	print("test_class_routing: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

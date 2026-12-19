@@ -33,6 +33,12 @@ func _init() -> void:
 	main._transition_stage = -1
 	for id in ["wood", "stone", "iron_ore", "mithril", "herb", "hide"]:
 		main._bag.add(main._items[id], 40)
+	# A resource node seeded within auto-farm range of
+	# spawn flips _farming during the awaited frames;
+	# farming legitimately keeps the tool in attacker/
+	# held while equipped/hotbar take the dagger. This
+	# pin is the equip sequence: start not farming.
+	main._farming = false
 	# Axe, pickaxe, stone dagger, cloth armor interleaved by priority.
 	for i in 10:
 		main._auto_craft_tick()
@@ -43,15 +49,20 @@ func _init() -> void:
 	check("equipped mithril dagger", str(main._equipped.title) == "Mithril Double Daggers",
 		main._equipped.title if main._equipped else "none")
 	check("attacker mithril dagger",
-		str(main._player_attacker.weapon.title) == "Mithril Double Daggers")
+		str(main._player_attacker.weapon.title) == "Mithril Double Daggers",
+		main._player_attacker.weapon.title if main._player_attacker.weapon else "none")
 	main._hotbar._auto_assign()
 	check("hotbar slot1 mithril dagger",
 		main._hotbar.slot_item(0) == "mithril_double_daggers", main._hotbar.slot_item(0))
 	check("hotbar slot4 armor", str(main._hotbar.slot_item(3)).ends_with("_armor"),
 		main._hotbar.slot_item(3))
-	check("held visual has parts", main._player_weapon_node != null
-		and main._player_weapon_node.get_child_count() > 0,
-		main._player_weapon_node.get_child_count() if main._player_weapon_node else -1)
+	main._refresh_player_weapon()
+	var anim: Node = main._body_anim(main._player)
+	check("held visual has parts", anim != null
+		and anim.held.node != null
+		and anim.held.shown == "Mithril Double Daggers"
+		and anim.held.node.get_child_count() > 0,
+		anim.held.node.get_child_count() if anim and anim.held.node else -1)
 	# Armor craft must not steal weapon: force next armor step craft
 	# with dagger equipped, attacker/slot1 stay dagger.
 	var before_title := str(main._player_attacker.weapon.title)

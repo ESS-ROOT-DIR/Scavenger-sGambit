@@ -98,5 +98,5 @@ func _init() -> void:
 	check("berry regrow blocks", not Berry.ripe(1000, 1000 + 3600))
 	check("berry regrown 4h", Berry.ripe(1000, 1000 + Berry.REGROW_SECONDS))
 	check("grub chance roll", Berry.pick_roll(0.1)["grub"] == true and Berry.pick_roll(0.5)["grub"] == false)
-	print("RESULT " + ("PASS" if fails == 0 else "FAIL"))
+	print("failures: ", fails)
 	quit(fails)

@@ -12,13 +12,13 @@ func _init() -> void:
 	# Nothing near: JUMP. Positive control wrong label fails.
 	farm.player.position = Vector3(-30, 1, -30)
 	check(farm._action_label() == "JUMP", "nothing near JUMP")
-	check(farm._action_label() != "READ",
-		"positive control wrong-context READ fails away from mailbox")
-	# Mailbox only READ.
+	check(farm._action_label() != "MAIL",
+		"positive control wrong-context MAIL fails away from mailbox")
+	# Mailbox only MAIL (opens mail panel).
 	farm.player.position = farm.mailbox_pos + Vector3(0.5, 0, 0)
-	check(farm._action_label() == "READ", "mailbox READ")
+	check(farm._action_label() == "MAIL", "mailbox MAIL")
 	farm.player.position = farm.mailbox_pos + Vector3(6, 0, 0)
-	check(farm._action_label() != "READ", "away from mailbox not READ")
+	check(farm._action_label() != "MAIL", "away from mailbox not MAIL")
 	# PC BOOT.
 	if farm.farm_pc != null:
 		farm.player.position = farm.farm_pc.to_global(farm.farm_pc.DESK) + Vector3(0.5, 0, 0)
@@ -52,7 +52,7 @@ func _init() -> void:
 		check(farm._action_label() == "CAST", "missed set back to CAST")
 	# Positive control: wrong label row fails.
 	var rows := {"mailbox": "READ|SEND", "dock": "SET"}
-	check(rows.mailbox != "READ" and rows.dock != "CAST",
+	check(rows.mailbox != "MAIL" and rows.dock != "CAST",
 		"positive control wrong label rows fail ruling")
 	print("failures: ", failures)
 	quit(1 if failures else 0)

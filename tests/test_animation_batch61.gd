@@ -26,8 +26,13 @@ func _init() -> void:
 			main += line + "\n"
 	check("code starfall anchor cancel", main.contains(
 		"if _class_id == \"starfall\":\n\t\t\tfor anchor in _structure_anchors:"))
-	check("code mage PHASE invulnerable", main.contains("\"PHASE\"")
-		and main.contains("invulnerable = true"))
+	# Phase is blink_phase invulnerable 1.5s+ (no floating
+	# word). _process must not overwrite it every frame.
+	check("code mage PHASE invulnerable",
+		main.contains("_phase_until = Time.get_ticks_msec()")
+		and main.contains("1.5 + _effect(\"blink_phase\")")
+		and main.contains("< _phase_until"),
+		"blink_phase set but _process overwrites invulnerable")
 	var anchors := [Vector2(0, -8)]
 	var merlin := blink_dest("mage", Vector3.ZERO, Vector3(0, 0, -1), anchors)
 	check("merlin blink through building dest succeeds",

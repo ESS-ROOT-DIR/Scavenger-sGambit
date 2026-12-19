@@ -30,6 +30,24 @@ func undersized(root_node: Node) -> Array:
 			bad.append(node)
 	return bad
 
+
+## Headless dummy renderer has no viewport texture image
+## (get_image returns null, engine ERROR); there pressed
+## truth is the theme styleboxes the render would draw.
+## Windowed (xvfb) keeps the pixel-hash render check.
+func pressed_distinct(btn: Button, normal: Image,
+		pressed: Image) -> bool:
+	if normal != null and pressed != null:
+		return hash(normal.get_data()) != hash(pressed.get_data())
+	var n_sb := btn.get_theme_stylebox("normal")
+	var p_sb := btn.get_theme_stylebox("pressed")
+	if n_sb == null or p_sb == null or n_sb == p_sb:
+		return false
+	if n_sb is StyleBoxFlat and p_sb is StyleBoxFlat:
+		return (n_sb as StyleBoxFlat).bg_color \
+			!= (p_sb as StyleBoxFlat).bg_color
+	return true
+
 func _init() -> void:
 	await process_frame
 	var panel: Control = ControlsPanel.new()
@@ -100,14 +118,17 @@ func _init() -> void:
 	vp.add_child(btn)
 	for i in 5:
 		await process_frame
-	var normal := vp.get_texture().get_image()
+	var headless := DisplayServer.get_name() == "headless"
+	var normal: Image = null if headless \
+		else vp.get_texture().get_image()
 	btn.set_pressed_no_signal(true)
 	for i in 5:
 		await process_frame
 		btn.queue_redraw()
-	var pressed := vp.get_texture().get_image()
+	var pressed: Image = null if headless \
+		else vp.get_texture().get_image()
 	check("pressed renders distinct",
-		hash(normal.get_data()) != hash(pressed.get_data()))
+		pressed_distinct(btn, normal, pressed))
 
 	print("test_gamepad_tab_surface: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

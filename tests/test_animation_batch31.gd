@@ -16,7 +16,9 @@ func _init() -> void:
 		not "func _show_draft(): pass".contains("DraftReveal.new()"))
 	check("draft reveal preload", main_text.contains(
 		"const DraftReveal := preload"))
-	check("draft reveal caller", main_text.contains("var dr := DraftReveal.new()"))
+	check("draft reveal caller", main_text.contains(
+		"_relic_reveal = DraftReveal.new()") and main_text.contains(
+		"_relic_reveal.start(_relic_options.size())"))
 	check("bandage heal caller", main_text.contains("HealRules.bandage_heal"))
 	check("meat tick heal caller", main_text.contains("HealRules.meat_tick"))
 	check("heal gcd caller", main_text.contains("HealRules.GCD_SECONDS"))

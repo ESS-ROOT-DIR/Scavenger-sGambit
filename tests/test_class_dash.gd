@@ -16,11 +16,19 @@ func _init() -> void:
 	fails += 0 if mage_ok else 1
 	var climber = Player.new()
 	climber.dash_up_walls = true
+	# press_dash scans get_world_3d() for climbable walls;
+	# off-tree that call itself errors !is_inside_world.
+	# In-tree with physics off: same no-wall dash direction.
+	if not InputMap.has_action("jump"):
+		InputMap.add_action("jump")
+	climber.set_physics_process(false)
+	root.add_child(climber)
+	await process_frame
 	climber.press_dash()
 	var climber_ok: bool = climber._dash_dir.y > 0.95
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
 	climber_ok = climber_ok and main_src.contains('_class_id == "climber" and not (_player.climbing or _player.is_on_wall())')
 	print(("PASS " if climber_ok else "FAIL ") + "climber wall-only upward dash")
 	fails += 0 if climber_ok else 1
-	print("class dash pin: %d PASS %d FAIL" % [3 - fails, fails])
+	print("failures: ", fails)
 	quit(1 if fails else 0)

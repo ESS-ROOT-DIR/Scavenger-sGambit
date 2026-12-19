@@ -105,10 +105,13 @@ func _init() -> void:
 	farm._update_tend(0.01)
 	for i in 3:
 		await process_frame
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	img.save_png("res://tests/shots/farm_redesign_tend.png")
-	print("FARM REDESIGN SHOT saved ", img.get_size())
+	# Screenshot only with a display: headless frame_post_draw
+	# never fires and the verify wedged at the shot.
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.save_png("res://tests/shots/farm_redesign_tend.png")
+		print("FARM REDESIGN SHOT saved ", img.get_size())
 	farm._update_tend(farm.tend_seconds() + 1.0)
 	check("tend completes to half, hoe away",
 		farm.meta.farm_plots[0].state == "half"

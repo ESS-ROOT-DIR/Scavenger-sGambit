@@ -16,8 +16,9 @@ func _init() -> void:
 		"res://game/creature.gd")
 	check("rival poll hp bar", rival.contains("poll HP bar"))
 	check("creature poll hp bar", creature.contains("poll HP bar"))
+	# Bar width is mesh size now, not node scale (lag law).
 	check("fg scale fraction rival", rival.contains(
-		"_hp_fg.scale.x = maxf(frac, 0.001)"))
+		"(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)"))
 	# Direct width sim: damage reduces bar width.
 	var fg := MeshInstance3D.new()
 	root.add_child(fg)

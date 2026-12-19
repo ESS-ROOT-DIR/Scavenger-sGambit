@@ -41,9 +41,11 @@ func _init() -> void:
 	check("hot ticks physics frames, level full hp",
 		main_text.contains("func _physics_process")
 		and main_text.contains("Full HP, skill point"))
+	var hud_text := FileAccess.get_file_as_string(
+		"res://addons/hud_toolkit/hud_toolkit.gd")
 	check("hp red xp purple bars distinct",
-		main_text.contains("Color(0.85, 0.15, 0.2)")
-		and main_text.contains("Color(0.65, 0.3, 1.0)"))
+		hud_text.contains("hp_fill.bg_color = Color(0.82, 0.14, 0.18)")
+		and hud_text.contains("xp_center_fill.color = Color(0.72, 0.38, 1.0)"))
 	check("extract sells materials death risk only",
 		main_text.contains("if victory or _extracted:"))
 	var summary_at := main_text.find("_panel_box.add_child(summary)")

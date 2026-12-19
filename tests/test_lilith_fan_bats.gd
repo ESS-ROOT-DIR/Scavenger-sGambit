@@ -58,6 +58,15 @@ func _init() -> void:
 	far.health_node.dodge_chance = 0.0
 	# Speed positive control: unstealthed phantom 1.15 base.
 	main._recompute_stats(false)
+	# _recompute_stats (also run inside stealth entry)
+	# rewrites crit_chance to phantom 20% at 2.5x, so the
+	# crit_chance = 0 above never sticks and the exact
+	# fan checks crit-flaked (stone 12 -> 30). The body
+	# gets its own abilities copy with crit off; main
+	# keeps recomputing speed/stats on its copy.
+	var body_abilities: Resource = main._abilities.duplicate()
+	body_abilities.crit_chance = 0.0
+	main._player.abilities = body_abilities
 	var speed_open: float = main._player.speed_mult
 	check("unstealthed speed 1.15", is_equal_approx(speed_open, 1.15), speed_open)
 	# Enter stealth at half health: fan fires, lifesteal lands.

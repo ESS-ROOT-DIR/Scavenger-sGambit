@@ -22,7 +22,7 @@ func _init() -> void:
 	main._run_over = false
 	main._revealed = true
 	main._transition_stage = -1
-	main._level = 5
+	main._level = 1
 	main.set_process(false)
 	main.set_physics_process(false)
 	for rival in main._rivals:
@@ -37,7 +37,7 @@ func _init() -> void:
 	main._abilities.crit_chance = 0.0 # crit must come from opener, not roll
 	main._abilities.accuracy = 10.0
 	var foe: Node3D = main._rivals[0]
-	foe.global_position = main._player.global_position + Vector3(1.2, 0, 0)
+	foe.global_position = main._player.global_position + Vector3(20, 0, 0)
 	foe.collision_layer = 4
 	if foe.brain: foe.brain.enabled = false
 	foe.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -61,6 +61,7 @@ func _init() -> void:
 	# Enter stealth (fan fires), reset foe, opener swing frontal.
 	main._enter_player_stealth()
 	check("stealthed before opener", main._player_stealthed())
+	foe.global_position = main._player.global_position + Vector3(1.2, 0, 0)
 	foe.health_node.health = 5000.0
 	hits.clear()
 	var scale: float = 1.0 + float(main._skill_tree.unlocked_skills().size()) * 0.02 + 1.0
@@ -90,6 +91,8 @@ func _init() -> void:
 		and not bool(hits[0]["crit"]) and not bool(hits[0]["back"]),
 		[hits, plain])
 	# Shadow step while stealthed: stealth stays, lands behind foe.
+	main._level = 5
+	expected = ceilf(9.0 * (scale + 1.25)) * (4.0 + 1.5) * 2.5
 	foe.global_position = main._player.global_position + Vector3(6, 0, 0)
 	foe.facing = Vector3(1, 0, 0)
 	foe.health_node.health = 5000.0

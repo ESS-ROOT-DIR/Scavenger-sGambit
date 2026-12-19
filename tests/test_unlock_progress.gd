@@ -28,22 +28,22 @@ func _meta(wins: Array, shards: int) -> Dictionary:
 
 func _init() -> void:
 	var fresh := Progress.view(_meta([0, 0, 0, 0], 0))
-	check("Climber 240 shards purchasable in Normal, nearest",
+	check("Zephyr 240 shards purchasable in Normal, nearest",
 		not _row(fresh, "climber")["can_unlock"]
 		and _row(Progress.view(_meta([0, 0, 0, 0], 240)),
 			"climber")["can_unlock"]
 		and _row(fresh, "climber")["cost"] == 240
 		and fresh["nearest_unlock"] == "climber"
 		and _row(fresh, "climber")["nearest"])
-	check("Monk locked before Nightmare clear, reason plain",
+	check("Wukong locked before Nightmare clear, reason plain",
 		not _row(fresh, "monk")["can_unlock"]
 		and str(_row(fresh, "monk")["missing"]).contains("Nightmare"))
 	var nightmare := Progress.view(_meta([1, 1, 1, 1], 800))
-	check("Monk open after Nightmare clear with shards",
+	check("Wukong open after Nightmare clear with shards",
 		_row(nightmare, "monk")["can_unlock"]
 		and _row(nightmare, "monk")["missing"] == "")
 	var hell_only := Progress.view(_meta([1, 1, 1, 0], 9999))
-	check("Monk still locked after Hell only, shards no mask",
+	check("Wukong still locked after Hell only, shards no mask",
 		not _row(hell_only, "monk")["can_unlock"]
 		and str(_row(hell_only, "monk")["missing"])
 			.contains("Nightmare"))
@@ -79,7 +79,7 @@ func _init() -> void:
 			"bomber")["missing"]) == "Need 250 more shards.")
 	check("next goal line actionable",
 		Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
-			.contains("Climber")
+			.contains("Zephyr")
 		and Progress.next_goal_line(_meta([0, 0, 0, 0], 0))
 			.contains("240"))
 	var all_owned := _meta([1, 1, 1, 1], 0)

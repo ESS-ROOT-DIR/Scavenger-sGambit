@@ -16,14 +16,20 @@ func _init() -> void:
 	var rival := FileAccess.get_file_as_string("res://game/rival.gd")
 	var creature := FileAccess.get_file_as_string(
 		"res://game/creature.gd")
-	check("rival no name text", not rival.contains("_label.text"))
+	# Level badge number only: no name/class text over head.
+	check("rival no name text", not rival.contains("\t_label.text")
+		and rival.contains("_level_label.text = str(level)")
+		and rival.contains("no class IDs/names"))
 	check("creature no name text", not creature.contains("_label.text"))
 	check("rival hp bar bg fg", rival.contains("_hp_bg")
 		and rival.contains("_hp_fg"))
 	check("creature hp bar bg fg", creature.contains("_hp_bg")
 		and creature.contains("_hp_fg"))
-	check("hp bar scales fraction", rival.contains("_hp_fg.scale.x")
-		and creature.contains("_hp_fg.scale.x"))
+	# Bar width is mesh size now, not node scale (lag law).
+	check("hp bar scales fraction", rival.contains(
+		"(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)")
+		and creature.contains(
+		"(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)"))
 	check("hp bar follows head child", rival.contains("_hp_bg.position.y = 2.15")
 		and creature.contains("_hp_bg.position.y = 2.0"))
 	for class_id in Pantheon.ROSTER:

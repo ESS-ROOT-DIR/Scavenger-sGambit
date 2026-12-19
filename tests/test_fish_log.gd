@@ -41,9 +41,14 @@ func _test_single_source() -> void:
 	var meal_keys: Array = FishLog.MEAL_VALUE.keys()
 	meal_keys.sort()
 	var order_sorted: Array = Fishing.ORDER.duplicate()
+	# Tier-4 epic fish carry meal values before joining the pond
+	# table (fishing_epic.gd TIER4_MEAL_VALUE, same 4/5).
+	order_sorted.append_array(["nightmare_pike", "gloom_sturgeon"])
 	order_sorted.sort()
-	check("meal values cover exactly the species table",
-		meal_keys == order_sorted, meal_keys)
+	check("meal values cover species table plus tier-4 fish",
+		meal_keys == order_sorted
+		and FishLog.meal_value("nightmare_pike") == 4
+		and FishLog.meal_value("gloom_sturgeon") == 5, meal_keys)
 	var tier_ids: Array = []
 	for row in log.koi_entries():
 		tier_ids.append(row.id)

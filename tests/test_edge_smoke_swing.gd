@@ -116,7 +116,7 @@ func _init() -> void:
 			anim.get("_attack_time") if anim else "no anim")
 		# Arm actually moves through the swing.
 		var rig: Node = anim.get("rig") if anim else null
-		var arm_r: Node3D = rig.get_node_or_null("ArmR") if rig else null
+		var arm_r: Node3D = rig.find_child("ArmR", true, false) if rig else null # creator rig: joints under Rig child
 		if arm_r != null:
 			anim.pose(0.0, 0.0, str(anim.get("_style")), 0.15,
 				false, false)
