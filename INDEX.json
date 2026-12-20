@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1345,
+ "file_count": 1348,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 47505,
-   "bytes": 1348813
+   "lines": 47509,
+   "bytes": 1348981
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 47505,
-   "bytes": 1348813
+   "lines": 47509,
+   "bytes": 1348981
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -464,6 +464,20 @@
    "doc": "Baseline pushed 3565a25, suite 561 exact. LANDED-HEADLESS until pushed; phone verdict closes each item."
   },
   {
+   "path": "docs/GAPS_ROUND32.md",
+   "kind": "md",
+   "lines": 70,
+   "bytes": 2413,
+   "headings": [
+    "Gaps round thirty-two (2026-12-20)",
+    "Portrait and pencil in that panel (Micheal 04:12)",
+    "Play routing (Micheal 04:12)",
+    "Proof",
+    "Phone verdicts owed"
+   ],
+   "doc": "Baseline pushed b08e42d, suite 561 exact. LANDED-HEADLESS until pushed; phone verdict closes each item."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -480,8 +494,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 47505,
-   "bytes": 1348813
+   "lines": 47509,
+   "bytes": 1348981
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -7893,181 +7907,181 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 1242,
-   "bytes": 46008,
+   "lines": 1334,
+   "bytes": 49257,
    "functions": [
     {
      "name": "_notification",
-     "line": 56,
+     "line": 57,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 74,
+     "line": 75,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 120,
+     "line": 121,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 130,
+     "line": 131,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_process",
-     "line": 321,
+     "line": 322,
      "args": "delta: float",
      "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
     },
     {
      "name": "_refresh_farm_panel",
-     "line": 331,
+     "line": 332,
      "args": ""
     },
     {
      "name": "_build_buttons",
-     "line": 341,
+     "line": 342,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 433,
+     "line": 443,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): lifetime stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class i"
     },
     {
      "name": "_toggle_classes",
-     "line": 441,
+     "line": 451,
      "args": ""
     },
     {
      "name": "_fit_classes_panel",
-     "line": 470,
+     "line": 480,
      "args": "",
      "doc": "Classes panel fully on screen (Micheal 2026-12-20): clamp to the viewport with a safe margin whatever the phone aspect; content scrolls inside."
     },
     {
      "name": "_refresh_classes",
-     "line": 481,
+     "line": 491,
      "args": ""
     },
     {
      "name": "_quests_ready",
-     "line": 527,
+     "line": 537,
      "args": "",
      "doc": "Mini quests (Micheal 2026-12-19): one-time collect quotas over lifetime collected stats. Doing the thing anyway earns it; the button click collects the reward. Every quota claimed unlocks the large final gift, unnamed yet. Ready-light: Quests button and each Claim button lit exactly when a claim is "
     },
     {
      "name": "_refresh_quests_button",
-     "line": 535,
-     "args": ""
-    },
-    {
-     "name": "_toggle_quests",
      "line": 545,
      "args": ""
     },
     {
+     "name": "_toggle_quests",
+     "line": 555,
+     "args": ""
+    },
+    {
      "name": "_refresh_quests",
-     "line": 573,
+     "line": 583,
      "args": ""
     },
     {
      "name": "_quest_row",
-     "line": 609,
+     "line": 619,
      "args": "q: Dictionary"
     },
     {
      "name": "_final_gift_row",
-     "line": 648,
+     "line": 658,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 686,
+     "line": 696,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 701,
+     "line": 711,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 774,
+     "line": 784,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 794,
+     "line": 804,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 867,
+     "line": 877,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 927,
+     "line": 937,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 933,
+     "line": 943,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 939,
+     "line": 949,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 956,
+     "line": 966,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 974,
+     "line": 984,
      "args": "placement_id: String"
     },
     {
      "name": "_close_other_hub_panels",
-     "line": 1020,
+     "line": 1030,
      "args": "except: Control",
      "doc": "One hub panel at a time: opening one closes the rest, so a panel never opens hidden behind another."
     },
     {
      "name": "_open_vessel_creator",
-     "line": 1026,
+     "line": 1036,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 1184,
+     "line": 1194,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
-     "name": "_build_face_portrait",
-     "line": 1196,
-     "args": "meta",
+     "name": "_add_homestead_portrait",
+     "line": 1206,
+     "args": "",
      "doc": "Creator face portrait: head render of the current vessel in the profile ring, rebuilt on every save so the face beside the pencil is always theirs."
     },
     {
      "name": "_save_vessel",
-     "line": 1222,
+     "line": 1312,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 1230,
+     "line": 1322,
      "args": ""
     }
    ],
@@ -10680,8 +10694,8 @@
   {
    "path": "game/matches.gd",
    "kind": "gd",
-   "lines": 410,
-   "bytes": 15673,
+   "lines": 419,
+   "bytes": 15904,
    "functions": [
     {
      "name": "_shards",
@@ -10706,32 +10720,32 @@
     },
     {
      "name": "_add_lock",
-     "line": 79,
+     "line": 88,
      "args": "btn: Button"
     },
     {
      "name": "_add_overlay",
-     "line": 94,
+     "line": 103,
      "args": "node: Control"
     },
     {
      "name": "_clear",
-     "line": 98,
+     "line": 107,
      "args": ""
     },
     {
      "name": "_show_menu",
-     "line": 109,
+     "line": 118,
      "args": ""
     },
     {
      "name": "_show_shard_shop",
-     "line": 204,
+     "line": 213,
      "args": ""
     },
     {
      "name": "_show_classes",
-     "line": 310,
+     "line": 319,
      "args": "endless: bool"
     }
    ],
@@ -28312,6 +28326,34 @@
    "doc": "Round thirty-one eyes: home creator face with pencil beside it, no big Your Scavenger button, Farm button stays. Phone aspect 1280x720. xvfb-run godot --resolution 1280x720 -s tests/round31_gaps_shot.gd"
   },
   {
+   "path": "tests/round32_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 35,
+   "bytes": 1047,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 6,
+     "args": "path: String",
+     "doc": "Round thirty-two eyes: homestead panel portrait and pencil, Play match selection, Acts class selection. Phone aspect 1280x720. xvfb-run godot --resolution 1280x720 -s tests/round32_gaps_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/hub.tscn",
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round thirty-two eyes: homestead panel portrait and pencil, Play match selection, Acts class selection. Phone aspect 1280x720. xvfb-run godot --resolution 1280x720 -s tests/round32_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -38189,8 +38231,8 @@
   {
    "path": "tests/test_hub_profile.gd",
    "kind": "gd",
-   "lines": 105,
-   "bytes": 4450,
+   "lines": 108,
+   "bytes": 4536,
    "functions": [
     {
      "name": "check",
@@ -41027,6 +41069,41 @@
    ],
    "extends": "SceneTree",
    "doc": "Round thirty-one (Micheal 2026-12-20): spawn ladder reduced, old 2% intro at Act 2 iron/ironwood, scaled 2/4/6, mithril/Heartwood and farm plot seeds Act 3. Artemis always retaliates melee range with inherent dagger; Hunting Bow +1 hide, Ironwood Bow +3 hide."
+  },
+  {
+   "path": "tests/test_overnight_round32_1219.gd",
+   "kind": "gd",
+   "lines": 124,
+   "bytes": 3792,
+   "functions": [
+    {
+     "name": "texts",
+     "line": 16,
+     "args": "node: Node"
+    },
+    {
+     "name": "button_with",
+     "line": 23,
+     "args": "node: Node, prefix: String"
+    },
+    {
+     "name": "_init",
+     "line": 30,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/hub.tscn",
+    "res://game/matches.tscn",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round thirty-two (Micheal 2026-12-20 04:12): portrait and pencil edit inside the homestead panel; Play lands on match selection, never class selection, even with a stale death-return flag."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",

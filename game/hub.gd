@@ -50,6 +50,7 @@ var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
 var _face_viewport: SubViewport
+var _homestead_face_viewport: SubViewport
 var _farm_panel: Dictionary = {}
 var _farm_tick := 0.0
 
@@ -397,6 +398,13 @@ func _build_buttons() -> void:
 			st.bg_color = Color(0.10, 0.05, 0.20, 0.90)
 		b.pressed.connect(func() -> void:
 			if label == "Play":
+				# Play is match selection, always
+				# (Micheal 2026-12-20 04:12): a stale
+				# death-return flag must never route
+				# Play straight to class selection.
+				if _meta.death_return:
+					_meta.death_return = false
+					_meta.save_meta()
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Classes":
 				_toggle_classes()
@@ -419,9 +427,11 @@ func _build_buttons() -> void:
 		func(new_name: String) -> void:
 			_meta.set_farm_name(new_name)
 			_refresh_farm_panel())
-	# No Your Scavenger button here (Micheal 2026-12-20
-	# 03:46): it is literally the pencil edit icon next
-	# to the creator face in the profile panel.
+	# Your Scavenger lives in this panel (Micheal
+	# 2026-12-20 04:12): creator face portrait with
+	# the pencil edit icon beside it, inside the
+	# homestead panel. No big ugly button.
+	_add_homestead_portrait()
 
 
 ## Classes (Micheal 2026-12-18): lifetime stats per class,
@@ -1193,14 +1203,94 @@ func _apply_vessel_look(look_id: String) -> void:
 ## Creator face portrait: head render of the current
 ## vessel in the profile ring, rebuilt on every save
 ## so the face beside the pencil is always theirs.
-func _build_face_portrait(meta) -> void:
-	if _face_viewport == null:
+func _add_homestead_portrait() -> void:
+	var col: VBoxContainer = _farm_panel.get("col")
+	if col == null:
 		return
-	for child in _face_viewport.get_children():
-		_face_viewport.remove_child(child)
+	var row := HBoxContainer.new()
+	row.name = "HomesteadPortraitRow"
+	row.add_theme_constant_override("separation", 8)
+	var ring := PanelContainer.new()
+	ring.custom_minimum_size = Vector2(64, 64)
+	ring.size_flags_vertical = \
+		Control.SIZE_SHRINK_CENTER
+	ring.clip_contents = true
+	var ring_st := StyleBoxFlat.new()
+	ring_st.bg_color = Color(0.20, 0.16, 0.10, 0.95)
+	ring_st.border_color = Color(0.92, 0.85, 0.66)
+	ring_st.set_border_width_all(2)
+	ring_st.set_corner_radius_all(32)
+	ring.add_theme_stylebox_override("panel", ring_st)
+	row.add_child(ring)
+	var face_box := SubViewportContainer.new()
+	face_box.name = "HomesteadFace"
+	face_box.custom_minimum_size = Vector2(64, 64)
+	face_box.stretch = true
+	face_box.clip_contents = true
+	var mask := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\n" \
+		+ "void fragment() { vec4 c = texture(TEXTURE, UV);" \
+		+ " float d = distance(UV, vec2(0.5));" \
+		+ " c.a *= smoothstep(0.5, 0.47, d);" \
+		+ " COLOR = c; }"
+	mask.shader = sh
+	face_box.material = mask
+	face_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.add_child(face_box)
+	_homestead_face_viewport = SubViewport.new()
+	_homestead_face_viewport.size = Vector2i(128, 128)
+	_homestead_face_viewport.transparent_bg = true
+	_homestead_face_viewport.render_target_update_mode = \
+		SubViewport.UPDATE_ALWAYS
+	face_box.add_child(_homestead_face_viewport)
+	var edit_b := Button.new()
+	edit_b.name = "HomesteadEditButton"
+	edit_b.text = "✎"
+	edit_b.tooltip_text = "Edit your scavenger"
+	edit_b.custom_minimum_size = Vector2(44, 44)
+	edit_b.size_flags_vertical = \
+		Control.SIZE_SHRINK_CENTER
+	edit_b.add_theme_font_size_override("font_size", 20)
+	edit_b.add_theme_color_override("font_color",
+		Color(0.96, 0.93, 0.84))
+	var est := StyleBoxFlat.new()
+	est.bg_color = Color(0.33, 0.24, 0.15, 0.95)
+	est.border_color = Color(0.48, 0.35, 0.22)
+	est.set_border_width_all(2)
+	est.set_corner_radius_all(22)
+	edit_b.add_theme_stylebox_override("normal", est)
+	var est_hover := est.duplicate() as StyleBoxFlat
+	est_hover.bg_color = Color(0.44, 0.32, 0.20, 0.97)
+	edit_b.add_theme_stylebox_override("hover",
+		est_hover)
+	edit_b.add_theme_stylebox_override("pressed",
+		est_hover)
+	edit_b.pressed.connect(func() -> void:
+		_open_vessel_creator())
+	row.add_child(edit_b)
+	var who := _label("Your Scavenger", 18,
+		Color(0.92, 0.85, 0.66))
+	who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(who)
+	# Above the Farm button, inside the panel.
+	col.add_child(row)
+	col.move_child(row, col.get_child_count() - 2)
+	# Build after entering the tree: camera look_at
+	# needs a live global transform.
+	_build_face_portrait(_meta,
+		_homestead_face_viewport)
+
+func _build_face_portrait(meta,
+		viewport: SubViewport = null) -> void:
+	var vp := viewport if viewport else _face_viewport
+	if vp == null:
+		return
+	for child in vp.get_children():
+		vp.remove_child(child)
 		child.queue_free()
 	var world := Node3D.new()
-	_face_viewport.add_child(world)
+	vp.add_child(world)
 	var body: Node3D = Creator.build(
 		Vessel.vessel_of(meta.vessel_data), "medium")
 	world.add_child(body)
@@ -1226,6 +1316,8 @@ func _save_vessel(data: Dictionary) -> void:
 		_profile_name.text = Vessel.display_name(
 			_meta.vessel_data)
 	_build_face_portrait(_meta)
+	_build_face_portrait(_meta,
+		_homestead_face_viewport)
 
 func _close_vessel_creator() -> void:
 	if _vessel_creator != null and is_instance_valid(_vessel_creator):

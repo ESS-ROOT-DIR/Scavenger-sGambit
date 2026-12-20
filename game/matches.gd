@@ -73,7 +73,16 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 18)
 	center.add_child(_root)
-	_show_classes(_meta.run_endless and _meta.endless_unlocked()) if _meta.death_return else _show_menu()
+	# Entry is match selection, always (Micheal
+	# 2026-12-20 04:12): Play takes you to Acts /
+	# Endless / Shard Shop / difficulty, never
+	# straight to class selection. A stale
+	# death-return flag clears here so it can
+	# never hijack Play again.
+	if _meta.death_return:
+		_meta.death_return = false
+		_meta.save_meta()
+	_show_menu()
 
 
 func _add_lock(btn: Button) -> void:

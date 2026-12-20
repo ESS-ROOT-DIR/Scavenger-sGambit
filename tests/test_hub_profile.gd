@@ -23,10 +23,13 @@ func _init() -> void:
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
 	# Your Scavenger is literally the pencil by the
-	# creator face (Micheal 2026-12-20 03:46).
+	# creator face (Micheal 2026-12-20 03:46), and
+	# portrait plus pencil also live inside the
+	# homestead panel (04:12).
 	check(buttons == ["✎", "Play", "Classes",
 		"Quests", "Gem Store",
-		"Back to Main Menu", "✎", "Save", "Farm"],
+		"Back to Main Menu", "✎", "Save", "✎",
+		"Farm"],
 		"hub buttons exact, no Your Scavenger button")
 	var farm_panel = hub.find_child("HubFarmPanel", true, false)
 	var pencil = hub.find_child("ProfileEditButton", true, false)
