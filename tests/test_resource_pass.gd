@@ -23,6 +23,6 @@ func _init() -> void:
 	check("seeded tier3 counts rise", counts[0]==0 and counts[1]>150 and counts[1]<300 and counts[2]>counts[1] and counts[3]>counts[2], counts)
 	var src := FileAccess.get_file_as_string("res://game/main.gd")
 	check("trees same height tier width only", src.contains("var s := 1.0 if kind == \"tree\"") and src.contains("node.scale = Vector3(w, 1.0, w)"))
-	check("companion spawn next to grasses", src.contains("act_seed_kind") and src.contains("shadow_cap"))
+	check("companion spawn next to grasses", src.contains("seed_for_act(act)") and src.contains("shadow_cap"))
 	print("failures: ", failures)
 	quit(1 if failures>0 else 0)

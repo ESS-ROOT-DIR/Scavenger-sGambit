@@ -7,6 +7,8 @@ const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
+const SkyhookToolkit := preload(
+	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
 ## Everyone starts with fists; weapons, crafting, and classes land
 ## on top of this body, they do not replace it.
@@ -217,6 +219,10 @@ func consume_dash() -> bool:
 func press_dash() -> void:
 	if not consume_dash():
 		return
+	# Pull length is decided by THIS press only. The old
+	# grapple_anchor meta was set once and never cleared,
+	# so every dash after a grapple inherited 0.6s.
+	var pulling := false
 	if dash_up_walls and get_world_3d() != null:
 		# Grapple rays: scan facing at rising heights for climbable
 		# wall, aim as high as it goes, pull up and to it. Collision
@@ -234,11 +240,11 @@ func press_dash() -> void:
 				found = true
 		if found:
 			grappling = true
-			set_meta("grapple_anchor", anchor)
+			pulling = true
 			_dash_dir = (anchor - global_position).normalized()
 			collision_layer = 0
 			collision_mask = 0
-			get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
+			get_tree().create_timer(SkyhookToolkit.PULL_TIME, false).timeout.connect(func() -> void:
 				grappling = false
 				global_position = anchor
 				velocity = Vector3.ZERO
@@ -253,7 +259,7 @@ func press_dash() -> void:
 		if dir.length() < 0.1:
 			dir = facing
 		_dash_dir = dir.normalized()
-	_dash_left = 0.6 if has_meta("grapple_anchor") else DASH_TIME * dash_time_mult
+	_dash_left = SkyhookToolkit.PULL_TIME if pulling else DASH_TIME * dash_time_mult
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0

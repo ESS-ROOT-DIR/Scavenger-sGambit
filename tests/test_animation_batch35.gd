@@ -18,9 +18,9 @@ func _init() -> void:
 	check("no-anim control caught",
 		not "func pose(): pass".contains("climbing"))
 	check("grapple anchor set", player_text.contains(
-		"set_meta(\"grapple_anchor\", anchor)"))
+		"anchor = hit.position + facing * 1.2"))
 	check("grapple pull dash state", player_text.contains(
-		"_dash_left = 0.6 if has_meta(\"grapple_anchor\")"))
+		"SkyhookToolkit.PULL_TIME if pulling"))
 	check("grapple landing grounded anchor", player_text.contains(
 		"global_position = anchor") and player_text.contains(
 		"velocity = Vector3.ZERO"))

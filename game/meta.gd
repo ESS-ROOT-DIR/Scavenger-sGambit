@@ -983,7 +983,7 @@ func earn(amount: int) -> void:
 	# are new-week shards, never wiped by the reset they
 	# happened to trigger.
 	apply_weekly_season()
-	shards += amount
+	shards += maxi(0, amount)
 	save_meta()
 
 func earn_gold(amount: int) -> void:

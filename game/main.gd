@@ -95,6 +95,8 @@ const EdgeSmoke := preload(
 	"res://addons/edge_smoke/edge_smoke.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
+const SkyhookToolkit := preload(
+	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
@@ -1012,15 +1014,12 @@ func _ready() -> void:
 	_hp_bar = _hud_nodes["hp_bar"]
 	_xp_bar = _hud_nodes["xp_bar"]
 	_dash_bar = _hud_nodes["dash_bar"]
-	set_meta("portrait_node", _hud_nodes["portrait"])
-	set_meta("unit_frame_class", _hud_nodes["class_label"])
 	set_meta("shield_overlay", _hud_nodes["shield_overlay"])
 	set_meta("shield_overlay_gloss", _hud_nodes["shield_gloss"])
 	set_meta("hp_label", _hud_nodes["hp_label"])
 	set_meta("xp_center_fill", _hud_nodes["xp_fill"])
 	set_meta("xp_center_fill_r", _hud_nodes["xp_fill_r"])
 	set_meta("xp_level_label", _hud_nodes["xp_level_label"])
-	set_meta("unit_frame_nodes", _hud_nodes["unit_nodes"])
 	_apply_safe_area()
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
@@ -1339,8 +1338,6 @@ func _ensnare_animation(body: Node3D, vines: bool) -> void:
 		else Color(0.85, 0.65, 0.35)
 	_ring(body.global_position + Vector3(0, 0.25, 0), color, 1.6)
 	_burst(body.global_position + Vector3(0, 0.7, 0), color, 28, 4.5)
-	body.set_meta("ensnared_until",
-		GameClock.now() + 0.8)
 
 ## Free ability, instant place, armed instantly (Micheal).
 ## Rope below level 5, entangling vines at 5. No tier purchase.
@@ -1617,22 +1614,11 @@ func _zephyr_landing_slam(drop: float) -> void:
 ## pulls Zephyr TO the enemy, never reverse. Enemy does
 ## not move. Wall grapple still works with no target.
 func _zephyr_skyhook_target() -> Node3D:
-	var forward := Vector3(-sin(_player.facing_yaw), 0,
-		-cos(_player.facing_yaw))
-	var best: Node3D = null
-	var best_d := 18.0
-	for foe in _foe_candidates(_player):
-		if _is_player_friend(foe):
-			continue
-		var to_foe: Vector3 = foe.global_position \
-			- _player.global_position
-		to_foe.y = 0.0
-		var d := to_foe.length()
-		if d > 2.5 and d < best_d \
-				and forward.dot(to_foe.normalized()) > 0.5:
-			best = foe
-			best_d = d
-	return best
+	return SkyhookToolkit.pick_target(
+		_player.global_position, _player.facing_yaw,
+		_foe_candidates(_player),
+		func(foe: Node3D) -> bool:
+			return _is_player_friend(foe))
 
 func _zephyr_skyhook() -> bool:
 	var foe := _zephyr_skyhook_target()
@@ -1641,21 +1627,16 @@ func _zephyr_skyhook() -> bool:
 	if not _player.consume_dash():
 		return false
 	var enemy_at := foe.global_position
-	var toward_player: Vector3 = _player.global_position \
-		- enemy_at
-	toward_player.y = 0.0
-	var anchor := enemy_at + toward_player.normalized() * 1.2 \
-		+ Vector3(0, 0.5, 0)
+	var anchor := SkyhookToolkit.anchor_for(
+		_player.global_position, enemy_at, 1.2, 0.5)
 	_player.grappling = true
-	_player.set_meta("grapple_anchor", anchor)
-	_player.set_meta("skyhook_target", foe)
 	_player._dash_dir = (anchor - _player.global_position).normalized()
-	_player._dash_left = 0.6
+	_player._dash_left = SkyhookToolkit.PULL_TIME
 	_player.collision_layer = 0
 	_player.collision_mask = 0
 	_ring(enemy_at + Vector3(0, 0.3, 0),
 		Color(0.6, 0.9, 1.0), 1.6)
-	get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
+	get_tree().create_timer(SkyhookToolkit.PULL_TIME, false).timeout.connect(func() -> void:
 		if is_instance_valid(_player):
 			_player.grappling = false
 			_player.global_position = anchor
@@ -1663,6 +1644,13 @@ func _zephyr_skyhook() -> bool:
 			_player.collision_layer = 2
 			_player.collision_mask = 1)
 	return true
+
+## Mirror identity rides the meta become_mirror stamps,
+## never the display name: a rename cannot un-mirror
+## the body or make a named rival read as the mirror.
+func _is_mirror(rival: Node3D) -> bool:
+	return rival != null and bool(
+		rival.get_meta("mirror_nemesis", false))
 
 ## Rival talk bubbles (Micheal): melee rival near the
 ## player not hurting them for 2s starts Sims gibberish
@@ -3855,7 +3843,6 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 				# Companion meant to spawn next to grasses:
 				# Act2 shadow cap, Act3 ember pepper, Act4 frost mint.
 				var companion: String = ActSeeds.seed_for_act(act)
-				node.set_meta("act_seed_kind", companion)
 				var cap := MeshInstance3D.new()
 				var cap_mesh := SphereMesh.new()
 				cap_mesh.radius = 0.28
@@ -5965,11 +5952,11 @@ func _finish_relic_screen() -> void:
 ## then the run ends extracted. Never a bare _end_run that
 ## skips the retain choice and leaves _extracted dead.
 func _extract_run() -> void:
-	set_meta("nemesis_choice", NemesisAct5.choose(
+	NemesisAct5.choose(
 		{"act4_cleared": true, "act": act,
 		"rivals": _meta.rival_state,
 		"difficulty": _meta.difficulty,
-		"banked_shards": _meta.shards}, "extract"))
+		"banked_shards": _meta.shards}, "extract")
 	_extracted = true
 	_collect_all_xp_orbs()
 	_panel.visible = false
@@ -6404,6 +6391,8 @@ func _recompute_stats(full_heal: bool) -> void:
 					rival.add_child(bubble)
 
 func _gain_xp(amount: int, at: Vector3 = Vector3.INF) -> void:
+	if amount <= 0:
+		return
 	# XP drops as green orbs, magnet to player. Bounded: at cap the
 	# oldest orb is recycled to where the XP was earned, amount
 	# merged, instead of growing nodes (lag root). Merging into a
@@ -6819,8 +6808,6 @@ func _tick_monk_landing(delta: float) -> void:
 		if pending <= 0.0:
 			_monk_aoe(MONK_KICK_RADIUS, 20.0 * (1.0 + _effect("roundhouse")), "ROUNDHOUSE", true)
 	set_meta("monk_stomp_cooldown", maxf(float(get_meta("monk_stomp_cooldown", 0.0)) - delta, 0.0))
-	var airborne := not _player.is_on_floor()
-	set_meta("monk_was_airborne", airborne)
 
 ## Enemies the serpent kick passes through: horizontal
 ## distance to the swept segment within the AoE radius
@@ -7275,7 +7262,7 @@ func _score_rival_row(rival: Node3D) -> Dictionary:
 		var entry := RivalRoster.entry_for(archetype)
 		rivals[archetype] = {"dealt": 0.0, "taken": 0.0, "kills": 0,
 			"archetype": archetype,
-			"name": "Mirror" if rival.rival_name == "Mirror" \
+			"name": "Mirror" if _is_mirror(rival) \
 				else str(entry.get("name", rival.rival_name)),
 			"title": str(entry.get("title", archetype))}
 	return rivals[archetype]
@@ -7306,7 +7293,7 @@ func _rival_name_of(rival: Node3D) -> String:
 ## about what happened. Rounded whole HP, actual loss only.
 func _record_rival_damage(rival: Node3D, amount: float,
 		to_player: bool) -> void:
-	if amount <= 0.0 or rival.rival_name == "Mirror":
+	if amount <= 0.0 or _is_mirror(rival):
 		return # mirror damage names no person as worst enemy
 	var entry := _rival_entry(_rival_name_of(rival))
 	entry["met"] = true
@@ -7496,11 +7483,10 @@ func _gambit_apply_affix(relic_id: String,
 ## Extract vs Face Nemesis after Act 4 clears. Extract
 ## keeps the Act 4 victory law: retain one, then end.
 func _show_nemesis_offer() -> void:
-	var offer: Dictionary = NemesisAct5.offer(
+	NemesisAct5.offer(
 		{"act4_cleared": true, "act": act,
 		"rivals": _meta.rival_state,
 		"difficulty": _meta.difficulty})
-	set_meta("nemesis_offer", offer)
 	_open_panel("Nemesis", "nemesis_choice")
 	_panel_button("Extract", true, _extract_run)
 	_panel_button("Face Nemesis", true, _face_nemesis)
@@ -7531,7 +7517,6 @@ func _face_nemesis() -> void:
 	for entry in _rival_roster():
 		names.append(str(entry["name"]))
 	var identity := _nemesis_identity()
-	set_meta("nemesis_identity", identity)
 	var plan: Dictionary = _nemesis_toolkit.begin_arena(
 		names, _meta.rival_state)
 	if bool(identity.get("mirror", false)):
@@ -7547,7 +7532,6 @@ func _face_nemesis() -> void:
 		plan["ok"] = not _rivals.is_empty()
 	if not bool(plan.get("ok", false)):
 		return
-	set_meta("nemesis_choice", choice)
 	_panel.visible = false
 	_panel_id = ""
 	act = NemesisToolkit.ACT5_INDEX
@@ -7602,7 +7586,6 @@ func _apply_nemesis_premium(choice: String) -> void:
 	var claim: Dictionary = _nemesis_toolkit.claim_premium(choice)
 	if not bool(claim.get("ok", false)):
 		return
-	set_meta("nemesis_premium", choice)
 	if choice == "epic_cartridge" \
 			and "bubble_trappers" not in _meta.owned_cartridges:
 		_meta.owned_cartridges.append("bubble_trappers")
@@ -7712,7 +7695,6 @@ func _on_rival_died(rival: Node3D) -> void:
 		var reward: Dictionary = _nemesis_toolkit.begin_reward(
 			_meta.season_week, _meta.nemesis_reward_week)
 		if bool(reward.get("ok", false)):
-			set_meta("nemesis_reward", reward)
 			_meta.nemesis_reward_week = str(reward.get("reward_week", ""))
 			_meta.save_meta()
 			_show_toast("Nemesis down")
@@ -7929,6 +7911,8 @@ func _earn_premium_class(amount: int) -> void:
 ## Shards bank the second they are earned, no pile at risk.
 ## Featured season act pays x1.5; every earn ceils, no remainder.
 func _earn_shards(amount: int, source: String = "misc") -> void:
+	if amount <= 0:
+		return
 	if _gambit.is_empty():
 		_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
@@ -8497,6 +8481,8 @@ func _tick_gem_drops(delta: float) -> void:
 			_gem_drops.erase(entry)
 
 func _collect_xp(amount: int) -> void:
+	if amount <= 0:
+		return
 	_xp += amount
 	while _level < 10 and _xp >= _player_xp_per_level() * _level:
 		_xp -= _player_xp_per_level() * _level
@@ -9229,7 +9215,7 @@ func _reset_run(new_seed: bool) -> void:
 			"res://data/weapons/%s.tres" % start_id))
 		rival.attacker.weapon = rival.abilities.weapons[0]
 		rival.max_health = 100.0
-		if rival.rival_name in ["Apex Champion", "Mirror"]:
+		if rival.rival_name == "Apex Champion" or _is_mirror(rival):
 			rival.rival_name = str(_rival_roster()[ri]["name"]) \
 				if ri < _rival_roster().size() else rival.rival_name
 	build_act(0)

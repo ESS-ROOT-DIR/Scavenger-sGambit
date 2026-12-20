@@ -43,7 +43,7 @@ static func hide_chance(kind: String) -> float:
 	if kind == "beast": return 1.0
 	return 0.0
 static func reduced(damage: float, armor_tier: int) -> float:
-	return damage * (1.0 - ARMOR_REDUCTION[clampi(armor_tier, 0, 4)])
+	return maxf(0.0, damage) * (1.0 - ARMOR_REDUCTION[clampi(armor_tier, 0, 4)])
 
 const HITS := {"mithril_double_daggers": 2}
 ## Worn flat armor (Micheal 2026-12-19): cloth 2,
@@ -52,7 +52,7 @@ const ARMOR_VALUES := [0.0, 2.0, 4.0, 6.0, 8.0]
 
 const BLAST_RESIST := {"cloth_armor": 0.02, "leather_armor": 0.10, "iron_armor": 0.25, "mithril_armor": 0.50}
 static func blast_reduced(damage: float, armor_id: String) -> float:
-	return damage * (1.0 - float(BLAST_RESIST.get(armor_id, 0.0)))
+	return maxf(0.0, damage) * (1.0 - float(BLAST_RESIST.get(armor_id, 0.0)))
 static func blast_taken_frac(class_id: String, armor_id: String) -> float:
 	var frac := 1.0 - float(BLAST_RESIST.get(armor_id, 0.0))
 	frac *= 1.0 - float(ARMOR_REDUCTION[ARMOR.find(armor_id) + 1]) if armor_id in ARMOR else 1.0

@@ -82,6 +82,7 @@ tests/shot_serpent.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_settings_input.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_shooters.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_stack.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/skyhook_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_2d_port.gd	pin	90	12	headless pin
 tests/test_act_biomes.gd	pin	90	30	headless pin
 tests/test_act_cleanup.gd	pin	117	5	headless pin
@@ -424,6 +425,7 @@ tests/test_open_batch3_1218.gd	pin	90	12	headless pin
 tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
 tests/test_overnight_round5_1219.gd	pin	90	22	headless pin
+tests/test_overnight_round9_1219.gd	pin	90	18	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
 tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin
 tests/test_panel_readability.gd	pin	90	19	headless pin

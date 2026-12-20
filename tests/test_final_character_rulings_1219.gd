@@ -191,11 +191,11 @@ func _run() -> void:
 	var sky_ok: bool = main._zephyr_skyhook()
 	check("zephyr skyhook pulls zephyr to enemy never reverse",
 		sky_ok and sky_foe.global_position == foe_at
-		and Vector3(main._player.get_meta("grapple_anchor"))
-			.distance_to(foe_at) < 2.0
+		and main._player.grappling
+		and absf(main._player._dash_left - 0.6) < 0.001
 		and main._player._dash_dir.x > 0.5,
 		[sky_ok, sky_foe.global_position,
-			main._player.get_meta("grapple_anchor", Vector3.ZERO)])
+			main._player._dash_left])
 
 	# Atlas no L1 self bubble (Bulwark friendlies only,
 	# Micheal 2026-12-19), Zephyr HP70, chest timer.
