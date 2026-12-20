@@ -19,13 +19,13 @@ const KOI_TIER_ORDER := ["cinder", "ember", "blaze", "phoenix"]
 ## koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap:
 ## it only rolls on an Ironwood rod with a perfect cast.
 const RODS := {
-	"twig": {"title": "Twig Rod", "cost_shards": 0,
+	"twig": {"title": "Twig Rod", "cost_gold": 0,
 		"requires_furnace": false, "hook_bonus_ms": 0,
 		"perfect_bonus_ms": 0, "koi_tier_cap": 0},
-	"reed": {"title": "Reed Rod", "cost_shards": 40,
+	"reed": {"title": "Reed Rod", "cost_gold": 1000,
 		"requires_furnace": false, "hook_bonus_ms": 60,
 		"perfect_bonus_ms": 20, "koi_tier_cap": 1},
-	"ironwood": {"title": "Ironwood Rod", "cost_shards": 120,
+	"ironwood": {"title": "Ironwood Rod", "cost_gold": 3000,
 		"requires_furnace": true, "hook_bonus_ms": 120,
 		"perfect_bonus_ms": 40, "koi_tier_cap": 2},
 }
@@ -169,20 +169,23 @@ static func embers_for_tier(tier_id: String, quality: String) -> int:
 	var embers := int(KOI_TIERS[tier_id]["embers"])
 	return embers * 2 if quality == "perfect" else embers
 
-## Purchase gate as a pure check. Caller owns shards and ownership
+## Purchase gate as a pure check. Caller owns gold and ownership
+## Pricing law (Micheal 2026-12-20): match-obtainable buys
+## with gold, never embers or shards. Reed 1000 gold his
+## number; ironwood 3000 gold shaping, furnace gate kept.
 ## and applies the result; this never spends anything.
-static func can_buy_rod(rod_id: String, shards: int, furnace_built: bool,
+static func can_buy_rod(rod_id: String, gold: int, furnace_built: bool,
 		owned: Array) -> Dictionary:
 	if not RODS.has(rod_id):
-		return {"ok": false, "reason": "unknown_rod", "cost_shards": 0}
-	var cost := int(RODS[rod_id]["cost_shards"])
+		return {"ok": false, "reason": "unknown_rod", "cost_gold": 0}
+	var cost := int(RODS[rod_id]["cost_gold"])
 	if rod_id in owned:
-		return {"ok": false, "reason": "owned", "cost_shards": cost}
+		return {"ok": false, "reason": "owned", "cost_gold": cost}
 	if bool(RODS[rod_id]["requires_furnace"]) and not furnace_built:
-		return {"ok": false, "reason": "needs_furnace", "cost_shards": cost}
-	if shards < cost:
-		return {"ok": false, "reason": "needs_shards", "cost_shards": cost}
-	return {"ok": true, "reason": "", "cost_shards": cost}
+		return {"ok": false, "reason": "needs_furnace", "cost_gold": cost}
+	if gold < cost:
+		return {"ok": false, "reason": "needs_gold", "cost_gold": cost}
+	return {"ok": true, "reason": "", "cost_gold": cost}
 
 ## Returns {ok, eels_spent, bait_gained}. Caller applies to meta.
 static func craft_glow_grub(eels_available: int) -> Dictionary:

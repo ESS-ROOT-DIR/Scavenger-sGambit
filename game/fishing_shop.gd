@@ -2,7 +2,7 @@ extends RefCounted
 const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Fishing shop and bait-crafting state, caller-applies style. No
 ## nodes, no clock, no meta. This module owns rod ownership, equip
-## selection, and bait stock; the caller owns shards, herbs, eels,
+## selection, and bait stock; the caller owns gold, herbs, eels,
 ## and saving, and spends them only after a verdict here says ok.
 ##
 ## Every number is single-sourced: rod costs and gates from
@@ -24,13 +24,13 @@ var bait_stock := {"worm": STARTER_WORMS}
 
 ## --- Rod purchase: verdict first, caller spends, then confirm ---
 
-func purchase_verdict(rod_id: String, shards: int,
+func purchase_verdict(rod_id: String, gold: int,
 		furnace_built: bool) -> Dictionary:
-	var verdict: Dictionary = Gear.can_buy_rod(rod_id, shards,
+	var verdict: Dictionary = Gear.can_buy_rod(rod_id, gold,
 		furnace_built, owned_rods)
 	verdict["rod_id"] = rod_id
-	verdict["shards_after"] = shards - int(verdict["cost_shards"]) \
-		if verdict["ok"] else shards
+	verdict["gold_after"] = gold - int(verdict["cost_gold"]) \
+		if verdict["ok"] else gold
 	return verdict
 
 ## Record a purchase the caller has already paid for. Equips the new
@@ -137,13 +137,13 @@ func apply_quote(quote: Dictionary) -> Dictionary:
 
 ## --- Shop rows for UI, gear order, verdicts included ---
 
-func rod_rows(shards: int, furnace_built: bool) -> Array:
+func rod_rows(gold: int, furnace_built: bool) -> Array:
 	var out: Array = []
 	for rod_id in Gear.ROD_ORDER:
-		var verdict := purchase_verdict(rod_id, shards, furnace_built)
+		var verdict := purchase_verdict(rod_id, gold, furnace_built)
 		out.append({"id": rod_id,
 			"title": str(Gear.RODS[rod_id]["title"]),
-			"cost_shards": int(Gear.RODS[rod_id]["cost_shards"]),
+			"cost_gold": int(Gear.RODS[rod_id]["cost_gold"]),
 			"requires_furnace": bool(Gear.RODS[rod_id]["requires_furnace"]),
 			"owned": owns_rod(rod_id),
 			"equipped": equipped_rod == rod_id,

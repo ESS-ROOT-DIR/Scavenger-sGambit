@@ -102,6 +102,12 @@ func start_cast(cast_phase: String, bait_available: int,
 	state = "sweeping"
 	return {"ok": true, "event": "none", "state": state}
 
+## Cast bar read (Micheal 2026-12-20): marker fraction
+## across the sweep, 0.5 is center perfect. UI draws it;
+## tap stops, distance from center is the timing error.
+func sweep_fraction() -> float:
+	return clampf(_sweep_t_ms / SWEEP_MS, 0.0, 1.0)
+
 ## Advance time. Returns an event dictionary when something resolves:
 ## sweep auto-lock, bite arrival, or hook window expiry.
 func tick(delta_ms: float) -> Dictionary:

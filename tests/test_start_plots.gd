@@ -16,7 +16,8 @@ func _init() -> void:
 	m.gold = 24
 	check("cannot afford refused", not m.buy_plot() and m.plot_count == 1)
 	m.gold = 25
-	check("buy second plot", m.buy_plot() and m.plot_count == 2 and m.gold == 0)
+	m.embers = 5
+	check("buy second plot dual", m.buy_plot() and m.plot_count == 2 and m.gold == 0 and m.embers == 0)
 	check("price escalates", m.plot_price() == 40)
 	m.plot_count = 8
 	m.gold = 99999

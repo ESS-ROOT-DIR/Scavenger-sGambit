@@ -13,7 +13,7 @@ func _init() -> void:
 	plot["fertilized"] = false
 	check("dry unfertilized control zero", PlotStages.clock_progress(plot, 1000) == 0.0)
 	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
-	check("15 ember bag", farm_text.contains("15 embers"))
+	check("150 gold bag", farm_text.contains("150 gold"))
 	var farm = load("res://game/farm.gd").new()
 	farm.meta.fertilizer = 1
 	var fertilized_plot := {"state": "half", "fertilized": true}

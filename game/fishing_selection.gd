@@ -5,12 +5,12 @@ extends RefCounted
 ## selection feeds the pond adapter directly so the next cast uses
 ## what the player picked.
 ##
-## Ids and prices single-sourced: rods and shard costs from
+## Ids and prices single-sourced: rods and gold costs from
 ## fishing_gear.gd through fishing_shop.gd, bait kinds and ember
 ## prices from fishing_bait.gd. No price is restated here, pinned
 ## in tests/test_fishing_selection.gd.
 ##
-## Currencies stay in their lanes: rods cost Soul Shards, everyday
+## Currencies stay in their lanes: rods and everyday
 ## bait costs gold (soft home currency), koi lure costs Embers.
 ## Wallet is {shards, gold, embers} as meta holds them.
 
@@ -43,12 +43,12 @@ static func _shop_bait(adapter_bait_id: String) -> String:
 ## Rod rows for UI: owned, locked with reason, price, selected.
 func rod_rows(wallet: Dictionary, furnace_built: bool) -> Array:
 	var rows: Array = shop.rod_rows(
-		maxi(int(wallet.get("shards", 0)), 0), furnace_built)
+		maxi(int(wallet.get("gold", 0)), 0), furnace_built)
 	for row in rows:
 		row["selected"] = pond != null and pond.rod_id == row["id"]
 		row["locked"] = not bool(row["owned"]) \
 			and not bool(row["can_buy"])
-		row["price_shards"] = int(row["cost_shards"])
+		row["price_gold"] = int(row["cost_gold"])
 	return rows
 
 ## Bait rows for UI: all four kinds, price and currency, live
@@ -73,26 +73,26 @@ func bait_rows(wallet: Dictionary) -> Array:
 ## wallet_after to meta. Refusals change nothing.
 func buy_rod(rod_id: String, wallet: Dictionary,
 		furnace_built: bool) -> Dictionary:
-	var shards := maxi(int(wallet.get("shards", 0)), 0)
-	var verdict: Dictionary = shop.purchase_verdict(rod_id, shards,
+	var gold := maxi(int(wallet.get("gold", 0)), 0)
+	var verdict: Dictionary = shop.purchase_verdict(rod_id, gold,
 		furnace_built)
 	if not bool(verdict.get("ok", false)):
 		return {"ok": false, "reason": str(verdict.get("reason", "")),
-			"rod_id": rod_id, "shards_spent": 0,
+			"rod_id": rod_id, "gold_spent": 0,
 			"wallet_after": wallet.duplicate(),
 			"message": _rod_refusal(rod_id,
 				str(verdict.get("reason", "")))}
 	var confirmed: Dictionary = shop.confirm_purchase(rod_id)
 	if not bool(confirmed.get("ok", false)):
 		return {"ok": false, "reason": str(confirmed.get("reason", "")),
-			"rod_id": rod_id, "shards_spent": 0,
+			"rod_id": rod_id, "gold_spent": 0,
 			"wallet_after": wallet.duplicate(), "message": ""}
 	if pond != null:
 		pond.select_rod(rod_id)
 	var after := wallet.duplicate()
-	after["shards"] = int(verdict["shards_after"])
+	after["gold"] = int(verdict["gold_after"])
 	return {"ok": true, "reason": "", "rod_id": rod_id,
-		"shards_spent": int(verdict["cost_shards"]),
+		"gold_spent": int(verdict["cost_gold"]),
 		"wallet_after": after, "selected_rod": rod_id,
 		"message": "Bought %s" % str(Gear.RODS[rod_id]["title"])}
 
@@ -177,9 +177,9 @@ func _rod_refusal(rod_id: String, reason: String) -> String:
 		"needs_furnace":
 			return "%s needs the furnace" \
 				% str(Gear.RODS[rod_id]["title"])
-		"needs_shards":
-			return "Need %d shards" \
-				% int(Gear.RODS[rod_id]["cost_shards"])
+		"needs_gold":
+			return "Need %d gold" \
+				% int(Gear.RODS[rod_id]["cost_gold"])
 	return ""
 
 func serialize() -> Dictionary:

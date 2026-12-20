@@ -17,7 +17,7 @@ const Fishing := preload("res://game/fishing.gd")
 ## Phoenix (index 3), bite wait x0.30, reel speed 2.4.
 const EPIC_ROD_ID := "epic"
 const EPIC_GIFT_ID := "epic_fishing_rod"
-const EPIC_ROD := {"title": "Epic Rod", "cost_shards": 0,
+const EPIC_ROD := {"title": "Epic Rod", "cost_gold": 0,
 	"gift_only": true, "gift_id": EPIC_GIFT_ID,
 	"requires_furnace": false, "hook_bonus_ms": 200,
 	"perfect_bonus_ms": 60, "koi_tier_cap": 3,
@@ -28,7 +28,7 @@ const EPIC_ROD := {"title": "Epic Rod", "cost_shards": 0,
 ## than friend gift epic. Chance PLACEHOLDER his call.
 const HEARTWOOD_ROD_ID := "heartwood"
 const HEARTWOOD_DROP_CHANCE := 0.005
-const HEARTWOOD_ROD := {"title": "Heartwood Rod", "cost_shards": 0,
+const HEARTWOOD_ROD := {"title": "Heartwood Rod", "cost_gold": 0,
 	"drop_only": true, "drop_source": "heartwood",
 	"drop_chance": HEARTWOOD_DROP_CHANCE,
 	"chance_placeholder": true, "requires_furnace": false,

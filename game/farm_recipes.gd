@@ -20,6 +20,13 @@ const BASE_DURATION_SEC := 1200 ## meal 20 min
 const ELIXIR_DURATION_SEC := 3600 ## elixir 60 min
 const SYNERGY_EFFECT_MULT := 1.25
 const SYNERGY_DURATION_MULT := 1.5
+## All elixirs cost embers (Micheal 2026-12-20):
+## ingredients plus ember cost, shaping 10.
+const ELIXIR_EMBER_COST := 10
+
+static func ember_cost(recipe_id: String) -> int:
+	return ELIXIR_EMBER_COST \
+		if str(recipe(recipe_id).get("kind", "")) == "elixir" else 0
 
 ## ingredients are crop_stock kinds; farm_herbs count as
 ## "herb". effect keys are the consumable seams main
@@ -166,9 +173,10 @@ static func stock_of(crop_stock: Dictionary, farm_herbs: int,
 	return int(crop_stock.get(kind, 0))
 
 static func can_craft(recipe_id: String,
-		crop_stock: Dictionary, farm_herbs: int) -> bool:
+		crop_stock: Dictionary, farm_herbs: int,
+		embers: int = 999999) -> bool:
 	var r := recipe(recipe_id)
-	if r.is_empty():
+	if r.is_empty() or embers < ember_cost(recipe_id):
 		return false
 	for kind in r["ingredients"]:
 		if stock_of(crop_stock, farm_herbs, kind) \
@@ -198,6 +206,8 @@ static func ingredients_text(recipe_id: String) -> String:
 		parts.append("%d %s" % [
 			int(recipe(recipe_id)["ingredients"][kind]),
 			str(kind).replace("_", " ")])
+	if ember_cost(recipe_id) > 0:
+		parts.append("%d embers" % ember_cost(recipe_id))
 	return ", ".join(parts)
 
 ## Synergy fires when the class archetype tag or the

@@ -41,9 +41,9 @@ var water_t := 0.0
 var water_start_unix := 0.0
 var _clock_tick := 0.0
 const BIG_BUCKET_GOLD := 600
-const BIG_BUCKET_SHARDS := 25
+const BIG_BUCKET_EMBERS := 10 ## dual cost shaping
 const SHOP_HOE_GOLD := 1000
-const SHOP_HOE_SHARDS := 40
+const SHOP_HOE_EMBERS := 15 ## dual cost shaping
 
 ## Tend ladder (Micheal): base hoe by season, spring 40s,
 ## summer 30s, autumn 35s, winter 45s. Shop hoe flat -10s all
@@ -181,6 +181,8 @@ var bobber: Node3D
 var farm_panel: Dictionary = {}
 var edge_smoke_refs: Array = []
 var reel_bar: ProgressBar
+var cast_bar: Control
+var cast_marker: ColorRect
 var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
 var fish_jump: MeshInstance3D
@@ -1422,6 +1424,43 @@ func _build_ui() -> void:
 	reel_bar.max_value = 1.0
 	reel_bar.visible = false
 	ui.add_child(reel_bar)
+	# Sweeping cast bar (Micheal 2026-12-20): tap cast
+	# starts the sweep, tap stops it, center is perfect.
+	# Fat bar bottom center, perfect zone gold, good zone
+	# green, marker rides session.sweep_fraction().
+	cast_bar = Control.new()
+	cast_bar.name = "CastBar"
+	cast_bar.position = Vector2(340, 600)
+	cast_bar.size = Vector2(600, 64)
+	cast_bar.visible = false
+	var cast_bg := ColorRect.new()
+	cast_bg.color = Color(0.08, 0.08, 0.12, 0.9)
+	cast_bg.size = Vector2(600, 36)
+	cast_bg.position = Vector2(0, 14)
+	cast_bar.add_child(cast_bg)
+	var good_zone := ColorRect.new()
+	good_zone.color = Color(0.2, 0.7, 0.3, 0.9)
+	good_zone.size = Vector2(150, 36)
+	good_zone.position = Vector2(225, 14)
+	cast_bar.add_child(good_zone)
+	var perfect_zone := ColorRect.new()
+	perfect_zone.name = "CastPerfectZone"
+	perfect_zone.color = Color(0.95, 0.75, 0.2, 1.0)
+	perfect_zone.size = Vector2(50, 36)
+	perfect_zone.position = Vector2(275, 14)
+	cast_bar.add_child(perfect_zone)
+	cast_marker = ColorRect.new()
+	cast_marker.name = "CastMarker"
+	cast_marker.color = Color.WHITE
+	cast_marker.size = Vector2(8, 56)
+	cast_marker.position = Vector2(0, 4)
+	cast_bar.add_child(cast_marker)
+	var cast_label := Label.new()
+	cast_label.text = "CAST - tap in the gold"
+	cast_label.position = Vector2(210, -24)
+	cast_label.add_theme_font_size_override("font_size", 24)
+	cast_bar.add_child(cast_label)
+	ui.add_child(cast_bar)
 	# Bobber skin (Micheal 2026-12-19): classic red over
 	# white, gold waist ring, stem with a glowing tip
 	# bead so the bite read survives distance and dusk.
@@ -2976,6 +3015,42 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			bag_panel.visible = false
 			_say(str(bought["message"]) + ". Selected for fishing."))
 		vbox.add_child(bait_b)
+	if mode == "shop":
+		vbox.add_child(_shop_section("🎣 Rods — gold"))
+		for row in gear_ui.rod_rows({"gold": meta.gold,
+				"embers": meta.embers}, meta.furnace):
+			var rod_b := Button.new()
+			var rod_id := str(row["id"])
+			rod_b.name = "RodBuyButton_" + rod_id
+			if bool(row["owned"]):
+				rod_b.text = "🎣 %s — owned%s" % [str(row["title"]),
+					"  SELECTED" if bool(row["selected"]) else " · tap to hold"]
+			elif str(row["reason"]) == "needs_furnace":
+				rod_b.text = "🎣 Buy %s — %d gold [needs furnace]" % [
+					str(row["title"]), int(row["cost_gold"])]
+			else:
+				rod_b.text = "🎣 Buy %s — %d gold (have %d)" % [
+					str(row["title"]), int(row["cost_gold"]), meta.gold]
+			_ready_light(rod_b, bool(row["owned"])
+				or bool(row["can_buy"]))
+			rod_b.pressed.connect(func() -> void:
+				if gear_ui.shop.owns_rod(rod_id):
+					var sel: Dictionary = gear_ui.select_rod(rod_id)
+					_say(str(sel.get("message", "")))
+				else:
+					var bought: Dictionary = gear_ui.buy_rod(rod_id,
+						{"shards": meta.shards, "gold": meta.gold,
+						"embers": meta.embers}, meta.furnace)
+					if not bool(bought.get("ok", false)):
+						_say(str(bought.get("message",
+							"Cannot buy that rod")))
+						return
+					meta.gold = int(bought["wallet_after"]["gold"])
+					_say(str(bought["message"]) + ". Holding it now.")
+				meta.fishing_shop = gear_ui.serialize()["shop"]
+				meta.save_meta()
+				_show_bag("shop", true))
+			vbox.add_child(rod_b)
 	var bread_b := Button.new()
 	bread_b.text = "🍞 Bake bread bait x3 — 1 gold wheat (have %d wheat, %d bread)" % [
 		int(meta.crop_stock.get("gold_wheat", 0)), pond.bait_count("bread")]
@@ -3022,18 +3097,19 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(grub_b)
 	if mode in ["craft", "cauldron"]:
 		var brew_b := Button.new()
-		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d battle elixirs)" % [meta.farm_herbs, meta.potions]
+		brew_b.text = "🧪 Brew battle elixir — 3 herbs + 10 embers (have %d herbs, %d embers, %d battle elixirs)" % [meta.farm_herbs, meta.embers, meta.potions]
 		brew_b.name = "BrewElixirButton"
-		_ready_light(brew_b, meta.farm_herbs >= 3
+		_ready_light(brew_b, meta.farm_herbs >= 3 and meta.embers >= 10
 			and not meta.consumable_full("potion"))
 		brew_b.pressed.connect(func() -> void:
-			if meta.farm_herbs < 3:
-				_say("Need 3 herbs to brew an elixir.")
+			if meta.farm_herbs < 3 or meta.embers < 10:
+				_say("Need 3 herbs + 10 embers to brew an elixir.")
 				return
 			if meta.consumable_full("potion"):
 				_say("Bag full of battle elixirs.")
 				return
 			meta.farm_herbs -= 3
+			meta.embers -= 10
 			var item: Dictionary = meta.add_consumable("potion", "battle_elixir")
 			meta.save_meta()
 			_show_bag(mode, true)
@@ -3088,7 +3164,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_say("Crafted %s. Eat it from the bag; affixes ride the buff." % Foods.describe(food_tier, false, item)))
 			vbox.add_child(craft_b)
 	if mode == "shop":
-		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + shards"))
+		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + embers"))
 	if mode in ["craft", "cauldron", "oven"]:
 		vbox.add_child(_shop_section(
 			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🧱 Meals and bread — bake in the brick oven" if mode == "oven" else "🍞 Recipes — elixirs, foods, bread, one per synergy"))
@@ -3104,11 +3180,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
 			craft_r.name = "RecipeCraftButton_" + rid
 			_ready_light(craft_r, FarmRecipes.can_craft(
-				rid, meta.crop_stock, meta.farm_herbs)
+				rid, meta.crop_stock, meta.farm_herbs, meta.embers)
 				and not meta.consumable_full("recipe"))
 			craft_r.pressed.connect(func() -> void:
 				if not FarmRecipes.can_craft(rid,
-						meta.crop_stock, meta.farm_herbs):
+						meta.crop_stock, meta.farm_herbs, meta.embers):
 					_say("Need %s for %s." % [
 						FarmRecipes.ingredients_text(rid),
 						str(r["title"])])
@@ -3118,22 +3194,23 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					return
 				meta.farm_herbs = FarmRecipes.spend(rid,
 					meta.crop_stock, meta.farm_herbs)
+				meta.embers -= FarmRecipes.ember_cost(rid)
 				var item: Dictionary = meta.add_consumable("recipe", rid)
 				meta.save_meta()
 				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag at the farm." % FarmRecipes.describe(rid, false, item)))
 			vbox.add_child(craft_r)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
-	# shop hoe 25s. Gold + shards, reasonable both.
+	# shop hoe 25s. Tools dual gold + embers (2026-12-20).
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
-		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d shards%s" % [
-			BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS,
+		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d embers%s" % [
+			BIG_BUCKET_GOLD, BIG_BUCKET_EMBERS,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
 		bucket_b.name = "BucketButton"
 		_ready_light(bucket_b, meta.victories >= 1
 			and meta.gold >= BIG_BUCKET_GOLD
-			and meta.shards >= BIG_BUCKET_SHARDS)
+			and meta.embers >= BIG_BUCKET_EMBERS)
 		bucket_b.pressed.connect(func() -> void:
 			if meta.apply_weekly_season():
 				_show_bag("shop", true)
@@ -3142,12 +3219,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the big watering can.")
 				return
-			if meta.gold < BIG_BUCKET_GOLD or meta.shards < BIG_BUCKET_SHARDS:
-				_say("Need %d gold + %d shards (have %d gold, %d shards)." % [
-					BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS, meta.gold, meta.shards])
+			if meta.gold < BIG_BUCKET_GOLD or meta.embers < BIG_BUCKET_EMBERS:
+				_say("Need %d gold + %d embers (have %d gold, %d shards)." % [
+					BIG_BUCKET_GOLD, BIG_BUCKET_EMBERS, meta.gold, meta.embers])
 				return
 			meta.gold -= BIG_BUCKET_GOLD
-			meta.shards -= BIG_BUCKET_SHARDS
+			meta.embers -= BIG_BUCKET_EMBERS
 			meta.can_tier = 1
 			meta.save_meta()
 			bag_panel.visible = false
@@ -3156,13 +3233,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(bucket_b)
 	if mode == "shop" and meta.hoe_tier == 0 and not meta.has_epic_hoe:
 		var hoe_b := Button.new()
-		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d shards%s" % [
-			SHOP_HOE_GOLD, SHOP_HOE_SHARDS,
+		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d embers%s" % [
+			SHOP_HOE_GOLD, SHOP_HOE_EMBERS,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
 		hoe_b.name = "ShopHoeButton"
 		_ready_light(hoe_b, meta.victories >= 1
 			and meta.gold >= SHOP_HOE_GOLD
-			and meta.shards >= SHOP_HOE_SHARDS)
+			and meta.embers >= SHOP_HOE_EMBERS)
 		hoe_b.pressed.connect(func() -> void:
 			if meta.apply_weekly_season():
 				_show_bag("shop", true)
@@ -3171,12 +3248,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the shop hoe.")
 				return
-			if meta.gold < SHOP_HOE_GOLD or meta.shards < SHOP_HOE_SHARDS:
-				_say("Need %d gold + %d shards (have %d gold, %d shards)." % [
-					SHOP_HOE_GOLD, SHOP_HOE_SHARDS, meta.gold, meta.shards])
+			if meta.gold < SHOP_HOE_GOLD or meta.embers < SHOP_HOE_EMBERS:
+				_say("Need %d gold + %d embers (have %d gold, %d shards)." % [
+					SHOP_HOE_GOLD, SHOP_HOE_EMBERS, meta.gold, meta.embers])
 				return
 			meta.gold -= SHOP_HOE_GOLD
-			meta.shards -= SHOP_HOE_SHARDS
+			meta.embers -= SHOP_HOE_EMBERS
 			meta.hoe_tier = 1
 			meta.save_meta()
 			bag_panel.visible = false
@@ -3186,17 +3263,18 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		var plot_b := Button.new()
 		var price: int = meta.plot_price()
 		plot_b.text = "🌱 Buy farm plot (%d/8) — %s" % [meta.plot_count,
-			"max plots" if price < 0 else "%d gold" % price]
+			"max plots" if price < 0 else "%d gold + %d embers" % [price, meta.plot_ember_price()]]
 		plot_b.name = "PlotBuyButton"
 		_ready_light(plot_b,
-			price >= 0 and meta.gold >= price)
+			price >= 0 and meta.gold >= price
+			and meta.embers >= meta.plot_ember_price())
 		plot_b.pressed.connect(func() -> void:
 			if meta.plot_price() < 0:
 				_say("Max 8 plots in the fenced area.")
 				return
 			if not meta.buy_plot():
-				_say("Need %d gold for the next plot (have %d)." % [
-					meta.plot_price(), meta.gold])
+				_say("Need %d gold + %d embers for the next plot (have %d gold, %d embers)." % [
+					meta.plot_price(), meta.plot_ember_price(), meta.gold, meta.embers])
 				return
 			meta.save_meta()
 			bag_panel.visible = false
@@ -3204,16 +3282,16 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_say("Plot %d yours. Re-enter the farm to see the new bed." % meta.plot_count))
 		vbox.add_child(plot_b)
 	if mode == "shop":
-		vbox.add_child(_shop_section("🧺 Supplies — embers"))
+		vbox.add_child(_shop_section("🧺 Supplies — gold"))
 	var fert_b := Button.new()
-	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers · bags %d" % meta.fertilizer
+	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 150 gold · bags %d" % meta.fertilizer
 	fert_b.name = "FertilizerButton"
-	_ready_light(fert_b, meta.embers >= 15)
+	_ready_light(fert_b, meta.gold >= 150)
 	fert_b.pressed.connect(func() -> void:
-		if meta.embers < 15:
-			_say("Need 15 embers for fertilizer. Fish for embers.")
+		if meta.gold < 150:
+			_say("Need 150 gold for fertilizer.")
 			return
-		meta.embers -= 15
+		meta.gold -= 150
 		meta.fertilizer += 1
 		meta.save_meta()
 		bag_panel.visible = false
@@ -3601,12 +3679,19 @@ func _cleanup_fishing() -> void:
 		ring.visible = false
 	if reel_bar:
 		reel_bar.visible = false
+	if cast_bar:
+		cast_bar.visible = false
 
 func _animate_bobber() -> void:
 	if bobber == null or pond == null:
 		return
 	var st: String = pond.state()
 	bobber.visible = st in ["waiting", "bite", "reeling"]
+	if cast_bar:
+		cast_bar.visible = st == "sweeping"
+		if st == "sweeping" and cast_marker:
+			cast_marker.position.x = \
+				pond.session.sweep_fraction() * 592.0
 	if reel_bar:
 		reel_bar.visible = st == "reeling"
 		if st == "reeling":

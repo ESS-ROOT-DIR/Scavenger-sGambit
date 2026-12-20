@@ -97,7 +97,7 @@ func _init() -> void:
 	check("epic rod is gift only, no price, re-grant no-op",
 		gifted.ok and gifted.gift_id == "epic_fishing_rod"
 		and not regift.ok and regift.reason == "already_owned"
-		and int(Epic.EPIC_ROD["cost_shards"]) == 0
+		and int(Epic.EPIC_ROD["cost_gold"]) == 0
 		and bool(Epic.EPIC_ROD["gift_only"]), [gifted, regift])
 	check("heartwood between shop and gift, super low drop",
 		Epic.bite_wait_mult("heartwood") < Epic.bite_wait_mult("ironwood")
@@ -141,7 +141,7 @@ func _init() -> void:
 		and not Epic.epic_gift_from({"disposition": "neutral", "friendship": 999}, false, {}).ok
 		and not Epic.epic_gift_from({"disposition": "friendly", "friendship": 799}, false, {}).ok
 		and not Epic.epic_gift_from(ally, true, {}).ok
-		and int(GearMod.RODS["ironwood"]["cost_shards"]) > 0)
+		and int(GearMod.RODS["ironwood"]["cost_gold"]) > 0)
 	var meta = Meta.new()
 	meta.apply_parsed({"has_epic_rod": true, "farm_wipe_v": 2})
 	var saved: Dictionary = meta.to_dict()
@@ -329,7 +329,7 @@ func _init() -> void:
 		and FishLog.meal_value("nightmare_pike") == 4)
 	check("epic gift-only heartwood drop-only shop buy fails",
 		Epic.rod_ladder().epic.gift_only
-		and int(Epic.rod_ladder().epic.cost_shards) == 0
+		and int(Epic.rod_ladder().epic.cost_gold) == 0
 		and Epic.rod_ladder().heartwood.drop_only
 		and not GearMod.RODS.has("epic")
 		and not GearMod.RODS.has("heartwood")

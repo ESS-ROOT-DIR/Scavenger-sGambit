@@ -293,11 +293,21 @@ func plot_price() -> int:
 		return -1
 	return int(PLOT_PRICES[clampi(plot_count - 1, 0, PLOT_PRICES.size() - 1)])
 
+## Plots are dual cost (Micheal 2026-12-20 pricing law):
+## gold + embers, ember part scales 5 per owned plot
+## (shaping, his feel tunes it).
+func plot_ember_price() -> int:
+	if plot_price() < 0:
+		return -1
+	return 5 * plot_count
+
 func buy_plot() -> bool:
 	var price := plot_price()
-	if price < 0 or gold < price:
+	var ember_price := plot_ember_price()
+	if price < 0 or gold < price or embers < ember_price:
 		return false
 	gold -= price
+	embers -= ember_price
 	plot_count += 1
 	while farm_plots.size() < plot_count:
 		farm_plots.append({"state": "empty", "planted_at": 0})

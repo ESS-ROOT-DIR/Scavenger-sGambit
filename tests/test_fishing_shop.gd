@@ -28,10 +28,10 @@ func _test_purchase() -> void:
 	check("fresh shop owns and equips the twig, ten worms in stock",
 		shop.owns_rod("twig") and shop.equipped_rod == "twig"
 		and shop.equipped_bait == "worm" and shop.bait_count("worm") == 10)
-	var verdict: Dictionary = shop.purchase_verdict("reed", 50, false)
-	check("positive control: reed verdict ok at 50 shards, 10 left",
-		verdict.ok and verdict.cost_shards == 40
-		and verdict.shards_after == 10, verdict)
+	var verdict: Dictionary = shop.purchase_verdict("reed", 1050, false)
+	check("positive control: reed verdict ok at 1050 gold, 50 left",
+		verdict.ok and verdict.cost_gold == 1000
+		and verdict.gold_after == 50, verdict)
 	check("verdict alone buys nothing",
 		not shop.owns_rod("reed") and shop.equipped_rod == "twig")
 	var bought: Dictionary = shop.confirm_purchase("reed")
@@ -47,9 +47,9 @@ func _test_purchase() -> void:
 				shop.owned_rods).reason
 		and shop.purchase_verdict("ironwood", 999, false).reason
 			== "needs_furnace")
-	check("short shards verdict spends nothing",
+	check("short gold verdict spends nothing",
 		not shop.purchase_verdict("ironwood", 10, true).ok
-		and shop.purchase_verdict("ironwood", 10, true).shards_after == 10)
+		and shop.purchase_verdict("ironwood", 10, true).gold_after == 10)
 	check("unknown rod cannot be confirmed",
 		not shop.confirm_purchase("starfall").ok
 		and not shop.owns_rod("starfall"))
@@ -121,7 +121,7 @@ func _test_crafting() -> void:
 
 func _test_rows() -> void:
 	var shop = Shop.new()
-	var rows: Array = shop.rod_rows(50, false)
+	var rows: Array = shop.rod_rows(5000, false)
 	var ids: Array = []
 	for row in rows:
 		ids.append(row.id)

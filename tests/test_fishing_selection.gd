@@ -49,12 +49,12 @@ func _init() -> void:
 func _test_rows_single_source() -> void:
 	var pond = Adapter.new(5, {"bait_stock": {"worm": 4}})
 	var ui = Selection.new(pond)
-	var rods: Array = ui.rod_rows({"shards": 50, "embers": 0}, false)
+	var rods: Array = ui.rod_rows({"gold": 5000, "embers": 0}, false)
 	var rod_ids: Array = []
 	var prices_match := true
 	for row in rods:
 		rod_ids.append(row.id)
-		if row.price_shards != int(Gear.RODS[row.id]["cost_shards"]):
+		if row.price_gold != int(Gear.RODS[row.id]["cost_gold"]):
 			prices_match = false
 	check("rod rows are gear rods at gear prices, single source",
 		rod_ids == Gear.ROD_ORDER and prices_match, rods)
@@ -80,15 +80,15 @@ func _test_rows_single_source() -> void:
 func _test_buy() -> void:
 	var pond = Adapter.new(5, {"bait_stock": {"worm": 1}})
 	var ui = Selection.new(pond)
-	var wallet := {"shards": 50, "gold": 200, "embers": 30}
+	var wallet := {"shards": 50, "gold": 2000, "embers": 30}
 	var bought: Dictionary = ui.buy_bait("worm", 5, wallet)
 	check("positive control: gold buy actually adds stock and spends",
 		bought.ok and bought.currency == "gold"
 		and bought.spent == 5 * int(Bait.BAITS["worm"]["price"])
 		and bought.wallet_after.gold
-			== 200 - 5 * int(Bait.BAITS["worm"]["price"])
+			== 2000 - 5 * int(Bait.BAITS["worm"]["price"])
 		and pond.bait_count("worm") == 6
-		and wallet.gold == 200, bought)
+		and wallet.gold == 2000, bought)
 	var lure: Dictionary = ui.buy_bait("koi_lure", 1, wallet)
 	check("koi lure still buys with embers, not gold",
 		lure.ok and lure.currency == "embers"
@@ -103,20 +103,20 @@ func _test_buy() -> void:
 		and broke.wallet_after.gold == 3
 		and pond.bait_count("worm") == 6, broke)
 	var rod: Dictionary = ui.buy_rod("reed", wallet, false)
-	check("positive control: rod buy spends shards and selects it",
-		rod.ok and rod.shards_spent
-			== int(Gear.RODS["reed"]["cost_shards"])
-		and rod.wallet_after.shards
-			== 50 - int(Gear.RODS["reed"]["cost_shards"])
+	check("positive control: rod buy spends gold and selects it",
+		rod.ok and rod.gold_spent
+			== int(Gear.RODS["reed"]["cost_gold"])
+		and rod.wallet_after.gold
+			== 2000 - int(Gear.RODS["reed"]["cost_gold"])
 		and pond.rod_id == "reed", rod)
 	var poor: Dictionary = ui.buy_rod("ironwood",
-		{"shards": 10, "embers": 0}, true)
-	check("insufficient shards refuses, rod unchanged",
-		not poor.ok and poor.reason == "needs_shards"
-		and poor.wallet_after.shards == 10
+		{"gold": 10, "embers": 0}, true)
+	check("insufficient gold refuses, rod unchanged",
+		not poor.ok and poor.reason == "needs_gold"
+		and poor.wallet_after.gold == 10
 		and pond.rod_id == "reed", poor)
 	check("furnace gate refuses plainly",
-		ui.buy_rod("ironwood", {"shards": 999, "embers": 0},
+		ui.buy_rod("ironwood", {"gold": 99999, "embers": 0},
 			false).reason == "needs_furnace")
 	check("unknown rod and bait refuse plainly",
 		not ui.buy_rod("ghost", wallet, true).ok
@@ -143,7 +143,7 @@ func _test_selection_feeds_adapter() -> void:
 		not ui.select_rod("ironwood").ok
 		and ui.select_rod("ironwood").reason == "not_owned"
 		and pond.rod_id == "twig")
-	ui.buy_rod("reed", {"shards": 100, "embers": 0}, false)
+	ui.buy_rod("reed", {"gold": 1000, "embers": 0}, false)
 	check("bought rod selects through to the adapter",
 		ui.select_rod("twig").ok and pond.rod_id == "twig"
 		and ui.select_rod("reed").ok and pond.rod_id == "reed")

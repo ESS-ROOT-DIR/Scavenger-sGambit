@@ -83,17 +83,17 @@ func _test_rods() -> void:
 	check("ironwood perfect window reaches 90ms",
 		Gear.quality_from_error(90.0, "ironwood") == "perfect"
 		and Gear.quality_from_error(91.0, "ironwood") == "good")
-	check("twig is free, reed costs 40 shards",
+	check("twig is free, reed costs 1000 gold",
 		Gear.can_buy_rod("twig", 0, false, []).ok
-		and Gear.can_buy_rod("reed", 40, false, ["twig"]).ok
-		and Gear.can_buy_rod("reed", 40, false, ["twig"]).cost_shards == 40
-		and not Gear.can_buy_rod("reed", 39, false, ["twig"]).ok)
-	check("ironwood needs the furnace and 120 shards",
-		Gear.can_buy_rod("ironwood", 999, false, []).reason == "needs_furnace"
-		and not Gear.can_buy_rod("ironwood", 119, true, []).ok
-		and Gear.can_buy_rod("ironwood", 120, true, []).ok)
+		and Gear.can_buy_rod("reed", 1000, false, ["twig"]).ok
+		and Gear.can_buy_rod("reed", 1000, false, ["twig"]).cost_gold == 1000
+		and not Gear.can_buy_rod("reed", 999, false, ["twig"]).ok)
+	check("ironwood needs the furnace and 3000 gold",
+		Gear.can_buy_rod("ironwood", 99999, false, []).reason == "needs_furnace"
+		and not Gear.can_buy_rod("ironwood", 2999, true, []).ok
+		and Gear.can_buy_rod("ironwood", 3000, true, []).ok)
 	check("owned and unknown rods cannot be bought",
-		Gear.can_buy_rod("reed", 999, true, ["reed"]).reason == "owned"
+		Gear.can_buy_rod("reed", 9999, true, ["reed"]).reason == "owned"
 		and Gear.can_buy_rod("starfall", 999, true, []).reason == "unknown_rod")
 
 func _test_baits() -> void:
