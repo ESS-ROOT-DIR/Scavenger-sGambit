@@ -113,7 +113,7 @@ func shield_slam_fx() -> void:
 	dust.one_shot = true
 	dust.explosiveness = 0.95
 	dust.emitting = true
-	get_tree().create_timer(0.9).timeout.connect(dust.queue_free)
+	get_tree().create_timer(0.9, false).timeout.connect(dust.queue_free)
 	for i in 6:
 		var angle := TAU * float(i) / 6.0 + 0.3
 		var dir := Vector3(sin(angle), 0, cos(angle))

@@ -8,6 +8,12 @@ const FREEZE_SECONDS := 3.0
 const ICE := Color(0.55, 0.85, 1.0)
 
 var stats := {"eruptions": 0, "feet_attached": 0, "shatters": 0}
+
+## Pausable: main is PROCESS_MODE_ALWAYS, and inheriting it
+## thawed the crystals visually during pause while the
+## freeze itself stayed frozen (round fourteen audit).
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 var _feet: Array = []  # {node, left, shards}
 
 func _crystal(height: float) -> MeshInstance3D:
@@ -70,6 +76,11 @@ func tick(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
 			shatter(entry)
+	# Self-free once erupt crystals and feet shards are
+	# done; before this, one empty node leaked per cast.
+	if _feet.is_empty() and get_child_count() == 0 \
+			and int(stats["eruptions"]) > 0:
+		queue_free()
 
 ## Thaw: shards burst outward and free.
 func shatter(entry: Dictionary) -> void:

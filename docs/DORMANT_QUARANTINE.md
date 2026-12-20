@@ -30,7 +30,11 @@ three shipped callerless modules outside the registry
 and parked them: `game/crop_progression.gd` (only dormant
 preloaders), `addons/economy/catalog.gd` (no caller, no
 test), `addons/services/leaderboard.gd` (test preload
-only) (54 modules).
+only) (54 modules). Round fourteen parked
+`game/farm_rules.gd`: its only shipped caller was the
+dead `_show_farm` panel in main.gd, removed that round;
+offline herb trickle is parked with its pins, not
+deleted (55 modules).
 
 | Module | Lines |
 | --- | --- |
@@ -62,6 +66,7 @@ only) (54 modules).
 | `game/ess_root_boot.gd` | 186 |
 | `game/farm_hotbar_state.gd` | 212 |
 | `game/farm_markers.gd` | 208 |
+| `game/farm_rules.gd` | 9 |
 | `game/farm_upgrade_visuals.gd` | 374 |
 | `game/fish_cooking.gd` | 200 |
 | `game/fish_market.gd` | 185 |

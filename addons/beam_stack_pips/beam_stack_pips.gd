@@ -13,6 +13,9 @@ var _pips: Array = []
 var _hold_left := 0.0
 
 func _ready() -> void:
+	# Pausable: child of ALWAYS main; hold timer must not
+	# hide pips during pause while stacks stay frozen.
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.11
 	mesh.height = 0.22

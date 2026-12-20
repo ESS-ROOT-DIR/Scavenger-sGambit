@@ -93,7 +93,8 @@ static func advance(stage: String, action: String) -> String:
 ## ignored. Timers on later: growing splits seeded/half by
 ## progress, ready is full.
 static func stage_for(plot: Dictionary, now: int = 0,
-		timers_on: bool = false, grow_seconds: int = 3600) -> String:
+		timers_on: bool = false,
+		grow_seconds: int = HALF_GROW_SECONDS) -> String:
 	var state := str(plot.get("state", "empty"))
 	match state:
 		"ready", "full":

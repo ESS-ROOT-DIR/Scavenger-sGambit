@@ -75,14 +75,12 @@ var _jump_shield_icon: Texture2D = preload("res://assets/icons/jump_shield.png")
 ## (crossed swords was the issue; the recent dash card reads
 ## movement, not a thrown chakram).
 var _jump_starfall_icon: Texture2D = preload("res://assets/icons/jump_starfall.png")
-var _attack_starfall_icon: Texture2D = preload("res://assets/icons/chakram.png")
 ## Wukong icons (Micheal): dash flying serpent kick, jump
 ## fists-of-fury uppercut; distinct, neither is the skill
 ## medallion both buttons used to share.
 var _dash_monk_icon: Texture2D = preload("res://assets/icons/dash_monk.png")
 var _jump_monk_icon: Texture2D = preload("res://assets/icons/jump_monk.png")
 var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
-var _attack_archer_icon: Texture2D = preload("res://assets/icons/attack_archer.png")
 var _attack_mage_icon: Texture2D = preload("res://assets/icons/attack_mage.png")
 var _attack_healer_icon: Texture2D = preload("res://assets/icons/attack_healer.png")
 ## Distinct attack medallions per class (icon reuse

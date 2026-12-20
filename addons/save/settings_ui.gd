@@ -86,8 +86,8 @@ func _ready() -> void:
 	_difficulty = OptionButton.new()
 	_difficulty.add_item("Normal", 0)
 	_difficulty.add_item("Hard", 1)
-	_difficulty.add_item("Nightmare", 2)
-	_difficulty.add_item("Hell", 3)
+	_difficulty.add_item("Hell", 2)
+	_difficulty.add_item("Nightmare", 3)
 	drow.add_child(_difficulty)
 	var lobby_row := HBoxContainer.new()
 	lobby_row.visible = false
@@ -208,7 +208,7 @@ func _refresh() -> void:
 	_sens.value = _settings.sensitivity
 	_dist.value = _settings.camera_distance
 	_quality.selected = clampi(_settings.quality, 0, 2)
-	_difficulty.selected = clampi(_settings.difficulty, 0, 4)
+	_difficulty.selected = clampi(_settings.difficulty, 0, 3)
 	_lobby.selected = [5, 10, 25].find(_settings.lobby_stages) if _settings.lobby_stages in [5, 10, 25] else 0
 	_motion.button_pressed = _settings.reduce_motion
 	_scheme.selected = clampi(_settings.ui_scheme, 0, 3)

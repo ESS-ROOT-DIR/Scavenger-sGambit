@@ -17,7 +17,6 @@ var _list: VBoxContainer
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _waiting: String = ""
-var _waiting_button: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -95,7 +94,6 @@ func _refresh() -> void:
 ## on a non-QWERTY layout the rebind lands on a different key.
 func _wait_for_key(action: String, button: Button) -> void:
 	_waiting = action
-	_waiting_button = button
 	button.text = "Press a key..."
 
 func _input(event: InputEvent) -> void:

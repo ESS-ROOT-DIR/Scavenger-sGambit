@@ -535,7 +535,6 @@ var _xp_orbs: Array = []
 var _xp_orb_mesh: SphereMesh
 var _xp_orb_mat: StandardMaterial3D
 var _gem_drops: Array = []
-var _gem_hud: Label
 var _gem_box: HBoxContainer
 var _blob_shadows: Array = []
 var _blob_mesh: CylinderMesh
@@ -1009,7 +1008,6 @@ func _ready() -> void:
 	_toast_label.visible = false
 	layer.add_child(_toast_label)
 	_gem_box = _hud_nodes["gem_box"]
-	_gem_hud = _hud_nodes["gem_hud"]
 	_hp_bar = _hud_nodes["hp_bar"]
 	_xp_bar = _hud_nodes["xp_bar"]
 	_dash_bar = _hud_nodes["dash_bar"]
@@ -5461,25 +5459,6 @@ func _apply_recipe_buff() -> void:
 	_recipe_heal_bonus = float(e["heal"])
 	_recipe_haste = float(e["haste"])
 
-func _eat_food(tier: String) -> void:
-	if int(_meta.food_stock.get(tier, 0)) <= 0:
-		_show_toast("No %s in stock. Bake it at the hut oven." % tier)
-		return
-	var item: Dictionary = _meta.take_consumable("food", tier)
-	_meta.active_food = tier
-	_meta.active_food_rarity = str(item.get("rarity", "grey"))
-	_meta.active_food_affixes = item.get("affixes", [])
-	var tripled: bool = _meta.meal_double_ready
-	_meta.active_food_death_only = false
-	_meta.active_food_until = int(Time.get_unix_time_from_system()) \
-		+ Foods.duration_sec(tripled)
-	_meta.meal_double_ready = false
-	_meta.save_meta()
-	_apply_food_buff()
-	_heal_player(_max_health * 0.2)
-	_show_toast(Foods.describe(tier, tripled, item))
-	_panel.visible = false
-
 ## One food buff at a time, this act: eating replaces the old affix.
 func _apply_meal() -> void:
 	_legacy_meal_damage = 0.0
@@ -5538,84 +5517,6 @@ func _use_loadout(kind: String) -> void:
 	elif kind == "meal":
 		_start_consumable_gcd()
 		_apply_meal()
-
-func _show_farm() -> void:
-	_build_homestead()
-	var now := int(Time.get_unix_time_from_system())
-	var FarmRules := preload("res://game/farm_rules.gd")
-	var ticked: Array = FarmRules.tick(now, _meta.farm_timestamp, _meta.farm_carry_sec, FarmRules.BASE_CAP_SEC)
-	_meta.farm_herbs += int(ticked[0])
-	_meta.farm_carry_sec = int(ticked[1])
-	_meta.farm_timestamp = now
-	_meta.save_meta()
-	_open_panel("Homestead Farm\nHerbs: %d   Battle Elixirs: %d\nMatches feed the farm. Farm feeds matches." % [_meta.farm_herbs, _meta.potions], "farm")
-	_panel_button("Walk Around Farm", true, _enter_farm)
-	var storage_bits: Array[String] = []
-	for id in Meta.HEIRLOOMS:
-		if _meta.storage_count(id) > 0 or _meta.has_heirloom(id):
-			storage_bits.append("%s %d/%d%s" % [id, _meta.storage_count(id),
-				int(Meta.HEIRLOOMS[id]["need"]),
-				" (%s)" % Meta.HEIRLOOMS[id]["title"] if _meta.has_heirloom(id) else ""])
-	_panel_button("Farm storage: %s" % (", ".join(storage_bits) if not storage_bits.is_empty() else "empty - win a run carrying crafted weapons"),
-		false, func() -> void: pass)
-	_panel_button("Tend plots (offline growth, 8h cap)", false, func() -> void:
-		_meta.farm_herbs += 3
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Brew battle elixir (3 herbs -> 1 battle elixir)", _meta.farm_herbs >= 3, func() -> void:
-		_meta.farm_herbs -= 3
-		var item: Dictionary = _meta.add_consumable("potion", "battle_elixir")
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Drink battle elixir (+15% damage, +15% haste, heal, 60 min)", _meta.potions > 0 and _started, func() -> void:
-		var item: Dictionary = _meta.take_consumable("potion", "battle_elixir")
-		_meta.active_elixir_rarity = str(item.get("rarity", "grey"))
-		_meta.active_elixir_affixes = item.get("affixes", [])
-		_meta.save_meta()
-		_apply_potion())
-	_panel_button("Build Furnace (4 iron from matches)", not _meta.furnace and _bag.count("iron_ore") >= 4, func() -> void:
-		_bag.remove("iron_ore", 4)
-		_meta.furnace = true
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Grill meal at the hut (1 fish)", _meta.cookable_fish_total() > 0, func() -> void:
-		_meta.take_fish()
-		_meta.meals += 1
-		var rng := RandomNumberGenerator.new()
-		rng.seed = _meta.runs * 7919 + _meta.meals * 104729
-		_meta.meal_affix = "of_embers +%d%%" % rng.randi_range(12, 20) if rng.randf() < 0.5 else "of_the_furnace +%d%%" % rng.randi_range(15, 25)
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Eat meal (one food buff, this act) affix %s" % _meta.meal_affix, _meta.meals > 0 and _started, func() -> void:
-		_meta.meals -= 1
-		_meta.save_meta()
-		_apply_meal())
-	if _meta.endless_food_bonus:
-		for tier in Foods.ORDER:
-			var food_tier: String = tier
-			_panel_button("Eat %s anytime (x%d) - %s" % [
-				str(Foods.TIERS[food_tier]["title"]),
-				int(_meta.food_stock.get(food_tier, 0)),
-				Foods.describe(food_tier, _meta.meal_double_ready)],
-				int(_meta.food_stock.get(food_tier, 0)) > 0 and _started,
-				func() -> void: _eat_food(food_tier))
-	_panel_button("Use loadout battle elixir (%d loaded)" % _meta.loadout.count("potion"),
-		_started and _meta.loadout.has("potion"), _use_loadout.bind("potion"))
-	_panel_button("Use loadout meal (%d loaded) affix %s" % [_meta.loadout.count("meal"), _meta.meal_affix],
-		_started and _meta.loadout.has("meal"), _use_loadout.bind("meal"))
-	_panel_button("Load battle elixir into loadout (%d/3)" % _meta.loadout.size(), _meta.potions > 0 and _meta.loadout.size() < 3, func() -> void:
-		var item: Dictionary = _meta.take_consumable("potion", "battle_elixir")
-		_meta.loadout_potion_items.append(item)
-		_meta.loadout.append("potion")
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Load meal into loadout (%d/3) affix %s" % [_meta.loadout.size(), _meta.meal_affix], _meta.meals > 0 and _meta.loadout.size() < 3, func() -> void:
-		_meta.meals -= 1
-		_meta.loadout.append("meal")
-		_meta.save_meta()
-		_show_farm())
-	_panel_button("Back to Main Menu", true, _show_class_select)
-	_panel_close()
 
 func _toggle_bag_panel() -> void:
 	if _panel.visible and _panel_id == "bag":

@@ -85,15 +85,6 @@ static func _rand(state: Dictionary) -> float:
 	return float(abs(hash([int(state["seed"]) * 7, n]))
 		% 100000) / 100000.0
 
-static func _can_move(pos: Vector2, dir: Vector2i) -> bool:
-	var cell := Vector2i(floori(pos.x), floori(pos.y))
-	var center := Vector2(cell) + Vector2(0.5, 0.5)
-	if pos.distance_to(center) > 0.12:
-		return dir == Vector2i(signi(int(round(
-			center.x - pos.x))), signi(int(round(
-			center.y - pos.y)))) or true
-	return not _wall(cell.x + dir.x, cell.y + dir.y)
-
 static func _move_actor(pos: Vector2, dir: Vector2i,
 		speed: float, dt: float) -> Vector2:
 	var cell := Vector2i(floori(pos.x), floori(pos.y))

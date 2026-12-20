@@ -161,8 +161,8 @@ func _init() -> void:
 	for line in registry.split("\n"):
 		if line.begins_with("| `"):
 			quarantined.append(line.split("`")[1])
-	check("quarantine registry lists 54 modules",
-		quarantined.size() == 54, quarantined.size())
+	check("quarantine registry lists 55 modules",
+		quarantined.size() == 55, quarantined.size())
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
 	var excluded_everywhere := true
@@ -177,8 +177,15 @@ func _init() -> void:
 	for path in quarantined:
 		for source_path in shipped:
 			# Exact preload path: gear_affixes.gd is not
-			# the quarantined affixes.gd.
-			if ("res://" + str(path)) in shipped[source_path]:
+			# the quarantined affixes.gd. Same-directory
+			# relative preload counts too (round fourteen:
+			# preload("affixes.gd") from game/ revives the
+			# quarantined file while excluded from export).
+			var exact: bool = ("res://" + str(path)) in shipped[source_path]
+			var same_dir := str(source_path).get_base_dir() == str(path).get_base_dir()
+			var rel_needle := 'preload("' + str(path).get_file() + '")'
+			var relative: bool = same_dir and rel_needle in shipped[source_path]
+			if exact or relative:
 				callerless = false
 				offenders.append(path + " <- " + source_path)
 	check("quarantined modules have no shipped caller",

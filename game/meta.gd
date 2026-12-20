@@ -1507,7 +1507,7 @@ func _claim_legendary_if_due(day: int) -> String:
 	return due
 
 func record_act_clear(act_index: int, at_difficulty: int) -> void:
-	if act_index == 2 and at_difficulty >= 2:
+	if act_index == 2 and at_difficulty >= 3:  # Nightmare tier
 		nightmare_act3_clear = true
 	_refresh_difficulty_ceiling()
 	save_meta()

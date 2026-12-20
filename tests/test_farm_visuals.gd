@@ -1,9 +1,10 @@
 extends SceneTree
-## Farm visuals pins: crop variety palettes + seasonal tinting.
-## Standalone until schema wires it into the scaffold suite.
+## Farm visuals pins: live crop art (plot_stage_visuals,
+## sole owner since round fourteen) + weather dressing.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_farm_visuals.gd
 
 const FarmVisuals := preload("res://game/farm_visuals.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 
 var failures := 0
 
@@ -13,79 +14,72 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 		failures += 1
 
 func _init() -> void:
-	var kinds: Array = FarmVisuals.crop_kinds()
+	var kinds: Array = PlotStages.KIND_ART.keys()
 	check("crop kinds ship six", kinds.size() == 6, kinds)
 	check("crop kinds include herb and ember",
 		"herb" in kinds and "ember_pepper" in kinds, kinds)
-	# Every kind reads different at a glance: distinct leaf colors.
 	var leaf_colors := {}
 	for kind in kinds:
-		var pal := FarmVisuals.crop_palette(kind)
-		leaf_colors[pal["leaf"].to_html()] = kind
-	check("crop kinds distinct leaf colors", leaf_colors.size() == kinds.size(),
-		leaf_colors.keys())
-	check("unknown kind falls back to herb",
-		FarmVisuals.crop_palette("nope")["kind"] == "herb")
-	check("unknown season tints nothing",
-		FarmVisuals.crop_palette("herb", "monsoon")["leaf"]
-		== FarmVisuals.crop_palette("herb")["leaf"])
-	# Seasonal tint actually moves color, each season its own way.
-	var summer: Color = FarmVisuals.crop_palette("herb", "summer")["leaf"]
-	var autumn: Color = FarmVisuals.crop_palette("herb", "autumn")["leaf"]
-	var winter: Color = FarmVisuals.crop_palette("herb", "winter")["leaf"]
-	var spring: Color = FarmVisuals.crop_palette("herb", "spring")["leaf"]
-	check("autumn leaf warmer than summer", autumn.r > summer.r,
-		[autumn, summer])
-	check("winter leaf paler than summer",
-		winter.r > summer.r and winter.b > summer.b, [winter, summer])
-	check("spring leaf brighter than summer", spring.g > summer.g,
-		[spring, summer])
-	check("favored season hint",
-		FarmVisuals.favored_season("frost_mint", "winter")
-		and not FarmVisuals.favored_season("frost_mint", "summer"))
-	# Old signature still works, explicit colors win over tint.
-	var plain := FarmVisuals.build_crop(4)
-	check("build_crop old signature positive control",
-		FarmVisuals.count_meshes(plain) > 10, FarmVisuals.count_meshes(plain))
-	var override := FarmVisuals.build_crop(4,
-		{"kind": "herb", "season": "winter", "leaf": Color(1, 0, 1)})
-	var leaf_mat_ok := false
-	for child in override.get_children():
-		if child.name == "Canopy":
-			var m := (child as MeshInstance3D).material_override as StandardMaterial3D
-			leaf_mat_ok = m != null and m.albedo_color == Color(1, 0, 1)
-	check("explicit leaf color wins over season tint", leaf_mat_ok)
-	# Kind + season land in meta for the farm scene to read.
-	var ember := FarmVisuals.build_crop_kind(4, "ember_pepper", "autumn")
-	check("crop meta carries kind and season",
-		ember.get_meta("kind") == "ember_pepper"
-		and ember.get_meta("season") == "autumn")
-	# Seasonal dressing adds meshes; summer is the plain baseline.
-	var summer_crop := FarmVisuals.build_crop_kind(4, "herb", "summer")
-	var winter_crop := FarmVisuals.build_crop_kind(4, "herb", "winter")
-	var autumn_crop := FarmVisuals.build_crop_kind(4, "herb", "autumn")
-	var spring_crop := FarmVisuals.build_crop_kind(4, "herb", "spring")
-	check("winter dressing adds snow meshes",
-		FarmVisuals.count_meshes(winter_crop)
-		> FarmVisuals.count_meshes(summer_crop),
-		[FarmVisuals.count_meshes(winter_crop),
-			FarmVisuals.count_meshes(summer_crop)])
-	check("autumn dressing adds fallen leaves",
-		FarmVisuals.count_meshes(autumn_crop)
-		> FarmVisuals.count_meshes(summer_crop))
-	check("spring dressing adds blossom",
-		FarmVisuals.count_meshes(spring_crop)
-		> FarmVisuals.count_meshes(summer_crop))
-	# Mesh budget with positive control: worst kind, ready, dressed.
+		leaf_colors[PlotStages.kind_art(kind)["leaf"].to_html()] = kind
+	check("crop kinds distinct leaf colors",
+		leaf_colors.size() == kinds.size(), leaf_colors.keys())
+	check("unknown kind falls back to herb art",
+		PlotStages.kind_art("nope") == PlotStages.kind_art("herb"))
+	check("crop clock exactly 24 hours",
+		PlotStages.HALF_GROW_SECONDS == 86400
+		and PlotStages.normalized_grow_span(
+			{"grow_span": 96 * 3600}) == 86400)
+	check("sprinkler clock exactly 12 hours",
+		PlotStages.normalized_grow_span(
+			{"sprinkler_clock": true}) == 43200)
+	check("stage empty is bare",
+		PlotStages.stage_for({"state": "empty"}) == "empty")
+	check("advance seeded water to watered",
+		PlotStages.advance("seeded", "water") == "watered")
+	check("advance watered tend to half",
+		PlotStages.advance("watered", "tend") == "half")
+	check("advance full harvest to empty",
+		PlotStages.advance("full", "harvest") == "empty")
+	var crop_host := Node3D.new()
+	root.add_child(crop_host)
+	var empty_refs := PlotStages.build(crop_host, "empty")
+	var seeded_refs := PlotStages.build(crop_host, "seeded")
+	var full_refs := PlotStages.build(crop_host, "full",
+		Vector3.ZERO, "ember_pepper")
+	check("full crop richer than empty bed",
+		FarmVisuals.count_meshes(full_refs["root"])
+		> FarmVisuals.count_meshes(empty_refs["root"]) + 5,
+		[FarmVisuals.count_meshes(empty_refs["root"]),
+			FarmVisuals.count_meshes(full_refs["root"])])
+	check("seeded bed richer than empty bed",
+		FarmVisuals.count_meshes(seeded_refs["root"])
+		> FarmVisuals.count_meshes(empty_refs["root"]))
+	var all_kinds_build := true
 	var worst := 0
 	for kind in kinds:
-		for season in FarmVisuals.SEASONS:
-			var crop := FarmVisuals.build_crop_kind(4, kind, season)
-			worst = maxi(worst, FarmVisuals.count_meshes(crop))
-			crop.free()
-	check("ready dressed crop mesh budget", worst < 30, worst)
-	check("ready dressed crop positive control", worst > 15, worst)
-	check("48 ready crops mesh budget", worst * 48 < 1400, worst * 48)
+		var refs := PlotStages.build(crop_host, "full",
+			Vector3.ZERO, kind)
+		all_kinds_build = all_kinds_build \
+			and refs["crop"] != null
+		worst = maxi(worst,
+			FarmVisuals.count_meshes(refs["root"]))
+		refs["root"].free()
+	check("every kind builds a full crop", all_kinds_build)
+	PlotStages.animate(full_refs, 1.0)
+	check("full crop bobs",
+		absf((full_refs["crop"] as Node3D).position.y - 0.34)
+		> 0.001, (full_refs["crop"] as Node3D).position.y)
+	PlotStages.animate(empty_refs, 1.0)
+	check("control: empty bed holds still",
+		empty_refs["crop"] == null)
+	# Measured worst kind (mint) 72 meshes with bed and
+	# ready ring; morphology is Micheal's realistic crop
+	# read, budget guards growth, not the art itself.
+	check("full crop mesh budget", worst < 80, worst)
+	check("full crop positive control", worst > 40, worst)
+	check("16 full plots mesh budget", worst * 16 < 1280,
+		worst * 16)
+	crop_host.queue_free()
 
 	# Weather dressing.
 	var host := Node3D.new()
@@ -134,10 +128,10 @@ func _init() -> void:
 	check("storm shutter rattles",
 		absf((storm["shutters"][0] as Node3D).rotation.y
 			- float(storm["shutters"][0].get_meta("base_yaw"))) > 0.001)
-	var storm_crop := FarmVisuals.build_crop_kind(4, "herb", "summer")
-	FarmVisuals.animate_crop_storm(storm_crop, 1.0, 0.0)
-	check("storm crop leans", storm_crop.rotation.z > 0.08,
-		storm_crop.rotation.z)
+	FarmVisuals.animate_weather(clear_day, 1.0)
+	check("control: clear weather animate stays calm",
+		clear_day["ripples"].is_empty()
+		and not clear_day["lanterns"][0]["light"].visible)
 	var worst_weather := 0
 	for w in FarmVisuals.WEATHERS:
 		var d := FarmVisuals.weather_dressing(host, w, "night",

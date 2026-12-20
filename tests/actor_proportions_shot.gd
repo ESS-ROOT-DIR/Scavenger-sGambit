@@ -10,7 +10,7 @@ extends SceneTree
 ##   -s tests/actor_proportions_shot.gd
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
-const FarmVisuals := preload("res://game/farm_visuals.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 
 func _box(parent: Node3D, size: Vector3, at: Vector3,
 		color: Color) -> void:
@@ -88,9 +88,7 @@ func _init() -> void:
 	_label(world, "Door 2.2 x 3.6", Vector3(0, 4.35, 0))
 	# Right station (-X): plot bed 1.4, fence behind,
 	# rival beside the plot.
-	var bed: Node3D = FarmVisuals.build_plot_bed()
-	bed.position = Vector3(-5.0, 0, 0.3)
-	world.add_child(bed)
+	PlotStages.build(world, "half", Vector3(-5.0, 0, 0.3))
 	for i in 5:
 		_box(world, Vector3(0.14, 1.0, 0.14),
 			Vector3(-6.6 + float(i) * 0.8, 0.5, 1.15),

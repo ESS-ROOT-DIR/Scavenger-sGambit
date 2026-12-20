@@ -1677,7 +1677,7 @@ func _test_difficulty_gates() -> void:
 	m.record_act_clear(2, 0)
 	check("Act 3 clear on Normal does not unlock Hell",
 		not m.difficulty_unlocked(3))
-	m.record_act_clear(2, 2)
+	m.record_act_clear(2, 3)
 	check("act clear alone unlocks nothing more",
 		not m.difficulty_unlocked(2) and m.max_difficulty() == 1)
 	m.shards = 3000
@@ -1831,21 +1831,36 @@ func _test_farm_rules() -> void:
 	check("farm cap 8", int(FarmRules.tick(100000 + 259200, 100000, 0, 28800)[0]) == 8)
 
 const FarmVisuals := preload("res://game/farm_visuals.gd")
+const PlotStages := preload("res://game/plot_stage_visuals.gd")
 func _test_farm_visuals() -> void:
-	check("crop stage bare at zero", FarmVisuals.stage_for(0) == 0)
-	check("crop stage sprout first third", FarmVisuals.stage_for(600) == 1)
-	check("crop stage stem second third", FarmVisuals.stage_for(1800) == 2)
-	check("crop stage buds last third", FarmVisuals.stage_for(3000) == 3)
-	check("crop stage ready at grow time", FarmVisuals.stage_for(3600) == 4)
-	check("crop stage ready holds past grow", FarmVisuals.stage_for(99999) == 4)
-	check("plot empty is bare",
-		FarmVisuals.stage_for_plot({"state": "empty", "planted_at": 0}, 5000) == 0)
-	check("plot tilled is bare",
-		FarmVisuals.stage_for_plot({"state": "tilled", "planted_at": 0}, 5000) == 0)
-	check("plot growing shows sprout at once",
-		FarmVisuals.stage_for_plot({"state": "growing", "planted_at": 5000}, 5000) == 1)
-	check("plot ready state wins over clock",
-		FarmVisuals.stage_for_plot({"state": "ready", "planted_at": 5000}, 5000) == 4)
+	check("crop stage empty is bare",
+		PlotStages.stage_for({"state": "empty"}) == "empty")
+	check("crop stage tilled is seeded",
+		PlotStages.stage_for({"state": "tilled"}) == "seeded")
+	check("crop stage growing is seeded",
+		PlotStages.stage_for({"state": "growing"}) == "seeded")
+	check("crop stage growing watered",
+		PlotStages.stage_for(
+			{"state": "growing", "watered": true}) == "watered")
+	check("crop stage ready is full",
+		PlotStages.stage_for({"state": "ready"}) == "full")
+	check("half clock zero at half_at",
+		PlotStages.clock_progress(
+			{"state": "half", "half_at": 5000}, 5000) == 0.0)
+	check("half clock half at twelve hours",
+		absf(PlotStages.clock_progress(
+			{"state": "half", "half_at": 5000},
+			5000 + 43200) - 0.5) < 0.001)
+	check("half clock full at twenty four hours",
+		PlotStages.clock_progress(
+			{"state": "half", "half_at": 5000},
+			5000 + 86400) == 1.0)
+	check("sprinkler span exactly twelve hours",
+		PlotStages.normalized_grow_span(
+			{"sprinkler_clock": true}) == 43200)
+	check("stale ninety six hour span normalizes to day",
+		PlotStages.normalized_grow_span(
+			{"grow_span": 96 * 3600}) == 86400)
 	var host := Node3D.new()
 	root.add_child(host)
 	var built := FarmVisuals.build_structures(host, {"furnace_built": false})
@@ -1874,17 +1889,17 @@ func _test_farm_visuals() -> void:
 		stack.append_array(n.get_children())
 	check("unbuilt forge is solid construction site", not ghost_mat_ok)
 	check("unbuilt forge collision on", not ghost_collision_off)
-	var crop0 := FarmVisuals.build_crop(0)
-	var crop4 := FarmVisuals.build_crop(4)
+	var empty_refs := PlotStages.build(host, "empty")
+	var full_refs := PlotStages.build(host, "full")
 	check("ready crop richer than bare",
-		FarmVisuals.count_meshes(crop4) > FarmVisuals.count_meshes(crop0) + 5,
-		[FarmVisuals.count_meshes(crop0), FarmVisuals.count_meshes(crop4)])
-	crop4.position.y = 0.36
-	crop4.set_meta("base_y", 0.36)
-	FarmVisuals.animate_crop(crop4, 1.0, 0.0)
-	check("ready crop bobs and sways",
-		absf(crop4.position.y - 0.36) > 0.001 or absf(crop4.rotation.z) > 0.001,
-		[crop4.position.y, crop4.rotation.z])
+		FarmVisuals.count_meshes(full_refs["root"])
+		> FarmVisuals.count_meshes(empty_refs["root"]) + 5,
+		[FarmVisuals.count_meshes(empty_refs["root"]),
+			FarmVisuals.count_meshes(full_refs["root"])])
+	PlotStages.animate(full_refs, 1.0)
+	check("ready crop bobs",
+		absf((full_refs["crop"] as Node3D).position.y - 0.34)
+		> 0.001, (full_refs["crop"] as Node3D).position.y)
 	var pond := FarmVisuals.dress_pond(host, Vector3(-18, 0.1, -14), 6.0)
 	check("pond dressing ripples and fish",
 		pond["ripples"].size() == 5 and pond["fish_shadow"] != null
@@ -2435,7 +2450,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 54)
+		and registry.count("| `") == 55)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
