@@ -57,5 +57,37 @@ func _init() -> void:
 		and "--export-release" in workflow)
 	check("play store runbook exists",
 		FileAccess.file_exists("res://docs/PLAY_STORE.md"))
+	# Round eight: the template install flag only works
+	# riding an export; standalone it installs nothing
+	# and the old grep step would fail the first CI run.
+	check("template install rides export not standalone",
+		"--install-android-build-template --export-release" in workflow
+		and "--install-android-build-template --quit" not in workflow
+		and "android_source.zip config.gradle" in workflow)
+	check("ci installs template ndk and verifies aab",
+		"ndk;29.0.14206865" in workflow
+		and "Verify AAB contents" in workflow
+		and "lib/arm64-v8a/" in workflow)
+	var listing := FileAccess.get_file_as_string(
+		"res://docs/PLAY_LISTING.md")
+	check("listing copy honest v1",
+		"Race rivals, farm the wilds, keep one relic." in listing
+		and "No account. No ads. No purchases. No internet." in listing
+		and "docs/play_listing/" in listing)
+	var shots := ["01_hub.png", "02_farm.png", "03_match.png",
+		"04_landmark.png", "05_relic_draft.png", "06_creator.png"]
+	var shots_ok := true
+	for shot in shots:
+		var path: String = "res://docs/play_listing/" + str(shot)
+		if not FileAccess.file_exists(path):
+			shots_ok = false
+			break
+		var img := Image.load_from_file(
+			ProjectSettings.globalize_path(path))
+		if img == null or img.get_width() < 1280 \
+				or img.get_width() <= img.get_height():
+			shots_ok = false
+			break
+	check("listing screenshots six landscape", shots_ok)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

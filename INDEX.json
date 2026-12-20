@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1257,
+ "file_count": 1259,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 44943,
-   "bytes": 1254233
+   "lines": 45121,
+   "bytes": 1260752
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 44943,
-   "bytes": 1254233
+   "lines": 45121,
+   "bytes": 1260752
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -187,8 +187,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 44943,
-   "bytes": 1254233
+   "lines": 45121,
+   "bytes": 1260752
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -264,10 +264,27 @@
    "doc": "Proposal history below; `game/auto_levels.gd` NAMES/TABLE/DETAIL/EFFECTS is the live truth, and the wired section at the end records the landing."
   },
   {
+   "path": "docs/PLAY_LISTING.md",
+   "kind": "md",
+   "lines": 118,
+   "bytes": 4465,
+   "headings": [
+    "Play Store listing, v1",
+    "App name",
+    "Short description (76 of 80 characters)",
+    "Full description",
+    "Category and tags",
+    "Assets",
+    "Console answers, v1",
+    "Closed testing, the long pole"
+   ],
+   "doc": "Copy and assets for the first listing. Everything here must stay true of the release build: free, no ads, no in-app purchases, no account, no internet. The day a service wires in, this file, the privacy policy, and the data safety answers change in the same landing (docs/PLAY_STORE.md)."
+  },
+  {
    "path": "docs/PLAY_STORE.md",
    "kind": "md",
-   "lines": 154,
-   "bytes": 7196,
+   "lines": 178,
+   "bytes": 8534,
    "headings": [
     "Play Store release path",
     "What exists now",
@@ -26796,6 +26813,41 @@
    "doc": "Perf probe: trigger cost per dormant module, headless."
   },
   {
+   "path": "tests/play_listing_shot.gd",
+   "kind": "gd",
+   "lines": 69,
+   "bytes": 2229,
+   "functions": [
+    {
+     "name": "_hide_release_surfaces",
+     "line": 15,
+     "args": "node: Node"
+    },
+    {
+     "name": "_save",
+     "line": 30,
+     "args": "path: String"
+    },
+    {
+     "name": "_init",
+     "line": 39,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ReleaseGate"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/release_gate/release_gate.gd",
+    "res://game/farm.tscn",
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Play listing screenshots, release-staged: the hub and farm exactly as a release build shows them, with the unwired Gem Store / Rewards surfaces hidden by the same release gate law (addons/release_gate) and the profile line reading local progress, never a sign-in that does not exist. Editor builds are debug builds, so the staging hides the same nodes the gate hides in release; nothing else is touched. xvfb-run godot --resolution 1280x720 -s tests/play_listing_shot.gd"
+  },
+  {
    "path": "tests/plot_farm_verify.gd",
    "kind": "gd",
    "lines": 328,
@@ -39106,8 +39158,8 @@
   {
    "path": "tests/test_play_release.gd",
    "kind": "gd",
-   "lines": 61,
-   "bytes": 2665,
+   "lines": 93,
+   "bytes": 4041,
    "functions": [
     {
      "name": "check",
@@ -44562,8 +44614,8 @@
   {
    "path": ".github/workflows/release.yml",
    "kind": "yml",
-   "lines": 132,
-   "bytes": 5541
+   "lines": 155,
+   "bytes": 6956
   },
   {
    "path": ".github/workflows/tests.yml",

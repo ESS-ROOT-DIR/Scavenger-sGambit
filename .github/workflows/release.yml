@@ -65,7 +65,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest" "ndk;29.0.14206865"
 
       - name: Install Godot and export templates
         run: |
@@ -100,12 +100,15 @@ jobs:
       - name: Runner truth gate (controls, suite, boot)
         run: GODOT=./Godot_v${GODOT_VERSION}_linux.x86_64 bash tests/run_suite.sh
 
-      - name: Install Android build template
-        run: ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --install-android-build-template --quit || true
-
+      # --install-android-build-template only works in
+      # conjunction with an export (Godot --help); run
+      # standalone it installs nothing, so it rides the
+      # export command below. Verify the template SDK
+      # numbers from the source zip before exporting.
       - name: Verify template target SDK
         run: |
-          grep -E "compileSdk|targetSdk|minSdk" android/build/config.gradle
+          unzip -p ~/.local/share/godot/export_templates/4.8.stable/android_source.zip config.gradle | grep -E "compileSdk|targetSdk|minSdk|ndkVersion"
+          unzip -p ~/.local/share/godot/export_templates/4.8.stable/android_source.zip config.gradle | grep -q "targetSdk          : 36"
 
       - name: Decode upload keystore
         env:
@@ -121,8 +124,28 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p build/android
-          ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --export-release "Android Release" build/android/scavengers-gambit.aab
+          ./Godot_v${GODOT_VERSION}_linux.x86_64 --headless --install-android-build-template --export-release "Android Release" build/android/scavengers-gambit.aab
           ls -la build/android/
+
+      # Check the artifact, not the preset: Play reads the
+      # AAB. Arm64 native lib and dex present, no tests or
+      # docs payload, no signing material inside.
+      - name: Verify AAB contents
+        run: |
+          python3 - <<'EOF'
+          import os, zipfile
+          path = "build/android/scavengers-gambit.aab"
+          size = os.path.getsize(path)
+          assert size > 10_000_000, size
+          names = zipfile.ZipFile(path).namelist()
+          assert "base/manifest/AndroidManifest.xml" in names, names[:20]
+          assert any(n.endswith(".dex") for n in names), names[:20]
+          assert any("lib/arm64-v8a/" in n and n.endswith(".so") for n in names), names[:20]
+          assert not any("armeabi" in n or "x86" in n for n in names)
+          assert not any(n.startswith(("base/assets/tests/", "base/assets/docs/")) for n in names)
+          assert not any(n.endswith((".keystore", ".jks", ".p12")) for n in names)
+          print("AAB verified", size, "bytes", len(names), "entries")
+          EOF
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4

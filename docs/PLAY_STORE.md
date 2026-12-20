@@ -76,8 +76,9 @@ by construction. CI is the path until that changes.
 - Play developer account (one-time fee), identity verification.
 - Create the app, package id above, category Games.
 - Listing: icon 512 (done), feature graphic (done), phone
-  screenshots (need fresh captures from the current build, at
-  least 2, landscape), short + full description, contact email.
+  screenshots (curated set in `docs/play_listing/`, recapture
+  after hub/farm layout changes), short + full description
+  (drafted in `docs/PLAY_LISTING.md`), contact email.
 - Content rating questionnaire, target audience, ads declaration
   (no ads today), data safety (no collection today).
 - Privacy policy URL: host docs/PRIVACY_POLICY.md and enter
@@ -145,10 +146,33 @@ cannot drift from the build:
 - No AAB has ever been built from this tree. First CI run is the
   proof; editor-settings seeding in the workflow is best-effort
   until that run goes green.
+- Overnight round eight (2026-12-19) reproduced a workflow bug
+  headless: `--install-android-build-template` run standalone
+  installs nothing (exit 0, no `android/` directory), so the
+  old verify step grepping `android/build/config.gradle`
+  would have failed the first CI run. The flag now rides the
+  export command, template SDK numbers verify from
+  `android_source.zip`, the NDK package the template pins
+  (29.0.14206865) installs in CI, and the built AAB is
+  content-verified (arm64 lib, dex, manifest, no tests/docs
+  payload, no signing material) before artifact upload.
+- A local proof build was attempted the same night: Temurin
+  JDK 17 plus the VM Android SDK (platform 36, build-tools
+  36.1.0, NDK 29.0.14206865, matching the template) in a
+  scratch copy with a throwaway key. Template install and
+  project export worked; the Gradle daemon client died
+  under VM memory pressure (under 1 GB available) through
+  the egress proxy, so no local AAB exists yet. That is a
+  VM limit, not a tree verdict. CI, with a dedicated
+  runner and no proxy, remains the proof path.
 - arm64-only release excludes 32-bit-only devices. Deliberate
   size/simplicity trade; revisit if tester hardware demands it.
 - Icon is a title-art crop, readable at 512, not yet judged at
   launcher size on Micheal's phone.
-- Screenshots for the listing do not exist yet as a curated set.
+- Listing copy and a curated screenshot set exist now:
+  `docs/PLAY_LISTING.md` and `docs/play_listing/` (six
+  landscape shots, hub and farm release-staged so no
+  unwired store surface shows). Micheal's eyes on the set
+  and the final description are still owed.
 - No crash reporting/analytics. Fine for v1; Play vitals covers
   the basics.

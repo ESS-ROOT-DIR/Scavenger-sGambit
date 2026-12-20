@@ -57,6 +57,7 @@ tests/perf_act1_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run b
 tests/perf_act2_bisect.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/perf_act2_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/perf_dormant_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
+tests/play_listing_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/plot_farm_verify.gd	pin	210	45	headless pin
 tests/plot_stages_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/plot_timer_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -435,7 +436,7 @@ tests/test_pc_no_click_anywhere.gd	pin	90	5	headless pin
 tests/test_pc_tap.gd	pin	108	4	headless pin
 tests/test_pellet_maze.gd	pin	90	3	headless pin
 tests/test_pin_manifest.gd	pin	60	9	manifest coverage gate
-tests/test_play_release.gd	pin	90	12	headless pin
+tests/test_play_release.gd	pin	90	16	headless pin
 tests/test_player_autos_toolkit.gd	pin	90	11	headless pin
 tests/test_player_level_badge.gd	pin	90	7	headless pin
 tests/test_plot_stage_visuals.gd	pin	90	28	headless pin
