@@ -18,7 +18,7 @@ const VERSION := 1
 ## Size ranges per species: the only new table here, keyed exactly
 ## by the fishing species table. Koi weight scales by tier.
 const SIZE := {
-	"minnow": {"min_kg": 0.02, "max_kg": 0.12, "max_cm": 9},
+	"chub": {"min_kg": 0.02, "max_kg": 0.12, "max_cm": 9},
 	"perch": {"min_kg": 0.10, "max_kg": 0.60, "max_cm": 28},
 	"carp": {"min_kg": 0.50, "max_kg": 4.00, "max_cm": 65},
 	"eel": {"min_kg": 0.30, "max_kg": 2.50, "max_cm": 95},

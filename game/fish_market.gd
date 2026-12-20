@@ -38,7 +38,7 @@ static func sellable(fish_id: String) -> bool:
 	return fish_id != "ember_koi" and FishLog.meal_value(fish_id) > 0
 
 ## Derived price: meal value and rarity, both single-sourced.
-## Minnow/perch 2, carp/eel 6, catfish 10. Koi and unknown are 0.
+## Chub/perch 2, carp/eel 6, catfish 10. Koi and unknown are 0.
 static func sell_price(fish_id: String) -> int:
 	if not sellable(fish_id):
 		return 0

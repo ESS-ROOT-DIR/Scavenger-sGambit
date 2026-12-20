@@ -6,11 +6,14 @@ extends RefCounted
 ## elixir 180. Stats never double. One active food.
 
 const TIERS := {
-	"basic": {"title": "Basic Meal", "damage": 0.08, "heal": 0.08,
+	"basic": {"title": "Basic Meal", "station": "grill",
+		"damage": 0.08, "heal": 0.08,
 		"haste": 0.05, "fish": 1, "herbs": 0, "embers": 0},
-	"rare": {"title": "Rare Feast", "damage": 0.16, "heal": 0.16,
+	"rare": {"title": "Rare Feast", "station": "grill",
+		"damage": 0.16, "heal": 0.16,
 		"haste": 0.10, "fish": 2, "herbs": 2, "embers": 0},
-	"legendary": {"title": "Legendary Banquet", "damage": 0.30,
+	"legendary": {"title": "Legendary Banquet",
+		"station": "oven", "damage": 0.30,
 		"heal": 0.30, "haste": 0.18, "fish": 3, "herbs": 5,
 		"embers": 10},
 }
@@ -37,8 +40,13 @@ static func effect(tier: String, affixes: Array = []) -> Dictionary:
 			out[key] = float(out[key]) + float(a.get(key, 0.0))
 	return out
 
+## Station balance (Micheal 2026-12-20): fish meals
+## grill, the banquet bakes. Unknown tier reads oven.
+static func station_of(tier: String) -> String:
+	return str(TIERS.get(tier, {}).get("station", "oven"))
+
 ## Recipes ungated by the forge (Micheal 2026-12-19):
-## meals bake at the hut brick oven from day one. The
+## meals cook at the tiki hut from day one. The
 ## furnace argument stays for caller shape, ignored.
 static func can_craft(tier: String, fish: int, herbs: int,
 		embers: int, _furnace: bool = true) -> bool:

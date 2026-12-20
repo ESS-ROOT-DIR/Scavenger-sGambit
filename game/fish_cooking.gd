@@ -26,7 +26,7 @@ const BUFF_KINDS := ["damage", "heal", "haste"]
 ## buff the caller applies for duration_acts; heal_pct is the
 ## instant heal on eating, base meal heal included.
 const RECIPES := {
-	"minnow": {"title": "Pond Skewer", "buff_kind": "heal",
+	"chub": {"title": "Pond Skewer", "buff_kind": "heal",
 		"strength_pct": 10, "heal_pct": 20, "duration_acts": 1},
 	"perch": {"title": "Perch Fry", "buff_kind": "damage",
 		"strength_pct": 8, "heal_pct": 20, "duration_acts": 1},

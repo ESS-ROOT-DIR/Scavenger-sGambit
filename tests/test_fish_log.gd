@@ -57,11 +57,11 @@ func _test_single_source() -> void:
 
 func _test_records() -> void:
 	var log = FishLog.new()
-	var first: Dictionary = log.record_catch("minnow")
+	var first: Dictionary = log.record_catch("chub")
 	check("first catch is flagged and counted",
 		first.ok and first.first_catch and first.count == 1
 		and first.total_caught == 1, first)
-	var second: Dictionary = log.record_catch("minnow")
+	var second: Dictionary = log.record_catch("chub")
 	check("second catch is not a first",
 		second.ok and not second.first_catch and second.count == 2
 		and log.total_caught() == 2, second)
@@ -87,7 +87,7 @@ func _test_records() -> void:
 		wrong.ok and not wrong.first_tier
 		and log.tier_count("phoenix") == 0, wrong)
 	check("discovered tracks lifetime counts",
-		log.discovered("minnow") and log.discovered("ember_koi")
+		log.discovered("chub") and log.discovered("ember_koi")
 		and not log.discovered("eel"))
 
 func _test_completion() -> void:
@@ -110,7 +110,7 @@ func _test_completion() -> void:
 
 func _test_meal_conversion() -> void:
 	check("commons keep one fish one meal",
-		FishLog.meal_value("minnow") == 1
+		FishLog.meal_value("chub") == 1
 		and FishLog.meal_value("perch") == 1)
 	check("better fish cook into more meals",
 		FishLog.meal_value("carp") == 2
@@ -119,7 +119,7 @@ func _test_meal_conversion() -> void:
 	check("koi and unknown fish never convert",
 		FishLog.meal_value("ember_koi") == 0
 		and FishLog.meal_value("ghost") == 0)
-	var stock := {"minnow": 3, "carp": 2, "catfish": 1,
+	var stock := {"chub": 3, "carp": 2, "catfish": 1,
 		"ember_koi": 2, "ghost": 4, "eel": 0}
 	var result: Dictionary = FishLog.convert_stock(stock)
 	check("stock converts at table values",
@@ -127,7 +127,7 @@ func _test_meal_conversion() -> void:
 	check("koi and unknown stock survive conversion untouched",
 		result.remaining_stock == {"ember_koi": 2, "ghost": 4}, result)
 	check("conversion does not mutate the input stock",
-		stock == {"minnow": 3, "carp": 2, "catfish": 1,
+		stock == {"chub": 3, "carp": 2, "catfish": 1,
 			"ember_koi": 2, "ghost": 4, "eel": 0}, stock)
 	check("empty stock converts to nothing",
 		FishLog.convert_stock({}).meals == 0)
@@ -146,11 +146,11 @@ func _test_serialize_clean() -> void:
 		and restored.tier_count("ember") == 1
 		and restored.total_caught() == 3, saved)
 	var dirty = FishLog.new()
-	dirty.apply_parsed({"counts": {"minnow": 2.9, "ghost": 9, "eel": -3,
+	dirty.apply_parsed({"counts": {"chub": 2.9, "ghost": 9, "eel": -3,
 			"perch": "many", "carp": 0},
 		"koi_tiers": {"cinder": 5, "eclipse": 2}})
 	check("clean drops unknown, negative, and non-numeric counts",
-		dirty.count("minnow") == 2 and dirty.total_caught() == 2,
+		dirty.count("chub") == 2 and dirty.total_caught() == 2,
 		dirty.serialize())
 	check("tier records never outnumber koi caught",
 		dirty.tier_count("cinder") == 0, dirty.serialize())
@@ -169,5 +169,5 @@ func _test_serialize_clean() -> void:
 		seeded.seed_from_stock({"perch": 2, "ghost": 1})
 		and seeded.count("perch") == 2 and seeded.total_caught() == 2)
 	check("seeding never overwrites an existing log",
-		not seeded.seed_from_stock({"minnow": 10})
-		and seeded.count("minnow") == 0)
+		not seeded.seed_from_stock({"chub": 10})
+		and seeded.count("chub") == 0)

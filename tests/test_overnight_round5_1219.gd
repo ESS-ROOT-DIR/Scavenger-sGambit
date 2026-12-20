@@ -52,7 +52,7 @@ func finish_transition(main: Node) -> void:
 		main._tick_act_transition(0.04)
 
 func _init() -> void:
-	# --- Koi meal: trophy never cooks, minnow still does.
+	# --- Koi meal: trophy never cooks, chub still does.
 	var meta = Meta.new()
 	meta.fish_stock = {"ember_koi": 1}
 	check("koi only cookable zero total one",
@@ -61,10 +61,10 @@ func _init() -> void:
 	check("take fish refuses lone koi",
 		meta.take_fish() == ""
 		and int(meta.fish_stock.get("ember_koi", 0)) == 1)
-	meta.fish_stock["minnow"] = 1
-	check("minnow cooks koi stays",
+	meta.fish_stock["chub"] = 1
+	check("chub cooks koi stays",
 		meta.cookable_fish_total() == 1
-		and meta.take_fish() == "minnow"
+		and meta.take_fish() == "chub"
 		and int(meta.fish_stock.get("ember_koi", 0)) == 1
 		and meta.cookable_fish_total() == 0)
 
@@ -83,7 +83,7 @@ func _init() -> void:
 	check("koi only meal button dark",
 		basic != null and basic.modulate == Color(0.45, 0.45, 0.48),
 		basic.modulate if basic else "missing")
-	farm.meta.fish_stock["minnow"] = 1
+	farm.meta.fish_stock["chub"] = 1
 	farm._show_bag("oven", true)
 	await process_frame
 	basic = farm.find_child("MealCraftButton_basic", true, false)

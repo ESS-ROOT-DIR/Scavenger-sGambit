@@ -92,7 +92,7 @@ func _init() -> void:
 	await _shot("res://docs/shots/round41_cast_words.png")
 	for w in layer.get_children():
 		w.queue_free()
-	var ladder := [["MINNOW", Color(0.62, 0.62, 0.66), false],
+	var ladder := [["CHUB", Color(0.62, 0.62, 0.66), false],
 		["CARP", Color(0.25, 0.9, 0.35), false],
 		["CATFISH", Color(0.30, 0.55, 1.0), false],
 		["EMBER KOI", Color(0.62, 0.25, 0.95), true]]

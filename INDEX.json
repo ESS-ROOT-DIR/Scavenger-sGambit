@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1388,
+ "file_count": 1391,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 48883,
-   "bytes": 1389040
+   "lines": 48969,
+   "bytes": 1392195
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 48883,
-   "bytes": 1389040
+   "lines": 48969,
+   "bytes": 1392195
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -645,6 +645,22 @@
    "doc": "Micheal 2026-12-20 07:59 EST: \"Nemesis was original skin, not the one the player is using. I FUCKING BEAT ACT FOUR AND THE NEMESIS!\""
   },
   {
+   "path": "docs/GAPS_ROUND44.md",
+   "kind": "md",
+   "lines": 106,
+   "bytes": 3872,
+   "headings": [
+    "Gaps round forty-four",
+    "Minimap disposition dots",
+    "Oven/grill recipe balance (08:10 EST)",
+    "Chub, not minnow (08:12 EST)",
+    "Fishing action icons (08:12 EST)",
+    "Perfect catch ember (08:15 EST)",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-20 08:07 EST: \"neutral Rivals shouldn't be read on minimap and when friends hit friends should be green on minimap.\" Correction same minute: \"No neutrals should not be red.\""
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -661,8 +677,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 48883,
-   "bytes": 1389040
+   "lines": 48969,
+   "bytes": 1392195
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -2180,7 +2196,7 @@
    "path": "game/bag_state.gd",
    "kind": "gd",
    "lines": 247,
-   "bytes": 10432,
+   "bytes": 10424,
    "functions": [
     {
      "name": "_init",
@@ -4073,8 +4089,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4291,
-   "bytes": 164523,
+   "lines": 4293,
+   "bytes": 164638,
    "functions": [
     {
      "name": "_notification",
@@ -4550,66 +4566,66 @@
     },
     {
      "name": "_show_mail_panel",
-     "line": 3804,
+     "line": 3806,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3899,
+     "line": 3901,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3904,
+     "line": 3906,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3934,
+     "line": 3936,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4038,
+     "line": 4040,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4055,
+     "line": 4057,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4127,
+     "line": 4129,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4137,
+     "line": 4139,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4150,
+     "line": 4152,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4225,
+     "line": 4227,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4229,
+     "line": 4231,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4252,
+     "line": 4254,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -5407,8 +5423,8 @@
   {
    "path": "game/farm_recipes.gd",
    "kind": "gd",
-   "lines": 277,
-   "bytes": 11067,
+   "lines": 295,
+   "bytes": 11848,
    "functions": [
     {
      "name": "ember_cost",
@@ -5417,53 +5433,59 @@
     },
     {
      "name": "odds_text",
-     "line": 106,
+     "line": 112,
      "args": "",
      "doc": "Odds disclosure for craft panels, single-sourced from the roll table so the panel can never lie about odds."
     },
     {
      "name": "roll_rarity",
-     "line": 113,
+     "line": 119,
      "args": "rng: RandomNumberGenerator"
     },
     {
      "name": "affix_by_id",
-     "line": 120,
+     "line": 126,
      "args": "affix_id: String"
     },
     {
      "name": "clean_affixes",
-     "line": 125,
+     "line": 131,
      "args": "raw: Variant, rarity: String"
     },
     {
      "name": "clean_item",
-     "line": 133,
+     "line": 139,
      "args": "raw: Variant, id_key: String"
     },
     {
      "name": "item_label",
-     "line": 146,
+     "line": 152,
      "args": "item: Dictionary"
     },
     {
      "name": "effect_text",
-     "line": 150,
+     "line": 156,
      "args": "e: Dictionary"
     },
     {
      "name": "affix_titles",
-     "line": 166,
+     "line": 172,
      "args": "affixes: Array"
     },
     {
+     "name": "station_of",
+     "line": 187,
+     "args": "recipe_id: String",
+     "doc": "Station balance (Micheal 2026-12-20 08:10 EST): grill and oven carry equal recipe rows. Fish and fire food grills; bread, loaf, tea, broth bake; elixirs stay in the cauldron untouched. Explicit \"station\" wins, kind is the fallback."
+    },
+    {
      "name": "recipe",
-     "line": 176,
+     "line": 194,
      "args": "recipe_id: String"
     },
     {
      "name": "ingredients_text",
-     "line": 218,
+     "line": 236,
      "args": "recipe_id: String"
     }
    ],
@@ -6017,7 +6039,7 @@
    "path": "game/fish_cooking.gd",
    "kind": "gd",
    "lines": 199,
-   "bytes": 7718,
+   "bytes": 7716,
    "functions": [
     {
      "name": "recipe_ok",
@@ -6115,8 +6137,8 @@
   {
    "path": "game/fish_log.gd",
    "kind": "gd",
-   "lines": 181,
-   "bytes": 5969,
+   "lines": 188,
+   "bytes": 6264,
    "functions": [
     {
      "name": "record_catch",
@@ -6191,18 +6213,18 @@
     },
     {
      "name": "seed_from_stock",
-     "line": 163,
+     "line": 170,
      "args": "stock: Dictionary",
      "doc": "Migration floor for saves that predate the log: seed lifetime counts from fish currently in stock. Undercounts history, never invents catches. No-op once the log has any record."
     },
     {
      "name": "_clean_count",
-     "line": 169,
+     "line": 176,
      "args": "raw: Variant"
     },
     {
      "name": "_clean_counts",
-     "line": 172,
+     "line": 179,
      "args": "raw: Variant, known_ids: Array"
     }
    ],
@@ -6227,7 +6249,7 @@
    "path": "game/fish_market.gd",
    "kind": "gd",
    "lines": 184,
-   "bytes": 7208,
+   "bytes": 7206,
    "functions": [
     {
      "name": "sellable_species",
@@ -6244,7 +6266,7 @@
      "name": "sell_price",
      "line": 42,
      "args": "fish_id: String",
-     "doc": "Derived price: meal value and rarity, both single-sourced. Minnow/perch 2, carp/eel 6, catfish 10. Koi and unknown are 0."
+     "doc": "Derived price: meal value and rarity, both single-sourced. Chub/perch 2, carp/eel 6, catfish 10. Koi and unknown are 0."
     },
     {
      "name": "featured_species",
@@ -6360,7 +6382,7 @@
    "path": "game/fish_tiers.gd",
    "kind": "gd",
    "lines": 123,
-   "bytes": 4698,
+   "bytes": 4696,
    "functions": [
     {
      "name": "wins_by_tier",
@@ -6408,7 +6430,7 @@
    "path": "game/fish_trophies.gd",
    "kind": "gd",
    "lines": 200,
-   "bytes": 7596,
+   "bytes": 7594,
    "functions": [
     {
      "name": "species_ok",
@@ -6489,7 +6511,7 @@
    "path": "game/fishing.gd",
    "kind": "gd",
    "lines": 97,
-   "bytes": 3306,
+   "bytes": 3300,
    "functions": [
     {
      "name": "farm_phase",
@@ -7266,27 +7288,33 @@
   {
    "path": "game/foods.gd",
    "kind": "gd",
-   "lines": 58,
-   "bytes": 2574,
+   "lines": 66,
+   "bytes": 2844,
    "functions": [
     {
      "name": "duration_sec",
-     "line": 21,
+     "line": 24,
      "args": "ad: bool"
     },
     {
      "name": "elixir_duration_sec",
-     "line": 23,
+     "line": 26,
      "args": "ad: bool"
     },
     {
      "name": "effect",
-     "line": 29,
+     "line": 32,
      "args": "tier: String, affixes: Array = []"
     },
     {
+     "name": "station_of",
+     "line": 45,
+     "args": "tier: String",
+     "doc": "Station balance (Micheal 2026-12-20): fish meals grill, the banquet bakes. Unknown tier reads oven."
+    },
+    {
      "name": "describe",
-     "line": 49,
+     "line": 57,
      "args": "tier: String, ad_extended: bool = false, item: Dictionary = {}"
     }
    ],
@@ -11325,8 +11353,8 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 2141,
-   "bytes": 90798,
+   "lines": 2143,
+   "bytes": 90928,
    "functions": [
     {
      "name": "brought_meal_capacity",
@@ -11453,479 +11481,479 @@
     },
     {
      "name": "_clean_stock",
-     "line": 948,
+     "line": 949,
      "args": "raw: Variant, legacy_count: int",
-     "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become minnows."
+     "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become chub. Pre-rename \"minnow\" stock folds into chub (Micheal 2026-12-20)."
     },
     {
      "name": "_clean_fish_log",
-     "line": 995,
+     "line": 997,
      "args": "raw: Variant",
      "doc": "Fish log/shop fragments clean at load, not only when the pond/shop construct: wrong-typed bloat must not re-save untouched until then. Empty stays empty; the modules' own apply_parsed remains the authority on known ids when they construct."
     },
     {
      "name": "_clean_fishing_shop",
-     "line": 1005,
+     "line": 1007,
      "args": "raw: Variant"
     },
     {
      "name": "clean_farm_name",
-     "line": 1021,
+     "line": 1023,
      "args": "raw: Variant",
      "doc": "Farm name clean: trimmed, one line, capped; empty falls back to the default, never a blank panel."
     },
     {
      "name": "clean_farm_spawn",
-     "line": 1034,
+     "line": 1036,
      "args": "raw: Variant",
      "doc": "Rename the farm and save at once; returns the name as stored so the panel shows truth. Farm spawn clean: finite numbers only, inside the farm rim, camera distance in the zoom contract."
     },
     {
      "name": "set_farm_name",
-     "line": 1055,
+     "line": 1057,
      "args": "raw: String"
     },
     {
      "name": "wipe",
-     "line": 1060,
+     "line": 1062,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "purge_removed_relics",
-     "line": 1206,
+     "line": 1208,
      "args": "",
      "doc": "Removed AND unknown ids purge together: a relic dropped in an update without a REMOVED_RELICS entry must not brick swap/retain or steal a kept slot. Known pool is RelicSynergy.TAGS, the 30-relic draft."
     },
     {
      "name": "relics_for_class",
-     "line": 1221,
+     "line": 1223,
      "args": "class_id: String"
     },
     {
      "name": "all_relic_ids",
-     "line": 1226,
+     "line": 1228,
      "args": ""
     },
     {
      "name": "migrate_legacy_relics",
-     "line": 1237,
+     "line": 1239,
      "args": "class_id: String",
      "doc": "Legacy saves had one shared collection. Assign every unowned legacy relic to the last-played class, preserving all of them."
     },
     {
      "name": "kept_relic_for",
-     "line": 1292,
+     "line": 1294,
      "args": "class_id: String"
     },
     {
      "name": "retain_relic",
-     "line": 1300,
+     "line": 1302,
      "args": "class_id: String, relic_id: String",
      "doc": "Act 4 victory prestige pick: one upgrade target for this character. Every earned relic is already kept; this choice never deletes the others."
     },
     {
      "name": "upgrade_kept_relic",
-     "line": 1311,
+     "line": 1313,
      "args": "class_id: String, week_key: String",
      "doc": "One upgrade per week, one relic, one class. Returns the new level, or 0 when refused (no kept relic, level cap, or this week's upgrade already spent on any class)."
     },
     {
      "name": "weekly_upgrade_available",
-     "line": 1323,
+     "line": 1325,
      "args": "week_key: String"
     },
     {
      "name": "to_dict",
-     "line": 1326,
+     "line": 1328,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 1328,
+     "line": 1330,
      "args": "path: String = PATH"
     },
     {
      "name": "earn",
-     "line": 1358,
+     "line": 1360,
      "args": "amount: int, defer_reroll: bool = false"
     },
     {
      "name": "earn_gold",
-     "line": 1367,
+     "line": 1369,
      "args": "amount: int"
     },
     {
      "name": "earn_gems",
-     "line": 1371,
+     "line": 1373,
      "args": "amount: int"
     },
     {
      "name": "claim_mini_quest",
-     "line": 1380,
+     "line": 1382,
      "args": "id: String",
      "doc": "Mini quest claim: the earn gate is the quota, met by playing; the click pays once. Refuses unknown, unmet, and already-claimed, paying nothing. Returns the reward paid, {} on refusal. Saved at once so a relaunch cannot claim twice."
     },
     {
      "name": "claim_final_gift",
-     "line": 1391,
+     "line": 1393,
      "args": "",
      "doc": "Final gift: every quota claimed first, once, unnamed."
     },
     {
      "name": "_pay_quest_reward",
-     "line": 1400,
+     "line": 1402,
      "args": "reward: Dictionary"
     },
     {
      "name": "spend_gold",
-     "line": 1410,
+     "line": 1412,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 1417,
+     "line": 1419,
      "args": "cost: int"
     },
     {
      "name": "_load_items",
-     "line": 1425,
+     "line": 1427,
      "args": "parsed: Dictionary, field: String, id_key: String, counts: Dictionary, allowed: Array = []"
     },
     {
      "name": "_sync_consumable_counts",
-     "line": 1454,
+     "line": 1456,
      "args": ""
     },
     {
      "name": "consumable_full",
-     "line": 1467,
+     "line": 1469,
      "args": "kind: String",
      "doc": "Full at the 999 load cap: craft callers check BEFORE eating ingredients (round twenty-three; add_consumable refusing after the deduction paid full cost for zero items)."
     },
     {
      "name": "add_consumable",
-     "line": 1472,
+     "line": 1474,
      "args": "kind: String, item_id: String, rng: RandomNumberGenerator = null"
     },
     {
      "name": "start_battle_elixir",
-     "line": 1514,
+     "line": 1516,
      "args": "now: int = -1",
      "doc": "Drink a battle elixir: starts (or refreshes, never stacks) the food-clock duration. Consumes a ready ad extension. Caller owns the potion count and saving."
     },
     {
      "name": "fishing_meal_active",
-     "line": 1527,
+     "line": 1529,
      "args": "now: int = -1",
      "doc": "Fishing meal active (Micheal 2026-12-20): recipe clock governs, persists death and closed time."
     },
     {
      "name": "battle_elixir_active",
-     "line": 1534,
+     "line": 1536,
      "args": "now: int = -1"
     },
     {
      "name": "clear_battle_elixir",
-     "line": 1543,
+     "line": 1545,
      "args": "",
      "doc": "Expiry or New Game wipe removes the elixir. Death, act changes, victory, extraction do not (2026-12-19)."
     },
     {
      "name": "record_endless_day_survived",
-     "line": 1625,
+     "line": 1627,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 1634,
+     "line": 1636,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 1642,
+     "line": 1644,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 1645,
+     "line": 1647,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 1649,
+     "line": 1651,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_claims_left",
-     "line": 1658,
+     "line": 1660,
      "args": "placement_id: String"
     },
     {
      "name": "ad_claimable",
-     "line": 1664,
+     "line": 1666,
      "args": "placement_id: String, now: int = -1"
     },
     {
      "name": "ad_button_label",
-     "line": 1673,
+     "line": 1675,
      "args": "placement_id: String"
     },
     {
      "name": "reward_extras_active",
-     "line": 1682,
+     "line": 1684,
      "args": "_now: int = -1",
      "doc": "Starter pack owned (lifetime), or Remove Ads owned."
     },
     {
      "name": "starter_pack_price_cents",
-     "line": 1686,
+     "line": 1688,
      "args": "now: int = -1",
      "doc": "$0.99 during the player's first real-life week, $1.99 after."
     },
     {
      "name": "_price_text",
-     "line": 1694,
+     "line": 1696,
      "args": "cents: int"
     },
     {
      "name": "starter_pack_label",
-     "line": 1699,
+     "line": 1701,
      "args": "now: int = -1",
      "doc": "Gem Store label: exact deal, plain price-rise warning, no urgency theatre. One-time purchase, extras for life."
     },
     {
      "name": "remove_ads_label",
-     "line": 1708,
+     "line": 1710,
      "args": ""
     },
     {
      "name": "purchase_placeholder",
-     "line": 1716,
+     "line": 1718,
      "args": "product_id: String",
      "doc": "Honest placeholder until Google Play billing is wired: a tap grants nothing and says so. Never a fake purchase."
     },
     {
      "name": "apply_starter_pack_purchase",
-     "line": 1722,
+     "line": 1724,
      "args": "_now: int = -1",
      "doc": "Verified-purchase callbacks only. Starter pack is one-time, owned for life, never expires, never renews."
     },
     {
      "name": "apply_remove_ads_purchase",
-     "line": 1726,
+     "line": 1728,
      "args": ""
     },
     {
      "name": "bundle_label",
-     "line": 1730,
+     "line": 1732,
      "args": ""
     },
     {
      "name": "apply_bundle_purchase",
-     "line": 1736,
+     "line": 1738,
      "args": "",
      "doc": "Verified callback only, idempotent: second call grants zero."
     },
     {
      "name": "soulshard_purchases_unlocked",
-     "line": 1766,
+     "line": 1768,
      "args": "",
      "doc": "Soulshard purchases buyable on Normal with the bundle: feat gates open for shard buys, difficulty never sold."
     },
     {
      "name": "endless_tier",
-     "line": 1769,
+     "line": 1771,
      "args": ""
     },
     {
      "name": "has_unlock",
-     "line": 1772,
+     "line": 1774,
      "args": "id: String"
     },
     {
      "name": "enemy_hp_mult",
-     "line": 1809,
+     "line": 1811,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 1812,
+     "line": 1814,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 1815,
+     "line": 1817,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 1818,
+     "line": 1820,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 1829,
+     "line": 1831,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 1832,
+     "line": 1834,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 1836,
+     "line": 1838,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 1842,
+     "line": 1844,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 1847,
+     "line": 1849,
      "args": ""
     },
     {
      "name": "prestige_record",
-     "line": 1859,
+     "line": 1861,
      "args": "",
      "doc": "Prestige record in prestige.gd shape, whatever key type the save carried. First gate is a Nightmare Act Four win."
     },
     {
      "name": "prestige_tier",
-     "line": 1868,
+     "line": 1870,
      "args": ""
     },
     {
      "name": "prestige_perks",
-     "line": 1873,
+     "line": 1875,
      "args": "",
      "doc": "Prestige perks, applied (SG8-09: perks_of had zero consumers, display only). Cumulative at the earned tier."
     },
     {
      "name": "mark_run_ended",
-     "line": 1878,
+     "line": 1880,
      "args": "",
      "doc": "Run-start grant: starting bait/embers land in the real stocks once per run start. Returns what was granted ({} at tier 0)."
     },
     {
      "name": "apply_prestige_start",
-     "line": 1881,
+     "line": 1883,
      "args": ""
     },
     {
      "name": "prestige_gift_roll",
-     "line": 1904,
+     "line": 1906,
      "args": "day: int",
      "doc": "Daily mailbox gift roll (tier 3+), seeded by day so farm re-entry cannot reroll. Pure roll; farm enqueue is the latch."
     },
     {
      "name": "endless_unlocked",
-     "line": 1916,
+     "line": 1918,
      "args": "",
      "doc": "Endless lock (Micheal, 2026-12-18): locked before launch, unlocks when you first prestige. First prestige is the Nightmare Act Four gate, so Endless is the post-mastery farm where heart gifts drop."
     },
     {
      "name": "endless_lock_text",
-     "line": 1921,
+     "line": 1923,
      "args": ""
     },
     {
      "name": "mail_gift",
-     "line": 1931,
+     "line": 1933,
      "args": "name: String, gift_id: String, day: int",
      "doc": "Mail one heart gift from stock. Applies the legendary payout in the same breath when this gift maxes the weekly friend. Returns the outcome dict; saves on success."
     },
     {
      "name": "choose_weekly_friend",
-     "line": 1956,
+     "line": 1958,
      "args": "name: String"
     },
     {
      "name": "_claim_legendary_if_due",
-     "line": 1975,
+     "line": 1977,
      "args": "day: int",
      "doc": "Legendary gift when the weekly friend is maxed: next unowned epic, once per week, applied to real meta fields. Returns gift id granted or \"\"."
     },
     {
      "name": "record_act_clear",
-     "line": 2000,
+     "line": 2002,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 2006,
+     "line": 2008,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 2018,
+     "line": 2020,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him. Wukong gate (Micheal 2026-12-19): beat Hell, price 2360. No Act 3 gate."
     },
     {
      "name": "fish_total",
-     "line": 2022,
+     "line": 2024,
      "args": ""
     },
     {
      "name": "cookable_fish_total",
-     "line": 2032,
+     "line": 2034,
      "args": "",
      "doc": "Cookable fish: everything except the Ember Koi. Koi never cooks at any tier (fish_cooking law); it is embers and a trophy. Meal/grill counts read this, so a lone koi can never light a meal button or be eaten."
     },
     {
      "name": "add_fish",
-     "line": 2040,
+     "line": 2042,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 2047,
+     "line": 2049,
      "args": "",
      "doc": "Takes one cookable fish in pond order. Ember Koi is skipped by name: koi never cooks, take_fish is the cooking path, so the trophy can never be spent here."
     },
     {
      "name": "next_cast_rng",
-     "line": 2060,
+     "line": 2062,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 2069,
+     "line": 2071,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 2078,
+     "line": 2080,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 2081,
+     "line": 2083,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 2088,
+     "line": 2090,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     },
     {
      "name": "legendary_effects",
-     "line": 2136,
+     "line": 2138,
      "args": "class_id: String"
     },
     {
      "name": "relic_affix_for",
-     "line": 2140,
+     "line": 2142,
      "args": "class_id: String"
     }
    ],
@@ -12130,55 +12158,64 @@
   {
    "path": "game/minimap.gd",
    "kind": "gd",
-   "lines": 86,
-   "bytes": 3458,
+   "lines": 114,
+   "bytes": 4422,
    "functions": [
     {
+     "name": "dot_color_for",
+     "line": 31,
+     "args": "rival: Node",
+     "doc": "Live dot color for one rival body: saved disposition through main's one entry lookup."
+    },
+    {
      "name": "_ready",
-     "line": 12,
+     "line": 39,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 17,
+     "line": 44,
      "args": "delta: float"
     },
     {
      "name": "world_to_map",
-     "line": 25,
+     "line": 52,
      "args": "rel: Vector2, cam_yaw: float, scale_f: float",
      "doc": "World offset (x,z relative to player) to minimap offset, rotated so camera-forward points up. Pure, pinned by test_minimap_round."
     },
     {
      "name": "view_radius",
-     "line": 32,
+     "line": 59,
      "args": "",
      "doc": "Live view radius: base 20m. No recipe sight buffs in matches (Micheal 2026-12-20 03:51)."
     },
     {
      "name": "_diamond",
-     "line": 35,
+     "line": 62,
      "args": "center: Vector2, offset: Vector2, radius: float, color: Color"
     },
     {
      "name": "_dot",
-     "line": 45,
+     "line": 72,
      "args": "center: Vector2, offset: Vector2, radius: float, color: Color"
     },
     {
      "name": "_draw",
-     "line": 53,
+     "line": 80,
      "args": ""
     }
    ],
    "signals": [],
    "consts": [
-    "VIEW_RADIUS"
+    "VIEW_RADIUS",
+    "DOT_RED",
+    "DOT_GREEN",
+    "DOT_AMBER"
    ],
    "exports": [],
    "refs": [],
    "extends": "Control",
-   "doc": "Minimap: round, borderless, blends into the scene. Player pinned dead center; the world turns with the camera, camera-forward is always up. Rivals red, beasts orange, portal gold at map center. Landmarks teal diamonds sized by row scale (2026-12-18). World meters shown from center to rim: a third of the 120m map across, never the whole map."
+   "doc": "Minimap: round, borderless, blends into the scene. Player pinned dead center; the world turns with the camera, camera-forward is always up. Rival dots by disposition (Micheal 2026-12-20): friendly/teammate green, neutral amber (never red), enemy and nemesis red. Beasts orange, portal gold at map center. Landmarks teal diamonds sized by row scale (2026-12-18). World meters shown from center to rim: a third of the 120m map across, never the whole map. Pure disposition color, pinned round forty-four. Ally (nemesis ally / teammate side) reads green whatever the saved disposition says; unknown reads red. Live dot color for one rival body: saved disposition through main's one entry lookup."
   },
   {
    "path": "game/mirror_nemesis.gd",
@@ -27989,7 +28026,7 @@
    "path": "tests/meal_ready_light_shot.gd",
    "kind": "gd",
    "lines": 26,
-   "bytes": 965,
+   "bytes": 963,
    "functions": [
     {
      "name": "_init",
@@ -29134,7 +29171,7 @@
    "path": "tests/round40_gaps_shot.gd",
    "kind": "gd",
    "lines": 68,
-   "bytes": 2309,
+   "bytes": 2307,
    "functions": [
     {
      "name": "_init",
@@ -29183,7 +29220,7 @@
    "path": "tests/round41_gaps_shot.gd",
    "kind": "gd",
    "lines": 160,
-   "bytes": 5766,
+   "bytes": 5764,
    "functions": [
     {
      "name": "_shot",
@@ -29236,6 +29273,28 @@
    ],
    "extends": "SceneTree",
    "doc": "Round forty-three eyes: nemesis mirror wearing the player's custom vessel beside the player farm body. xvfb-run godot --resolution 2400x1080 -s tests/round43_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round44_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 44,
+   "bytes": 1809,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Round forty-four eyes: minimap disposition dots (neutral amber, friendly green, enemy red). xvfb-run godot --resolution 1280x720 -s tests/round44_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-four eyes: minimap disposition dots (neutral amber, friendly green, enemy red). xvfb-run godot --resolution 1280x720 -s tests/round44_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -30069,7 +30128,7 @@
    "path": "tests/test_affixes.gd",
    "kind": "gd",
    "lines": 165,
-   "bytes": 7026,
+   "bytes": 7016,
    "functions": [
     {
      "name": "check",
@@ -33036,7 +33095,7 @@
    "path": "tests/test_backpack_grid.gd",
    "kind": "gd",
    "lines": 177,
-   "bytes": 7355,
+   "bytes": 7351,
    "functions": [
     {
      "name": "check",
@@ -33099,7 +33158,7 @@
    "path": "tests/test_bag_state.gd",
    "kind": "gd",
    "lines": 132,
-   "bytes": 6076,
+   "bytes": 6066,
    "functions": [
     {
      "name": "check",
@@ -36840,8 +36899,8 @@
   {
    "path": "tests/test_farm_rulings_1219.gd",
    "kind": "gd",
-   "lines": 161,
-   "bytes": 6215,
+   "lines": 173,
+   "bytes": 6623,
    "functions": [
     {
      "name": "check",
@@ -37322,7 +37381,7 @@
    "path": "tests/test_fish_cooking.gd",
    "kind": "gd",
    "lines": 184,
-   "bytes": 7560,
+   "bytes": 7558,
    "functions": [
     {
      "name": "check",
@@ -37387,7 +37446,7 @@
    "path": "tests/test_fish_log.gd",
    "kind": "gd",
    "lines": 173,
-   "bytes": 7066,
+   "bytes": 7046,
    "functions": [
     {
      "name": "check",
@@ -37445,7 +37504,7 @@
    "path": "tests/test_fish_market.gd",
    "kind": "gd",
    "lines": 184,
-   "bytes": 7647,
+   "bytes": 7631,
    "functions": [
     {
      "name": "check",
@@ -37576,7 +37635,7 @@
    "path": "tests/test_fish_trophies.gd",
    "kind": "gd",
    "lines": 177,
-   "bytes": 7474,
+   "bytes": 7470,
    "functions": [
     {
      "name": "check",
@@ -37635,7 +37694,7 @@
    "path": "tests/test_fishing_bait.gd",
    "kind": "gd",
    "lines": 141,
-   "bytes": 5714,
+   "bytes": 5704,
    "functions": [
     {
      "name": "check",
@@ -37692,7 +37751,7 @@
    "path": "tests/test_fishing_epic.gd",
    "kind": "gd",
    "lines": 338,
-   "bytes": 15246,
+   "bytes": 15242,
    "functions": [
     {
      "name": "check",
@@ -37742,7 +37801,7 @@
    "path": "tests/test_fishing_gear.gd",
    "kind": "gd",
    "lines": 195,
-   "bytes": 8213,
+   "bytes": 8209,
    "functions": [
     {
      "name": "check",
@@ -40246,7 +40305,7 @@
    "path": "tests/test_meal_affix_roll.gd",
    "kind": "gd",
    "lines": 174,
-   "bytes": 7132,
+   "bytes": 7130,
    "functions": [
     {
      "name": "check",
@@ -41228,7 +41287,7 @@
    "path": "tests/test_overnight_round16_1219.gd",
    "kind": "gd",
    "lines": 243,
-   "bytes": 10144,
+   "bytes": 10138,
    "functions": [
     {
      "name": "check",
@@ -42292,7 +42351,7 @@
    "path": "tests/test_overnight_round41_1219.gd",
    "kind": "gd",
    "lines": 245,
-   "bytes": 10565,
+   "bytes": 10559,
    "functions": [
     {
      "name": "_has",
@@ -42413,10 +42472,43 @@
    "doc": "Round forty-three (Micheal 2026-12-20 07:59 EST): \"Nemesis was original skin, not the one the player is using. I FUCKING BEAT ACT FOUR AND THE NEMESIS!\" First nemesis mirror must wear the player's current farm character skin/vessel, worst-enemy archetype kept."
   },
   {
+   "path": "tests/test_overnight_round44_1219.gd",
+   "kind": "gd",
+   "lines": 215,
+   "bytes": 8474,
+   "functions": [
+    {
+     "name": "check",
+     "line": 10,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/farm_recipes.gd",
+    "res://game/fish_log.gd",
+    "res://game/fishing.gd",
+    "res://game/fishing_pond_adapter.gd",
+    "res://game/foods.gd",
+    "res://game/main.tscn",
+    "res://game/minimap.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-four (Micheal 2026-12-20 08:07 EST): \"neutral Rivals shouldn't be read on minimap and when friends hit friends should be green on minimap.\" Correction same minute: \"No neutrals should not be red.\" Minimap rival dots by disposition: friendly/teammate green, neutral amber (never red), enemy/nemesis red."
+  },
+  {
    "path": "tests/test_overnight_round5_1219.gd",
    "kind": "gd",
    "lines": 276,
-   "bytes": 9684,
+   "bytes": 9674,
    "functions": [
     {
      "name": "check",
@@ -43015,7 +43107,7 @@
    "path": "tests/test_pond_bait_regression.gd",
    "kind": "gd",
    "lines": 56,
-   "bytes": 2265,
+   "bytes": 2263,
    "functions": [
     {
      "name": "check",
@@ -43040,7 +43132,7 @@
     "res://game/farm.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Regression: filling the watering can at the pond spent bait and caught a minnow, driving bait negative (Micheal, 2026-12-15). Current interface: position is the interface. In water fills, dock fishes, filling is just filling (Micheal, 2026-12-16). Run: godot --headless --fixed-fps 60 -s tests/test_pond_bait_regression.gd"
+   "doc": "Regression: filling the watering can at the pond spent bait and caught a chub, driving bait negative (Micheal, 2026-12-15). Current interface: position is the interface. In water fills, dock fishes, filling is just filling (Micheal, 2026-12-16). Run: godot --headless --fixed-fps 60 -s tests/test_pond_bait_regression.gd"
   },
   {
    "path": "tests/test_pond_context.gd",
@@ -44806,7 +44898,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3430,
-   "bytes": 146139,
+   "bytes": 146121,
    "functions": [
     {
      "name": "check",

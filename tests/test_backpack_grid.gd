@@ -19,7 +19,7 @@ func _init() -> void:
 	var bag = BagState.new()
 	bag.from_meta_stock({"seeds": 9, "farm_herbs": 14, "bait": 10,
 		"meals": 2, "potions": 1, "embers": 3,
-		"fish_stock": {"minnow": 4, "ember_koi": 1}})
+		"fish_stock": {"chub": 4, "ember_koi": 1}})
 	var grid = BackpackGrid.new()
 	grid.set_bag(bag)
 	grid.set_viewport(Vector2(1280, 720))
@@ -103,7 +103,7 @@ func _init() -> void:
 	grid.set_category("fish")
 	check("category filter feeds entries, focus clamps in",
 		grid.entries().size() == 2 and grid.focus_index < 2
-		and grid.focused_id() in ["minnow", "ember_koi"],
+		and grid.focused_id() in ["chub", "ember_koi"],
 		grid.focused_id())
 	grid.set_category("")
 	grid.set_query("koi")

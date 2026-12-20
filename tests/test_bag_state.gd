@@ -27,16 +27,16 @@ func _init() -> void:
 	# Meta sync both ways, ids aligned with farm_hotbar_state.
 	bag.from_meta_stock({"seeds": 9, "farm_herbs": 14, "bait": 10,
 		"meals": 2, "potions": 1, "embers": 3,
-		"fish_stock": {"minnow": 4, "ember_koi": 1, "junkfish": 9}})
+		"fish_stock": {"chub": 4, "ember_koi": 1, "junkfish": 9}})
 	check("from_meta_stock maps fields",
 		bag.count("seed") == 9 and bag.count("herb") == 14 and bag.count("bait") == 10
 		and bag.count("meal") == 2 and bag.count("potion") == 1
-		and bag.count("ember") == 3 and bag.count("minnow") == 4
+		and bag.count("ember") == 3 and bag.count("chub") == 4
 		and bag.count("ember_koi") == 1 and bag.count("junkfish") == 0, bag.counts)
 	var stock: Dictionary = bag.to_meta_stock()
 	check("to_meta_stock round trips shape",
 		stock.seeds == 9 and stock.farm_herbs == 14 and stock.meals == 2
-		and stock.fish_stock == {"minnow": 4, "ember_koi": 1}, stock)
+		and stock.fish_stock == {"chub": 4, "ember_koi": 1}, stock)
 	bag.from_meta_stock({"seeds": -5})
 	check("partial sync clamps and keeps rest",
 		bag.count("seed") == 0 and bag.count("herb") == 14, bag.counts)
@@ -72,9 +72,9 @@ func _init() -> void:
 	# Views: catalog order, filters, sorts, search, empty cells.
 	check("entries catalog order stocked only",
 		_ids(bag.entries()) == ["seed", "water", "meal", "potion", "herb",
-			"bait", "ember", "minnow", "ember_koi"], _ids(bag.entries()))
+			"bait", "ember", "chub", "ember_koi"], _ids(bag.entries()))
 	check("entries filter category",
-		_ids(bag.entries("catalog", "fish")) == ["minnow", "ember_koi"])
+		_ids(bag.entries("catalog", "fish")) == ["chub", "ember_koi"])
 	check("entries include empty",
 		bag.entries("catalog", "fish", true).size() == 6)
 	check("entries search label and id",

@@ -57,10 +57,10 @@ func _test_attraction() -> void:
 	check("positive control: wrong bait actually does not help",
 		Bait.attraction("bread", "ember_koi") == 1.0
 		and Bait.attraction("bread", "catfish") == 1.0
-		and Bait.attraction("koi_lure", "minnow") < 1.0
-		and Bait.attraction("glow_grub", "minnow") == 1.0)
+		and Bait.attraction("koi_lure", "chub") < 1.0
+		and Bait.attraction("glow_grub", "chub") == 1.0)
 	check("bread favours commons, glow grub favours the night fish",
-		Bait.attraction("bread", "minnow") > 1.0
+		Bait.attraction("bread", "chub") > 1.0
 		and Bait.attraction("glow_grub", "eel") > 1.0
 		and Bait.attraction("glow_grub", "ember_koi") > 1.0)
 	check("worm is the plain baseline for every species",
@@ -80,7 +80,7 @@ func _test_odds() -> void:
 	var miss: Dictionary = Bait.species_odds("koi_lure", "day", "miss")
 	check("miss quality still lands commons only, lure or not",
 		float(miss["ember_koi"]) == 0.0
-		and float(miss["minnow"]) > 0.0)
+		and float(miss["chub"]) > 0.0)
 	check("bite windows still gate odds by phase",
 		float(Bait.species_odds("glow_grub", "day",
 			"good")["eel"]) == 0.0
@@ -114,7 +114,7 @@ func _test_stock_and_rows() -> void:
 		and rows[3].price > rows[0].price and rows[0].currency == "gold" and rows[3].currency == "embers", rows)
 	check("shop rows name what each bait is actually for",
 		rows[3].best_for == ["ember_koi"]
-		and rows[1].best_for.has("minnow")
+		and rows[1].best_for.has("chub")
 		and rows[2].best_for.has("eel")
 		and rows[0].best_for.is_empty(), rows)
 

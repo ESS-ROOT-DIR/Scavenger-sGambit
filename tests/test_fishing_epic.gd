@@ -171,7 +171,7 @@ func _init() -> void:
 		and Epic.tier4_rate("epic") > Epic.tier4_rate("heartwood")
 		and Epic.tier4_rate("twig") == 0.0)
 	check("sell prices tabled, tier4 priced, koi refuses",
-		Market.sell_price("minnow") == 2
+		Market.sell_price("chub") == 2
 		and Market.sell_price("perch") == 2
 		and Market.sell_price("carp") == 6
 		and Market.sell_price("eel") == 6
@@ -179,7 +179,7 @@ func _init() -> void:
 		and Market.sell_price("ember_koi") == 0
 		and Epic.tier4_sell_price("nightmare_pike") == 12
 		and Epic.tier4_sell_price("gloom_sturgeon") == 14
-		and Epic.tier4_sell_price("minnow") == 0
+		and Epic.tier4_sell_price("chub") == 0
 		and Market.unit_price("eel", -1) == Market.sell_price("eel"))
 	var day := 20000
 	var feat := Market.featured_species(day)

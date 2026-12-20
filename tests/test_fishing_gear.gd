@@ -103,7 +103,7 @@ func _test_rods() -> void:
 func _test_baits() -> void:
 	check("crumb halves the bite wait and favours commons",
 		Gear.bite_wait_mult("crumb") == 0.5
-		and Gear.weight_mult("minnow", "crumb") == 1.5
+		and Gear.weight_mult("chub", "crumb") == 1.5
 		and Gear.weight_mult("perch", "crumb") == 1.5
 		and Gear.weight_mult("carp", "crumb") == 1.0
 		and Gear.weight_mult("ember_koi", "crumb") == 1.0)
@@ -111,7 +111,7 @@ func _test_baits() -> void:
 		Gear.weight_mult("eel", "glow_grub") == 2.0
 		and Gear.weight_mult("catfish", "glow_grub") == 2.0
 		and Gear.weight_mult("ember_koi", "glow_grub") == 2.0
-		and Gear.weight_mult("minnow", "glow_grub") == 1.0
+		and Gear.weight_mult("chub", "glow_grub") == 1.0
 		and Gear.weight_mult("carp", "glow_grub") == 1.0
 		and Gear.bite_wait_mult("glow_grub") == 1.0)
 	var grub_rng := _rng(13579)

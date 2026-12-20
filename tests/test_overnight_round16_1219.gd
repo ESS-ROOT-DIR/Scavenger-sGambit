@@ -47,8 +47,8 @@ func _init() -> void:
 			"level": {"deep": true}}},
 		"recipe_stock": {"herb_meal": 2, "junk": {"a": 1},
 			"neg": -5, "zero": 0},
-		"potions": [1, 2], "fish": {"minnow": 3},
-		"fish_stock": {"minnow": 3, "eel": {"a": 1},
+		"potions": [1, 2], "fish": {"chub": 3},
+		"fish_stock": {"chub": 3, "eel": {"a": 1},
 			"ghost_fish": 9},
 		"farm_storage": {"dagger": 2, "sword": [3]},
 		"nightmare_endless_days_total": {"a": 1},
@@ -95,7 +95,7 @@ func _init() -> void:
 	check("tamper: recipe stock keeps only valid counts",
 		m.recipe_stock == {"herb_meal": 2}, m.recipe_stock)
 	check("tamper: fish and storage keep known valid rows",
-		m.fish_stock == {"minnow": 3}
+		m.fish_stock == {"chub": 3}
 		and m.farm_storage == {"dagger": 2},
 		[m.fish_stock, m.farm_storage])
 	check("tamper: numeric fields fall back, no crash",

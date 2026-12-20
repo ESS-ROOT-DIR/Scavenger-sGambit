@@ -47,7 +47,7 @@ func _test_single_source() -> void:
 		if Cooking.recipe_tier(fish_id) != FishLog.meal_value(fish_id):
 			tiers_match = false
 	check("recipe tier is the fish_log meal value", tiers_match)
-	var stock := {"minnow": 2, "carp": 1, "eel": 1, "catfish": 1,
+	var stock := {"chub": 2, "carp": 1, "eel": 1, "catfish": 1,
 		"ember_koi": 3}
 	var kitchen = Cooking.new()
 	var quoted := 0

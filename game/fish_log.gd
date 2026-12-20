@@ -16,7 +16,7 @@ const VERSION := 1
 ## original 1 fish = 1 meal. Ember Koi converts to nothing: a koi is
 ## embers and a trophy, and cooking one would be a trap choice.
 const MEAL_VALUE := {
-	"minnow": 1,
+	"chub": 1,
 	"perch": 1,
 	"carp": 2,
 	"eel": 2,
@@ -147,7 +147,14 @@ func apply_parsed(raw: Variant) -> void:
 	koi_tiers = {}
 	if not raw is Dictionary:
 		return
-	counts = _clean_counts(raw.get("counts", null), Fishing.ORDER)
+	var raw_counts: Variant = raw.get("counts", null)
+	if raw_counts is Dictionary and raw_counts.has("minnow"):
+		# Pre-rename saves: minnow was always chub.
+		raw_counts = raw_counts.duplicate()
+		raw_counts["chub"] = int(raw_counts.get("chub", 0)) \
+			+ int(raw_counts["minnow"])
+		raw_counts.erase("minnow")
+	counts = _clean_counts(raw_counts, Fishing.ORDER)
 	var tiers := _clean_counts(raw.get("koi_tiers", null),
 		Gear.KOI_TIER_ORDER)
 	var koi_left := count("ember_koi")

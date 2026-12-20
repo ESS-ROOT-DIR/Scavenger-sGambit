@@ -56,7 +56,7 @@ const RECIPES := {
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.12},
 		"blurb": "Mint lightning in a cup."},
 	"ember_stew": {"title": "Ember Stew", "icon": "🍲",
-		"kind": "food", "tag": "auto",
+		"kind": "food", "tag": "auto", "station": "grill",
 		"ingredients": {"ember_pepper": 2, "gold_wheat": 1},
 		"effect": {"damage": 0.14, "heal": 0.05, "haste": 0.0},
 		"blurb": "Slow fire, fast hands."},
@@ -66,10 +66,16 @@ const RECIPES := {
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
 		"blurb": "Dark, quick, gone."},
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
-		"kind": "food", "tag": "auto", "fish": 1, "embers": 1,
+		"kind": "food", "tag": "auto", "station": "grill",
+		"fish": 1, "embers": 1,
 		"ingredients": {"berry": 1, "swift_mint": 1},
 		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
 		"blurb": "Fish, berries, mint, ember. Bites come quicker, better fish bite."},
+	"pepper_skewer": {"title": "Pepper Skewer", "icon": "🍢",
+		"kind": "food", "tag": "crit", "station": "grill",
+		"ingredients": {"ember_pepper": 1, "herb": 1},
+		"effect": {"damage": 0.10, "heal": 0.0, "haste": 0.06},
+		"blurb": "Peppers blistered over open flame."},
 	"fire_elixir": {"title": "Fire Elixir", "icon": "🧪",
 		"kind": "elixir", "tag": "crit",
 		"ingredients": {"ember_pepper": 2, "herb": 1},
@@ -171,7 +177,19 @@ static func affix_titles(affixes: Array) -> String:
 
 const ORDER := ["golden_loaf", "herb_meal", "fishing_meal",
 	"storm_tea", "ember_stew", "shadow_broth",
-	"fire_elixir", "frost_ward"]
+	"pepper_skewer", "fire_elixir", "frost_ward"]
+
+## Station balance (Micheal 2026-12-20 08:10 EST):
+## grill and oven carry equal recipe rows. Fish and
+## fire food grills; bread, loaf, tea, broth bake;
+## elixirs stay in the cauldron untouched. Explicit
+## "station" wins, kind is the fallback.
+static func station_of(recipe_id: String) -> String:
+	var r := recipe(recipe_id)
+	if r.has("station"):
+		return str(r["station"])
+	return "cauldron" \
+		if str(r.get("kind", "")) == "elixir" else "oven"
 
 static func recipe(recipe_id: String) -> Dictionary:
 	return RECIPES.get(recipe_id, {})

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Regression: filling the watering can at the pond spent bait and
-## caught a minnow, driving bait negative (Micheal, 2026-12-15).
+## caught a chub, driving bait negative (Micheal, 2026-12-15).
 ## Current interface: position is the interface. In water fills,
 ## dock fishes, filling is just filling (Micheal, 2026-12-16).
 ## Run: godot --headless --fixed-fps 60 -s tests/test_pond_bait_regression.gd

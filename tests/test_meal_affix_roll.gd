@@ -75,7 +75,7 @@ func _test_fish_meals() -> void:
 	var common_seen := {}
 	for seed_value in range(0, 2000):
 		var rolled: Dictionary = MealRoll.roll_for_fish_meal(seed_value,
-			"minnow")
+			"chub")
 		common_seen[rolled.affix_id] = true
 		if int(Affixes.AFFIXES[rolled.affix_id]["min_tier"]) > 0:
 			common_gated = true

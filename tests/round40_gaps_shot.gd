@@ -8,7 +8,7 @@ func _init() -> void:
 	root.add_child(farm)
 	for i in 15:
 		await process_frame
-	farm.meta.fish_stock = {"minnow": 2}
+	farm.meta.fish_stock = {"chub": 2}
 	farm.meta.crop_stock["berry"] = 2
 	farm.meta.crop_stock["swift_mint"] = 2
 	farm.meta.embers = 5

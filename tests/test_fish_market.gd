@@ -40,7 +40,7 @@ func _test_single_source_prices() -> void:
 	check("sell prices derive from fish_log and fishing tables",
 		formula_match)
 	check("price ladder rises with the fish",
-		Market.sell_price("minnow") == 2
+		Market.sell_price("chub") == 2
 		and Market.sell_price("perch") == 2
 		and Market.sell_price("carp") == 6
 		and Market.sell_price("eel") == 6
@@ -69,10 +69,10 @@ func _test_koi_never_sells() -> void:
 	check("koi sell quote refuses by name, trophy rule",
 		not quote.ok and quote.reason == "koi_never_sells"
 		and quote.embers_gained == 0 and quote.shards_gained == 0, quote)
-	var bulk: Dictionary = market.quote_sell({"ember_koi": 2, "minnow": 1})
+	var bulk: Dictionary = market.quote_sell({"ember_koi": 2, "chub": 1})
 	check("bulk quote leaves koi in remaining stock",
 		bulk.ok and bulk.remaining_stock == {"ember_koi": 2}
-		and bulk.sold == {"minnow": 1}, bulk)
+		and bulk.sold == {"chub": 1}, bulk)
 	check("confirming a forged koi sale records nothing",
 		not market.confirm_sell({"ok": true, "sold": {"ember_koi": 1},
 			"embers_gained": 100, "day_number": -1}).ok
@@ -81,13 +81,13 @@ func _test_koi_never_sells() -> void:
 
 func _test_quotes() -> void:
 	var market = Market.new()
-	var stock := {"minnow": 3, "carp": 1, "catfish": 1, "ghost": 2}
+	var stock := {"chub": 3, "carp": 1, "catfish": 1, "ghost": 2}
 	var quote: Dictionary = market.quote_sell(stock)
 	check("positive control: bulk quote totals derived prices in embers",
 		quote.ok and quote.embers_gained == 3 * 2 + 6 + 10
 		and quote.shards_gained == 0, quote)
 	check("quote does not mutate the input stock",
-		stock == {"minnow": 3, "carp": 1, "catfish": 1, "ghost": 2},
+		stock == {"chub": 3, "carp": 1, "catfish": 1, "ghost": 2},
 		stock)
 	check("unknown stock survives a bulk quote untouched",
 		quote.remaining_stock == {"ghost": 2}, quote)
@@ -169,11 +169,11 @@ func _test_serialize_clean() -> void:
 		and restored.embers_earned_total == 10
 		and restored.sales_total == 1, market.serialize())
 	var dirty = Market.new()
-	dirty.apply_parsed({"sold_counts": {"minnow": 2.9, "ember_koi": 5,
+	dirty.apply_parsed({"sold_counts": {"chub": 2.9, "ember_koi": 5,
 			"ghost": 3, "eel": -1},
 		"embers_earned_total": -50, "sales_total": "many"})
 	check("clean drops koi, unknown, and negative sale records",
-		dirty.sold_count("minnow") == 2
+		dirty.sold_count("chub") == 2
 		and dirty.sold_count("ember_koi") == 0
 		and dirty.embers_earned_total == 0 and dirty.sales_total == 0,
 		dirty.serialize())
@@ -181,4 +181,4 @@ func _test_serialize_clean() -> void:
 	blank.apply_parsed("not a dictionary")
 	check("non-dictionary save cleans to an empty market record",
 		blank.embers_earned_total == 0 and blank.sales_total == 0
-		and blank.sold_count("minnow") == 0)
+		and blank.sold_count("chub") == 0)

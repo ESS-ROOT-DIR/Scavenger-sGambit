@@ -45,8 +45,8 @@ func _test_pool_and_gates() -> void:
 	check("tier 2 opens the whole pool",
 		Affixes.eligible(2).size() == Affixes.ORDER.size())
 	check("fish tier is species rarity from fishing table",
-		Affixes.source_tier("fish", "minnow")
-			== int(Fishing.FISH["minnow"]["rarity"])
+		Affixes.source_tier("fish", "chub")
+			== int(Fishing.FISH["chub"]["rarity"])
 		and Affixes.source_tier("fish", "catfish") == 2
 		and Affixes.source_tier("fish", "ghost") == -1)
 	check("crop tier is seed rarity from crop progression",
@@ -58,7 +58,7 @@ func _test_pool_and_gates() -> void:
 		Affixes.roll_weight("of_moonwater", "eel")
 			== float(Affixes.AFFIXES["of_moonwater"]["weight"])
 				* Affixes.AFFINITY_WEIGHT_MULT
-		and Affixes.roll_weight("of_moonwater", "minnow")
+		and Affixes.roll_weight("of_moonwater", "chub")
 			== float(Affixes.AFFIXES["of_moonwater"]["weight"]))
 
 func _test_seeded_roll() -> void:
@@ -78,7 +78,7 @@ func _test_seeded_roll() -> void:
 	var gated := true
 	var rng := _rng(777)
 	for i in 2000:
-		var rolled: Dictionary = Affixes.roll(rng, "fish", "minnow")
+		var rolled: Dictionary = Affixes.roll(rng, "fish", "chub")
 		if int(Affixes.AFFIXES[rolled.affix_id]["min_tier"]) > 0:
 			gated = false
 	check("common fish never rolls a gated affix in 2000 rolls", gated)
@@ -110,7 +110,7 @@ func _test_potency() -> void:
 	var in_range := true
 	var rng := _rng(555)
 	for i in 2000:
-		var rolled: Dictionary = Affixes.roll(rng, "fish", "minnow")
+		var rolled: Dictionary = Affixes.roll(rng, "fish", "chub")
 		var spec: Dictionary = Affixes.AFFIXES[rolled.affix_id]
 		if rolled.potency_pct < int(spec["potency_min"]) \
 				or rolled.potency_pct > int(spec["potency_max"]):

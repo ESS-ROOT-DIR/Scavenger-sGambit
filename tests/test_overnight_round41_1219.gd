@@ -178,9 +178,9 @@ func _init() -> void:
 		and _has(farm_src, "PRESET_CENTER"))
 	# Perfect catch ember (07:01): any fish +1, koi
 	# table separate, lost nothing.
-	for spec in [["minnow", "perfect", true, 1],
-			["minnow", "great", true, 0],
-			["minnow", "perfect", false, 0]]:
+	for spec in [["chub", "perfect", true, 1],
+			["chub", "great", true, 0],
+			["chub", "perfect", false, 0]]:
 		var sess = Session.new(RandomNumberGenerator.new())
 		sess.fish_id = spec[0]
 		sess.quality = spec[1]

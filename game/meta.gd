@@ -944,17 +944,19 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	ensure_rivals(roll)
 
 ## Keeps only known species with a positive count. A save from before the
-## fishing pass has an untyped "fish" count; those catches become minnows.
+## fishing pass has an untyped "fish" count; those catches become chub.
+## Pre-rename "minnow" stock folds into chub (Micheal 2026-12-20).
 func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for id in raw:
 			var n := SaveClean.clamped_int(raw[id], 0, 999999)
-			if (str(id) in Fishing.ORDER or str(id) in TIER4_FISH_IDS) and n > 0:
-				out[str(id)] = n
+			var key := "chub" if str(id) == "minnow" else str(id)
+			if (key in Fishing.ORDER or key in TIER4_FISH_IDS) and n > 0:
+				out[key] = int(out.get(key, 0)) + n
 		return out
 	if legacy_count > 0:
-		out["minnow"] = legacy_count
+		out["chub"] = legacy_count
 	return out
 
 ## Season week key or empty: a far-future tampered key

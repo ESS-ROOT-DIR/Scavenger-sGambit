@@ -525,8 +525,8 @@ func _test_fishing() -> void:
 		Fishing.bite_ok("eel", "night") and not Fishing.bite_ok("eel", "day"))
 	check("catfish bites at dusk only",
 		Fishing.bite_ok("catfish", "dusk") and not Fishing.bite_ok("catfish", "day"))
-	check("minnow bites at any hour",
-		Fishing.bite_ok("minnow", "day") and Fishing.bite_ok("minnow", "night"))
+	check("chub bites at any hour",
+		Fishing.bite_ok("chub", "day") and Fishing.bite_ok("chub", "night"))
 	check("unknown fish never bites", not Fishing.bite_ok("ghost", "day"))
 	check("cast dead center tiny is perfect green great",
 		Fishing.quality_from_error(12.0) == "perfect" and Fishing.quality_from_error(50.0) == "great")
@@ -577,16 +577,16 @@ func _test_fishing() -> void:
 		rare_by_quality[quality] = rare
 	check("perfect cast raises the rare share",
 		rare_by_quality["perfect"] > rare_by_quality["good"], rare_by_quality)
-	check("minnow hook window holds at 500ms",
-		Fishing.hook_ok("minnow", 500.0) and not Fishing.hook_ok("minnow", 501.0))
+	check("chub hook window holds at 500ms",
+		Fishing.hook_ok("chub", 500.0) and not Fishing.hook_ok("chub", 501.0))
 	check("ember koi hook window is the tightest",
 		Fishing.hook_ok("ember_koi", 250.0) and not Fishing.hook_ok("ember_koi", 251.0))
-	check("negative reaction never hooks", not Fishing.hook_ok("minnow", -1.0))
+	check("negative reaction never hooks", not Fishing.hook_ok("chub", -1.0))
 	check("unknown fish never hooks", not Fishing.hook_ok("ghost", 10.0))
 	var legacy := Meta.new()
 	legacy.apply_parsed({"fish": 3, "farm_wipe_v": 2})
-	check("legacy fish count migrates to minnows",
-		legacy.fish_total() == 3 and int(legacy.fish_stock.get("minnow", 0)) == 3,
+	check("legacy fish count migrates to chubs",
+		legacy.fish_total() == 3 and int(legacy.fish_stock.get("chub", 0)) == 3,
 		legacy.fish_stock)
 	var stock := Meta.new()
 	stock.apply_parsed({"fish_stock": {"eel": 2, "ghost": 5, "carp": 0}, "fish": 99, "version": 2, "farm_wipe_v": 2})

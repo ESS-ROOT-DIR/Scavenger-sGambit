@@ -1,13 +1,40 @@
 extends Control
 ## Minimap: round, borderless, blends into the scene. Player pinned
 ## dead center; the world turns with the camera, camera-forward is
-## always up. Rivals red, beasts orange, portal gold at map center.
+## always up. Rival dots by disposition (Micheal 2026-12-20):
+## friendly/teammate green, neutral amber (never red), enemy and
+## nemesis red. Beasts orange, portal gold at map center.
 ## Landmarks teal diamonds sized by row scale (2026-12-18).
 var main: Node
 
 ## World meters shown from center to rim: a third of the 120m map
 ## across, never the whole map.
 const VIEW_RADIUS := 20.0
+
+const DOT_RED := Color(1.0, 0.25, 0.25)
+const DOT_GREEN := Color(0.35, 1.0, 0.45)
+const DOT_AMBER := Color(1.0, 0.75, 0.2)
+
+## Pure disposition color, pinned round forty-four. Ally
+## (nemesis ally / teammate side) reads green whatever the
+## saved disposition says; unknown reads red.
+static func rival_dot_color(disposition: String,
+		ally: bool = false) -> Color:
+	if ally or disposition in ["friend", "friendly"]:
+		return DOT_GREEN
+	if disposition == "neutral":
+		return DOT_AMBER
+	return DOT_RED
+
+## Live dot color for one rival body: saved disposition
+## through main's one entry lookup.
+func dot_color_for(rival: Node) -> Color:
+	if main == null:
+		return DOT_RED
+	var disp := str(main._rival_entry(
+		main._rival_name_of(rival)).get("disposition", "enemy"))
+	return rival_dot_color(disp,
+		bool(rival.get_meta("nemesis_ally", false)))
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(150, 150)
@@ -70,7 +97,8 @@ func _draw() -> void:
 		if rival.alive and not bool(rival.get_meta("stealthed", false)) \
 				and not bool(rival.get_meta("respawn_settling", false)):
 			var rp := Vector2(rival.global_position.x, rival.global_position.z)
-			_dot(center, world_to_map(rp - pp, yaw, scale_f), 3.5, Color(1.0, 0.25, 0.25))
+			_dot(center, world_to_map(rp - pp, yaw, scale_f), 3.5,
+				dot_color_for(rival))
 	for row in main._landmarks:
 		var lp: Vector2 = row["position"]
 		_diamond(center, world_to_map(lp - pp, yaw, scale_f),

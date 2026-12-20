@@ -16,7 +16,7 @@ const Gates := preload("res://game/difficulty_gates.gd")
 ## at difficulty t-1 in Gates.TIERS order.
 const TIERS := [
 	{"tier": 0, "gate": "", "rods": ["twig"], "baits": ["worm"],
-		"fish_pool": ["minnow", "perch"],
+		"fish_pool": ["chub", "perch"],
 		"price_gold": 0, "price_shards": 0},
 	{"tier": 1, "gate": "Normal", "rods": ["reed"],
 		"baits": ["bread"], "fish_pool": ["carp"],

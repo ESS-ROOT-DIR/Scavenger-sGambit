@@ -140,7 +140,9 @@ func _init() -> void:
 		and "Seeds" in joined and "Bait" in joined
 		and "Tools and plots" in joined
 		and "Supplies" in joined)
-	farm._show_bag("craft")
+	# Crafting mode deleted round forty-one; recipes
+	# list at their stations (oven + cauldron here).
+	farm._show_bag("oven")
 	texts.clear()
 	stack2 = [farm.bag_panel]
 	while not stack2.is_empty():
@@ -150,9 +152,19 @@ func _init() -> void:
 		for child3 in node3.get_children():
 			stack2.append(child3)
 	joined = "\n".join(texts)
+	farm._show_bag("cauldron")
+	texts.clear()
+	stack2 = [farm.bag_panel]
+	while not stack2.is_empty():
+		var node4: Node = stack2.pop_back()
+		if node4 is Label or node4 is Button:
+			texts.append(str(node4.text))
+		for child4 in node4.get_children():
+			stack2.append(child4)
+	joined += "\n" + "\n".join(texts)
 	check("crafting lists recipes",
 		"Golden Loaf" in joined and "Fire Elixir" in joined
-		and "Storm Tea" in joined and "synergy" in joined)
+		and "Storm Tea" in joined and "[blood]" in joined)
 	farm.meta.last_class = "archer" # crit archetype
 	check("recipe synergy by class live",
 		farm.recipe_synergy("fire_elixir")

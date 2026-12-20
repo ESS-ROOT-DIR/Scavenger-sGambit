@@ -27,7 +27,7 @@ const ITEMS := {
 	"herb": {"label": "Herb", "category": "material", "max_stack": 99, "assignable": false},
 	"bait": {"label": "Bait", "category": "bait", "max_stack": 99, "assignable": false},
 	"ember": {"label": "Ember", "category": "material", "max_stack": 99, "assignable": false},
-	"minnow": {"label": "Minnow", "category": "fish", "max_stack": 20, "assignable": false},
+	"chub": {"label": "Chub", "category": "fish", "max_stack": 20, "assignable": false},
 	"perch": {"label": "Perch", "category": "fish", "max_stack": 20, "assignable": false},
 	"carp": {"label": "Carp", "category": "fish", "max_stack": 20, "assignable": false},
 	"eel": {"label": "Eel", "category": "fish", "max_stack": 20, "assignable": false},
@@ -37,8 +37,8 @@ const ITEMS := {
 ## Fixed catalog order. Views sort from here, never from dict
 ## iteration luck.
 const ORDER := ["seed", "water", "meal", "potion", "herb", "bait",
-	"ember", "minnow", "perch", "carp", "eel", "catfish", "ember_koi"]
-const FISH_IDS := ["minnow", "perch", "carp", "eel", "catfish", "ember_koi"]
+	"ember", "chub", "perch", "carp", "eel", "catfish", "ember_koi"]
+const FISH_IDS := ["chub", "perch", "carp", "eel", "catfish", "ember_koi"]
 
 var capacity_stacks := DEFAULT_CAPACITY_STACKS  # 0 = unlimited
 var counts := {}  # item id -> int

@@ -5,12 +5,12 @@ extends RefCounted
 ## save plus its inputs always reproduce the same catch.
 
 ## Fixed order. Iteration order is part of determinism: never sort it.
-const ORDER := ["minnow", "perch", "carp", "eel", "catfish", "ember_koi"]
+const ORDER := ["chub", "perch", "carp", "eel", "catfish", "ember_koi"]
 
 ## bite: any | day | dusk | night. The farm has no dawn phase, so
 ## the Catfish window is dusk only.
 const FISH := {
-	"minnow": {"title": "Minnow", "rarity": 0, "bite": "any", "pond_weight": 40.0, "hook_ms": 500},
+	"chub": {"title": "Chub", "rarity": 0, "bite": "any", "pond_weight": 40.0, "hook_ms": 500},
 	"perch": {"title": "Perch", "rarity": 0, "bite": "any", "pond_weight": 30.0, "hook_ms": 450},
 	"carp": {"title": "Carp", "rarity": 1, "bite": "day", "pond_weight": 15.0, "hook_ms": 350},
 	"eel": {"title": "Eel", "rarity": 1, "bite": "night", "pond_weight": 10.0, "hook_ms": 300},

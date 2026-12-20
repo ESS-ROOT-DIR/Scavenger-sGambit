@@ -96,8 +96,8 @@ func _test_records() -> void:
 		and wall.record_for("carp").weight_kg == 2.40
 		and wall.record_for("carp").day == 103, bigger)
 	check("record weight clamps to the species ceiling",
-		wall.record_catch("minnow", 50.0).record.weight_kg
-			== Trophies.max_weight("minnow"))
+		wall.record_catch("chub", 50.0).record.weight_kg
+			== Trophies.max_weight("chub"))
 	check("unknown species records nothing",
 		not wall.record_catch("ghost", 1.0).ok
 		and not wall.has_record("ghost"))

@@ -3447,9 +3447,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_show_bag(mode, true)
 			_say("Grilled a meal. Meals %d." % meta.meals))
 		vbox.add_child(cook_b)
-	if mode == "oven":
+	if mode in ["grill", "oven"]:
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:
+			if Foods.station_of(tier) != mode:
+				continue
 			var food_tier: String = tier
 			var recipe: Dictionary = Foods.TIERS[food_tier]
 			var craft_b := Button.new()
@@ -3482,13 +3484,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			vbox.add_child(craft_b)
 	if mode == "shop":
 		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + embers"))
-	if mode in ["cauldron", "oven"]:
+	if mode in ["grill", "cauldron", "oven"]:
 		vbox.add_child(_shop_section(
-			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🧱 Meals and bread — bake in the brick oven"))
+			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🔥 Grilled meals — over open flame" if mode == "grill" else "🧱 Meals and bread — bake in the brick oven"))
 		for recipe_id in FarmRecipes.ORDER:
 			var rid: String = recipe_id
 			var r := FarmRecipes.recipe(rid)
-			if mode in CookingStations.ORDER and CookingStations.station_for_kind(str(r["kind"])) != mode:
+			if mode in CookingStations.ORDER and FarmRecipes.station_of(rid) != mode:
 				continue
 			var craft_r := Button.new()
 			craft_r.text = "%s Craft %s — %s (have %d) [%s]" % [
