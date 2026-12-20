@@ -1,4 +1,5 @@
 extends RefCounted
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Fish cooking and meal buffs, caller-applies style. No nodes, no
 ## clock, no meta. This module owns recipes, the cooked-meal pantry,
 ## and the one active meal buff; the caller owns fish stock and
@@ -195,6 +196,4 @@ func apply_parsed(raw: Variant) -> void:
 				int(RECIPES[recipe_id]["duration_acts"]))
 
 static func _clean_count(raw: Variant) -> int:
-	if raw is int or raw is float:
-		return maxi(int(raw), 0)
-	return 0
+	return SaveClean.clamped_int(raw, 0, 999999)

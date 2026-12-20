@@ -1,4 +1,5 @@
 extends RefCounted
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Stateful rivals: the nine match names from rival_roster
 ## (Iris/Mara/Vex/Bram/Koda/Sable/Nyx/Jin/Sol) plus Orin, the
 ## farm neighbour who never enters matches. Cards opened from
@@ -64,11 +65,15 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 			if str(src.get("disposition", "")) in KINDS:
 				e["disposition"] = str(src["disposition"])
 			for key in INT_KEYS:
-				e[key] = maxi(0, int(src.get(key, e[key])))
+				e[key] = SaveClean.clamped_int(
+					src.get(key, e[key]), 0, 999999999,
+					int(e[key]))
 			for key in BOOL_KEYS:
-				e[key] = bool(src.get(key, e[key]))
-			if src.get("fish_stock") is Dictionary:
-				e["fish_stock"] = src["fish_stock"]
+				e[key] = bool(src.get(key, e[key])) \
+					if typeof(src.get(key, e[key])) == TYPE_BOOL \
+					else bool(e[key])
+			e["fish_stock"] = SaveClean.count_map(
+				src.get("fish_stock", {}))
 		e["friendship"] = mini(int(e["friendship"]), cap_of(e))
 		out[name] = e
 	return out

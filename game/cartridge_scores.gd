@@ -16,6 +16,7 @@ extends RefCounted
 const Cartridges := preload("res://game/cartridges.gd")
 const Catalog := preload("res://game/arcade_catalog.gd")
 const Scores := preload("res://game/arcade_scores.gd")
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 
 const MAX_PLAYS := 999999
 const MAX_PLAYTIME := 3600000.0  # 1000 hours, tamper cap
@@ -158,21 +159,21 @@ static func clean(raw: Variant) -> Dictionary:
 					or not (cart_in is Dictionary):
 				continue
 			out["carts"][id] = {
-				"best": clampi(
-					int(cart_in.get("best", 0)), 0,
+				"best": SaveClean.clamped_int(
+					cart_in.get("best", 0), 0,
 					Scores.MAX_SCORE),
-				"best_level": maxi(1,
-					int(cart_in.get("best_level", 1))),
+				"best_level": SaveClean.clamped_int(
+					cart_in.get("best_level", 1), 1, 999, 1),
 				"initials": Scores.clean_initials(
-					str(cart_in.get("initials", ""))),
-				"plays": clampi(
-					int(cart_in.get("plays", 0)), 0,
-					MAX_PLAYS),
-				"playtime": clampf(
-					float(cart_in.get("playtime", 0.0)),
+					SaveClean.text(
+						cart_in.get("initials", ""), 16)),
+				"plays": SaveClean.clamped_int(
+					cart_in.get("plays", 0), 0, MAX_PLAYS),
+				"playtime": clampf(SaveClean.number(
+					cart_in.get("playtime", 0.0)),
 					0.0, MAX_PLAYTIME),
-				"last_score": clampi(
-					int(cart_in.get("last_score", 0)), 0,
+				"last_score": SaveClean.clamped_int(
+					cart_in.get("last_score", 0), 0,
 					Scores.MAX_SCORE)}
 	var arcade := Scores.clean(raw.get("arcade", {}))
 	for key in ["tables", "playtime", "plays"]:

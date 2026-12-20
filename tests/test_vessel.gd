@@ -150,9 +150,10 @@ func _init() -> void:
 	check("no armor skin visual anywhere in main",
 		"ArmorMesh" not in main_src
 		and "_refresh_armor_mesh" not in main_src)
+	# Round fifteen: toast states the paid amount.
 	check("match toast names no rival",
-		'"Rival down. +5 shards."' in main_src
-		and '"%s down. +5 shards."' not in main_src)
+		'"Rival down. +%d shards."' in main_src
+		and '"%s down. +%d shards' not in main_src)
 	# Hub creator opens, saves the person, back closes it.
 	var hub = load("res://game/hub.tscn").instantiate()
 	root.add_child(hub)

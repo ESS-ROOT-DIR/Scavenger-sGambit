@@ -55,7 +55,6 @@ const CooldownSettingsRow := preload("res://game/cooldown_settings_row.gd")
 const Inventory := preload("res://addons/inventory/inventory.gd")
 const Crafting := preload("res://addons/crafting/crafting.gd")
 const SkillTree := preload("res://addons/skills/skill_tree.gd")
-const Draft := preload("res://addons/draft/draft.gd")
 const Meta := preload("res://game/meta.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
 const Foods := preload("res://game/foods.gd")
@@ -756,7 +755,6 @@ func _rival_archetype(i: int) -> String:
 # Auto-leveling only (Micheal 2026-12-19): no level choices,
 # no skill points, nothing to spend. Skill matrix and tree
 # skill data are parked in the dormant quarantine, not loaded.
-const HeroLevelGates := preload("res://game/hero_level_gates.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
 const SeasonClock := preload("res://game/season_clock.gd")

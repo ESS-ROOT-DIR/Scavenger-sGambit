@@ -16,7 +16,6 @@ signal slot_used(index: int, item_id: String)
 signal consumable_requested(item_id: String)
 
 const SLOT_COUNT := 4
-const ItemIcon := preload("res://addons/ui/item_icon.gd")
 const IconArt := preload("res://addons/ui/icon_art.gd")
 
 var _slots: Array = []  # item ids, "" when empty

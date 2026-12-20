@@ -4,6 +4,7 @@ extends RefCounted
 ## repo (addons/arcade/). The PC shell owns saving; this owns
 ## what a valid table is, who qualifies, and tamper clamping.
 
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 const TABLE_SIZE := 10
 const MAX_SCORE := 99999999
 const INITIALS_LEN := 3
@@ -127,14 +128,16 @@ static func clean(raw: Variant) -> Dictionary:
 			var rows: Array = []
 			for r in rows_in:
 				if r is Dictionary \
-						and int(r.get("score", 0)) > 0:
+						and SaveClean.integer(
+							r.get("score", 0)) > 0:
 					rows.append({
 						"initials": clean_initials(
-							str(r.get("initials", ""))),
-						"score": clampi(
-							int(r["score"]), 0, MAX_SCORE),
-						"level": maxi(1,
-							int(r.get("level", 1)))})
+							SaveClean.text(
+								r.get("initials", ""), 16)),
+						"score": SaveClean.clamped_int(
+							r["score"], 0, MAX_SCORE),
+						"level": SaveClean.clamped_int(
+							r.get("level", 1), 1, 999, 1)})
 			rows.sort_custom(func(a: Dictionary,
 					b: Dictionary) -> bool:
 				return int(a["score"]) > int(b["score"]))
@@ -145,7 +148,7 @@ static func clean(raw: Variant) -> Dictionary:
 	for key in ["playtime", "plays"]:
 		if raw.get(key) is Dictionary:
 			for game_id in raw[key]:
-				var v := float(raw[key][game_id])
+				var v := SaveClean.number(raw[key][game_id])
 				if v > 0.0:
 					out[key][str(game_id)] = v \
 						if key == "playtime" else int(v)

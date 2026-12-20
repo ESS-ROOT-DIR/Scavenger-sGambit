@@ -31,9 +31,11 @@ static func clean(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return out
 	for key in raw:
+		if out.size() >= 32:
+			break
 		var act := str(key)
 		var parts := act.split(" ")
-		var act_ok := (parts.size() == 2 and parts[0] == "Act" and parts[1] in ["1", "2", "3", "4"]) or (parts.size() == 4 and parts[0] == "Endless" and parts[1].is_valid_int() and parts[2] == "Act" and parts[3] in ["1", "2", "3", "4"])
+		var act_ok := (parts.size() == 2 and parts[0] == "Act" and parts[1] in ["1", "2", "3", "4"]) or (parts.size() == 4 and parts[0] == "Endless" and parts[1].is_valid_int() and int(parts[1]) >= 1 and int(parts[1]) <= 999 and parts[2] == "Act" and parts[3] in ["1", "2", "3", "4"])
 		if not act_ok:
 			continue
 		var row: Variant = raw[key]
@@ -47,6 +49,8 @@ static func clean(raw: Variant) -> Dictionary:
 		var rivals: Variant = row.get("rivals", {})
 		if rivals is Dictionary:
 			for arch in rivals:
+				if clean_row["rivals"].size() >= 16:
+					break
 				var r: Variant = rivals[arch]
 				if not r is Dictionary or str(arch).length() > 24:
 					continue

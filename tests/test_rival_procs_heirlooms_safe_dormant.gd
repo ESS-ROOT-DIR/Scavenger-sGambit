@@ -161,8 +161,8 @@ func _init() -> void:
 	for line in registry.split("\n"):
 		if line.begins_with("| `"):
 			quarantined.append(line.split("`")[1])
-	check("quarantine registry lists 55 modules",
-		quarantined.size() == 55, quarantined.size())
+	check("quarantine registry lists 60 modules",
+		quarantined.size() == 60, quarantined.size())
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
 	var excluded_everywhere := true

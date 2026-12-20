@@ -1,4 +1,5 @@
 extends RefCounted
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Fishing shop and bait-crafting state, caller-applies style. No
 ## nodes, no clock, no meta. This module owns rod ownership, equip
 ## selection, and bait stock; the caller owns shards, herbs, eels,
@@ -207,6 +208,4 @@ func seed_legacy_bait(legacy_count: int) -> bool:
 	return true
 
 static func _clean_count(raw: Variant) -> int:
-	if raw is int or raw is float:
-		return maxi(int(raw), 0)
-	return 0
+	return SaveClean.clamped_int(raw, 0, 999999)

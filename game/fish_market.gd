@@ -1,4 +1,5 @@
 extends RefCounted
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Fish market sell values, caller-applies style. No nodes, no
 ## clock, no meta. Quotes are pure; the caller removes fish from
 ## stock and adds embers only after a quote says ok, then confirms
@@ -180,6 +181,4 @@ func apply_parsed(raw: Variant) -> void:
 	sales_total = _clean_count(raw.get("sales_total", 0))
 
 static func _clean_count(raw: Variant) -> int:
-	if raw is int or raw is float:
-		return maxi(int(raw), 0)
-	return 0
+	return SaveClean.clamped_int(raw, 0, 999999)

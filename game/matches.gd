@@ -212,6 +212,9 @@ func _show_shard_shop() -> void:
 		var b := _btn("Unlock %s (%d)%s" % [row["title"], int(row["cost"]), " owned" if row["owned"] else ""])
 		b.custom_minimum_size = Vector2(520, 48)
 		b.disabled = not bool(row["can_unlock"])
+		b.modulate = Color(1.4, 1.2, 0.6) if bool(row["owned"]) \
+			else Color(0.55, 1.0, 0.6) if not b.disabled \
+			else Color.WHITE
 		var cid := str(row["id"])
 		b.pressed.connect(func() -> void:
 			var outcome := ArchetypeUnlocks.buy(state, _meta.shards, _meta.unlocks, cid)
@@ -234,10 +237,17 @@ func _show_shard_shop() -> void:
 		var info: Dictionary = Meta.UNLOCKS[id]
 		var owned: bool = _meta.has_unlock(id)
 		var feat := int(info.get("feat_tier", -1))
-		var feat_ok: bool = feat < 0 or wins[feat] >= 1
+		# Bundle promise: soulshard purchases buyable on
+		# Normal, same predicate as the in-match store.
+		var feat_ok: bool = feat < 0 or wins[feat] >= 1 \
+			or _meta.soulshard_purchases_unlocked()
 		var b2 := _btn("%s (%d): %s%s" % [info["title"], int(info["cost"]), info["desc"], " owned" if owned else ""])
 		b2.custom_minimum_size = Vector2(520, 48)
 		b2.disabled = owned or not feat_ok or _meta.shards < int(info["cost"])
+		# Ready light: lit exactly when buyable, gold owned.
+		b2.modulate = Color(1.4, 1.2, 0.6) if owned \
+			else Color(0.55, 1.0, 0.6) if not b2.disabled \
+			else Color.WHITE
 		var uid: String = id
 		b2.pressed.connect(func() -> void:
 			if _meta.buy_unlock(uid):

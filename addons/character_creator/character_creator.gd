@@ -26,6 +26,7 @@ signal confirmed(data: Dictionary, code: String)
 
 const UiKitScript := preload("res://addons/ui_kit/ui_kit.gd")
 const AtomicJson := preload("res://addons/save/atomic_json.gd")
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 
 const VERSION := 1
 const CODE_PREFIX := "CC1."
@@ -207,21 +208,28 @@ static func normalize(raw: Variant) -> Dictionary:
 	if not (raw is Dictionary):
 		return out
 	var d: Dictionary = raw
-	out["name"] = str(d.get("name", out["name"])).substr(0, 32)
-	out["seed"] = int(d.get("seed", 1))
+	out["name"] = SaveClean.text(d.get("name", out["name"]), 32)
+	if out["name"] == "":
+		out["name"] = "Scavenger"
+	out["seed"] = SaveClean.clamped_int(d.get("seed", 1), 0, 999999999, 1)
 	for sec in ["body", "skin", "face", "hair", "outfit",
 			"accessory"]:
 		if d.get(sec) is Dictionary:
 			for key in d[sec]:
 				if out[sec].has(key):
 					out[sec][key] = d[sec][key]
+	var defaults := default_data()
 	for key in PROP_RANGES:
-		out["body"][key] = clampf(float(out["body"][key]),
+		out["body"][key] = clampf(SaveClean.number(
+			out["body"][key], float(defaults["body"][key])),
 			PROP_RANGES[key][0], PROP_RANGES[key][1])
 	for key in ["eye_size", "brow", "nose", "mouth", "ears"]:
-		out["face"][key] = clampf(float(out["face"][key]), 0.5, 1.8)
-	out["skin"]["roughness"] = clampf(
-		float(out["skin"]["roughness"]), 0.15, 0.95)
+		out["face"][key] = clampf(SaveClean.number(
+			out["face"][key], float(defaults["face"][key])),
+			0.5, 1.8)
+	out["skin"]["roughness"] = clampf(SaveClean.number(
+		out["skin"]["roughness"],
+		float(defaults["skin"]["roughness"])), 0.15, 0.95)
 	out["skin"]["tone"] = _hex(out["skin"]["tone"], "d19a6b")
 	out["face"]["eye_color"] = _hex(out["face"]["eye_color"],
 		"3a2415")

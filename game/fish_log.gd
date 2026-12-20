@@ -1,4 +1,5 @@
 extends RefCounted
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 ## Fish collection log and meal conversion as pure functions over a
 ## small state dictionary. No nodes, no clock, no meta: the caller
 ## owns saving (serialize/apply_parsed are the seam) and applies meal
@@ -166,9 +167,7 @@ func seed_from_stock(stock: Dictionary) -> bool:
 	return total_caught() > 0
 
 static func _clean_count(raw: Variant) -> int:
-	if raw is int or raw is float:
-		return maxi(int(raw), 0)
-	return 0
+	return SaveClean.clamped_int(raw, 0, 999999)
 
 static func _clean_counts(raw: Variant, known_ids: Array) -> Dictionary:
 	var out := {}

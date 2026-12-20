@@ -34,7 +34,15 @@ only) (54 modules). Round fourteen parked
 `game/farm_rules.gd`: its only shipped caller was the
 dead `_show_farm` panel in main.gd, removed that round;
 offline herb trickle is parked with its pins, not
-deleted (55 modules).
+deleted (55 modules). Round sixteen parked five
+callerless modules that sat outside the registry
+behind dead preload consts nobody used:
+`game/pond_hud.gd` (farm.gd), `game/hero_level_gates.gd`
+and `addons/draft/draft.gd` (main.gd),
+`addons/ui/item_icon.gd` (hotbar.gd), and
+`addons/economy/grant.gd` (only quarantined
+wallet/catalog preload it). Dead preloads removed,
+modules kept with their pins (60 modules).
 
 | Module | Lines |
 | --- | --- |
@@ -93,3 +101,8 @@ deleted (55 modules).
 | `game/unlock_progress.gd` | 97 |
 | `game/visit_weather.gd` | 73 |
 | `game/weekly_season_reset.gd` | 69 |
+| `addons/draft/draft.gd` | 73 |
+| `addons/economy/grant.gd` | 48 |
+| `addons/ui/item_icon.gd` | 38 |
+| `game/hero_level_gates.gd` | 94 |
+| `game/pond_hud.gd` | 94 |

@@ -28,6 +28,8 @@ const PermanentLegendary := preload(
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
 const RivalFarms := preload("res://game/rival_farms.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
+const SaveClean := preload("res://addons/save_clean/save_clean.gd")
+const Vessel := preload("res://game/vessel.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
@@ -371,11 +373,7 @@ func load_meta(path: String = PATH) -> void:
 ## NaN/inf. int() on a dict/array errors; a wrong-typed or
 ## hand-edited field falls back instead of breaking load.
 static func _int(value: Variant, fallback: int) -> int:
-	if typeof(value) in [TYPE_INT, TYPE_FLOAT] \
-			and not is_nan(float(value)) \
-			and not is_inf(float(value)):
-		return int(value)
-	return fallback
+	return SaveClean.integer(value, fallback)
 ## Weekly season: shards gone, friendships/nemesis reroll.
 ## Everything else accumulates. Disconnect/death never wipe.
 ## Not load-only (diagnostic): a session sitting in the
@@ -447,16 +445,16 @@ func rival(name: String) -> Dictionary:
 func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	var parsed: Dictionary = DifficultyMigration.migrate(parsed_in)
 	shards = clampi(_int(parsed.get("shards", 0), 0), 0, 999999999)
-	kept_relic = parsed.get("kept_relic", {}) if parsed.get("kept_relic", {}) is Dictionary else {}
+	kept_relic = SaveClean.scalar_dict(parsed.get("kept_relic", {}))
 	kept_relics_by_class = {}
 	var raw_kept: Variant = parsed.get("kept_relics_by_class", {})
 	if raw_kept is Dictionary:
 		for cid in raw_kept:
-			if raw_kept[cid] is Dictionary and str(raw_kept[cid].get("id", "")) != "":
-				kept_relics_by_class[str(cid)] = {"id": str(raw_kept[cid]["id"]),
-					"level": clampi(int(raw_kept[cid].get("level", 1)), 1, 5)}
-	relic_upgrade_week = str(parsed.get("relic_upgrade_week", ""))
-	drafted_relics = parsed.get("drafted_relics", []) if parsed.get("drafted_relics", []) is Array else []
+			if raw_kept[cid] is Dictionary and SaveClean.text(raw_kept[cid].get("id", ""), 64) != "":
+				kept_relics_by_class[str(cid)] = {"id": SaveClean.text(raw_kept[cid]["id"], 64),
+					"level": SaveClean.clamped_int(raw_kept[cid].get("level", 1), 1, 5, 1)}
+	relic_upgrade_week = SaveClean.text(parsed.get("relic_upgrade_week", ""), 32)
+	drafted_relics = SaveClean.string_list(parsed.get("drafted_relics", []))
 	class_relics = {}
 	var raw_class_relics: Variant = parsed.get("class_relics", {})
 	if raw_class_relics is Dictionary:
@@ -467,9 +465,16 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 					if str(id) != "" and str(id) not in ids: ids.append(str(id))
 			class_relics[str(class_id)] = ids
 	purge_removed_relics()
-	unbanked_shards = maxi(0, _int(parsed.get("unbanked_shards", 0), 0))
-	season_week = str(parsed.get("season_week", ""))
-	nemesis_reward_week = str(parsed.get("nemesis_reward_week", ""))
+	unbanked_shards = clampi(_int(parsed.get("unbanked_shards", 0), 0), 0, 999999999)
+	# Legacy unbanked pile migrates into shards at load:
+	# earn-first used to zero it unpaid. Weekly check
+	# runs after load, so a prior-week pile still wipes
+	# with the reset instead of banking across it.
+	if unbanked_shards > 0:
+		shards = clampi(shards + unbanked_shards, 0, 999999999)
+		unbanked_shards = 0
+	season_week = _clean_season_week(parsed.get("season_week", ""))
+	nemesis_reward_week = SaveClean.text(parsed.get("nemesis_reward_week", ""), 32)
 	adorned_armor = []
 	var raw_adorned: Variant = parsed.get("adorned_armor", [])
 	if raw_adorned is Array:
@@ -503,8 +508,8 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	ad_boost_until = mini(maxi(0, _int(parsed.get("ad_boost_until", 0), 0)), load_now + 600)
 	ad_boost_cached_water = clampi(_int(parsed.get("ad_boost_cached_water", -1), -1), -1, 36)
 	ad_fishing_until = mini(maxi(0, _int(parsed.get("ad_fishing_until", 0), 0)), load_now + 3600)
-	food_stock = parsed.get("food_stock", {}) if parsed.get("food_stock", {}) is Dictionary else {}
-	active_food = str(parsed.get("active_food", ""))
+	food_stock = SaveClean.count_map(parsed.get("food_stock", {}))
+	active_food = SaveClean.text(parsed.get("active_food", ""), 64)
 	active_food_doubled = bool(parsed.get("active_food_doubled", false))
 	meal_double_ready = bool(parsed.get("meal_double_ready", false))
 	active_food_until = mini(maxi(0, _int(parsed.get("active_food_until", 0), 0)), load_now + Foods.AD_DURATION_SEC)
@@ -512,29 +517,25 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	active_elixir_until = mini(maxi(0, _int(parsed.get("active_elixir_until", 0), 0)), load_now + Foods.ELIXIR_AD_DURATION_SEC)
 	active_elixir_death_only = false ## legacy: clock governs
 	elixir_double_ready = bool(parsed.get("elixir_double_ready", false))
-	recipe_stock = {}
-	var raw_recipes: Variant = parsed.get("recipe_stock", {})
-	if raw_recipes is Dictionary:
-		for id in raw_recipes:
-			recipe_stock[str(id)] = maxi(0, int(raw_recipes[id]))
-	active_recipe = str(parsed.get("active_recipe", ""))
+	recipe_stock = SaveClean.count_map(parsed.get("recipe_stock", {}))
+	active_recipe = SaveClean.text(parsed.get("active_recipe", ""), 64)
 	active_recipe_until = mini(maxi(0, _int(parsed.get("active_recipe_until", 0), 0)), load_now + 16200)
 	active_recipe_synergy = bool(parsed.get("active_recipe_synergy", false))
-	active_food_rarity = str(parsed.get("active_food_rarity", "grey"))
+	active_food_rarity = SaveClean.text(parsed.get("active_food_rarity", "grey"), 32)
 	active_food_affixes = FarmRecipes.clean_affixes(parsed.get("active_food_affixes", []), active_food_rarity)
-	active_elixir_rarity = str(parsed.get("active_elixir_rarity", "grey"))
+	active_elixir_rarity = SaveClean.text(parsed.get("active_elixir_rarity", "grey"), 32)
 	active_elixir_affixes = FarmRecipes.clean_affixes(parsed.get("active_elixir_affixes", []), active_elixir_rarity)
-	active_recipe_rarity = str(parsed.get("active_recipe_rarity", "grey"))
+	active_recipe_rarity = SaveClean.text(parsed.get("active_recipe_rarity", "grey"), 32)
 	active_recipe_affixes = FarmRecipes.clean_affixes(parsed.get("active_recipe_affixes", []), active_recipe_rarity)
 	food_items = _load_items(parsed, "food_items", "tier", food_stock)
 	recipe_items = _load_items(parsed, "recipe_items", "id", recipe_stock)
-	potion_items = _load_items(parsed, "potion_items", "id", {"battle_elixir": int(parsed.get("potions", 0))})
+	potion_items = _load_items(parsed, "potion_items", "id", {"battle_elixir": SaveClean.clamped_int(parsed.get("potions", 0), 0, 999)})
 	loadout_potion_items = _load_items(parsed, "loadout_potion_items", "id", {})
 	_sync_consumable_counts()
 	endless_food_bonus = bool(parsed.get("endless_food_bonus", false))
 	run_endless = bool(parsed.get("run_endless", false))
 	death_return = bool(parsed.get("death_return", false))
-	nightmare_endless_days_total = maxi(0, int(parsed.get("nightmare_endless_days_total", 0)))
+	nightmare_endless_days_total = clampi(_int(parsed.get("nightmare_endless_days_total", 0), 0), 0, 999999)
 	endless_prize_pending = bool(parsed.get("endless_prize_pending", false))
 	runs = maxi(0, _int(parsed.get("runs", 0), 0))
 	prestige_start_armed = bool(parsed.get("prestige_start_armed", true))
@@ -547,8 +548,13 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 					and id not in unlocks:
 				unlocks.append(id)
 	last_class = str(parsed.get("last_class", "shield"))
-	vessel_data = parsed.get("vessel_data", {}) \
-		if parsed.get("vessel_data", {}) is Dictionary else {}
+	# Legit vessels have nested sections: normalize
+	# through the creator seam, never scalar-flatten.
+	# Empty stays empty (guest), junk becomes buildable.
+	var raw_vessel: Variant = parsed.get("vessel_data", {})
+	vessel_data = Vessel.vessel_of(raw_vessel) \
+		if raw_vessel is Dictionary \
+		and not (raw_vessel as Dictionary).is_empty() else {}
 	farm_name = clean_farm_name(parsed.get("farm_name", ""))
 	farm_spawn = clean_farm_spawn(parsed.get("farm_spawn", {}))
 	migrate_legacy_relics(last_class)
@@ -578,9 +584,12 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 			if typeof(id) == TYPE_STRING and id in ClassStats.CLASS_IDS \
 					and id not in classes_won:
 				classes_won.append(id)
-	season_progress = parsed.get("season_progress", {}) \
-		if parsed.get("season_progress", {}) is Dictionary else {}
-	season_start_unix = maxi(_int(parsed.get("season_start_unix", 0), 0), 0)
+	season_progress = SaveClean.scalar_dict(
+		parsed.get("season_progress", {}))
+	# Future epoch poisons SeasonClock/farm game time.
+	season_start_unix = clampi(
+		_int(parsed.get("season_start_unix", 0), 0),
+		0, load_now)
 	mage_victory = bool(parsed.get("mage_victory", false))
 	nightmare_act3_clear = bool(parsed.get("nightmare_act3_clear", false))
 	## Legacy saves predate gates: whatever tier was selected stays
@@ -588,36 +597,35 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	difficulty_unlocked_max = 0 # recomputed from wins, no legacy carry
 	_refresh_difficulty_ceiling()
 	farm_herbs = maxi(0, _int(parsed.get("farm_herbs", 0), 0))
-	crop_stock = parsed.get("crop_stock", {}) if parsed.get("crop_stock", {}) is Dictionary else {}
+	crop_stock = SaveClean.count_map(parsed.get("crop_stock", {}))
 	_sync_consumable_counts()
-	fish_stock = _clean_stock(parsed.get("fish_stock", null), int(parsed.get("fish", 0)))
+	fish_stock = _clean_stock(parsed.get("fish_stock", null), SaveClean.clamped_int(parsed.get("fish", 0), 0, 999999))
 	fish_casts = maxi(0, _int(parsed.get("fish_casts", 0), 0))
 	meals = maxi(0, _int(parsed.get("meals", 0), 0))
 	furnace = bool(parsed.get("furnace", false))
-	var raw_loadout: Variant = parsed.get("loadout", [])
-	loadout = (raw_loadout if raw_loadout is Array else []).slice(0, 3)
-	farm_timestamp = int(parsed.get("farm_timestamp", 0))
+	loadout = SaveClean.string_list(parsed.get("loadout", []), [], 3)
+	farm_timestamp = clampi(_int(parsed.get("farm_timestamp", 0), 0), 0, 9999999999)
 	farm_carry_sec = maxi(0, _int(parsed.get("farm_carry_sec", 0), 0))
-	farm_plots = parsed.get("farm_plots", []) if parsed.get("farm_plots", []) is Array else []
+	farm_plots = SaveClean.plots(parsed.get("farm_plots", []), MAX_PLOTS)
 	plot_count = clampi(_int(parsed.get("plot_count", START_PLOTS), START_PLOTS), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
 	gift_field_v = 3
 	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false)) \
-		if int(parsed.get("gift_field_v", 0)) >= 3 else false
-	if int(parsed.get("gift_field_v", 0)) < 3:
+		if _int(parsed.get("gift_field_v", 3), 3) >= 3 else false
+	if _int(parsed.get("gift_field_v", 3), 3) < 3:
 		plot_count = START_PLOTS
 		farm_plots = farm_plots.slice(0, START_PLOTS)
 	if farm_plots.size() > plot_count:
 		farm_plots = farm_plots.slice(0, plot_count)
 	bait = maxi(_int(parsed.get("bait", 0), 0), 0)
-	bait_stock = parsed.get("bait_stock", {}) if parsed.get("bait_stock", {}) is Dictionary else {}
+	bait_stock = SaveClean.count_map(parsed.get("bait_stock", {}))
 	if bait_stock.is_empty() and bait > 0:
 		bait_stock = {"worm": bait} ## seed once from legacy bait
 	casts_since_koi = maxi(_int(parsed.get("casts_since_koi", 0), 0), 0)
-	fish_log = parsed.get("fish_log", {}) if parsed.get("fish_log", {}) is Dictionary else {}
-	fishing_shop = parsed.get("fishing_shop", {}) if parsed.get("fishing_shop", {}) is Dictionary else {}
+	fish_log = _clean_fish_log(parsed.get("fish_log", {}))
+	fishing_shop = _clean_fishing_shop(parsed.get("fishing_shop", {}))
 	seeds = maxi(_int(parsed.get("seeds", 0), 0), 0)
-	seed_stock = parsed.get("seed_stock", {}) if parsed.get("seed_stock", {}) is Dictionary else {}
-	seed_affix_tier = parsed.get("seed_affix_tier", {}) if parsed.get("seed_affix_tier", {}) is Dictionary else {}
+	seed_stock = SaveClean.count_map(parsed.get("seed_stock", {}))
+	seed_affix_tier = SaveClean.int_map(parsed.get("seed_affix_tier", {}), 0, 10)
 	if seed_stock.is_empty() and seeds > 0:
 		seed_stock = {"herb": seeds} ## legacy seeds become herb
 	can_tier = clampi(_int(parsed.get("can_tier", 0), 0), 0, WATER_CAN_TIERS.size() - 1)
@@ -625,12 +633,12 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	has_epic_hoe = bool(parsed.get("has_epic_hoe", false))
 	hoe_tier = clampi(_int(parsed.get("hoe_tier", 0), 0), 0, 1)
 	has_sprinkler = bool(parsed.get("has_sprinkler", false))
-	berry_picked = parsed.get("berry_picked", {}) if parsed.get("berry_picked", {}) is Dictionary else {}
+	berry_picked = SaveClean.int_map(parsed.get("berry_picked", {}), 0, 9999999999)
 	has_epic_rod = bool(parsed.get("has_epic_rod", false))
 	has_heartwood_rod = bool(parsed.get("has_heartwood_rod", false))
 	has_cook_set = bool(parsed.get("has_cook_set", false))
-	fish_affixes = parsed.get("fish_affixes", []) if parsed.get("fish_affixes", []) is Array else []
-	owned_cartridges = parsed.get("owned_cartridges", []) if parsed.get("owned_cartridges", []) is Array else []
+	fish_affixes = SaveClean.string_list(parsed.get("fish_affixes", []))
+	owned_cartridges = SaveClean.string_list(parsed.get("owned_cartridges", []))
 	cartridge_scores = CartScores.clean(parsed.get("cartridge_scores", {}))
 	class_stats = ClassStats.clean(parsed.get("class_stats", {}))
 	collected = MiniQuests.clean_collected(parsed.get("collected", {}))
@@ -640,11 +648,11 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	water_can = clampi(_int(parsed.get("water_can", 0), 0), 0, water_can_capacity())
 	embers = maxi(_int(parsed.get("embers", 0), 0), 0)
 	fertilizer = maxi(_int(parsed.get("fertilizer", 0), 0), 0)
-	season_accum = parsed.get("season_accum", {}) if parsed.get("season_accum", {}) is Dictionary else {}
-	mail = parsed.get("mail", []) if parsed.get("mail", []) is Array else []
-	gift_stock = parsed.get("gift_stock", {}) if parsed.get("gift_stock", {}) is Dictionary else {}
-	weekly_friend = parsed.get("weekly_friend", {}) if parsed.get("weekly_friend", {}) is Dictionary else {}
-	meal_affix = str(parsed.get("meal_affix", ""))
+	season_accum = SaveClean.scalar_dict(parsed.get("season_accum", {}))
+	mail = SaveClean.mail(parsed.get("mail", []), Mailbox.MAX_MAIL)
+	gift_stock = SaveClean.count_map(parsed.get("gift_stock", {}))
+	weekly_friend = SaveClean.scalar_dict(parsed.get("weekly_friend", {}))
+	meal_affix = SaveClean.text(parsed.get("meal_affix", ""), 64)
 	farm_storage = _clean_storage(parsed.get("farm_storage", null))
 	var raw_heirlooms: Variant = parsed.get("heirlooms", [])
 	heirlooms = []
@@ -687,12 +695,58 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for id in raw:
-			if (str(id) in Fishing.ORDER or str(id) in TIER4_FISH_IDS) and int(raw[id]) > 0:
-				out[str(id)] = int(raw[id])
+			var n := SaveClean.clamped_int(raw[id], 0, 999999)
+			if (str(id) in Fishing.ORDER or str(id) in TIER4_FISH_IDS) and n > 0:
+				out[str(id)] = n
 		return out
 	if legacy_count > 0:
 		out["minnow"] = legacy_count
 	return out
+
+## Season week key or empty: a far-future tampered key
+## would freeze the weekly reset forever behind the
+## rollback guard. Empty re-stamps to the current week
+## on the next boundary check, wiping nothing.
+static func _clean_season_week(raw: Variant) -> String:
+	var key := SaveClean.text(raw, 32)
+	if not key.begins_with("season_"):
+		return ""
+	var tail := key.trim_prefix("season_")
+	if not tail.is_valid_int():
+		return ""
+	var cycle := int(tail)
+	var current := SeasonClock.week_index(
+		int(Time.get_unix_time_from_system()))
+	return key if cycle <= current + 52 else ""
+
+## Fish log/shop fragments clean at load, not only when
+## the pond/shop construct: wrong-typed bloat must not
+## re-save untouched until then. Empty stays empty;
+## the modules' own apply_parsed remains the authority
+## on known ids when they construct.
+static func _clean_fish_log(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return {}
+	return {"version": SaveClean.clamped_int(
+			raw.get("version", 1), 0, 999, 1),
+		"counts": SaveClean.count_map(
+			raw.get("counts", {}), Fishing.ORDER),
+		"koi_tiers": SaveClean.count_map(
+			raw.get("koi_tiers", {}))}
+
+static func _clean_fishing_shop(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return {}
+	return {"version": SaveClean.clamped_int(
+			raw.get("version", 1), 0, 999, 1),
+		"owned_rods": SaveClean.string_list(
+			raw.get("owned_rods", []), [], 16),
+		"equipped_rod": SaveClean.text(
+			raw.get("equipped_rod", "twig"), 32),
+		"equipped_bait": SaveClean.text(
+			raw.get("equipped_bait", "worm"), 32),
+		"bait_stock": SaveClean.count_map(
+			raw.get("bait_stock", {}))}
 
 ## Farm name clean: trimmed, one line, capped; empty
 ## falls back to the default, never a blank panel.
@@ -1047,12 +1101,20 @@ func _load_items(parsed: Dictionary, field: String, id_key: String, counts: Dict
 	var raw: Variant = parsed.get(field, null)
 	if raw is Array:
 		for value in raw:
+			if out.size() >= 999:
+				break
 			var item := FarmRecipes.clean_item(value, id_key)
 			if str(item.get(id_key, "")) != "":
 				out.append(item)
 		return out
+	# Legacy count expansion is capped per id and in
+	# total: a tampered count must not materialize a
+	# million item dicts at load and re-save them.
 	for id in counts:
-		for i in maxi(0, int(counts[id])):
+		var n := SaveClean.clamped_int(counts[id], 0, 999)
+		for i in n:
+			if out.size() >= 999:
+				return out
 			out.append({id_key: str(id), "rarity": "grey", "affixes": []})
 	return out
 
@@ -1587,8 +1649,9 @@ func _clean_storage(raw: Variant) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for id in raw:
-			if str(id) in HEIRLOOMS and int(raw[id]) > 0:
-				out[str(id)] = int(raw[id])
+			var n := SaveClean.clamped_int(raw[id], 0, 999999)
+			if str(id) in HEIRLOOMS and n > 0:
+				out[str(id)] = n
 	return out
 
 func storage_count(id: String) -> int:
