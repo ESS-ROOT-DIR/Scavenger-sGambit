@@ -1316,11 +1316,29 @@ func _build_player() -> void:
 
 ## Sexy HUD bar (Micheal 09:48): painted medallion
 ## icon left of a half-size bar, center top.
+## Icon texture with a raw-PNG fallback (Micheal
+## 2026-12-20 12:04: seed count showed, icon did
+## not). A stale or missing import cache on the
+## phone makes load() of a fresh PNG return null
+## and the chip renders count-only; reading the
+## PNG bytes directly cannot blank that way. In
+## an exported build the imported texture loads
+## first and the fallback never runs.
+func _icon_texture(path: String) -> Texture2D:
+	var tex: Texture2D = load(path)
+	if tex != null:
+		return tex
+	var img := Image.load_from_file(
+		ProjectSettings.globalize_path(path))
+	if img != null and not img.is_empty():
+		return ImageTexture.create_from_image(img)
+	return null
+
 func _hud_icon(icon_name: String, path: String,
 		center_x: float, y: float) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.name = icon_name
-	icon.texture = load(path)
+	icon.texture = _icon_texture(path)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1469,33 +1487,49 @@ func _build_ui() -> void:
 	hud_seed_row.anchor_right = 0.5
 	hud_seed_row.offset_left = -252.0
 	hud_seed_row.offset_right = 252.0
-	hud_seed_row.offset_top = 2.0
-	hud_seed_row.offset_bottom = 44.0
+	hud_seed_row.offset_top = 8.0
+	hud_seed_row.offset_bottom = 72.0
 	hud_seed_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	hud_seed_row.add_theme_constant_override(
 		"separation", 10)
 	hud_seed_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(hud_seed_row)
 	for kind in SEED_TYPES:
-		var chip := HBoxContainer.new()
+		# Backing plate (Micheal 12:04): the dark
+		# medallion at 40px on a bright sky read as
+		# nothing; a gold-trim plate at 52px reads.
+		var chip := PanelContainer.new()
 		chip.name = "SeedChip_" + kind
-		chip.add_theme_constant_override("separation", 2)
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+		plate.border_color = Color(0.85, 0.65, 0.25)
+		plate.set_border_width_all(2)
+		plate.set_corner_radius_all(14)
+		plate.content_margin_left = 6
+		plate.content_margin_right = 10
+		plate.content_margin_top = 4
+		plate.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", plate)
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var chip_box := HBoxContainer.new()
+		chip_box.add_theme_constant_override("separation", 2)
+		chip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(chip_box)
 		var icon := TextureRect.new()
 		icon.name = "Icon"
-		icon.texture = load(
+		icon.texture = _icon_texture(
 			"res://assets/icons/seed_%s.png" % kind)
-		icon.custom_minimum_size = Vector2(40, 40)
+		icon.custom_minimum_size = Vector2(52, 52)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = \
 			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_child(icon)
+		chip_box.add_child(icon)
 		var amount := Label.new()
 		amount.name = "Amount"
-		amount.custom_minimum_size = Vector2(36, 40)
+		amount.custom_minimum_size = Vector2(40, 52)
 		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		amount.add_theme_font_size_override("font_size", 24)
+		amount.add_theme_font_size_override("font_size", 28)
 		amount.add_theme_color_override(
 			"font_color", Color.WHITE)
 		amount.add_theme_color_override(
@@ -1504,7 +1538,7 @@ func _build_ui() -> void:
 			"shadow_offset_x", 2)
 		amount.add_theme_constant_override(
 			"shadow_offset_y", 2)
-		chip.add_child(amount)
+		chip_box.add_child(amount)
 		hud_seed_row.add_child(chip)
 		hud_seed_chips[kind] = chip
 	# Bait in hand overtakes seed slot while fishing
@@ -1809,9 +1843,9 @@ func _build_ui() -> void:
 	hud_water.add_theme_stylebox_override("background", water_bg)
 	hud_water.add_theme_stylebox_override("fill", water_fill)
 	ui.add_child(hud_water)
-	_half_bar(hud_water, 54.0, 11.0)
+	_half_bar(hud_water, 76.0, 11.0)
 	hud_water_icon = _hud_icon("WaterCanIcon",
-		"res://assets/icons/action_water.png", 640.0, 44.0)
+		"res://assets/icons/action_water.png", 640.0, 66.0)
 	hud_hoe = ProgressBar.new()
 	hud_hoe.visible = false
 	var hoe_bg := StyleBoxFlat.new()
@@ -1833,9 +1867,9 @@ func _build_ui() -> void:
 		sb.set_content_margin_all(0)
 		sb.set_corner_radius_all(5)
 	ui.add_child(hud_hoe)
-	_half_bar(hud_hoe, 88.0, 9.0)
+	_half_bar(hud_hoe, 110.0, 9.0)
 	hud_hoe_icon = _hud_icon("HoeIcon",
-		"res://assets/icons/action_hoe.png", 640.0, 78.0)
+		"res://assets/icons/action_hoe.png", 640.0, 100.0)
 	hud_hoe_icon.visible = false
 	_build_hoe()
 	_refresh_hud()
@@ -1989,12 +2023,13 @@ func _refresh_hud() -> void:
 	if hud_seed_row:
 		hud_seed_row.visible = bool(ctx["in_fenced_plots"])
 		for kind in SEED_TYPES:
-			var chip: HBoxContainer = hud_seed_chips[kind]
+			var chip: PanelContainer = hud_seed_chips[kind]
 			# Only in-hand icon + number up top
 			# (Micheal 11:52), not every seed type.
 			chip.visible = kind == hand_seed
 			var count := int(meta.seed_stock.get(kind, 0))
-			(chip.get_node("Amount") as Label).text = \
+			(chip.find_child("Amount", true, false)
+				as Label).text = \
 				"×%d" % count
 			chip.modulate = Color(1.25, 1.15, 0.75) \
 				if kind == hand_seed and count > 0 \

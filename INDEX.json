@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1445,
+ "file_count": 1448,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 50193,
-   "bytes": 1428079
+   "lines": 50255,
+   "bytes": 1429746
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 50193,
-   "bytes": 1428079
+   "lines": 50255,
+   "bytes": 1429746
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -828,6 +828,19 @@
    "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
   },
   {
+   "path": "docs/GAPS_ROUND58.md",
+   "kind": "md",
+   "lines": 60,
+   "bytes": 1911,
+   "headings": [
+    "Gaps round fifty-eight (2026-12-20)",
+    "Micheal ruling landed",
+    "Seed icon invisible in the plots",
+    "Proof"
+   ],
+   "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -844,8 +857,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 50193,
-   "bytes": 1428079
+   "lines": 50255,
+   "bytes": 1429746
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4256,8 +4269,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4498,
-   "bytes": 171437,
+   "lines": 4533,
+   "bytes": 172783,
    "functions": [
     {
      "name": "_notification",
@@ -4487,323 +4500,329 @@
      "args": ""
     },
     {
+     "name": "_icon_texture",
+     "line": 1327,
+     "args": "path: String",
+     "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
+    },
+    {
      "name": "_build_ui",
-     "line": 1348,
+     "line": 1366,
      "args": ""
     },
     {
      "name": "_toggle_rewards",
-     "line": 1843,
+     "line": 1877,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1858,
+     "line": 1892,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1892,
+     "line": 1926,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 1897,
+     "line": 1931,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 1909,
+     "line": 1943,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 1918,
+     "line": 1952,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 1931,
+     "line": 1965,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 1949,
+     "line": 1983,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 1962,
+     "line": 1996,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 1986,
+     "line": 2020,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2041,
+     "line": 2076,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2123,
+     "line": 2158,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2214,
+     "line": 2249,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2303,
+     "line": 2338,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 2313,
+     "line": 2348,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 2334,
+     "line": 2369,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 2340,
+     "line": 2375,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 2353,
+     "line": 2388,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 2384,
+     "line": 2419,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_update_tend",
-     "line": 2415,
+     "line": 2450,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2506,
+     "line": 2541,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2716,
+     "line": 2751,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 2729,
+     "line": 2764,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2739,
+     "line": 2774,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2778,
+     "line": 2813,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2797,
+     "line": 2832,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2816,
+     "line": 2851,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2831,
+     "line": 2866,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2846,
+     "line": 2881,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, some drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources. Halved 2026-12-20 07:44: expected 0.40 -> 0.20 seeds."
     },
     {
      "name": "_on_button",
-     "line": 2853,
+     "line": 2888,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3025,
+     "line": 3060,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3031,
+     "line": 3066,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3101,
+     "line": 3136,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3133,
+     "line": 3168,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3140,
+     "line": 3175,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3146,
+     "line": 3181,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3155,
+     "line": 3190,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3197,
+     "line": 3232,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3218,
+     "line": 3253,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3234,
+     "line": 3269,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3240,
+     "line": 3275,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 3293,
+     "line": 3328,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3309,
+     "line": 3344,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3319,
+     "line": 3354,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 3327,
+     "line": 3362,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 3352,
+     "line": 3387,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_show_mail_panel",
-     "line": 4011,
+     "line": 4046,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 4106,
+     "line": 4141,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 4111,
+     "line": 4146,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 4141,
+     "line": 4176,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4245,
+     "line": 4280,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4262,
+     "line": 4297,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4334,
+     "line": 4369,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4344,
+     "line": 4379,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4357,
+     "line": 4392,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4432,
+     "line": 4467,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4436,
+     "line": 4471,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4459,
+     "line": 4494,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -4882,7 +4901,6 @@
     "res://assets/audio/SG_Farm.mp3",
     "res://assets/audio/SG_Lightning.mp3",
     "res://assets/audio/SG_Rain.mp3",
-    "res://assets/icons/seed_%s.png",
     "res://game/act_seeds.gd",
     "res://game/berry_bushes.gd",
     "res://game/endless_gifts.gd",
@@ -30087,6 +30105,28 @@
    "doc": "Round fifty-seven eyes: cast bar no text sexy zones border; in fence only in-hand seed chip. xvfb-run godot --resolution 1280x720 -s tests/round57_gaps_shot.gd"
   },
   {
+   "path": "tests/round58_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 34,
+   "bytes": 1187,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round fifty-eight eyes: in-hand seed chip in the fence, icon readable on its backing plate above the water can. Enlarged crop saved beside it. xvfb-run godot --resolution 1280x720 -s tests/round58_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-eight eyes: in-hand seed chip in the fence, icon readable on its backing plate above the water can. Enlarged crop saved beside it. xvfb-run godot --resolution 1280x720 -s tests/round58_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -43719,6 +43759,32 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-seven (Micheal 2026-12-20 11:50 EST): \"there's text on the cast bar. sexy! eyes on!\" No text on the fishing cast bar; zones, gold blue border, perfect line, marker stay. Quality word after the press is unchanged (positive control)."
+  },
+  {
+   "path": "tests/test_overnight_round58_1219.gd",
+   "kind": "gd",
+   "lines": 89,
+   "bytes": 3139,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 15,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-eight (Micheal 2026-12-20 12:04 EST): \"counts good, can't see any seed type icon, though.\" In-hand seed count showed in the plots but its icon did not read on the phone. The chip must carry a real texture at a readable size on a backing plate, clear of the top edge, above the water can. Count stays (positive control)."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",
