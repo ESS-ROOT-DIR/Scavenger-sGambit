@@ -81,7 +81,7 @@ func _init() -> void:
 	var basic: Button = farm.find_child(
 		"MealCraftButton_basic", true, false)
 	check("koi only meal button dark",
-		basic != null and basic.modulate == Color.WHITE,
+		basic != null and basic.modulate == Color(0.45, 0.45, 0.48),
 		basic.modulate if basic else "missing")
 	farm.meta.fish_stock["minnow"] = 1
 	farm._show_bag("oven", true)
@@ -97,7 +97,7 @@ func _init() -> void:
 	var grill: Button = farm.find_child(
 		"GrillMealButton", true, false)
 	check("koi only grill button dark",
-		grill != null and grill.modulate == Color.WHITE,
+		grill != null and grill.modulate == Color(0.45, 0.45, 0.48),
 		grill.modulate if grill else "missing")
 	farm.queue_free()
 	await process_frame

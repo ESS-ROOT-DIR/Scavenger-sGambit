@@ -20,6 +20,19 @@ var _overlays: Array = []
 ## screen the player already left for (round 26).
 var _screen_gen := 0
 
+## Shard count that can never amputate a screen.
+## Micheal 2026-12-20: Play lost the shard shop and
+## difficulty, Acts lost the classes. Mechanism: a
+## stale meta.gd without effective_shards (partial
+## pull / editor cache) script-errored mid-build and
+## everything after the call never got built. Fall
+## back to the raw count; the weekly wipe still
+## applies at apply_weekly_season and at spend.
+func _shards() -> int:
+	if _meta != null and _meta.has_method("effective_shards"):
+		return int(_meta.call("effective_shards"))
+	return int(_meta.shards) if _meta != null else 0
+
 func _btn(text: String, gold: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -114,7 +127,7 @@ func _show_menu() -> void:
 		_add_lock(endless)
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
-	var shop := _btn("Shard Shop (%d)" % _meta.effective_shards())
+	var shop := _btn("Shard Shop (%d)" % _shards())
 	shop.pressed.connect(func() -> void: _show_shard_shop())
 	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
@@ -193,7 +206,7 @@ func _show_shard_shop() -> void:
 	# last week's shards after the reset (round fifteen).
 	_meta.apply_weekly_season()
 	_clear()
-	var head := _btn("Soul Shards: %d" % _meta.effective_shards())
+	var head := _btn("Soul Shards: %d" % _shards())
 	head.disabled = true
 	_root.add_child(head)
 	var scroll := ScrollContainer.new()
@@ -210,7 +223,7 @@ func _show_shard_shop() -> void:
 		if int(key) >= 0 and int(key) < 4:
 			wins[int(key)] = int(_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won, "best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
-	for row in ArchetypeUnlocks.rows(state, _meta.effective_shards(), _meta.unlocks):
+	for row in ArchetypeUnlocks.rows(state, _shards(), _meta.unlocks):
 		if str(row["id"]) in ["shield", "archer"]:
 			continue
 		var b := _btn("Unlock %s (%d)%s" % [row["title"], int(row["cost"]), " owned" if row["owned"] else ""])
@@ -269,7 +282,7 @@ func _show_shard_shop() -> void:
 				dup.content_margin_right = 56.0
 				dup.content_margin_left = 16.0
 				b2.add_theme_stylebox_override(style_name, dup)
-		b2.disabled = owned or not feat_ok or _meta.effective_shards() < int(info["cost"])
+		b2.disabled = owned or not feat_ok or _shards() < int(info["cost"])
 		# Ready light: lit exactly when buyable, gold owned.
 		b2.modulate = Color(1.4, 1.2, 0.6) if owned \
 			else Color(0.55, 1.0, 0.6) if not b2.disabled \
@@ -332,7 +345,7 @@ func _show_classes(endless: bool) -> void:
 		_show_menu())
 	stack.add_child(back_btn)
 	var shard_tally := Button.new()
-	shard_tally.text = str(_meta.effective_shards())
+	shard_tally.text = str(_shards())
 	shard_tally.icon = load("res://assets/icons/soul_shard.png")
 	shard_tally.expand_icon = true
 	shard_tally.custom_minimum_size = Vector2(140, 56)
@@ -353,7 +366,7 @@ func _show_classes(endless: bool) -> void:
 			wins[int(key)] = int(_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
-	for row in ArchetypeUnlocks.rows(state, _meta.effective_shards(), _meta.unlocks):
+	for row in ArchetypeUnlocks.rows(state, _shards(), _meta.unlocks):
 		var owned: bool = bool(row.get("owned", false))
 		var label := str(row["title"])
 		var b := _btn(label, endless and owned)

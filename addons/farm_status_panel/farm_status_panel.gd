@@ -82,6 +82,14 @@ static func _button(text: String, height: float,
 		b.pressed.connect(on_pressed)
 	return b
 
+## Public twin of _button so caller-added rows in
+## the panel (Your Scavenger on the hub) wear the
+## exact same homestead style as the Farm button
+## (Micheal 2026-12-20: similar style).
+static func styled_button(text: String, height: float,
+		font_size: int, on_pressed: Callable) -> Button:
+	return _button(text, height, font_size, on_pressed)
+
 static func _divider() -> HSeparator:
 	var d := HSeparator.new()
 	var st := StyleBoxFlat.new()
@@ -227,8 +235,11 @@ static func build_farm(parent: Node,
 static func build_hub(parent: Node,
 		on_farm: Callable,
 		on_rename: Callable = Callable()) -> Dictionary:
+	# Box sizes swapped (Micheal 2026-12-20): Farm
+	# takes the smaller 48 box, Your Scavenger the
+	# bigger 52 the Farm button used to wear.
 	var refs := _build(parent, "HubFarmPanel",
-		"🌾 Homestead Farm", "Farm", 52.0, false,
+		"🌾 Homestead Farm", "Farm", 48.0, false,
 		false, on_farm, on_rename)
 	var panel: PanelContainer = refs["panel"]
 	panel.anchor_left = 1.0
@@ -243,6 +254,11 @@ static func build_hub(parent: Node,
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	(refs["button"] as Button).alignment = \
 		HORIZONTAL_ALIGNMENT_LEFT
+	# Full-width box like the caller-added Your
+	# Scavenger row under it, not the shrink-end
+	# header shape the rename branch leaves behind.
+	(refs["button"] as Button).size_flags_horizontal = \
+		Control.SIZE_FILL
 	return refs
 
 ## Refresh from caller data. Buff lines name what is on

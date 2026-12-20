@@ -185,9 +185,9 @@ func _init() -> void:
 		seed_b != null
 		and seed_b.modulate == Color(0.55, 1.0, 0.6)
 		and plot_b != null
-		and plot_b.modulate == Color.WHITE
+		and plot_b.modulate == Color(0.45, 0.45, 0.48)
 		and fert_b != null
-		and fert_b.modulate == Color.WHITE,
+		and fert_b.modulate == Color(0.45, 0.45, 0.48),
 		[seed_b, plot_b, fert_b])
 	farm.meta.gold = 100000
 	farm.meta.embers = 100
@@ -210,6 +210,5 @@ func _init() -> void:
 	farm.queue_free()
 	await process_frame
 
-	print("overnight round17: %s" % (
-		"all pass" if failures == 0 else "FAILURES"))
+	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

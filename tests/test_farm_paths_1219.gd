@@ -64,7 +64,8 @@ func _init() -> void:
 		and min_dist(Layout.FIELD_AT, road) > 6.0,
 		min_dist(Layout.FIELD2_AT, road))
 	check("driveway aligned stone line meets stones by mailbox",
-		min_dist(drive[0], road) < 0.6
+		absf(min_dist(drive[0], road)
+			- Paths.ROAD_WIDTH * 0.5) < 0.05
 		and drive.all(func(p: Vector2) -> bool:
 			return absf(p.x - tiki.x) < 0.01)
 		and drive[drive.size() - 1].distance_to(

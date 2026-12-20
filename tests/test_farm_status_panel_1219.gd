@@ -91,7 +91,7 @@ func _init() -> void:
 	check("farm panel shrunk narrow",
 		panel_w <= 344.0, panel_w)
 	check("home button small not panel wide",
-		btn_rect.size.y <= 34.0
+		btn_rect.size.y <= 48.0
 		and btn_rect.size.x < panel_w * 0.4,
 		btn_rect)
 	var panel_style: StyleBoxFlat = \

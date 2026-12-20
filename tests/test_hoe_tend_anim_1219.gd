@@ -96,10 +96,16 @@ func _init() -> void:
 		HoeTendAnim.PERIOD * HoeTendAnim.BITE_PHASE,
 		0.016, 0.42)
 	var arm_l := player.find_child("ArmL", true, false) as Node3D
-	check("apply poses arms forward",
-		arm_l.rotation.x > 0.5, arm_l.rotation)
+	# Turned body (Micheal 2026-12-20): rig yawed 90
+	# degrees, lean rides local z toward the soil.
+	# Fake arms have no length, IK leaves them; the
+	# round twenty-nine pin proves hands on grips
+	# with a real-length rig.
+	check("apply turns rig ninety to hoe",
+		absf(absf(rig.rotation.y) - PI * 0.5) < 0.01,
+		rig.rotation)
 	check("apply leans and drops rig",
-		rig.rotation.x < -0.35 and rig.position.y < -0.9,
+		rig.rotation.z > 0.35 and rig.position.y < -0.9,
 		[rig.rotation, rig.position])
 	check("bite bursts dirt", anim.live_clods() > 0,
 		anim.live_clods())

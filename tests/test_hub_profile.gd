@@ -22,7 +22,7 @@ func _init() -> void:
 	for b in hub.find_children("*", "Button", true, false):
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
-	check(buttons == ["Play", "Classes",
+	check(buttons == ["✎", "Play", "Classes",
 		"Quests", "Gem Store",
 		"Back to Main Menu", "✎", "Save", "Farm",
 		"Your Scavenger"],
@@ -56,20 +56,20 @@ func _init() -> void:
 	var exact := true
 	for b in hub.find_children("*", "Button", true, false):
 		if b.text == "Farm":
-			if b.custom_minimum_size.y != 52 \
+			if b.custom_minimum_size.y != 48 \
 					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 				exact = false
 		elif b.text in ["✎", "Save"]:
 			pass
 		elif b.text == "Your Scavenger":
-			if b.custom_minimum_size.y != 42 \
+			if b.custom_minimum_size.y != 52 \
 					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 				exact = false
-		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 42) \
-				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 42) \
+		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
+				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 			exact = false
-	check(exact, "primary two same 250x56, secondary 250x42, Farm panel button")
+	check(exact, "primary two same 250x56, secondary 250x48, Farm panel button")
 
 	var panel = hub.get_node_or_null("ProfilePanel")
 	check(panel != null, "profile panel exists")

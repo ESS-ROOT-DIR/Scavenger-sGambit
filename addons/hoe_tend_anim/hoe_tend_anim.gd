@@ -17,6 +17,15 @@ const BITE_PHASE := 0.46
 const DRAG_END := 0.78
 const BLADE_LOCAL := Vector3(0, -1.45, 0.14)
 const CLOD_COUNT := 16
+## Body turned 90 degrees toward the hoe (Micheal
+## 2026-12-20): left side to the plot, left hand low
+## down the handle toward the ground, stretched and
+## less bent; right hand at the far end of the
+## handle. Grip heights are hoe-local y on the
+## handle; farm grip wraps sit at the same heights.
+const BODY_YAW := -PI * 0.5
+const GRIP_FAR_Y := 0.12
+const GRIP_LOW_Y := -0.82
 
 ## Keyframes: [phase, hoe_pitch, hoe_forward, grip_height,
 ## torso_lean,
@@ -80,6 +89,9 @@ static func pose_at(time: float) -> Dictionary:
 	# origin height minus blade drop down the handle.
 	out["blade_height"] = float(out["grip_height"]) \
 		- 1.45 * cos(float(out["hoe_pitch"]))
+	out["body_yaw"] = BODY_YAW
+	out["grip_far_y"] = GRIP_FAR_Y
+	out["grip_low_y"] = GRIP_LOW_Y
 	out["bite"] = 1.0 if phase >= BITE_PHASE \
 		and phase < 0.56 else 0.0
 	out["drag"] = 1.0 if phase >= 0.56 \
@@ -169,6 +181,69 @@ func _tick_clods(delta: float, ground_y: float) -> void:
 		node.rotation.x += float(c["spin"]) * delta
 		node.rotation.z += float(c["spin"]) * 0.6 * delta
 
+## Two-bone IK: put the hand node on the target.
+## Arm children run along local -Y (elbow, then
+## hand); the basis is built so elbow rotation.x
+## is the bend, pole picks where the elbow points.
+## Missing joints leave the arm as posed.
+func _ik_arm(player: Node3D, arm_name: String,
+		target: Vector3, pole: Vector3) -> void:
+	var arm := player.find_child(arm_name, true,
+		false) as Node3D
+	if arm == null:
+		return
+	var elbow := arm.get_node_or_null("Elbow") as Node3D
+	if elbow == null:
+		return
+	var hand := elbow.get_node_or_null("Hand") as Node3D
+	var l1 := elbow.position.length()
+	var l2 := hand.position.length() if hand != null \
+		else 0.34
+	if l1 < 0.01 or l2 < 0.01:
+		return
+	var shoulder := arm.global_position
+	var to_target := target - shoulder
+	var dist := clampf(to_target.length(),
+		absf(l1 - l2) + 0.02, l1 + l2 - 0.02)
+	if to_target.length() < 0.001:
+		return
+	var dir := to_target.normalized()
+	var goal := shoulder + dir * dist
+	var cos_a := clampf(
+		(l1 * l1 + dist * dist - l2 * l2)
+		/ (2.0 * l1 * dist), -1.0, 1.0)
+	var pole_perp := pole - dir * pole.dot(dir)
+	if pole_perp.length() < 0.001:
+		pole_perp = Vector3.DOWN \
+			- dir * Vector3.DOWN.dot(dir)
+	pole_perp = pole_perp.normalized()
+	var upper := dir * cos_a \
+		+ pole_perp * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
+	var elbow_at := shoulder + upper * l1
+	var fore := (goal - elbow_at).normalized()
+	var cos_bend := clampf(upper.dot(fore), -1.0, 1.0)
+	var bend := acos(cos_bend)
+	# Basis: local +Y opposite the upper arm, local
+	# -Z is where positive elbow bend throws the
+	# forearm, so z_axis solves fore = cos*upper
+	# - sin*z_axis.
+	var y_axis := -upper
+	var sin_bend := sin(bend)
+	var z_axis: Vector3
+	if sin_bend > 0.001:
+		z_axis = (upper * cos_bend - fore) / sin_bend
+	else:
+		z_axis = pole_perp.cross(y_axis)
+	z_axis = (z_axis - y_axis * z_axis.dot(y_axis))
+	if z_axis.length() < 0.001:
+		return
+	z_axis = z_axis.normalized()
+	var x_axis := y_axis.cross(z_axis).normalized()
+	z_axis = x_axis.cross(y_axis).normalized()
+	arm.global_transform = Transform3D(
+		Basis(x_axis, y_axis, z_axis), shoulder)
+	elbow.rotation = Vector3(bend, 0, 0)
+
 ## Write one tend frame. ground_y is the plot surface.
 func apply(player: Node3D, hoe: Node3D, time: float,
 		delta: float, ground_y: float) -> Dictionary:
@@ -180,7 +255,7 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 	var pitch := float(pose["hoe_pitch"])
 	hoe.position = player.position \
 		+ facing * float(pose["hoe_forward"]) \
-		+ side * 0.18
+		+ side * 0.10
 	hoe.position.y = ground_y + float(pose["grip_height"])
 	# Roll follows the drag: blade twists as it pulls
 	# through soil, settles on the lift.
@@ -193,15 +268,18 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 		if _rig != null:
 			_rig_base_y = _rig.position.y
 	if _rig != null:
-		_rig.rotation.x = -float(pose["torso_lean"])
-		_rig.rotation.z = sin(phase * TAU - 0.6) * 0.045
+		# Turned 90 degrees toward the hoe, left side
+		# to the plot. Euler YXZ: yaw first, then the
+		# lean rides local z so the torso still leans
+		# toward the soil, not sideways past it.
+		_rig.rotation.y = BODY_YAW
+		_rig.rotation.z = float(pose["torso_lean"])
+		_rig.rotation.x = sin(phase * TAU - 0.6) * 0.045
 		_rig.position.y = _rig_base_y - float(pose["hip_drop"])
 	var joints := {
-		"ArmL": [float(pose["arm_l"]), -0.30],
-		"ArmR": [float(pose["arm_r"]), 0.02],
-		"Head": [float(pose["head_pitch"]), 0.0],
-		# Staggered stance: left foot toward the plot,
-		# right braced back, countering the torso lean.
+		# Staggered stance along the turned body:
+		# left foot toward the plot side, right
+		# braced back, countering the torso lean.
 		"LegL": [0.30 - float(pose["torso_lean"]) * 0.5, -0.05],
 		"LegR": [-0.22 - float(pose["torso_lean"]) * 0.5, 0.05],
 	}
@@ -211,15 +289,30 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 		if joint != null:
 			joint.rotation.x = joints[joint_name][0]
 			joint.rotation.z = joints[joint_name][1]
-	var elbows := {"ArmL": float(pose["elbow_l"]),
-		"ArmR": float(pose["elbow_r"])}
-	for arm_name in elbows:
-		var arm := player.find_child(arm_name, true,
-			false) as Node3D
-		if arm != null:
-			var elbow := arm.get_node_or_null("Elbow") as Node3D
-			if elbow != null:
-				elbow.rotation.x = elbows[arm_name]
+	# Head turns back to the soil the body turned
+	# away from, tracking the blade.
+	var head := player.find_child("Head", true,
+		false) as Node3D
+	if head != null:
+		head.rotation.y = -BODY_YAW
+		head.rotation.x = float(pose["head_pitch"])
+		head.rotation.z = 0.0
+	# Hands ON the handle (Micheal 2026-12-20):
+	# two-bone IK per arm to real grip points on the
+	# handle, far hand at the end, low hand stretched
+	# down toward the ground. Pose-table arm angles
+	# stay as cycle data; the grips own the arms.
+	if hoe.is_inside_tree():
+		var grip_far := hoe.to_global(
+			Vector3(0, GRIP_FAR_Y, 0))
+		var grip_low := hoe.to_global(
+			Vector3(0, GRIP_LOW_Y, 0))
+		_ik_arm(player, "ArmL", grip_low,
+			-facing * 0.8 + Vector3.DOWN * 0.35
+			- side * 0.25)
+		_ik_arm(player, "ArmR", grip_far,
+			-facing * 0.5 + Vector3.DOWN * 0.45
+			+ side * 0.55)
 	var knees := {"LegL": float(pose["knee_l"]),
 		"LegR": float(pose["knee_r"])}
 	for leg_name in knees:

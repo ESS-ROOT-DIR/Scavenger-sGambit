@@ -192,6 +192,32 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 		_avatar_tex.texture = load("res://assets/icons/soul_shard.png")
 	ring.add_child(_avatar_tex)
 
+	# Small edit icon next to the face portrait
+	# (Micheal 2026-12-20): current or default face,
+	# the pencil opens your scavenger to change it.
+	var edit_b := Button.new()
+	edit_b.name = "ProfileEditButton"
+	edit_b.text = "✎"
+	edit_b.tooltip_text = "Edit your scavenger"
+	edit_b.custom_minimum_size = Vector2(44, 44)
+	edit_b.size_flags_vertical = \
+		Control.SIZE_SHRINK_CENTER
+	edit_b.add_theme_font_size_override("font_size", 22)
+	edit_b.add_theme_color_override("font_color", GOLD)
+	var est := StyleBoxFlat.new()
+	est.bg_color = Color(0.16, 0.08, 0.3, 0.95)
+	est.border_color = GOLD
+	est.set_border_width_all(2)
+	est.set_corner_radius_all(22)
+	edit_b.add_theme_stylebox_override("normal", est)
+	var est_hover := est.duplicate() as StyleBoxFlat
+	est_hover.bg_color = Color(0.26, 0.14, 0.44, 0.97)
+	edit_b.add_theme_stylebox_override("hover", est_hover)
+	edit_b.add_theme_stylebox_override("pressed", est_hover)
+	edit_b.pressed.connect(func() -> void:
+		_open_vessel_creator())
+	profile.add_child(edit_b)
+
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", 2)
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -361,21 +387,14 @@ func _build_buttons() -> void:
 			_refresh_farm_panel())
 	# Your Scavenger lives inside the home farm panel
 	# (Micheal 2026-12-19), under the Farm button.
-	var scav := Button.new()
+	# Similar style, box sizes swapped (2026-12-20):
+	# same homestead button family as Farm, wearing
+	# the bigger 52 box Farm gave up.
+	var scav := FarmStatusPanel.styled_button(
+		"Your Scavenger", 52.0, 20,
+		func() -> void: _open_vessel_creator())
 	scav.name = "YourScavengerButton"
-	scav.text = "Your Scavenger"
 	scav.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	scav.custom_minimum_size = Vector2(0, 48)
-	scav.add_theme_font_size_override("font_size", 20)
-	var sst := StyleBoxFlat.new()
-	sst.bg_color = Color(0.05, 0.03, 0.12, 0.82)
-	sst.border_color = GOLD_DIM
-	sst.set_border_width_all(2)
-	sst.set_corner_radius_all(10)
-	sst.content_margin_left = 18
-	scav.add_theme_stylebox_override("normal", sst)
-	scav.pressed.connect(func() -> void:
-		_open_vessel_creator())
 	(_farm_panel["col"] as VBoxContainer).add_child(scav)
 
 

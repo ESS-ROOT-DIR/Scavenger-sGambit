@@ -53,8 +53,11 @@ static func routes(anchors: Dictionary) -> Dictionary:
 	# near the mailbox (Micheal 2026-12-19 alignment:
 	# one line road -> driveway -> stones -> tiki, the
 	# mailbox stands beside the driveway, not in it).
+	# It starts at the paved border and just touches
+	# it (Micheal 2026-12-20): no dirt ribbon reaches
+	# into the highway.
 	var drive := _sample([
-		Vector2(tiki.x, road_z),
+		Vector2(tiki.x, road_z - ROAD_WIDTH * 0.5),
 		Vector2(tiki.x, mailbox.y + 6.0),
 		Vector2(tiki.x, mailbox.y + 1.5),
 	], 1.2)

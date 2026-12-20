@@ -904,6 +904,16 @@ func _apply_live_settings() -> void:
 	_cam_dist = clampf(float(_settings_res.camera_distance),
 		6.0, 30.0)
 
+## Shard count that can never amputate a panel:
+## stale meta.gd without effective_shards falls
+## back to the raw count (round twenty-nine, same
+## guard as matches.gd after Micheal lost the Play
+## and Acts screens to a mid-build script error).
+func _shards() -> int:
+	if _meta != null and _meta.has_method("effective_shards"):
+		return int(_meta.call("effective_shards"))
+	return int(_meta.shards) if _meta != null else 0
+
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	_parse_args()
@@ -4411,7 +4421,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"level": _level, "xp": _xp,
 		"xp_per_level": _player_xp_per_level(),
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
-		"gems": _meta.gems, "shards": _meta.effective_shards(),
+		"gems": _meta.gems, "shards": _shards(),
 		"buffs": _buff_chips(),
 		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
 	if _toast_label:
@@ -4447,7 +4457,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
-		if not _meta.has_unlock(id) and _meta.effective_shards() >= int(Meta.UNLOCKS[id]["cost"]):
+		if not _meta.has_unlock(id) and _shards() >= int(Meta.UNLOCKS[id]["cost"]):
 			can_buy = true
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
 	# Dash/jump are never locked or gray: normal versions work
@@ -5112,7 +5122,7 @@ func _archetype_rows() -> Array:
 				_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
-	return ArchetypeUnlocks.rows(state, _meta.effective_shards(), _meta.unlocks)
+	return ArchetypeUnlocks.rows(state, _shards(), _meta.unlocks)
 
 func _archetype_row(id: String) -> Dictionary:
 	for row in _archetype_rows():
@@ -5847,7 +5857,7 @@ func _toggle_use_panel() -> void:
 		return
 	# Relics are portal-granted only; no shrine choice.
 	if true:
-		_open_panel("Store - Soul Shards: %d" % _meta.effective_shards(), "use")
+		_open_panel("Store - Soul Shards: %d" % _shards(), "use")
 		for row in _archetype_rows():
 			if str(row["id"]) in ["shield", "archer"]:
 				continue
@@ -5872,7 +5882,7 @@ func _toggle_use_panel() -> void:
 			var feat_tier := int(info.get("feat_tier", -1))
 			var wins: Array = _diablo_wins()
 			var feat_ok: bool = feat_tier < 0 or _meta.soulshard_purchases_unlocked() or (feat_tier < wins.size() and int(wins[feat_tier]) >= 1)
-			var afford: bool = not owned and feat_ok and _meta.effective_shards() >= int(info["cost"])
+			var afford: bool = not owned and feat_ok and _shards() >= int(info["cost"])
 			var store_btn := _panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
 				info["desc"], "  owned" if owned else "  [Beat %s]" % ["Normal", "Hard", "Hell"][feat_tier] if not feat_ok else ""],
 				afford, _buy_unlock.bind(id))
@@ -5896,7 +5906,7 @@ func _toggle_use_panel() -> void:
 					var verdict := PermanentLegendary.can_forge(
 						{"wolf_fur": _meta.wolf_fur,
 						"jewels": _meta.gems, "gold": _meta.gold,
-						"shards": _meta.effective_shards(), "armory": true,
+						"shards": _shards(), "armory": true,
 						"owned_classes": owned_classes,
 						"forged": _meta.legendary_gear},
 						str(row["id"]), slot)

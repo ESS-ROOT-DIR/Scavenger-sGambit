@@ -1736,7 +1736,7 @@ func _build_hoe() -> void:
 	# Dressed hoe (Micheal 2026-12-19 sexy tend): leather
 	# grip wraps where the hands land, steel ferrule at
 	# the blade socket, bright cutting edge, rivets.
-	for grip_y in [-0.10, -0.68]:
+	for grip_y in [0.12, -0.82]:
 		var grip := MeshInstance3D.new()
 		grip.name = "GripWrap"
 		var grip_mesh := CylinderMesh.new()
@@ -2755,13 +2755,17 @@ func recipe_synergy(recipe_id: String) -> bool:
 	var kept_tag := RelicSynergy.tag_of(str(kept.get("id", "")))
 	return FarmRecipes.synergy_fires(recipe_id, class_tag, kept_tag)
 
-## Ready light (Micheal): lit green exactly when the
-## button can be used now, plain when it cannot. Same
-## green the match panels use. Meal buttons read the
-## cookable count, so a lone Ember Koi never lights one.
+## Ready light (Micheal 2026-12-20): lit green
+## exactly when the button can be used now, greyed
+## out when gated or short of materials. Same green
+## the match panels use. Meal buttons read the
+## cookable count, so a lone Ember Koi never lights
+## one. Greyed rows stay tappable: the tap explains
+## the gate or the missing materials.
 const READY_GREEN := Color(0.55, 1.0, 0.6)
+const READY_GREY := Color(0.45, 0.45, 0.48)
 func _ready_light(button: Button, ready: bool) -> void:
-	button.modulate = READY_GREEN if ready else Color.WHITE
+	button.modulate = READY_GREEN if ready else READY_GREY
 
 func _shop_section(text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
@@ -3020,7 +3024,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		var brew_b := Button.new()
 		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d battle elixirs)" % [meta.farm_herbs, meta.potions]
 		brew_b.name = "BrewElixirButton"
-		_ready_light(brew_b, meta.farm_herbs >= 3)
+		_ready_light(brew_b, meta.farm_herbs >= 3
+			and not meta.consumable_full("potion"))
 		brew_b.pressed.connect(func() -> void:
 			if meta.farm_herbs < 3:
 				_say("Need 3 herbs to brew an elixir.")
@@ -3063,7 +3068,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				int(meta.food_stock.get(food_tier, 0))]
 			_ready_light(craft_b, Foods.can_craft(food_tier,
 				meta.cookable_fish_total(), meta.farm_herbs,
-				meta.embers, true))
+				meta.embers, true)
+				and not meta.consumable_full("food"))
 			craft_b.pressed.connect(func() -> void:
 				if not Foods.can_craft(food_tier, meta.cookable_fish_total(),
 						meta.farm_herbs, meta.embers, true):
@@ -3098,7 +3104,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
 			craft_r.name = "RecipeCraftButton_" + rid
 			_ready_light(craft_r, FarmRecipes.can_craft(
-				rid, meta.crop_stock, meta.farm_herbs))
+				rid, meta.crop_stock, meta.farm_herbs)
+				and not meta.consumable_full("recipe"))
 			craft_r.pressed.connect(func() -> void:
 				if not FarmRecipes.can_craft(rid,
 						meta.crop_stock, meta.farm_herbs):
