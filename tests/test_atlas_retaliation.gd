@@ -63,7 +63,14 @@ func _init() -> void:
 	main._player.set_class("shield")
 	main._started = true
 	main._transition_stage = -1
-	for id in ["wood", "stone", "iron_ore"]:
+	# Live match staging: loading cover down, revealed,
+	# or auto-craft correctly refuses behind the panel.
+	main._revealed = true
+	main._player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if main._panel:
+		main._panel.visible = false
+	main._panel_id = ""
+	for id in ["wood", "stone", "iron_ore", "herb"]:
 		main._bag.add(main._items[id], 30)
 	for i in 8:
 		main._auto_craft_tick()

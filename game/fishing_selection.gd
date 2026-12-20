@@ -119,6 +119,13 @@ func buy_bait(bait_id: String, count: int,
 			"stock": pond.bait_count(bait_id) if pond != null else 0,
 			"message": "Need %d %s" % [price, currency]
 				if n > 0 else ""}
+	# Stock cap: never charge for bait that cannot land.
+	if pond != null and pond.bait_count(bait_id) + n > Bait.STOCK_CAP:
+		return {"ok": false, "reason": "stock_full",
+			"bait_id": bait_id, "spent": 0, "currency": currency,
+			"wallet_after": wallet.duplicate(),
+			"stock": pond.bait_count(bait_id),
+			"message": "Bait stock full. Spend some first."}
 	if pond != null:
 		pond.bait_stock.add(bait_id, n)
 	var after := wallet.duplicate()

@@ -148,7 +148,8 @@ static func tick(player: Node3D, state: Dictionary,
 		if fan <= 0.0:
 			player.set_meta("fan_left", 30.0)
 			for foe in _foes(player, hooks):
-				if foe.get("kind") not in ["rat", "rabbit"] \
+				if foe.get("kind") not in ["rat", "rabbit",
+						"fawn", "stag"] \
 						and foe.global_position.distance_to(
 							player.global_position) < 8.0:
 					foe.health_node.take_hit({"damage": 14.0,

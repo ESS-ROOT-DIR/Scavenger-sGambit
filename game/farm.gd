@@ -85,6 +85,19 @@ const SEED_ICONS := {"herb": "🌿", "swift_mint": "💨",
 var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
+var _sensitivity := 1.0
+var _texture_quality := "ultra"
+
+## Farm reads the same settings matches do: quality
+## tier and look sensitivity are the player's, not
+## hardcoded ultra / double-speed drag.
+func _apply_farm_settings(res: Resource) -> void:
+	if res == null:
+		return
+	_sensitivity = clampf(float(res.get("sensitivity")), 0.25, 2.0)
+	_texture_quality = ["best", "ultra", "maximum"][
+		clampi(int(res.get("quality")), 0, 2)]
+	Textures.set_quality(_texture_quality)
 const FarmWeather := preload("res://game/farm_weather.gd")
 const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
@@ -204,7 +217,8 @@ var ui: CanvasLayer
 var _t := 0.0
 
 func _ready() -> void:
-	load("res://addons/save/settings.gd").load_and_apply()
+	_apply_farm_settings(
+		load("res://addons/save/settings.gd").load_and_apply())
 	var music := AudioStreamPlayer.new()
 	_farm_music = music
 	music.bus = "Music"
@@ -219,7 +233,6 @@ func _ready() -> void:
 	# Epic gifts: weekly-friend legendary in meta is the
 	# sole grantor (Dec 18 law, one per week). The old farm
 	# loop granted all five at ally 800 and undercut it.
-	Textures.set_quality("ultra")
 	get_tree().quit_on_go_back = false
 	# ESDF primary, WASD fallback, same schema as matches:
 	# farm movement was touch-only (diagnostic P1).
@@ -257,7 +270,8 @@ func _ready() -> void:
 		Mailbox.enqueue(meta.mail, str(entry.sender), str(entry.kind),
 			int(entry.day), str(entry.body))
 	pond = PondAdapter.new(int(meta.world_seed),
-		{"casts_since_koi": meta.casts_since_koi,
+		{"fish_casts": meta.fish_casts,
+		"casts_since_koi": meta.casts_since_koi,
 		"bait_stock": meta.bait_stock, "fish_log": meta.fish_log})
 	gear_ui = FishingSelection.new(pond, meta.fishing_shop)
 	pond.rod_id = FishingEpic.best_rod(meta.has_epic_rod, meta.has_heartwood_rod, pond.rod_id)
@@ -1262,7 +1276,7 @@ func _build_ui() -> void:
 	touch.look_dragged.connect(func(rel: Vector2, _at: Vector2) -> void:
 		if (farm_pc == null or farm_pc.mode == "farm") \
 				and not (bag_panel != null and is_instance_valid(bag_panel) and bag_panel.visible):
-			cam_yaw -= rel.x * 0.005)
+			cam_yaw -= rel.x * 0.0025 * _sensitivity)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
 	# Shop is its own top-right button. Rewards is a separate
 	# dropdown, collapsed by default, so neither buries the
@@ -2852,7 +2866,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			"  SELECTED" if bool(row["selected"]) else ""]
 		bait_b.name = "BaitBuyButton_" + bait_id
 		_ready_light(bait_b, int(meta.get(
-			str(row["currency"]))) >= int(row["price"]) * 5)
+			str(row["currency"]))) >= int(row["price"]) * 5
+			and int(row["stock"]) + 5 <= 999)
 		bait_b.pressed.connect(func() -> void:
 			var bought: Dictionary = gear_ui.buy_bait(bait_id, 5,
 				{"shards": meta.shards, "gold": meta.gold,
@@ -2877,10 +2892,14 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		int(meta.crop_stock.get("gold_wheat", 0)), pond.bait_count("bread")]
 	bread_b.name = "BreadBaitButton"
 	_ready_light(bread_b,
-		int(meta.crop_stock.get("gold_wheat", 0)) >= 1)
+		int(meta.crop_stock.get("gold_wheat", 0)) >= 1
+		and pond.bait_count("bread") + 3 <= 999)
 	bread_b.pressed.connect(func() -> void:
 		if int(meta.crop_stock.get("gold_wheat", 0)) < 1:
 			_say("No gold wheat. Plant wheat seed, harvest it, bake bait.")
+			return
+		if pond.bait_count("bread") + 3 > 999:
+			_say("Bread bait stock full. Spend some first.")
 			return
 		meta.crop_stock["gold_wheat"] = int(meta.crop_stock["gold_wheat"]) - 1
 		pond.bait_stock.add("bread", 3)
@@ -2895,10 +2914,14 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		int(meta.fish_stock.get("eel", 0)), pond.bait_count("glow_grub")]
 	grub_b.name = "GlowGrubButton"
 	_ready_light(grub_b,
-		int(meta.fish_stock.get("eel", 0)) >= 1)
+		int(meta.fish_stock.get("eel", 0)) >= 1
+		and pond.bait_count("glow_grub") + 2 <= 999)
 	grub_b.pressed.connect(func() -> void:
 		if int(meta.fish_stock.get("eel", 0)) < 1:
 			_say("No eel. Catch one on the dock first.")
+			return
+		if pond.bait_count("glow_grub") + 2 > 999:
+			_say("Glow grub stock full. Spend some first.")
 			return
 		meta.fish_stock["eel"] = int(meta.fish_stock["eel"]) - 1
 		pond.bait_stock.add("glow_grub", 2)

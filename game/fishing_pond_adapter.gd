@@ -46,7 +46,11 @@ var _bait_charged := false ## one bait charge per cast, hard cap
 ## meta, any may be missing. Negative stock clamps on the way in.
 func _init(seed_value: int = 1, saved: Dictionary = {}) -> void:
 	_rng = RandomNumberGenerator.new()
-	_rng.seed = seed_value
+	# Mix the lifetime cast count: reseeding from the
+	# world seed alone every farm entry replayed the
+	# identical first cast forever (repeatable koi loop).
+	_rng.seed = seed_value * 1000003 \
+		+ maxi(int(saved.get("fish_casts", 0)), 0) * 104729
 	session = Session.new(_rng,
 		maxi(int(saved.get("casts_since_koi", 0)), 0))
 	bait_stock = Bait.new()

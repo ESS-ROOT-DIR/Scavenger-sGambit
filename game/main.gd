@@ -1908,6 +1908,12 @@ func _cleanup_between_acts() -> void:
 		for entry in _xp_orbs:
 			if entry is Dictionary: orb_total += int(entry.get("amount", 0))
 		if orb_total > 0: _collect_xp(orb_total)
+		# Gem drops credit the same way: premium currency
+		# is never deleted unpaid by the portal.
+		var gem_total := 0
+		for entry in _gem_drops:
+			if entry is Dictionary: gem_total += int(entry.get("amount", 1))
+		if gem_total > 0: _earn_premium_class(gem_total)
 	for entry in _popups:
 		entry["left"] = 0.0
 		if is_instance_valid(entry.get("node")):
@@ -4642,6 +4648,27 @@ func _process(delta: float) -> void:
 			_toggle_pause_panel()
 		want_paused = (_panel != null and _panel.visible) \
 			or _pause_toolkit.settings_open()
+	# Panel keys toggle both ways: they must read above
+	# the want_paused return or they are open-only.
+	# Handlers gate forced-choice panels themselves.
+	if _started and _revealed and not _run_over \
+			and not _pause_toolkit.settings_open() \
+			and not (_bindings_ui != null and _bindings_ui.visible):
+		if Input.is_action_just_pressed("craft"):
+			_toggle_craft_panel()
+		if Input.is_action_just_pressed("interact"):
+			_toggle_use_panel()
+		if Input.is_action_just_pressed("bag"):
+			_toggle_bag_panel()
+		if Input.is_action_just_pressed("skills"):
+			_toggle_skill_panel()
+		if Input.is_action_just_pressed("shards"):
+			_toggle_use_panel()
+		want_paused = (_panel != null and _panel.visible \
+			and _panel_id != "loading") \
+			or _pause_toolkit.settings_open()
+		if get_tree().paused != want_paused:
+			get_tree().paused = want_paused
 	if _tick_act_transition(delta):
 		_update_camera(Vector3.ZERO)
 		return
@@ -4764,16 +4791,6 @@ func _process(delta: float) -> void:
 		_on_dash()
 	if Input.is_action_just_pressed("attack"):
 		_on_attack()
-	if Input.is_action_just_pressed("craft"):
-		_toggle_craft_panel()
-	if Input.is_action_just_pressed("interact"):
-		_toggle_use_panel()
-	if Input.is_action_just_pressed("bag"):
-		_toggle_bag_panel()
-	if Input.is_action_just_pressed("skills"):
-		_toggle_skill_panel()
-	if Input.is_action_just_pressed("shards"):
-		_toggle_use_panel()
 	_shake = maxf(_shake - delta, 0.0)
 	_tick_popups(delta)
 	var shake_offset := Vector3.ZERO if (_settings_res and bool(_settings_res.reduce_motion)) else Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0) * _shake * 0.35
@@ -4925,7 +4942,8 @@ func _panel_close() -> void:
 	else:
 		_panel_button("Close", true, func() -> void:
 			_panel.visible = false
-			_panel_id = "")
+			_panel_id = ""
+			if _touch: _touch.release_all())
 
 func _show_main_menu() -> void:
 	if _layer.get_node_or_null("TitleArt") == null:
@@ -5466,6 +5484,9 @@ func _resume_from_pause() -> void:
 	_pause_toolkit.clear_origin()
 	_panel.visible = false
 	_panel_id = ""
+	# A press that began inside the menu never fires on
+	# the first unpaused frame.
+	if _touch: _touch.release_all()
 
 ## Settings from pause/main/hub: the real SettingsUI (volume
 ## parity with title/hub). Origin was set by _open_from;
@@ -7881,6 +7902,9 @@ func _spawn_summon(at: Vector3, team: String = "player",
 	if live >= 6: return
 	var bat: Node3D = Creature.new()
 	bat.setup("bat")
+	# Main is PROCESS_MODE_ALWAYS: without this the summon
+	# inherits ALWAYS and fights behind the pause panel.
+	bat.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(bat)
 	bat.global_position = at + Vector3(0, 2, 0)
 	bat.health_node.team = team
@@ -8679,9 +8703,11 @@ func _apply_rival_level_delta(rival: Node3D, arch: String,
 	if float(delta_fx.get("shield", 0.0)) > 0.0:
 		rival.health_node.add_shield(float(delta_fx["shield"]))
 	if float(delta_fx.get("elusive_bonus", 0.0)) != 0.0:
+		# Incremental like armor: recomputing from inherent
+		# + auto dropped relic/affix elusive on level-up.
 		rival.health_node.dodge_chance = clampf(
-			(0.30 if arch == "phantom" else 0.25 if arch == "climber" else 0.0)
-			+ AutoLevels.effect(arch, level, "elusive_bonus"),
+			float(rival.health_node.dodge_chance)
+			+ float(delta_fx["elusive_bonus"]),
 			0.0, 0.45 if arch in ["climber", "phantom"] else 0.60)
 	if rival.abilities:
 		rival.abilities.back_attack_bonus += float(

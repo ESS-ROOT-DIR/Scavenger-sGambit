@@ -318,10 +318,15 @@ static func react(amount: float, hit: Dictionary,
 						host.set_meta(
 							"atlas_retaliate_pending_until",
 							0.0)
+	# Rival retaliation parity: Wukong always in melee
+	# range; Atlas back attacks only, 3x, max current
+	# bleed stacks, one slow stack, 5s ICD stamped on
+	# the counter swing (player numbers, player law).
 	if body in rivals and started and not run_over \
 			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
 			and not bool(hit.get("retaliation", false)) \
-			and _flag(hooks, "is_monk_body", [body]) \
+			and (_flag(hooks, "is_monk_body", [body]) \
+				or str(body.get_meta("archetype", "")) == "shield") \
 			and body.alive \
 			and hit.get("from") != null \
 			and is_instance_valid(hit.get("from")):
@@ -330,22 +335,50 @@ static func react(amount: float, hit: Dictionary,
 			- body.global_position
 		var r_to := Vector3(r_to_full.x, 0.0, r_to_full.z)
 		var r_weapon: Resource = body.best_weapon()
+		var r_atlas: bool = str(body.get_meta(
+			"archetype", "")) == "shield"
+		var r_forward: Vector3 = body.get("facing") \
+			if body.get("facing") != null \
+			else -body.global_transform.basis.z
+		r_forward.y = 0.0
+		var r_back: bool = r_to.length() > 0.01 \
+			and r_forward.length() > 0.01 \
+			and r_forward.normalized().dot(
+				r_to.normalized()) < -0.5
+		var r_icd_ok: bool = not r_atlas or GameClock.now() \
+			>= float(body.get_meta("atlas_retaliate_until", 0.0))
 		if r_weapon != null and str(r_weapon.mode) == "melee" \
 				and r_to.length() > 0.01 \
 				and r_to.length() <= float(r_weapon.reach) + 0.6 \
-				and absf(r_to_full.y) <= 3.2:
+				and absf(r_to_full.y) <= 3.2 \
+				and r_icd_ok and (not r_atlas or r_back):
 			var r_prev_weapon: Variant = body.attacker.weapon
 			var r_prev_flags: Dictionary = \
 				body.attacker.next_hit_flags.duplicate()
 			var r_prev_wait: float = float(body.attacker._wait)
+			var r_prev_scale: float = float(
+				body.attacker.damage_scale)
 			body.attacker.weapon = r_weapon
-			body.attacker.next_hit_flags = {
-				"retaliation": true,
+			var r_flags := {"retaliation": true,
 				"retaliation_target": r_attacker}
+			if r_atlas:
+				var r_level := int(body.get_meta("level", 1))
+				var r_cap := 20 if r_level >= 9 else \
+					10 if r_level >= 4 else 5
+				r_flags["bleed_stacks"] = r_cap
+				r_flags["bleed_cap"] = r_cap
+				r_flags["bleed_mult"] = 2.0
+				r_flags["slow_stacks"] = 1
+				body.attacker.damage_scale = r_prev_scale * 3.0
+			body.attacker.next_hit_flags = r_flags
 			body.attacker._wait = 0.0
 			var r_fired: bool = body.attacker.attack(r_to)
 			body.attacker.weapon = r_prev_weapon
 			body.attacker.next_hit_flags = r_prev_flags
+			body.attacker.damage_scale = r_prev_scale
+			if r_fired and r_atlas:
+				body.set_meta("atlas_retaliate_until",
+					GameClock.now() + 5.0 * cdr_mult)
 			if not r_fired:
 				body.attacker._wait = r_prev_wait
 	if amount > 0.0 and hit.get("from") == player and class_id == "phantom" and body != player:

@@ -383,6 +383,8 @@ func _toggle_classes() -> void:
 	if _classes_panel and is_instance_valid(_classes_panel):
 		_classes_panel.visible = not _classes_panel.visible
 		if _classes_panel.visible:
+			_close_other_hub_panels(_classes_panel)
+			move_child(_classes_panel, get_child_count() - 1)
 			_refresh_classes()
 		return
 	_classes_panel = PanelContainer.new()
@@ -402,6 +404,7 @@ func _toggle_classes() -> void:
 	pst.shadow_size = 12
 	_classes_panel.add_theme_stylebox_override("panel", pst)
 	add_child(_classes_panel)
+	_close_other_hub_panels(_classes_panel)
 	_refresh_classes()
 
 func _refresh_classes() -> void:
@@ -471,6 +474,8 @@ func _toggle_quests() -> void:
 	if _quests_panel and is_instance_valid(_quests_panel):
 		_quests_panel.visible = not _quests_panel.visible
 		if _quests_panel.visible:
+			_close_other_hub_panels(_quests_panel)
+			move_child(_quests_panel, get_child_count() - 1)
 			_refresh_quests()
 		return
 	_quests_panel = PanelContainer.new()
@@ -490,6 +495,7 @@ func _toggle_quests() -> void:
 	pst.shadow_size = 12
 	_quests_panel.add_theme_stylebox_override("panel", pst)
 	add_child(_quests_panel)
+	_close_other_hub_panels(_quests_panel)
 	_refresh_quests()
 
 func _refresh_quests() -> void:
@@ -720,9 +726,12 @@ func _toggle_gem_store() -> void:
 		if _gem_rewards_page:
 			_gem_rewards_page.visible = false
 		if show:
+			_close_other_hub_panels(_gem_store)
+			move_child(_gem_store, get_child_count() - 1)
 			_refresh_gem_store()
 		return
 	_gem_store = _store_panel("GemStore")
+	_close_other_hub_panels(_gem_store)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_gem_store.add_child(col)
@@ -931,6 +940,16 @@ func _on_gem_ad_hook(placement_id: String) -> void:
 ## the hub, every change saves, Back returns to the hub.
 var _vessel_creator: Node
 var _vessel_layer: CanvasLayer
+var _hub_visibility_snapshot := {}
+
+## One hub panel at a time: opening one closes the rest,
+## so a panel never opens hidden behind another.
+func _close_other_hub_panels(except: Control) -> void:
+	for panel in [_classes_panel, _quests_panel,
+			_gem_store, _gem_rewards_page]:
+		if panel != null and is_instance_valid(panel) \
+				and panel != except:
+			panel.visible = false
 func _open_vessel_creator() -> void:
 	_close_vessel_creator()
 	_vessel_creator = Creator.install(self, {
@@ -1009,8 +1028,13 @@ func _open_vessel_creator() -> void:
 					and l.text.length() > 2:
 				l.custom_minimum_size.x = 84.0
 	# Hub art and buttons step aside while you make the person.
+	# Snapshot first: close restores exactly this, so panels
+	# deliberately hidden stay hidden (no resurrection).
+	_hub_visibility_snapshot.clear()
 	for child in get_children():
 		if child != _vessel_creator and child is CanvasItem:
+			_hub_visibility_snapshot[child] = \
+				(child as CanvasItem).visible
 			(child as CanvasItem).visible = false
 	_vessel_layer = CanvasLayer.new()
 	_vessel_layer.name = "VesselCreatorUI"
@@ -1108,5 +1132,8 @@ func _close_vessel_creator() -> void:
 		_vessel_layer.queue_free()
 	_vessel_layer = null
 	for child in get_children():
-		if child is CanvasItem:
-			(child as CanvasItem).visible = true
+		if child is CanvasItem \
+				and _hub_visibility_snapshot.has(child):
+			(child as CanvasItem).visible = \
+				bool(_hub_visibility_snapshot[child])
+	_hub_visibility_snapshot.clear()

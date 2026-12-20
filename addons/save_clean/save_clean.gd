@@ -151,6 +151,14 @@ static func plots(raw: Variant, max_plots: int) -> Array:
 			if plot.has(key):
 				plot[key] = clamped_int(plot[key],
 					-1, 9999999999, 0)
+		# Unix timestamps never sit in the future: a
+		# clock-forward save froze the 24h growth clock
+		# at banked progress until that date arrived.
+		var now_unix := int(Time.get_unix_time_from_system())
+		for key in ["planted_at", "half_at",
+				"rain_credited_unix", "growth_anchor"]:
+			if plot.has(key) and int(plot[key]) > now_unix:
+				plot[key] = now_unix
 		for key in ["rain_bonus", "tend_cut_total",
 				"growth_banked"]:
 			if plot.has(key):

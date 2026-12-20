@@ -1756,15 +1756,22 @@ func _claim_legendary_if_due(day: int) -> String:
 		rival_state, season_week, to_dict())
 	if due == "":
 		return ""
-	weekly_friend["legendary_claimed"] = true
 	var name := str(weekly_friend["name"])
 	if due == "gold":
 		gold += EndlessGifts.LEGENDARY_GOLD_FALLBACK
 	else:
 		var entry: Dictionary = rival_state[name]
 		var grant := GiftGrants.grant(to_dict(), due, entry)
+		# Betrayals lower the friendship cap below the
+		# grant gate: due can fire while grant refuses.
+		# Never burn the week or mail a false gift on a
+		# refused grant; claim only after it lands.
+		if not bool(grant.get("granted", false)) \
+				and not bool(grant.get("already_owned", false)):
+			return ""
 		for key in grant.get("set", {}):
 			set(key, grant["set"][key])
+	weekly_friend["legendary_claimed"] = true
 	Mailbox.enqueue(mail, name, "legendary_gift", day,
 		"Max hearts. This is yours now: %s." % EndlessGifts.legendary_title(due))
 	return due
