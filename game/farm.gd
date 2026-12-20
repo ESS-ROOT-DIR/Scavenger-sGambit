@@ -1595,11 +1595,8 @@ func _build_ui() -> void:
 	cast_marker.size = Vector2(8, 56)
 	cast_marker.position = Vector2(0, 4)
 	cast_bar.add_child(cast_marker)
-	var cast_label := Label.new()
-	cast_label.text = "CAST - green Great, gold Perfect"
-	cast_label.position = Vector2(210, -24)
-	cast_label.add_theme_font_size_override("font_size", 24)
-	cast_bar.add_child(cast_label)
+	# No text on the cast bar (Micheal 11:50): zones
+	# and border speak; quality word pops after press.
 	cast_word = Label.new()
 	cast_word.name = "CastWord"
 	# Screen center (Micheal 06:59), anchored so any
@@ -1993,6 +1990,9 @@ func _refresh_hud() -> void:
 		hud_seed_row.visible = bool(ctx["in_fenced_plots"])
 		for kind in SEED_TYPES:
 			var chip: HBoxContainer = hud_seed_chips[kind]
+			# Only in-hand icon + number up top
+			# (Micheal 11:52), not every seed type.
+			chip.visible = kind == hand_seed
 			var count := int(meta.seed_stock.get(kind, 0))
 			(chip.get_node("Amount") as Label).text = \
 				"×%d" % count

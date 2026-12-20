@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1442,
+ "file_count": 1445,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 50078,
-   "bytes": 1424169
+   "lines": 50193,
+   "bytes": 1428079
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 50078,
-   "bytes": 1424169
+   "lines": 50193,
+   "bytes": 1428079
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -814,6 +814,20 @@
    "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
   },
   {
+   "path": "docs/GAPS_ROUND57.md",
+   "kind": "md",
+   "lines": 48,
+   "bytes": 1474,
+   "headings": [
+    "Gaps round fifty-seven (2026-12-20)",
+    "Micheal rulings landed",
+    "Cast bar text out",
+    "Seed icons up top: in hand only",
+    "Proof"
+   ],
+   "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -830,8 +844,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 50078,
-   "bytes": 1424169
+   "lines": 50193,
+   "bytes": 1428079
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4243,7 +4257,7 @@
    "path": "game/farm.gd",
    "kind": "gd",
    "lines": 4498,
-   "bytes": 171433,
+   "bytes": 171437,
    "functions": [
     {
      "name": "_notification",
@@ -4479,56 +4493,56 @@
     },
     {
      "name": "_toggle_rewards",
-     "line": 1846,
+     "line": 1843,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1861,
+     "line": 1858,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1895,
+     "line": 1892,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 1900,
+     "line": 1897,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 1912,
+     "line": 1909,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 1921,
+     "line": 1918,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 1934,
+     "line": 1931,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 1952,
+     "line": 1949,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 1965,
+     "line": 1962,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 1989,
+     "line": 1986,
      "args": ""
     },
     {
@@ -30051,6 +30065,28 @@
    "doc": "Round fifty-six eyes: characters on a steep Act 3 slope, feet planted, sequence walking cross-slope."
   },
   {
+   "path": "tests/round57_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 31,
+   "bytes": 1075,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Round fifty-seven eyes: cast bar no text sexy zones border; in fence only in-hand seed chip. xvfb-run godot --resolution 1280x720 -s tests/round57_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-seven eyes: cast bar no text sexy zones border; in fence only in-hand seed chip. xvfb-run godot --resolution 1280x720 -s tests/round57_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -43657,6 +43693,32 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-six (Micheal 2026-12-20 11:15 EST): \"still have characters bouncing around but now they're like half floating through the ground.\" 11:19: Zephyr landing slam damage 3x double-jump height, 5x higher, bleed removed but damage stays."
+  },
+  {
+   "path": "tests/test_overnight_round57_1219.gd",
+   "kind": "gd",
+   "lines": 76,
+   "bytes": 2553,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 13,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 15,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-seven (Micheal 2026-12-20 11:50 EST): \"there's text on the cast bar. sexy! eyes on!\" No text on the fishing cast bar; zones, gold blue border, perfect line, marker stay. Quality word after the press is unchanged (positive control)."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",
