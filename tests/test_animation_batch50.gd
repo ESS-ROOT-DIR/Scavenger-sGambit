@@ -30,7 +30,10 @@ func _init() -> void:
 	check("lilith wings fit", bubble.fit_for("phantom").x > 1.5)
 	check("hyperion halo fit", bubble.fit_for("starfall").y > 1.3)
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
-	check("mage 20hp 15s", main_text.contains("20.0 if _class_id in [\"mage\", \"shield\"]")
+	var auto_text := FileAccess.get_file_as_string(
+		"res://game/auto_levels.gd")
+	check("mage 20hp merlin only", auto_text.contains(
+		'return 20.0 if class_id == "mage" else 0.0')
 		and main_text.contains("else 15.0"))
 	check("shield 10s refill", main_text.contains(
 		"shield_refill_delay = 10.0 if _class_id == \"shield\""))

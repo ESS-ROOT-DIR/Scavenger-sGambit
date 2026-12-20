@@ -31,13 +31,13 @@ func _init() -> void:
 	check("merlin inherent bubble positive control",
 		AutoLevels.base_bubble("mage") == 20.0)
 	# Auto-level shield effects: Atlas self shield is
-	# Bulwark 50 at L10 only, Artemis never, Merlin L3.
+	# Bulwark 50 at L10 only, Artemis never, Merlin L4.
 	check("atlas bulwark shield level10 only",
 		AutoLevels.effect("shield", 9, "shield") == 0.0
 		and AutoLevels.effect("shield", 10, "shield") == 50.0)
 	check("artemis auto levels grant no shield",
 		AutoLevels.effect("archer", 10, "shield") == 0.0
-		and AutoLevels.effect("mage", 3, "shield") == 20.0)
+		and AutoLevels.effect("mage", 4, "shield") == 20.0)
 	# Rival stat block: Iris with no relic shield totals
 	# gets zero bubble; crimson totals are the source.
 	var plain := RivalGlue.stat_block(140.0, 1.0, 1.0,

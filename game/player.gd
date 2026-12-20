@@ -238,7 +238,7 @@ func press_dash() -> void:
 			_dash_dir = (anchor - global_position).normalized()
 			collision_layer = 0
 			collision_mask = 0
-			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 				grappling = false
 				global_position = anchor
 				velocity = Vector3.ZERO

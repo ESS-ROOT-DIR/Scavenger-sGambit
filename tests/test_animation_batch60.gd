@@ -20,7 +20,7 @@ func _init() -> void:
 	var main := code("res://game/main.gd")
 	var player := code("res://game/player.gd")
 	check("leap cd meta 10s set", main.contains("leap_cd")
-		and main.contains("+ 10.0"))
+		and main.contains("_jump_cd(10.0)"))
 	check("leap fader jump sweep shield",
 		main.contains("leap_cd\", 0.0)) - Time"),
 		"no shield branch in cooldowns jump fader main:1685")

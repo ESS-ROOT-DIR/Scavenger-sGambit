@@ -90,25 +90,40 @@ func _init() -> void:
 		for creature in main._creatures:
 			creature.global_position = Vector3(40, 2, -40)
 		main._farm_cooldown = 0.0
+		main._player_attacker._wait = 0.0
+		# Arcs host under current_scene (main), scan deep.
 		var arcs_before := 0
-		for child in root.get_children():
-			if child.get_script() != null and str(
-					child.get_script().resource_path).ends_with("melee_arc.gd"):
+		var stack: Array = [root]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n.get_script() != null and str(
+					n.get_script().resource_path).ends_with("melee_arc.gd"):
 				arcs_before += 1
+			for c in n.get_children(): stack.append(c)
 		main._auto_farm()
 		await process_frame
 		var arcs: Array = []
-		for child in root.get_children():
-			if child.get_script() != null and str(
-					child.get_script().resource_path).ends_with("melee_arc.gd"):
-				arcs.append(child)
+		stack = [root]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n.get_script() != null and str(
+					n.get_script().resource_path).ends_with("melee_arc.gd"):
+				arcs.append(n)
+			for c in n.get_children(): stack.append(c)
 		check("swing indicator arc on grasses",
 			arcs.size() > arcs_before, arcs.size())
 		if not arcs.is_empty():
+			# Nearest arc is this swing; older arcs from
+			# rival swings may still be fading elsewhere.
+			var nearest: Node3D = arcs[0]
+			for arc in arcs:
+				if arc.global_position.distance_to(
+						herb.global_position) < nearest.global_position.distance_to(herb.global_position):
+					nearest = arc
 			check("indicator visible at grasses height",
-				arcs[-1].visible and absf(arcs[-1].global_position.y
+				nearest.visible and absf(nearest.global_position.y
 					- herb.global_position.y) < 2.0,
-				[arcs[-1].global_position, herb.global_position])
+				[nearest.global_position, herb.global_position])
 		var anim: Node = main._body_anim(main._player)
 		check("arm swing playing on farm interval",
 			anim != null and float(anim.get("_attack")) < 1.0

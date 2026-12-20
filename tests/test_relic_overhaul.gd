@@ -5,6 +5,7 @@ extends SceneTree
 const MatchLoops := preload("res://game/match_loops.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const MetaScript := preload("res://game/meta.gd")
+const GearAffixes := preload("res://game/gear_affixes.gd")
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -15,9 +16,9 @@ func finish_transition(main: Node) -> void:
 		main._tick_act_transition(0.04)
 func _init() -> void:
 	# Gold spawns half, floor halved.
-	check("gold chance half all acts",
-		MatchLoops.GOLD_CHANCE == [0.002, 0.01, 0.02, 0.04]
-		and MatchLoops.gold_chance(0, 0) == 0.002
+	check("gold chance act1 gated half bands",
+		MatchLoops.GOLD_CHANCE == [0.0, 0.01, 0.02, 0.04]
+		and MatchLoops.gold_chance(0, 0) == 0.0
 		and MatchLoops.gold_chance(3, 0) == 0.04)
 	check("gold floor half", MatchLoops.GOLD_FLOOR_CHANCE == 0.5)
 	# Rival start counts.
@@ -78,11 +79,11 @@ func _init() -> void:
 	check("kept brought in counts toward five",
 		main._run_relics == ["feather_step"]
 		and main._skill_tree.is_unlocked("feather_step"))
-	# Feather Step Lv3: 0.12 * 1.5, plus Atlas L4 auto-level
-	# +5% speed at the Nightmare level-5 start.
+	# Feather Step Lv3: 0.12 * 1.5. Atlas passives grant
+	# no move speed, so nothing stacks on top.
 	check("kept level scales stats live",
 		absf(main._effect("move_speed")
-			- (0.12 * 1.5 + 0.05)) < 0.001,
+			- (0.12 * 1.5)) < 0.001,
 		main._effect("move_speed"))
 	check("kept level behavior live",
 		int(main._relic_behavior("feather_step")["extra_targets"]) == 1)
@@ -134,7 +135,12 @@ func _init() -> void:
 		and str(main._relic_options[0].description) in joined, texts)
 	main._relic_reveal.tick(10.0)
 	var before: int = main._run_relics.size()
+	var first_pick: Resource = main._relic_options[0]
 	main._choose_relic_option(0)
+	if main._panel_id == "relic_affix":
+		var ids: Array = GearAffixes.roll_affix_options(
+			main._rng, "green", 1)
+		main._pick_relic_affix(first_pick, str(ids[0]))
 	check("ok take then countdown hotload",
 		main._run_relics.size() == before + 1
 		and main._panel_id == "loading" and main._transition_stage >= 0,
@@ -151,8 +157,14 @@ func _init() -> void:
 	main._show_relic_screen(func() -> void: pass)
 	main._relic_reveal.tick(10.0)
 	var new_id: String = main._relic_options[0].id
+	var swap_pick: Resource = main._relic_options[0]
 	main._choose_relic_option(0)
-	check("full opens swap any", main._panel_id == "relic_swap")
+	if main._panel_id == "relic_affix":
+		var ids2: Array = GearAffixes.roll_affix_options(
+			main._rng, "green", 1)
+		main._pick_relic_affix(swap_pick, str(ids2[0]))
+	check("full opens swap any", main._panel_id == "relic_swap",
+		main._panel_id)
 	var old_id: String = main._run_relics[1]
 	main._swap_relic(old_id, new_id)
 	check("swap any keeps five",
@@ -174,7 +186,18 @@ func _init() -> void:
 	main._complete_act()
 	check("act4 relic screen first", main._panel_id == "relic")
 	main._relic_reveal.tick(10.0)
+	var draft_pick: Resource = main._relic_options[0]
 	main._choose_relic_option(0)
+	# Green draft rolls open the affix pick before grant.
+	if main._panel_id == "relic_affix":
+		var affix_ids: Array = GearAffixes.roll_affix_options(
+			main._rng, "green", 1)
+		main._pick_relic_affix(draft_pick, str(affix_ids[0]))
+	# Gambit first, then Extract or Face Nemesis, then retain.
+	check("act4 gambit screen after draft",
+		main._panel_id == "gambit_relic", main._panel_id)
+	main._show_nemesis_offer()
+	main._extract_run()
 	check("act4 retain screen five choose",
 		main._panel_id == "relic_retain" and main._run_relics.size() == 5,
 		[main._panel_id, main._run_relics])

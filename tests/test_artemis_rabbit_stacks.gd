@@ -90,7 +90,7 @@ func _init() -> void:
 		and near(main._swing_cooldown(weapon), base_cd / 1.12),
 		[main._player.speed_mult, main._swing_cooldown(weapon)])
 	# L6: +6% cap 4, five rabbits pay four stacks. Speed
-	# also carries auto +4% move (L3); L9 carries +8%.
+	# also carries auto +4% move (L3); L9 adds no move.
 	main._level = 6
 	main._recompute_stats(false)
 	check("level6 rabbits +6 cap4 move attack",
@@ -101,7 +101,7 @@ func _init() -> void:
 	main._level = 9
 	main._recompute_stats(false)
 	check("level9 rabbits +7 cap5 move attack",
-		near(main._player.speed_mult, 1.155 * 1.35 * 1.08)
+		near(main._player.speed_mult, 1.155 * 1.35 * 1.04)
 		and near(main._swing_cooldown(weapon), base_cd / 1.35),
 		[main._player.speed_mult, main._swing_cooldown(weapon)])
 	var repeater: Resource = load(

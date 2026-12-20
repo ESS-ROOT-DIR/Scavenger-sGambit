@@ -313,7 +313,7 @@ func _use_id(item_id: String, index: int) -> bool:
 				if potion_attacker:
 					potion_attacker.damage_scale *= dmult
 					potion_attacker.secondary_damage_scale *= dmult
-					get_tree().create_timer(float(item.get("damage_seconds"))).timeout.connect(func():
+					get_tree().create_timer(float(item.get("damage_seconds")), false).timeout.connect(func():
 						if is_instance_valid(potion_attacker):
 							potion_attacker.damage_scale /= dmult
 							potion_attacker.secondary_damage_scale /= dmult)

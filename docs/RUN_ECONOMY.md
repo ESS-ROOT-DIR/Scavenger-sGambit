@@ -23,9 +23,11 @@ pinned; the match and meta layers apply it.
   never drop gems, so early farming cannot be gem-farmed.
   Enemies carry a tiny 0.5% chance, elites and rivals 3%. A good
   run finds about a gem, not a pack.
-- **Soul Shards** stay earned-only meta progression. No pack, ad,
-  or conversion ever grants them (charter rule 3). Gold and gems
-  never convert into shards.
+- **Soul Shards** stay earned-only meta progression, with the
+  charter rule 3 capped exception: starter pack / Remove Ads
+  add +10 shards per reward claim within daily caps, and
+  mini-quest earn-gate claims pay shards. Base ads and
+  conversions grant none; gold and gems never convert.
 
 ## The gem
 
@@ -46,7 +48,9 @@ Scavenger's at a glance and never confuses with gold or shards.
   Ads, tentative bundle), exact grants listed, no power, no
   pressure (charter); gems themselves are earned and spent,
   never packed for sale.
-- Meta unlocks take **shards**: earned by playing, full stop.
+- Meta unlocks take **shards**: earned by playing, plus the
+  capped exception and mini-quest claims above; never
+  converted from gold or gems.
 - One wallet/ledger underneath (vendored economy addon), source
   tags per faucet (`convert`, `gem_drop`, `iap`, `ad`), so
   faucet/sink balance is measurable instead of guessed.

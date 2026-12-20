@@ -67,6 +67,9 @@ func _init() -> void:
 	main._fall_peak = main._player.global_position.y + 1.0
 	main._process(0.016)
 	check("plain landing no stomp", float(foe.get_meta("stun_left", 0.0)) == 0.0, foe.get_meta("stun_left", 0.0))
+	# Stun gate freedom window from the bash would eat
+	# the leap stun; stage it expired.
+	foe.set_meta("stun_icd_left", 0.0)
 	main._leap_was_active = true
 	main._fall_peak = main._player.global_position.y + 1.0
 	main._process(0.016)

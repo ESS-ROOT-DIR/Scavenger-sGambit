@@ -34,9 +34,11 @@ func _init() -> void:
 	for rival_name in meta.rival_state:
 		kinds[str(meta.rival_state[rival_name].disposition)] = int(kinds.get(str(meta.rival_state[rival_name].disposition), 0)) + 1
 		if int(meta.rival_state[rival_name].friendship) != 0: zeroed = false
-	check("dispositions reroll 1 2 6 1 zeroed", zeroed
+	# Pre-prestige Mirror law: no named nemesis disposition,
+	# the seventh enemy slot is the Mirror's archetype.
+	check("dispositions reroll 1 2 7 mirror zeroed", zeroed
 		and kinds.get("friendly", 0) == 1 and kinds.get("neutral", 0) == 2
-		and kinds.get("enemy", 0) == 6 and kinds.get("nemesis", 0) == 1, kinds)
+		and kinds.get("enemy", 0) == 7 and kinds.get("nemesis", 0) == 0, kinds)
 	# Wiped-item positive control.
 	var bad_gold := 0
 	check("wiped item control differs", bad_gold != meta.gold)

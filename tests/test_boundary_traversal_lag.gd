@@ -43,11 +43,13 @@ func _init() -> void:
 	main._player.global_position = Vector3(70.0, main._player.global_position.y, 0)
 	main._process(0.016)
 	check("beyond rim clamped 58.5", is_equal_approx(main._player.global_position.x, 58.5), main._player.global_position.x)
-	# Cleanup/rebuild Acts 2-3: nodes stable, pools valid.
+	# Cleanup/rebuild same act twice: node count stable
+	# (no leak), pools valid. Act content size differs
+	# by design (Act 3 deer/boar/rats), leak is same-act.
 	for j in 10:
 		main._burst(main._player.global_position, Color.RED, 10, 3.0)
 	var counts: Array = []
-	for act_i in [1, 2]:
+	for act_i in [2, 2]:
 		var t0 := Time.get_ticks_msec()
 		main._begin_act_transition(act_i)
 		check("act%d cleanup world empty" % (act_i + 1), main._world.get_child_count() == 0)

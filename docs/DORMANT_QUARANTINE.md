@@ -25,23 +25,30 @@ Parked since: `game/skill_matrix.gd` 2026-12-19, level
 choices removed by Micheal's ruling, auto-leveling only
 (50 modules); `game/farm_markers.gd` re-parked
 2026-12-19, floating marker icons removed by Micheal's
-ruling (51 modules).
+ruling (51 modules). Audit 2026-12-19 round six found
+three shipped callerless modules outside the registry
+and parked them: `game/crop_progression.gd` (only dormant
+preloaders), `addons/economy/catalog.gd` (no caller, no
+test), `addons/services/leaderboard.gd` (test preload
+only) (54 modules).
 
 | Module | Lines |
 | --- | --- |
 | `addons/anim/capsule_anim.gd` | 49 |
+| `addons/economy/catalog.gd` | 80 |
 | `addons/economy/currency.gd` | 16 |
 | `addons/economy/offer.gd` | 27 |
 | `addons/economy/reward_placement.gd` | 18 |
 | `addons/economy/wallet.gd` | 266 |
 | `addons/quest/interaction.gd` | 41 |
+| `addons/services/leaderboard.gd` | 42 |
 | `addons/ui/death_screen.gd` | 82 |
 | `addons/ui/game_flow.gd` | 113 |
 | `addons/ui/main_menu.gd` | 123 |
-| `addons/ui/pause_menu.gd` | 254 |
+| `addons/ui/pause_menu.gd` | 257 |
 | `game/affixes.gd` | 189 |
 | `game/art_quality.gd` | 84 |
-| `game/ascension.gd` | 128 |
+| `game/ascension.gd` | 129 |
 | `game/backpack_grid.gd` | 262 |
 | `game/bag_state.gd` | 247 |
 | `game/biome_sky.gd` | 109 |
@@ -49,7 +56,8 @@ ruling (51 modules).
 | `game/biome_texture_truth.gd` | 56 |
 | `game/camera_framing.gd` | 151 |
 | `game/cartridge_saves.gd` | 274 |
-| `game/collectible_signature.gd` | 66 |
+| `game/collectible_signature.gd` | 67 |
+| `game/crop_progression.gd` | 231 |
 | `game/difficulty_select.gd` | 89 |
 | `game/ess_root_boot.gd` | 186 |
 | `game/farm_hotbar_state.gd` | 212 |

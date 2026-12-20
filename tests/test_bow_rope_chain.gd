@@ -16,10 +16,13 @@ func _init() -> void:
 	check("rope source 3 herb", rope.contains('inputs = {"herb": 3}'))
 	var weapon := FileAccess.get_file_as_string(
 		"res://data/weapons/bow.tres")
-	check("bow projectile damage cooldown reach",
+	# Artemis balance 2026-12-19: bow 9 dmg, 16m, pen +1,
+	# attack speed -20% (cooldown 0.7 in data).
+	check("bow projectile damage cooldown reach pen",
 		weapon.contains('mode = "projectile"')
-		and weapon.contains("damage = 16.0")
-		and weapon.contains("reach = 18.0"))
+		and weapon.contains("damage = 9.0")
+		and weapon.contains("reach = 16.0")
+		and weapon.contains("armor_pen = 1.0"))
 	var restrict := FileAccess.get_file_as_string(
 		"res://game/weapon_restrictions.gd")
 	check("archer bow allowed",

@@ -1,6 +1,7 @@
 # Rival Roster and Prestige Gate
 
-Locked by Micheal, 2026-12-18.
+Locked by Micheal, 2026-12-18; difficulty presentation,
+grading, and the Mirror updated 2026-12-19.
 
 ## Roster by difficulty
 
@@ -26,12 +27,19 @@ Sable Vesta. Nyx (Lilith), Jin (Wukong), and Sol (Hyperion)
 are new match names, flagged for Micheal. Orin the grunt
 retires from matches and stays a farm neighbour.
 `rival_state.gd` now carries all nine match names plus Orin,
-split 1 friendly / 2 neutral / 6 enemy / 1 nemesis per seed,
-so every rival has disposition, friendship, and farm state
-for their stat card.
+split 1 friendly / 2 neutral / 6 enemy per seed, so every
+rival has disposition, friendship, and farm state for their
+stat card. Before first prestige there is no named nemesis:
+the Mirror (your farm skin wearing your worst enemy's
+mantle, picked from the scoreboard) is the nemesis. Apex
+Champion is removed; Act Four success is the gambit affix
+upgrade, then Extract or Face Nemesis.
 
-Difficulty buttons read just the difficulty. No rival
-count, no roster tooltip: who shows up is the surprise.
+Difficulty is a fat slider with Normal and Nightmare labels
+at the ends only; the Hard and Hell stops exist unlabeled.
+Graded down 2026-12-19: Normal x0.85, Hell = old Hard,
+Nightmare = old Hell, Hard stays. No rival count, no roster
+tooltip: who shows up is the surprise.
 
 Inherent starting weapons keep player parity: rival Artemis
 starts with the stone dagger, rival Hyperion with the iron
@@ -50,8 +58,9 @@ of the Nightmare win. Source of truth: `game/prestige.gd`
 
 Death and Act Four victory scoreboard rows carry character
 icons and normalized names: the header names the player
-archetype and class (You, Atlas), rival rows read name and
-class (Iris, Atlas), never the Apex Champion rename. Zero
+archetype (You, Atlas); rival rows read the person only
+(Iris), never the class name, never the Apex Champion
+rename. Pre-prestige nemesis rows read Mirror. Zero
 acts and zero rivals do not render.
 
 ## Rival stat cards

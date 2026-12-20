@@ -97,8 +97,8 @@ func _run() -> void:
 			return {"max_health": 5.0, "damage": 0.1,
 				"crit_chance": 0.02},
 		"auto_effect": func(_a: String, _l: int,
-				_k: String) -> float:
-			return 0.05,
+				k: String) -> float:
+			return 0.05 if k == "move_speed" else 0.0,
 		"apply_rival_mobility": func(_r: Node3D,
 				arch: String, level: int) -> void:
 			log.append(["mobility", arch, level]),
@@ -152,7 +152,12 @@ func _run() -> void:
 		and near(rival.abilities.crit_chance, 0.02)
 		and near(float(rival.get_meta(
 			"auto_move_speed", 0.0)), 0.05)
-		and log[0] == ["mobility", "shield", 2], log)
+		and log[0] == ["mobility", "shield", 2],
+		[rival.get_meta("level"), rival.get_meta("xp"),
+			rival.max_health, rival.health_node.health,
+			rival.attacker.damage_scale,
+			rival.abilities.crit_chance,
+			rival.get_meta("auto_move_speed"), log])
 	check("brain bias drive exact",
 		near(rival.brain.u_farm, 55.0 * 1.1 * 1.6 * 2.0)
 		and near(rival.brain.u_fight, 25.0 * 0.9 * 0.5)

@@ -26,7 +26,7 @@ func _init() -> void:
 	# retain-one (extract/Act 4) and advance-act.
 	check("draft reveal both routes",
 		main_text.count("DraftReveal.new()") == 1
-		and main_text.contains("_show_relic_screen(_show_retain_screen)")
+		and main_text.contains("_show_relic_screen(_show_gambit_relic_upgrade)")
 		and main_text.contains("_show_relic_screen(_advance_act)"),
 		main_text.count("_show_relic_screen("))
 	print("failures: ", failures)

@@ -1058,12 +1058,13 @@ func _ready() -> void:
 	# Pause pauses game AND music (Micheal 2026-12-19):
 	# main runs ALWAYS for panels, so the music player
 	# must opt back into pausable or it plays through
-	# the pause panel. The breath restart also refuses
-	# to fire while paused.
+	# the pause panel. The breath timer is pause-aware,
+	# so the 5s breath is unpaused time and a pause
+	# across it cannot kill act music (audit 2026-12-19).
 	_audio.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_audio.finished.connect(func():
 		if _revealed:
-			get_tree().create_timer(5.0).timeout.connect(func():
+			get_tree().create_timer(5.0, false).timeout.connect(func():
 				if _revealed and not get_tree().paused:
 					_audio.play()))
 	_sound = AudioManager.new()
@@ -1148,7 +1149,7 @@ func _impact_scale() -> float:
 
 func _pose(flag: String, duration: float = 0.45) -> void:
 	_player.pose_flag = flag
-	get_tree().create_timer(duration).timeout.connect(func() -> void:
+	get_tree().create_timer(duration, false).timeout.connect(func() -> void:
 		if _player.pose_flag == flag:
 			_player.pose_flag = "")
 
@@ -1196,8 +1197,21 @@ func _player_stunned() -> bool:
 	return _player != null and float(
 		_player.get_meta("stun_left", 0.0)) > 0.0
 
+## Menu pause gate (audit 2026-12-19): game AND music
+## pause when paused (Micheal), but touch input runs
+## under the ALWAYS layer, so jump/dash/attack fired on
+## a frozen world through the pause panel. One gate for
+## every ability entry; panel state counts, not just
+## tree.paused, which flips a frame after the panel opens.
+func _menu_paused() -> bool:
+	return get_tree().paused \
+		or (_panel != null and _panel.visible \
+			and _panel_id != "loading") \
+		or _pause_toolkit.settings_open() \
+		or (_bindings_ui != null and _bindings_ui.visible)
+
 func _on_jump() -> void:
-	if _player_stunned():
+	if _menu_paused() or _player_stunned():
 		return
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
@@ -1383,9 +1397,9 @@ func _bomber_big_bomb() -> void:
 	add_child(fuse_label)
 	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
 	for i in range(5, 0, -1):
-		get_tree().create_timer(5.0 - i).timeout.connect(func() -> void:
+		get_tree().create_timer(5.0 - i, false).timeout.connect(func() -> void:
 			if is_instance_valid(fuse_label): fuse_label.text = str(i))
-	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+	get_tree().create_timer(5.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
 		if is_instance_valid(fuse_label): fuse_label.queue_free()
 		var bomb_radius := 6.0 * (1.0 + _effect("big_bomb_radius"))
@@ -1397,7 +1411,7 @@ func _bomber_big_bomb() -> void:
 				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / bomb_radius), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
-	if _player_stunned():
+	if _menu_paused() or _player_stunned():
 		return
 	if _level < CLASS_DASH_LEVEL:
 		# Normal dash for every class, 3s cooldown, until the
@@ -1417,9 +1431,9 @@ func _on_dash() -> void:
 			and _effect("skyhook") > 0.0 \
 			and _zephyr_skyhook():
 		_class_dash_tech()
-		get_tree().create_timer(0.6).timeout.connect(
+		get_tree().create_timer(0.6, false).timeout.connect(
 			func() -> void: _pose("climber_slam", 0.5))
-		get_tree().create_timer(0.6).timeout.connect(
+		get_tree().create_timer(0.6, false).timeout.connect(
 			_zephyr_grapple_stun)
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
@@ -1432,16 +1446,16 @@ func _on_dash() -> void:
 		_player.press_dash()
 	_class_dash_tech()
 	if _class_id == "climber":
-		get_tree().create_timer(0.6).timeout.connect(func() -> void: _pose("climber_slam", 0.5))
+		get_tree().create_timer(0.6, false).timeout.connect(func() -> void: _pose("climber_slam", 0.5))
 		# Grapple synergy: arrival stuns melee-range foes 5s,
 		# setting up the drop slam. No word label.
-		get_tree().create_timer(0.6).timeout.connect(_zephyr_grapple_stun)
+		get_tree().create_timer(0.6, false).timeout.connect(_zephyr_grapple_stun)
 	# Atlas class dash is shield bash: after dash travel it
 	# damages and stuns 1s (Micheal: stun gone, restore).
 	# Distinct from ground stomp pound, which fires ONLY
 	# when heroic leap lands, never dash/other landing.
 	if _class_id == "shield":
-		get_tree().create_timer(0.18).timeout.connect(func() -> void:
+		get_tree().create_timer(0.18, false).timeout.connect(func() -> void:
 			if _class_id == "shield": _shield_bash())
 	if _class_id == "monk":
 		# Flying serpent kick launch: AoE doubled, everyone
@@ -1639,7 +1653,7 @@ func _zephyr_skyhook() -> bool:
 	_player.collision_mask = 0
 	_ring(enemy_at + Vector3(0, 0.3, 0),
 		Color(0.6, 0.9, 1.0), 1.6)
-	get_tree().create_timer(0.6).timeout.connect(func() -> void:
+	get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 		if is_instance_valid(_player):
 			_player.grappling = false
 			_player.global_position = anchor
@@ -4302,7 +4316,7 @@ func _physics_process(delta: float) -> void:
 func _auto_heal_tick() -> bool:
 	if not _started or not _revealed or _run_over or _transition_stage >= 0:
 		return false
-	if _panel and _panel.visible:
+	if _menu_paused():
 		return false
 	if not _consumable_ready() or _player_health.health <= 0.0:
 		return false
@@ -4369,6 +4383,8 @@ func _craft_first(priority: Array) -> bool:
 func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
+	if _menu_paused():
+		return
 	# Priorities: axe, pickaxe, weapon next tier, armor
 	# next, bandage, cooked meat. The armor block used to
 	# run before the whole priority list, so cloth ate
@@ -4419,8 +4435,14 @@ func _auto_craft_tick() -> void:
 	_craft_first(["bandage", "cooked_meat"])
 
 func _process(delta: float) -> void:
+	# Menu pause freezes gameplay in _process too: main
+	# runs ALWAYS for panels, so dash buffer, auto
+	# heal/craft, and the rocket multiplier must check
+	# the menu gate themselves (audit 2026-12-19).
+	var menu_paused := _menu_paused()
 	if int(get_meta("dash_buffer_until", 0)) > 0:
-		if Time.get_ticks_msec() > int(get_meta("dash_buffer_until", 0)):
+		if menu_paused \
+				or Time.get_ticks_msec() > int(get_meta("dash_buffer_until", 0)):
 			set_meta("dash_buffer_until", 0)
 		elif _player != null and _player._dash_cooldown <= 0.0 \
 				and _started and not _run_over:
@@ -4435,7 +4457,7 @@ func _process(delta: float) -> void:
 				card.scale = Vector2.ONE * _relic_reveal.card_scale(i)
 	if int(Time.get_ticks_msec() / 250) != int(get_meta("auto_craft_sec", -1)):
 		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
-		if not _auto_heal_tick():
+		if not menu_paused and not _auto_heal_tick():
 			_auto_craft_tick()
 		_lod_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
@@ -4453,7 +4475,7 @@ func _process(delta: float) -> void:
 			if is_instance_valid(body):
 				body.global_position += BodyCollision.push_for(
 					_player.global_position, body.global_position)
-	if _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
+	if not menu_paused and _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
 		_player.velocity.x *= 1.30
 		_player.velocity.z *= 1.30
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= Time.get_ticks_msec() / 1000.0:
@@ -6979,6 +7001,8 @@ func _is_friendly_body(body: Variant) -> bool:
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
 ## reach, bow shoots real projectiles with drop and lead.
 func _try_attack() -> void:
+	if _menu_paused():
+		return
 	if not _started or _run_over or _transition_stage >= 0 or _attack_cooldown > 0.0:
 		return
 	if _player_stunned():
@@ -7781,7 +7805,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	var impact := ImpactFeedback.new()
 	add_child(impact)
 	impact.trigger("kill")
-	get_tree().create_timer(1.0).timeout.connect(impact.queue_free)
+	get_tree().create_timer(1.0, false).timeout.connect(impact.queue_free)
 	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
 	var creature_anim := _body_anim(creature)
@@ -8889,7 +8913,7 @@ func _on_player_died() -> void:
 		anim.start_death_fall(0.6)
 	else:
 		_player.visible = false
-	get_tree().create_timer(0.65).timeout.connect(func() -> void:
+	get_tree().create_timer(0.65, false).timeout.connect(func() -> void:
 		_end_run(false)
 		_player_dying = false)
 

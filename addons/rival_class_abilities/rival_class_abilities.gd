@@ -329,7 +329,7 @@ static func fire(rival: Node3D, arch: String,
 			bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
 			_ring(hooks, pos + Vector3(0, 0.2, 0),
 				Color(1.0, 0.5, 0.15), 6.0)
-			parent.get_tree().create_timer(5.0).timeout.connect(
+			parent.get_tree().create_timer(5.0, false).timeout.connect(
 				func() -> void:
 					if is_instance_valid(bomb_mesh):
 						bomb_mesh.queue_free()

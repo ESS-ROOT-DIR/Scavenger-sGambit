@@ -67,7 +67,12 @@ func _init() -> void:
 		float(foe.get_meta("stun_left", 0.0)) <= 0.0,
 		foe.get_meta("stun_left", 0.0))
 	# ICD expires: stun works again (positive control).
-	await create_timer(3.4).timeout
+	# Wait on the ICD clock itself, not wall time: under
+	# load physics runs slower than real timers.
+	for i in 600:
+		if float(foe.get_meta("stun_icd_left", 0.0)) <= 0.0:
+			break
+		await physics_frame
 	foe.global_position = main._player.global_position \
 		+ Vector3(2, 0.2, 0)
 	main._shield_bash()

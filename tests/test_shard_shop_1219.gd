@@ -147,12 +147,12 @@ func _run() -> void:
 	main._clear_class_zones()
 	# Every other ability site + fader denominator wired
 	# through the helper (behavior above proves helper).
-	var sites := ["_swift_cd(45.0)", "_swift_cd(HYPERION_SPIN_CD)",
-		"_swift_cd(10.0)", "_swift_cd(20.0)", "_swift_cd(24.0)",
-		"_swift_cd(MONK_FOF_CD)", "/ _swift_cd(45.0)",
-		"/ _swift_cd(HYPERION_SPIN_CD)", "/ _swift_cd(10.0)",
-		"/ _swift_cd(20.0)", "/ _swift_cd(24.0)",
-		"/ _swift_cd(MONK_FOF_CD)"]
+	var sites := ["_jump_cd(45.0)", "_jump_cd(HYPERION_SPIN_CD)",
+		"_jump_cd(10.0)", "_jump_cd(20.0)", "_jump_cd(24.0)",
+		"_jump_cd(MONK_FOF_CD)", "/ _jump_cd(45.0)",
+		"/ _jump_cd(HYPERION_SPIN_CD)", "/ _jump_cd(10.0)",
+		"/ _jump_cd(20.0)", "/ _jump_cd(24.0)",
+		"/ _jump_cd(MONK_FOF_CD)"]
 	var sites_ok := true
 	for site in sites:
 		sites_ok = sites_ok and site in main_src

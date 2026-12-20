@@ -70,10 +70,10 @@ func _init() -> void:
 		and "_settings_res.reduce_motion" in main)
 
 	# Extract: draft then retain, _extracted live, no bare end.
-	check("extract routes draft retain",
+	check("extract routes draft gambit",
 		"func _extract_run()" in main
 		and "_extracted = true" in main
-		and "_show_relic_screen(_show_retain_screen)" in main)
+		and "_show_relic_screen(_show_gambit_relic_upgrade)" in main)
 
 	# Endless: loop resets per run and actually scales rivals.
 	var glue = load("res://addons/rival_glue_toolkit/rival_glue_toolkit.gd")

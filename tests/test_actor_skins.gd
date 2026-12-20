@@ -133,12 +133,15 @@ func _init() -> void:
 		and body_node.scale == base_scale,
 		[body_node.position.y, body_node.scale])
 
-	# Difficulty buttons: just difficulty, no count surprise.
+	# Difficulty fat slider: Normal/Nightmare ends only,
+	# no count surprise, middle stops unlabeled.
 	var matches_src := FileAccess.get_file_as_string(
 		"res://game/matches.gd")
-	check("difficulty buttons carry no rival count",
+	check("difficulty slider ends only no rival count",
 		"%d rivals" not in matches_src
 		and "Rivals: " not in matches_src
-		and "_btn(Meta.DIFFICULTY_NAMES[di])" in matches_src)
+		and '"Normal"' in matches_src
+		and '"Nightmare"' in matches_src
+		and "diff_slider" in matches_src)
 	print("FAILURES ", failures)
 	quit(1 if failures else 0)

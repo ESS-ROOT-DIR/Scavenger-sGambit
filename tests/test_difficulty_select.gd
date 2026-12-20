@@ -26,17 +26,19 @@ func _init() -> void:
 		Select.rows({"victories_by_tier": [1, 1, 0, 0]})[3]["locked"]
 		and not Select.rows(
 			{"victories_by_tier": [1, 1, 1, 0]})[3]["locked"])
+	# Current gates: Vulcan/Merlin beat Normal, Vesta/
+	# Lilith beat Hard, Wukong/Hyperion beat Hell.
 	check("archetype pairs per Micheal ruling",
-		Select.archetypes_for_tier(1) == ["bomber", "mage"]
-		and Select.archetypes_for_tier(2) == ["healer", "phantom"]
-		and Select.archetypes_for_tier(3) == ["monk", "starfall"]
-		and Select.archetypes_for_tier(0).is_empty())
-	check("Wukong row tied to Nightmare beating_opens",
+		Select.archetypes_for_tier(0) == ["bomber", "mage"]
+		and Select.archetypes_for_tier(1) == ["healer", "phantom"]
+		and Select.archetypes_for_tier(2) == ["monk", "starfall"]
+		and Select.archetypes_for_tier(3).is_empty())
+	check("Wukong row tied to Hell beating_opens",
 		"Wukong archetype" in Select.rows(
-			{"victories_by_tier": [1, 1, 1, 0]})[3]["beating_opens"])
-	check("beating Hard opens Hell plus pair",
-		Select.rows({"victories_by_tier": [1, 0, 0, 0]})[1][
-			"beating_opens"] == ["Hell difficulty",
+			{"victories_by_tier": [1, 1, 0, 0]})[2]["beating_opens"])
+	check("beating Normal opens Hard plus pair",
+		Select.rows({"victories_by_tier": [0, 0, 0, 0]})[0][
+			"beating_opens"] == ["Hard difficulty",
 			"Vulcan archetype", "Merlin archetype"])
 	# Recommendation advances after clears.
 	check("recommendation advances after a clear",
@@ -68,9 +70,9 @@ func _init() -> void:
 		winter[0]["season"] == "winter"
 		and winter[0]["featured_act"] == 4)
 	var special := Select.special_rows()
-	check("special rows Zephyr 240 Normal Hyperion Nightmare 1000",
-		special[0]["cost"] == 240
-		and special[1]["cost"] == 1000
-		and str(special[1]["note"]).contains("Nightmare"))
+	check("special rows Zephyr 340 Normal Hyperion Hell 3000",
+		special[0]["cost"] == 340
+		and special[1]["cost"] == 3000
+		and str(special[1]["note"]).contains("Hell"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -1,7 +1,7 @@
 # Scavenger's Gambit: the one page index
 
-For Micheal. Plain version, rewritten 2026-12-18 against
-the shipped tree and current rulings. Machine index:
+For Micheal. Plain version, rewritten 2026-12-18, updated 2026-12-19
+against the shipped tree and current rulings. Machine index:
 `INDEX.json` (query it before grepping; counts move every
 landing, trust the JSON over any number written here).
 Suite floor is the exact measured PASS count in
@@ -17,11 +17,12 @@ mortal scavenger wearing a god's mantle; the god never
 shows up, you do, wearing them. Rival scavengers drop
 into the same map on the same rules: they farm, craft,
 gear up, heal, fight, draft relics, and drop what they
-built. Difficulty decides who shows up and the buttons
-show only the difficulty, because the roster is the
-surprise: Normal 3 rivals, Hard 5, Hell 7, Nightmare
-the whole pantheon of 9. Start levels ride difficulty
-too: Normal 1, Hard 2, Hell 3, Nightmare 5.
+built. Difficulty is a fat slider with Normal and
+Nightmare labels at the ends only; the middle stops are
+unlabeled because the roster is the surprise: 3/5/7/9
+rivals. Graded down 2026-12-19: Normal x0.85, Hell = old
+Hard, Nightmare = old Hell. Start levels ride the stop:
+1/2/3/5.
 
 A run crosses four acts at 4:30 each: day, dusk, night,
 eclipse. Between acts you draft relics behind the
@@ -38,17 +39,24 @@ the house PC.
 Separate scenes, no panel over a live match.
 
 - Title: Continue, New Game, Settings. Music loops.
-- Hub: Play, Farm, Classes top right; Gem Store, Your
-  Scavenger, Back bottom left. Classes shows lifetime
-  damage, healing, kills, deaths, and kept relic, owned
-  classes only.
-- Matches: Acts or Endless, difficulty, class, seed.
-  Difficulty shows no rival count. No dev tools ship.
+- Hub: Play and Classes up top; live farm panel
+  bottom-right with Farm, Your Scavenger, and the
+  farm-name edit pencil inside it; Quests, Gem Store,
+  Back bottom-left. Classes shows lifetime damage
+  done/taken and kills (rivals only), healing, deaths,
+  gold/shards/premium earned, and kept relic, owned
+  classes only. Mini quests: one-time collect quotas
+  claimed for gold, gems, or shards, then one unnamed
+  final gift.
+- Matches: Acts or Endless, difficulty fat slider
+  (Normal/Nightmare ends only), class, seed. No rival
+  count shown. No dev tools ship.
 - Match: the run itself. Round action buttons with
   cooldowns, square hotbar, no word labels on abilities.
-  Pause opens Resume, Bag, Craft, Skills, Store,
-  Settings, Main Menu, Exit to Home. Android back
-  pauses instead of quitting.
+  Pause opens only Resume, Settings, Main Menu. Game
+  and music pause; abilities, auto-craft, and gameplay
+  timers wait out the menu. Android back pauses instead
+  of quitting.
 - Farm: walkable homestead, ESDF/WASD like matches.
   Plots, pond, house, mailbox, shop, Rewards, PC.
   Rain and thunder ride the SFX bus; lite rain and
@@ -68,7 +76,11 @@ softens damage, never erases it. Each upgrade eats the
 step before it. Levels 1-10: auto-level boosts apply
 for player and rivals, auto-leveling only with no skill
 choices to spend (Micheal 2026-12-19), class dash at
-level 3, class jump at level 5.
+level 3, class jump at level 5. The passive table is
+wired (game/auto_levels.gd NAMES/TABLE/DETAIL/EFFECTS);
+the Skills panel shows named rows, tap for detail.
+Atlas L10 Bulwark is his own 50 bubble, refills after
+10s clean; Heroic Leap bubbles the ally for 20.
 Attacking slows movement 15% for everyone except Atlas.
 Retaliation is on hit attempted, not damage dealt.
 
@@ -93,7 +105,12 @@ are HP bars, no nametags.
 
 - Crafting: trees, rocks, iron, mithril, gold, and
   grasses. Gold is scarce and pays 25 XP. Proper names
-  in the bag, never a zero-count line.
+  in the bag, never a zero-count line. Act 1 has no
+  beasts, iron, ironwood, gold, or chests; wolves are
+  nemesis-stage only; wild bats floor five every act.
+  Meals last 20 minutes, elixirs 60, both persist
+  through death and closed time; the daily ad triples
+  both clocks.
 - Relics: 30 in the pool, drafted never bought. Five
   held total. Acts 1-3 relics are lost if Act Four is
   not completed; on Act Four victory you retain exactly
@@ -104,22 +121,30 @@ are HP bars, no nametags.
   growth at Lv3 and Lv5, scoped to that relic only.
   Rivals draft from the same pool and their procs fire.
 - Shards: Soul Shards bank the second you earn them and
-  are earned only. No pack, ad, or conversion grants
-  them. Death cannot take banked shards.
-- Weekly reset: friendships and the nemesis reroll and
-  the shard bank clears, checked on load, on earn and
-  spend, and on the farm clock, so a session sitting
-  across the boundary resets then, not at next launch.
-  Kept relics and gift stock survive. Everything else
-  keeps accumulating.
-- Dispositions: 1 friendly, 2 neutral, 6 enemy, 1
-  nemesis across the nine match names plus Orin.
-  Gifts by mail raise hearts; neutral is the nemesis
-  threshold bar, handled with care. Team synergy: rival
-  classes help their side, Vesta heals injured rivals,
-  Atlas shield-leaps to a friend.
-- Scoreboard: per act and total, player damage counts
-  damage to rivals only. Tap a rival row for their card.
+  are earned only, with one capped exception: starter
+  pack / Remove Ads add +10 shards per reward claim;
+  mini-quest earn-gate claims also pay shards. Base ads
+  and conversions grant none. Death cannot take banked
+  shards.
+- Weekly reset: friendships reroll, the named nemesis
+  rerolls after prestige, and the shard bank clears,
+  checked on load, on earn and spend, and on the farm
+  clock, so a session sitting across the boundary
+  resets then, not at next launch. Kept relics and gift
+  stock survive. Everything else keeps accumulating.
+- Dispositions: 1 friendly, 2 neutral, 6 enemy across
+  the nine match names plus Orin. Before first prestige
+  the nemesis is the Mirror (your farm skin, your worst
+  enemy's mantle); Apex Champion is removed, and Act
+  Four success is the gambit affix upgrade. Gifts by
+  mail raise hearts; neutral is the nemesis threshold
+  bar, handled with care. Team synergy: rival classes
+  help their side, Vesta heals injured rivals, Atlas
+  shield-leaps to a friend.
+- Scoreboard: per act and total; damage done, damage
+  taken, and kills count rivals only, never animals.
+  Tap a rival row for their card. The last finished
+  board is saved and shown on the Classes page.
 - Cartridges: 9 playable mini games on the farm house
   PC: Bubble Trappers, Brick Paddle, Formation Strike,
   Rockfall Blaster, Stack Chef, Serpent Trail, River
@@ -136,7 +161,9 @@ are HP bars, no nametags.
   lore toast on approach once per act. Act 5 arena has
   none. Seasonal animals ride the live season: common
   counts scale and each season brings its signature
-  (spring fawn, summer boar, autumn stag, winter wolf).
+  (spring fawn, summer boar, autumn stag, winter wolf),
+  gated by act: no beasts in Act 1, deer/boar/rats from
+  Act 3, wolves nemesis-stage only.
   Kills drop reagents (venison, tusk, fang, and kin);
   Backpack crafts them into act-buff uses, Bag uses
   them, act-win sale clears what is left.
@@ -175,6 +202,7 @@ Micheal's phone verdict over all of it.
   machine index, query before grepping.
 - `docs/`: RELICS, RIVAL_ROSTER, TEAM_SYNERGY, VESSEL,
   HEIRLOOMS, ENDLESS_GIFTS, AD_REWARDS, STORE_CHARTER,
+  PASSIVE_LEVELS_PROPOSAL, MINI_QUESTS, RUN_ECONOMY,
   PLAY_STORE, PANTHEON_CHARACTER_SHEETS,
   DORMANT_QUARANTINE, TESTING. SCHEMA, ARCADE_PC, and
   BUBBLE_TRAPPERS are earlier contracts kept as history;
@@ -183,7 +211,11 @@ Micheal's phone verdict over all of it.
   one removable preload line each, data in and hooks
   out: scoreboard, HUD, crafting, relic draft, rival
   glue, rival procs, player autos, nemesis, pause, held
-  weapon, music loop. Dev tools are documentation only
+  weapon, music loop, fat-finger sliders
+  (addons/fat_slider/), cozy farm status panel
+  (addons/farm_status_panel/), edge smoke, stun gate,
+  hoe tend animation, cooking stations, farm paths,
+  CC visuals. Dev tools are documentation only
   in `addons/dev_tools/`; no dev code ships and a pin
   proves it. Dormant modules are quarantined, kept not
   trashed, excluded from exports.

@@ -24,7 +24,8 @@ func _init() -> void:
 	finish_transition(main)
 	main._rng.seed = 424242
 	# Deplete nodes through the real death path until bait lands.
-	for kind in ["iron", "tree", "herb"]:
+	# Act 1 gating: no iron nodes; herb worms, tree grubs.
+	for kind in ["tree", "herb", "rock"]:
 		var node: Node = null
 		for n in main._nodes:
 			if n.kind == kind:

@@ -2,6 +2,14 @@
 
 Design locked 2026-12-15 with Micheal.
 
+SUPERSEDED IN PART 2026-12-19: Apex Champion removed;
+Act Four success is the gambit affix upgrade, then
+Extract or Face Nemesis. Pre-prestige nemesis is the
+Mirror (your farm skin, worst-enemy archetype); the
+named weekly nemesis and 1/2/6/1 split below apply
+after first prestige. Apex ally/help lines are design
+history, not current truth.
+
 ## Core idea
 Every rival is stateful AI with their own farm. Not inflated stats.
 Farm stock, herbs, fish, meals, furnace, friendship, grudges, kills,

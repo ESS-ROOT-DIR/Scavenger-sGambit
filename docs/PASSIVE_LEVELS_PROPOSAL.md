@@ -1,4 +1,8 @@
-# Passive levels proposal
+# Passive levels: wired 2026-12-19 round four
+
+Proposal history below; `game/auto_levels.gd`
+NAMES/TABLE/DETAIL/EFFECTS is the live truth, and the
+wired section at the end records the landing.
 
 Micheal direction 2026-12-19. Levels 3 and 5 stay class dash and class
 jump. The other seven levels are 2, 4, 6, 7, 8, 9, 10.
@@ -53,7 +57,7 @@ Rulings folded in:
 - L8 Executioner: +25% weapon damage. Slow swing, huge hit.
 - L9 Mountain's Blood: HP regen, bleed cap 10 to 20.
 - L10 Bulwark: own 50 HP bubble passive, refills after 10s clean.
-  Heroic Leap grants the ally bubble on landing.
+  Heroic Leap grants the ally a 20 bubble on landing, never himself.
 
 ## Artemis, fast and squishy, smart player mechanics
 
@@ -73,6 +77,7 @@ Rulings folded in:
 - L2 Mercury: +4% move speed. The fastest gets faster.
 - L4 Razor Wind: +25% dagger damage, bleed by tier on landing.
 - L6 Elusive: dodge 25% to 50% total, capped in effect at 60%.
+  SUPERSEDED 2026-12-19: +10 L6, +10 L9, 45% cap, no instant 50.
 - L7 Skyhook: grapple can target an enemy and pulls Zephyr TO
   the enemy, never the enemy to Zephyr. Arrival stun and landing
   slam combo unchanged. Wall grapple still works.
@@ -124,6 +129,7 @@ Rulings folded in:
   damage per stack, base lifesteal applies to bleed damage.
 - L4 Thirst: lifesteal +5%.
 - L6 Elusive: dodge 25% to 50% total.
+  SUPERSEDED 2026-12-19: +10 L6, +10 L9, 45% cap, no instant 50.
 - L7 Nightstep: vanish cooldown down, shadow step cooldown down.
 - L8 Exsanguinate: +25% dagger damage, bleed ticks feed lifesteal
   at full rate.
@@ -216,11 +222,15 @@ Artemis rabbit buff, Wukong always retaliate.
   button at 5, he is still jumping, icon and name must say so.
 - Level 7 enemy pull integrates with the dash grapple, same button.
 - Chests: unlock animation plus a depleting timer bar over the
-  5 second live channel. No menu, no pause.
+  5 second live channel. No menu, no pause. Act gating
+  2026-12-19: no chests in Act 1.
 - Chest unlock: depleting timer bar, lid rattle/crack
   animation, flies open. Zephyr jump medallion twin
   chevrons read double jump; L7 dash is Skyhook grapple.
-- Atlas L1 bubble 20 own shield. Zephyr base HP 70.
+- Atlas L1 bubble 20 own shield. SUPERSEDED later
+  2026-12-19: no early Atlas self bubble; Bulwark L10
+  own 50, leap ally bubble 20 never himself. Zephyr
+  base HP 70 stands.
   Zephyr jump never monk uppercut/heroic leap; start
   relics only kept relic, none on fresh save.
 - Food/elixir/meal rarity affixes: grey 0, green 1,

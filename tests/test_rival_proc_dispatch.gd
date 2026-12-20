@@ -101,9 +101,9 @@ func _run() -> void:
 	# wound-down storm crown hits the toughest foe for
 	# 18 and bursts.
 	var weak := body_at(6.0)
-	weak.health = 40.0
+	weak.health_node.health = 40.0
 	var tough := body_at(8.0)
-	tough.health = 90.0
+	tough.health_node.health = 90.0
 	var storm := body_at(0.0)
 	var storm_hooks := hooks_for([weak, tough], log)
 	Procs.tick_all([storm], [["stormcallers_crown"]], 0.1,
@@ -121,11 +121,11 @@ func _run() -> void:
 		and log[0][2] == 40)
 	# Mortar splashes 26 blast around the toughest foe.
 	var m_tough := body_at(20.0)
-	m_tough.health = 90.0
+	m_tough.health_node.health = 90.0
 	var m_near := body_at(23.0)
-	m_near.health = 10.0
+	m_near.health_node.health = 10.0
 	var m_far := body_at(-20.0)
-	m_far.health = 10.0
+	m_far.health_node.health = 10.0
 	Procs.fire_timed(r0, "auto_mortar",
 		hooks_for([m_tough, m_near, m_far], []))
 	check("mortar splash blast 26",

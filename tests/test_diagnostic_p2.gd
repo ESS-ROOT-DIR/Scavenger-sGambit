@@ -121,7 +121,8 @@ func _init() -> void:
 	var human := FileAccess.get_file_as_string(
 		"res://docs/INDEX_HUMAN.md")
 	check("index human current rulings",
-		"Normal 3 rivals, Hard 5, Hell 7, Nightmare" in human
+		"labels at the ends only" in human
+		and "3/5/7/9" in human
 		and "four acts at 4:30" in human
 		and "30 in the pool" in human
 		and "Pellet Maze" in human

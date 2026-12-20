@@ -1,11 +1,14 @@
 # Relics
 
-Micheal 2026-12-18 overhaul. Gold spawns half: act bands
-0.2/1/2/4% and the guaranteed floor node is a seeded 50% roll.
+Micheal 2026-12-18 overhaul, act gating 2026-12-19. Gold
+act bands 0/1/2/4%: Act 1 has no gold, iron, ironwood,
+beasts, or chests. The guaranteed floor node is a seeded
+50% roll where gold is allowed.
 
-Rivals start with random synergy-aligned relics by difficulty:
-Normal 0, Hard 1, Hell 2, Nightmare 3. They still gain one
-between acts, capped at five total like the player.
+Rivals start with random synergy-aligned relics by slider
+stop (Hard/Hell unlabeled in the UI): Normal 0, Hard 1,
+Hell 2, Nightmare 3. They still gain one between acts,
+capped at five total like the player.
 
 Player: five relics total, counting the prestige kept relic
 brought in. End of each act, a relic screen animates in two
@@ -16,8 +19,11 @@ takes neither. Then the countdown hotloads the next act with
 the usual cleanup behind the loading cover.
 
 Run relics are not saved. Acts 1-3 relics are lost if Act 4 is
-not finished, and death loses every unretained relic. On Act 4
-victory, after the Act 4 relic screen, choose ONE of your five
+not finished, and death loses every unretained relic. Apex
+Champion is removed; Act Four progression success is the
+gambit: choose one grey relic to turn uncommon and pick its
+affix (grindable up the rarity ladder). On Act 4 victory,
+after the Act 4 relic screen, choose ONE of your five
 to retain as that character's prestige kept relic. It is saved
 immediately, so death after victory cannot take it. One kept
 relic per character; retaining a different one replaces it.
@@ -84,6 +90,8 @@ display lists title, tag, and description for each owned relic.
 Vengeful Spirits was removed permanently from the pool and every
 collection. Universal mechanic instead (Micheal): player kills
 anything, 2 normal bats spawn to roost; at the 1-minute-left
-mark the swarm starts and they come for the player.
+mark the swarm starts and they come for the player. Separate
+law: wild bats roost in every act, floor five; wolves are
+nemesis-stage only.
 Shrine Mastery now fully heals on portal relic grant instead of
 rerolling a draft that no longer exists.

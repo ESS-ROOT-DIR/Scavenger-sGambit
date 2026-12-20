@@ -159,6 +159,12 @@ func _init() -> void:
 	# --- Mirror talk: nemesis talks with no melee weapon,
 	# bubble dies with the body and hides in stealth.
 	var rival: Node3D = main._rivals[0]
+	# Weekly friend never talks gibberish; stage enemy.
+	main._rival_entry(rival.rival_name)["disposition"] = "enemy"
+	rival.alive = true
+	main._started = true
+	main._revealed = true
+	main._run_over = false
 	rival.global_position = main._player.global_position \
 		+ Vector3(1.5, 0, 0)
 	var rival_hp: float = rival.health_node.health
@@ -181,10 +187,10 @@ func _init() -> void:
 		bubble != null and not bubble.visible)
 	rival.health_node.health = rival_hp
 	rival.set_meta("stealthed", true)
-	bubble.visible = true
+	if bubble: bubble.visible = true
 	main._tick_rival_talk_bubbles(0.016)
 	check("talk bubble hides in stealth",
-		not bubble.visible)
+		bubble != null and not bubble.visible)
 	rival.set_meta("stealthed", false)
 	rival.set_meta("nemesis_body", false)
 	rival.attacker.weapon = saved_weapon

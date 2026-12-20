@@ -67,8 +67,11 @@ func _init() -> void:
 	# Endless lock: first prestige gate only.
 	var meta = Meta.new()
 	meta.victories_by_difficulty = {"0": 5, "1": 3, "2": 2}
+	meta.victories = 10
+	meta.classes_won = ["shield"]
 	check("endless locked pre prestige", not meta.endless_unlocked())
 	meta.victories_by_difficulty["3"] = 1
+	meta.victories = 11
 	check("endless unlocks first prestige", meta.endless_unlocked())
 	check("lock text names gate",
 		"first prestige" in meta.endless_lock_text())

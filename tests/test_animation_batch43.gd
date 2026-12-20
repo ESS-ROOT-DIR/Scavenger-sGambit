@@ -19,8 +19,10 @@ func _init() -> void:
 		"_player_health.dodge_chance = clampf((0.30 if _class_id "
 		+ '== "phantom" else 0.25 if _class_id == "climber" else 0.0)'))
 	check("dodge ring feedback no word", main_text.contains("hit.get(\"dodged\", false)") and main_text.contains("Color(0.85, 0.9, 1.0), 1.6") and "\"DODGE\"" not in main_text)
-	check("mage bubble 20hp", main_text.contains(
-		"20.0 if _class_id in [\"mage\", \"shield\"]"))
+	var auto_text := FileAccess.get_file_as_string(
+		"res://game/auto_levels.gd")
+	check("mage bubble 20hp merlin only", auto_text.contains(
+		'return 20.0 if class_id == "mage" else 0.0'))
 	check("shield refill 10 mage 15", main_text.contains(
 		"shield_refill_delay = 10.0 if _class_id == \"shield\" else 15.0"))
 	var bulwark := FileAccess.get_file_as_string(

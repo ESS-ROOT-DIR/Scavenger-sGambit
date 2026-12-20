@@ -63,6 +63,11 @@ func _init() -> void:
 	root.add_child(main)
 	await process_frame
 	main._meta.difficulty = 0
+	# Named nemesis is post-prestige; pre-prestige Mirror
+	# demotes it. Stage first prestige earned.
+	main._meta.victories = 1
+	main._meta.victories_by_difficulty = {"3": 1}
+	main._meta.classes_won = ["shield"]
 	main._meta.rival_state = state.duplicate(true)
 	main._meta.season_week = "season_10"
 	main._meta.nemesis_reward_week = ""

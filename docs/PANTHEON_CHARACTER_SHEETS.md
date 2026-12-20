@@ -1,6 +1,10 @@
 # Pantheon character sheets
 
-Code truth audit, 2026-12-17. Source tree: `~/workspace/scavengers-gambit`
+Code truth audit, 2026-12-17, shared rules updated through
+2026-12-19 rulings; per-class sheets not re-audited in the
+2026-12-19 pass, so where a class sheet disagrees with the
+shared rules or `docs/PASSIVE_LEVELS_PROPOSAL.md`, the newer
+text wins. Source tree: `~/workspace/scavengers-gambit`
 (INDEX.json queried first: 824 files / 2,871 functions at audit time).
 Nothing below is invented design. Where a system is display-only, dormant,
 or contradictory, the sheet says so and the gap list at the end collects
@@ -11,7 +15,7 @@ phantom, monk, starfall.
 
 ## Shared rules (all nine)
 
-- Start: fists (3 dmg, 0.30s cd, 1.5m reach, 100 degree arc default,
+- Start: fists (3 dmg, 0.45s cd shaping, 1.5m reach, 100 degree arc default,
   knockback 1, back x2). Tools axe/pickaxe craftable by everyone
   (3 wood + 2 stone each; axe 7 dmg chop, pickaxe 6 dmg mine, both
   0.60s cd, 2.0m reach). Herbs hand-cut fast by every class.
@@ -41,7 +45,7 @@ phantom, monk, starfall.
   Vesta/Lilith 1, player and rival parity. The percent reduction table
   (5/10/20/35%) and blast resist table (2/10/25/50%, Atlas x0.30
   taken) exist in class_weapons.gd but nothing in combat calls them.
-  `_recompute_stats` (level up, skill learn) resets health.armor to
+  `_recompute_stats` (level up / auto-level recompute) resets health.armor to
   base, silently dropping crafted armor value until next craft.
 - Armor recipes (class_weapons ARMOR_RECIPES): cloth 6 herb,
   leather 3 hide, iron 3 iron_ore + 1 hide,
@@ -50,21 +54,26 @@ phantom, monk, starfall.
   tries to make cloth items (2 herb each, recipe not loaded into the
   match catalog, so that step never fires) then charges 6 herb.
   Armor sits in hotbar slot 4. Two tiers per class, lines below.
-- Adorned / permanent / nemesis armor: **not built**.
-  `meta.adorned_armor` is a declared array with the comment
-  "permanent tier3, nemesis tier4 separate" and zero readers, zero
-  writers, not serialized. Nemesis Act 5 is a pure state module
-  (offer/ally/scaling/rewards: kept_relic_upgrade,
-  main_ability_upgrade, epic_cartridge; repeat 25 shards + 1 gem)
-  with no caller in main. No named nemesis armor exists in code.
-- Bleed: **none anywhere**. Poison: only a "Blowgun" title check in
-  health.gd (1 dps stack, 5s, max 5 stacks) and no blowgun weapon
-  exists in any class line; farm rogue poison is a display row.
-  Slow: single-slot meta, overwritten never stacked. Trap slow,
-  Frost Nova 100% for 3s, Disengage slow_left 2s with no amount set
-  (defaults 50%), rocket slow decaying 90% to 10% over 5s.
-  Wukong monk_slow meta is set on fist hits and read by nobody.
-- Levels: cap 10, XP to next = 65 x level, full HP on level,
+- Adorned / permanent armor: built 2026-12-19. Chest jewels
+  can adorn armor (+1 flat, permanent per class); the Armory
+  forges permanent legendary armor and weapon per owned class
+  from wolf fur, jewels, gold, and shards, with affix rerolls.
+  Apex Champion is removed. Before first prestige the nemesis
+  is the Mirror; Act Four success offers the gambit affix
+  upgrade, then Extract vs Face Nemesis. No named nemesis
+  armor exists in code.
+- Bleed: live and stacking, numbers popping with splatter,
+  never a word label. Atlas bleed is double base from level 1,
+  cap 5/10/20 by passive level; Lilith cap 10 at double scale
+  with base lifesteal from bleed. Sword bleed slows 15% per
+  stack capped at 3; dagger bleed never slows. Poison stacks
+  to 5 and cannot be mitigated; rats poison from Act 3.
+  Slow stacks multiplicatively where the kit says so.
+  Stuns route through the stun gate: one lands, then 2s of
+  freedom after expiry, no refresh chain.
+- Levels: cap 10, XP to next = per-level-by-stop x level
+  (player Normal 35 / Hard-stop 45 / Hell-stop 55 /
+  Nightmare 65; rivals 45/35/25/15), full HP on level,
   auto-leveling only, no skill points or level choices
   (Micheal 2026-12-19; the 2026-12-18 spend panel is removed,
   tree skills and the skill matrix are parked in quarantine).
@@ -73,10 +82,12 @@ phantom, monk, starfall.
   `_effect()` (damage/HP/speed/crit/shield/heal/armor plus named
   L5/L10 ability sites; Arcane Nova/Starfall barrage/Eclipse ride
   the auto_nova/auto_volley/auto_bigshot procs, Fan of Knives the
-  climber fan tick, Revive Grace once-per-run 50% revive, Atlas
-  Bulwark L10 +30 on the friend bubble for 50 total, never self).
-  The Skills panel is a readout of applied auto boosts only:
-  no spend buttons, no ready light, toast names the boost.
+  climber fan tick, Revive Grace once-per-run 50% revive).
+  Passive table wired round four: NAMES/TABLE/DETAIL/EFFECTS.
+  Atlas L10 Bulwark is his own 50 bubble, refills after 10s
+  clean; Heroic Leap bubbles the ally for 20, never himself.
+  The Skills panel is a readout: named rows, tap for detail
+  under the row, no spend buttons, no ready light.
   Rivals get the same auto totals (HP/damage/speed/crit)
   plus +10 HP per level.
 - Attacking slows movement 15% while the swing/shot window is
@@ -442,8 +453,10 @@ phantom, monk, starfall.
    and skill points removed by Micheal's ruling; auto boosts
    apply, tree skills parked in dormant quarantine.
    Interpretations flagged for Micheal: Revive Grace once-per-run
-   50%, Elusive L8 +25% dodge additive (cap 60%), Deadeye back
-   +2.0 bonus, Bulwark L10 friend bubble 50 total.
+   50%, Deadeye back +2.0 bonus. Elusive resolved
+   2026-12-19: 25 inherent +10 L6 +10 L9, 45% cap.
+   Bulwark resolved: L10 own 50 bubble, leap ally 20,
+   never himself from the leap.
 2. RESOLVED 2026-12-18: Artemis trap is free from level 1
    (rope, CD 20), entangling vines at level 5 (CD 15), no jump.
 3. Hunting Bow recipe code 2 wood + 3 herb vs ruling 2 wood + 1 rope.

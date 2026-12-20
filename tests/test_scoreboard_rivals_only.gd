@@ -24,14 +24,15 @@ func _init() -> void:
 	main._scoreboard.clear()
 	var rival: Node3D = main._rivals[0]
 	var creature: Node3D = main._creatures[0]
-	# Creature damage first: board stays zero, lifetime counts.
+	# Creature damage first: board and lifetime both zero
+	# (rivals-only law, Micheal 2026-12-19).
 	main._score_damage(50.0, {"from": main._player}, creature)
 	var row: Dictionary = main._scoreboard.get("Act 1", {})
 	check("creature damage not on scoreboard",
 		float(row.get("player_damage", 0.0)) == 0.0, row)
-	check("lifetime damage still counts creature",
+	check("lifetime damage rivals only, creature zero",
 		float(main._meta.class_stats.get("shield", {})
-			.get("damage", 0.0)) == 50.0, main._meta.class_stats)
+			.get("damage", 0.0)) == 0.0, main._meta.class_stats)
 	# Rival damage lands per-act and TOTAL.
 	main._score_damage(30.0, {"from": main._player}, rival)
 	main._score_damage(20.0, {"from": main._player}, creature)

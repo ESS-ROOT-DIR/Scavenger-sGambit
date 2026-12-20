@@ -120,7 +120,7 @@ func _init() -> void:
 		main_src.contains("_player_health.died.connect(_on_player_died)"))
 	check("player fall delays end_run",
 		main_src.contains("anim.start_death_fall(0.6)")
-		and main_src.contains("create_timer(0.65)"))
+		and main_src.contains("create_timer(0.65, false)"))
 	check("reset restores player physics",
 		main_src.contains("_player.set_physics_process(true)"))
 

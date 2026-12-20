@@ -75,6 +75,13 @@ func _init() -> void:
 	var kills_before: int = main._stats["kills"]
 	rival.health_node.health = 3.0
 	rival.health_node.max_health = 100.0
+	# Weekly friend rival rides team player; bleed needs
+	# a hostile defender, stage the enemy team.
+	rival.health_node.team = "rival"
+	rival.health_node.dodge_chance = 0.0
+	rival.health_node.deflect_projectile_chance = 0.0
+	rival.health_node.invulnerable = false
+	rival.health_node.shield = 0.0
 	var sword: Resource = load("res://data/weapons/sword.tres") \
 		if ResourceLoader.exists("res://data/weapons/sword.tres") \
 		else load("res://data/weapons/wooden_sword.tres")

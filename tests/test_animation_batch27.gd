@@ -14,7 +14,7 @@ func _init() -> void:
 	await process_frame
 	var main_text := FileAccess.get_file_as_string("res://game/main.gd")
 	check("death fall 0.6 wired", main_text.contains("start_death_fall(0.6)"))
-	check("summary deferred 0.65", main_text.contains("create_timer(0.65)"))
+	check("summary deferred 0.65 pause-aware", main_text.contains("create_timer(0.65, false)"))
 	check("run_over set at death", main_text.contains(
 		"_player_dying = true\n\t_run_over = true"),
 		"scaffold death pin needs flag before timer")

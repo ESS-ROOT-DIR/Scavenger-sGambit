@@ -24,7 +24,7 @@ func _init() -> void:
 		and hotbar.contains('_slots[2] = "pickaxe"')
 		and hotbar.contains('if _slots[0] == "":'))
 	check("minimum1 poke landed",
-		health.contains("amount = maxf(amount - armor, 1.0)"))
+		health.contains("maxf(armor - float(hit.get(\"armor_pen\", 0.0)), 0.0), 1.0)"))
 	# Reds: slot4 tap clears armor (bag count 0 path), bag
 	# select can place anything into slot4, no armor guard.
 	var use_id := hotbar.substr(hotbar.find("func _use_id"))

@@ -95,8 +95,11 @@ func _init() -> void:
 	check("seasonal plan spawned " + main._current_season, plan_ok, kinds)
 	var signature := {"spring": "fawn", "summer": "boar",
 		"autumn": "stag", "winter": "wolf"}
-	check("season signature alive",
-		int(kinds.get(signature[main._current_season], 0)) > 0, kinds)
+	# Act 1 gating: signature beast/deer/wolf absent in
+	# Act 1, present when the plan allows it.
+	var sig: String = signature[main._current_season]
+	check("season signature alive or act1 gated",
+		(int(kinds.get(sig, 0)) > 0) == plan.has(sig), kinds)
 	# Seasonal brains: prey flee, hunters hunt, scales distinct.
 	var fawn = Creature.new()
 	fawn.setup("fawn")

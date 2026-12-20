@@ -139,6 +139,10 @@ func _init() -> void:
 	rival.health_node.overheal = 0.0
 	rival.health_node.invulnerable = false
 	rival.health_node.dodge_chance = 0.0
+	# Atlas deflect returns the star whole on a seed roll;
+	# this check is bubble soak, not deflect.
+	rival.health_node.deflect_projectile_chance = 0.0
+	rival.health_node.projectile_immune = false
 	main._star_timer = 0.0
 	main._tick_new_classes(0.016)
 	check("star soaks into bubble, health unmoved",

@@ -54,7 +54,8 @@ func _run() -> void:
 	main._reset_run(false)
 	main._transition_stage = -1
 	main._transition_left = 0.0
-	main.build_act(0)
+	# Act 2: iron exists (Act 1 gating, 2026-12-19).
+	main.build_act(1)
 	await physics_frame
 	await physics_frame
 	main._started = true
@@ -116,6 +117,17 @@ func _run() -> void:
 	if foe != null:
 		foe.health_node.max_health = 100000.0
 		foe.health_node.health = 100000.0
+		# Beam needs a hostile, unshielded target and no
+		# menu open (pause gate); weekly friend rides
+		# team player, Atlas deflect eats projectiles.
+		foe.health_node.team = "rival"
+		foe.health_node.shield = 0.0
+		foe.health_node.dodge_chance = 0.0
+		foe.health_node.deflect_projectile_chance = 0.0
+		foe.health_node.invulnerable = false
+		main._panel.visible = false
+		main._panel_id = ""
+		paused = false
 		foe.remove_meta("merlin_dot_stacks") \
 			if foe.has_meta("merlin_dot_stacks") else null
 		main._player.global_position = Vector3(0, 1, 0)

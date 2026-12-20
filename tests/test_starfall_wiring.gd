@@ -17,23 +17,23 @@ func _state(wins: Array, classes: Array = []) -> Dictionary:
 		"victories_by_tier": wins}
 
 func _init() -> void:
-	var nightmare := _state([1, 1, 1, 1])
-	var bought := Unlocks.buy(nightmare, 1000, [], "starfall")
-	check("Nightmare clear + 1000 actually buys Starfall",
+	var hell := _state([1, 1, 1, 0])
+	var bought := Unlocks.buy(hell, 3000, [], "starfall")
+	check("Hell clear + 3000 actually buys Hyperion",
 		bought["applied"] and bought["shards_after"] == 0, bought)
-	check("999 shards actually refuses Starfall",
-		not Unlocks.buy(nightmare, 999, [], "starfall")["applied"])
+	check("2999 shards actually refuses Hyperion",
+		not Unlocks.buy(hell, 2999, [], "starfall")["applied"])
 	check("Mage win alone does NOT unlock Starfall",
 		not Unlocks.buy(_state([1, 0, 0, 0], ["mage"]), 9999, [],
 			"starfall")["applied"])
-	check("Hell clear does not unlock Starfall or Monk",
-		not Unlocks.buy(_state([1, 1, 1, 0]), 9999, [],
+	check("Hard clear does not unlock Hyperion or Wukong",
+		not Unlocks.buy(_state([1, 1, 0, 0]), 9999, [],
 			"starfall")["applied"]
-		and not Unlocks.buy(_state([1, 1, 1, 0]), 9999, [],
+		and not Unlocks.buy(_state([1, 1, 0, 0]), 9999, [],
 			"monk")["applied"])
-	check("Monk gate Nightmare + 800",
-		Unlocks.buy(nightmare, 800, [], "monk")["applied"]
-		and not Unlocks.buy(nightmare, 299, [], "monk")["applied"])
+	check("Wukong gate Hell + 2360",
+		Unlocks.buy(hell, 2360, [], "monk")["applied"]
+		and not Unlocks.buy(hell, 2359, [], "monk")["applied"])
 	# Live wiring: main.gd reads archetype_unlocks, no Mage feat
 	# player-facing anywhere.
 	var main_text := FileAccess.get_file_as_string(
@@ -45,7 +45,7 @@ func _init() -> void:
 		not main_text.contains("mage_victory")
 		and not main_text.contains("win a run as Mage")
 		and not main_text.contains("clear Act 3"))
-	check("Starfall desc states Nightmare + 1000",
-		main_text.contains("Beat Nightmare + 1000 shards"))
+	check("Hyperion desc states Hell + 3000",
+		main_text.contains("Beat Hell + 3000 shards"))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -12,6 +12,9 @@ built under, and the test suite enforces them.
    Remove Ads add extras of +5 premium gems and +10 shards to
    every reward claim, bounded by the daily claim caps
    (14 claims/day max). Base ads pay no shards and no premium.
+   Mini-quest earn-gate claims (one-time collect quotas, one
+   unnamed final gift) also pay shards; that is earned by
+   playing, not sold.
 4. The farm is for relaxing. We never sell speed-ups, never sell
    offline-growth caps, never put a timer between you and your plants.
 5. Friendship is never for sale. No buying hearts, gifts, or rival favor.

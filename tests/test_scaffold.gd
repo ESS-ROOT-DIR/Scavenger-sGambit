@@ -460,6 +460,11 @@ func _test_main_scene() -> void:
 	foe.health_node.overheal = 0.0
 	foe.health_node.invulnerable = false
 	foe.health_node.dodge_chance = 0.0
+	# Iris is Atlas: her deflect talent (25% shaping) can
+	# return the star projectile whole, health unmoved
+	# (seed roll, 2026-12-19 round six). Pin it off.
+	foe.health_node.deflect_projectile_chance = 0.0
+	foe.health_node.projectile_immune = false
 	foe.set_meta("stealthed", false)
 	# Disposition is the other half of that seed roll: a
 	# friendly/neutral Iris is not a foe candidate and the
@@ -1131,7 +1136,12 @@ func _test_brain() -> void:
 	rival.health = 100.0
 	rival.health_node.health = 100.0
 	rival.global_position = main._player.global_position + Vector3(0, 0, -6)
+	# Weekly friend is not a foe candidate; stage enemy.
+	# Tracer is born in player-autos tick, not orbitals.
+	main._rival_entry(rival.rival_name)["disposition"] = "enemy"
+	rival.health_node.team = "rival"
 	main._orbital_shot = 0.0
+	main._tick_player_autos(0.016)
 	main._tick_orbitals(0.016)
 	var tracer_live := false
 	for entry in main._pending_hits:
@@ -1419,12 +1429,22 @@ func _test_brain() -> void:
 	main._run_over = false
 	main._transition_stage = -1
 	main._revealed = true
+	# Menu pause gates attacks (2026-12-19): stage the
+	# menu closed, the state this check assumes. The
+	# use panel was open, so the tree was paused.
+	main._panel.visible = false
+	main._panel_id = ""
+	paused = false
 	main._attack_cooldown = 0.0
 	main._player_attacker._wait = 0.0
 	main._try_attack()
 	check("consumable bonus reaches attacker damage_scale",
 		main._player_attacker.damage_scale >= 1.15,
-		main._player_attacker.damage_scale)
+		[main._player_attacker.damage_scale, main._menu_paused(),
+			main._panel.visible, main._panel_id, paused,
+			main._pause_toolkit.settings_open(),
+			main._bindings_ui.visible if main._bindings_ui else null,
+			main._player_stunned(), main._attack_cooldown])
 	main._meta.loadout = ["potion", "meal"]
 	main._clear_act_buffs()
 	main._use_loadout("meal")
@@ -2413,7 +2433,7 @@ func _test_rival_procs_heirlooms_safe_dormant() -> void:
 		"res://game/touch_controls.gd")
 	check("safe area wired dormant quarantine registered",
 		"SafeAreaCluster.anchored_buttons" in touch_text
-		and registry.count("| `") == 51)
+		and registry.count("| `") == 54)
 
 func _test_doc_alignment() -> void:
 	# Doc sweep: shipped-game docs, historical docs marked.
