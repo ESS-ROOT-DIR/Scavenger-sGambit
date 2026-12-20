@@ -430,11 +430,10 @@ var _damage_hooks_cache: Dictionary = {}
 ## health and the relic draft sync in around the call.
 var _rival_tick_state: Dictionary = {}
 var _rival_tick_hooks_cache: Dictionary = {}
-## Player run relics (Micheal 2026-12-18): five total, counting
-## the prestige kept relic brought in. End-of-act relics are
-## run-only; Acts 1-3 relics are lost if Act 4 is not finished.
-## Act 4 victory: choose ONE to retain as this character's
-## prestige kept relic, saved at once; death after is safe.
+## Player relics: five active total. Earned relics are
+## kept, period (Micheal 2026-12-20), recorded at earn
+## time, death-safe. Act 1 clean, earned join Act 2.
+## Act 4 victory picks one prestige upgrade target only.
 var _run_relics: Array = []
 ## Gear affixes on run relics (Micheal 2026-12-19): grey
 ## plain, green defense pick, purple offense, legendary
@@ -5937,10 +5936,9 @@ func _forge_legendary(class_id: String, slot: String) -> void:
 ## archived in meta.class_relics, inactive.
 func _owned_relic_ids(class_id: String = "") -> Array:
 	var owner := _class_id if class_id == "" else class_id
-	if owner == _class_id and not _run_relics.is_empty():
+	if owner == _class_id:
 		return _run_relics.duplicate()
-	var kept: Dictionary = _meta.kept_relic_for(owner)
-	return [str(kept["id"])] if not kept.is_empty() else []
+	return _meta.relics_for_class(owner)
 
 ## One relic data row for the draft toolkit panels:
 ## game data (tag, level, alignment) in, render out.
@@ -5978,33 +5976,42 @@ func _sync_relic_tree() -> void:
 	_recompute_stats(false)
 
 ## Run start: Act 1 clean (Micheal 2026-12-20), no
-## relics nor anything of that sort, prestige kept
-## relic included. It enters at Act 2 instead,
-## counting toward the five. Named in round doc as
-## his call if prestige should break the clean start.
+## relics at match start. Earned relics are kept,
+## period (04:50): they wait and join at Act 2,
+## active cap five, collection never deleted.
 func _restore_owned_relics() -> void:
 	_meta.migrate_legacy_relics(_class_id)
-	var kept: Dictionary = _meta.kept_relic_for(_class_id)
 	_run_relics = []
 	_run_relic_affixes = {}
-	_kept_relic_pending = not kept.is_empty()
+	_kept_relic_pending = \
+		not _meta.relics_for_class(_class_id).is_empty() \
+		or not _meta.kept_relic_for(_class_id).is_empty()
 	_sync_relic_tree()
 
-## Act 2 entry: the deferred prestige kept relic joins.
+## Act 2 entry: every earned relic joins, cap five active.
 func _grant_kept_relic() -> void:
 	if not _kept_relic_pending:
 		return
 	_kept_relic_pending = false
+	var earned: Array = _meta.relics_for_class(_class_id)
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	if kept.is_empty() or str(kept["id"]) in _run_relics:
-		return
-	_run_relics.append(str(kept["id"]))
-	_run_relic_affixes[str(kept["id"])] = \
-		_meta.relic_affix_for(_class_id)
+	if not kept.is_empty() \
+			and str(kept["id"]) not in earned:
+		earned.append(str(kept["id"]))
+	for id in earned:
+		if _run_relics.size() >= RelicSynergy.PLAYER_RELIC_CAP:
+			break
+		if str(id) in _run_relics:
+			continue
+		_run_relics.append(str(id))
+		var affix: Dictionary = _meta.earned_affix_for(_class_id, str(id))
+		if not affix.is_empty():
+			_run_relic_affixes[str(id)] = affix
+		_meta.record_class_relic(_class_id, str(id), affix)
 	_sync_relic_tree()
 
-## Grant into the run, cap five, unique. Never saved: only the
-## Act 4 victory retain choice writes meta.
+## Grant into the run, cap five active, unique. Earned
+## is kept: recorded to meta and saved at earn time.
 func _relic_luck() -> float:
 	# Luck/grind shaping: prestige and act depth bend the
 	# grey-heavy table a little, never guarantee rarity.
@@ -6020,6 +6027,9 @@ func _grant_relic(relic: Resource,
 	_run_relic_affixes[relic.id] = GearAffixes.clean(affix) \
 		if not affix.is_empty() else GearAffixes.roll(
 			_rng, _relic_luck())
+	_meta.record_class_relic(_class_id, relic.id,
+		_run_relic_affixes[relic.id])
+	_meta.save_meta()
 	_sync_relic_tree()
 	return true
 
@@ -9693,13 +9703,8 @@ func _end_run(victory: bool) -> void:
 	_meta.mark_run_ended()
 	_meta.last_scoreboard = ScoreboardToolkit.clean(_scoreboard)
 	_meta.save_meta() # lifetime class stats + last board ride along
-	if not victory:
-		# Act 4 incomplete / death: Acts 1-3 run relics lost.
-		# The prestige kept relic was saved on its victory and
-		# stays; it is the only relic that survives death.
-		var kept: Dictionary = _meta.kept_relic_for(_class_id)
-		_run_relics = [str(kept["id"])] if not kept.is_empty() else []
-		_sync_relic_tree()
+	# Earned relics are kept, period: death and
+	# incomplete Act 4 delete nothing.
 	var st := SummaryTimeline.new()
 	add_child(st)
 	st.start(victory)

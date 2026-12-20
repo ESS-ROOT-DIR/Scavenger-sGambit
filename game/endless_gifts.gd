@@ -7,15 +7,12 @@ extends RefCounted
 ## hearts are maxed that week, they give their legendary
 ## gift, once that week.
 ##
-## The ceilings are the design. Friendship caps by
-## disposition (rival_state): enemy 1 heart, neutral 6,
-## friendly 10. Gifts cannot buy past a disposition, and
-## they never turn the nemesis: mailing the nemesis is
+## Same cap law (Micheal 2026-12-20): every rival
+## 1000 friendship, ten hearts, every disposition.
+## Gifts never turn the nemesis: mailing the nemesis is
 ## refused and the gift stays in your pocket. The weekly
-## choice is what raises a ceiling: the chosen rival takes
-## the friendly disposition (swapped with whoever held it,
-## so the 1/2/6/1 split never breaks), and only then can
-## saved gifts max them at 10 hearts.
+## chosen rival takes the friendly disposition, swapped
+## with whoever held it so the 1/2/6/1 split holds.
 ##
 ## Pure logic over dictionaries; meta.gd owns persistence,
 ## farm.gd owns the mailbox panel, main.gd rolls drops.
@@ -95,7 +92,7 @@ static func at_max(entry: Dictionary) -> bool:
 ## Mail one gift. Mutates stock and the rival entry on
 ## success only. Refusals never consume: no stock, unknown
 ## rival/gift, nemesis (gifts do not turn a nemesis), or
-## already at the disposition ceiling (no wasted hearts).
+## already at 1000 (no wasted hearts).
 ## Outcome: {ok, reason, gained, wasted, hearts, max_hearts,
 ## maxed}.
 static func mail_gift(stock: Dictionary, rival_state: Dictionary,
@@ -130,8 +127,8 @@ static func mail_gift(stock: Dictionary, rival_state: Dictionary,
 
 ## Weekly friend choice. One pick per week, locked once made.
 ## The chosen rival swaps dispositions with whoever holds
-## friendly, so the split holds and their ceiling becomes
-## 10 hearts. The nemesis can never be chosen. Mutates
+## friendly, so the split holds. Same 1000 cap for
+## everyone. The nemesis can never be chosen. Mutates
 ## rival_state and returns the new weekly_friend record, or
 ## {} with reason in outcome when refused. Caller stores
 ## the record; a new week key means a fresh choice.

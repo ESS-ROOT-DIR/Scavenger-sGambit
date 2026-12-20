@@ -16,16 +16,16 @@ const NEVER := "enemy"
 const NEMESIS := "nemesis"
 const KINDS := [FRIENDLY, NEUTRAL, NEVER, NEMESIS]
 const SPLIT := {"friendly": 1, "neutral": 2, "enemy": 6, "nemesis": 1}
-const BASE_CAP := {"friendly": 1000, "neutral": 600, "enemy": 100, "nemesis": 0}
-const BETRAYAL_DROP := 200
-## Neutral threshold (Micheal, 2026-12-18): an enemy rival
-## who reaches 1 heart (100 friendship, their old ceiling)
-## becomes neutral. Ceiling rises to 6 hearts, they stop
+## Same cap law (Micheal 2026-12-20): every rival
+## 1000 friendship, ten hearts, every disposition.
+const FRIENDSHIP_CAP := 1000
+const MAX_HEARTS := 10
+## Neutral threshold: an enemy rival who reaches
+## 1 heart (100 friendship) becomes neutral. They stop
 ## hunting the player and stop blocking the relic center.
-## The nemesis is taken care of separately: never flips,
-## never accepts gifts, always enemy at the center.
+## The nemesis never flips and never accepts gifts,
+## but displays the same 0/1000, ten empty hearts.
 const NEUTRAL_THRESHOLD := 100
-const CAP_FLOOR := 100
 const SALT := 48611
 const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
 const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked", "damage_to_player", "damage_from_player", "healing_done", "deaths",
@@ -118,8 +118,8 @@ static func demote_nemesis(state: Dictionary) -> Dictionary:
 			state[name]["disposition"] = NEVER
 	return state
 
-static func cap_of(e: Dictionary) -> int:
-	return maxi(CAP_FLOOR, int(BASE_CAP[e["disposition"]]) - BETRAYAL_DROP * int(e["betrayals"]))
+static func cap_of(_e: Dictionary) -> int:
+	return FRIENDSHIP_CAP
 static func add_friendship(e: Dictionary, amount: int) -> int:
 	if amount <= 0:
 		return 0
@@ -131,8 +131,8 @@ static func add_friendship(e: Dictionary, amount: int) -> int:
 			and int(e["friendship"]) >= NEUTRAL_THRESHOLD:
 		e["disposition"] = NEUTRAL
 	return int(e["friendship"]) - before
-## Betrayal drops one disposition step: friendly to neutral,
-## neutral to enemy. Enemy and nemesis have nowhere to fall.
+## Betrayal drops one disposition step only. Same cap
+## law: friendship and the 1000 cap never drop.
 static func betray(e: Dictionary) -> void:
 	e["betrayals"] = int(e["betrayals"]) + 1
 	match str(e["disposition"]):

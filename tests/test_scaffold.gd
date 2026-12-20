@@ -1510,7 +1510,7 @@ func _test_rival_state() -> void:
 	RivalState.add_friendship(e, 99999)
 	check("friendly cap 1000 apex", e["friendship"] == 1000 and RivalState.tier_of(e) == "apex")
 	RivalState.betray(e)
-	check("betrayal drops friendly to neutral cap", e["disposition"] == "neutral" and RivalState.cap_of(e) == 400 and e["friendship"] == 400)
+	check("betrayal step only same cap", e["disposition"] == "neutral" and RivalState.cap_of(e) == 1000 and e["friendship"] == 1000)
 	var a := Meta.new()
 	a.wipe(4242, false)
 	var parsed: Variant = JSON.parse_string(JSON.stringify(a.to_dict()))

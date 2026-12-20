@@ -100,7 +100,7 @@ func _init() -> void:
 	check("endless rival drops rare but real",
 		total_drops > 120 and total_drops < 300, drops)
 	check("all gift tiers drop", drops.size() == 3, drops)
-	# Mail ceilings: neutral 6 hearts, enemy 1, nemesis refused.
+	# Same cap: everyone 10 hearts, nemesis refused.
 	var state: Dictionary = RivalState.build(777, {})
 	var names := {}
 	for n in state:
@@ -111,11 +111,11 @@ func _init() -> void:
 	var out: Dictionary = Gifts.mail_gift(stock, state, neutral,
 		"eclipse_keepsake")
 	check("mail neutral gains hearts", bool(out["ok"])
-		and int(out["hearts"]) == 3 and int(out["max_hearts"]) == 6,
+		and int(out["hearts"]) == 3 and int(out["max_hearts"]) == 10,
 		out)
-	Gifts.mail_gift(stock, state, neutral, "eclipse_keepsake")
+	state[neutral]["friendship"] = 1000
 	out = Gifts.mail_gift(stock, state, neutral, "heartseed")
-	check("neutral ceiling refuses waste", not bool(out["ok"])
+	check("same cap refuses waste at 1000", not bool(out["ok"])
 		and str(out["reason"]) == "already_maxed"
 		and int(stock["heartseed"]) == 5, out)
 	var nemesis: String = names["nemesis"]
@@ -125,19 +125,19 @@ func _init() -> void:
 		and int(stock["heartseed"]) == before
 		and int(state[nemesis]["friendship"]) == 0, out)
 	# Neutral threshold: enemy at 1 heart flips neutral,
-	# ceiling rises, nemesis never flips.
+	# same cap, nemesis never flips.
 	var enemy0: String = names["enemy"]
 	out = Gifts.mail_gift(stock, state, enemy0, "heartseed")
 	check("enemy threshold becomes neutral", bool(out["ok"])
 		and bool(out["became_neutral"])
 		and str(state[enemy0]["disposition"]) == "neutral"
-		and int(out["max_hearts"]) == 6, out)
+		and int(out["max_hearts"]) == 10, out)
 	check("nemesis friendship never moves",
 		RivalState.add_friendship(state[nemesis], 500) == 0
 		and str(state[nemesis]["disposition"]) == "nemesis")
 	# Weekly friend: swap disposition, lock choice, max pays.
 	meta.rival_state = state
-	meta.season_week = "season_9"
+	meta.season_week = meta.week_key_now()
 	meta.gift_stock = {"heartseed": 10, "moonpetal": 10,
 		"eclipse_keepsake": 10}
 	meta.mail = []
@@ -146,7 +146,7 @@ func _init() -> void:
 	check("nemesis never weekly friend", not bool(out["ok"]))
 	out = meta.choose_weekly_friend(enemy)
 	check("weekly friend chosen", bool(out["ok"])
-		and str(state[enemy]["disposition"]) == "friendly")
+		and str(state[enemy]["disposition"]) == "friendly", out)
 	var split := {"friendly": 0, "neutral": 0, "enemy": 0,
 		"nemesis": 0}
 	for n in state:

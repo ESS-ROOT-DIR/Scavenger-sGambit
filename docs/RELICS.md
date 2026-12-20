@@ -5,28 +5,25 @@ act bands 0/1/2/4%: Act 1 has no gold, iron, ironwood,
 beasts, or chests. The guaranteed floor node is a seeded
 50% roll where gold is allowed.
 
-Rivals start with random synergy-aligned relics by slider
-stop (Hard/Hell unlabeled in the UI): Normal 0, Hard 1,
-Hell 2, Nightmare 3. They still gain one between acts,
-capped at five total like the player.
+Rivals start Act 1 with zero relics at every difficulty
+and gain one between acts, capped at five total.
 
-Player: five relics total, counting the prestige kept relic
-brought in. End of each act, a relic screen animates in two
+Player: five active relics total. Earned relics are kept,
+period (Micheal 2026-12-20). Act 1 starts clean, earned
+relics join at Act 2. End of each act, a relic screen animates in two
 random options, the first synergy-aligned to your class tag or
 a tag you already own. Cards show name, tag, and description.
 OK takes one; at five, swap any one out; Delete or Continue
 takes neither. Then the countdown hotloads the next act with
 the usual cleanup behind the loading cover.
 
-Run relics are not saved. Acts 1-3 relics are lost if Act 4 is
-not finished, and death loses every unretained relic. Apex
-Champion is removed; Act Four progression success is the
-gambit: choose one grey relic to turn uncommon and pick its
-affix (grindable up the rarity ladder). On Act 4 victory,
-after the Act 4 relic screen, choose ONE of your five
-to retain as that character's prestige kept relic. It is saved
-immediately, so death after victory cannot take it. One kept
-relic per character; retaining a different one replaces it.
+Every earned relic is recorded to its class and saved at
+earn time. Death, incomplete Act 4, and new runs delete
+nothing. Apex Champion is removed; Act Four progression
+success is the gambit: choose one grey relic to turn
+uncommon and pick its affix. On Act 4 victory, choose one
+relic as that character's prestige upgrade target. That
+choice never deletes the other earned relics.
 
 Weekly upgrade: one relic, one class, once per week. Offered
 after the retain choice and through the nemesis premium; the
@@ -36,10 +33,9 @@ at level 3 (extra target, wider radius, faster procs, extra
 orbiting blade, higher lifesteal cap) and again at level 5
 (two extra targets, double proc rate, two extra blades).
 
-Old forever-collections migrate to one kept relic per
-character (legacy kept slot first, else the first collected);
-the rest stays archived in the save, inactive. Weekly reset
-keeps prestige relics and frees the upgrade slot.
+Old collections stay earned and active from Act 2, cap
+five active. Weekly reset keeps earned relics and frees
+the upgrade slot.
 
 Two relics of a tag give synergy tier 1; three or more tier 2.
 Synergy bonuses and Brain bias are unchanged.

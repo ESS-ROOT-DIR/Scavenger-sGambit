@@ -22,15 +22,12 @@ play.
 
 ## Balancing your own scales
 
-Friendship ceilings come from disposition: enemy 1 heart,
-neutral 6, friendly 10. Gifts cannot buy past a ceiling,
-and mailing someone already maxed is refused, so no gift
-is ever wasted.
+Same cap for everyone (Micheal 2026-12-20): 1000
+friendship, ten hearts, every disposition. Mailing
+someone already at 1000 is refused, no gift wasted.
 
-- An enemy who reaches 1 heart crosses the neutral
-  threshold: they become neutral, ceiling rises to 6, they
-  stop hunting you, and they stop blocking the relic
-  center.
+- An enemy who reaches 1 heart (100) becomes neutral,
+  stops hunting you, and stops blocking the relic center.
 - The nemesis is taken care of separately: gifts refused,
   friendship never moves, never the weekly friend, always
   blocks the center. You cannot gift your way out of a
@@ -42,8 +39,8 @@ is ever wasted.
 
 Once a week at the farm mailbox, pick one rival as the
 weekly friend. They take the friendly disposition (swapped
-with whoever held it, so the split holds), raising their
-ceiling to 10 hearts. The pick is locked for the week.
+with whoever held it, so the split holds). Same 1000 cap.
+The pick is locked for the week.
 
 If their hearts are maxed that week, they give their
 legendary gift, once that week: the next unowned epic
@@ -61,8 +58,7 @@ farming rivals, not one lucky drop.
 
 - Drops: main.gd rival/creature player kills, Endless only.
 - Mail and pick: farm mailbox panel (Action at the mailbox).
-- Tracking: rival cards show hearts against the disposition
-  ceiling and tag the weekly friend.
+- Tracking: rival cards show hearts out of ten and tag the weekly friend.
 - Persistence: gift_stock and weekly_friend in meta save;
   New Game clears both; weekly reroll clears the pick,
   never the stock.

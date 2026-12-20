@@ -64,6 +64,31 @@ tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/relic_screen_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/rival_card_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/rival_level_badge_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round10_landmark_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round11_bomb_splash_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round12_armor_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round13_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round14_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round15_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round16_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round17_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round18_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round19_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round20_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round21_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round22_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round23_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round24_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round25_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round26_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round27_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round28_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round29_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round30_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round31_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round32_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round34_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round35_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/scoreboard_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_aim_snap.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_boot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -423,6 +448,32 @@ tests/test_open_batch2_1218.gd	pin	90	17	headless pin
 tests/test_open_batch3_1218.gd	pin	90	12	headless pin
 tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
+tests/test_overnight_round10_1219.gd	pin	90	11	headless pin
+tests/test_overnight_round11_1219.gd	pin	90	18	headless pin
+tests/test_overnight_round12_1219.gd	pin	90	16	headless pin
+tests/test_overnight_round13_1219.gd	pin	90	15	headless pin
+tests/test_overnight_round14_1219.gd	pin	90	14	headless pin
+tests/test_overnight_round15_1219.gd	pin	90	17	headless pin
+tests/test_overnight_round16_1219.gd	pin	90	23	headless pin
+tests/test_overnight_round17_1219.gd	pin	90	18	headless pin
+tests/test_overnight_round18_1219.gd	pin	90	17	headless pin
+tests/test_overnight_round19_1219.gd	pin	90	24	headless pin
+tests/test_overnight_round20_1219.gd	pin	90	19	headless pin
+tests/test_overnight_round21_1219.gd	pin	90	25	headless pin
+tests/test_overnight_round22_1219.gd	pin	90	22	headless pin
+tests/test_overnight_round23_1219.gd	pin	90	26	headless pin
+tests/test_overnight_round24_1219.gd	pin	90	28	headless pin
+tests/test_overnight_round25_1219.gd	pin	90	27	headless pin
+tests/test_overnight_round26_1219.gd	pin	90	21	headless pin
+tests/test_overnight_round27_1219.gd	pin	90	27	headless pin
+tests/test_overnight_round28_1219.gd	pin	90	27	headless pin
+tests/test_overnight_round29_1219.gd	pin	120	28	headless pin
+tests/test_overnight_round30_1219.gd	pin	180	55	headless pin
+tests/test_overnight_round31_1219.gd	pin	180	38	headless pin
+tests/test_overnight_round32_1219.gd	pin	180	13	headless pin
+tests/test_overnight_round33_1219.gd	pin	180	10	headless pin
+tests/test_overnight_round34_1219.gd	pin	180	28	headless pin
+tests/test_overnight_round35_1219.gd	pin	180	22	headless pin
 tests/test_overnight_round5_1219.gd	pin	90	22	headless pin
 tests/test_overnight_round9_1219.gd	pin	90	18	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
@@ -585,52 +636,3 @@ tests/vessel_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/walk_check.gd	pin	90	2	headless pin
 tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round10_1219.gd	pin	90	11	headless pin
-tests/round10_landmark_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round11_1219.gd	pin	90	18	headless pin
-tests/round11_bomb_splash_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round12_1219.gd	pin	90	16	headless pin
-tests/round12_armor_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round13_1219.gd	pin	90	15	headless pin
-tests/round13_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round14_1219.gd	pin	90	14	headless pin
-tests/round14_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round15_1219.gd	pin	90	17	headless pin
-tests/round15_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round16_1219.gd	pin	90	23	headless pin
-tests/round16_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round17_1219.gd	pin	90	18	headless pin
-tests/round17_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round18_1219.gd	pin	90	17	headless pin
-tests/round18_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round19_1219.gd	pin	90	24	headless pin
-tests/round19_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round20_1219.gd	pin	90	19	headless pin
-tests/round20_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round21_1219.gd	pin	90	25	headless pin
-tests/round21_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round22_1219.gd	pin	90	22	headless pin
-tests/round22_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round23_1219.gd	pin	90	26	headless pin
-tests/round23_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round24_1219.gd	pin	90	28	headless pin
-tests/round24_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round25_1219.gd	pin	90	27	headless pin
-tests/round25_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round26_1219.gd	pin	90	21	headless pin
-tests/round26_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round27_1219.gd	pin	90	27	headless pin
-tests/round27_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round28_1219.gd	pin	90	27	headless pin
-tests/round28_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round29_1219.gd	pin	120	28	headless pin
-tests/round29_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round30_1219.gd	pin	180	55	headless pin
-tests/round30_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round31_1219.gd	pin	180	38	headless pin
-tests/round31_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round32_1219.gd	pin	180	13	headless pin
-tests/round32_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/test_overnight_round33_1219.gd	pin	180	10	headless pin
-tests/test_overnight_round34_1219.gd	pin	180	28	headless pin
-tests/round34_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

@@ -32,13 +32,13 @@ func _init() -> void:
 	main._start_run("archer")
 	finish_transition(main)
 	check("Artemis none inactive", main._owned_relic_ids().is_empty() and main._owned_relic_lines().is_empty() and not main._skill_tree.is_unlocked("blood_pact") and main._effect("blood_pact") == 0.0, [main._owned_relic_ids(), main._effect("blood_pact")])
-	check("run relic not saved no kept", main._owned_relic_ids("shield").is_empty(), main._meta.kept_relics_by_class)
+	check("earned relic saved class owned", main._owned_relic_ids("shield") == ["blood_pact"], main._meta.class_relics)
 	check("Artemis can earn same relic own run", main._grant_relic(blood) and main._owned_relic_ids() == ["blood_pact"] and main._skill_tree.is_unlocked("blood_pact"))
 	check("draw unique within Artemis", main._draw_relic().id != "blood_pact")
 	main._reset_run(false)
 	main._start_run("shield")
 	finish_transition(main)
-	check("switch back Atlas run relic lost unretained", main._owned_relic_ids().is_empty() and not main._skill_tree.is_unlocked("blood_pact"))
+	check("switch back Atlas earned waits act two", main._owned_relic_ids().is_empty() and not main._skill_tree.is_unlocked("blood_pact"))
 	# Rival archetype collections are independent and unique within class.
 	main._rival_relics = [["blood_pact"], ["blood_pact"], []]
 	main._advance_act()

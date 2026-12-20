@@ -171,11 +171,11 @@ func _init() -> void:
 	check("swap any keeps five",
 		main._run_relics.size() == 5 and new_id in main._run_relics
 		and old_id not in main._run_relics, main._run_relics)
-	# Death: run relics lost, kept saved.
+	# Death: earned relics kept, period.
 	main._end_run(false)
-	check("death loses run relics kept survives",
-		main._run_relics == ["feather_step"]
-		and str(main._meta.kept_relic_for("shield")["id"]) == "feather_step",
+	check("death keeps earned relics",
+		main._run_relics.size() == 5
+		and "feather_step" in main._meta.relics_for_class("shield"),
 		main._run_relics)
 	# Act4 victory retain choose one, saved, weekly upgrade.
 	main._reset_run(false)
@@ -195,6 +195,9 @@ func _init() -> void:
 		var affix_ids: Array = GearAffixes.roll_affix_options(
 			main._rng, "green", 1)
 		main._pick_relic_affix(draft_pick, str(affix_ids[0]))
+	if main._panel_id == "relic_swap":
+		main._swap_relic(str(main._run_relics[0]),
+			str(draft_pick.id))
 	# Gambit first, then Extract or Face Nemesis, then retain.
 	check("act4 gambit screen after draft",
 		main._panel_id == "gambit_relic", main._panel_id)

@@ -77,6 +77,9 @@ func _notification(what: int) -> void:
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
+	get_viewport().size_changed.connect(func() -> void:
+		_fit_classes_panel()
+		_fit_rivals_panel())
 	SettingsRes.load_and_apply()
 	MusicLoop.make(self, "res://assets/audio/SG_Main.mp3")
 	var art := TextureRect.new()
@@ -482,16 +485,25 @@ func _toggle_classes() -> void:
 ## Classes panel fully on screen (Micheal 2026-12-20):
 ## clamp to the viewport with a safe margin whatever
 ## the phone aspect; content scrolls inside.
-func _fit_classes_panel() -> void:
-	if _classes_panel == null:
+func _fit_panel(panel: PanelContainer) -> void:
+	if panel == null:
 		return
+	# Full-rect anchors with centered margins: content
+	# minimum size can never push the panel off the
+	# right edge the way center anchors plus offsets did
+	# when card labels forced a wider minimum (round 35).
 	var vp := get_viewport().get_visible_rect().size
-	var w := minf(1080.0, maxf(vp.x - 32.0, 320.0))
-	var h := minf(690.0, maxf(vp.y - 32.0, 320.0))
-	_classes_panel.offset_left = -w * 0.5
-	_classes_panel.offset_right = w * 0.5
-	_classes_panel.offset_top = -h * 0.5
-	_classes_panel.offset_bottom = h * 0.5
+	var w := minf(1080.0, maxf(vp.x - 32.0, 280.0))
+	var h := minf(690.0, maxf(vp.y - 32.0, 280.0))
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = (vp.x - w) * 0.5
+	panel.offset_right = -(vp.x - w) * 0.5
+	panel.offset_top = (vp.y - h) * 0.5
+	panel.offset_bottom = -(vp.y - h) * 0.5
+	panel.clip_contents = true
+
+func _fit_classes_panel() -> void:
+	_fit_panel(_classes_panel)
 
 func _refresh_classes() -> void:
 	if _classes_panel == null:
@@ -514,9 +526,15 @@ func _refresh_classes() -> void:
 		col.add_child(_label("Last run · your damage %d · rival damage %d · healing %d · rival kills %d" % [int(round(float(last_totals["player_damage"]))), int(round(float(last_totals["rival_damage"]))), int(round(float(last_totals["healing"]))), int(last_totals["rival_kills"])], 16, CREAM))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	var vp_w := get_viewport().get_visible_rect().size.x
+	grid.columns = 3 if vp_w >= 1050.0 else \
+		(2 if vp_w >= 700.0 else 1)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.custom_minimum_size.x = minf(1080.0, vp_w - 32.0) - 120.0
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	FatScrollbar.wrap(scroll, grid)
@@ -565,15 +583,7 @@ func _toggle_rivals() -> void:
 	_refresh_rivals()
 
 func _fit_rivals_panel() -> void:
-	if _rivals_panel == null:
-		return
-	var vp := get_viewport().get_visible_rect().size
-	var w := minf(1080.0, maxf(vp.x - 32.0, 320.0))
-	var h := minf(690.0, maxf(vp.y - 32.0, 320.0))
-	_rivals_panel.offset_left = -w * 0.5
-	_rivals_panel.offset_right = w * 0.5
-	_rivals_panel.offset_top = -h * 0.5
-	_rivals_panel.offset_bottom = h * 0.5
+	_fit_panel(_rivals_panel)
 
 func _refresh_rivals() -> void:
 	if _rivals_panel == null:
@@ -598,6 +608,8 @@ func _refresh_rivals() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.custom_minimum_size.x = minf(1080.0,
+		get_viewport().get_visible_rect().size.x - 32.0) - 120.0
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	FatScrollbar.wrap(scroll, grid)
@@ -622,7 +634,7 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 		str(_meta.weekly_friend.get("name", "")))
 	var card := PanelContainer.new()
 	card.name = "RivalCard_" + person
-	card.custom_minimum_size = Vector2(460, 0)
+	card.custom_minimum_size = Vector2(0, 0)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cst := StyleBoxFlat.new()
 	cst.bg_color = Color(0.10, 0.05, 0.20, 0.95)
@@ -828,7 +840,8 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 		_meta.class_stats, class_id)
 	var card := PanelContainer.new()
 	card.name = "ClassCard_" + class_id
-	card.custom_minimum_size = Vector2(312, 176)
+	card.custom_minimum_size = Vector2(0, 176)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cst := StyleBoxFlat.new()
 	cst.bg_color = Color(0.13, 0.08, 0.26, 0.96)
 	cst.border_color = GOLD_DIM
@@ -852,7 +865,9 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 	lines.add_theme_constant_override("separation", 2)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lines)
-	lines.add_child(_label(title, 24, GOLD))
+	var title_label := _label(title, 24, GOLD)
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(title_label)
 	var played: bool = int(stats.get("runs", 0)) \
 		+ int(stats.get("damage", 0)) \
 		+ int(stats.get("shards_earned", 0)) \
@@ -882,8 +897,12 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 			_relic_title(str(kept.get("id", ""))),
 			int(kept.get("level", 1))]
 	var relic_label := _label(relic_text, 15, PURPLE)
-	relic_label.clip_text = true
+	relic_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(relic_label)
+	for child in lines.get_children():
+		if child is Label:
+			(child as Label).autowrap_mode = \
+				TextServer.AUTOWRAP_WORD_SMART
 	return card
 
 ## Gem Store (Micheal 2026-12-18): premium cash purchases live

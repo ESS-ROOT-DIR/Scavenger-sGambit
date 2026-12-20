@@ -140,7 +140,8 @@ static func lines(card: Dictionary) -> Array:
 		hearts += "♥" if i < int(card["hearts"]) else "♡"
 	out.append("Disposition: %s%s" % [card["disposition_label"],
 		" · weekly friend" if bool(card.get("weekly_friend", false)) else ""])
-	out.append("Friendship: %s  %d/%d (%s)" % [hearts,
+	out.append("Friendship: %s  %d/%d hearts · %d/%d (%s)" % [hearts,
+		int(card["hearts"]), int(card["max_hearts"]),
 		int(card["friendship"]), int(card["friendship_cap"]),
 		str(TIER_LABELS.get(str(card["tier"]), str(card["tier"])))])
 	var standing: Array = []
