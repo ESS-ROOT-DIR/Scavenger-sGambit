@@ -3,6 +3,8 @@ const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
+const BlinkToolkit := preload(
+	"res://addons/blink_toolkit/blink_toolkit.gd")
 ## Rival class-ability parity toolkit: plans plus
 ## dispatch. Pure plan: given archetype, level,
 ## nearest-foe distance, own HP fraction, and
@@ -422,6 +424,7 @@ static func fire(rival: Node3D, arch: String,
 			sphere.height = 1.4
 			bomb_mesh.mesh = sphere
 			bomb_mesh.material_override = _bomb_material(hooks)
+			bomb_mesh.set_meta("transition_transient", true)
 			parent.add_child(bomb_mesh)
 			bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
 			var fuse_hook := _hook(hooks, "fuse_key")
@@ -483,10 +486,13 @@ static func fire(rival: Node3D, arch: String,
 					int(rival.get_meta("level", 1)),
 					"blink_phase"))
 		"hearth":
+			var hearth_mult := 1.0 + _auto(hooks, arch,
+				int(rival.get_meta("level", 1)), "heal_mult")
 			rival.health_node.health = minf(
 				float(rival.health_node.max_health),
 				float(rival.health_node.health)
-				+ float(rival.health_node.max_health) * 0.20)
+				+ float(rival.health_node.max_health) * 0.20
+					* hearth_mult)
 			_shield(hooks, rival, 50.0)
 			# Ally parity (round twenty-two): player hearth
 			# heals the friend 20% + 50 bubble in 4.5m;
@@ -501,7 +507,8 @@ static func fire(rival: Node3D, arch: String,
 					if ah != null:
 						ah.health = minf(float(ah.max_health),
 							float(ah.health)
-							+ float(ah.max_health) * 0.20)
+							+ float(ah.max_health) * 0.20
+								* hearth_mult)
 						_shield(hooks, ally, 50.0)
 			# Sanctuary Grace (auto L5): hearth leaves the
 			# zone, owned by this rival so the tick heals
@@ -616,8 +623,16 @@ static func fire(rival: Node3D, arch: String,
 					blink_dist *= 1.0 + float(auto_hook.call(
 						arch, int(rival.get_meta("level", 1)),
 						"blink_distance"))
-				var dest2: Vector3 = at \
-					+ away2.normalized() * blink_dist
+				# Hyperion cannot cross structures,
+				# rival parity with the player blink.
+				var anchors: Array = []
+				var anchors_hook := _hook(hooks,
+					"structure_anchors")
+				if anchors_hook.is_valid():
+					anchors = anchors_hook.call()
+				var dest2: Vector3 = BlinkToolkit.dest(
+					"starfall", at, away2.normalized(),
+					blink_dist, anchors)
 				dest2.x = clampf(dest2.x, -map_bound, map_bound)
 				dest2.z = clampf(dest2.z, -map_bound, map_bound)
 				rival.global_position = \

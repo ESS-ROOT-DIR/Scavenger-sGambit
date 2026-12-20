@@ -64,7 +64,8 @@ static func count_map(raw: Variant, allowed: Array = [],
 
 ## id -> int map where zero is a real value (timestamps,
 ## tiers, days). Values clamp to [lo, hi].
-static func int_map(raw: Variant, lo: int, hi: int) -> Dictionary:
+static func int_map(raw: Variant, lo: int, hi: int,
+		allowed: Array = []) -> Dictionary:
 	var out := {}
 	if not raw is Dictionary:
 		return out
@@ -72,7 +73,8 @@ static func int_map(raw: Variant, lo: int, hi: int) -> Dictionary:
 		if out.size() >= MAX_KEYS:
 			break
 		var id := text(key, MAX_KEY_LEN)
-		if id == "" or typeof(raw[key]) not in [TYPE_INT, TYPE_FLOAT]:
+		if id == "" or typeof(raw[key]) not in [TYPE_INT, TYPE_FLOAT] \
+				or (not allowed.is_empty() and id not in allowed):
 			continue
 		out[id] = clamped_int(raw[key], lo, hi, lo)
 	return out

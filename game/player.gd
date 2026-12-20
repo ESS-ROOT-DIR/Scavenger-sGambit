@@ -35,6 +35,7 @@ var allow_climb := false ## class-gated: Climber/Phantom only, farm always false
 var climb_speed := 3.0
 var dashing := false
 var grappling := false
+var _grapple_serial := 0 ## boundary cancel token
 var pose_flag := ""  ## transient kit pose, cleared by timer in main  ## grapple pull in flight, pose branch  ## x strafe, y forward, camera-relative set by main
 var facing_yaw := 0.0
 var spin_offset := 0.0
@@ -97,6 +98,11 @@ var slow_mult := 1.0 ## trap slow, set by main tick
 var dash_cooldown_mult := 1.0
 var dash_time_mult := 1.0
 var dash_speed_mult := 1.0
+## Vulcan rocket dash: +30% for 1s, read inside physics
+## (main multiplying velocity after the fact was
+## overwritten next tick and never moved the body).
+var rocket_speed_left := 0.0
+const ROCKET_SPEED_MULT := 1.30
 var dash_reverse := false ## Archer: leap backward from facing
 var dash_up_walls := false ## Climber: dash is vertical, wall only
 var _dash_left := 0.0
@@ -216,6 +222,12 @@ func consume_dash() -> bool:
 	_dash_cooldown = DASH_COOLDOWN * dash_cooldown_mult
 	return true
 
+## Act boundary: an armed wall-grapple pull must not
+## teleport to the old act anchor after reveal.
+func cancel_grapple() -> void:
+	_grapple_serial += 1
+	grappling = false
+
 func press_dash() -> void:
 	if not consume_dash():
 		return
@@ -244,7 +256,10 @@ func press_dash() -> void:
 			_dash_dir = (anchor - global_position).normalized()
 			collision_layer = 0
 			collision_mask = 0
+			var grapple_serial := _grapple_serial
 			get_tree().create_timer(SkyhookToolkit.PULL_TIME, false).timeout.connect(func() -> void:
+				if grapple_serial != _grapple_serial:
+					return
 				grappling = false
 				global_position = anchor
 				velocity = Vector3.ZERO
@@ -280,6 +295,9 @@ func _physics_process(delta: float) -> void:
 			luigi_float_active = false
 			_luigi_airborne_seen = false
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	rocket_speed_left = maxf(rocket_speed_left - delta, 0.0)
+	var rocket_mult := ROCKET_SPEED_MULT \
+		if rocket_speed_left > 0.0 else 1.0
 	if jump_buffer_left > 0.0:
 		jump_buffer_left = maxf(jump_buffer_left - delta, 0.0)
 		if is_on_floor():
@@ -308,8 +326,8 @@ func _physics_process(delta: float) -> void:
 				velocity.y = climb_speed
 	if _dash_left > 0.0:
 		_dash_left -= delta
-		velocity.x = _dash_dir.x * DASH_SPEED * dash_speed_mult
-		velocity.z = _dash_dir.z * DASH_SPEED * dash_speed_mult
+		velocity.x = _dash_dir.x * DASH_SPEED * dash_speed_mult * rocket_mult
+		velocity.z = _dash_dir.z * DASH_SPEED * dash_speed_mult * rocket_mult
 		if _dash_dir.y > 0.0:
 			velocity.y = _dash_dir.y * DASH_SPEED * dash_speed_mult
 	elif leap_active and not is_on_floor():
@@ -323,8 +341,8 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor():
 			slope_mult = Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
 		var air_mult := JUMP_TIME_SCALE if jump_arc_active and not is_on_floor() else 1.0
-		velocity.x = wish.x * SPEED * speed_mult * slow_mult * slope_mult * air_mult + _lunge.x
-		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult + _lunge.z
+		velocity.x = wish.x * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.x
+		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
 	_step_up_low_lip()

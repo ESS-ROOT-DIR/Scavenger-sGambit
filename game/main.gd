@@ -233,6 +233,7 @@ var _act_music_started := false
 var _loading_overlay: Control
 var _transition_left := 0.0
 var _transition_stage := -1
+var _transition_serial := 0 ## bumps at each boundary; old-act timers refuse
 var _pending_act := 0
 ## Transition build queue: one step per frame, terrain rows
 ## time-budgeted, so no single frame freezes the countdown
@@ -1155,8 +1156,10 @@ func _impact_scale() -> float:
 
 func _pose(flag: String, duration: float = 0.45) -> void:
 	_player.pose_flag = flag
+	var pose_serial := _transition_serial
 	get_tree().create_timer(duration, false).timeout.connect(func() -> void:
-		if _player.pose_flag == flag:
+		if pose_serial == _transition_serial \
+				and _player.pose_flag == flag:
 			_player.pose_flag = "")
 
 func _hyperion_spin_flash() -> void:
@@ -1217,7 +1220,8 @@ func _menu_paused() -> bool:
 		or (_bindings_ui != null and _bindings_ui.visible)
 
 func _on_jump() -> void:
-	if _menu_paused() or _player_stunned():
+	if _menu_paused() or _player_stunned() \
+			or _transition_stage >= 0:
 		return
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
@@ -1393,12 +1397,14 @@ func _bomber_big_bomb() -> void:
 	# next act's fresh spawns (round nineteen).
 	var fuse_serial := _run_serial
 	var fuse_act := act
+	var fuse_transition := _transition_serial
 	var bomb_mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.7
 	sphere.height = 1.4
 	bomb_mesh.mesh = sphere
 	bomb_mesh.material_override = Textures.material("metal", Color(0.08, 0.08, 0.12), 0.3)
+	bomb_mesh.set_meta("transition_transient", true)
 	add_child(bomb_mesh)
 	bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
 	var fuse_label := Label3D.new()
@@ -1406,6 +1412,7 @@ func _bomber_big_bomb() -> void:
 	fuse_label.font_size = 128
 	fuse_label.modulate = Color(1.0, 0.85, 0.3)
 	fuse_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fuse_label.set_meta("transition_transient", true)
 	add_child(fuse_label)
 	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
 	for i in range(5, 0, -1):
@@ -1414,7 +1421,8 @@ func _bomber_big_bomb() -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
 		if is_instance_valid(fuse_label): fuse_label.queue_free()
-		if fuse_serial != _run_serial or fuse_act != act or _run_over:
+		if fuse_serial != _run_serial or fuse_act != act or _run_over \
+				or fuse_transition != _transition_serial:
 			return
 		var bomb_radius := 6.0 * (1.0 + _effect("big_bomb_radius"))
 		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), bomb_radius)
@@ -1425,7 +1433,8 @@ func _bomber_big_bomb() -> void:
 				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / bomb_radius), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
 
 func _on_dash() -> void:
-	if _menu_paused() or _player_stunned():
+	if _menu_paused() or _player_stunned() \
+			or _transition_stage >= 0:
 		return
 	if _level < CLASS_DASH_LEVEL:
 		# Normal dash for every class, 3s cooldown, until the
@@ -1445,10 +1454,15 @@ func _on_dash() -> void:
 			and _effect("skyhook") > 0.0 \
 			and _zephyr_skyhook():
 		_class_dash_tech()
+		var grapple_serial := _transition_serial
 		get_tree().create_timer(0.6, false).timeout.connect(
-			func() -> void: _pose("climber_slam", 0.5))
+			func() -> void:
+				if grapple_serial == _transition_serial:
+					_pose("climber_slam", 0.5))
 		get_tree().create_timer(0.6, false).timeout.connect(
-			_zephyr_grapple_stun)
+			func() -> void:
+				if grapple_serial == _transition_serial:
+					_zephyr_grapple_stun())
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
 		return
@@ -1460,17 +1474,25 @@ func _on_dash() -> void:
 		_player.press_dash()
 	_class_dash_tech()
 	if _class_id == "climber":
-		get_tree().create_timer(0.6, false).timeout.connect(func() -> void: _pose("climber_slam", 0.5))
+		var grapple_serial := _transition_serial
+		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
+			if grapple_serial == _transition_serial:
+				_pose("climber_slam", 0.5))
 		# Grapple synergy: arrival stuns melee-range foes 5s,
 		# setting up the drop slam. No word label.
-		get_tree().create_timer(0.6, false).timeout.connect(_zephyr_grapple_stun)
+		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
+			if grapple_serial == _transition_serial:
+				_zephyr_grapple_stun())
 	# Atlas class dash is shield bash: after dash travel it
 	# damages and stuns 1s (Micheal: stun gone, restore).
 	# Distinct from ground stomp pound, which fires ONLY
 	# when heroic leap lands, never dash/other landing.
 	if _class_id == "shield":
+		var bash_serial := _transition_serial
 		get_tree().create_timer(0.18, false).timeout.connect(func() -> void:
-			if _class_id == "shield": _shield_bash())
+			if bash_serial == _transition_serial \
+					and _class_id == "shield":
+				_shield_bash())
 	if _class_id == "monk":
 		# Flying serpent kick launch: AoE doubled, everyone
 		# it starts on is slowed to half movement.
@@ -1530,7 +1552,8 @@ func _class_dash_tech() -> void:
 				foe.set_meta("slow_left", 2.0)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
-		var heal_amt := _max_health * 0.20
+		var heal_amt := _max_health * 0.20 \
+			* (1.0 + _effect("heal_mult"))
 		_heal_player(heal_amt)
 		# Sanctuary Grace (auto L5): the hearth leaves a real
 		# sanctuary zone (heals you, burns foes, kill Grace).
@@ -1552,7 +1575,8 @@ func _class_dash_tech() -> void:
 					and rival.global_position.distance_to(
 						_player.global_position) < 4.5:
 				rival.health_node.health = minf(rival.max_health,
-					rival.health + rival.max_health * 0.20)
+					rival.health + rival.max_health * 0.20
+						* (1.0 + _effect("heal_mult")))
 				_synergy_shield(rival, TeamSynergy.VESTA_BUBBLE)
 		for foe in _foe_candidates(_player):
 			if _is_player_friend(foe):
@@ -1595,7 +1619,7 @@ func _class_dash_tech() -> void:
 				foe.set_meta("slow_decay", true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-		set_meta("rocket_speed_until", GameClock.now() + 1.0)
+		_player.rocket_speed_left = 1.0
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
 
@@ -1652,8 +1676,10 @@ func _zephyr_skyhook() -> bool:
 	_player.collision_mask = 0
 	_ring(enemy_at + Vector3(0, 0.3, 0),
 		Color(0.6, 0.9, 1.0), 1.6)
+	var skyhook_serial := _transition_serial
 	get_tree().create_timer(SkyhookToolkit.PULL_TIME, false).timeout.connect(func() -> void:
-		if is_instance_valid(_player):
+		if skyhook_serial == _transition_serial \
+				and is_instance_valid(_player):
 			_player.grappling = false
 			_player.global_position = anchor
 			_player.velocity = Vector3.ZERO
@@ -1909,6 +1935,9 @@ func _cleanup_between_acts() -> void:
 	# children live under it) are cached across acts: freeing
 	# them left invalid pool entries, bursts died after Act 2
 	# and the pool array grew stale (Act 3 lag).
+	for child in get_children().duplicate():
+		if bool(child.get_meta("transition_transient", false)):
+			_free_now(child)
 	var pooled: Array = []
 	for entry in _beam_pool:
 		if is_instance_valid(entry.get("node")):
@@ -2021,7 +2050,8 @@ func _start_act_music() -> void:
 func _reveal_act() -> void:
 	if _revealed:
 		return
-	_player.set_physics_process(true)
+	TransitionToolkit.thaw_body(_player, 2, 1)
+	_player.move_input = Vector2.ZERO
 	if _pending_class_hp:
 		_pending_class_hp = false
 		_recompute_stats(true)
@@ -2033,6 +2063,7 @@ func _reveal_act() -> void:
 			rival.collision_mask = 1
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			rival.set_physics_process(true)
+			rival.set_process(true)
 			# Reveal never inherits a hidden cached body:
 			# alive and not veiled means visible, period.
 			rival.visible = rival.alive and not bool(
@@ -2044,6 +2075,7 @@ func _reveal_act() -> void:
 			creature.collision_layer = 8
 			creature.collision_mask = 1
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
+			creature.set_process(true)
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	_revealed = true
 	if _loading_overlay: _loading_overlay.visible = false
@@ -2063,6 +2095,26 @@ func _reveal_act() -> void:
 ## Main keeps thin dispatch, same wrapper names at call sites.
 func _begin_act_transition(next_act: int) -> void:
 	if _touch: _touch.release_all()
+	# Old-act transients die at the boundary, never land
+	# in the new act: armed buffers, rocket window, pose,
+	# leap/grapple state, and every timer that captured
+	# the old serial (bash, grapple stun, skyhook, bomb).
+	_transition_serial += 1
+	set_meta("dash_buffer_until", 0.0)
+	set_meta("rocket_speed_until", 0.0)
+	set_meta("fire_trail_next", 0.0)
+	if _player:
+		_player.rocket_speed_left = 0.0
+	set_meta("monk_dash_landing", 0.0)
+	if _player:
+		_player.jump_buffer_left = 0.0
+		_player.leap_active = false
+		_player.climbing = false
+		_player.dashing = false
+		_player.jump_arc_active = false
+		_player.luigi_float_active = false
+		_player.pose_flag = ""
+		_player.cancel_grapple()
 	_revealed = false
 	_transition_stage = 0
 	if _loading_overlay: _loading_overlay.visible = true
@@ -2154,6 +2206,10 @@ func _tick_act_transition(delta: float) -> bool:
 ## Bodies built during the transition stay frozen behind
 ## the cover until reveal re-enables them.
 func _freeze_transition_actors() -> void:
+	# Player included: bleed/poison, HoT, motor and
+	# Health froze for rivals but ticked (and could
+	# kill) on the player behind the cover.
+	TransitionToolkit.freeze_bodies([_player])
 	TransitionToolkit.freeze_bodies(_rivals)
 	TransitionToolkit.freeze_bodies(_creatures)
 
@@ -4339,7 +4395,8 @@ func _physics_process(delta: float) -> void:
 	# means pause: main is ALWAYS, so without the menu
 	# gate HoT and regen healed to full behind the panel
 	# (round fifteen).
-	if _started and not _run_over and not _menu_paused():
+	if _started and _revealed and not _run_over \
+			and not _menu_paused():
 		_tick_meat_hot(delta)
 		_tick_hp_regen(delta)
 
@@ -4494,8 +4551,9 @@ func _process(delta: float) -> void:
 	# heal/craft, and the rocket multiplier must check
 	# the menu gate themselves (audit 2026-12-19).
 	var menu_paused := _menu_paused()
+	var in_transition := _transition_stage >= 0
 	if float(get_meta("dash_buffer_until", 0.0)) > 0.0:
-		if menu_paused \
+		if menu_paused or in_transition \
 				or GameClock.now() > float(get_meta("dash_buffer_until", 0.0)):
 			set_meta("dash_buffer_until", 0.0)
 		elif _player != null and _player._dash_cooldown <= 0.0 \
@@ -4513,12 +4571,13 @@ func _process(delta: float) -> void:
 		set_meta("auto_craft_sec", int(GameClock.now() * 4.0))
 		if not menu_paused and not _auto_heal_tick():
 			_auto_craft_tick()
-		_lod_tick()
+		if not in_transition:
+			_lod_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
 	# Pause means pause: no clamp, no separation push
 	# behind the panel either.
 	for body in ([_player] + _rivals + _creatures) \
-			if not menu_paused else []:
+			if not menu_paused and not in_transition else []:
 		if is_instance_valid(body):
 			body.global_position.x = clampf(body.global_position.x, -MAP_BOUND, MAP_BOUND)
 			body.global_position.z = clampf(body.global_position.z, -MAP_BOUND, MAP_BOUND)
@@ -4527,14 +4586,12 @@ func _process(delta: float) -> void:
 	# capsule on purpose and separate from it: rivals cannot run
 	# through the player, the runner is pushed out, and ammo that
 	# visually misses still misses. See game/body_collision.gd.
-	if _player and not menu_paused:
+	if _player and not menu_paused and not in_transition:
 		for body in _rivals + _creatures:
 			if is_instance_valid(body):
 				body.global_position += BodyCollision.push_for(
 					_player.global_position, body.global_position)
-	if not menu_paused and _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > GameClock.now():
-		_player.velocity.x *= 1.30
-		_player.velocity.z *= 1.30
+	if not menu_paused and not in_transition and _class_id == "bomber" and _player.rocket_speed_left > 0.0:
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
 			set_meta("fire_trail_next", GameClock.now() + 0.15)
 			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "burn_mult": 1.0 + _effect("fire_trail"), "kind": "fire", "owner_body": _player})
@@ -4690,7 +4747,8 @@ func _process(delta: float) -> void:
 	# Attack is held: kiting Artemis faces her target, not her
 	# run direction, and the snap is not overwritten same frame.
 	if _aim_snap_target != null:
-		if not is_instance_valid(_aim_snap_target) or not bool(_aim_snap_target.get("alive")):
+		if not is_instance_valid(_aim_snap_target) or not bool(_aim_snap_target.get("alive")) \
+				or _is_friendly_body(_aim_snap_target):
 			_aim_snap_target = null
 		elif _touch != null and _touch.attack_held and str(_best_weapon().mode) == "projectile":
 			_snap_facing(_aim_snap_target.global_position)
@@ -5066,7 +5124,9 @@ func _apply_starting_weapon() -> void:
 func _restore_player_body() -> void:
 	if _player == null:
 		return
+	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_player.set_physics_process(true)
+	_player.set_process(true)
 	_player.visible = true
 	_player.velocity = Vector3.ZERO
 	_player.move_input = Vector2.ZERO
@@ -7264,13 +7324,9 @@ func _try_attack() -> void:
 ## forward. Attacker.aim picks any direction, which made the bow
 ## shoot sideways at whatever stood nearest.
 func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
-	var candidates: Array = []
-	for rival in _rivals:
-		if rival.alive and not _body_stealthed(rival):
-			candidates.append(rival)
-	for creature in _creatures:
-		if creature.alive and creature.kind != "turret":
-			candidates.append(creature)
+	# One foe policy: friendly teammate, nemesis ally,
+	# charmed beast and player summons never snap.
+	var candidates: Array = _foe_candidates(_player)
 	var melee := str(weapon.mode) == "melee"
 	if AimSnap.profile_for(_aim.device) == "mouse" and _camera:
 		# PC exact: tight cone around the cursor ray, else the
@@ -8357,6 +8413,9 @@ func _foe_candidates(body: Node3D) -> Array:
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
+					and not (_is_player_friend(body)
+						and bool(creature.get_meta(
+							"charmed", false))) \
 					and (not creature.has_meta("summon_owner")
 						or creature.get_meta("summon_owner") != body):
 				out.append(creature)
@@ -8368,6 +8427,7 @@ func _foe_candidates(body: Node3D) -> Array:
 					out.append(rival)
 			for creature in _creatures:
 				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
+						and not bool(creature.get_meta("charmed", false)) \
 						and not (bool(creature.get_meta("summoned", false))
 							and creature.health_node.team == "player"):
 					out.append(creature)
@@ -8393,9 +8453,19 @@ func _foe_candidates(body: Node3D) -> Array:
 			for creature in _creatures:
 				if creature != body and creature.alive \
 						and creature.kind in ["beast", "bat", "boar", "wolf"] \
+						and not (body.health_node.team == "player"
+							and bool(creature.get_meta(
+								"charmed", false))) \
 						and not bool(creature.get_meta(
 							"summoned", false)):
 					out.append(creature)
+		elif bool(body.get_meta("charmed", false)):
+			# Charmed beast fights for the player: its
+			# foes are player-side hostile rivals.
+			for rival in _rivals:
+				if rival.alive and not _body_stealthed(rival) \
+						and _player_side_foe(rival):
+					out.append(rival)
 		elif _started and not _run_over and not _player_stealthed():
 			out.append(_player)
 	elif body == _player:
@@ -8407,6 +8477,7 @@ func _foe_candidates(body: Node3D) -> Array:
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind != "turret" \
+					and not bool(creature.get_meta("charmed", false)) \
 					and not (bool(creature.get_meta("summoned", false))
 						and creature.health_node.team == "player"):
 				out.append(creature)
@@ -8570,6 +8641,8 @@ func _rival_kit_hooks() -> Dictionary:
 		"fuse_key": func() -> String:
 			return "%d:%d:%s" % [_run_serial, act, str(_run_over)],
 		"map_bound": MAP_BOUND,
+		"structure_anchors": func() -> Array:
+			return _structure_anchors,
 		"jump_level": CLASS_JUMP_LEVEL,
 		"trap_armed_time": TRAP_ARMED_TIME,
 		"vines_trigger_radius": VINES_TRIGGER_RADIUS,
@@ -9552,10 +9625,15 @@ func _reset_run(new_seed: bool) -> void:
 	_rival_relics = _fresh_rival_relics()
 	_player_dying = false
 	_player.visible = true
+	_player.rocket_speed_left = 0.0
 	_revealed = false
 	_pending_class_hp = false
 	if _loading_overlay: _loading_overlay.visible = false
+	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_player.set_physics_process(true)
+	_player.set_process(true)
+	_player.collision_layer = 2
+	_player.collision_mask = 1
 	var reset_anim := _body_anim(_player)
 	if reset_anim != null:
 		reset_anim.reset_pose()

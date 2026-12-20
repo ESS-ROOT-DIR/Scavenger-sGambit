@@ -31,6 +31,10 @@ const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_t
 const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
+const CropProgression := preload(
+	"res://game/crop_progression.gd")
+const PcTerminal := preload("res://game/pc_terminal.gd")
+const Cartridges := preload("res://game/cartridges.gd")
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
@@ -546,7 +550,11 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	gold = clampi(_int(parsed.get("gold", 0), 0), 0, 999999999)
 	gems = clampi(_int(parsed.get("gems", 0), 0), 0, 999999999)
 	ad_state = AdRewards.clean_state(parsed.get("ad_state", {}))
-	starter_first_seen_unix = maxi(0, _int(parsed.get("starter_first_seen_unix", 0), 0))
+	# Future first-seen would hold the $0.99 starter
+	# window open forever; clamp to load-now.
+	starter_first_seen_unix = clampi(
+		_int(parsed.get("starter_first_seen_unix", 0), 0),
+		0, int(Time.get_unix_time_from_system()))
 	if starter_first_seen_unix <= 0:
 		starter_first_seen_unix = int(Time.get_unix_time_from_system())
 	starter_pack_until = maxi(0, _int(parsed.get("starter_pack_until", 0), 0))
@@ -656,7 +664,10 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	difficulty_unlocked_max = 0 # recomputed from wins, no legacy carry
 	_refresh_difficulty_ceiling()
 	farm_herbs = maxi(0, _int(parsed.get("farm_herbs", 0), 0))
-	crop_stock = SaveClean.count_map(parsed.get("crop_stock", {}))
+	crop_stock = SaveClean.count_map(
+		parsed.get("crop_stock", {}),
+		CropProgression.crop_kinds() + ["berry", "spice",
+			"ironwood_seed", "heartwood_seed"])
 	# Legacy doubled herb: harvest credited both
 	# homes. Fold the crop copy into farm_herbs so
 	# the displayed wallet survives, single home
@@ -690,8 +701,12 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	fish_log = _clean_fish_log(parsed.get("fish_log", {}))
 	fishing_shop = _clean_fishing_shop(parsed.get("fishing_shop", {}))
 	seeds = maxi(_int(parsed.get("seeds", 0), 0), 0)
-	seed_stock = SaveClean.count_map(parsed.get("seed_stock", {}))
-	seed_affix_tier = SaveClean.int_map(parsed.get("seed_affix_tier", {}), 0, 10)
+	seed_stock = SaveClean.count_map(
+		parsed.get("seed_stock", {}),
+		CropProgression.crop_kinds())
+	seed_affix_tier = SaveClean.int_map(
+		parsed.get("seed_affix_tier", {}), 0, 10,
+		CropProgression.crop_kinds())
 	if seed_stock.is_empty() and seeds > 0:
 		seed_stock = {"herb": seeds} ## legacy seeds become herb
 	can_tier = clampi(_int(parsed.get("can_tier", 0), 0), 0, WATER_CAN_TIERS.size() - 1)
@@ -706,7 +721,9 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	has_heartwood_rod = bool(parsed.get("has_heartwood_rod", false))
 	has_cook_set = bool(parsed.get("has_cook_set", false))
 	fish_affixes = SaveClean.string_list(parsed.get("fish_affixes", []))
-	owned_cartridges = SaveClean.string_list(parsed.get("owned_cartridges", []))
+	owned_cartridges = SaveClean.string_list(
+		parsed.get("owned_cartridges", []),
+		PcTerminal.PLAYABLE + Cartridges.CATALOG.keys())
 	cartridge_scores = CartScores.clean(parsed.get("cartridge_scores", {}))
 	class_stats = ClassStats.clean(parsed.get("class_stats", {}))
 	collected = MiniQuests.clean_collected(parsed.get("collected", {}))

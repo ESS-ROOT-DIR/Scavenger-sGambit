@@ -90,12 +90,30 @@ static func terrain_budgeted(step: Callable,
 ## the cover until reveal re-enables them.
 static func freeze_bodies(bodies: Array) -> void:
 	for body in bodies:
+		if not is_instance_valid(body):
+			continue
 		body.velocity = Vector3.ZERO
 		body.collision_layer = 0
 		body.collision_mask = 0
 		body.process_mode = Node.PROCESS_MODE_DISABLED
-		if body.brain:
-			body.brain.enabled = false
+		var brain: Variant = body.get("brain")
+		if brain != null:
+			brain.enabled = false
+
+
+## Reveal counterpart for one frozen body: pausable
+## again, physics on, collision restored to the
+## caller's layers. Brain/visibility stay caller-owned.
+static func thaw_body(body: Node, layer: int,
+		mask: int) -> void:
+	if not is_instance_valid(body):
+		return
+	body.velocity = Vector3.ZERO
+	body.collision_layer = layer
+	body.collision_mask = mask
+	body.process_mode = Node.PROCESS_MODE_PAUSABLE
+	body.set_physics_process(true)
+	body.set_process(true)
 
 
 ## One transition tick: countdown, one build step, then

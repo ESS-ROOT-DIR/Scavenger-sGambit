@@ -79,8 +79,7 @@ func _init() -> void:
 		[wood_before, main._bag.count("wood")])
 	# Bomber rocket multiplier must not compound in pause.
 	main._class_id = "bomber"
-	main.set_meta("rocket_speed_until",
-		GameClock.now() + 5.0)
+	main._player.rocket_speed_left = 5.0
 	main._player.velocity = Vector3(2, 0, 0)
 	main._process(0.016)
 	main._process(0.016)
