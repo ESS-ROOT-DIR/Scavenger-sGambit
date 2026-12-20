@@ -206,6 +206,21 @@ static func _weapon_damage(hooks: Dictionary,
 		return float(attacker.weapon.damage)
 	return 0.0
 
+## Best weapon resource for fan/slam bleed parity
+## (round twenty-eight): hits omitted "weapon", so
+## Health's bleed/back gates were dead rival-side,
+## and damage read the in-hand tool, not best.
+static func _weapon(hooks: Dictionary,
+		rival: Node3D) -> Variant:
+	var cb := _hook(hooks, "weapon")
+	if cb.is_valid():
+		return cb.call(rival)
+	if rival.has_method("best_weapon"):
+		return rival.best_weapon()
+	var attacker: Variant = rival.get("attacker")
+	return attacker.get("weapon") \
+		if attacker != null else null
+
 static func _bomb_material(hooks: Dictionary) -> Material:
 	var cb := _hook(hooks, "bomb_material")
 	return cb.call() if cb.is_valid() else null
@@ -239,6 +254,7 @@ static func _fan_bats(rival: Node3D, arch: String,
 			_health_of(foe).take_hit({
 				"damage": fan_dmg, "kind": "slash",
 				"team": hit_team, "from": rival,
+				"weapon": _weapon(hooks, rival),
 				"chain": true, "fan_bats": true})
 
 ## Fire one rival's class ability if the plan says so:
@@ -384,6 +400,7 @@ static func fire(rival: Node3D, arch: String,
 								* slam_mult,
 							"kind": "slash", "mode": "melee",
 							"team": hit_team, "from": rival,
+							"weapon": _weapon(hooks, rival),
 							"chain": true,
 							"bleed_mult": slam_mult,
 							"bleed_no_slow": true})
@@ -486,8 +503,14 @@ static func fire(rival: Node3D, arch: String,
 					int(rival.get_meta("level", 1)),
 					"blink_phase"))
 		"hearth":
+			# Relic heal_mult folds too (Blood Pact
+			# penalty): player hearth reads _effect,
+			# rival read auto only (round 28).
+			var heal_cb := _hook(hooks, "heal_mult")
 			var hearth_mult := 1.0 + _auto(hooks, arch,
-				int(rival.get_meta("level", 1)), "heal_mult")
+				int(rival.get_meta("level", 1)), "heal_mult") \
+				+ (float(heal_cb.call(rival))
+					if heal_cb.is_valid() else 0.0)
 			rival.health_node.health = minf(
 				float(rival.health_node.max_health),
 				float(rival.health_node.health)

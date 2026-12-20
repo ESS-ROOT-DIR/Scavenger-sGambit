@@ -515,6 +515,7 @@ var _current_season := "spring"
 var _reagent_buffs: Dictionary = SeasonalAnimals.empty_buffs()
 var _biome := "meadow"
 var _panel_id := ""
+var _panel_scroll_by_id := {}
 var _act_cleared := false
 var _structure_anchors: Array = []
 var _orbitals: Array = []
@@ -811,8 +812,25 @@ func _notification(what: int) -> void:
 	# Android back mid-match opens pause, never quits.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST \
 			and ((_started and _revealed) or _farm_mode) and not _run_over:
+		# Back stack (round twenty-eight): settings,
+		# then bindings, then the open panel, then
+		# pause. Back used to replace an open bag/
+		# craft/store panel with pause.
 		if _pause_toolkit.settings_open():
 			_pause_toolkit.settings_ui.close()
+		elif _bindings_ui != null and _bindings_ui.visible:
+			_bindings_ui.visible = false
+			_open_settings_ui()
+		elif _panel != null and _panel.visible \
+				and _panel_id not in ["pause", "loading"] \
+				and PauseToolkit.can_user_replace(
+					_panel_id, true, "back"):
+			if _panel_scroll != null:
+				_panel_scroll_by_id[_panel_id] = \
+					_panel_scroll.scroll_vertical
+			_panel.visible = false
+			_panel_id = ""
+			if _touch: _touch.release_all()
 		else:
 			_toggle_pause_panel()
 
@@ -1093,6 +1111,10 @@ func _ready() -> void:
 	_sound.bank = bank
 	add_child(_sound)
 	_build_panel(layer)
+	# Toast above the panel (round twenty-eight): it
+	# was added before the panel, so craft/forge/
+	# unlock feedback sat half-buried behind it.
+	layer.move_child(_toast_label, -1)
 	_bindings_ui = ControlsPanel.new()
 	_bindings_ui.name = "BindingsUI"
 	_bindings_ui.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -3295,6 +3317,10 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 			rival.get_meta("base_projectile_speed", 1.0)) \
 			* float(block["projectile_speed_mult"])
 		rival.abilities.dash_chance = float(block["dash_chance"])
+		# Assign, never OR: reapply after relic loss
+		# clears the crouch flag (round twenty-eight).
+		rival.abilities.ambush = bool(
+			block.get("ambush", false))
 		rival.abilities.back_attack_bonus = float(
 			rival.get_meta("base_back_attack_bonus", 0.0)) \
 			+ float(block["back_attack_bonus"]) \
@@ -3374,6 +3400,16 @@ func _rival_proc_hooks() -> Dictionary:
 
 func _rival_owned(rival: Node3D) -> Array:
 	return RivalRelicProcs.owned_for(_rivals, _rival_relics, rival)
+
+## Live relic effect total for one rival (round
+## twenty-eight): bandage/hearth heal_mult penalties
+## (Blood Pact, Vampiric Swarm) were dead rival-side
+## because the folds read auto levels only.
+func _rival_relic_effect(rival: Node3D,
+		key: String) -> float:
+	return float(RelicSynergy.effect_totals(
+		_relics_by_id(), _rival_owned(rival)).get(
+		key, 0.0))
 
 func _tick_rival_relic_procs(delta: float) -> void:
 	RivalRelicProcs.tick_all(_rivals, _rival_relics, delta,
@@ -4375,7 +4411,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"level": _level, "xp": _xp,
 		"xp_per_level": _player_xp_per_level(),
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
-		"gems": _meta.gems, "shards": _meta.shards,
+		"gems": _meta.gems, "shards": _meta.effective_shards(),
 		"buffs": _buff_chips(),
 		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
 	if _toast_label:
@@ -4411,7 +4447,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.skill_class = _class_id
 	var can_buy := false
 	for id in Meta.UNLOCKS:
-		if not _meta.has_unlock(id) and _meta.shards >= int(Meta.UNLOCKS[id]["cost"]):
+		if not _meta.has_unlock(id) and _meta.effective_shards() >= int(Meta.UNLOCKS[id]["cost"]):
 			can_buy = true
 	_touch.cooldowns["interact"] = 1.0 if can_buy or (_bag.count("bandage") > 0 and _player_health.health < _max_health * 0.95) else 0.0
 	# Dash/jump are never locked or gray: normal versions work
@@ -4918,11 +4954,20 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 	_panel.offset_right = half_w
 	_panel.offset_top = -half_h
 	_panel.offset_bottom = half_h
-	if panel_id != _panel_id and _panel_scroll != null:
+	if _panel_scroll != null:
 		# Scroll belongs to the panel, not the reused
-		# container: a new panel opens at its title,
-		# same-panel refresh keeps its place.
-		_panel_scroll.scroll_vertical = 0
+		# container. Remember per panel id (round
+		# twenty-eight): toggle-twice refresh closed
+		# the panel and zeroed _panel_id first, so the
+		# same-panel check never saw a refresh and
+		# deep store rows jumped to the top per spend.
+		if _panel_id != "":
+			_panel_scroll_by_id[_panel_id] = \
+				_panel_scroll.scroll_vertical
+		_panel_scroll.scroll_vertical = int(
+			_panel_scroll_by_id.get(panel_id, 0)) \
+			if panel_id != _panel_id else \
+			_panel_scroll.scroll_vertical
 	_panel_id = panel_id
 	for child in _panel_box.get_children():
 		# Remove now, not queue_free alone: a pressed button left
@@ -5067,7 +5112,7 @@ func _archetype_rows() -> Array:
 				_meta.victories_by_difficulty[key])
 	var state := {"classes_won": _meta.classes_won,
 		"best_act": _meta.best_act, "victories_by_tier": wins, "soulshard_purchases": _meta.soulshard_purchases_unlocked()}
-	return ArchetypeUnlocks.rows(state, _meta.shards, _meta.unlocks)
+	return ArchetypeUnlocks.rows(state, _meta.effective_shards(), _meta.unlocks)
 
 func _archetype_row(id: String) -> Dictionary:
 	for row in _archetype_rows():
@@ -5790,6 +5835,11 @@ func _toggle_use_panel() -> void:
 		return
 	if _panel.visible and _panel_id == "use":
 		_pause_toolkit.origin = ""
+		# Save scroll before close so the toggle-twice
+		# refresh reopens at the same rows.
+		if _panel_scroll != null:
+			_panel_scroll_by_id[_panel_id] = \
+				_panel_scroll.scroll_vertical
 		_panel.visible = false
 		_panel_id = ""
 		return
@@ -5797,7 +5847,7 @@ func _toggle_use_panel() -> void:
 		return
 	# Relics are portal-granted only; no shrine choice.
 	if true:
-		_open_panel("Store - Soul Shards: %d" % _meta.shards, "use")
+		_open_panel("Store - Soul Shards: %d" % _meta.effective_shards(), "use")
 		for row in _archetype_rows():
 			if str(row["id"]) in ["shield", "archer"]:
 				continue
@@ -5822,7 +5872,7 @@ func _toggle_use_panel() -> void:
 			var feat_tier := int(info.get("feat_tier", -1))
 			var wins: Array = _diablo_wins()
 			var feat_ok: bool = feat_tier < 0 or _meta.soulshard_purchases_unlocked() or (feat_tier < wins.size() and int(wins[feat_tier]) >= 1)
-			var afford: bool = not owned and feat_ok and _meta.shards >= int(info["cost"])
+			var afford: bool = not owned and feat_ok and _meta.effective_shards() >= int(info["cost"])
 			var store_btn := _panel_button("%s (%d shards): %s%s" % [info["title"], info["cost"],
 				info["desc"], "  owned" if owned else "  [Beat %s]" % ["Normal", "Hard", "Hell"][feat_tier] if not feat_ok else ""],
 				afford, _buy_unlock.bind(id))
@@ -5846,7 +5896,7 @@ func _toggle_use_panel() -> void:
 					var verdict := PermanentLegendary.can_forge(
 						{"wolf_fur": _meta.wolf_fur,
 						"jewels": _meta.gems, "gold": _meta.gold,
-						"shards": _meta.shards, "armory": true,
+						"shards": _meta.effective_shards(), "armory": true,
 						"owned_classes": owned_classes,
 						"forged": _meta.legendary_gear},
 						str(row["id"]), slot)
@@ -5872,7 +5922,7 @@ func _forge_legendary(class_id: String, slot: String) -> void:
 		if bool(row["owned"]):
 			owned_classes.append(str(row["id"]))
 	var result: Dictionary = _meta.forge_legendary(class_id, slot,
-		owned_classes, _rng)
+		owned_classes, _rng, true)
 	if bool(result.get("ok", false)):
 		_show_toast("Forged: %s" % str(result["piece"]["title"]))
 		_recompute_stats(false)
@@ -6162,7 +6212,7 @@ func _retain_choice(relic_id: String) -> void:
 func _buy_archetype(id: String) -> void:
 	# Week boundary first: stale shards never buy a
 	# class after the reset (round fifteen).
-	_meta.apply_weekly_season()
+	_meta.apply_weekly_season(-1, true)
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in _meta.victories_by_difficulty:
@@ -6189,7 +6239,7 @@ func _buy_archetype(id: String) -> void:
 	_toggle_use_panel()
 
 func _buy_unlock(id: String) -> void:
-	if _meta.buy_unlock(id):
+	if _meta.buy_unlock(id, true):
 		var reveal := UnlockReveal.new()
 		add_child(reveal)
 		reveal.trigger(id, str(Meta.UNLOCKS[id]["title"]))
@@ -7987,6 +8037,12 @@ func _spawn_summon(at: Vector3, team: String = "player",
 		if team == "player" else not _body_stealthed(owner)
 	_wire_brain(bat)
 	bat.brain.enabled = true
+	# Damage-reaction wiring like every other body
+	# (round twenty-eight): summons had only died, so
+	# procs, lifesteal, stealth-break, and feedback
+	# were dead both directions.
+	bat.health_node.damaged.connect(
+		_on_body_damaged.bind(bat))
 	bat.health_node.died.connect(_on_creature_died.bind(bat))
 	_creatures.append(bat)
 	_cull_range(bat, 44.0)
@@ -8303,7 +8359,7 @@ func _earn_shards(amount: int, source: String = "misc") -> int:
 	ClassStats.record(_meta.class_stats, _class_id,
 		"shards_earned", added)
 	# No bank, no lose-half: shards are yours the second earned.
-	_meta.earn(added)
+	_meta.earn(added, true)
 	_meta.unbanked_shards = 0
 	_gambit["unbanked"] = 0
 	return added
@@ -8379,6 +8435,8 @@ func _wire_brain(body: Node3D) -> void:
 		var lvl := int(body.get_meta("level", 1))
 		return 1.0 + AutoLevels.effect(archetype, lvl, "heal_mult") \
 			+ AutoLevels.effect(archetype, lvl, "bandage_mult") \
+			+ _rival_relic_effect(body, "heal_mult") \
+			+ _rival_relic_effect(body, "bandage_mult") \
 			+ (0.5 if archetype == "healer" else 0.0)
 	if str(body.get("kind")) == "bat":
 		# Bats do not farm or craft bandages. Auto-gather made
@@ -8491,6 +8549,27 @@ func _player_side_foe(rival: Node3D) -> bool:
 			str(_rival_entry(rival.rival_name).get(
 				"disposition", "enemy")))
 
+## Player-side creature: charmed, player-team summon,
+## or a friendly body's summon. Teammate, neutral,
+## and nemesis ally must never hunt these (round
+## twenty-eight: only charmed-for-friendly was
+## excluded, so the teammate killed your bat and
+## neutrals hunted your charmed beast).
+func _player_side_creature(creature: Node3D) -> bool:
+	if bool(creature.get_meta("charmed", false)):
+		return true
+	if bool(creature.get_meta("summoned", false)):
+		if creature.health_node != null and \
+				str(creature.health_node.team) == "player":
+			return true
+		var owner: Variant = creature.get_meta(
+			"summon_owner") \
+			if creature.has_meta("summon_owner") else null
+		if owner != null and is_instance_valid(owner):
+			return owner == _player \
+				or _is_friendly_body(owner)
+	return false
+
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
@@ -8509,9 +8588,11 @@ func _foe_candidates(body: Node3D) -> Array:
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
-					and not (_is_player_friend(body)
-						and bool(creature.get_meta(
-							"charmed", false))) \
+					and not (_player_side_creature(creature)
+						and (disp in ["friend", "friendly",
+							"neutral"]
+							or bool(body.get_meta(
+								"nemesis_ally", false)))) \
 					and (not creature.has_meta("summon_owner")
 						or creature.get_meta("summon_owner") != body):
 				out.append(creature)
@@ -8744,9 +8825,15 @@ func _rival_kit_hooks() -> Dictionary:
 				key: String) -> float:
 			return AutoLevels.effect(arch, level, key),
 		"weapon_damage": func(rival: Node3D) -> float:
-			if rival.attacker and rival.attacker.weapon:
-				return float(rival.attacker.weapon.damage)
-			return 0.0,
+			# Always-best law: fan/slam damage reads
+			# the best weapon, not the farm tool in
+			# hand (round twenty-eight).
+			var best: Resource = rival.best_weapon()
+			return float(best.damage) if best else 0.0,
+		"weapon": func(rival: Node3D) -> Resource:
+			return rival.best_weapon(),
+		"heal_mult": func(rival: Node3D) -> float:
+			return _rival_relic_effect(rival, "heal_mult"),
 	}
 	return _rival_kit_hooks_cache
 

@@ -79,6 +79,13 @@ var drafted_relics: Array = []
 var class_relics: Dictionary = {}
 var unbanked_shards := 0
 var season_week := ""
+## Weekly rival reroll deferred out of a live match
+## (round twenty-eight): the shard wipe fires at the
+## boundary everywhere, but friendships/nemesis must
+## not reroll under live bodies mid-arena. -1 = none
+## pending; otherwise the cycle to reroll to at the
+## next hub/farm/boot flush. Persisted.
+var rival_reroll_pending := -1
 ## Nemesis premium (diagnostic 2026-12-18): the week key whose
 ## first nemesis kill already offered the premium choice. Persisted
 ## the moment the kill resolves, so the premium is once per week
@@ -427,24 +434,17 @@ func week_key_now(now: int = -1) -> String:
 		return season_week
 	return current
 
-func apply_weekly_season(now: int = -1) -> bool:
-	if now < 0:
-		now = int(Time.get_unix_time_from_system())
-	var current := SeasonClock.progress_key(now)
-	if season_week == "":
-		season_week = current
-		save_meta()
-		return false
-	if season_week == current:
-		return false
-	# Clock rollback must not re-fire the reset (shards wiped
-	# and friendships rerolled on every forward/back toggle).
-	var stored_cycle := int(season_week.trim_prefix("season_")) if season_week.begins_with("season_") and season_week.trim_prefix("season_").is_valid_int() else -1
-	var cycle := SeasonClock.week_index(now)
-	if stored_cycle >= 0 and cycle <= stored_cycle:
-		return false
-	shards = 0
-	unbanked_shards = 0
+## Shards the player can actually spend right now,
+## without firing the reset: across the boundary the
+## stored pile is already dead, and displays must not
+## light rows with last week's shards (round
+## twenty-eight). Pure read; rollback keeps the pile.
+func effective_shards(now: int = -1) -> int:
+	if season_week != "" and week_key_now(now) != season_week:
+		return 0
+	return shards
+
+func _reroll_rivals(cycle: int) -> void:
 	# Prestige kept relics survive the week; the one weekly
 	# upgrade slot frees itself because its week key no longer
 	# matches. Run relics are never saved, so nothing to wipe.
@@ -461,7 +461,43 @@ func apply_weekly_season(now: int = -1) -> bool:
 		RivalState.demote_nemesis(rival_state)
 	# New week, new friend choice. Gift stock is saved, kept.
 	weekly_friend = {}
+
+## defer_reroll is the in-match form (round
+## twenty-eight): shard wipe immediate, rival reroll
+## persisted pending and flushed by the next
+## non-deferred call (hub/farm/matches/boot), so a
+## teammate never flips hostile under live bodies.
+func apply_weekly_season(now: int = -1,
+		defer_reroll: bool = false) -> bool:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	var current := SeasonClock.progress_key(now)
+	if season_week == "":
+		season_week = current
+		save_meta()
+		return false
+	if season_week == current:
+		if rival_reroll_pending >= 0 and not defer_reroll:
+			_reroll_rivals(rival_reroll_pending)
+			rival_reroll_pending = -1
+			save_meta()
+			return true
+		return false
+	# Clock rollback must not re-fire the reset (shards wiped
+	# and friendships rerolled on every forward/back toggle).
+	var stored_cycle := int(season_week.trim_prefix("season_")) if season_week.begins_with("season_") and season_week.trim_prefix("season_").is_valid_int() else -1
+	var cycle := SeasonClock.week_index(now)
+	if stored_cycle >= 0 and cycle <= stored_cycle:
+		return false
+	shards = 0
+	unbanked_shards = 0
 	season_week = current
+	if defer_reroll:
+		rival_reroll_pending = cycle
+		save_meta()
+		return true
+	_reroll_rivals(cycle)
+	rival_reroll_pending = -1
 	save_meta()
 	return true
 
@@ -527,7 +563,8 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	if unbanked_shards > 0:
 		shards = clampi(shards + unbanked_shards, 0, 999999999)
 		unbanked_shards = 0
-	season_week = _clean_season_week(parsed.get("season_week", ""))
+	season_week = _clean_season_week(parsed.get("season_week", ""), clampi(_int(parsed.get("season_start_unix", 0), 0), 0, int(Time.get_unix_time_from_system())))
+	rival_reroll_pending = clampi(_int(parsed.get("rival_reroll_pending", -1), -1), -1, 100000)
 	nemesis_reward_week = SaveClean.text(parsed.get("nemesis_reward_week", ""), 32)
 	main_ability_mult = clampf(SaveClean.number(parsed.get("main_ability_mult", 1.0), 1.0), 1.0, 100.0)
 	adorned_armor = []
@@ -821,7 +858,8 @@ func _clean_stock(raw: Variant, legacy_count: int) -> Dictionary:
 ## would freeze the weekly reset forever behind the
 ## rollback guard. Empty re-stamps to the current week
 ## on the next boundary check, wiping nothing.
-static func _clean_season_week(raw: Variant) -> String:
+static func _clean_season_week(raw: Variant,
+		start_unix: int = 0) -> String:
 	var key := SaveClean.text(raw, 32)
 	if not key.begins_with("season_"):
 		return ""
@@ -829,9 +867,22 @@ static func _clean_season_week(raw: Variant) -> String:
 	if not tail.is_valid_int():
 		return ""
 	var cycle := int(tail)
-	var current := SeasonClock.week_index(
-		int(Time.get_unix_time_from_system()))
-	return key if cycle <= current + 52 else ""
+	# Epoch-safe current (round twenty-eight): clean
+	# runs before set_spring_start on a fresh process,
+	# so week_index compared against weeks-since-1970
+	# and season_500 froze the reset behind the
+	# rollback guard. Current derives from the save's
+	# own first-launch epoch; a future key clamps to
+	# current (clock error, no wipe punishment, reset
+	# resumes next boundary).
+	if start_unix <= 0:
+		return ""
+	var current := int(floor(float(
+		int(Time.get_unix_time_from_system())
+		- start_unix) / float(SeasonClock.WEEK_SEC)))
+	if cycle > current:
+		return "season_%d" % current
+	return key
 
 ## Fish log/shop fragments clean at load, not only when
 ## the pond/shop construct: wrong-typed bloat must not
@@ -914,6 +965,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	shards = 0
 	unbanked_shards = 0
 	season_week = ""
+	rival_reroll_pending = -1
 	nemesis_reward_week = ""
 	main_ability_mult = 1.0
 	vessel_data = {}
@@ -1150,7 +1202,7 @@ func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "rival_reroll_pending": rival_reroll_pending, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes}
 func save_meta(path: String = PATH) -> bool:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
@@ -1181,20 +1233,21 @@ func save_meta(path: String = PATH) -> bool:
 	stats_dirty = false
 	return true
 
-func earn(amount: int) -> void:
+func earn(amount: int, defer_reroll: bool = false) -> void:
 	# Week boundary first: shards earned in the new week
 	# are new-week shards, never wiped by the reset they
-	# happened to trigger.
-	apply_weekly_season()
-	shards += maxi(0, amount)
+	# happened to trigger. In-match earn defers the
+	# rival reroll (round twenty-eight).
+	apply_weekly_season(-1, defer_reroll)
+	shards = clampi(shards + maxi(0, amount), 0, 999999999)
 	save_meta()
 
 func earn_gold(amount: int) -> void:
-	gold += maxi(0, amount)
+	gold = clampi(gold + maxi(0, amount), 0, 999999999)
 	save_meta()
 
 func earn_gems(amount: int) -> void:
-	gems += maxi(0, amount)
+	gems = clampi(gems + maxi(0, amount), 0, 999999999)
 	save_meta()
 
 ## Mini quest claim: the earn gate is the quota, met by
@@ -1223,14 +1276,14 @@ func claim_final_gift() -> Dictionary:
 	return MiniQuests.FINAL_GIFT.duplicate()
 
 func _pay_quest_reward(reward: Dictionary) -> void:
-	gold += maxi(0, int(reward.get("gold", 0)))
-	gems += maxi(0, int(reward.get("gems", 0)))
+	gold = clampi(gold + maxi(0, int(reward.get("gold", 0))), 0, 999999999)
+	gems = clampi(gems + maxi(0, int(reward.get("gems", 0))), 0, 999999999)
 	var shard_reward := maxi(0, int(reward.get("shards", 0)))
 	if shard_reward > 0:
 		# Week boundary first, same as earn(): new-week
 		# shards are never wiped by the reset they trigger.
 		apply_weekly_season()
-		shards += shard_reward
+		shards = clampi(shards + shard_reward, 0, 999999999)
 
 func spend_gold(cost: int) -> bool:
 	if cost < 0 or gold < cost:
@@ -1386,7 +1439,7 @@ func claim_ad_reward(placement_id: String, context: String,
 		remove_ads)
 	if bool(result["ok"]):
 		if str(result["currency"]) == "gems":
-			gems += int(result["amount"])
+			gems = clampi(gems + maxi(0, int(result["amount"])), 0, 999999999)
 		elif str(result["currency"]) == "meal_boost":
 			# One reward, both clocks tripled: meal 60 min,
 			# elixir 180, recipe meal/elixir its own x3.
@@ -1421,7 +1474,7 @@ func claim_ad_reward(placement_id: String, context: String,
 					+ int(result["amount"]), now + 1800)
 			water_can = water_can_capacity()
 		else:
-			gold += int(result["amount"])
+			gold = clampi(gold + maxi(0, int(result["amount"])), 0, 999999999)
 		# Extras only with starter pack or Remove Ads; base
 		# rewards pay zero here and the gate already decided.
 		# Week boundary first: extras claimed in the new
@@ -1429,8 +1482,8 @@ func claim_ad_reward(placement_id: String, context: String,
 		# wiped by the next earn (round fifteen).
 		if int(result.get("shards", 0)) > 0:
 			apply_weekly_season(now)
-		shards += int(result.get("shards", 0))
-		gems += int(result.get("premium_gems", 0))
+		shards = clampi(shards + maxi(0, int(result.get("shards", 0))), 0, 999999999)
+		gems = clampi(gems + maxi(0, int(result.get("premium_gems", 0))), 0, 999999999)
 		save_meta()
 	return result
 
@@ -1558,8 +1611,8 @@ func apply_bundle_purchase() -> Dictionary:
 	bundle_owned = true
 	starter_pack_owned = true
 	remove_ads = true
-	shards += BUNDLE_SHARDS
-	gems += BUNDLE_GEMS
+	shards = clampi(shards + BUNDLE_SHARDS, 0, 999999999)
+	gems = clampi(gems + BUNDLE_GEMS, 0, 999999999)
 	if "class_starfall" not in unlocks:
 		unlocks.append("class_starfall")
 	if "starfall" not in unlocks:
@@ -1588,8 +1641,9 @@ func endless_tier() -> int:
 func has_unlock(id: String) -> bool:
 	return id in unlocks
 
-func buy_unlock(id: String) -> bool:
-	apply_weekly_season()
+func buy_unlock(id: String,
+		defer_reroll: bool = false) -> bool:
+	apply_weekly_season(-1, defer_reroll)
 	if has_unlock(id) or not UNLOCKS.has(id):
 		return false
 	if id == "class_monk" and not monk_gate_met() and not bundle_owned:
@@ -1700,7 +1754,12 @@ func apply_prestige_start() -> Dictionary:
 	var bait_n := int(perks.get("starting_bait", 0))
 	var ember_n := int(perks.get("starting_embers", 0))
 	if bait_n > 0:
-		bait_stock["worm"] = int(bait_stock.get("worm", 0)) + bait_n
+		# Clamp to the pond cap and report the actual
+		# grant: excess evaporated at first pond sync
+		# while the return promised the full count.
+		var worm_before := int(bait_stock.get("worm", 0))
+		bait_stock["worm"] = mini(worm_before + bait_n, 999)
+		bait_n = int(bait_stock["worm"]) - worm_before
 		bait = int(bait_stock["worm"])
 	if ember_n > 0:
 		embers += ember_n
@@ -1789,7 +1848,7 @@ func _claim_legendary_if_due(day: int) -> String:
 		return ""
 	var name := str(weekly_friend["name"])
 	if due == "gold":
-		gold += EndlessGifts.LEGENDARY_GOLD_FALLBACK
+		gold = clampi(gold + EndlessGifts.LEGENDARY_GOLD_FALLBACK, 0, 999999999)
 	else:
 		var entry: Dictionary = rival_state[name]
 		var grant := GiftGrants.grant(to_dict(), due, entry)
@@ -1918,10 +1977,11 @@ func bring_home(weapon_ids: Array, victory: bool) -> Array:
 ## Refusal debits nothing; success debits once and saves.
 func forge_legendary(class_id: String, slot: String,
 		owned_classes: Array,
-		rng: RandomNumberGenerator) -> Dictionary:
+		rng: RandomNumberGenerator,
+		defer_reroll: bool = false) -> Dictionary:
 	# Week boundary first: stale shards are not forge
 	# currency after the reset (round fifteen).
-	apply_weekly_season()
+	apply_weekly_season(-1, defer_reroll)
 	var wallet := {"wolf_fur": wolf_fur, "jewels": gems,
 		"gold": gold, "shards": shards,
 		"armory": has_unlock("armory"),

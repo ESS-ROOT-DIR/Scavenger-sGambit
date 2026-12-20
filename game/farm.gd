@@ -64,9 +64,22 @@ func _notification(what: int) -> void:
 			touch.release_all()
 		if _meta_loaded:
 			meta.save_meta()
-	# Android back returns to hub, never quits the farm.
+	# Android back stack (round twenty-eight): PC
+	# terminal/game, then bag/mail panel, then
+	# Rewards, then hub. Back used to leave the farm
+	# with panels open, ignoring farm_pc.back().
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().change_scene_to_file("res://game/hub.tscn")
+		if farm_pc != null and farm_pc.mode != "farm":
+			farm_pc.back()
+		elif bag_panel != null \
+				and is_instance_valid(bag_panel) \
+				and bag_panel.visible:
+			bag_panel.visible = false
+		elif rewards_open:
+			_toggle_rewards()
+		else:
+			get_tree().change_scene_to_file(
+				"res://game/hub.tscn")
 
 func tend_seconds() -> float:
 	var season := FarmWeather.season_of_day(farm_day)
@@ -1034,9 +1047,12 @@ func _pick_berry(idx: int) -> void:
 	meta.crop_stock["berry"] = int(meta.crop_stock.get("berry", 0)) + int(r["berries"])
 	var extra := ""
 	if bool(r["grub"]):
-		pond.bait_stock.add("glow_grub", 1)
+		var grub_add: Dictionary = \
+			pond.bait_stock.add("glow_grub", 1)
 		_sync_bait()
-		extra = " +1 glow grub!"
+		extra = " +1 glow grub!" \
+			if int(grub_add.get("added", 0)) > 0 \
+			else " Glow grub stock full."
 	meta.save_meta()
 	_say("Picked +2 berries.%s" % extra)
 	_build_berry_bushes()
@@ -1602,6 +1618,12 @@ func _build_ui() -> void:
 
 func _toggle_rewards() -> void:
 	rewards_open = not rewards_open
+	# One overlay at a time (round twenty-eight):
+	# Rewards sat buried-but-tappable under the bag
+	# panel, and the bag opened over Rewards.
+	if rewards_open and bag_panel != null \
+			and is_instance_valid(bag_panel):
+		bag_panel.visible = false
 	if rewards_panel:
 		rewards_panel.visible = rewards_open
 	if rewards_b:
@@ -2158,6 +2180,22 @@ func _process(delta: float) -> void:
 		if new_day != farm_day:
 			farm_day = new_day
 			weather = FarmWeather.weather_for(meta.world_seed, farm_day)
+			weather_tomorrow = FarmWeather.weather_for(
+				meta.world_seed, farm_day + 1)
+			# Daily mail + prestige gift generate on
+			# the turn, not only farm entry (round
+			# twenty-eight). Enqueue dedupe latches.
+			Mailbox.daily(meta.mail, meta.rival_state,
+				farm_day, weather_tomorrow)
+			if meta.prestige_gift_roll(farm_day) \
+					and Mailbox.enqueue(meta.mail,
+						"Prestige", "gift", farm_day,
+						"A Gilded Heartseed, for the road you have walked."):
+				meta.gift_stock["heartseed"] = \
+					int(meta.gift_stock.get(
+						"heartseed", 0)) + 1
+			meta.save_meta()
+			_refresh_hud()
 		# Rain lands live on every plot (Micheal
 		# 2026-12-19): seeded waters, half earns bonus,
 		# each minute standing here, not only entry or
@@ -2578,13 +2616,17 @@ func _on_button(kind: String) -> void:
 				meta.farm_herbs += yield_n
 			else:
 				meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + yield_n
-			pond.bait_stock.add("worm", 1)
+			var worm_add: Dictionary = \
+				pond.bait_stock.add("worm", 1)
 			_sync_bait()
 			var got := seed_drop(randf())
 			meta.seed_stock[crop_kind] = int(meta.seed_stock.get(crop_kind, 0)) + got
 			meta.seeds += got
-			_say("Picked +%d %s%s +1 worm. Plot empty." % [
+			_say("Picked +%d %s%s%s Plot empty." % [
 				yield_n, crop_kind.replace("_", " "),
+				" +1 worm." if int(worm_add.get(
+					"added", 0)) > 0
+					else " Worm stock full.",
 				" +%d seed%s" % [got, "s" if got != 1 else ""] if got > 0 else ""])
 		meta.farm_plots[i] = plot
 		_refresh_crops()
@@ -2784,6 +2826,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if not force and bag_panel and bag_panel.visible and bag_panel_mode == mode:
 		bag_panel.visible = false
 		return
+	if rewards_open:
+		_toggle_rewards()
 	if touch:
 		touch.release_all()
 	bag_panel_mode = mode

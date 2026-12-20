@@ -379,8 +379,12 @@ static func react(amount: float, hit: Dictionary,
 			body.attacker.next_hit_flags = r_prev_flags
 			body.attacker.damage_scale = r_prev_scale
 			if r_fired and r_atlas:
+				# Flat 5s: cdr_mult is the PLAYER's
+				# Swift Boots; rivals have no equivalent
+				# and must not inherit his unlock
+				# (round twenty-eight).
 				body.set_meta("atlas_retaliate_until",
-					GameClock.now() + 5.0 * cdr_mult)
+					GameClock.now() + 5.0)
 			if not r_fired:
 				body.attacker._wait = r_prev_wait
 	if amount > 0.0 and hit.get("from") == player and class_id == "phantom" and body != player:

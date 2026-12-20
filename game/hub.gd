@@ -54,7 +54,21 @@ var _farm_tick := 0.0
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().change_scene_to_file("res://game/title.tscn")
+		# Back stack (round twenty-eight): creator,
+		# then any open panel, then title.
+		if _vessel_creator != null \
+				and is_instance_valid(_vessel_creator):
+			_close_vessel_creator()
+			return
+		for panel in [_classes_panel, _quests_panel,
+				_gem_store, _gem_rewards_page]:
+			if panel != null \
+					and is_instance_valid(panel) \
+					and panel.visible:
+				panel.visible = false
+				return
+		get_tree().change_scene_to_file(
+			"res://game/title.tscn")
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false

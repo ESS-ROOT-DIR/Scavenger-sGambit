@@ -157,6 +157,21 @@ static func threats(actor: Node3D, ally: Node3D, ally_list: Array,
 					and str(h.get("team")) != "" \
 					and str(h.get("team")) == str(ally_h.get("team")):
 				continue
+			# Charmed beast / player-team summon is
+			# player-side (round twenty-eight): a
+			# friendly peel must not hit it. Enemy
+			# actor peeling an enemy ally still may:
+			# there it is a real threat.
+			var actor_player_side: bool = ally == player_body \
+				or bool(actor.get_meta("nemesis_ally", false)) \
+				or (disposition.is_valid() and str(
+					disposition.call(actor))
+					in ["friend", "friendly"])
+			if actor_player_side and (
+					bool(body.get_meta("charmed", false))
+					or (bool(body.get_meta("summoned", false))
+						and str(h.get("team")) == "player")):
+				continue
 		out.append(body)
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_to(ally.global_position) \

@@ -101,10 +101,16 @@ func stock_count(bait_id: String) -> int:
 
 func add(bait_id: String, count: int = 1) -> Dictionary:
 	if not BAITS.has(bait_id):
-		return {"ok": false, "reason": "unknown_bait"}
-	stock[bait_id] = mini(stock_count(bait_id) + maxi(count, 0),
+		return {"ok": false, "reason": "unknown_bait",
+			"added": 0}
+	# Report what actually landed (round twenty-eight):
+	# at the cap the drop evaporated while the toast
+	# still said "+1 worm".
+	var before := stock_count(bait_id)
+	stock[bait_id] = mini(before + maxi(count, 0),
 		STOCK_CAP)
 	return {"ok": true, "bait_id": bait_id,
+		"added": stock_count(bait_id) - before,
 		"stock": stock_count(bait_id)}
 
 ## Consume one bait for a cast. Refuses at zero; stock never goes
