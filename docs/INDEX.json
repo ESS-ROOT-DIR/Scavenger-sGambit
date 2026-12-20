@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1419,
+ "file_count": 1422,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 49716,
-   "bytes": 1413172
+   "lines": 49797,
+   "bytes": 1415829
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 49716,
-   "bytes": 1413172
+   "lines": 49797,
+   "bytes": 1415829
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -761,6 +761,16 @@
    "doc": "Micheal 2026-12-20 10:08 EST: grey uncraftable cooking row tap shows a pop-up with the recipe, just the recipe, click anywhere else closes. Hoeing elbow bending wrong way. 10:09: arms stuck hoeing after walking away, same weird fishing arms. 10:12: guy and editor in the Google Play card perfect, remove duplicate from bottom-right farm panel, shrink panel between the artworks."
   },
   {
+   "path": "docs/GAPS_ROUND53.md",
+   "kind": "md",
+   "lines": 71,
+   "bytes": 2658,
+   "headings": [
+    "Gaps round fifty-three"
+   ],
+   "doc": "Micheal 2026-12-20 10:21 EST: border for the choose difficulty and match page, border for soul shard shop page, then archetype pick stage. Same things, view before and after, eyes on."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -777,8 +787,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 49716,
-   "bytes": 1413172
+   "lines": 49797,
+   "bytes": 1415829
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -11223,69 +11233,75 @@
   {
    "path": "game/matches.gd",
    "kind": "gd",
-   "lines": 464,
-   "bytes": 17376,
+   "lines": 509,
+   "bytes": 19002,
    "functions": [
     {
      "name": "_shards",
-     "line": 30,
+     "line": 32,
      "args": "",
      "doc": "Shard count that can never amputate a screen. Micheal 2026-12-20: Play lost the shard shop and difficulty, Acts lost the classes. Mechanism: a stale meta.gd without effective_shards (partial pull / editor cache) script-errored mid-build and everything after the call never got built. Fall back to the"
     },
     {
      "name": "_btn",
-     "line": 35,
+     "line": 37,
      "args": "text: String, gold: bool = false"
     },
     {
+     "name": "_pop",
+     "line": 59,
+     "args": "b: Button",
+     "doc": "Default / last choice popped, Continue style (Micheal 2026-12-20 09:55, round 53 pages): purple depth, bright gold edge, shadow. Length flexes per button, height stays per type."
+    },
+    {
      "name": "_notification",
-     "line": 53,
+     "line": 76,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 57,
+     "line": 80,
      "args": ""
     },
     {
      "name": "_add_lock",
-     "line": 88,
+     "line": 123,
      "args": "btn: Button"
     },
     {
      "name": "_add_overlay",
-     "line": 104,
+     "line": 139,
      "args": "node: Control"
     },
     {
      "name": "_clear",
-     "line": 108,
+     "line": 143,
      "args": ""
     },
     {
      "name": "_add_smoke",
-     "line": 123,
+     "line": 158,
      "args": "b: Button",
      "doc": "Purple swirly smoke: something in there is buyable right now (Micheal 2026-12-20). Same smoke class unlocks wear; lit only when truly buyable, shard and difficulty/feat gates both respected."
     },
     {
      "name": "_shard_shop_buyable",
-     "line": 134,
+     "line": 169,
      "args": ""
     },
     {
      "name": "_show_menu",
-     "line": 162,
+     "line": 197,
      "args": ""
     },
     {
      "name": "_show_shard_shop",
-     "line": 260,
+     "line": 296,
      "args": ""
     },
     {
      "name": "_show_classes",
-     "line": 371,
+     "line": 412,
      "args": "endless: bool"
     }
    ],
@@ -11295,12 +11311,14 @@
     "ArchetypeUnlocks",
     "FatScrollbar",
     "MusicLoop",
-    "RunConfig"
+    "RunConfig",
+    "TitleBorder"
    ],
    "exports": [],
    "refs": [
     "res://addons/music_loop/music_loop.gd",
     "res://addons/save/settings.gd",
+    "res://addons/title_border/title_border.gd",
     "res://assets/icons/lock.png",
     "res://assets/icons/soul_shard.png",
     "res://assets/shaders/affordable_smoke.gdshader",
@@ -29757,6 +29775,28 @@
    "doc": "Round fifty-two eyes: grey recipe popup over grill, hoe cycle elbows back, arms released after walk away. xvfb-run godot --resolution 2400x1080 -s tests/round52_gaps_shot.gd"
   },
   {
+   "path": "tests/round53_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 30,
+   "bytes": 959,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 8,
+     "args": "",
+     "doc": "Round fifty-three eyes: vine gem border on match page, soul shard shop, archetype pick. Before and after, one page at a time. xvfb-run godot --resolution 2400x1080 \\ -s tests/round53_gaps_shot.gd -- page=menu \\ out=res://docs/shots/round53_menu.png"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-three eyes: vine gem border on match page, soul shard shop, archetype pick. Before and after, one page at a time. xvfb-run godot --resolution 2400x1080 \\ -s tests/round53_gaps_shot.gd -- page=menu \\ out=res://docs/shots/round53_menu.png"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -40737,8 +40777,8 @@
   {
    "path": "tests/test_matches_layout.gd",
    "kind": "gd",
-   "lines": 55,
-   "bytes": 2690,
+   "lines": 56,
+   "bytes": 2738,
    "functions": [
     {
      "name": "_difficulty_buttons_ok",
@@ -42377,8 +42417,8 @@
   {
    "path": "tests/test_overnight_round30_1219.gd",
    "kind": "gd",
-   "lines": 425,
-   "bytes": 16735,
+   "lines": 426,
+   "bytes": 16786,
    "functions": [
     {
      "name": "check",
@@ -43232,6 +43272,47 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-two (Micheal 2026-12-20 10:08 EST): \"click on grey thing, that can't be crafted, right? click on it and a pop-up with the recipe, just the recipe (we can look in our bags as needed) is shown, click anywhere else to close. hoeing elbow bending wrong way.\""
+  },
+  {
+   "path": "tests/test_overnight_round53_1219.gd",
+   "kind": "gd",
+   "lines": 167,
+   "bytes": 5574,
+   "functions": [
+    {
+     "name": "_inside",
+     "line": 14,
+     "args": "frame: Rect2, c: Control"
+    },
+    {
+     "name": "_popped",
+     "line": 17,
+     "args": "b: Button"
+    },
+    {
+     "name": "_by_text",
+     "line": 25,
+     "args": "root_node: Node, text: String"
+    },
+    {
+     "name": "_run",
+     "line": 31,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 166,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-three (Micheal 10:21): vine gem border on choose difficulty/match page, soul shard shop, archetype pick. One page at a time, before/after eyes, button lengths flex, heights same per type, default/last choice popped, layout inside border."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",

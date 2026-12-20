@@ -152,10 +152,11 @@ func _init() -> void:
 		var vp := root.get_visible_rect().size
 		check("seed back fat targets 44px",
 			sr.size.y >= 44.0 and br.size.y >= 44.0)
+		# Round 53 border law: inset 48 inside frame.
 		check("seed back fitted bottom right corner",
-			sr.end.x <= vp.x - 8.0 and sr.end.x >= vp.x - 40.0 \
-			and br.end.x <= vp.x - 8.0 and br.end.x >= vp.x - 40.0 \
-			and br.end.y <= vp.y - 8.0 and br.end.y >= vp.y - 40.0 \
+			sr.end.x <= vp.x - 40.0 and sr.end.x >= vp.x - 56.0 \
+			and br.end.x <= vp.x - 40.0 and br.end.x >= vp.x - 56.0 \
+			and br.end.y <= vp.y - 40.0 and br.end.y >= vp.y - 56.0 \
 			and sr.position.y < br.position.y)
 		check("seed back small not center screen",
 			sr.position.x > vp.x - 380.0 and br.position.x > vp.x - 380.0 \

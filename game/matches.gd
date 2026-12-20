@@ -10,6 +10,8 @@ const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const RunConfig := preload("res://game/run_config.gd")
+const TitleBorder := preload(
+	"res://addons/title_border/title_border.gd")
 var _meta
 var _root: VBoxContainer
 var _seed := 0
@@ -50,6 +52,27 @@ func _btn(text: String, gold: bool = false) -> Button:
 	b.custom_minimum_size = Vector2(320, 56)
 	return b
 
+## Default / last choice popped, Continue style
+## (Micheal 2026-12-20 09:55, round 53 pages):
+## purple depth, bright gold edge, shadow. Length
+## flexes per button, height stays per type.
+func _pop(b: Button) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.30, 0.12, 0.52, 0.96)
+	st.border_color = Color(1.0, 0.84, 0.35)
+	st.set_border_width_all(3)
+	st.set_corner_radius_all(12)
+	st.shadow_color = Color(0, 0, 0, 0.55)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 4)
+	for state in ["normal", "hover", "pressed", "focus",
+			"disabled"]:
+		b.add_theme_stylebox_override(state, st)
+	b.add_theme_color_override(
+		"font_color", Color(1.0, 0.94, 0.8))
+	b.add_theme_color_override(
+		"font_disabled_color", Color(1.0, 0.94, 0.8))
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		get_tree().change_scene_to_file("res://game/hub.tscn")
@@ -73,6 +96,18 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 18)
 	center.add_child(_root)
+	# Vine gem border melds over art edges on all
+	# three pages here (Micheal 2026-12-20 10:21):
+	# match page, soul shard shop, archetype pick.
+	# Layout keeps inside the 28 frame, inset 48.
+	var border := TitleBorder.new()
+	border.name = "MatchesBorder"
+	border.set_anchors_preset(Control.PRESET_FULL_RECT)
+	border.offset_left = 0
+	border.offset_top = 0
+	border.offset_right = 0
+	border.offset_bottom = 0
+	add_child(border)
 	# Entry is match selection, always (Micheal
 	# 2026-12-20 04:12): Play takes you to Acts /
 	# Endless / Shard Shop / difficulty, never
@@ -166,11 +201,15 @@ func _show_menu() -> void:
 	row.add_theme_constant_override("separation", 24)
 	_root.add_child(row)
 	var acts := _btn("Acts")
-	acts.custom_minimum_size = Vector2(320, 56)
+	# Lengths flex, heights same per type; Acts is
+	# the default choice, longer and popped.
+	acts.custom_minimum_size = Vector2(340, 56)
+	acts.add_theme_font_size_override("font_size", 26)
+	_pop(acts)
 	acts.pressed.connect(func() -> void: _show_classes(false))
 	row.add_child(acts)
 	var endless := _btn("Endless")
-	endless.custom_minimum_size = Vector2(320, 56)
+	endless.custom_minimum_size = Vector2(300, 56)
 	# Endless lock (Micheal): locked before launch, unlocks
 	# at first prestige. Lock icon on the button itself.
 	endless.tooltip_text = _meta.endless_lock_text()
@@ -181,6 +220,8 @@ func _show_menu() -> void:
 	row.add_child(endless)
 	var shop := _btn("Shard Shop (%d)" % _shards())
 	shop.name = "ShardShopButton"
+	shop.custom_minimum_size = Vector2(460, 56)
+	shop.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if _shard_shop_buyable():
 		_add_smoke(shop)
 	shop.pressed.connect(func() -> void: _show_shard_shop())
@@ -189,9 +230,9 @@ func _show_menu() -> void:
 	diffs.name = "DifficultyButtons"
 	diffs.anchor_left = 1.0
 	diffs.anchor_right = 1.0
-	diffs.offset_left = -344
-	diffs.offset_right = -24
-	diffs.offset_top = 24
+	diffs.offset_left = -348
+	diffs.offset_right = -48
+	diffs.offset_top = 48
 	diffs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	diffs.add_theme_constant_override("separation", 8)
 	_add_overlay(diffs)
@@ -204,7 +245,7 @@ func _show_menu() -> void:
 	gate.name = "DifficultyGate"
 	gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gate.custom_minimum_size = Vector2(320, 24)
+	gate.custom_minimum_size = Vector2(300, 24)
 	gate.add_theme_font_size_override("font_size", 18)
 	gate.add_theme_color_override(
 		"font_color", Color(1, 0.94, 0.8))
@@ -214,15 +255,10 @@ func _show_menu() -> void:
 		var selected: bool = clampi(_meta.difficulty, 0, 3) == di
 		var db := _btn(tier)
 		db.name = "Difficulty" + tier
-		db.custom_minimum_size = Vector2(320, 52)
+		db.custom_minimum_size = Vector2(300, 52)
 		if selected:
-			var lit := StyleBoxFlat.new()
-			lit.bg_color = Color(0.30, 0.19, 0.04, 0.94)
-			lit.border_color = Color(1.0, 0.82, 0.30, 1.0)
-			lit.set_border_width_all(3)
-			lit.set_corner_radius_all(10)
-			db.add_theme_stylebox_override("normal", lit)
-			db.add_theme_stylebox_override("hover", lit)
+			# Last choice made, popped like Continue.
+			_pop(db)
 			db.add_theme_color_override(
 				"font_color", Color(1.0, 0.88, 0.45))
 		elif not unlocked:
@@ -242,15 +278,15 @@ func _show_menu() -> void:
 		diffs.add_child(db)
 	diffs.add_child(gate)
 	var back := _btn("Back")
-	back.custom_minimum_size = Vector2(0, 64)
+	back.custom_minimum_size = Vector2(0, 48)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.anchor_top = 1.0
 	back.anchor_bottom = 1.0
-	back.offset_left = -186
-	back.offset_right = -16
-	back.offset_top = -72
-	back.offset_bottom = -16
+	back.offset_left = -218
+	back.offset_right = -48
+	back.offset_top = -96
+	back.offset_bottom = -48
 	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	back.pressed.connect(func() -> void:
@@ -264,9 +300,12 @@ func _show_shard_shop() -> void:
 	_clear()
 	var head := _btn("Soul Shards: %d" % _shards())
 	head.disabled = true
+	head.custom_minimum_size = Vector2(460, 56)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pop(head)
 	_root.add_child(head)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(620, 500)
+	scroll.custom_minimum_size = Vector2(700, 500)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	FatScrollbar.apply(scroll)
@@ -283,7 +322,7 @@ func _show_shard_shop() -> void:
 		if str(row["id"]) in ["shield", "archer"]:
 			continue
 		var b := _btn("Unlock %s (%d)%s" % [row["title"], int(row["cost"]), " owned" if row["owned"] else ""])
-		b.custom_minimum_size = Vector2(520, 48)
+		b.custom_minimum_size = Vector2(600, 48)
 		b.disabled = not bool(row["can_unlock"])
 		b.modulate = Color(1.4, 1.2, 0.6) if bool(row["owned"]) \
 			else Color(0.55, 1.0, 0.6) if not b.disabled \
@@ -333,7 +372,7 @@ func _show_shard_shop() -> void:
 		b2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b2.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b2.add_theme_font_size_override("font_size", 20)
-		b2.custom_minimum_size = Vector2(520, 72)
+		b2.custom_minimum_size = Vector2(600, 72)
 		# Lock icon sits at the right edge; reserve
 		# its gutter so wrapped text never runs under it.
 		for style_name in ["normal", "disabled", "pressed"]:
@@ -365,6 +404,8 @@ func _show_shard_shop() -> void:
 			_add_lock(b2)
 		list.add_child(b2)
 	var back := _btn("Back")
+	back.custom_minimum_size = Vector2(260, 48)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func() -> void: _show_menu())
 	_root.add_child(back)
 
@@ -377,10 +418,10 @@ func _show_classes(endless: bool) -> void:
 	stack.anchor_right = 1.0
 	stack.anchor_top = 1.0
 	stack.anchor_bottom = 1.0
-	stack.offset_left = -276
-	stack.offset_right = -16
-	stack.offset_top = -176
-	stack.offset_bottom = -16
+	stack.offset_left = -308
+	stack.offset_right = -48
+	stack.offset_top = -208
+	stack.offset_bottom = -48
 	stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	stack.add_theme_constant_override("separation", 8)
@@ -422,7 +463,7 @@ func _show_classes(endless: bool) -> void:
 	shard_tally.expand_icon = true
 	shard_tally.custom_minimum_size = Vector2(140, 56)
 	shard_tally.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	shard_tally.position = Vector2(-160, 16)
+	shard_tally.position = Vector2(-188, 48)
 	shard_tally.disabled = true
 	shard_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_overlay(shard_tally)
@@ -454,6 +495,10 @@ func _show_classes(endless: bool) -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned
 		var class_id := str(row["id"])
+		if owned and class_id == _meta.last_class:
+			# Last choice made, popped. Grid cells
+			# stay one size, heights same per type.
+			_pop(b)
 		b.pressed.connect(func() -> void:
 			_meta.last_class = class_id
 			_meta.run_endless = endless
