@@ -1,7 +1,7 @@
 extends SceneTree
 ## Zephyr synergy pins (Micheal): double-jump landing 3x
 ## damage + 3x bleed, higher drop 5x/5x, bleed graded by
-## dagger tier, grapple success stun 5s radius 3m.
+## dagger tier. Grapple stun out entirely 04:35.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -44,13 +44,13 @@ func _init() -> void:
 	foe.health_node.armor = 0.0
 	foe.health_node.shield = 0.0
 	foe.health_node.team = "rival"
-	# Grapple success arrival: 5s stun inside 3m,
-	# far foe untouched (Micheal 2026-12-20 03:50).
+	# Grapple stun OUT entirely (Micheal 04:35
+	# final): arrival stuns nobody, near or far.
 	var far: Node3D = main._rivals[1]
 	far.global_position = main._player.global_position + Vector3(10, 0, 0)
 	far.set_meta("stun_left", 0.0)
 	main._zephyr_grapple_arrival()
-	check("grapple success stuns 5s in 3m", float(foe.get_meta("stun_left", 0.0)) == 5.0,
+	check("grapple arrival zero stun near foe", float(foe.get_meta("stun_left", 0.0)) == 0.0,
 		foe.get_meta("stun_left", 0.0))
 	check("grapple arrival far foe untouched", float(far.get_meta("stun_left", 0.0)) == 0.0)
 	# 3x landing: iron dagger 9 * 3 = 27 base, bleed 9*0.1*3=2.7 dps.

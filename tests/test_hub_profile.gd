@@ -26,7 +26,7 @@ func _init() -> void:
 	# creator face (Micheal 2026-12-20 03:46), and
 	# portrait plus pencil also live inside the
 	# homestead panel (04:12).
-	check(buttons == ["✎", "Play", "Classes",
+	check(buttons == ["✎", "Play", "Classes", "Rivals",
 		"Quests", "Gem Store",
 		"Back to Main Menu", "✎", "Save", "✎",
 		"Farm"],
@@ -68,11 +68,11 @@ func _init() -> void:
 				exact = false
 		elif b.text in ["✎", "Save"]:
 			pass
-		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
-				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
+		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes", "Rivals"] else 48) \
+				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes", "Rivals"] else 48) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 			exact = false
-	check(exact, "primary two same 250x56, secondary 250x48, Farm panel button")
+	check(exact, "primary three same 250x56, secondary 250x48, Farm panel button")
 
 	var panel = hub.get_node_or_null("ProfilePanel")
 	check(panel != null, "profile panel exists")

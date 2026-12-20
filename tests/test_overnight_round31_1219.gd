@@ -273,8 +273,8 @@ func _init() -> void:
 		and absf(pencil.get_global_rect().position.x
 			- face.get_global_rect().end.x) <= 24.0,
 		[face, pencil])
-	# Zephyr grapple-success stun (Micheal 03:50):
-	# 5s, radius 3m, only on successful grapple.
+	# Zephyr stun OUT entirely (Micheal 04:35
+	# final): full kit zero stun, both sides.
 	var vex := body_at(100.0)
 	vex.set_meta("level", 3)
 	var target := body_at(104.0)
@@ -284,12 +284,13 @@ func _init() -> void:
 	var rhooks := {"foe_candidates":
 		func(_r: Node3D) -> Array: return foes}
 	RivalKit.fire(vex, "climber", rhooks)
-	check("rival grapple success stuns target 5s",
-		float(target.get_meta("stun_left", 0.0)) == 5.0,
-		target.get_meta("stun_left", 0.0))
-	check("grapple stun radius 3m from arrival",
-		float(bystander.get_meta("stun_left", 0.0)) == 5.0
+	# Dispatch, walking, arrival: zero stun.
+	check("rival grapple dispatch zero instant stun",
+		float(target.get_meta("stun_left", 0.0)) == 0.0
+		and float(bystander.get_meta("stun_left", 0.0)) == 0.0
 		and float(far_foe.get_meta("stun_left", 0.0)) == 0.0)
+	check("grapple arms no stun pending",
+		not vex.has_meta("grapple_stun_target"))
 	target.set_meta("stun_left", 1.0)
 	RivalKit.fire(vex, "climber", rhooks)
 	check("stun gate no refresh inside freedom window",
@@ -302,13 +303,10 @@ func _init() -> void:
 		func(_r: Node3D) -> Array: return [distant]})
 	check("failed grapple zero stun",
 		float(distant.get_meta("stun_left", 0.0)) == 0.0)
-	# Player arrival is the success event only:
-	# scheduled after skyhook connect or wall dash,
-	# never on cooldown spam or no-wall whiff.
 	var main_script: GDScript = load("res://game/main.gd")
-	check("player grapple arrival stuns 3m 5s gated",
-		float(main_script.get_script_constant_map()
-			.get("GRAPPLE_STUN_RADIUS", 0.0)) == 3.0)
+	check("player grapple stun constant gone",
+		not main_script.get_script_constant_map()
+			.has("GRAPPLE_STUN_RADIUS"))
 	# No recipes in matches (Micheal 03:51): match
 	# surfaces zero recipe rows, farm tiki intact.
 	# Bag lines never list crafted recipe outputs.
@@ -354,9 +352,10 @@ func _init() -> void:
 	var low := body_at(312.0)
 	RivalKit.fire(zeph, "climber", {"foe_candidates":
 		func(_r: Node3D) -> Array: return [high, low]})
-	check("zephyr grapple stun sphere not cylinder",
+	zeph.global_position = low.global_position
+	check("zephyr arrival zero stun sphere or cylinder",
 		float(high.get_meta("stun_left", 0.0)) == 0.0
-		and float(low.get_meta("stun_left", 0.0)) == 5.0,
+		and float(low.get_meta("stun_left", 0.0)) == 0.0,
 		[high.get_meta("stun_left", 0.0),
 			low.get_meta("stun_left", 0.0)])
 	print("failures: ", failures)

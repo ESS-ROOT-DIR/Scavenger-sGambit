@@ -266,7 +266,7 @@ func take_hit(hit: Dictionary) -> float:
 	# No flat per-title table, no flat bleed_dps override.
 	var bleed_title := str(weapon.get("title")).to_lower() if weapon != null else ""
 	var bleed_dps := 0.0
-	if weapon != null and (bleed_title in ["blowgun", "wooden sword", "sword", "greatsword", "dagger", "stone dagger", "iron dagger", "mithril double daggers"] or int(hit.get("bleed_stacks", 0)) > 0):
+	if weapon != null and (bleed_title in ["blowgun", "wooden sword", "sword", "greatsword"] or int(hit.get("bleed_stacks", 0)) > 0):
 		bleed_dps = float(weapon.get("damage")) * BLEED_WEAPON_FRACTION * float(hit.get("bleed_mult", 1.0))
 	# bleed_mult 0 still applies the entry: Atlas landing
 	# thud wants the slow stack without bleed damage.
@@ -280,7 +280,9 @@ func take_hit(hit: Dictionary) -> float:
 			get_parent().add_child(se)
 		# Atlas sword-line weapon damage slow stacks: 15%
 		# movement slow per slowing bleed stack, cap 3.
-		# Dagger bleed does not slow.
+		# Dagger hits never bleed (Micheal 2026-12-20
+		# 04:36 final, Artemis accident included);
+		# class bleed sources ride bleed_stacks flags.
 		var bleed_slow: bool = bleed_title in ["wooden sword", "sword", "greatsword"] and not bool(hit.get("bleed_no_slow", false))
 		# bleed_stacks: apply that many stacks at once, capped
 		# by the attacker's class/tree cap (Atlas 5/10/20,

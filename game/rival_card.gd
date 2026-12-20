@@ -104,6 +104,18 @@ static func build(roster_entry: Dictionary, state_entry: Dictionary,
 				int(state_entry.get("damage_from_player", 0))),
 			"healing_done": maxi(0,
 				int(state_entry.get("healing_done", 0))),
+			"deaths": maxi(0,
+				int(state_entry.get("deaths", 0))),
+			"kills_of_player": maxi(0,
+				int(state_entry.get("kills_of_player", 0))),
+			"acts": maxi(0,
+				int(state_entry.get("acts", 0))),
+			"farmed": maxi(0,
+				int(state_entry.get("farmed", 0))),
+			"gold_earned": maxi(0,
+				int(state_entry.get("gold_earned", 0))),
+			"shards_earned": maxi(0,
+				int(state_entry.get("shards_earned", 0))),
 		},
 		"farm": {
 			"herbs": maxi(0, int(state_entry.get("herbs", 0))),
@@ -147,9 +159,14 @@ static func lines(card: Dictionary) -> Array:
 		int(round(float(run["to_player"]))),
 		int(round(float(run["from_player"]))), int(run["kills"])])
 	var life: Dictionary = card["lifetime"]
-	out.append("Lifetime: killed by you %d · dealt you %d · took %d from you · healed %d" % [
-		int(life["kills_by_player"]), int(life["damage_to_player"]),
+	out.append("Lifetime: killed by you %d · deaths %d · kills of you %d · dealt you %d · took %d from you · healed %d" % [
+		int(life["kills_by_player"]), int(life["deaths"]),
+		int(life["kills_of_player"]),
+		int(life["damage_to_player"]),
 		int(life["damage_from_player"]), int(life["healing_done"])])
+	out.append("Tracked: acts %d · farmed %d · gold %d · shards %d" % [
+		int(life["acts"]), int(life["farmed"]),
+		int(life["gold_earned"]), int(life["shards_earned"])])
 	var farm: Dictionary = card["farm"]
 	var stock: Array = []
 	if int(farm["herbs"]) > 0:

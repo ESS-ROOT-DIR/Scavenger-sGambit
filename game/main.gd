@@ -1515,11 +1515,8 @@ func _on_dash() -> void:
 		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 			if grapple_serial == _transition_serial:
 				_pose("climber_slam", 0.5))
-		# Grapple success only (Micheal 2026-12-20
-		# 03:50): this timer is scheduled after a wall
-		# dash connects, never on button spam, cooldown
-		# whiff, or no-wall press. Arrival stuns 5s
-		# inside 3m, stun gate law. No word label.
+		# Grapple arrival slam only. Zephyr stun is
+		# out entirely (Micheal 04:35 final).
 		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 			if grapple_serial == _transition_serial:
 				_zephyr_grapple_arrival())
@@ -1698,7 +1695,7 @@ func _zephyr_landing_slam(drop: float) -> void:
 			foe.health_node.take_hit({"damage": slam_dmg, "kind": "slash",
 				"mode": "melee", "team": "player", "from": _player,
 				"chain": true, "weapon": weapon, "bleed_mult": mult,
-				"bleed_no_slow": true})
+				"bleed_no_slow": true, "bleed_stacks": 1})
 	_player.air_jump_used = false
 
 ## Skyhook L7 (Micheal): grapple targets an enemy and
@@ -1815,26 +1812,12 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 			now + _rng.randf_range(6.0, 14.0))
 		rival.set_meta("talk_near_since", now)
 
-const GRAPPLE_STUN_RADIUS := 3.0
 func _zephyr_grapple_arrival() -> void:
-	# Success event only: scheduled after Skyhook
-	# connects or a wall grapple dash fires. Spam,
-	# cooldown, and no-wall presses never reach here.
-	# Stun 5s inside 3m through the stun gate: one
-	# stun, 2s freedom after, no refresh.
-	for foe in _foe_candidates(_player):
-		if _is_player_friend(foe):
-			continue
-		if foe.global_position.distance_to(
-				_player.global_position) \
-				< GRAPPLE_STUN_RADIUS:
-			if StunGate.apply(foe, 5.0) and foe.brain:
-				foe.brain.enabled = false
-	# Grapple slam (auto L5): arrival also slams.
+	# Zephyr stun OUT entirely (Micheal 2026-12-20
+	# 04:35, final): no success condition, no path.
+	# Grapple arrival keeps the L5 slam only.
 	if _effect("grapple_slam") > 0.0:
 		_zephyr_landing_slam(0.0)
-	_ring(_player.global_position + Vector3(0, 0.4, 0),
-		Color(0.6, 0.9, 1.0), GRAPPLE_STUN_RADIUS)
 
 ## Atlas dash shield bash (level 3 class dash): 18 damage,
 ## stun 1s, radius 7.5. Distinct trigger from leap stomp.
@@ -4099,6 +4082,16 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				_earn_gold_class(gold_paid)
 			else:
 				bag.add(node.item, per_yield * yields)
+			if from in _rivals and not _is_mirror(from):
+				var farm_entry := _rival_entry(
+					_rival_name_of(from))
+				farm_entry["met"] = true
+				farm_entry["farmed"] = int(
+					farm_entry.get("farmed", 0)) + yields
+				if node.kind == "gold":
+					farm_entry["gold_earned"] = int(
+						farm_entry.get("gold_earned", 0)) \
+						+ yields * 100
 			if from == _player:
 				_stats["farmed"] += yields
 				ClassStats.record(_meta.class_stats, _class_id,
@@ -8105,6 +8098,14 @@ func _on_rival_died(rival: Node3D) -> void:
 	if bool(rival.get_meta("death_handled", false)):
 		return
 	rival.set_meta("death_handled", true)
+	# Lifetime rival stats (round thirty-four): every
+	# death counts, whoever dealt it, same save the
+	# farm and hub Rivals panel read.
+	if not _is_mirror(rival):
+		var dead_entry := _rival_entry(_rival_name_of(rival))
+		dead_entry["met"] = true
+		dead_entry["deaths"] = int(dead_entry.get("deaths", 0)) + 1
+		_meta.stats_dirty = true
 	if _rivals.find(rival) >= 0 and _rival_archetype(_rivals.find(rival)) == "bomber":
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
@@ -9468,6 +9469,12 @@ func _complete_act() -> void:
 	_show_relic_screen(_advance_act)
 
 func _advance_act() -> void:
+	# Acts tracked per rival person (round thirty-four).
+	for rival in _rivals:
+		if not _is_mirror(rival):
+			var act_entry := _rival_entry(_rival_name_of(rival))
+			act_entry["acts"] = int(act_entry.get("acts", 0)) + 1
+	_meta.stats_dirty = true
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
@@ -9547,6 +9554,13 @@ func _on_player_died() -> void:
 		_bomber_death_boom(_player.global_position, _player)
 	if _touch: _touch.release_all()
 	ClassStats.record(_meta.class_stats, _class_id, "deaths", 1)
+	var killer: Variant = _player_health.last_attacker
+	if killer != null and is_instance_valid(killer) \
+			and killer in _rivals and not _is_mirror(killer):
+		var killer_entry := _rival_entry(_rival_name_of(killer))
+		killer_entry["met"] = true
+		killer_entry["kills_of_player"] = int(
+			killer_entry.get("kills_of_player", 0)) + 1
 	_meta.save_meta()
 	_player_dying = true
 	_run_over = true

@@ -11,6 +11,7 @@ const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
+const RivalCard := preload("res://game/rival_card.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const MiniQuests := preload("res://game/mini_quests.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
@@ -44,6 +45,7 @@ var _gem_ad_buttons := {}
 const GEM_REWARD_PLACEMENTS := ["gemstore_gold", "gemstore_gems",
 	"gemstore_boost", "gemstore_fishing", "gemstore_meals"]
 var _classes_panel: PanelContainer
+var _rivals_panel: PanelContainer
 var _quests_panel: PanelContainer
 var _quests_button: Button
 var _profile_name: Label
@@ -62,8 +64,9 @@ func _notification(what: int) -> void:
 				and is_instance_valid(_vessel_creator):
 			_close_vessel_creator()
 			return
-		for panel in [_classes_panel, _quests_panel,
-				_gem_store, _gem_rewards_page]:
+		for panel in [_classes_panel, _rivals_panel,
+				_quests_panel, _gem_store,
+				_gem_rewards_page]:
 			if panel != null \
 					and is_instance_valid(panel) \
 					and panel.visible:
@@ -353,7 +356,7 @@ func _build_buttons() -> void:
 	primary_box.offset_left = -250
 	primary_box.offset_top = 20
 	primary_box.offset_right = 0
-	primary_box.offset_bottom = 138
+	primary_box.offset_bottom = 200
 	primary_box.add_theme_constant_override("separation", 6)
 	add_child(primary_box)
 	var box := VBoxContainer.new()
@@ -374,7 +377,7 @@ func _build_buttons() -> void:
 	box.offset_bottom = -20
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
-	for label in ["Play", "Classes",
+	for label in ["Play", "Classes", "Rivals",
 			"Quests", "Gem Store",
 			"Back to Main Menu"]:
 		if label == "Gem Store" and not store_visible:
@@ -389,7 +392,7 @@ func _build_buttons() -> void:
 		st.content_margin_left = 18
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_stylebox_override("normal", st)
-		var primary: bool = label in ["Play", "Classes"]
+		var primary: bool = label in ["Play", "Classes", "Rivals"]
 		b.add_theme_font_size_override("font_size",
 			22 if primary else 20)
 		b.custom_minimum_size = Vector2(250, 56 if primary else 48)
@@ -408,6 +411,8 @@ func _build_buttons() -> void:
 				get_tree().change_scene_to_file("res://game/matches.tscn")
 			elif label == "Classes":
 				_toggle_classes()
+			elif label == "Rivals":
+				_toggle_rivals()
 			elif label == "Quests":
 				_toggle_quests()
 			elif label == "Gem Store":
@@ -527,6 +532,114 @@ func _refresh_classes() -> void:
 	close_b.pressed.connect(func() -> void:
 		_classes_panel.visible = false)
 	col.add_child(close_b)
+
+## Rivals (Micheal 2026-12-20 04:27): button under
+## Classes, active rivals and their stats, tracked
+## always from game to farm in meta.rival_state.
+## No prestige gate lock yet: that lands when he
+## loves it. Person name headline, no class names.
+func _toggle_rivals() -> void:
+	if _rivals_panel and is_instance_valid(_rivals_panel):
+		_rivals_panel.visible = not _rivals_panel.visible
+		if _rivals_panel.visible:
+			_close_other_hub_panels(_rivals_panel)
+			move_child(_rivals_panel, get_child_count() - 1)
+			_fit_rivals_panel()
+			_refresh_rivals()
+		return
+	_rivals_panel = PanelContainer.new()
+	_rivals_panel.name = "RivalsPanel"
+	_rivals_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_fit_rivals_panel()
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.07, 0.04, 0.16, 0.97)
+	pst.border_color = GOLD
+	pst.set_border_width_all(3)
+	pst.set_corner_radius_all(18)
+	pst.set_content_margin_all(22)
+	pst.shadow_color = Color(0, 0, 0, 0.6)
+	pst.shadow_size = 12
+	_rivals_panel.add_theme_stylebox_override("panel", pst)
+	add_child(_rivals_panel)
+	_close_other_hub_panels(_rivals_panel)
+	_refresh_rivals()
+
+func _fit_rivals_panel() -> void:
+	if _rivals_panel == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var w := minf(1080.0, maxf(vp.x - 32.0, 320.0))
+	var h := minf(690.0, maxf(vp.y - 32.0, 320.0))
+	_rivals_panel.offset_left = -w * 0.5
+	_rivals_panel.offset_right = w * 0.5
+	_rivals_panel.offset_top = -h * 0.5
+	_rivals_panel.offset_bottom = h * 0.5
+
+func _refresh_rivals() -> void:
+	if _rivals_panel == null:
+		return
+	for child in _rivals_panel.get_children():
+		_rivals_panel.remove_child(child)
+		child.queue_free()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	_rivals_panel.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	head.add_child(_label("◆ Rivals", 36, GOLD))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	head.add_child(_label("Lifetime · tracked game to farm", 17, MUTED))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(0, 0)
+	col.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	FatScrollbar.wrap(scroll, grid)
+	var entries: Array = RivalRoster.ENTRIES.duplicate()
+	entries.append({"archetype": "", "title": "",
+		"name": "Orin", "hp": 0.0, "min_difficulty": 0})
+	for entry in entries:
+		grid.add_child(_rival_card(entry))
+	var close_b := Button.new()
+	close_b.name = "RivalsClose"
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		_rivals_panel.visible = false)
+	col.add_child(close_b)
+
+func _rival_card(entry: Dictionary) -> PanelContainer:
+	var person := str(entry["name"])
+	var state: Dictionary = _meta.rival_state.get(person, {})
+	var card_data := RivalCard.build(entry, state, {},
+		str(_meta.weekly_friend.get("name", "")))
+	var card := PanelContainer.new()
+	card.name = "RivalCard_" + person
+	card.custom_minimum_size = Vector2(460, 0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.10, 0.05, 0.20, 0.95)
+	cst.border_color = GOLD_DIM
+	cst.set_border_width_all(2)
+	cst.set_corner_radius_all(14)
+	cst.set_content_margin_all(14)
+	card.add_theme_stylebox_override("panel", cst)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	card.add_child(col)
+	col.add_child(_label(person, 28, GOLD))
+	for line in RivalCard.lines(card_data):
+		var l := _label(str(line), 16, CREAM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
+	return card
 
 ## Mini quests (Micheal 2026-12-19): one-time collect
 ## quotas over lifetime collected stats. Doing the thing
@@ -1028,8 +1141,9 @@ var _hub_visibility_snapshot := {}
 ## One hub panel at a time: opening one closes the rest,
 ## so a panel never opens hidden behind another.
 func _close_other_hub_panels(except: Control) -> void:
-	for panel in [_classes_panel, _quests_panel,
-			_gem_store, _gem_rewards_page]:
+	for panel in [_classes_panel, _rivals_panel,
+			_quests_panel, _gem_store,
+			_gem_rewards_page]:
 		if panel != null and is_instance_valid(panel) \
 				and panel != except:
 			panel.visible = false

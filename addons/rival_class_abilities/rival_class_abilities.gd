@@ -403,19 +403,10 @@ static func fire(rival: Node3D, arch: String,
 							"weapon": _weapon(hooks, rival),
 							"chain": true,
 							"bleed_mult": slam_mult,
-							"bleed_no_slow": true})
-			# Grapple success stun (Micheal 2026-12-20
-			# 03:50): dispatch is the success event,
-			# plan-gated foe inside 6m, kit cooldown
-			# stops spam. Arrival point is the target;
-			# foes inside 3m of it stun 5s through
-			# the stun gate, no refresh in freedom.
-			for foe in foes:
-				if foe.global_position.distance_to(
-						nearest.global_position) < 3.0:
-					if StunGate.apply(foe, 5.0) \
-							and foe.get("brain") != null:
-						foe.brain.enabled = false
+							"bleed_no_slow": true, "bleed_stacks": 1})
+			# Zephyr stun OUT entirely (Micheal
+			# 2026-12-20 04:35 final): grapple keeps
+			# travel and L5 slam, stuns nobody ever.
 		"rocket":
 			rival.velocity.y = 9.0
 			# Fire trail window, player parity 1.0s of

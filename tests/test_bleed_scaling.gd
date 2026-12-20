@@ -31,17 +31,19 @@ func _init() -> void:
 	check("wooden sword bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/wooden_sword.tres", attacker), 0.8))
 	check("sword bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/sword.tres", attacker), 1.4))
 	check("greatsword bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/greatsword.tres", attacker), 2.6))
-	# Zephyr/Lilith daggers bleed on normal swings, scaled.
-	check("stone dagger bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/stone_dagger.tres", attacker), 0.6))
-	check("iron dagger bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/iron_dagger.tres", attacker), 0.9))
-	check("mithril dagger bleed scales", is_equal_approx(bleed_dps_for("res://data/weapons/mithril_double_daggers.tres", attacker), 0.7))
-	# bleed_mult source (Zephyr slam) scales the same base.
-	check("bleed mult scales weapon", is_equal_approx(bleed_dps_for("res://data/weapons/iron_dagger.tres", attacker, {"bleed_mult": 5.0}), 4.5))
+	# Dagger hits zero bleed, all classes (Micheal
+	# 2026-12-20 04:36 final).
+	check("stone dagger zero bleed", bleed_dps_for("res://data/weapons/stone_dagger.tres", attacker) == -1.0)
+	check("iron dagger zero bleed", bleed_dps_for("res://data/weapons/iron_dagger.tres", attacker) == -1.0)
+	check("mithril dagger zero bleed", bleed_dps_for("res://data/weapons/mithril_double_daggers.tres", attacker) == -1.0)
+	# Class bleed source (Zephyr landing slam) rides
+	# bleed_stacks flag and scales the same base.
+	check("bleed mult scales weapon", is_equal_approx(bleed_dps_for("res://data/weapons/iron_dagger.tres", attacker, {"bleed_mult": 5.0, "bleed_stacks": 1}), 4.5))
 	# Flat override cannot unscale it.
 	check("flat bleed_dps ignored", is_equal_approx(bleed_dps_for("res://data/weapons/sword.tres", attacker, {"bleed_dps": 99.0}), 1.4))
 	# Non-bleed weapon control: fists no bleed.
 	check("fists no bleed", bleed_dps_for("res://data/weapons/fists.tres", attacker) == -1.0)
-	# Sword bleed slows, dagger bleed does not.
+	# Sword bleed slows, dagger hit no bleed no slow.
 	var sword_enemy := make_body("rival")
 	var sword: Resource = load("res://data/weapons/sword.tres").duplicate()
 	sword.damage_variance = 0.0
@@ -51,6 +53,6 @@ func _init() -> void:
 	var dagger: Resource = load("res://data/weapons/iron_dagger.tres").duplicate()
 	dagger.damage_variance = 0.0
 	dagger_enemy.get_node("Health").take_hit({"damage": 9.0, "kind": "slash", "mode": "melee", "team": "player", "from": attacker, "weapon": dagger})
-	check("dagger bleed no slow", is_equal_approx(float(dagger_enemy.get_meta("slow_mult", 1.0)), 1.0))
+	check("dagger hit no bleed no slow", is_equal_approx(float(dagger_enemy.get_meta("slow_mult", 1.0)), 1.0))
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
