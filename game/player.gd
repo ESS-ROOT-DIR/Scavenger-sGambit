@@ -292,7 +292,7 @@ func _physics_process(delta: float) -> void:
 		if leap_active:
 			velocity.y -= leap_gravity() * delta
 		else:
-			velocity.y -= GRAVITY * delta * (float_mult if velocity.y < 0.0 and Input.is_action_pressed("jump") else 1.0)
+			velocity.y -= GRAVITY * delta * (float_mult if velocity.y < 0.0 and InputMap.has_action("jump") and Input.is_action_pressed("jump") else 1.0)
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
 		leap_active = false
@@ -327,6 +327,39 @@ func _physics_process(delta: float) -> void:
 		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
 	move_and_slide()
+	_step_up_low_lip()
+
+## Step up a low lip (SG3-10, plot beds): ankle ray
+## finds the lip, a downward ray past it measures the
+## top, and only a top within 0.45 of the feet steps.
+## Cover/walls stay walls; no jump needed for a bed.
+func _step_up_low_lip() -> void:
+	if not is_on_floor() or _dash_left > 0.0 or climbing:
+		return
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if flat.length() < 0.5:
+		return
+	var fwd := flat.normalized()
+	var feet_y := global_position.y
+	var space := get_world_3d().direct_space_state
+	var ankle := Vector3(global_position.x,
+		feet_y + 0.2, global_position.z)
+	var low := space.intersect_ray(
+		PhysicsRayQueryParameters3D.create(
+			ankle, ankle + fwd * 0.8, 1, [get_rid()]))
+	if low.is_empty():
+		return
+	var probe: Vector3 = low["position"] + fwd * 0.35
+	var down := space.intersect_ray(
+		PhysicsRayQueryParameters3D.create(
+			Vector3(probe.x, feet_y + 1.2, probe.z),
+			Vector3(probe.x, feet_y - 0.5, probe.z),
+			1, [get_rid()]))
+	if down.is_empty():
+		return
+	var top_y := float(down["position"].y)
+	if top_y - feet_y > 0.05 and top_y - feet_y <= 0.45:
+		global_position.y = top_y + 0.02
 
 ## Fists placeholder with honest feedback: a short lunge and a squash
 ## pulse, cooldown gated. Damage lands with combat; the button is

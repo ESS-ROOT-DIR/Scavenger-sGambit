@@ -99,6 +99,11 @@ const SkyhookToolkit := preload(
 	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
 const ArmorToolkit := preload(
 	"res://addons/armor_toolkit/armor_toolkit.gd")
+const ClassWeapons := preload("res://game/class_weapons.gd")
+const BlinkToolkit := preload(
+	"res://addons/blink_toolkit/blink_toolkit.gd")
+const BeamStackPips := preload(
+	"res://addons/beam_stack_pips/beam_stack_pips.gd")
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
@@ -253,6 +258,7 @@ var _rivals_state := {}
 var _countdown_label: Label
 var _loading_timer_label: Label
 var _beam_pool: Array = []
+var _beam_pips: Node3D
 ## Burst/ring VFX single owner (addons/anim/vfx_pool.gd),
 ## created lazily on first burst/ring, survives act cleanup.
 var _vfx_pool: Node
@@ -1542,17 +1548,14 @@ func _class_dash_tech() -> void:
 		var from := _player.global_position
 		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 		var blink_distance: float = 8.0 * (1.0 + _effect("blink_distance")) if _class_id == "starfall" else 14.0 * 0.18 * 3.0
-		var dest: Vector3 = from + dir * blink_distance
+		# Footprint truth lives in the blink toolkit:
+		# Hyperion cannot cross a structure, landing
+		# beside one is fine, Merlin phases through.
+		var dest: Vector3 = BlinkToolkit.dest(_class_id,
+			from, dir, blink_distance, _structure_anchors)
 		dest.x = clampf(dest.x, -MAP_BOUND, MAP_BOUND)
 		dest.z = clampf(dest.z, -MAP_BOUND, MAP_BOUND)
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
-		if _class_id == "starfall":
-			for anchor in _structure_anchors:
-				for step in range(1, 9):
-					var sample: Vector3 = from.lerp(dest, float(step) / 8.0)
-					if Vector2(sample.x, sample.z).distance_to(anchor) < 8.0:
-						dest = from
-						break
 		_burst(from + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_player.global_position = dest
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
@@ -4818,7 +4821,7 @@ func _show_main_menu() -> void:
 		_open_from("main", _show_settings_panel))
 
 func _confirm_new_game() -> void:
-	_open_panel("New Game?\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases, farm, all of it.\nThis cannot be undone.", "confirm")
+	_open_panel("New Game?\nWipe back to day 1:\nshards, relics, abilities, farm, all of it.\nPurchases you paid for are kept.\nThis cannot be undone.", "confirm")
 	_panel_button("Yes, wipe everything", true, func() -> void:
 		_meta.wipe()
 		_rival_relics = _fresh_rival_relics()
@@ -6945,8 +6948,8 @@ func _player_damage_scale(weapon: Resource) -> float:
 	return float(get_meta("auto_damage_mult", 1.0)) \
 		+ _effect("damage") + _consumable_damage_bonus() \
 		+ float(_skill_tree.unlocked_skills().size()) * 0.02 \
-		+ (2.0 if _class_id == "monk" \
-			and str(weapon.title) == "Fists" else 0.0) \
+		+ (ClassWeapons.monk_fist_bonus(str(weapon.title)) \
+			if _class_id == "monk" else 0.0) \
 		+ class_damage
 
 ## Friendly to the player: friend disposition, nemesis
@@ -7029,6 +7032,13 @@ func _try_attack() -> void:
 				best_foe.set_meta("merlin_dot_stacks", stacks)
 				best_foe.set_meta("merlin_dot_at", now_s)
 				beam_tick = tick * (1.0 + 0.10 * float(stacks - 1))
+				# Stacks read on the foe: ice pips, no words.
+				if _beam_pips == null or not is_instance_valid(_beam_pips):
+					_beam_pips = BeamStackPips.new()
+					add_child(_beam_pips)
+				_beam_pips.show_stacks(
+					best_foe.global_position + Vector3(0, 2.2, 0),
+					stacks)
 			best_foe.health_node.take_hit({"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
 			_beam_cylinder(beam_from, best_foe.global_position + Vector3(0, 1.0, 0), beam_color)
 		else:
@@ -7956,6 +7966,7 @@ func _wire_brain(body: Node3D) -> void:
 	if body in _rivals:
 		archetype = _rival_archetype(_rivals.find(body))
 		body.set_meta("archetype", archetype)
+		body.set("class_id", archetype)
 	match archetype:
 		"climber":
 			brain.craft_priority = ["stone_dagger", "iron_dagger", "mithril_double_daggers", "axe", "bandage"]

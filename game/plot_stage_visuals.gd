@@ -229,6 +229,21 @@ static func _bed(root: Node3D, stage: String) -> void:
 		soil.roughness = 0.25
 	_mesh(root, _box(Vector3(PLOT_SIZE, 0.26, PLOT_SIZE)), soil,
 		Vector3(0, 0.2, 0), "Soil")
+	# Step-up collision (SG3-10): bed was mesh-only, feet
+	# buried 0.33 in the soil walking through. Static top
+	# matches soil top; motor step-up (0.4 lift, ankle ray)
+	# walks the body on with no jump, snap keeps it there.
+	var bed_body := StaticBody3D.new()
+	bed_body.name = "BedCollision"
+	bed_body.collision_layer = 1
+	bed_body.collision_mask = 0
+	var bed_shape := CollisionShape3D.new()
+	var bed_box := BoxShape3D.new()
+	bed_box.size = Vector3(PLOT_SIZE + 0.16, 0.33, PLOT_SIZE + 0.16)
+	bed_shape.shape = bed_box
+	bed_shape.position = Vector3(0, 0.165, 0)
+	bed_body.add_child(bed_shape)
+	root.add_child(bed_body)
 	if stage != "empty":
 		for i in 3:
 			var z := -0.42 + float(i) * 0.42

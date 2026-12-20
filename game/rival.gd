@@ -23,6 +23,10 @@ const LEVEL_BADGE_GOLD := Color(0.92, 0.68, 0.22)
 const LEVEL_BADGE_PURPLE := Color(0.74, 0.38, 1.0)
 
 var rival_name := "Rival"
+## Class id for limb-anim Pantheon flavor (SG8-24):
+## limb_anim reads body.class_id, rivals only stamped
+## archetype meta, so rival flavor was always empty.
+var class_id := ""
 var bag: Node
 var health_node: Node
 var attacker: Node3D
@@ -56,6 +60,7 @@ var alive: bool:
 func setup(display_name: String, color: Color,
 		archetype: String = "grunt", variant: int = 0) -> void:
 	rival_name = display_name
+	class_id = archetype
 	set_meta("archetype", archetype)
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
 	feel.max_slope_degrees = 75.0
@@ -365,6 +370,7 @@ func respawn(at: Vector3) -> void:
 func become_mirror(vessel_data: Dictionary,
 		archetype: String) -> void:
 	rival_name = "Mirror"
+	class_id = archetype
 	set_meta("archetype", archetype)
 	set_meta("mirror_nemesis", true)
 	var abilities_path := "res://data/abilities/%s.tres" % archetype

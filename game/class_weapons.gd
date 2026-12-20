@@ -35,6 +35,16 @@ const BASE_ARMOR := {"shield": 5.0, "archer": 2.0,
 	"starfall": 3.0}
 static func base_armor(class_id: String) -> float:
 	return float(BASE_ARMOR.get(class_id, 1.0))
+## Monk fist-line damage bonus (SG1-128): bare fists
+## carried +2.0 scale (3 dmg x3 = 9/swing) while crafted
+## gloves/knuckles got none, so crafting was a forced
+## downgrade until mithril. Bonus tapers as weapon
+## damage rises; per-swing stays monotonic 9<10<12<15.
+## Tier values shaping for Micheal's hands.
+const MONK_FIST_BONUS := {"Fists": 2.0, "Leather Gloves": 1.0,
+	"Iron Knuckles": 0.5, "Mithril Knuckles": 0.25}
+static func monk_fist_bonus(title: String) -> float:
+	return float(MONK_FIST_BONUS.get(title, 0.0))
 const ARMOR_REDUCTION := [0.0, 0.05, 0.10, 0.20, 0.35]
 const ARMOR_RECIPES := {"cloth_armor": {"herb": 6}, "leather_armor": {"hide": 3}, "iron_armor": {"iron_ore": 3, "hide": 1}, "mithril_armor": {"mithril": 4, "iron_ore": 2, "hide": 2}}
 static func hide_chance(kind: String) -> float:
