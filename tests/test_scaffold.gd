@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Scaffold proofs: run config, seed codes, heightmap, skill pools,
 ## draft, and the main scene booting with terrain and a player.
 ## Run: godot --headless --fixed-fps 60 -s tests/test_scaffold.gd
@@ -1105,7 +1107,7 @@ func _test_brain() -> void:
 			rival.global_position - main._player.global_position,
 			main.get_meta("atlas_retaliate_until", 0.0),
 			main.get_meta("atlas_retaliate_pending_until", 0.0),
-			Time.get_ticks_msec() / 1000.0,
+			GameClock.now(),
 			main._player_attacker.effective_cooldown(
 				main._best_weapon()),
 			main._player_attacker.cooldown_mult,

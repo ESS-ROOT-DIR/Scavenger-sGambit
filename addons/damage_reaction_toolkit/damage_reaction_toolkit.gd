@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Damage reaction dispatch toolkit (modular extraction,
 ## 2026-12-18): everything that happens after a body takes
 ## damage, moved verbatim from main.gd, no behavior
@@ -47,6 +49,16 @@ extends RefCounted
 ## No autoload, no reach into game data or main state.
 ## Remove the caller's preload and thin dispatch to
 ## uninstall; damage lands with no reaction.
+
+
+## Fresh run: retaliation ICD metas clear on the host.
+## The game clock never rewinds, so a new run clears
+## deadlines instead of inheriting the last run's.
+static func clear_cooldowns(host: Node) -> void:
+	if host == null:
+		return
+	host.set_meta("atlas_retaliate_until", 0.0)
+	host.set_meta("atlas_retaliate_pending_until", 0.0)
 
 
 static func _hook(hooks: Dictionary, key: String) -> Callable:
@@ -129,7 +141,7 @@ static func react(amount: float, hit: Dictionary,
 				and float(body.get_meta("stun_left", 0.0)) <= 0.0:
 			body.brain.enabled = true
 			body.brain._cached_foe = attacker2
-			body.set_meta("aggro_until", Time.get_ticks_msec() / 1000.0 + 10.0)
+			body.set_meta("aggro_until", GameClock.now() + 10.0)
 	# Auto-retaliate: melee in hand, in real melee range.
 	# Wukong always retaliates in melee range, any facing
 	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
@@ -168,7 +180,7 @@ static func react(amount: float, hit: Dictionary,
 			var forward := Vector3(-sin(facing_yaw), 0,
 				-cos(facing_yaw))
 			var atlas: bool = class_id == "shield"
-			var now: float = Time.get_ticks_msec() / 1000.0
+			var now: float = GameClock.now()
 			var host: Variant = hooks.get("host", null)
 			var icd_ok: bool = not atlas or host == null \
 				or (now >= float(host.get_meta(
@@ -249,8 +261,7 @@ static func react(amount: float, hit: Dictionary,
 							if hits > 0:
 								host.set_meta(
 									"atlas_retaliate_until",
-									Time.get_ticks_msec() \
-									/ 1000.0 + 5.0 * cdr_mult)
+									GameClock.now() + 5.0 * cdr_mult)
 				var retaliated: bool = \
 					player_attacker.attack(to)
 				# Pending contact captured weapon, scale,

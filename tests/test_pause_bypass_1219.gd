@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Pause bypass cluster (audit 2026-12-19): game AND music
 ## pause when paused (Micheal), but touch input runs under
 ## the ALWAYS layer and _on_jump/_on_dash/_try_attack had no
@@ -60,11 +62,11 @@ func _init() -> void:
 		main.get_meta("leap_cd", 0.0))
 	main._touch.lift(7)
 	# Dash buffer must not fire (or survive) into pause.
-	main.set_meta("dash_buffer_until", Time.get_ticks_msec() + 10000)
+	main.set_meta("dash_buffer_until", GameClock.now() + 10.0)
 	main._process(0.016)
 	check("paused dash buffer does not fire",
 		main._player._dash_cooldown <= 0.0
-		and int(main.get_meta("dash_buffer_until", 0)) == 0,
+		and float(main.get_meta("dash_buffer_until", 0.0)) == 0.0,
 		[main._player._dash_cooldown,
 			main.get_meta("dash_buffer_until", 0)])
 	# Auto-craft must not consume stock while paused.
@@ -78,7 +80,7 @@ func _init() -> void:
 	# Bomber rocket multiplier must not compound in pause.
 	main._class_id = "bomber"
 	main.set_meta("rocket_speed_until",
-		Time.get_ticks_msec() / 1000.0 + 5.0)
+		GameClock.now() + 5.0)
 	main._player.velocity = Vector3(2, 0, 0)
 	main._process(0.016)
 	main._process(0.016)

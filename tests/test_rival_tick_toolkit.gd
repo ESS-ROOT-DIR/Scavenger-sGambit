@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Rival tick dispatch pin (modular extraction,
 ## 2026-12-19): the per-frame rival update moved from
 ## main.gd into the rival_tick_toolkit addon, no behavior
@@ -216,7 +218,8 @@ func _run() -> void:
 	check("class speed kite table exact", table_ok)
 	# Phase invulnerable and stealth timers expire.
 	rival.health_node.invulnerable = true
-	rival.set_meta("phase_until", 0.001)
+	GameClock.tick(0.01)
+	rival.set_meta("phase_until", GameClock.now())
 	rival.set_meta("stealthed", true)
 	rival.set_meta("stealth_left", 0.1)
 	log.clear()

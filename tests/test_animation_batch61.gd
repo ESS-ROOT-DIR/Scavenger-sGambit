@@ -29,7 +29,7 @@ func _init() -> void:
 	# Phase is blink_phase invulnerable 1.5s+ (no floating
 	# word). _process must not overwrite it every frame.
 	check("code mage PHASE invulnerable",
-		main.contains("_phase_until = Time.get_ticks_msec()")
+		main.contains("_phase_until = GameClock.now()")
 		and main.contains("1.5 + _effect(\"blink_phase\")")
 		and main.contains("< _phase_until"),
 		"blink_phase set but _process overwrites invulnerable")

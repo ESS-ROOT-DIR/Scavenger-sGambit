@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Rival relic procs toolkit: plans plus dispatch.
 ## Rivals draft real relics from the player's pool; this
 ## owns what those relics DO on a rival body, at the same
@@ -343,7 +345,7 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 	var orbit_speed := float(hooks.get("orbit_speed", 3.2))
 	var orbit_radius := float(hooks.get("orbit_radius", 2.0))
 	var orbit_height := float(hooks.get("orbit_height", 1.2))
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := GameClock.now()
 	for i in blades.size():
 		var angle := t * orbit_speed \
 			+ TAU * float(i) / float(blades.size())

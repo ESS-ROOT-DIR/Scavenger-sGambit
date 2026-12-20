@@ -22,7 +22,7 @@ func _init() -> void:
 	check("leap cd meta 10s set", main.contains("leap_cd")
 		and main.contains("_jump_cd(10.0)"))
 	check("leap fader jump sweep shield",
-		main.contains("leap_cd\", 0.0)) - Time"),
+		main.contains("leap_cd\", 0.0)) - GameClock.now()"),
 		"no shield branch in cooldowns jump fader main:1685")
 	# Bubble node exists for other classes; Atlas (shield)
 	# frees it in set_class and creation is shield-guarded,

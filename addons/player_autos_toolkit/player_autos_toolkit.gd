@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Player autos/orbitals toolkit: dispatch for the
 ## player's timed relic autos, Stormcaller Crown,
 ## Orbiting Blade Storm plus companion familiar, and
@@ -195,7 +197,7 @@ static func tick(player: Node3D, state: Dictionary,
 	# Familiar hovers over the shoulder and recoils when
 	# it shoots; blades share one orbit speed/radius with
 	# even spacing, blade index excluding the familiar.
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := GameClock.now()
 	var cam_yaw := float(state.get("cam_yaw", 0.0))
 	var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 	var back := Vector3(sin(cam_yaw), 0, cos(cam_yaw))

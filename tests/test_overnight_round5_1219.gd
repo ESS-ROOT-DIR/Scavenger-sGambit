@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Overnight round five pinned remainder (2026-12-19):
 ## koi meal ready light, windstep, autocraft priority,
 ## friendly kits team label, mirror talk, prestige seed.
@@ -172,7 +174,8 @@ func _init() -> void:
 	rival.set_meta("stealthed", false)
 	var saved_weapon: Variant = rival.attacker.weapon
 	rival.attacker.weapon = null
-	var now := Time.get_ticks_msec() / 1000.0
+	GameClock.tick(4.0) # near_since must read as a stamp
+	var now := GameClock.now()
 	rival.set_meta("talk_near_since", now - 3.0)
 	rival.set_meta("talk_player_hp", main._player_health.health)
 	rival.set_meta("talk_cooldown_until", 0.0)

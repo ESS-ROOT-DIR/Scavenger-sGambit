@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Hyperion Lv5 Flash of Light: ONE press, reactive, 30s CD,
 ## AOE flash 10m heal 20% bubble 20% no regen no cap, stun 5s.
 var failures := 0
@@ -67,7 +69,7 @@ func _init() -> void:
 		and float(neutral.get_meta("stun_left")) == 0.0)
 	check("30s cooldown set",
 		float(main.get_meta("hyperion_spin_cd")) >
-			Time.get_ticks_msec() / 1000.0 + 29.0)
+			GameClock.now() + 29.0)
 	# No cap, no regen: bubble stacks past max, never refills.
 	main._player_health.add_bubble_no_regen(20.0)
 	check("bubble no cap stacks", main._player_health.shield == 40.0

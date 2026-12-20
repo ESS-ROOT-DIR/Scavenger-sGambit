@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Damage reaction dispatch pin (modular extraction,
 ## 2026-12-18): the applying mass moved from main.gd
 ## into the damage_reaction_toolkit addon, no behavior
@@ -276,7 +278,7 @@ func _run() -> void:
 		creature.brain.enabled
 		and creature.brain._cached_foe == rival
 		and float(creature.get_meta("aggro_until", 0.0))
-			> Time.get_ticks_msec() / 1000.0)
+			> GameClock.now())
 
 	# Atlas back attack: 3x fresh scale (stale 99 ignored),
 	# retaliation flag + target, max bleed one slow, ICD
@@ -304,7 +306,7 @@ func _run() -> void:
 		and player_attacker.next_hit_flags
 			== {"force_crit": true}
 		and float(host.get_meta("atlas_retaliate_until", 0.0))
-			> Time.get_ticks_msec() / 1000.0 + 4.0
+			> GameClock.now() + 4.0
 		and float(host.get_meta(
 			"atlas_retaliate_pending_until", 0.0)) == 0.0
 		and player.pressed == 1, player_attacker.attacks)
@@ -317,7 +319,7 @@ func _run() -> void:
 	Kit.react(5.0, {"from": front}, player,
 		state_for("shield"), hooks)
 	host.set_meta("atlas_retaliate_until",
-		Time.get_ticks_msec() / 1000.0 + 8.0)
+		GameClock.now() + 8.0)
 	world["rivals"].assign([behind])
 	Kit.react(5.0, {"from": behind}, player,
 		state_for("shield"), hooks)
@@ -372,7 +374,7 @@ func _run() -> void:
 		whiff_ok and player_attacker.attacks.size() == 4
 		and float(host.get_meta(
 			"atlas_retaliate_until", 0.0))
-			> Time.get_ticks_msec() / 1000.0 + 4.0,
+			> GameClock.now() + 4.0,
 		player_attacker.attacks)
 	# Failed swing: flags and wait restored, nothing
 	# leaks into the next manual swing.

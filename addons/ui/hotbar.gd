@@ -1,4 +1,6 @@
 extends Control
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## A 1-0 hotbar (ten slots) at the bottom of the screen, like Minecraft. Each slot
 ## holds one item, dragged from the bag. Press 1-9 on the keyboard, or
 ## tap a slot, to use what is in it: a weapon equips, a consumable (a
@@ -100,7 +102,7 @@ func _process(delta: float) -> void:
 ## Noticeable green sweep: fills bottom-up over the 1s global
 ## consumable cooldown on all three touch slots.
 func _update_gcd_sweep() -> void:
-	var remaining := clampf((_heal_ready_at - Time.get_ticks_msec()) / 1000.0, 0.0, 1.0)
+	var remaining := clampf(GameClock.remaining(_heal_ready_at), 0.0, 1.0)
 	for touch in _touch_buttons:
 		var sweep: ColorRect = touch.get_node_or_null("GcdSweep")
 		if sweep == null:
@@ -111,7 +113,7 @@ func _update_gcd_sweep() -> void:
 			sweep.offset_bottom = 0.0
 
 func start_gcd() -> void:
-	_heal_ready_at = Time.get_ticks_msec() + 1000
+	_heal_ready_at = GameClock.deadline(1.0)
 
 ## Consumable spot law (Micheal, 2026-12-18): bandages
 ## ALWAYS first consumable spot, cooked meat ALWAYS second.
@@ -288,7 +290,7 @@ func _use_id(item_id: String, index: int) -> bool:
 	var heal := float(item.get("heal"))
 	var heal_pct := float(item.get("heal_percent"))
 	if heal > 0.0 or heal_pct > 0.0 or float(item.get("damage_mult")) > 1.0:
-		if Time.get_ticks_msec() < _heal_ready_at:
+		if not GameClock.ready(_heal_ready_at):
 			return false
 		if item_id in ["cooked_meat", "bandage"]:
 			# Main owns heal rules/GCD; hotbar only requests.
@@ -297,7 +299,7 @@ func _use_id(item_id: String, index: int) -> bool:
 			consumable_requested.emit(item_id)
 			_refresh()
 			return true
-		_heal_ready_at = Time.get_ticks_msec() + 1000
+		_heal_ready_at = GameClock.deadline(1.0)
 		# A consumable: use one, heal the hero. A percentage heals a
 		# fraction of max health; a flat heal uses the item's heal.
 		if _bag.remove(item_id, 1):

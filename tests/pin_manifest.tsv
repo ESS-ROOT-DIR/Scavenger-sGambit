@@ -1,13 +1,13 @@
 # Pin manifest: every tests/*.gd exactly once.
-# kind: suite = scaffold, gated by run_suite.sh default run;
-# pin = gated headless by run_suite.sh --all-pins at the exact
-# expected PASS count; shot = display screenshot tool, run by
-# hand under xvfb, never headless; probe = perf/audit tool with
-# no pass/fail contract. Expected counts are exact: raise in
-# the landing that adds checks, never lower to green a red.
 # Timeouts are a generous multiple of measured sweep time;
 # a timeout is a wedge, not a slow pass.
+# expected PASS count; shot = display screenshot tool, run by
+# hand under xvfb, never headless; probe = perf/audit tool with
+# kind: suite = scaffold, gated by run_suite.sh default run;
+# no pass/fail contract. Expected counts are exact: raise in
 # path	kind	timeout_s	expected_passes	note
+# pin = gated headless by run_suite.sh --all-pins at the exact
+# the landing that adds checks, never lower to green a red.
 tests/act_mesh_audit.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/actor_proportions_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/actor_skins_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -34,6 +34,7 @@ tests/farm_status_shot.gd	shot	0	0	display screenshot tool, run by hand under xv
 tests/fat_slider_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/fert_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gait_knees_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/game_clock_pause_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gem_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gem_store_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/gold_node_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -344,6 +345,7 @@ tests/test_fsk_clamp.gd	pin	90	8	headless pin
 tests/test_gait_knees.gd	pin	90	20	headless pin
 tests/test_gambit_outcome.gd	pin	90	7	headless pin
 tests/test_gambit_portal.gd	pin	90	13	headless pin
+tests/test_game_clock_pause_1219.gd	pin	90	11	headless pin
 tests/test_game_clock_truth.gd	pin	90	8	headless pin
 tests/test_gamepad_bindings_ui.gd	pin	90	31	headless pin
 tests/test_gamepad_layout.gd	pin	90	22	headless pin

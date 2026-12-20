@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 ## Rival class-ability parity toolkit: plans plus
@@ -375,7 +377,7 @@ static func fire(rival: Node3D, arch: String,
 			# Blink phase: invulnerable 1.5s, player parity.
 			rival.health_node.invulnerable = true
 			rival.set_meta("phase_until",
-				Time.get_ticks_msec() / 1000.0 + 1.5)
+				GameClock.now() + 1.5)
 		"hearth":
 			rival.health_node.health = minf(
 				float(rival.health_node.max_health),

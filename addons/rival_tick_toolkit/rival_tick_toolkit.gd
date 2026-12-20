@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Rival tick dispatch toolkit (modular extraction,
 ## 2026-12-19): the per-frame rival update moved verbatim
 ## from main.gd, no behavior change. Passive XP leveling
@@ -317,7 +319,7 @@ static func tick(delta: float, state: Dictionary,
 		if rival.health_node.invulnerable and float(
 				rival.get_meta("phase_until", 0.0)) > 0.0 and float(
 				rival.get_meta("phase_until", 0.0)) \
-				<= Time.get_ticks_msec() / 1000.0:
+				<= GameClock.now():
 			rival.health_node.invulnerable = false
 			rival.set_meta("phase_until", 0.0)
 		if bool(rival.get_meta("stealthed", false)):

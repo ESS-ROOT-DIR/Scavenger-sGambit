@@ -1,4 +1,6 @@
 extends RefCounted
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 ## Team Synergy dispatch toolkit (modular extraction,
@@ -40,7 +42,7 @@ static func _num(hooks: Dictionary, key: String) -> float:
 
 
 static func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return GameClock.now()
 
 
 static func protected_by(actor: Node3D, body: Node3D) -> bool:

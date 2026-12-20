@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Open batch 3 (2026-12-19 night): flagged remainders.
 ## Fists on a too-hard node said nothing (nearest-node
 ## sticks, silence read as broken); Merlin beam stacks were
@@ -145,7 +147,7 @@ func _run() -> void:
 			int(foe.get_meta("merlin_dot_stacks", 0)) == 5,
 			foe.get_meta("merlin_dot_stacks", 0))
 		foe.set_meta("merlin_dot_at",
-			Time.get_ticks_msec() / 1000.0 - 10.0)
+			GameClock.now() - 10.0)
 		var before_decay: float = foe.health_node.health
 		main._attack_cooldown = 0.0
 		main._try_attack()

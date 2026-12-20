@@ -95,6 +95,8 @@ const EdgeSmoke := preload(
 	"res://addons/edge_smoke/edge_smoke.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
 const ActGating := preload("res://game/act_gating.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
@@ -445,7 +447,7 @@ var _endless := false
 var _endless_loop := 0
 var _run_serial := 0 ## bumps each reset; rival cache grant key
 var _meat_hot_left := 0.0
-var _consumable_ready_at := 0
+var _consumable_ready_at := 0.0
 var _stats := {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 ## Death / Act 4 victory scoreboard (Micheal): separated per
 ## act. Rival damage to player, player damage, total healing,
@@ -1228,9 +1230,9 @@ func _on_jump() -> void:
 	elif _class_id == "bomber":
 		_bomber_big_bomb()
 	elif _class_id == "phantom":
-		if float(get_meta("lilith_blink_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+		if float(get_meta("lilith_blink_cd", 0.0)) > GameClock.now():
 			return
-		set_meta("lilith_blink_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(45.0))
+		set_meta("lilith_blink_cd", GameClock.now() + _jump_cd(45.0))
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
@@ -1246,7 +1248,7 @@ func _on_jump() -> void:
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
 			StunGate.apply(nearest, 3.0)
-			set_meta("stab_boost_until", Time.get_ticks_msec() / 1000.0 + 2.0)
+			set_meta("stab_boost_until", GameClock.now() + 2.0)
 	elif _class_id == "starfall":
 		# Level 5 Flash of Light is reactive on ONE press
 		# (Micheal 2026-12-18): the old optional double-press
@@ -1256,7 +1258,7 @@ func _on_jump() -> void:
 		# AOE 10m: heal 20% max HP and bubble 20% max HP
 		# (no regen, no cap) for you and friend allies inside,
 		# foes stunned 5s, neutral and friend never harmed.
-		var now := Time.get_ticks_msec() / 1000.0
+		var now := GameClock.now()
 		if float(get_meta("hyperion_spin_cd", 0.0)) <= now:
 			set_meta("hyperion_spin_cd", now + _jump_cd(HYPERION_SPIN_CD))
 			_player.spin_offset = TAU
@@ -1270,9 +1272,9 @@ func _on_jump() -> void:
 		_player.press_jump()
 	else:
 		if _class_id == "shield":
-			if float(get_meta("leap_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+			if float(get_meta("leap_cd", 0.0)) > GameClock.now():
 				return
-			set_meta("leap_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(10.0))
+			set_meta("leap_cd", GameClock.now() + _jump_cd(10.0))
 			_player.press_heroic_leap()
 		elif _class_id == "monk":
 			_monk_uppercut()
@@ -1338,7 +1340,7 @@ func _ensnare_animation(body: Node3D, vines: bool) -> void:
 	_ring(body.global_position + Vector3(0, 0.25, 0), color, 1.6)
 	_burst(body.global_position + Vector3(0, 0.7, 0), color, 28, 4.5)
 	body.set_meta("ensnared_until",
-		Time.get_ticks_msec() / 1000.0 + 0.8)
+		GameClock.now() + 0.8)
 
 ## Free ability, instant place, armed instantly (Micheal).
 ## Rope below level 5, entangling vines at 5. No tier purchase.
@@ -1360,9 +1362,9 @@ func _archer_trap() -> void:
 		VINES_AOE_RADIUS if vines else ROPE_TRAP_TRIGGER_RADIUS)
 
 func _mage_frost_nova() -> void:
-	if float(get_meta("frost_nova_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+	if float(get_meta("frost_nova_cd", 0.0)) > GameClock.now():
 		return
-	set_meta("frost_nova_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(20.0))
+	set_meta("frost_nova_cd", GameClock.now() + _jump_cd(20.0))
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 4.0)
 	_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 64, 8.0)
 	var frost := FrostCrystals.new()
@@ -1376,9 +1378,9 @@ func _mage_frost_nova() -> void:
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
 func _bomber_big_bomb() -> void:
-	if float(get_meta("big_bomb_cd", 0.0)) > Time.get_ticks_msec() / 1000.0:
+	if float(get_meta("big_bomb_cd", 0.0)) > GameClock.now():
 		return
-	set_meta("big_bomb_cd", Time.get_ticks_msec() / 1000.0 + _jump_cd(24.0))
+	set_meta("big_bomb_cd", GameClock.now() + _jump_cd(24.0))
 	_pose("bomb_drop")
 	var pos := _player.global_position
 	var bomb_mesh := MeshInstance3D.new()
@@ -1420,12 +1422,12 @@ func _on_dash() -> void:
 			_player.press_dash()
 		else:
 			set_meta("dash_buffer_until",
-				Time.get_ticks_msec() + 150)
+				GameClock.now() + 0.15)
 		return
 	if _player._dash_cooldown > 0.0:
 		# Early press buffered, fires when cooldown ends.
 		set_meta("dash_buffer_until",
-			Time.get_ticks_msec() + 150)
+			GameClock.now() + 0.15)
 		return
 	if _class_id == "climber" and _level >= 7 \
 			and _effect("skyhook") > 0.0 \
@@ -1566,7 +1568,7 @@ func _class_dash_tech() -> void:
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
 		if _class_id == "mage":
-			_phase_until = Time.get_ticks_msec() / 1000.0 \
+			_phase_until = GameClock.now() \
 				+ 1.5 + _effect("blink_phase")
 			_player_health.invulnerable = true
 	elif _class_id == "bomber":
@@ -1580,7 +1582,7 @@ func _class_dash_tech() -> void:
 				foe.set_meta("slow_decay", true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
-		set_meta("rocket_speed_until", Time.get_ticks_msec() / 1000.0 + 1.0)
+		set_meta("rocket_speed_until", GameClock.now() + 1.0)
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
 
@@ -1675,7 +1677,7 @@ const TALK_GIBBERISH := ["blabba nub nub", "sulsul maroo",
 func _tick_rival_talk_bubbles(delta: float) -> void:
 	if not _started or not _revealed or _run_over:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := GameClock.now()
 	for rival in _rivals:
 		if not is_instance_valid(rival):
 			continue
@@ -4268,19 +4270,19 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	if _class_id == "archer":
 		_touch.cooldowns["jump"] = clampf(1.0 - _trap_cooldown / _jump_cd((VINES_COOLDOWN if _level >= CLASS_JUMP_LEVEL else ROPE_TRAP_COOLDOWN) * (1.0 + _effect("trap_cooldown"))), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL and _class_id == "bomber":
-		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(24.0), 0.0, 1.0)
+		_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("big_bomb_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(24.0), 0.0, 1.0)
 	_touch.cooldowns["dash"] = 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0)
 	if _level >= CLASS_JUMP_LEVEL:
 		if _class_id == "mage":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(20.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("frost_nova_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(20.0), 0.0, 1.0)
 		elif _class_id == "monk":
 			_touch.cooldowns["jump"] = 1.0 - clampf(float(get_meta("monk_stomp_cooldown", 0.0)) / _jump_cd(MONK_FOF_CD), 0.0, 1.0)
 		elif _class_id == "shield":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(10.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("leap_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(10.0), 0.0, 1.0)
 		elif _class_id == "phantom":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(45.0), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(45.0), 0.0, 1.0)
 		elif _class_id == "starfall":
-			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - Time.get_ticks_msec() / 1000.0, 0.0) / _jump_cd(HYPERION_SPIN_CD), 0.0, 1.0)
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(HYPERION_SPIN_CD), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
 	# Bag and Skills never highlight (Micheal 2026-12-19:
 	# double green highlight on Bag, never highlighted;
@@ -4440,13 +4442,13 @@ func _process(delta: float) -> void:
 	# heal/craft, and the rocket multiplier must check
 	# the menu gate themselves (audit 2026-12-19).
 	var menu_paused := _menu_paused()
-	if int(get_meta("dash_buffer_until", 0)) > 0:
+	if float(get_meta("dash_buffer_until", 0.0)) > 0.0:
 		if menu_paused \
-				or Time.get_ticks_msec() > int(get_meta("dash_buffer_until", 0)):
-			set_meta("dash_buffer_until", 0)
+				or GameClock.now() > float(get_meta("dash_buffer_until", 0.0)):
+			set_meta("dash_buffer_until", 0.0)
 		elif _player != null and _player._dash_cooldown <= 0.0 \
 				and _started and not _run_over:
-			set_meta("dash_buffer_until", 0)
+			set_meta("dash_buffer_until", 0.0)
 			_on_dash()
 	if _panel_id == "relic" and _relic_reveal:
 		_relic_reveal.tick(delta)
@@ -4455,8 +4457,8 @@ func _process(delta: float) -> void:
 			if is_instance_valid(card):
 				card.modulate.a = _relic_reveal.alpha(i)
 				card.scale = Vector2.ONE * _relic_reveal.card_scale(i)
-	if int(Time.get_ticks_msec() / 250) != int(get_meta("auto_craft_sec", -1)):
-		set_meta("auto_craft_sec", int(Time.get_ticks_msec() / 250))
+	if int(GameClock.now() * 4.0) != int(get_meta("auto_craft_sec", -1)):
+		set_meta("auto_craft_sec", int(GameClock.now() * 4.0))
 		if not menu_paused and not _auto_heal_tick():
 			_auto_craft_tick()
 		_lod_tick()
@@ -4475,11 +4477,11 @@ func _process(delta: float) -> void:
 			if is_instance_valid(body):
 				body.global_position += BodyCollision.push_for(
 					_player.global_position, body.global_position)
-	if not menu_paused and _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
+	if not menu_paused and _class_id == "bomber" and float(get_meta("rocket_speed_until", 0.0)) > GameClock.now():
 		_player.velocity.x *= 1.30
 		_player.velocity.z *= 1.30
-		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= Time.get_ticks_msec() / 1000.0:
-			set_meta("fire_trail_next", Time.get_ticks_msec() / 1000.0 + 0.15)
+		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
+			set_meta("fire_trail_next", GameClock.now() + 0.15)
 			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "kind": "fire"})
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
@@ -4537,6 +4539,9 @@ func _process(delta: float) -> void:
 	if _started and not _run_over:
 		elapsed += delta
 		_run_time += delta
+		# Game clock (round seven): cooldowns tick only
+		# here, live and unpaused, so pause freezes them.
+		GameClock.tick(delta)
 		_tick_run_loop(delta)
 		_farm_cooldown = maxf(_farm_cooldown - delta, 0.0)
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
@@ -4637,7 +4642,7 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing \
 		or _player.luigi_float_active \
-		or Time.get_ticks_msec() / 1000.0 < _phase_until
+		or GameClock.now() < _phase_until
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
 		if _sound:
@@ -6041,10 +6046,10 @@ func _buy_unlock(id: String) -> void:
 	_toggle_use_panel()
 
 func _consumable_ready() -> bool:
-	return Time.get_ticks_msec() >= _consumable_ready_at
+	return GameClock.ready(_consumable_ready_at)
 
 func _start_consumable_gcd() -> void:
-	_consumable_ready_at = Time.get_ticks_msec() + int(HealRules.GCD_SECONDS * 1000.0)
+	_consumable_ready_at = GameClock.deadline(HealRules.GCD_SECONDS)
 	if _hotbar and _hotbar.has_method("start_gcd"):
 		_hotbar.start_gcd()
 
@@ -7030,7 +7035,7 @@ func _try_attack() -> void:
 				var to_rat: Vector3 = creature.global_position - _player.global_position
 				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
 					creature.set_meta("charmed", true)
-					creature.set_meta("charm_until", Time.get_ticks_msec() / 1000.0 + 0.3)
+					creature.set_meta("charm_until", GameClock.now() + 0.3)
 					creature.health_node.health = minf(creature.health_node.max_health, creature.health_node.health + tick * 0.5)
 		var beam_color := Color(0.5, 0.85, 1.0) if _class_id == "mage" else Color(0.4, 1.0, 0.55)
 		# Beam leaves the staff tip in hand, not the chest
@@ -7046,7 +7051,7 @@ func _try_attack() -> void:
 				# They were write-only (flagged). Decay one per
 				# second off-beam, read from the last-hit stamp
 				# so no per-frame sweep over every body.
-				var now_s := Time.get_ticks_msec() / 1000.0
+				var now_s := GameClock.now()
 				var stacks := int(best_foe.get_meta("merlin_dot_stacks", 0))
 				var last := float(best_foe.get_meta("merlin_dot_at", now_s))
 				stacks = maxi(0, stacks - int(now_s - last))
@@ -7069,7 +7074,7 @@ func _try_attack() -> void:
 	# step stab window) gets full backstab + crouch crit bonus
 	# guaranteed, any angle, no crouch posture. Veil double on
 	# top when stealthed. Flags ride the swing to contact frame.
-	var lilith_opener: bool = _class_id == "phantom" and (_phantom_veil > 0.0 or float(get_meta("stab_boost_until", 0.0)) > Time.get_ticks_msec() / 1000.0)
+	var lilith_opener: bool = _class_id == "phantom" and (_phantom_veil > 0.0 or float(get_meta("stab_boost_until", 0.0)) > GameClock.now())
 	if lilith_opener:
 		_player_attacker.next_hit_flags = {"force_back": true, "force_crit": true}
 	_player_attacker.damage_scale = _player_damage_scale(weapon)
@@ -8661,7 +8666,7 @@ func _tick_orbitals(delta: float) -> void:
 			beam.global_position = (from_pos + to_pos) * 0.5
 			beam.look_at(to_pos, Vector3.UP)
 			beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-			var pulse := 1.0 + sin(Time.get_ticks_msec() / 30.0) * 0.8
+			var pulse := 1.0 + sin(GameClock.now() * 33.333) * 0.8
 			beam.scale = Vector3(pulse, from_pos.distance_to(to_pos), pulse)
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) <= 0.0:
@@ -8716,13 +8721,13 @@ func _tick_run_loop(_delta: float) -> void:
 			_show_toast("Portal open at the shrine.")
 			_beep(880.0, 0.25)
 	if _shrine_gem != null and is_instance_valid(_shrine_gem):
-		var pulse := 1.0 + (0.25 * sin(Time.get_ticks_msec() / 180.0) if _portal_open else 0.0)
+		var pulse := 1.0 + (0.25 * sin(GameClock.now() * 5.556) if _portal_open else 0.0)
 		_shrine_gem.scale = Vector3.ONE * pulse
 		_shrine_gem.rotation.y += _delta * (2.2 if _portal_open else 0.4)
 	if _shrine_column != null and is_instance_valid(_shrine_column):
 		_shrine_column.visible = _portal_open or phase == "eclipse"
 	if _shrine_rune_mat != null:
-		var wake := 1.6 + 0.7 * sin(Time.get_ticks_msec() / 220.0) if _portal_open else 0.4
+		var wake := 1.6 + 0.7 * sin(GameClock.now() * 4.545) if _portal_open else 0.4
 		_shrine_rune_mat.emission_energy_multiplier = wake
 		_shrine_rune_mat.albedo_color.a = 0.85 if _portal_open else 0.35
 	_ensure_relic_clear_circle()
@@ -8730,7 +8735,7 @@ func _tick_run_loop(_delta: float) -> void:
 		_relic_clear_circle.visible = _portal_open \
 			and not _act_cleared
 		var pulse_c := 1.0 + 0.02 * sin(
-			Time.get_ticks_msec() / 220.0)
+			GameClock.now() * 4.545)
 		_relic_clear_circle.scale = Vector3(pulse_c, pulse_c, 1)
 	if _portal_open and not _act_cleared and Vector2(
 			_player.global_position.x, _player.global_position.z).length() < 3.2:
@@ -8741,8 +8746,8 @@ func _tick_run_loop(_delta: float) -> void:
 		var blockers := _center_blockers()
 		if blockers.is_empty():
 			_complete_act()
-		elif Time.get_ticks_msec() - int(get_meta("center_block_toast_at", 0)) > 3000:
-			set_meta("center_block_toast_at", Time.get_ticks_msec())
+		elif GameClock.now() - float(get_meta("center_block_toast_at", 0.0)) > 3.0:
+			set_meta("center_block_toast_at", GameClock.now())
 			_show_toast("Center held by %s. Clear it to claim the relic." % ", ".join(blockers))
 
 ## Center zone: the shrine ring rivals converge on. An alive
@@ -9181,6 +9186,17 @@ func _reset_run(new_seed: bool) -> void:
 		reset_anim.reset_pose()
 	_started = false
 	_run_time = 0.0
+	# Fresh run, fresh cooldowns: the game clock never
+	# rewinds, so old deadlines clear here instead.
+	for cd_meta in ["lilith_blink_cd", "leap_cd",
+			"frost_nova_cd", "big_bomb_cd",
+			"hyperion_spin_cd", "stab_boost_until",
+			"rocket_speed_until", "fire_trail_next",
+			"dash_buffer_until"]:
+		set_meta(cd_meta, 0.0)
+	_phase_until = 0.0
+	_consumable_ready_at = 0.0
+	DamageReactionToolkit.clear_cooldowns(self)
 	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 	_scoreboard.clear()
 	_bag.counts.clear()
@@ -9464,7 +9480,7 @@ func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
 	# CC reads on the body (Micheal 2026-12-19): stun
 	# stars, root coils, slow ring, player and rivals.
-	var cc_time := Time.get_ticks_msec() / 1000.0
+	var cc_time := GameClock.now()
 	CCVisuals.update(_player, cc_time)
 	for rival in _rivals:
 		if is_instance_valid(rival):
@@ -9577,7 +9593,7 @@ func _tick_creatures(_delta: float) -> void:
 			body.velocity.x *= body.attacker.ATTACK_MOVE_SLOW_MULT
 			body.velocity.z *= body.attacker.ATTACK_MOVE_SLOW_MULT
 	for creature in _creatures:
-		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < Time.get_ticks_msec() / 1000.0:
+		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < GameClock.now():
 			creature.set_meta("charmed", false)
 		if bool(creature.get_meta("charmed", false)) \
 				and float(creature.get_meta("stun_left", 0.0)) <= 0.0:

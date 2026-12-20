@@ -1,4 +1,6 @@
 extends SceneTree
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 ## Atlas: no increased back damage, retaliation 3x, 5s ICD,
 ## only on back attack, applies max (5) bleed stacks.
 var failures := 0
@@ -136,10 +138,10 @@ func _init() -> void:
 		dealt < float(sword.damage) * 10.0,
 		[dealt, sword.damage])
 	# ICD: second hit inside 5s does not proc. Pin the stamp
-	# a full ICD out so wall time spent in the bleed frames
+	# a full ICD out so game time spent in the bleed frames
 	# above cannot expire it before the gate is exercised.
 	main.set_meta("atlas_retaliate_until",
-		Time.get_ticks_msec() / 1000.0 + 5.0)
+		GameClock.now() + 5.0)
 	main._player_attacker._wait = 0.0
 	before = eh.health
 	main._player.facing_yaw = 0.0
