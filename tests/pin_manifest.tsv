@@ -618,3 +618,5 @@ tests/test_overnight_round24_1219.gd	pin	90	28	headless pin
 tests/round24_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round25_1219.gd	pin	90	27	headless pin
 tests/round25_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round26_1219.gd	pin	90	21	headless pin
+tests/round26_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

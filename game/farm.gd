@@ -86,6 +86,7 @@ var touch
 var cam_yaw := 0.0
 var cam_dist := 6.0
 var _sensitivity := 1.0
+var _reduce_motion := false
 var _texture_quality := "ultra"
 
 ## Farm reads the same settings matches do: quality
@@ -95,6 +96,7 @@ func _apply_farm_settings(res: Resource) -> void:
 	if res == null:
 		return
 	_sensitivity = clampf(float(res.get("sensitivity")), 0.25, 2.0)
+	_reduce_motion = bool(res.get("reduce_motion"))
 	_texture_quality = ["best", "ultra", "maximum"][
 		clampi(int(res.get("quality")), 0, 2)]
 	Textures.set_quality(_texture_quality)
@@ -318,8 +320,17 @@ func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 			rain_boosted += bonus - float(plot.get("rain_bonus", 0.0))
 			plot["rain_bonus"] = bonus
 			plot["rain_credited_unix"] = now_unix
+		# Rain waters a seeded plot only for rain that
+		# fell while it sat seeded: the old day-so-far
+		# window watered afternoon plantings for a
+		# morning shower that ended before planting.
 		if str(plot.state) == "seeded" and FarmWeather.rain_hours_between(
-				int(meta.world_seed), farm_day * FarmWeather.DAY_SEC, game_now) > 0.0:
+				int(meta.world_seed),
+				FarmWeather.game_unix(
+					maxi(int(plot.get("planted_at", 0)),
+						now_unix - FarmWeather.DAY_SEC),
+					meta.season_start_unix),
+				game_now) > 0.0:
 			plot.state = "watered"
 			plot["watered"] = true
 			watered += 1
@@ -694,9 +705,9 @@ func _sky_fx(delta: float) -> void:
 				heat, randf())
 			if heat:
 				# Distant silent flash: storm coming tomorrow.
-				_lightning_flash = WeatherFx.HEAT_FLASH
+				_lightning_flash = WeatherFx.HEAT_FLASH * (0.25 if _reduce_motion else 1.0)
 			else:
-				_lightning_flash = WeatherFx.STORM_FLASH
+				_lightning_flash = WeatherFx.STORM_FLASH * (0.25 if _reduce_motion else 1.0)
 				if randf() < WeatherFx.DOUBLE_STRIKE_CHANCE:
 					_flash_again = WeatherFx.DOUBLE_STRIKE_GAP
 				# Thunder timed by distance, not simultaneous.
@@ -2539,10 +2550,13 @@ func _on_button(kind: String) -> void:
 		elif stage == "seeded":
 			if water_plot >= 0:
 				_say("Watering...")
-			elif meta.water_can <= 0:
+			elif not _boost_can_water():
 				_say("Can is empty. Fill it at the pond.")
 			else:
-				meta.water_can -= 1
+				# Boost promise is a full/infinite can:
+				# watering spends nothing while it runs.
+				if not meta.ad_boost_active():
+					meta.water_can -= 1
 				_start_water(i)
 		elif stage in ["watered", "half"]:
 			_start_tend(i)
@@ -2581,12 +2595,24 @@ func _on_button(kind: String) -> void:
 	meta.save_meta()
 	_refresh_hud()
 
+## Boost can is infinite while the boost runs (the ad
+## promise); otherwise the real count gates watering.
+func _boost_can_water() -> bool:
+	return meta != null and (meta.ad_boost_active()
+		or meta.water_can > 0)
+
 ## Apply one pond outcome: say it, stock the fish, pay embers,
 ## persist adapter fragments. Bait mirror stays worm count.
 func _apply_pond(outcome: Dictionary) -> void:
 	if outcome.is_empty():
 		return
 	var event := str(outcome.get("event", ""))
+	# Per-frame none/reeling outcomes carry no state
+	# change: saving here rewrote the whole meta (and
+	# rotated .bak) every frame of a bite wait.
+	if event in ["none", "reeling"] \
+			and not bool(outcome.get("bait_spent", false)):
+		return
 	if event == "caught":
 		_catch_t = 0.0 ## no caught text; bobber/bar only
 		meta.add_fish(str(outcome.get("fish_id", "")))

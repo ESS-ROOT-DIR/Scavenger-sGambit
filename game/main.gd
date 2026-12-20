@@ -824,9 +824,10 @@ var _safe_insets_cache: Dictionary = {}
 func _apply_safe_area(force: bool = false) -> void:
 	if _hud == null or _minimap == null:
 		return
-	var insets := SafeAreaCluster.insets_from_safe_rect(
+	var insets := SafeAreaCluster.insets_from_display(
 		get_viewport().get_visible_rect().size,
-		Rect2(DisplayServer.get_display_safe_area()))
+		Rect2(DisplayServer.get_display_safe_area()),
+		Vector2(DisplayServer.window_get_size()))
 	if not force and insets == _safe_insets_cache:
 		return
 	_safe_insets_cache = insets
@@ -1121,7 +1122,10 @@ func _ready() -> void:
 	pause_btn.offset_bottom = 232
 	pause_btn.pressed.connect(_toggle_pause_panel)
 	layer.add_child(pause_btn)
-	_apply_safe_area()
+	# Force: the boot call cached insets before hotbar
+	# and pause existed, and cache equality then skipped
+	# them until the insets changed (a flip).
+	_apply_safe_area(true)
 	_countdown_label = Label.new()
 	_countdown_label.set_anchors_preset(Control.PRESET_CENTER)
 	_countdown_label.position = Vector2(-100, -120)
@@ -1178,7 +1182,8 @@ func _hyperion_spin_flash() -> void:
 			continue
 		var disp := str(_rival_entry(rival.rival_name).get(
 			"disposition", "enemy"))
-		if disp in ["friend", "friendly"]: # heals friend only
+		if disp in ["friend", "friendly"] \
+				or bool(rival.get_meta("nemesis_ally", false)): # heals friend only
 
 			rival.health_node.health = minf(rival.health_node.max_health,
 				rival.health_node.health + rival.health_node.max_health * HYPERION_SPIN_HEAL_FRAC)
@@ -1189,8 +1194,11 @@ func _hyperion_spin_flash() -> void:
 			if StunGate.apply(rival, HYPERION_SPIN_STUN) \
 					and rival.brain:
 				rival.brain.enabled = false
-	for creature in _creatures:
-		if is_instance_valid(creature) and creature.alive \
+	# Creatures read the foe policy too: summoned bats,
+	# charmed beast, and turret are allies, not enemies
+	# (DETAIL: stuns enemies).
+	for creature in _foe_candidates(_player):
+		if creature in _creatures and creature.alive \
 				and creature.global_position.distance_to(
 					_player.global_position) <= HYPERION_SPIN_RADIUS:
 			if StunGate.apply(creature, HYPERION_SPIN_STUN) \
@@ -1257,7 +1265,8 @@ func _on_jump() -> void:
 			_player.global_position = nearest.global_position - foe_fwd * 1.5 + Vector3(0, 0.5, 0)
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
-			StunGate.apply(nearest, 3.0)
+			if StunGate.apply(nearest, 3.0) and nearest.brain:
+				nearest.brain.enabled = false
 			set_meta("stab_boost_until", GameClock.now() + 2.0)
 	elif _class_id == "starfall":
 		# Level 5 Flash of Light is reactive on ONE press
@@ -1520,8 +1529,10 @@ func _on_dash() -> void:
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
 			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
 			_player.global_position = behind + Vector3(0, 0.5, 0)
-		_abilities.crit_chance = 1.0
-		set_meta("blink_crit_ready", true)
+			# One-shot flag, never a stat pin: pinning
+			# crit_chance leaked into every beam tick
+			# and retaliation swing until a recompute.
+			set_meta("blink_crit_ready", true)
 
 	if _effect("dash_aegis") > 0.0:
 		_player_health.grant_bubble(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
@@ -3291,6 +3302,10 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.set_meta("lifesteal_bonus",
 		float(block.get("lifesteal_bonus", 0.0)))
 	rival.dash_cooldown_scale = float(block["dash_cooldown_scale"])
+	# Bulwark refill 10s both sides (DETAIL); rival
+	# Atlas sat on the Health default 15.
+	rival.health_node.shield_refill_delay = \
+		10.0 if arch == "shield" else 15.0
 	var shield_want := float(block["shield"]) \
 		+ (AutoLevels.base_bubble(arch) if arch == "mage" else 0.0)
 	if shield_want > rival.health_node.shield_max:
@@ -4892,6 +4907,11 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 	_panel.offset_right = half_w
 	_panel.offset_top = -half_h
 	_panel.offset_bottom = half_h
+	if panel_id != _panel_id and _panel_scroll != null:
+		# Scroll belongs to the panel, not the reused
+		# container: a new panel opens at its title,
+		# same-panel refresh keeps its place.
+		_panel_scroll.scroll_vertical = 0
 	_panel_id = panel_id
 	for child in _panel_box.get_children():
 		# Remove now, not queue_free alone: a pressed button left
@@ -5964,6 +5984,8 @@ func _show_relic_screen(after: Callable) -> void:
 	_panel.offset_bottom = 250.0
 	_relic_reveal = DraftReveal.new()
 	add_child(_relic_reveal)
+	_relic_reveal.reduced_motion = _settings_res != null \
+		and bool(_settings_res.reduce_motion)
 	_relic_reveal.start(_relic_options.size())
 	var class_tag := str(RelicSynergy.ARCHETYPE_TAG.get(_class_id, ""))
 	var tag_counts := RelicSynergy.count_tags(_run_relics)
@@ -5983,7 +6005,10 @@ func _choose_relic_option(index: int) -> void:
 	if index < 0 or index >= _relic_options.size():
 		return
 	if _relic_reveal and not _relic_reveal.all_revealed():
-		_relic_reveal.tick(10.0)
+		# Cards are invisible mid-stagger; a tap there
+		# chose a relic unseen. DraftReveal.pick already
+		# refused this; the choose path force-ticked past.
+		return
 	var relic: Resource = _relic_options[index]
 	var affix: Dictionary = _relic_option_affixes[index] \
 		if index < _relic_option_affixes.size() else {}
@@ -7269,7 +7294,11 @@ func _try_attack() -> void:
 				_beam_pips.show_stacks(
 					best_foe.global_position + Vector3(0, 2.2, 0),
 					stacks)
-			best_foe.health_node.take_hit({"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player})
+			var beam_hit := {"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player}
+			if bool(get_meta("blink_crit_ready", false)):
+				set_meta("blink_crit_ready", false)
+				beam_hit["force_crit"] = true
+			best_foe.health_node.take_hit(beam_hit)
 			_beam_cylinder(beam_from, best_foe.global_position + Vector3(0, 1.0, 0), beam_color)
 		else:
 			# Attack held always lasers, target or not: visible beam
@@ -7312,6 +7341,11 @@ func _try_attack() -> void:
 	_player.set_meta("projectile_pierce", 1 if str(weapon.title)
 		in ["Bow", "Ironwood Bow"]
 		and _meta.has_heirloom("bow") else 0)
+	if bool(get_meta("blink_crit_ready", false)):
+		var blink_flags: Dictionary = \
+			_player_attacker.next_hit_flags.duplicate()
+		blink_flags["force_crit"] = true
+		_player_attacker.next_hit_flags = blink_flags
 	var explosive_bolt := false
 	if str(weapon.title) == "Repeater Crossbow" \
 			and _meta.has_heirloom("repeater_crossbow"):
@@ -7334,7 +7368,13 @@ func _try_attack() -> void:
 			_player_attacker.next_hit_flags = {}
 	if fired and bool(get_meta("blink_crit_ready", false)):
 		set_meta("blink_crit_ready", false)
-		_recompute_stats(false)
+	elif not fired and bool(get_meta("blink_crit_ready", false)):
+		# Swing refused: the flag must not ride a later
+		# unrelated swing; blink stays ready for the next.
+		var kept_flags: Dictionary = \
+			_player_attacker.next_hit_flags.duplicate()
+		kept_flags.erase("force_crit")
+		_player_attacker.next_hit_flags = kept_flags
 	if fired and _sound:
 		_sound.play("firecracker_fuse" if str(weapon.title) == "Firecracker" else "bomb_fuse" if str(weapon.title) in ["Iron Bomb", "Cluster Bomb"] else "rocket_whoosh" if str(weapon.title) == "Mithril Rocket" else "shoot" if str(weapon.mode) == "projectile" else "swing")
 	if str(weapon.title) in ["Firecracker", "Iron Bomb", "Cluster Bomb", "Mithril Rocket"]:
@@ -7666,11 +7706,20 @@ func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	var boom_damage := 50.0 * (1.0 + boom_mult)
 	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
 	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
+	# Foe list is the whole policy: the old explicit
+	# player hit double-hit through enemy disposition
+	# and hit through friendly/neutral (round 26).
+	var boom_team := "player" if source == _player \
+		or _is_friendly_body(source) else "rival"
 	for foe in _foe_candidates(source):
 		if foe != source and foe.global_position.distance_to(pos) < 3.5:
-			foe.health_node.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
-	if _player.global_position.distance_to(pos) < 3.5 and source != _player:
-		_player_health.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": "enemy", "from": source, "chain": true, "blast": true})
+			# Player body has no health_node property;
+			# health_of reads its Health child. The old
+			# direct read script-errored on the player.
+			var foe_health: Variant = \
+				RivalRelicProcs.health_of(foe)
+			if foe_health != null:
+				foe_health.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": boom_team, "from": source, "chain": true, "blast": true})
 
 ## Gambit reward (Micheal 2026-12-19): Act 4 progression
 ## success turns ONE grey relic uncommon. Player picks the
@@ -8456,33 +8505,24 @@ func _foe_candidates(body: Node3D) -> Array:
 							and creature.health_node.team == "player"):
 					out.append(creature)
 		elif bool(body.get_meta("summoned", false)):
-			# A summoned bat hunts its owner's foes, never
-			# its owner or its own team. Player-team bats
-			# hunt rivals; rival-team bats hunt the player
-			# and rival bodies except their owner.
+			# A summoned bat hunts its owner's foes, exactly:
+			# the old rival-side branch hunted every rival
+			# except the owner, peers included (round 26).
 			var owner: Variant = body.get_meta("summon_owner") \
 				if body.has_meta("summon_owner") else null
-			if body.health_node.team != "player" and _started \
-					and not _run_over and not _player_stealthed():
+			if owner != null and is_instance_valid(owner) \
+					and owner != body:
+				for foe in _foe_candidates(owner):
+					if foe != body and foe != owner:
+						out.append(foe)
+			elif body.health_node.team == "player":
+				for rival in _rivals:
+					if rival.alive and not _body_stealthed(rival) \
+							and _player_side_foe(rival):
+						out.append(rival)
+			elif _started and not _run_over \
+					and not _player_stealthed():
 				out.append(_player)
-			for rival in _rivals:
-				if rival != owner and rival.alive \
-						and not _body_stealthed(rival) \
-						and not (body.health_node.team == "player"
-							and not _player_side_foe(rival)) \
-						and not (body.health_node.team != "player"
-							and rival.health_node.team == body.health_node.team
-							and bool(rival.get_meta("nemesis_ally", false))):
-					out.append(rival)
-			for creature in _creatures:
-				if creature != body and creature.alive \
-						and creature.kind in ["beast", "bat", "boar", "wolf"] \
-						and not (body.health_node.team == "player"
-							and bool(creature.get_meta(
-								"charmed", false))) \
-						and not bool(creature.get_meta(
-							"summoned", false)):
-					out.append(creature)
 		elif bool(body.get_meta("charmed", false)):
 			# Charmed beast fights for the player: its
 			# foes are player-side hostile rivals.

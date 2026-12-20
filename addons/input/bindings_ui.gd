@@ -61,6 +61,10 @@ func bind(bindings: Resource) -> void:
 	_refresh()
 
 func open() -> void:
+	# A capture armed before a tab switch must not stay
+	# live invisibly: the prompt is gone after refresh,
+	# so the next key would rebind silently.
+	_waiting = ""
 	visible = true
 	_refresh()
 

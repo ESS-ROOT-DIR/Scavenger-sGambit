@@ -26,6 +26,20 @@ static func insets_from_safe_rect(viewport: Vector2,
 		"bottom": maxf(0.0, viewport.y - safe_rect.end.y),
 	}
 
+## DisplayServer safe rect is physical pixels; the canvas
+## viewport is stretch units. Comparing them raw made
+## right/bottom insets clamp to zero on every phone and
+## over-shifted left/top (round twenty-six). Convert by
+## the window-to-canvas ratio first.
+static func insets_from_display(viewport: Vector2,
+		safe_rect: Rect2, window_size: Vector2) -> Dictionary:
+	if window_size.x <= 0.0 or window_size.y <= 0.0:
+		return insets_from_safe_rect(viewport, safe_rect)
+	var ratio := Vector2(viewport.x / window_size.x,
+		viewport.y / window_size.y)
+	return insets_from_safe_rect(viewport, Rect2(
+		safe_rect.position * ratio, safe_rect.size * ratio))
+
 static func anchored_buttons(specs: Dictionary, viewport: Vector2,
 		insets: Dictionary) -> Dictionary:
 	var f := scale_for(viewport)

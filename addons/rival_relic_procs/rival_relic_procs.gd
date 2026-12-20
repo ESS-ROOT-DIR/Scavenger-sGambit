@@ -290,7 +290,7 @@ static func _tick_fan(rival: Node3D, arch: String,
 		and str(disp_cb.call(rival)) == "friendly" \
 		else "rival"
 	for foe in foes_in(rival, 8.0, hooks):
-		if str(foe.get("kind")) in ["rat", "rabbit"]:
+		if str(foe.get("kind")) in ["rat", "rabbit", "fawn", "stag"]:
 			continue
 		var foe_health: Variant = health_of(foe)
 		if foe_health != null:

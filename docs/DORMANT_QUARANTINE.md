@@ -42,7 +42,11 @@ and `addons/draft/draft.gd` (main.gd),
 `addons/ui/item_icon.gd` (hotbar.gd), and
 `addons/economy/grant.gd` (only quarantined
 wallet/catalog preload it). Dead preloads removed,
-modules kept with their pins (60 modules).
+modules kept with their pins (60 modules). Round
+twenty-six revived `game/crop_progression.gd` by the
+rule: meta.gd save-clean whitelists call crop_kinds()
+live, so registry row and export excludes came out in
+the same landing (59 modules).
 
 | Module | Lines |
 | --- | --- |
@@ -69,7 +73,6 @@ modules kept with their pins (60 modules).
 | `game/camera_framing.gd` | 151 |
 | `game/cartridge_saves.gd` | 274 |
 | `game/collectible_signature.gd` | 67 |
-| `game/crop_progression.gd` | 231 |
 | `game/difficulty_select.gd` | 89 |
 | `game/ess_root_boot.gd` | 186 |
 | `game/farm_hotbar_state.gd` | 212 |

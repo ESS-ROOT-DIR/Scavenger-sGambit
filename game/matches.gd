@@ -15,6 +15,10 @@ var _meta
 var _root: VBoxContainer
 var _seed := 0
 var _overlays: Array = []
+## Screen generation: a buy handler awaiting its
+## UNLOCKED beat must not rebuild the shop over a
+## screen the player already left for (round 26).
+var _screen_gen := 0
 
 func _btn(text: String, gold: bool = false) -> Button:
 	var b := Button.new()
@@ -80,6 +84,7 @@ func _add_overlay(node: Control) -> void:
 	_overlays.append(node)
 
 func _clear() -> void:
+	_screen_gen += 1
 	for child in _root.get_children():
 		_root.remove_child(child)
 		child.queue_free()
@@ -230,7 +235,10 @@ func _show_shard_shop() -> void:
 				_meta.save_meta()
 				b.text = "UNLOCKED: %s" % str(row["title"])
 				b.modulate = Color(1.4, 1.2, 0.6)
+				var gen := _screen_gen
 				await get_tree().create_timer(0.8).timeout
+				if gen != _screen_gen:
+					return
 			_show_shard_shop())
 		if b.disabled and not bool(row["owned"]):
 			_add_lock(b)
@@ -268,10 +276,16 @@ func _show_shard_shop() -> void:
 			else Color.WHITE
 		var uid: String = id
 		b2.pressed.connect(func() -> void:
+			# Refusal (weekly boundary wiped the shards)
+			# refreshes too: lit button and stale balance
+			# must not sit there lying.
 			if _meta.buy_unlock(uid):
 				b2.text = "UNLOCKED: %s" % str(info["title"])
 				b2.modulate = Color(1.4, 1.2, 0.6)
+				var gen := _screen_gen
 				await get_tree().create_timer(0.8).timeout
+				if gen != _screen_gen:
+					return
 			_show_shard_shop())
 		if b2.disabled and not owned:
 			_add_lock(b2)

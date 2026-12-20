@@ -150,7 +150,7 @@ func _init() -> void:
 	check("touch cluster and hud wired to safe area",
 		"SafeAreaCluster.anchored_buttons" in touch_text
 		and "get_display_safe_area" in touch_text
-		and "func _apply_safe_area()" in main_text
+		and "func _apply_safe_area(" in main_text
 		and "NOTIFICATION_WM_SIZE_CHANGED" in main_text
 		and "NOTIFICATION_RESIZED" in touch_text)
 
@@ -161,8 +161,8 @@ func _init() -> void:
 	for line in registry.split("\n"):
 		if line.begins_with("| `"):
 			quarantined.append(line.split("`")[1])
-	check("quarantine registry lists 60 modules",
-		quarantined.size() == 60, quarantined.size())
+	check("quarantine registry lists 59 modules",
+		quarantined.size() == 59, quarantined.size())
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
 	var excluded_everywhere := true

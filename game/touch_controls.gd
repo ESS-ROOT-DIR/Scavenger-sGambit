@@ -164,9 +164,10 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _refresh_safe_insets() -> void:
-	safe_insets = SafeAreaCluster.insets_from_safe_rect(
+	safe_insets = SafeAreaCluster.insets_from_display(
 		get_viewport_rect().size,
-		Rect2(DisplayServer.get_display_safe_area()))
+		Rect2(DisplayServer.get_display_safe_area()),
+		Vector2(DisplayServer.window_get_size()))
 
 ## Layout scale: buttons are authored for a 720p landscape thumb
 ## reach and scale with the short side of the viewport.

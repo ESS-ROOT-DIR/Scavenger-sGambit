@@ -31,12 +31,12 @@ func _init() -> void:
 				"watered": true}],
 		"mail": [{"sender": "Vex", "kind": "pun", "day": 3,
 			"body": "Lettuce be friends.", "read": false}],
-		"loadout": ["bandage"]}, 777)
+		"loadout": ["potion"]}, 777)
 	check("control: valid save survives cleaning whole",
-		good.gold == 123 and int(good.crop_stock["herb"]) == 4
+		good.gold == 123 and good.farm_herbs == 4 and good.crop_stock.is_empty()
 		and str(good.farm_plots[0]["state"]) == "full"
 		and str(good.farm_plots[1]["seed_kind"]) == "swift_mint"
-		and good.mail.size() == 1 and good.loadout == ["bandage"],
+		and good.mail.size() == 1 and good.loadout == ["potion"],
 		[good.gold, good.crop_stock, good.farm_plots, good.mail])
 
 	# Tampered save: every wrong type at once. Load must
@@ -70,10 +70,10 @@ func _init() -> void:
 		"mail": [{"sender": "Vex", "kind": "pun", "day": {"a": 1},
 				"body": "hi", "read": "yes"},
 			"junk", {"sender": "", "kind": "pun"}],
-		"loadout": ["bandage", 7, {"a": 1}, "bandage", "meat",
+		"loadout": ["potion", 7, {"a": 1}, "potion", "meal",
 			"extra", "fourth"],
 		"drafted_relics": ["keen_edge", 7, "keen_edge"],
-		"owned_cartridges": ["galaga", {"a": 1}],
+		"owned_cartridges": ["formation_strike", {"a": 1}],
 		"fish_affixes": ["of Ruin", 3],
 		"vessel_data": {"name": "Mike", "seed": {"x": 1},
 			"body": {"build": {"x": 1}}, "nested": {"x": 1}},
@@ -104,9 +104,9 @@ func _init() -> void:
 		[m.nightmare_endless_days_total, m.farm_timestamp,
 			m.potions])
 	check("tamper: stocks clean, valid rows survive",
-		m.crop_stock == {"herb": 4} and m.bait_stock == {"worm": 3}
+		m.crop_stock.is_empty() and m.farm_herbs == 4 and m.bait_stock == {"worm": 3}
 		and m.seed_stock == {"herb": 5}
-		and m.gift_stock == {"gilded_heartseed": 1},
+		and m.gift_stock == {"heartseed": 1},
 		[m.crop_stock, m.bait_stock, m.seed_stock, m.gift_stock])
 	check("tamper: int maps keep timestamps and tiers",
 		m.seed_affix_tier == {"herb": 2}
@@ -127,9 +127,9 @@ func _init() -> void:
 		and int(m.mail[0]["day"]) == -1
 		and bool(m.mail[0]["read"]) == false, m.mail)
 	check("tamper: string lists dedupe, cap, drop junk",
-		m.loadout == ["bandage", "meat", "extra"]
+		m.loadout == ["potion", "meal"]
 		and m.drafted_relics == ["keen_edge"]
-		and m.owned_cartridges == ["galaga"]
+		and m.owned_cartridges == ["formation_strike"]
 		and m.fish_affixes == ["of Ruin"],
 		[m.loadout, m.drafted_relics, m.owned_cartridges])
 	check("tamper: vessel normalizes, records drop nested",
@@ -218,7 +218,7 @@ func _init() -> void:
 		if registry.find("| `" + path + "`") == -1:
 			all_parked = false
 	check("dormant: five modules registered parked",
-		all_parked and registry.count("| `") == 60,
+		all_parked and registry.count("| `") == 59,
 		registry.count("| `"))
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")

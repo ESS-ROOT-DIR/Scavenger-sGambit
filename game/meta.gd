@@ -973,6 +973,12 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	prestige_start_armed = true
 	best_act = 0
 	unlocks = []
+	# Paid bundle entitlement survives New Game (title
+	# promise): Hyperion ownership rides unlocks, so the
+	# bundle grant re-lands after the wipe clears them.
+	if bundle_owned:
+		unlocks.append("class_starfall")
+		unlocks.append("starfall")
 	difficulty = 0
 	victories = 0
 	mage_victory = false
