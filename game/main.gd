@@ -8048,9 +8048,16 @@ func _nemesis_identity() -> Dictionary:
 	var name_to_arch := {}
 	for entry in RivalRoster.ENTRIES:
 		name_to_arch[str(entry["name"])] = str(entry["archetype"])
+	# Mirror wears the skin the player is using: the live
+	# player vessel, never a stale meta copy (Micheal
+	# 2026-12-20, nemesis wore the original skin).
+	var live_vessel: Dictionary = _player.vessel_data \
+		if _player != null \
+		and not _player.vessel_data.is_empty() \
+		else _meta.vessel_data
 	return MirrorNemesis.identity(_meta.prestige_tier(),
 		_meta.rival_state, name_to_arch, _scoreboard,
-		_class_id, _meta.vessel_data, _meta.class_stats)
+		_class_id, live_vessel, _meta.class_stats)
 
 ## Face Nemesis: the toolkit plans the arena by disposition
 ## lookup (never rivals[0]), opens it exactly once, and this
@@ -8092,7 +8099,7 @@ func _face_nemesis() -> void:
 	if nemesis_idx >= 0 and nemesis_idx < _rivals.size():
 		var nemesis: Node3D = _rivals[nemesis_idx]
 		if bool(identity.get("mirror", false)):
-			nemesis.become_mirror(_meta.vessel_data,
+			nemesis.become_mirror(identity["vessel"],
 				str(identity["archetype"]))
 			_apply_rival_mobility(nemesis,
 				str(identity["archetype"]),
@@ -8121,6 +8128,20 @@ func _face_nemesis() -> void:
 		ally.health_node.team = "player"
 		ally.set_meta("nemesis_ally", true)
 		ally.refresh_label()
+	# One nemesis (Micheal 2026-12-20): every other
+	# rival body leaves the arena, ally excepted.
+	for i in _rivals.size():
+		if i == nemesis_idx or i == ally_idx:
+			continue
+		var bystander: Node3D = _rivals[i]
+		bystander.set_meta("arena_bystander", true)
+		bystander.visible = false
+		bystander.set_physics_process(false)
+		bystander.set_process(false)
+		if bystander.brain != null:
+			bystander.brain.enabled = false
+		bystander.collision_layer = 0
+		bystander.collision_mask = 0
 	_show_toast("Face Nemesis: %s" % str(
 		identity.get("name", _nemesis_toolkit.nemesis_name)))
 
@@ -10361,9 +10382,13 @@ func _creatures_step(act_seed: int) -> bool:
 	var x := cos(angle) * radius
 	var z := sin(angle) * radius
 	if kind == "wolf":
-		# Wolves in packs: one anchor, packmates around it.
+		# Wolves in packs: one anchor near arena center
+		# so the pack is seen (Micheal 2026-12-20 saw
+		# none), packmates around it.
 		if not _creatures_state.has("wolf_anchor"):
-			_creatures_state["wolf_anchor"] = Vector2(x, z)
+			var wr := rng.randf_range(16.0, 22.0)
+			_creatures_state["wolf_anchor"] = Vector2(
+				cos(angle) * wr, sin(angle) * wr)
 		var anchor: Vector2 = _creatures_state["wolf_anchor"]
 		x = anchor.x + rng.randf_range(-3.0, 3.0)
 		z = anchor.y + rng.randf_range(-3.0, 3.0)

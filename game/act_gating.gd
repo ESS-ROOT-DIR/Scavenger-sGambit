@@ -99,11 +99,13 @@ static func gate_spawn_plan(plan: Dictionary, act: int,
 			out["stag"] = 2
 		if int(out.get("rat", 0)) <= 0:
 			out["rat"] = 6
-	out["bat"] = maxi(int(out.get("bat", 0)), BAT_FLOOR)
 	if is_nemesis_stage(act):
+		# Nemesis stage (Micheal 2026-12-20): only
+		# wolves and one nemesis. No stag, boar, bats,
+		# or other wildlife in the arena.
 		var pack := WOLF_PACK_MIN
 		if rng != null:
 			pack = rng.randi_range(WOLF_PACK_MIN, WOLF_PACK_MAX)
-		out["wolf"] = pack
-		out["bat"] = int(out["bat"]) + BAT_NEMESIS_EXTRA
+		return {"wolf": pack}
+	out["bat"] = maxi(int(out.get("bat", 0)), BAT_FLOOR)
 	return out

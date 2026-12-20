@@ -403,9 +403,15 @@ func become_mirror(vessel_data: Dictionary,
 		for child in _visual.get_children():
 			_visual.remove_child(child)
 			child.queue_free()
+		set_meta("mirror_vessel",
+			Vessel.farm_data(vessel_data))
+		# Player skin/face/hair, worst-enemy archetype
+		# outfit (Micheal 2026-12-20: neither his skin
+		# nor the archetype skin showed).
 		var rig: Node3D = ActorSkin.apply_data(_visual,
-			Vessel.farm_data(vessel_data), "low",
-			ActorSkin.preset_for(archetype))
+			Vessel.mantle_data(vessel_data, archetype),
+			"low", ActorSkin.preset_for(archetype))
 		if _anim:
 			_anim.rig = rig
+			_anim._flash_meshes.clear()
 	refresh_label()

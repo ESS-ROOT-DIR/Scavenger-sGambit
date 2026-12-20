@@ -27,6 +27,7 @@ const Creator := preload(
 const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
+const RelicSynergy := preload("res://game/relic_synergy.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
 const GOLD_DIM := Color(0.85, 0.65, 0.2, 0.9)
@@ -965,20 +966,71 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 			table.add_child(v)
 	else:
 		lines.add_child(_label("Not played yet.", 17, MUTED))
+	# All earned relics tracked (Micheal 2026-12-20),
+	# each tappable for its description like the bag.
 	var kept: Dictionary = _meta.kept_relic_for(class_id)
-	var relic_text := "Relic: none equipped"
-	if not kept.is_empty():
-		relic_text = "Relic: %s Lv%d" % [
-			_relic_title(str(kept.get("id", ""))),
-			int(kept.get("level", 1))]
-	var relic_label := _label(relic_text, 15, PURPLE)
-	relic_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lines.add_child(relic_label)
+	var earned: Array = _meta.relics_for_class(class_id)
+	lines.add_child(_label("Relics %d" % earned.size(),
+		15, PURPLE))
+	if earned.is_empty():
+		lines.add_child(_label("None earned yet.", 15, MUTED))
+	for rid_v in earned:
+		var rid := str(rid_v)
+		var mark := " ◆" if rid == str(kept.get("id", "")) \
+			else ""
+		var btn := Button.new()
+		btn.name = "ClassRelic_" + rid
+		btn.text = "◆ %s%s" % [_relic_title(rid), mark]
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_style_store_button(btn)
+		var cid := class_id
+		btn.pressed.connect(func() -> void:
+			_show_class_relic_detail(cid, rid))
+		lines.add_child(btn)
 	for child in lines.get_children():
 		if child is Label:
 			(child as Label).autowrap_mode = \
 				TextServer.AUTOWRAP_WORD_SMART
 	return card
+
+## Class relic detail: same read as the bag detail,
+## title, synergy, description, affix, fat Close.
+func _show_class_relic_detail(class_id: String,
+		relic_id: String) -> void:
+	var path := "res://data/relics/%s.tres" % relic_id
+	if not ResourceLoader.exists(path):
+		return
+	var relic: Resource = load(path)
+	var old := get_node_or_null("ClassRelicDetailPanel")
+	if old != null:
+		remove_child(old)
+		old.queue_free()
+	var panel := _store_panel("ClassRelicDetailPanel")
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	var lines: Array[String] = [str(relic.get("title"))]
+	var tag := RelicSynergy.tag_of(relic_id)
+	if tag != "":
+		lines.append("Synergy: " + tag.capitalize())
+	lines.append(str(relic.get("description")))
+	var affix: Dictionary = _meta.earned_affix_for(
+		class_id, relic_id)
+	if not affix.is_empty():
+		lines.append("Affix: " + str(affix))
+	var label := _label("\n".join(lines), 20, CREAM)
+	label.name = "ClassRelicDetail"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(label)
+	var close_b := Button.new()
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(0, 56)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		panel.visible = false)
+	col.add_child(close_b)
+	move_child(panel, get_child_count() - 1)
 
 ## Gem Store (Micheal 2026-12-18): premium cash purchases live
 ## here only, never the farm shop. Starter pack one-time

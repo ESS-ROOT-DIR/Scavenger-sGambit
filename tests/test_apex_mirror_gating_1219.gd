@@ -89,7 +89,7 @@ func _run() -> void:
 	check("wolves pack nemesis only bats every act",
 		int(plan_nem["wolf"]) >= ActGating.WOLF_PACK_MIN
 		and int(plan_nem["wolf"]) <= ActGating.WOLF_PACK_MAX
-		and int(plan_nem["bat"]) == 5 + ActGating.BAT_NEMESIS_EXTRA
+		and plan_nem.keys() == ["wolf"]
 		and not ActGating.creature_allowed("wolf", 3)
 		and ActGating.creature_allowed("bat", 0)
 		and ActGating.creature_allowed("bat", 3)
@@ -99,8 +99,8 @@ func _run() -> void:
 			{"bat": 2, "wolf": 9}, 2)["bat"]) == ActGating.BAT_FLOOR
 		and not ActGating.gate_spawn_plan(
 			{"wolf": 9}, 2).has("wolf")
-		and int(ActGating.gate_spawn_plan({}, 4, rng)["bat"])
-			== ActGating.BAT_FLOOR + ActGating.BAT_NEMESIS_EXTRA)
+		and ActGating.gate_spawn_plan({}, 4, rng).keys()
+			== ["wolf"])
 	# Mirror nemesis until prestige, weekly after.
 	var state := {"Iris": {"disposition": "enemy",
 			"damage_to_player": 10},
