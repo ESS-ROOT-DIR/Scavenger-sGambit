@@ -114,9 +114,11 @@ static func buff_lines(meta, now: int = -1) -> Array:
 				FarmRecipes.item_label({"rarity": meta.active_recipe_rarity, "affixes": meta.active_recipe_affixes}),
 				str(r.get("title", meta.active_recipe)),
 				" ✦" if meta.active_recipe_synergy else "",
-				_effect_text(FarmRecipes.effect(
+				("fishing: bites quicker, better fish"
+					if meta.active_recipe == "fishing_meal"
+					else _effect_text(FarmRecipes.effect(
 					meta.active_recipe,
-					meta.active_recipe_synergy, meta.active_recipe_affixes)),
+					meta.active_recipe_synergy, meta.active_recipe_affixes))),
 				_left_text(meta.active_recipe_until,
 					false, now)])
 	return lines

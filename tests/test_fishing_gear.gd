@@ -75,14 +75,18 @@ func _test_rods() -> void:
 		Gear.hook_window_ms("ember_koi", "ironwood") == 370.0
 		and Gear.hook_ok("ember_koi", 370.0, "ironwood")
 		and not Gear.hook_ok("ember_koi", 371.0, "ironwood"))
-	check("reed widens only the perfect window",
-		Gear.quality_from_error(70.0, "reed") == "perfect"
+	# Round forty law: gold Perfect fixed tiny, poles
+	# expand green Great and yellow Good zones.
+	check("reed expands great and good zones",
+		Gear.quality_from_error(70.0, "reed") == "great"
 		and Gear.quality_from_error(71.0, "reed") == "good"
-		and Gear.quality_from_error(150.0, "reed") == "good"
-		and Gear.quality_from_error(151.0, "reed") == "miss")
-	check("ironwood perfect window reaches 90ms",
-		Gear.quality_from_error(90.0, "ironwood") == "perfect"
-		and Gear.quality_from_error(91.0, "ironwood") == "good")
+		and Gear.quality_from_error(180.0, "reed") == "good"
+		and Gear.quality_from_error(181.0, "reed") == "miss"
+		and Gear.quality_from_error(20.0, "reed") == "great")
+	check("ironwood great reaches 90ms perfect fixed",
+		Gear.quality_from_error(90.0, "ironwood") == "great"
+		and Gear.quality_from_error(91.0, "ironwood") == "good"
+		and Gear.quality_from_error(12.0, "ironwood") == "perfect")
 	check("twig is free, reed costs 1000 gold",
 		Gear.can_buy_rod("twig", 0, false, []).ok
 		and Gear.can_buy_rod("reed", 1000, false, ["twig"]).ok

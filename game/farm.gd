@@ -13,6 +13,9 @@ var status: Label
 ## top HUD carries seed count, blue water bar, hoe timer bar.
 var hand_seed := "herb"
 var hud_seed: Label
+var bait_button: Button
+var _farm_sound: Node
+var last_koi_sound := ""
 var shop_b: Button
 var rewards_b: Button
 var rewards_panel: PanelContainer
@@ -27,6 +30,7 @@ var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hoe: Node3D
 var hoe_anim = HoeTendAnim.new()
+var fishing_pose = FishingPose.new()
 var tool: Node3D
 var tool_name := ""
 var tool_t := 0.0
@@ -157,6 +161,8 @@ const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
 const HoeTendAnim := preload(
 	"res://addons/hoe_tend_anim/hoe_tend_anim.gd")
+const FishingPose := preload(
+	"res://addons/fishing_pose/fishing_pose.gd")
 const EdgeSmoke := preload(
 	"res://addons/edge_smoke/edge_smoke.gd")
 var farm_day := 0
@@ -184,6 +190,9 @@ var edge_smoke_refs: Array = []
 var reel_bar: ProgressBar
 var cast_bar: Control
 var cast_marker: ColorRect
+var cast_good_zone: ColorRect
+var cast_great_zone: ColorRect
+var cast_word: Label
 var fish_shadow: Node3D
 var shadow_blob: MeshInstance3D
 var fish_jump: MeshInstance3D
@@ -1413,6 +1422,15 @@ func _build_ui() -> void:
 	hud_seed.add_theme_constant_override("shadow_offset_x", 2)
 	hud_seed.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(hud_seed)
+	# Bait in hand overtakes seed slot while fishing
+	# (Micheal 06:38): tap cycles bait, persists.
+	bait_button = Button.new()
+	bait_button.name = "BaitButton"
+	bait_button.position = Vector2(430, 8)
+	bait_button.size = Vector2(420, 44)
+	bait_button.visible = false
+	bait_button.pressed.connect(_cycle_bait)
+	ui.add_child(bait_button)
 	hud_prompt = Label.new()
 	hud_prompt.position = Vector2(430, 104)
 	hud_prompt.add_theme_font_size_override("font_size", 24)
@@ -1428,8 +1446,9 @@ func _build_ui() -> void:
 	ui.add_child(reel_bar)
 	# Sweeping cast bar (Micheal 2026-12-20): tap cast
 	# starts the sweep, tap stops it, center is perfect.
-	# Fat bar bottom center, perfect zone gold, good zone
-	# green, marker rides session.sweep_fraction().
+	# Fat bar bottom center, green center perfect,
+	# yellow sides good (Micheal 06:27), marker pong
+	# rides session.sweep_fraction().
 	cast_bar = Control.new()
 	cast_bar.name = "CastBar"
 	cast_bar.position = Vector2(340, 600)
@@ -1440,17 +1459,20 @@ func _build_ui() -> void:
 	cast_bg.size = Vector2(600, 36)
 	cast_bg.position = Vector2(0, 14)
 	cast_bar.add_child(cast_bg)
-	var good_zone := ColorRect.new()
-	good_zone.color = Color(0.2, 0.7, 0.3, 0.9)
-	good_zone.size = Vector2(150, 36)
-	good_zone.position = Vector2(225, 14)
-	cast_bar.add_child(good_zone)
-	var perfect_zone := ColorRect.new()
-	perfect_zone.name = "CastPerfectZone"
-	perfect_zone.color = Color(0.95, 0.75, 0.2, 1.0)
-	perfect_zone.size = Vector2(50, 36)
-	perfect_zone.position = Vector2(275, 14)
-	cast_bar.add_child(perfect_zone)
+	cast_good_zone = ColorRect.new()
+	cast_good_zone.name = "CastGoodZone"
+	cast_good_zone.color = Color(0.95, 0.8, 0.2, 0.9) # yellow sides
+	cast_bar.add_child(cast_good_zone)
+	cast_great_zone = ColorRect.new()
+	cast_great_zone.name = "CastGreatZone"
+	cast_great_zone.color = Color(0.2, 0.85, 0.3, 1.0) # green center
+	cast_bar.add_child(cast_great_zone)
+	var perfect_line := ColorRect.new()
+	perfect_line.name = "CastPerfectLine"
+	perfect_line.color = Color(1.0, 0.84, 0.0, 1.0) # gold, never changes
+	perfect_line.size = Vector2(3, 44)
+	perfect_line.position = Vector2(298.5, 10)
+	cast_bar.add_child(perfect_line)
 	cast_marker = ColorRect.new()
 	cast_marker.name = "CastMarker"
 	cast_marker.color = Color.WHITE
@@ -1458,10 +1480,23 @@ func _build_ui() -> void:
 	cast_marker.position = Vector2(0, 4)
 	cast_bar.add_child(cast_marker)
 	var cast_label := Label.new()
-	cast_label.text = "CAST - tap in the gold"
+	cast_label.text = "CAST - green Great, gold Perfect"
 	cast_label.position = Vector2(210, -24)
 	cast_label.add_theme_font_size_override("font_size", 24)
 	cast_bar.add_child(cast_label)
+	cast_word = Label.new()
+	cast_word.name = "CastWord"
+	cast_word.position = Vector2(170, -120)
+	cast_word.add_theme_font_size_override("font_size", 56)
+	# Textured bubble letters: fat outline, deep shadow,
+	# pop scale on show (not just colored text).
+	cast_word.add_theme_constant_override("outline_size", 14)
+	cast_word.add_theme_color_override("font_outline_color",
+		Color(0.25, 0.08, 0.35))
+	cast_word.add_theme_constant_override("shadow_offset_x", 4)
+	cast_word.add_theme_constant_override("shadow_offset_y", 5)
+	cast_word.pivot_offset = Vector2(110, 30)
+	cast_bar.add_child(cast_word)
 	ui.add_child(cast_bar)
 	# Bobber skin (Micheal 2026-12-19): classic red over
 	# white, gold waist ring, stem with a glowing tip
@@ -1709,13 +1744,76 @@ func _on_ad_hook(placement_id: String) -> void:
 func buff_cluster_text() -> String:
 	return "\n".join(FarmStatus.buff_lines(meta))
 
+## HUD contexts (Micheal 06:38): seed + water only in
+## fenced plots, bait only fishing, bait overtakes seed.
+func _hud_contexts() -> Dictionary:
+	var fishing: bool = pond != null and (pond.state() != "idle"
+		or PondContext.context_at(player.position, layout) == "dock")
+	var in_fenced_plots: bool = _nearest_plot() >= 0 or tend_plot >= 0
+	return {"fishing": fishing,
+		"in_fenced_plots": in_fenced_plots and not fishing}
+
+func _cycle_bait() -> void:
+	var order := ["worm", "bread", "glow_grub", "koi_lure"]
+	var i := order.find(meta.selected_bait)
+	for step in order.size():
+		var next: String = order[(i + 1 + step) % order.size()]
+		if pond.bait_count(next) > 0:
+			meta.selected_bait = next
+			break
+	pond.select_bait(meta.selected_bait)
+	meta.save_meta()
+	_refresh_hud()
+
+## Koi cash-in (Micheal 06:40): banner, ember payout,
+## gobble loot/XP sounds tier scaled, sexy.
+func _koi_cash_in(outcome: Dictionary) -> void:
+	var tier := str(outcome.get("koi_tier", "cinder"))
+	var embers := int(outcome.get("embers_gained", 0))
+	if catch_label:
+		catch_label.text = "🔥 %s KOI! +%d embers 🔥" % [
+			tier.capitalize(), embers]
+		catch_label.visible = true
+		catch_label.scale = Vector2(0.5, 0.5)
+		catch_label.pivot_offset = Vector2(300, 30)
+		var pop := create_tween()
+		pop.tween_property(catch_label, "scale",
+			Vector2(1.2, 1.2), 0.2).set_trans(Tween.TRANS_BACK)
+		pop.tween_property(catch_label, "scale", Vector2.ONE, 0.15)
+		pop.tween_interval(2.2)
+		pop.tween_callback(func() -> void:
+			catch_label.visible = false)
+	if _farm_sound == null:
+		var AudioManager := preload(
+			"res://addons/audio/audio_manager.gd")
+		var SoundBank := preload("res://addons/audio/sound_bank.gd")
+		_farm_sound = AudioManager.new()
+		_farm_sound.bank = SoundBank.new()
+		add_child(_farm_sound)
+	# Gobble arpeggio: pickup, gem, level by tier.
+	last_koi_sound = "gem_pickup"
+	_farm_sound.play("pickup")
+	_farm_sound.play("gem_pickup")
+	if tier in ["blaze", "phoenix"]:
+		_farm_sound.play("level")
+
 func _refresh_hud() -> void:
 	meta.ad_boost_tick()
+	var ctx := _hud_contexts()
 	if hud_seed:
+		hud_seed.visible = bool(ctx["in_fenced_plots"])
 		hud_seed.text = "%s %s seed in hand  ×%d" % [
 			SEED_ICONS.get(hand_seed, "🌱"),
 			hand_seed.replace("_", " ").capitalize(), int(meta.seed_stock.get(hand_seed, 0))]
+	if bait_button:
+		bait_button.visible = bool(ctx["fishing"])
+		if pond and pond.selected_bait != meta.selected_bait:
+			pond.select_bait(meta.selected_bait)
+		bait_button.text = "🪱 Bait: %s ×%d  (tap to change)" % [
+			meta.selected_bait.replace("_", " ").capitalize(),
+			pond.bait_count(meta.selected_bait) if pond else 0]
 	if hud_water:
+		hud_water.visible = bool(ctx["in_fenced_plots"])
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
 	if shop_b:
@@ -1893,6 +1991,7 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		grip.rotation.x = PI / 2.0
 		tool.add_child(grip)
 		var reel := MeshInstance3D.new()
+		reel.name = "ReelSpin"
 		var reel_mesh := CylinderMesh.new()
 		reel_mesh.top_radius = 0.14
 		reel_mesh.bottom_radius = 0.14
@@ -1903,6 +2002,16 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		reel.position = Vector3(0, -0.16, -0.05)
 		reel.rotation.z = PI / 2.0
 		tool.add_child(reel)
+		var crank := MeshInstance3D.new()
+		crank.name = "ReelCrank"
+		var crank_mesh := CylinderMesh.new()
+		crank_mesh.top_radius = 0.03
+		crank_mesh.bottom_radius = 0.03
+		crank_mesh.height = 0.18
+		crank.mesh = crank_mesh
+		crank.material_override = reel.material_override
+		crank.position = Vector3(0.10, -0.16, -0.05)
+		tool.add_child(crank)
 	add_child(tool)
 
 func _update_tool(delta: float) -> void:
@@ -1965,19 +2074,20 @@ func _update_tool(delta: float) -> void:
 		var arm := player.find_child(arm_name, true, false) as Node3D
 		if arm:
 			if tool_name == "fishing_rod" and pond != null:
-				# Hands move with the pole through the whole lift:
-				# same eased angle the pole shows, not raw lift, so
-				# the grip never runs ahead of or lags the rod.
-				var grip_lift := clampf(tool.rotation.x, 0.0, 1.45) \
-					/ 1.45 if tool != null else _pole_lift
-				arm.rotation.x = (1.35 if arm_name == "ArmR"
-					else 1.15) + grip_lift * 0.95
+				pass # fishing_pose IK below owns both arms
 			elif tool_name == "watering_can":
 				arm.rotation.x = 0.95 + swing * 0.1
 				arm.rotation.z = -0.35 if arm_name == "ArmL" else 0.35
 			else:
 				var grip: float = pose.grip_l if arm_name == "ArmL" else pose.grip_r
 				arm.rotation.x = grip + swing * float(pose.grip_swing)
+	if tool_name == "fishing_rod" and pond != null \
+			and pond.state() != "idle":
+		# Pole tucked right (side offset above), right
+		# hand end, left up at reel, right spins reel
+		# pulling in (Micheal 06:34).
+		fishing_pose.apply(player, tool, pond.state(),
+			touch != null and touch.interact_held, delta)
 
 ## Fertilizer rides the tend itself (Micheal 2026-12-19):
 ## first or any later tend adds one bag from stock when
@@ -2565,6 +2675,8 @@ func _on_button(kind: String) -> void:
 			"fish_press":
 				_show_tool("fishing_rod", 2.0)
 				pond.session.max_wait_mult = 0.5 if meta.ad_fishing_active() else 1.0
+				pond.session.meal_wait_mult = FarmRecipes.FISHING_MEAL_WAIT_MULT if meta.fishing_meal_active() else 1.0
+				pond.session.meal_rare_mult = FarmRecipes.FISHING_MEAL_RARE_MULT if meta.fishing_meal_active() else 1.0
 				_apply_pond(pond.press_use(phase))
 			"fish_cancel":
 				_apply_pond(pond.cancel())
@@ -2696,7 +2808,25 @@ func _apply_pond(outcome: Dictionary) -> void:
 	if event in ["none", "reeling"] \
 			and not bool(outcome.get("bait_spent", false)):
 		return
+	if event == "cast" and cast_word:
+		cast_word.text = {"miss": "Fair", "good": "Good",
+			"great": "Great!", "perfect": "PERFECT!!"}.get(
+			str(outcome.get("quality", "")), "Fair")
+		cast_word.modulate = {"Fair": Color(0.85, 0.85, 0.9),
+			"Good": Color(1.0, 0.9, 0.3),
+			"Great!": Color(0.4, 1.0, 0.45),
+			"PERFECT!!": Color(1.0, 0.75, 0.15)}.get(
+			cast_word.text, Color.WHITE)
+		cast_word.scale = Vector2(0.4, 0.4)
+		var bubble := create_tween()
+		bubble.tween_property(cast_word, "scale",
+			Vector2(1.25, 1.25), 0.16).set_trans(
+			Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		bubble.tween_property(cast_word, "scale",
+			Vector2.ONE, 0.12)
 	if event == "caught":
+		if str(outcome.get("fish_id", "")) == "ember_koi":
+			_koi_cash_in(outcome)
 		_catch_t = 0.0 ## no caught text; bobber/bar only
 		meta.add_fish(str(outcome.get("fish_id", "")))
 		meta.embers += int(outcome.get("embers_gained", 0))
@@ -3182,11 +3312,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
 			craft_r.name = "RecipeCraftButton_" + rid
 			_ready_light(craft_r, FarmRecipes.can_craft(
-				rid, meta.crop_stock, meta.farm_herbs, meta.embers)
+				rid, meta.crop_stock, meta.farm_herbs, meta.embers,
+				meta.cookable_fish_total())
 				and not meta.consumable_full("recipe"))
 			craft_r.pressed.connect(func() -> void:
 				if not FarmRecipes.can_craft(rid,
-						meta.crop_stock, meta.farm_herbs, meta.embers):
+						meta.crop_stock, meta.farm_herbs, meta.embers,
+						meta.cookable_fish_total()):
 					_say("Need %s for %s." % [
 						FarmRecipes.ingredients_text(rid),
 						str(r["title"])])
@@ -3196,6 +3328,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					return
 				meta.farm_herbs = FarmRecipes.spend(rid,
 					meta.crop_stock, meta.farm_herbs)
+				for i in int(r.get("fish", 0)):
+					meta.take_fish()
 				meta.embers -= FarmRecipes.ember_cost(rid)
 				var item: Dictionary = meta.add_consumable("recipe", rid)
 				meta.save_meta()
@@ -3689,10 +3823,26 @@ func _animate_bobber() -> void:
 	var st: String = pond.state()
 	bobber.visible = st in ["waiting", "bite", "reeling"]
 	if cast_bar:
-		cast_bar.visible = st == "sweeping"
-		if st == "sweeping" and cast_marker:
-			cast_marker.position.x = \
-				pond.session.sweep_fraction() * 592.0
+		cast_bar.visible = st in ["sweeping", "waiting"]
+		if st == "sweeping":
+			if cast_word: cast_word.text = ""
+			var Gear := preload("res://game/fishing_gear.gd")
+			var Session := preload("res://game/fishing_session.gd")
+			var px := 600.0 / Session.sweep_ms_for(pond.rod_id)
+			var gw := Gear.good_ms(pond.rod_id) * 2.0 * px
+			var grw := Gear.great_ms(pond.rod_id) * 2.0 * px
+			if cast_good_zone:
+				cast_good_zone.size = Vector2(gw, 36)
+				cast_good_zone.position = Vector2(300.0 - gw / 2.0, 14)
+			if cast_great_zone:
+				cast_great_zone.size = Vector2(grw, 36)
+				cast_great_zone.position = Vector2(300.0 - grw / 2.0, 14)
+			if cast_marker:
+				cast_marker.visible = true
+				cast_marker.position.x = \
+					pond.session.sweep_fraction() * 592.0
+		elif cast_marker:
+			cast_marker.visible = false
 	if reel_bar:
 		reel_bar.visible = st == "reeling"
 		if st == "reeling":

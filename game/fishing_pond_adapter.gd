@@ -177,7 +177,7 @@ func _enrich(event: Dictionary) -> Dictionary:
 				if bool(event.get("struggling", false)) \
 				else "Reeling to shore... %d%%" % shore
 		"scared":
-			outcome["message"] = "Scared it off. Bait kept."
+			outcome["message"] = "Scared it off."
 		"cancelled":
 			outcome["message"] = "Reeled in."
 		"lost":

@@ -23,10 +23,18 @@ const SYNERGY_DURATION_MULT := 1.5
 ## All elixirs cost embers (Micheal 2026-12-20):
 ## ingredients plus ember cost, shaping 10.
 const ELIXIR_EMBER_COST := 10
+## Fishing meal (Micheal 2026-12-20 06:25 EST): fish,
+## berries, swift mint, an ember. Same 20 min timer.
+## Small wait reducer, better fish. Shaping numbers.
+const FISHING_MEAL_WAIT_MULT := 0.85
+const FISHING_MEAL_RARE_MULT := 1.5
 
 static func ember_cost(recipe_id: String) -> int:
+	var r := recipe(recipe_id)
+	if r.has("embers"):
+		return int(r["embers"])
 	return ELIXIR_EMBER_COST \
-		if str(recipe(recipe_id).get("kind", "")) == "elixir" else 0
+		if str(r.get("kind", "")) == "elixir" else 0
 
 ## ingredients are crop_stock kinds; farm_herbs count as
 ## "herb". effect keys are the consumable seams main
@@ -57,6 +65,11 @@ const RECIPES := {
 		"ingredients": {"shadow_cap": 2, "swift_mint": 1},
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
 		"blurb": "Dark, quick, gone."},
+	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
+		"kind": "food", "tag": "auto", "fish": 1, "embers": 1,
+		"ingredients": {"berry": 1, "swift_mint": 1},
+		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
+		"blurb": "Fish, berries, mint, ember. Bites come quicker, better fish bite."},
 	"fire_elixir": {"title": "Fire Elixir", "icon": "🧪",
 		"kind": "elixir", "tag": "crit",
 		"ingredients": {"ember_pepper": 2, "herb": 1},
@@ -156,8 +169,9 @@ static func affix_titles(affixes: Array) -> String:
 		bits.append(str(a.get("title", "")))
 	return " ".join(bits)
 
-const ORDER := ["golden_loaf", "herb_meal", "storm_tea",
-	"ember_stew", "shadow_broth", "fire_elixir", "frost_ward"]
+const ORDER := ["golden_loaf", "herb_meal", "fishing_meal",
+	"storm_tea", "ember_stew", "shadow_broth",
+	"fire_elixir", "frost_ward"]
 
 static func recipe(recipe_id: String) -> Dictionary:
 	return RECIPES.get(recipe_id, {})
@@ -174,9 +188,10 @@ static func stock_of(crop_stock: Dictionary, farm_herbs: int,
 
 static func can_craft(recipe_id: String,
 		crop_stock: Dictionary, farm_herbs: int,
-		embers: int = 999999) -> bool:
+		embers: int = 999999, fish: int = 999999) -> bool:
 	var r := recipe(recipe_id)
-	if r.is_empty() or embers < ember_cost(recipe_id):
+	if r.is_empty() or embers < ember_cost(recipe_id) \
+			or fish < int(r.get("fish", 0)):
 		return false
 	for kind in r["ingredients"]:
 		if stock_of(crop_stock, farm_herbs, kind) \
@@ -202,6 +217,8 @@ static func spend(recipe_id: String,
 
 static func ingredients_text(recipe_id: String) -> String:
 	var parts: Array[String] = []
+	if int(recipe(recipe_id).get("fish", 0)) > 0:
+		parts.append("%d fish" % int(recipe(recipe_id)["fish"]))
 	for kind in recipe(recipe_id).get("ingredients", {}):
 		parts.append("%d %s" % [
 			int(recipe(recipe_id)["ingredients"][kind]),
@@ -251,6 +268,8 @@ static func describe(recipe_id: String,
 		bits.append("+%d%% healing" % roundi(float(e["heal"]) * 100.0))
 	if float(e["haste"]) > 0.0:
 		bits.append("+%d%% haste" % roundi(float(e["haste"]) * 100.0))
+	if recipe_id == "fishing_meal":
+		bits.append("fishing: bites quicker, better fish")
 	return "%s %s %s: %s, %d min%s" % [str(r["icon"]),
 		item_label(item) if not item.is_empty() else "Grey",
 		str(r["title"]), ", ".join(bits),

@@ -528,8 +528,8 @@ func _test_fishing() -> void:
 	check("minnow bites at any hour",
 		Fishing.bite_ok("minnow", "day") and Fishing.bite_ok("minnow", "night"))
 	check("unknown fish never bites", not Fishing.bite_ok("ghost", "day"))
-	check("cast within 50ms is perfect",
-		Fishing.quality_from_error(50.0) == "perfect" and Fishing.quality_from_error(-50.0) == "perfect")
+	check("cast dead center tiny is perfect green great",
+		Fishing.quality_from_error(12.0) == "perfect" and Fishing.quality_from_error(50.0) == "great")
 	check("cast within 150ms is good",
 		Fishing.quality_from_error(51.0) == "good" and Fishing.quality_from_error(-150.0) == "good")
 	check("cast past 150ms is a miss",
@@ -643,31 +643,30 @@ func _test_fishing_session() -> void:
 		s.start_cast("day", 3).ok and s.state == "sweeping")
 	check("second cast while sweeping is refused",
 		not s.start_cast("day", 3).ok and s.state == "sweeping")
-	s.tick(600.0)
+	s.tick(525.0)
 	var locked: Dictionary = s.press_use()
 	check("locking at sweep centre is a perfect cast",
 		locked.event == "cast" and locked.quality == "perfect"
 		and s.state == "waiting", locked)
 	var scared: Dictionary = s.press_use()
-	check("early tap scares the fish and keeps the bait",
-		scared.event == "scared" and not scared.bait_spent
+	check("early tap scares fish cast ate bait",
+		scared.event == "scared" and locked.bait_spent
 		and s.state == "idle" and s.casts_since_koi == 0, scared)
 	s = _session(12)
 	s.start_cast("day", 3)
-	s.tick(750.0)
+	s.tick(675.0)
 	check("locking 150ms off centre is a good cast",
 		s.press_use().quality == "good")
 	s.cancel()
 	s.start_cast("day", 3)
 	var auto: Dictionary = s.tick(FishingSession.SWEEP_MS)
-	check("sweep left alone auto-locks as a miss",
-		auto.event == "cast" and auto.quality == "miss"
-		and s.state == "waiting", auto)
+	check("sweep pong endless never auto-locks",
+		auto.event == "none" and s.state == "sweeping", auto)
 	var cancelled: Dictionary = s.cancel()
-	check("cancel before the bite is free",
+	check("cancel sweeping before press free",
 		cancelled.event == "cancelled" and not cancelled.bait_spent
 		and s.state == "idle", cancelled)
-	var caught: Dictionary = _drive_cast(_session(13), 600.0, 100.0)
+	var caught: Dictionary = _drive_cast(_session(13), 525.0, 100.0)
 	check("hook inside the window lands a table fish and spends bait",
 		caught.event == "caught" and Fishing.FISH.has(caught.fish_id)
 		and caught.bait_spent, caught)

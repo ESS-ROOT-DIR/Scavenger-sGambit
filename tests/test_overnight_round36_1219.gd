@@ -105,7 +105,7 @@ func _init() -> void:
 	rng.seed = 7
 	var sess = Session.new(rng)
 	sess.start_cast("day", 5, "twig", "worm")
-	sess.tick(600.0)
+	sess.tick(525.0)
 	check("sweep fraction center",
 		absf(sess.sweep_fraction() - 0.5) < 0.01,
 		sess.sweep_fraction())

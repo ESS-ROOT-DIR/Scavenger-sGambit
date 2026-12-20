@@ -4,7 +4,9 @@ extends RefCounted
 ## (farm scene) owns bait, fish stock, embers, and saving; this
 ## session only reports what happened through result dictionaries:
 ##   event: none | cast | scared | bite | caught | lost | cancelled
-##   bait_spent: true only when a real bite resolved, caught or lost.
+##   bait_spent: every pressed cast eats a bait (Micheal
+##   2026-12-20 06:35), good or bad. Walk away before
+##   pressing: no cast, no bait.
 ##     Early taps, cancels before the bite, and walk-aways are free.
 ##   fish_id, quality, embers_gained, casts_since_koi: on resolution.
 ## Time is fed in by tick(delta_ms), so a seed plus the same inputs
@@ -14,7 +16,13 @@ extends RefCounted
 const Fishing := preload("res://game/fishing.gd")
 const Gear := preload("res://game/fishing_gear.gd")
 
-const SWEEP_MS := 1200.0 ## cast marker edge to edge; centre is perfect
+## Pong speed shaping (Micheal 06:30): twig a hair
+## faster than old 1200, better poles slow slightly.
+const SWEEP_MS := 1050.0
+const ROD_SWEEP_MS := {"twig": 1050.0, "reed": 1125.0,
+	"ironwood": 1200.0, "heartwood": 1225.0, "epic": 1275.0}
+static func sweep_ms_for(rod: String) -> float:
+	return float(ROD_SWEEP_MS.get(rod, SWEEP_MS))
 ## Sexy fishing (Micheal 2026-12-16): long anticipatory bite
 ## wait, better rods shorten it; fish-on means hold to reel,
 ## bigger fish reel longer up to 30s, rod upgrades reel faster.
@@ -36,6 +44,10 @@ const BAIT_PER_BATCH := 3
 var state := "idle" ## idle | sweeping | waiting | bite | reeling
 ## Ad fishing boost: 0.5 halves the max bite wait (30s to 15s).
 var max_wait_mult := 1.0
+## Fishing meal buff (Micheal 2026-12-20): small wait
+## reducer, better fish. Caller sets from active meal.
+var meal_wait_mult := 1.0
+var meal_rare_mult := 1.0
 var quality := ""
 var phase := "day"
 var fish_id := "" ## rolled at the bite; caller UI should not show it early
@@ -81,7 +93,7 @@ func pity_active() -> bool:
 ## scale weights.
 func pick_fish() -> String:
 	return Gear.pick_fish(_rng, phase, quality, bait_id,
-		PITY_MULT if pity_active() else 1.0, rare_mult)
+		PITY_MULT if pity_active() else 1.0, rare_mult * meal_rare_mult)
 
 ## Begin the cast sweep. Bait is checked here, spent only on a bite.
 func start_cast(cast_phase: String, bait_available: int,
@@ -102,11 +114,16 @@ func start_cast(cast_phase: String, bait_available: int,
 	state = "sweeping"
 	return {"ok": true, "event": "none", "state": state}
 
-## Cast bar read (Micheal 2026-12-20): marker fraction
-## across the sweep, 0.5 is center perfect. UI draws it;
-## tap stops, distance from center is the timing error.
+## Cast bar read (Micheal 2026-12-20 06:27): marker
+## ping-pongs like pong, endless until pressed or
+## walking away. 0.5 is center perfect, green. Yellow
+## sides are good. Tap stops; distance from center is
+## the timing error.
 func sweep_fraction() -> float:
-	return clampf(_sweep_t_ms / SWEEP_MS, 0.0, 1.0)
+	var sweep := sweep_ms_for(rod_id)
+	var cycle := fmod(_sweep_t_ms, sweep * 2.0)
+	var f := cycle / sweep
+	return f if f <= 1.0 else 2.0 - f
 
 ## Advance time. Returns an event dictionary when something resolves:
 ## sweep auto-lock, bite arrival, or hook window expiry.
@@ -114,9 +131,7 @@ func tick(delta_ms: float) -> Dictionary:
 	var step := maxf(delta_ms, 0.0)
 	match state:
 		"sweeping":
-			_sweep_t_ms += step
-			if _sweep_t_ms >= SWEEP_MS:
-				return _lock_cast()
+			_sweep_t_ms += step # pong: never auto-locks
 		"waiting":
 			_wait_left_ms -= step
 			if _wait_left_ms <= 0.0:
@@ -168,14 +183,16 @@ func cancel() -> Dictionary:
 		"casts_since_koi": casts_since_koi}
 
 func _lock_cast() -> Dictionary:
-	var error_ms := _sweep_t_ms - SWEEP_MS * 0.5
+	var error_ms := (sweep_fraction() - 0.5) * sweep_ms_for(rod_id)
 	quality = Gear.quality_from_error(error_ms, rod_id)
 	_wait_left_ms = _rng.randf_range(BITE_MIN_MS,
 			maxf(BITE_MIN_MS, BITE_MAX_MS * max_wait_mult)) \
 		* Gear.bite_wait_mult(bait_id) \
-		* float(ROD_WAIT_MULT.get(rod_id, 1.0))
+		* float(ROD_WAIT_MULT.get(rod_id, 1.0)) \
+		* meal_wait_mult
 	state = "waiting"
 	return {"event": "cast", "state": state, "quality": quality,
+		"bait_spent": true,
 		"error_ms": error_ms, "pity_active": pity_active()}
 
 func _resolve(caught: bool) -> Dictionary:

@@ -19,7 +19,10 @@ const FISH := {
 }
 
 ## Cast timing error, in milliseconds off the centre of the bar.
-const PERFECT_MS := 50.0
+## Four tiers (Micheal 2026-12-20 06:30): dead center
+## tiny margin Perfect, green Great, yellow Good.
+const PERFECT_MS := 12.0 ## gold line, never changes
+const GREAT_MS := 50.0
 const GOOD_MS := 150.0
 
 ## Farm clock: real time of day. Match phases never feed the pond.
@@ -45,15 +48,17 @@ static func bite_ok(fish_id: String, phase: String) -> bool:
 	return false
 
 static func quality_from_error(error_ms: float) -> String:
-	var off := absf(error_ms)
+	var off := absf(error_ms) - 0.001 # float edge
 	if off <= PERFECT_MS:
 		return "perfect"
+	if off <= GREAT_MS:
+		return "great"
 	if off <= GOOD_MS:
 		return "good"
 	return "miss"
 
-## A miss still lands a fish, but only common ones. A perfect cast
-## scales rarer fish up: x1.5 for rarity 1, x2 for rarity 2.
+## A miss still lands a fish, but only common ones.
+## Odds ladder shaping: good < great < perfect.
 static func pick_fish(rng: RandomNumberGenerator, phase: String, quality: String) -> String:
 	var ids: Array = []
 	var weights: Array = []
@@ -65,8 +70,7 @@ static func pick_fish(rng: RandomNumberGenerator, phase: String, quality: String
 		if quality == "miss" and rarity > 0:
 			continue
 		var w := float(FISH[id]["pond_weight"])
-		if quality == "perfect":
-			w *= 1.0 + 0.5 * rarity
+		w *= quality_rare_mult(quality, rarity)
 		ids.append(id)
 		weights.append(w)
 		total += w
@@ -83,3 +87,11 @@ static func hook_ok(fish_id: String, reaction_ms: float) -> bool:
 	if not FISH.has(fish_id):
 		return false
 	return reaction_ms >= 0.0 and reaction_ms <= float(FISH[fish_id]["hook_ms"])
+
+## Rarity weight by cast tier, shaping.
+static func quality_rare_mult(quality: String, rarity: int) -> float:
+	match quality:
+		"good": return 1.0 + 0.25 * rarity
+		"great": return 1.0 + 0.5 * rarity
+		"perfect": return 1.0 + 1.0 * rarity
+	return 1.0

@@ -76,15 +76,25 @@ static func hook_ok(fish_id: String, reaction_ms: float, rod_id: String) -> bool
 		return false
 	return reaction_ms >= 0.0 and reaction_ms <= hook_window_ms(fish_id, rod_id)
 
-## Better rods widen only the perfect window; good stays 150ms.
+## Better poles expand green Great and yellow Good
+## zones (Micheal 06:30); gold Perfect line never
+## changes. perfect_bonus_ms is the zone expansion.
+const PERFECT_MS := Fishing.PERFECT_MS
+static func great_ms(rod_id: String) -> float:
+	var bonus := float(RODS[rod_id]["perfect_bonus_ms"]) \
+		if RODS.has(rod_id) else 0.0
+	return Fishing.GREAT_MS + bonus
+static func good_ms(rod_id: String) -> float:
+	var bonus := float(RODS[rod_id]["perfect_bonus_ms"]) \
+		if RODS.has(rod_id) else 0.0
+	return Fishing.GOOD_MS + bonus * 1.5
 static func quality_from_error(error_ms: float, rod_id: String) -> String:
-	var perfect_ms := Fishing.PERFECT_MS
-	if RODS.has(rod_id):
-		perfect_ms += float(RODS[rod_id]["perfect_bonus_ms"])
-	var off := absf(error_ms)
-	if off <= perfect_ms:
+	var off := absf(error_ms) - 0.001 # float edge
+	if off <= PERFECT_MS:
 		return "perfect"
-	if off <= Fishing.GOOD_MS:
+	if off <= great_ms(rod_id):
+		return "great"
+	if off <= good_ms(rod_id):
 		return "good"
 	return "miss"
 
@@ -118,8 +128,7 @@ static func pick_fish(rng: RandomNumberGenerator, phase: String,
 		if quality == "miss" and rarity > 0:
 			continue
 		var w := float(Fishing.FISH[id]["pond_weight"])
-		if quality == "perfect":
-			w *= 1.0 + 0.5 * rarity
+		w *= Fishing.quality_rare_mult(quality, rarity)
 		w *= weight_mult(id, bait_id)
 		if id == "ember_koi":
 			w *= pity_mult

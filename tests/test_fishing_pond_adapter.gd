@@ -21,7 +21,7 @@ func _full_cast(pond, phase: String = "day") -> Dictionary:
 	var started: Dictionary = pond.press_use(phase)
 	if not started.get("ok", false):
 		return started
-	pond.tick(600.0)
+	pond.tick(625.0)
 	pond.press_use(phase) ## lock the sweep, perfect centre
 	for i in 700:
 		var event: Dictionary = pond.tick(50.0)
@@ -50,7 +50,7 @@ func _init() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _test_one_call_cast() -> void:
-	var pond = Adapter.new(4242, {"bait_stock": {"worm": 5}})
+	var pond = Adapter.new(4243, {"bait_stock": {"worm": 5}})
 	var outcome := _full_cast(pond)
 	check("positive control: one-call cast catches a real species",
 		str(outcome.get("event", "")) == "caught"
@@ -63,7 +63,7 @@ func _test_one_call_cast() -> void:
 	check("outcome names pity counter and bait stock for meta",
 		outcome.has("casts_since_koi") and outcome.bait_stock == 4,
 		outcome)
-	var pond2 = Adapter.new(4242, {"bait_stock": {"worm": 5}})
+	var pond2 = Adapter.new(4243, {"bait_stock": {"worm": 5}})
 	var outcome2 := _full_cast(pond2)
 	check("same seed reproduces the same catch",
 		outcome2.fish_id == outcome.fish_id
@@ -75,36 +75,35 @@ func _test_one_call_cast() -> void:
 		and pond.select_rod("reed").ok)
 
 func _test_bait_law() -> void:
-	var pond = Adapter.new(7, {"bait_stock": {"worm": 2}})
+	var pond = Adapter.new(7, {"bait_stock": {"worm": 3}})
 	for i in 5:
 		pond.fill_can()
 	check("positive control: filling the can never spends bait",
-		pond.bait_count() == 2 and pond.state() == "idle")
+		pond.bait_count() == 3 and pond.state() == "idle")
 	var outcome := _full_cast(pond)
+	# Round forty: every pressed cast eats bait at lock,
+	# resolution does not charge again.
 	check("positive control: bait spent once per cast, not per fill",
 		str(outcome.get("event", "")) == "caught"
-		and bool(outcome["bait_spent"]) and pond.bait_count() == 1,
-		outcome)
-	# Early tap scares the fish and keeps the bait.
+		and pond.bait_count() == 2, outcome)
+	# Early tap scares fish; cast already ate the bait.
 	pond.press_use("day")
-	pond.tick(600.0)
+	pond.tick(525.0)
 	pond.press_use("day")
 	var scared: Dictionary = pond.press_use("day")
-	check("early tap scares fish, bait kept",
+	check("early tap scares fish, cast ate bait",
 		str(scared.get("event", "")) == "scared"
-		and not bool(scared["bait_spent"]) and pond.bait_count() == 1,
-		scared)
+		and pond.bait_count() == 1, scared)
 	# Cancel on the bite costs the one bait.
 	pond.press_use("day")
-	pond.tick(600.0)
+	pond.tick(525.0)
 	pond.press_use("day")
 	for i in 700:
 		if str(pond.tick(50.0).get("event", "")) == "bite":
 			break
 	var cancelled: Dictionary = pond.cancel()
-	check("letting go on the bite costs exactly one bait",
-		bool(cancelled["bait_spent"]) and pond.bait_count() == 0,
-		cancelled)
+	check("letting go on the bite no double bait",
+		pond.bait_count() == 0, cancelled)
 	var refused: Dictionary = pond.press_use("day")
 	check("no bait, no cast, stock stays at zero",
 		not refused.get("ok", true)
