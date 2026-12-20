@@ -14,7 +14,7 @@ extends RefCounted
 const WINDOWS := {
 	"jump": 0.12, "attack": 0.15, "dash": 0.15,
 	"interact": 0.20, "craft": 0.20, "bag": 0.20,
-	"pause": 0.20, "hotbar_prev": 0.15, "hotbar_next": 0.15,
+	"pause": 0.20,
 }
 const COYOTE_TIME := 0.10  # shipped HeroFeel coyote_time
 

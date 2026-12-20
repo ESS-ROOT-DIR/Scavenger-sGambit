@@ -144,11 +144,13 @@ static func plots(raw: Variant, max_plots: int) -> Array:
 		# raw int() readers downstream.
 		for key in ["planted_at", "half_at", "pest_day",
 				"rain_credited_unix", "rain_credited_day",
-				"grow_span", "tend_cuts", "rain_cuts"]:
+				"grow_span", "tend_cuts", "rain_cuts",
+				"growth_anchor"]:
 			if plot.has(key):
 				plot[key] = clamped_int(plot[key],
 					-1, 9999999999, 0)
-		for key in ["rain_bonus", "tend_cut_total"]:
+		for key in ["rain_bonus", "tend_cut_total",
+				"growth_banked"]:
 			if plot.has(key):
 				plot[key] = clampf(number(plot[key]), 0.0, 100.0)
 		# Pest only with a real kind: farm dot-accesses

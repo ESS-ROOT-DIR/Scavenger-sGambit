@@ -57,7 +57,8 @@ func _init() -> void:
 	check("pause Esc+P", keys_of("pause") == [KEY_ESCAPE, KEY_P])
 	check("skills K via secondary", keys_of("skills") == [KEY_K])
 	check("shards T", keys_of("shards") == [KEY_T])
-	check("hotbar Q via swap", keys_of("hotbar_cycle") == [KEY_Q])
+	check("no weapon cycle action", not InputCompliance.SCHEMA.has("hotbar_cycle")
+		and not InputCompliance.SCHEMA.has("hotbar_prev"))
 
 	# Every schema action exists; no dead action.
 	for action in InputCompliance.SCHEMA:

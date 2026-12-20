@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## Shipped keyboard, checked read-only in main.gd
 ## _ensure_input_actions: move ESDF with WASD/arrows fallback,
-## jump Space, dash Shift, interact G, craft C, attack R, Q
-## hotbar cycle. FLAGS: S is bound to both move_back and
+## jump Space, dash Shift, interact G, craft C, attack R.
+## No weapon cycle: always-best is the law. FLAGS: S is bound to both move_back and
 ## move_left in shipped code; 
 ## bag/pause/skills/shards have no keyboard action yet (touch
 ## only), so their parity keys below are proposed, marked so.
@@ -33,14 +33,13 @@ const DEFAULT_BINDINGS := {
 	"attack": "rt", "jump": "a", "dash": "b", "interact": "x",
 	"craft": "y", "bag": "back", "pause": "start",
 	"skills": "dpad_up", "shards": "dpad_down",
-	"hotbar_prev": "lb", "hotbar_next": "rb",
 }
 ## Menu context reuses face buttons; conflicts only count
 ## within a context.
 const MENU_BINDINGS := {"confirm": "a", "cancel": "b",
 	"menu_prev": "lb", "menu_next": "rb"}
 const ACTIONS := ["attack", "jump", "dash", "interact", "craft",
-	"bag", "pause", "skills", "shards", "hotbar_prev", "hotbar_next"]
+	"bag", "pause", "skills", "shards"]
 
 ## ESDF parity: shipped keys verbatim, proposed marked.
 const KEYBOARD := {
@@ -53,7 +52,6 @@ const KEYBOARD := {
 	"interact": {"keys": ["G"], "shipped": true},
 	"craft": {"keys": ["C"], "shipped": true},
 	"attack": {"keys": ["R"], "shipped": true},
-	"hotbar_cycle": {"keys": ["Q"], "shipped": true},
 	"bag": {"keys": ["B"], "shipped": false},
 	"pause": {"keys": ["Escape", "P"], "shipped": false},
 	"skills": {"keys": ["K"], "shipped": false},

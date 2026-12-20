@@ -19,7 +19,6 @@ var _music: HSlider
 var _sens: HSlider
 var _dist: HSlider
 var _quality: OptionButton
-var _difficulty: OptionButton
 var _lobby: OptionButton
 var _scheme: OptionButton
 var _frames: OptionButton
@@ -76,19 +75,9 @@ func _ready() -> void:
 	_quality.add_item("Ultra quality", 1)
 	_quality.add_item("Maximum quality", 2)
 	qrow.add_child(_quality)
-	var drow := HBoxContainer.new()
-	drow.visible = false
-	box.add_child(drow)
-	var dlabel := Label.new()
-	dlabel.text = "Difficulty"
-	dlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	drow.add_child(dlabel)
-	_difficulty = OptionButton.new()
-	_difficulty.add_item("Normal", 0)
-	_difficulty.add_item("Hard", 1)
-	_difficulty.add_item("Hell", 2)
-	_difficulty.add_item("Nightmare", 3)
-	drow.add_child(_difficulty)
+	# No difficulty row here, hidden or otherwise: the
+	# Matches slider owns difficulty and meta.difficulty
+	# is the one truth (round seventeen).
 	var lobby_row := HBoxContainer.new()
 	lobby_row.visible = false
 	box.add_child(lobby_row)
@@ -208,7 +197,6 @@ func _refresh() -> void:
 	_sens.value = _settings.sensitivity
 	_dist.value = _settings.camera_distance
 	_quality.selected = clampi(_settings.quality, 0, 2)
-	_difficulty.selected = clampi(_settings.difficulty, 0, 3)
 	_lobby.selected = [5, 10, 25].find(_settings.lobby_stages) if _settings.lobby_stages in [5, 10, 25] else 0
 	_motion.button_pressed = _settings.reduce_motion
 	_scheme.selected = clampi(_settings.ui_scheme, 0, 3)
@@ -222,7 +210,6 @@ func _save() -> void:
 	_settings.sensitivity = _sens.value
 	_settings.camera_distance = _dist.value
 	_settings.quality = _quality.selected
-	_settings.difficulty = _difficulty.selected
 	_settings.lobby_stages = _lobby.get_selected_id()
 	_settings.reduce_motion = _motion.button_pressed
 	_settings.ui_scheme = _scheme.selected

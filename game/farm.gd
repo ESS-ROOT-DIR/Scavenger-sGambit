@@ -90,7 +90,6 @@ const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
-const FarmForecast := preload("res://game/farm_forecast.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
@@ -309,11 +308,20 @@ func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 			plot.state = "watered"
 			plot["watered"] = true
 			watered += 1
+		# Legacy pested plot with no banked segment: bank
+		# where it stands so it never rewinds further.
+		if str(plot.state) == "half" \
+				and plot.get("pest") is Dictionary \
+				and int(plot.get("growth_anchor", 0)) <= 0:
+			PlotStages.bank_growth(plot, now_unix)
 		if str(plot.state) in ["seeded", "watered", "half"] \
 				and int(plot.get("pest_day", -1)) != farm_day:
 			plot["pest_day"] = farm_day
 			var event := Pests.event_for_day(int(meta.world_seed), i, farm_day, phase)
 			if not event.is_empty() and not (plot.get("pest") is Dictionary):
+				# Bank growth before the pest rate applies:
+				# landing slows forward, never rewinds.
+				PlotStages.bank_growth(plot, now_unix)
 				plot["pest"] = event
 				pested += 1
 		meta.farm_plots[i] = plot
@@ -1582,26 +1590,26 @@ func _on_ad_hook(placement_id: String) -> void:
 		impression = "adfree:%s:%d" % [placement_id,
 			int(Time.get_unix_time_from_system() * 1000.0)]
 	else:
-		if hud_prompt:
-			hud_prompt.text = "Ads are not wired yet. No reward taken."
+		# _say, not hud_prompt: the pond prompt refresh
+		# erases hud_prompt every frame (round seventeen).
+		_say("Ads are not wired yet. No reward taken.")
 		return
 	var result: Dictionary = meta.claim_ad_reward(
 		placement_id, "farm", impression)
-	if hud_prompt:
-		var extra := ""
-		if int(result.get("shards", 0)) > 0:
-			extra = " +%d premium gems +%d shards." % [
-				int(result.get("premium_gems", 0)),
-				int(result.get("shards", 0))]
-		hud_prompt.text = (("Meal tripled to 60 min, elixir to 180. Clocks tick closed, persist death." + extra)
-			if str(result["currency"]) == "meal_boost"
-			else ("Fishing boost on: max wait half, 30 min." + extra)
-			if str(result["currency"]) == "fishing_boost"
-			else ("Boost on: full can, half tend, 10 min." + extra)
-			if str(result["currency"]) == "boost"
-			else "+%d %s from reward.%s" % [
-				int(result["amount"]), str(result["currency"]), extra]) \
-			if bool(result["ok"]) else "Reward: %s." % str(result["reason"])
+	var extra := ""
+	if int(result.get("shards", 0)) > 0:
+		extra = " +%d premium gems +%d shards." % [
+			int(result.get("premium_gems", 0)),
+			int(result.get("shards", 0))]
+	_say((("Meal tripled to 60 min, elixir to 180. Clocks tick closed, persist death." + extra)
+		if str(result["currency"]) == "meal_boost"
+		else ("Fishing boost on: max wait half, 30 min." + extra)
+		if str(result["currency"]) == "fishing_boost"
+		else ("Boost on: full can, half tend, 10 min." + extra)
+		if str(result["currency"]) == "boost"
+		else "+%d %s from reward.%s" % [
+			int(result["amount"]), str(result["currency"]), extra]) \
+		if bool(result["ok"]) else "Reward: %s." % str(result["reason"]))
 	_refresh_hud()
 
 ## Top HUD: seed in hand with count, blue water bar, hoe
@@ -2027,6 +2035,10 @@ func _update_tend(delta: float) -> void:
 		var stage := PlotStages.stage_for(plot)
 		if plot.get("pest") is Dictionary:
 			_say("Cleared %s off plot %d." % [str(plot.pest.kind), i + 1])
+			# Bank the slowed segment before full rate
+			# resumes: clearing never snaps progress.
+			PlotStages.bank_growth(plot,
+				int(Time.get_unix_time_from_system()))
 			plot.erase("pest")
 		var fertilizer_note := ""
 		if stage in ["watered", "half"] \
@@ -2044,6 +2056,8 @@ func _update_tend(delta: float) -> void:
 			plot["grow_span"] = PlotStages.HALF_GROW_SECONDS
 			plot["sprinkler_clock"] = false
 			plot["tend_cuts"] = 0
+			plot.erase("growth_banked")
+			plot.erase("growth_anchor")
 			plot["tend_cut_total"] = 0.0
 			plot["rain_cuts"] = 0
 			plot["rain_bonus"] = 0.0
@@ -2415,14 +2429,16 @@ func _on_button(kind: String) -> void:
 	if kind == "Action" and _nearest_cooking_station() != "":
 		_show_bag(_nearest_cooking_station())
 		return
+	var i := _nearest_plot()
+	# Same precedence as _action_label: mailbox before
+	# berry, so the medallion and the press agree.
+	if player.position.distance_to(mailbox_pos) < 2.5:
+		_show_mail_panel()
+		return
 	if kind == "Action" and _nearest_berry() >= 0:
 		_pick_berry(_nearest_berry())
 		meta.save_meta()
 		_refresh_hud()
-		return
-	var i := _nearest_plot()
-	if player.position.distance_to(mailbox_pos) < 2.5:
-		_show_mail_panel()
 		return
 	elif PondContext.context_at(player.position, layout) != "away":
 		# Position is the interface (Micheal): in the water fills
@@ -2481,6 +2497,8 @@ func _on_button(kind: String) -> void:
 					plot["rain_credited_day"] = -1
 					plot["grow_span"] = PlotStages.HALF_GROW_SECONDS / 2
 					plot["sprinkler_clock"] = true
+					plot.erase("growth_banked")
+					plot.erase("growth_anchor")
 					var fertilizer_note := ""
 					if _apply_bag_fertilizer(plot):
 						fertilizer_note = " Fertilizer added from bag" \
@@ -2796,6 +2814,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					ActSeeds.act_required(kind),
 					ActSeeds.biome_for_act(ActSeeds.act_required(kind) - 1).capitalize()]
 			var buy_kind: String = kind
+			seed_buy.name = "SeedBuyButton_" + kind
+			_ready_light(seed_buy,
+				ActSeeds.unlocked(kind, maxi(meta.best_act, 1))
+				and meta.gold >= price)
 			seed_buy.pressed.connect(func() -> void:
 				if not ActSeeds.unlocked(buy_kind, maxi(meta.best_act, 1)):
 					_say("%s seeds unlock in Act %d. Acts gate seeds, difficulty brings affixes." % [
@@ -2827,6 +2849,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			str(row["currency"]),
 			int(row["stock"]),
 			"  SELECTED" if bool(row["selected"]) else ""]
+		bait_b.name = "BaitBuyButton_" + bait_id
+		_ready_light(bait_b, int(meta.get(
+			str(row["currency"]))) >= int(row["price"]) * 5)
 		bait_b.pressed.connect(func() -> void:
 			var bought: Dictionary = gear_ui.buy_bait(bait_id, 5,
 				{"shards": meta.shards, "gold": meta.gold,
@@ -2849,6 +2874,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var bread_b := Button.new()
 	bread_b.text = "🍞 Bake bread bait x3 — 1 gold wheat (have %d wheat, %d bread)" % [
 		int(meta.crop_stock.get("gold_wheat", 0)), pond.bait_count("bread")]
+	bread_b.name = "BreadBaitButton"
+	_ready_light(bread_b,
+		int(meta.crop_stock.get("gold_wheat", 0)) >= 1)
 	bread_b.pressed.connect(func() -> void:
 		if int(meta.crop_stock.get("gold_wheat", 0)) < 1:
 			_say("No gold wheat. Plant wheat seed, harvest it, bake bait.")
@@ -2864,6 +2892,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var grub_b := Button.new()
 	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
 		int(meta.fish_stock.get("eel", 0)), pond.bait_count("glow_grub")]
+	grub_b.name = "GlowGrubButton"
+	_ready_light(grub_b,
+		int(meta.fish_stock.get("eel", 0)) >= 1)
 	grub_b.pressed.connect(func() -> void:
 		if int(meta.fish_stock.get("eel", 0)) < 1:
 			_say("No eel. Catch one on the dock first.")
@@ -2879,6 +2910,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if mode in ["craft", "cauldron"]:
 		var brew_b := Button.new()
 		brew_b.text = "🧪 Brew battle elixir — 3 herbs (have %d herbs, %d battle elixirs)" % [meta.farm_herbs, meta.potions]
+		brew_b.name = "BrewElixirButton"
+		_ready_light(brew_b, meta.farm_herbs >= 3)
 		brew_b.pressed.connect(func() -> void:
 			if meta.farm_herbs < 3:
 				_say("Need 3 herbs to brew an elixir.")
@@ -2948,6 +2981,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				str(r["icon"]), str(r["title"]),
 				FarmRecipes.ingredients_text(rid),
 				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
+			craft_r.name = "RecipeCraftButton_" + rid
+			_ready_light(craft_r, FarmRecipes.can_craft(
+				rid, meta.crop_stock, meta.farm_herbs))
 			craft_r.pressed.connect(func() -> void:
 				if not FarmRecipes.can_craft(rid,
 						meta.crop_stock, meta.farm_herbs):
@@ -2969,6 +3005,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d shards%s" % [
 			BIG_BUCKET_GOLD, BIG_BUCKET_SHARDS,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
+		bucket_b.name = "BucketButton"
+		_ready_light(bucket_b, meta.victories >= 1
+			and meta.gold >= BIG_BUCKET_GOLD
+			and meta.shards >= BIG_BUCKET_SHARDS)
 		bucket_b.pressed.connect(func() -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the big watering can.")
@@ -2990,6 +3030,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d shards%s" % [
 			SHOP_HOE_GOLD, SHOP_HOE_SHARDS,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
+		hoe_b.name = "ShopHoeButton"
+		_ready_light(hoe_b, meta.victories >= 1
+			and meta.gold >= SHOP_HOE_GOLD
+			and meta.shards >= SHOP_HOE_SHARDS)
 		hoe_b.pressed.connect(func() -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the shop hoe.")
@@ -3010,6 +3054,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		var price: int = meta.plot_price()
 		plot_b.text = "🌱 Buy farm plot (%d/8) — %s" % [meta.plot_count,
 			"max plots" if price < 0 else "%d gold" % price]
+		plot_b.name = "PlotBuyButton"
+		_ready_light(plot_b,
+			price >= 0 and meta.gold >= price)
 		plot_b.pressed.connect(func() -> void:
 			if meta.plot_price() < 0:
 				_say("Max 8 plots in the fenced area.")
@@ -3027,6 +3074,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(_shop_section("🧺 Supplies — embers"))
 	var fert_b := Button.new()
 	fert_b.text = "💩 Fertilizer bag (grow clock -20%%) — 15 embers · bags %d" % meta.fertilizer
+	fert_b.name = "FertilizerButton"
+	_ready_light(fert_b, meta.embers >= 15)
 	fert_b.pressed.connect(func() -> void:
 		if meta.embers < 15:
 			_say("Need 15 embers for fertilizer. Fish for embers.")
@@ -3056,6 +3105,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					str(Foods.TIERS[food_tier]["title"]),
 					int(meta.food_stock[food_tier]),
 					Foods.describe(food_tier, meta.meal_double_ready, best_food)]
+				eat_b.name = "EatFoodButton_" + food_tier
+				_ready_light(eat_b, true)
 				eat_b.pressed.connect(func() -> void:
 					var item: Dictionary = meta.take_consumable("food", food_tier, worst_now)
 					meta.active_food = food_tier
@@ -3077,6 +3128,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			FarmRecipes.item_label(best_elixir), meta.potions,
 			" + affixes" if not best_elixir.get("affixes", []).is_empty() else "",
 			"180 min (ad tripled)" if meta.elixir_double_ready else "60 min"]
+		elixir_b.name = "DrinkElixirButton"
+		_ready_light(elixir_b, true)
 		elixir_b.pressed.connect(func() -> void:
 			var item: Dictionary = meta.take_consumable("potion", "battle_elixir")
 			meta.active_elixir_rarity = str(item.get("rarity", "grey"))
@@ -3100,6 +3153,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				FarmRecipes.describe(rid2, synergy, best_recipe),
 				int(meta.recipe_stock[rid2]),
 				str(FarmRecipes.recipe(rid2)["blurb"])]
+			eat_r.name = "EatRecipeButton_" + rid2
+			_ready_light(eat_r, true)
 			eat_r.pressed.connect(func() -> void:
 				var item: Dictionary = meta.take_consumable("recipe", rid2)
 				meta.active_recipe = rid2
@@ -3119,6 +3174,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
 		meal_b.text = "🍲 Eat fish dinner (x%d) - basic meal buff" % meta.meals
+		meal_b.name = "EatFishDinnerButton"
+		_ready_light(meal_b, true)
 		meal_b.pressed.connect(func() -> void:
 			# Fish dinner buff visible (Micheal 2026-12-19):
 			# a grilled fish is the basic meal (1 fish tier),

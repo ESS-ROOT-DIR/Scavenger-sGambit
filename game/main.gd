@@ -58,7 +58,6 @@ const SkillTree := preload("res://addons/skills/skill_tree.gd")
 const Meta := preload("res://game/meta.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
 const Foods := preload("res://game/foods.gd")
-const Fishing := preload("res://game/fishing.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
@@ -757,7 +756,6 @@ func _rival_archetype(i: int) -> String:
 # skill data are parked in the dormant quarantine, not loaded.
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const ClimbRules := preload("res://game/climb_rules.gd")
-const SeasonClock := preload("res://game/season_clock.gd")
 const CritTable := preload("res://game/crit_table.gd")
 const HealRules := preload("res://game/heal_rules.gd")
 const UnlockReveal := preload("res://addons/anim/unlock_reveal.gd")
@@ -4012,12 +4010,19 @@ func _on_node_died(node: Node3D) -> void:
 	node.set_process(true)
 	node.set_meta("first_stick_bitten", false)
 	if node.health_node.last_attacker == _player:
-		_earn_shards(1, "node")
+		var node_shards := _earn_shards(1, "node")
 		# Deep Delver heirloom: an iron node the player
 		# depletes drops one extra iron ore.
 		if node.kind == "iron" and _meta.has_heirloom("pickaxe"):
 			_bag.add(_items["iron_ore"], 1)
-		var toast := "%s depleted. +1 shard" % ("Ironwood" if node.has_meta("ironwood") else node.kind.capitalize())
+		# Toast states the paid amount: at the per-act
+		# cap the node pays zero and says so by silence.
+		var toast := "%s depleted.%s" % [
+			"Ironwood" if node.has_meta("ironwood")
+			else node.kind.capitalize(),
+			" +%d shard%s" % [node_shards,
+				"s" if node_shards != 1 else ""]
+			if node_shards > 0 else ""]
 		# Premium payout (SG1-95): depleting mithril or
 		# heartwood sometimes pays bonus gold on top.
 		var premium_kind := "mithril" if node.has_meta("mithril") \
@@ -4636,11 +4641,6 @@ func _process(delta: float) -> void:
 		_toggle_craft_panel()
 	if Input.is_action_just_pressed("interact"):
 		_toggle_use_panel()
-	if Input.is_action_just_pressed("hotbar_cycle") or Input.is_action_just_pressed("hotbar_prev"):
-		_cycle_weapon()
-		_refresh_player_weapon()
-		_refresh_hotbar()
-		_show_toast("Weapon: %s" % _best_weapon().title)
 	if Input.is_action_just_pressed("bag"):
 		_toggle_bag_panel()
 	if Input.is_action_just_pressed("skills"):
@@ -4944,9 +4944,10 @@ func _show_match_settings() -> void:
 		int(round((Meta.enemy_damage_mult(d) - 1.0) * 100.0)),
 		_meta.next_difficulty_gate_text()], "settings")
 	_panel_button("Random Seed", true, func() -> void: run_seed = randi(); build_act(act); _show_match_settings())
-	for di in 4:
-		var unlocked_d: bool = _meta.difficulty_unlocked(di)
-		_panel_button("%s Difficulty: %s%s" % ["▶" if di == d else "  ", Meta.DIFFICULTY_NAMES[di], "" if unlocked_d else " 🔒"], unlocked_d, func() -> void: _meta.difficulty = di; _meta.save_meta(); _show_match_settings())
+	# No second difficulty selector: the Matches slider
+	# owns difficulty (Normal/Nightmare labels only,
+	# Micheal). This panel listed all four names.
+	_panel_button("Difficulty: Matches slider", false, func() -> void: pass)
 	_panel_button("Back to Classes", true, _show_class_select)
 	_panel_button("Exit to Home", true, func() -> void: _meta.save_meta(); get_tree().paused = false; get_tree().change_scene_to_file("res://game/title.tscn"))
 
@@ -5443,15 +5444,27 @@ func _apply_elixir_buff() -> void:
 ## Buff icons top right (Micheal 2026-12-19): active
 ## food, battle elixir, and recipe buffs as icon +
 ## minutes remaining chips beside premium and shards.
-## Food clock expiry inside an act: re-derive the buff
-## the second its 20 minutes end, not at act change.
-## Elixir/recipe already gate on their clocks; food
-## kept buffing and its chip read 1m forever.
-func _tick_food_expiry() -> void:
-	if _meta.active_food != "" and int(
-			Time.get_unix_time_from_system()) \
-			>= _meta.active_food_until:
+## Buff clock expiry inside an act: re-derive every
+## consumable buff the second its clock ends, not at
+## act change. Round fifteen fixed food only; elixir
+## and recipe bonuses kept paying after their chips
+## hid (round seventeen).
+func _tick_buff_expiry() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var expired := false
+	if _meta.active_food != "" \
+			and now >= _meta.active_food_until:
 		_apply_food_buff()
+		expired = true
+	if _meta.active_elixir_until > 0 \
+			and now >= _meta.active_elixir_until:
+		_apply_elixir_buff()
+		expired = true
+	if _meta.active_recipe != "" \
+			and now >= _meta.active_recipe_until:
+		_apply_recipe_buff()
+		expired = true
+	if expired:
 		_recompute_stats(false)
 
 func _buff_chips() -> Array:
@@ -6445,9 +6458,11 @@ func _has_title(abilities: Resource, title: String) -> bool:
 			return true
 	return false
 
-func _cycle_weapon() -> void:
-	var weapons: Array = _abilities.weapons
-	_equipped = weapons[(weapons.find(_best_weapon()) + 1) % weapons.size()]
+## No manual weapon cycling: always-best is the law
+## (fists upgrade through weapons, slot 1 is the best
+## owned). The old cycle set _equipped only, so the
+## crit row read a weapon nobody was holding while
+## attacker/held/hotbar stayed best (round seventeen).
 
 ## Healer / Starfall / Phantom tick. Sanctuary heals and burns,
 ## Starfall drops a star on the toughest foe in the facing arc,
@@ -7857,14 +7872,19 @@ func _earn_shards(amount: int, source: String = "misc") -> int:
 	_gambit["unbanked"] = _meta.unbanked_shards
 	var unix := int(Time.get_unix_time_from_system())
 	# Ceil to whole shard, no remainder math. Responsive earn.
-	var exact := GambitOutcome.featured_earn(amount, unix, act + 1) * 0.5 * (1.0 + 0.25 * _endless_loop) \
+	# Bonus factors fold into rival kills too: featured
+	# act, endless loop, prestige, shard-find reagent.
+	var bonus_mult := GambitOutcome.featured_earn(1, unix, act + 1) \
+		* (1.0 + 0.25 * _endless_loop) \
 		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0))) \
 		* (1.0 + float(_reagent_buffs.get("shard_find", 0.0)))
+	var exact := amount * bonus_mult * 0.5
 	var base := int(ceil(exact))
 	var added := 0
 	if source.begins_with("rival:"):
 		added = Gambit.earn_rival_kill(_gambit,
-			source.trim_prefix("rival:"), _meta.difficulty)
+			source.trim_prefix("rival:"), _meta.difficulty,
+			bonus_mult)
 	else:
 		added = Gambit.earn(_gambit, base, source, _meta.difficulty)
 	if source.begins_with("rival:"):
@@ -8690,7 +8710,7 @@ func _tick_orbitals(delta: float) -> void:
 	_tick_player_autos(delta)
 
 func _tick_run_loop(_delta: float) -> void:
-	_tick_food_expiry()
+	_tick_buff_expiry()
 	if act >= 4 and not _run_over \
 			and elapsed >= RunConfig.act_length(act) \
 			and not _nemesis_toolkit.premium_pending():
@@ -8816,6 +8836,11 @@ func _advance_act() -> void:
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
+	# Per-act shard caps and rival-kill decay reset at
+	# the act boundary (endless loops included: act
+	# wraps through here). They were per-run before.
+	if not _gambit.is_empty():
+		Gambit.new_act(_gambit)
 	## Rivals are auto-granted real relics from the same pool, weighted toward
 	## their synergy and archetype. No flat stat drip: a rival who
 	## drafts Blood Pact hits harder and heals worse, same as you.
@@ -8846,15 +8871,9 @@ func _advance_act() -> void:
 ## Act win: sell all materials for gold, next act barehanded.
 ## Level/skills and run relics stay for the run only.
 func _sell_all_barehanded() -> void:
-	var tiers := {"wood": 1, "stone": 1, "herb": 1, "iron_ore": 2,
-		"hide": 2, "meat": 2, "rope": 2, "bandage": 2,
-		"cooked_meat": 3, "gold_ore": 5}
-	# Reagents sell tier 2, crafted uses tier 3: nothing
-	# seasonal silently rides in the bag across acts.
-	for id in SeasonalAnimals.REAGENT_ITEMS:
-		tiers[id] = 2
-	for id in SeasonalAnimals.CRAFTED_ITEMS:
-		tiers[id] = 3
+	# Single-sourced tiers: act-win and end-run sell
+	# the same table (RunEconomy.material_tiers).
+	var tiers := RunEconomy.material_tiers()
 	var haul: Array = []
 	for id in tiers:
 		if _bag.count(id) > 0:
@@ -9056,9 +9075,7 @@ func _end_run(victory: bool) -> void:
 	# duplicate family weapons melt to gold (one counts per trip).
 	var gold_home := 0
 	if victory or _extracted:
-		var material_tiers := {"wood": 1, "stone": 1, "herb": 1,
-			"iron_ore": 2, "hide": 2, "meat": 2, "rope": 2,
-			"bandage": 2, "cooked_meat": 3}
+		var material_tiers := RunEconomy.material_tiers()
 		var haul: Array = []
 		for id in material_tiers:
 			if _bag.count(id) > 0:
@@ -9316,19 +9333,14 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 			elif id == "bandage":
 				_use_bandage(),
 		func(_i: int, _id: String) -> void:
-			_equipped = _player_attacker.weapon
-			_equip_weapon(_player_attacker.weapon))
+			# Weapon/tool/armor slots are readouts, not
+			# equip buttons: always-best is the law and
+			# tools come out as needed. Tapping one used
+			# to re-equip the same weapon with a toast.
+			pass)
 
 func _refresh_hotbar() -> void:
 	HudToolkit.refresh_hotbar(_hotbar)
-
-func _equip_weapon(weapon: Resource) -> void:
-	_equipped = weapon
-	_player_attacker.weapon = weapon
-	_apply_mobility()
-	_refresh_player_weapon()
-	_refresh_hotbar()
-	_show_toast("Weapon: %s" % weapon.title)
 
 ## Worn armor stats in one place: flat value replaces base
 ## (never wiped by recompute), blast fraction for health.

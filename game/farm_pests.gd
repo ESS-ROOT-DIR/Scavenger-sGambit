@@ -7,7 +7,6 @@ extends RefCounted
 ## site is Claude's, in farm.gd) shows it, stores it on the plot,
 ## and applies remedy outcomes to plot state.
 
-const SeasonClock := preload("res://game/season_clock.gd")
 const FarmWeather := preload("res://game/farm_weather.gd")
 
 ## Base daily risk per plot. Wet warm seasons breed trouble;

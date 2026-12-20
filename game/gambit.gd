@@ -29,7 +29,7 @@ static func new_state() -> Dictionary:
 ## to the unbanked pile after caps and difficulty. Caps count
 ## base shards, so difficulty never lets farming around them.
 static func earn(state: Dictionary, base: int, source: String,
-		difficulty: int = 0) -> int:
+		difficulty: int = 0, bonus_mult: float = 1.0) -> int:
 	if base <= 0 or bool(state.get("extracted", false)):
 		return 0
 	var allowed := base
@@ -39,7 +39,8 @@ static func earn(state: Dictionary, base: int, source: String,
 		if allowed <= 0:
 			return 0
 		state["source_this_act"][source] = used + allowed
-	var exact := allowed * reward_mult(difficulty)
+	var exact := allowed * reward_mult(difficulty) \
+		* maxf(bonus_mult, 0.0)
 	var paid := int(ceil(exact))
 	state["remainder"] = 0.0
 	state["unbanked"] = int(state["unbanked"]) + paid
@@ -48,12 +49,26 @@ static func earn(state: Dictionary, base: int, source: String,
 	return paid
 
 ## Rival kill pay decays per rival per act: 5/2/1/0 base.
+## Bonus multipliers (featured act, prestige, endless
+## loop, shard-find) fold in like every other source;
+## the caller used to compute them and drop them here.
 static func earn_rival_kill(state: Dictionary, rival_id: String,
-		difficulty: int = 0) -> int:
+		difficulty: int = 0, bonus_mult: float = 1.0) -> int:
 	var kills := int(state["rival_kills_this_act"].get(rival_id, 0))
 	state["rival_kills_this_act"][rival_id] = kills + 1
 	var base: int = RIVAL_KILL_PAY[mini(kills, RIVAL_KILL_PAY.size() - 1)]
-	return earn(state, base, "rival", difficulty)
+	return earn(state, base, "rival", difficulty, bonus_mult)
+
+## Act boundary in the shipped flow: per-act caps and
+## rival-kill decay reset, pile untouched (shards bank
+## the second they are earned; push interest is dormant
+## portal math, not the live act advance). Round
+## seventeen: only push() reset these and nothing in
+## the shipped flow calls push, so caps were per-run.
+static func new_act(state: Dictionary) -> void:
+	state["act"] = int(state.get("act", 0)) + 1
+	state["source_this_act"] = {}
+	state["rival_kills_this_act"] = {}
 
 ## Portal choice projections, for the UI to show honest numbers.
 static func extract_value(state: Dictionary) -> int:

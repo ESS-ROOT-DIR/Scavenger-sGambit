@@ -399,8 +399,11 @@ func _test_main_scene() -> void:
 		if recipe.id == "wooden_sword":
 			main._craft_recipe(recipe)
 	check("crafted weapon auto-equips", str(main._best_weapon().title) == "Wooden Sword")
-	main._cycle_weapon()
-	check("weapon law equipped always owned", str(main._best_weapon().title) == "Wooden Sword")
+	# No manual cycle (round seventeen): equipped is
+	# always the best owned weapon, crit row included.
+	main._sync_equipped_weapon()
+	check("weapon law equipped always owned", str(main._best_weapon().title) == "Wooden Sword"
+		and str(main._equipped.title) == "Wooden Sword")
 	check("hotbar shows weapons", main._hotbar.get_child_count() >= 2)
 	# Summary scoreboard panel is wide by design; contract is
 	# center-anchored and inside the viewport.

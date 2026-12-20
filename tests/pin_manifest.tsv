@@ -375,7 +375,7 @@ tests/test_hyperion_iron_start.gd	pin	143	24	headless pin
 tests/test_hyperion_spin.gd	pin	90	8	headless pin
 tests/test_input_buffer.gd	pin	90	23	headless pin
 tests/test_input_buffer_qol_1219.gd	pin	90	4	headless pin
-tests/test_input_compliance.gd	pin	90	52	headless pin
+tests/test_input_compliance.gd	pin	90	50	headless pin
 tests/test_interaction.gd	pin	90	13	headless pin
 tests/test_iris_center_invisible_1219.gd	pin	90	6	headless pin
 tests/test_kept_relic_gap.gd	pin	90	5	headless pin
@@ -600,3 +600,5 @@ tests/test_overnight_round15_1219.gd	pin	90	17	headless pin
 tests/round15_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round16_1219.gd	pin	90	23	headless pin
 tests/round16_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round17_1219.gd	pin	90	18	headless pin
+tests/round17_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

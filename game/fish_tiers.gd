@@ -11,9 +11,6 @@ extends RefCounted
 ## Pinned in tests/test_fish_tiers.gd.
 
 const Gates := preload("res://game/difficulty_gates.gd")
-const Gear := preload("res://game/fishing_gear.gd")
-const Bait := preload("res://game/fishing_bait.gd")
-const Fishing := preload("res://game/fishing.gd")
 
 ## Tier 0 is the starting pond. Tier t (1-4) opens on a victory
 ## at difficulty t-1 in Gates.TIERS order.

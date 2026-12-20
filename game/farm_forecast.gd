@@ -8,7 +8,6 @@ extends RefCounted
 ## Claude's (farm.gd mailbox/hub panel reads rows()).
 
 const FarmWeather := preload("res://game/farm_weather.gd")
-const SeasonClock := preload("res://game/season_clock.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 

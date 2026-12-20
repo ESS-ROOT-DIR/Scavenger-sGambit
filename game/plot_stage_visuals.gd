@@ -64,19 +64,49 @@ static func normalized_grow_span(plot: Dictionary) -> int:
 		return HALF_GROW_SECONDS / 2
 	return HALF_GROW_SECONDS
 
-## Half-grown clock progress 0..1: elapsed real time plus tend
-## cuts. Plot carries half_at, tend_cuts, tend_cut_total.
+## Pest segment rate: growth_mult 0.85/0.65/0.40 by
+## severity, 1.0 pest-free.
+static func _segment_mult(plot: Dictionary) -> float:
+	if plot.get("pest") is Dictionary:
+		return clampf(float(
+			plot.pest.get("growth_mult", 1.0)), 0.0, 1.0)
+	return 1.0
+
+## Base clock fraction accrued, cuts excluded. Banked
+## segments (growth_banked up to growth_anchor, then
+## the current segment rate) so a pest landing or
+## clearing changes only the rate going forward.
+## Round seventeen: elapsed times current mult rewound
+## progress retroactively (83% to 33% on a severity-3
+## landing) and tend-clearing snapped it back.
+static func _base_progress(plot: Dictionary, now: int) -> float:
+	var real_span := float(maxi(1, normalized_grow_span(plot)))
+	var anchor := int(plot.get("growth_anchor", 0))
+	if anchor > 0:
+		return clampf(float(plot.get("growth_banked", 0.0))
+			+ float(maxi(0, now - anchor))
+			* _segment_mult(plot) / real_span, 0.0, 1.0)
+	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
+	return clampf(float(elapsed) * _segment_mult(plot)
+		/ real_span, 0.0, 1.0)
+
+## Bank accrued growth at now and start a fresh segment
+## at whatever rate applies next. Farm calls this the
+## moment a pest lands and the moment tend clears it.
+static func bank_growth(plot: Dictionary, now: int) -> void:
+	if str(plot.get("state", "")) != "half":
+		return
+	plot["growth_banked"] = _base_progress(plot, now)
+	plot["growth_anchor"] = now
+
+## Half-grown clock progress 0..1: banked elapsed real
+## time plus tend cuts. Plot carries half_at, tend_cuts,
+## tend_cut_total, growth_banked, growth_anchor.
 static func clock_progress(plot: Dictionary, now: int,
 		_span: int = HALF_GROW_SECONDS) -> float:
 	if str(plot.get("state", "")) != "half":
 		return 1.0 if str(plot.get("state", "")) == "full" else 0.0
-	var elapsed := maxi(0, now - int(plot.get("half_at", now)))
-	var real_span := normalized_grow_span(plot)
-	# Pest growth_mult slows clock: 0.85/0.65/0.40 by severity.
-	var pest_mult := 1.0
-	if plot.get("pest") is Dictionary:
-		pest_mult = clampf(float(plot.pest.get("growth_mult", 1.0)), 0.0, 1.0)
-	return clampf(float(elapsed) * pest_mult / float(maxi(1, real_span))
+	return clampf(_base_progress(plot, now)
 		+ maxf(float(plot.get("tend_cut_total", 0.0)), float(int(plot.get("tend_cuts", 0))) * TEND_CUT)
 		+ (FERTILIZER_CUT if bool(plot.get("fertilized", false)) else 0.0)
 		+ minf(maxf(float(plot.get("rain_bonus", 0.0)),

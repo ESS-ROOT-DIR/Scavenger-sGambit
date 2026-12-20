@@ -20,8 +20,10 @@ func _init() -> void:
 	check("defaults cover actions",
 		pad.control_for("interact") == "x" and pad.control_for("bag") == "back"
 		and pad.control_for("craft") == "y" and pad.control_for("pause") == "start"
-		and pad.control_for("hotbar_prev") == "lb"
-		and pad.control_for("hotbar_next") == "rb"
+		and pad.control_for("skills") == "dpad_up"
+		and pad.control_for("shards") == "dpad_down"
+		and pad.control_for("hotbar_prev") == ""
+		and pad.control_for("hotbar_next") == ""
 		and pad.control_for("attack") == "rt" and pad.control_for("jump") == "a")
 	var seen := {}
 	var dupes := false
@@ -46,7 +48,7 @@ func _init() -> void:
 	check("shipped action keys",
 		kb.jump.keys == ["Space"] and kb.dash.keys == ["Shift"]
 		and kb.interact.keys == ["G"] and kb.craft.keys == ["C"]
-		and kb.attack.keys == ["R"] and kb.hotbar_cycle.keys == ["Q"])
+		and kb.attack.keys == ["R"] and not kb.has("hotbar_cycle"))
 	check("proposed parity keys marked unshipped",
 		not kb.bag.shipped and not kb.pause.shipped
 		and not kb.skills.shipped and not kb.shards.shipped)

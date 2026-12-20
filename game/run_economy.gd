@@ -37,6 +37,26 @@ const GEM_CHANCE_ELITE := 0.10
 static func gold_value(tier: int) -> int:
 	return int(GOLD_BY_TIER.get(clampi(tier, 1, 5), 1))
 
+const SeasonalAnimals := preload(
+	"res://game/seasonal_animals.gd")
+
+## One sell table for every material exit: act-win
+## barehanded sell and victory/extract gold home read
+## the same tiers. Round seventeen: the end-run copy
+## lacked gold_ore, reagents, and crafted uses, so
+## those converted to zero gold with no toast.
+## Reagents tier 2, crafted uses tier 3: nothing
+## seasonal silently rides in the bag.
+static func material_tiers() -> Dictionary:
+	var tiers := {"wood": 1, "stone": 1, "herb": 1,
+		"iron_ore": 2, "hide": 2, "meat": 2, "rope": 2,
+		"bandage": 2, "cooked_meat": 3, "gold_ore": 5}
+	for id in SeasonalAnimals.REAGENT_ITEMS:
+		tiers[id] = 2
+	for id in SeasonalAnimals.CRAFTED_ITEMS:
+		tiers[id] = 3
+	return tiers
+
 ## Convert unused materials brought home into gold.
 ## items: [{tier: int, count: int}, ...]. Death converts nothing.
 static func convert_home(items: Array, won: bool) -> int:

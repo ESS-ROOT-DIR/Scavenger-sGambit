@@ -58,6 +58,8 @@ var _action_icons := {
 	"DRAG": preload("res://assets/icons/action_drag.png"),
 	"BOOT": preload("res://assets/icons/action_boot.png"),
 	"READ": preload("res://assets/icons/action_read.png"),
+	# Mailbox label is MAIL; read art, never jump art.
+	"MAIL": preload("res://assets/icons/action_read.png"),
 	# Cooking stations: painted art matches the station
 	# you are standing at (Micheal 2026-12-19).
 	"GRILL": preload("res://assets/icons/action_grill.png"),

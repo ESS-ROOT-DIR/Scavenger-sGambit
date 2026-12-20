@@ -14,7 +14,6 @@ extends RefCounted
 ## Call sites: Claude's farm.gd visit/gift credit, meta save.
 
 const Meta := preload("res://game/meta.gd")
-const RivalState := preload("res://game/rival_state.gd")
 
 const ALLY_AT := 800
 const EPIC_CAN_TIER := 2 ## WATER_CAN_TIERS[2] == 24 charges

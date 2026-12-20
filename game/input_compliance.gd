@@ -44,8 +44,6 @@ const SCHEMA := {
 	"pause": {"binding": "", "fallback": [KEY_ESCAPE, KEY_P], "pad": "pause", "mouse": -1, "axis": []},
 	"skills": {"binding": "secondary", "fallback": [], "pad": "skills", "mouse": -1, "axis": []},
 	"shards": {"binding": "", "fallback": [KEY_T], "pad": "shards", "mouse": -1, "axis": []},
-	"hotbar_cycle": {"binding": "swap", "fallback": [], "pad": "hotbar_next", "mouse": -1, "axis": []},
-	"hotbar_prev": {"binding": "", "fallback": [], "pad": "hotbar_prev", "mouse": -1, "axis": []},
 }
 
 static func load_bindings() -> Resource:

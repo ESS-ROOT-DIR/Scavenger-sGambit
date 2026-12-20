@@ -144,7 +144,7 @@ func _init() -> void:
 	# Food clock truth inside an act: expiry re-derived
 	# on the buff tick, chip hides when expired.
 	check("food expiry ticked in match, chip gated",
-		main_text.find("_tick_food_expiry") >= 0
+		main_text.find("_tick_buff_expiry") >= 0
 		and main_text.find(
 			"active_food_until > now") >= 0)
 	# Title wipe text tells the entitlement truth.

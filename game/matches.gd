@@ -6,7 +6,6 @@ extends Control
 ## Normal/Nightmare end labels only, stops gated.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
-const RivalRoster := preload("res://game/rival_roster.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const FatSlider := preload(
 	"res://addons/fat_slider/fat_slider.gd")
