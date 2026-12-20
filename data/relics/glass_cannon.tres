@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "glass_cannon"
 title = "Glass Cannon"
-description = "Back attacks gain +0.5 multiplier and you are hard to spot crouched. Half max health."
+description = "Back attacks gain +0.5 multiplier. Half max health."
 cost = 0
 pool = "cursed_shrine"
 effects = {"ambush": 1.5, "max_health_pct": -0.5}

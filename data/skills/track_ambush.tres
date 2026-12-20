@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "track_ambush"
 title = "Track and Ambush"
-description = "Hunter path. Crouched, enemies cannot see you past 8 m. Back attacks gain +2 to their multiplier. Locks the other paths."
+description = "Hunter path. Back attacks gain +2 to their multiplier. Locks the other paths."
 cost = 2
 prereqs = ["swift"]
 exclusive_group = "specialization"

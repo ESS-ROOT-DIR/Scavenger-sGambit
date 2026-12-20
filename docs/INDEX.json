@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1422,
+ "file_count": 1425,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 49797,
-   "bytes": 1415829
+   "lines": 49807,
+   "bytes": 1416172
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 49797,
-   "bytes": 1415829
+   "lines": 49807,
+   "bytes": 1416172
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -771,6 +771,19 @@
    "doc": "Micheal 2026-12-20 10:21 EST: border for the choose difficulty and match page, border for soul shard shop page, then archetype pick stage. Same things, view before and after, eyes on."
   },
   {
+   "path": "docs/GAPS_ROUND54.md",
+   "kind": "md",
+   "lines": 87,
+   "bytes": 3102,
+   "headings": [
+    "Gaps round fifty-four (2026-12-20)",
+    "No crouching, no crouch text",
+    "Credits dedication, no names",
+    "Proof"
+   ],
+   "doc": "Micheal 10:42 EST: borders all perfect. \"I just ran across a relic that said you are hard to spot crouch there's no crouching. ok, the dedication part, no names, just \"Dedicated to my son\" and what ever else should be there.\""
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -787,8 +800,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 49797,
-   "bytes": 1415829
+   "lines": 49807,
+   "bytes": 1416172
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -844,7 +857,7 @@
    "path": "docs/PASSIVE_LEVELS_PROPOSAL.md",
    "kind": "md",
    "lines": 268,
-   "bytes": 12238,
+   "bytes": 12229,
    "headings": [
     "Passive levels: wired 2026-12-19 round four",
     "Atlas, slow tank, dare hit his back",
@@ -932,7 +945,7 @@
    "path": "docs/RELICS.md",
    "kind": "md",
    "lines": 94,
-   "bytes": 5305,
+   "bytes": 5288,
    "headings": [
     "Relics",
     "Pool audit and redesign"
@@ -2074,7 +2087,7 @@
    "path": "game/auto_levels.gd",
    "kind": "gd",
    "lines": 320,
-   "bytes": 17358,
+   "bytes": 17349,
    "functions": [
     {
      "name": "passive_name",
@@ -15415,22 +15428,22 @@
   {
    "path": "game/title.gd",
    "kind": "gd",
-   "lines": 257,
-   "bytes": 9631,
+   "lines": 261,
+   "bytes": 9739,
    "functions": [
     {
      "name": "_ready",
-     "line": 52,
+     "line": 56,
      "args": ""
     },
     {
      "name": "_show_compliance",
-     "line": 179,
+     "line": 183,
      "args": "key: String"
     },
     {
      "name": "_confirm_new_game",
-     "line": 223,
+     "line": 227,
      "args": ""
     }
    ],
@@ -24367,14 +24380,14 @@
    "path": "data/skills/deadly_eye.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 339,
+   "bytes": 308,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"deadly_eye\"",
     "title": "\"Deadly Eye\"",
-    "description": "\"+10% crit chance. Every hit from a crouch crits.\"",
+    "description": "\"+10% crit chance.\"",
     "cost": "1",
     "prereqs": "[\"sharpness\"]",
     "effects": "{\"crit_chance\": 0.10, \"crouch_crit\": 1.0}"
@@ -24603,14 +24616,14 @@
    "path": "data/skills/track_ambush.tres",
    "kind": "tres",
    "lines": 13,
-   "bytes": 424,
+   "bytes": 381,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"track_ambush\"",
     "title": "\"Track and Ambush\"",
-    "description": "\"Hunter path. Crouched, enemies cannot see you past 8 m. Back attacks gain +2 to",
+    "description": "\"Hunter path. Back attacks gain +2 to their multiplier. Locks the other paths.\"",
     "cost": "2",
     "prereqs": "[\"swift\"]",
     "exclusive_group": "\"specialization\"",
@@ -24977,14 +24990,14 @@
    "path": "data/relics/glass_cannon.tres",
    "kind": "tres",
    "lines": 12,
-   "bytes": 390,
+   "bytes": 356,
    "refs": [
     "res://addons/skills/skill.gd"
    ],
    "props": {
     "id": "\"glass_cannon\"",
     "title": "\"Glass Cannon\"",
-    "description": "\"Back attacks gain +0.5 multiplier and you are hard to spot crouched. Half max h",
+    "description": "\"Back attacks gain +0.5 multiplier. Half max health.\"",
     "cost": "0",
     "pool": "\"cursed_shrine\"",
     "effects": "{\"ambush\": 1.5, \"max_health_pct\": -0.5}"
@@ -29795,6 +29808,28 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-three eyes: vine gem border on match page, soul shard shop, archetype pick. Before and after, one page at a time. xvfb-run godot --resolution 2400x1080 \\ -s tests/round53_gaps_shot.gd -- page=menu \\ out=res://docs/shots/round53_menu.png"
+  },
+  {
+   "path": "tests/round54_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 21,
+   "bytes": 653,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round fifty-four eyes: credits overlay, dedication with no names, over the title border. xvfb-run godot --resolution 2400x1080 \\ -s tests/round54_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-four eyes: credits overlay, dedication with no names, over the title border. xvfb-run godot --resolution 2400x1080 \\ -s tests/round54_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -43313,6 +43348,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-three (Micheal 10:21): vine gem border on choose difficulty/match page, soul shard shop, archetype pick. One page at a time, before/after eyes, button lengths flex, heights same per type, default/last choice popped, layout inside border."
+  },
+  {
+   "path": "tests/test_overnight_round54_1219.gd",
+   "kind": "gd",
+   "lines": 115,
+   "bytes": 3896,
+   "functions": [
+    {
+     "name": "_descriptions",
+     "line": 15,
+     "args": "dir_path: String"
+    },
+    {
+     "name": "_run",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 114,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://data/relics/glass_cannon.tres",
+    "res://game/auto_levels.gd",
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-four (Micheal 10:42 EST): borders all perfect. A relic said hard to spot crouched and there is no crouching: no player-facing relic, skill, or passive text may promise a crouch. Credits dedication carries no names, just \"Dedicated to my son\" and what belongs there."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",

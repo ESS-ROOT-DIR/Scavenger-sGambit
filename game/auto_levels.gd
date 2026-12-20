@@ -165,7 +165,7 @@ const DETAIL := {
 		"Vanish and shadow step cooldowns both -20%. Lifesteal another +5% (10% total).",
 		"+15% crit chance. Bleed ticks feed lifesteal at full rate.",
 		"Elusive dodge +10%, 45% total cap. Regenerate 3 HP every second on top of the drinking.",
-		"Stealth kill resets vanish. First swing from stealth keeps full backstab, crouch, and crit: 5.5x backstab before crit math."],
+		"Stealth kill resets vanish. First swing from stealth keeps full backstab and crit: 5.5x backstab before crit math."],
 	"monk": [
 		"+25% fist damage. Instant tree farming: whole trees in one swing. Carried wood scales him, graded and capped at 1.5x damage, +20% crit rate, +50% crit damage.",
 		"Class dash unlocked: flying serpent kick. +4% move speed. Swing stays 0.15s, always retaliates in melee range.",

@@ -135,7 +135,7 @@ Rulings folded in:
   at full rate.
 - L9 Crimson Renewal: lifesteal +5%, overheal becomes bubble.
 - L10 Nightmare Veil: stealth kill resets vanish, first swing from
-  stealth keeps full backstab, crouch, and crit.
+  stealth keeps full backstab and crit.
 
 ## Wukong, fists, retaliation, trees
 

@@ -50,7 +50,7 @@ Synergy bonuses and Brain bias are unchanged.
 | Feather Step | dash | Kills refresh dash; +12% move speed; -15 max health | Was stat-only; now kill-chain mobility |
 | Blink Strike | dash | Dash teleports behind nearest rival; next attack always crits | Crit-ready claim now actually wired |
 | Dash Nova | dash | Dashing blasts foes passed | Kept, build-defining |
-| Glass Cannon | crit | Back attacks +0.5 multiplier, crouched ambush; half max health | Kept, description corrected |
+| Glass Cannon | crit | Back attacks +0.5 multiplier; half max health | Kept, description corrected |
 | Crit Explosion | crit | Crits explode into nearby foes | Kept |
 | Overcharge | crit | Relic abilities fire twice as often; -20 max health | Now covers autos, vortex, storm, orbital shots |
 | Stormcaller Crown | storm | Lightning strikes toughest nearby foe every 3s | Kept |

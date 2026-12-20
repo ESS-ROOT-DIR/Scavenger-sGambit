@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "deadly_eye"
 title = "Deadly Eye"
-description = "+10% crit chance. Every hit from a crouch crits."
+description = "+10% crit chance."
 cost = 1
 prereqs = ["sharpness"]
 effects = {"crit_chance": 0.10, "crouch_crit": 1.0}

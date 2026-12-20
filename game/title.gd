@@ -39,13 +39,17 @@ const COMPLIANCE := {
 		+ "offered, are kept through a New Game wipe.\n\n"
 		+ "Play fair, be kind to your rivals, and mind "
 		+ "the nemesis.",
+	# Dedication carries no names (Micheal 2026-12-20
+	# 10:42 EST): just "Dedicated to my son" and what
+	# belongs there.
 	"Credits": "Credits\n\n"
-		+ "Scavenger's Gambit\n"
-		+ "Design and direction: Micheal Langille\n"
-		+ "Built with Rook, partner in crime\n"
+		+ "Scavenger's Gambit\n\n"
+		+ "Dedicated to my son.\n\n"
+		+ "Design and direction\n"
+		+ "Built with a partner in crime\n"
 		+ "Engine: Godot\n\n"
-		+ "For Courtenay, Taylor, and everyone who "
-		+ "scavenges with us. Music is life.",
+		+ "For everyone who scavenges with us. "
+		+ "Music is life.",
 }
 
 
