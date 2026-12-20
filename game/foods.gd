@@ -64,3 +64,15 @@ static func describe(tier: String, ad_extended: bool = false, item: Dictionary =
 		roundi(float(e["heal"]) * 100.0),
 		roundi(float(e["haste"]) * 100.0),
 		"60 min (ad tripled)" if ad_extended else "20 min"]
+
+## Succinct menu row (Micheal 2026-12-20 09:10 EST):
+## what you are making, no owned-ingredient counts.
+static func menu_text(tier: String) -> String:
+	var t: Dictionary = TIERS.get(tier, {})
+	if t.is_empty():
+		return "no food"
+	var e := effect(tier)
+	return "🍽️ %s — +%d%% damage, +%d%% healing, +%d%% haste · 20 min" % [
+		str(t["title"]), roundi(float(e["damage"]) * 100.0),
+		roundi(float(e["heal"]) * 100.0),
+		roundi(float(e["haste"]) * 100.0)]

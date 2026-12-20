@@ -3092,6 +3092,15 @@ const READY_GREY := Color(0.45, 0.45, 0.48)
 func _ready_light(button: Button, ready: bool) -> void:
 	button.modulate = READY_GREEN if ready else READY_GREY
 
+## Cooking menu row shape (Micheal 2026-12-20 09:10
+## EST): succinct description wraps whole, fat row,
+## no owned-ingredient counts anywhere in the menu.
+func _cooking_row(button: Button) -> void:
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 20)
+	button.custom_minimum_size = Vector2(0, 64)
+
 func _shop_section(text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "ShopSection"
@@ -3242,9 +3251,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_say("%s bait selected" % picked_bait.replace(
 					"_", " ").capitalize()))
 			bait_grid.add_child(bait_b)
-	# Stock dump belongs to bag/craft, never the shop
-	# (Micheal 2026-12-19: not huge useless info).
-	if mode != "shop":
+	# Stock dump belongs to the bag only, never shop
+	# or cooking menus (Micheal 2026-12-19, and
+	# 2026-12-20 09:10 EST: owned ingredients not up
+	# top in oven/elixir/grill; coloring speaks).
+	if mode == "bag":
 		var stock := Label.new()
 		stock.name = "PanelStock"
 		var bag_lines := _farm_bag_lines()
@@ -3369,8 +3380,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_show_bag("shop", true))
 			vbox.add_child(rod_b)
 	var bread_b := Button.new()
-	bread_b.text = "🍞 Bake bread bait x3 — 1 gold wheat (have %d wheat, %d bread)" % [
-		int(meta.crop_stock.get("gold_wheat", 0)), pond.bait_count("bread")]
+	bread_b.text = "🍞 Bread Bait x3 — soft bait for dock fish"
+	_cooking_row(bread_b)
 	bread_b.name = "BreadBaitButton"
 	_ready_light(bread_b,
 		int(meta.crop_stock.get("gold_wheat", 0)) >= 1
@@ -3391,8 +3402,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if mode == "oven":
 		vbox.add_child(bread_b)
 	var grub_b := Button.new()
-	grub_b.text = "✨ Craft glow grub x2 — 1 eel (have %d eel, %d grub)" % [
-		int(meta.fish_stock.get("eel", 0)), pond.bait_count("glow_grub")]
+	grub_b.text = "✨ Glow Grub x2 — glow bait, glow fish bite"
+	_cooking_row(grub_b)
 	grub_b.name = "GlowGrubButton"
 	_ready_light(grub_b,
 		int(meta.fish_stock.get("eel", 0)) >= 1
@@ -3414,7 +3425,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(grub_b)
 	if mode == "cauldron":
 		var brew_b := Button.new()
-		brew_b.text = "🧪 Brew battle elixir — 3 herbs + 10 embers (have %d herbs, %d embers, %d battle elixirs)" % [meta.farm_herbs, meta.embers, meta.potions]
+		brew_b.text = "🧪 Battle Elixir — +15% damage, +15% haste · 60 min"
+		_cooking_row(brew_b)
 		brew_b.name = "BrewElixirButton"
 		_ready_light(brew_b, meta.farm_herbs >= 3 and meta.embers >= 10
 			and not meta.consumable_full("potion"))
@@ -3434,8 +3446,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(brew_b)
 	if mode == "grill":
 		var cook_b := Button.new()
+		_cooking_row(cook_b)
 		cook_b.name = "GrillMealButton"
-		cook_b.text = "🔥 Grill a meal — 1 fish (fish %d, meals %d)" % [meta.cookable_fish_total(), meta.meals]
+		cook_b.text = "🔥 Fish Dinner — basic meal buff · 20 min"
 		_ready_light(cook_b, meta.cookable_fish_total() > 0)
 		cook_b.pressed.connect(func() -> void:
 			if meta.cookable_fish_total() <= 0:
@@ -3455,12 +3468,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			var food_tier: String = tier
 			var recipe: Dictionary = Foods.TIERS[food_tier]
 			var craft_b := Button.new()
+			_cooking_row(craft_b)
 			craft_b.name = "MealCraftButton_" + food_tier
-			craft_b.text = "🍽️ Craft %s — %d fish, %d herbs, %d embers (have %d fish, %d herbs, %d embers, %d made)" % [
-				str(recipe["title"]), int(recipe["fish"]),
-				int(recipe["herbs"]), int(recipe["embers"]),
-				meta.cookable_fish_total(), meta.farm_herbs, meta.embers,
-				int(meta.food_stock.get(food_tier, 0))]
+			craft_b.text = Foods.menu_text(food_tier)
 			_ready_light(craft_b, Foods.can_craft(food_tier,
 				meta.cookable_fish_total(), meta.farm_herbs,
 				meta.embers, true)
@@ -3493,10 +3503,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if mode in CookingStations.ORDER and FarmRecipes.station_of(rid) != mode:
 				continue
 			var craft_r := Button.new()
-			craft_r.text = "%s Craft %s — %s (have %d) [%s]" % [
-				str(r["icon"]), str(r["title"]),
-				FarmRecipes.ingredients_text(rid),
-				int(meta.recipe_stock.get(rid, 0)), str(r["tag"])]
+			craft_r.text = FarmRecipes.menu_text(rid)
+			_cooking_row(craft_r)
 			craft_r.name = "RecipeCraftButton_" + rid
 			_ready_light(craft_r, FarmRecipes.can_craft(
 				rid, meta.crop_stock, meta.farm_herbs, meta.embers,

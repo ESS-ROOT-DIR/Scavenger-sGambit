@@ -3362,8 +3362,10 @@ func _test_vex_shop_crops_1219() -> void:
 	check("farm panel freezes movement scaffold",
 		"panel_open" in farm_src and "frozen" in farm_src
 		and "touch.visible = not pc_open and not panel_open" in farm_src)
+	# Stock dump bag-only (Micheal 2026-12-20 09:10
+	# EST: no owned ingredients up top in cooking).
 	check("shop no stock dump scaffold",
-		"if mode != \"shop\":" in farm_src)
+		"if mode == \"bag\":" in farm_src)
 
 func _test_vex_bag_pause_armor_1219() -> void:
 	# Micheal 2026-12-19 live batch. Full pin in

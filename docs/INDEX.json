@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1400,
+ "file_count": 1403,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 49227,
-   "bytes": 1399720
+   "lines": 49337,
+   "bytes": 1402885
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 49227,
-   "bytes": 1399720
+   "lines": 49337,
+   "bytes": 1402885
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -705,6 +705,20 @@
    "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
   },
   {
+   "path": "docs/GAPS_ROUND48.md",
+   "kind": "md",
+   "lines": 72,
+   "bytes": 2697,
+   "headings": [
+    "Gaps round forty-eight (2026-12-20)",
+    "Micheal rulings landed",
+    "Cooking menus",
+    "Shard shop locks",
+    "Proof"
+   ],
+   "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -721,8 +735,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 49227,
-   "bytes": 1399720
+   "lines": 49337,
+   "bytes": 1402885
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4133,8 +4147,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4296,
-   "bytes": 164953,
+   "lines": 4304,
+   "bytes": 164861,
    "functions": [
     {
      "name": "_notification",
@@ -4582,94 +4596,100 @@
      "args": "button: Button, ready: bool"
     },
     {
+     "name": "_cooking_row",
+     "line": 3098,
+     "args": "button: Button",
+     "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
+    },
+    {
      "name": "_shop_section",
-     "line": 3095,
+     "line": 3104,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3111,
+     "line": 3120,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3121,
+     "line": 3130,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 3129,
+     "line": 3138,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 3154,
+     "line": 3163,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_show_mail_panel",
-     "line": 3809,
+     "line": 3817,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 3904,
+     "line": 3912,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 3909,
+     "line": 3917,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 3939,
+     "line": 3947,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4043,
+     "line": 4051,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4060,
+     "line": 4068,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4132,
+     "line": 4140,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4142,
+     "line": 4150,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4155,
+     "line": 4163,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4230,
+     "line": 4238,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4234,
+     "line": 4242,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4257,
+     "line": 4265,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -5467,8 +5487,8 @@
   {
    "path": "game/farm_recipes.gd",
    "kind": "gd",
-   "lines": 295,
-   "bytes": 11848,
+   "lines": 317,
+   "bytes": 12676,
    "functions": [
     {
      "name": "ember_cost",
@@ -5531,6 +5551,12 @@
      "name": "ingredients_text",
      "line": 236,
      "args": "recipe_id: String"
+    },
+    {
+     "name": "menu_text",
+     "line": 279,
+     "args": "recipe_id: String",
+     "doc": "Succinct menu row (Micheal 2026-12-20 09:10 EST): what you are making, no owned-ingredient counts. Grey/lit coloring says whether you can make it."
     }
    ],
    "signals": [],
@@ -7332,8 +7358,8 @@
   {
    "path": "game/foods.gd",
    "kind": "gd",
-   "lines": 66,
-   "bytes": 2844,
+   "lines": 78,
+   "bytes": 3306,
    "functions": [
     {
      "name": "duration_sec",
@@ -7360,6 +7386,12 @@
      "name": "describe",
      "line": 57,
      "args": "tier: String, ad_extended: bool = false, item: Dictionary = {}"
+    },
+    {
+     "name": "menu_text",
+     "line": 70,
+     "args": "tier: String",
+     "doc": "Succinct menu row (Micheal 2026-12-20 09:10 EST): what you are making, no owned-ingredient counts."
     }
    ],
    "signals": [],
@@ -11148,8 +11180,8 @@
   {
    "path": "game/matches.gd",
    "kind": "gd",
-   "lines": 458,
-   "bytes": 17146,
+   "lines": 464,
+   "bytes": 17376,
    "functions": [
     {
      "name": "_shards",
@@ -11179,38 +11211,38 @@
     },
     {
      "name": "_add_overlay",
-     "line": 103,
+     "line": 104,
      "args": "node: Control"
     },
     {
      "name": "_clear",
-     "line": 107,
+     "line": 108,
      "args": ""
     },
     {
      "name": "_add_smoke",
-     "line": 122,
+     "line": 123,
      "args": "b: Button",
      "doc": "Purple swirly smoke: something in there is buyable right now (Micheal 2026-12-20). Same smoke class unlocks wear; lit only when truly buyable, shard and difficulty/feat gates both respected."
     },
     {
      "name": "_shard_shop_buyable",
-     "line": 133,
+     "line": 134,
      "args": ""
     },
     {
      "name": "_show_menu",
-     "line": 161,
+     "line": 162,
      "args": ""
     },
     {
      "name": "_show_shard_shop",
-     "line": 259,
+     "line": 260,
      "args": ""
     },
     {
      "name": "_show_classes",
-     "line": 365,
+     "line": 371,
      "args": "endless: bool"
     }
    ],
@@ -29448,6 +29480,34 @@
    "doc": "Round forty-five eyes: bag ember tally, plot row."
   },
   {
+   "path": "tests/round48_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 46,
+   "bytes": 1649,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 7,
+     "args": "path: String",
+     "doc": "Round forty-eight eyes: cooking menus succinct descriptions no owned counts (grill/cauldron/oven), shard shop locks only on unmet difficulty gates, green highlight purchasable. xvfb-run godot --resolution 1600x720 -s tests/round48_gaps_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-eight eyes: cooking menus succinct descriptions no owned counts (grill/cauldron/oven), shard shop locks only on unmet difficulty gates, green highlight purchasable. xvfb-run godot --resolution 1600x720 -s tests/round48_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -42750,6 +42810,53 @@
    "doc": "Round forty-seven (Micheal 2026-12-20 08:57 EST): \"still hopping out all spastically on acts 3 and 4, including new classes, on hard mode.\" 08:59 EST: gold spawns order of magnitude down, no minimum, Act 2 about 0.5%, Act 4 about two, gold one-and-done no respawn like chests."
   },
   {
+   "path": "tests/test_overnight_round48_1219.gd",
+   "kind": "gd",
+   "lines": 162,
+   "bytes": 5515,
+   "functions": [
+    {
+     "name": "_cooking_buttons",
+     "line": 15,
+     "args": "farm: Node"
+    },
+    {
+     "name": "_set_stock",
+     "line": 30,
+     "args": "farm: Node, rich: bool"
+    },
+    {
+     "name": "_shop_button",
+     "line": 43,
+     "args": "matches: Node, prefix: String"
+    },
+    {
+     "name": "_has_lock",
+     "line": 53,
+     "args": "b: Button"
+    },
+    {
+     "name": "_init",
+     "line": 59,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 62,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-eight (Micheal 2026-12-20 09:10 EST): \"owned ingredients don't need to be shown in oven, elixer, or grill menus, not up top, nor in the button itself. the coloring and selecting options should speak for themselves. instead, a description of what your making, succinct, eyes on.\""
+  },
+  {
    "path": "tests/test_overnight_round5_1219.gd",
    "kind": "gd",
    "lines": 276,
@@ -45142,8 +45249,8 @@
   {
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
-   "lines": 3434,
-   "bytes": 146296,
+   "lines": 3436,
+   "bytes": 146393,
    "functions": [
     {
      "name": "check",
@@ -45548,17 +45655,17 @@
     },
     {
      "name": "_test_vex_bag_pause_armor_1219",
-     "line": 3368,
+     "line": 3370,
      "args": ""
     },
     {
      "name": "_test_final_character_rulings_1219",
-     "line": 3410,
+     "line": 3412,
      "args": ""
     },
     {
      "name": "_test_atlas_deflect_1219",
-     "line": 3430,
+     "line": 3432,
      "args": ""
     }
    ],

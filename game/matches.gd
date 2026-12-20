@@ -87,6 +87,7 @@ func _ready() -> void:
 
 func _add_lock(btn: Button) -> void:
 	var lock := TextureRect.new()
+	lock.name = "LockIcon"
 	lock.texture = load("res://assets/icons/lock.png")
 	lock.custom_minimum_size = Vector2(32, 32)
 	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -308,7 +309,12 @@ func _show_shard_shop() -> void:
 				if gen != _screen_gen:
 					return
 			_show_shard_shop())
-		if b.disabled and not bool(row["owned"]):
+		# Lock only while difficulty gate unmet
+		# (Micheal 2026-12-20 09:10 EST): gate beaten
+		# but shards short wears no lock; purchasable
+		# wears the green highlight above.
+		if not bool(row["owned"]) \
+				and not bool(row.get("feat_met", true)):
 			_add_lock(b)
 		list.add_child(b)
 	for id in Meta.UNLOCKS:
@@ -355,7 +361,7 @@ func _show_shard_shop() -> void:
 				if gen != _screen_gen:
 					return
 			_show_shard_shop())
-		if b2.disabled and not owned:
+		if not owned and not feat_ok:
 			_add_lock(b2)
 		list.add_child(b2)
 	var back := _btn("Back")

@@ -70,7 +70,7 @@ const RECIPES := {
 		"fish": 1, "embers": 1,
 		"ingredients": {"berry": 1, "swift_mint": 1},
 		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
-		"blurb": "Fish, berries, mint, ember. Bites come quicker, better fish bite."},
+		"blurb": "Fish, berries, mint, ember."},
 	"pepper_skewer": {"title": "Pepper Skewer", "icon": "🍢",
 		"kind": "food", "tag": "crit", "station": "grill",
 		"ingredients": {"ember_pepper": 1, "herb": 1},
@@ -272,6 +272,28 @@ static func duration_sec(synergy: bool = false,
 		else BASE_DURATION_SEC
 	return int(base
 		* (SYNERGY_DURATION_MULT if synergy else 1.0))
+
+## Succinct menu row (Micheal 2026-12-20 09:10 EST):
+## what you are making, no owned-ingredient counts.
+## Grey/lit coloring says whether you can make it.
+static func menu_text(recipe_id: String) -> String:
+	var r := recipe(recipe_id)
+	if r.is_empty():
+		return "no recipe"
+	var bits: Array[String] = []
+	var e := effect(recipe_id)
+	if float(e["damage"]) > 0.0:
+		bits.append("+%d%% damage" % roundi(float(e["damage"]) * 100.0))
+	if float(e["heal"]) > 0.0:
+		bits.append("+%d%% healing" % roundi(float(e["heal"]) * 100.0))
+	if float(e["haste"]) > 0.0:
+		bits.append("+%d%% haste" % roundi(float(e["haste"]) * 100.0))
+	if recipe_id == "fishing_meal":
+		bits.append("bites quicker, better fish")
+	return "%s %s — %s %s · %d min [%s]" % [
+		str(r["icon"]), str(r["title"]), str(r["blurb"]),
+		", ".join(bits), duration_sec(false, recipe_id) / 60,
+		str(r["tag"])]
 
 static func describe(recipe_id: String,
 		synergy: bool = false, item: Dictionary = {}) -> String:
