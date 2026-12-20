@@ -68,6 +68,8 @@ const ResourceNode := preload("res://game/resource_node.gd")
 const ResourceSpawn := preload("res://game/resource_spawn.gd")
 const FloorClamp := preload(
 	"res://addons/floor_clamp/floor_clamp.gd")
+const NeutralEngage := preload(
+	"res://addons/neutral_engage/neutral_engage.gd")
 const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
@@ -3233,6 +3235,8 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 				_on_rival_died.bind(rival))
 			rival.health_node.damaged.connect(
 				_on_body_damaged.bind(rival))
+			rival.health_node.hit_attempted.connect(
+				_provoke_neutral.bind(rival))
 			rival.dashed.connect(_on_rival_dashed.bind(rival))
 			_rivals.append(rival)
 			_rivals_state["index"] = index + 1
@@ -7970,6 +7974,7 @@ func _damage_hooks() -> Dictionary:
 
 const SHADOW_BAT_LIFESTEAL := 0.20
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	_provoke_neutral(hit, body)
 	var dealer: Variant = hit.get("from", null)
 	if amount > 0.0 and dealer != null and is_instance_valid(dealer) \
 			and bool(dealer.get_meta("shadow_bat", false)) \
@@ -8831,14 +8836,47 @@ func _player_side_creature(creature: Node3D) -> bool:
 				or _is_friendly_body(owner)
 	return false
 
+## Neutral engage roll: once per rival per act, so a
+## neutral's stance holds for the act instead of
+## flickering per brain tick.
+func _neutral_engage_roll(body: Node3D) -> float:
+	if int(body.get_meta("neutral_engage_act", -1)) != act:
+		body.set_meta("neutral_engage_act", act)
+		body.set_meta("neutral_engage_roll", _rng.randf())
+	return float(body.get_meta("neutral_engage_roll", 1.0))
+
+## Full defense (Micheal 2026-12-20): a player-side hit
+## attempt on a neutral provokes it, dodged or soaked
+## included, for the linger window.
+func _provoke_neutral(hit: Dictionary, body: Node3D) -> void:
+	if body not in _rivals:
+		return
+	var dealer: Variant = hit.get("from", null)
+	if dealer == null or not is_instance_valid(dealer):
+		return
+	var player_side: bool = dealer == _player \
+		or bool(dealer.get_meta("charmed", false)) \
+		or (dealer.has_meta("summon_owner")
+			and dealer.get_meta("summon_owner") == _player)
+	if not player_side:
+		return
+	if str(_rival_entry(body.rival_name).get(
+			"disposition", "enemy")) != "neutral":
+		return
+	body.set_meta("neutral_provoked_until",
+		NeutralEngage.provoked_until(elapsed))
+
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
-		# Disposition gates hunting: neutral and friendly
-		# rivals never hunt the player. Enemy and nemesis do.
+		# Disposition gates hunting (Micheal 2026-12-20):
+		# enemy and nemesis always hunt the player,
+		# neutral half as likely (per-act roll), full
+		# defense when the player attacks them, friendly
+		# never.
 		var disp := str(_rival_entry(body.rival_name).get(
 			"disposition", "enemy"))
-		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and disp in ["enemy", "nemesis", "aggressive"]:
+		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and NeutralEngage.hunts_player(disp, _neutral_engage_roll(body), float(body.get_meta("neutral_provoked_until", -1.0)), elapsed):
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive and not _body_stealthed(rival) \
@@ -9046,7 +9084,9 @@ func _tick_team_synergy(delta: float) -> void:
 ## world in as cached hooks and keeps thin dispatch only.
 ## Foes are the disposition-gated candidates, so a
 ## friendly rival's kit works for the player side and
-## neutral/friendly Lilith never vanishes.
+## friendly Lilith never vanishes. An engaging or
+## provoked neutral reads aggressive to its kit, full
+## defense included (Micheal 2026-12-20).
 func _rival_kit_hooks() -> Dictionary:
 	if not _rival_kit_hooks_cache.is_empty():
 		return _rival_kit_hooks_cache
@@ -9054,8 +9094,15 @@ func _rival_kit_hooks() -> Dictionary:
 		"foe_candidates": Callable(self, "_foe_candidates"),
 		"ally_candidates": Callable(self, "_ally_candidates"),
 		"disposition": func(rival: Node3D) -> String:
-			return str(_rival_entry(rival.rival_name).get(
-				"disposition", "enemy")),
+			var disp := str(_rival_entry(rival.rival_name).get(
+				"disposition", "enemy"))
+			if disp == "neutral" and NeutralEngage.hunts_player(
+					disp, _neutral_engage_roll(rival),
+					float(rival.get_meta(
+						"neutral_provoked_until", -1.0)),
+					elapsed):
+				return "aggressive"
+			return disp,
 		"ring": Callable(self, "_ring"),
 		"burst": Callable(self, "_burst"),
 		"add_zone": func(zone: Dictionary) -> void:
