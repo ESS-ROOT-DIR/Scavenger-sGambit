@@ -13,10 +13,16 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 
 func _init() -> void:
 	# Shipped alpha read from title/hub sources, not restated blind.
-	for path in ["res://game/title.gd", "res://game/hub.gd"]:
-		var src := FileAccess.get_file_as_string(path)
-		check("shipped alpha in " + path,
-			src.contains("Color(0.05, 0.03, 0.12, 0.82)"))
+	# Round forty-nine title restyle: menu alpha raised
+	# to 0.85/0.92, above shipped 0.82. Hub unchanged.
+	var title_src := FileAccess.get_file_as_string(
+		"res://game/title.gd")
+	check("shipped alpha in res://game/title.gd",
+		title_src.contains("Color(0.05, 0.03, 0.12, 0.85)"))
+	var hub_src := FileAccess.get_file_as_string(
+		"res://game/hub.gd")
+	check("shipped alpha in res://game/hub.gd",
+		"Color(0.05, 0.03, 0.12, 0.82)" in hub_src)
 	var settings := FileAccess.get_file_as_string(
 		"res://game/settings_state.gd")
 	check("no reduced transparency setting yet (flagged)",

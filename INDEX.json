@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1403,
+ "file_count": 1408,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 49337,
-   "bytes": 1402885
+   "lines": 49479,
+   "bytes": 1406984
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 49337,
-   "bytes": 1402885
+   "lines": 49479,
+   "bytes": 1406984
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -719,6 +719,18 @@
    "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
   },
   {
+   "path": "docs/GAPS_ROUND49.md",
+   "kind": "md",
+   "lines": 57,
+   "bytes": 2392,
+   "headings": [
+    "Gaps Round Forty-Nine",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-20 09:39 EST: main image green vines and purple gems, keep that style, overlay border for the first screen where Continue is, adjust layouts to center to accommodate, privacy and Google compliance buttons on that page, first thing they see, sexy and professional."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -735,8 +747,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 49337,
-   "bytes": 1402885
+   "lines": 49479,
+   "bytes": 1406984
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -15354,17 +15366,22 @@
   {
    "path": "game/title.gd",
    "kind": "gd",
-   "lines": 76,
-   "bytes": 3030,
+   "lines": 257,
+   "bytes": 9631,
    "functions": [
     {
      "name": "_ready",
-     "line": 6,
+     "line": 52,
      "args": ""
     },
     {
+     "name": "_show_compliance",
+     "line": 179,
+     "args": "key: String"
+    },
+    {
      "name": "_confirm_new_game",
-     "line": 42,
+     "line": 223,
      "args": ""
     }
    ],
@@ -15373,17 +15390,23 @@
     "Meta",
     "SettingsRes",
     "SettingsScene",
-    "MusicLoop"
+    "MusicLoop",
+    "TitleBorder",
+    "ReleaseGate",
+    "COMPLIANCE"
    ],
    "exports": [],
    "refs": [
     "res://addons/music_loop/music_loop.gd",
+    "res://addons/release_gate/release_gate.gd",
     "res://addons/save/settings.gd",
+    "res://addons/title_border/title_border.gd",
     "res://assets/title_art.png",
     "res://game/meta.gd",
     "res://game/settings.gd"
    ],
-   "extends": "Control"
+   "extends": "Control",
+   "doc": "Title, the first screen (Micheal 2026-12-20 09:39 EST): vine+gem overlay border in the logo's style, menu centered inside it, Continue prominent, and a professional compliance footer (Privacy, Terms, Credits) inside the frame. First thing they see: sexy and professional."
   },
   {
    "path": "game/title.tscn",
@@ -24111,6 +24134,74 @@
    "doc": "Neutral engage (Micheal 2026-12-20 08:44 EST): \"Neutral Rival, half as likely to engage Player, full on defense if player is attacking Neutral.\" Before: neutrals never hunted the player at all. Now: an unprovoked neutral engages on a per-act roll at half the enemy rate (enemy always), and a player attack provokes full defense for a linger window regardless of the roll. Pure decision; caller owns bodies, rolls, and clocks. Seconds of full defense after the player's last hit attempt on the neutral. Shaping."
   },
   {
+   "path": "addons/title_border/README.md",
+   "kind": "md",
+   "lines": 11,
+   "bytes": 367,
+   "headings": [
+    "Title Border"
+   ],
+   "doc": "Overlay border for the title first screen in the logo's style: gold vine work, green leaves, purple gems (Micheal 2026-12-20). Pure draw, no input, scales to any aspect."
+  },
+  {
+   "path": "addons/title_border/title_border.gd",
+   "kind": "gd",
+   "lines": 161,
+   "bytes": 5852,
+   "functions": [
+    {
+     "name": "_ready",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "_draw",
+     "line": 29,
+     "args": ""
+    },
+    {
+     "name": "_vine_edge",
+     "line": 64,
+     "args": "a: Vector2, b: Vector2, side: float",
+     "doc": "One wavy green vine hugging an edge, leaves alternating sides, gold tendril curls at intervals."
+    },
+    {
+     "name": "_leaf",
+     "line": 88,
+     "args": "base: Vector2, dir: Vector2, length: float"
+    },
+    {
+     "name": "_corner",
+     "line": 119,
+     "args": "corner: Vector2, r: Rect2",
+     "doc": "Corner flourish: gold curls, leaf cluster, big gem."
+    },
+    {
+     "name": "_gem",
+     "line": 143,
+     "args": "center: Vector2, radius: float",
+     "doc": "Faceted purple gem, logo style: dark body, lit upper facet, white sparkle."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "INSET",
+    "GOLD",
+    "GOLD_DARK",
+    "GOLD_LIGHT",
+    "LEAF",
+    "LEAF_DARK",
+    "LEAF_LIGHT",
+    "GEM",
+    "GEM_DARK",
+    "GEM_LIGHT"
+   ],
+   "exports": [],
+   "refs": [],
+   "extends": "Control",
+   "doc": "Title border toolkit (Micheal 2026-12-20 09:39 EST): overlay border for the first screen in the logo's own style, gold vine work, green leaves, purple gems, so the frame and the Scavenger's Gambit lettering read as one piece. Pure draw, no input, scales to any phone aspect. Caller adds it full-rect over the art and keeps layout inside INSET. One preload line to install; delete the line and the node to uninstall. No autoload, no game state."
+  },
+  {
    "path": "data/feel_2d.tres",
    "kind": "tres",
    "lines": 17,
@@ -29506,6 +29597,33 @@
    ],
    "extends": "SceneTree",
    "doc": "Round forty-eight eyes: cooking menus succinct descriptions no owned counts (grill/cauldron/oven), shard shop locks only on unmet difficulty gates, green highlight purchasable. xvfb-run godot --resolution 1600x720 -s tests/round48_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round49_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 24,
+   "bytes": 774,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 6,
+     "args": "path: String",
+     "doc": "Round forty-nine eyes: title vine+gem border, centered menu, Continue prominent, compliance footer, privacy overlay. xvfb-run godot --resolution 2400x1080 -s tests/round49_gaps_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 13,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-nine eyes: title vine+gem border, centered menu, Continue prominent, compliance footer, privacy overlay. xvfb-run godot --resolution 2400x1080 -s tests/round49_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -42857,6 +42975,42 @@
    "doc": "Round forty-eight (Micheal 2026-12-20 09:10 EST): \"owned ingredients don't need to be shown in oven, elixer, or grill menus, not up top, nor in the button itself. the coloring and selecting options should speak for themselves. instead, a description of what your making, succinct, eyes on.\""
   },
   {
+   "path": "tests/test_overnight_round49_1219.gd",
+   "kind": "gd",
+   "lines": 122,
+   "bytes": 4231,
+   "functions": [
+    {
+     "name": "_btn",
+     "line": 13,
+     "args": "title: Node, node_name: String"
+    },
+    {
+     "name": "_inside",
+     "line": 16,
+     "args": "inner: Rect2, outer: Rect2"
+    },
+    {
+     "name": "_run",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 121,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round forty-nine (Micheal 2026-12-20 09:39 EST): title first screen vine+gem overlay border matching logo art, centered layout, Continue prominent, privacy/compliance footer professional."
+  },
+  {
    "path": "tests/test_overnight_round5_1219.gd",
    "kind": "gd",
    "lines": 276,
@@ -43008,8 +43162,8 @@
   {
    "path": "tests/test_panel_readability.gd",
    "kind": "gd",
-   "lines": 58,
-   "bytes": 2531,
+   "lines": 64,
+   "bytes": 2779,
    "functions": [
     {
      "name": "check",
