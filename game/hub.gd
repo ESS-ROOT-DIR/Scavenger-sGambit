@@ -9,6 +9,8 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const Prestige := preload("res://game/prestige.gd")
 const Meta := preload("res://game/meta.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
+const TitleBorder := preload(
+	"res://addons/title_border/title_border.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
@@ -140,7 +142,7 @@ func _label(text: String, size: int, color: Color) -> Label:
 func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	var wrap := Control.new()
 	wrap.name = "ProfilePanel"
-	wrap.position = Vector2(28, 28)
+	wrap.position = Vector2(48, 48)
 	wrap.size = Vector2(580, 198)
 	add_child(wrap)
 
@@ -363,10 +365,10 @@ func _build_buttons() -> void:
 	primary_box.anchor_top = 0.0
 	primary_box.anchor_right = 1.0
 	primary_box.anchor_bottom = 0.0
-	primary_box.offset_left = -250
-	primary_box.offset_top = 20
-	primary_box.offset_right = 0
-	primary_box.offset_bottom = 200
+	primary_box.offset_left = -348
+	primary_box.offset_top = 48
+	primary_box.offset_right = -48
+	primary_box.offset_bottom = 240
 	primary_box.add_theme_constant_override("separation", 6)
 	add_child(primary_box)
 	var box := VBoxContainer.new()
@@ -375,16 +377,16 @@ func _build_buttons() -> void:
 	box.anchor_top = 1.0
 	box.anchor_right = 0.0
 	box.anchor_bottom = 1.0
-	box.offset_left = 0
+	box.offset_left = 48
 	# Release builds hide the unwired cash/ad store (release
 	# gate); the box shrinks so no dead gap hangs below.
 	var store_visible := ReleaseGate.cash_store_visible_now() \
 		or ReleaseGate.ad_rewards_visible_now(_meta.remove_ads)
 	var secondary_count := 3 if store_visible else 2
-	box.offset_top = -20 - (secondary_count * 48 \
+	box.offset_top = -48 - (secondary_count * 48 \
 		+ (secondary_count - 1) * 6)
-	box.offset_right = 250
-	box.offset_bottom = -20
+	box.offset_right = 308
+	box.offset_bottom = -48
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	for label in ["Play", "Classes", "Rivals",
@@ -405,10 +407,30 @@ func _build_buttons() -> void:
 		var primary: bool = label in ["Play", "Classes", "Rivals"]
 		b.add_theme_font_size_override("font_size",
 			22 if primary else 20)
-		b.custom_minimum_size = Vector2(250, 56 if primary else 48)
+		# Lengths adjust, heights same per type
+		# (Micheal 09:55). Play default popped longer.
+		var lengths := {"Play": 300, "Classes": 250,
+			"Rivals": 250, "Quests": 190,
+			"Gem Store": 210, "Back to Main Menu": 260}
+		b.custom_minimum_size = Vector2(
+			int(lengths.get(label, 250)),
+			56 if primary else 48)
+		b.size_flags_horizontal = \
+			Control.SIZE_SHRINK_END if primary \
+			else Control.SIZE_SHRINK_BEGIN
 		if primary:
 			st.border_color = GOLD
 			st.bg_color = Color(0.10, 0.05, 0.20, 0.90)
+		if label == "Play":
+			# Continue style: purple depth, bright
+			# gold edge, popped shadow, default choice.
+			st.bg_color = Color(0.30, 0.12, 0.52, 0.96)
+			st.border_color = Color(1.0, 0.84, 0.35)
+			st.set_border_width_all(3)
+			st.shadow_color = Color(0, 0, 0, 0.55)
+			st.shadow_size = 8
+			st.shadow_offset = Vector2(0, 4)
+			b.add_theme_font_size_override("font_size", 26)
 		b.pressed.connect(func() -> void:
 			if label == "Play":
 				# Play is match selection, always
@@ -447,6 +469,20 @@ func _build_buttons() -> void:
 	# the pencil edit icon beside it, inside the
 	# homestead panel. No big ugly button.
 	_add_homestead_portrait()
+	# Meld inside vine gem border (Micheal 09:55):
+	# farm panel inset, border over art edges.
+	var fp: PanelContainer = _farm_panel["panel"]
+	fp.offset_left = -420
+	fp.offset_right = -48
+	fp.offset_bottom = -48
+	var border := TitleBorder.new()
+	border.name = "HubBorder"
+	border.set_anchors_preset(Control.PRESET_FULL_RECT)
+	border.offset_left = 0
+	border.offset_top = 0
+	border.offset_right = 0
+	border.offset_bottom = 0
+	add_child(border)
 
 
 ## Classes (Micheal 2026-12-18): stats per class,

@@ -24,7 +24,8 @@ const SYNERGY_DURATION_MULT := 1.5
 ## ingredients plus ember cost, shaping 10.
 const ELIXIR_EMBER_COST := 10
 ## Fishing meal (Micheal 2026-12-20 06:25 EST): fish,
-## berries, swift mint, an ember. Same 20 min timer.
+## berries, swift mint, an ember, +2 fungi
+## (Micheal 09:48). Same 20 min timer.
 ## Small wait reducer, better fish. Shaping numbers.
 const FISHING_MEAL_WAIT_MULT := 0.85
 const FISHING_MEAL_RARE_MULT := 1.5
@@ -68,9 +69,10 @@ const RECIPES := {
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
 		"kind": "food", "tag": "auto", "station": "grill",
 		"fish": 1, "embers": 1,
-		"ingredients": {"berry": 1, "swift_mint": 1},
+		"ingredients": {"berry": 1, "swift_mint": 1,
+			"shadow_cap": 2},
 		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
-		"blurb": "Fish, berries, mint, ember."},
+		"blurb": "Fish, berries, mint, fungi, ember."},
 	"pepper_skewer": {"title": "Pepper Skewer", "icon": "🍢",
 		"kind": "food", "tag": "crit", "station": "grill",
 		"ingredients": {"ember_pepper": 1, "herb": 1},

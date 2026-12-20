@@ -29,7 +29,7 @@ func _init() -> void:
 		and int(r.get("ingredients", {}).get(
 			"swift_mint", 0)) == 1
 		and FarmRecipes.ember_cost("fishing_meal") == 1, r)
-	var stock := {"berry": 1, "swift_mint": 1}
+	var stock := {"berry": 1, "swift_mint": 1, "shadow_cap": 2} # +2 fungi round50
 	check("can craft exact stock",
 		FarmRecipes.can_craft("fishing_meal", stock, 0, 1, 1))
 	check("refuses no fish",

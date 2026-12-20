@@ -28,6 +28,10 @@ var ad_fishing_b: Button
 var ad_meals_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
+var hud_water_icon: TextureRect
+var hud_hoe_icon: TextureRect
+var hud_rod_icon: TextureRect
+var _spawn_save_t := 0.0
 var hoe: Node3D
 var hoe_anim = HoeTendAnim.new()
 var fishing_pose = FishingPose.new()
@@ -68,6 +72,9 @@ func _notification(what: int) -> void:
 		if touch:
 			touch.release_all()
 		if _meta_loaded:
+			# Logoff position exact (Micheal 09:48):
+			# spawn first, then meta, never stale.
+			_save_farm_spawn()
 			meta.save_meta()
 	# Android back stack (round twenty-eight): PC
 	# terminal/game, then bag/mail panel, then
@@ -1305,6 +1312,38 @@ func _build_player() -> void:
 	cam = Camera3D.new()
 	add_child(cam)
 
+
+## Sexy HUD bar (Micheal 09:48): painted medallion
+## icon left of a half-size bar, center top.
+func _hud_icon(icon_name: String, path: String,
+		center_x: float, y: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = icon_name
+	icon.texture = load(path)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.anchor_left = 0.5
+	icon.anchor_right = 0.5
+	icon.offset_left = -131.0
+	icon.offset_right = -91.0
+	icon.offset_top = y
+	icon.offset_bottom = y + 40.0
+	ui.add_child(icon)
+	return icon
+
+func _half_bar(bar: ProgressBar, y: float,
+		h: float) -> void:
+	bar.anchor_left = 0.5
+	bar.anchor_right = 0.5
+	bar.custom_minimum_size = Vector2(210, h)
+	bar.add_theme_font_size_override("font_size", 1)
+	bar.show_percentage = false
+	bar.offset_left = -87.0
+	bar.offset_right = 123.0
+	bar.offset_top = y
+	bar.offset_bottom = y + h
+
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
@@ -1446,11 +1485,20 @@ func _build_ui() -> void:
 		Color(0, 0, 0, 0.8))
 	ui.add_child(hud_prompt)
 	reel_bar = ProgressBar.new()
-	reel_bar.position = Vector2(430, 140)
-	reel_bar.size = Vector2(420, 20)
 	reel_bar.max_value = 1.0
 	reel_bar.visible = false
 	ui.add_child(reel_bar)
+	for pair in [["background", Color(0.05, 0.12, 0.25, 0.85)],
+			["fill", Color(0.95, 0.8, 0.2)]]:
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = pair[1]
+		rsb.set_content_margin_all(0)
+		rsb.set_corner_radius_all(5)
+		reel_bar.add_theme_stylebox_override(pair[0], rsb)
+	_half_bar(reel_bar, 104.0, 10.0)
+	hud_rod_icon = _hud_icon("RodIcon",
+		"res://assets/icons/action_cast.png", 640.0, 93.0)
+	hud_rod_icon.visible = false
 	# Sweeping cast bar (Micheal 2026-12-20): tap cast
 	# starts the sweep, tap stops it, center is perfect.
 	# Fat bar bottom center, green center perfect,
@@ -1461,6 +1509,25 @@ func _build_ui() -> void:
 	cast_bar.position = Vector2(340, 600)
 	cast_bar.size = Vector2(600, 64)
 	cast_bar.visible = false
+	# Gold blue border wrap (Micheal 09:48), bar
+	# itself stays 600x64.
+	for spec in [["CastGoldBorder", -7.0,
+			Color(1.0, 0.78, 0.15)],
+			["CastBlueBorder", -4.0,
+			Color(0.15, 0.45, 1.0)]]:
+		var border := Panel.new()
+		border.name = spec[0]
+		border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = Color(0, 0, 0, 0)
+		bs.border_color = spec[2]
+		bs.set_border_width_all(3)
+		bs.set_corner_radius_all(10)
+		border.add_theme_stylebox_override("panel", bs)
+		border.position = Vector2(spec[1], spec[1])
+		border.size = Vector2(600 - spec[1] * 2.0,
+			64 - spec[1] * 2.0)
+		cast_bar.add_child(border)
 	var cast_bg := ColorRect.new()
 	cast_bg.color = Color(0.08, 0.08, 0.12, 0.9)
 	cast_bg.size = Vector2(600, 36)
@@ -1688,9 +1755,6 @@ func _build_ui() -> void:
 		ui.add_child(banner)
 		caught_name = banner
 	hud_water = ProgressBar.new()
-	hud_water.position = Vector2(430, 50)
-	hud_water.size = Vector2(420, 22)
-	hud_water.show_percentage = false
 	var water_bg := StyleBoxFlat.new()
 	water_bg.bg_color = Color(0.05, 0.12, 0.25, 0.85)
 	water_bg.corner_radius_top_left = 8
@@ -1706,10 +1770,10 @@ func _build_ui() -> void:
 	hud_water.add_theme_stylebox_override("background", water_bg)
 	hud_water.add_theme_stylebox_override("fill", water_fill)
 	ui.add_child(hud_water)
+	_half_bar(hud_water, 54.0, 11.0)
+	hud_water_icon = _hud_icon("WaterCanIcon",
+		"res://assets/icons/action_water.png", 640.0, 44.0)
 	hud_hoe = ProgressBar.new()
-	hud_hoe.position = Vector2(430, 78)
-	hud_hoe.size = Vector2(420, 18)
-	hud_hoe.show_percentage = false
 	hud_hoe.visible = false
 	var hoe_bg := StyleBoxFlat.new()
 	hoe_bg.bg_color = Color(0.08, 0.2, 0.08, 0.85)
@@ -1725,7 +1789,15 @@ func _build_ui() -> void:
 	hoe_fill.corner_radius_bottom_right = 8
 	hud_hoe.add_theme_stylebox_override("background", hoe_bg)
 	hud_hoe.add_theme_stylebox_override("fill", hoe_fill)
+	# Slim styleboxes so half height really renders.
+	for sb in [water_bg, water_fill, hoe_bg, hoe_fill]:
+		sb.set_content_margin_all(0)
+		sb.set_corner_radius_all(5)
 	ui.add_child(hud_hoe)
+	_half_bar(hud_hoe, 88.0, 9.0)
+	hud_hoe_icon = _hud_icon("HoeIcon",
+		"res://assets/icons/action_hoe.png", 640.0, 78.0)
+	hud_hoe_icon.visible = false
 	_build_hoe()
 	_refresh_hud()
 
@@ -1831,6 +1903,23 @@ func _cycle_bait() -> void:
 
 ## Koi cash-in (Micheal 06:40): banner, ember payout,
 ## gobble loot/XP sounds tier scaled, sexy.
+
+## Farm SFX bank must load placeholders then real
+## files like main does; an empty bank made every
+## farm sound silent, coin ding included (09:49).
+func _ensure_farm_sound() -> void:
+	if _farm_sound != null:
+		return
+	var AudioManager := preload(
+		"res://addons/audio/audio_manager.gd")
+	var SoundBank := preload("res://addons/audio/sound_bank.gd")
+	_farm_sound = AudioManager.new()
+	var bank = SoundBank.new()
+	bank.make_placeholders()
+	bank.load_from_folder("res://data/sfx")
+	_farm_sound.bank = bank
+	add_child(_farm_sound)
+
 func _koi_cash_in(outcome: Dictionary) -> void:
 	var tier := str(outcome.get("koi_tier", "cinder"))
 	var embers := int(outcome.get("embers_gained", 0))
@@ -1847,13 +1936,7 @@ func _koi_cash_in(outcome: Dictionary) -> void:
 		pop.tween_interval(2.2)
 		pop.tween_callback(func() -> void:
 			catch_label.visible = false)
-	if _farm_sound == null:
-		var AudioManager := preload(
-			"res://addons/audio/audio_manager.gd")
-		var SoundBank := preload("res://addons/audio/sound_bank.gd")
-		_farm_sound = AudioManager.new()
-		_farm_sound.bank = SoundBank.new()
-		add_child(_farm_sound)
+	_ensure_farm_sound()
 	# Gobble arpeggio: pickup, gem, level by tier.
 	last_koi_sound = "gem_pickup"
 	_farm_sound.play("pickup")
@@ -1878,6 +1961,8 @@ func _refresh_hud() -> void:
 			pond.bait_count(meta.selected_bait) if pond else 0]
 	if hud_water:
 		hud_water.visible = bool(ctx["in_fenced_plots"])
+		if hud_water_icon:
+			hud_water_icon.visible = hud_water.visible
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
 	if shop_b:
@@ -2362,6 +2447,13 @@ func _update_tend(delta: float) -> void:
 var _last_hud_ctx := {}
 func _process(delta: float) -> void:
 	_t += delta
+	# Spawn persists every 2s when moved, not only
+	# the minute tick or a clean exit (Micheal 09:48:
+	# farm forgot logoff position, stale, twice).
+	_spawn_save_t += delta
+	if _spawn_save_t >= 2.0:
+		_spawn_save_t = 0.0
+		_save_farm_spawn()
 	# Context HUD pops the frame you enter the fence or
 	# step on the pier, not at the next minute tick
 	# (Micheal 06:56: standing on a plot a long time).
@@ -2370,6 +2462,10 @@ func _process(delta: float) -> void:
 		if ctx_now != _last_hud_ctx:
 			_last_hud_ctx = ctx_now
 			_refresh_hud()
+	if hud_hoe_icon and hud_hoe:
+		hud_hoe_icon.visible = hud_hoe.visible
+	if hud_rod_icon and reel_bar:
+		hud_rod_icon.visible = reel_bar.visible
 	if _farm_music and farm_pc:
 		# Farm music stops while a PC game is selected.
 		var in_game: bool = farm_pc.mode in ["boot", "game"]
@@ -2969,13 +3065,7 @@ func _caught_banner(fish_id: String) -> void:
 		pop.tween_interval(1.4)
 		pop.tween_callback(func() -> void:
 			banner.visible = false)
-	if _farm_sound == null:
-		var AudioManager := preload(
-			"res://addons/audio/audio_manager.gd")
-		var SoundBank := preload("res://addons/audio/sound_bank.gd")
-		_farm_sound = AudioManager.new()
-		_farm_sound.bank = SoundBank.new()
-		add_child(_farm_sound)
+	_ensure_farm_sound()
 	last_caught_sound = "coin_caught"
 	_farm_sound.play("coin_caught")
 
@@ -2984,13 +3074,7 @@ func _caught_banner(fish_id: String) -> void:
 var last_perfect_ember_sound := ""
 func _perfect_ember_ding() -> void:
 	# Sound only, no ember text (Micheal 07:06).
-	if _farm_sound == null:
-		var AudioManager := preload(
-			"res://addons/audio/audio_manager.gd")
-		var SoundBank := preload("res://addons/audio/sound_bank.gd")
-		_farm_sound = AudioManager.new()
-		_farm_sound.bank = SoundBank.new()
-		add_child(_farm_sound)
+	_ensure_farm_sound()
 	last_perfect_ember_sound = "gem_pickup"
 	_farm_sound.play("gem_pickup")
 	_farm_sound.play("pickup")
@@ -3448,12 +3532,17 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		var cook_b := Button.new()
 		_cooking_row(cook_b)
 		cook_b.name = "GrillMealButton"
-		cook_b.text = "🔥 Fish Dinner — basic meal buff · 20 min"
-		_ready_light(cook_b, meta.cookable_fish_total() > 0)
+		cook_b.text = "🔥 Fish Dinner — fish + 2 grasses, meal buff · 20 min"
+		_ready_light(cook_b, meta.cookable_fish_total() > 0
+			and meta.farm_herbs >= 2)
 		cook_b.pressed.connect(func() -> void:
 			if meta.cookable_fish_total() <= 0:
 				_say("No fish to cook. Catch one on the dock.")
 				return
+			if meta.farm_herbs < 2:
+				_say("Fish dinner needs 2 grasses.")
+				return
+			meta.farm_herbs -= 2
 			meta.take_fish()
 			meta.meals += 1
 			meta.save_meta()
