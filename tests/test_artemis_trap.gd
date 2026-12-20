@@ -51,18 +51,18 @@ func _init() -> void:
 	var at: Vector3 = zones[0]["pos"]
 	r0.global_position = at
 	r1.global_position = at + Vector3(0.5, 0, 0)
-	r0.set_meta("slow_left", 0.0)
-	r1.set_meta("slow_left", 0.0)
+	r0.set_meta("trap_slow_left", 0.0)
+	r1.set_meta("trap_slow_left", 0.0)
 	main._tick_new_classes(0.016)
-	var slowed := int(float(r0.get_meta("slow_left", 0.0)) > 0.0) \
-		+ int(float(r1.get_meta("slow_left", 0.0)) > 0.0)
+	var slowed := int(float(r0.get_meta("trap_slow_left", 0.0)) > 0.0) \
+		+ int(float(r1.get_meta("trap_slow_left", 0.0)) > 0.0)
 	check("rope slows exactly one rival", slowed == 1, slowed)
-	var caught: Node3D = r0 if float(r0.get_meta("slow_left", 0.0)) > 0.0 else r1
+	var caught: Node3D = r0 if float(r0.get_meta("trap_slow_left", 0.0)) > 0.0 else r1
 	check("rope slow 90% for 2s flat",
-		is_equal_approx(float(caught.get_meta("slow_left")), 2.0)
-		and is_equal_approx(float(caught.get_meta("slow_amount")), 0.90)
-		and not bool(caught.get_meta("slow_decay", false)),
-		[caught.get_meta("slow_left"), caught.get_meta("slow_amount")])
+		is_equal_approx(float(caught.get_meta("trap_slow_left")), 2.0)
+		and is_equal_approx(float(caught.get_meta("trap_slow_amount")), 0.90)
+		and not bool(caught.get_meta("trap_slow_decay", false)),
+		[caught.get_meta("trap_slow_left"), caught.get_meta("trap_slow_amount")])
 	check("rope consumed on trigger", trap_zones(main).is_empty())
 	# Control: rival outside trigger radius does not spring it.
 	main._trap_cooldown = 0.0
@@ -71,10 +71,10 @@ func _init() -> void:
 	for r in main._rivals:
 		r.global_position = zones[0]["pos"] + Vector3(30.0, 0, 0)
 	r0.global_position = zones[0]["pos"] + Vector3(4.0, 0, 0)
-	r0.set_meta("slow_left", 0.0)
+	r0.set_meta("trap_slow_left", 0.0)
 	main._tick_new_classes(0.016)
 	check("outside trigger: no slow, trap stays armed",
-		float(r0.get_meta("slow_left", 0.0)) == 0.0
+		float(r0.get_meta("trap_slow_left", 0.0)) == 0.0
 		and trap_zones(main).size() == 1)
 	main._class_zones.clear()
 	# Level 5: entangling vines, AoE, CD 15.
@@ -93,28 +93,29 @@ func _init() -> void:
 	r1.global_position = at + Vector3(4.5, 0, 0) # vicinity AoE
 	r2.global_position = at + Vector3(8.0, 0, 0) # outside
 	for r in [r0, r1, r2]:
-		r.set_meta("slow_left", 0.0)
+		r.set_meta("trap_slow_left", 0.0)
 	main._tick_new_classes(0.016)
 	check("vines AoE: both vicinity rivals caught 5s graded",
-		is_equal_approx(float(r0.get_meta("slow_left")), 5.0)
-		and is_equal_approx(float(r1.get_meta("slow_left")), 5.0)
-		and bool(r0.get_meta("slow_decay", false))
-		and bool(r1.get_meta("slow_decay", false)),
-		[r0.get_meta("slow_left"), r1.get_meta("slow_left")])
+		is_equal_approx(float(r0.get_meta("trap_slow_left")), 5.0)
+		and is_equal_approx(float(r1.get_meta("trap_slow_left")), 5.0)
+		and bool(r0.get_meta("trap_slow_decay", false))
+		and bool(r1.get_meta("trap_slow_decay", false)),
+		[r0.get_meta("trap_slow_left"), r1.get_meta("trap_slow_left")])
 	check("vines outside vicinity untouched",
-		float(r2.get_meta("slow_left", 0.0)) == 0.0)
+		float(r2.get_meta("trap_slow_left", 0.0)) == 0.0)
 	check("vines consumed on trigger", trap_zones(main).is_empty())
 	# Graded curve through the real creature tick: ~90% at
 	# start, ~10% at the end. Round 27: the tick folds
 	# into motor slow_mult (target speed), it no longer
 	# multiplies live velocity per tick.
 	r0.velocity = Vector3(10, 0, 0)
-	r0.set_meta("slow_left", 5.0)
+	r0.set_meta("trap_slow_left", 5.0)
+	r0.set_meta("trap_slow_decay", true)
 	main._tick_creatures(0.016)
 	check("graded start ~90% reduction",
 		r0.slow_mult < 0.15 and r0.velocity.x == 10.0,
 		[r0.slow_mult, r0.velocity.x])
-	r0.set_meta("slow_left", 0.05)
+	r0.set_meta("trap_slow_left", 0.05)
 	main._tick_creatures(0.016)
 	check("graded end ~10% reduction",
 		r0.slow_mult > 0.85 and r0.slow_mult < 0.95,
@@ -125,17 +126,17 @@ func _init() -> void:
 	main._class_zones.clear()
 	for r in main._rivals:
 		r.global_position = main._player.global_position + Vector3(30, 0, 0)
-		r.set_meta("slow_left", 0.0)
+		r.set_meta("trap_slow_left", 0.0)
 	main._rival_entry(main._rival_name_of(r1))["disposition"] = "friend"
-	main._player.set_meta("slow_left", 0.0)
+	main._player.set_meta("trap_slow_left", 0.0)
 	main._class_zones.append({"pos": main._player.global_position,
 		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
 		"owner": "rival", "owner_body": r1})
 	main._tick_new_classes(0.016)
 	check("friendly vines never root player",
-		float(main._player.get_meta("slow_left", 0.0)) == 0.0
+		float(main._player.get_meta("trap_slow_left", 0.0)) == 0.0
 		and trap_zones(main).size() == 1,
-		main._player.get_meta("slow_left", 0.0))
+		main._player.get_meta("trap_slow_left", 0.0))
 	main._class_zones.clear()
 	main._level = 5
 	main._trap_cooldown = 0.0
@@ -147,30 +148,33 @@ func _init() -> void:
 	r1.global_position = at + Vector3(2.0, 0, 0)
 	r2.global_position = at + Vector3(3.0, 0, 0)
 	for r in [r0, r1, r2]:
-		r.set_meta("slow_left", 0.0)
+		r.set_meta("trap_slow_left", 0.0)
 	main._tick_new_classes(0.016)
-	check("player vines root enemy only, friend/neutral spared",
-		float(r0.get_meta("slow_left", 0.0)) > 0.0
-		and float(r1.get_meta("slow_left", 0.0)) == 0.0
-		and float(r2.get_meta("slow_left", 0.0)) == 0.0,
-		[r0.get_meta("slow_left"), r1.get_meta("slow_left"),
-			r2.get_meta("slow_left")])
+	# Micheal 2026-12-20 supersedes neutral-spared:
+	# Iris walked through rope trap un-CCd. Neutral
+	# caught, friend still spared.
+	check("player vines root enemy and neutral, friend spared",
+		float(r0.get_meta("trap_slow_left", 0.0)) > 0.0
+		and float(r1.get_meta("trap_slow_left", 0.0)) == 0.0
+		and float(r2.get_meta("trap_slow_left", 0.0)) > 0.0,
+		[r0.get_meta("trap_slow_left"), r1.get_meta("trap_slow_left"),
+			r2.get_meta("trap_slow_left")])
 	# Positive control: enemy rival vines still root player.
 	main._class_zones.clear()
 	for r in main._rivals:
 		r.global_position = main._player.global_position + Vector3(30, 0, 0)
-	main._player.set_meta("slow_left", 0.0)
+	main._player.set_meta("trap_slow_left", 0.0)
 	main._class_zones.append({"pos": main._player.global_position,
 		"left": 12.0, "radius": 2.5, "kind": "vines_trap",
 		"owner": "rival", "owner_body": r0})
 	main._tick_new_classes(0.016)
 	check("control: enemy vines root player",
-		is_equal_approx(float(main._player.get_meta("slow_left", 0.0)), 5.0),
-		main._player.get_meta("slow_left", 0.0))
+		is_equal_approx(float(main._player.get_meta("trap_slow_left", 0.0)), 5.0),
+		main._player.get_meta("trap_slow_left", 0.0))
 	# Owner standing in own trap: never self-rooted.
 	main._class_zones.clear()
-	main._player.set_meta("slow_left", 0.0)
-	r0.set_meta("slow_left", 0.0)
+	main._player.set_meta("trap_slow_left", 0.0)
+	r0.set_meta("trap_slow_left", 0.0)
 	for r in main._rivals:
 		if r != r0:
 			r.global_position = r0.global_position + Vector3(30, 0, 0)
@@ -179,9 +183,9 @@ func _init() -> void:
 		"owner": "rival", "owner_body": r0})
 	main._tick_new_classes(0.016)
 	check("owner never self-rooted",
-		float(r0.get_meta("slow_left", 0.0)) == 0.0
+		float(r0.get_meta("trap_slow_left", 0.0)) == 0.0
 		and trap_zones(main).size() == 1,
-		r0.get_meta("slow_left", 0.0))
+		r0.get_meta("trap_slow_left", 0.0))
 	main._class_zones.clear()
 	# Roof hunt (Micheal 2026-12-19): ground vines
 	# sprung by a ground foe never root a foe on a
@@ -189,7 +193,7 @@ func _init() -> void:
 	# in the AoE still roots (positive control).
 	for r in main._rivals:
 		r.global_position = main._player.global_position + Vector3(30, 0, 0)
-		r.set_meta("slow_left", 0.0)
+		r.set_meta("trap_slow_left", 0.0)
 	main._rival_entry(main._rival_name_of(r2))["disposition"] = "enemy"
 	r0.global_position = main._player.global_position + Vector3(1, 0, 0)
 	r1.global_position = main._player.global_position + Vector3(2, 4.0, 0)
@@ -199,11 +203,11 @@ func _init() -> void:
 		"owner": "player", "owner_body": main._player})
 	main._tick_new_classes(0.016)
 	check("roof foe above ground vines not rooted",
-		float(r1.get_meta("slow_left", 0.0)) == 0.0,
-		r1.get_meta("slow_left", 0.0))
+		float(r1.get_meta("trap_slow_left", 0.0)) == 0.0,
+		r1.get_meta("trap_slow_left", 0.0))
 	check("control: ground foe in AoE rooted",
-		float(r2.get_meta("slow_left", 0.0)) > 0.0,
-		r2.get_meta("slow_left", 0.0))
+		float(r2.get_meta("trap_slow_left", 0.0)) > 0.0,
+		r2.get_meta("trap_slow_left", 0.0))
 	main._class_zones.clear()
 	# Rival Artemis parity: no jump at any level.
 	var archer_rival: Node3D = main._rivals[1]

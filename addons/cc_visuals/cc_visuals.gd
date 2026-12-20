@@ -95,13 +95,17 @@ static func _ensure(body: Node3D) -> Node3D:
 ## family: vines (slow_decay) or rope-strength slow.
 static func state_of(body: Node3D) -> Dictionary:
 	var slow_left := float(body.get_meta("slow_left", 0.0))
-	var rooted := slow_left > 0.0 and (
+	var trap_left := float(body.get_meta(
+		"trap_slow_left", 0.0))
+	var rooted := trap_left > 0.0 or (slow_left > 0.0 and (
 		bool(body.get_meta("slow_decay", false))
-		or float(body.get_meta("slow_amount", 0.0)) >= 0.9)
+		or float(body.get_meta("slow_amount", 0.0)) >= 0.9))
 	return {
 		"stunned": float(body.get_meta("stun_left", 0.0)) > 0.0,
 		"rooted": rooted,
-		"slowed": slow_left > 0.0 and not rooted,
+		"slowed": (slow_left > 0.0 or float(body.get_meta(
+			"disengage_slow_left", 0.0)) > 0.0)
+			and not rooted,
 	}
 
 static func update(body: Node3D, time: float) -> Dictionary:

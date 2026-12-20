@@ -15,12 +15,12 @@ const Gear := preload("res://game/fishing_gear.gd")
 const Session := preload("res://game/fishing_session.gd")
 
 const VERSION := 1
-const STARTER_WORMS := 10 ## matches meta's legacy untyped bait count
+const STARTER_WORMS := 0 ## new game bag empty, period (Micheal 2026-12-20)
 
 var owned_rods: Array = ["twig"]
 var equipped_rod := "twig"
 var equipped_bait := "worm"
-var bait_stock := {"worm": STARTER_WORMS}
+var bait_stock := {}
 
 ## --- Rod purchase: verdict first, caller spends, then confirm ---
 
@@ -176,7 +176,7 @@ func apply_parsed(raw: Variant) -> void:
 	equipped_bait = "worm"
 	bait_stock = {}
 	if not raw is Dictionary:
-		bait_stock = {"worm": STARTER_WORMS}
+		bait_stock = {}
 		return
 	var raw_owned: Variant = raw.get("owned_rods", [])
 	if raw_owned is Array:

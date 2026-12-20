@@ -121,6 +121,7 @@ const Mailbox := preload("res://game/mailbox.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
+const RivalFarms := preload("res://game/rival_farms.gd")
 const SeasonClock := preload("res://game/season_clock.gd")
 const PondContext := preload("res://game/pond_context.gd")
 const ActSeeds := preload("res://game/act_seeds.gd")
@@ -268,6 +269,7 @@ func _ready() -> void:
 		meta.world_seed, farm_day + 1)
 	var hour := FarmWeather.game_hour(now, meta.season_start_unix)
 	phase = FarmWeather.phase_of(hour)
+	RivalFarms.accrue(meta.rival_state, int(meta.world_seed), farm_day)
 	Mailbox.daily(meta.mail, meta.rival_state, farm_day,
 		weather_tomorrow)
 	# Prestige tier 3+ daily gift chance, seeded per day; the
@@ -3261,20 +3263,19 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(hoe_b)
 	if mode == "shop":
 		var plot_b := Button.new()
-		var price: int = meta.plot_price()
-		plot_b.text = "🌱 Buy farm plot (%d/8) — %s" % [meta.plot_count,
-			"max plots" if price < 0 else "%d gold + %d embers" % [price, meta.plot_ember_price()]]
+		var pcost: Dictionary = meta.plot_cost()
+		plot_b.text = "🌱 Buy farm plot (%d/15) — %s" % [meta.plot_count,
+			"max plots" if pcost.is_empty() else "%d gold + %d Soul Shards + %d premium + %d embers" % [int(pcost["gold"]), int(pcost["shards"]), int(pcost["premium"]), int(pcost["embers"])]]
 		plot_b.name = "PlotBuyButton"
-		_ready_light(plot_b,
-			price >= 0 and meta.gold >= price
-			and meta.embers >= meta.plot_ember_price())
+		_ready_light(plot_b, meta.can_afford_plot())
 		plot_b.pressed.connect(func() -> void:
 			if meta.plot_price() < 0:
-				_say("Max 8 plots in the fenced area.")
+				_say("No more plots to buy here.")
 				return
 			if not meta.buy_plot():
-				_say("Need %d gold + %d embers for the next plot (have %d gold, %d embers)." % [
-					meta.plot_price(), meta.plot_ember_price(), meta.gold, meta.embers])
+				var c: Dictionary = meta.plot_cost()
+				_say("Need %d gold + %d Soul Shards + %d premium + %d embers for the next plot (have %d gold, %d shards, %d premium, %d embers)." % [
+					int(c["gold"]), int(c["shards"]), int(c["premium"]), int(c["embers"]), meta.gold, meta.shards, meta.gems, meta.embers])
 				return
 			meta.save_meta()
 			bag_panel.visible = false

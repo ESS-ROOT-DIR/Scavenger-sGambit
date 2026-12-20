@@ -25,9 +25,9 @@ func _init() -> void:
 
 func _test_purchase() -> void:
 	var shop = Shop.new()
-	check("fresh shop owns and equips the twig, ten worms in stock",
+	check("fresh shop twig equipped, bag empty period",
 		shop.owns_rod("twig") and shop.equipped_rod == "twig"
-		and shop.equipped_bait == "worm" and shop.bait_count("worm") == 10)
+		and shop.equipped_bait == "worm" and shop.bait_count("worm") == 0)
 	var verdict: Dictionary = shop.purchase_verdict("reed", 1050, false)
 	check("positive control: reed verdict ok at 1050 gold, 50 left",
 		verdict.ok and verdict.cost_gold == 1000
@@ -60,6 +60,7 @@ func _test_equip_and_spend() -> void:
 		not shop.equip_rod("ironwood").ok
 		and shop.equipped_rod == "twig")
 	shop.confirm_purchase("reed")
+	shop.add_bait("worm", 10)
 	check("positive control: owned rods equip both ways",
 		shop.equip_rod("twig").ok and shop.equipped_rod == "twig"
 		and shop.equip_rod("reed").ok and shop.equipped_rod == "reed")
@@ -121,6 +122,7 @@ func _test_crafting() -> void:
 
 func _test_rows() -> void:
 	var shop = Shop.new()
+	shop.add_bait("worm", 10)
 	var rows: Array = shop.rod_rows(5000, false)
 	var ids: Array = []
 	for row in rows:
@@ -140,6 +142,7 @@ func _test_rows() -> void:
 func _test_serialize_clean() -> void:
 	var shop = Shop.new()
 	shop.confirm_purchase("reed")
+	shop.add_bait("worm", 10)
 	shop.add_bait("glow_grub", 2)
 	shop.equip_bait("glow_grub")
 	shop.spend_bait("worm")
@@ -164,7 +167,7 @@ func _test_serialize_clean() -> void:
 		and dirty.equipped_bait == "worm", dirty.serialize())
 	var blank = Shop.new()
 	blank.apply_parsed("not a dictionary")
-	check("non-dictionary save cleans to the starter shop",
+	check("non-dictionary save cleans to empty bag shop",
 		blank.owns_rod("twig") and blank.equipped_rod == "twig"
 		and blank.bait_count("worm") == Shop.STARTER_WORMS)
 	var legacy = Shop.new()

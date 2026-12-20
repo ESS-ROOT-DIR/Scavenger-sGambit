@@ -25,6 +25,23 @@ var _from := {}
 var _popup_count := 0
 var _splatter: GPUParticles3D
 
+## Act boundary (Micheal 2026-12-20): bleed and poison
+## never carry into the next act. Clears every stack,
+## slow publish, and tick accumulator.
+func clear_all() -> void:
+	for kind in stacks.keys():
+		stacks[kind] = 0
+		_entries[kind] = []
+		_dps[kind] = 0.0
+		_left[kind] = 0.0
+		_tick_acc[kind] = 0.0
+	_from.clear()
+	if get_parent():
+		get_parent().set_meta("slow_mult", 1.0)
+		get_parent().set_meta("slow_stacks", 0)
+		get_parent().set_meta("bleed_stacks", 0)
+
+
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "", fan_bats: bool = false) -> void:
 	var entries: Array = _entries.get(kind, [])
 	if int(stacks.get(kind, 0)) <= 0:

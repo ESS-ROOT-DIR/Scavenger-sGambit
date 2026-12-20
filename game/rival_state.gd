@@ -30,7 +30,8 @@ const SALT := 48611
 const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
 const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked", "damage_to_player", "damage_from_player", "healing_done", "deaths",
 	"kills_of_player", "acts", "farmed", "gold_earned",
-	"shards_earned", "deaths", "kills_of_player", "acts", "farmed", "gold_earned", "shards_earned"]
+	"shards_earned", "crops", "seeds_stock", "stock_gold",
+	"stock_day", "interact_day"]
 const BOOL_KEYS := ["furnace", "met", "discovered"]
 ## Sub-unit remainders for the damage/healing rows:
 ## bleed ticks round to zero per frame without them.
@@ -52,7 +53,7 @@ static func assign(world_seed: int) -> Dictionary:
 			idx += 1
 	return out
 static func fresh(kind: String, sub_seed: int) -> Dictionary:
-	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0, "damage_to_player": 0, "damage_from_player": 0, "healing_done": 0, "deaths": 0, "kills_of_player": 0, "acts": 0, "farmed": 0, "gold_earned": 0, "shards_earned": 0, "carry_damage_to_player": 0.0, "carry_damage_from_player": 0.0, "carry_healing_done": 0.0}
+	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0, "crops": 0, "seeds_stock": 0, "stock_gold": 0, "stock_day": 0, "interact_day": 0, "damage_to_player": 0, "damage_from_player": 0, "healing_done": 0, "deaths": 0, "kills_of_player": 0, "acts": 0, "farmed": 0, "gold_earned": 0, "shards_earned": 0, "carry_damage_to_player": 0.0, "carry_damage_from_player": 0.0, "carry_healing_done": 0.0}
 static func build(world_seed: int, saved: Variant) -> Dictionary:
 	var kinds := assign(world_seed)
 	var out := {}
@@ -87,11 +88,10 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 	return out
 ## Weekly reroll carry (round twenty): disposition and
 ## friendship reroll, shards clear, everything else
-## accumulates. Lifetime record (the card's own word),
-## rival farm stock, met/discovered, and gift count ride
-## across by name. Grudge/betrayals are relationship
-## state and reroll with friendship; shards_banked is
-## shards and clears with them.
+## accumulates. Stats, rival farm stock, met/discovered,
+## and gift count ride across by name. Grudge/betrayals
+## are relationship state and reroll with friendship;
+## shards_banked is shards and clears with them.
 const LIFETIME_CARRY_KEYS := ["kills_by_player", "damage_to_player",
 	"damage_from_player", "healing_done", "deaths",
 	"kills_of_player", "acts", "farmed", "gold_earned",
@@ -99,7 +99,9 @@ const LIFETIME_CARRY_KEYS := ["kills_by_player", "damage_to_player",
 	"carry_damage_to_player", "carry_damage_from_player",
 	"carry_healing_done", "gifts_received", "quest_stage",
 	"met", "discovered", "herbs", "potions", "meals",
-	"fish_stock", "furnace", "plot_tier", "pond_tier"]
+	"fish_stock", "furnace", "plot_tier", "pond_tier",
+	"crops", "seeds_stock", "stock_gold", "stock_day",
+	"interact_day"]
 static func carry_lifetime(state: Dictionary,
 		old: Dictionary) -> Dictionary:
 	for name in state:

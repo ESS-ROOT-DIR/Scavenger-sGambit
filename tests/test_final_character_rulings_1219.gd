@@ -238,11 +238,11 @@ func _run() -> void:
 	# Starter farm + talk bubbles + endless skins seams.
 	var meta_probe: Variant = Meta.new()
 	meta_probe.wipe(1, false)
-	check("starter farm herbs berries bread swift mint",
-		int(meta_probe.seed_stock.get("herb", 0)) == 5
-		and int(meta_probe.seed_stock.get("swift_mint", 0)) == 3
-		and int(meta_probe.crop_stock.get("berry", 0)) == 2
-		and int(meta_probe.bait_stock.get("bread", 0)) == 3,
+	check("new game bag empty period",
+		meta_probe.seed_stock.is_empty()
+		and meta_probe.crop_stock.is_empty()
+		and meta_probe.bait_stock.is_empty()
+		and meta_probe.farm_herbs == 0,
 		[meta_probe.seed_stock, meta_probe.crop_stock,
 			meta_probe.bait_stock])
 	check("rival talk bubbles endless skins wired",
@@ -312,7 +312,7 @@ func _run() -> void:
 		and meta.unbanked_shards == 0
 		and meta.kept_relics_by_class.is_empty()
 		and meta.unlocks.is_empty() and meta.class_stats.is_empty()
-		and meta.farm_storage.is_empty() and int(meta.crop_stock.get("berry", 0)) == 2)
+		and meta.farm_storage.is_empty() and meta.crop_stock.is_empty())
 	check("new game reset keeps cash entitlement", meta.remove_ads)
 	var path := "user://final_character_rulings/meta.json"
 	meta.save_meta(path)

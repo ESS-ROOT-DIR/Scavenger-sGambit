@@ -103,9 +103,10 @@ func _init() -> void:
 		"Enemy" in t or "Neutral" in t
 		or "Friendly" in t or "Nemesis" in t)
 	check("panel shows hearts", "♥" in t or "♡" in t)
-	check("panel shows lifetime stat rows",
-		"killed by you" in t and "deaths" in t
-		and "healed" in t, t.left(400))
+	check("panel shows table stat rows",
+		"Kills" in t and "Deaths" in t
+		and "Healing" in t and "Lifetime" not in t
+		and "Tracked" not in t, t.left(400))
 	check("panel fully on screen",
 		panel != null and Rect2(Vector2.ZERO,
 			hub.get_viewport().get_visible_rect().size).encloses(

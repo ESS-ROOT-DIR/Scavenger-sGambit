@@ -12,6 +12,8 @@ const SettingsRes := preload("res://addons/save/settings.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
+const RivalFarms := preload("res://game/rival_farms.gd")
+const FarmWeather := preload("res://game/farm_weather.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const MiniQuests := preload("res://game/mini_quests.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
@@ -228,6 +230,10 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	_face_viewport = SubViewport.new()
 	_face_viewport.size = Vector2i(152, 152)
 	_face_viewport.transparent_bg = true
+	# Own world: shared World3D put the portrait body at
+	# origin inside the creator studio (phantom body,
+	# Micheal 2026-12-20).
+	_face_viewport.own_world_3d = true
 	_face_viewport.render_target_update_mode = \
 		SubViewport.UPDATE_ALWAYS
 	face_box.add_child(_face_viewport)
@@ -442,7 +448,7 @@ func _build_buttons() -> void:
 	_add_homestead_portrait()
 
 
-## Classes (Micheal 2026-12-18): lifetime stats per class,
+## Classes (Micheal 2026-12-18): stats per class,
 ## damage / healing / kills / deaths, relic equipped (the
 ## prestige kept relic for that character). Sexy cards,
 ## portrait, gold on purple, no zero-clutter rows: a class
@@ -520,10 +526,7 @@ func _refresh_classes() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	head.add_child(_label("Lifetime · relic equipped", 17, MUTED))
-	var last_totals := ScoreboardToolkit.totals(_meta.last_scoreboard)
-	if float(last_totals["player_damage"]) > 0.0 or float(last_totals["rival_damage"]) > 0.0 or float(last_totals["healing"]) > 0.0 or int(last_totals["rival_kills"]) > 0:
-		col.add_child(_label("Last run · your damage %d · rival damage %d · healing %d · rival kills %d" % [int(round(float(last_totals["player_damage"]))), int(round(float(last_totals["rival_damage"]))), int(round(float(last_totals["healing"]))), int(last_totals["rival_kills"])], 16, CREAM))
+	head.add_child(_label("Relic equipped", 17, MUTED))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = \
@@ -552,8 +555,9 @@ func _refresh_classes() -> void:
 	col.add_child(close_b)
 
 ## Rivals (Micheal 2026-12-20 04:27): button under
-## Classes, active rivals and their stats, tracked
-## always from game to farm in meta.rival_state.
+## Classes, active rivals and their stats in
+## meta.rival_state. Table cards, farm stock useful:
+## share, trade, or raid once per rival per farm day.
 ## No prestige gate lock yet: that lands when he
 ## loves it. Person name headline, no class names.
 func _toggle_rivals() -> void:
@@ -585,9 +589,20 @@ func _toggle_rivals() -> void:
 func _fit_rivals_panel() -> void:
 	_fit_panel(_rivals_panel)
 
+func _farm_day_now() -> int:
+	var now := int(Time.get_unix_time_from_system())
+	var start := int(_meta.season_start_unix)
+	if start <= 0:
+		start = now
+	return FarmWeather.day_index(
+		FarmWeather.game_unix(now, start))
+
 func _refresh_rivals() -> void:
 	if _rivals_panel == null:
 		return
+	RivalFarms.accrue(_meta.rival_state,
+		int(_meta.world_seed), _farm_day_now())
+	_meta.save_meta()
 	for child in _rivals_panel.get_children():
 		_rivals_panel.remove_child(child)
 		child.queue_free()
@@ -600,7 +615,7 @@ func _refresh_rivals() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	head.add_child(_label("Lifetime · tracked game to farm", 17, MUTED))
+	head.add_child(_label("Farm stock grows daily", 17, MUTED))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 0)
@@ -646,12 +661,66 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	card.add_child(col)
-	col.add_child(_label(person, 28, GOLD))
-	for line in RivalCard.lines(card_data):
-		var l := _label(str(line), 16, CREAM)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(l)
+	col.add_child(_label(person, 24, GOLD))
+	var table := GridContainer.new()
+	table.columns = 2
+	table.add_theme_constant_override("h_separation", 20)
+	table.add_theme_constant_override("v_separation", 1)
+	col.add_child(table)
+	for row in RivalCard.rows(card_data):
+		var k := _label(str(row[0]), 15, CREAM)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		table.add_child(k)
+		var v := _label(str(row[1]), 15, GOLD)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		table.add_child(v)
+	var disp := str(card_data["disposition"])
+	var act_b := Button.new()
+	act_b.name = "RivalInteract_" + person
+	act_b.text = "Claim share" if disp == "friendly" \
+		else "Trade · 100 gold" if disp == "neutral" \
+		else "Raid farm"
+	act_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(act_b)
+	act_b.pressed.connect(_rival_interact.bind(person))
+	col.add_child(act_b)
 	return card
+
+## Share/trade/raid lands goods in the player's real
+## stocks: herbs, crops, seeds, gold, shards, meals,
+## elixirs, fish. Refusals say why on the button.
+func _rival_interact(person: String) -> void:
+	var result := RivalFarms.interact(_meta.rival_state,
+		person, _farm_day_now(), int(_meta.gold))
+	if not bool(result.get("ok", false)):
+		var btn := _rivals_panel.find_child(
+			"RivalInteract_" + person, true, false) as Button
+		if btn:
+			btn.text = str(result.get("reason", "Not today"))
+		return
+	_meta.gold = maxi(0, int(_meta.gold)
+		- int(result.get("cost", 0)))
+	var goods: Dictionary = result.get("goods", {})
+	_meta.farm_herbs += int(goods.get("herbs", 0))
+	if int(goods.get("crops", 0)) > 0:
+		_meta.crop_stock["berry"] = int(
+			_meta.crop_stock.get("berry", 0)) \
+			+ int(goods["crops"])
+	if int(goods.get("seeds", 0)) > 0:
+		_meta.seed_stock["herb"] = int(
+			_meta.seed_stock.get("herb", 0)) \
+			+ int(goods["seeds"])
+	_meta.earn_gold(int(goods.get("gold", 0)))
+	if int(goods.get("shards", 0)) > 0:
+		_meta.earn(int(goods["shards"]), true)
+	_meta.meals += int(goods.get("meals", 0))
+	_meta.potions += int(goods.get("potions", 0))
+	if int(goods.get("fish", 0)) > 0:
+		_meta.fish_stock["perch"] = int(
+			_meta.fish_stock.get("perch", 0)) \
+			+ int(goods["fish"])
+	_meta.save_meta()
+	_refresh_rivals()
 
 ## Mini quests (Micheal 2026-12-19): one-time collect
 ## quotas over lifetime collected stats. Doing the thing
@@ -873,23 +942,29 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 		+ int(stats.get("shards_earned", 0)) \
 		+ int(stats.get("premium_earned", 0)) > 0
 	if played:
-		lines.add_child(_label("Damage %d   Taken %d" % [
-			int(stats.get("damage", 0)),
-			int(stats.get("damage_taken", 0))], 17, CREAM))
-		lines.add_child(_label("Healing %d   Kills %d   Deaths %d" % [
-			int(stats.get("healing", 0)),
-			int(stats.get("kills", 0)),
-			int(stats.get("deaths", 0))], 17, CREAM))
-		lines.add_child(_label("Runs %d   Victories %d   Acts %d" % [
-			int(stats.get("runs", 0)),
-			int(stats.get("victories", 0)),
-			int(stats.get("acts_cleared", 0))], 17, CREAM))
-		lines.add_child(_label("Gold %d   Shards %d   Premium %d" % [
-			int(stats.get("gold_earned", 0)),
-			int(stats.get("shards_earned", 0)),
-			int(stats.get("premium_earned", 0))], 17, CREAM))
+		var table := GridContainer.new()
+		table.columns = 2
+		table.add_theme_constant_override("h_separation", 20)
+		table.add_theme_constant_override("v_separation", 2)
+		lines.add_child(table)
+		for srow in [["Damage", "damage"],
+				["Taken", "damage_taken"],
+				["Healing", "healing"], ["Kills", "kills"],
+				["Deaths", "deaths"], ["Runs", "runs"],
+				["Victories", "victories"],
+				["Acts", "acts_cleared"],
+				["Gold", "gold_earned"],
+				["Shards", "shards_earned"],
+				["Premium", "premium_earned"]]:
+			var k := _label(str(srow[0]), 17, CREAM)
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			table.add_child(k)
+			var v := _label(str(int(stats.get(srow[1], 0))),
+				17, GOLD)
+			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			table.add_child(v)
 	else:
-		lines.add_child(_label("No lifetime yet.", 17, MUTED))
+		lines.add_child(_label("Not played yet.", 17, MUTED))
 	var kept: Dictionary = _meta.kept_relic_for(class_id)
 	var relic_text := "Relic: none equipped"
 	if not kept.is_empty():
@@ -1374,6 +1449,7 @@ func _add_homestead_portrait() -> void:
 	_homestead_face_viewport = SubViewport.new()
 	_homestead_face_viewport.size = Vector2i(128, 128)
 	_homestead_face_viewport.transparent_bg = true
+	_homestead_face_viewport.own_world_3d = true
 	_homestead_face_viewport.render_target_update_mode = \
 		SubViewport.UPDATE_ALWAYS
 	face_box.add_child(_homestead_face_viewport)
@@ -1453,10 +1529,19 @@ func _save_vessel(data: Dictionary) -> void:
 		_homestead_face_viewport)
 
 func _close_vessel_creator() -> void:
+	# Phantom fix (Micheal 2026-12-20): queue_free alone
+	# leaves the old creator body standing until frame
+	# end, and look-change reopen stacks the new body on
+	# the ghost. Remove from tree at once, then free.
 	if _vessel_creator != null and is_instance_valid(_vessel_creator):
+		if _vessel_creator.get_parent() != null:
+			_vessel_creator.get_parent().remove_child(
+				_vessel_creator)
 		_vessel_creator.queue_free()
 	_vessel_creator = null
 	if _vessel_layer != null and is_instance_valid(_vessel_layer):
+		if _vessel_layer.get_parent() != null:
+			_vessel_layer.get_parent().remove_child(_vessel_layer)
 		_vessel_layer.queue_free()
 	_vessel_layer = null
 	for child in get_children():

@@ -12,16 +12,23 @@ func _init() -> void:
 	var Meta = load("res://game/meta.gd")
 	var m = Meta.new()
 	check("fresh start exactly 1 plot", m.plot_count == 1, m.plot_count)
-	check("first plot price 25 gold", m.plot_price() == 25)
-	m.gold = 24
+	check("first plot price 500 gold quad", m.plot_price() == 500 and m.plot_cost() == {"gold": 500, "shards": 50, "premium": 5, "embers": 1})
+	m.gold = 499
 	check("cannot afford refused", not m.buy_plot() and m.plot_count == 1)
-	m.gold = 25
-	m.embers = 5
-	check("buy second plot dual", m.buy_plot() and m.plot_count == 2 and m.gold == 0 and m.embers == 0)
-	check("price escalates", m.plot_price() == 40)
+	m.gold = 500
+	m.shards = 50
+	m.gems = 5
+	m.embers = 1
+	check("buy second plot quad", m.buy_plot() and m.plot_count == 2 and m.gold == 0 and m.shards == 0 and m.gems == 0 and m.embers == 0)
+	check("price escalates geometric", m.plot_price() == 664)
 	m.plot_count = 8
 	m.gold = 99999
-	check("cap 8 new area refuses", m.plot_price() == -1 and not m.buy_plot())
+	check("gift field gate refuses past 8", m.plot_price() == -1 and not m.buy_plot())
+	m.gift_field_unlocked = true
+	m.plot_count = 14
+	check("final plot 20000 gold quad", m.plot_cost() == {"gold": 20000, "shards": 2000, "premium": 200, "embers": 40})
+	m.plot_count = 15
+	check("15th final cap refuses", m.plot_price() == -1 and not m.buy_plot())
 	m.wipe(0, false)
 	check("wipe resets to 1 plot", m.plot_count == 1, m.plot_count)
 	var m3 = Meta.new()

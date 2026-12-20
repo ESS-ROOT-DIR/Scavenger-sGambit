@@ -28,6 +28,10 @@ var armor_pen_bonus := 0.0
 ## 10 from L2. Defaults are the shared bleed law.
 var bleed_damage_mult := 1.0
 var bleed_cap := 5
+## Artemis farm swings never hurt rabbits (Micheal
+## 2026-12-20): her bonded prey. Combat swings are
+## untouched; only the resource-farming cleave spares.
+var spare_rabbits_on_farm := false
 ## Attacking slows movement 20% for everyone, Atlas
 ## included (Micheal 2026-12-20 03:53, supersedes the
 ## 15% Atlas-exempt law): while the swing/shot window
@@ -177,7 +181,9 @@ func attack_farm(direction: Vector3, interval: float,
 	_next_indicator_duration = clampf(interval, 0.12, 1.2)
 	_next_indicator_at = at
 	_next_indicator_forced = true
+	next_hit_flags["farm_swing"] = true
 	if not attack(direction):
+		next_hit_flags.erase("farm_swing")
 		return false
 	_wait = maxf(interval, 0.05) * cooldown_mult
 	return true
@@ -377,6 +383,10 @@ func _melee(direction: Vector3, w: Resource, scale: float, flags: Dictionary = {
 			continue
 		var health := body.get_node_or_null("Health")
 		if health == null or (team() != "" and health.team == team()):
+			continue
+		if spare_rabbits_on_farm \
+				and bool(flags.get("farm_swing", false)) \
+				and str(body.get("kind")) == "rabbit":
 			continue
 		var to := body.global_position - global_position
 		to.y = 0.0

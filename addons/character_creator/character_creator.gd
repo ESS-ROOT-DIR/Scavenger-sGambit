@@ -1006,7 +1006,7 @@ static func build(raw: Dictionary, tier_name := "high") -> Node3D:
 			"emissive": glow if glow != Color.BLACK else trim,
 			"emissive_energy": 1.6,
 			"double_sided": true}, tier),
-		"cape": make_material(secondary, {"roughness": 0.85,
+		"cape": make_material(trim, {"roughness": 0.85,
 			"rim": 0.2, "double_sided": true}, tier),
 		"card": make_material(hair_c, {"roughness": 0.5,
 			"rim": 0.35, "double_sided": true}, tier),
@@ -2420,6 +2420,23 @@ func _rebuild() -> void:
 	apply_pose(_preview, _pose)
 
 
+## Outfit colour is the whole outfit (Micheal
+## 2026-12-20): top, bottom, cape, hat, gloves, trim
+## together, never just the top.
+static func apply_outfit_color(d: Dictionary, hex: String) -> void:
+	d["outfit"]["primary"] = hex
+	d["outfit"]["secondary"] = hex
+	d["outfit"]["trim"] = hex
+
+
+## Accessory colour (Micheal 2026-12-20): trims and
+## capes, separate from outfit colour. Rides outfit.trim
+## in vessel data, so it persists with the person.
+static func apply_accessory_color(d: Dictionary,
+		hex: String) -> void:
+	d["outfit"]["trim"] = hex
+
+
 func set_data(raw: Dictionary) -> void:
 	data = normalize(raw)
 	_rebuild()
@@ -2558,7 +2575,10 @@ func _build_panel() -> void:
 			["Hair colour", "hair", "color", HAIR_COLORS],
 			["Outfit", "outfit", "primary",
 				["3d5a99", "6b1e2e", "3d5c3a", "4a2e7a",
-					"7a5c2e", "2e2e36", "ece5d4", "c94f2e"]]]:
+					"7a5c2e", "2e2e36", "ece5d4", "c94f2e"]],
+			["Accessory", "outfit", "trim",
+				["c9a44a", "c0c8c0", "8a2e3a", "22b8d8",
+					"e07830", "2e2e36", "ece5d4", "6b1e2e"]]]:
 		scroll_content.add_child(kit.label(spec[0],
 			{"muted": true}))
 		# Fat targets: 44px swatches in a wrapping grid,
@@ -2582,6 +2602,10 @@ func _build_panel() -> void:
 				data[spec[1]][spec[2]] = hex
 				if spec[2] == "color":
 					data["hair"]["facial_color"] = hex
+				if spec[1] == "outfit" and spec[2] == "primary":
+					apply_outfit_color(data, hex)
+				elif spec[1] == "outfit" and spec[2] == "trim":
+					apply_accessory_color(data, hex)
 				_rebuild()
 				changed.emit(data.duplicate(true)))
 			swatches.add_child(swatch)

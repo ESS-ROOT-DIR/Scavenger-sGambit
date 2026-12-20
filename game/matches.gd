@@ -115,6 +115,49 @@ func _clear() -> void:
 			node.queue_free()
 	_overlays.clear()
 
+## Purple swirly smoke: something in there is buyable
+## right now (Micheal 2026-12-20). Same smoke class
+## unlocks wear; lit only when truly buyable, shard
+## and difficulty/feat gates both respected.
+func _add_smoke(b: Button) -> void:
+	var smoke := ColorRect.new()
+	smoke.name = "AffordableSmoke"
+	smoke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	smoke.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/affordable_smoke.gdshader")
+	smoke.material = mat
+	b.add_child(smoke)
+
+
+func _shard_shop_buyable() -> bool:
+	var wins := [0, 0, 0, 0]
+	for key in _meta.victories_by_difficulty:
+		if int(key) >= 0 and int(key) < 4:
+			wins[int(key)] = int(_meta.victories_by_difficulty[key])
+	var state := {"classes_won": _meta.classes_won,
+		"best_act": _meta.best_act,
+		"victories_by_tier": wins,
+		"soulshard_purchases": _meta.soulshard_purchases_unlocked()}
+	for row in ArchetypeUnlocks.rows(state, _shards(), _meta.unlocks):
+		if str(row["id"]) in ["shield", "archer"]:
+			continue
+		if bool(row.get("can_unlock", false)):
+			return true
+	for id in Meta.UNLOCKS:
+		if id.begins_with("class_"):
+			continue
+		var info: Dictionary = Meta.UNLOCKS[id]
+		if _meta.has_unlock(id):
+			continue
+		var feat := int(info.get("feat_tier", -1))
+		var feat_ok: bool = feat < 0 or wins[feat] >= 1 \
+			or _meta.soulshard_purchases_unlocked()
+		if feat_ok and _shards() >= int(info["cost"]):
+			return true
+	return false
+
+
 func _show_menu() -> void:
 	_clear()
 	var row := HBoxContainer.new()
@@ -136,6 +179,9 @@ func _show_menu() -> void:
 	endless.pressed.connect(func() -> void: _show_classes(true))
 	row.add_child(endless)
 	var shop := _btn("Shard Shop (%d)" % _shards())
+	shop.name = "ShardShopButton"
+	if _shard_shop_buyable():
+		_add_smoke(shop)
 	shop.pressed.connect(func() -> void: _show_shard_shop())
 	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
@@ -397,14 +443,7 @@ func _show_classes(endless: bool) -> void:
 		if not owned:
 			_add_lock(b)
 		if bool(row.get("can_unlock", false)):
-			var smoke := ColorRect.new()
-			smoke.name = "AffordableSmoke"
-			smoke.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			smoke.set_anchors_preset(Control.PRESET_FULL_RECT)
-			var mat := ShaderMaterial.new()
-			mat.shader = load("res://assets/shaders/affordable_smoke.gdshader")
-			smoke.material = mat
-			b.add_child(smoke)
+			_add_smoke(b)
 		b.custom_minimum_size = Vector2(320, 56)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.disabled = not owned

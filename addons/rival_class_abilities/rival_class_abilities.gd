@@ -346,7 +346,8 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(at) \
 						< (9.0 if scatter else 6.0):
-					SlowToolkit.apply(foe, 2.0, 0.5)
+					SlowToolkit.apply_stacking(foe,
+						"disengage", 2.0, 0.5)
 					_health_of(foe).take_hit({
 						"damage": 24.0 if scatter else 16.0,
 						"kind": "pierce", "mode": "projectile",

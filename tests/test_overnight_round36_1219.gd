@@ -83,18 +83,21 @@ func _init() -> void:
 		str(texts.get("FertilizerButton", "")).find("gold") >= 0
 		and str(texts.get("FertilizerButton", "")).find(
 			"embers") < 0, texts.get("FertilizerButton", ""))
-	check("plot dual gold embers",
+	check("plot quad gold shards premium embers",
 		str(texts.get("PlotBuyButton", "")).find("gold") >= 0
 		and str(texts.get("PlotBuyButton", "")).find(
 			"embers") >= 0, texts.get("PlotBuyButton", ""))
-	# Dual refuse: short embers, plot does not sell.
+	# Quad refuse: short embers, plot does not sell.
+	farm.meta.gold = 100000
+	farm.meta.shards = 100000
+	farm.meta.gems = 100000
 	farm.meta.embers = 0
 	var plots_before: int = farm.meta.plot_count
 	check("plot refuses short embers",
 		not farm.meta.buy_plot()
 		and farm.meta.plot_count == plots_before)
 	farm.meta.embers = 100
-	check("plot buys dual control",
+	check("plot buys quad control",
 		farm.meta.buy_plot()
 		and farm.meta.plot_count == plots_before + 1)
 	# Sweeping cast bar: session fraction + quality timing.

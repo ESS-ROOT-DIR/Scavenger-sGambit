@@ -104,3 +104,165 @@ static func events_for_day(state: Dictionary, world_seed: int, day: int,
 		if str(plan.get("gift", "")) != "":
 			gifts.append({"rival": str(plan.rival), "gift": str(plan.gift), "day": day})
 	return {"visits": visits, "mail": mail, "gifts": gifts}
+
+## Rival farm stock (Micheal 2026-12-20): representative
+## and useful. Each rival farm grows daily by disposition
+## and personality specialty; friendship and gifts improve
+## yield; perishables decay; stock caps so no farm is an
+## infinite bank. Player loop, once per rival per farm
+## day: friendly shares free, neutral trades for gold,
+## enemy/nemesis can be raided (steal, grudge rises,
+## nemesis stock bigger and grudge harder). Shaping
+## numbers for Micheal's feel. No new currency.
+const SPECIALTY := {
+	"Iris": "crops", "Mara": "herbs", "Vex": "fish",
+	"Bram": "gold", "Koda": "potions", "Sable": "meals",
+	"Nyx": "shards", "Jin": "crops", "Sol": "gold",
+	"Orin": "seeds",
+}
+const STOCK_CAPS := {"herbs": 99, "crops": 99,
+	"seeds_stock": 49, "stock_gold": 9999,
+	"shards_banked": 99, "meals": 20, "potions": 20}
+const DISPOSITION_MULT := {"friendly": 1.2, "neutral": 1.0,
+	"enemy": 0.9, "nemesis": 1.5}
+const TRADE_COST := 100
+const MAX_CATCHUP_DAYS := 7
+
+static func _yield_mult(entry: Dictionary) -> float:
+	var mult := float(DISPOSITION_MULT.get(
+		str(entry.get("disposition", "enemy")), 1.0))
+	mult *= 1.0 + float(int(entry.get("friendship", 0))) / 2000.0
+	mult *= 1.0 + minf(0.25,
+		float(int(entry.get("gifts_received", 0))) * 0.02)
+	return mult
+
+static func _add_stock(entry: Dictionary, key: String,
+		amount: int) -> void:
+	var cap := int(STOCK_CAPS.get(key, 999999))
+	entry[key] = clampi(int(entry.get(key, 0)) + amount, 0, cap)
+
+## Grow every rival farm to farm_day. Idempotent per day,
+## catch-up capped, perishables (meals, fish, herbs)
+## decay 10% per elapsed day before growth.
+static func accrue(state: Dictionary, _world_seed: int,
+		farm_day: int) -> Dictionary:
+	for name in state:
+		var entry: Dictionary = state[name]
+		var last := int(entry.get("stock_day", 0))
+		if farm_day <= last:
+			continue
+		var days := mini(farm_day - last, MAX_CATCHUP_DAYS) \
+			if last > 0 else mini(farm_day, MAX_CATCHUP_DAYS)
+		if days <= 0:
+			entry["stock_day"] = farm_day
+			continue
+		for _d in days:
+			for key in ["meals", "herbs"]:
+				entry[key] = int(floor(
+					float(int(entry.get(key, 0))) * 0.9))
+			var fish: Dictionary = entry.get("fish_stock", {}) \
+				if entry.get("fish_stock") is Dictionary else {}
+			for kind in fish:
+				fish[kind] = int(floor(float(int(fish[kind])) * 0.9))
+			entry["fish_stock"] = fish
+		var mult := _yield_mult(entry) * float(days)
+		_add_stock(entry, "herbs", int(round(2.0 * mult)))
+		_add_stock(entry, "crops", int(round(3.0 * mult)))
+		_add_stock(entry, "seeds_stock", int(round(1.0 * mult)))
+		_add_stock(entry, "stock_gold", int(round(25.0 * mult)))
+		_add_stock(entry, "shards_banked",
+			int(round(1.0 * mult)))
+		match str(SPECIALTY.get(name, "")):
+			"herbs":
+				_add_stock(entry, "herbs", int(round(3.0 * mult)))
+			"crops":
+				_add_stock(entry, "crops", int(round(4.0 * mult)))
+			"seeds":
+				_add_stock(entry, "seeds_stock",
+					int(round(2.0 * mult)))
+			"gold":
+				_add_stock(entry, "stock_gold",
+					int(round(40.0 * mult)))
+			"shards":
+				_add_stock(entry, "shards_banked",
+					int(round(2.0 * mult)))
+			"meals":
+				_add_stock(entry, "meals", int(round(1.0 * mult)))
+			"potions":
+				_add_stock(entry, "potions",
+					int(round(1.0 * mult)))
+			"fish":
+				var fish2: Dictionary = entry.get("fish_stock", {}) \
+					if entry.get("fish_stock") is Dictionary else {}
+				fish2["perch"] = mini(49,
+					int(fish2.get("perch", 0))
+					+ int(round(2.0 * mult)))
+				entry["fish_stock"] = fish2
+		# Plot/pond tiers grow slowly with the farm itself.
+		var wealth := int(entry.get("crops", 0)) \
+			+ int(entry.get("herbs", 0))
+		entry["plot_tier"] = clampi(wealth / 40, 0, 3)
+		entry["stock_day"] = farm_day
+	return state
+
+## One useful interaction per rival per farm day. Returns
+## goods for the caller to credit to the player; stock
+## leaves the rival farm either way. Friendly share is a
+## quarter of stock free, neutral trade is a quarter for
+## TRADE_COST gold, raid takes a third (nemesis half)
+## and grudge rises. Empty farm refuses plainly.
+static func interact(state: Dictionary, name: String,
+		farm_day: int, player_gold: int) -> Dictionary:
+	if not (state.get(name) is Dictionary):
+		return {"ok": false, "reason": "unknown rival"}
+	var entry: Dictionary = state[name]
+	if int(entry.get("interact_day", 0)) >= farm_day \
+			and farm_day > 0:
+		return {"ok": false, "reason": "already today"}
+	var disp := str(entry.get("disposition", "enemy"))
+	var kind := "raid"
+	var frac := 1.0 / 3.0
+	var cost := 0
+	if disp == "friendly":
+		kind = "share"
+		frac = 0.25
+	elif disp == "neutral":
+		kind = "trade"
+		frac = 0.25
+		cost = TRADE_COST
+		if player_gold < cost:
+			return {"ok": false, "reason": "need %d gold" % cost,
+				"kind": kind, "cost": cost}
+	elif disp == "nemesis":
+		frac = 0.5
+	var goods := {}
+	var keys := {"herbs": "herbs", "crops": "crops",
+		"seeds_stock": "seeds", "stock_gold": "gold",
+		"shards_banked": "shards", "meals": "meals",
+		"potions": "potions"}
+	for key in keys:
+		var have := int(entry.get(key, 0))
+		var take := int(floor(float(have) * frac))
+		if take > 0:
+			entry[key] = have - take
+			goods[keys[key]] = take
+	var fish: Dictionary = entry.get("fish_stock", {}) \
+		if entry.get("fish_stock") is Dictionary else {}
+	var fish_take := 0
+	for fkind in fish:
+		var take2 := int(floor(float(int(fish[fkind])) * frac))
+		if take2 > 0:
+			fish[fkind] = int(fish[fkind]) - take2
+			fish_take += take2
+	if fish_take > 0:
+		goods["fish"] = fish_take
+	entry["fish_stock"] = fish
+	if goods.is_empty():
+		return {"ok": false, "reason": "nothing stocked",
+			"kind": kind, "cost": cost}
+	entry["interact_day"] = farm_day
+	if kind == "raid":
+		entry["grudge"] = int(entry.get("grudge", 0)) \
+			+ (3 if disp == "nemesis" else 1)
+	return {"ok": true, "kind": kind, "cost": cost,
+		"goods": goods}

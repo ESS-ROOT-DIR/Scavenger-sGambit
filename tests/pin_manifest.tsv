@@ -640,3 +640,5 @@ tests/vessel_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/walk_check.gd	pin	90	2	headless pin
 tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round38_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round38_1219.gd	pin	180	49	headless pin

@@ -91,33 +91,33 @@ func _init() -> void:
 			"taken": 5.0, "kills": 0},
 			"monk": {"dealt": 99.0, "taken": 99.0, "kills": 9}}},
 	}
-	var card := RivalCard.build(Roster.entry_for("phantom"), state,
-		RivalCard.run_totals(board, "phantom"))
+	var card := RivalCard.build(Roster.entry_for("phantom"), state, {})
 	check("card neutral tracked", bool(card["is_neutral"])
 		and not bool(card["is_nemesis"])
 		and str(card["name"]) == "Nyx" and str(card["title"]) == "Lilith")
 	check("card friendship hearts tier cap",
 		int(card["hearts"]) == 4 and str(card["tier"]) == "truce"
 		and int(card["friendship_cap"]) == 1000, card)
-	check("card run totals across acts",
-		float(card["run"]["to_player"]) == 30.0
-		and float(card["run"]["from_player"]) == 50.0
-		and int(card["run"]["kills"]) == 1, card["run"])
+	check("card has no run section", not card.has("run")
+		and not card.has("lifetime"), card.keys())
 	var text := "\n".join(RivalCard.lines(card))
-	check("card lines carry every stat family",
-		"Disposition: Neutral" in text and "grudge 3" in text
-		and "dealt you 30" in text and "took 50 from you" in text
-		and "killed by you 3" in text and "healed 55" in text
-		and "herbs 12" in text and "fish 5" in text
-		and "furnace built" in text and "plots tier 2" in text
-		and "shards banked 90" in text, text)
-	check("card farm no zero clutter",
-		"battle elixirs 0" not in text and "pond tier 0" not in text)
+	check("card table carries every stat family",
+		"Disposition: Neutral" in text and "Grudge: 3" in text
+		and "Damage to you: 210" in text
+		and "Damage from you: 340" in text
+		and "Deaths:" in text and "Healing: 55" in text
+		and "Herbs: 12" in text and "Fish: 5" in text
+		and "Furnace: built" in text and "Plots: tier 2" in text
+		and "Shards: 90" in text
+		and "This run" not in text and "Lifetime" not in text
+		and "Tracked" not in text, text)
+	check("card farm stock rows plain",
+		"Elixirs: 0" in text and "Pond" not in text)
 	var empty := RivalCard.build(Roster.entry_for("monk"),
 		RivalState.fresh("nemesis", 1), {})
-	check("nemesis card, empty farm one line",
+	check("nemesis card, empty stock reads zero",
 		bool(empty["is_nemesis"])
-		and "Farm: nothing stocked yet" in "\n".join(RivalCard.lines(empty)))
+		and "Herbs: 0" in "\n".join(RivalCard.lines(empty)))
 
 	# Lifetime keys survive a save-shaped build round trip.
 	var saved := {"Nyx": {"friendship": 450, "damage_to_player": 210,
@@ -152,13 +152,15 @@ func _init() -> void:
 	entry["friendship"] = 450
 	entry["herbs"] = 12
 	var before_to := int(entry.get("damage_to_player", 0))
+	var before_from := int(entry.get("damage_from_player", 0))
+	var before_heal := int(entry.get("healing_done", 0))
 	main._score_damage(25.0, {"from": nyx}, main._player)
 	main._score_damage(40.0, {"from": main._player}, nyx)
 	main._on_rival_healed(18.0, nyx)
-	check("lifetime damage and healing recorded live",
+	check("damage recorded, self heal not recorded",
 		int(entry["damage_to_player"]) == before_to + 25
-		and int(entry["damage_from_player"]) >= 40
-		and int(entry["healing_done"]) >= 18
+		and int(entry["damage_from_player"]) == before_from + 40
+		and int(entry["healing_done"]) == before_heal
 		and bool(entry["met"]), entry)
 	var kills_before := int(entry.get("kills_by_player", 0))
 	var cap_before: int = RivalState.cap_of(entry)
@@ -189,8 +191,8 @@ func _init() -> void:
 		check("live card shows betrayed enemy friendship farm",
 			"Nyx" in card_text and "Lilith" not in card_text
 			and "ENEMY" in card_text
-			and "450/1000" in card_text and "herbs 12" in card_text
-			and "dealt you 25" in card_text, card_text)
+			and "450/1000" in card_text and "Herbs" in card_text and "12" in card_text
+			and "Damage to you" in card_text, card_text)
 		var back := find_button(main._rival_card_panel,
 			"Back to scoreboard")
 		check("card has back button", back != null)

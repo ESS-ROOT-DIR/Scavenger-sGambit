@@ -63,6 +63,7 @@ const Meta := preload("res://game/meta.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
 const Foods := preload("res://game/foods.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
+const ResourceSpawn := preload("res://game/resource_spawn.gd")
 const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
@@ -1594,7 +1595,8 @@ func _class_dash_tech() -> void:
 			var to_foe: Vector3 = foe.global_position - _player.global_position
 			if to_foe.length() < (9.0 if scatter else 6.0) and forward.dot(to_foe.normalized()) > 0.2:
 				foe.health_node.take_hit({"damage": 24.0 if scatter else 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
-				SlowToolkit.apply(foe, 2.0, 0.5)
+				SlowToolkit.apply_stacking(foe,
+					"disengage", 2.0, 0.5)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
 		var heal_amt := _max_health * 0.20 \
@@ -1619,9 +1621,12 @@ func _class_dash_tech() -> void:
 			if rival.alive and _is_player_friend(rival) \
 					and rival.global_position.distance_to(
 						_player.global_position) < 4.5:
+				var before_hp: float = rival.health_node.health
 				rival.health_node.health = minf(rival.max_health,
 					rival.health + rival.max_health * 0.20
 						* (1.0 + _effect("heal_mult")))
+				_record_rival_healing(rival,
+					rival.health_node.health - before_hp)
 				_synergy_shield(rival, TeamSynergy.VESTA_BUBBLE)
 		for foe in _foe_candidates(_player):
 			if _is_player_friend(foe):
@@ -2149,6 +2154,9 @@ func _begin_act_transition(next_act: int) -> void:
 	# leap/grapple state, and every timer that captured
 	# the old serial (bash, grapple arrival, skyhook, bomb).
 	_transition_serial += 1
+	# Bleed/poison/slow/stun never carry across acts
+	# (Micheal 2026-12-20: bleeds Act 1 into Act 2).
+	_clear_act_transients()
 	set_meta("dash_buffer_until", 0.0)
 	set_meta("rocket_speed_until", 0.0)
 	set_meta("fire_trail_next", 0.0)
@@ -2254,6 +2262,26 @@ func _tick_act_transition(delta: float) -> bool:
 
 ## Bodies built during the transition stay frozen behind
 ## the cover until reveal re-enables them.
+## Every body starts the new act clean: bleed, poison,
+## slow slot (root rides it), stun and its ICD.
+func _clear_act_transients() -> void:
+	var bodies: Array = [_player]
+	bodies.append_array(_rivals)
+	bodies.append_array(_creatures)
+	for body in bodies:
+		if body == null or not is_instance_valid(body):
+			continue
+		var se: Node = body.get_node_or_null("StatusEffects")
+		if se != null and se.has_method("clear_all"):
+			se.clear_all()
+		SlowToolkit.clear(body)
+		body.set_meta("stun_left", 0.0)
+		body.set_meta("stun_icd_left", 0.0)
+		body.set_meta("slow_mult", 1.0)
+		body.set_meta("slow_stacks", 0)
+		body.set_meta("bleed_stacks", 0)
+
+
 func _freeze_transition_actors() -> void:
 	# Player included: bleed/poison, HoT, motor and
 	# Health froze for rivals but ticked (and could
@@ -3534,7 +3562,8 @@ func _scatter_step(act_seed: int) -> bool:
 		rng.seed = act_seed + 999
 		_scatter_state = {"phase": 0, "rng": rng, "placed": 0,
 			"tries": 0, "herb_count": 0, "extra_herbs": 0,
-			"herb_tries": 0}
+			"herb_tries": 0,
+			"footprints": ResourceSpawn.footprints(_world)}
 	var rng: RandomNumberGenerator = _scatter_state["rng"]
 	match int(_scatter_state["phase"]):
 		0:
@@ -3543,18 +3572,9 @@ func _scatter_step(act_seed: int) -> bool:
 				_scatter_state["phase"] = 1
 				return false
 			_scatter_state["tries"] = int(_scatter_state["tries"]) + 1
-			var x := rng.randf_range(-54.0, 54.0)
-			var z := rng.randf_range(-54.0, 54.0)
-			if Vector2(x, z).length() < 9.0:
-				return false
-			var in_structure := false
-			for a in _structure_anchors:
-				if Vector2(x, z).distance_to(a) < 8.0:
-					in_structure = true
-			if in_structure:
-				return false
-			if not _terrain.placeable(x, z):
-				return false
+			# Kind and tier roll first, position second:
+			# rarer tends toward center (Micheal
+			# 2026-12-20), common spreads wide.
 			var roll := rng.randf()
 			var kind := "tree"
 			# Act1 iron halved again (Micheal 2026-12-16 too
@@ -3573,10 +3593,23 @@ func _scatter_step(act_seed: int) -> bool:
 					+ MatchLoops.rock_chance(act) \
 					+ MatchLoops.herb_chance(act):
 				kind = "herb"
+			var tier := 1
+			if kind in ["tree", "iron", "rock", "herb"]:
+				tier = mini(MatchLoops.roll_tier(act, rng.randf()),
+					ActGating.max_tier(act))
+			var pos := ResourceSpawn.sample(rng, kind, tier)
+			var x := pos.x
+			var z := pos.y
+			if Vector2(x, z).length() < 9.0:
+				return false
+			if ResourceSpawn.buried(pos,
+					_scatter_state["footprints"],
+					_structure_anchors):
+				return false
+			if not _terrain.placeable(x, z):
+				return false
 			var node := _make_node(kind, x, z, rng)
 			if kind in ["tree", "iron", "rock", "herb"]:
-				var tier := mini(MatchLoops.roll_tier(act, rng.randf()),
-					ActGating.max_tier(act))
 				if tier > 1:
 					node.set_meta("tier", tier)
 					if tier >= 3:
@@ -3621,8 +3654,10 @@ func _scatter_step(act_seed: int) -> bool:
 				var rocks: Array = _nodes.filter(
 					func(n: Node) -> bool: return n.kind == "rock")
 				if not rocks.is_empty():
-					var pick: Node3D = rocks[rng.randi_range(
-						0, rocks.size() - 1)]
+					rocks.sort_custom(func(a: Node, b: Node) -> bool:
+						return Vector2(a.position.x, a.position.z).length() \
+							< Vector2(b.position.x, b.position.z).length())
+					var pick: Node3D = rocks[0]
 					for child in pick.get_children():
 						if child is MeshInstance3D:
 							pick.remove_child(child)
@@ -3654,11 +3689,10 @@ func _scatter_step(act_seed: int) -> bool:
 			var hz := rng.randf_range(-54.0, 54.0)
 			if Vector2(hx, hz).length() < 9.0:
 				return false
-			var herb_in_structure := false
-			for a in _structure_anchors:
-				if Vector2(hx, hz).distance_to(a) < 8.0:
-					herb_in_structure = true
-			if herb_in_structure or not _terrain.placeable(hx, hz):
+			if ResourceSpawn.buried(Vector2(hx, hz),
+					_scatter_state["footprints"],
+					_structure_anchors) \
+					or not _terrain.placeable(hx, hz):
 				return false
 			var herb_node := _make_node("herb", hx, hz, rng)
 			var herb_tier := mini(MatchLoops.roll_tier(act, rng.randf()),
@@ -3686,8 +3720,10 @@ func _scatter_step(act_seed: int) -> bool:
 				var trees: Array = _nodes.filter(
 					func(n: Node) -> bool: return n.kind == "tree")
 				if not trees.is_empty():
-					var pick: Node3D = trees[rng.randi_range(
-						0, trees.size() - 1)]
+					trees.sort_custom(func(a: Node, b: Node) -> bool:
+						return Vector2(a.position.x, a.position.z).length() \
+							< Vector2(b.position.x, b.position.z).length())
+					var pick: Node3D = trees[0]
 					pick.set_meta("tier", 2)
 					pick.set_meta("ironwood", true)
 					pick.item = _items["ironwood"]
@@ -3730,11 +3766,13 @@ func _scatter_step(act_seed: int) -> bool:
 							and int(n.get_meta("tier", 1)) < 3)
 				# Deterministic order from the act seed
 				# instead of a global shuffle.
+				# Guarantees land closest to center:
+				# rarest nearest the middle.
 				candidates.sort_custom(
 					func(a: Node, b: Node) -> bool:
-						return hash(str(a.position)
-							+ str(act_seed)) < hash(
-							str(b.position) + str(act_seed)))
+						return Vector2(a.position.x,
+							a.position.z).length() < Vector2(
+							b.position.x, b.position.z).length())
 				# Needed kind first: mithril from rock/iron,
 				# heartwood from trees, then fill the floor.
 				var ordered: Array = []
@@ -5430,10 +5468,62 @@ func _toggle_craft_panel() -> void:
 	CraftingHotbarToolkit.build_craft_panel(_panel_box,
 		_bag_lines(), CLASSES[_class_id]["title"],
 		_owned_relic_titles())
+	_add_relic_rows()
 	# No recipes in matches (Micheal 2026-12-20
 	# 03:51): Backpack is materials and relics only.
 	# Recipes live at the farm tiki cooking yard.
 	_panel_close()
+
+## Tappable relic rows (Micheal 2026-12-20): clicking
+## a relic in the bag shows its description.
+func _add_relic_rows() -> void:
+	var by_id := _relics_by_id()
+	for id in _owned_relic_ids():
+		var relic: Resource = by_id.get(str(id))
+		if relic == null:
+			continue
+		var rid := str(id)
+		var btn := _panel_button(
+			"◆ %s" % str(relic.title), true,
+			func() -> void: _show_relic_detail(rid))
+		btn.name = "RelicRow_" + rid
+
+
+func _relic_detail_text(relic_id: String) -> String:
+	var relic: Resource = _relics_by_id().get(relic_id)
+	if relic == null:
+		return ""
+	var row := _relic_row(relic)
+	var lines: Array[String] = []
+	lines.append(str(relic.title))
+	var tag := str(row.get("tag", ""))
+	if tag != "":
+		lines.append("Synergy: " + tag.capitalize())
+	lines.append(str(row.get("description", "")))
+	var level := _relic_level(relic_id)
+	if level > 1:
+		lines.append("Level %d" % level)
+	return "\n".join(lines)
+
+
+func _show_relic_detail(relic_id: String) -> void:
+	var relic: Resource = _relics_by_id().get(relic_id)
+	if relic == null:
+		return
+	_open_panel(str(relic.title), "relic_detail")
+	var label := Label.new()
+	label.name = "RelicDetail"
+	label.text = _relic_detail_text(relic_id)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(label)
+	var back := _panel_button("Back", true,
+		func() -> void:
+			_panel_id = ""
+			_toggle_craft_panel())
+	back.custom_minimum_size = Vector2(0, 64)
+	_panel_close()
+
 
 func _toggle_skill_panel() -> void:
 	# Forced-choice panels are never user-replaced.
@@ -5822,6 +5912,7 @@ func _toggle_bag_panel() -> void:
 	# (Micheal 2026-12-19). Recipe uses live in Backpack.
 	CraftingHotbarToolkit.build_bag_panel(
 		_bag_lines(), _panel_button)
+	_add_relic_rows()
 	_panel_close()
 
 func _toggle_use_panel() -> void:
@@ -6467,6 +6558,7 @@ func _apply_mobility() -> void:
 			if _class_id == "shield" or \
 			(_class_id == "phantom" and _level >= 2) else 1.0
 		_player_attacker.bleed_cap = _bleed_cap_for(_class_id, _level)
+		_player_attacker.spare_rabbits_on_farm = _class_id == "archer"
 	var class_dash := _level >= CLASS_DASH_LEVEL
 	var class_jump := _level >= CLASS_JUMP_LEVEL
 	# Jump traits: plain until level 5.
@@ -6536,6 +6628,7 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 			if archetype == "shield" or \
 			(archetype == "phantom" and level >= 2) else 1.0
 		rival.attacker.bleed_cap = _bleed_cap_for(archetype, level)
+		rival.attacker.spare_rabbits_on_farm = archetype == "archer"
 		rival.attacker.armor_pen_bonus = 1.0 \
 			if archetype == "monk" and rival.attacker.weapon != null \
 			and str(rival.attacker.weapon.title) == "Fists" else 0.0
@@ -6878,7 +6971,8 @@ func _tick_new_classes(delta: float) -> void:
 					"nemesis", "aggressive"] \
 					and not bool(rival.get_meta(
 						"nemesis_ally", false))
-				if (player_side and hostile) or (owner_hostile
+				if (player_side and _player_side_foe(rival)) \
+						or (owner_hostile
 						and not hostile
 						and TeamSynergy.is_friend_disposition(disp)):
 					targets.append(rival)
@@ -6915,7 +7009,8 @@ func _tick_new_classes(delta: float) -> void:
 							nearest = target
 					caught = [nearest]
 				for target in caught:
-					SlowToolkit.apply(target,
+					SlowToolkit.apply_stacking(target,
+						"trap",
 						VINES_SLOW_TIME if vines
 						else ROPE_TRAP_SLOW_TIME,
 						ROPE_TRAP_SLOW, vines)
@@ -7650,9 +7745,10 @@ func _rival_name_of(rival: Node3D) -> String:
 		return str(entry["name"])
 	return str(rival.rival_name)
 
-## Lifetime card stats ride the same recording point as the
-## scoreboard, so the card and the board can never disagree
-## about what happened. Rounded whole HP, actual loss only.
+## Card stats ride the same recording point as the
+## scoreboard. Only player<->rival actions record
+## (Micheal 2026-12-20): rival-on-rival and animals
+## never. Rounded whole HP, actual loss only.
 func _record_rival_damage(rival: Node3D, amount: float,
 		to_player: bool) -> void:
 	if amount <= 0.0 or _is_mirror(rival):
@@ -7668,8 +7764,14 @@ func _record_rival_damage(rival: Node3D, amount: float,
 	entry["carry_" + key] = total - float(whole)
 	entry[key] = int(entry.get(key, 0)) + whole
 
-func _on_rival_healed(amount: float, rival: Node3D) -> void:
-	if amount <= 0.0 or not _started:
+## Rival self-heal records nothing: healing on the card
+## is player<->rival healing only (Micheal 2026-12-20).
+func _on_rival_healed(_amount: float, _rival: Node3D) -> void:
+	return
+
+## Player<->rival healing records on that rival's card.
+func _record_rival_healing(rival: Node3D, amount: float) -> void:
+	if amount <= 0.0 or not _started or _is_mirror(rival):
 		return
 	var entry := _rival_entry(_rival_name_of(rival))
 	var total := float(entry.get("carry_healing_done", 0.0)) + amount
@@ -7678,7 +7780,7 @@ func _on_rival_healed(amount: float, rival: Node3D) -> void:
 	entry["healing_done"] = int(entry.get("healing_done", 0)) + whole
 	_meta.stats_dirty = true
 
-## Player kill on a rival: lifetime kills and grudge rise.
+## Player kill on a rival: kills and grudge rise.
 ## Killing a rival at truce or better is betrayal, remembered
 ## as a permanent friendship cap drop (rival_state.betray).
 func _record_rival_kill(rival: Node3D) -> void:
@@ -8134,10 +8236,11 @@ func _on_rival_died(rival: Node3D) -> void:
 	if bool(rival.get_meta("death_handled", false)):
 		return
 	rival.set_meta("death_handled", true)
-	# Lifetime rival stats (round thirty-four): every
-	# death counts, whoever dealt it, same save the
-	# farm and hub Rivals panel read.
-	if not _is_mirror(rival):
+	# Deaths record only when the player dealt it
+	# (Micheal 2026-12-20): rival-on-rival and animal
+	# kills record nothing on the card.
+	if not _is_mirror(rival) \
+			and rival.health_node.last_attacker == _player:
 		var dead_entry := _rival_entry(_rival_name_of(rival))
 		dead_entry["met"] = true
 		dead_entry["deaths"] = int(dead_entry.get("deaths", 0)) + 1
@@ -9636,16 +9739,14 @@ func _add_scoreboard() -> void:
 
 ## Rival farm stat card over the scoreboard (Micheal): tap a
 ## rival row, card opens; Back closes it and the board is
-## exactly as it was underneath. Disposition reads plainly on
-## the card: this is how neutrals and the nemesis get tracked.
+## exactly as it was underneath.
 func _show_rival_card(archetype: String) -> void:
 	_close_rival_card()
 	var roster_entry := RivalRoster.entry_for(archetype)
 	if roster_entry.is_empty():
 		return
 	var state_entry := _rival_entry(str(roster_entry["name"]))
-	var card := RivalCard.build(roster_entry, state_entry,
-		RivalCard.run_totals(_scoreboard, archetype),
+	var card := RivalCard.build(roster_entry, state_entry, {},
 		str(_meta.weekly_friend.get("name", "")) if str(_meta.weekly_friend.get("week", "")) == _meta.season_week else "")
 	var gold := Color(1.0, 0.82, 0.35)
 	var cream := Color(0.96, 0.92, 0.82)
@@ -9708,15 +9809,28 @@ func _show_rival_card(archetype: String) -> void:
 	disp_label.add_theme_color_override("font_color",
 		disp_colors.get(str(card["disposition"]), cream))
 	title_box.add_child(disp_label)
-	for line in RivalCard.lines(card):
-		if str(line).begins_with("Disposition:"):
+	# Table, not prose (Micheal 2026-12-20): label column
+	# left, value column right-aligned, one stat per row.
+	var table := GridContainer.new()
+	table.columns = 2
+	table.add_theme_constant_override("h_separation", 24)
+	table.add_theme_constant_override("v_separation", 2)
+	box.add_child(table)
+	for row in RivalCard.rows(card):
+		if str(row[0]) == "Disposition":
 			continue
-		var label := Label.new()
-		label.text = str(line)
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 17)
-		label.add_theme_color_override("font_color", cream)
-		box.add_child(label)
+		var k := Label.new()
+		k.text = str(row[0])
+		k.add_theme_font_size_override("font_size", 17)
+		k.add_theme_color_override("font_color", cream)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		table.add_child(k)
+		var v := Label.new()
+		v.text = str(row[1])
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		v.add_theme_font_size_override("font_size", 17)
+		v.add_theme_color_override("font_color", gold)
+		table.add_child(v)
 	var back := Button.new()
 	back.text = "Back to scoreboard"
 	back.custom_minimum_size = Vector2(0, 48)
@@ -10254,6 +10368,8 @@ func _tick_creatures(_delta: float) -> void:
 	# publishes slow_mult meta (15% a stack, cap 3); fold it
 	# into the movement var or it never touches the player.
 	_player.slow_mult *= float(_player.get_meta("slow_mult", 1.0))
+	_player.slow_mult *= SlowToolkit.tick_stacking_mult(
+		_player, _delta, VINES_SLOW_TIME)
 	# Attacking slows movement 20%, everyone, Atlas
 	# included (Micheal 2026-12-20 03:53).
 	if _player_attacker and _player_attacker.is_attacking():
@@ -10292,6 +10408,8 @@ func _tick_creatures(_delta: float) -> void:
 		# Atlas sword slow stacks: status_effects
 		# publishes slow_mult 0.85^stacks (cap 3).
 		body_slow *= float(body.get_meta("slow_mult", 1.0))
+		body_slow *= SlowToolkit.tick_stacking_mult(
+			body, _delta, VINES_SLOW_TIME)
 		# Wukong slows stack: kick x0.5, melee x0.7
 		# movement and attack speed.
 		var kick_left := float(body.get_meta(

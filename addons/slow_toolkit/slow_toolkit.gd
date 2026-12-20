@@ -40,3 +40,54 @@ static func clear(body: Node) -> void:
 	body.set_meta("slow_amount", 0.0)
 	body.set_meta("slow_decay", false)
 	body.set_meta("slow_kind", "")
+	for kind in STACK_KINDS:
+		body.set_meta(kind + "_slow_left", 0.0)
+		body.set_meta(kind + "_slow_amount", 0.0)
+		body.set_meta(kind + "_slow_decay", false)
+
+
+## Trap and disengage slows stack (Micheal 2026-12-20),
+## exception to the single slot: each owns a slot and
+## they multiply, total capped at 95% slow shaping.
+const STACK_KINDS := ["trap", "disengage"]
+const STACK_MIN_MULT := 0.05
+
+
+static func apply_stacking(body: Node, kind: String,
+		seconds: float, amount: float,
+		decay: bool = false) -> bool:
+	if body == null or seconds <= 0.0 \
+			or kind not in STACK_KINDS:
+		return false
+	body.set_meta(kind + "_slow_left", seconds)
+	body.set_meta(kind + "_slow_amount",
+		clampf(amount, 0.0, 1.0))
+	body.set_meta(kind + "_slow_decay", decay)
+	return true
+
+
+## Decay stacking slots, return combined multiplier.
+## Vines decay grades 90% down to 10% over its life.
+static func tick_stacking_mult(body: Node,
+		delta: float, vines_time: float = 5.0) -> float:
+	if body == null:
+		return 1.0
+	var mult := 1.0
+	for kind in STACK_KINDS:
+		var left := float(body.get_meta(
+			kind + "_slow_left", 0.0))
+		if left <= 0.0:
+			continue
+		left -= delta
+		body.set_meta(kind + "_slow_left", left)
+		if left <= 0.0:
+			body.set_meta(kind + "_slow_amount", 0.0)
+			continue
+		var amt := float(body.get_meta(
+			kind + "_slow_amount", 0.0))
+		if bool(body.get_meta(kind + "_slow_decay", false)):
+			amt = lerpf(0.10, 0.90, clampf(
+				left / maxf(vines_time, 0.01), 0.0, 1.0))
+		mult *= 1.0 - amt
+	return maxf(mult, STACK_MIN_MULT) \
+		if mult < 1.0 else 1.0

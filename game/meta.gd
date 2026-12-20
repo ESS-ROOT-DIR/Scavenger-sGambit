@@ -245,10 +245,15 @@ var relic_affixes: Dictionary = {}
 ## armor for that class, serialized, wiped on New Game.
 var farm_plots: Array = []
 const START_PLOTS := 1 ## Micheal 2026-12-17: start one plot, buy more
-const MAX_PLOTS := 16 ## two fenced areas, eight each, center gadget
-## Gold price to buy plot N+1 at owned count N (index count-1).
-const PLOT_PRICES := [25, 40, 60, 85, 115, 150, 190, 240,
-	300, 375, 460, 560, 680, 820, 1000]
+const MAX_PLOTS := 15 ## 15th plot is final (Micheal 2026-12-20)
+## Plot pricing (Micheal 2026-12-20): first buyable plot
+## 500 gold + 50 Soul Shards + 5 premium + 1 ember,
+## scaling geometric 40x to the 15th and final plot at
+## 20000 gold + 2000 shards + 200 premium + 40 embers.
+## Gold ladder below; other currencies scale in exact
+## proportion (gold/10, gold/100, gold/500).
+const PLOT_PRICES := [500, 664, 882, 1171, 1556, 2066,
+	2744, 3644, 4840, 6428, 8537, 11339, 15059, 20000]
 var plot_count := START_PLOTS
 var gift_field_unlocked := false ## left fenced area, gifted later
 var gift_field_v := 3 ## v3 swap spots, start one plot visible
@@ -287,27 +292,41 @@ func water_can_capacity() -> int:
 	return WATER_CAN_TIERS[clampi(can_tier, 0, WATER_CAN_TIERS.size() - 1)]
 
 func plot_price() -> int:
-	if plot_count >= 8: ## new area holds eight; original is centerpiece
-		return -1
 	if plot_count >= MAX_PLOTS:
+		return -1
+	# Past eight plots is the gift field; buying there
+	# waits for the gift, price ladder unchanged.
+	if plot_count >= 8 and not gift_field_unlocked:
 		return -1
 	return int(PLOT_PRICES[clampi(plot_count - 1, 0, PLOT_PRICES.size() - 1)])
 
-## Plots are dual cost (Micheal 2026-12-20 pricing law):
-## gold + embers, ember part scales 5 per owned plot
-## (shaping, his feel tunes it).
+## Quad cost, proportional (see PLOT_PRICES law).
+func plot_cost() -> Dictionary:
+	var price := plot_price()
+	if price < 0:
+		return {}
+	return {"gold": price, "shards": price / 10,
+		"premium": price / 100, "embers": maxi(1, price / 500)}
+
 func plot_ember_price() -> int:
-	if plot_price() < 0:
-		return -1
-	return 5 * plot_count
+	var cost := plot_cost()
+	return int(cost.get("embers", -1)) if not cost.is_empty() else -1
+
+func can_afford_plot() -> bool:
+	var cost := plot_cost()
+	return not cost.is_empty() and gold >= int(cost["gold"]) \
+		and shards >= int(cost["shards"]) \
+		and gems >= int(cost["premium"]) \
+		and embers >= int(cost["embers"])
 
 func buy_plot() -> bool:
-	var price := plot_price()
-	var ember_price := plot_ember_price()
-	if price < 0 or gold < price or embers < ember_price:
+	if not can_afford_plot():
 		return false
-	gold -= price
-	embers -= ember_price
+	var cost := plot_cost()
+	gold -= int(cost["gold"])
+	shards -= int(cost["shards"])
+	gems -= int(cost["premium"])
+	embers -= int(cost["embers"])
 	plot_count += 1
 	while farm_plots.size() < plot_count:
 		farm_plots.append({"state": "empty", "planted_at": 0})
@@ -1081,13 +1100,13 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	mage_victory = false
 	nightmare_act3_clear = false
 	difficulty_unlocked_max = 0
-	# Starter farm (Micheal): herbs, berries, bread bait,
-	# swift mint in hand; wheat bought, rare/endless later.
-	farm_herbs = 2
+	# New game bag empty, period (Micheal 2026-12-20):
+	# no starter herbs, berries, bait, or seeds in hand.
+	farm_herbs = 0
 	potions = 0
 	fish_stock = {}
-	bait = 3
-	bait_stock = {"bread": 3}
+	bait = 0
+	bait_stock = {}
 	casts_since_koi = 0
 	fish_log = {}
 	fishing_shop = {}
@@ -1103,7 +1122,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	heirlooms = []
 	plot_count = START_PLOTS
 	farm_plots = []
-	crop_stock = {"berry": 2}
+	crop_stock = {}
 	can_tier = 0
 	hoe_tier = 0
 	has_epic_hoe = false
@@ -1113,8 +1132,8 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	has_cook_set = false
 	has_home_pc = false
 	water_can = 0
-	seeds = 8
-	seed_stock = {"herb": 5, "swift_mint": 3}
+	seeds = 0
+	seed_stock = {}
 	ensure_rivals(roll)
 	_suppress_bak_rotation = true
 	if persist:
