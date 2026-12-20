@@ -125,10 +125,10 @@ static func _build(parent: Node, panel_name: String,
 	var edit_row: HBoxContainer = null
 	var name_edit: LineEdit = null
 	if on_rename.is_valid():
-		edit_b = _button("✎", 32.0, 20, Callable())
+		edit_b = _button("✎", 44.0, 20, Callable())
 		edit_b.name = "FarmNameEditButton"
 		edit_b.tooltip_text = "Rename farm"
-		edit_b.custom_minimum_size = Vector2(42, 32)
+		edit_b.custom_minimum_size = Vector2(44, 44)
 	if compact or edit_b:
 		var header := HBoxContainer.new()
 		header.add_theme_constant_override("separation", 8)
@@ -160,7 +160,7 @@ static func _build(parent: Node, panel_name: String,
 				"font_size", 15)
 			name_edit.add_theme_color_override(
 				"font_color", CREAM)
-			var save_b := _button("Save", 32.0, 15,
+			var save_b := _button("Save", 44.0, 15,
 				Callable())
 			save_b.name = "FarmNameSaveButton"
 			edit_row.add_child(name_edit)
@@ -212,7 +212,7 @@ static func build_farm(parent: Node,
 	# edit lives on the home page panel, not the farm.
 	var refs := _build(parent, "FarmStatusPanel",
 		"🌾 Homestead Farm", "⌂ Home",
-		32.0, true, true, on_home)
+		44.0, true, true, on_home)
 	var panel: PanelContainer = refs["panel"]
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	panel.offset_left = 12

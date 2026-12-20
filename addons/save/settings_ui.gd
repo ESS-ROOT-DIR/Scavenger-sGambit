@@ -63,7 +63,7 @@ func _ready() -> void:
 	_sfx = _slider(box, "SFX volume", 0.0, 1.0, 0.05)
 	_music = _slider(box, "Music volume", 0.0, 1.0, 0.05)
 	_sens = _slider(box, "Sensitivity", 0.25, 2.0, 0.05)
-	_dist = _slider(box, "Camera distance", 0.3, 12.0, 0.1)
+	_dist = _slider(box, "Camera distance", 6.0, 30.0, 0.5)
 	var qrow := HBoxContainer.new()
 	box.add_child(qrow)
 	var qlabel := Label.new()

@@ -30,6 +30,9 @@ const SALT := 48611
 const TIERS := [[1000, "apex"], [800, "ally"], [600, "trade"], [400, "truce"], [200, "tint"], [0, "none"]]
 const INT_KEYS := ["friendship", "betrayals", "grudge", "kills_by_player", "gifts_received", "quest_stage", "herbs", "potions", "meals", "plot_tier", "pond_tier", "shards_banked", "damage_to_player", "damage_from_player", "healing_done"]
 const BOOL_KEYS := ["furnace", "met", "discovered"]
+## Sub-unit remainders for the damage/healing rows:
+## bleed ticks round to zero per frame without them.
+const CARRY_KEYS := ["carry_damage_to_player", "carry_damage_from_player", "carry_healing_done"]
 static func assign(world_seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed * 2654435761 + SALT
@@ -47,7 +50,7 @@ static func assign(world_seed: int) -> Dictionary:
 			idx += 1
 	return out
 static func fresh(kind: String, sub_seed: int) -> Dictionary:
-	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0, "damage_to_player": 0, "damage_from_player": 0, "healing_done": 0}
+	return {"disposition": kind, "seed": sub_seed, "friendship": 0, "betrayals": 0, "grudge": 0, "kills_by_player": 0, "gifts_received": 0, "quest_stage": 0, "met": false, "discovered": false, "herbs": 0, "potions": 0, "meals": 0, "fish_stock": {}, "furnace": false, "plot_tier": 0, "pond_tier": 0, "shards_banked": 0, "damage_to_player": 0, "damage_from_player": 0, "healing_done": 0, "carry_damage_to_player": 0.0, "carry_damage_from_player": 0.0, "carry_healing_done": 0.0}
 static func build(world_seed: int, saved: Variant) -> Dictionary:
 	var kinds := assign(world_seed)
 	var out := {}
@@ -68,6 +71,9 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 				e[key] = SaveClean.clamped_int(
 					src.get(key, e[key]), 0, 999999999,
 					int(e[key]))
+			for key in CARRY_KEYS:
+				var c: Variant = src.get(key, 0.0)
+				e[key] = clampf(float(c), 0.0, 0.999) if typeof(c) in [TYPE_INT, TYPE_FLOAT] and not is_nan(float(c)) and not is_inf(float(c)) else 0.0
 			for key in BOOL_KEYS:
 				e[key] = bool(src.get(key, e[key])) \
 					if typeof(src.get(key, e[key])) == TYPE_BOOL \

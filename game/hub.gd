@@ -309,7 +309,7 @@ func _build_buttons() -> void:
 		var primary: bool = label in ["Play", "Classes"]
 		b.add_theme_font_size_override("font_size",
 			22 if primary else 20)
-		b.custom_minimum_size = Vector2(250, 56 if primary else 42)
+		b.custom_minimum_size = Vector2(250, 56 if primary else 48)
 		if primary:
 			st.border_color = GOLD
 			st.bg_color = Color(0.10, 0.05, 0.20, 0.90)
@@ -343,7 +343,7 @@ func _build_buttons() -> void:
 	scav.name = "YourScavengerButton"
 	scav.text = "Your Scavenger"
 	scav.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	scav.custom_minimum_size = Vector2(0, 42)
+	scav.custom_minimum_size = Vector2(0, 48)
 	scav.add_theme_font_size_override("font_size", 20)
 	var sst := StyleBoxFlat.new()
 	sst.bg_color = Color(0.05, 0.03, 0.12, 0.82)
@@ -969,8 +969,8 @@ func _open_vessel_creator() -> void:
 				for i in dd.item_count:
 					if dd.get_item_text(i) == _vessel_creator.quality:
 						dd.selected = i
-		# Swatch rows are the widest content and stretch every
-		# row past the panel; shrink them to fit.
+		# Swatches wrap in a 44px grid now; never shrink
+		# a fat target to fit (round nineteen).
 		for node in panel.find_children("*", "HBoxContainer",
 				true, false):
 			var row := node as HBoxContainer
@@ -979,7 +979,7 @@ func _open_vessel_creator() -> void:
 				for child in row.get_children():
 					if child is Button:
 						(child as Button).custom_minimum_size = \
-							Vector2(24, 24)
+							Vector2(44, 44)
 		for node in panel.find_children("*", "ScrollContainer",
 				true, false):
 			(node as ScrollContainer).horizontal_scroll_mode = \
@@ -1024,7 +1024,7 @@ func _open_vessel_creator() -> void:
 	back.name = "VesselBack"
 	back.text = "Back"
 	back.position = Vector2(28, 250)
-	back.custom_minimum_size = Vector2(250, 42)
+	back.custom_minimum_size = Vector2(250, 48)
 	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.05, 0.03, 0.12, 0.88)

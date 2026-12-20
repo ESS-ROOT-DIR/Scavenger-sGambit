@@ -329,16 +329,21 @@ static func fire(rival: Node3D, arch: String,
 			bomb_mesh.material_override = _bomb_material(hooks)
 			parent.add_child(bomb_mesh)
 			bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
+			var fuse_hook := _hook(hooks, "fuse_key")
+			var fuse_key := str(fuse_hook.call()) if fuse_hook.is_valid() else ""
 			_ring(hooks, pos + Vector3(0, 0.2, 0),
-				Color(1.0, 0.5, 0.15), 6.0)
+				Color(1.0, 0.5, 0.15), bomb_radius)
 			parent.get_tree().create_timer(5.0, false).timeout.connect(
 				func() -> void:
 					if is_instance_valid(bomb_mesh):
 						bomb_mesh.queue_free()
 					if not is_instance_valid(rival):
 						return
+					if fuse_key != "" and fuse_hook.is_valid() \
+							and str(fuse_hook.call()) != fuse_key:
+						return
 					_ring(hooks, pos + Vector3(0, 0.4, 0),
-						Color(1.0, 0.5, 0.15), 6.0)
+						Color(1.0, 0.5, 0.15), bomb_radius)
 					_burst(hooks, pos + Vector3(0, 1.0, 0),
 						Color(1.0, 0.5, 0.15), 80, 10.0)
 					for foe in _foes(rival, hooks):

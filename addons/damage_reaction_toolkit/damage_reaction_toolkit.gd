@@ -119,6 +119,18 @@ static func react(amount: float, hit: Dictionary,
 			var bleed_rate := (0.30 if str(body.get("kind")) == "bat"
 				else 0.15) + _effect(hooks, "lifesteal_bonus")
 			_call(hooks, "heal_player", [amount * bleed_rate])
+		# Rival Lilith parity: her bleed feeds her too.
+		var bleed_dealer: Variant = hit.get("from")
+		if amount > 0.0 and str(hit.get("kind", "")) == "bleed" \
+				and bleed_dealer != null and is_instance_valid(bleed_dealer) \
+				and bleed_dealer in rivals \
+				and str(bleed_dealer.get_meta("archetype", "")) == "phantom" \
+				and body != bleed_dealer and bool(bleed_dealer.get("alive")):
+			var r_rate := (0.30 if str(body.get("kind")) == "bat"
+				else 0.15) + float(bleed_dealer.get_meta("lifesteal_bonus", 0.0))
+			bleed_dealer.health_node.health = minf(
+				float(bleed_dealer.health_node.max_health),
+				float(bleed_dealer.health_node.health) + amount * r_rate)
 		return
 	# Stealth breaks on damage dealt or taken. Relic damage
 	# (hit.relic) never breaks it, either direction for rival.
@@ -326,6 +338,18 @@ static func react(amount: float, hit: Dictionary,
 				["lifesteal_bonus"]) if _hook(hooks,
 				"effect").is_valid() else 0.0)
 		_call(hooks, "heal_player", [amount * rate])
+	# Rival Lilith base lifesteal, player rates (15%,
+	# 30% vs bats, plus lifesteal_bonus from passives).
+	var ls_dealer: Variant = hit.get("from")
+	if amount > 0.0 and ls_dealer != null and is_instance_valid(ls_dealer) \
+			and ls_dealer in rivals and body != ls_dealer \
+			and str(ls_dealer.get_meta("archetype", "")) == "phantom" \
+			and bool(ls_dealer.get("alive")):
+		var ls_rate := (0.30 if str(body.get("kind")) == "bat" else 0.15) \
+			+ float(ls_dealer.get_meta("lifesteal_bonus", 0.0))
+		ls_dealer.health_node.health = minf(
+			float(ls_dealer.health_node.max_health),
+			float(ls_dealer.health_node.health) + amount * ls_rate)
 	if amount > 0.0 and hit.get("from") == player and body != player and _effect(hooks, "blood_pact") > 0.0 and not bool(hit.get("chain", false)):
 		var behavior: Dictionary = _behavior(hooks,
 			"blood_pact")

@@ -1340,7 +1340,7 @@ func _build_ui() -> void:
 			["farm_boost", "ad_boost_b"], ["farm_fishing", "ad_fishing_b"],
 			["farm_meals", "ad_meals_b"]]:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(324, 32)
+		btn.custom_minimum_size = Vector2(324, 44)
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.add_theme_stylebox_override("normal", ad_btn_style)
 		btn.clip_text = true
@@ -2706,7 +2706,7 @@ func _panel_header(vbox: VBoxContainer, text: String) -> void:
 	var close_b := Button.new()
 	close_b.name = "PanelClose"
 	close_b.text = "✕"
-	close_b.custom_minimum_size = Vector2(48, 42)
+	close_b.custom_minimum_size = Vector2(48, 48)
 	close_b.add_theme_font_size_override("font_size", 22)
 	close_b.pressed.connect(func() -> void:
 		bag_panel.visible = false)
@@ -2747,7 +2747,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var station_title := "%s %s" % [
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
-	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d" % [meta.gold, meta.embers] if mode == "shop" else "🔨 Crafting" if mode == "craft" else station_title if mode in CookingStations.ORDER else "🎒 Bag")
+	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    💎 %d shards" % [meta.gold, meta.embers, meta.shards] if mode == "shop" else "🔨 Crafting" if mode == "craft" else station_title if mode in CookingStations.ORDER else "🎒 Bag")
 	if mode == "craft" or mode in CookingStations.ORDER:
 		var odds := Label.new()
 		odds.name = "AffixOdds"
@@ -3010,6 +3010,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			and meta.gold >= BIG_BUCKET_GOLD
 			and meta.shards >= BIG_BUCKET_SHARDS)
 		bucket_b.pressed.connect(func() -> void:
+			if meta.apply_weekly_season():
+				_show_bag("shop", true)
+				_say("New week: shards reset.")
+				return
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the big watering can.")
 				return
@@ -3035,6 +3039,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			and meta.gold >= SHOP_HOE_GOLD
 			and meta.shards >= SHOP_HOE_SHARDS)
 		hoe_b.pressed.connect(func() -> void:
+			if meta.apply_weekly_season():
+				_show_bag("shop", true)
+				_say("New week: shards reset.")
+				return
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the shop hoe.")
 				return
@@ -3373,9 +3381,9 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 			b.add_theme_stylebox_override("hover", btn_h)
 			b.add_theme_stylebox_override("pressed", btn_h)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			if b.custom_minimum_size.y < 42.0:
-				b.custom_minimum_size.y = 42.0
-			if b.name == "PanelClose" or b.custom_minimum_size.y >= 60.0 or not b.text.contains(" — "):
+			if b.custom_minimum_size.y < 48.0:
+				b.custom_minimum_size.y = 48.0
+			if b.name == "PanelClose" or b.custom_minimum_size.y >= 60.0 or not (b.text.contains(" — ") or b.text.contains(" - ")):
 				b.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
 				continue
 			# Row bar: name left, price right, one line.
@@ -3384,7 +3392,8 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 			b.add_theme_color_override("font_color", Color(0, 0, 0, 0))
 			b.add_theme_color_override("font_hover_color", Color(0, 0, 0, 0))
 			b.add_theme_color_override("font_pressed_color", Color(0, 0, 0, 0))
-			var parts := b.text.split(" — ", false, 1)
+			var dash := " — " if b.text.contains(" — ") else " - "
+			var parts := b.text.split(dash, false, 1)
 			var row := HBoxContainer.new()
 			row.name = "RowBar"
 			row.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3406,6 +3415,10 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 				right.name = "RowRight"
 				right.text = parts[1]
 				right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				right.clip_text = true
+				right.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				right.custom_minimum_size.x = 0
+				right.size_flags_horizontal = Control.SIZE_SHRINK_END
 				right.add_theme_font_size_override("font_size", 19)
 				right.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 				row.add_child(right)

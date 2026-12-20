@@ -310,6 +310,10 @@ func take_hit(hit: Dictionary) -> float:
 		return 0.0
 	if from != null and is_instance_valid(from):
 		last_attacker = from
+	# Actual HP lost only: a 200-damage killing blow on
+	# a 3-HP body records 3 everywhere (scoreboard,
+	# lifetime stats, lifesteal return), never 200.
+	amount = minf(amount, health)
 	health = maxf(health - amount, 0.0)
 	damaged.emit(amount, hit)
 	if health == 0.0:

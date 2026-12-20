@@ -19,6 +19,17 @@ const SLOT_COUNT := 4
 const IconArt := preload("res://addons/ui/icon_art.gd")
 
 var _slots: Array = []  # item ids, "" when empty
+var _safe_left := 0.0
+var _safe_right := 0.0
+var _safe_bottom := 0.0
+
+## Safe-area insets from the caller (notch / gesture
+## bar). Zero insets reproduce authored geometry.
+func set_safe_insets(left: float, right: float, bottom: float) -> void:
+	_safe_left = left
+	_safe_right = right
+	_safe_bottom = bottom
+	_apply_layout()
 var _buttons: Array = []
 ## Touch bar: three quick slots above 8, 9, 0. Healing
 ## consumables only auto-fill here, the oh-shit buttons, so the
@@ -483,8 +494,8 @@ func _apply_layout() -> void:
 	var total := SLOT_COUNT * slot + (SLOT_COUNT - 1) * gap
 	# Shifted left so the bar clears the right-thumb button
 	# cluster instead of running underneath it.
-	var x := (s.x - total) * 0.5 # 1-4 centered
-	var y := s.y - slot - 16.0 * f
+	var x := _safe_left + (s.x - _safe_left - _safe_right - total) * 0.5 # 1-4 centered in safe rect
+	var y := s.y - _safe_bottom - slot - 16.0 * f
 	for i in range(_buttons.size()):
 		var button: Control = _buttons[i]
 		button.position = Vector2(x + i * (slot + gap), y)
@@ -493,7 +504,7 @@ func _apply_layout() -> void:
 		var touch: Control = _touch_buttons[i]
 		# Red box: above Dash, left of Skills/Craft.
 		var k := f / 1.4
-		var center := Vector2(s.x + (-512.0 + i * 71.0) * k, s.y - 240.0 * k)
+		var center := Vector2(s.x - _safe_right + (-512.0 + i * 71.0) * k, s.y - _safe_bottom - 240.0 * k)
 		touch.position = center - Vector2(slot, slot) * 0.5
 		touch.size = Vector2(slot, slot)
 

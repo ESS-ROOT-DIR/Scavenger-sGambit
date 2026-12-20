@@ -70,7 +70,7 @@ func validate() -> void:
 	quality = clampi(int(_num(quality,
 		float(DEFAULTS["quality"]))), 0, 2)
 	camera_distance = clampf(_num(camera_distance,
-		float(DEFAULTS["camera_distance"])), 0.3, 12.0)
+		float(DEFAULTS["camera_distance"])), 6.0, 30.0)
 	if locale not in LOCALES:
 		locale = str(DEFAULTS["locale"])
 	difficulty = clampi(int(_num(difficulty,

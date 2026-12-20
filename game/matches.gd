@@ -216,6 +216,11 @@ func _show_shard_shop() -> void:
 			else Color.WHITE
 		var cid := str(row["id"])
 		b.pressed.connect(func() -> void:
+			# Boundary at press: sitting in the shop
+			# across the week must not spend stale shards.
+			if _meta.apply_weekly_season():
+				_show_shard_shop()
+				return
 			var outcome := ArchetypeUnlocks.buy(state, _meta.shards, _meta.unlocks, cid)
 			if bool(outcome.get("applied", false)):
 				_meta.shards = int(outcome["shards_after"])

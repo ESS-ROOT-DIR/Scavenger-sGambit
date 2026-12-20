@@ -2561,11 +2561,16 @@ func _build_panel() -> void:
 					"7a5c2e", "2e2e36", "ece5d4", "c94f2e"]]]:
 		scroll_content.add_child(kit.label(spec[0],
 			{"muted": true}))
-		var swatches: HBoxContainer = kit.row()
+		# Fat targets: 44px swatches in a wrapping grid,
+		# never a shrunk single row (round nineteen).
+		var swatches := GridContainer.new()
+		swatches.columns = 7
+		swatches.add_theme_constant_override("h_separation", 6)
+		swatches.add_theme_constant_override("v_separation", 6)
 		for hex in spec[3]:
 			var swatch: Button = kit.button("",
 				{"id": "sw_" + hex})
-			swatch.custom_minimum_size = Vector2(30, 30)
+			swatch.custom_minimum_size = Vector2(44, 44)
 			var style := StyleBoxFlat.new()
 			style.bg_color = color_of(hex)
 			style.corner_radius_top_left = 8

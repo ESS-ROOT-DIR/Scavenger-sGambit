@@ -30,7 +30,10 @@ func buttons(view_size := Vector2.ZERO) -> Dictionary:
 	# left, A/B tight in bottom right.
 	var big := clampf(minf(s.x, s.y) * 0.080, 44.0, 60.0)
 	var pad_big := big * 1.15
-	var pad := Vector2(pad_big * 2.35, s.y - pad_big * 2.35)
+	# Arm center 1.45r + radius r = 2.45r reach; the
+	# authored 2.35r center clipped both arms offscreen
+	# even with zero insets (round nineteen).
+	var pad := Vector2(pad_big * 2.46, s.y - pad_big * 2.46)
 	return {
 		"up": [pad + Vector2(0, -pad_big * 1.45), pad_big],
 		"down": [pad + Vector2(0, pad_big * 1.45), pad_big],

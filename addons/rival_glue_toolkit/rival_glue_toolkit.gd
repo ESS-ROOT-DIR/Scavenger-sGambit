@@ -139,6 +139,15 @@ static func stat_block(base_hp: float, hp_mult: float,
 		"shield": float(totals.get("shield", 0.0)),
 		"armor": float(totals.get("armor", 0.0)),
 		"hp_regen": float(totals.get("hp_regen", 0.0)),
+		# Parity keys the player fold consumes and the
+		# rival fold silently dropped (round nineteen):
+		# Stormglass secondary, Artemis deadeye back,
+		# Elusive dodge bonus, Lilith lifesteal bonus.
+		"secondary_damage_scale": 1.0 \
+			+ float(totals.get("secondary_damage", 0.0)),
+		"deadeye_back": float(totals.get("deadeye_back", 0.0)),
+		"elusive_bonus": float(totals.get("elusive_bonus", 0.0)),
+		"lifesteal_bonus": float(totals.get("lifesteal_bonus", 0.0)),
 	}
 
 ## NPC mobility, same gates as the player: normal dash

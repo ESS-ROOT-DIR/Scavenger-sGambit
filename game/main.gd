@@ -818,15 +818,20 @@ func _notification(what: int) -> void:
 ## by. Zero insets reproduce the pinned geometry exactly;
 ## flipping the phone moves the insets to the other side
 ## and resize reapplies them.
-func _apply_safe_area() -> void:
+var _safe_insets_cache: Dictionary = {}
+func _apply_safe_area(force: bool = false) -> void:
 	if _hud == null or _minimap == null:
 		return
 	var insets := SafeAreaCluster.insets_from_safe_rect(
 		get_viewport().get_visible_rect().size,
 		Rect2(DisplayServer.get_display_safe_area()))
+	if not force and insets == _safe_insets_cache:
+		return
+	_safe_insets_cache = insets
 	var left := float(insets["left"])
 	var top := float(insets["top"])
 	var right := float(insets["right"])
+	var bottom := float(insets["bottom"])
 	_hud.position = Vector2(16.0 + left, 12.0 + top)
 	var unit_nodes: Array = _hud_nodes.get("unit_nodes", [])
 	if not unit_nodes.is_empty() and is_instance_valid(unit_nodes[0]):
@@ -851,6 +856,16 @@ func _apply_safe_area() -> void:
 		_pause_btn.offset_right = -16.0 - right
 		_pause_btn.offset_top = 176.0 + top
 		_pause_btn.offset_bottom = 232.0 + top
+	# Buff chips ride under the gem box: same insets,
+	# or the notch eats chips while gems move.
+	var buff_box: Control = _hud_nodes.get("buff_box", null)
+	if buff_box != null:
+		buff_box.offset_left = -430.0 - right
+		buff_box.offset_right = -178.0 - right
+		buff_box.offset_top = 68.0 + top
+		buff_box.offset_bottom = 104.0 + top
+	if _hotbar != null and _hotbar.has_method("set_safe_insets"):
+		_hotbar.set_safe_insets(left, right, bottom)
 
 ## Settings fields with real consumers (diagnostic P1):
 ## quality picks the texture tier, camera distance sets the
@@ -1085,17 +1100,12 @@ func _ready() -> void:
 	# Pause Settings is the real SettingsUI via the toolkit:
 	# volume/frame parity with title/hub, Back returns origin.
 	var cd_row := CooldownSettingsRow.new()
-	cd_row.changed.connect(func(cfg): cfg.save())
+	cd_row.changed.connect(func(cfg): cfg.save(); cfg.apply_to(_touch))
 	_pause_toolkit.build_settings_ui(layer, _settings_res,
 		func() -> void: _settings_res.apply(); _apply_live_settings(),
 		_return_to_origin,
 		func() -> void: _bindings_ui.open(),
-		[cd_row,
-		_pause_toolkit.label_button("TextureQuality",
-			"Texture: %s" % _texture_quality, func() -> String:
-				_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
-				Textures.set_quality(_texture_quality)
-				return "Texture: %s" % _texture_quality)])
+		[cd_row])
 	_build_hotbar(layer)
 	_pause_btn = Button.new()
 	var pause_btn := _pause_btn
@@ -1224,12 +1234,14 @@ func _on_jump() -> void:
 	elif _class_id == "phantom":
 		if float(get_meta("lilith_blink_cd", 0.0)) > GameClock.now():
 			return
-		set_meta("lilith_blink_cd", GameClock.now() + _jump_cd(45.0))
+		# Search first, burn on step: no foe used to eat
+		# the whole 45s for nothing (round nineteen).
 		var nearest: Node3D = null
 		for foe in _foe_candidates(_player):
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
 		if nearest != null:
+			set_meta("lilith_blink_cd", GameClock.now() + _jump_cd(45.0))
 			# Shadow step: land behind the foe's facing, face the
 			# foe, stealth stays up. Just a dagger swing after.
 			var foe_fwd: Vector3 = nearest.get("facing") if nearest.get("facing") != null else Vector3(0, 0, -1)
@@ -1374,6 +1386,11 @@ func _bomber_big_bomb() -> void:
 	set_meta("big_bomb_cd", GameClock.now() + _jump_cd(24.0))
 	_pose("bomb_drop")
 	var pos := _player.global_position
+	# Fuse belongs to this act of this run: portal or
+	# death inside 5s must not detonate it against the
+	# next act's fresh spawns (round nineteen).
+	var fuse_serial := _run_serial
+	var fuse_act := act
 	var bomb_mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.7
@@ -1395,6 +1412,8 @@ func _bomber_big_bomb() -> void:
 	get_tree().create_timer(5.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
 		if is_instance_valid(fuse_label): fuse_label.queue_free()
+		if fuse_serial != _run_serial or fuse_act != act or _run_over:
+			return
 		var bomb_radius := 6.0 * (1.0 + _effect("big_bomb_radius"))
 		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), bomb_radius)
 		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
@@ -3187,7 +3206,21 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		rival.abilities.dash_chance = float(block["dash_chance"])
 		rival.abilities.back_attack_bonus = float(
 			rival.get_meta("base_back_attack_bonus", 0.0)) \
-			+ float(block["back_attack_bonus"])
+			+ float(block["back_attack_bonus"]) \
+			+ float(block.get("deadeye_back", 0.0)) \
+			+ (1.0 if arch == "climber" else 1.5 if arch == "phantom" else 0.0)
+	# Dodge parity: same inherent + Elusive fold and
+	# 45% cap as the player; rivals had zero dodge.
+	rival.health_node.dodge_chance = clampf(
+		(0.30 if arch == "phantom" else 0.25 if arch == "climber" else 0.0)
+		+ float(block.get("elusive_bonus", 0.0)),
+		0.0, 0.45 if arch in ["climber", "phantom"] else 0.60)
+	rival.health_node.back_damage_mult = 0.5 if arch == "climber" else 1.0
+	if rival.attacker:
+		rival.attacker.secondary_damage_scale = float(
+			block.get("secondary_damage_scale", 1.0))
+	rival.set_meta("lifesteal_bonus",
+		float(block.get("lifesteal_bonus", 0.0)))
 	rival.dash_cooldown_scale = float(block["dash_cooldown_scale"])
 	var shield_want := float(block["shield"])
 	if shield_want > rival.health_node.shield_max:
@@ -4422,6 +4455,17 @@ func _auto_craft_tick() -> void:
 	_craft_first(["bandage", "cooked_meat"])
 
 func _process(delta: float) -> void:
+	# Safe-area flip poll, 1x/s: a 180-degree sensor
+	# landscape flip keeps the same size, so no resize
+	# event is guaranteed and insets would stay on the
+	# wrong side (round nineteen). Cached compare
+	# inside _apply_safe_area makes this near-free.
+	var safe_sec := int(Time.get_ticks_msec() / 1000)
+	if safe_sec != int(get_meta("safe_poll_sec", -1)):
+		set_meta("safe_poll_sec", safe_sec)
+		_apply_safe_area()
+		if _touch != null and _touch.has_method("_refresh_safe_insets"):
+			_touch._refresh_safe_insets()
 	# Menu pause freezes gameplay in _process too: main
 	# runs ALWAYS for panels, so dash buffer, auto
 	# heal/craft, and the rocket multiplier must check
@@ -4723,14 +4767,21 @@ func _build_panel(layer: CanvasLayer) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	scroll.get_v_scroll_bar().custom_minimum_size.x = 48
 	scroll.scroll_deadzone = 4
 	_panel.add_child(scroll)
 	_panel_box = VBoxContainer.new()
 	_panel_box.add_theme_constant_override("separation", 8)
 	_panel_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_panel_box)
+	# Gutter margin inside the scroll: rows never run
+	# under the always-shown 48px bar or reflow when
+	# content grows (round nineteen eyes).
+	var gutter := MarginContainer.new()
+	gutter.add_theme_constant_override("margin_right", 56)
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(gutter)
+	gutter.add_child(_panel_box)
 
 func _open_panel(title: String, panel_id: String = "") -> void:
 	_close_rival_card()
@@ -5843,7 +5894,7 @@ func _choose_relic_option(index: int) -> void:
 	# Five total: swap any one out for the new relic.
 	_open_panel(RelicDraftToolkit.swap_title(relic.title, relic.description), "relic_swap")
 	var by_id := _relics_by_id()
-	var rows := _run_relics.map(func(id): return _relic_row(by_id[str(id)]))
+	var rows := _run_relics.filter(func(id): return by_id.has(str(id))).map(func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_swap_panel(rows, relic.title, _panel_button, _swap_relic.bind(relic.id), _finish_relic_screen)
 
 func _pick_relic_affix(relic: Resource,
@@ -5862,7 +5913,8 @@ func _pick_relic_affix(relic: Resource,
 	_open_panel(RelicDraftToolkit.swap_title(relic.title,
 		relic.description), "relic_swap")
 	var by_id := _relics_by_id()
-	var rows := _run_relics.map(
+	var rows := _run_relics.filter(
+		func(id): return by_id.has(str(id))).map(
 		func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_swap_panel(rows, relic.title,
 		_panel_button, _swap_relic.bind(relic.id),
@@ -5915,7 +5967,7 @@ func _extract_run() -> void:
 func _show_retain_screen() -> void:
 	_open_panel(RelicDraftToolkit.retain_title(str(CLASSES[_class_id]["title"])), "relic_retain")
 	var by_id := _relics_by_id()
-	var rows := _run_relics.map(func(id): return _relic_row(by_id[str(id)]))
+	var rows := _run_relics.filter(func(id): return by_id.has(str(id))).map(func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_retain_panel(rows, _panel_button, _retain_choice, func() -> void: _end_run(true))
 
 func _retain_choice(relic_id: String) -> void:
@@ -5926,7 +5978,7 @@ func _retain_choice(relic_id: String) -> void:
 	_show_toast("Retained %s Lv%d for %s." % [
 		str(_relics_by_id()[relic_id].title),
 		int(kept.get("level", 1)), CLASSES[_class_id]["title"]])
-	var week: String = _meta.season_week
+	var week: String = _meta.week_key_now()
 	if _meta.weekly_upgrade_available(week) \
 			and int(kept.get("level", 1)) < RelicSynergy.RELIC_LEVEL_CAP:
 		var title := str(_relics_by_id()[relic_id].title)
@@ -6535,6 +6587,18 @@ func _tick_new_classes(delta: float) -> void:
 			var player_side: bool = owner_body == _player \
 				or (owner_body != null
 					and _is_friendly_body(owner_body))
+			# Owner disposition decides the target side:
+			# player/friendly traps catch hostile rivals,
+			# hostile traps catch player + friendly, and a
+			# neutral owner's trap roots nobody (the old
+			# boolean inverted and rooted friends).
+			var owner_hostile := false
+			if not player_side and owner_body != null:
+				var od := str(_rival_entry(
+					_rival_name_of(owner_body)).get(
+					"disposition", "enemy"))
+				owner_hostile = od in ["enemy", "nemesis",
+					"aggressive"]
 			var targets: Array = []
 			for rival in _rivals:
 				if not is_instance_valid(rival) or not rival.alive \
@@ -6547,7 +6611,9 @@ func _tick_new_classes(delta: float) -> void:
 					"nemesis", "aggressive"] \
 					and not bool(rival.get_meta(
 						"nemesis_ally", false))
-				if player_side == hostile:
+				if (player_side and hostile) or (owner_hostile
+						and not hostile
+						and TeamSynergy.is_friend_disposition(disp)):
 					targets.append(rival)
 			if not player_side and owner_body != null:
 				var owner_disp := str(_rival_entry(
@@ -6918,7 +6984,7 @@ func _player_damage_scale(weapon: Resource) -> float:
 		class_damage += 1.0 + _effect("veil_strike")
 	if _in_class_zone("starlight", _player.global_position):
 		class_damage += 0.20
-	return float(get_meta("auto_damage_mult", 1.0)) \
+	return _meta.main_ability_mult \
 		+ _effect("damage") + _consumable_damage_bonus() \
 		+ float(_skill_tree.unlocked_skills().size()) * 0.02 \
 		+ (ClassWeapons.monk_fist_bonus(str(weapon.title)) \
@@ -7265,14 +7331,21 @@ func _record_rival_damage(rival: Node3D, amount: float,
 	entry["met"] = true
 	var key := "damage_to_player" if to_player \
 		else "damage_from_player"
-	entry[key] = int(entry.get(key, 0)) + int(round(amount))
+	# Fractional carry: bleed ticks are sub-unit per
+	# frame and per-tick rounding erased them.
+	var total := float(entry.get("carry_" + key, 0.0)) + amount
+	var whole := int(floor(total))
+	entry["carry_" + key] = total - float(whole)
+	entry[key] = int(entry.get(key, 0)) + whole
 
 func _on_rival_healed(amount: float, rival: Node3D) -> void:
 	if amount <= 0.0 or not _started:
 		return
 	var entry := _rival_entry(_rival_name_of(rival))
-	entry["healing_done"] = int(entry.get("healing_done", 0)) \
-		+ int(round(amount))
+	var total := float(entry.get("carry_healing_done", 0.0)) + amount
+	var whole := int(floor(total))
+	entry["carry_healing_done"] = total - float(whole)
+	entry["healing_done"] = int(entry.get("healing_done", 0)) + whole
 
 ## Player kill on a rival: lifetime kills and grudge rise.
 ## Killing a rival at truce or better is betrayal, remembered
@@ -7545,7 +7618,7 @@ func _apply_nemesis_premium(choice: String) -> void:
 		return
 	if choice == "kept_relic_upgrade":
 		var lvl: int = _meta.upgrade_kept_relic(
-			_class_id, _meta.season_week)
+			_class_id, _meta.week_key_now())
 		if lvl == 0:
 			_show_toast("Weekly relic upgrade already spent.")
 			return
@@ -7556,8 +7629,9 @@ func _apply_nemesis_premium(choice: String) -> void:
 			and "bubble_trappers" not in _meta.owned_cartridges:
 		_meta.owned_cartridges.append("bubble_trappers")
 	elif choice == "main_ability_upgrade":
-		set_meta("auto_damage_mult",
-			float(get_meta("auto_damage_mult", 1.0)) + 0.5)
+		# Persisted in meta: the claim ends the run, so
+		# a session-only mult paid zero (round nineteen).
+		_meta.main_ability_mult += 0.5
 	_meta.save_meta()
 	_panel.visible = false
 	_panel_id = ""
@@ -7659,7 +7733,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		# now, before any choice, so death/restart/repeat clicks
 		# can never re-offer this week's premium.
 		var reward: Dictionary = _nemesis_toolkit.begin_reward(
-			_meta.season_week, _meta.nemesis_reward_week)
+			_meta.week_key_now(), _meta.nemesis_reward_week)
 		if bool(reward.get("ok", false)):
 			_meta.nemesis_reward_week = str(reward.get("reward_week", ""))
 			_meta.save_meta()
@@ -8115,7 +8189,9 @@ func _foe_candidates(body: Node3D) -> Array:
 						and _player_side_foe(rival):
 					out.append(rival)
 			for creature in _creatures:
-				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"]:
+				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
+						and not (bool(creature.get_meta("summoned", false))
+							and creature.health_node.team == "player"):
 					out.append(creature)
 		elif bool(body.get_meta("summoned", false)):
 			# A summoned bat hunts its owner's foes, never
@@ -8131,8 +8207,10 @@ func _foe_candidates(body: Node3D) -> Array:
 				if rival != owner and rival.alive \
 						and not _body_stealthed(rival) \
 						and not (body.health_node.team == "player"
-							and bool(rival.get_meta(
-								"nemesis_ally", false))):
+							and not _player_side_foe(rival)) \
+						and not (body.health_node.team != "player"
+							and rival.health_node.team == body.health_node.team
+							and bool(rival.get_meta("nemesis_ally", false))):
 					out.append(rival)
 			for creature in _creatures:
 				if creature != body and creature.alive \
@@ -8274,6 +8352,10 @@ func _rival_kit_hooks() -> Dictionary:
 			return Textures.material(
 				"metal", Color(0.08, 0.08, 0.12), 0.3),
 		"parent": self,
+		# Fuse identity: a big bomb dropped this act of
+		# this run must not detonate in the next.
+		"fuse_key": func() -> String:
+			return "%d:%d:%s" % [_run_serial, act, str(_run_over)],
 		"map_bound": MAP_BOUND,
 		"jump_level": CLASS_JUMP_LEVEL,
 		"trap_armed_time": TRAP_ARMED_TIME,
@@ -8699,12 +8781,15 @@ func _tick_orbitals(delta: float) -> void:
 			if entry.has("tracer") and is_instance_valid(entry["tracer"]):
 				entry["tracer"].queue_free()
 				continue
-			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(_player.global_position) < 12.0:
-					foe.health_node.take_hit({"damage": float(entry["damage"]),
-						"kind": "slash", "mode": "projectile", "team": "player",
-						"from": _player, "chain": true})
-					break
+			# The tracer's target takes the hit, not the
+			# first foe in list order (round nineteen).
+			var target: Variant = entry.get("target", null)
+			if target != null and is_instance_valid(target) \
+					and target in _foe_candidates(_player) \
+					and target.global_position.distance_to(_player.global_position) < 12.0:
+				target.health_node.take_hit({"damage": float(entry["damage"]),
+					"kind": "slash", "mode": "projectile", "team": "player",
+					"from": _player, "chain": true})
 	# Fall damage: track peak height while airborne, dash negates.
 	if not _player.is_on_floor():
 		_fall_peak = maxf(_fall_peak, _player.global_position.y)

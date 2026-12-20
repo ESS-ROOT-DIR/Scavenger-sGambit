@@ -108,14 +108,16 @@ static func threats(actor: Node3D, ally: Node3D, ally_list: Array,
 	var out: Array = []
 	var player := _hook(hooks, "player")
 	var stealthed := _hook(hooks, "stealthed")
+	var disposition := _hook(hooks, "disposition")
 	var rivals: Array = hooks.get("rivals", [])
 	var creatures: Array = hooks.get("creatures", [])
+	var player_body: Variant = player.call() if player.is_valid() else null
 	var bodies: Array = []
-	if player.is_valid():
-		bodies.append(player.call())
+	if player_body != null:
+		bodies.append(player_body)
 	bodies += rivals + creatures
 	for body in bodies:
-		if body == actor or body == ally or body in ally_list:
+		if body == actor or body == ally:
 			continue
 		if not is_instance_valid(body) or (stealthed.is_valid()
 				and bool(stealthed.call(body))):
@@ -123,8 +125,36 @@ static func threats(actor: Node3D, ally: Node3D, ally_list: Array,
 		var h: Variant = health_of(body, hooks)
 		if h == null or float(h.health) <= 0.0:
 			continue
-		if body in creatures and str(body.get("kind")) not in ["beast", "bat"]:
-			continue
+		if body in ally_list:
+			# One exception: a neutral peer hunts hostile
+			# rivals (rival_foe policy), so a neutral
+			# mauling a hostile ally IS the threat.
+			var neutral_peer: bool = body in rivals \
+				and disposition.is_valid() \
+				and str(disposition.call(body)) == "neutral" \
+				and ally in rivals \
+				and str(disposition.call(ally)) in ["enemy", "nemesis", "aggressive"]
+			if not neutral_peer:
+				continue
+		if ally == player_body and body in rivals:
+			# Player-side ally: only hostile rivals threaten
+			# them. Neutrals never hunt the player and the
+			# nemesis ally fights for them; peeling either
+			# was friendly fire (round nineteen).
+			if bool(body.get_meta("nemesis_ally", false)):
+				continue
+			if disposition.is_valid() and str(disposition.call(body)) not in ["enemy", "nemesis", "aggressive"]:
+				continue
+		if body in creatures:
+			if str(body.get("kind")) not in ["beast", "bat", "boar", "wolf"]:
+				continue
+			# Own-side summons are not threats.
+			var ally_h: Variant = health_of(ally, hooks)
+			if bool(body.get_meta("summoned", false)) \
+					and ally_h != null \
+					and str(h.get("team")) != "" \
+					and str(h.get("team")) == str(ally_h.get("team")):
+				continue
 		out.append(body)
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_to(ally.global_position) \
@@ -157,8 +187,13 @@ static func hit_threats(actor: Node3D, ally: Node3D, threat_list: Array,
 		if damage > 0.0:
 			var h := health_of(threat, hooks)
 			if h != null:
+				# Team follows the actor's side: a friendly
+				# peel labeled "rival" read non-hostile to
+				# enemy rivals, no bleed/retaliation credit.
+				var disp_hook := _hook(hooks, "disposition")
+				var hit_team := "player" if bool(actor.get_meta("nemesis_ally", false)) or (disp_hook.is_valid() and str(disp_hook.call(actor)) in ["friendly", "friend"]) else "rival"
 				h.take_hit({"damage": damage, "kind": "blunt",
-					"mode": "melee", "team": "rival", "from": actor,
+					"mode": "melee", "team": hit_team, "from": actor,
 					"chain": true, "synergy": true})
 		if stun > 0.0 and StunGate.apply(threat, stun):
 			if threat in rivals or threat in creatures:
@@ -223,6 +258,21 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 	if action in ["grapple_peel", "backstab_peel"] \
 			and threat_list.is_empty():
 		return false
+	# Peel cooldown burns only on effect: a hurt ally
+	# with every threat outside the action radius used
+	# to burn the full cooldown hitting nobody.
+	var peel_radius := {"blast_peel": 6.0, "frost_peel": 4.0,
+		"roundhouse_peel": 2.5, "light_peel": 8.0,
+		"grapple_peel": 6.0, "backstab_peel": 6.0}.get(action, 0.0)
+	if peel_radius > 0.0:
+		var any_in := false
+		for threat in threat_list:
+			if threat.global_position.distance_to(
+					ally.global_position) <= peel_radius:
+				any_in = true
+				break
+		if not any_in:
+			return false
 	ally.set_meta("synergy_ally_of", actor.get_instance_id())
 	ally.set_meta("synergy_ally_until", now() + 12.0)
 	actor.set_meta("synergy_last_action", action)
