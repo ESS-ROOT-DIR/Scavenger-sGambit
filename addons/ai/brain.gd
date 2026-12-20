@@ -584,16 +584,6 @@ func _on_damaged(amount: float, hit: Dictionary) -> void:
 	if attacker_d <= engage_range and (target == null or not is_instance_valid(target) or float(record[0]) > current_damage):
 		target = from
 
-## Dead helper: no caller anywhere in the game. A body's health
-## as a fraction of its max (0-1); a body with no Health counts
-## as full. Candidate scoring reads rel_hp from the finder
-## instead.
-func _rel_hp(body: Node) -> float:
-	var health: Node = body.get_node_or_null("Health")
-	if health == null:
-		return 1.0
-	return float(health.health) / maxf(float(health.max_health), 1.0)
-
 ## The living attacker that hit this body hardest inside the
 ## damage window and inside engage range, or null. This is the
 ## retaliation target: whoever hit hardest, not whoever is near.

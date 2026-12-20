@@ -156,12 +156,6 @@ func _auto_assign() -> void:
 					if float(w.damage) >= cur_dmg:
 						_slots[0] = wid
 
-func _place_first_free(item_id: String, from_index: int, to_index := SLOT_COUNT) -> void:
-	for i in range(from_index, to_index):
-		if _slots[i] == "":
-			_slots[i] = item_id
-			return
-
 ## Place an item into a slot (0-8). Used by drag and drop, and by the
 ## tap-to-select fallback.
 func set_slot(index: int, item_id: String) -> void:

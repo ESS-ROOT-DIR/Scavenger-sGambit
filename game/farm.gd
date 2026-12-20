@@ -18,7 +18,6 @@ var rewards_b: Button
 var rewards_panel: PanelContainer
 var rewards_open := false
 var rewards_sub: Label
-var rewards_offer: Label
 var ad_gold_b: Button
 var ad_gems_b: Button
 var ad_boost_b: Button
@@ -41,7 +40,6 @@ var water_anchor := Vector3.ZERO
 var water_t := 0.0
 var water_start_unix := 0.0
 var _clock_tick := 0.0
-const TEND_SECONDS := 30.0  ## Micheal: each hoe tend 30 secs
 const BIG_BUCKET_GOLD := 600
 const BIG_BUCKET_SHARDS := 25
 const SHOP_HOE_GOLD := 1000
@@ -207,7 +205,6 @@ var _farm_music: AudioStreamPlayer
 var pond_pos := Vector3.ZERO
 var ui: CanvasLayer
 var _t := 0.0
-var _refresh_clock := 0.0
 
 func _ready() -> void:
 	load("res://addons/save/settings.gd").load_and_apply()
@@ -2293,10 +2290,6 @@ func _camera_clear(target: Vector3, desired: Vector3, delta: float) -> Vector3:
 		_cam_pos = goal
 	_cam_pos = _cam_pos.lerp(goal, minf(delta * 10.0, 1.0))
 	return _cam_pos
-
-## Farm calendar: one shared reading with the hub panel.
-func _calendar_line() -> String:
-	return FarmStatus.calendar_line(meta, -1, weather, phase)
 
 func _say(t: String) -> void:
 	_last_say = t

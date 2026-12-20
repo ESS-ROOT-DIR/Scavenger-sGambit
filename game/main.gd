@@ -248,14 +248,12 @@ var _spires_state := {}
 var _actors_state := {}
 var _creatures_state := {}
 var _rivals_state := {}
-const TRANSITION_BUILD_BUDGET_MS := TransitionToolkit.BUILD_BUDGET_MS
 var _countdown_label: Label
 var _loading_timer_label: Label
 var _beam_pool: Array = []
 ## Burst/ring VFX single owner (addons/anim/vfx_pool.gd),
 ## created lazily on first burst/ring, survives act cleanup.
 var _vfx_pool: Node
-var _hud_tick := 0.0
 var _farm_mode := false
 var _health := 100.0
 var _max_health := 100.0
@@ -437,7 +435,6 @@ var _relic_reveal: Node
 var _relic_cards: Array = []
 const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 var _spawns: Array[Vector2] = []
-var _projectiles: Array = []
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
 var _rng := RandomNumberGenerator.new()
@@ -471,7 +468,6 @@ var _audio: AudioStreamPlayer
 var _creatures: Array = []
 var _hotbar: Control
 var _hud_nodes := {}
-var _q_was := false
 var _bindings: Resource
 var _pad: RefCounted
 var _bindings_ui: Control
@@ -508,18 +504,15 @@ var _reagent_buffs: Dictionary = SeasonalAnimals.empty_buffs()
 var _biome := "meadow"
 var _panel_id := ""
 var _act_cleared := false
-var _champion_dead := false
 var _structure_anchors: Array = []
 var _orbitals: Array = []
 ## Orbiting Blade Storm (Micheal, 2026-12-18): three blades,
 ## one shared orbit speed, one radius, even 120 degree spacing.
-const BLADE_COUNT := 3
 const BLADE_ORBIT_SPEED := 3.2
 const BLADE_ORBIT_RADIUS := 2.0
 const BLADE_ORBIT_HEIGHT := 1.2
 var _blade_meshes: Dictionary = {}
 var _storm_timer := 0.0
-var _rerolled := false
 var _pending_hits: Array = []
 ## -INF = grounded / not tracking. Terrain sits below y=0 in
 ## places, so 0.0 as the sentinel ate every landing whose
@@ -527,7 +520,6 @@ var _pending_hits: Array = []
 var _fall_peak := -INF
 var _leap_was_active := false
 var _orbital_shot := 0.0
-var _pre_farm_weapon: Resource
 var _farming := false
 var _dash_bar: ProgressBar
 var _orb_recoil := 0.0
@@ -540,7 +532,6 @@ var _gem_box: HBoxContainer
 var _blob_shadows: Array = []
 var _blob_mesh: CylinderMesh
 var _blob_mat: StandardMaterial3D
-var _banished: Array = []
 var _auto_timers := {"nova": 12.0, "volley": 8.0, "bigshot": 15.0}
 # Farm consumable buffs. Tiered food and battle elixirs share
 # meals 20 min, elixirs 60, ad triples: act changes and
@@ -2209,8 +2200,6 @@ func _setup_step(new_act: int) -> bool:
 			phase = ""
 			_portal_open = false
 			_act_cleared = false
-			_champion_dead = false
-			_rerolled = false
 			_fall_peak = -INF
 			_leap_was_active = false
 			_meta.best_act = maxi(_meta.best_act, act + 1)
@@ -2647,13 +2636,6 @@ func _structures_step(act_seed: int, biome: String) -> bool:
 			_nav_grid.max_slope = 2.8
 			_structures_state = {}
 			return true
-
-## Ground ring per landmark, radius from row scale, so a
-## landmark reads as a named place, not a seventh ring hut.
-## Parented to _world: act cleanup frees them with the act.
-func _build_landmark_markers() -> void:
-	for i in _landmarks.size():
-		_build_landmark_marker(i)
 
 func _build_landmark_marker(i: int) -> void:
 	var row: Dictionary = _landmarks[i]
@@ -3247,23 +3229,8 @@ func _rival_proc_hooks() -> Dictionary:
 func _rival_owned(rival: Node3D) -> Array:
 	return RivalRelicProcs.owned_for(_rivals, _rival_relics, rival)
 
-func _rival_proc_hit(rival: Node3D, foe: Node3D, damage: float,
-		kind: String, mode: String, extra: Dictionary = {}) -> void:
-	RivalRelicProcs.proc_hit(rival, foe, damage, kind, mode, extra)
-
-func _rival_foes_in(rival: Node3D, radius: float) -> Array:
-	return RivalRelicProcs.foes_in(rival, radius, _rival_proc_hooks())
-
 func _tick_rival_relic_procs(delta: float) -> void:
 	RivalRelicProcs.tick_all(_rivals, _rival_relics, delta,
-		_rival_proc_hooks())
-
-func _fire_rival_timed(rival: Node3D, key: String) -> void:
-	RivalRelicProcs.fire_timed(rival, key, _rival_proc_hooks())
-
-func _tick_rival_orbitals(rival: Node3D, owned: Array,
-		delta: float) -> void:
-	RivalRelicProcs.tick_orbitals(rival, owned, delta,
 		_rival_proc_hooks())
 
 func _on_rival_dashed(rival: Node3D) -> void:
@@ -6454,15 +6421,6 @@ func _nearest_node(from: Vector3, kinds: Array = []) -> Node3D:
 ## Lilith checked her dagger before mining gold despite owning
 ## a pickaxe, because gold was missing from every mine list).
 const MINING_NODE_KINDS := ["rock", "iron", "gold"]
-func _farm_swing_seconds(abilities: Resource, node_kind: String) -> float:
-	var want := "chop" if node_kind == "tree" else \
-		"mine" if node_kind in MINING_NODE_KINDS else ""
-	if want != "":
-		for weapon in abilities.weapons:
-			if str(weapon.kind) == want:
-				return 0.35
-	return 0.45
-
 ## Micheal law: default always fists, upgrading through weapons
 ## period. Equipped is ALWAYS the highest class-line weapon
 ## owned, else the class starting weapon (Artemis stone dagger,
@@ -6924,7 +6882,6 @@ func _auto_farm() -> void:
 			_show_toast("Fists cannot cut %s. Craft %s." % [label, need])
 		return
 	if not _farming:
-		_pre_farm_weapon = _equipped
 		_farming = true
 	_player_attacker.weapon = tool
 	_refresh_player_weapon() # tool out only while farming

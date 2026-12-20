@@ -26,8 +26,6 @@ const REEL_BASE_SEC := [4.0, 11.0, 26.0] ## by fish rarity
 const REEL_MAX_SEC := 30.0
 const PITY_AFTER := 30 ## resolved casts without a koi stir the pond
 const PITY_MULT := 3.0 ## koi weight multiplier while stirred
-const EMBERS_KOI := 5 ## a koi pays embers; other fish are meal stock
-const EMBERS_KOI_PERFECT := 10 ## perfect cast doubles the koi payout
 
 ## Bait economy: cheap and everywhere, gates sessions not fun.
 ## Harvesting a plot digs up a worm; herbs craft crumb bait.

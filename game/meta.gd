@@ -292,7 +292,6 @@ var mail: Array = []
 ## weekly_friend: {week, name, legendary_claimed} or {}.
 var gift_stock: Dictionary = {}
 var weekly_friend: Dictionary = {}
-var farm_hotbar: Array = ["seed", "water", "meal"]
 var season_progress := {}
 var season_start_unix := 0 ## first launch; game starts spring
 
@@ -818,7 +817,6 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	seed_affix_tier = {}
 	berry_picked = {}
 	season_accum = {}
-	farm_hotbar = ["seed", "water", "meal"]
 	runs = 0
 	prestige_start_armed = true
 	best_act = 0
