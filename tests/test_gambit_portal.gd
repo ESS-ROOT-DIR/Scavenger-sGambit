@@ -25,7 +25,7 @@ func _init() -> void:
 	check("presentation single-sourced from gambit",
 		view["extract_gain"] == Gambit.extract_value(_state(80))
 		and view["push_pile"] == Gambit.push_value(_state(80))
-		and view["push_bonus"] == 20, view)
+		and view["push_bonus"] == 10, view)
 	var death_copy := _state(81)
 	var death := Gambit.death(death_copy)
 	check("death loss projection matches gambit.death",
@@ -41,14 +41,14 @@ func _init() -> void:
 	var s := _state(80)
 	var out := Portal.decide(s, "extract", ctx)
 	check("extract actually banks all and ends run",
-		out["applied"] and out["run_ends"] and out["banked_delta"] == 80
-		and s["banked"] == 80 and s["unbanked"] == 0, out)
+		out["applied"] and out["run_ends"] and out["banked_delta"] == 40
+		and s["banked"] == 40 and s["unbanked"] == 0, out)
 	# Positive control: push raises stakes.
 	s = _state(80)
 	out = Portal.decide(s, "push", ctx)
 	check("push actually raises the pile at risk",
 		out["applied"] and out["advance_act"] and not out["run_ends"]
-		and out["unbanked_after"] == 100 and s["unbanked"] == 100
+		and out["unbanked_after"] == 50 and s["unbanked"] == 50
 		and s["banked"] == 0, out)
 	check("pushed pile death loss zero, shards keep",
 		Portal.presentation(s, {"act": 2, "acts_total": 4})["death_loss"]
@@ -61,10 +61,10 @@ func _init() -> void:
 	s = _state(50)
 	out = Portal.decide(s, "push", final_ctx)
 	check("disabled push refused, state untouched",
-		not out["applied"] and s["unbanked"] == 50 and s["pushes"] == 0)
+		not out["applied"] and s["unbanked"] == 25 and s["pushes"] == 0)
 	out = Portal.decide(s, "extract", final_ctx)
 	check("final extract banks the win",
-		out["applied"] and out["banked_delta"] == 50)
+		out["applied"] and out["banked_delta"] == 25)
 	# Empty pile and junk choices.
 	s = _state(0)
 	view = Portal.presentation(s, ctx)
@@ -77,6 +77,6 @@ func _init() -> void:
 	s = _state(10)
 	out = Portal.decide(s, "dance", ctx)
 	check("unknown choice changes nothing",
-		not out["applied"] and s["unbanked"] == 10)
+		not out["applied"] and s["unbanked"] == 5)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

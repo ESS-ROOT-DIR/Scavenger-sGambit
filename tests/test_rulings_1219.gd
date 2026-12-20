@@ -47,18 +47,18 @@ func _init() -> void:
 
 	# Chest frequency mirrors gold expectation.
 	check("chest expected mirrors gold",
-		absf(Kit.expected_count(0.002) - 0.72) < 0.001
-		and absf(Kit.expected_count(0.04) - 4.9) < 0.001)
+		absf(Kit.expected_count(0.002) - 0.47) < 0.001
+		and absf(Kit.expected_count(0.02) - 2.45) < 0.001)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	var total := 0
 	for i in 2000:
-		total += Kit.roll_count(0.01, 9, rng)
+		total += Kit.roll_count(0.005, 9, rng)
 	check("chest count roll averages gold rate",
-		absf(float(total) / 2000.0 - 1.6) < 0.12, total)
+		absf(float(total) / 2000.0 - 0.8) < 0.12, total)
 	check("chest count capped by spots",
 		Kit.roll_count(0.10, 3, rng) <= 3
-		and Kit.roll_count(0.04, 0, rng) == 0)
+		and Kit.roll_count(0.02, 0, rng) == 0)
 
 	# Loot: larger gold, jewels, tiny mithril, chances.
 	rng.seed = 777

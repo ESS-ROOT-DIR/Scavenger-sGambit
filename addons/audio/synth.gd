@@ -98,6 +98,12 @@ static func preset(id: String) -> AudioStreamWAV:
 		"gem_drop":
 			# Flagship chime falling: bright crystal ping.
 			return make({"wave": "sine", "freq": 1568.0, "slide": 1046.0, "duration": 0.35, "volume": 0.55, "decay": 0.3})
+		"coin_caught":
+			# Fish caught coin: bright square ding,
+			# different voice from gem_pickup ember ping.
+			return make({"wave": "square", "freq": 1318.0,
+				"slide": 1760.0, "duration": 0.22,
+				"volume": 0.42, "decay": 0.25})
 		"gem_pickup":
 			# Flagship chime rising: the reward arpeggio sweep.
 			return make({"wave": "sine", "freq": 1046.0, "slide": 2093.0, "duration": 0.4, "volume": 0.6, "decay": 0.35})

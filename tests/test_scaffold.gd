@@ -956,8 +956,9 @@ func _test_brain() -> void:
 	var shards_before: int = main._meta.shards
 	main._tick_run_loop(0.016)
 	main._tick_run_loop(0.016)
-	var featured_expected := int(ceil(GambitOutcome.featured_earn(
-		10, int(Time.get_unix_time_from_system()), main.act + 1) * 0.5))
+	var featured_expected := Gambit.halved(int(ceil(
+		GambitOutcome.featured_earn(
+		10, int(Time.get_unix_time_from_system()), main.act + 1) * 0.5)))
 	check("act clear latches once, grants featured halved ceil",
 		main._meta.shards == shards_before + featured_expected,
 		[main._meta.shards - shards_before, featured_expected])
@@ -1523,39 +1524,39 @@ func _test_rival_state() -> void:
 func _test_gambit_prestige() -> void:
 	var g := Gambit.new_state()
 	check("gambit earns unbanked, nothing banked",
-		Gambit.earn(g, 10, "act") == 10 and g["unbanked"] == 10
+		Gambit.earn(g, 10, "act") == 5 and g["unbanked"] == 5
 		and g["banked"] == 0)
 	var capped := Gambit.new_state()
 	Gambit.earn(capped, 100, "node")
-	check("node faucet caps at 40 per act", capped["unbanked"] == 40)
+	check("node faucet caps at 40 base, 20 paid halved", capped["unbanked"] == 20)
 	Gambit.push(capped)
 	check("push pays 25 percent interest and resets caps",
-		capped["unbanked"] == 50
-		and Gambit.earn(capped, 100, "node") == 40)
+		capped["unbanked"] == 25
+		and Gambit.earn(capped, 100, "node") == 20)
 	var craft := Gambit.new_state()
 	Gambit.earn(craft, 100, "craft")
-	check("craft faucet caps at 15 per act", craft["unbanked"] == 15)
+	check("craft faucet caps at 15 base, 8 paid halved", craft["unbanked"] == 8)
 	var rival := Gambit.new_state()
 	var pays: Array = []
 	for i in 4:
 		pays.append(Gambit.earn_rival_kill(rival, "Vex"))
-	check("rival repeat kills pay 5/2/1/0", pays == [5, 2, 1, 0], pays)
+	check("rival repeat kills pay 3/1/1/0 halved", pays == [3, 1, 1, 0], pays)
 	var diff := Gambit.new_state()
 	Gambit.earn(diff, 1, "node", 1)
 	var second := Gambit.earn(diff, 1, "node", 1)
 	check("every earn ceils, no remainder carries",
-		diff["unbanked"] == 4 and second == 2
+		diff["unbanked"] == 2 and second == 1
 		and float(diff["remainder"]) == 0.0, diff)
 	var death := Gambit.new_state()
 	Gambit.earn(death, 41, "act")
 	var outcome := Gambit.death(death)
 	check("death keeps every shard, banks the whole pile",
-		outcome["lost"] == 0 and outcome["banked"] == 41
+		outcome["lost"] == 0 and outcome["banked"] == 21
 		and death["unbanked"] == 0)
 	var extract := Gambit.new_state()
 	Gambit.earn(extract, 30, "act")
 	check("extract banks all and ends earning",
-		Gambit.extract(extract) == 30 and extract["banked"] == 30
+		Gambit.extract(extract) == 15 and extract["banked"] == 15
 		and Gambit.earn(extract, 10, "act") == 0)
 	check("push breakeven survival is 80 percent",
 		absf(Gambit.push_breakeven_survival() - 0.8) < 0.001)

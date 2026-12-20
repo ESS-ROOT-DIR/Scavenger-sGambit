@@ -17,40 +17,44 @@ const WEEK := 7 * DAY
 const RARITIES := ["common", "uncommon", "rare", "epic", "legendary"]
 ## Yield and potency multiplier per rarity tier.
 const RARITY_MULT := [1.0, 1.35, 1.8, 2.5, 3.6]
-## Chance a returned seed climbs one rarity tier, by parent tier.
+## Chance a returned seed climbs one rarity tier, by parent
+## tier, halved 2026-12-20 07:44 (rarer crops halved).
 ## Legendary lines hold their tier; they never fall.
-const UPGRADE_CHANCE := [0.22, 0.16, 0.11, 0.07, 0.0]
-## Patience bonus: +4% yield per full day past ready, cap +40%.
-const PATIENCE_PER_DAY := 0.04
-const PATIENCE_CAP := 0.40
+const UPGRADE_CHANCE := [0.11, 0.08, 0.055, 0.035, 0.0]
+## Patience bonus halved 2026-12-20 07:44: +2% yield per
+## full day past ready, cap +20%.
+const PATIENCE_PER_DAY := 0.02
+const PATIENCE_CAP := 0.20
 
 ## Six crops, same kinds as farm_visuals palettes.
+## Base yields and seed returns halved 2026-12-20 07:44;
+## fractional seed return rolls its fraction in harvest.
 ## favored_season matches season_clock names; it never
 ## changes the clock. Crop clock law (Micheal
 ## 2026-12-19): exactly 24 hours for every crop and
 ## season, one source in plot_stage_visuals
 ## HALF_GROW_SECONDS. No per-crop grow_hours here.
 const CROPS := {
-	"herb": {"display": "Herb", "base_yield": 2,
-		"favored_season": "spring", "seed_return": 2,
+	"herb": {"display": "Herb", "base_yield": 1.0,
+		"favored_season": "spring", "seed_return": 1.0,
 		"cooking": "seasoning for any meal",
 		"alchemy": "battle elixir base"},
 	"swift_mint": {"display": "Swift Mint",
-		"base_yield": 2, "favored_season": "spring", "seed_return": 2,
+		"base_yield": 1.0, "favored_season": "spring", "seed_return": 1.0,
 		"cooking": "haste tea", "alchemy": "haste draught"},
 	"frost_mint": {"display": "Frost Mint",
-		"base_yield": 3, "favored_season": "winter", "seed_return": 2,
+		"base_yield": 1.5, "favored_season": "winter", "seed_return": 1.0,
 		"cooking": "cooling stew", "alchemy": "frost ward potion"},
 	"gold_wheat": {"display": "Gold Wheat",
-		"base_yield": 4, "favored_season": "summer", "seed_return": 3,
+		"base_yield": 2.0, "favored_season": "summer", "seed_return": 1.5,
 		"cooking": "golden loaf, meal value up",
 		"alchemy": "fortune tincture"},
 	"ember_pepper": {"display": "Ember Pepper",
-		"base_yield": 3, "favored_season": "summer", "seed_return": 2,
+		"base_yield": 1.5, "favored_season": "summer", "seed_return": 1.0,
 		"cooking": "ember stew, damage meal",
 		"alchemy": "fire elixir"},
 	"shadow_cap": {"display": "Shadow Cap",
-		"base_yield": 3, "favored_season": "autumn", "seed_return": 1,
+		"base_yield": 1.5, "favored_season": "autumn", "seed_return": 0.5,
 		"cooking": "shadow broth, stealth meal",
 		"alchemy": "rogue poison, damage over time"},
 }
@@ -169,7 +173,13 @@ static func harvest(seed: Dictionary, planted_at: int, now: int,
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed if rng_seed != 0 else planted_at * 31 + tier
 	var seeds: Array = []
-	for i in int(spec["seed_return"]):
+	# Fractional seed return (halved table): whole seeds
+	# always, the fraction rolls once.
+	var seed_count := int(floor(float(spec["seed_return"])))
+	if rng.randf() < float(spec["seed_return"]) \
+			- float(seed_count):
+		seed_count += 1
+	for i in seed_count:
 		var child_tier := tier
 		if rng.randf() < UPGRADE_CHANCE[tier]:
 			child_tier = mini(tier + 1, RARITIES.size() - 1)

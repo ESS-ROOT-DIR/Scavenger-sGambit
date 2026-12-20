@@ -121,7 +121,7 @@ func _init() -> void:
 		and absf(tiki_hut.get_node("Torch0").position.x) > 5.0
 		and absf(tiki_hut.get_node("Torch3").position.z) > 3.0)
 	check("fires bubbles and lights registered",
-		refs["flames"].size() == 14 and refs["bubbles"].size() == 6
+		refs["flames"].size() == 35 and refs["bubbles"].size() == 6
 		and refs["lights"].size() == 7, refs["flames"].size())
 	var flame: MeshInstance3D = refs["flames"][0]["node"]
 	var bubble: MeshInstance3D = refs["bubbles"][0]["node"]

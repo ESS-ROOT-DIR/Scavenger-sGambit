@@ -195,16 +195,26 @@ func _lock_cast() -> Dictionary:
 		"bait_spent": true,
 		"error_ms": error_ms, "pity_active": pity_active()}
 
+## Perfect cast landing any fish pays 1 ember, only
+## and always, separate from the koi table (Micheal
+## 2026-12-20 07:01). Koi perfect double plus this 1.
+## Lost fish pays nothing.
+const PERFECT_CATCH_EMBER := 1
 func _resolve(caught: bool) -> Dictionary:
 	var embers := 0
+	var perfect_ember := 0
+	if caught and quality == "perfect":
+		perfect_ember = PERFECT_CATCH_EMBER
+		embers += perfect_ember
 	if caught and fish_id == "ember_koi":
 		koi_tier = Gear.roll_koi_tier(_rng, rod_id, quality == "perfect")
-		embers = Gear.embers_for_tier(koi_tier, quality)
+		embers += Gear.embers_for_tier(koi_tier, quality)
 	_count_resolved_cast(caught)
 	var result := {"event": "caught" if caught else "lost", "state": "idle",
 		"fish_id": fish_id, "quality": quality, "bait_spent": true,
 		"embers_gained": embers, "casts_since_koi": casts_since_koi,
-		"rod_id": rod_id, "bait_id": bait_id, "koi_tier": koi_tier}
+		"rod_id": rod_id, "bait_id": bait_id, "koi_tier": koi_tier,
+		"perfect_ember": perfect_ember}
 	state = "idle"
 	return result
 

@@ -55,7 +55,7 @@ func _init() -> void:
 		ancient["ready"] and int(ancient["stage"]) == 4, ancient)
 	# Lineage: seeds come back a generation on, rarity never falls.
 	var seeds: Array = on_time["seeds"]
-	var lineage_ok := seeds.size() == 2
+	var lineage_ok := seeds.size() == 1
 	for child in seeds:
 		if int(child["generation"]) != 4:
 			lineage_ok = false

@@ -12,17 +12,15 @@ func _init() -> void:
 	await process_frame
 	var touch = farm.touch
 	var all: Dictionary = touch.buttons()
-	check(all.size() == 3, "farm cluster three targets")
+	check(all.size() == 2 and not all.has("crafting"), "farm cluster two targets, crafting deleted")
 	var fired := {}
 	touch.bag_pressed.connect(func() -> void: fired["bag"] = true)
-	touch.crafting_pressed.connect(
-		func() -> void: fired["crafting"] = true)
 	touch.interact_pressed.connect(
 		func() -> void: fired["interact"] = true)
 	for name in all:
 		var d: float = 2.0 * float(all[name][1])
 		check(d >= 44.0, "%s hit diameter %.0f >= 44" % [name, d])
-		# Edge registers: signal fires. Bag/crafting panel open
+		# Edge registers: signal fires. Bag panel open
 		# release_all clears the finger, so assert the signal.
 		var edge: Vector2 = all[name][0] + Vector2(float(all[name][1]) - 1.0, 0)
 		touch.press_at(7, edge)
@@ -40,10 +38,10 @@ func _init() -> void:
 	# (bag/craft and farm action alike) brighten to a pressed
 	# tint in _draw_round_button, vs ready/charging idle tints.
 	var src := FileAccess.get_file_as_string("res://game/touch_controls.gd")
-	check('name in ["bag", "crafting"]' in src
+	check('name == "bag"' in src
 		and "if pressed and not is_locked:" in src
 		and "tint = Color(1.3, 1.3, 1.1, 1.0)" in src,
-		"bag/craft pressed tint distinct")
+		"bag pressed tint distinct")
 	check('name == "interact"' in src
 		and "if pressed and not is_locked:" in src
 		and "tint = Color(1.3, 1.3, 1.1, 1.0)" in src,

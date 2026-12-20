@@ -11,11 +11,20 @@ extends RefCounted
 ## pay 5/2/1/0 because rivals respawn. Difficulty multiplies
 ## rewards and every earn bumps up to the nearest whole shard,
 ## no remainder carrying (Micheal, 2026-12-16 04:16 ET).
+## All soul shard drops halved, rounded up, minimum one
+## (Micheal 2026-12-20 07:46): final paid amount halves at
+## this seam, every match source, caps still count base.
+## Zero stays zero: a decayed fourth rival kill pays none.
 
 const PUSH_INTEREST := 0.25
 const DEATH_LOSS := 0.0  # shards keep all death/disconnect, season only wipe
 const SOURCE_CAPS := {"node": 40, "craft": 15}
 const RIVAL_KILL_PAY := [5, 2, 1, 0]
+
+static func halved(paid: int) -> int:
+	if paid <= 0:
+		return 0
+	return maxi(1, int(ceil(float(paid) * 0.5)))
 
 static func reward_mult(difficulty: int) -> float:
 	return 1.0 + clampi(difficulty, 0, 3) * 0.75
@@ -41,7 +50,7 @@ static func earn(state: Dictionary, base: int, source: String,
 		state["source_this_act"][source] = used + allowed
 	var exact := allowed * reward_mult(difficulty) \
 		* maxf(bonus_mult, 0.0)
-	var paid := int(ceil(exact))
+	var paid := halved(int(ceil(exact)))
 	state["remainder"] = 0.0
 	state["unbanked"] = int(state["unbanked"]) + paid
 	state["by_source"][source] = int(

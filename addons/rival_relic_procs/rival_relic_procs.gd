@@ -527,9 +527,17 @@ static func on_dashed(rival: Node3D, owned: Array,
 		# 2026-12-20): creatures carry kind, player and
 		# rivals do not. Never blink behind a bat.
 		var nearest: Node3D = null
+		var rival_yaw := float(rival.get("facing_yaw"))
+		var rival_facing := Vector3(-sin(rival_yaw), 0, -cos(rival_yaw))
 		for foe in foes_in(rival, 16.0, hooks):
 			var foe_kind: Variant = foe.get("kind")
 			if foe_kind != null and str(foe_kind) != "":
+				continue
+			var to_foe: Vector3 = foe.global_position \
+				- rival.global_position
+			to_foe.y = 0.0
+			if to_foe.length() < 0.01 \
+					or rival_facing.dot(to_foe.normalized()) <= 0.5:
 				continue
 			if nearest == null or foe.global_position.distance_to(
 					rival.global_position) \

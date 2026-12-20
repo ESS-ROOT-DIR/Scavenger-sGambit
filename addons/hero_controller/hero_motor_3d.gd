@@ -79,7 +79,13 @@ func _ready() -> void:
 	# Stay glued to the floor on slopes. The default snap (0.1 m) is
 	# short enough that a fast body loses floor contact at a ramp
 	# transition and gets stuck; 0.5 m keeps it on the slope.
-	floor_snap_length = 0.6
+	# General bounce clamp (Micheal 2026-12-20 07:53):
+	# rivals generally, not Zephyr only. Longer snap
+	# glues downhill Act 3 slopes, constant speed stops
+	# slope speed surging, safe margin matches player.
+	floor_snap_length = 1.2
+	floor_constant_speed = true
+	safe_margin = 0.08
 	floor_block_on_wall = true
 	for child in get_children():
 		if child is CollisionShape3D and child.shape is CapsuleShape3D:
@@ -289,8 +295,15 @@ func _physics_process(delta: float) -> void:
 			var knee := Vector3(global_position.x, feet_y + 1.2, global_position.z)
 			var low_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(ankle, ankle + fwd * 1.0, 1, [get_rid()]))
 			var high_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + fwd * 1.0, 1, [get_rid()]))
+			# Slope guard (Micheal 2026-12-20): a steep
+			# heightmap slope reads as an ankle lip with a
+			# clear knee, and the +0.4 step repeated into
+			# a bounce. Only a wall-like face (normal
+			# near horizontal) is a lip; terrain slope
+			# normals tilt up and never step.
 			_step_active = not low_hit.is_empty() \
-				and high_hit.is_empty()
+				and high_hit.is_empty() \
+				and absf(float(low_hit["normal"].y)) < 0.35
 			if _step_active:
 				global_position.y += 0.4 # step, never a hop (Micheal)
 	# No stacking: if this body is resting on another body's head and

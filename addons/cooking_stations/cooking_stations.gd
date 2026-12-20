@@ -81,6 +81,9 @@ static func _glow(color: Color, energy: float) -> StandardMaterial3D:
 	m.emission = color
 	m.emission_energy_multiplier = energy
 	m.roughness = 0.6
+	if color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return m
 
 static func _mesh(parent: Node, mesh: Mesh, mat: Material,
@@ -132,17 +135,41 @@ static func _collider(root: Node3D, radius: float,
 	body.add_child(col)
 	root.add_child(body)
 
+## Fire, not a lava lamp (Micheal 2026-12-20 06:51):
+## layered teardrop tongues, red core in the center,
+## yellow heart, orange outer, side tongues leaning
+## and licking. Animate flickers each tongue on its
+## own phase and speed, sway and stretch uneven.
+const FLAME_CORE := Color(0.92, 0.12, 0.04)
+const FLAME_HEART := Color(1.0, 0.82, 0.28, 0.55)
+const FLAME_OUTER := Color(1.0, 0.42, 0.06, 0.62)
 static func _flames(root: Node3D, at: Vector3,
 		scale: float, refs: Dictionary) -> void:
-	var outer := _cyl(root, 0.30 * scale, 0.02, 0.85 * scale,
-		_glow(Color(1.0, 0.45, 0.08), 2.2), at, "FlameOuter", 8)
-	var inner := _cyl(root, 0.17 * scale, 0.01, 0.55 * scale,
-		_glow(Color(1.0, 0.8, 0.25), 2.8),
-		at + Vector3(0, -0.08 * scale, 0), "FlameInner", 8)
-	refs["flames"].append({"node": outer, "base": outer.scale,
-		"phase": randf() * TAU})
-	refs["flames"].append({"node": inner, "base": inner.scale,
-		"phase": randf() * TAU})
+	var tongues := [
+		# name, radius, height, offset, color, energy, lean
+		["FlameOuter", 0.30, 0.92, Vector3(0, 0.02, 0),
+			FLAME_OUTER, 1.1, 0.0],
+		["FlameTongueL", 0.16, 0.72, Vector3(-0.14, -0.06, 0.03),
+			Color(1.0, 0.32, 0.04, 0.85), 1.2, 0.22],
+		["FlameTongueR", 0.15, 0.78, Vector3(0.14, -0.04, -0.02),
+			Color(1.0, 0.38, 0.05, 0.85), 1.2, -0.20],
+		["FlameInner", 0.18, 0.62, Vector3(0, -0.08, 0),
+			FLAME_HEART, 1.4, 0.0],
+		["FlameCore", 0.13, 0.52, Vector3(0, -0.16, 0),
+			FLAME_CORE, 1.7, 0.0],
+	]
+	for spec in tongues:
+		var node := _cyl(root, float(spec[1]) * scale, 0.015,
+			float(spec[2]) * scale,
+			_glow(spec[4], float(spec[5])),
+			at + (spec[3] as Vector3) * scale, str(spec[0]), 9)
+		node.rotation.z = float(spec[6])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		refs["flames"].append({"node": node, "base": node.scale,
+			"base_pos": node.position,
+			"lean": float(spec[6]),
+			"phase": randf() * TAU,
+			"speed": randf_range(9.0, 15.0)})
 	var light := OmniLight3D.new()
 	light.name = "FireLight"
 	light.light_color = Color(1.0, 0.55, 0.2)
@@ -395,9 +422,24 @@ static func animate(refs: Dictionary, t: float) -> void:
 		var node: MeshInstance3D = f["node"]
 		if not is_instance_valid(node):
 			continue
-		var s := 1.0 + sin(t * 9.0 + float(f["phase"])) * 0.16
-		node.scale = Vector3(s, 1.0 + sin(t * 11.0
-			+ float(f["phase"])) * 0.22, s)
+		# Irregular flicker: layered sines at tongue
+		# speed, stretch up, pinch in, sway the tip.
+		# Fire licks, it does not breathe like a lamp.
+		var ph := float(f["phase"])
+		var sp := float(f.get("speed", 11.0))
+		var flick := sin(t * sp + ph) * 0.55 \
+			+ sin(t * sp * 2.37 + ph * 1.7) * 0.30 \
+			+ sin(t * sp * 0.43 + ph * 0.6) * 0.15
+		var stretch := 1.0 + flick * 0.20
+		var pinch := 1.0 - flick * 0.10
+		node.scale = Vector3(pinch, stretch, pinch)
+		node.rotation.z = float(f.get("lean", 0.0)) \
+			+ sin(t * sp * 0.71 + ph) * 0.13
+		node.rotation.x = sin(t * sp * 0.57 + ph * 2.1) * 0.08
+		var base_pos: Vector3 = f.get("base_pos", node.position)
+		node.position = base_pos + Vector3(
+			sin(t * sp * 0.83 + ph) * 0.018,
+			flick * 0.022, 0)
 	for b in refs.get("bubbles", []):
 		var node: MeshInstance3D = b["node"]
 		if not is_instance_valid(node):
@@ -408,5 +450,6 @@ static func animate(refs: Dictionary, t: float) -> void:
 		node.scale = Vector3(s, s, s)
 	for light in refs.get("lights", []):
 		if is_instance_valid(light):
-			light.light_energy = 0.85 + sin(t * 8.0
-				+ float(light.get_instance_id() % 7)) * 0.15
+			var lp := float(light.get_instance_id() % 7)
+			light.light_energy = 0.88 + sin(t * 11.0 + lp) * 0.10 \
+				+ sin(t * 23.7 + lp * 1.9) * 0.06

@@ -130,8 +130,10 @@ func start_gcd() -> void:
 ## The spots are reserved, not first-empty: acquisition
 ## order, manual swaps, and bag placement can never move
 ## them, and they stay painted at zero so the thumb always
-## knows where healing lives. Third spot stays free.
-const CONSUMABLE_SPOTS := ["bandage", "cooked_meat"]
+## knows where healing lives. Third spot is the brought
+## meal always (Micheal 07:13), auto-eaten, tap eats now.
+const CONSUMABLE_SPOTS := ["bandage", "cooked_meat", "brought_meal"]
+var brought_meal_count := 0
 func _auto_assign() -> void:
 	if _bag == null:
 		return
@@ -278,6 +280,10 @@ func _use_id(item_id: String, index: int) -> bool:
 				slot_used.emit(index, item_id)
 				_refresh()
 				return true
+	if item_id == "brought_meal":
+		consumable_requested.emit(item_id)
+		_refresh()
+		return true
 	if _bag == null:
 		return false
 	if _bag.count(item_id) <= 0:
@@ -399,8 +405,10 @@ func _refresh_touch() -> void:
 		if i < CONSUMABLE_SPOTS.size() and _bag != null:
 			var fixed_item: Resource = _bag.items.get(item_id)
 			var fixed_color: Color = fixed_item.get("color") if fixed_item and fixed_item.get("color") else Color(0.8, 0.8, 0.8)
-			_paint(button, item_id, fixed_color, _bag.count(item_id))
-			button.modulate = Color(1, 1, 1, 1) if _bag.count(item_id) > 0 else Color(0.45, 0.45, 0.45, 0.7)
+			var fixed_count: int = brought_meal_count \
+				if item_id == "brought_meal" else _bag.count(item_id)
+			_paint(button, item_id, fixed_color, fixed_count)
+			button.modulate = Color(1, 1, 1, 1) if fixed_count > 0 else Color(0.45, 0.45, 0.45, 0.7)
 			continue
 		button.modulate = Color(1, 1, 1, 1)
 		if item_id == "" or _bag == null or _bag.count(item_id) <= 0:

@@ -32,7 +32,7 @@ func _init() -> void:
 		and none.herb_seed == 0 and none.act_seed == 0, [both, none])
 	check("difficulty brings better affixes, never kinds",
 		ActSeeds.affix_tier(0, 0.5) == 0
-		and ActSeeds.affix_tier(3, 0.5) == 1
+		and ActSeeds.affix_tier(3, 0.3) == 1
 		and ActSeeds.affix_tier(3, 0.1) == 2
 		and ActSeeds.affix_tier(0, 0.01) == 1)
 	print("failures: ", failures)

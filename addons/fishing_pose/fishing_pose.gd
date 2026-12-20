@@ -2,8 +2,10 @@ extends RefCounted
 ## Fishing pose (Micheal 2026-12-20 06:34 EST):
 ## pole tucked to the right side, right hand on the
 ## end of the pole, left hand further up a tad where
-## the reel would be. Pulling in, the right hand
-## spins the reel. Same two-bone IK standard as the
+## the reel would be. Pulling in, the LEFT hand
+## reels the reel, close to the reel on the pole
+## (Micheal correction 07:10); right hand holds the
+## butt tucked. Same two-bone IK standard as the
 ## hoe (perfect, untouched). Caller passes player,
 ## pole tool node, state, clock; grips are pole-local
 ## z (butt +z toward hand, tip -z forward).
@@ -11,7 +13,7 @@ const GRIP_RIGHT_Z := 0.38 ## end of pole
 const GRIP_LEFT_Z := -0.05 ## up a tad, at the reel
 const REEL_Z := -0.05
 const REEL_SPIN_SPEED := 9.0 ## rad/s crank
-const CRANK_RADIUS := 0.09
+const CRANK_RADIUS := 0.055 ## close to the reel
 
 var spin := 0.0
 
@@ -79,9 +81,9 @@ func _ik_arm(player: Node3D, arm_name: String,
 
 ## Write one tend frame. ground_y is the plot surface.
 
-## One fishing frame. reeling+holding: right hand
-## leaves the butt and orbits the reel crank, reel
-## node spins. Otherwise right butt, left up pole.
+## One fishing frame. reeling+holding: LEFT hand
+## orbits the reel crank close to the pole reel,
+## reel node spins, right hand holds butt tucked.
 func apply(player: Node3D, pole: Node3D, state: String,
 		holding: bool, delta: float) -> Dictionary:
 	if pole == null or not pole.is_inside_tree():
@@ -98,8 +100,8 @@ func apply(player: Node3D, pole: Node3D, state: String,
 	var grip_left := pole.to_global(Vector3(0, 0, GRIP_LEFT_Z))
 	var grip_right := pole.to_global(Vector3(0, 0, GRIP_RIGHT_Z))
 	if reeling:
-		var center := pole.to_global(Vector3(0.10, -0.16, REEL_Z))
-		grip_right = center + (side * cos(spin)
+		var center := pole.to_global(Vector3(0.06, -0.12, REEL_Z))
+		grip_left = center + (side * cos(spin)
 			+ Vector3.UP * sin(spin)) * CRANK_RADIUS
 	_ik_arm(player, "ArmL", grip_left,
 		-facing * 0.6 + Vector3.DOWN * 0.5 - side * 0.3)

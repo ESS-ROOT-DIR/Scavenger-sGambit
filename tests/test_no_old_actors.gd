@@ -27,7 +27,7 @@ func _init() -> void:
 	check("mithril tier scale rock-sized",
 		main_src.contains("1.12 if tier >= 3") and not main_src.contains("2.2 if tier >= 3"))
 	check("act1 gold gated, bands after", Loops.gold_chance(0) == 0.0
-		and Loops.gold_chance(1) == 0.01 and Loops.gold_chance(3) == 0.04)
+		and Loops.gold_chance(1) == 0.005 and Loops.gold_chance(3) == 0.02)
 	# Live: Normal match rivals are exactly the three, creator bodies.
 	var main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)

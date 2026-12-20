@@ -29,7 +29,7 @@ func _init() -> void:
 	var parsed: Variant = JSON.parse_string(JSON.stringify(saved))
 	var back := MetaState.clean(parsed)
 	check("round-trip preserves module states",
-		back["gambit"]["unbanked"] == 80
+		back["gambit"]["unbanked"] == 40
 		and back["prestige_record"]["victories"] == 3
 		and back["heirlooms"]["farm_storage"]["dagger"] == 5
 		and back["ascension"]["ascension"] == 2, back)

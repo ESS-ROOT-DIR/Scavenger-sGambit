@@ -66,7 +66,7 @@ static func plan(archetype: String, level: int,
 				return {"action": "bash", "cooldown": 3.0}
 		"climber":
 			if level >= DASH_LEVEL and foe_dist < 6.0:
-				return {"action": "grapple", "cooldown": 6.0}
+				return {"action": "grapple", "cooldown": 10.0}
 		"bomber":
 			# Rocket is dash tech, big bomb jump tech:
 			# close foe rockets at every level past the

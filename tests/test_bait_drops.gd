@@ -12,8 +12,8 @@ func finish_transition(main: Node) -> void:
 		if main._transition_stage < 0: break
 		main._tick_act_transition(0.04)
 func _init() -> void:
-	check("worm rates ore grasses", Loops.chance_for("iron") == 0.20 and Loops.chance_for("gold") == 0.20 and Loops.chance_for("herb") == 0.15 and Loops.last_hit_drop("herb", 0.14).id == "worm" and Loops.last_hit_drop("herb", 0.15).is_empty())
-	check("grub rate tree", Loops.chance_for("tree") == 0.10 and Loops.last_hit_drop("tree", 0.09).id == "glow_grub" and Loops.last_hit_drop("tree", 0.10).is_empty())
+	check("worm rates ore grasses", Loops.chance_for("iron") == 0.20 and Loops.chance_for("gold") == 0.20 and Loops.chance_for("herb") == 0.075 and Loops.last_hit_drop("herb", 0.07).id == "worm" and Loops.last_hit_drop("herb", 0.075).is_empty())
+	check("grub rate tree", Loops.chance_for("tree") == 0.05 and Loops.last_hit_drop("tree", 0.04).id == "glow_grub" and Loops.last_hit_drop("tree", 0.05).is_empty())
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

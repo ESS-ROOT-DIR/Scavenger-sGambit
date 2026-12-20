@@ -17,10 +17,10 @@ func finish_transition(main: Node) -> void:
 func _init() -> void:
 	# Gold spawns half, floor halved.
 	check("gold chance act1 gated half bands",
-		MatchLoops.GOLD_CHANCE == [0.0, 0.01, 0.02, 0.04]
+		MatchLoops.GOLD_CHANCE == [0.0, 0.005, 0.01, 0.02]
 		and MatchLoops.gold_chance(0, 0) == 0.0
-		and MatchLoops.gold_chance(3, 0) == 0.04)
-	check("gold floor half", MatchLoops.GOLD_FLOOR_CHANCE == 0.5)
+		and MatchLoops.gold_chance(3, 0) == 0.02)
+	check("gold floor half", MatchLoops.GOLD_FLOOR_CHANCE == 0.25)
 	# Act 1 start clean: no rival starting relics.
 	check("act1 rival start relics none",
 		not RelicSynergy.new().has_method("rival_start_count"))

@@ -114,7 +114,7 @@ var _lunge := Vector3.ZERO
 
 func _init() -> void:
 	floor_max_angle = deg_to_rad(65.0)
-	floor_snap_length = 0.6
+	floor_snap_length = 1.2
 	floor_block_on_wall = true
 	floor_constant_speed = true
 	safe_margin = 0.08
@@ -247,8 +247,15 @@ func press_dash() -> void:
 			var query := PhysicsRayQueryParameters3D.create(from, from + facing * 12.0)
 			query.exclude = [self]
 			var hit := space.intersect_ray(query)
-			if not hit.is_empty() and hit.collider.is_in_group("climbable"):
-				anchor = hit.position + facing * 1.2 + Vector3(0, 1.2, 0)
+			# Wall-like faces only (Micheal 2026-12-20
+			# 07:52): slope normals tilt up, accepting
+			# them grappled into the heightmap and the
+			# anchor sat past the hit, inside terrain,
+			# depenetration bouncing the body. Anchor
+			# stands off before the wall now.
+			if not hit.is_empty() and hit.collider.is_in_group("climbable") \
+					and absf(float(hit.normal.y)) < 0.35:
+				anchor = hit.position - facing * 0.9 + Vector3(0, 0.5, 0)
 				found = true
 		if found:
 			grappling = true

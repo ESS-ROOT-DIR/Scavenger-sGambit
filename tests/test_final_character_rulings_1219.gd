@@ -247,7 +247,7 @@ func _run() -> void:
 			meta_probe.bait_stock])
 	check("rival talk bubbles endless skins wired",
 		main.has_method("_tick_rival_talk_bubbles")
-		and main.TALK_GIBBERISH.size() >= 6)
+		and main.TalkBubble.RUNES.length() >= 12)
 
 	main._ensure_relic_clear_circle()
 	check("relic clear live rivals purple circle only",

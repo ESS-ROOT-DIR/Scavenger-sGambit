@@ -123,7 +123,7 @@ func _init() -> void:
 	# Mobility gates: normal until class dash, class
 	# jump rule at 5, climb climber/phantom only.
 	var cds := {"shield": 3.0, "archer": 8.0,
-		"climber": 0.5, "mage": 1.0, "phantom": 30.0,
+		"climber": 10.0, "mage": 1.0, "phantom": 30.0,
 		"monk": 2.0}
 	var shield1 := Toolkit.mobility("shield", 1, 3.0, 3, 5,
 		cds, 0.15, 0.8)
@@ -144,7 +144,7 @@ func _init() -> void:
 	check("mobility normal dash then class dash",
 		near(float(shield1["dash_cooldown"]), 3.0)
 		and near(float(archer5["dash_cooldown"]), 8.0)
-		and near(float(climber5["dash_cooldown"]), 0.5)
+		and near(float(climber5["dash_cooldown"]), 10.0)
 		and near(float(grunt3["dash_cooldown"]), 3.0))
 	check("mobility jump climb gates",
 		bool(shield1["can_jump"])

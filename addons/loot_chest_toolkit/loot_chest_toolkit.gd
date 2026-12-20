@@ -31,10 +31,15 @@ const ADORN_CHANCE := 0.20
 
 ## Expected chests per act mirrors expected gold nodes:
 ## 110 scatter rolls at the gold band plus the seeded
-## 50% floor node. The caller passes its gold chance;
-## count rolls the fractional part, capped by spots.
+## floor node. Halved across the board (Micheal
+## 2026-12-20 07:43): the gold band arrives halved and
+## the floor term halves 0.5 -> 0.25 with the gold
+## floor roll, so expectation is exactly half.
+## The caller passes its gold chance; count rolls the
+## fractional part, capped by spots.
+const FLOOR_TERM := 0.25
 static func expected_count(gold_chance: float) -> float:
-	return 110.0 * gold_chance + 0.5
+	return 110.0 * gold_chance + FLOOR_TERM
 
 static func roll_count(gold_chance: float,
 		spot_count: int, rng: RandomNumberGenerator) -> int:

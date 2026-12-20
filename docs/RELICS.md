@@ -1,9 +1,10 @@
 # Relics
 
 Micheal 2026-12-18 overhaul, act gating 2026-12-19. Gold
-act bands 0/1/2/4%: Act 1 has no gold, iron, ironwood,
-beasts, or chests. The guaranteed floor node is a seeded
-50% roll where gold is allowed.
+act bands 0/0.5/1/2% (halved across the board
+2026-12-20, chests with it): Act 1 has no gold, iron,
+ironwood, beasts, or chests. The guaranteed floor node
+is a seeded 25% roll where gold is allowed.
 
 Rivals start Act 1 with zero relics at every difficulty
 and gain one between acts, capped at five total.

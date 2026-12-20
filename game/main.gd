@@ -45,6 +45,8 @@ const RivalTickToolkit := preload(
 	"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
 const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
+const TalkBubble := preload(
+	"res://addons/talk_bubble/talk_bubble.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
 const LootChestToolkit := preload(
@@ -64,6 +66,8 @@ const RunEconomy := preload("res://game/run_economy.gd")
 const Foods := preload("res://game/foods.gd")
 const ResourceNode := preload("res://game/resource_node.gd")
 const ResourceSpawn := preload("res://game/resource_spawn.gd")
+const FloorClamp := preload(
+	"res://addons/floor_clamp/floor_clamp.gd")
 const Rival := preload("res://game/rival.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
@@ -1475,6 +1479,7 @@ func _on_dash() -> void:
 		# Normal dash for every class, 3s cooldown, until the
 		# class dash unlocks at level 3. No gate text.
 		if _player._dash_cooldown <= 0.0:
+			_blink_strike_first()
 			_player.press_dash()
 			_dash_relic_procs()
 		else:
@@ -1489,6 +1494,7 @@ func _on_dash() -> void:
 	if _class_id == "climber" and _level >= 7 \
 			and _effect("skyhook") > 0.0 \
 			and _zephyr_skyhook():
+		_blink_strike_first()
 		_class_dash_tech()
 		_dash_relic_procs()
 		var grapple_serial := _transition_serial
@@ -1504,10 +1510,12 @@ func _on_dash() -> void:
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
 		return
 	if _class_id in ["mage", "healer"]:
+		_blink_strike_first()
 		# No travelling dash: blink / bubble heal in place.
 		if not _player.consume_dash():
 			return
 	else:
+		_blink_strike_first()
 		_player.press_dash()
 	_class_dash_tech()
 	if _class_id == "climber":
@@ -1546,25 +1554,30 @@ func _on_dash() -> void:
 ## (round 27): normal L1-2 dash and Skyhook dash
 ## skipped Nova/Aegis/Trail/Blink Strike while
 ## rivals procced at any level.
-func _dash_relic_procs() -> void:
-	if _effect("dash_nova") > 0.0:
-		_suppress_relic_vfx = _player_stealthed()
-		for foe in _foe_candidates(_player):
-			if foe.global_position.distance_to(_player.global_position) < 7.5:
-				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
-					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
-		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
-		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
-		_suppress_relic_vfx = false
+## Blink Strike triggers first, then the dash ability
+## that triggered it (Micheal 07:21): port behind the
+## faced rival, then dash travel/tech/procs resolve
+## from the new spot.
+func _blink_strike_first() -> void:
 	if _effect("blink_strike") > 0.0:
 		# Blink Strike targets rivals only (Micheal
 		# 2026-12-20): _foe_candidates carries creatures,
 		# so dashing teleported him behind roosting bats
 		# and he flew. Animals/nodes never blink targets.
 		var nearest: Node3D = null
+		var facing := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
 		for foe in _rivals:
 			if not foe.alive or _body_stealthed(foe) \
 					or not _player_side_foe(foe):
+				continue
+			# Facing cone only (Micheal 07:19): never port
+			# to an enemy behind or beside you. Dot > 0.5
+			# shaping, 60 degrees either side of facing.
+			var to_foe: Vector3 = foe.global_position \
+				- _player.global_position
+			to_foe.y = 0.0
+			if to_foe.length() < 0.01 \
+					or facing.dot(to_foe.normalized()) <= 0.5:
 				continue
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
@@ -1576,6 +1589,16 @@ func _dash_relic_procs() -> void:
 			# and retaliation swing until a recompute.
 			set_meta("blink_crit_ready", true)
 
+func _dash_relic_procs() -> void:
+	if _effect("dash_nova") > 0.0:
+		_suppress_relic_vfx = _player_stealthed()
+		for foe in _foe_candidates(_player):
+			if foe.global_position.distance_to(_player.global_position) < 7.5:
+				foe.health_node.take_hit({"damage": 14.0, "kind": "blunt",
+					"mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
+		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.5, 0.9, 1.0), 5.0)
+		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
+		_suppress_relic_vfx = false
 	if _effect("dash_aegis") > 0.0:
 		_player_health.grant_bubble(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
 	if _effect("dash_trail") > 0.0:
@@ -1753,16 +1776,17 @@ func _is_mirror(rival: Node3D) -> bool:
 	return rival != null and bool(
 		rival.get_meta("mirror_nemesis", false))
 
-## Rival talk bubbles (Micheal): melee rival near the
-## player not hurting them for 2s starts Sims gibberish
-## talking bubbles, varied cooldown, ! ?? paranoia mixed.
+## Rival talk bubbles (Micheal): any rival near the
+## player for 2s may start talking. Fully random,
+## no context coding (06:52): a laughing emoji can
+## fire while the player is dying, that is the joke.
+## Runic unintelligible lines, noticeable ? and !,
+## a few emojis for surprise, confusion, laughing,
+## proper speech bubble shape (2026-12-20 06:51).
 ## The nemesis (mirror included) talks whatever weapon
 ## the mantle carries: a bow or staff mirror is still
 ## you, scheming out loud. A bubble never outlives the
 ## body or reveals a stealthed one.
-const TALK_GIBBERISH := ["blabba nub nub", "sulsul maroo",
-	"keeble wob wob", "dag dag choo", "mip mip sulsul",
-	"nooboo gabba", "wibble narf", "choo choo dag"]
 func _tick_rival_talk_bubbles(delta: float) -> void:
 	if not _started or not _revealed or _run_over:
 		return
@@ -1770,54 +1794,31 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 	for rival in _rivals:
 		if not is_instance_valid(rival):
 			continue
-		var bubble: Label3D = rival.get_node_or_null("TalkBubble")
+		var bubble: Node3D = rival.get_node_or_null("TalkBubble")
 		if not rival.alive or _body_stealthed(rival):
 			if bubble:
 				bubble.visible = false
 			rival.set_meta("talk_near_since", 0.0)
 			continue
-		if bubble and now > float(rival.get_meta("talk_until", 0.0)):
-			bubble.visible = false
+		if bubble:
+			TalkBubble.tick(bubble, now)
 		var near: bool = rival.global_position.distance_to(
 			_player.global_position) < 3.2
-		var melee: bool = rival.attacker and rival.attacker.weapon \
-			and str(rival.attacker.weapon.mode) == "melee"
-		var nemesis_talk: bool = bool(rival.get_meta(
-			"nemesis_body", false)) or str(_rival_entry(
-			rival.rival_name).get("disposition", "")) == "nemesis"
-		if not near or not (melee or nemesis_talk) \
-				or _is_player_friend(rival):
+		if not near:
 			rival.set_meta("talk_near_since", 0.0)
 			continue
 		if float(rival.get_meta("talk_near_since", 0.0)) <= 0.0:
 			rival.set_meta("talk_near_since", now)
-			rival.set_meta("talk_player_hp", _player_health.health)
-			continue
-		if _player_health.health < float(
-				rival.get_meta("talk_player_hp", 9999.0)):
-			rival.set_meta("talk_near_since", now)
-			rival.set_meta("talk_player_hp", _player_health.health)
 			continue
 		if now - float(rival.get_meta("talk_near_since", now)) < 2.0:
 			continue
 		if now < float(rival.get_meta("talk_cooldown_until", 0.0)):
 			continue
 		if bubble == null:
-			bubble = Label3D.new()
-			bubble.name = "TalkBubble"
-			bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			bubble.font_size = 64
-			bubble.modulate = Color(1, 1, 1)
-			bubble.outline_size = 12
-			bubble.outline_modulate = Color(0.08, 0.05, 0.14)
-			bubble.position = Vector3(0, 2.45, 0)
-			rival.add_child(bubble)
-		var roll := _rng.randf()
-		bubble.text = "!" if roll < 0.18 else "??" if roll < 0.36 \
-			else TALK_GIBBERISH[_rng.randi_range(
-				0, TALK_GIBBERISH.size() - 1)]
-		bubble.visible = true
-		rival.set_meta("talk_until", now + 2.0)
+			bubble = TalkBubble.build(rival)
+		TalkBubble.show_content(bubble,
+			TalkBubble.roll_content(_rng), now)
+		rival.set_meta("talk_until", now + TalkBubble.LIFE_SEC)
 		# Varied cooldown, paranoia never metronome.
 		rival.set_meta("talk_cooldown_until",
 			now + _rng.randf_range(6.0, 14.0))
@@ -3099,22 +3100,29 @@ func _build_shrine() -> void:
 		post.position = _terrain.ground_position(side * 2.6, 2.6, 0.5)
 		post.material_override = Textures.material("stone", tint["rock"], 0.8)
 		_world.add_child(post)
-		var flame := MeshInstance3D.new()
-		var fcone := CylinderMesh.new()
-		fcone.top_radius = 0.03
-		fcone.bottom_radius = 0.26
-		fcone.height = 0.65
-		flame.mesh = fcone
-		flame.position = _terrain.ground_position(side * 2.6, 2.6, 1.45)
-		var fmat := StandardMaterial3D.new()
-		fmat.albedo_color = Color(1.0, 0.55, 0.2)
-		fmat.emission_enabled = true
-		fmat.emission = Color(1.0, 0.5, 0.15)
-		fmat.emission_energy_multiplier = 2.2
-		fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flame.material_override = fmat
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_world.add_child(flame)
+		# Brazier flame layered teardrop, red core
+		# center (Micheal 2026-12-20, fire not lava).
+		for spec in [[0.26, 0.65, 1.45, Color(1.0, 0.42, 0.06), 2.2],
+				[0.16, 0.48, 1.40, Color(1.0, 0.82, 0.28), 2.8],
+				[0.09, 0.32, 1.34, Color(0.92, 0.12, 0.04), 3.2]]:
+			var flame := MeshInstance3D.new()
+			var fcone := CylinderMesh.new()
+			fcone.top_radius = 0.02
+			fcone.bottom_radius = float(spec[0])
+			fcone.height = float(spec[1])
+			flame.mesh = fcone
+			flame.position = _terrain.ground_position(
+				side * 2.6, 2.6, float(spec[2]))
+			var fmat := StandardMaterial3D.new()
+			fmat.albedo_color = spec[3]
+			fmat.emission_enabled = true
+			fmat.emission = spec[3]
+			fmat.emission_energy_multiplier = float(spec[4])
+			fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flame.material_override = fmat
+			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			flame.name = "BrazierFlame"
+			_world.add_child(flame)
 
 ## Actors as a resumable state machine: creatures one per
 ## step, player placement, rivals created/placed one per
@@ -3651,8 +3659,8 @@ func _scatter_step(act_seed: int) -> bool:
 				int(_scatter_state["placed"]) + 1
 			return false
 		1:
-			# Gold floor halved with the spawn chance (Micheal):
-			# the guaranteed node is a seeded 50% floor roll.
+			# Gold floor halved with the spawn chance (Micheal
+			# 2026-12-20): seeded 25% floor roll.
 			var has_gold := act <= 0 or rng.randf() \
 				>= MatchLoops.GOLD_FLOOR_CHANCE # Act 1 no gold
 			for node in _nodes:
@@ -4097,14 +4105,16 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 					"kind": "chop", "mode": "melee",
 					"team": "player", "from": _player,
 					"chain": true, "heirloom": true})
-	# Yield is earned by damage dealt: one item per 12 damage.
+	# Yield is earned by damage dealt: one yield per 12
+	# damage, 24 for vegetation (halved 2026-12-20).
 	# Punching a rock chips it, it does not pay out per punch.
+	var per_yield_damage := MatchLoops.yield_damage(node.kind)
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) \
 		+ amount + bonus
-	if banked < 12.0:
+	if banked < per_yield_damage:
 		node.set_meta("yield_bank", banked)
 		return
-	node.set_meta("yield_bank", banked - 12.0)
+	node.set_meta("yield_bank", banked - per_yield_damage)
 	_grant_node_yields(node, hit.get("from"), 1)
 
 ## Grant whole yield units through the one node economy: item
@@ -4224,8 +4234,10 @@ func _class_instant_farms(node: Node3D) -> bool:
 func _instant_farm_node(node: Node3D) -> void:
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) \
 		+ node.health_node.health
-	var yields := int(banked / 12.0)
-	node.set_meta("yield_bank", banked - float(yields) * 12.0)
+	var per_yield_damage := MatchLoops.yield_damage(node.kind)
+	var yields := int(banked / per_yield_damage)
+	node.set_meta("yield_bank",
+		banked - float(yields) * per_yield_damage)
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
@@ -4655,26 +4667,35 @@ func _auto_craft_tick() -> void:
 	# cooked meat second, same as auto-heal checks.
 	_craft_first(["bandage", "cooked_meat"])
 
-## Floor failsafe (Micheal 2026-12-20): calculate the
-## floor from the actual heightmap; nothing exists
-## below it. A body under the floor lifts to a drop
-## above it and settles, never roams under the map.
+## Floor clamp (Micheal 2026-12-20 07:47): Act 3
+## heightmap bounced rivals and player. Terrain
+## untouched. Sunk bodies settle at the floor with
+## damped vertical velocity and a repeat-lift
+## cooldown, never teleported up to fall again.
+## Rivals included; flying bodies exempt.
 func _floor_failsafe() -> void:
 	if _terrain == null or not _started or _farm_mode:
 		return
 	var bodies: Array = []
 	if _player != null:
 		bodies.append(_player)
+	bodies.append_array(_rivals)
 	bodies.append_array(_creatures)
+	var now := Time.get_ticks_msec() / 1000.0
 	for body in bodies:
-		if not is_instance_valid(body):
+		if not is_instance_valid(body) \
+				or body.has_meta("flight_height"):
 			continue
 		var floor_y: float = _terrain.height_at(
 			body.global_position.x, body.global_position.z)
-		if body.global_position.y < floor_y - 0.5:
-			body.global_position.y = floor_y + 3.0
+		var verdict: Dictionary = FloorClamp.decide(
+			body.global_position.y, floor_y, now,
+			float(body.get_meta("floor_lift_at", -99.0)))
+		if bool(verdict["lift"]):
+			body.global_position.y = float(verdict["y"])
+			body.set_meta("floor_lift_at", now)
 			if body is CharacterBody3D:
-				body.velocity.y = maxf(body.velocity.y, 0.0)
+				body.velocity.y = float(verdict["vy"])
 
 func _process(delta: float) -> void:
 	# Safe-area flip poll, 1x/s: a 180-degree sensor
@@ -5812,6 +5833,7 @@ func _tick_buff_expiry() -> void:
 		expired = true
 	if expired:
 		_recompute_stats(false)
+	_auto_eat_brought_meal()
 
 func _buff_chips() -> Array:
 	var chips: Array = []
@@ -5822,13 +5844,15 @@ func _buff_chips() -> Array:
 			int(ceil(left / 60.0))))
 	if _meta.battle_elixir_active():
 		var left2: int = _meta.active_elixir_until - now
-		chips.append("⚗️ %dm" % maxi(1,
+		chips.append("🧪 %dm" % maxi(1,
 			int(ceil(left2 / 60.0))))
 	if _meta.active_recipe != "" and _meta.active_recipe_until > now:
 		var r := FarmRecipes.recipe(_meta.active_recipe)
-		chips.append("%s %dm%s" % [str(r.get("icon", "🍞")),
-			maxi(1, int(ceil((_meta.active_recipe_until - now) / 60.0))),
-			" ✦" if _meta.active_recipe_synergy else ""])
+		# Meal dinner set, elixir flask, no stray diamond
+		# (Micheal 07:17). Recipe kind decides, not bread.
+		var chip_icon := "🧪" if str(r.get("kind", "")) == "elixir" else "🍽️"
+		chips.append("%s %dm" % [chip_icon,
+			maxi(1, int(ceil((_meta.active_recipe_until - now) / 60.0)))])
 	return chips
 
 func _apply_recipe_buff() -> void:
@@ -6489,7 +6513,7 @@ func _relic_behavior(relic_id: String = "") -> Dictionary:
 ## Level 3 unlocks the class dash, level 5 the class jump;
 ## icons swap then. Class dash cooldowns in seconds:
 const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
-	"climber": 0.5, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
+	"climber": 10.0, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
 	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
 ## Live rabbits inside the 10m bond radius, counted up to the
@@ -10177,7 +10201,9 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 			if id == "cooked_meat":
 				_use_cooked_meat()
 			elif id == "bandage":
-				_use_bandage(),
+				_use_bandage()
+			elif id == "brought_meal":
+				_eat_brought_meal_now(),
 		func(_i: int, _id: String) -> void:
 			# Weapon/tool/armor slots are readouts, not
 			# equip buttons: always-best is the law and
@@ -10186,7 +10212,32 @@ func _build_hotbar(layer: CanvasLayer) -> void:
 			pass)
 
 func _refresh_hotbar() -> void:
+	if _hotbar and _meta:
+		_hotbar.brought_meal_count = _meta.brought_meals.size()
 	HudToolkit.refresh_hotbar(_hotbar)
+
+## Brought meal auto-eats when no food buff (07:13);
+## uneaten survives death because it lives in meta.
+func _eat_brought_meal_now() -> void:
+	if _meta == null or _meta.brought_meals.is_empty():
+		return
+	# Manual tap eats even over a buff: clear clocks so
+	# the brought meal replaces it.
+	_meta.active_food = ""
+	_meta.active_recipe = ""
+	_auto_eat_brought_meal()
+func _auto_eat_brought_meal() -> void:
+	if _meta == null:
+		return
+	var eaten: Dictionary = _meta.eat_brought_meal()
+	if eaten.is_empty():
+		return
+	_meta.save_meta()
+	_apply_food_buff()
+	_apply_recipe_buff()
+	_recompute_stats(false)
+	_refresh_hotbar()
+	_show_toast("🍽️ Brought meal eaten")
 
 ## Worn armor stats in one place: flat value replaces base
 ## (never wiped by recompute), blast fraction for health.

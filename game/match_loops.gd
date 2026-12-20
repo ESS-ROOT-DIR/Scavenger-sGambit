@@ -6,16 +6,26 @@ extends RefCounted
 ## Pure roll table; main applies outcomes to meta.
 ## Rates raised 2026-12-18: 5% ore / 1% tree meant a whole
 ## match expected zero bait (Micheal got none).
+## Vegetation extras halved 2026-12-20 07:44 (herb worm
+## 15% -> 7.5%, tree grub 10% -> 5%); ore/rock untouched.
 
 ## kind -> [chance, drop_id, label]. Drop ids are meta stock:
 ## bait_stock worm/glow_grub, fertilizer bags.
 const LAST_HIT := {
 	"iron": [0.20, "worm", "worm bait"],
 	"gold": [0.20, "worm", "worm bait"],
-	"herb": [0.15, "worm", "worm bait"],
-	"tree": [0.10, "glow_grub", "glow grub bait"],
+	"herb": [0.075, "worm", "worm bait"],
+	"tree": [0.05, "glow_grub", "glow grub bait"],
 	"rock": [0.10, "fertilizer", "fertilizer bag"],
 }
+
+## Damage banked per yield unit. Vegetation (tree, herb)
+## halved 2026-12-20 07:44: 24 damage per yield instead of
+## 12, so a node pays half the drop quantity, seed rolls
+## and XP included, same swings to deplete.
+const VEGETATION_KINDS := ["tree", "herb"]
+static func yield_damage(kind: String) -> float:
+	return 24.0 if kind in VEGETATION_KINDS else 12.0
 
 static func chance_for(kind: String) -> float:
 	return float(LAST_HIT[kind][0]) if LAST_HIT.has(kind) else 0.0
@@ -62,14 +72,16 @@ static func tier_item(kind: String, tier: int) -> String:
 ## Act 1 no iron, no ironwood. Act 2 iron and
 ## ironwood introduced at 2%. Act 3 tier-2 4%,
 ## mithril/Heartwood arrive at 2%. Act 4 tier-2 6%,
-## tier-3 6%. Gold unchanged, doubles every act.
+## tier-3 6%. Gold doubles every act.
 # Gold spawns half (Micheal 2026-12-18): every act band halved
 # from 0.4/2/4/8%. The old guaranteed floor node is halved too:
 # a seeded 50% floor roll, so rare can now mean absent.
+# Halved again across the board (Micheal 2026-12-20 07:43):
+# bands 0/1/2/4% -> 0/0.5/1/2%, floor roll 50% -> 25%.
 ## Act gating (Micheal 2026-12-19) supersedes the old
 ## Act 1 trickle: Act 1 no iron, no ironwood, no gold.
-const GOLD_CHANCE := [0.0, 0.01, 0.02, 0.04]
-const GOLD_FLOOR_CHANCE := 0.5
+const GOLD_CHANCE := [0.0, 0.005, 0.01, 0.02]
+const GOLD_FLOOR_CHANCE := 0.25
 const IRON_CHANCE := [0.0, 0.02, 0.04, 0.06]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]

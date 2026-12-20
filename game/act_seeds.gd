@@ -60,9 +60,12 @@ static func drop_roll(act: int, herb_roll: float,
 ## Difficulty brings affixes: higher difficulty, better affix
 ## tier odds on a dropped act seed. Tier 0 none, 1, 2 best.
 ## Kind availability above never reads difficulty.
+## Rarer-seed odds halved 2026-12-20 07:44. Match seed
+## chances stay per yield; vegetation yields halved, so
+## seed drops halve with them, never quarter.
 static func affix_tier(difficulty: int, roll: float) -> int:
-	var odds: Array = [[0.0, 0.10], [0.05, 0.30], [0.15, 0.55],
-		[0.30, 0.75]][clampi(difficulty, 0, 3)]
+	var odds: Array = [[0.0, 0.05], [0.025, 0.15], [0.075, 0.275],
+		[0.15, 0.375]][clampi(difficulty, 0, 3)]
 	if roll < float(odds[0]):
 		return 2
 	if roll < float(odds[1]):

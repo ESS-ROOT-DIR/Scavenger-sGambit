@@ -85,10 +85,10 @@ func body_at(x: float) -> FakeBody:
 func _init() -> void:
 	await process_frame
 	# Spawn ladder exact tables (act index 0 = Act 1).
-	check("positive control gold ladder unchanged",
+	check("gold ladder halved round42",
 		Loops.gold_chance(0) == 0.0
-		and absf(Loops.gold_chance(1) - 0.01) < 0.0001
-		and absf(Loops.gold_chance(3) - 0.04) < 0.0001)
+		and absf(Loops.gold_chance(1) - 0.005) < 0.0001
+		and absf(Loops.gold_chance(3) - 0.02) < 0.0001)
 	check("iron chance 0/2/4/6",
 		Loops.iron_chance(0) == 0.0
 		and absf(Loops.iron_chance(1) - 0.02) < 0.0001

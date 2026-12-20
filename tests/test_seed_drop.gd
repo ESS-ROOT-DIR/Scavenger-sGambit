@@ -8,8 +8,8 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 	if not ok:
 		failures += 1
 func _init() -> void:
-	check("positive control: low roll drops seeds", Farm.seed_drop(0.0) == 2 and Farm.seed_drop(0.2) == 1)
-	check("most harvests drop none", Farm.seed_drop(0.35) == 0 and Farm.seed_drop(0.99) == 0)
+	check("positive control: low roll drops seeds", Farm.seed_drop(0.0) == 2 and Farm.seed_drop(0.1) == 1)
+	check("most harvests drop none", Farm.seed_drop(0.175) == 0 and Farm.seed_drop(0.99) == 0)
 	var total := 0
 	var any := 0
 	for i in 10000:
@@ -17,8 +17,8 @@ func _init() -> void:
 		total += d
 		if d > 0:
 			any += 1
-	check("about a third drop, average under half a seed",
-		any > 3000 and any < 4000 and total > 3500 and total < 4500,
+	check("halved: about a sixth drop, average fifth seed",
+		any > 1500 and any < 2000 and total > 1750 and total < 2250,
 		[any, total])
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

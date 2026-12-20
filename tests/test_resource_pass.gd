@@ -6,7 +6,7 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
 	if not ok: failures += 1
 func _init() -> void:
-	check("gold act1 gated bands halved floor roll", Loops.gold_chance(0)==0.0 and Loops.gold_chance(1)==0.01 and Loops.gold_chance(2)==0.02 and Loops.gold_chance(3)==0.04 and Loops.GOLD_FLOOR_CHANCE==0.5)
+	check("gold act1 gated bands halved floor roll", Loops.gold_chance(0)==0.0 and Loops.gold_chance(1)==0.005 and Loops.gold_chance(2)==0.01 and Loops.gold_chance(3)==0.02 and Loops.GOLD_FLOOR_CHANCE==0.25)
 	check("act1 no iron ironwood tier", Loops.iron_chance(0)==0.0 and Loops.tier2_chance(0)==0.0 and Loops.tier3_chance(0)==0.0 and Loops.roll_tier(0,0.0)==1)
 	check("act2 iron ironwood old 2pct no tier3", Loops.tier3_chance(1)==0.0 and Loops.tier2_chance(1)==0.02 and Loops.iron_chance(1)==0.02)
 	check("act3 all rates up", Loops.iron_chance(2)>Loops.iron_chance(1) and Loops.rock_chance(2)>Loops.rock_chance(1) and Loops.herb_chance(2)>Loops.herb_chance(1) and Loops.tier2_chance(2)>Loops.tier2_chance(1) and Loops.tier3_chance(2)>Loops.tier3_chance(1))

@@ -17,7 +17,6 @@ signal craft_pressed
 signal interact_pressed
 signal skill_pressed
 signal bag_pressed
-signal crafting_pressed
 signal look_dragged(relative: Vector2, at: Vector2)
 signal zoom_changed(amount: float)
 
@@ -44,7 +43,6 @@ var profile := "match"
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
 var _craft_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
-var _crafting_icon: Texture2D = preload("res://assets/icons/craft_button.png")
 var _action_icons := {
 	"FILL": preload("res://assets/icons/action_fill.png"),
 	"WATER": preload("res://assets/icons/action_water.png"),
@@ -138,12 +136,12 @@ var _origin := Vector2.ZERO
 var _pinch_dist := 0.0
 
 const STICK_RADIUS := 95.0
-## Farm profile (Micheal 2026-12-16): single center Action
-## does all use/interact; right side Bag + Crafting stacked.
+## Farm profile: single center Action does all
+## use/interact; right side Bag only. Crafting button
+## deleted 2026-12-20: cooking lives at the tiki hut.
 const FARM_BUTTONS := {
 	"interact": {"label": "Action", "radius": 84.0, "offset": Vector2(-286, -146)},
 	"bag": {"label": "Bag", "radius": 48.0, "offset": Vector2(-110, -110)},
-	"crafting": {"label": "Crafting", "radius": 48.0, "offset": Vector2(-110, -240)},
 }
 const BUTTONS := {
 	"attack": {"label": "Attack", "radius": 62.0, "offset": Vector2(-240, -110)},
@@ -185,7 +183,7 @@ func buttons() -> Dictionary:
 ## never). No green ring, no cooldown arc, no dim: plain
 ## medallion, press tint only. Action buttons keep their
 ## ready ring exactly as before.
-const NEVER_HIGHLIGHT := ["craft", "skill", "bag", "crafting"]
+const NEVER_HIGHLIGHT := ["craft", "skill", "bag"]
 static func highlight_for(name: String, frac: float,
 		is_locked: bool) -> bool:
 	return name not in NEVER_HIGHLIGHT and frac >= 1.0 \
@@ -291,9 +289,8 @@ func _draw() -> void:
 						at + Vector2(r * 0.34, cy + r * 0.16)]),
 						Color(0.65, 0.95, 1.0), 5.0 * f)
 			continue
-		if profile == "farm" and name in ["bag", "crafting"]:
-			var icon: Texture2D = _bag_icon if name == "bag" else _crafting_icon
-			_draw_round_button(at, r, f, name, icon, pressed)
+		if profile == "farm" and name == "bag":
+			_draw_round_button(at, r, f, name, _bag_icon, pressed)
 			continue
 		if profile == "farm" and name == "interact":
 			label = action_label
@@ -379,8 +376,6 @@ func press_at(index: int, at: Vector2) -> void:
 				skill_pressed.emit()
 			"bag":
 				bag_pressed.emit()
-			"crafting":
-				crafting_pressed.emit()
 		return
 	var size := get_viewport_rect().size
 	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():

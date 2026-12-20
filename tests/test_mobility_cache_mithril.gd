@@ -48,7 +48,7 @@ func _init() -> void:
 	main._apply_rival_mobility(climber, "climber", 1)
 	check("npc lvl1 normal dash jump", climber.dash_cooldown == 3.0 and climber.auto_dash_cooldown == 3.0 and climber.abilities.can_jump and not climber.abilities.can_climb)
 	main._apply_rival_mobility(climber, "climber", 5)
-	check("npc lvl5 class jump climb", climber.abilities.can_climb and climber.dash_cooldown == 0.5)
+	check("npc lvl5 class jump climb", climber.abilities.can_climb and climber.dash_cooldown == 10.0)
 	main._apply_rival_mobility(archer, "archer", 2)
 	check("npc archer lvl2 no jump ever dash3", not archer.abilities.can_jump and archer.dash_cooldown == 3.0)
 	main._apply_rival_mobility(archer, "archer", 5)

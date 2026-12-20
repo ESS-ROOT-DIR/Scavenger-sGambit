@@ -76,24 +76,22 @@ func _init() -> void:
 		safe_lefty.buttons.jump)
 	layout.set_preset("default")
 
-	# Farm profile: single center Interact, right Bag + Crafting.
+	# Farm profile: center Action, right Bag only.
+	# Crafting button deleted 2026-12-20 (tiki cooking).
 	layout.set_profile("farm")
 	var farm: Dictionary = layout.layout(land)
-	check("farm profile center Action right Bag Crafting",
-		farm.buttons.size() == 3
+	check("farm profile center Action right Bag only",
+		farm.buttons.size() == 2
 		and farm.buttons.interact.label == "Action"
 		and farm.buttons.bag.label == "Bag"
-		and farm.buttons.crafting.label == "Crafting"
+		and not farm.buttons.has("crafting")
 		and farm.buttons.interact.center.x < farm.buttons.bag.center.x
-		and farm.buttons.crafting.center.x == farm.buttons.bag.center.x
-		and farm.buttons.crafting.center.y < farm.buttons.bag.center.y
 		and farm.buttons.interact.radius > farm.buttons.bag.radius,
 		farm.buttons)
 	layout.set_profile("match")
 	var match_lay: Dictionary = layout.layout(land)
-	check("farm Action bigger than attack, Bag/Craft small",
+	check("farm Action bigger than attack, Bag small",
 		farm.buttons.interact.radius > match_lay.buttons.attack.radius
-		and farm.buttons.bag.radius == farm.buttons.crafting.radius
 		and farm.buttons.bag.radius < farm.buttons.interact.radius,
 		[farm.buttons, match_lay.buttons.attack])
 

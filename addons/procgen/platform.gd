@@ -1615,12 +1615,19 @@ static func _night_light(parent: Node, at: Vector3) -> void:
 	light.set("distance_fade_length", 8.0)
 	parent.add_child(light)
 
-## A torch post with a glowing tip.
+## A torch post with a teardrop flame: orange outer,
+## yellow heart, red core in the center (Micheal
+## 2026-12-20, fire not a lava lamp).
 static func _torch(parent: Node, at: Vector3, ground_y: float) -> void:
 	_trim(parent, _cached_box(Vector3(0.09, 1.4, 0.09)),
 		Vector3(at.x, ground_y + 0.7, at.z), Color(0.32, 0.24, 0.16), "bark")
-	_glow_trim(parent, _cached_ball(0.09),
-		Vector3(at.x, ground_y + 1.5, at.z), Color(1.0, 0.62, 0.2))
+	var tip := Vector3(at.x, ground_y + 1.62, at.z)
+	_glow_trim(parent, _cached_cone(0.13, 0.42), tip,
+		Color(1.0, 0.42, 0.06))
+	_glow_trim(parent, _cached_cone(0.085, 0.30),
+		tip + Vector3(0, -0.04, 0), Color(1.0, 0.82, 0.28))
+	_glow_trim(parent, _cached_cone(0.05, 0.20),
+		tip + Vector3(0, -0.09, 0), Color(0.92, 0.12, 0.04))
 	_night_light(parent, Vector3(at.x, ground_y + 1.6, at.z))
 
 ## Best layer on a wall or cover: battlement teeth on long tall
@@ -1866,6 +1873,7 @@ static func _ultra_platform(node: Node3D, plat: Dictionary) -> void:
 				log.rotation_degrees = Vector3(0, rot, 8)
 			_glow_trim(node, _cached_cone(0.42, 0.95), Vector3(0, top_y + 0.62, 0), Color(1.0, 0.52, 0.14))
 			_glow_trim(node, _cached_cone(0.24, 0.7), Vector3(0.08, top_y + 0.55, 0.05), Color(1.0, 0.82, 0.3))
+			_glow_trim(node, _cached_cone(0.13, 0.46), Vector3(0, top_y + 0.42, 0), Color(0.92, 0.12, 0.04))
 			_smoke(node, Vector3(0, top_y + 0.45, 0), h)
 			_torch(node, Vector3(0, top_y + 0.7, 0), top_y)
 		"shrine":
@@ -1878,7 +1886,8 @@ static func _ultra_platform(node: Node3D, plat: Dictionary) -> void:
 			for sx in [-1.9, 1.9]:
 				_trim(node, _cached_box(Vector3(0.16, 0.9, 0.16)),
 					Vector3(sx, top_y - 0.9, 0), Color(0.3, 0.3, 0.34), "metal")
-				_glow_trim(node, _cached_ball(0.34), Vector3(sx, top_y - 0.32, 0), Color(1.0, 0.55, 0.16))
+				_glow_trim(node, _cached_cone(0.30, 0.62), Vector3(sx, top_y - 0.18, 0), Color(1.0, 0.42, 0.06))
+				_glow_trim(node, _cached_cone(0.15, 0.40), Vector3(sx, top_y - 0.28, 0), Color(0.92, 0.12, 0.04))
 		"gate":
 			for sx in [-2.6, 2.6]:
 				_lantern(node, Vector3(sx, -0.85, 0))
@@ -1898,6 +1907,7 @@ static func _ultra_platform(node: Node3D, plat: Dictionary) -> void:
 			_smoke(node, Vector3(0, top_y + 0.5, 0), h)
 		"forge_coals":
 			_glow_trim(node, _cached_cone(0.4, 0.8), Vector3(0, top_y + 0.42, 0), Color(1.0, 0.5, 0.12))
+			_glow_trim(node, _cached_cone(0.18, 0.5), Vector3(0, top_y + 0.30, 0), Color(0.92, 0.12, 0.04))
 		"dead_tree":
 			_lantern(node, Vector3(0.85, top_y - 0.7, 0.2))
 			_lantern(node, Vector3(-0.8, top_y - 1.1, -0.15))

@@ -190,7 +190,7 @@ func _paint_icon() -> void:
 			_poly([Vector2(0.34, 0.58), Vector2(0.66, 0.58), Vector2(0.68, 0.86), Vector2(0.32, 0.86)], liquid)
 			_line(Vector2(0.4, 0.42), Vector2(0.36, 0.74), Color(1, 1, 1, 0.65), 0.045)
 			_line(Vector2(0.42, 0.12), Vector2(0.58, 0.12), wood, 0.09)
-		"meat", "cooked_meat":
+		"meat", "cooked_meat", "brought_meal":
 			_ball(Vector2(0.42, 0.42), 0.27, Color(0.75, 0.3, 0.25) if _id == "meat" else Color(0.55, 0.32, 0.18))
 			_line(Vector2(0.58, 0.58), Vector2(0.8, 0.8), Color(0.95, 0.92, 0.85), 0.11)
 			_ball(Vector2(0.84, 0.84), 0.09, Color(0.95, 0.92, 0.85))

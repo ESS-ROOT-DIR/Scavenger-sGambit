@@ -180,10 +180,13 @@ func _init() -> void:
 	rival.set_meta("talk_player_hp", main._player_health.health)
 	rival.set_meta("talk_cooldown_until", 0.0)
 	main._tick_rival_talk_bubbles(0.016)
-	var bubble: Label3D = rival.get_node_or_null("TalkBubble")
+	var bubble: Node3D = rival.get_node_or_null("TalkBubble")
+	var bubble_text: Label3D = bubble.get_node_or_null(
+		"BubbleText") if bubble else null
 	check("mirror nemesis talks without melee weapon",
-		bubble != null and bubble.visible and bubble.text != "",
-		bubble.text if bubble else "missing")
+		bubble != null and bubble.visible and bubble_text != null
+		and bubble_text.text != "",
+		bubble_text.text if bubble_text else "missing")
 	rival.health_node.health = 0.0
 	main._tick_rival_talk_bubbles(0.016)
 	check("talk bubble hides on death",
