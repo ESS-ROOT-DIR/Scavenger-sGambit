@@ -331,6 +331,10 @@ func _test_main_scene() -> void:
 	main._choose_relic_option(0)
 	if main._panel_id == "relic_affix":
 		main._pick_relic_affix(chosen4, "of_the_bulwark")
+	# Relic cap 1 pre-Normal-win (round 45): at cap the
+	# draft swaps, swap normal.
+	if main._panel_id == "relic_swap":
+		main._swap_relic(str(main._run_relics[0]), chosen4.id)
 	# Gambit grey-to-uncommon pick, then nemesis offer,
 	# then extract to retain-one.
 	if main._panel_id == "gambit_relic":

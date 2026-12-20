@@ -178,6 +178,18 @@ var recipe_double_ready := false ## ad triple banked, next recipe eat
 ## reward source not wired yet).
 var brought_meals: Array = []
 var endless_meal_capacity := false
+## Relic active cap (Micheal 2026-12-20): 1 until
+## beat Normal, 2 Hard, 3 Hell, 4 Nightmare, fifth
+## slot an endless unlock (flag, source not wired).
+var endless_relic_slot := false
+func relic_cap() -> int:
+	if endless_relic_slot:
+		return 5
+	var cap := 1
+	for key in victories_by_difficulty:
+		if int(victories_by_difficulty[key]) > 0:
+			cap = maxi(cap, clampi(int(key) + 2, 1, 4))
+	return cap
 func brought_meal_capacity() -> int:
 	return 2 if endless_meal_capacity else 1
 func bring_meal(item: Dictionary) -> bool:
@@ -713,6 +725,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	elixir_double_ready = bool(parsed.get("elixir_double_ready", false))
 	recipe_double_ready = bool(parsed.get("recipe_double_ready", false))
 	endless_meal_capacity = bool(parsed.get("endless_meal_capacity", false))
+	endless_relic_slot = bool(parsed.get("endless_relic_slot", false))
 	brought_meals = []
 	var raw_brought: Variant = parsed.get("brought_meals", [])
 	if raw_brought is Array:
@@ -1128,6 +1141,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	recipe_double_ready = false
 	brought_meals = []
 	endless_meal_capacity = false
+	endless_relic_slot = false
 	endless_food_bonus = false
 	nightmare_endless_days_total = 0
 	endless_prize_pending = false
@@ -1326,7 +1340,7 @@ func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "rival_reroll_pending": rival_reroll_pending, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "brought_meals": brought_meals, "endless_meal_capacity": endless_meal_capacity, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "selected_bait": selected_bait, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes, "earned_relic_affixes": earned_relic_affixes}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "rival_reroll_pending": rival_reroll_pending, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "brought_meals": brought_meals, "endless_meal_capacity": endless_meal_capacity, "endless_relic_slot": endless_relic_slot, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "selected_bait": selected_bait, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes, "earned_relic_affixes": earned_relic_affixes}
 func save_meta(path: String = PATH) -> bool:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
@@ -1366,9 +1380,20 @@ func earn(amount: int, defer_reroll: bool = false) -> void:
 	shards = clampi(shards + maxi(0, amount), 0, 999999999)
 	save_meta()
 
-func earn_gold(amount: int) -> void:
-	gold = clampi(gold + maxi(0, amount), 0, 999999999)
+## Gold earnings halved (Micheal 2026-12-20): floor,
+## min 1 on any positive earning, integers only.
+## Exempt: ads (direct pay in claim_ad) and gold
+## nodes (exempt flag from the node grant).
+static func halved_gold(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	return maxi(1, amount / 2)
+
+func earn_gold(amount: int, exempt: bool = false) -> int:
+	var paid: int = maxi(0, amount) if exempt else halved_gold(amount)
+	gold = clampi(gold + paid, 0, 999999999)
 	save_meta()
+	return paid
 
 func earn_gems(amount: int) -> void:
 	gems = clampi(gems + maxi(0, amount), 0, 999999999)
@@ -1400,7 +1425,7 @@ func claim_final_gift() -> Dictionary:
 	return MiniQuests.FINAL_GIFT.duplicate()
 
 func _pay_quest_reward(reward: Dictionary) -> void:
-	gold = clampi(gold + maxi(0, int(reward.get("gold", 0))), 0, 999999999)
+	gold = clampi(gold + halved_gold(int(reward.get("gold", 0))), 0, 999999999)
 	gems = clampi(gems + maxi(0, int(reward.get("gems", 0))), 0, 999999999)
 	var shard_reward := maxi(0, int(reward.get("shards", 0)))
 	if shard_reward > 0:
@@ -1981,7 +2006,7 @@ func _claim_legendary_if_due(day: int) -> String:
 		return ""
 	var name := str(weekly_friend["name"])
 	if due == "gold":
-		gold = clampi(gold + EndlessGifts.LEGENDARY_GOLD_FALLBACK, 0, 999999999)
+		gold = clampi(gold + halved_gold(EndlessGifts.LEGENDARY_GOLD_FALLBACK), 0, 999999999)
 	else:
 		var entry: Dictionary = rival_state[name]
 		var grant := GiftGrants.grant(to_dict(), due, entry)

@@ -2944,7 +2944,7 @@ func _tick_loot_chests(delta: float) -> void:
 ## new/rerolled relic and an armor adornment. No menu.
 func _pay_loot_chest(at: Vector3) -> void:
 	var loot := LootChestToolkit.roll_loot(act, _rng)
-	_earn_gold_class(int(loot["gold"]))
+	var chest_gold := _earn_gold_class(int(loot["gold"]))
 	var chest_shards := _earn_shards(
 		int(loot["shards"]), "chest")
 	_earn_premium_class(int(loot["jewels"]))
@@ -2955,10 +2955,10 @@ func _pay_loot_chest(at: Vector3) -> void:
 	_ring(at + Vector3(0, 0.3, 0), Color(0.95, 0.72, 0.2), 2.2)
 	if _sound:
 		_sound.play("pickup")
-	_popup(at + Vector3(0, 2.0, 0), "+%d gold" % int(loot["gold"]),
+	_popup(at + Vector3(0, 2.0, 0), "+%d gold" % chest_gold,
 		Color(1.0, 0.85, 0.3))
 	var lines := ["Chest: +%d gold, +%d shards, +%d jewels, +%d mithril" % [
-		int(loot["gold"]), chest_shards,
+		chest_gold, chest_shards,
 		int(loot["jewels"]), int(loot["mithril"])]]
 	if bool(loot["relic_event"]):
 		lines.append(_chest_relic_event())
@@ -2974,7 +2974,7 @@ func _chest_relic_event() -> String:
 	if drawn == null:
 		_earn_premium_class(2)
 		return "+2 jewels (relic pool complete)."
-	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+	if _run_relics.size() < _meta.relic_cap():
 		_grant_relic(drawn)
 		return "Relic: %s." % drawn.title
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
@@ -4137,7 +4137,7 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				# the economy holds and the node feels alive.
 				for yield_i in yields:
 					gold_paid += ResourceDrops.gold_payout("gold", _rng)
-				_earn_gold_class(gold_paid)
+				_earn_gold_class(gold_paid, true)
 			else:
 				bag.add(node.item, per_yield * yields)
 			if from in _rivals and not _is_mirror(from):
@@ -4273,7 +4273,7 @@ func _on_node_died(node: Node3D) -> void:
 		if premium_kind != "":
 			var premium := ResourceDrops.gold_payout(premium_kind, _rng)
 			if premium > 0:
-				_earn_gold_class(premium)
+				premium = _earn_gold_class(premium)
 				toast += "  +%d 🪙 premium" % premium
 		# Last hit occasionally pays farm stock: ore worm,
 		# tree glow grub, rock fertilizer (match_loops.gd).
@@ -5608,10 +5608,39 @@ func _toggle_skill_panel() -> void:
 	# applied, nothing here is a choice to spend.
 	var rl := Label.new()
 	var owned_relics := _owned_relic_titles()
-	rl.text = "%s Relics: %s" % [CLASSES[_class_id]["title"], ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
+	rl.text = "%s Relics (%d/%d active, %d locked): %s" % [CLASSES[_class_id]["title"], mini(_run_relics.size(), _meta.relic_cap()), _meta.relic_cap(), 5 - _meta.relic_cap(), ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
+	# Active elixir + meal buffs (Micheal 08:36):
+	# names, timers, effects, right in Skills.
+	var buff_lines := _active_buff_lines()
+	var bl := Label.new()
+	bl.name = "ActiveBuffs"
+	bl.text = "Buffs:\n" + ("\n".join(buff_lines)
+		if not buff_lines.is_empty() else "none active")
+	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bl.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(bl)
 	_panel_close()
+
+func _active_buff_lines() -> Array:
+	var lines: Array = []
+	var now := int(Time.get_unix_time_from_system())
+	if _meta.active_food != "" and _meta.active_food_until > now:
+		lines.append("🍽️ Meal (%s %s) %dm left" % [
+			_meta.active_food_rarity, _meta.active_food,
+			maxi(1, int(ceil((_meta.active_food_until - now) / 60.0)))])
+	if _meta.battle_elixir_active():
+		lines.append("🧪 Battle Elixir (%s) %dm left, +15%% damage, +15%% haste" % [
+			_meta.active_elixir_rarity,
+			maxi(1, int(ceil((_meta.active_elixir_until - now) / 60.0)))])
+	if _meta.active_recipe != "" and _meta.active_recipe_until > now:
+		var r := FarmRecipes.recipe(_meta.active_recipe)
+		var icon := "🧪" if str(r.get("kind", "")) == "elixir" else "🍽️"
+		lines.append("%s %s %dm left" % [icon,
+			str(r.get("title", _meta.active_recipe)),
+			maxi(1, int(ceil((_meta.active_recipe_until - now) / 60.0)))])
+	return lines
 
 func _toggle_pause_panel() -> void:
 	# Esc / Android back / pause button must never
@@ -6136,7 +6165,7 @@ func _grant_kept_relic() -> void:
 			and str(kept["id"]) not in earned:
 		earned.append(str(kept["id"]))
 	for id in earned:
-		if _run_relics.size() >= RelicSynergy.PLAYER_RELIC_CAP:
+		if _run_relics.size() >= _meta.relic_cap():
 			break
 		if str(id) in _run_relics:
 			continue
@@ -6158,7 +6187,7 @@ func _relic_luck() -> float:
 func _grant_relic(relic: Resource,
 		affix: Dictionary = {}) -> bool:
 	if relic == null or relic.id in _run_relics \
-			or _run_relics.size() >= RelicSynergy.PLAYER_RELIC_CAP:
+			or _run_relics.size() >= _meta.relic_cap():
 		return false
 	_run_relics.append(relic.id)
 	_run_relic_affixes[relic.id] = GearAffixes.clean(affix) \
@@ -6210,7 +6239,7 @@ func _show_relic_screen(after: Callable) -> void:
 		_show_toast("Relic pool complete. Onward.")
 		after.call()
 		return
-	_open_panel(RelicDraftToolkit.draft_title(_run_relics.size(), RelicSynergy.PLAYER_RELIC_CAP), "relic")
+	_open_panel(RelicDraftToolkit.draft_title(_run_relics.size(), _meta.relic_cap()), "relic")
 	_panel.offset_top = -250.0
 	_panel.offset_bottom = 250.0
 	_relic_reveal = DraftReveal.new()
@@ -6256,7 +6285,7 @@ func _choose_relic_option(index: int) -> void:
 				_pick_relic_affix.bind(relic, str(affix_id)))
 		return
 	_pending_relic_affix = affix
-	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+	if _run_relics.size() < _meta.relic_cap():
 		_grant_relic(relic, affix)
 		if _meta.has_unlock("shrine_mastery"):
 			_heal_player(_max_health)
@@ -6275,7 +6304,7 @@ func _pick_relic_affix(relic: Resource,
 	if not bool(picked.get("ok", false)):
 		return
 	_pending_relic_affix = picked
-	if _run_relics.size() < RelicSynergy.PLAYER_RELIC_CAP:
+	if _run_relics.size() < _meta.relic_cap():
 		_grant_relic(relic, picked)
 		if _meta.has_unlock("shrine_mastery"):
 			_heal_player(_max_health)
@@ -8541,13 +8570,14 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 ## gold / premium gem this class earns in a match lands in
 ## lifetime class stats at the same point the wallet moves.
 ## Record before earn_* so its save carries the stat too.
-func _earn_gold_class(amount: int) -> void:
+func _earn_gold_class(amount: int, exempt: bool = false) -> int:
 	if amount <= 0:
-		return
+		return 0
+	var paid: int = _meta.earn_gold(amount, exempt)
 	ClassStats.record(_meta.class_stats, _class_id,
-		"gold_earned", amount)
-	_stats["gold"] += amount
-	_meta.earn_gold(amount)
+		"gold_earned", paid)
+	_stats["gold"] += paid
+	return paid
 
 func _earn_premium_class(amount: int) -> void:
 	if amount <= 0:
@@ -9729,7 +9759,7 @@ func _sell_all_barehanded() -> void:
 			_bag.remove(id, _bag.count(id))
 	var gold := RunEconomy.convert_home(haul, true)
 	if gold > 0:
-		_earn_gold_class(gold)
+		gold = _earn_gold_class(gold)
 		_show_toast("Act win: materials sold for %d gold. Tools and weapons keep building." % gold)
 	_refresh_player_weapon()
 	_refresh_hotbar()

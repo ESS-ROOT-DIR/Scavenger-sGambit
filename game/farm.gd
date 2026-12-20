@@ -3178,7 +3178,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var station_title := "%s %s" % [
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
-	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    💎 %d shards" % [meta.gold, meta.embers, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag")
+	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    💎 %d shards" % [meta.gold, meta.embers, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag    🔥 %d embers    🪙 %d" % [meta.embers, meta.gold])
 	if mode in CookingStations.ORDER:
 		var odds := Label.new()
 		odds.name = "AffixOdds"
@@ -3601,7 +3601,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			meta.save_meta()
 			bag_panel.visible = false
 			_refresh_hud()
-			_say("Plot %d yours. Re-enter the farm to see the new bed." % meta.plot_count))
+			if _farm_sound:
+				_farm_sound.play("pickup")
+				_farm_sound.play("gem_pickup")
+			_say("✨ Plot %d yours! Paid %d gold + %d shards + %d premium + %d embers. Embers left: %d. Re-enter the farm to see the new bed." % [meta.plot_count, int(pcost["gold"]), int(pcost["shards"]), int(pcost["premium"]), int(pcost["embers"]), meta.embers]))
 		vbox.add_child(plot_b)
 	if mode == "shop":
 		vbox.add_child(_shop_section("🧺 Supplies — gold"))

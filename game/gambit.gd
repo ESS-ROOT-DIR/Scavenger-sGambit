@@ -50,7 +50,7 @@ static func earn(state: Dictionary, base: int, source: String,
 		state["source_this_act"][source] = used + allowed
 	var exact := allowed * reward_mult(difficulty) \
 		* maxf(bonus_mult, 0.0)
-	var paid := halved(int(ceil(exact)))
+	var paid: int = halved(int(ceil(exact)))
 	state["remainder"] = 0.0
 	state["unbanked"] = int(state["unbanked"]) + paid
 	state["by_source"][source] = int(
