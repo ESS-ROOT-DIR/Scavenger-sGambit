@@ -40,10 +40,10 @@ func _init() -> void:
 		main._grant_relic(by_id[id])
 	check("new stat effects live",
 		absf(main._effect("crit_chance") - 0.08) < 0.001
-		and absf(main._effect("dash_cooldown") + 0.20) < 0.001
+		and absf(main._effect("slipstream_dash_cd") + 0.20) < 0.001
 		and main._effect("shield") >= 15.0
 		and main._effect("auto_mend") > 0.0,
-		[main._effect("crit_chance"), main._effect("dash_cooldown"),
+		[main._effect("crit_chance"), main._effect("slipstream_dash_cd"),
 			main._effect("shield")])
 	# Kill behavior: crimson shield + bloodrush heal.
 	main._player_health.health = main._max_health - 10.0

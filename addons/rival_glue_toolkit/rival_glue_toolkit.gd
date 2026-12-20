@@ -130,7 +130,9 @@ static func stat_block(base_hp: float, hp_mult: float,
 		"projectile_speed_mult": 1.0 \
 			+ float(totals.get("projectile_speed", 0.0)),
 		"dash_cooldown_scale": clampf(1.0 \
-			+ float(totals.get("dash_cooldown", 0.0)), 0.3, 1.0),
+			+ float(totals.get("dash_cooldown", 0.0)) \
+			+ float(totals.get("slipstream_dash_cd", 0.0)),
+			0.3, 1.0),
 		"dash_chance": float(totals.get("dash_chance", 0.0)),
 		"back_attack_bonus": maxf(
 			float(totals.get("ambush", 0.0)) - 1.0, 0.0),

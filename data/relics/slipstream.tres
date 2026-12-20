@@ -9,4 +9,4 @@ title = "Slipstream"
 description = "Dash recharges 20% faster. +6% move speed, +10% sidestep chance."
 cost = 0
 pool = "shrine"
-effects = {"slipstream": 1.0, "dash_cooldown": -0.20, "move_speed": 0.06, "dash_chance": 0.10}
+effects = {"slipstream": 1.0, "slipstream_dash_cd": -0.20, "move_speed": 0.06, "dash_chance": 0.10}

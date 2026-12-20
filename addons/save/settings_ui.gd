@@ -91,6 +91,10 @@ func _ready() -> void:
 	_lobby.add_item("25 stages", 25)
 	lobby_row.add_child(_lobby)
 	var srow := HBoxContainer.new()
+	# Hidden until a reader applies the scheme: a
+	# visible High contrast promise nothing keeps is
+	# worse than no row (round eighteen).
+	srow.visible = false
 	box.add_child(srow)
 	var slabel := Label.new()
 	slabel.text = "UI color scheme"

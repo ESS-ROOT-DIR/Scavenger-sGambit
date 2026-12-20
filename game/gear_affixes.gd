@@ -186,7 +186,8 @@ static func effect_text(affix: Dictionary) -> String:
 		"move_speed": "move speed", "heal_mult": "healing",
 		"projectile_speed": "projectile speed",
 		"elusive_bonus": "dodge", "dash_cooldown": "dash cooldown",
-		"windstep_dash_cd": "dash cooldown"}
+		"windstep_dash_cd": "dash cooldown",
+		"slipstream_dash_cd": "dash cooldown"}
 	var flat := ["armor", "max_health", "shield"]
 	var bits: Array[String] = []
 	var effects: Dictionary = affix.get("effects", {})

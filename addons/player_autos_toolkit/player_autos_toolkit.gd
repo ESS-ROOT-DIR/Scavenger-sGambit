@@ -1,6 +1,8 @@
 extends RefCounted
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
+const ContactGate := preload(
+	"res://addons/contact_gate/contact_gate.gd")
 ## Player autos/orbitals toolkit: dispatch for the
 ## player's timed relic autos, Stormcaller Crown,
 ## Orbiting Blade Storm plus companion familiar, and
@@ -108,6 +110,10 @@ static func tick(player: Node3D, state: Dictionary,
 	var orbitals: Array = state.get("orbitals", [])
 	var pending_hits: Array = state.get("pending_hits", [])
 	var auto_timers: Dictionary = state.get("auto_timers", {})
+	var contact_gate: Dictionary = state.get(
+		"contact_gate", {})
+	state["contact_gate"] = contact_gate
+	ContactGate.advance(contact_gate, delta)
 	var companion := bool(state.get("companion", false))
 	var cdr_mult := float(state.get("cdr_mult", 1.0))
 	if cdr_mult <= 0.0:
@@ -226,7 +232,10 @@ static func tick(player: Node3D, state: Dictionary,
 			orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
-					orbitals[i].global_position) < 2.0:
+					orbitals[i].global_position) < 2.0 \
+					and ContactGate.try_hit(contact_gate,
+						foe.get_instance_id(),
+						ContactGate.ORBITAL_INTERVAL):
 				proc_hit(player, foe, 6.0, "slash", "melee")
 	# Timed autos: relic VFX hides while stealthed, the
 	# hits and sounds do not.

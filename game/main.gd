@@ -43,6 +43,8 @@ const DamageReactionToolkit := preload(
 	"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
 const RivalTickToolkit := preload(
 	"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
+const ContactGate := preload(
+	"res://addons/contact_gate/contact_gate.gd")
 const LootChestToolkit := preload(
 	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
@@ -564,6 +566,7 @@ var _recipe_haste := 0.0
 # "sanctuary" (Healer) or "starlight" (Starfall). Cleared per act
 # by build_act alongside the other act-scoped buffs.
 var _class_zones: Array = []
+var _zone_gate: Dictionary = {} ## foe+kind contact ticks
 var _traps: Array = []
 var _nav_grid: Variant = null
 var _star_timer := 8.0
@@ -1092,12 +1095,7 @@ func _ready() -> void:
 			"Texture: %s" % _texture_quality, func() -> String:
 				_texture_quality = "maximum" if _texture_quality == "ultra" else "ultra"
 				Textures.set_quality(_texture_quality)
-				return "Texture: %s" % _texture_quality),
-		_pause_toolkit.label_button("RandomSeed", "Random seed",
-			func() -> String:
-				_rng.randomize()
-				run_seed = _rng.randi_range(0, 1073741823)
-				return "Random seed")])
+				return "Texture: %s" % _texture_quality)])
 	_build_hotbar(layer)
 	_pause_btn = Button.new()
 	var pause_btn := _pause_btn
@@ -1327,6 +1325,7 @@ func _clear_class_zones() -> void:
 		if zone is Dictionary:
 			_free_trap_zone(zone)
 	_class_zones.clear()
+	_zone_gate.clear()
 
 func _ensnare_animation(body: Node3D, vines: bool) -> void:
 	var color := Color(0.3, 0.9, 0.35) if vines \
@@ -4449,7 +4448,10 @@ func _process(delta: float) -> void:
 			_auto_craft_tick()
 		_lod_tick()
 	# Invisible boundary walls: nobody leaves map / falls void.
-	for body in [_player] + _rivals + _creatures:
+	# Pause means pause: no clamp, no separation push
+	# behind the panel either.
+	for body in ([_player] + _rivals + _creatures) \
+			if not menu_paused else []:
 		if is_instance_valid(body):
 			body.global_position.x = clampf(body.global_position.x, -MAP_BOUND, MAP_BOUND)
 			body.global_position.z = clampf(body.global_position.z, -MAP_BOUND, MAP_BOUND)
@@ -4458,7 +4460,7 @@ func _process(delta: float) -> void:
 	# capsule on purpose and separate from it: rivals cannot run
 	# through the player, the runner is pushed out, and ammo that
 	# visually misses still misses. See game/body_collision.gd.
-	if _player:
+	if _player and not menu_paused:
 		for body in _rivals + _creatures:
 			if is_instance_valid(body):
 				body.global_position += BodyCollision.push_for(
@@ -6191,6 +6193,11 @@ func _apply_mobility() -> void:
 	# its own key so the nimble exclusion above stands.
 	_player.dash_cooldown_mult *= clampf(
 		1.0 + _effect("windstep_dash_cd"), 0.3, 1.0)
+	# Slipstream rides its own key the same way: a
+	# relic headline must not die on Atlas, Artemis,
+	# Lilith, or the plain pre-L3 dash.
+	_player.dash_cooldown_mult *= clampf(
+		1.0 + _effect("slipstream_dash_cd"), 0.3, 1.0)
 	_player.dash_cooldown_mult *= 1.0 + float(_reagent_buffs.get("dash_cd", 0.0))
 	if _touch:
 		_touch.dash_class_unlocked = class_dash
@@ -6490,6 +6497,7 @@ func _tick_new_classes(delta: float) -> void:
 		if is_instance_valid(c) and bool(c.get_meta("summoned", false)) and c.alive:
 			c.visible = not _player_stealthed()
 	_trap_cooldown = maxf(_trap_cooldown - delta, 0.0)
+	ContactGate.advance(_zone_gate, delta)
 	for i in range(_class_zones.size() - 1, -1, -1):
 		var zone: Dictionary = _class_zones[i]
 		zone["left"] = float(zone["left"]) - delta
@@ -6501,8 +6509,11 @@ func _tick_new_classes(delta: float) -> void:
 		if str(zone["kind"]) == "fire":
 			_burst(zone["pos"] + Vector3(0, 0.5, 0), Color(1.0, 0.45, 0.1), 2, 3.0)
 			for foe in _foe_candidates(_player):
-				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]):
-					foe.health_node.take_hit({"damage": 6.0 * delta, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]) \
+						and ContactGate.try_hit(_zone_gate,
+							"fire:%d" % foe.get_instance_id(),
+							ContactGate.ZONE_INTERVAL):
+					foe.health_node.take_hit({"damage": 6.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
 		if str(zone["kind"]) in ["rope_trap", "vines_trap"]:
 			if not zone.has("visual"):
 				zone["visual"] = _trap_visual(
@@ -6600,8 +6611,11 @@ func _tick_new_classes(delta: float) -> void:
 				_health = _player_health.health
 			for foe in _foe_candidates(_player):
 				if Vector2(foe.global_position.x, foe.global_position.z).distance_to(
-						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]):
-					foe.health_node.take_hit({"damage": 8.0 * delta, "kind": "blunt",
+						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]) \
+						and ContactGate.try_hit(_zone_gate,
+							"sanctuary:%d" % foe.get_instance_id(),
+							ContactGate.ZONE_INTERVAL):
+					foe.health_node.take_hit({"damage": 8.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt",
 						"mode": "melee", "team": "player", "from": _player, "chain": true})
 	if _class_id != "starfall":
 		return
@@ -8064,6 +8078,15 @@ func _resource_candidates(body: Node3D, type_id: String) -> Array:
 		out.append(scored[i][1])
 	return out
 
+## Player-side foe policy, one seam: friendly
+## disposition and the nemesis ally are never targets
+## for the player, turrets, or charmed creatures.
+func _player_side_foe(rival: Node3D) -> bool:
+	return not bool(rival.get_meta("nemesis_ally", false)) \
+		and not TeamSynergy.is_friend_disposition(
+			str(_rival_entry(rival.rival_name).get(
+				"disposition", "enemy")))
+
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
 	if body in _rivals:
@@ -8088,7 +8111,8 @@ func _foe_candidates(body: Node3D) -> Array:
 	elif body in _creatures:
 		if body.kind == "turret":
 			for rival in _rivals:
-				if rival.alive and not _body_stealthed(rival):
+				if rival.alive and not _body_stealthed(rival) \
+						and _player_side_foe(rival):
 					out.append(rival)
 			for creature in _creatures:
 				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"]:
@@ -8123,11 +8147,7 @@ func _foe_candidates(body: Node3D) -> Array:
 			# Teammate and nemesis ally are never player
 			# foes: aim, beams, stars spare them.
 			if rival.alive and not _body_stealthed(rival) \
-					and not bool(rival.get_meta(
-						"nemesis_ally", false)) \
-					and not TeamSynergy.is_friend_disposition(
-						str(_rival_entry(rival.rival_name).get(
-							"disposition", "enemy"))):
+					and _player_side_foe(rival):
 				out.append(rival)
 		for creature in _creatures:
 			if creature.alive and creature.kind != "turret" \
@@ -9191,6 +9211,8 @@ func _reset_run(new_seed: bool) -> void:
 	_run_time = 0.0
 	# Fresh run, fresh cooldowns: the game clock never
 	# rewinds, so old deadlines clear here instead.
+	_trap_cooldown = 0.0
+	set_meta("monk_stomp_cooldown", 0.0)
 	for cd_meta in ["lilith_blink_cd", "leap_cd",
 			"frost_nova_cd", "big_bomb_cd",
 			"hyperion_spin_cd", "stab_boost_until",
@@ -9611,7 +9633,9 @@ func _tick_creatures(_delta: float) -> void:
 			var nearest: Node3D = null
 			var nd := 999.0
 			for rival in _rivals:
-				if is_instance_valid(rival) and creature.global_position.distance_to(rival.global_position) < nd:
+				if is_instance_valid(rival) and rival.alive \
+						and _player_side_foe(rival) \
+						and creature.global_position.distance_to(rival.global_position) < nd:
 					nd = creature.global_position.distance_to(rival.global_position)
 					nearest = rival
 			if nearest != null:

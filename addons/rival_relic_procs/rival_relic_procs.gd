@@ -1,6 +1,8 @@
 extends RefCounted
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
+const ContactGate := preload(
+	"res://addons/contact_gate/contact_gate.gd")
 ## Rival relic procs toolkit: plans plus dispatch.
 ## Rivals draft real relics from the player's pool; this
 ## owns what those relics DO on a rival body, at the same
@@ -346,6 +348,10 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 	var orbit_radius := float(hooks.get("orbit_radius", 2.0))
 	var orbit_height := float(hooks.get("orbit_height", 1.2))
 	var t := GameClock.now()
+	var contact_gate: Dictionary = rival.get_meta(
+		"relic_contact_gate", {})
+	rival.set_meta("relic_contact_gate", contact_gate)
+	ContactGate.advance(contact_gate, delta)
 	for i in blades.size():
 		var angle := t * orbit_speed \
 			+ TAU * float(i) / float(blades.size())
@@ -356,7 +362,10 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 		blades[i].visible = not _quiet(rival, hooks)
 		for foe in _foes(rival, hooks):
 			if foe.global_position.distance_to(
-					blades[i].global_position) < 2.0:
+					blades[i].global_position) < 2.0 \
+					and ContactGate.try_hit(contact_gate,
+						foe.get_instance_id(),
+						ContactGate.ORBITAL_INTERVAL):
 				proc_hit(rival, foe, 6.0, "slash", "melee")
 	var shot_left := float(rival.get_meta("relic_orbital_shot", 1.0)) \
 		- delta * proc_rate(owned)
