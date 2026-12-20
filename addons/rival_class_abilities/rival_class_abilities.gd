@@ -175,9 +175,55 @@ static func _ground(hooks: Dictionary,
 	var cb := _hook(hooks, "ground")
 	return cb.call(dest) if cb.is_valid() else dest
 
+static func _auto(hooks: Dictionary, arch: String,
+		level: int, key: String) -> float:
+	var cb := _hook(hooks, "auto_effect")
+	return float(cb.call(arch, level, key)) if cb.is_valid() else 0.0
+
+static func _weapon_damage(hooks: Dictionary,
+		rival: Node3D) -> float:
+	var cb := _hook(hooks, "weapon_damage")
+	if cb.is_valid():
+		return float(cb.call(rival))
+	var attacker: Variant = rival.get("attacker")
+	if attacker != null and attacker.get("weapon") != null:
+		return float(attacker.weapon.damage)
+	return 0.0
+
 static func _bomb_material(hooks: Dictionary) -> Material:
 	var cb := _hook(hooks, "bomb_material")
 	return cb.call() if cb.is_valid() else null
+
+## Fan of bats on stealth entry, player parity: weapon
+## x2 r8, Nightmare Veil (L10) x4 r12, rats/rabbits
+## spared. Veil and shadow step both enter stealth
+## rival-side, so both fan; the player's shadow step
+## starts stealthed and does not re-fan.
+static func _fan_bats(rival: Node3D, arch: String,
+		hooks: Dictionary, foes: Array,
+		hit_team: String) -> void:
+	var at: Vector3 = rival.global_position
+	# Fan of bats on veil entry, player parity:
+	# weapon x2 r8, Nightmare Veil (L10) x4 r12.
+	# Rats/rabbits spared, same as the player's fan.
+	var nightmare := _auto(hooks, arch,
+		int(rival.get_meta("level", 1)),
+		"nightmare_veil")
+	var fan_radius := 8.0 * (1.0 + 0.5 * nightmare)
+	var fan_dmg := _weapon_damage(hooks, rival) \
+		* 2.0 * (1.0 + nightmare)
+	_burst(hooks, at + Vector3(0, 1.2, 0),
+		Color(0.08, 0.05, 0.14), 64, 8.0)
+	_ring(hooks, at + Vector3(0, 1.0, 0),
+		Color(0.35, 0.2, 0.6), fan_radius)
+	for foe in foes:
+		if str(foe.get("kind")) in ["rat", "rabbit"]:
+			continue
+		if foe.global_position.distance_to(at) < fan_radius:
+			_health_of(foe).take_hit({
+				"damage": fan_dmg, "kind": "slash",
+				"team": hit_team, "from": rival,
+				"chain": true, "fan_bats": true})
 
 ## Fire one rival's class ability if the plan says so:
 ## nearest disposition-gated foe, player gates and
@@ -235,6 +281,12 @@ static func fire(rival: Node3D, arch: String,
 		kit_mult = clampf(1.0 + float(auto_hook.call(arch,
 			int(rival.get_meta("level", 1)),
 			"passive_jump_cd")), 0.3, 1.0)
+	# Trap cooldown parity: archer L7/L9 trap_cooldown
+	# stacks on the L7 passive cut, same fold as player.
+	if str(plan["action"]) == "trap":
+		kit_mult *= clampf(1.0 + _auto(hooks, arch,
+			int(rival.get_meta("level", 1)),
+			"trap_cooldown"), 0.3, 1.0)
 	rival.set_meta("kit_cd", float(plan["cooldown"]) * kit_mult)
 	rival.set_meta("kit_last_action", str(plan["action"]))
 	var at: Vector3 = rival.global_position
@@ -254,10 +306,17 @@ static func fire(rival: Node3D, arch: String,
 				vines_aoe_radius if vines \
 					else rope_trap_trigger_radius)
 		"scatter":
+			# Scatter volley (auto L5): spread widens to
+			# 9m and hits 24, player numbers.
+			var scatter := _auto(hooks, arch,
+				int(rival.get_meta("level", 1)),
+				"scatter_volley") > 0.0
 			for foe in foes:
-				if foe.global_position.distance_to(at) < 6.0:
+				if foe.global_position.distance_to(at) \
+						< (9.0 if scatter else 6.0):
 					foe.set_meta("slow_left", 2.0)
-					_health_of(foe).take_hit({"damage": 16.0,
+					_health_of(foe).take_hit({
+						"damage": 24.0 if scatter else 16.0,
 						"kind": "pierce", "mode": "projectile",
 						"team": hit_team, "from": rival,
 						"chain": true})
@@ -272,7 +331,9 @@ static func fire(rival: Node3D, arch: String,
 						"kind": "blunt", "mode": "melee",
 						"team": hit_team, "from": rival,
 						"chain": true})
-					if StunGate.apply(foe, 1.0) \
+					if StunGate.apply(foe, 1.0 + _auto(hooks,
+							arch, int(rival.get_meta(
+								"level", 1)), "slam_stun")) \
 							and foe.get("brain") != null:
 						foe.brain.enabled = false
 		"leap":
@@ -290,9 +351,26 @@ static func fire(rival: Node3D, arch: String,
 			to_foe2.y = 0.0
 			rival.velocity = to_foe2.normalized() * 14.0
 			rival.velocity.y = 7.0
+			# Grapple slam (auto L5) + landing slam bonus
+			# (L8): arrival slams weapon x(3+bonus) with
+			# bleed mult, player numbers, at the target.
+			var rlevel_g := int(rival.get_meta("level", 1))
+			var slam_mult := 0.0
+			if _auto(hooks, arch, rlevel_g, "grapple_slam") > 0.0:
+				slam_mult = 3.0 + _auto(hooks, arch,
+					rlevel_g, "landing_slam_bonus")
 			for foe in foes:
 				if foe.global_position.distance_to(
 						nearest.global_position) < 2.5:
+					if slam_mult > 0.0:
+						_health_of(foe).take_hit({
+							"damage": _weapon_damage(hooks, rival)
+								* slam_mult,
+							"kind": "slash", "mode": "melee",
+							"team": hit_team, "from": rival,
+							"chain": true,
+							"bleed_mult": slam_mult,
+							"bleed_no_slow": true})
 					if StunGate.apply(foe, 5.0) \
 							and foe.get("brain") != null:
 						foe.brain.enabled = false
@@ -363,7 +441,9 @@ static func fire(rival: Node3D, arch: String,
 				Color(0.6, 0.9, 1.0), 64, 8.0)
 			for foe in foes:
 				if foe.global_position.distance_to(at) < 4.0:
-					foe.set_meta("slow_left", 3.0)
+					foe.set_meta("slow_left", 3.0 + _auto(hooks,
+						arch, int(rival.get_meta("level", 1)),
+						"frost_freeze"))
 					foe.set_meta("slow_amount", 1.0)
 					_health_of(foe).take_hit({"damage": 20.0,
 						"kind": "blunt", "mode": "melee",
@@ -382,13 +462,24 @@ static func fire(rival: Node3D, arch: String,
 			# Blink phase: invulnerable 1.5s, player parity.
 			rival.health_node.invulnerable = true
 			rival.set_meta("phase_until",
-				GameClock.now() + 1.5)
+				GameClock.now() + 1.5 + _auto(hooks, arch,
+					int(rival.get_meta("level", 1)),
+					"blink_phase"))
 		"hearth":
 			rival.health_node.health = minf(
 				float(rival.health_node.max_health),
 				float(rival.health_node.health)
 				+ float(rival.health_node.max_health) * 0.20)
 			_shield(hooks, rival, 50.0)
+			# Sanctuary Grace (auto L5): hearth leaves the
+			# zone, owned by this rival so the tick heals
+			# the owner and burns the owner's foes.
+			if _auto(hooks, arch,
+					int(rival.get_meta("level", 1)),
+					"sanctuary_grace") > 0.0:
+				_add_zone(hooks, {"pos": at, "left": 6.0,
+					"radius": 4.5, "kind": "sanctuary",
+					"owner": "rival", "owner_body": rival})
 			_ring(hooks, at + Vector3(0, 0.3, 0),
 				Color(0.4, 1.0, 0.55), 4.5)
 			for foe in foes:
@@ -397,6 +488,7 @@ static func fire(rival: Node3D, arch: String,
 						and foe is CharacterBody3D:
 					foe.velocity += to_foe3.normalized() * 12.0
 		"veil":
+			_fan_bats(rival, arch, hooks, foes, hit_team)
 			_stealth(hooks, rival, true)
 		"shadow_step":
 			var fwd: Vector3 = nearest.get("facing") \
@@ -410,6 +502,7 @@ static func fire(rival: Node3D, arch: String,
 			if StunGate.apply(nearest, 3.0) \
 					and nearest.get("brain") != null:
 				nearest.brain.enabled = false
+			_fan_bats(rival, arch, hooks, foes, hit_team)
 			_stealth(hooks, rival, true)
 		"kick", "fof":
 			# Player numbers: kick 20 x(1+roundhouse),

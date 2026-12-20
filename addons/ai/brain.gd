@@ -136,6 +136,9 @@ var resource_candidates: Callable
 ## the body moving toward a foe it cannot see; farm and gather
 ## swings are not checked against it.
 var sees_finder: Callable
+## Heal multiplier the game wires in (class passive parity);
+## unwired means flat item heal.
+var heal_mult_finder: Callable
 ## Finds the nearest foe. The game sets it; it takes no arguments
 ## and returns the nearest Node3D to fight, or null. It is polled on
 ## the think interval, not every frame, and what it returns can
@@ -2166,6 +2169,8 @@ func _use_heal_if_hurt() -> void:
 		var heal_pct := float(item.get("heal_percent"))
 		if heal_pct > 0.0:
 			heal_amount = health.max_health * heal_pct
+		if heal_mult_finder.is_valid():
+			heal_amount *= float(heal_mult_finder.call())
 		var before_heal := float(health.health)
 		health.health = minf(health.health + heal_amount, health.max_health)
 		if float(health.health) > before_heal:

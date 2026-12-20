@@ -442,7 +442,14 @@ static func tick(delta: float, state: Dictionary,
 										"damage": 18.0, "kind": "blunt",
 										"mode": "melee", "team": slam_team,
 										"from": rival, "chain": true})
-								if StunGate.apply(foe, 1.0):
+								var slam_stun := 1.0
+								var auto_hook := _hook(hooks, "auto_effect")
+								if auto_hook.is_valid():
+									slam_stun += float(auto_hook.call(
+										str(rival.get_meta("archetype", "shield")),
+										int(rival.get_meta("level", 1)),
+										"slam_stun"))
+								if StunGate.apply(foe, slam_stun):
 									var foe_brain: Variant = foe.get("brain")
 									if foe_brain != null:
 										foe_brain.enabled = false

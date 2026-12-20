@@ -170,11 +170,22 @@ static func tick(delta: float, state: Dictionary,
 				if rival.attacker:
 					rival.attacker.damage_scale += float(
 						delta_fx.get("damage", 0.0))
+					rival.set_meta("base_damage_scale",
+						float(rival.get_meta(
+							"base_damage_scale",
+							rival.attacker.damage_scale))
+						+ float(delta_fx.get("damage", 0.0)))
 				rival.set_meta("auto_move_speed",
 					_auto_effect(hooks, rarch, rlevel, "move_speed"))
 				if rival.abilities:
 					rival.abilities.crit_chance += float(
 						delta_fx.get("crit_chance", 0.0))
+				# Stat-block keys the delta used to drop
+				# (armor/shield/dodge/deadeye/lifesteal/
+				# crit_mult): main applies them, it owns
+				# worn armor and the dodge fold.
+				_call(hooks, "apply_level_delta",
+					[rival, rarch, rlevel, delta_fx])
 			# L9 HoT tier parity: same hp_regen rate the
 			# player ticks, alive only, capped at max.
 			var regen := _auto_effect(hooks,
@@ -316,6 +327,20 @@ static func tick(delta: float, state: Dictionary,
 		# (its branch already folded relic speed; auto is apart).
 		rival.speed_scale *= 1.0 + float(
 			rival.get_meta("auto_move_speed", 0.0))
+		# Veil strike parity: stealthed phantom hits at
+		# base + 1 + veil_strike, derived every tick from
+		# the stored base so respawn/stealth clears can
+		# never strand the bonus or wipe premium scaling.
+		if arch == "phantom" and rival.attacker:
+			var base_scale := float(rival.get_meta(
+				"base_damage_scale",
+				rival.attacker.damage_scale))
+			rival.attacker.damage_scale = base_scale + (
+				1.0 + _auto_effect(hooks, arch,
+					int(rival.get_meta("level", 1)),
+					"veil_strike")
+				if bool(rival.get_meta("stealthed", false))
+				else 0.0)
 		if rival.health_node.invulnerable and float(
 				rival.get_meta("phase_until", 0.0)) > 0.0 and float(
 				rival.get_meta("phase_until", 0.0)) \

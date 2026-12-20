@@ -232,6 +232,9 @@ func _apply_scale() -> void:
 	for button in find_children("*", "Button", true, false):
 		button.custom_minimum_size = Vector2(160 * f, 56 * f)
 		button.add_theme_font_size_override("font_size", int(22 * f))
+	for check in find_children("*", "CheckButton", true, false):
+		check.custom_minimum_size = Vector2(160 * f, 56 * f)
+		check.add_theme_font_size_override("font_size", int(22 * f))
 	for slider in find_children("*", "HSlider", true, false):
 		slider.custom_minimum_size = Vector2(240 * f, 56 * f)
 	_fit_panel.call_deferred(vp, f)

@@ -1534,7 +1534,8 @@ func _class_dash_tech() -> void:
 		# sanctuary zone (heals you, burns foes, kill Grace).
 		if _effect("sanctuary_grace") > 0.0:
 			_class_zones.append({"pos": _player.global_position,
-				"left": 6.0, "radius": 4.5, "kind": "sanctuary"})
+				"left": 6.0, "radius": 4.5, "kind": "sanctuary",
+				"owner": "player", "owner_body": _player})
 		_player_health.shield_max = maxf(_player_health.shield_max, 50.0)
 		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
@@ -3183,6 +3184,7 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.health_node.recap_shield()
 	rival.health_node.health = rival.health_node.max_health * frac
 	rival.attacker.damage_scale = float(block["damage_scale"])
+	rival.set_meta("base_damage_scale", float(block["damage_scale"]))
 	rival.speed_scale = float(block["speed_scale"])
 	rival.set_meta("relic_move_speed",
 		float(block["relic_move_speed"]))
@@ -3222,7 +3224,8 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.set_meta("lifesteal_bonus",
 		float(block.get("lifesteal_bonus", 0.0)))
 	rival.dash_cooldown_scale = float(block["dash_cooldown_scale"])
-	var shield_want := float(block["shield"])
+	var shield_want := float(block["shield"]) \
+		+ (AutoLevels.base_bubble(arch) if arch == "mage" else 0.0)
 	if shield_want > rival.health_node.shield_max:
 		rival.health_node.add_shield(
 			shield_want - rival.health_node.shield_max)
@@ -3925,6 +3928,7 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 ## amount, seed/gem rolls per yield, XP, popup. Instant class
 ## farming passes every remaining yield in the node at once.
 func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
+	_meta.stats_dirty = true
 	if yields <= 0:
 		return
 	if from != null and is_instance_valid(from):
@@ -4464,6 +4468,11 @@ func _process(delta: float) -> void:
 	if safe_sec != int(get_meta("safe_poll_sec", -1)):
 		set_meta("safe_poll_sec", safe_sec)
 		_apply_safe_area()
+		# Lifetime stats flush: hard-kill loss bounded to
+		# ~10s instead of since last incidental save.
+		if _meta != null and _meta.stats_dirty \
+				and safe_sec % 10 == 0:
+			_meta.save_meta()
 		if _touch != null and _touch.has_method("_refresh_safe_insets"):
 			_touch._refresh_safe_insets()
 	# Menu pause freezes gameplay in _process too: main
@@ -6053,7 +6062,7 @@ func _use_bandage() -> void:
 		return
 	if _bag.remove("bandage", 1):
 		_start_consumable_gcd()
-		var heal_mult := 1.0 + _effect("heal_mult") + _consumable_heal_bonus() + (0.5 if _class_id == "healer" else 0.0)
+		var heal_mult := 1.0 + _effect("heal_mult") + _effect("bandage_mult") + _consumable_heal_bonus() + (0.5 if _class_id == "healer" else 0.0)
 		_heal_player(HealRules.bandage_heal(_max_health, heal_mult))
 		_show_toast("Bandaged +20%.")
 	_panel.visible = false
@@ -6665,24 +6674,46 @@ func _tick_new_classes(delta: float) -> void:
 				_class_zones.remove_at(i)
 				continue
 		if str(zone["kind"]) == "sanctuary":
-			if _in_class_zone("sanctuary", _player.global_position):
-				var heal := _max_health * 0.03 * delta
-				var room: float = _max_health - _player_health.health
-				_heal_player(minf(heal, room))
+			# Owner-general (round twenty): a rival Vesta's
+			# zone heals her and burns her foes; the player's
+			# zone keeps its exact old numbers and team.
+			var owner_body: Node3D = zone.get("owner_body", _player)
+			if owner_body == null or not is_instance_valid(owner_body):
+				continue
+			var owner_health: Variant = owner_body.get("health_node")
+			if owner_health == null:
+				owner_health = owner_body.get_node_or_null("Health")
+			var owner_max := _max_health if owner_body == _player \
+				else float(owner_health.max_health)
+			if Vector2(owner_body.global_position.x,
+					owner_body.global_position.z).distance_to(
+					Vector2(zone["pos"].x, zone["pos"].z)) \
+					<= float(zone["radius"]):
+				var heal := owner_max * 0.03 * delta
+				var room: float = owner_max - float(owner_health.health)
+				if owner_body == _player:
+					_heal_player(minf(heal, room))
+				else:
+					owner_health.health = minf(owner_max,
+						float(owner_health.health) + minf(heal, room))
 				if heal > room:
 					# Overheal becomes shield, capped at 30 total.
-					var want := minf(30.0, _player_health.shield + heal - room)
-					if want > _player_health.shield:
-						_player_health.add_shield(want - _player_health.shield)
-				_health = _player_health.health
-			for foe in _foe_candidates(_player):
+					var want := minf(30.0, float(owner_health.shield) + heal - room)
+					if want > float(owner_health.shield):
+						owner_health.add_shield(want - float(owner_health.shield))
+				if owner_body == _player:
+					_health = _player_health.health
+			var zone_team := "player"
+			if owner_body != _player:
+				zone_team = "player" if _is_player_friend(owner_body) else "rival"
+			for foe in _foe_candidates(owner_body):
 				if Vector2(foe.global_position.x, foe.global_position.z).distance_to(
 						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]) \
 						and ContactGate.try_hit(_zone_gate,
 							"sanctuary:%d" % foe.get_instance_id(),
 							ContactGate.ZONE_INTERVAL):
 					foe.health_node.take_hit({"damage": 8.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt",
-						"mode": "melee", "team": "player", "from": _player, "chain": true})
+						"mode": "melee", "team": zone_team, "from": owner_body, "chain": true})
 	if _class_id != "starfall":
 		return
 	_star_timer -= delta
@@ -7346,6 +7377,7 @@ func _on_rival_healed(amount: float, rival: Node3D) -> void:
 	var whole := int(floor(total))
 	entry["carry_healing_done"] = total - float(whole)
 	entry["healing_done"] = int(entry.get("healing_done", 0)) + whole
+	_meta.stats_dirty = true
 
 ## Player kill on a rival: lifetime kills and grudge rise.
 ## Killing a rival at truce or better is betrayal, remembered
@@ -7366,6 +7398,7 @@ func _record_rival_kill(rival: Node3D) -> void:
 func _score_damage(amount: float, hit: Dictionary, body: Node3D) -> void:
 	if amount <= 0.0 or not _started:
 		return
+	_meta.stats_dirty = true
 	var from: Variant = hit.get("from", null)
 	if body == _player:
 		# Damage taken is rivals only (Micheal 2026-12-19):
@@ -7401,6 +7434,7 @@ func _heal_player(amount: float) -> float:
 		_score_row()["healing"] = float(_score_row()["healing"]) + healed
 		ClassStats.record(_meta.class_stats, _class_id,
 			"healing", healed)
+		_meta.stats_dirty = true
 	return healed
 
 ## Damage reaction dispatch: applying mass lives in the
@@ -7594,6 +7628,10 @@ func _face_nemesis() -> void:
 		if nemesis.attacker:
 			nemesis.attacker.damage_scale *= float(
 				scaling.get("damage_mult", 1.0))
+			nemesis.set_meta("base_damage_scale",
+				float(nemesis.get_meta("base_damage_scale",
+					nemesis.attacker.damage_scale))
+				* float(scaling.get("damage_mult", 1.0)))
 		nemesis.scale = Vector3.ONE * 1.2
 		nemesis.visible = true
 		nemesis.refresh_label()
@@ -8050,6 +8088,14 @@ func _wire_brain(body: Node3D) -> void:
 		archetype, _recipes)
 	brain.must_have = "bandage"
 	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
+	# Heal parity: Vesta bandage drinks heal_mult +
+	# bandage_mult + inherent, live by level, same fold
+	# the player bandage uses.
+	brain.heal_mult_finder = func() -> float:
+		var lvl := int(body.get_meta("level", 1))
+		return 1.0 + AutoLevels.effect(archetype, lvl, "heal_mult") \
+			+ AutoLevels.effect(archetype, lvl, "bandage_mult") \
+			+ (0.5 if archetype == "healer" else 0.0)
 	if str(body.get("kind")) == "bat":
 		# Bats do not farm or craft bandages. Auto-gather made
 		# night bats pick farm goals over the player, and the
@@ -8306,6 +8352,9 @@ func _synergy_hooks() -> Dictionary:
 		"rope_trap_slow": ROPE_TRAP_SLOW,
 		"rope_trap_slow_time": ROPE_TRAP_SLOW_TIME,
 		"rope_trap_trigger_radius": ROPE_TRAP_TRIGGER_RADIUS,
+		"auto_effect": func(arch: String, level: int,
+				key: String) -> float:
+			return AutoLevels.effect(arch, level, key),
 	}
 	return _synergy_hooks_cache
 
@@ -8370,8 +8419,42 @@ func _rival_kit_hooks() -> Dictionary:
 		"auto_effect": func(arch: String, level: int,
 				key: String) -> float:
 			return AutoLevels.effect(arch, level, key),
+		"weapon_damage": func(rival: Node3D) -> float:
+			if rival.attacker and rival.attacker.weapon:
+				return float(rival.attacker.weapon.damage)
+			return 0.0,
 	}
 	return _rival_kit_hooks_cache
+
+## In-act rival level-up stat delta (round twenty):
+## armor/shield/dodge/deadeye/lifesteal/crit_mult land
+## with the level, not next act. Incremental, so worn
+## armor, premium scaling, and health fraction stand.
+func _apply_rival_level_delta(rival: Node3D, arch: String,
+		level: int, delta_fx: Dictionary) -> void:
+	if float(delta_fx.get("armor", 0.0)) != 0.0:
+		rival.set_meta("passive_armor",
+			float(rival.get_meta("passive_armor", 0.0))
+			+ float(delta_fx["armor"]))
+		rival.health_node.armor = ArmorToolkit.effective_armor(
+			arch, float(rival.get_meta("passive_armor", 0.0)),
+			str(rival.get_meta("armor_id", "")))
+	if float(delta_fx.get("shield", 0.0)) > 0.0:
+		rival.health_node.add_shield(float(delta_fx["shield"]))
+	if float(delta_fx.get("elusive_bonus", 0.0)) != 0.0:
+		rival.health_node.dodge_chance = clampf(
+			(0.30 if arch == "phantom" else 0.25 if arch == "climber" else 0.0)
+			+ AutoLevels.effect(arch, level, "elusive_bonus"),
+			0.0, 0.45 if arch in ["climber", "phantom"] else 0.60)
+	if rival.abilities:
+		rival.abilities.back_attack_bonus += float(
+			delta_fx.get("deadeye_back", 0.0))
+		rival.abilities.crit_mult += float(
+			delta_fx.get("crit_mult", 0.0))
+	if float(delta_fx.get("lifesteal_bonus", 0.0)) != 0.0:
+		rival.set_meta("lifesteal_bonus",
+			float(rival.get_meta("lifesteal_bonus", 0.0))
+			+ float(delta_fx["lifesteal_bonus"]))
 
 func _rival_class_ability(rival: Node3D, arch: String) -> void:
 	RivalClassAbilities.fire(rival, arch, _rival_kit_hooks())
@@ -8398,6 +8481,8 @@ func _rival_tick_hooks() -> Dictionary:
 			return AutoLevels.effect(arch, level, key),
 		"apply_rival_mobility": Callable(self,
 			"_apply_rival_mobility"),
+		"apply_level_delta": Callable(self,
+			"_apply_rival_level_delta"),
 		"ground": func(at: Vector2) -> Vector3:
 			return _terrain.ground_position(at.x, at.y, 0.1) \
 				if _terrain else Vector3(at.x, 0.1, at.y),
@@ -9242,11 +9327,10 @@ func _end_run(victory: bool) -> void:
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
 	_add_scoreboard()
-	for end_button in [
-			_panel_button("Leave match - Hub", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn")),
-			_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/matches.tscn")),
-			_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true, _reset_run.bind(false))]:
-		end_button.custom_minimum_size.y = 42
+	# End buttons keep the panel default 52px fat height.
+	_panel_button("Leave match - Hub", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/hub.tscn"))
+	_panel_button("Restart - choose archetype/seed", true, func() -> void: get_tree().paused = false; get_tree().change_scene_to_file("res://game/matches.tscn"))
+	_panel_button("Retry seed %s" % RunConfig.seed_code(run_seed), true, _reset_run.bind(false))
 	# Rewarded ad hooks on the results page only, never in a live
 	# match or on death (docs/AD_REWARDS.md).
 	# Release gate: no unwired ad hooks on a release results
@@ -9256,7 +9340,7 @@ func _end_run(victory: bool) -> void:
 			_meta.remove_ads) else []
 	for placement_id in reward_placements:
 		var pid: String = placement_id
-		_panel_button(_meta.ad_button_label(pid), true, func() -> void:
+		var ad_btn := _panel_button(_meta.ad_button_label(pid), true, func() -> void:
 			# Remove Ads: claim with no ad, extras included,
 			# same shared daily cap as the farm dropdown.
 			if not _meta.remove_ads:
@@ -9273,6 +9357,10 @@ func _end_run(victory: bool) -> void:
 			_show_toast(("◆ +%d %s%s from reward." % [
 				int(result["amount"]), str(result["currency"]), extra]) \
 				if bool(result["ok"]) else "Reward: %s." % str(result["reason"])))
+		var ad_left: int = _meta.ad_claims_left(pid)
+		ad_btn.modulate = Color(0.55, 1.0, 0.6) \
+			if _meta.remove_ads and ad_left > 0 else Color.WHITE
+		ad_btn.disabled = ad_left <= 0
 
 func _reset_run(new_seed: bool) -> void:
 	if new_seed:

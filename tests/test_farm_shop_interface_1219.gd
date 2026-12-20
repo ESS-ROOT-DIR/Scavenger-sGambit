@@ -45,9 +45,13 @@ func _init() -> void:
 	check("shop rows are compact bars", rows >= 10 and bars >= 10 and compact,
 		[rows, bars])
 	var scroll: ScrollContainer = panel.find_child("PanelScroll", true, false)
-	check("scrollbar slim not fat slab",
+	# Round twenty: fat-finger law wins over slim; bar is
+	# 48 with a reserved gutter so rows stay clear.
+	check("scrollbar fat with gutter",
 		scroll != null
-		and scroll.get_v_scroll_bar().custom_minimum_size.x <= 20.0)
+		and scroll.get_v_scroll_bar().custom_minimum_size.x >= 48.0
+		and scroll.vertical_scroll_mode
+			== ScrollContainer.SCROLL_MODE_SHOW_ALWAYS)
 	# Movement frozen while shop open, restored on close.
 	var before: Vector3 = farm.player.position
 	farm.touch.stick = Vector2(1, 0)

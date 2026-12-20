@@ -83,6 +83,27 @@ static func build(world_seed: int, saved: Variant) -> Dictionary:
 		e["friendship"] = mini(int(e["friendship"]), cap_of(e))
 		out[name] = e
 	return out
+## Weekly reroll carry (round twenty): disposition and
+## friendship reroll, shards clear, everything else
+## accumulates. Lifetime record (the card's own word),
+## rival farm stock, met/discovered, and gift count ride
+## across by name. Grudge/betrayals are relationship
+## state and reroll with friendship; shards_banked is
+## shards and clears with them.
+const LIFETIME_CARRY_KEYS := ["kills_by_player", "damage_to_player",
+	"damage_from_player", "healing_done",
+	"carry_damage_to_player", "carry_damage_from_player",
+	"carry_healing_done", "gifts_received", "quest_stage",
+	"met", "discovered", "herbs", "potions", "meals",
+	"fish_stock", "furnace", "plot_tier", "pond_tier"]
+static func carry_lifetime(state: Dictionary,
+		old: Dictionary) -> Dictionary:
+	for name in state:
+		if old.get(name) is Dictionary:
+			for key in LIFETIME_CARRY_KEYS:
+				if old[name].has(key):
+					state[name][key] = old[name][key]
+	return state
 ## Mirror law (Micheal 2026-12-19): before first prestige
 ## there is no named nemesis, the mirror is the nemesis.
 ## Demote any rolled nemesis to enemy so cards, mailbox

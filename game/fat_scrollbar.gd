@@ -18,6 +18,24 @@ static func apply(scroll: ScrollContainer) -> VScrollBar:
 	bar.add_theme_stylebox_override("grabber_pressed", _style(Color(1.0, 0.8, 0.25, 1.0)))
 	return bar
 
+## Fat bar + always shown + reserved gutter inside the
+## scroll, so rows never run under the bar or reflow
+## mid-tap when content grows (round nineteen main
+## panel, round twenty farm/hub).
+static func wrap(scroll: ScrollContainer,
+		content: Control) -> void:
+	scroll.horizontal_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = \
+		ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	apply(scroll)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var gutter := MarginContainer.new()
+	gutter.add_theme_constant_override("margin_right", 56)
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gutter.add_child(content)
+	scroll.add_child(gutter)
+
 static func _style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color

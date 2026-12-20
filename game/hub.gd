@@ -13,6 +13,7 @@ const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const MiniQuests := preload("res://game/mini_quests.gd")
+const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
@@ -415,15 +416,13 @@ func _refresh_classes() -> void:
 	if float(last_totals["player_damage"]) > 0.0 or float(last_totals["rival_damage"]) > 0.0 or float(last_totals["healing"]) > 0.0 or int(last_totals["rival_kills"]) > 0:
 		col.add_child(_label("Last run · your damage %d · rival damage %d · healing %d · rival kills %d" % [int(round(float(last_totals["player_damage"]))), int(round(float(last_totals["rival_damage"]))), int(round(float(last_totals["healing"]))), int(last_totals["rival_kills"])], 16, CREAM))
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(grid)
+	FatScrollbar.wrap(scroll, grid)
 	var owned := _owned_class_ids()
 	for entry in RivalRoster.ENTRIES:
 		if str(entry["archetype"]) in owned:
@@ -503,14 +502,11 @@ func _refresh_quests() -> void:
 	head.add_child(_label("Collect · claim · once each",
 		17, MUTED))
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = \
-		ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(scroll)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 8)
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(rows)
+	FatScrollbar.wrap(scroll, rows)
 	for q in MiniQuests.QUESTS:
 		rows.add_child(_quest_row(q))
 	rows.add_child(_final_gift_row())
@@ -623,7 +619,7 @@ func _class_card(entry: Dictionary) -> PanelContainer:
 		_meta.class_stats, class_id)
 	var card := PanelContainer.new()
 	card.name = "ClassCard_" + class_id
-	card.custom_minimum_size = Vector2(332, 176)
+	card.custom_minimum_size = Vector2(312, 176)
 	var cst := StyleBoxFlat.new()
 	cst.bg_color = Color(0.13, 0.08, 0.26, 0.96)
 	cst.border_color = GOLD_DIM
@@ -792,22 +788,17 @@ func _build_gem_rewards_page() -> void:
 	col.add_child(sub)
 	_gem_rewards_scroll = ScrollContainer.new()
 	_gem_rewards_scroll.name = "GemRewardsScroll"
-	_gem_rewards_scroll.horizontal_scroll_mode = \
-		ScrollContainer.SCROLL_MODE_DISABLED
-	_gem_rewards_scroll.vertical_scroll_mode = \
-		ScrollContainer.SCROLL_MODE_AUTO
 	_gem_rewards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gem_rewards_scroll.custom_minimum_size = Vector2(540, 300)
 	col.add_child(_gem_rewards_scroll)
 	var list := VBoxContainer.new()
 	list.name = "GemRewardsList"
 	list.add_theme_constant_override("separation", 10)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_gem_rewards_scroll.add_child(list)
+	FatScrollbar.wrap(_gem_rewards_scroll, list)
 	for placement in GEM_REWARD_PLACEMENTS:
 		var b := Button.new()
 		b.name = "Ad_" + placement
-		b.custom_minimum_size = Vector2(516, 64)
+		b.custom_minimum_size = Vector2(460, 64)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 16)
@@ -884,7 +875,12 @@ func _refresh_gem_store() -> void:
 		_gem_ad_buttons["bundle"].text = _meta.bundle_label()
 	for placement in GEM_REWARD_PLACEMENTS:
 		if _gem_ad_buttons.has(placement):
-			_gem_ad_buttons[placement].text = _meta.ad_button_label(placement)
+			var ad_btn: Button = _gem_ad_buttons[placement]
+			ad_btn.text = _meta.ad_button_label(placement)
+			var left: int = _meta.ad_claims_left(placement)
+			ad_btn.modulate = Color(0.55, 1.0, 0.6) \
+				if _meta.remove_ads and left > 0 else Color.WHITE
+			ad_btn.disabled = left <= 0
 
 func _on_gem_ad_hook(placement_id: String) -> void:
 	var impression := ""
@@ -1052,9 +1048,9 @@ func _open_vessel_creator() -> void:
 		btn.name = "VesselLook_" + str(look[0])
 		btn.text = str(look[1])
 		btn.position = Vector2(28 + (i % 2) * 128,
-			332 + (i / 2) * 44)
-		btn.custom_minimum_size = Vector2(122, 38)
-		btn.size = Vector2(122, 38)
+			332 + (i / 2) * 50)
+		btn.custom_minimum_size = Vector2(122, 44)
+		btn.size = Vector2(122, 44)
 		var bst := StyleBoxFlat.new()
 		bst.bg_color = Color(0.05, 0.03, 0.12, 0.88)
 		bst.border_color = GOLD

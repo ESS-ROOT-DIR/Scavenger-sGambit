@@ -104,6 +104,7 @@ const Textures := preload("res://addons/skins/textures.gd")
 const ToolPoses := preload("res://game/tool_poses.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
 const RivalState := preload("res://game/rival_state.gd")
+const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
@@ -1011,6 +1012,7 @@ func _pick_berry(idx: int) -> void:
 		pond.bait_stock.add("glow_grub", 1)
 		_sync_bait()
 		extra = " +1 glow grub!"
+	meta.save_meta()
 	_say("Picked +2 berries.%s" % extra)
 	_build_berry_bushes()
 
@@ -1632,16 +1634,20 @@ func _refresh_hud() -> void:
 		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
 	FarmStatusPanel.update(farm_panel,
 		FarmStatus.data(meta, -1, weather, phase))
-	if ad_gold_b:
-		ad_gold_b.text = meta.ad_button_label("farm_gold")
-	if ad_gems_b:
-		ad_gems_b.text = meta.ad_button_label("farm_gems")
-	if ad_boost_b:
-		ad_boost_b.text = meta.ad_button_label("farm_boost")
-	if ad_fishing_b:
-		ad_fishing_b.text = meta.ad_button_label("farm_fishing")
-	if ad_meals_b:
-		ad_meals_b.text = meta.ad_button_label("farm_meals")
+	for ad_pair in [[ad_gold_b, "farm_gold"],
+			[ad_gems_b, "farm_gems"], [ad_boost_b, "farm_boost"],
+			[ad_fishing_b, "farm_fishing"],
+			[ad_meals_b, "farm_meals"]]:
+		var ad_btn: Button = ad_pair[0]
+		if ad_btn:
+			ad_btn.text = meta.ad_button_label(str(ad_pair[1]))
+			# Ready-light law: lit exactly when the tap
+			# pays (Remove Ads claim with claims left),
+			# dead at zero left today.
+			var left: int = meta.ad_claims_left(str(ad_pair[1]))
+			ad_btn.modulate = READY_GREEN if meta.remove_ads \
+				and left > 0 else Color.WHITE
+			ad_btn.disabled = left <= 0
 	if rewards_sub:
 		rewards_sub.text = "No ads. Claim exactly what's listed." \
 			if meta.remove_ads else \
@@ -2711,9 +2717,6 @@ func _panel_header(vbox: VBoxContainer, text: String) -> void:
 	close_b.pressed.connect(func() -> void:
 		bag_panel.visible = false)
 	header.add_child(close_b)
-	var gutter := Control.new()
-	gutter.custom_minimum_size.x = 22
-	header.add_child(gutter)
 	vbox.add_child(header)
 	var rule := HSeparator.new()
 	rule.add_theme_stylebox_override("separator",
@@ -2734,16 +2737,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	_layout_bag_panel()
 	var scroll := ScrollContainer.new()
 	scroll.name = "PanelScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	var bar := scroll.get_v_scroll_bar()
-	bar.custom_minimum_size.x = 18
-	bar.add_theme_constant_override("grabber_thickness", 14)
 	bag_panel.add_child(scroll)
 	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 6)
-	scroll.add_child(vbox)
+	FatScrollbar.wrap(scroll, vbox)
 	var station_title := "%s %s" % [
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
@@ -3169,15 +3166,19 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.active_recipe_rarity = str(item.get("rarity", "grey"))
 				meta.active_recipe_affixes = item.get("affixes", [])
 				meta.active_recipe_synergy = synergy
+				var tripled: bool = meta.recipe_double_ready
+				meta.recipe_double_ready = false
 				meta.active_recipe_until = int(
 					Time.get_unix_time_from_system()) \
-					+ FarmRecipes.duration_sec(synergy, rid2)
+					+ FarmRecipes.duration_sec(synergy, rid2) \
+					* (3 if tripled else 1)
 				meta.save_meta()
 				bag_panel.visible = false
 				_refresh_hud()
 				_say("%s. Clock running; match buff on.%s" % [
 					FarmRecipes.describe(rid2, synergy, item),
-					" Synergy with your class/relic!" if synergy else ""]))
+					(" Synergy with your class/relic!" if synergy else "")
+					+ (" Ad tripled clock." if tripled else "")]))
 			vbox.add_child(eat_r)
 	if mode == "bag" and meta.meals > 0:
 		var meal_b := Button.new()
@@ -3229,14 +3230,10 @@ func _show_mail_panel() -> void:
 	_layout_bag_panel()
 	var scroll := ScrollContainer.new()
 	scroll.name = "PanelScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	scroll.get_v_scroll_bar().custom_minimum_size.x = 18
 	bag_panel.add_child(scroll)
 	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 6)
-	scroll.add_child(vbox)
+	FatScrollbar.wrap(scroll, vbox)
 	_panel_header(vbox, "Mailbox")
 	var read_b := Button.new()
 	read_b.text = "Read mail (%d unread)" % Mailbox.unread_count(meta.mail)
