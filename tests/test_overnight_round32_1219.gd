@@ -29,7 +29,8 @@ func button_with(node: Node, prefix: String) -> Button:
 
 func _init() -> void:
 	root.size = Vector2i(1280, 720)
-	# Hub: portrait + pencil inside homestead panel.
+	# Hub: portrait + pencil in Google Play card only
+	# (Micheal 2026-12-20 10:12 EST, duplicate removed).
 	var hub = load("res://game/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -38,14 +39,15 @@ func _init() -> void:
 		true, false)
 	check("positive control homestead panel present",
 		panel != null)
-	var face = panel.find_child("HomesteadFace",
-		true, false) if panel else null
-	var pencil = panel.find_child(
-		"HomesteadEditButton", true, false) \
-		if panel else null
-	check("creator face portrait inside homestead panel",
-		face != null and face.visible)
-	check("pencil edit inside homestead panel, small",
+	var face = hub.find_child("ProfileFace",
+		true, false)
+	var pencil = hub.find_child(
+		"ProfileEditButton", true, false)
+	check("creator face portrait in profile card",
+		face != null and face.visible
+		and panel.find_child("HomesteadFace",
+			true, false) == null)
+	check("pencil edit in profile card, small",
 		pencil != null and pencil.visible
 		and pencil.text == "✎"
 		and pencil.custom_minimum_size.x <= 48
@@ -55,12 +57,14 @@ func _init() -> void:
 		and absf(pencil.get_global_rect().position.x
 			- face.get_global_rect().end.x) <= 24.0,
 		[face, pencil])
-	check("portrait and pencil inside panel rect",
+	check("portrait and pencil inside profile rect",
 		panel != null and face != null
 		and pencil != null
-		and panel.get_global_rect().encloses(
+		and hub.find_child("ProfilePanel", true,
+			false).get_global_rect().encloses(
 			face.get_global_rect())
-		and panel.get_global_rect().encloses(
+		and hub.find_child("ProfilePanel", true,
+			false).get_global_rect().encloses(
 			pencil.get_global_rect()))
 	check("positive control Farm button stays in panel",
 		panel != null

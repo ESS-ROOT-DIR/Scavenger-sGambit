@@ -240,8 +240,7 @@ func _init() -> void:
 		var creators3 := hub.find_children(
 			"CharacterCreator", "", true, false)
 		check("portrait viewports own world no phantom",
-			hub._face_viewport.own_world_3d
-			and hub._homestead_face_viewport.own_world_3d)
+			hub._face_viewport.own_world_3d)
 		check("creator exit leaves no phantom",
 			creators3.size() == 0, creators3.size())
 		hub.queue_free()

@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1416,
+ "file_count": 1419,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 49637,
-   "bytes": 1411278
+   "lines": 49716,
+   "bytes": 1413172
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 49637,
-   "bytes": 1411278
+   "lines": 49716,
+   "bytes": 1413172
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -751,6 +751,16 @@
    "doc": "Micheal 2026-12-20 09:55 EST: front page loved, one page at a time, eyes first then after, small adjustments, button lengths are your friend, not button height, same height same type, Continue style popped as default/last choice, Google Play hub card probably melds unmoved. Just hub page."
   },
   {
+   "path": "docs/GAPS_ROUND52.md",
+   "kind": "md",
+   "lines": 60,
+   "bytes": 2604,
+   "headings": [
+    "Gaps round fifty-two"
+   ],
+   "doc": "Micheal 2026-12-20 10:08 EST: grey uncraftable cooking row tap shows a pop-up with the recipe, just the recipe, click anywhere else closes. Hoeing elbow bending wrong way. 10:09: arms stuck hoeing after walking away, same weird fishing arms. 10:12: guy and editor in the Google Play card perfect, remove duplicate from bottom-right farm panel, shrink panel between the artworks."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -767,8 +777,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 49637,
-   "bytes": 1411278
+   "lines": 49716,
+   "bytes": 1413172
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4179,8 +4189,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4393,
-   "bytes": 167687,
+   "lines": 4450,
+   "bytes": 169769,
    "functions": [
     {
      "name": "_notification",
@@ -4487,246 +4497,246 @@
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2245,
+     "line": 2255,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 2255,
+     "line": 2265,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 2276,
+     "line": 2286,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 2282,
+     "line": 2292,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 2295,
+     "line": 2305,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 2326,
+     "line": 2336,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_update_tend",
-     "line": 2357,
+     "line": 2367,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2448,
+     "line": 2458,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2658,
+     "line": 2668,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 2671,
+     "line": 2681,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2681,
+     "line": 2691,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2720,
+     "line": 2730,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2739,
+     "line": 2749,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2758,
+     "line": 2768,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2773,
+     "line": 2783,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2788,
+     "line": 2798,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, some drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources. Halved 2026-12-20 07:44: expected 0.40 -> 0.20 seeds."
     },
     {
      "name": "_on_button",
-     "line": 2795,
+     "line": 2805,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 2967,
+     "line": 2977,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 2973,
+     "line": 2983,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3043,
+     "line": 3053,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3075,
+     "line": 3085,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3082,
+     "line": 3092,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3088,
+     "line": 3098,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3097,
+     "line": 3107,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3139,
+     "line": 3149,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3160,
+     "line": 3170,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3176,
+     "line": 3186,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3182,
+     "line": 3192,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 3188,
+     "line": 3245,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3204,
+     "line": 3261,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3214,
+     "line": 3271,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_panel_header",
-     "line": 3222,
+     "line": 3279,
      "args": "vbox: VBoxContainer, text: String",
      "doc": "Header bar: title left, close right. One bar, no dump."
     },
     {
      "name": "_show_bag",
-     "line": 3247,
+     "line": 3304,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_show_mail_panel",
-     "line": 3906,
+     "line": 3963,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 4001,
+     "line": 4058,
      "args": ""
     },
     {
      "name": "_mail_panel_rival",
-     "line": 4006,
+     "line": 4063,
      "args": "name: String"
     },
     {
      "name": "_style_farm_shop",
-     "line": 4036,
+     "line": 4093,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4140,
+     "line": 4197,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4157,
+     "line": 4214,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4229,
+     "line": 4286,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4239,
+     "line": 4296,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4252,
+     "line": 4309,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4327,
+     "line": 4384,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4331,
+     "line": 4388,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4354,
+     "line": 4411,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -8306,218 +8316,212 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 1640,
-   "bytes": 59958,
+   "lines": 1553,
+   "bytes": 56772,
    "functions": [
     {
      "name": "_notification",
-     "line": 64,
+     "line": 63,
      "args": "what: int"
     },
     {
      "name": "_ready",
-     "line": 83,
+     "line": 82,
      "args": ""
     },
     {
      "name": "_label",
-     "line": 132,
+     "line": 131,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 142,
+     "line": 141,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_process",
-     "line": 337,
+     "line": 336,
      "args": "delta: float",
      "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
     },
     {
      "name": "_refresh_farm_panel",
-     "line": 347,
+     "line": 346,
      "args": ""
     },
     {
      "name": "_build_buttons",
-     "line": 357,
+     "line": 356,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 494,
+     "line": 491,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class is owned."
     },
     {
      "name": "_toggle_classes",
-     "line": 502,
+     "line": 499,
      "args": ""
     },
     {
      "name": "_fit_panel",
-     "line": 531,
+     "line": 528,
      "args": "panel: PanelContainer",
      "doc": "Classes panel fully on screen (Micheal 2026-12-20): clamp to the viewport with a safe margin whatever the phone aspect; content scrolls inside."
     },
     {
      "name": "_fit_classes_panel",
-     "line": 548,
+     "line": 545,
      "args": ""
     },
     {
      "name": "_refresh_classes",
-     "line": 551,
+     "line": 548,
      "args": ""
     },
     {
      "name": "_toggle_rivals",
-     "line": 600,
+     "line": 597,
      "args": "",
      "doc": "Rivals (Micheal 2026-12-20 04:27): button under Classes, active rivals and their stats in meta.rival_state. Table cards, farm stock useful: share, trade, or raid once per rival per farm day. No prestige gate lock yet: that lands when he loves it. Person name headline, no class names."
     },
     {
      "name": "_fit_rivals_panel",
-     "line": 626,
+     "line": 623,
      "args": ""
     },
     {
      "name": "_farm_day_now",
-     "line": 629,
+     "line": 626,
      "args": ""
     },
     {
      "name": "_refresh_rivals",
-     "line": 637,
+     "line": 634,
      "args": ""
     },
     {
      "name": "_rival_card",
-     "line": 682,
+     "line": 679,
      "args": "entry: Dictionary"
     },
     {
      "name": "_rival_interact",
-     "line": 729,
+     "line": 726,
      "args": "person: String",
      "doc": "Share/trade/raid lands goods in the player's real stocks: herbs, crops, seeds, gold, shards, meals, elixirs, fish. Refusals say why on the button."
     },
     {
      "name": "_quests_ready",
-     "line": 768,
+     "line": 765,
      "args": "",
      "doc": "Mini quests (Micheal 2026-12-19): one-time collect quotas over lifetime collected stats. Doing the thing anyway earns it; the button click collects the reward. Every quota claimed unlocks the large final gift, unnamed yet. Ready-light: Quests button and each Claim button lit exactly when a claim is "
     },
     {
      "name": "_refresh_quests_button",
-     "line": 776,
+     "line": 773,
      "args": ""
     },
     {
      "name": "_toggle_quests",
-     "line": 786,
+     "line": 783,
      "args": ""
     },
     {
      "name": "_refresh_quests",
-     "line": 814,
+     "line": 811,
      "args": ""
     },
     {
      "name": "_quest_row",
-     "line": 850,
+     "line": 847,
      "args": "q: Dictionary"
     },
     {
      "name": "_final_gift_row",
-     "line": 889,
+     "line": 886,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 927,
+     "line": 924,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 942,
+     "line": 939,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 1079,
+     "line": 1076,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 1099,
+     "line": 1096,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 1172,
+     "line": 1169,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 1232,
+     "line": 1229,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 1238,
+     "line": 1235,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 1244,
+     "line": 1241,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 1261,
+     "line": 1258,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 1279,
+     "line": 1276,
      "args": "placement_id: String"
     },
     {
      "name": "_close_other_hub_panels",
-     "line": 1325,
+     "line": 1322,
      "args": "except: Control",
      "doc": "One hub panel at a time: opening one closes the rest, so a panel never opens hidden behind another."
     },
     {
      "name": "_open_vessel_creator",
-     "line": 1332,
+     "line": 1329,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 1490,
+     "line": 1487,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
-     "name": "_add_homestead_portrait",
-     "line": 1502,
-     "args": "",
-     "doc": "Creator face portrait: head render of the current vessel in the profile ring, rebuilt on every save so the face beside the pencil is always theirs."
-    },
-    {
      "name": "_save_vessel",
-     "line": 1609,
+     "line": 1524,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 1619,
+     "line": 1532,
      "args": ""
     }
    ],
@@ -23458,38 +23462,38 @@
   {
    "path": "addons/hoe_tend_anim/hoe_tend_anim.gd",
    "kind": "gd",
-   "lines": 347,
-   "bytes": 12386,
+   "lines": 378,
+   "bytes": 13540,
    "functions": [
     {
      "name": "_smooth",
-     "line": 57,
+     "line": 59,
      "args": "t: float"
     },
     {
      "name": "pose_at",
-     "line": 65,
+     "line": 67,
      "args": "time: float",
      "doc": "Pose at a tend clock. Strike segment (lift peak to bite) eases in hard so the blade accelerates down; lift and recover ease both ends like a person pacing a 30s tend, not a metronome."
     },
     {
      "name": "setup",
-     "line": 101,
+     "line": 103,
      "args": "parent: Node, player: Node3D"
     },
     {
      "name": "clear",
-     "line": 130,
+     "line": 149,
      "args": ""
     },
     {
      "name": "_tick_clods",
-     "line": 164,
+     "line": 188,
      "args": "delta: float, ground_y: float"
     },
     {
      "name": "live_clods",
-     "line": 342,
+     "line": 373,
      "args": ""
     }
    ],
@@ -23966,9 +23970,21 @@
   {
    "path": "addons/fishing_pose/fishing_pose.gd",
    "kind": "gd",
-   "lines": 111,
-   "bytes": 4081,
-   "functions": [],
+   "lines": 141,
+   "bytes": 4847,
+   "functions": [
+    {
+     "name": "_capture_rest",
+     "line": 26,
+     "args": "player: Node3D",
+     "doc": "Capture arm rest once, release on clear: walking away or ending must hand arms back to locomotion (Micheal 2026-12-20 10:09 EST, weird fishing arms)."
+    },
+    {
+     "name": "clear",
+     "line": 41,
+     "args": ""
+    }
+   ],
    "signals": [],
    "consts": [
     "GRIP_RIGHT_Z",
@@ -23980,7 +23996,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Fishing pose (Micheal 2026-12-20 06:34 EST): pole tucked to the right side, right hand on the end of the pole, left hand further up a tad where the reel would be. Pulling in, the LEFT hand reels the reel, close to the reel on the pole (Micheal correction 07:10); right hand holds the butt tucked. Same two-bone IK standard as the hoe (perfect, untouched). Caller passes player, pole tool node, state, clock; grips are pole-local z (butt +z toward hand, tip -z forward). Arm children run along local -Y (elbow, then hand); the basis is built so elbow rotation.x is the bend, pole picks where the elbow points. Missing joints leave the arm as posed. Write one tend frame. ground_y is the plot surface. One fishing frame. reeling+holding: LEFT hand orbits the reel crank close to the pole reel, reel node spins, right hand holds butt tucked."
+   "doc": "Fishing pose (Micheal 2026-12-20 06:34 EST): pole tucked to the right side, right hand on the end of the pole, left hand further up a tad where the reel would be. Pulling in, the LEFT hand reels the reel, close to the reel on the pole (Micheal correction 07:10); right hand holds the butt tucked. Same two-bone IK standard as the hoe (perfect, untouched). Caller passes player, pole tool node, state, clock; grips are pole-local z (butt +z toward hand, tip -z forward). Capture arm rest once, release on clear: walking away or ending must hand arms back to locomotion (Micheal 2026-12-20 10:09 EST, weird fishing arms)."
   },
   {
    "path": "addons/talk_bubble/README.md",
@@ -24054,8 +24070,8 @@
   {
    "path": "addons/watering_pose/watering_pose.gd",
    "kind": "gd",
-   "lines": 172,
-   "bytes": 6043,
+   "lines": 202,
+   "bytes": 6807,
    "functions": [
     {
      "name": "state_at",
@@ -24083,6 +24099,17 @@
      "line": 52,
      "args": "tool: Node3D",
      "doc": "Droplet stream child of the can, built once. Local -z is spout forward; droplets fall and spread like a rose head shower."
+    },
+    {
+     "name": "_capture_rest",
+     "line": 151,
+     "args": "player: Node3D",
+     "doc": "Capture arm rest once, release on clear: ending watering hands arms back to locomotion, same law as hoe and fishing (Micheal 2026-12-20 10:09 EST)."
+    },
+    {
+     "name": "clear",
+     "line": 166,
+     "args": ""
     }
    ],
    "signals": [],
@@ -29700,6 +29727,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-one eyes: hub vine gem border meld, button lengths, default popped. xvfb-run godot --resolution 2400x1080 -s tests/round51_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round52_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 89,
+   "bytes": 2893,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 5,
+     "args": "path: String",
+     "doc": "Round fifty-two eyes: grey recipe popup over grill, hoe cycle elbows back, arms released after walk away. xvfb-run godot --resolution 2400x1080 -s tests/round52_gaps_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-two eyes: grey recipe popup over grill, hoe cycle elbows back, arms released after walk away. xvfb-run godot --resolution 2400x1080 -s tests/round52_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -42421,8 +42476,8 @@
   {
    "path": "tests/test_overnight_round32_1219.gd",
    "kind": "gd",
-   "lines": 124,
-   "bytes": 3792,
+   "lines": 128,
+   "bytes": 3931,
    "functions": [
     {
      "name": "texts",
@@ -42629,8 +42684,8 @@
   {
    "path": "tests/test_overnight_round38_1219.gd",
    "kind": "gd",
-   "lines": 398,
-   "bytes": 16298,
+   "lines": 397,
+   "bytes": 16249,
    "functions": [
     {
      "name": "check",
@@ -43143,6 +43198,40 @@
    ],
    "extends": "SceneTree",
    "doc": "Round fifty-one (Micheal 09:55): hub page vine gem border meld, button lengths adjust, heights same per type, default Play popped."
+  },
+  {
+   "path": "tests/test_overnight_round52_1219.gd",
+   "kind": "gd",
+   "lines": 268,
+   "bytes": 8737,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 26,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 29,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HoeTendAnim",
+    "FishingPose",
+    "WateringPose"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/fishing_pose/fishing_pose.gd",
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd",
+    "res://addons/watering_pose/watering_pose.gd",
+    "res://game/farm.tscn",
+    "res://game/hub.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round fifty-two (Micheal 2026-12-20 10:08 EST): \"click on grey thing, that can't be crafted, right? click on it and a pop-up with the recipe, just the recipe (we can look in our bags as needed) is shown, click anywhere else to close. hoeing elbow bending wrong way.\""
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",

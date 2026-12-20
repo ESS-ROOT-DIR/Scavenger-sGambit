@@ -142,6 +142,35 @@ func _ik_arm(player: Node3D, arm_name: String,
 		Basis(x_axis, y_axis, z_axis), shoulder)
 	elbow.rotation = Vector3(bend, 0, 0)
 
+var _rest: Dictionary = {}
+var _active := false
+
+## Capture arm rest once, release on clear: ending
+## watering hands arms back to locomotion, same law
+## as hoe and fishing (Micheal 2026-12-20 10:09 EST).
+func _capture_rest(player: Node3D) -> void:
+	if _active:
+		return
+	_active = true
+	_rest.clear()
+	for arm_name in ["ArmL", "ArmR"]:
+		var arm := player.find_child(arm_name,
+			true, false) as Node3D
+		if arm != null:
+			_rest[arm] = arm.transform
+			var elbow := arm.find_child("Elbow",
+				true, false) as Node3D
+			if elbow != null:
+				_rest[elbow] = elbow.transform
+
+func clear() -> void:
+	if not _active:
+		return
+	_active = false
+	for joint in _rest:
+		if is_instance_valid(joint):
+			(joint as Node3D).transform = _rest[joint]
+
 ## One watering frame. Right hand on the top handle,
 ## left hand under the body steadying the tilt.
 ## Returns state/tilt/stream for pins and HUD.
@@ -149,6 +178,7 @@ func apply(player: Node3D, tool: Node3D,
 		frac: float, t: float) -> Dictionary:
 	if tool == null or not tool.is_inside_tree():
 		return {}
+	_capture_rest(player)
 	var yaw := float(player.get("facing_yaw"))
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 	var side := Vector3(cos(yaw), 0, -sin(yaw))

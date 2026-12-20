@@ -2170,10 +2170,14 @@ func _update_tool(delta: float) -> void:
 			_show_tool("fishing_rod", 999.0)
 		tool_t = 999.0
 	if tool == null or tool_t <= 0.0:
+		fishing_pose.clear()
+		watering_pose.clear()
 		return
 	tool_t -= delta
 	if tool_t <= 0.0:
 		tool.visible = false
+		fishing_pose.clear()
+		watering_pose.clear()
 		return
 	var pose: Dictionary = ToolPoses.pose(tool_name)
 	var swing := sin(_t * 5.0)
@@ -2185,6 +2189,8 @@ func _update_tool(delta: float) -> void:
 		if water_plot >= 0 and meta.water_seconds() > 0.0:
 			frac = clampf(water_t / meta.water_seconds(), 0.0, 1.0)
 		watering_pose.apply(player, tool, frac, _t)
+	else:
+		watering_pose.clear()
 	if tool_name != "watering_can":
 		tool.position = player.position + Vector3(0, 1.3, 0) \
 			+ Vector3(-sin(player.facing_yaw), 0, -cos(player.facing_yaw)) * 0.7 \
@@ -2237,6 +2243,10 @@ func _update_tool(delta: float) -> void:
 		# pulling in (Micheal 06:34).
 		fishing_pose.apply(player, tool, pond.state(),
 			touch != null and touch.interact_held, delta)
+	else:
+		# Idle, walked away, or tool swapped: release
+		# the fishing arms (Micheal 10:09 EST).
+		fishing_pose.clear()
 
 ## Fertilizer rides the tend itself (Micheal 2026-12-19):
 ## first or any later tend adds one bag from stock when
@@ -3185,6 +3195,53 @@ func _cooking_row(button: Button) -> void:
 	button.add_theme_font_size_override("font_size", 20)
 	button.custom_minimum_size = Vector2(0, 64)
 
+## Grey row tap (Micheal 2026-12-20 10:08 EST): a
+## pop-up with the recipe, just the recipe; owned
+## counts live in the bag. Click anywhere else
+## closes it.
+func _show_recipe_popup(title: String,
+		recipe_text: String) -> void:
+	var old := find_child("RecipePopupOverlay",
+		true, false)
+	if old != null:
+		old.queue_free()
+	var overlay := ColorRect.new()
+	overlay.name = "RecipePopupOverlay"
+	overlay.color = Color(0, 0, 0, 0.45)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton \
+				and event.pressed:
+			overlay.queue_free())
+	ui.add_child(overlay)
+	var panel := PanelContainer.new()
+	panel.name = "RecipePopup"
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.07, 0.18, 0.97)
+	style.border_color = Color(0.85, 0.65, 0.25)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(18)
+	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_size = 8
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	overlay.add_child(panel)
+	var label := Label.new()
+	label.name = "RecipePopupText"
+	label.text = "%s\n%s" % [title, recipe_text]
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color",
+		Color(1.0, 0.92, 0.75))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(420, 0)
+	panel.add_child(label)
+
 func _shop_section(text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "ShopSection"
@@ -3471,11 +3528,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		int(meta.crop_stock.get("gold_wheat", 0)) >= 1
 		and pond.bait_count("bread") + 3 <= 999)
 	bread_b.pressed.connect(func() -> void:
-		if int(meta.crop_stock.get("gold_wheat", 0)) < 1:
-			_say("No gold wheat. Plant wheat seed, harvest it, bake bait.")
-			return
-		if pond.bait_count("bread") + 3 > 999:
-			_say("Bread bait stock full. Spend some first.")
+		if int(meta.crop_stock.get("gold_wheat", 0)) < 1 \
+				or pond.bait_count("bread") + 3 > 999:
+			_show_recipe_popup("🍞 Bread Bait x3",
+				"1 gold wheat")
 			return
 		meta.crop_stock["gold_wheat"] = int(meta.crop_stock["gold_wheat"]) - 1
 		pond.bait_stock.add("bread", 3)
@@ -3493,11 +3549,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		int(meta.fish_stock.get("eel", 0)) >= 1
 		and pond.bait_count("glow_grub") + 2 <= 999)
 	grub_b.pressed.connect(func() -> void:
-		if int(meta.fish_stock.get("eel", 0)) < 1:
-			_say("No eel. Catch one on the dock first.")
-			return
-		if pond.bait_count("glow_grub") + 2 > 999:
-			_say("Glow grub stock full. Spend some first.")
+		if int(meta.fish_stock.get("eel", 0)) < 1 \
+				or pond.bait_count("glow_grub") + 2 > 999:
+			_show_recipe_popup("✨ Glow Grub x2", "1 eel")
 			return
 		meta.fish_stock["eel"] = int(meta.fish_stock["eel"]) - 1
 		pond.bait_stock.add("glow_grub", 2)
@@ -3515,11 +3569,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		_ready_light(brew_b, meta.farm_herbs >= 3 and meta.embers >= 10
 			and not meta.consumable_full("potion"))
 		brew_b.pressed.connect(func() -> void:
-			if meta.farm_herbs < 3 or meta.embers < 10:
-				_say("Need 3 herbs + 10 embers to brew an elixir.")
-				return
-			if meta.consumable_full("potion"):
-				_say("Bag full of battle elixirs.")
+			if meta.farm_herbs < 3 or meta.embers < 10 \
+					or meta.consumable_full("potion"):
+				_show_recipe_popup("🧪 Battle Elixir",
+					"3 grasses, 10 embers")
 				return
 			meta.farm_herbs -= 3
 			meta.embers -= 10
@@ -3536,11 +3589,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		_ready_light(cook_b, meta.cookable_fish_total() > 0
 			and meta.farm_herbs >= 2)
 		cook_b.pressed.connect(func() -> void:
-			if meta.cookable_fish_total() <= 0:
-				_say("No fish to cook. Catch one on the dock.")
-				return
-			if meta.farm_herbs < 2:
-				_say("Fish dinner needs 2 grasses.")
+			if meta.cookable_fish_total() <= 0 \
+					or meta.farm_herbs < 2:
+				_show_recipe_popup("🔥 Fish Dinner",
+					"1 fish, 2 grasses")
 				return
 			meta.farm_herbs -= 2
 			meta.take_fish()
@@ -3566,11 +3618,17 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				and not meta.consumable_full("food"))
 			craft_b.pressed.connect(func() -> void:
 				if not Foods.can_craft(food_tier, meta.cookable_fish_total(),
-						meta.farm_herbs, meta.embers, true):
-					_say("Need ingredients for %s." % str(recipe["title"]))
-					return
-				if meta.consumable_full("food"):
-					_say("Bag full of meals.")
+						meta.farm_herbs, meta.embers, true) \
+						or meta.consumable_full("food"):
+					var parts: Array[String] = []
+					if int(recipe["fish"]) > 0:
+						parts.append("%d fish" % int(recipe["fish"]))
+					if int(recipe["herbs"]) > 0:
+						parts.append("%d grasses" % int(recipe["herbs"]))
+					if int(recipe["embers"]) > 0:
+						parts.append("%d embers" % int(recipe["embers"]))
+					_show_recipe_popup("🍽️ " + str(recipe["title"]),
+						", ".join(parts))
 					return
 				for i in int(recipe["fish"]):
 					meta.take_fish()
@@ -3602,13 +3660,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			craft_r.pressed.connect(func() -> void:
 				if not FarmRecipes.can_craft(rid,
 						meta.crop_stock, meta.farm_herbs, meta.embers,
-						meta.cookable_fish_total()):
-					_say("Need %s for %s." % [
-						FarmRecipes.ingredients_text(rid),
-						str(r["title"])])
-					return
-				if meta.consumable_full("recipe"):
-					_say("Bag full of recipes.")
+						meta.cookable_fish_total()) \
+						or meta.consumable_full("recipe"):
+					_show_recipe_popup(
+						"%s %s" % [str(r["icon"]),
+							str(r["title"])],
+						FarmRecipes.ingredients_text(rid))
 					return
 				meta.farm_herbs = FarmRecipes.spend(rid,
 					meta.crop_stock, meta.farm_herbs)

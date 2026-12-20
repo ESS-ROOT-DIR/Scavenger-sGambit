@@ -50,6 +50,8 @@ const FIELDS := ["hoe_pitch", "hoe_forward", "grip_height",
 var _clods: Array = []  # {node, vel, life, spin}
 var _clod_root: Node3D
 var _prev_phase := 0.0
+var _player: Node3D
+var _rest: Dictionary = {}
 var _rig: Node3D
 var _rig_base_y := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -100,6 +102,23 @@ static func pose_at(time: float) -> Dictionary:
 
 func setup(parent: Node, player: Node3D) -> void:
 	_rng.seed = 1219
+	_player = player
+	# Capture rest transforms so clear() can hand the
+	# whole body back to locomotion (Micheal 10:09 EST:
+	# arms stuck hoeing after walking away; IK writes
+	# full arm basis and clear only reset the rig).
+	_rest.clear()
+	for joint_name in ["ArmL", "ArmR", "Head",
+			"LegL", "LegR"]:
+		var joint := player.find_child(joint_name,
+			true, false) as Node3D
+		if joint != null:
+			_rest[joint] = joint.transform
+			for sub_name in ["Elbow", "Knee", "Foot"]:
+				var sub := joint.find_child(sub_name,
+					true, false) as Node3D
+				if sub != null:
+					_rest[sub] = sub.transform
 	_rig = player.find_child("Character", true, false) as Node3D
 	if _rig != null:
 		_rig_base_y = _rig.position.y
@@ -131,6 +150,11 @@ func clear() -> void:
 	if _rig != null and is_instance_valid(_rig):
 		_rig.rotation = Vector3.ZERO
 		_rig.position.y = _rig_base_y
+	# Release every joint apply() touched back to its
+	# captured rest; locomotion owns the body again.
+	for joint in _rest:
+		if is_instance_valid(joint):
+			(joint as Node3D).transform = _rest[joint]
 	for c in _clods:
 		c["life"] = 0.0
 		if is_instance_valid(c["node"]):
@@ -307,12 +331,19 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 			Vector3(0, GRIP_FAR_Y, 0))
 		var grip_low := hoe.to_global(
 			Vector3(0, GRIP_LOW_Y, 0))
+		# Elbow poles point behind the turned body
+		# (Micheal 2026-12-20 10:08 EST: elbow bending
+		# wrong way). Body front after BODY_YAW is
+		# +side, so elbows pole -side and down, slight
+		# outward along the shoulder line. The old
+		# right pole rode +side and threw the right
+		# elbow forward past the handle.
 		_ik_arm(player, "ArmL", grip_low,
-			-facing * 0.8 + Vector3.DOWN * 0.35
-			- side * 0.25)
+			-side * 0.8 + Vector3.DOWN * 0.35
+			+ facing * 0.25)
 		_ik_arm(player, "ArmR", grip_far,
-			-facing * 0.5 + Vector3.DOWN * 0.45
-			+ side * 0.55)
+			-side * 0.8 + Vector3.DOWN * 0.35
+			- facing * 0.25)
 	var knees := {"LegL": float(pose["knee_l"]),
 		"LegR": float(pose["knee_r"])}
 	for leg_name in knees:
