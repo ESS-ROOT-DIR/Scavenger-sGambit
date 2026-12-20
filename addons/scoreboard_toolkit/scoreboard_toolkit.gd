@@ -165,7 +165,9 @@ static func build(box: Container, scoreboard: Dictionary,
 			# card opens over the board; Back returns here.
 			var arch := str(rival_row.get("archetype", name_key))
 			var icon_btn := TextureButton.new()
-			icon_btn.custom_minimum_size = Vector2(28, 28)
+			# Fat finger: 44 tall hit row, portrait art
+			# keeps aspect inside it.
+			icon_btn.custom_minimum_size = Vector2(28, 44)
 			icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			icon_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			icon_btn.ignore_texture_size = true
@@ -184,6 +186,7 @@ static func build(box: Container, scoreboard: Dictionary,
 			name_btn.text = "    %s  ›" % display_name
 			name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_btn.flat = true
+			name_btn.custom_minimum_size.y = 44.0
 			name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_btn.add_theme_font_size_override("font_size", 15)
 			name_btn.add_theme_color_override("font_color", muted)

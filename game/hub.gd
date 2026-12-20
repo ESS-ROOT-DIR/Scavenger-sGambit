@@ -877,10 +877,10 @@ func _refresh_gem_store() -> void:
 		if _gem_ad_buttons.has(placement):
 			var ad_btn: Button = _gem_ad_buttons[placement]
 			ad_btn.text = _meta.ad_button_label(placement)
-			var left: int = _meta.ad_claims_left(placement)
+			var pays: bool = _meta.ad_claimable(placement)
 			ad_btn.modulate = Color(0.55, 1.0, 0.6) \
-				if _meta.remove_ads and left > 0 else Color.WHITE
-			ad_btn.disabled = left <= 0
+				if _meta.remove_ads and pays else Color.WHITE
+			ad_btn.disabled = not pays
 
 func _on_gem_ad_hook(placement_id: String) -> void:
 	var impression := ""

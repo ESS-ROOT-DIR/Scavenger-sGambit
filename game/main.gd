@@ -445,6 +445,7 @@ const DraftReveal := preload("res://addons/anim/draft_reveal.gd")
 var _spawns: Array[Vector2] = []
 var _panel: PanelContainer
 var _panel_box: VBoxContainer
+var _panel_scroll: ScrollContainer
 var _rng := RandomNumberGenerator.new()
 var _portal_open := false
 var _run_over := false
@@ -3256,6 +3257,14 @@ func _rival_proc_hooks() -> Dictionary:
 		return _rival_hooks_cache
 	_rival_hooks_cache = {
 		"foe_candidates": Callable(self, "_foe_candidates"),
+		"disposition": func(rival: Node3D) -> String:
+			return str(_rival_entry(rival.rival_name).get(
+				"disposition", "enemy")),
+		"add_zone": func(zone: Dictionary) -> void:
+			_class_zones.append(zone),
+		"auto_effect": func(arch: String, level: int,
+				key: String) -> float:
+			return AutoLevels.effect(arch, level, key),
 		"stealthed": Callable(self, "_body_stealthed"),
 		"burst": Callable(self, "_burst"),
 		"ring": Callable(self, "_ring"),
@@ -4523,7 +4532,7 @@ func _process(delta: float) -> void:
 		_player.velocity.z *= 1.30
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
 			set_meta("fire_trail_next", GameClock.now() + 0.15)
-			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "kind": "fire"})
+			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "burn_mult": 1.0 + _effect("fire_trail"), "kind": "fire", "owner_body": _player})
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -4779,6 +4788,7 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	scroll.get_v_scroll_bar().custom_minimum_size.x = 48
 	scroll.scroll_deadzone = 4
+	_panel_scroll = scroll
 	_panel.add_child(scroll)
 	_panel_box = VBoxContainer.new()
 	_panel_box.add_theme_constant_override("separation", 8)
@@ -5120,6 +5130,10 @@ func _start_run(class_id: String) -> void:
 	for rival in _rivals:
 		rival.set_meta("level", _start_level())
 		rival.set_meta("xp", 0.0)
+		# Once-per-run passives re-arm per run, never
+		# per respawn or act (Revive Grace parity).
+		rival.set_meta("revive_grace_used", false)
+		rival.set_meta("fan_left", 30.0)
 	_trap_tier = _meta.trap_tier
 	for rival in _rivals:
 		rival.brain.enabled = true
@@ -5332,7 +5346,12 @@ func _toggle_skill_panel() -> void:
 			var target := btn.get_index() + 1
 			if detail_label.get_index() < btn.get_index():
 				target -= 1
-			_panel_box.move_child(detail_label, target))
+			_panel_box.move_child(detail_label, target)
+			# Guts under the tapped row must be readable
+			# without a manual scroll hunt (round 21).
+			if _panel_scroll:
+				_panel_scroll.ensure_control_visible\
+					.call_deferred(detail_label))
 	if _class_id == "monk":
 		var pl := Label.new()
 		pl.text = "Passive: Born Leather (leather armor inherent)"
@@ -6568,13 +6587,33 @@ func _tick_new_classes(delta: float) -> void:
 			continue
 		_class_zones[i] = zone
 		if str(zone["kind"]) == "fire":
+			# Owner-general (round 21, sanctuary precedent):
+			# rival trail burns the rival's foes for the
+			# rival's side; player zone exact old numbers
+			# at burn_mult 1, passive scales burn too.
+			var fire_owner: Node3D = zone.get(
+				"owner_body", _player)
+			if fire_owner == null \
+					or not is_instance_valid(fire_owner):
+				continue
+			var fire_team := "player" \
+				if fire_owner == _player \
+				or _is_friendly_body(fire_owner) else "rival"
 			_burst(zone["pos"] + Vector3(0, 0.5, 0), Color(1.0, 0.45, 0.1), 2, 3.0)
-			for foe in _foe_candidates(_player):
+			for foe in _foe_candidates(fire_owner):
 				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]) \
 						and ContactGate.try_hit(_zone_gate,
-							"fire:%d" % foe.get_instance_id(),
+							"fire:%d:%d" % [
+								fire_owner.get_instance_id(),
+								foe.get_instance_id()],
 							ContactGate.ZONE_INTERVAL):
-					foe.health_node.take_hit({"damage": 6.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+					var foe_health: Variant = foe.get(
+						"health_node")
+					if foe_health == null:
+						foe_health = foe.get_node_or_null(
+							"Health")
+					if foe_health != null:
+						foe_health.take_hit({"damage": 6.0 * float(zone.get("burn_mult", 1.0)) * ContactGate.ZONE_INTERVAL, "kind": "blunt", "mode": "melee", "team": fire_team, "from": fire_owner, "chain": true})
 		if str(zone["kind"]) in ["rope_trap", "vines_trap"]:
 			if not zone.has("visual"):
 				zone["visual"] = _trap_visual(
@@ -7755,6 +7794,25 @@ func _spawn_summon(at: Vector3, team: String = "player",
 	_cull_range(bat, 44.0)
 
 func _on_rival_died(rival: Node3D) -> void:
+	# Revive Grace parity (round 21): healer L10 rival
+	# death becomes a 50% revive once per run, before
+	# death_handled, kill credit, XP, shards, or nemesis
+	# reward can pay. Ring/burst only, no toast label.
+	var revive_arch := str(rival.get_meta("archetype", ""))
+	var revive_level := int(rival.get_meta("level", 1))
+	if RivalRelicProcs.revive_grace_applies(revive_arch,
+			revive_level,
+			bool(rival.get_meta("revive_grace_used", false)),
+			AutoLevels.effect(revive_arch, revive_level,
+				"revive_grace")) and not _run_over:
+		rival.set_meta("revive_grace_used", true)
+		rival.health_node.health = \
+			rival.health_node.max_health * 0.5
+		_ring(rival.global_position + Vector3(0, 0.4, 0),
+			Color(0.4, 1.0, 0.55), 4.5)
+		_burst(rival.global_position + Vector3(0, 1.0, 0),
+			Color(0.4, 1.0, 0.55), 64, 7.0)
+		return
 	# One death, one credit, one pair of bats: a second
 	# died emit for the same life pays nothing again
 	# (Zephyr/Artemis double death, Micheal 2026-12-19).

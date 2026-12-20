@@ -66,12 +66,16 @@ func _init() -> void:
 	var meta = Meta.new()
 	meta.shards = 123
 	meta.save_meta()
+	meta.shards = 124
+	meta.save_meta()
 	var parsed: Variant = JSON.parse_string(
 		FileAccess.get_file_as_string(Meta.PATH))
 	var bak: Variant = JSON.parse_string(
 		FileAccess.get_file_as_string(Meta.PATH + ".bak"))
-	check("meta save atomic with bak mirror",
-		parsed is Dictionary and int(parsed["shards"]) == 123
+	# Previous-good rotation (round 21), not a mirror:
+	# bak holds the save before latest.
+	check("meta save atomic with bak previous good",
+		parsed is Dictionary and int(parsed["shards"]) == 124
 		and bak is Dictionary and int(bak["shards"]) == 123
 		and not FileAccess.file_exists(Meta.PATH + ".tmp")
 		and not FileAccess.file_exists(Meta.PATH + ".bak.tmp"))

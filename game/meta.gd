@@ -158,6 +158,7 @@ var active_recipe_until := 0
 var active_recipe_synergy := false
 var recipe_double_ready := false ## ad triple banked, next recipe eat
 var stats_dirty := false ## lifetime stats recorded since last save
+var _suppress_bak_rotation := false ## wipe: next save must not rotate pre-wipe primary into .bak
 var endless_food_bonus := false
 var run_endless := false
 var death_return := false
@@ -344,20 +345,29 @@ static func _parse_quiet(body: String) -> Variant:
 	return json.data
 
 func load_meta(path: String = PATH) -> void:
-	if not FileAccess.file_exists(path):
-		ensure_rivals()
-		save_meta(path)
-		return
-	var parsed: Variant = _parse_quiet(
-		FileAccess.get_file_as_string(path))
+	# Previous-good recovery (round 21): missing, empty,
+	# versionless, or unparseable primary falls back to
+	# .bak before any fresh-state save can destroy it.
+	# Hub/farm load-then-save on entry made one bad
+	# primary fatal to the only good copy.
+	var parsed: Variant = null
 	var recovered := false
-	if not parsed is Dictionary:
-		_quarantine(path, ".corrupt")
+	if FileAccess.file_exists(path):
+		parsed = _parse_quiet(
+			FileAccess.get_file_as_string(path))
+	var primary_good: bool = parsed is Dictionary \
+		and _int(parsed.get("version", 0), 0) > 0
+	if not primary_good:
+		if FileAccess.file_exists(path):
+			_quarantine(path, ".corrupt")
 		if FileAccess.file_exists(path + ".bak"):
-			parsed = _parse_quiet(
+			var bak: Variant = _parse_quiet(
 				FileAccess.get_file_as_string(path + ".bak"))
-			recovered = parsed is Dictionary
-			if not recovered:
+			if bak is Dictionary \
+					and _int(bak.get("version", 0), 0) > 0:
+				parsed = bak
+				recovered = true
+			else:
 				_quarantine(path + ".bak", ".corrupt")
 	if parsed is Dictionary:
 		var version := _int(parsed.get("version", 0), 0)
@@ -547,7 +557,7 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	remove_ads = bool(parsed.get("remove_ads", false))
 	bundle_owned = bool(parsed.get("bundle_owned", false))
 	var load_now := int(Time.get_unix_time_from_system())
-	ad_boost_until = mini(maxi(0, _int(parsed.get("ad_boost_until", 0), 0)), load_now + 600)
+	ad_boost_until = mini(maxi(0, _int(parsed.get("ad_boost_until", 0), 0)), load_now + 1800)
 	ad_boost_cached_water = clampi(_int(parsed.get("ad_boost_cached_water", -1), -1), -1, 36)
 	ad_fishing_until = mini(maxi(0, _int(parsed.get("ad_fishing_until", 0), 0)), load_now + 3600)
 	food_stock = SaveClean.count_map(parsed.get("food_stock", {}))
@@ -960,6 +970,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	seeds = 8
 	seed_stock = {"herb": 5, "swift_mint": 3}
 	ensure_rivals(roll)
+	_suppress_bak_rotation = true
 	if persist:
 		save_meta()
 
@@ -1076,15 +1087,30 @@ func to_dict() -> Dictionary:
 func save_meta(path: String = PATH) -> bool:
 	# Atomic via temp+rename (diagnostic: save was a torn
 	# write waiting for a crash, atomic_json sat unused by
-	# the one save that matters). Failsafe cache mirrored
-	# the same way; load falls back to it. Mirror only on
-	# primary success: a failed primary must not overwrite
-	# the last good bak with the same unwritten state.
+	# the one save that matters). .bak is previous-good,
+	# not a same-data mirror (round 21): a parseable but
+	# semantically bad save used to overwrite the last
+	# good copy in the same call. Rotate the existing
+	# versioned primary into .bak before writing; wipe
+	# suppresses one rotation so New Game can never
+	# resurrect through recovery.
 	var data := to_dict()
+	if _suppress_bak_rotation:
+		_suppress_bak_rotation = false
+		if FileAccess.file_exists(path + ".bak"):
+			DirAccess.remove_absolute(
+				ProjectSettings.globalize_path(path + ".bak"))
+	elif FileAccess.file_exists(path):
+		var old: Variant = _parse_quiet(
+			FileAccess.get_file_as_string(path))
+		if old is Dictionary \
+				and _int(old.get("version", 0), 0) > 0:
+			DirAccess.copy_absolute(
+				ProjectSettings.globalize_path(path),
+				ProjectSettings.globalize_path(path + ".bak"))
 	if not AtomicJson.write(path, data):
 		push_warning("save_meta: primary write failed")
 		return false
-	AtomicJson.write(path + ".bak", data)
 	stats_dirty = false
 	return true
 
@@ -1289,7 +1315,12 @@ func claim_ad_reward(placement_id: String, context: String,
 			# can reads full for the boost, count restored after.
 			if ad_boost_cached_water < 0:
 				ad_boost_cached_water = water_can
-			ad_boost_until = now + int(result["amount"])
+			# Stacks like fishing (round 21): per-placement
+			# cooldowns let farm+gemstore claim back to
+			# back; resetting confiscated the overlap.
+			ad_boost_until = mini(
+				maxi(ad_boost_until, now)
+					+ int(result["amount"]), now + 1800)
 			water_can = water_can_capacity()
 		else:
 			gold += int(result["amount"])
@@ -1347,6 +1378,15 @@ func ad_claims_left(placement_id: String) -> int:
 		ad_state = AdRewards.new_state()
 	return AdRewards.claims_left(ad_state, placement_id,
 		Time.get_date_string_from_system())
+
+func ad_claimable(placement_id: String, now: int = -1) -> bool:
+	if ad_state.is_empty():
+		ad_state = AdRewards.new_state()
+	var at := now if now >= 0 \
+		else int(Time.get_unix_time_from_system())
+	var day := Time.get_date_string_from_system() if now < 0 \
+		else Time.get_date_string_from_unix_time(at)
+	return AdRewards.claimable(ad_state, placement_id, at, day)
 
 func ad_button_label(placement_id: String) -> String:
 	if ad_state.is_empty():

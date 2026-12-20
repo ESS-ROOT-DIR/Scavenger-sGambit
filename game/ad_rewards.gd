@@ -145,6 +145,27 @@ static func claims_left(state: Dictionary, placement_id: String,
 	return maxi(0, int(PLACEMENTS[placement_id]["daily_cap"])
 		- _used_today(state, placement_id, day_key))
 
+## Ready-light predicate (round 21): lit exactly when
+## the tap pays. Cap alone lied during cooldown, a lit
+## Claim tap paid nothing. Same gates claim() enforces
+## that a button can know: cap, cooldown, clock rollback.
+static func claimable(state: Dictionary, placement_id: String,
+		now_unix: int, day_key: String) -> bool:
+	if not PLACEMENTS.has(placement_id):
+		return false
+	if claims_left(state, placement_id, day_key) <= 0:
+		return false
+	if now_unix < int(state.get("last_claim_unix", 0)):
+		return false
+	if str(state.get("day", "")) != "" \
+			and day_key < str(state["day"]):
+		return false
+	var last := int(state.get("last", {}).get(placement_id, 0))
+	if last > 0 and now_unix - last \
+			< int(PLACEMENTS[placement_id]["cooldown_sec"]):
+		return false
+	return true
+
 ## Exact deal before the tap. Extras are stated only when the
 ## entitlement actually pays them; Remove Ads buttons say Claim,
 ## never Ad, because no ad will play.

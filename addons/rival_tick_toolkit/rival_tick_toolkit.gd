@@ -292,8 +292,7 @@ static func tick(delta: float, state: Dictionary,
 			var rabbit_mult := _rabbit_mult(hooks,
 				_rabbit_count(hooks, rival.global_position),
 				int(rival.get_meta("level", 1)))
-			rival.speed_scale = _num(hooks, "artemis_speed_mult") * rabbit_mult \
-				* (1.0 + float(rival.get_meta("relic_move_speed", 0.0)))
+			rival.speed_scale = _num(hooks, "artemis_speed_mult") * rabbit_mult
 			if rival.attacker:
 				var bow_hook := _hook(hooks,
 					"artemis_attack_cooldown_mult")
@@ -323,10 +322,14 @@ static func tick(delta: float, state: Dictionary,
 			rival.brain.kite_scale = 0.8
 		else:
 			rival.speed_scale = 1.0
-		# Auto-level speed folds on every class, archer included
-		# (its branch already folded relic speed; auto is apart).
-		rival.speed_scale *= 1.0 + float(
-			rival.get_meta("auto_move_speed", 0.0))
+		# Relic and auto-level speed fold on every class
+		# (round 21: relic speed used to fold archer-only,
+		# class branches overwrote it for everyone else,
+		# while player _effect folded both always).
+		rival.speed_scale *= (1.0 + float(
+			rival.get_meta("relic_move_speed", 0.0))) \
+			* (1.0 + float(
+				rival.get_meta("auto_move_speed", 0.0)))
 		# Veil strike parity: stealthed phantom hits at
 		# base + 1 + veil_strike, derived every tick from
 		# the stored base so respawn/stealth clears can

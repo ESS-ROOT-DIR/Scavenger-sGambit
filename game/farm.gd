@@ -1642,12 +1642,12 @@ func _refresh_hud() -> void:
 		if ad_btn:
 			ad_btn.text = meta.ad_button_label(str(ad_pair[1]))
 			# Ready-light law: lit exactly when the tap
-			# pays (Remove Ads claim with claims left),
-			# dead at zero left today.
-			var left: int = meta.ad_claims_left(str(ad_pair[1]))
+			# pays (Remove Ads claim, cap and cooldown
+			# both clear), dead otherwise.
+			var pays: bool = meta.ad_claimable(str(ad_pair[1]))
 			ad_btn.modulate = READY_GREEN if meta.remove_ads \
-				and left > 0 else Color.WHITE
-			ad_btn.disabled = left <= 0
+				and pays else Color.WHITE
+			ad_btn.disabled = not pays
 	if rewards_sub:
 		rewards_sub.text = "No ads. Claim exactly what's listed." \
 			if meta.remove_ads else \
@@ -3351,9 +3351,10 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 	pst.set_border_width_all(3)
 	pst.set_corner_radius_all(16)
 	pst.set_content_margin_all(18)
-	# Scrollbar gutter: bar sits in reserved margin,
-	# never over row right edges.
-	pst.content_margin_right = 42
+	# FatScrollbar.wrap owns the gutter (round twenty);
+	# the old 42 reserve here paid it twice and stole
+	# meal-row width (round 21).
+	pst.content_margin_right = 18
 	pst.shadow_color = Color(0, 0, 0, 0.5)
 	pst.shadow_size = 8
 	bag_panel.add_theme_stylebox_override("panel", pst)
@@ -3385,7 +3386,12 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 				continue
 			# Row bar: name left, price right, one line.
 			# Button text stays whole for pins/accessibility;
-			# the visible read is the two labels.
+			# the visible read is the two labels. Clip and
+			# expand: whole text as min width grew the
+			# panel past the viewport on legendary rows.
+			b.clip_text = true
+			b.custom_minimum_size.x = 0.0
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.add_theme_color_override("font_color", Color(0, 0, 0, 0))
 			b.add_theme_color_override("font_hover_color", Color(0, 0, 0, 0))
 			b.add_theme_color_override("font_pressed_color", Color(0, 0, 0, 0))
@@ -3402,8 +3408,14 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 			left.name = "RowLeft"
 			left.text = parts[0]
 			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			left.size_flags_stretch_ratio = 1.3
+			# Name side keeps a floor: uncapped right
+			# label used to eat it on legendary rows.
+			left.custom_minimum_size.x = 240.0
 			left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			left.clip_text = true
+			left.text_overrun_behavior = \
+				TextServer.OVERRUN_TRIM_ELLIPSIS
 			left.add_theme_font_size_override("font_size", 19)
 			left.add_theme_color_override("font_color", Color(0.98, 0.94, 0.85))
 			row.add_child(left)
@@ -3415,7 +3427,13 @@ func _style_farm_shop(vbox: VBoxContainer) -> void:
 				right.clip_text = true
 				right.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				right.custom_minimum_size.x = 0
-				right.size_flags_horizontal = Control.SIZE_SHRINK_END
+				# Capped share of the row, ellipsizes
+				# instead of clipping the name.
+				right.size_flags_horizontal = \
+					Control.SIZE_EXPAND_FILL
+				right.size_flags_stretch_ratio = 1.0
+				right.horizontal_alignment = \
+					HORIZONTAL_ALIGNMENT_RIGHT
 				right.add_theme_font_size_override("font_size", 19)
 				right.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 				row.add_child(right)

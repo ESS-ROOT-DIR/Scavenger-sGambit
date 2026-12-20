@@ -8,8 +8,13 @@ procs (Blood Pact, Static Core, Crit Explosion,
 Stormglass/Deadeye slows, Tempest Heart, Crit Cascade),
 dash procs (Dash Nova/Aegis/Trail, Blink Strike), kill
 procs (Feather Step, Bloodrush, Crimson Aegis,
-Vampiric Swarm), Orbiting Blade Storm, and Overcharge
-proc rate.
+Vampiric Swarm), Orbiting Blade Storm, Overcharge
+proc rate, and the auto-level clocks that share
+proc ids or shapes: starfall volley/bigshot and
+mage nova armed by passive alone (deduped against
+drafted relics, mage proc rate x1.4), climber Fan
+of Knives, bomber fire trail zones, and the Revive
+Grace decision for healer L10.
 
 Install: one preload line in the caller. Owned relic
 ids in, plan dictionaries out for the pure layer
@@ -19,7 +24,9 @@ the dispatch layer (`tick_all`, `fire_timed`,
 `proc_hit`, `foes_in`, `owned_for`) applies the plans
 on rival bodies. The caller owns bodies and match
 state and passes its world in as a hooks dictionary:
-`foe_candidates(rival)`, `stealthed(body)`,
+`foe_candidates(rival)`, `disposition(rival)`,
+`add_zone(zone)`, `auto_effect(arch, level, key)`,
+`stealthed(body)`,
 `burst(at, color, amount, speed)`, `ring(at, color,
 radius)`, `make_blade()`, `parent`, `orbit_speed` /
 `orbit_radius` / `orbit_height`, `ground(dest)`, and

@@ -60,10 +60,14 @@ static func plan(archetype: String, level: int,
 			if level >= DASH_LEVEL and foe_dist < 6.0:
 				return {"action": "grapple", "cooldown": 6.0}
 		"bomber":
-			if level >= JUMP_LEVEL and foe_dist < 8.0:
-				return {"action": "big_bomb", "cooldown": 24.0}
+			# Rocket is dash tech, big bomb jump tech:
+			# close foe rockets at every level past the
+			# dash gate, else the L3/L6 fire trail was
+			# unreachable once big bomb unlocked.
 			if level >= DASH_LEVEL and foe_dist < 4.0:
 				return {"action": "rocket", "cooldown": 8.0}
+			if level >= JUMP_LEVEL and foe_dist < 8.0:
+				return {"action": "big_bomb", "cooldown": 24.0}
 		"mage":
 			if level >= JUMP_LEVEL and foe_dist < 4.0:
 				return {"action": "frost", "cooldown": 20.0}
@@ -376,6 +380,11 @@ static func fire(rival: Node3D, arch: String,
 						foe.brain.enabled = false
 		"rocket":
 			rival.velocity.y = 9.0
+			# Fire trail window, player parity 1.0s of
+			# game clock; procs toolkit drops the zones.
+			rival.set_meta("rocket_until",
+				GameClock.now() + 1.0)
+			rival.set_meta("fire_trail_next", 0.0)
 			_burst(hooks, at + Vector3(0, 0.3, 0),
 				Color(1.0, 0.55, 0.2), 48, 7.0)
 			for foe in foes:

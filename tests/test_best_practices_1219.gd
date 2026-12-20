@@ -52,8 +52,10 @@ func _run() -> void:
 		and settings.sensitivity == 0.25,
 		[settings.sfx_volume, settings.music_volume,
 			settings.sensitivity])
+	# Camera clamp aligned 6-30 round nineteen; pin
+	# expectation updated truthfully round 21.
 	check("settings quality camera locale clamp",
-		settings.quality == 2 and settings.camera_distance == 0.3
+		settings.quality == 2 and settings.camera_distance == 6.0
 		and settings.locale == "en" and settings.frame_cap == 30,
 		[settings.quality, settings.camera_distance,
 			settings.locale, settings.frame_cap])

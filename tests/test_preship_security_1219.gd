@@ -63,8 +63,10 @@ func _init() -> void:
 	check("class stats tamper cleaned, real kills kept",
 		int(m.class_stats["shield"]["damage"]) == 0
 		and int(m.class_stats["shield"]["kills"]) == 3, m.class_stats)
+	# Stacking cap (round 21): three 10-min claims stack
+	# to 30, tampered far-future still capped near load.
 	check("boost expiry capped near load",
-		m.ad_boost_until <= int(Time.get_unix_time_from_system()) + 600,
+		m.ad_boost_until <= int(Time.get_unix_time_from_system()) + 1800,
 		m.ad_boost_until)
 	# Scoreboard persistence roundtrip through save dict.
 	var totals := ScoreboardToolkit.totals(m.last_scoreboard)

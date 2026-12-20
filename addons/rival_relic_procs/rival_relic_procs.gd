@@ -34,12 +34,47 @@ const TIMED := {
 ## Relic id -> timed proc key, where they differ.
 const TIMED_KEY := {"stormcallers_crown": "storm_crown"}
 
+## Auto-level keys that are also timed proc ids: the
+## passive alone arms the proc rival-side exactly as
+## player _effect arms it (starfall volley/bigshot,
+## mage nova). Drafting the same relic never doubles
+## the timer, one clock per key either side.
+const AUTO_TIMED := ["auto_volley", "auto_nova",
+	"auto_bigshot"]
+
 static func has(owned: Array, relic_id: String) -> bool:
 	return relic_id in owned
 
-## Overcharge doubles proc rate, same as the player.
-static func proc_rate(owned: Array) -> float:
-	return 2.0 if has(owned, "proc_doubler") else 1.0
+## Overcharge doubles proc rate, mage inherent x1.4,
+## same as the player autos toolkit.
+static func proc_rate(owned: Array, arch: String = "") -> float:
+	return (2.0 if has(owned, "proc_doubler") else 1.0) \
+		* (1.4 if arch == "mage" else 1.0)
+
+## Drafted relics plus auto-armed timed keys, deduped:
+## tick_timers decrements per entry, so a duplicated
+## id would tick twice per frame.
+static func effective_owned(owned: Array, arch: String,
+		level: int, hooks: Dictionary) -> Array:
+	var out: Array = []
+	for id in owned:
+		if str(id) not in out:
+			out.append(str(id))
+	var cb := _hook(hooks, "auto_effect")
+	if cb.is_valid():
+		for key in AUTO_TIMED:
+			if key not in out and float(cb.call(
+					arch, level, key)) > 0.0:
+				out.append(key)
+	return out
+
+## Revive Grace parity decision: healer L10 passive,
+## once per run, same promise the player sheet makes.
+## Main owns applying it before kill credit.
+static func revive_grace_applies(arch: String, level: int,
+		used: bool, effect: float) -> bool:
+	return arch == "healer" and level >= 10 \
+		and not used and effect > 0.0
 
 ## Advance one rival's timed proc clocks. timers maps proc
 ## key -> seconds left; missing keys start at full
@@ -48,10 +83,10 @@ static func proc_rate(owned: Array) -> float:
 ## order, each reset to its full cooldown. Inputs are
 ## never mutated.
 static func tick_timers(owned: Array, timers: Dictionary,
-		delta: float) -> Dictionary:
+		delta: float, arch: String = "") -> Dictionary:
 	var out := timers.duplicate()
 	var fired: Array = []
-	var rate := proc_rate(owned)
+	var rate := proc_rate(owned, arch)
 	for relic_id in owned:
 		var key := str(TIMED_KEY.get(str(relic_id),
 			str(relic_id)))
@@ -208,6 +243,9 @@ static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
 	return cb.call(rival) if cb.is_valid() else []
 
 ## Advance every rival's orbital blades and timed procs.
+## Auto-armed keys (volley/nova/bigshot), Fan of
+## Knives, and the bomber fire trail ride here too:
+## passives with clocks, same numbers as the player.
 static func tick_all(rivals: Array, rival_relics: Array,
 		delta: float, hooks: Dictionary) -> void:
 	for rival in rivals:
@@ -215,13 +253,86 @@ static func tick_all(rivals: Array, rival_relics: Array,
 			continue
 		var owned := owned_for(rivals, rival_relics, rival)
 		tick_orbitals(rival, owned, delta, hooks)
-		if not rival.alive or owned.is_empty():
+		if not rival.alive:
+			continue
+		var arch := str(rival.get_meta("archetype", ""))
+		var level := int(rival.get_meta("level", 1))
+		_tick_fan(rival, arch, level, delta, hooks)
+		_tick_fire_trail(rival, arch, level, hooks)
+		var effective := effective_owned(
+			owned, arch, level, hooks)
+		if effective.is_empty():
 			continue
 		var tick: Dictionary = tick_timers(
-			owned, rival.get_meta("relic_timers", {}), delta)
+			effective, rival.get_meta("relic_timers", {}),
+			delta, arch)
 		rival.set_meta("relic_timers", tick["timers"])
 		for key in tick["fired"]:
 			fire_timed(rival, str(key), hooks)
+
+## Fan of Knives parity: climber L10, 14 slash to
+## non-vermin foes in 8m every 30s, chain, no relic
+## flag (stealth interaction matches the player fan).
+static func _tick_fan(rival: Node3D, arch: String,
+		level: int, delta: float, hooks: Dictionary) -> void:
+	var cb := _hook(hooks, "auto_effect")
+	if arch != "climber" or not cb.is_valid() \
+			or float(cb.call(arch, level,
+				"fan_of_knives")) <= 0.0:
+		return
+	var left := float(rival.get_meta("fan_left", 30.0)) - delta
+	if left > 0.0:
+		rival.set_meta("fan_left", left)
+		return
+	rival.set_meta("fan_left", 30.0)
+	var disp_cb := _hook(hooks, "disposition")
+	var team := "player" if disp_cb.is_valid() \
+		and str(disp_cb.call(rival)) == "friendly" \
+		else "rival"
+	for foe in foes_in(rival, 8.0, hooks):
+		if str(foe.get("kind")) in ["rat", "rabbit"]:
+			continue
+		var foe_health: Variant = health_of(foe)
+		if foe_health != null:
+			foe_health.take_hit({"damage": 14.0,
+				"kind": "slash", "mode": "projectile",
+				"team": team, "from": rival,
+				"chain": true})
+	_ring(hooks, rival.global_position + Vector3(0, 1.0, 0),
+		Color(1.0, 0.85, 0.4), 8.0)
+	_burst(hooks, rival.global_position + Vector3(0, 1.2, 0),
+		Color(1.0, 0.85, 0.4), 40, 8.0)
+
+## Fire trail parity: rocket window drops fire zones
+## on the floor every 0.15s of game clock, radius and
+## burn both scale with the passive (DETAIL promise;
+## player burn was flat, fixed in main same round).
+## Zones carry owner_body so the tick burns the
+## owner's foes for the owner's side, never the
+## player's by default.
+static func _tick_fire_trail(rival: Node3D, arch: String,
+		level: int, hooks: Dictionary) -> void:
+	if arch != "bomber":
+		return
+	if float(rival.get_meta("rocket_until", 0.0)) \
+			<= GameClock.now():
+		return
+	if not rival.is_on_floor():
+		return
+	if float(rival.get_meta("fire_trail_next", 0.0)) \
+			> GameClock.now():
+		return
+	rival.set_meta("fire_trail_next", GameClock.now() + 0.15)
+	var cb := _hook(hooks, "auto_effect")
+	var effect := float(cb.call(arch, level, "fire_trail")) \
+		if cb.is_valid() else 0.0
+	var add := _hook(hooks, "add_zone")
+	if add.is_valid():
+		add.call({"pos": rival.global_position,
+			"left": 3.0,
+			"radius": 1.2 * (1.0 + effect),
+			"burn_mult": 1.0 + effect,
+			"kind": "fire", "owner_body": rival})
 
 ## One timed proc firing on a rival body.
 static func fire_timed(rival: Node3D, key: String,
