@@ -1,0 +1,65 @@
+extends Control
+## Countdown ring toolkit (Micheal 2026-12-20 11:01):
+## sexy animated match countdown, accurate. The arc
+## drains exactly with seconds left over total, a
+## purple gem rides the arc head, small gems mark
+## each whole second. Pure draw, no input, no clock
+## of its own: the caller feeds left/total every tick
+## so the ring can never lie about the timer.
+## One preload line to install; delete to uninstall.
+
+const GOLD := Color(0.92, 0.72, 0.28)
+const GOLD_LIGHT := Color(1.0, 0.88, 0.5)
+const GEM := Color(0.62, 0.3, 0.95)
+const GEM_LIGHT := Color(0.85, 0.62, 1.0)
+const DISC := Color(0.05, 0.02, 0.12, 0.72)
+
+var _fraction := 1.0
+var _total := 5.0
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(queue_redraw)
+
+## Feed the real timer: left seconds remaining of
+## total. Fraction clamps, redraw only on change.
+func set_left(left: float, total: float) -> void:
+	_total = maxf(total, 0.001)
+	var f := clampf(left / _total, 0.0, 1.0)
+	if absf(f - _fraction) > 0.0005:
+		_fraction = f
+		queue_redraw()
+
+func fraction() -> float:
+	return _fraction
+
+func _draw() -> void:
+	var center := size * 0.5
+	var radius := minf(size.x, size.y) * 0.5 - 14.0
+	if radius < 30.0:
+		return
+	draw_circle(center, radius + 8.0, DISC)
+	draw_arc(center, radius, 0.0, TAU, 96,
+		Color(GOLD.r, GOLD.g, GOLD.b, 0.25), 10.0, true)
+	# Whole-second gem ticks around the ring.
+	var seconds := int(round(_total))
+	for i in seconds:
+		var a := -PI * 0.5 + TAU * float(i) / float(seconds)
+		var p := center + Vector2(cos(a), sin(a)) * radius
+		var lit := _fraction * _total > float(seconds - i - 1)
+		draw_circle(p, 5.0,
+			GEM_LIGHT if lit else Color(GEM, 0.35))
+	# Draining arc, clockwise from the top, gold into
+	# purple as time runs out.
+	if _fraction > 0.001:
+		var col := GOLD_LIGHT.lerp(GEM_LIGHT,
+			1.0 - _fraction)
+		draw_arc(center, radius, -PI * 0.5,
+			-PI * 0.5 + TAU * _fraction, 96, col, 12.0, true)
+		var head_a := -PI * 0.5 + TAU * _fraction
+		var head := center \
+			+ Vector2(cos(head_a), sin(head_a)) * radius
+		draw_circle(head, 11.0, GEM)
+		draw_circle(head, 6.0, GEM_LIGHT)
+		draw_circle(head + Vector2(-3, -3), 2.5,
+			Color.WHITE)

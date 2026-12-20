@@ -39,6 +39,10 @@ const TeamSynergyToolkit := preload(
 	"res://addons/team_synergy_toolkit/team_synergy_toolkit.gd")
 const TransitionToolkit := preload(
 	"res://addons/transition_toolkit/transition_toolkit.gd")
+const TitleBorder := preload(
+	"res://addons/title_border/title_border.gd")
+const CountdownRing := preload(
+	"res://addons/countdown_ring/countdown_ring.gd")
 const DamageReactionToolkit := preload(
 	"res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd")
 const RivalTickToolkit := preload(
@@ -269,6 +273,8 @@ var _creatures_state := {}
 var _rivals_state := {}
 var _countdown_label: Label
 var _loading_timer_label: Label
+var _countdown_ring: Control
+var _countdown_shown := ""
 var _beam_pool: Array = []
 var _beam_pips: Node3D
 ## Burst/ring VFX single owner (addons/anim/vfx_pool.gd),
@@ -446,6 +452,10 @@ var _run_relics: Array = []
 ## plain, green defense pick, purple offense, legendary
 ## one synergy. Different from food affixes.
 var _run_relic_affixes: Dictionary = {}
+## Tier 3/4 armor affix (Micheal 2026-12-20): rolled
+## at craft, rides the worn piece for the run, next
+## tier replaces it, fresh run clears it.
+var _armor_affix: Dictionary = {}
 var _kept_relic_pending := false
 var _relic_option_affixes: Array = []
 var _pending_relic_affix: Dictionary = {}
@@ -2090,7 +2100,47 @@ func _build_loading_overlay(layer: CanvasLayer) -> void:
 	_loading_timer_label.add_theme_constant_override("shadow_offset_x", 3)
 	_loading_timer_label.add_theme_constant_override("shadow_offset_y", 3)
 	_loading_timer_label.text = "5"
+	# Vine/gem border over the cover art, same frame
+	# as title and hub (Micheal 11:01).
+	var border := TitleBorder.new()
+	border.name = "LoadingBorder"
+	border.set_anchors_preset(Control.PRESET_FULL_RECT)
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_overlay.add_child(border)
+	# Animated countdown ring behind the number: arc
+	# drains exactly with the real 5s timer.
+	_countdown_ring = CountdownRing.new()
+	_countdown_ring.name = "CountdownRing"
+	_countdown_ring.set_anchors_preset(Control.PRESET_CENTER)
+	_countdown_ring.offset_left = -150
+	_countdown_ring.offset_right = 150
+	_countdown_ring.offset_top = -150
+	_countdown_ring.offset_bottom = 150
+	_loading_overlay.add_child(_countdown_ring)
 	_loading_overlay.add_child(_loading_timer_label)
+
+## Countdown display, one owner: number from the
+## transition toolkit (holds at 1 on a long build),
+## ring arc exact left/total, number pops each whole
+## second and settles. Accurate first, sexy second.
+func _update_countdown(left: float) -> void:
+	if _countdown_ring:
+		_countdown_ring.set_left(left,
+			TransitionToolkit.COUNTDOWN_SECONDS)
+	if _loading_timer_label == null:
+		return
+	var text := TransitionToolkit.countdown_text(left)
+	_loading_timer_label.text = text
+	if text != _countdown_shown:
+		_countdown_shown = text
+		_loading_timer_label.pivot_offset = Vector2(220, 60)
+		_loading_timer_label.scale = Vector2(1.35, 1.35)
+		var pop := create_tween()
+		pop.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		pop.tween_property(_loading_timer_label,
+			"scale", Vector2.ONE, 0.45) \
+			.set_trans(Tween.TRANS_BACK) \
+			.set_ease(Tween.EASE_OUT)
 
 func _start_act_music() -> void:
 	# Track follows the mode at reveal: toggling Endless
@@ -2203,9 +2253,8 @@ func _begin_act_transition(next_act: int) -> void:
 	_actors_state = {}
 	_creatures_state = {}
 	_rivals_state = {}
-	if _loading_timer_label:
-		_loading_timer_label.text = \
-			TransitionToolkit.countdown_text(_transition_left)
+	_countdown_shown = ""
+	_update_countdown(_transition_left)
 	_player.move_input = Vector2.ZERO
 	_player.velocity = Vector3.ZERO
 	_cleanup_between_acts()
@@ -2249,9 +2298,7 @@ func _transition_hooks() -> Dictionary:
 		"on_tick": func(left: float) -> void:
 			if _countdown_label:
 				_countdown_label.visible = false
-			if _loading_timer_label:
-				_loading_timer_label.text = \
-					TransitionToolkit.countdown_text(left)
+			_update_countdown(left)
 			_player.move_input = Vector2.ZERO
 			_player.velocity = Vector3.ZERO,
 		"on_reveal": func() -> void:
@@ -3328,6 +3375,14 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	var totals := RivalGlueToolkit.merged_totals(
 		RelicSynergy.effect_totals(_relics_by_id(), owned),
 		auto, rlevel)
+	# Tier 3/4 armor affix parity (round 55): same
+	# effect keys as relic affixes, folded once here.
+	var armor_affix: Dictionary = rival.get_meta(
+		"armor_affix", {})
+	for stat in GearAffixes.effect_totals([armor_affix]):
+		totals[stat] = float(totals.get(stat, 0.0)) \
+			+ float(GearAffixes.effect_totals(
+				[armor_affix])[stat])
 	var endless := RivalGlueToolkit.endless_mult(
 		_endless_loop if _endless else 0)
 	var block := RivalGlueToolkit.stat_block(base_hp,
@@ -4611,6 +4666,67 @@ func _armory_gated_armor(armor_step: int, armor_line: Array) -> bool:
 	return not _armory_owned() and armor_line.size() > 1 \
 		and armor_step >= armor_line.size() - 1
 
+func _armor_affix_total(name: String) -> float:
+	if _armor_affix.is_empty():
+		return 0.0
+	return float(GearAffixes.effect_totals(
+		[_armor_affix]).get(name, 0.0))
+
+## Gear readout for Skills (Micheal 2026-12-20,
+## Armory unlocked): current weapon and armor, the
+## next tier of each with its cost, Armory lock named
+## while gated. Auto-craft is silent no longer: the
+## craft toasts name what landed, these rows show
+## what is coming.
+func _gear_lines() -> Array:
+	var lines: Array = []
+	var CW := load("res://game/class_weapons.gd")
+	var line: Array = CW.LINES.get(_class_id, [])
+	var highest := -1
+	for i in line.size():
+		if _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == line[i]):
+			highest = i
+	var best := _best_weapon()
+	lines.append("Weapon: %s" % (str(best.title)
+		if best != null else "Fists"))
+	if highest + 1 < line.size():
+		var next_id := str(line[highest + 1])
+		var recipe: Resource = null
+		for r in _recipes:
+			if r.id == next_id:
+				recipe = r
+		var title := next_id.replace("_", " ").capitalize()
+		if recipe != null and recipe.output_weapon != null:
+			title = str(recipe.output_weapon.title)
+		if _armory_gated_weapon(next_id):
+			lines.append("Next: %s (needs The Armory)" % title)
+		elif recipe != null:
+			lines.append("Next: %s (%s)" % [title,
+				ArmorToolkit.cost_text(recipe.inputs)])
+	else:
+		lines.append("Weapon line complete")
+	var armor_id := str(get_meta("armor_id", ""))
+	var worn := ArmorToolkit.title_of(armor_id)
+	if not _armor_affix.is_empty() \
+			and str(_armor_affix.get("affix_id", "")) != "":
+		worn += ", " + GearAffixes.label(_armor_affix)
+	lines.append("Armor: %s" % worn)
+	var armor_step := int(get_meta("armor_step", 0))
+	var armor_line := ArmorToolkit.line_for(_class_id)
+	var next_armor := ArmorToolkit.next_armor(
+		_class_id, armor_step)
+	if next_armor == "":
+		lines.append("Armor line complete")
+	elif _armory_gated_armor(armor_step, armor_line):
+		lines.append("Next: %s (needs The Armory)"
+			% ArmorToolkit.title_of(next_armor))
+	else:
+		lines.append("Next: %s (%s)" % [
+			ArmorToolkit.title_of(next_armor),
+			ArmorToolkit.cost_text(
+				ArmorToolkit.costs_for(next_armor))])
+	return lines
+
 ## Craft the first affordable recipe in priority order.
 ## True when something crafted (one craft per tick).
 func _craft_first(priority: Array) -> bool:
@@ -4680,7 +4796,19 @@ func _auto_craft_tick() -> void:
 			set_meta("armor_id", str(crafted["armor_id"]))
 			if _hotbar:
 				_hotbar.set_slot(3, str(crafted["armor_id"]))
+			# Tier 3/4 armor affix roll; next tier
+			# replaces the previous piece's affix.
+			_armor_affix = ArmorToolkit.roll_affix(
+				str(crafted["armor_id"]), _rng)
 			_apply_armor_stats()
+			_recompute_stats(false)
+			var armor_toast := "Crafted %s" \
+				% ArmorToolkit.title_of(
+					str(crafted["armor_id"]))
+			if str(_armor_affix.get("affix_id", "")) != "":
+				armor_toast += ", " \
+					+ GearAffixes.label(_armor_affix)
+			_show_toast(armor_toast)
 			# Armor never steals weapon selection/attacker/held.
 			_sync_equipped_weapon()
 			return
@@ -5399,8 +5527,8 @@ func _start_run(class_id: String) -> void:
 	if _loading_overlay: _loading_overlay.visible = true
 	if _loading_timer_label:
 		_loading_timer_label.visible = true
-		_loading_timer_label.text = \
-			TransitionToolkit.countdown_text(_transition_left)
+	_countdown_shown = ""
+	_update_countdown(_transition_left)
 	_class_id = class_id
 	set_meta("revive_grace_used", false)
 	_artemis_rabbit_stacks = 0
@@ -5493,6 +5621,11 @@ func _craft_recipe(recipe: Resource) -> void:
 			# Tools never equip; class weapon equips always.
 			# Sync enforces fists -> highest owned line weapon.
 			_sync_equipped_weapon()
+			# Auto-craft names what landed (Micheal
+			# 2026-12-20: see the new weapons).
+			if wid2 not in ["axe", "pickaxe"]:
+				_show_toast("Crafted %s"
+					% str(upgraded.title))
 		_gain_xp(6)
 
 ## Bag display lines and Backpack/Bag panel bodies live in
@@ -5633,6 +5766,14 @@ func _toggle_skill_panel() -> void:
 	rl.text = "%s Relics (%d/%d active, %d locked): %s" % [CLASSES[_class_id]["title"], mini(_run_relics.size(), _meta.relic_cap()), _meta.relic_cap(), 5 - _meta.relic_cap(), ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
+	# Gear rows: weapon and armor now, next tier and
+	# cost coming, Armory lock named (round 55).
+	var gl := Label.new()
+	gl.name = "GearLines"
+	gl.text = "Gear:\n" + "\n".join(_gear_lines())
+	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gl.add_theme_font_size_override("font_size", 20)
+	_panel_box.add_child(gl)
 	# Active elixir + meal buffs (Micheal 08:36):
 	# names, timers, effects, right in Skills.
 	var buff_lines := _active_buff_lines()
@@ -6553,7 +6694,8 @@ func _effect(name: String) -> float:
 			level_delta = float(relic.effects.get(name, 0.0)) \
 				* (RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0)
 	var affix_total := float(GearAffixes.effect_totals(
-		_run_relic_affixes.values()).get(name, 0.0))
+		_run_relic_affixes.values()).get(name, 0.0)) \
+		+ _armor_affix_total(name)
 	var legendary_total := float(
 		_meta.legendary_effects(_class_id).get(name, 0.0))
 	return total + level_delta + affix_total + legendary_total \
@@ -9281,6 +9423,7 @@ func _rival_tick_hooks() -> Dictionary:
 ## walked in free and the step sat maxed). Wukong
 ## born leather is the one inherent exception.
 func _fresh_player_armor() -> void:
+	_armor_affix = {}
 	var state := ArmorToolkit.fresh_state(_class_id)
 	set_meta("armor_id", str(state["armor_id"]))
 	set_meta("armor_step", int(state["armor_step"]))
@@ -9288,6 +9431,7 @@ func _fresh_player_armor() -> void:
 		_hotbar.set_slot(3, str(state["armor_id"]))
 
 func _fresh_rival_armor(rival: Node3D, arch: String) -> void:
+	rival.set_meta("armor_affix", {})
 	var state := ArmorToolkit.fresh_state(arch)
 	rival.set_meta("armor_id", str(state["armor_id"]))
 	rival.set_meta("armor_step", int(state["armor_step"]))
@@ -9324,10 +9468,19 @@ func _tick_rival_armor(delta: float) -> void:
 				str(crafted["armor_id"]))
 			rival.set_meta("armor_step",
 				int(crafted["armor_step"]))
+			# Tier 3/4 affix parity: rivals roll the
+			# same ladder, folded in _apply_rival_relics.
+			rival.set_meta("armor_affix",
+				ArmorToolkit.roll_affix(
+					str(crafted["armor_id"]), _rng))
 			rival.health_node.armor = \
 				ArmorToolkit.effective_armor(arch,
 					float(rival.get_meta(
-						"passive_armor", 0.0)),
+						"passive_armor", 0.0))
+					+ float(GearAffixes.effect_totals(
+						[rival.get_meta(
+							"armor_affix", {})]
+						).get("armor", 0.0)),
 					str(crafted["armor_id"]))
 			rival.health_node.blast_frac = \
 				ArmorToolkit.blast_frac(arch,

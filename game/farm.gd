@@ -12,7 +12,8 @@ var status: Label
 ## the bag stays in hand, actions are contextual by plot stage,
 ## top HUD carries seed count, blue water bar, hoe timer bar.
 var hand_seed := "herb"
-var hud_seed: Label
+var hud_seed_row: HBoxContainer
+var hud_seed_chips := {}
 var bait_button: Button
 var _farm_sound: Node
 var last_koi_sound := ""
@@ -1457,14 +1458,55 @@ func _build_ui() -> void:
 		func() -> void: get_tree().change_scene_to_file(
 			"res://game/hub.tscn"))
 	status = farm_panel["message"]
-	hud_seed = Label.new()
-	hud_seed.position = Vector2(430, 14)
-	hud_seed.add_theme_font_size_override("font_size", 26)
-	hud_seed.add_theme_color_override("font_color", Color.WHITE)
-	hud_seed.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	hud_seed.add_theme_constant_override("shadow_offset_x", 2)
-	hud_seed.add_theme_constant_override("shadow_offset_y", 2)
-	ui.add_child(hud_seed)
+	# Seed row (Micheal 2026-12-20 10:57): each seed
+	# type a sexy painted icon and amount, no name,
+	# center top above the water can, inside the fence
+	# only. Display only, bag picks the seed in hand;
+	# in-hand chip lit, empty stock dimmed.
+	hud_seed_row = HBoxContainer.new()
+	hud_seed_row.name = "SeedRow"
+	hud_seed_row.anchor_left = 0.5
+	hud_seed_row.anchor_right = 0.5
+	hud_seed_row.offset_left = -252.0
+	hud_seed_row.offset_right = 252.0
+	hud_seed_row.offset_top = 2.0
+	hud_seed_row.offset_bottom = 44.0
+	hud_seed_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hud_seed_row.add_theme_constant_override(
+		"separation", 10)
+	hud_seed_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(hud_seed_row)
+	for kind in SEED_TYPES:
+		var chip := HBoxContainer.new()
+		chip.name = "SeedChip_" + kind
+		chip.add_theme_constant_override("separation", 2)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.texture = load(
+			"res://assets/icons/seed_%s.png" % kind)
+		icon.custom_minimum_size = Vector2(40, 40)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(icon)
+		var amount := Label.new()
+		amount.name = "Amount"
+		amount.custom_minimum_size = Vector2(36, 40)
+		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		amount.add_theme_font_size_override("font_size", 24)
+		amount.add_theme_color_override(
+			"font_color", Color.WHITE)
+		amount.add_theme_color_override(
+			"font_shadow_color", Color(0, 0, 0, 0.85))
+		amount.add_theme_constant_override(
+			"shadow_offset_x", 2)
+		amount.add_theme_constant_override(
+			"shadow_offset_y", 2)
+		chip.add_child(amount)
+		hud_seed_row.add_child(chip)
+		hud_seed_chips[kind] = chip
 	# Bait in hand overtakes seed slot while fishing
 	# (Micheal 06:38): tap cycles bait, persists.
 	bait_button = Button.new()
@@ -1947,11 +1989,17 @@ func _koi_cash_in(outcome: Dictionary) -> void:
 func _refresh_hud() -> void:
 	meta.ad_boost_tick()
 	var ctx := _hud_contexts()
-	if hud_seed:
-		hud_seed.visible = bool(ctx["in_fenced_plots"])
-		hud_seed.text = "%s %s seed in hand  ×%d" % [
-			SEED_ICONS.get(hand_seed, "🌱"),
-			hand_seed.replace("_", " ").capitalize(), int(meta.seed_stock.get(hand_seed, 0))]
+	if hud_seed_row:
+		hud_seed_row.visible = bool(ctx["in_fenced_plots"])
+		for kind in SEED_TYPES:
+			var chip: HBoxContainer = hud_seed_chips[kind]
+			var count := int(meta.seed_stock.get(kind, 0))
+			(chip.get_node("Amount") as Label).text = \
+				"×%d" % count
+			chip.modulate = Color(1.25, 1.15, 0.75) \
+				if kind == hand_seed and count > 0 \
+				else Color(1, 1, 1) if count > 0 \
+				else Color(0.45, 0.45, 0.45, 0.65)
 	if bait_button:
 		bait_button.visible = bool(ctx["fishing"])
 		if pond and pond.selected_bait != meta.selected_bait:

@@ -14,6 +14,7 @@ extends RefCounted
 ## Bags are duck-typed: count(id) and remove(id, n).
 
 const CW := preload("res://game/class_weapons.gd")
+const GearAffixes := preload("res://game/gear_affixes.gd")
 
 ## Wukong is born in leather (Micheal 2026-12-18):
 ## inherent, no armor crafting, step past his line.
@@ -92,3 +93,39 @@ static func effective_armor(class_id: String,
 static func blast_frac(class_id: String,
 		armor_id: String) -> float:
 	return CW.blast_taken_frac(class_id, armor_id)
+
+## Armor tier: cloth 1, leather 2, iron 3, mithril 4.
+## Unworn or unknown is 0.
+static func tier_of(armor_id: String) -> int:
+	return CW.ARMOR.find(armor_id) + 1
+
+## Tier 3 and 4 armor rolls a gear affix at craft
+## (Micheal 2026-12-20: already meant to happen).
+## Same rarity ladder as relics: grey plain, green
+## defense, purple offense, legendary synergy, one
+## affix, never two. Tier 1/2 stay plain. The affix
+## rides the worn piece for the run; crafting the
+## next tier replaces it with a fresh roll, the same
+## consume-previous law as weapons. Tier 4 special
+## stuff when it becomes permanent is later's
+## problem, parked by Micheal's word.
+static func roll_affix(armor_id: String,
+		rng: RandomNumberGenerator) -> Dictionary:
+	if tier_of(armor_id) < 3:
+		return GearAffixes.affix_of("grey", "")
+	return GearAffixes.roll(rng)
+
+## Plain title for rows and toasts: "Mithril Armor".
+static func title_of(armor_id: String) -> String:
+	if armor_id == "":
+		return "No armor"
+	return armor_id.replace("_", " ").capitalize()
+
+## Plain cost text in authored recipe order:
+## "4 Mithril, 2 Iron Ore, 2 Hide".
+static func cost_text(costs: Dictionary) -> String:
+	var bits: Array[String] = []
+	for id in costs:
+		bits.append("%d %s" % [int(costs[id]),
+			str(id).replace("_", " ").capitalize()])
+	return ", ".join(bits)

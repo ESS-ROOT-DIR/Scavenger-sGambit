@@ -45,9 +45,13 @@ func _init() -> void:
 		btn.icon.resource_path if btn.icon else "none")
 	check("no armor skin visual on model",
 		main._player.get_node_or_null("ArmorMesh") == null)
-	# Reduction: iron flat 6 (2026-12-19), recompute keeps it.
+	# Reduction: iron flat 6 (2026-12-19) plus any
+	# tier-3 armor affix armor (round 55), recompute
+	# keeps both.
 	main._recompute_stats(false)
-	check("iron armor value survives recompute", main._player_health.armor == 6.0,
+	check("iron armor value survives recompute",
+		main._player_health.armor
+			== 6.0 + main._armor_affix_total("armor"),
 		main._player_health.armor)
 	var hp0: float = main._player_health.health
 	main._player_health.shield = 0.0
@@ -88,7 +92,9 @@ func _init() -> void:
 	check("no mithril skin visual on model",
 		main._player.get_node_or_null("ArmorMesh") == null)
 	main._recompute_stats(false)
-	check("mithril armor value survives recompute", main._player_health.armor == 8.0,
+	check("mithril armor value survives recompute",
+		main._player_health.armor
+			== 8.0 + main._armor_affix_total("armor"),
 		main._player_health.armor)
 	main._player_health.health = hp0
 	main._player_health.shield = 0.0
