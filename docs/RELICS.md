@@ -47,7 +47,7 @@ Synergy bonuses and Brain bias are unchanged.
 | Blood Pact | blood | Hits heal 10% of damage dealt, max 3; healing items half | Was a damage stat stick; now lifesteal play |
 | Vampiric Swarm | blood | Kills heal 5 and raise a shadow bat; healing items 25% weaker | Kept, creature kills now count too |
 | Feather Step | dash | Kills refresh dash; +12% move speed; -15 max health | Was stat-only; now kill-chain mobility |
-| Blink Strike | dash | Dash teleports behind nearest foe; next attack always crits | Crit-ready claim now actually wired |
+| Blink Strike | dash | Dash teleports behind nearest rival; next attack always crits | Crit-ready claim now actually wired |
 | Dash Nova | dash | Dashing blasts foes passed | Kept, build-defining |
 | Glass Cannon | crit | Back attacks +0.5 multiplier, crouched ambush; half max health | Kept, description corrected |
 | Crit Explosion | crit | Crits explode into nearby foes | Kept |
@@ -69,7 +69,7 @@ Synergy bonuses and Brain bias are unchanged.
 | Dash Aegis | dash | Dash grants shield; +8 HP | New |
 | Dash Trail | dash | Dash slows/damages nearby foes | New |
 | Slipstream | dash | Dash -20% cooldown, +6% move, +10% sidestep | New |
-| Crimson Aegis | blood | Kills grant shield; +15 shield, +10 HP | New |
+| Crimson Aegis | blood | Rival kills grant 3 decaying shield; +8 shield, +5 HP | Reworked round 39 |
 | Bloodrush | blood | Kills heal 2; +5% damage | New |
 | Keen Edge | crit | +8% crit chance, +0.25 crit multiplier | New |
 | Crit Cascade | crit | Crits refresh dash; +4% crit chance | New |

@@ -41,7 +41,7 @@ func _init() -> void:
 	check("new stat effects live",
 		absf(main._effect("crit_chance") - 0.08) < 0.001
 		and absf(main._effect("slipstream_dash_cd") + 0.20) < 0.001
-		and main._effect("shield") >= 15.0
+		and main._effect("shield") >= 8.0
 		and main._effect("auto_mend") > 0.0,
 		[main._effect("crit_chance"), main._effect("slipstream_dash_cd"),
 			main._effect("shield")])
@@ -49,7 +49,7 @@ func _init() -> void:
 	main._player_health.health = main._max_health - 10.0
 	var shield_before: float = main._player_health.shield
 	var hp_before: float = main._player_health.health
-	main._on_relic_kill()
+	main._on_relic_kill(true) # rival kill: crimson pays
 	check("kill relics shield and heal",
 		main._player_health.shield > shield_before
 		and main._player_health.health > hp_before,

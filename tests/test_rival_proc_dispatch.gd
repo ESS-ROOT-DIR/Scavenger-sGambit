@@ -35,7 +35,7 @@ class FakeBody:
 	extends Node3D
 	var alive := true
 	var health := 100.0
-	var kind := "rival"
+	var kind := "" # person: real rivals/player carry no kind
 	var health_node := FakeHealth.new()
 	var abilities := FakeAbilities.new()
 	var _dash_cd := 5.0
@@ -302,7 +302,8 @@ func _run() -> void:
 	check("chain hit never re-procs",
 		near(chain_hitter.health_node.health, 50.0)
 		and int(chain_hitter.get_meta("tempest_hits", 0)) == 0)
-	# Kill procs: dash refresh, heal 7, shield 6, summon
+	# Kill procs: dash refresh, heal 7, shield 0 on an
+	# animal kill (Crimson person-only, round 39), summon
 	# via hook; non-rival and dead killers inert.
 	var killer := body_at(0.0)
 	killer.health_node.health = 50.0
@@ -327,7 +328,7 @@ func _run() -> void:
 	check("kill procs summon and inert killers",
 		dash_refreshed
 		and near(killer.health_node.health, 57.0)
-		and near(killer.health_node.shield_added, 6.0)
+		and near(killer.health_node.shield_added, 0.0)
 		and killer._dash_cd == 5.0
 		and summons.size() == 1
 		and summons[0][0] == Vector3(1.0, 2.0, 3.0)

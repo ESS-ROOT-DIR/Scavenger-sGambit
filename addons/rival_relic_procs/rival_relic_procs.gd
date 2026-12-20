@@ -150,12 +150,17 @@ static func dash_plan(owned: Array) -> Dictionary:
 	}
 
 ## Kill procs for one rival kill credit.
-static func kill_plan(owned: Array) -> Dictionary:
+## Crimson Aegis parity (Micheal 2026-12-20): person
+## kills only (player/rival), never animals; 3 shield
+## shaping, decaying at grant.
+static func kill_plan(owned: Array,
+		victim_person: bool = false) -> Dictionary:
 	return {
 		"dash_refresh": has(owned, "feather_step"),
 		"heal": (2.0 if has(owned, "bloodrush") else 0.0)
 			+ (5.0 if has(owned, "vampiric_swarm") else 0.0),
-		"shield": 6.0 if has(owned, "crimson_aegis") else 0.0,
+		"shield": 3.0 if victim_person
+			and has(owned, "crimson_aegis") else 0.0,
 		"summon_bat": has(owned, "vampiric_swarm"),
 	}
 
@@ -518,8 +523,14 @@ static func on_dashed(rival: Node3D, owned: Array,
 				+ Vector3(0, 0.4, 0),
 				Color(0.65, 0.5, 1.0), 4.0)
 	if bool(plan["blink_strike"]):
+		# Blink Strike targets persons only (Micheal
+		# 2026-12-20): creatures carry kind, player and
+		# rivals do not. Never blink behind a bat.
 		var nearest: Node3D = null
 		for foe in foes_in(rival, 16.0, hooks):
+			var foe_kind: Variant = foe.get("kind")
+			if foe_kind != null and str(foe_kind) != "":
+				continue
 			if nearest == null or foe.global_position.distance_to(
 					rival.global_position) \
 					< nearest.global_position.distance_to(
@@ -597,11 +608,13 @@ static func hit_procs(rival: Node3D, owned: Array,
 ## Kill procs for one rival kill credit.
 static func kill(killer: Node3D, at: Vector3,
 		rivals: Array, rival_relics: Array,
-		hooks: Dictionary) -> void:
+		hooks: Dictionary,
+		victim_person: bool = false) -> void:
 	if killer == null or not is_instance_valid(killer) \
 			or killer not in rivals or not killer.alive:
 		return
-	var plan := kill_plan(owned_for(rivals, rival_relics, killer))
+	var plan := kill_plan(owned_for(rivals, rival_relics, killer),
+		victim_person)
 	if bool(plan["dash_refresh"]):
 		killer._dash_cd = 0.0
 	if float(plan["heal"]) > 0.0:
@@ -609,7 +622,11 @@ static func kill(killer: Node3D, at: Vector3,
 			killer.health_node.max_health,
 			killer.health_node.health + float(plan["heal"]))
 	if float(plan["shield"]) > 0.0:
-		killer.health_node.grant_bubble(float(plan["shield"]))
+		if killer.health_node.has_method("grant_decaying_bubble"):
+			killer.health_node.grant_decaying_bubble(
+				float(plan["shield"]))
+		else:
+			killer.health_node.grant_bubble(float(plan["shield"]))
 	if float(plan["heal"]) > 0.0 or float(plan["shield"]) > 0.0:
 		killer.refresh_label()
 	if bool(plan["summon_bat"]):

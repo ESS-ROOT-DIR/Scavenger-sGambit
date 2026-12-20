@@ -642,3 +642,4 @@ tests/weather_fx_shot.gd	shot	0	0	display screenshot tool, run by hand under xvf
 tests/world_detail_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/round38_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round38_1219.gd	pin	180	49	headless pin
+tests/test_overnight_round39_1219.gd	pin	180	13	headless pin

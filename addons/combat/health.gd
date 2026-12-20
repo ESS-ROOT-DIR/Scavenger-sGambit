@@ -42,6 +42,11 @@ var shield := 0.0
 var overheal := 0.0
 var overheal_decay_scale := 1.0
 var shield_max := 0.0
+## Decaying proc shield (Crimson Aegis, Micheal
+## 2026-12-20): melts at DECAY per second, soaks
+## first, never raises the regen ceiling.
+const DECAYING_SHIELD_PER_SEC := 0.5
+var decaying_shield := 0.0
 var shield_refill_delay := 15.0
 var _since_damage := 999.0
 var health := 0.0
@@ -87,6 +92,7 @@ func add_shield(amount: float) -> void:
 func recap_shield() -> void:
 	shield_max = minf(shield_max, bubble_cap())
 	shield = minf(shield, maxf(bubble_cap() - overheal, 0.0))
+	decaying_shield = minf(decaying_shield, shield)
 
 ## Temporary proc bubble (Dash/Crimson Aegis, Auto
 ## Mend): stacks as shield up to max health but
@@ -98,6 +104,15 @@ func grant_bubble(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
 	shield = minf(shield + amount, maxf(bubble_cap() - overheal, 0.0))
+
+## Crimson Aegis grant: same cap, tracked decaying
+## portion melts in _physics_process.
+func grant_decaying_bubble(amount: float) -> void:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+		return
+	var before := shield
+	grant_bubble(amount)
+	decaying_shield += shield - before
 
 ## Top the bubble up to a cap, never shrink a
 ## bigger one, never raise the regen ceiling
@@ -131,6 +146,11 @@ func _physics_process(delta: float) -> void:
 	_since_damage += delta
 	if overheal > 0.0:
 		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
+	if decaying_shield > 0.0:
+		var melt := minf(decaying_shield,
+			minf(DECAYING_SHIELD_PER_SEC * delta, shield))
+		shield -= melt
+		decaying_shield -= melt
 	if shield_max > 0.0 and shield < shield_max and _since_damage > shield_refill_delay and health > 0.0:
 		shield = minf(shield + 2.0 * delta, shield_max)
 
@@ -335,6 +355,7 @@ func take_hit(hit: Dictionary) -> float:
 		return 0.0
 	var soaked := minf(shield, amount)
 	shield -= soaked
+	decaying_shield = maxf(decaying_shield - soaked, 0.0)
 	amount -= soaked
 	var over_soaked := minf(overheal, amount)
 	overheal -= over_soaked
@@ -357,6 +378,7 @@ func take_hit(hit: Dictionary) -> float:
 func restore() -> void:
 	health = max_health
 	shield = shield_max
+	decaying_shield = 0.0
 
 ## The mode of this body's primary weapon (melee or projectile), or ""
 ## when it has no Attacker or no weapon. The resist cycle uses it to

@@ -1557,8 +1557,15 @@ func _dash_relic_procs() -> void:
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
 		_suppress_relic_vfx = false
 	if _effect("blink_strike") > 0.0:
+		# Blink Strike targets rivals only (Micheal
+		# 2026-12-20): _foe_candidates carries creatures,
+		# so dashing teleported him behind roosting bats
+		# and he flew. Animals/nodes never blink targets.
 		var nearest: Node3D = null
-		for foe in _foe_candidates(_player):
+		for foe in _rivals:
+			if not foe.alive or _body_stealthed(foe) \
+					or not _player_side_foe(foe):
+				continue
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
@@ -3451,9 +3458,10 @@ func _rival_relic_hit_procs(rival: Node3D, body: Node3D,
 	RivalRelicProcs.hit_procs(rival, _rival_owned(rival), body,
 		amount, hit, _rival_proc_hooks())
 
-func _rival_relic_kill(killer: Node3D, at: Vector3) -> void:
+func _rival_relic_kill(killer: Node3D, at: Vector3,
+		victim_person: bool = false) -> void:
 	RivalRelicProcs.kill(killer, at, _rivals, _rival_relics,
-		_rival_proc_hooks())
+		_rival_proc_hooks(), victim_person)
 
 ## Player autos/orbitals: timed relic autos, Stormcaller
 ## Crown, Orbiting Blade Storm plus companion familiar,
@@ -8284,7 +8292,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival.visible = false
 	rival.set_meta("respawn_left", 12.0)
 	_rival_relic_kill(rival.health_node.last_attacker,
-		rival.global_position)
+		rival.global_position, true)
 	_stealth_kill_reset(rival.health_node.last_attacker)
 	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
@@ -8292,7 +8300,7 @@ func _on_rival_died(rival: Node3D) -> void:
 		_heal_player(5.0)
 		_spawn_summon(rival.global_position)
 	if rival.health_node.last_attacker == _player:
-		_on_relic_kill()
+		_on_relic_kill(true)
 	if rival.health_node.last_attacker == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
 			_spawn_gem_drop(rival.global_position)
@@ -8345,9 +8353,14 @@ func _stealth_kill_reset(killer: Variant) -> void:
 			killer.set_meta("kit_cd", 0.0)
 			killer.set_meta("stealth_kill_stamp", -99.0)
 
-func _on_relic_kill() -> void:
-	if _effect("crimson_aegis") > 0.0:
-		_player_health.grant_bubble(6.0 * float(_relic_behavior("crimson_aegis")["stat_mult"]))
+## Crimson Aegis (Micheal 2026-12-20, still OP):
+## rival kills only, never animal farming; grant
+## 3 shield shaping (was 6) and it decays away.
+func _on_relic_kill(rival_kill: bool = false) -> void:
+	if rival_kill and _effect("crimson_aegis") > 0.0:
+		_player_health.grant_decaying_bubble(
+			3.0 * float(_relic_behavior(
+				"crimson_aegis")["stat_mult"]))
 	if _effect("bloodrush") > 0.0:
 		_heal_player(2.0 * float(_relic_behavior("bloodrush")["heal_cap_mult"]))
 
@@ -8370,7 +8383,7 @@ func _on_creature_died(creature: Node3D) -> void:
 		creature.queue_free()
 		return
 	_rival_relic_kill(creature.health_node.last_attacker,
-		creature.global_position)
+		creature.global_position, false)
 	_stealth_kill_reset(creature.health_node.last_attacker)
 	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
@@ -8378,7 +8391,7 @@ func _on_creature_died(creature: Node3D) -> void:
 		_heal_player(5.0)
 		_spawn_summon(creature.global_position)
 	if creature.health_node.last_attacker == _player:
-		_on_relic_kill()
+		_on_relic_kill(false)
 	var impact := ImpactFeedback.new()
 	impact.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(impact)

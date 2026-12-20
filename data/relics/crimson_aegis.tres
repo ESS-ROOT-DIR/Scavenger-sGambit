@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "crimson_aegis"
 title = "Crimson Aegis"
-description = "Kills grant shield. +15 shield, +10 max health."
+description = "Rival kills grant 3 decaying shield. +8 shield, +5 max health."
 cost = 0
 pool = "shrine"
-effects = {"crimson_aegis": 1.0, "shield": 15.0, "max_health": 10.0}
+effects = {"crimson_aegis": 1.0, "shield": 8.0, "max_health": 5.0}
