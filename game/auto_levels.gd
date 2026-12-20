@@ -119,8 +119,8 @@ const DETAIL := {
 	"climber": [
 		"+4% move speed. The fastest gets faster.",
 		"Class dash unlocked: grapple. +4% move speed. Walls only until Skyhook.",
-		"+25% dagger damage. Razor wind cuts on every landing bleed tier.",
-		"Class jump unlocked: double jump. Landing slam 3x weapon damage plus 3x bleed; a higher drop is 5x plus 5x. Arrival foes are stunned.",
+		"+25% dagger damage. Razor wind: landing slam hits harder.",
+		"Class jump unlocked: double jump. Landing from double-jump height slams 3x weapon damage; a higher drop is 5x.",
 		"+25% damage. Elusive dodge 25% to 35% (45% hard cap with L9).",
 		"Skyhook: the grapple can target an enemy and pulls Zephyr TO the enemy, never the enemy to Zephyr. Wall grapple still works. Dash and jump cooldowns both -20%.",
 		"Landing slam x3 becomes the floor; the high drop 5x stays.",

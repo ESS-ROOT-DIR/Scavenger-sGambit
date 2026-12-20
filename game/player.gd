@@ -7,6 +7,8 @@ const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const ActorSkin := preload("res://game/actor_skin.gd")
 const Vessel := preload("res://game/vessel.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
+const SlopePlant := preload(
+	"res://addons/slope_plant/slope_plant.gd")
 const SkyhookToolkit := preload(
 	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
 ## Scaffold player body: walk, jump, dash on heightmap terrain.
@@ -149,10 +151,26 @@ func _init() -> void:
 		bubble.name = "ShieldBubble"
 		add_child(bubble)
 
+var _plant_normal := Vector3.UP
 func _process(_delta: float) -> void:
 	# Skin front is -z; facing_yaw 0 looks down -z. Turn with camera.
 	spin_offset = move_toward(spin_offset, 0.0, _delta * 18.0)
-	_visual.rotation.y = facing_yaw + spin_offset
+	# Slope plant (Micheal 2026-12-20 11:15): tilt the
+	# visual partway to the floor normal about the feet
+	# so steep faces do not cut through the shins while
+	# the downhill foot floats. Smoothed normal, flat
+	# and airborne read plain.
+	var want_normal := get_floor_normal() \
+		if is_on_floor() else Vector3.UP
+	_plant_normal = _plant_normal.lerp(want_normal,
+		minf(_delta * 10.0, 1.0)).normalized()
+	var planted: Dictionary = SlopePlant.plant(
+		_plant_normal, facing_yaw + spin_offset,
+		is_on_floor())
+	var squash: Vector3 = _visual.scale
+	_visual.transform.basis = planted["basis"] \
+		* Basis.from_scale(squash)
+	_visual.position = planted["offset"]
 
 var air_jumps := 1
 var jump_arc_active := false ## airborne from a jump press until landing
@@ -351,6 +369,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = wish.x * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.x
 		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.z
 		_lunge = _lunge.move_toward(Vector3.ZERO, delta * 14.0)
+	# Grounded stick (Micheal 2026-12-20 11:15): flat
+	# -0.5 grounded let steep downhill faces fall away
+	# faster than the body; track the drop rate.
+	if is_on_floor() and not climbing \
+			and _dash_left <= 0.0 and not leap_active \
+			and velocity.y <= 0.0:
+		velocity.y = SlopePlant.stick_vy(
+			Vector3(velocity.x, 0, velocity.z),
+			get_floor_normal())
 	move_and_slide()
 	_step_up_low_lip()
 
@@ -372,7 +399,13 @@ func _step_up_low_lip() -> void:
 	var low := space.intersect_ray(
 		PhysicsRayQueryParameters3D.create(
 			ankle, ankle + fwd * 0.8, 1, [get_rid()]))
-	if low.is_empty():
+	# Slope guard (Micheal 2026-12-20 11:15): this step
+	# had none, unlike the rival motor. A heightmap
+	# slope read as a low lip and teleported the player
+	# up it frame after frame, bouncing. Only a
+	# wall-like face (bed/wall lip) steps.
+	if low.is_empty() \
+			or absf(float(low["normal"].y)) >= 0.15:
 		return
 	var probe: Vector3 = low["position"] + fwd * 0.35
 	var down := space.intersect_ray(

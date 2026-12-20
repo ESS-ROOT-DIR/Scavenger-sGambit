@@ -1714,14 +1714,11 @@ func _class_dash_tech() -> void:
 		if _sound:
 			_sound.play_at("explode", _player.global_position)
 
-## Zephyr synergy (Micheal): double-jump landing 3x damage
-## and 3x bleed, higher no-fall-damage drop 5x/5x. Bleed
-## always scales weapon damage: 10% per stack, times mult.
-## Grapple success stuns foes inside 3m for 5s
-## (Micheal 2026-12-20 03:50), stun gate law.
-## No word labels.
-func _zephyr_bleed_dps(weapon: Resource, mult: float) -> float:
-	return float(weapon.damage) * 0.10 * mult
+## Zephyr synergy (Micheal 2026-12-20 11:19): landing
+## from double-jump height does 3x weapon damage, a
+## higher drop 5x. No bleed: dagger hits never bleed
+## (04:36 final) and the slam rides the same law; the
+## damage itself stays. No stun, ever (04:35 final).
 
 func _zephyr_landing_mult(drop: float) -> float:
 	# Landing slam x3 (auto L8) stacks on the base 3x/5x.
@@ -1740,8 +1737,7 @@ func _zephyr_landing_slam(drop: float) -> void:
 				_player.global_position) < 2.5:
 			foe.health_node.take_hit({"damage": slam_dmg, "kind": "slash",
 				"mode": "melee", "team": "player", "from": _player,
-				"chain": true, "weapon": weapon, "bleed_mult": mult,
-				"bleed_no_slow": true, "bleed_stacks": 1})
+				"chain": true, "weapon": weapon})
 	_player.air_jump_used = false
 
 ## Skyhook L7 (Micheal): grapple targets an enemy and
@@ -1835,6 +1831,32 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 		rival.set_meta("talk_cooldown_until",
 			now + _rng.randf_range(6.0, 14.0))
 		rival.set_meta("talk_near_since", now)
+
+## Rival Zephyr landing slam parity (Micheal
+## 2026-12-20 11:19): Vex landing from height does
+## the same 3x/5x weapon damage, no bleed, foes
+## inside 2.5m sphere. Rival tick tracks the drop.
+func _rival_zephyr_landing_slam(rival: Node3D,
+		drop: float) -> void:
+	var bonus := AutoLevels.effect("climber",
+		int(rival.get_meta("level", 1)),
+		"landing_slam_bonus")
+	var mult := (5.0 if drop > 2.2 else 3.0) + bonus
+	var weapon: Resource = rival.best_weapon()
+	var slam_dmg := float(weapon.damage) * mult
+	_ring(rival.global_position + Vector3(0, 0.4, 0),
+		Color(1.0, 0.8, 0.4), 2.5)
+	for foe in _foe_candidates(rival):
+		if foe.global_position.distance_to(
+				rival.global_position) < 2.5:
+			var hn: Variant = foe.get("health_node")
+			if hn == null:
+				hn = foe.get_node_or_null("Health")
+			if hn != null:
+				hn.take_hit({"damage": slam_dmg,
+					"kind": "slash", "mode": "melee",
+					"team": "rival", "from": rival,
+					"chain": true, "weapon": weapon})
 
 func _zephyr_grapple_arrival() -> void:
 	# Zephyr stun OUT entirely (Micheal 2026-12-20
@@ -9411,6 +9433,8 @@ func _rival_tick_hooks() -> Dictionary:
 				level),
 		"rival_class_ability": Callable(self,
 			"_rival_class_ability"),
+		"rival_zephyr_landing_slam": Callable(self,
+			"_rival_zephyr_landing_slam"),
 		"tick_team_synergy": Callable(self,
 			"_tick_team_synergy"),
 		"npc_xp_per_level": _npc_xp_per_level(),
@@ -9805,7 +9829,10 @@ func _tick_orbitals(delta: float) -> void:
 			_shield_slam()
 		elif _class_id == "shield":
 			_atlas_landing_thud(drop)
-		if _class_id == "climber" and _level >= 5 and drop > 1.2:
+		# Double-jump landing slams 3x even when slope
+		# flicker ate the measured drop; higher is 5x.
+		if _class_id == "climber" and _level >= 5 \
+				and (drop > 1.2 or _player.air_jump_used):
 			_zephyr_landing_slam(drop)
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)

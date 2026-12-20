@@ -267,6 +267,8 @@ func _update_level_badge() -> void:
 		_level_badge.look_at(cam.global_position, Vector3.UP)
 	_level_badge.visible = alive
 
+var _plant_normal := Vector3.UP
+var _visual_yaw := 0.0
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
 	if _visual:
@@ -275,7 +277,20 @@ func _process(delta: float) -> void:
 	# toward movement and targets, smoothly.
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-delta * 14.0))
+		_visual_yaw = lerp_angle(_visual_yaw, target_yaw, 1.0 - exp(-delta * 14.0))
+	# Slope plant (Micheal 2026-12-20 11:15): feet
+	# planted on steep faces, no shin cut-through.
+	if _visual:
+		var want_normal := get_floor_normal() \
+			if is_on_floor() else Vector3.UP
+		_plant_normal = _plant_normal.lerp(want_normal,
+			minf(delta * 10.0, 1.0)).normalized()
+		var planted: Dictionary = SlopePlant.plant(
+			_plant_normal, _visual_yaw, is_on_floor())
+		var squash: Vector3 = _visual.scale
+		_visual.transform.basis = planted["basis"] \
+			* Basis.from_scale(squash)
+		_visual.position = planted["offset"]
 
 func best_weapon() -> Resource:
 	var best: Resource = null
@@ -367,6 +382,8 @@ func respawn(at: Vector3) -> void:
 	if _visual != null:
 		_visual.rotation.x = 0.0
 		_visual.scale = Vector3.ONE
+		_plant_normal = Vector3.UP
+		_visual.position = Vector3(0, 0.85, 0)
 	global_position = at
 	velocity = Vector3.ZERO
 	refresh_label()

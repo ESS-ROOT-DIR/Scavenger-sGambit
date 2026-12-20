@@ -417,6 +417,23 @@ static func tick(delta: float, state: Dictionary,
 		if kit_cd <= 0.0 and float(
 				rival.get_meta("stun_left", 0.0)) <= 0.0:
 			_call(hooks, "rival_class_ability", [rival, arch])
+		# Zephyr landing slam parity (Micheal 2026-12-20
+		# 11:19): track each rival's fall peak; a climber
+		# at L5+ landing from over 1.2m slams 3x/5x via
+		# the caller's hook, damage only, no bleed.
+		if rival.alive:
+			if not rival.is_on_floor():
+				rival.set_meta("fall_peak", maxf(
+					float(rival.get_meta("fall_peak", -INF)),
+					rival.global_position.y))
+			elif rival.has_meta("fall_peak"):
+				var drop: float = float(rival.get_meta("fall_peak")) \
+					- rival.global_position.y
+				rival.remove_meta("fall_peak")
+				if _arch(hooks, rivals.find(rival)) == "climber" and drop > 1.2 \
+						and int(rival.get_meta("level", 1)) >= 5:
+					_call(hooks, "rival_zephyr_landing_slam",
+						[rival, drop])
 		rival.refresh_label()
 		rival.refresh_weapon_visual()
 	_call(hooks, "tick_team_synergy", [delta])

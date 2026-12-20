@@ -208,6 +208,8 @@ const TURN_RATES := {"rat": 18.0, "rabbit": 18.0, "beast": 7.0,
 
 var _want_scale := Vector3.ONE
 var _turn_rate := 14.0
+var _plant_normal := Vector3.UP
+var _visual_yaw := 0.0
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
 	if kind in ["bat", "shadow_bat"]:
@@ -217,8 +219,21 @@ func _process(delta: float) -> void:
 	if _visual and facing.length() > 0.1:
 		var target_yaw := atan2(-facing.x, -facing.z)
 		var turn_rate: float = _turn_rate
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw,
+		_visual_yaw = lerp_angle(_visual_yaw, target_yaw,
 			1.0 - exp(-delta * turn_rate))
+	# Slope plant (Micheal 2026-12-20 11:15): feet
+	# planted on steep faces. Bats fly, never plant.
+	if _visual and kind not in ["bat", "shadow_bat"]:
+		var want_normal := get_floor_normal() \
+			if is_on_floor() else Vector3.UP
+		_plant_normal = _plant_normal.lerp(want_normal,
+			minf(delta * 10.0, 1.0)).normalized()
+		var planted: Dictionary = SlopePlant.plant(
+			_plant_normal, _visual_yaw, is_on_floor())
+		var squash: Vector3 = _visual.scale
+		_visual.transform.basis = planted["basis"] \
+			* Basis.from_scale(squash)
+		_visual.position = planted["offset"]
 
 var _shown_frac := -1.0
 var _shown_shield_frac := -1.0

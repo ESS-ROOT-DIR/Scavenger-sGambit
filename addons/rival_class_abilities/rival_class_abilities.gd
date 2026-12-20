@@ -385,8 +385,9 @@ static func fire(rival: Node3D, arch: String,
 			rival.velocity = to_foe2.normalized() * 14.0
 			rival.velocity.y = 7.0
 			# Grapple slam (auto L5) + landing slam bonus
-			# (L8): arrival slams weapon x(3+bonus) with
-			# bleed mult, player numbers, at the target.
+			# (L8): arrival slams weapon x(3+bonus),
+			# damage only, no bleed (Micheal 2026-12-20
+			# 11:19), player numbers, at the target.
 			var rlevel_g := int(rival.get_meta("level", 1))
 			var slam_mult := 0.0
 			if _auto(hooks, arch, rlevel_g, "grapple_slam") > 0.0:
@@ -402,9 +403,7 @@ static func fire(rival: Node3D, arch: String,
 							"kind": "slash", "mode": "melee",
 							"team": hit_team, "from": rival,
 							"weapon": _weapon(hooks, rival),
-							"chain": true,
-							"bleed_mult": slam_mult,
-							"bleed_no_slow": true, "bleed_stacks": 1})
+							"chain": true})
 			# Zephyr stun OUT entirely (Micheal
 			# 2026-12-20 04:35 final): grapple keeps
 			# travel and L5 slam, stuns nobody ever.

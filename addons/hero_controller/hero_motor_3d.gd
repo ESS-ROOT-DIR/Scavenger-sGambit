@@ -12,6 +12,8 @@ signal crouch_changed(crouching: bool)
 
 const JumpLogic := preload("jump_logic.gd")
 const Traversal := preload("res://game/terrain_traversal.gd")
+const SlopePlant := preload(
+	"res://addons/slope_plant/slope_plant.gd")
 
 @export var feel: Resource
 @export var abilities: Resource   ## abilities.gd; none means everything is allowed
@@ -260,6 +262,14 @@ func _physics_process(delta: float) -> void:
 		if _flight_ground_valid:
 			hover = _flight_ground_y + float(get_meta("flight_height"))
 		vy = clampf((hover - global_position.y) * 3.0, -6.0, 4.0)
+	# Grounded stick (Micheal 2026-12-20 11:15, still
+	# bouncing half through the ground): vy=0 grounded
+	# meant downhill faces fell away faster than the
+	# body, snap never engaged, gravity built, slam,
+	# porpoise. Track the surface drop rate instead.
+	if is_on_floor() and vy <= 0.0 \
+			and not has_meta("flight_height"):
+		vy = SlopePlant.stick_vy(flat, get_floor_normal())
 	velocity = Vector3(flat.x, vy, flat.z)
 	move_and_slide()
 	# Step up a low lip: a body walking up a ramp can catch its forehead

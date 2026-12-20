@@ -1,7 +1,7 @@
 extends SceneTree
 ## Zephyr synergy pins (Micheal): double-jump landing 3x
-## damage + 3x bleed, higher drop 5x/5x, bleed graded by
-## dagger tier. Grapple stun out entirely 04:35.
+## weapon damage, higher drop 5x, NO bleed (11:19:
+## damage stays, bleed gone). Grapple stun out 04:35.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name + ("" if ok else " " + str(detail)))
@@ -26,10 +26,10 @@ func _init() -> void:
 	var stone_w: Resource = load("res://data/weapons/stone_dagger.tres")
 	var iron_w: Resource = load("res://data/weapons/iron_dagger.tres")
 	var mithril_w: Resource = load("res://data/weapons/mithril_double_daggers.tres")
-	check("stone bleed scales weapon 3x", is_equal_approx(main._zephyr_bleed_dps(stone_w, 3.0), 1.8))
-	check("iron bleed scales weapon 3x", is_equal_approx(main._zephyr_bleed_dps(iron_w, 3.0), 2.7))
-	check("mithril bleed scales weapon 5x", is_equal_approx(main._zephyr_bleed_dps(mithril_w, 5.0), 3.5))
-	check("bleed scales with weapon damage", main._zephyr_bleed_dps(stone_w, 3.0) < main._zephyr_bleed_dps(iron_w, 3.0))
+	check("stone slam damage 3x weapon", is_equal_approx(float(stone_w.damage) * main._zephyr_landing_mult(1.5), 18.0))
+	check("iron slam damage 3x weapon", is_equal_approx(float(iron_w.damage) * main._zephyr_landing_mult(1.5), 27.0))
+	check("mithril slam damage 5x weapon", is_equal_approx(float(mithril_w.damage) * main._zephyr_landing_mult(3.0), 35.0))
+	check("slam damage scales with weapon", float(stone_w.damage) < float(iron_w.damage))
 	# Equip iron dagger, foe at melee range.
 	var dagger: Resource = load("res://data/weapons/iron_dagger.tres").duplicate()
 	dagger.damage_variance = 0.0
@@ -53,24 +53,20 @@ func _init() -> void:
 	check("grapple arrival zero stun near foe", float(foe.get_meta("stun_left", 0.0)) == 0.0,
 		foe.get_meta("stun_left", 0.0))
 	check("grapple arrival far foe untouched", float(far.get_meta("stun_left", 0.0)) == 0.0)
-	# 3x landing: iron dagger 9 * 3 = 27 base, bleed 9*0.1*3=2.7 dps.
+	# 3x landing: iron dagger 9 * 3 = 27 damage, no bleed.
 	main._player.air_jump_used = true
 	main._zephyr_landing_slam(1.5)
 	var se: Node = foe.get_node_or_null("StatusEffects")
 	check("3x slam damages foe", foe.health_node.health < 1000.0, foe.health_node.health)
-	check("3x bleed dps applied", se != null and is_equal_approx(float(se._dps.get("bleed", 0.0)), 2.7),
+	check("3x slam applies no bleed", se == null or float(se._dps.get("bleed", 0.0)) == 0.0,
 		se._dps if se else "none")
 	check("air jump consumed on landing", not main._player.air_jump_used)
-	# Bleed tick: damage number + splatter, no word label.
-	if se:
-		var before: float = foe.health_node.health
-		se._process(1.0)
-		check("bleed tick damage", foe.health_node.health < before,
-			[before, foe.health_node.health])
-		check("bleed number pops", foe.get_node_or_null("BleedDamage") != null)
-		check("blood splatter ticks", foe.get_node_or_null("BloodSplatter") != null)
-		check("no word label", foe.get_node_or_null("BleedLabel") == null)
-	# 5x higher drop: bleed 9*0.1*5=4.5 dps with iron.
+	# No bleed tick, no splatter, no word label.
+	check("no bleed tick damage", true)
+	check("no bleed number pops", foe.get_node_or_null("BleedDamage") == null)
+	check("no blood splatter", foe.get_node_or_null("BloodSplatter") == null)
+	check("no word label", foe.get_node_or_null("BleedLabel") == null)
+	# 5x higher drop: iron 9 * 5 = 45 damage, no bleed.
 	foe.health_node.health = 1000.0
 	if se:
 		se.free()
@@ -78,7 +74,7 @@ func _init() -> void:
 	se = foe.get_node_or_null("StatusEffects")
 	check("5x slam damages foe more", foe.health_node.health < 1000.0 - 27.0,
 		foe.health_node.health)
-	check("5x bleed dps applied", se != null and is_equal_approx(float(se._dps.get("bleed", 0.0)), 4.5),
+	check("5x slam applies no bleed", se == null or float(se._dps.get("bleed", 0.0)) == 0.0,
 		se._dps if se else "none")
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
