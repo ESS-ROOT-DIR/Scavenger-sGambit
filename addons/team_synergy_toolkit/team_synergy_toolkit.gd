@@ -3,6 +3,8 @@ const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Team Synergy dispatch toolkit (modular extraction,
 ## 2026-12-18): applying mass for the inherent class
 ## synergies, moved verbatim from main.gd, no behavior
@@ -201,9 +203,7 @@ static func hit_threats(actor: Node3D, ally: Node3D, threat_list: Array,
 				if brain != null:
 					brain.enabled = false
 		if slow > 0.0:
-			threat.set_meta("slow_left", slow)
-			threat.set_meta("slow_amount", 0.90)
-			threat.set_meta("slow_decay", false)
+			SlowToolkit.apply(threat, slow, 0.90)
 		if knockback > 0.0 and threat is CharacterBody3D:
 			var away: Vector3 = threat.global_position - ally.global_position
 			away.y = 0.0
@@ -322,9 +322,9 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 			if not threat_list.is_empty() \
 					and _pursuing(threat_list[0], ally):
 				var pursuer: Node3D = threat_list[0]
-				pursuer.set_meta("slow_left", _num(hooks, "rope_trap_slow_time"))
-				pursuer.set_meta("slow_amount", _num(hooks, "rope_trap_slow"))
-				pursuer.set_meta("slow_decay", false)
+				SlowToolkit.apply(pursuer,
+					_num(hooks, "rope_trap_slow_time"),
+					_num(hooks, "rope_trap_slow"))
 				if ring.is_valid():
 					ring.call(pursuer.global_position + Vector3(0, 0.2, 0),
 						Color(0.8, 0.6, 0.3),

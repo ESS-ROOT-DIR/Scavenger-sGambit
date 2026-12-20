@@ -45,6 +45,8 @@ const RivalTickToolkit := preload(
 	"res://addons/rival_tick_toolkit/rival_tick_toolkit.gd")
 const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 const LootChestToolkit := preload(
 	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
@@ -1390,8 +1392,9 @@ func _mage_frost_nova() -> void:
 	frost.erupt(_player.global_position)
 	for foe in _foe_candidates(_player):
 		if foe.global_position.distance_to(_player.global_position) < 4.0:
-			foe.set_meta("slow_left", 3.0 + _effect("frost_freeze"))
-			foe.set_meta("slow_amount", 1.0)
+			SlowToolkit.apply(foe,
+				3.0 + _effect("frost_freeze"), 1.0,
+				false, "cold")
 			frost.attach_feet(foe, 3.0 + _effect("frost_freeze"))
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
@@ -1450,6 +1453,7 @@ func _on_dash() -> void:
 		# class dash unlocks at level 3. No gate text.
 		if _player._dash_cooldown <= 0.0:
 			_player.press_dash()
+			_dash_relic_procs()
 		else:
 			set_meta("dash_buffer_until",
 				GameClock.now() + 0.15)
@@ -1463,6 +1467,7 @@ func _on_dash() -> void:
 			and _effect("skyhook") > 0.0 \
 			and _zephyr_skyhook():
 		_class_dash_tech()
+		_dash_relic_procs()
 		var grapple_serial := _transition_serial
 		get_tree().create_timer(0.6, false).timeout.connect(
 			func() -> void:
@@ -1512,6 +1517,13 @@ func _on_dash() -> void:
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.3), MONK_KICK_RADIUS)
 		set_meta("monk_kick_from", _player.global_position)
 		set_meta("monk_dash_landing", 0.45)
+	_dash_relic_procs()
+
+## Dash relic procs fire on every consumed dash
+## (round 27): normal L1-2 dash and Skyhook dash
+## skipped Nova/Aegis/Trail/Blink Strike while
+## rivals procced at any level.
+func _dash_relic_procs() -> void:
 	if _effect("dash_nova") > 0.0:
 		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
@@ -1540,7 +1552,7 @@ func _on_dash() -> void:
 		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 6.0 * float(_relic_behavior("dash_trail")["radius_mult"]):
-				foe.set_meta("slow_left", 2.0)
+				SlowToolkit.apply(foe, 2.0, 0.5)
 				foe.health_node.take_hit({"damage": 8.0, "kind": "slash", "mode": "melee", "team": "player", "from": _player, "chain": true, "relic": true})
 		_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.65, 0.5, 1.0), 4.0)
 		_suppress_relic_vfx = false
@@ -1560,7 +1572,7 @@ func _class_dash_tech() -> void:
 			var to_foe: Vector3 = foe.global_position - _player.global_position
 			if to_foe.length() < (9.0 if scatter else 6.0) and forward.dot(to_foe.normalized()) > 0.2:
 				foe.health_node.take_hit({"damage": 24.0 if scatter else 16.0, "kind": "pierce", "mode": "projectile", "team": "player", "from": _player, "chain": true})
-				foe.set_meta("slow_left", 2.0)
+				SlowToolkit.apply(foe, 2.0, 0.5)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
 		var heal_amt := _max_health * 0.20 \
@@ -1626,8 +1638,7 @@ func _class_dash_tech() -> void:
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
 		for foe in _foe_candidates(_player):
 			if foe.global_position.distance_to(_player.global_position) < 3.0:
-				foe.set_meta("slow_left", 5.0)
-				foe.set_meta("slow_decay", true)
+				SlowToolkit.apply(foe, 5.0, 0.5, true)
 				foe.health_node.take_hit({"damage": 15.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": _player, "chain": true})
 		_player.rocket_speed_left = 1.0
@@ -4921,6 +4932,7 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 		child.queue_free()
 	var head := Label.new()
 	head.text = title
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_theme_font_size_override("font_size", 26)
 	_panel_box.add_child(head)
 	_panel.visible = true
@@ -5194,6 +5206,12 @@ func _grant_survivalist_kit() -> void:
 	_bag.add(_items["ironwood"], 2)
 
 func _start_run(class_id: String) -> void:
+	# Tampered/legacy selected difficulty above the win
+	# ceiling clamps at launch (round 27): rewards,
+	# roster, and prestige records read _meta.difficulty.
+	if _meta != null:
+		_meta.difficulty = mini(_meta.difficulty,
+			_meta.max_difficulty())
 	# Duplicate start (double tap / reentry) must not
 	# squash the board with phantom runs.
 	if _started and not _run_over and _class_id == class_id \
@@ -5861,6 +5879,14 @@ func _forge_legendary(class_id: String, slot: String) -> void:
 	else:
 		_show_toast("Cannot forge: %s" % str(
 			result.get("reason", "")))
+	# Rows re-derive after the spend (round 27): the
+	# forged row stayed lit and siblings kept
+	# pre-spend affordability. Same origin-preserving
+	# rebuild as _buy_unlock.
+	var origin := _pause_toolkit.origin
+	_toggle_use_panel()
+	_pause_toolkit.origin = origin
+	_toggle_use_panel()
 
 ## Active relics: this run's five. Another class shows only
 ## its one prestige kept relic. Old forever-collections are
@@ -6809,13 +6835,10 @@ func _tick_new_classes(delta: float) -> void:
 							nearest = target
 					caught = [nearest]
 				for target in caught:
-					target.set_meta("slow_left",
+					SlowToolkit.apply(target,
 						VINES_SLOW_TIME if vines
-						else ROPE_TRAP_SLOW_TIME)
-					target.set_meta("slow_amount", ROPE_TRAP_SLOW)
-					target.set_meta("slow_decay", vines)
-					if target == _player:
-						target.set_meta("slow_kind", "")
+						else ROPE_TRAP_SLOW_TIME,
+						ROPE_TRAP_SLOW, vines)
 					_ensnare_animation(target, vines)
 				_ring(zone["pos"] + Vector3(0, 0.2, 0),
 					Color(0.35, 0.85, 0.35) if vines
@@ -6893,9 +6916,9 @@ func _tick_new_classes(delta: float) -> void:
 				if Vector2(foe.global_position.x, foe.global_position.z).distance_to(
 						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]) \
 						and ContactGate.try_hit(_zone_gate,
-							"sanctuary:%d" % foe.get_instance_id(),
+							"sanctuary:%d:%d" % [owner_body.get_instance_id(), foe.get_instance_id()],
 							ContactGate.ZONE_INTERVAL):
-					foe.health_node.take_hit({"damage": 8.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt",
+					RivalRelicProcs.health_of(foe).take_hit({"damage": 8.0 * ContactGate.ZONE_INTERVAL, "kind": "blunt",
 						"mode": "melee", "team": zone_team, "from": owner_body, "chain": true})
 	if _class_id != "starfall":
 		return
@@ -10037,7 +10060,11 @@ func _tick_creatures(_delta: float) -> void:
 			# Wolf cloak cold resist cuts frost slow amount;
 			# traps/vines are not cold and never benefit.
 			p_slow_amt *= 1.0 - clampf(float(_reagent_buffs.get("cold_resist", 0.0)), 0.0, 0.75)
-		_player.slow_mult = 1.0 - p_slow_amt if p_slow_left > 0.0 else 1.0
+		if p_slow_left > 0.0:
+			_player.slow_mult = 1.0 - p_slow_amt
+		else:
+			SlowToolkit.clear(_player)
+			_player.slow_mult = 1.0
 	else:
 		_player.slow_mult = 1.0
 	# Wukong slows on the player (rival monk): kick halves
@@ -10078,54 +10105,52 @@ func _tick_creatures(_delta: float) -> void:
 				body.set("dashing", false)
 			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain:
 				body.brain.enabled = true
+		# Slow folds into the motor target speed
+		# (round 27): multiplying live velocity per
+		# physics tick while the motor accelerates
+		# back to full made depth depend on accel
+		# and tick order, player parity broken.
+		var body_slow := 1.0
 		if float(body.get_meta("slow_left", 0.0)) > 0.0:
 			var slow_left := float(body.get_meta("slow_left", 0.0)) - _delta
-			body.set_meta("slow_left", slow_left)
-			var slow_amt := float(body.get_meta("slow_amount", 0.5))
-			if bool(body.get_meta("slow_decay", false)):
-				slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
-			body.velocity *= 1.0 - slow_amt
-		# Atlas sword slow stacks: status_effects publishes
-		# slow_mult 0.85^stacks (cap 3), consumed here or the
-		# slow never touches movement.
-		var sm := float(body.get_meta("slow_mult", 1.0))
-		if sm < 1.0:
-			body.velocity.x *= sm
-			body.velocity.z *= sm
-		# Wukong slows stack: kick x0.5, melee x0.7 movement
-		# and attack speed (cooldown stretched by 1/0.7).
+			if slow_left > 0.0:
+				body.set_meta("slow_left", slow_left)
+				var slow_amt := float(body.get_meta("slow_amount", 0.5))
+				if bool(body.get_meta("slow_decay", false)):
+					slow_amt = lerpf(0.10, 0.90, clampf(slow_left / 5.0, 0.0, 1.0))
+				body_slow *= 1.0 - slow_amt
+			else:
+				SlowToolkit.clear(body)
+		# Atlas sword slow stacks: status_effects
+		# publishes slow_mult 0.85^stacks (cap 3).
+		body_slow *= float(body.get_meta("slow_mult", 1.0))
+		# Wukong slows stack: kick x0.5, melee x0.7
+		# movement and attack speed.
 		var kick_left := float(body.get_meta(
 			"monk_kick_slow_left", 0.0))
 		if kick_left > 0.0:
 			body.set_meta("monk_kick_slow_left",
 				kick_left - _delta)
-			body.velocity.x *= MONK_KICK_SLOW_MULT
-			body.velocity.z *= MONK_KICK_SLOW_MULT
+			body_slow *= MONK_KICK_SLOW_MULT
 		var melee_left := float(body.get_meta(
 			"monk_melee_slow_left", 0.0))
 		if melee_left > 0.0:
 			body.set_meta("monk_melee_slow_left",
 				melee_left - _delta)
-			body.velocity.x *= MONK_MELEE_SLOW_MULT
-			body.velocity.z *= MONK_MELEE_SLOW_MULT
+			body_slow *= MONK_MELEE_SLOW_MULT
 		if body.get("attacker") != null:
 			body.attacker.cooldown_mult = \
 				1.0 / MONK_MELEE_SLOW_MULT if melee_left > 0.0 \
 				else 1.0
-		# Hyperion chakram slow stacks: 20% a hit, 0.5s
-		# each, stacking multiplicatively.
-		var chakram_mult := Projectile.tick_chakram_slow(
+		# Hyperion chakram slow stacks.
+		body_slow *= Projectile.tick_chakram_slow(
 			body, _delta)
-		if chakram_mult < 1.0:
-			body.velocity.x *= chakram_mult
-			body.velocity.z *= chakram_mult
-		# Attacking slows movement 15%, rivals and creatures
-		# too, except Atlas rivals (archetype shield).
+		# Attacking slows movement 15%, except Atlas.
 		if str(body.get_meta("archetype", "")) != "shield" \
 				and body.get("attacker") != null \
 				and body.attacker.is_attacking():
-			body.velocity.x *= body.attacker.ATTACK_MOVE_SLOW_MULT
-			body.velocity.z *= body.attacker.ATTACK_MOVE_SLOW_MULT
+			body_slow *= body.attacker.ATTACK_MOVE_SLOW_MULT
+		body.slow_mult = body_slow
 	for creature in _creatures:
 		if bool(creature.get_meta("charmed", false)) and float(creature.get_meta("charm_until", 0.0)) < GameClock.now():
 			creature.set_meta("charmed", false)
@@ -10140,7 +10165,7 @@ func _tick_creatures(_delta: float) -> void:
 					nd = creature.global_position.distance_to(rival.global_position)
 					nearest = rival
 			if nearest != null:
-				creature.velocity = (nearest.global_position - creature.global_position).normalized() * 6.0
+				creature.velocity = (nearest.global_position - creature.global_position).normalized() * 6.0 * creature.slow_mult
 				if nd < 1.5 and float(creature.get_meta("charm_cd", 0.0)) <= 0.0:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)

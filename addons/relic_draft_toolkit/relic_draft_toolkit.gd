@@ -70,9 +70,10 @@ static func card_text(entry: Dictionary) -> String:
 		str(entry.get("description", ""))]
 
 static func swap_text(entry: Dictionary) -> String:
-	return "Swap out %s Lv%d [%s]" % [
+	return "Swap out %s Lv%d [%s]\n%s" % [
 		str(entry.get("title", "")),
-		int(entry.get("level", 1)), str(entry.get("tag", ""))]
+		int(entry.get("level", 1)), str(entry.get("tag", "")),
+		str(entry.get("description", ""))]
 
 static func retain_text(entry: Dictionary) -> String:
 	return "Retain %s Lv%d [%s]\n%s" % [

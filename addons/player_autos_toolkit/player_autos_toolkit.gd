@@ -3,6 +3,8 @@ const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Player autos/orbitals toolkit: dispatch for the
 ## player's timed relic autos, Stormcaller Crown,
 ## Orbiting Blade Storm plus companion familiar, and
@@ -377,7 +379,7 @@ static func tick(player: Node3D, state: Dictionary,
 				for foe in _foes(player, hooks):
 					if foe.global_position.distance_to(
 							player.global_position) < 12.0 * radius:
-						foe.set_meta("slow_left", 2.5)
+						SlowToolkit.apply(foe, 2.5, 0.5)
 				_ring(hooks, player.global_position
 					+ Vector3(0, 0.4, 0),
 					Color(0.55, 0.9, 0.6), 8.0 * radius)

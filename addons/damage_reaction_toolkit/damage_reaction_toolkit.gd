@@ -1,6 +1,8 @@
 extends RefCounted
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Damage reaction dispatch toolkit (modular extraction,
 ## 2026-12-18): everything that happens after a body takes
 ## damage, moved verbatim from main.gd, no behavior
@@ -468,19 +470,19 @@ static func react(amount: float, hit: Dictionary,
 			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
 				"mode": "projectile", "team": "player", "from": player, "chain": true, "relic": true})
 			from_body = next_foe
-	if hit.get("from") == player and _effect(hooks, "crit_explosion") > 0.0 and bool(hit.get("crit", false)):
+	if hit.get("from") == player and amount > 0.0 and not bool(hit.get("chain", false)) and _effect(hooks, "crit_explosion") > 0.0 and bool(hit.get("crit", false)):
 		for foe in _foes(hooks, player):
 			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": player, "chain": true, "relic": true})
 	if hit.get("from") == player and body != player and not bool(hit.get("chain", false)):
 		if _effect(hooks, "stormglass_lens") > 0.0:
-			body.set_meta("slow_left", 1.5)
+			SlowToolkit.apply(body, 1.5, 0.5)
 		if bool(hit.get("crit", false)):
 			if _effect(hooks, "crit_cascade") > 0.0:
 				player._dash_cooldown = 0.0
 			if _effect(hooks, "deadeye_lens") > 0.0:
-				body.set_meta("slow_left", 2.0)
+				SlowToolkit.apply(body, 2.0, 0.5)
 		if _effect(hooks, "tempest_heart") > 0.0:
 			var host: Variant = hooks.get("host", null)
 			var hits := (int(host.get_meta("tempest_hits", 0)) \

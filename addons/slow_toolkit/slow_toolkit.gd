@@ -1,0 +1,42 @@
+extends RefCounted
+## Slow toolkit: one writer for the shared slow slot
+## (slow_left / slow_amount / slow_decay / slow_kind).
+## Round twenty-seven: writers stamped only slow_left
+## and inherited stale amount/decay from the previous
+## slow, slow_kind "cold" was never written so the
+## wolf-cloak cold resist read nothing, and a weaker
+## slow overwrote a live freeze. apply() stamps the
+## whole slot every time; a weaker-or-equal slow that
+## does not outlast a stronger live one is refused,
+## a longer one replaces (duration wins over depth).
+## Movement reads the slot once per physics tick into
+## the motor's slow_mult target-speed fold; nobody
+## multiplies live velocity per tick. No autoload;
+## install is one preload line.
+
+static func apply(body: Node, seconds: float,
+		amount: float = 0.5, decay: bool = false,
+		kind: String = "") -> bool:
+	if body == null or seconds <= 0.0:
+		return false
+	var live_left := float(body.get_meta("slow_left", 0.0))
+	var live_amount := float(
+		body.get_meta("slow_amount", 0.0))
+	if live_left > 0.0 and live_amount > amount \
+			and live_left >= seconds:
+		return false
+	body.set_meta("slow_left", seconds)
+	body.set_meta("slow_amount", clampf(amount, 0.0, 1.0))
+	body.set_meta("slow_decay", decay)
+	body.set_meta("slow_kind", kind)
+	return true
+
+## Expiry clears the whole slot so no later writer can
+## inherit a stale amount, decay, or kind.
+static func clear(body: Node) -> void:
+	if body == null:
+		return
+	body.set_meta("slow_left", 0.0)
+	body.set_meta("slow_amount", 0.0)
+	body.set_meta("slow_decay", false)
+	body.set_meta("slow_kind", "")

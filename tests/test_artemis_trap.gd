@@ -105,16 +105,20 @@ func _init() -> void:
 		float(r2.get_meta("slow_left", 0.0)) == 0.0)
 	check("vines consumed on trigger", trap_zones(main).is_empty())
 	# Graded curve through the real creature tick: ~90% at
-	# start, ~10% at the end.
+	# start, ~10% at the end. Round 27: the tick folds
+	# into motor slow_mult (target speed), it no longer
+	# multiplies live velocity per tick.
 	r0.velocity = Vector3(10, 0, 0)
 	r0.set_meta("slow_left", 5.0)
 	main._tick_creatures(0.016)
-	check("graded start ~90% reduction", r0.velocity.x < 1.5, r0.velocity.x)
-	r0.velocity = Vector3(10, 0, 0)
+	check("graded start ~90% reduction",
+		r0.slow_mult < 0.15 and r0.velocity.x == 10.0,
+		[r0.slow_mult, r0.velocity.x])
 	r0.set_meta("slow_left", 0.05)
 	main._tick_creatures(0.016)
 	check("graded end ~10% reduction",
-		r0.velocity.x > 8.5 and r0.velocity.x < 9.5, r0.velocity.x)
+		r0.slow_mult > 0.85 and r0.slow_mult < 0.95,
+		r0.slow_mult)
 	# Self-root hunt (Micheal 2026-12-19): a friendly
 	# rival's entangling vines must never root the player,
 	# and player vines must never root friend/neutral.

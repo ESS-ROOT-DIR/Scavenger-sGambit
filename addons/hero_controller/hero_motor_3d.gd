@@ -21,6 +21,7 @@ const Traversal := preload("res://game/terrain_traversal.gd")
 @export var dash_speed := 18.0
 @export var crouch_speed_scale := 0.5
 var speed_scale := 1.0   ## the skill tree multiplies run speed through this
+var slow_mult := 1.0   ## CC slow fold on target speed (round 27), set by main tick
 var dash_cooldown_scale := 1.0  ## Nimble shortens both dash cooldowns
 var move_input := Vector2.ZERO   ## x = right, y = back
 var view_yaw := 0.0              ## set by the camera
@@ -207,7 +208,7 @@ func _physics_process(delta: float) -> void:
 			_set_climbing(true)
 			return
 	var accel: float = feel.acceleration if is_on_floor() else feel.air_acceleration
-	var speed: float = feel.run_speed * speed_scale
+	var speed: float = feel.run_speed * speed_scale * slow_mult
 	if jump_arc_active and not is_on_floor():
 		speed *= feel.JUMP_TIME_SCALE
 	if is_on_floor():

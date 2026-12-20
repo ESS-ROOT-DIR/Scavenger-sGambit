@@ -2672,6 +2672,19 @@ func _farm_bag_lines() -> Array[String]:
 	return lines
 ## Recipe synergy: class archetype tag or kept relic
 ## tag matches the recipe tag (Micheal 2026-12-19).
+func _worst_item(items: Array, id_key: String,
+		item_id: String) -> Dictionary:
+	var worst: Dictionary = {}
+	var rank := 999
+	for item in items:
+		if str(item.get(id_key, "")) == item_id:
+			var r := int(FarmRecipes.RARITIES.get(
+				str(item.get("rarity", "grey")), 0))
+			if r < rank:
+				rank = r
+				worst = item
+	return worst
+
 func _best_item(items: Array, id_key: String, item_id: String) -> Dictionary:
 	var best: Dictionary = {}
 	var rank := -1
@@ -2775,6 +2788,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		touch.release_all()
 	bag_panel_mode = mode
 	if bag_panel:
+		if bag_panel.get_parent():
+			bag_panel.get_parent().remove_child(bag_panel)
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
 	bag_panel.name = "FarmPanel"
@@ -3166,7 +3181,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					continue
 				var worst_now: bool = worst
 				var eat_b := Button.new()
-				var best_food := _best_item(meta.food_items, "tier", food_tier)
+				# Eat-lowest describes the item it eats
+				# (round 27): it advertised the legendary
+				# and consumed the grey.
+				var best_food := _worst_item(
+					meta.food_items, "tier", food_tier) \
+					if worst else _best_item(
+					meta.food_items, "tier", food_tier)
 				eat_b.text = "🍽️ Eat %s%s (x%d) - %s" % [
 					"lowest " if worst else "",
 					str(Foods.TIERS[food_tier]["title"]),
@@ -3291,6 +3312,8 @@ func _show_mail_panel() -> void:
 		touch.release_all()
 	bag_panel_mode = "mail"
 	if bag_panel:
+		if bag_panel.get_parent():
+			bag_panel.get_parent().remove_child(bag_panel)
 		bag_panel.queue_free()
 	bag_panel = PanelContainer.new()
 	bag_panel.name = "FarmPanel"

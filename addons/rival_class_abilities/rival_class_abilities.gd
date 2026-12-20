@@ -5,6 +5,8 @@ const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 const BlinkToolkit := preload(
 	"res://addons/blink_toolkit/blink_toolkit.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Rival class-ability parity toolkit: plans plus
 ## dispatch. Pure plan: given archetype, level,
 ## nearest-foe distance, own HP fraction, and
@@ -328,7 +330,7 @@ static func fire(rival: Node3D, arch: String,
 			for foe in foes:
 				if foe.global_position.distance_to(at) \
 						< (9.0 if scatter else 6.0):
-					foe.set_meta("slow_left", 2.0)
+					SlowToolkit.apply(foe, 2.0, 0.5)
 					_health_of(foe).take_hit({
 						"damage": 24.0 if scatter else 16.0,
 						"kind": "pierce", "mode": "projectile",
@@ -399,8 +401,7 @@ static func fire(rival: Node3D, arch: String,
 				Color(1.0, 0.55, 0.2), 48, 7.0)
 			for foe in foes:
 				if foe.global_position.distance_to(at) < 3.0:
-					foe.set_meta("slow_left", 5.0)
-					foe.set_meta("slow_decay", true)
+					SlowToolkit.apply(foe, 5.0, 0.5, true)
 					_health_of(foe).take_hit({"damage": 15.0,
 						"kind": "blunt", "mode": "melee",
 						"team": hit_team, "from": rival,
@@ -461,10 +462,9 @@ static func fire(rival: Node3D, arch: String,
 				Color(0.6, 0.9, 1.0), 64, 8.0)
 			for foe in foes:
 				if foe.global_position.distance_to(at) < 4.0:
-					foe.set_meta("slow_left", 3.0 + _auto(hooks,
+					SlowToolkit.apply(foe, 3.0 + _auto(hooks,
 						arch, int(rival.get_meta("level", 1)),
-						"frost_freeze"))
-					foe.set_meta("slow_amount", 1.0)
+						"frost_freeze"), 1.0, false, "cold")
 					_health_of(foe).take_hit({"damage": 20.0,
 						"kind": "blunt", "mode": "melee",
 						"team": hit_team, "from": rival,

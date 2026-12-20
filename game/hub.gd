@@ -411,6 +411,7 @@ func _refresh_classes() -> void:
 	if _classes_panel == null:
 		return
 	for child in _classes_panel.get_children():
+		_classes_panel.remove_child(child)
 		child.queue_free()
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
@@ -502,6 +503,7 @@ func _refresh_quests() -> void:
 	if _quests_panel == null:
 		return
 	for child in _quests_panel.get_children():
+		_quests_panel.remove_child(child)
 		child.queue_free()
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)

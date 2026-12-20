@@ -74,7 +74,7 @@ in and hooks out: `scoreboard_toolkit`, `hud_toolkit`,
 `hoe_tend_anim`, `cooking_stations`, `farm_paths`,
 `cc_visuals`, `armor_toolkit`, `game_clock`, `nav`,
 `skyhook_toolkit`, `status_effects`, `blink_toolkit`,
-`beam_stack_pips`, `save_clean`, `contact_gate`. `dev_tools` is documentation
+`beam_stack_pips`, `save_clean`, `contact_gate`, `slow_toolkit`. `dev_tools` is documentation
 only: no dev code ships, and the pin proves it. Dormant modules
 are quarantined and export-excluded, kept not trashed:
 `docs/DORMANT_QUARANTINE.md`.

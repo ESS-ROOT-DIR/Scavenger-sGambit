@@ -663,6 +663,9 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	## unlocked. New progress raises the ceiling from there.
 	difficulty_unlocked_max = 0 # recomputed from wins, no legacy carry
 	_refresh_difficulty_ceiling()
+	# Selected difficulty is preserved at load (legacy
+	# law); the run start clamps it to the win ceiling
+	# so a tampered tier never pays (round 27).
 	farm_herbs = maxi(0, _int(parsed.get("farm_herbs", 0), 0))
 	crop_stock = SaveClean.count_map(
 		parsed.get("crop_stock", {}),
@@ -757,6 +760,21 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 			if str(id) in HEIRLOOMS and str(id) not in heirlooms:
 				heirlooms.append(str(id))
 	if last_class not in ["shield", "archer", "climber", "mage", "bomber", "monk", "healer", "starfall", "phantom"]:
+		last_class = "shield"
+	# Locked last_class auto-started free at boot
+	# (round 27): ownership re-derives at load, free
+	# classes and bundle Hyperion stand.
+	var class_unlock := {"climber": "class_climber",
+		"bomber": "class_bomber", "mage": "class_mage",
+		"healer": "class_healer",
+		"phantom": "class_phantom",
+		"monk": "class_monk",
+		"starfall": "class_starfall"}
+	if class_unlock.has(last_class) \
+			and str(class_unlock[last_class]) not in unlocks \
+			and not (last_class == "starfall" \
+				and ("starfall" in unlocks or bundle_owned
+					or mage_victory)):
 		last_class = "shield"
 	world_seed = _int(parsed.get("world_seed", 0), 0)
 	run_seed = maxi(0, _int(parsed.get("run_seed", 0), 0))
@@ -1575,6 +1593,13 @@ func buy_unlock(id: String) -> bool:
 	if has_unlock(id) or not UNLOCKS.has(id):
 		return false
 	if id == "class_monk" and not monk_gate_met() and not bundle_owned:
+		return false
+	# Feat tiers enforced here, not only by callers
+	# (round 27): any future caller inherits the gate.
+	var feat_tier := int(UNLOCKS[id].get("feat_tier", -1))
+	if feat_tier >= 0 and not bundle_owned \
+			and int(victories_by_difficulty.get(
+				str(feat_tier), 0)) < 1:
 		return false
 	var cost := int(UNLOCKS[id]["cost"])
 	if shards < cost:

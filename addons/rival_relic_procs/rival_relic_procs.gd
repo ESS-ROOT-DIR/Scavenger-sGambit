@@ -3,6 +3,8 @@ const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
+const SlowToolkit := preload(
+	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Rival relic procs toolkit: plans plus dispatch.
 ## Rivals draft real relics from the player's pool; this
 ## owns what those relics DO on a rival body, at the same
@@ -121,7 +123,7 @@ static func hit_plan(owned: Array, amount: float,
 		plan["lifesteal"] = minf(amount * 0.10, 3.0)
 	if has(owned, "static_core") and not chain:
 		plan["chain_bounces"] = 4
-	if crit and has(owned, "crit_explosion"):
+	if crit and not chain and has(owned, "crit_explosion"):
 		plan["crit_blast"] = true
 	if not chain:
 		if has(owned, "stormglass_lens"):
@@ -418,7 +420,7 @@ static func fire_timed(rival: Node3D, key: String,
 			rival.refresh_label()
 		"auto_snare":
 			for foe in foes_in(rival, 12.0, hooks):
-				foe.set_meta("slow_left", 2.5)
+				SlowToolkit.apply(foe, 2.5, 0.5)
 			if not quiet:
 				_ring(hooks, rival.global_position
 					+ Vector3(0, 0.4, 0),
@@ -509,7 +511,7 @@ static func on_dashed(rival: Node3D, owned: Array,
 		rival.refresh_label()
 	if bool(plan["trail"]):
 		for foe in foes_in(rival, 6.0, hooks):
-			foe.set_meta("slow_left", 2.0)
+			SlowToolkit.apply(foe, 2.0, 0.5)
 			proc_hit(rival, foe, 8.0, "slash", "melee")
 		if not quiet:
 			_ring(hooks, rival.global_position
@@ -582,7 +584,7 @@ static func hit_procs(rival: Node3D, owned: Array,
 					body.global_position) < 6.0:
 				proc_hit(rival, foe, 16.0, "blunt", "melee")
 	if float(plan["slow_seconds"]) > 0.0:
-		body.set_meta("slow_left", float(plan["slow_seconds"]))
+		SlowToolkit.apply(body, float(plan["slow_seconds"]), 0.5)
 	if bool(plan["tempest_strike"]):
 		proc_hit(rival, body, 16.0, "pierce", "projectile")
 		if not _quiet(rival, hooks):
