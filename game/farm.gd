@@ -245,8 +245,8 @@ func _ready() -> void:
 	if meta.prestige_gift_roll(farm_day) \
 			and Mailbox.enqueue(meta.mail, "Prestige", "gift", farm_day,
 					"A Gilded Heartseed, for the road you have walked."):
-			meta.gift_stock["gilded_heartseed"] = \
-				int(meta.gift_stock.get("gilded_heartseed", 0)) + 1
+			meta.gift_stock["heartseed"] = \
+				int(meta.gift_stock.get("heartseed", 0)) + 1
 	# Timers OFF: stages advance by action only. Legacy clock
 	# states normalize onto the five stage looks on entry, so a
 	# crop stuck "growing" becomes seeded/watered and can move.
@@ -3137,6 +3137,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		_ready_light(elixir_b, true)
 		elixir_b.pressed.connect(func() -> void:
 			var item: Dictionary = meta.take_consumable("potion", "battle_elixir")
+			if item.is_empty():
+				# Nothing taken, nothing drunk: an empty
+				# take must never start a free elixir.
+				_say("No battle elixir in the bag.")
+				return
 			meta.active_elixir_rarity = str(item.get("rarity", "grey"))
 			meta.active_elixir_affixes = item.get("affixes", [])
 			var started: Dictionary = meta.start_battle_elixir()

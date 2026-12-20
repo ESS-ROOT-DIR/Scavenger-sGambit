@@ -2564,7 +2564,7 @@ func _build_panel() -> void:
 		# Fat targets: 44px swatches in a wrapping grid,
 		# never a shrunk single row (round nineteen).
 		var swatches := GridContainer.new()
-		swatches.columns = 7
+		swatches.columns = 6
 		swatches.add_theme_constant_override("h_separation", 6)
 		swatches.add_theme_constant_override("v_separation", 6)
 		for hex in spec[3]:

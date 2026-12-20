@@ -87,7 +87,12 @@ static func clean_state(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return out
 	var day := str(raw.get("day", ""))
-	out["day"] = day if day.length() == 10 else ""
+	# Future-dated state (clock forward then corrected,
+	# or tamper) bricked every claim as rollback until
+	# that date. Clamp to today/now at load.
+	var today := Time.get_date_string_from_system()
+	var now_unix := int(Time.get_unix_time_from_system())
+	out["day"] = day if day.length() == 10 and day <= today else today if day.length() == 10 else ""
 	var counts: Dictionary = raw.get("counts", {}) if raw.get("counts", {}) is Dictionary else {}
 	for key in counts:
 		var id := str(key)
@@ -100,7 +105,7 @@ static func clean_state(raw: Variant) -> Dictionary:
 	var lasts: Dictionary = raw.get("last", {}) if raw.get("last", {}) is Dictionary else {}
 	for pid in PLACEMENTS:
 		if typeof(lasts.get(pid, 0)) in [TYPE_INT, TYPE_FLOAT]:
-			out["last"][pid] = maxi(0, int(lasts.get(pid, 0)))
+			out["last"][pid] = clampi(int(lasts.get(pid, 0)), 0, now_unix)
 	var impressions: Array = raw.get("impressions", []) if raw.get("impressions", []) is Array else []
 	for imp in impressions:
 		if typeof(imp) == TYPE_STRING and imp != "" and imp not in out["impressions"]:
@@ -108,7 +113,7 @@ static func clean_state(raw: Variant) -> Dictionary:
 	while out["impressions"].size() > 200:
 		out["impressions"].pop_front()
 	if typeof(raw.get("last_claim_unix", 0)) in [TYPE_INT, TYPE_FLOAT]:
-		out["last_claim_unix"] = maxi(0, int(raw.get("last_claim_unix", 0)))
+		out["last_claim_unix"] = clampi(int(raw.get("last_claim_unix", 0)), 0, now_unix)
 	return out
 
 static func placement_ok(p: Dictionary) -> bool:

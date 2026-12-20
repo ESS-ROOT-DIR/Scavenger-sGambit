@@ -4454,6 +4454,7 @@ func _auto_craft_tick() -> void:
 		var crafted := ArmorToolkit.try_craft(
 			_bag, _class_id, armor_step)
 		if bool(crafted["crafted"]):
+			_stats["crafted"] = int(_stats["crafted"]) + 1
 			set_meta("armor_step",
 				int(crafted["armor_step"]))
 			set_meta("armor_id", str(crafted["armor_id"]))
@@ -5177,6 +5178,8 @@ func _craft_recipe(recipe: Resource) -> void:
 		if _armory_gated_weapon(weapon_id):
 			return
 	if _crafting.craft(recipe, _bag, _player):
+		# Summary Crafted was printed but never counted.
+		_stats["crafted"] = int(_stats["crafted"]) + 1
 		if recipe.output_weapon != null:
 			var wid2: String = recipe.output_weapon.resource_path.get_file().get_basename()
 			var tier := 2 if recipe.id == "ironwood_bow" else mini(int(_weapon_tiers.get(wid2, 0)) + 1, 3)
@@ -6742,6 +6745,37 @@ func _tick_new_classes(delta: float) -> void:
 						owner_health.add_shield(want - float(owner_health.shield))
 				if owner_body == _player:
 					_health = _player_health.health
+			# Ally parity: sanctuary heals allies in the
+			# zone at the owner rate (Vesta rule rides
+			# _ally_candidates: rivals, never player).
+			for ally in _ally_candidates(owner_body):
+				if ally == owner_body:
+					continue
+				if Vector2(ally.global_position.x,
+						ally.global_position.z).distance_to(
+						Vector2(zone["pos"].x, zone["pos"].z)) \
+						> float(zone["radius"]):
+					continue
+				var ah: Variant = ally.get("health_node")
+				if ah == null:
+					ah = ally.get_node_or_null("Health")
+				if ah == null:
+					continue
+				var ally_max := _max_health if ally == _player \
+					else float(ah.max_health)
+				var aheal := ally_max * 0.03 * delta
+				var aroom: float = ally_max - float(ah.health)
+				if ally == _player:
+					_heal_player(minf(aheal, aroom))
+					_health = _player_health.health
+				else:
+					ah.health = minf(ally_max,
+						float(ah.health) + minf(aheal, aroom))
+				if aheal > aroom:
+					var awant := minf(30.0,
+						float(ah.shield) + aheal - aroom)
+					if awant > float(ah.shield):
+						ah.add_shield(awant - float(ah.shield))
 			var zone_team := "player"
 			if owner_body != _player:
 				zone_team = "player" if _is_player_friend(owner_body) else "rival"
@@ -7204,6 +7238,10 @@ func _try_attack() -> void:
 	if lilith_opener:
 		if fired:
 			set_meta("stab_boost_until", 0.0)
+			# Stealth kill resets vanish (L10): the veil
+			# breaks at swing-fire, before contact, so
+			# stamp the opener for the death handlers.
+			set_meta("stealth_kill_stamp", GameClock.now())
 			_break_player_stealth()
 		else:
 			_player_attacker.next_hit_flags = {}
@@ -7493,6 +7531,8 @@ func _damage_hooks() -> Dictionary:
 		"score_damage": Callable(self, "_score_damage"),
 		"break_player_stealth": Callable(self,
 			"_break_player_stealth"),
+		"player_stealthed": Callable(self,
+			"_player_stealthed"),
 		"break_rival_stealth": Callable(self,
 			"_break_rival_stealth"),
 		"best_weapon": Callable(self, "_best_weapon"),
@@ -7860,6 +7900,7 @@ func _on_rival_died(rival: Node3D) -> void:
 	rival.set_meta("respawn_left", 12.0)
 	_rival_relic_kill(rival.health_node.last_attacker,
 		rival.global_position)
+	_stealth_kill_reset(rival.health_node.last_attacker)
 	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
@@ -7893,6 +7934,32 @@ func _on_rival_died(rival: Node3D) -> void:
 		_panel_id = ""
 		_end_run(true)
 
+## Stealth kill resets vanish (auto L10 Nightmare
+## Veil, promised both sides, wired round twenty-two):
+## a kill dealt from stealth (opener stamp, fan, or
+## still veiled) resets the vanish clock. Player dash
+## cooldown zeroes; rival Lilith kit clock zeroes.
+func _stealth_kill_reset(killer: Variant) -> void:
+	if killer == null or not is_instance_valid(killer):
+		return
+	var stamp := float(killer.get_meta(
+		"stealth_kill_stamp", -99.0)) if killer.has_meta(
+		"stealth_kill_stamp") else -99.0
+	var fresh: bool = GameClock.now() - stamp <= 2.0
+	if killer == _player:
+		if _effect("nightmare_veil") > 0.0 \
+				and (fresh or _player_stealthed()):
+			_player._dash_cooldown = 0.0
+			killer.set_meta("stealth_kill_stamp", -99.0)
+	elif killer in _rivals:
+		var arch := str(killer.get_meta("archetype", ""))
+		var level := int(killer.get_meta("level", 1))
+		if AutoLevels.effect(arch, level,
+				"nightmare_veil") > 0.0 \
+				and (fresh or _body_stealthed(killer)):
+			killer.set_meta("kit_cd", 0.0)
+			killer.set_meta("stealth_kill_stamp", -99.0)
+
 func _on_relic_kill() -> void:
 	if _effect("crimson_aegis") > 0.0:
 		_player_health.add_shield(6.0 * float(_relic_behavior("crimson_aegis")["stat_mult"]))
@@ -7919,6 +7986,7 @@ func _on_creature_died(creature: Node3D) -> void:
 		return
 	_rival_relic_kill(creature.health_node.last_attacker,
 		creature.global_position)
+	_stealth_kill_reset(creature.health_node.last_attacker)
 	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
 	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
@@ -8338,6 +8406,37 @@ func _foe_candidates(body: Node3D) -> Array:
 				out.append(creature)
 	return out
 
+## Allies for heal parity: player side is the friendly
+## teammate; a friendly rival's allies are the player
+## plus friendly rivals; other rivals ally with rivals
+## they do not hunt. Vesta exception (beta rule): she
+## heals injured rivals, never the player, so a healer
+## owner's ally list never carries the player.
+func _ally_candidates(body: Node3D) -> Array:
+	var out: Array = []
+	if body == _player:
+		for rival in _rivals:
+			if rival.alive and _is_player_friend(rival):
+				out.append(rival)
+		return out
+	if body in _rivals:
+		var disp := str(_rival_entry(body.rival_name).get(
+			"disposition", "enemy"))
+		var arch := str(body.get_meta("archetype", ""))
+		if _is_player_friend(body) and arch != "healer":
+			out.append(_player)
+		for rival in _rivals:
+			if rival == body or not rival.alive:
+				continue
+			var their := str(_rival_entry(
+				rival.rival_name).get("disposition", "enemy"))
+			if _is_player_friend(body):
+				if _is_player_friend(rival):
+					out.append(rival)
+			elif not TeamSynergy.rival_foe(disp, their):
+				out.append(rival)
+	return out
+
 func _nearest_foe_for(body: Node3D) -> Node3D:
 	var best: Node3D = null
 	var best_dist := 1e9
@@ -8442,6 +8541,7 @@ func _rival_kit_hooks() -> Dictionary:
 		return _rival_kit_hooks_cache
 	_rival_kit_hooks_cache = {
 		"foe_candidates": Callable(self, "_foe_candidates"),
+		"ally_candidates": Callable(self, "_ally_candidates"),
 		"disposition": func(rival: Node3D) -> String:
 			return str(_rival_entry(rival.rival_name).get(
 				"disposition", "enemy")),
@@ -9398,27 +9498,42 @@ func _end_run(victory: bool) -> void:
 			_meta.remove_ads) else []
 	for placement_id in reward_placements:
 		var pid: String = placement_id
-		var ad_btn := _panel_button(_meta.ad_button_label(pid), true, func() -> void:
-			# Remove Ads: claim with no ad, extras included,
-			# same shared daily cap as the farm dropdown.
-			if not _meta.remove_ads:
-				_show_toast("Ads are not wired yet. No reward taken.")
-				return
-			var stamp := int(Time.get_unix_time_from_system() * 1000.0)
-			var result: Dictionary = _meta.claim_ad_reward(pid, "results",
-				"adfree:%s:%d" % [pid, stamp])
-			var extra := ""
-			if int(result.get("shards", 0)) > 0:
-				extra = " +%d premium gems +%d shards" % [
-					int(result.get("premium_gems", 0)),
-					int(result.get("shards", 0))]
-			_show_toast(("◆ +%d %s%s from reward." % [
-				int(result["amount"]), str(result["currency"]), extra]) \
-				if bool(result["ok"]) else "Reward: %s." % str(result["reason"])))
-		var ad_left: int = _meta.ad_claims_left(pid)
-		ad_btn.modulate = Color(0.55, 1.0, 0.6) \
-			if _meta.remove_ads and ad_left > 0 else Color.WHITE
-		ad_btn.disabled = ad_left <= 0
+		var ad_btn := _make_results_ad(pid)
+		_refresh_results_ad(ad_btn, pid)
+
+## Results rewarded-ad button: Remove Ads claims with
+## no ad, extras included, shared daily cap.
+func _make_results_ad(pid: String) -> Button:
+	var ad_btn: Button = null
+	ad_btn = _panel_button(_meta.ad_button_label(pid), true, func() -> void:
+		if not _meta.remove_ads:
+			_show_toast("Ads are not wired yet. No reward taken.")
+			return
+		var stamp := int(Time.get_unix_time_from_system() * 1000.0)
+		var result: Dictionary = _meta.claim_ad_reward(pid, "results",
+			"adfree:%s:%d" % [pid, stamp])
+		var extra := ""
+		if int(result.get("shards", 0)) > 0:
+			extra = " +%d premium gems +%d shards" % [
+				int(result.get("premium_gems", 0)),
+				int(result.get("shards", 0))]
+		_show_toast(("◆ +%d %s%s from reward." % [
+			int(result["amount"]), str(result["currency"]), extra]) \
+			if bool(result["ok"]) else "Reward: %s." % str(result["reason"]))
+		_refresh_results_ad(ad_btn, pid))
+	return ad_btn
+
+## Results ad button refresh after a claim: label,
+## ready-light, and disabled follow the claimable
+## predicate (cap + cooldown + rollback).
+func _refresh_results_ad(ad_btn: Button, pid: String) -> void:
+	if ad_btn == null or not is_instance_valid(ad_btn):
+		return
+	ad_btn.text = _meta.ad_button_label(pid)
+	var pays: bool = _meta.ad_claimable(pid)
+	ad_btn.modulate = Color(0.55, 1.0, 0.6) \
+		if _meta.remove_ads and pays else Color.WHITE
+	ad_btn.disabled = not pays
 
 func _reset_run(new_seed: bool) -> void:
 	if new_seed:

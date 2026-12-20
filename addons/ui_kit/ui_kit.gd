@@ -106,7 +106,7 @@ const DEFAULT_TOKENS := {
 	"border_width": 1,
 	"shadow_size": 6, "shadow_alpha": 0.35,
 	"min_touch": MIN_TOUCH,
-	"scrollbar_width": 18,
+	"scrollbar_width": 48,
 	"reduced_motion": false,
 	"ui_scale": 1.0,
 }

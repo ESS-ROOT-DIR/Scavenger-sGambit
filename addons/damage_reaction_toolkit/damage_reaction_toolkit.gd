@@ -132,6 +132,25 @@ static func react(amount: float, hit: Dictionary,
 				float(bleed_dealer.health_node.max_health),
 				float(bleed_dealer.health_node.health) + amount * r_rate)
 		return
+	# Stealth-kill stamp (L10 reset): capture was-
+	# stealthed + lethal before the break below, so
+	# death handlers can reset the vanish clock.
+	var dealer0: Variant = hit.get("from")
+	var body_health: Variant = body.get("health_node")
+	var body_hp: Variant = body_health.get("health") \
+		if body_health != null else null
+	if amount > 0.0 and dealer0 != null \
+			and is_instance_valid(dealer0) \
+			and body_hp != null and float(body_hp) <= 0.0:
+		var was_stealthed := false
+		if dealer0 == player:
+			was_stealthed = _flag(hooks, "player_stealthed")
+		elif dealer0 in rivals:
+			was_stealthed = bool(dealer0.get_meta(
+				"stealthed", false))
+		if was_stealthed:
+			dealer0.set_meta("stealth_kill_stamp",
+				GameClock.now())
 	# Stealth breaks on damage dealt or taken. Relic damage
 	# (hit.relic) never breaks it, either direction for rival.
 	# Fan of bats is the stealth-entry strike; it never breaks

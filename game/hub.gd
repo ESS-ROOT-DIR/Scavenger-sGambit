@@ -286,7 +286,7 @@ func _build_buttons() -> void:
 	var store_visible := ReleaseGate.cash_store_visible_now() \
 		or ReleaseGate.ad_rewards_visible_now(_meta.remove_ads)
 	var secondary_count := 3 if store_visible else 2
-	box.offset_top = -20 - (secondary_count * 42 \
+	box.offset_top = -20 - (secondary_count * 48 \
 		+ (secondary_count - 1) * 6)
 	box.offset_right = 250
 	box.offset_bottom = -20
@@ -898,8 +898,21 @@ func _on_gem_ad_hook(placement_id: String) -> void:
 			extra = " +%d premium gems +%d shards." % [
 				int(result.get("premium_gems", 0)),
 				int(result.get("shards", 0))]
-		_set_gem_status("+%d %s from reward.%s" % [
-			int(result["amount"]), str(result["currency"]), extra])
+		# Boost currencies are seconds; say minutes,
+		# not "+600 boost" (round twenty-two).
+		var reward_text := "+%d %s" % [
+			int(result["amount"]), str(result["currency"])]
+		match str(result["currency"]):
+			"boost":
+				reward_text = "Farm boost %d min" % \
+					(int(result["amount"]) / 60)
+			"fishing_boost":
+				reward_text = "Fishing boost %d min" % \
+					(int(result["amount"]) / 60)
+			"meal_boost":
+				reward_text = "Meal and elixir clocks tripled"
+		_set_gem_status("%s from reward.%s" % [
+			reward_text, extra])
 	else:
 		_set_gem_status("Reward: %s." % str(result["reason"]))
 	_refresh_gem_store()

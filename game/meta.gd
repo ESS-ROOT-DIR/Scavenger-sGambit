@@ -562,6 +562,10 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	ad_fishing_until = mini(maxi(0, _int(parsed.get("ad_fishing_until", 0), 0)), load_now + 3600)
 	food_stock = SaveClean.count_map(parsed.get("food_stock", {}))
 	active_food = SaveClean.text(parsed.get("active_food", ""), 64)
+	if active_food not in Foods.ORDER:
+		# Unknown active meal paid affixes on an empty
+		# base and stole the ad bank (round twenty-two).
+		active_food = ""
 	active_food_doubled = bool(parsed.get("active_food_doubled", false))
 	meal_double_ready = bool(parsed.get("meal_double_ready", false))
 	active_food_until = mini(maxi(0, _int(parsed.get("active_food_until", 0), 0)), load_now + Foods.AD_DURATION_SEC)
@@ -572,6 +576,8 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	recipe_double_ready = bool(parsed.get("recipe_double_ready", false))
 	recipe_stock = SaveClean.count_map(parsed.get("recipe_stock", {}))
 	active_recipe = SaveClean.text(parsed.get("active_recipe", ""), 64)
+	if active_recipe not in FarmRecipes.ORDER:
+		active_recipe = ""
 	active_recipe_until = mini(maxi(0, _int(parsed.get("active_recipe_until", 0), 0)), load_now + 16200)
 	active_recipe_synergy = bool(parsed.get("active_recipe_synergy", false))
 	active_food_rarity = SaveClean.text(parsed.get("active_food_rarity", "grey"), 32)
@@ -580,10 +586,10 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	active_elixir_affixes = FarmRecipes.clean_affixes(parsed.get("active_elixir_affixes", []), active_elixir_rarity)
 	active_recipe_rarity = SaveClean.text(parsed.get("active_recipe_rarity", "grey"), 32)
 	active_recipe_affixes = FarmRecipes.clean_affixes(parsed.get("active_recipe_affixes", []), active_recipe_rarity)
-	food_items = _load_items(parsed, "food_items", "tier", food_stock)
-	recipe_items = _load_items(parsed, "recipe_items", "id", recipe_stock)
-	potion_items = _load_items(parsed, "potion_items", "id", {"battle_elixir": SaveClean.clamped_int(parsed.get("potions", 0), 0, 999)})
-	loadout_potion_items = _load_items(parsed, "loadout_potion_items", "id", {})
+	food_items = _load_items(parsed, "food_items", "tier", food_stock, Foods.ORDER)
+	recipe_items = _load_items(parsed, "recipe_items", "id", recipe_stock, FarmRecipes.ORDER)
+	potion_items = _load_items(parsed, "potion_items", "id", {"battle_elixir": SaveClean.clamped_int(parsed.get("potions", 0), 0, 999)}, ["battle_elixir"])
+	loadout_potion_items = _load_items(parsed, "loadout_potion_items", "id", {}, ["battle_elixir"])
 	_sync_consumable_counts()
 	endless_food_bonus = bool(parsed.get("endless_food_bonus", false))
 	run_endless = bool(parsed.get("run_endless", false))
@@ -686,7 +692,9 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	has_epic_hoe = bool(parsed.get("has_epic_hoe", false))
 	hoe_tier = clampi(_int(parsed.get("hoe_tier", 0), 0), 0, 1)
 	has_sprinkler = bool(parsed.get("has_sprinkler", false))
-	berry_picked = SaveClean.int_map(parsed.get("berry_picked", {}), 0, 9999999999)
+	# Future berry timers brick bushes forever; clamp
+	# to load-now like every other clock.
+	berry_picked = SaveClean.int_map(parsed.get("berry_picked", {}), 0, load_now)
 	has_epic_rod = bool(parsed.get("has_epic_rod", false))
 	has_heartwood_rod = bool(parsed.get("has_heartwood_rod", false))
 	has_cook_set = bool(parsed.get("has_cook_set", false))
@@ -704,6 +712,17 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	season_accum = SaveClean.scalar_dict(parsed.get("season_accum", {}))
 	mail = SaveClean.mail(parsed.get("mail", []), Mailbox.MAX_MAIL)
 	gift_stock = SaveClean.count_map(parsed.get("gift_stock", {}))
+	# Prestige daily gift granted "gilded_heartseed"
+	# for a stretch; catalog id is "heartseed", so the
+	# mailed gift never showed or mailed. Migrate it,
+	# drop unknown ids (round twenty-two).
+	if gift_stock.has("gilded_heartseed"):
+		gift_stock["heartseed"] = int(gift_stock.get(
+			"heartseed", 0)) + int(gift_stock["gilded_heartseed"])
+		gift_stock.erase("gilded_heartseed")
+	for gift_id in gift_stock.keys():
+		if str(gift_id) not in EndlessGifts.ORDER:
+			gift_stock.erase(gift_id)
 	weekly_friend = SaveClean.scalar_dict(parsed.get("weekly_friend", {}))
 	meal_affix = SaveClean.text(parsed.get("meal_affix", ""), 64)
 	farm_storage = _clean_storage(parsed.get("farm_storage", null))
@@ -1180,7 +1199,7 @@ func spend_gems(cost: int) -> bool:
 	return true
 
 
-func _load_items(parsed: Dictionary, field: String, id_key: String, counts: Dictionary) -> Array:
+func _load_items(parsed: Dictionary, field: String, id_key: String, counts: Dictionary, allowed: Array = []) -> Array:
 	var out: Array = []
 	var raw: Variant = parsed.get(field, null)
 	if raw is Array:
@@ -1188,13 +1207,20 @@ func _load_items(parsed: Dictionary, field: String, id_key: String, counts: Dict
 			if out.size() >= 999:
 				break
 			var item := FarmRecipes.clean_item(value, id_key)
-			if str(item.get(id_key, "")) != "":
+			# Unknown ids dropped: an unknown potion
+			# counted as drinkable and paid a free
+			# elixir forever (round twenty-two).
+			if str(item.get(id_key, "")) != "" \
+					and (allowed.is_empty()
+					or str(item.get(id_key, "")) in allowed):
 				out.append(item)
 		return out
 	# Legacy count expansion is capped per id and in
 	# total: a tampered count must not materialize a
 	# million item dicts at load and re-save them.
 	for id in counts:
+		if not allowed.is_empty() and str(id) not in allowed:
+			continue
 		var n := SaveClean.clamped_int(counts[id], 0, 999)
 		for i in n:
 			if out.size() >= 999:
@@ -1215,6 +1241,13 @@ func add_consumable(kind: String, item_id: String, rng: RandomNumberGenerator = 
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
+	# Stock cap is load-enforced at 999; refuse past
+	# it here so paid stock never silently truncates
+	# on relaunch. Callers read {} as refused.
+	var existing: Array = food_items if kind == "food" \
+		else recipe_items if kind == "recipe" else potion_items
+	if existing.size() >= 999:
+		return {}
 	var item := FarmRecipes.make_item("tier" if kind == "food" else "id", item_id, rng)
 	if kind == "food": food_items.append(item)
 	elif kind == "recipe": recipe_items.append(item)
@@ -1283,6 +1316,14 @@ func claim_ad_reward(placement_id: String, context: String,
 		else int(Time.get_unix_time_from_system())
 	var day := Time.get_date_string_from_system() if now_override < 0 \
 		else Time.get_date_string_from_unix_time(now)
+	# Expired boost restores its cached can before a
+	# new claim recaches; otherwise a boost claimed in
+	# the hub confiscated the ancient cached count.
+	if ad_boost_cached_water >= 0 and ad_boost_until <= now:
+		water_can = clampi(ad_boost_cached_water, 0,
+			water_can_capacity())
+		ad_boost_cached_water = -1
+		ad_boost_until = 0
 	var result := AdRewards.claim(ad_state, placement_id, context,
 		impression_id, now, day, reward_extras_active(now),
 		remove_ads)

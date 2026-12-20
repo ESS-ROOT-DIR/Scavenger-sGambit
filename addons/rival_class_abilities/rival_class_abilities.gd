@@ -48,7 +48,11 @@ static func plan(archetype: String, level: int,
 			if foe_dist < 5.0:
 				return {"action": "trap",
 					"cooldown": 15.0 if level >= JUMP_LEVEL else 20.0}
-			if level >= DASH_LEVEL and foe_dist < 6.0:
+			# Scatter volley (auto L5) widens dispatch
+			# to 9m; the plan band must reach it or the
+			# volley only fires in the 5-6m sliver.
+			if level >= DASH_LEVEL and foe_dist < \
+					(9.0 if level >= JUMP_LEVEL else 6.0):
 				return {"action": "scatter", "cooldown": 8.0}
 		"shield":
 			if level >= JUMP_LEVEL and foe_dist >= 4.0 \
@@ -131,6 +135,10 @@ static func _hook(hooks: Dictionary, key: String) -> Callable:
 
 static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
 	var cb := _hook(hooks, "foe_candidates")
+	return cb.call(rival) if cb.is_valid() else []
+
+static func _allies(rival: Node3D, hooks: Dictionary) -> Array:
+	var cb := _hook(hooks, "ally_candidates")
 	return cb.call(rival) if cb.is_valid() else []
 
 static func _disposition(rival: Node3D,
@@ -480,6 +488,21 @@ static func fire(rival: Node3D, arch: String,
 				float(rival.health_node.health)
 				+ float(rival.health_node.max_health) * 0.20)
 			_shield(hooks, rival, 50.0)
+			# Ally parity (round twenty-two): player hearth
+			# heals the friend 20% + 50 bubble in 4.5m;
+			# rival hearth does the same for its allies.
+			# The ally hook owns side rules (Vesta heals
+			# rivals, never the player).
+			for ally in _allies(rival, hooks):
+				if ally == rival or not bool(ally.get("alive")):
+					continue
+				if ally.global_position.distance_to(at) < 4.5:
+					var ah: Variant = _health_of(ally)
+					if ah != null:
+						ah.health = minf(float(ah.max_health),
+							float(ah.health)
+							+ float(ah.max_health) * 0.20)
+						_shield(hooks, ally, 50.0)
 			# Sanctuary Grace (auto L5): hearth leaves the
 			# zone, owned by this rival so the tick heals
 			# the owner and burns the owner's foes.
@@ -557,6 +580,22 @@ static func fire(rival: Node3D, arch: String,
 			rival.health_node.add_bubble_no_regen(
 				float(rival.health_node.max_health)
 				* spin_bubble_frac)
+			# Ally parity: player flash heals friends
+			# 20% + 20% bubble; rival flash heals allies.
+			for ally in _allies(rival, hooks):
+				if ally == rival or not bool(ally.get("alive")):
+					continue
+				if ally.global_position.distance_to(at) \
+						<= spin_radius:
+					var ah2: Variant = _health_of(ally)
+					if ah2 != null:
+						ah2.health = minf(float(ah2.max_health),
+							float(ah2.health)
+							+ float(ah2.max_health)
+							* spin_heal_frac)
+						ah2.add_bubble_no_regen(
+							float(ah2.max_health)
+							* spin_bubble_frac)
 			_burst(hooks, at + Vector3(0, 1.0, 0),
 				Color(1.0, 0.9, 0.4), 64, 10.0)
 			_ring(hooks, at + Vector3(0, 0.4, 0),
