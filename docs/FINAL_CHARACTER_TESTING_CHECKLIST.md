@@ -139,7 +139,7 @@ He resets repeatedly. Every reset must be a true fresh start:
   did most damage with. Weekly named nemesis after prestige;
   no named nemesis disposition before prestige.
 - Act gating (game/act_gating.gd): Act 1 no beasts, iron,
-  ironwood, gold, chests. Act 3 deer, exactly four boar, rats,
+  ironwood, gold, chests. Act 3 deer, rats, poison; boar exactly four Act 4 only,
   rat poison bite + Rat Poison drop. Wolves in packs (3-5) and
   wild bats roost every act (floor five, +5 nemesis stage,
   Micheal 2026-12-19 endgame fix); wolves are the nemesis-only

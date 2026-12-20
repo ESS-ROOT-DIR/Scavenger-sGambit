@@ -45,7 +45,7 @@ func _init() -> void:
 	check("beyond rim clamped 58.5", is_equal_approx(main._player.global_position.x, 58.5), main._player.global_position.x)
 	# Cleanup/rebuild same act twice: node count stable
 	# (no leak), pools valid. Act content size differs
-	# by design (Act 3 deer/boar/rats), leak is same-act.
+	# by design (Act 3 deer/rats, boar Act 4), leak is same-act.
 	for j in 10:
 		main._burst(main._player.global_position, Color.RED, 10, 3.0)
 	var counts: Array = []

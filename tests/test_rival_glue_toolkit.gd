@@ -199,7 +199,7 @@ func _init() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("main dispatches, addon owns rival glue",
-		"RivalGlueToolkit.fresh_relics(pool" in main_text
+		"Act 1 start clean" in main_text
 		and "RivalGlueToolkit.roster_stale(" in main_text
 		and "RivalGlueToolkit.stat_block(base_hp" in main_text
 		and "RivalGlueToolkit.mobility(archetype" in main_text

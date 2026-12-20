@@ -355,7 +355,7 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				if actor is CharacterBody3D:
 					actor.velocity = to_foe.normalized() * 14.0
 					actor.velocity.y = 7.0
-				hit_threats(actor, ally, [foe], 6.0, 0.0, hooks, 3.0)
+				hit_threats(actor, ally, [foe], 6.0, 0.0, hooks, 0.0, 0.0, 8.0)
 		"blast_peel":
 			if actor is CharacterBody3D:
 				actor.velocity.y = 9.0

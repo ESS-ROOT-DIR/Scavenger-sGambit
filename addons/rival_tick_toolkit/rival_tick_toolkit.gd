@@ -208,6 +208,25 @@ static func tick(delta: float, state: Dictionary,
 			rival.global_position.x = clamped.x
 			rival.global_position.z = clamped.y
 	for rival in rivals:
+		# Floor failsafe + respawn settling (Micheal
+		# 2026-12-20): below the heightmap floor lifts
+		# to a drop; brain waits until the body lands
+		# on the map, marker/blocker read the same meta.
+		if rival.alive:
+			var floor_y := _ground(hooks, Vector2(
+				rival.global_position.x,
+				rival.global_position.z)).y - 0.1
+			if rival.global_position.y < floor_y - 0.5:
+				rival.global_position.y = floor_y + 3.0
+				rival.velocity.y = maxf(rival.velocity.y, 0.0)
+				rival.set_meta("respawn_settling", true)
+				if rival.get("brain") != null:
+					rival.brain.enabled = false
+			elif bool(rival.get_meta("respawn_settling", false)) \
+					and rival.global_position.y <= floor_y + 0.6:
+				rival.set_meta("respawn_settling", false)
+				if rival.get("brain") != null:
+					rival.brain.enabled = true
 		# Visibility invariant: alive and not veiled means
 		# visible, every tick, whatever hid it (cached
 		# body, death fall, stealth leak). Vex right in

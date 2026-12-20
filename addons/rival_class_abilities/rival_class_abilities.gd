@@ -404,9 +404,9 @@ static func fire(rival: Node3D, arch: String,
 							"chain": true,
 							"bleed_mult": slam_mult,
 							"bleed_no_slow": true})
-					if StunGate.apply(foe, 5.0) \
-							and foe.get("brain") != null:
-						foe.brain.enabled = false
+					# Zephyr kit has no stun (Micheal
+					# 2026-12-20): grapple arrival slams
+					# and bleeds, never stuns.
 		"rocket":
 			rival.velocity.y = 9.0
 			# Fire trail window, player parity 1.0s of

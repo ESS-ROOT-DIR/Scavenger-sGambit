@@ -29,7 +29,7 @@ const SYNERGIES := {
 		"desc": "Drop a rope trap on the pursuer chasing a hurt ally."},
 	"climber": {"action": "grapple_peel", "cooldown": 12.0,
 		"range": 20.0, "hp_below": 0.70,
-		"desc": "Grapple to the foe on a hurt ally and stun it off them."},
+		"desc": "Grapple to the foe on a hurt ally and knock it off them."},
 	"bomber": {"action": "blast_peel", "cooldown": 10.0,
 		"range": 20.0, "hp_below": 0.70,
 		"desc": "Blast foes away from a hurt ally, never the ally."},

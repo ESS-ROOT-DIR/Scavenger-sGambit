@@ -176,13 +176,11 @@ static func draft_pick(pool_ids: Array, owned_ids: Array,
 			return str(pool_ids[i])
 	return str(pool_ids[pool_ids.size() - 1])
 
-## Rival starting relics by difficulty (Micheal 2026-12-18):
-## Normal none, Hard one random, Hell two, Nightmare three.
-const RIVAL_START_RELICS := [0, 1, 2, 3]
+## Act 1 start clean (Micheal 2026-12-20): no rival
+## starting relics at any difficulty, superseding the
+## Dec 18 start counts. Draft between acts instead.
 const PLAYER_RELIC_CAP := 5
 const RELIC_LEVEL_CAP := 5
-static func rival_start_count(difficulty: int) -> int:
-	return RIVAL_START_RELICS[clampi(difficulty, 0, 3)]
 
 ## Relic levels (prestige kept relic upgrades weekly): stats
 ## scale +25% per level past 1. Behavior changes at level 3

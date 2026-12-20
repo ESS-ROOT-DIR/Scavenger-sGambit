@@ -140,14 +140,14 @@ func _run() -> void:
 		zone["kind"] == "vines_trap"
 		and logged(log, "ring")[0][2] == 5.0
 		and float(r.get_meta("kit_cd")) == 15.0)
-	# Grapple: 14 toward foe, arrival stun 5.
+	# Grapple: 14 toward foe, arrival zero stun.
 	foe = body_at(4.0)
 	r = rival_at(0.0, 3)
 	Kit.fire(r, "climber", hooks_for([foe], []))
-	check("grapple velocity arrival stun",
+	check("grapple velocity arrival zero stun",
 		near(r.velocity.x, 14.0) and r.velocity.y == 7.0
-		and float(foe.get_meta("stun_left")) == 5.0
-		and not foe.brain.enabled)
+		and float(foe.get_meta("stun_left", 0.0)) == 0.0
+		and foe.brain.enabled)
 	# Rocket: hop, burst 48, slow decay, 15 blunt.
 	log = []
 	foe = body_at(2.5)

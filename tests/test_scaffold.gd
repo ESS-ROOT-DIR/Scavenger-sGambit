@@ -2355,7 +2355,7 @@ func _test_rival_glue_toolkit() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("rival glue lives in addon",
-		"RivalGlueToolkit.fresh_relics(pool" in main_text
+		"Act 1 start clean" in main_text
 		and "RivalGlueToolkit.stat_block(base_hp" in main_text
 		and "RivalGlueToolkit.portal_drive(_rivals.size()"
 			in main_text

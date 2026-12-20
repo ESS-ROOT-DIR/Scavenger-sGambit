@@ -2,13 +2,12 @@ extends Control
 ## Matches HUD, Micheal exact 2026-12-16: Acts, Endless,
 ## Difficulty, period. Acts screen: seed button, class
 ## buttons with lock icon. No dev tools in shipped code.
-## Endless screen: same. Difficulty slider 2026-12-19:
-## Normal/Nightmare end labels only, stops gated.
+## Endless screen: same. Difficulty buttons restored
+## 2026-12-20 (Micheal: slider verdict useless): four
+## tiers stacked top right, gold padlocks on locked.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
-const FatSlider := preload(
-	"res://addons/fat_slider/fat_slider.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const RunConfig := preload("res://game/run_config.gd")
 var _meta
@@ -131,70 +130,71 @@ func _show_menu() -> void:
 	shop.pressed.connect(func() -> void: _show_shard_shop())
 	_root.add_child(shop)
 	var diffs := VBoxContainer.new()
-	diffs.name = "DifficultySliderBox"
+	diffs.name = "DifficultyButtons"
 	diffs.anchor_left = 1.0
 	diffs.anchor_right = 1.0
 	diffs.offset_left = -344
 	diffs.offset_right = -24
 	diffs.offset_top = 24
 	diffs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	diffs.add_theme_constant_override("separation", 4)
+	diffs.add_theme_constant_override("separation", 8)
 	_add_overlay(diffs)
-	# Difficulty slider (Micheal 2026-12-19): Normal
-	# and Nightmare labels only, at the ends. Stops
-	# between stay gated by victories; sliding into a
-	# locked stop clamps back to the highest unlocked.
-	# Current difficulty named above, nothing else.
-	var diff_title := Label.new()
-	diff_title.name = "DifficultyTitle"
-	diff_title.text = Meta.DIFFICULTY_NAMES[
-		clampi(_meta.difficulty, 0, 3)]
-	diff_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	diff_title.add_theme_font_size_override("font_size", 24)
-	diff_title.add_theme_color_override(
+	# Sexy difficulty buttons (Micheal 2026-12-20):
+	# four tiers stacked top right, gold padlock on
+	# locked tiers, selected tier lit gold. Locked
+	# tap refuses and names the gate. Difficulty
+	# only, never rival count (surprise law).
+	var gate := Label.new()
+	gate.name = "DifficultyGate"
+	gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gate.custom_minimum_size = Vector2(320, 24)
+	gate.add_theme_font_size_override("font_size", 18)
+	gate.add_theme_color_override(
 		"font_color", Color(1, 0.94, 0.8))
-	diffs.add_child(diff_title)
-	var diff_slider := HSlider.new()
-	diff_slider.name = "DifficultySlider"
-	diff_slider.min_value = 0.0
-	diff_slider.max_value = 3.0
-	diff_slider.step = 1.0
-	diff_slider.value = clampi(_meta.difficulty, 0, 3)
-	diff_slider.custom_minimum_size = Vector2(320, 56)
-	FatSlider.apply(diff_slider)
-	diff_slider.value_changed.connect(func(v: float) -> void:
-		var di := clampi(int(round(v)), 0, 3)
-		if not _meta.difficulty_unlocked(di):
-			di = _meta.max_difficulty()
-			diff_slider.set_value_no_signal(di)
-		_meta.difficulty = di
-		_meta.save_meta()
-		diff_title.text = Meta.DIFFICULTY_NAMES[di])
-	diffs.add_child(diff_slider)
-	var diff_ends := HBoxContainer.new()
-	var normal_end := Label.new()
-	normal_end.text = "Normal"
-	normal_end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	normal_end.add_theme_color_override(
-		"font_color", Color(1, 0.94, 0.8))
-	diff_ends.add_child(normal_end)
-	var nightmare_end := Label.new()
-	nightmare_end.text = "Nightmare"
-	nightmare_end.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	nightmare_end.add_theme_color_override(
-		"font_color", Color(1, 0.94, 0.8))
-	diff_ends.add_child(nightmare_end)
-	diffs.add_child(diff_ends)
+	for di in 4:
+		var tier: String = Meta.DIFFICULTY_NAMES[di]
+		var unlocked: bool = _meta.difficulty_unlocked(di)
+		var selected: bool = clampi(_meta.difficulty, 0, 3) == di
+		var db := _btn(tier)
+		db.name = "Difficulty" + tier
+		db.custom_minimum_size = Vector2(320, 52)
+		if selected:
+			var lit := StyleBoxFlat.new()
+			lit.bg_color = Color(0.30, 0.19, 0.04, 0.94)
+			lit.border_color = Color(1.0, 0.82, 0.30, 1.0)
+			lit.set_border_width_all(3)
+			lit.set_corner_radius_all(10)
+			db.add_theme_stylebox_override("normal", lit)
+			db.add_theme_stylebox_override("hover", lit)
+			db.add_theme_color_override(
+				"font_color", Color(1.0, 0.88, 0.45))
+		elif not unlocked:
+			db.add_theme_color_override(
+				"font_color", Color(0.62, 0.60, 0.66))
+			_add_lock(db)
+		var idx := di
+		db.pressed.connect(func() -> void:
+			if not _meta.difficulty_unlocked(idx):
+				gate.text = "%s unlocks: beat %s." % [
+					Meta.DIFFICULTY_NAMES[idx],
+					Meta.DIFFICULTY_NAMES[idx - 1]]
+				return
+			_meta.difficulty = idx
+			_meta.save_meta()
+			_show_menu())
+		diffs.add_child(db)
+	diffs.add_child(gate)
 	var back := _btn("Back")
 	back.custom_minimum_size = Vector2(0, 64)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.anchor_top = 1.0
 	back.anchor_bottom = 1.0
-	back.offset_left = -194
-	back.offset_right = -24
-	back.offset_top = -88
-	back.offset_bottom = -24
+	back.offset_left = -186
+	back.offset_right = -16
+	back.offset_top = -72
+	back.offset_bottom = -16
 	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	back.pressed.connect(func() -> void:
@@ -309,14 +309,25 @@ func _show_shard_shop() -> void:
 
 func _show_classes(endless: bool) -> void:
 	_clear()
+	# Seed/Paste/Back fitted bottom right corner
+	# (Micheal 2026-12-20), small, fat targets.
 	var stack := VBoxContainer.new()
-	stack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	stack.position = Vector2(-320, -128)
+	stack.anchor_left = 1.0
+	stack.anchor_right = 1.0
+	stack.anchor_top = 1.0
+	stack.anchor_bottom = 1.0
+	stack.offset_left = -276
+	stack.offset_right = -16
+	stack.offset_top = -176
+	stack.offset_bottom = -16
+	stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	stack.add_theme_constant_override("separation", 8)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
 	var seed_btn := _btn("Seed: %d (%s)" % [_seed,
 		RunConfig.seed_code(_seed)])
-	seed_btn.custom_minimum_size = Vector2(0, 48)
+	seed_btn.custom_minimum_size = Vector2(260, 48)
 	seed_btn.add_theme_font_size_override("font_size", 20)
 	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	seed_btn.pressed.connect(func() -> void:
@@ -325,7 +336,7 @@ func _show_classes(endless: bool) -> void:
 	stack.add_child(seed_btn)
 	# Paste a shared seed (decimal or code) from clipboard.
 	var paste_btn := _btn("Paste seed")
-	paste_btn.custom_minimum_size = Vector2(0, 48)
+	paste_btn.custom_minimum_size = Vector2(260, 48)
 	paste_btn.add_theme_font_size_override("font_size", 20)
 	paste_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	paste_btn.pressed.connect(func() -> void:
@@ -338,7 +349,7 @@ func _show_classes(endless: bool) -> void:
 			paste_btn.text = "No seed on clipboard")
 	stack.add_child(paste_btn)
 	var back_btn := _btn("Back")
-	back_btn.custom_minimum_size = Vector2(0, 48)
+	back_btn.custom_minimum_size = Vector2(260, 48)
 	back_btn.add_theme_font_size_override("font_size", 20)
 	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	back_btn.pressed.connect(func() -> void:

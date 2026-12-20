@@ -72,9 +72,10 @@ func _run() -> void:
 		and MatchLoops.gold_chance(0, 3) == 0.0
 		and MatchLoops.iron_chance(0) == 0.0
 		and MatchLoops.tier2_chance(0) == 0.0)
-	check("act3 deer boar rats poison",
+	check("act3 deer rats poison boar act4",
 		ActGating.creature_allowed("stag", 2)
-		and ActGating.creature_allowed("boar", 2)
+		and not ActGating.creature_allowed("boar", 2)
+		and ActGating.creature_allowed("boar", 3)
 		and ActGating.creature_allowed("rat", 2)
 		and ActGating.poison_allowed(2)
 		and not ActGating.creature_allowed("rat", 1)

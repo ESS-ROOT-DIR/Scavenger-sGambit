@@ -2,7 +2,8 @@ extends RefCounted
 ## Act gating (Micheal 2026-12-19): the gambit opens up
 ## act by act. Act 1 is the shallow end: no beasts, no
 ## iron, no ironwood, no gold, no chests. Act 3 is where
-## deer, boar, rats and poison arrive. Wolves travel in
+## deer, rats and poison arrive. Boar not until Act 4
+## (Micheal 2026-12-20 correction). Wolves travel in
 ## packs and only in nemesis stages. Wild bats roost in
 ## every act, floor five, plus five extra in the nemesis
 ## stage (Micheal 2026-12-19 endgame fix: the endgame
@@ -18,12 +19,12 @@ const NEMESIS_ACT := 4
 
 ## Wild creature kinds allowed per act. Rabbits graze from
 ## Act 1 (Artemis bond). Beasts start Act 2. Deer (stag/
-## fawn), boar and rats start Act 3. Wild bats roost in
+## fawn) and rats start Act 3, boar Act 4. Wild bats roost in
 ## every act. Wolves are nemesis-stage only, in packs.
 const CREATURES_BY_ACT := {
 	0: ["rabbit", "bat"],
 	1: ["rabbit", "beast", "bat"],
-	2: ["rabbit", "beast", "stag", "fawn", "boar", "rat", "bat"],
+	2: ["rabbit", "beast", "stag", "fawn", "rat", "bat"],
 	3: ["rabbit", "beast", "stag", "fawn", "boar", "rat", "bat"],
 	4: ["rabbit", "beast", "stag", "fawn", "boar", "rat",
 		"wolf", "bat"],
@@ -88,9 +89,11 @@ static func gate_spawn_plan(plan: Dictionary, act: int,
 			continue
 		out[kind] = int(plan[kind])
 	if act >= 2 and act < NEMESIS_ACT:
-		# Act 3: deer present and exactly four boar
-		# (high-tier food), whatever the season said.
-		out["boar"] = 4
+		# Act 3: deer and rats present whatever the
+		# season said. Boar not until Act 4, exactly
+		# four there (high-tier food).
+		if act == 3:
+			out["boar"] = 4
 		if int(out.get("stag", 0)) + int(out.get("fawn", 0)) <= 0:
 			out["stag"] = 2
 		if int(out.get("rat", 0)) <= 0:

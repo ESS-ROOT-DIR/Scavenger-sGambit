@@ -352,6 +352,15 @@ func respawn(at: Vector3) -> void:
 	health_node.health = health_node.max_health
 	set_meta("death_handled", false)
 	set_meta("stealthed", false)
+	# Drop from higher (Micheal 2026-12-20): spawning
+	# flush at ground+0.1 buried bodies under terrain
+	# and structures, roaming unslowed under the map
+	# with marker and blocker live. Fall and settle;
+	# brain, marker, blocker wait for landing.
+	set_meta("respawn_settling", true)
+	if brain != null:
+		brain.enabled = false
+	at.y += 3.0
 	visible = true
 	if _anim != null and _anim.has_method("reset_pose"):
 		_anim.reset_pose()

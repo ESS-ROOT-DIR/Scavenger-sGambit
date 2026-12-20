@@ -22,9 +22,9 @@ func _init() -> void:
 		and src.contains('_pose("rocket_tuck", 0.6)')
 		and src.contains("_player.velocity.y = 9.0")
 		and not src.contains('"ROCKET JUMP"'))
-	check("climber dash up walls; grapple stun, no word label",
+	check("climber dash up walls; grapple arrival, no word label",
 		src.contains('_player.dash_up_walls = class_dash and _class_id == "climber"')
-		and src.contains("_zephyr_grapple_stun")
+		and src.contains("_zephyr_grapple_arrival")
 		and src.count('"GRAPPLE"') == 0)
 	check("climber air jumps 2",
 		src.contains('_player.air_jumps = (2 if _class_id in ["climber", "monk", "phantom"] else 1) if class_jump else 1'))

@@ -197,6 +197,8 @@ var _env: WorldEnvironment
 var _hud: Label
 var _minimap: Control
 var _pause_btn: Button
+var _buff_pause_last := 0.0
+var _buff_pause_frac := 0.0
 var _layer: CanvasLayer
 var _hp_bar: ProgressBar
 var _xp_bar: ProgressBar
@@ -438,6 +440,7 @@ var _run_relics: Array = []
 ## plain, green defense pick, purple offense, legendary
 ## one synergy. Different from food affixes.
 var _run_relic_affixes: Dictionary = {}
+var _kept_relic_pending := false
 var _relic_option_affixes: Array = []
 var _pending_relic_affix: Dictionary = {}
 var _relic_options: Array = []
@@ -740,23 +743,14 @@ const CLASSES := {
 func _rival_roster() -> Array:
 	return RivalRoster.roster_for(_meta.difficulty if _meta else 0)
 func _fresh_rival_relics() -> Array:
-	# Hard rivals start with 1 random relic, Hell 2, Nightmare
-	# 3, Normal none (Micheal). Synergy aligned to archetype.
-	# Drafting lives in the rival glue toolkit; seed and
-	# synergy policy stay here as hooks.
-	var pool: Array = []
-	for relic in _relics:
-		pool.append(relic.id)
-	return RivalGlueToolkit.fresh_relics(pool, _rival_roster(),
-		RelicSynergy.rival_start_count(
-			_meta.difficulty if _meta else 0),
-		func(i: int) -> int:
-			return RunConfig.derive_seed(run_seed, 0) \
-				+ 90210 + i * 7919,
-		func(rest: Array, owned: Array, archetype: String,
-				rng: RandomNumberGenerator) -> String:
-			return RelicSynergy.draft_pick(rest, owned,
-				archetype, rng))
+	# Act 1 start clean (Micheal 2026-12-20): match
+	# start, act one, nobody has relics nor anything
+	# of that sort, any difficulty. Rivals draft one
+	# between acts like the player drafts.
+	var out: Array = []
+	for entry in _rival_roster():
+		out.append([])
+	return out
 func _rival_archetype(i: int) -> String:
 	return RivalGlueToolkit.archetype_at(_rival_roster(), i)
 # Auto-leveling only (Micheal 2026-12-19): no level choices,
@@ -1508,7 +1502,7 @@ func _on_dash() -> void:
 		get_tree().create_timer(0.6, false).timeout.connect(
 			func() -> void:
 				if grapple_serial == _transition_serial:
-					_zephyr_grapple_stun())
+					_zephyr_grapple_arrival())
 		return
 	if _class_id == "climber" and not (_player.climbing or _player.is_on_wall()):
 		return
@@ -1528,7 +1522,7 @@ func _on_dash() -> void:
 		# setting up the drop slam. No word label.
 		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 			if grapple_serial == _transition_serial:
-				_zephyr_grapple_stun())
+				_zephyr_grapple_arrival())
 	# Atlas class dash is shield bash: after dash travel it
 	# damages and stuns 1s (Micheal: stun gone, restore).
 	# Distinct from ground stomp pound, which fires ONLY
@@ -1818,17 +1812,13 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 			now + _rng.randf_range(6.0, 14.0))
 		rival.set_meta("talk_near_since", now)
 
-func _zephyr_grapple_stun() -> void:
+func _zephyr_grapple_arrival() -> void:
 	# Grapple slam (auto L5): arrival also slams.
+	# Zephyr kit has no stun (Micheal 2026-12-20:
+	# "how is Zephyr stunning me?? still.").
 	if _effect("grapple_slam") > 0.0:
 		_zephyr_landing_slam(0.0)
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 2.5)
-	for foe in _foe_candidates(_player):
-		var foe_d: Vector3 = foe.global_position - _player.global_position
-		foe_d.y = 0.0
-		if foe_d.length() < 2.5:
-			if StunGate.apply(foe, 5.0) and foe.brain:
-				foe.brain.enabled = false
 
 ## Atlas dash shield bash (level 3 class dash): 18 damage,
 ## stun 1s, radius 7.5. Distinct trigger from leap stomp.
@@ -2158,7 +2148,7 @@ func _begin_act_transition(next_act: int) -> void:
 	# Old-act transients die at the boundary, never land
 	# in the new act: armed buffers, rocket window, pose,
 	# leap/grapple state, and every timer that captured
-	# the old serial (bash, grapple stun, skyhook, bomb).
+	# the old serial (bash, grapple arrival, skyhook, bomb).
 	_transition_serial += 1
 	set_meta("dash_buffer_until", 0.0)
 	set_meta("rocket_speed_until", 0.0)
@@ -4607,6 +4597,27 @@ func _auto_craft_tick() -> void:
 	# cooked meat second, same as auto-heal checks.
 	_craft_first(["bandage", "cooked_meat"])
 
+## Floor failsafe (Micheal 2026-12-20): calculate the
+## floor from the actual heightmap; nothing exists
+## below it. A body under the floor lifts to a drop
+## above it and settles, never roams under the map.
+func _floor_failsafe() -> void:
+	if _terrain == null or not _started or _farm_mode:
+		return
+	var bodies: Array = []
+	if _player != null:
+		bodies.append(_player)
+	bodies.append_array(_creatures)
+	for body in bodies:
+		if not is_instance_valid(body):
+			continue
+		var floor_y: float = _terrain.height_at(
+			body.global_position.x, body.global_position.z)
+		if body.global_position.y < floor_y - 0.5:
+			body.global_position.y = floor_y + 3.0
+			if body is CharacterBody3D:
+				body.velocity.y = maxf(body.velocity.y, 0.0)
+
 func _process(delta: float) -> void:
 	# Safe-area flip poll, 1x/s: a 180-degree sensor
 	# landscape flip keeps the same size, so no resize
@@ -4629,7 +4640,11 @@ func _process(delta: float) -> void:
 	# heal/craft, and the rocket multiplier must check
 	# the menu gate themselves (audit 2026-12-19).
 	var menu_paused := _menu_paused()
+	_freeze_buff_clocks(menu_paused and _started \
+		and _revealed and not _run_over and not _farm_mode,
+		Time.get_unix_time_from_system())
 	var in_transition := _transition_stage >= 0
+	_floor_failsafe()
 	if float(get_meta("dash_buffer_until", 0.0)) > 0.0:
 		if menu_paused or in_transition \
 				or GameClock.now() > float(get_meta("dash_buffer_until", 0.0)):
@@ -5711,6 +5726,45 @@ func _apply_elixir_buff() -> void:
 ## act change. Round fifteen fixed food only; elixir
 ## and recipe bonuses kept paying after their chips
 ## hid (round seventeen).
+## Food/elixir buffs freeze while a match is paused
+## (Micheal 2026-12-20): pause means pause. Wall
+## expiry shifts forward by the paused duration each
+## frame, so remaining time and chips hold still.
+## Only buffs still active shift; an expired buff is
+## never resurrected. Farm, hub, and closed time keep
+## the plain wall clock, unchanged.
+func _freeze_buff_clocks(paused_now: bool,
+		wall_now: float) -> void:
+	if not paused_now or _meta == null:
+		_buff_pause_last = 0.0
+		_buff_pause_frac = 0.0
+		return
+	if _buff_pause_last <= 0.0:
+		_buff_pause_last = wall_now
+		return
+	var shift := wall_now - _buff_pause_last \
+		+ _buff_pause_frac
+	_buff_pause_last = wall_now
+	if shift < 1.0:
+		_buff_pause_frac = maxf(shift, 0.0)
+		return
+	var whole := int(shift)
+	_buff_pause_frac = shift - float(whole)
+	var moved := false
+	if _meta.active_food != "" \
+			and _meta.active_food_until > int(wall_now) - whole:
+		_meta.active_food_until += whole
+		moved = true
+	if _meta.active_elixir_until > int(wall_now) - whole:
+		_meta.active_elixir_until += whole
+		moved = true
+	if _meta.active_recipe != "" \
+			and _meta.active_recipe_until > int(wall_now) - whole:
+		_meta.active_recipe_until += whole
+		moved = true
+	if moved:
+		_meta.save_meta()
+
 func _tick_buff_expiry() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var expired := false
@@ -5993,16 +6047,30 @@ func _sync_relic_tree() -> void:
 			_skill_tree.revoke(relic.id)
 	_recompute_stats(false)
 
-## Run start: bring in the one prestige kept relic for this
-## character, counting toward the five. Nothing else carries.
+## Run start: Act 1 clean (Micheal 2026-12-20), no
+## relics nor anything of that sort, prestige kept
+## relic included. It enters at Act 2 instead,
+## counting toward the five. Named in round doc as
+## his call if prestige should break the clean start.
 func _restore_owned_relics() -> void:
 	_meta.migrate_legacy_relics(_class_id)
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	_run_relics = [str(kept["id"])] if not kept.is_empty() else []
+	_run_relics = []
 	_run_relic_affixes = {}
-	if not kept.is_empty():
-		_run_relic_affixes[str(kept["id"])] = \
-			_meta.relic_affix_for(_class_id)
+	_kept_relic_pending = not kept.is_empty()
+	_sync_relic_tree()
+
+## Act 2 entry: the deferred prestige kept relic joins.
+func _grant_kept_relic() -> void:
+	if not _kept_relic_pending:
+		return
+	_kept_relic_pending = false
+	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	if kept.is_empty() or str(kept["id"]) in _run_relics:
+		return
+	_run_relics.append(str(kept["id"]))
+	_run_relic_affixes[str(kept["id"])] = \
+		_meta.relic_affix_for(_class_id)
 	_sync_relic_tree()
 
 ## Grant into the run, cap five, unique. Never saved: only the
@@ -7526,7 +7594,8 @@ func _enable_body(body: Node3D) -> void:
 		if child is CollisionShape3D:
 			child.set_deferred("disabled", false)
 	if body.get("brain") != null and _started \
-			and float(body.get_meta("stun_left", 0.0)) <= 0.0:
+			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
+			and not bool(body.get_meta("respawn_settling", false)):
 		body.brain.enabled = true
 
 ## Readable explosion art: colored burst plus expanding ring.
@@ -9404,6 +9473,8 @@ func _center_blockers() -> Array:
 	for rival in _rivals:
 		if not is_instance_valid(rival) or not rival.alive:
 			continue
+		if bool(rival.get_meta("respawn_settling", false)):
+			continue
 		if Vector2(rival.global_position.x,
 				rival.global_position.z).length() > CENTER_BLOCK_RADIUS:
 			continue
@@ -9454,6 +9525,7 @@ func _advance_act() -> void:
 	# wraps through here). They were per-run before.
 	if not _gambit.is_empty():
 		Gambit.new_act(_gambit)
+	_grant_kept_relic()
 	## Rivals are auto-granted real relics from the same pool, weighted toward
 	## their synergy and archetype. No flat stat drip: a rival who
 	## drafts Blood Pact hits harder and heals worse, same as you.

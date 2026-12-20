@@ -418,15 +418,13 @@ func _toggle_classes() -> void:
 		if _classes_panel.visible:
 			_close_other_hub_panels(_classes_panel)
 			move_child(_classes_panel, get_child_count() - 1)
+			_fit_classes_panel()
 			_refresh_classes()
 		return
 	_classes_panel = PanelContainer.new()
 	_classes_panel.name = "ClassesPanel"
 	_classes_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_classes_panel.offset_left = -540
-	_classes_panel.offset_right = 540
-	_classes_panel.offset_top = -345
-	_classes_panel.offset_bottom = 345
+	_fit_classes_panel()
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.07, 0.04, 0.16, 0.97)
 	pst.border_color = GOLD
@@ -439,6 +437,20 @@ func _toggle_classes() -> void:
 	add_child(_classes_panel)
 	_close_other_hub_panels(_classes_panel)
 	_refresh_classes()
+
+## Classes panel fully on screen (Micheal 2026-12-20):
+## clamp to the viewport with a safe margin whatever
+## the phone aspect; content scrolls inside.
+func _fit_classes_panel() -> void:
+	if _classes_panel == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var w := minf(1080.0, maxf(vp.x - 32.0, 320.0))
+	var h := minf(690.0, maxf(vp.y - 32.0, 320.0))
+	_classes_panel.offset_left = -w * 0.5
+	_classes_panel.offset_right = w * 0.5
+	_classes_panel.offset_top = -h * 0.5
+	_classes_panel.offset_bottom = h * 0.5
 
 func _refresh_classes() -> void:
 	if _classes_panel == null:

@@ -290,7 +290,7 @@ func _run() -> void:
 		if (node as Button).text.begins_with("Shard Shop"):
 			shop_found = (node as Button).visible
 	var slider := _find(matches,
-		"DifficultySlider") as Control
+		"DifficultyNormal") as Control
 	check("play screen shard shop present",
 		shop_found)
 	check("play screen difficulty present",

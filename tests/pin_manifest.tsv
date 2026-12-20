@@ -21,7 +21,6 @@ tests/cc_visuals_shot.gd	shot	0	0	display screenshot tool, run by hand under xvf
 tests/classes_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/cooking_stations_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/creative_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/difficulty_slider_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/edge_smoke_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/endless_gifts_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/farm_ad_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -465,7 +464,7 @@ tests/test_release_gate_privacy.gd	pin	90	21	headless pin
 tests/test_release_transitions.gd	pin	90	16	headless pin
 tests/test_relic_draft_toolkit.gd	pin	90	17	headless pin
 tests/test_relic_lag_loading.gd	pin	90	20	headless pin
-tests/test_relic_overhaul.gd	pin	90	36	headless pin
+tests/test_relic_overhaul.gd	pin	90	37	headless pin
 tests/test_relic_redesign.gd	pin	90	23	headless pin
 tests/test_remap_persistence.gd	pin	90	18	headless pin
 tests/test_resolver_acts_difficulties.gd	pin	90	131	headless pin
@@ -626,3 +625,5 @@ tests/test_overnight_round28_1219.gd	pin	90	27	headless pin
 tests/round28_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round29_1219.gd	pin	120	28	headless pin
 tests/round29_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round30_1219.gd	pin	180	55	headless pin
+tests/round30_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

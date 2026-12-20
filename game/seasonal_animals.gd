@@ -171,7 +171,7 @@ static func spawn_plan(season: String, act: int = 0) -> Dictionary:
 		if count > 0:
 			plan[kind] = count
 	# Act gating (Micheal 2026-12-19): Act 1 no beasts,
-	# deer/boar/rats from Act 3, wolves in packs nemesis
+	# deer/rats Act 3, boar Act 4, wolves in packs nemesis
 	# only, wild bats floor five every act (+5 nemesis).
 	return ActGating.gate_spawn_plan(plan, act)
 

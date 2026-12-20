@@ -1,5 +1,5 @@
 extends SceneTree
-## Gold half, rival start relics, player five, double synergy
+## Gold half, act1 clean relics, player five, double synergy
 ## options, swap/delete, retain one prestige per character,
 ## weekly one upgrade, levels stats+behavior, death loss.
 const MatchLoops := preload("res://game/match_loops.gd")
@@ -21,10 +21,9 @@ func _init() -> void:
 		and MatchLoops.gold_chance(0, 0) == 0.0
 		and MatchLoops.gold_chance(3, 0) == 0.04)
 	check("gold floor half", MatchLoops.GOLD_FLOOR_CHANCE == 0.5)
-	# Rival start counts.
-	check("rival start relics 0/1/2/3",
-		[0, 1, 2, 3].map(func(d: int) -> int:
-			return RelicSynergy.rival_start_count(d)) == [0, 1, 2, 3])
+	# Act 1 start clean: no rival starting relics.
+	check("act1 rival start relics none",
+		not RelicSynergy.new().has_method("rival_start_count"))
 	# Levels: stats and behavior change.
 	check("level stats scale",
 		RelicSynergy.level_mult(1) == 1.0
@@ -68,6 +67,7 @@ func _init() -> void:
 	main._meta.relic_upgrade_week = ""
 	main._meta.season_week = "w9"
 	main._meta.difficulty = 3
+	main._meta.victories_by_difficulty = {"0": 1, "1": 1, "2": 1}
 	main._reset_run(false)
 	main._start_run("shield")
 	finish_transition(main)
@@ -76,7 +76,11 @@ func _init() -> void:
 			func(r: Node) -> bool: return int(r.get_meta("level", 1)) == 5),
 		[main._level, main._rivals.map(
 			func(r: Node) -> int: return int(r.get_meta("level", 1)))])
-	check("kept brought in counts toward five",
+	check("act1 clean kept deferred",
+		main._run_relics.is_empty()
+		and not main._skill_tree.is_unlocked("feather_step"))
+	main._grant_kept_relic()
+	check("kept enters act2 counts toward five",
 		main._run_relics == ["feather_step"]
 		and main._skill_tree.is_unlocked("feather_step"))
 	# Feather Step Lv3: 0.12 * 1.5. Atlas passives grant
@@ -87,12 +91,9 @@ func _init() -> void:
 		main._effect("move_speed"))
 	check("kept level behavior live",
 		int(main._relic_behavior("feather_step")["extra_targets"]) == 1)
-	check("nightmare rivals start 3 relics unique",
+	check("nightmare act1 rivals zero relics",
 		main._rival_relics.size() == 9 and main._rival_relics.all(
-			func(ids: Array) -> bool:
-				var u := {}
-				for id in ids: u[id] = true
-				return ids.size() == 3 and u.size() == 3),
+			func(ids: Array) -> bool: return ids.is_empty()),
 		main._rival_relics)
 	main._meta.difficulty = 1
 	check("hard start level2", main._start_level() == 2)
@@ -102,11 +103,11 @@ func _init() -> void:
 	check("normal start level1", main._start_level() == 1)
 	main._meta.difficulty = 1
 	var hard: Array = main._fresh_rival_relics()
-	check("hard rivals start 1", hard.all(
-		func(ids: Array) -> bool: return ids.size() == 1), hard)
+	check("hard act1 rivals zero relics", hard.all(
+		func(ids: Array) -> bool: return ids.is_empty()), hard)
 	main._meta.difficulty = 2
-	check("hell rivals start 2", main._fresh_rival_relics().all(
-		func(ids: Array) -> bool: return ids.size() == 2))
+	check("hell act1 rivals zero relics", main._fresh_rival_relics().all(
+		func(ids: Array) -> bool: return ids.is_empty()))
 	main._meta.difficulty = 0
 	check("normal rivals start 0", main._fresh_rival_relics().all(
 		func(ids: Array) -> bool: return ids.is_empty()))
@@ -180,6 +181,7 @@ func _init() -> void:
 	main._reset_run(false)
 	main._start_run("shield")
 	finish_transition(main)
+	main._grant_kept_relic()
 	for id in ["blood_pact", "dash_nova", "static_core"]:
 		main._grant_relic(main._relics_by_id()[id])
 	main.act = 3

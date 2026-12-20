@@ -192,15 +192,16 @@ func _run() -> void:
 	check("cover trap roof pursuer not rooted",
 		float(foe.get_meta("slow_left", 0.0)) == 0.0,
 		foe.get_meta("slow_left", 0.0))
-	# Grapple peel: velocity at foe, stun 3, no damage.
+	# Grapple peel: velocity at foe, knockback, zero stun.
 	actor = body_at(0.0)
 	ally = body_at(5.0)
 	foe = body_at(4.0)
 	Kit.fire(actor, "climber", ally, [foe],
 		hooks_for([], [actor, ally, foe], [], player, player_health))
-	check("grapple peel velocity stun",
+	check("grapple peel velocity knockback zero stun",
 		near(actor.velocity.x, 14.0) and actor.velocity.y == 7.0
-		and float(foe.get_meta("stun_left")) == 3.0
+		and float(foe.get_meta("stun_left", 0.0)) == 0.0
+		and foe.velocity.x < 0.0
 		and foe.health_node.hits.is_empty())
 	# Blast peel: hop, 15 damage, slow 3, knockback 12.
 	log = []
