@@ -243,8 +243,6 @@ func _physics_process(delta: float) -> void:
 				_flight_ground_y = float(ground["position"].y)
 		if _flight_ground_valid:
 			hover = _flight_ground_y + float(get_meta("flight_height"))
-		if has_meta("swoop_y"):
-			hover = float(get_meta("swoop_y"))
 		vy = clampf((hover - global_position.y) * 3.0, -6.0, 4.0)
 	velocity = Vector3(flat.x, vy, flat.z)
 	move_and_slide()

@@ -253,9 +253,9 @@ func _init() -> void:
 		[Market.sell_price("nightmare_pike")])
 	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
-	check("gift caller reachable in farm, nemesis refuses",
-		farm_src.contains("GiftGrants.grant(meta_like, gift_id, entry)")
-		and farm_src.contains("GiftGrants.apply(meta_like, outcome)")
+	check("gift caller sole weekly legendary, farm loop gone, nemesis refuses",
+		not farm_src.contains("_apply_friend_gifts")
+		and FileAccess.get_file_as_string("res://game/meta.gd").contains("_claim_legendary_if_due")
 		and not Gifts.grant({"has_epic_rod": false},
 			"epic_fishing_rod",
 			{"disposition": "nemesis", "friendship": 9999}).granted)

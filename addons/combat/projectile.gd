@@ -308,6 +308,37 @@ static func segment_distance(point: Vector3, a: Vector3, b: Vector3) -> float:
 		t = clampf((point - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	return point.distance_to(a + ab * t)
 
+## Blast splash around an impact: every hostile body in
+## radius except the primary target and same team takes
+## blast damage, falloff to half at the rim. Resource
+## nodes never splash (projectiles do not farm). Shared
+## by weapon bombs and the Second Opinion explosive bolt.
+func _splash(at: Vector3, primary: Node3D, damage: float,
+		radius: float, heirloom: bool) -> void:
+	_burst_at(at, Color(1.0, 0.55, 0.2), 40, 8.0)
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform = Transform3D(Basis(), at)
+	query.collision_mask = 0xFFFFFFFF
+	query.exclude = _exclude
+	for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var other: Node3D = found.collider
+		if other == primary or other.has_meta("resource_kind"):
+			continue
+		var other_health: Node = other.get_node_or_null("Health")
+		if other_health == null or (_team != "" \
+				and other_health.team == _team):
+			continue
+		var dist := other.global_position.distance_to(at)
+		var falloff := 1.0 - 0.5 * clampf(dist / radius, 0.0, 1.0)
+		other_health.take_hit({"damage": damage * falloff,
+			"kind": "blunt", "mode": "melee",
+			"team": _team, "from": _shooter,
+			"chain": true, "blast": true,
+			"heirloom": heirloom})
+
 func _damage_body(body: Node3D, at: Vector3) -> bool:
 	var health: Node = body.get_node_or_null("Health")
 	if health == null or (_team != "" and health.team == _team):
@@ -329,27 +360,12 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 	health.take_hit(hit)
 	if _explosive:
 		_explosive = false
-		_burst_at(at, Color(1.0, 0.55, 0.2), 40, 8.0)
-		var sphere := SphereShape3D.new()
-		sphere.radius = 3.0
-		var query := PhysicsShapeQueryParameters3D.new()
-		query.shape = sphere
-		query.transform = Transform3D(Basis(), at)
-		query.collision_mask = 0xFFFFFFFF
-		query.exclude = _exclude
-		for found in get_world_3d().direct_space_state.intersect_shape(query, 16):
-			var other: Node3D = found.collider
-			if other == body or other.has_meta("resource_kind"):
-				continue
-			var other_health: Node = other.get_node_or_null("Health")
-			if other_health == null or (_team != "" \
-					and other_health.team == _team):
-				continue
-			other_health.take_hit({"damage": 12.0,
-				"kind": "blunt", "mode": "melee",
-				"team": _team, "from": _shooter,
-				"chain": true, "blast": true,
-				"heirloom": true})
+		_splash(at, body, 12.0, 3.0, true)
+	elif float(_weapon.get("splash_radius")) > 0.0:
+		_splash(at, body,
+			ceilf(_weapon.damage * _damage_scale
+				* float(_weapon.get("splash_frac"))),
+			float(_weapon.get("splash_radius")), false)
 	# A connected chakram hit slows, shield soak included;
 	# a dodge or invulnerable body was never touched.
 	if _returning and not was_invulnerable \
@@ -426,7 +442,14 @@ func _physics_process(delta: float) -> void:
 					+ _velocity.normalized() * 0.6
 				return
 			if not damaged:
-				_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
+				if float(_weapon.get("splash_radius")) > 0.0:
+					# Bomb on ground/structure still goes off.
+					_splash(found.position, null,
+						ceilf(_weapon.damage * _damage_scale
+							* float(_weapon.get("splash_frac"))),
+						float(_weapon.get("splash_radius")), false)
+				else:
+					_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
 			queue_free()
 			return
 		if not damaged and not _return_pass:

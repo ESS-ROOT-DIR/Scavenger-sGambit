@@ -104,7 +104,6 @@ const FarmInterior := preload("res://game/farm_interior_visuals.gd")
 const FarmPc := preload("res://game/farm_pc.gd")
 const Textures := preload("res://addons/skins/textures.gd")
 const ToolPoses := preload("res://game/tool_poses.gd")
-const GiftGrants := preload("res://game/gift_grants.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
@@ -199,7 +198,6 @@ var _rain_loop_len := 0.0
 var _rain_fading := false
 var _rain_base_db := 0.0
 var _thunder_sfx: AudioStreamPlayer
-var _gift_note := ""
 var farm_pc: Node3D
 var _farm_music: AudioStreamPlayer
 var pond_pos := Vector3.ZERO
@@ -219,7 +217,9 @@ func _ready() -> void:
 	process_priority = 100 ## after LimbAnim, arms pose sticks
 	meta.load_meta()
 	_meta_loaded = true
-	_apply_friend_gifts()
+	# Epic gifts: weekly-friend legendary in meta is the
+	# sole grantor (Dec 18 law, one per week). The old farm
+	# loop granted all five at ally 800 and undercut it.
 	Textures.set_quality("ultra")
 	get_tree().quit_on_go_back = false
 	# ESDF primary, WASD fallback, same schema as matches:
@@ -269,33 +269,8 @@ func _ready() -> void:
 	_build_player()
 	_build_ui()
 	_refresh_crops()
-	if _gift_note != "":
-		_say(_gift_note)
-	elif _weather_note != "":
+	if _weather_note != "":
 		_say(_weather_note)
-
-## Live gift caller: a friendly rival at ally tier (800+) grants
-## every locked epic gift not yet owned. Idempotent via
-## gift_grants; nemesis/enemy/neutral/below-ally refuse there.
-func _apply_friend_gifts() -> void:
-	meta.ensure_rivals()
-	var meta_like := {"has_home_pc": meta.has_home_pc,
-		"has_epic_rod": meta.has_epic_rod,
-		"has_epic_hoe": meta.has_epic_hoe, "can_tier": meta.can_tier,
-		"has_cook_set": meta.has_cook_set,
-		"has_sprinkler": meta.has_sprinkler}
-	var got: Array = []
-	for rival_name in meta.rival_state:
-		var entry: Dictionary = meta.rival_state[rival_name]
-		for gift_id in GiftGrants.GIFTS:
-			var outcome := GiftGrants.grant(meta_like, gift_id, entry)
-			if bool(outcome.get("granted", false)) and not bool(outcome.get("already_owned", false)):
-				GiftGrants.apply(meta_like, outcome)
-				got.append("%s from %s" % [str(GiftGrants.GIFTS[gift_id]["title"]), rival_name])
-	for key in meta_like:
-		meta.set(key, meta_like[key])
-	if not got.is_empty():
-		_gift_note = "Ally gift: " + ", ".join(got) + "."
 
 ## Weather lands on the plots: rain waters seeded plots for free,
 ## pests roll per planted plot (seeded, once per day), storm and

@@ -73,6 +73,13 @@ func add_shield(amount: float) -> void:
 ## Bubble with no cap and no regen (Hyperion flash): stacks
 ## past shield_max, soaks first, never refills on its own
 ## because shield stays above the refill ceiling.
+## Max health dropped (Glass Cannon): the regen ceiling
+## follows it down, or shield refills to a stale cap above
+## the new max. Current shield is NOT clamped: a no-regen
+## bubble past the cap (Hyperion) is not eaten.
+func recap_shield() -> void:
+	shield_max = minf(shield_max, max_health)
+
 func add_bubble_no_regen(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return

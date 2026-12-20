@@ -141,8 +141,9 @@ He resets repeatedly. Every reset must be a true fresh start:
 - Act gating (game/act_gating.gd): Act 1 no beasts, iron,
   ironwood, gold, chests. Act 3 deer, exactly four boar, rats,
   rat poison bite + Rat Poison drop. Wolves in packs (3-5) and
-  wild bats nemesis stages only; kill-roost vengeful bats remain
-  the separate universal law (flagged interpretation).
+  wild bats roost every act (floor five, +5 nemesis stage,
+  Micheal 2026-12-19 endgame fix); wolves are the nemesis-only
+  pack. Kill-roost vengeful bats remain the separate universal law.
 - Wolf fur banks from nemesis-stage wolves. Permanent legendary
   armor + weapon per owned class at the Armory, costs shaping:
   armor 3 fur / 25 jewels / 1500 gold / 300 shards, weapon

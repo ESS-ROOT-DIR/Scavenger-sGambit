@@ -3160,6 +3160,7 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		frac = clampf(rival.health_node.health
 			/ rival.health_node.max_health, 0.0, 1.0)
 	rival.health_node.max_health = float(block["max_health"])
+	rival.health_node.recap_shield()
 	rival.health_node.health = rival.health_node.max_health * frac
 	rival.attacker.damage_scale = float(block["damage_scale"])
 	rival.speed_scale = float(block["speed_scale"])
@@ -3196,6 +3197,12 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.health_node.armor = load(
 		"res://game/class_weapons.gd").base_armor(arch) \
 		+ float(block.get("armor", 0.0))
+	# Blast parity: rival Atlas shrugs blast like the player
+	# (x0.30); worn-tier tracking is a separate slice, so
+	# armor_id is usually empty and class base decides.
+	rival.health_node.blast_frac = load(
+		"res://game/class_weapons.gd").blast_taken_frac(
+			arch, str(rival.get_meta("armor_id", "")))
 	rival.brain.dash_bonus = float(block["dash_bonus"])
 	rival.brain.kite_scale = float(block["kite_scale"])
 
@@ -3398,6 +3405,11 @@ func _scatter_step(act_seed: int) -> bool:
 					ActGating.max_tier(act))
 				if tier > 1:
 					node.set_meta("tier", tier)
+					if tier >= 3:
+						# Brain contract: tool-less bodies skip
+						# highest-tier nodes instead of punching
+						# 3x-HP heartwood/mithril barefisted.
+						node.set_meta("highest_tier", true)
 					node.item = _items[
 						MatchLoops.tier_item(kind, tier)]
 					if kind == "tree" and tier >= 2:
@@ -3572,6 +3584,7 @@ func _scatter_step(act_seed: int) -> bool:
 						break
 					var old_tier := int(node.get_meta("tier", 1))
 					node.set_meta("tier", 3)
+					node.set_meta("highest_tier", true)
 					node.item = _items[
 						MatchLoops.tier_item(node.kind, 3)]
 					if node.kind == "tree":
@@ -4031,7 +4044,11 @@ func _on_node_died(node: Node3D) -> void:
 				_meta.save_meta()
 				toast += "  Heartwood Rod!"
 			elif drop != "" and drop != "heartwood_pole":
-				_meta.bait_stock[drop] = int(_meta.bait_stock.get(drop, 0)) + 1
+				# Seed/spice are ingredients, not bait: bait_stock
+				# filtered them out on farm entry and they
+				# evaporated. crop_stock lists in the farm bag
+				# and survives the save round-trip.
+				_meta.crop_stock[drop] = int(_meta.crop_stock.get(drop, 0)) + 1
 				_meta.save_meta()
 				toast += "  +%s" % drop.replace("_", " ")
 		_show_toast(toast)
@@ -6283,6 +6300,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_max_health *= 1.0 + float(_reagent_buffs.get("max_hp", 0.0))
 	_max_health = maxf(_max_health, 20.0)
 	_player_health.max_health = _max_health
+	_player_health.recap_shield()
 	_player_health.health = _max_health if full_heal else clampf(
 		_player_health.health + (_max_health - old_max), 1.0, _max_health)
 	_health = _player_health.health

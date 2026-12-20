@@ -61,6 +61,10 @@ var alive: bool:
 
 func setup(creature_kind: String) -> void:
 	kind = creature_kind
+	if kind == "turret":
+		# Brain contract: immobile bodies never search or
+		# dash-close, and rivals treat them as turrets.
+		set_meta("immobile", true)
 	_want_scale = visual_scale_for(kind)
 	_turn_rate = TURN_RATES.get(kind, 14.0)
 	var spec: Dictionary = SPECS[kind]

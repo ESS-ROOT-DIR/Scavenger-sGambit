@@ -40,3 +40,9 @@ extends Resource
 ## Artemis bow pen 1/2/3). Melee and projectile hits
 ## both carry it into Health.
 @export var armor_pen := 0.0
+## Splash on impact (Micheal: firecrackers do no AoE,
+## bombs do). Radius 0 = single target. Splash damage is
+## damage * splash_frac, blast type, falloff to half at
+## the rim, primary target and same team excluded.
+@export var splash_radius := 0.0
+@export var splash_frac := 0.5

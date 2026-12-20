@@ -3,20 +3,12 @@ extends RefCounted
 ## biome_identity.gd. Which biome each act uses, seeded variation
 ## within act bands, endless continuation past act 4.
 ##
-## Shipped truth today (pinned in tests/test_act_biomes.gd):
-## run_config ACTS fixes act -> biome/scaffold/schedule, main
-## build_act clamps act to 0..3, _complete_act ends the run at
-## act >= 3. There is NO endless mode and NO seeded biome
-## variation shipped; both below are design data for schema to
-## wire, clearly separated from the shipped mapping.
-##
-## MISMATCHES / gaps flagged:
-## 1. build_act(act + 1) from _advance_act would clamp back to
-##    act 3 if ever called past the end; _complete_act guards it
-##    by ending the run first. Endless wiring must lift both.
-## 2. derive_seed(run_seed, act) already accepts any act index,
-##    so endless seeds need no change; phase_at/act_length clamp
-##    act to the table, so endless schedules must cycle bands.
+## Shipped truth today: Endless IS live (prestige-gated,
+## _complete_act loops act 4 back to Act 1 with per-loop rival
+## scaling; SG1-73 closed round eleven). This module is still
+## design data: main does not call it, acts loop the same four
+## biomes, and seeded biome variation is not shipped. Wiring
+## it is a behavior slice, not a cleanup.
 
 const BiomeIdentity := preload("res://game/biome_identity.gd")
 const RunConfig := preload("res://game/run_config.gd")
