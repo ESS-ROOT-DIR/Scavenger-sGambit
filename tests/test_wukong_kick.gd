@@ -115,9 +115,13 @@ func _init() -> void:
 	foe.set_meta("monk_kick_slow_left", 2.0)
 	foe.set_meta("monk_melee_slow_left", 2.0)
 	foe.velocity = Vector3(10, 0, 0)
+	foe.attacker.attacking_left = 0.0
 	main._tick_creatures(0.01)
+	# Motor target-speed fold (round 27) plus slow cap:
+	# slow_mult is the movement truth, velocity caps
+	# in motor physics, never per-frame multiply.
 	check("slows stack movement x0.35",
-		absf(foe.velocity.x - 3.5) < 0.01, foe.velocity.x)
+		absf(foe.slow_mult - 0.35) < 0.01, foe.slow_mult)
 	check("melee slow attack speed -30%",
 		absf(foe.attacker.cooldown_mult - 1.0 / 0.7) < 0.001,
 		foe.attacker.cooldown_mult)

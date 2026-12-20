@@ -28,12 +28,13 @@ var armor_pen_bonus := 0.0
 ## 10 from L2. Defaults are the shared bleed law.
 var bleed_damage_mult := 1.0
 var bleed_cap := 5
-## Attacking slows movement 15% for everyone except Atlas
-## (Micheal 2026-12-18): while the swing/shot window is live
-## the owner moves at x0.85. Main folds it into player
-## slow_mult and rival/creature velocity, exempting Atlas
-## (archetype shield); this owns the window.
-const ATTACK_MOVE_SLOW_MULT := 0.85
+## Attacking slows movement 20% for everyone, Atlas
+## included (Micheal 2026-12-20 03:53, supersedes the
+## 15% Atlas-exempt law): while the swing/shot window
+## is live the owner moves at x0.80. Main folds it
+## into player slow_mult and rival/creature motor
+## slow_mult; this owns the window.
+const ATTACK_MOVE_SLOW_MULT := 0.80
 var attacking_left := 0.0
 
 func is_attacking() -> bool:

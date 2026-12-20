@@ -1,9 +1,9 @@
 extends SceneTree
-## Attacking slows movement 15% for everyone except Atlas
-## (Micheal 2026-12-18): player, rivals, creatures. Window
-## is the swing/shot span, then movement is whole again.
-## Atlas (archetype shield) keeps full movement attacking,
-## player and rival alike.
+## Attacking slows movement 20% for everyone, Atlas
+## included (Micheal 2026-12-20 03:53): player,
+## rivals, creatures. Window is the swing/shot span,
+## then movement is whole again. Motor slow cap makes
+## the slowed target bite at once, no compounding.
 var failures := 0
 func check(name: String, ok: bool, detail: Variant = "") -> void:
 	print(("PASS " if ok else "FAIL ") + name
@@ -18,9 +18,9 @@ func _init() -> void:
 	var atk: Node = load("res://addons/combat/attacker.gd").new()
 	host.add_child(atk)
 	atk.weapon = load("res://data/weapons/axe.tres")
-	check("idle not attacking, slow mult 0.85",
+	check("idle not attacking, slow mult 0.80",
 		not atk.is_attacking()
-		and near(atk.ATTACK_MOVE_SLOW_MULT, 0.85))
+		and near(atk.ATTACK_MOVE_SLOW_MULT, 0.80))
 	atk.mark_attacking(atk.swing_duration())
 	check("swing window opens attacking",
 		atk.is_attacking() and atk.attacking_left > 0.1,
@@ -43,15 +43,15 @@ func _init() -> void:
 	main._tick_creatures(0.016)
 	check("player idle full movement",
 		near(main._player.slow_mult, 1.0), main._player.slow_mult)
-	# Run starts as Atlas (shield): exempt, full movement.
+	# Run starts as Atlas (shield): slowed too now.
 	main._player_attacker.mark_attacking(0.3)
 	main._tick_creatures(0.016)
-	check("Atlas player attacking full movement",
-		near(main._player.slow_mult, 1.0), main._player.slow_mult)
+	check("Atlas player attacking movement x0.80",
+		near(main._player.slow_mult, 0.80), main._player.slow_mult)
 	main._class_id = "archer"
 	main._tick_creatures(0.016)
-	check("player attacking movement x0.85",
-		near(main._player.slow_mult, 0.85), main._player.slow_mult)
+	check("player attacking movement x0.80",
+		near(main._player.slow_mult, 0.80), main._player.slow_mult)
 	main._class_id = "shield"
 	# Bodies may carry slow metas from the live ticks above
 	# (seed dependent); clear them so velocity math is the
@@ -65,26 +65,23 @@ func _init() -> void:
 		b.set_meta("chakram_slow_stacks", [])
 		b.set_meta("charmed", false)
 	var rival: Node = main._rivals[1]
-	rival.velocity = Vector3(10, 0, 0)
 	rival.attacker.attacking_left = 0.0
 	main._tick_creatures(0.0)
-	var idle_v: float = rival.velocity.x
-	rival.velocity = Vector3(10, 0, 0)
+	var idle_slow: float = rival.slow_mult
 	rival.attacker.mark_attacking(0.3)
 	main._tick_creatures(0.0)
-	check("rival attacking velocity x0.85",
-		near(idle_v, 10.0) and near(rival.velocity.x, 8.5),
-		[idle_v, rival.velocity.x])
+	check("rival attacking movement x0.80",
+		near(idle_slow, 1.0) and near(rival.slow_mult, 0.80),
+		[idle_slow, rival.slow_mult])
 	var atlas: Node = null
 	for r in main._rivals:
 		if str(r.get_meta("archetype", "")) == "shield":
 			atlas = r
-	atlas.velocity = Vector3(10, 0, 0)
 	atlas.attacker.mark_attacking(0.3)
 	main._tick_creatures(0.0)
-	check("Atlas rival attacking full velocity",
-		atlas != null and near(atlas.velocity.x, 10.0),
-		atlas.velocity.x if atlas else "no atlas rival")
+	check("Atlas rival attacking movement x0.80",
+		atlas != null and near(atlas.slow_mult, 0.80),
+		atlas.slow_mult if atlas else "no atlas rival")
 	# Not a rabbit: the Artemis-attraction loop overwrites
 	# rabbit velocity after the attack-slow fold.
 	var creature: Node = null
@@ -92,10 +89,9 @@ func _init() -> void:
 		if c.kind != "rabbit" and c.alive:
 			creature = c
 			break
-	creature.velocity = Vector3(10, 0, 0)
 	creature.attacker.mark_attacking(0.3)
 	main._tick_creatures(0.0)
-	check("creature attacking velocity x0.85",
-		near(creature.velocity.x, 8.5), creature.velocity.x)
+	check("creature attacking movement x0.80",
+		near(creature.slow_mult, 0.80), creature.slow_mult)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

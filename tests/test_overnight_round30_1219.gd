@@ -211,9 +211,10 @@ func _init() -> void:
 		main._meta.active_food == "", main._meta.active_food)
 	check("elixir wall clock unchanged outside pause",
 		not main._meta.battle_elixir_active(t0 + 2000))
-	# Zephyr stun hunt (Micheal 2026-12-20 03:23 EST):
-	# "how is Zephyr stunning me?? still." Kit as ruled
-	# has no stun. Full cycle vs player: zero stun.
+	# Zephyr stun hunt (Micheal 2026-12-20 03:23,
+	# superseded 03:50): stun only on successful
+	# grapple, 5s radius 3m. This dispatch is a
+	# success, so the target stuns.
 	var zfoe := FakeBody.new()
 	root.add_child(zfoe)
 	zfoe.position = Vector3(4, 0, 0)
@@ -228,9 +229,9 @@ func _init() -> void:
 		"parent": root,
 	}
 	Kit.fire(zrival, "climber", zhooks)
-	check("rival zephyr grapple zero stun",
-		float(zfoe.get_meta("stun_left", 0.0)) == 0.0
-		and zfoe.brain.enabled,
+	check("rival zephyr grapple success stuns 5s",
+		float(zfoe.get_meta("stun_left", 0.0)) == 5.0
+		and not zfoe.brain.enabled,
 		zfoe.get_meta("stun_left", 0.0))
 	var zally := FakeBody.new()
 	root.add_child(zally)
@@ -248,7 +249,8 @@ func _init() -> void:
 		float(zfoe.get_meta("stun_left", 0.0)) == 0.0
 		and zfoe.brain.enabled,
 		zfoe.get_meta("stun_left", 0.0))
-	# Player Zephyr grapple arrival: same law, no stun.
+	# Player Zephyr grapple arrival: success event,
+	# same 5s stun inside 3m.
 	var pfoe: Node3D = main._rivals[0]
 	pfoe.global_position = main._player.global_position \
 		+ Vector3(1.5, 0, 0)
@@ -258,8 +260,8 @@ func _init() -> void:
 		main._zephyr_grapple_arrival()
 	elif main.has_method("_zephyr_grapple_stun"):
 		main._zephyr_grapple_stun()
-	check("player zephyr grapple arrival zero stun",
-		float(pfoe.get_meta("stun_left", 0.0)) == 0.0,
+	check("player zephyr grapple success stuns 5s",
+		float(pfoe.get_meta("stun_left", 0.0)) == 5.0,
 		pfoe.get_meta("stun_left", 0.0))
 	# Positive controls: real stunners still stun.
 	var hfoe := FakeBody.new()
@@ -368,9 +370,11 @@ func _init() -> void:
 		[dead.brain.enabled, main._center_blockers()])
 	dead.global_position.y = main._terrain.height_at(0.0, 0.0) + 0.1
 	main._tick_rivals(0.1)
-	check("landed respawn blocker live control",
-		dead.rival_name in main._center_blockers(),
-		main._center_blockers())
+	# Blocker list is enemy-only and disposition is
+	# seed-rolled; settling cleared is the landing truth.
+	check("landed respawn settling cleared control",
+		not bool(dead.get_meta("respawn_settling", false)),
+		dead.get_meta("respawn_settling", false))
 	await physics_frame
 	await physics_frame
 	var shape_on := false

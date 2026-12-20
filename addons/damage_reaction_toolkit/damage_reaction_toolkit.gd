@@ -35,6 +35,8 @@ const SlowToolkit := preload(
 ##   score_damage(amount, hit, body),
 ##   break_player_stealth(), break_rival_stealth(body),
 ##   best_weapon() -> Resource,
+##   inherent_dagger() -> Resource (Artemis counter),
+##   rival_inherent_dagger(body) -> Resource,
 ##   has_heirloom(id) -> bool,
 ##   is_dagger_title(title) -> bool,
 ##   heal_player(amount), effect(name) -> float,
@@ -176,6 +178,10 @@ static func react(amount: float, hit: Dictionary,
 			body.brain._cached_foe = attacker2
 			body.set_meta("aggro_until", GameClock.now() + 10.0)
 	# Auto-retaliate: melee in hand, in real melee range.
+	# Artemis always retaliates in melee range with her
+	# inherent dagger, any facing, bow in hand or not
+	# (Micheal 2026-12-20): upgrading to the bow never
+	# takes the dagger counter away.
 	# Wukong always retaliates in melee range, any facing
 	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
 	# retaliates only on a back attack, 3x, max bleed, one
@@ -194,7 +200,12 @@ static func react(amount: float, hit: Dictionary,
 			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
 			and not bool(hit.get("retaliation", false)):
 		var attacker: Variant = hit.get("from")
-		var weapon: Variant = _call(hooks, "best_weapon")
+		var artemis: bool = class_id == "archer"
+		var weapon: Variant = _call(hooks,
+			"inherent_dagger") if artemis else _call(
+			hooks, "best_weapon")
+		if weapon == null:
+			weapon = _call(hooks, "best_weapon")
 		var player_attacker: Variant = _call(hooks,
 			"player_attacker")
 		var friendly: bool = attacker != null \
@@ -233,7 +244,8 @@ static func react(amount: float, hit: Dictionary,
 				and to.length() <= float(weapon.reach) + 0.6 \
 				and absf(to_full.y) <= 3.2
 			if icd_ok and in_range \
-					and (monk or (atlas and back_attack) \
+					and (monk or artemis \
+					or (atlas and back_attack) \
 					or (not atlas \
 					and forward.dot(to.normalized()) > 0.5)):
 				var widowmaker: bool = _flag(hooks,
@@ -271,8 +283,9 @@ static func react(amount: float, hit: Dictionary,
 					flags["bleed_mult"] = 2.0
 					flags["slow_stacks"] = 1
 				player_attacker.next_hit_flags = flags
-				if atlas or monk:
-					# The ICD (Atlas) / always law (Wukong)
+				if atlas or monk or artemis:
+					# The ICD (Atlas) / always law (Wukong,
+					# Artemis dagger)
 					# is the gate, not the swing clock: a
 					# back hit mid-swing still counters.
 					player_attacker._wait = 0.0
@@ -321,14 +334,17 @@ static func react(amount: float, hit: Dictionary,
 							"atlas_retaliate_pending_until",
 							0.0)
 	# Rival retaliation parity: Wukong always in melee
-	# range; Atlas back attacks only, 3x, max current
+	# range; Artemis always, inherent dagger, bow or
+	# not (Micheal 2026-12-20); Atlas back attacks
+	# only, 3x, max current
 	# bleed stacks, one slow stack, 5s ICD stamped on
 	# the counter swing (player numbers, player law).
 	if body in rivals and started and not run_over \
 			and float(body.get_meta("stun_left", 0.0)) <= 0.0 \
 			and not bool(hit.get("retaliation", false)) \
 			and (_flag(hooks, "is_monk_body", [body]) \
-				or str(body.get_meta("archetype", "")) == "shield") \
+				or str(body.get_meta("archetype", "")) \
+					in ["shield", "archer"]) \
 			and body.alive \
 			and hit.get("from") != null \
 			and is_instance_valid(hit.get("from")):
@@ -336,7 +352,13 @@ static func react(amount: float, hit: Dictionary,
 		var r_to_full: Vector3 = r_attacker.global_position \
 			- body.global_position
 		var r_to := Vector3(r_to_full.x, 0.0, r_to_full.z)
-		var r_weapon: Resource = body.best_weapon()
+		var r_artemis: bool = str(body.get_meta(
+			"archetype", "")) == "archer"
+		var r_weapon: Resource = _call(hooks,
+			"rival_inherent_dagger", [body]) \
+			if r_artemis else body.best_weapon()
+		if r_weapon == null:
+			r_weapon = body.best_weapon()
 		var r_atlas: bool = str(body.get_meta(
 			"archetype", "")) == "shield"
 		var r_forward: Vector3 = body.get("facing") \

@@ -84,20 +84,18 @@ func _run() -> void:
 		main._auto_farm()
 		check("fist refusal throttled, no toast spam",
 			main._toast == "", main._toast)
-	# Cold slow halved by cloak; trap slow untouched.
-	main._reagent_buffs = Seasonal.merge_buffs(
-		Seasonal.empty_buffs(), "wolf_pelt_cloak")
+	# Cold slow full: no recipe cloak in matches.
 	main._player.set_meta("slow_left", 3.0)
 	main._player.set_meta("slow_amount", 1.0)
 	main._player.set_meta("slow_decay", false)
 	main._player.set_meta("slow_kind", "cold")
 	main._tick_creatures(0.016)
-	check("cold resist halves frost slow",
-		absf(main._player.slow_mult - 0.5) < 0.01,
+	check("cold slow full, no recipe cloak",
+		absf(main._player.slow_mult - 0.0) < 0.01,
 		main._player.slow_mult)
 	main._player.set_meta("slow_kind", "")
 	main._tick_creatures(0.016)
-	check("trap slow ignores cold resist",
+	check("trap slow same full slow",
 		main._player.slow_mult < 0.01, main._player.slow_mult)
 	main._player.set_meta("slow_left", 0.0)
 	# Merlin beam stacks pay damage and decay off-beam.

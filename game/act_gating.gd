@@ -38,10 +38,11 @@ const NODES_BY_ACT := {
 	3: ["tree", "rock", "herb", "iron", "gold"],
 	4: ["tree", "rock", "herb", "iron", "gold"],
 }
-## Highest resource tier per act: Act 1 plain wood/stone/
-## herb only (no ironwood), tier 2 from Act 2, tier 3
-## from Act 2 small (existing ladder above the gate).
-const MAX_TIER_BY_ACT := [1, 3, 3, 3, 3]
+## Highest resource tier per act (Micheal 2026-12-20):
+## Act 1 plain wood/stone/herb only, tier 2 (iron,
+## ironwood) from Act 2, tier 3 (mithril, Heartwood)
+## from Act 3. Nemesis arena keeps tier 3.
+const MAX_TIER_BY_ACT := [1, 2, 3, 3, 3]
 ## Loot chests: none in Act 1, hidden rooms/tops after.
 const CHEST_FIRST_ACT := 1
 ## Poison arrives Act 3: rat bites poison from Act 3 on,

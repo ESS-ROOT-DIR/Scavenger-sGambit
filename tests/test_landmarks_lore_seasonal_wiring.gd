@@ -77,13 +77,10 @@ func _init() -> void:
 	main._tick_landmark_lore()
 	check("hide never erases newer toast",
 		main._toast == "Unrelated newer toast", main._toast)
-	# Minimap sight buff widens the view radius.
-	var base_radius: float = main._minimap.view_radius()
-	main._reagent_buffs["sight"] = 0.25
-	check("sight buff widens minimap",
-		is_equal_approx(main._minimap.view_radius(), base_radius * 1.25),
+	# No recipes in matches: minimap radius is base.
+	check("minimap radius base, no recipe sight buff",
+		is_equal_approx(main._minimap.view_radius(), 20.0),
 		main._minimap.view_radius())
-	main._reagent_buffs = SeasonalAnimals.empty_buffs()
 	# Seasonal spawn plan is what actually spawned.
 	var kinds := {}
 	for creature in main._creatures:
@@ -127,35 +124,17 @@ func _init() -> void:
 		main._bag.count("venison") == venison_before + 2
 		and main._bag.count("meat") == meat_before,
 		[main._bag.count("venison"), main._bag.count("meat")])
-	# Craft then use: cooked venison heals and speeds this act.
-	main._bag.add(main._items["wood"], 1)
-	var recipe: Resource = null
-	for candidate in main._recipes:
-		if str(candidate.id) == "cooked_venison":
-			recipe = candidate
-	main._craft_reagent_use(recipe)
-	check("cooked venison crafts from reagents",
-		main._bag.count("cooked_venison") == 1
-		and main._bag.count("venison") == venison_before + 1,
-		main._bag.count("cooked_venison"))
-	main._player_health.health = main._max_health * 0.4
-	var hp_before: float = main._player_health.health
-	main._use_reagent_item("cooked_venison")
-	check("cooked venison use heals and buffs speed",
-		main._bag.count("cooked_venison") == 0
-		and main._player_health.health > hp_before
-		and is_equal_approx(float(main._reagent_buffs["speed"]), 0.10),
-		[main._player_health.health, main._reagent_buffs])
-	# Guano fertilizer banks farm fertilizer.
-	main._bag.add(main._items["guano_fertilizer"], 1)
-	var fertilizer_before: int = main._meta.fertilizer
-	main._use_reagent_item("guano_fertilizer")
-	check("guano fertilizer banks fertilizer",
-		main._meta.fertilizer == fertilizer_before + 1,
-		main._meta.fertilizer)
+	# No recipes in matches (Micheal 03:51): crafted
+	# recipe items never load into match catalogs.
+	check("match catalogs zero crafted recipes",
+		not main._items.has("cooked_venison")
+		and main._recipes.all(func(r):
+			return str(r.id) not in SeasonalAnimals.CRAFTED_ITEMS))
+	check("raw reagents still drop and list",
+		main._bag.count("venison") == venison_before + 2)
 	# Act-win sale clears reagents and crafted uses.
 	main._bag.add(main._items["fang"], 1)
-	main._bag.add(main._items["tusk_dagger"], 1)
+	main._bag.add(load("res://data/items/tusk_dagger.tres"), 1)
 	main._sell_all_barehanded()
 	check("act win sells reagents and crafted uses",
 		main._bag.count("fang") == 0

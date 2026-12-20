@@ -22,16 +22,20 @@ func _init() -> void:
 	for b in hub.find_children("*", "Button", true, false):
 		buttons.append(b.text)
 	check(not buttons.has("Settings"), "no Settings button on hub")
+	# Your Scavenger is literally the pencil by the
+	# creator face (Micheal 2026-12-20 03:46).
 	check(buttons == ["✎", "Play", "Classes",
 		"Quests", "Gem Store",
-		"Back to Main Menu", "✎", "Save", "Farm",
-		"Your Scavenger"],
-		"hub buttons exact, Your Scavenger in farm panel")
+		"Back to Main Menu", "✎", "Save", "Farm"],
+		"hub buttons exact, no Your Scavenger button")
 	var farm_panel = hub.find_child("HubFarmPanel", true, false)
-	var scav_btn = hub.find_child("YourScavengerButton", true, false)
-	check(farm_panel != null and scav_btn != null
-		and farm_panel.is_ancestor_of(scav_btn),
-		"Your Scavenger inside home farm panel")
+	var pencil = hub.find_child("ProfileEditButton", true, false)
+	var face = hub.find_child("ProfileFace", true, false)
+	check(farm_panel != null and pencil != null
+		and face != null
+		and absf(pencil.get_global_rect().position.x
+			- face.get_global_rect().end.x) <= 24.0,
+		"pencil beside creator face, Farm panel stays")
 	check(hub.get_node_or_null("RivalPanels") == null,
 		"class portrait row gone")
 
@@ -61,10 +65,6 @@ func _init() -> void:
 				exact = false
 		elif b.text in ["✎", "Save"]:
 			pass
-		elif b.text == "Your Scavenger":
-			if b.custom_minimum_size.y != 52 \
-					or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
-				exact = false
 		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
 				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes"] else 48) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:

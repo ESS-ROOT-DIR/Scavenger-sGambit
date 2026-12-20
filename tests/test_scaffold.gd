@@ -975,7 +975,7 @@ func _test_brain() -> void:
 	check("no free shrine turrets", main._creatures.all(func(c): return c.kind != "turret"))
 	check("panel scroll always processes", main._panel.process_mode == Node.PROCESS_MODE_ALWAYS)
 	check("axe stats honest", float(load("res://data/weapons/axe.tres").damage) == 7.0)
-	check("epic weapons loaded", main._recipes.size() == 41 and main._relics.size() == 30, str(main._recipes.size()) + "/" + str(main._relics.size()))
+	check("epic weapons loaded", main._recipes.size() == 29 and main._relics.size() == 30, str(main._recipes.size()) + "/" + str(main._relics.size()))
 	main._panel.visible = false
 	main._panel_id = ""
 	main._toggle_craft_panel()
@@ -2088,10 +2088,10 @@ func _test_weather_fx() -> void:
 		and fx.snow_spec("storm").amount > fx.snow_spec("clear").amount)
 
 func _test_attack_move_slow() -> void:
-	# Attacking slows movement 15%, everyone except Atlas.
+	# Attacking slows movement 20%, Atlas included.
 	var atk = load("res://addons/combat/attacker.gd").new()
-	check("attacking slows movement 15 except Atlas",
-		is_equal_approx(atk.ATTACK_MOVE_SLOW_MULT, 0.85)
+	check("attacking slows movement 20 Atlas included",
+		is_equal_approx(atk.ATTACK_MOVE_SLOW_MULT, 0.80)
 		and not atk.is_attacking())
 	atk.mark_attacking(0.3)
 	check("attack window live then closes",

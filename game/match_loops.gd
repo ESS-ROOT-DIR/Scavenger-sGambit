@@ -28,13 +28,14 @@ static func last_hit_drop(kind: String, roll: float) -> Dictionary:
 	return {"id": str(row[1]), "label": str(row[2]),
 		"chance": float(row[0])}
 
-## Top-tier (tier-3) share of tier rolls by act. Ironwood
-## is tier-2 and IS supposed to be Act1 rare (Micheal
-## correction 2026-12-16, not never Act1): tier chance
-## Act1 is 2% and scatter guarantees at least one
-## ironwood tree per map, so rare never means absent.
-const IRONWOOD_SHARE := [0.0, 0.02, 0.06, 0.12]
-const TIER3_FLOOR := [0, 1, 3, 6]
+## Ironwood (tier-2) share by act (Micheal 2026-12-20):
+## none Act 1, introduced Act 2 at the old 2% intro
+## rate, scaled 2/4/6 across Acts 2/3/4, total spawn
+## rates reduced. Scatter guarantees at least one
+## ironwood tree from Act 2, rare never absent after
+## the gate. Tier-3 floor zero before Act 3.
+const IRONWOOD_SHARE := [0.0, 0.02, 0.04, 0.06]
+const TIER3_FLOOR := [0, 0, 2, 3]
 static func tier3_floor(act: int) -> int:
 	return TIER3_FLOOR[clampi(act, 0, 3)]
 static func ironwood_share(act: int) -> float:
@@ -56,10 +57,12 @@ static func tier_item(kind: String, tier: int) -> String:
 		"herb":
 			return "herb"
 	return kind
-## Exact spawn rate table (Micheal resource pass).
-## Act1 iron/ironwood low 2%, no mithril/heartwood.
-## Act2 mithril/heartwood introduced low 2%, tier2 up.
-## Act3/4 every rate up. Gold doubles every act.
+## Exact spawn rate table (Micheal 2026-12-20): total
+## rates reduced, old 2% intro moved to Act 2.
+## Act 1 no iron, no ironwood. Act 2 iron and
+## ironwood introduced at 2%. Act 3 tier-2 4%,
+## mithril/Heartwood arrive at 2%. Act 4 tier-2 6%,
+## tier-3 6%. Gold unchanged, doubles every act.
 # Gold spawns half (Micheal 2026-12-18): every act band halved
 # from 0.4/2/4/8%. The old guaranteed floor node is halved too:
 # a seeded 50% floor roll, so rare can now mean absent.
@@ -67,11 +70,11 @@ static func tier_item(kind: String, tier: int) -> String:
 ## Act 1 trickle: Act 1 no iron, no ironwood, no gold.
 const GOLD_CHANCE := [0.0, 0.01, 0.02, 0.04]
 const GOLD_FLOOR_CHANCE := 0.5
-const IRON_CHANCE := [0.0, 0.10, 0.16, 0.22]
+const IRON_CHANCE := [0.0, 0.02, 0.04, 0.06]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
-const TIER2_CHANCE := [0.0, 0.10, 0.20, 0.30]
-const TIER3_CHANCE := [0.0, 0.02, 0.06, 0.12]
+const TIER2_CHANCE := [0.0, 0.02, 0.04, 0.06]
+const TIER3_CHANCE := [0.0, 0.0, 0.02, 0.06]
 static func gold_chance(act: int, difficulty: int = 0) -> float:
 	if act <= 0:
 		return 0.0 # Act 1 no gold, difficulty cannot bend it

@@ -2,8 +2,7 @@ extends Control
 ## Minimap: round, borderless, blends into the scene. Player pinned
 ## dead center; the world turns with the camera, camera-forward is
 ## always up. Rivals red, beasts orange, portal gold at map center.
-## Landmarks teal diamonds sized by row scale (2026-12-18);
-## tallow candle / wolf cloak sight buff widens the view.
+## Landmarks teal diamonds sized by row scale (2026-12-18).
 var main: Node
 
 ## World meters shown from center to rim: a third of the 120m map
@@ -28,11 +27,10 @@ static func world_to_map(rel: Vector2, cam_yaw: float, scale_f: float) -> Vector
 	var rgt := Vector2(cos(cam_yaw), -sin(cam_yaw))
 	return Vector2(rel.dot(rgt), -rel.dot(fwd)) * scale_f
 
-## Live view radius: base 20m, sight buffs widen it.
+## Live view radius: base 20m. No recipe sight buffs
+## in matches (Micheal 2026-12-20 03:51).
 func view_radius() -> float:
-	if main == null:
-		return VIEW_RADIUS
-	return VIEW_RADIUS * (1.0 + float(main._reagent_buffs.get("sight", 0.0)))
+	return VIEW_RADIUS
 
 func _diamond(center: Vector2, offset: Vector2, radius: float, color: Color) -> void:
 	var rim := size.x * 0.5 - 4.0

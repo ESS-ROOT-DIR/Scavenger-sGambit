@@ -4,6 +4,10 @@ extends RefCounted
 ## acts only, never difficulty. Difficulty brings affixes and
 ## better ones later. Act seeds are farmable like any seed and
 ## drop their crop plus occasional seeds on the farm.
+## Farm plot herbs/resources wait until Act 3 (Micheal
+## 2026-12-20): no seed drops before Act 3, seed kinds
+## unlock from Act 3 reached. The herb node itself stays
+## Act 1 crafting material, named in GAPS_ROUND31.
 ## Pure data/rolls; main and farm apply outcomes to meta.
 
 ## Act index 0..3 (meadow, ruin, wastes, sanctum) to seed kind.
@@ -24,19 +28,29 @@ static func biome_for_act(act: int) -> String:
 	return ACT_BIOME[clampi(act, 0, ACT_BIOME.size() - 1)]
 
 ## Act that gates a kind, 1-based to match meta.best_act
-## (reaching act 2 sets best_act 2). Herb and gold wheat: 1.
+## (reaching act 2 sets best_act 2). Farm plot seeds
+## unlock from Act 3 reached (Micheal 2026-12-20);
+## frost mint keeps its Act 4 biome gate. Herb seed
+## kind and gold wheat ride the same Act 3 farm gate
+## for planting; herb material nodes are separate.
 static func act_required(kind: String) -> int:
 	var i := ACT_SEED.find(kind)
-	return i + 1 if i >= 0 else 1
+	if i >= 0:
+		return maxi(3, i + 1)
+	return 3 if kind == "herb" else 1
 
 ## Gate is acts reached only. Difficulty never unlocks a kind.
 static func unlocked(kind: String, best_act: int) -> bool:
 	return best_act >= act_required(kind)
 
 ## One match herb harvest: occasional herb seed, occasional
-## act seed. Rolls are caller-supplied floats in [0,1).
+## act seed, Act 3 onward only (Micheal 2026-12-20 farm
+## plot gate). Rolls are caller-supplied floats in [0,1).
 static func drop_roll(act: int, herb_roll: float,
 		act_roll: float) -> Dictionary:
+	if act < 2:
+		return {"herb_seed": 0,
+			"act_kind": seed_for_act(act), "act_seed": 0}
 	return {
 		"herb_seed": 1 if herb_roll < HERB_SEED_CHANCE else 0,
 		"act_kind": seed_for_act(act),

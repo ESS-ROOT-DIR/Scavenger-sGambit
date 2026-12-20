@@ -110,7 +110,6 @@ func _init() -> void:
 			in main_text
 		and "CraftingHotbarToolkit.build_bag_panel("
 			in main_text
-		and "BAG_ITEM_NAMES" not in main_text
-		and "Use %s x%d" in main_text)
+		and "BAG_ITEM_NAMES" not in main_text)
 	print("failures: ", failures)
 	quit(1 if failures else 0)

@@ -14,11 +14,14 @@ func _init() -> void:
 		and ActSeeds.seed_for_act(2) == "ember_pepper"
 		and ActSeeds.seed_for_act(3) == "frost_mint"
 		and ActSeeds.biome_for_act(2) == "wastes")
-	check("gated through acts only",
-		ActSeeds.unlocked("herb", 1)
-		and ActSeeds.unlocked("swift_mint", 1)
-		and not ActSeeds.unlocked("shadow_cap", 1)
-		and ActSeeds.unlocked("shadow_cap", 2)
+	# Farm plot gate Act 3 (Micheal 2026-12-20).
+	check("gated through acts only, farm seeds Act3",
+		not ActSeeds.unlocked("herb", 2)
+		and ActSeeds.unlocked("herb", 3)
+		and not ActSeeds.unlocked("swift_mint", 2)
+		and ActSeeds.unlocked("swift_mint", 3)
+		and not ActSeeds.unlocked("shadow_cap", 2)
+		and ActSeeds.unlocked("shadow_cap", 3)
 		and not ActSeeds.unlocked("frost_mint", 3)
 		and ActSeeds.unlocked("frost_mint", 4))
 	var both: Dictionary = ActSeeds.drop_roll(2, 0.0, 0.0)

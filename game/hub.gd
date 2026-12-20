@@ -49,6 +49,7 @@ var _quests_button: Button
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
+var _face_viewport: SubViewport
 var _farm_panel: Dictionary = {}
 var _farm_tick := 0.0
 
@@ -176,6 +177,8 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 
 	var ring := PanelContainer.new()
 	ring.custom_minimum_size = Vector2(76, 76)
+	ring.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ring.clip_contents = true
 	var ring_st := StyleBoxFlat.new()
 	ring_st.bg_color = Color(0.16, 0.08, 0.3, 0.95)
@@ -191,6 +194,37 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	if ResourceLoader.exists("res://assets/icons/soul_shard.png"):
 		_avatar_tex.texture = load("res://assets/icons/soul_shard.png")
 	ring.add_child(_avatar_tex)
+	# The player's current face from the character
+	# creator (Micheal 2026-12-20 03:46): a live head
+	# render of their vessel, default face until made.
+	# The pencil beside it is the whole Your Scavenger
+	# button, no big ugly button anywhere.
+	var face_box := SubViewportContainer.new()
+	face_box.name = "ProfileFace"
+	face_box.custom_minimum_size = Vector2(76, 76)
+	face_box.stretch = true
+	face_box.clip_contents = true
+	# Circular mask: the gold ring is round, the
+	# viewport is square, shoulders must not square
+	# off past the ring.
+	var mask := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\n" \
+		+ "void fragment() { vec4 c = texture(TEXTURE, UV);" \
+		+ " float d = distance(UV, vec2(0.5));" \
+		+ " c.a *= smoothstep(0.5, 0.47, d);" \
+		+ " COLOR = c; }"
+	mask.shader = sh
+	face_box.material = mask
+	face_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.add_child(face_box)
+	_face_viewport = SubViewport.new()
+	_face_viewport.size = Vector2i(152, 152)
+	_face_viewport.transparent_bg = true
+	_face_viewport.render_target_update_mode = \
+		SubViewport.UPDATE_ALWAYS
+	face_box.add_child(_face_viewport)
+	_build_face_portrait(meta)
 
 	# Small edit icon next to the face portrait
 	# (Micheal 2026-12-20): current or default face,
@@ -385,17 +419,9 @@ func _build_buttons() -> void:
 		func(new_name: String) -> void:
 			_meta.set_farm_name(new_name)
 			_refresh_farm_panel())
-	# Your Scavenger lives inside the home farm panel
-	# (Micheal 2026-12-19), under the Farm button.
-	# Similar style, box sizes swapped (2026-12-20):
-	# same homestead button family as Farm, wearing
-	# the bigger 52 box Farm gave up.
-	var scav := FarmStatusPanel.styled_button(
-		"Your Scavenger", 52.0, 20,
-		func() -> void: _open_vessel_creator())
-	scav.name = "YourScavengerButton"
-	scav.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	(_farm_panel["col"] as VBoxContainer).add_child(scav)
+	# No Your Scavenger button here (Micheal 2026-12-20
+	# 03:46): it is literally the pencil edit icon next
+	# to the creator face in the profile panel.
 
 
 ## Classes (Micheal 2026-12-18): lifetime stats per class,
@@ -1164,12 +1190,42 @@ func _apply_vessel_look(look_id: String) -> void:
 	_save_vessel(data)
 	_open_vessel_creator()
 
+## Creator face portrait: head render of the current
+## vessel in the profile ring, rebuilt on every save
+## so the face beside the pencil is always theirs.
+func _build_face_portrait(meta) -> void:
+	if _face_viewport == null:
+		return
+	for child in _face_viewport.get_children():
+		_face_viewport.remove_child(child)
+		child.queue_free()
+	var world := Node3D.new()
+	_face_viewport.add_child(world)
+	var body: Node3D = Creator.build(
+		Vessel.vessel_of(meta.vessel_data), "medium")
+	world.add_child(body)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 1.72, -0.88)
+	cam.fov = 32.0
+	world.add_child(cam)
+	cam.look_at(Vector3(0.0, 1.67, 0.0), Vector3.UP)
+	cam.current = true
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-35.0, -30.0, 0.0)
+	sun.light_energy = 1.2
+	world.add_child(sun)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0.4, 1.8, -0.8)
+	fill.light_energy = 0.6
+	world.add_child(fill)
+
 func _save_vessel(data: Dictionary) -> void:
 	_meta.vessel_data = Vessel.vessel_of(data)
 	_meta.save_meta()
 	if _profile_name:
 		_profile_name.text = Vessel.display_name(
 			_meta.vessel_data)
+	_build_face_portrait(_meta)
 
 func _close_vessel_creator() -> void:
 	if _vessel_creator != null and is_instance_valid(_vessel_creator):

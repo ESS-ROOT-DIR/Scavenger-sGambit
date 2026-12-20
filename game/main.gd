@@ -515,7 +515,6 @@ var _chest_interrupt := false
 var _lore_display: RefCounted = LandmarkLoreDisplay.new()
 var _lore_toast_text := ""
 var _current_season := "spring"
-var _reagent_buffs: Dictionary = SeasonalAnimals.empty_buffs()
 var _biome := "meadow"
 var _panel_id := ""
 var _panel_scroll_by_id := {}
@@ -1174,11 +1173,9 @@ func _ready() -> void:
 func _load_catalogs() -> void:
 	for id in ["wood", "ironwood", "heartwood", "stone", "iron_ore", "mithril", "gold_ore", "herb", "rope", "hide", "cloth", "bandage", "meat", "cooked_meat"]:
 		_items[id] = load("res://data/items/%s.tres" % id)
-	for id in SeasonalAnimals.REAGENT_ITEMS + SeasonalAnimals.CRAFTED_ITEMS:
+	for id in SeasonalAnimals.REAGENT_ITEMS:
 		_items[id] = load("res://data/items/%s.tres" % id)
 	for id in ["wooden_sword", "axe", "pickaxe", "bow", "ironwood_bow", "sword", "bandage", "cooked_meat", "arc_staff", "greatsword", "repeater_crossbow", "stone_dagger", "iron_dagger", "mithril_double_daggers", "leather_gloves", "iron_knuckles", "mithril_knuckles", "firecracker", "bomb", "cluster_bomb", "wooden_staff", "heartwood_staff", "acolyte_staff", "ironwood_staff", "stone_chakram", "iron_chakram", "mithril_chakram", "rope", "cloth"]:
-		_recipes.append(load("res://data/recipes/%s.tres" % id))
-	for id in SeasonalAnimals.CRAFTED_ITEMS:
 		_recipes.append(load("res://data/recipes/%s.tres" % id))
 	for id in ["glass_cannon", "blood_pact", "feather_step", "stormcallers_crown", "orbiting_blades", "vampiric_swarm", "static_core", "auto_nova", "auto_volley", "auto_bigshot", "gravity_vortex", "blink_strike", "crit_explosion", "dash_nova", "proc_doubler", "tempest_heart", "cyclone_sigil", "stormglass_lens", "auto_mortar", "auto_mend", "auto_snare", "auto_lance", "dash_aegis", "dash_trail", "slipstream", "crimson_aegis", "bloodrush", "keen_edge", "crit_cascade", "deadeye_lens"]:
 		_relics.append(load("res://data/relics/%s.tres" % id))
@@ -1518,8 +1515,11 @@ func _on_dash() -> void:
 		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 			if grapple_serial == _transition_serial:
 				_pose("climber_slam", 0.5))
-		# Grapple synergy: arrival stuns melee-range foes 5s,
-		# setting up the drop slam. No word label.
+		# Grapple success only (Micheal 2026-12-20
+		# 03:50): this timer is scheduled after a wall
+		# dash connects, never on button spam, cooldown
+		# whiff, or no-wall press. Arrival stuns 5s
+		# inside 3m, stun gate law. No word label.
 		get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 			if grapple_serial == _transition_serial:
 				_zephyr_grapple_arrival())
@@ -1674,7 +1674,9 @@ func _class_dash_tech() -> void:
 ## Zephyr synergy (Micheal): double-jump landing 3x damage
 ## and 3x bleed, higher no-fall-damage drop 5x/5x. Bleed
 ## always scales weapon damage: 10% per stack, times mult.
-## Grapple arrival stuns melee-range foes 5s. No word labels.
+## Grapple success stuns foes inside 3m for 5s
+## (Micheal 2026-12-20 03:50), stun gate law.
+## No word labels.
 func _zephyr_bleed_dps(weapon: Resource, mult: float) -> float:
 	return float(weapon.damage) * 0.10 * mult
 
@@ -1689,9 +1691,10 @@ func _zephyr_landing_slam(drop: float) -> void:
 	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(1.0, 0.8, 0.4), 2.5)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 40, 6.0)
 	for foe in _foe_candidates(_player):
-		var foe_d: Vector3 = foe.global_position - _player.global_position
-		foe_d.y = 0.0
-		if foe_d.length() < 2.5:
+		# Sphere hitbox (Micheal 2026-12-20 03:55):
+		# height counts, tower escapes ground AoE.
+		if foe.global_position.distance_to(
+				_player.global_position) < 2.5:
 			foe.health_node.take_hit({"damage": slam_dmg, "kind": "slash",
 				"mode": "melee", "team": "player", "from": _player,
 				"chain": true, "weapon": weapon, "bleed_mult": mult,
@@ -1812,13 +1815,26 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 			now + _rng.randf_range(6.0, 14.0))
 		rival.set_meta("talk_near_since", now)
 
+const GRAPPLE_STUN_RADIUS := 3.0
 func _zephyr_grapple_arrival() -> void:
+	# Success event only: scheduled after Skyhook
+	# connects or a wall grapple dash fires. Spam,
+	# cooldown, and no-wall presses never reach here.
+	# Stun 5s inside 3m through the stun gate: one
+	# stun, 2s freedom after, no refresh.
+	for foe in _foe_candidates(_player):
+		if _is_player_friend(foe):
+			continue
+		if foe.global_position.distance_to(
+				_player.global_position) \
+				< GRAPPLE_STUN_RADIUS:
+			if StunGate.apply(foe, 5.0) and foe.brain:
+				foe.brain.enabled = false
 	# Grapple slam (auto L5): arrival also slams.
-	# Zephyr kit has no stun (Micheal 2026-12-20:
-	# "how is Zephyr stunning me?? still.").
 	if _effect("grapple_slam") > 0.0:
 		_zephyr_landing_slam(0.0)
-	_ring(_player.global_position + Vector3(0, 0.4, 0), Color(0.6, 0.9, 1.0), 2.5)
+	_ring(_player.global_position + Vector3(0, 0.4, 0),
+		Color(0.6, 0.9, 1.0), GRAPPLE_STUN_RADIUS)
 
 ## Atlas dash shield bash (level 3 class dash): 18 damage,
 ## stun 1s, radius 7.5. Distinct trigger from leap stomp.
@@ -3705,10 +3721,10 @@ func _scatter_step(act_seed: int) -> bool:
 			_scatter_state["phase"] = 4
 			return false
 		_:
-			# Tier-3 begins Act2 small, then more: floor
-			# 0/1/3/6, and the floor always includes mithril
-			# and heartwood both, so neither top resource is
-			# absent from Acts 2-4.
+			# Tier-3 begins Act 3 (Micheal 2026-12-20):
+			# floor 0/0/2/3, and the floor always includes
+			# mithril and heartwood both, so neither top
+			# resource is absent from Acts 3-4.
 			var tier3_count := 0
 			var mithril_count := 0
 			var heartwood_count := 0
@@ -3720,9 +3736,9 @@ func _scatter_step(act_seed: int) -> bool:
 				if node.has_meta("heartwood"):
 					heartwood_count += 1
 			var want_tier3 := MatchLoops.tier3_floor(act)
-			if act >= 1:
+			if act >= 2:
 				want_tier3 = maxi(want_tier3, 2)
-			if tier3_count < want_tier3 or (act >= 1
+			if tier3_count < want_tier3 or (act >= 2
 					and (mithril_count < 1
 						or heartwood_count < 1)):
 				var candidates: Array = _nodes.filter(
@@ -3755,7 +3771,7 @@ func _scatter_step(act_seed: int) -> bool:
 							and mithril_count >= 1 \
 							and heartwood_count >= 1:
 						break
-					if tier3_count >= want_tier3 and act < 1:
+					if tier3_count >= want_tier3 and act < 2:
 						break
 					var old_tier := int(node.get_meta("tier", 1))
 					node.set_meta("tier", 3)
@@ -3994,9 +4010,10 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 					tint["herb"], 1.2)
 				sprig.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.add_child(sprig)
-			if act >= 1:
-				# Companion meant to spawn next to grasses:
-				# Act2 shadow cap, Act3 ember pepper, Act4 frost mint.
+			if act >= 2:
+				# Companion seed visual, farm plot gate
+				# Act 3 (Micheal 2026-12-20): Act3 ember
+				# pepper, Act4 frost mint.
 				var companion: String = ActSeeds.seed_for_act(act)
 				var cap := MeshInstance3D.new()
 				var cap_mesh := SphereMesh.new()
@@ -5402,58 +5419,6 @@ func _bag_lines() -> Array[String]:
 	# bait, or fertilizer (Micheal 2026-12-19).
 	return CraftingHotbarToolkit.bag_lines(_bag)
 
-## Seasonal reagent uses: Backpack crafts them, Bag uses them.
-## Buttons only render when an input/output is owned (bag
-## clutter law); lit green exactly when craftable now.
-func _reagent_effect_text(use_id: String) -> String:
-	var raw: Dictionary = SeasonalAnimals.USES[use_id]["effect"]
-	var bits: Array[String] = []
-	for key in raw:
-		var label := str(key).trim_suffix("_pct").replace("_", " ")
-		bits.append("%s %+d%%" % [label, int(raw[key])])
-	return ", ".join(bits) + " this act"
-
-func _reagent_input_text(use_id: String) -> String:
-	var bits: Array[String] = []
-	var inputs: Dictionary = SeasonalAnimals.USES[use_id]["inputs"]
-	for item_id in inputs:
-		var title := SeasonalAnimals.title_for(item_id)
-		if title == item_id:
-			title = str(_items[item_id].title) if _items.has(item_id) else item_id
-		bits.append("%s x%d" % [title, int(inputs[item_id])])
-	return ", ".join(bits)
-
-func _craft_reagent_use(recipe: Resource) -> void:
-	if not _crafting.can_craft(recipe, _bag, _player):
-		return
-	_craft_recipe(recipe)
-	_show_toast("Crafted %s. Use it from the Backpack." % recipe.title)
-	if _panel.visible and _panel_id == "craft":
-		var origin := _pause_toolkit.origin
-		_toggle_craft_panel()
-		_pause_toolkit.origin = origin
-		_toggle_craft_panel()
-
-func _use_reagent_item(item_id: String) -> void:
-	if _bag.count(item_id) <= 0 or not _started:
-		return
-	_bag.remove(item_id, 1)
-	var effect := SeasonalAnimals.effect_for(item_id)
-	if float(effect["heal"]) > 0.0:
-		_heal_player(_max_health * float(effect["heal"]))
-	if int(effect["fertilizer"]) > 0:
-		_meta.fertilizer += int(effect["fertilizer"])
-		_meta.save_meta()
-	_reagent_buffs = SeasonalAnimals.merge_buffs(_reagent_buffs, item_id)
-	_recompute_stats(false)
-	_show_toast("%s: %s" % [SeasonalAnimals.title_for(item_id),
-		_reagent_effect_text(item_id)])
-	if _panel.visible and _panel_id == "craft":
-		var origin := _pause_toolkit.origin
-		_toggle_craft_panel()
-		_pause_toolkit.origin = origin
-		_toggle_craft_panel()
-
 func _toggle_craft_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
@@ -5470,34 +5435,9 @@ func _toggle_craft_panel() -> void:
 	CraftingHotbarToolkit.build_craft_panel(_panel_box,
 		_bag_lines(), CLASSES[_class_id]["title"],
 		_owned_relic_titles())
-	for recipe in _recipes:
-		if str(recipe.id) not in SeasonalAnimals.CRAFTED_ITEMS:
-			continue
-		var any_owned := false
-		for item_id in recipe.inputs:
-			if _bag.count(item_id) > 0:
-				any_owned = true
-		if not any_owned:
-			continue
-		var can: bool = _crafting.can_craft(recipe, _bag, _player)
-		var btn := _panel_button("Craft %s (%s) - %s" % [
-			recipe.title, _reagent_input_text(str(recipe.id)),
-			_reagent_effect_text(str(recipe.id))], can,
-			_craft_reagent_use.bind(recipe))
-		if can:
-			btn.modulate = Color(0.55, 1.0, 0.6)
-	# Recipe outputs are used here in Backpack, never in
-	# Bag (Micheal 2026-12-19: Bag materials only).
-	for item_id in SeasonalAnimals.CRAFTED_ITEMS:
-		if _bag.count(item_id) <= 0:
-			continue
-		var use_btn := _panel_button("Use %s x%d - %s" % [
-			SeasonalAnimals.title_for(item_id),
-			_bag.count(item_id),
-			_reagent_effect_text(item_id)], _started,
-			_use_reagent_item.bind(item_id))
-		if _started:
-			use_btn.modulate = Color(0.55, 1.0, 0.6)
+	# No recipes in matches (Micheal 2026-12-20
+	# 03:51): Backpack is materials and relics only.
+	# Recipes live at the farm tiki cooking yard.
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
@@ -5656,8 +5596,6 @@ func _clear_act_buffs() -> void:
 	_legacy_meal_damage = 0.0
 	_legacy_meal_heal = 0.0
 	_legacy_meal_haste = 0.0
-	# Reagent uses are act-scoped, capped in SeasonalAnimals.
-	_reagent_buffs = SeasonalAnimals.empty_buffs()
 	_clear_class_zones()
 	_star_timer = 8.0
 	_break_player_stealth()
@@ -5667,8 +5605,7 @@ func _clear_act_buffs() -> void:
 
 func _consumable_damage_bonus() -> float:
 	return _meal_damage_bonus + _elixir_damage_bonus \
-		+ _recipe_damage_bonus + _legacy_meal_damage \
-		+ float(_reagent_buffs.get("damage", 0.0))
+		+ _recipe_damage_bonus + _legacy_meal_damage
 
 
 ## Healing bonus every consumable heal reads: food,
@@ -6545,7 +6482,6 @@ func _apply_mobility() -> void:
 	# Lilith, or the plain pre-L3 dash.
 	_player.dash_cooldown_mult *= clampf(
 		1.0 + _effect("slipstream_dash_cd"), 0.3, 1.0)
-	_player.dash_cooldown_mult *= 1.0 + float(_reagent_buffs.get("dash_cd", 0.0))
 	if _touch:
 		_touch.dash_class_unlocked = class_dash
 		_touch.jump_class_unlocked = class_jump or _class_id == "archer"
@@ -6619,7 +6555,6 @@ func _recompute_stats(full_heal: bool) -> void:
 	if _meta.has_unlock("iron_skin"):
 		_max_health += 25.0
 	_max_health *= 1.0 + _effect("max_health_pct")
-	_max_health *= 1.0 + float(_reagent_buffs.get("max_hp", 0.0))
 	_max_health = maxf(_max_health, 20.0)
 	_player_health.max_health = _max_health
 	_player_health.recap_shield()
@@ -6636,7 +6571,6 @@ func _recompute_stats(full_heal: bool) -> void:
 			if _class_id == "archer" else 1.0) \
 		* (1.0 + _effect("move_speed")) \
 		* (1.0 + _meal_haste + _elixir_haste + _recipe_haste + _legacy_meal_haste) \
-		* (1.0 + float(_reagent_buffs.get("speed", 0.0))) \
 		* (SWIFT_MOVE_MULT if _swift_owned() else 1.0) \
 		* (STEALTH_SPEED_MULT if _player_stealthed() else 1.0)
 	# dash_cooldown_mult is owned by _apply_mobility above.
@@ -6822,9 +6756,10 @@ func _has_title(abilities: Resource, title: String) -> bool:
 ## Starfall drops a star on the toughest foe in the facing arc,
 ## Phantom veil decays. Zones expire on their own clock.
 func _in_class_zone(kind: String, at: Vector3) -> bool:
+	# Sphere hitbox (Micheal 2026-12-20 03:55).
 	for zone in _class_zones:
-		if str(zone["kind"]) == kind and Vector2(at.x, at.z).distance_to(
-				Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]):
+		if str(zone["kind"]) == kind and at.distance_to(
+				zone["pos"]) <= float(zone["radius"]):
 			return true
 	return false
 
@@ -6988,10 +6923,8 @@ func _tick_new_classes(delta: float) -> void:
 				owner_health = owner_body.get_node_or_null("Health")
 			var owner_max := _max_health if owner_body == _player \
 				else float(owner_health.max_health)
-			if Vector2(owner_body.global_position.x,
-					owner_body.global_position.z).distance_to(
-					Vector2(zone["pos"].x, zone["pos"].z)) \
-					<= float(zone["radius"]):
+			if owner_body.global_position.distance_to(
+					zone["pos"]) <= float(zone["radius"]):
 				var heal := owner_max * 0.03 * delta
 				var room: float = owner_max - float(owner_health.health)
 				if owner_body == _player:
@@ -7012,10 +6945,8 @@ func _tick_new_classes(delta: float) -> void:
 			for ally in _ally_candidates(owner_body):
 				if ally == owner_body:
 					continue
-				if Vector2(ally.global_position.x,
-						ally.global_position.z).distance_to(
-						Vector2(zone["pos"].x, zone["pos"].z)) \
-						> float(zone["radius"]):
+				if ally.global_position.distance_to(
+						zone["pos"]) > float(zone["radius"]):
 					continue
 				var ah: Variant = ally.get("health_node")
 				if ah == null:
@@ -7041,8 +6972,8 @@ func _tick_new_classes(delta: float) -> void:
 			if owner_body != _player:
 				zone_team = "player" if _is_player_friend(owner_body) else "rival"
 			for foe in _foe_candidates(owner_body):
-				if Vector2(foe.global_position.x, foe.global_position.z).distance_to(
-						Vector2(zone["pos"].x, zone["pos"].z)) <= float(zone["radius"]) \
+				if foe.global_position.distance_to(
+						zone["pos"]) <= float(zone["radius"]) \
 						and ContactGate.try_hit(_zone_gate,
 							"sanctuary:%d:%d" % [owner_body.get_instance_id(), foe.get_instance_id()],
 							ContactGate.ZONE_INTERVAL):
@@ -7205,16 +7136,15 @@ func _tick_monk_landing(delta: float) -> void:
 ## (corridor width = AoE diameter). Slow only, no damage;
 ## launch and landing carry the damage.
 func _monk_kick_corridor(from: Vector3, to: Vector3) -> void:
-	var a := Vector2(from.x, from.z)
-	var b := Vector2(to.x, to.z)
-	var ab := b - a
+	# Sphere hitbox (Micheal 2026-12-20 03:55): 3D
+	# segment distance, height counts.
+	var ab := to - from
 	var len2 := ab.length_squared()
 	for foe in _foe_candidates(_player):
-		var fp := Vector2(foe.global_position.x,
-			foe.global_position.z)
+		var fp: Vector3 = foe.global_position
 		var t := 0.0 if len2 <= 0.0001 else clampf(
-			(fp - a).dot(ab) / len2, 0.0, 1.0)
-		if fp.distance_to(a + ab * t) <= MONK_KICK_RADIUS:
+			(fp - from).dot(ab) / len2, 0.0, 1.0)
+		if fp.distance_to(from + ab * t) <= MONK_KICK_RADIUS:
 			_apply_monk_kick_slow(foe)
 
 func _monk_aoe(radius: float, damage: float, _label: String,
@@ -7793,6 +7723,24 @@ func _heal_player(amount: float) -> float:
 ## damage_reaction_toolkit addon; main passes its world
 ## in as cached state/hooks and keeps thin dispatch only,
 ## same wrapper name at every damaged-signal call site.
+## Artemis inherent dagger (Micheal 2026-12-20): the
+## counter weapon, hers even with a bow in hand. The
+## crafted bow consumes the starting dagger from the
+## weapon list, so fall back to the authored resource.
+func _inherent_dagger() -> Resource:
+	for weapon in _abilities.weapons:
+		if str(weapon.title) == "Stone Dagger":
+			return weapon
+	return load("res://data/weapons/stone_dagger.tres")
+
+func _rival_inherent_dagger(body: Node3D) -> Resource:
+	var abilities: Resource = body.get("abilities")
+	if abilities != null:
+		for weapon in abilities.weapons:
+			if str(weapon.title) == "Stone Dagger":
+				return weapon
+	return load("res://data/weapons/stone_dagger.tres")
+
 func _damage_hooks() -> Dictionary:
 	if not _damage_hooks_cache.is_empty():
 		return _damage_hooks_cache
@@ -7811,6 +7759,10 @@ func _damage_hooks() -> Dictionary:
 		"break_rival_stealth": Callable(self,
 			"_break_rival_stealth"),
 		"best_weapon": Callable(self, "_best_weapon"),
+		"inherent_dagger": Callable(self,
+			"_inherent_dagger"),
+		"rival_inherent_dagger": Callable(self,
+			"_rival_inherent_dagger"),
 		"damage_scale": Callable(self, "_player_damage_scale"),
 		"is_friendly": Callable(self, "_is_friendly_body"),
 		"has_heirloom": func(id: String) -> bool:
@@ -8418,11 +8370,10 @@ func _earn_shards(amount: int, source: String = "misc") -> int:
 	var unix := int(Time.get_unix_time_from_system())
 	# Ceil to whole shard, no remainder math. Responsive earn.
 	# Bonus factors fold into rival kills too: featured
-	# act, endless loop, prestige, shard-find reagent.
+	# act, endless loop, prestige.
 	var bonus_mult := GambitOutcome.featured_earn(1, unix, act + 1) \
 		* (1.0 + 0.25 * _endless_loop) \
-		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0))) \
-		* (1.0 + float(_reagent_buffs.get("shard_find", 0.0)))
+		* (1.0 + float(_meta.prestige_perks().get("shard_bonus_pct", 0.0)))
 	var exact := amount * bonus_mult * 0.5
 	var base := int(ceil(exact))
 	var added := 0
@@ -10225,10 +10176,6 @@ func _tick_creatures(_delta: float) -> void:
 		var p_slow_amt := float(_player.get_meta("slow_amount", 0.5))
 		if bool(_player.get_meta("slow_decay", false)):
 			p_slow_amt = lerpf(0.10, 0.90, clampf(p_slow_left / VINES_SLOW_TIME, 0.0, 1.0))
-		if str(_player.get_meta("slow_kind", "")) == "cold":
-			# Wolf cloak cold resist cuts frost slow amount;
-			# traps/vines are not cold and never benefit.
-			p_slow_amt *= 1.0 - clampf(float(_reagent_buffs.get("cold_resist", 0.0)), 0.0, 0.75)
 		if p_slow_left > 0.0:
 			_player.slow_mult = 1.0 - p_slow_amt
 		else:
@@ -10254,10 +10201,9 @@ func _tick_creatures(_delta: float) -> void:
 	# publishes slow_mult meta (15% a stack, cap 3); fold it
 	# into the movement var or it never touches the player.
 	_player.slow_mult *= float(_player.get_meta("slow_mult", 1.0))
-	# Attacking slows movement 15%, everyone except Atlas
-	# (Micheal): the tank keeps his feet while swinging.
-	if _class_id != "shield" and _player_attacker \
-			and _player_attacker.is_attacking():
+	# Attacking slows movement 20%, everyone, Atlas
+	# included (Micheal 2026-12-20 03:53).
+	if _player_attacker and _player_attacker.is_attacking():
 		_player.slow_mult *= _player_attacker.ATTACK_MOVE_SLOW_MULT
 	if _player_attacker:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
@@ -10314,9 +10260,8 @@ func _tick_creatures(_delta: float) -> void:
 		# Hyperion chakram slow stacks.
 		body_slow *= Projectile.tick_chakram_slow(
 			body, _delta)
-		# Attacking slows movement 15%, except Atlas.
-		if str(body.get_meta("archetype", "")) != "shield" \
-				and body.get("attacker") != null \
+		# Attacking slows movement 20%, Atlas included.
+		if body.get("attacker") != null \
 				and body.attacker.is_attacking():
 			body_slow *= body.attacker.ATTACK_MOVE_SLOW_MULT
 		body.slow_mult = body_slow

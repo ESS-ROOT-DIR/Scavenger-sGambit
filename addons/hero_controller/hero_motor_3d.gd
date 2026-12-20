@@ -216,6 +216,15 @@ func _physics_process(delta: float) -> void:
 	if crouching:
 		speed *= crouch_speed_scale
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(wish * speed, accel * delta)
+	# Slow cap (Micheal 2026-12-20 03:53): a slowed
+	# target speed caps current flat speed at once.
+	# Accel-only decay meant a short swing window
+	# barely dented full speed, so attack slow read
+	# as absent. Cap is to the target, never a
+	# per-frame multiply, so no compounding.
+	if slow_mult < 1.0 and wish.length() > 0.2 \
+			and flat.length() > speed:
+		flat = flat.normalized() * speed
 	if dashing:
 		flat = _dash_dir * dash_speed
 	if _mantle > 0.0:
