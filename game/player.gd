@@ -183,7 +183,7 @@ const LEAP_GRAVITY_FALL := 52.0
 ## 50% further (Micheal) without breaking feel: same height,
 ## same rise/fall timing, horizontal speed 1.5x run speed for
 ## the whole airborne arc, so distance grows exactly 50%.
-const LEAP_DISTANCE_MULT := 1.5
+const LEAP_DISTANCE_MULT := 1.35 # round37: leap ~7.2m, inside 8m bash
 var leap_active := false
 var _leap_velocity := Vector3.ZERO
 func press_heroic_leap() -> void:

@@ -441,7 +441,7 @@ func _test_main_scene() -> void:
 	foe.health_node.armor = 0.0
 	foe.health_node.health = 100.0
 	main._class_dash_tech()
-	check("healer dash bubble heal shield50", main._player_health.health > 40.0 and main._player_health.shield == 50.0, [main._player_health.health, main._player_health.shield])
+	check("healer dash bubble heal shield cap37.5", main._player_health.health > 40.0 and main._player_health.shield == 37.5, [main._player_health.health, main._player_health.shield])
 	main._reset_run(false)
 	main._start_run("starfall")
 	check("starfall loading base HP 100", main._max_health == 100.0, main._max_health)
@@ -2063,8 +2063,8 @@ func _test_bubble_overlay() -> void:
 		h.bubble_total() == 25.0
 		and is_equal_approx(h.bubble_frac(), 0.25))
 	h.add_bubble_no_regen(200.0)
-	check("bubble over-max clamps full",
-		h.bubble_total() == 225.0 and h.bubble_frac() == 1.0)
+	check("bubble cap half max round37",
+		h.bubble_total() == 50.0 and h.bubble_frac() == 0.5)
 	h.free()
 
 func _test_weather_fx() -> void:

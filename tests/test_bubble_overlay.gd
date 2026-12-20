@@ -57,13 +57,13 @@ func _init() -> void:
 		absf(overlay.size.x - 166.0) < 0.01
 		and absf(overlay.position.x + overlay.size.x - 462.0) < 0.001,
 		[overlay.position, overlay.size])
-	# Over-max no-cap stacks clamp full and brighten.
+	# Round37 cap: total bubble half max HP, overlay half width.
+	main._player_health.max_health = 100.0
 	main._player_health.add_bubble_no_regen(200.0)
 	main._update_phase(true, 0.0)
-	check("over-max clamps full width and brightens",
-		absf(overlay.size.x - 332.0) < 0.001
-		and absf(overlay.position.x - 130.0) < 0.001
-		and absf(style.bg_color.a - 0.80) < 0.001,
+	check("bubble cap half width",
+		absf(overlay.size.x - 166.0) < 0.001
+		and absf(overlay.position.x + overlay.size.x - 462.0) < 0.001,
 		[overlay.position, overlay.size, style.bg_color])
 	# Tiny bubble still visible; overheal counts as bubble.
 	main._player_health.shield = 0.0

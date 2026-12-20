@@ -101,13 +101,17 @@ static func endless_mult(loop: int) -> Dictionary:
 	var n := clampi(loop, 0, 10)
 	return {"hp": 1.0 + 0.15 * n, "damage": 1.0 + 0.10 * n}
 
+static func soft_hp_bonus(flat: float) -> float:
+	return flat if flat <= 60.0 else 60.0 + (flat - 60.0) * 0.5
 static func stat_block(base_hp: float, hp_mult: float,
 		damage_mult: float, totals: Dictionary,
 		auto_totals: Dictionary, crit_base: float,
 		bias: Dictionary) -> Dictionary:
+	# HP stacking rework (Micheal 2026-12-20): percent
+	# capped +25%, flat bonus past 60 counts half.
 	var hp := base_hp * hp_mult
-	hp *= 1.0 + float(totals.get("max_health_pct", 0.0))
-	hp += float(totals.get("max_health", 0.0))
+	hp *= 1.0 + minf(float(totals.get("max_health_pct", 0.0)), 0.25)
+	hp += soft_hp_bonus(float(totals.get("max_health", 0.0)))
 	return {
 		"max_health": maxf(10.0, hp),
 		"damage_scale": damage_mult \

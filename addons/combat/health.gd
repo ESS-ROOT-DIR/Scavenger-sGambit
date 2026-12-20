@@ -31,6 +31,11 @@ const BLEED_WEAPON_FRACTION := 0.10
 ## second up to its granted size, so the skill is a renewable buffer,
 ## not a one-time coupon. A hit fully eaten by armor returns before
 ## the damage timer resets, so it does not delay the refill.
+## Shield/HP stacking rework (Micheal 2026-12-20):
+## total bubble (shield + overheal, every source)
+## caps at half max health, both sides. Before:
+## shield 100% + overheal 50% + Hyperion uncapped.
+const BUBBLE_CAP_FRAC := 0.5
 var shield := 0.0
 ## Overheal: temporary health from hearts, decays over time,
 ## capped at half max health, soaks after shield.
@@ -64,11 +69,13 @@ func _ready() -> void:
 
 ## Grant a shield (a bubble) of this much extra health. It stacks with
 ## any shield already there, up to the body's max health.
+func bubble_cap() -> float:
+	return max_health * BUBBLE_CAP_FRAC
 func add_shield(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
-	shield_max = minf(shield_max + amount, max_health)
-	shield = minf(shield + amount, shield_max)
+	shield_max = minf(shield_max + amount, bubble_cap())
+	shield = minf(shield + amount, minf(shield_max, bubble_cap() - overheal))
 
 ## Bubble with no cap and no regen (Hyperion flash): stacks
 ## past shield_max, soaks first, never refills on its own
@@ -78,7 +85,8 @@ func add_shield(amount: float) -> void:
 ## the new max. Current shield is NOT clamped: a no-regen
 ## bubble past the cap (Hyperion) is not eaten.
 func recap_shield() -> void:
-	shield_max = minf(shield_max, max_health)
+	shield_max = minf(shield_max, bubble_cap())
+	shield = minf(shield, maxf(bubble_cap() - overheal, 0.0))
 
 ## Temporary proc bubble (Dash/Crimson Aegis, Auto
 ## Mend): stacks as shield up to max health but
@@ -89,7 +97,7 @@ func recap_shield() -> void:
 func grant_bubble(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
-	shield = minf(shield + amount, max_health)
+	shield = minf(shield + amount, maxf(bubble_cap() - overheal, 0.0))
 
 ## Top the bubble up to a cap, never shrink a
 ## bigger one, never raise the regen ceiling
@@ -97,17 +105,17 @@ func grant_bubble(amount: float) -> void:
 func top_up_bubble(cap: float) -> void:
 	if is_nan(cap) or is_inf(cap) or cap <= 0.0:
 		return
-	shield = maxf(shield, cap)
+	shield = maxf(shield, minf(cap, maxf(bubble_cap() - overheal, 0.0)))
 
 func add_bubble_no_regen(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
-	shield += amount
+	shield = minf(shield + amount, maxf(bubble_cap() - overheal, 0.0))
 
 func add_overheal(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
-	overheal = minf(overheal + amount, max_health * 0.5)
+	overheal = minf(overheal + amount, maxf(bubble_cap() - shield, 0.0))
 
 ## Every bubble on this body as one number: shield (any
 ## source, Hyperion no-cap included) plus overheal. HP bars
@@ -150,6 +158,11 @@ func take_hit(hit: Dictionary) -> float:
 	# aggression rock-paper-scissors), so there is no same-team block:
 	# a grunt can fight an archer, and an archer can fight a critter.
 	if hit.get("from") == get_parent():
+		return 0.0
+	# Shadow bat: enemies can kill it, owner never can
+	# (Micheal 2026-12-20).
+	if get_parent().has_meta("summon_owner") \
+			and hit.get("from") == get_parent().get_meta("summon_owner"):
 		return 0.0
 	if deflect_projectile_chance > 0.0 \
 			and str(hit.get("mode", "")) == "projectile" \

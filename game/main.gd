@@ -1820,14 +1820,15 @@ func _zephyr_grapple_arrival() -> void:
 
 ## Atlas dash shield bash (level 3 class dash): 18 damage,
 ## stun 1s, radius 7.5. Distinct trigger from leap stomp.
+const SHIELD_BASH_RADIUS := 8.0
 func _shield_bash() -> void:
 	_pose("shield_slam")
-	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 7.5)
+	_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), SHIELD_BASH_RADIUS)
 	_burst(_player.global_position + Vector3(0, 0.4, 0), Color(0.85, 0.65, 0.4), 48, 6.0)
 	for foe in _foe_candidates(_player):
 		if _is_player_friend(foe):
 			continue
-		if foe.global_position.distance_to(_player.global_position) < 7.5:
+		if foe.global_position.distance_to(_player.global_position) < SHIELD_BASH_RADIUS:
 			foe.health_node.take_hit({"damage": 18.0, "kind": "blunt",
 				"mode": "melee", "team": "player", "from": _player, "chain": true})
 			if StunGate.apply(foe,
@@ -3899,7 +3900,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	var node: Node3D = ResourceNode.new()
 	var item_id: String = {"tree": "wood", "rock": "stone",
 		"iron": "iron_ore", "herb": "herb", "gold": "gold_ore"}[kind]
-	var hits: int = {"tree": 6, "rock": 6, "iron": 8, "herb": 3,
+	var hits: int = {"tree": 6, "rock": 6, "iron": 4, "herb": 3,
 		"gold": 20}[kind]
 	node.setup(kind, _items[item_id], hits)
 	node.position = _terrain.ground_position(x, z, 0.0)
@@ -4071,6 +4072,8 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 		var bag: Node = from.get_node_or_null("Inventory")
 		if bag:
 			var per_yield: int = int(node.get_meta("tier", 1)) + (1 if node.kind == "herb" else 0)
+			if node.kind == "iron":
+				per_yield = 1 if node.kind == "iron" else per_yield # 2 iron/node Act2
 			var gold_paid := 0
 			if node.kind == "gold" and from == _player:
 				# Premium payout live (SG1-95): each gold yield
@@ -5935,10 +5938,18 @@ func _forge_legendary(class_id: String, slot: String) -> void:
 ## its one prestige kept relic. Old forever-collections are
 ## archived in meta.class_relics, inactive.
 func _owned_relic_ids(class_id: String = "") -> Array:
+	# Display union (Micheal 2026-12-20): earned collection
+	# plus active run relics. Second earned relic was
+	# invisible while pending Act 2 / swapped out because
+	# display read run list only. Effects stay run-only.
 	var owner := _class_id if class_id == "" else class_id
+	var out: Array = []
+	for id in _meta.relics_for_class(owner):
+		if str(id) not in out: out.append(str(id))
 	if owner == _class_id:
-		return _run_relics.duplicate()
-	return _meta.relics_for_class(owner)
+		for id in _run_relics:
+			if str(id) not in out: out.append(str(id))
+	return out
 
 ## One relic data row for the draft toolkit panels:
 ## game data (tag, level, alignment) in, render out.
@@ -5952,7 +5963,8 @@ func _relic_row(relic: Resource, aligned: bool = false) -> Dictionary:
 	return row
 
 func _owned_relic_titles() -> Array:
-	return RelicDraftToolkit.owned_titles(_relics.map(func(r): return _relic_row(r)), _owned_relic_ids())
+	var titles := RelicDraftToolkit.owned_titles(_relics.map(func(r): return _relic_row(r)), _owned_relic_ids())
+	return titles
 
 func _relic_level(relic_id: String) -> int:
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
@@ -5980,13 +5992,15 @@ func _sync_relic_tree() -> void:
 ## period (04:50): they wait and join at Act 2,
 ## active cap five, collection never deleted.
 func _restore_owned_relics() -> void:
+	# All relics stay on character always, every act
+	# incl Act1 new match (Micheal 2026-12-20 05:38,
+	# supersedes Act1 clean). Max five active, choice
+	# to change when over five via swap draft.
 	_meta.migrate_legacy_relics(_class_id)
 	_run_relics = []
 	_run_relic_affixes = {}
-	_kept_relic_pending = \
-		not _meta.relics_for_class(_class_id).is_empty() \
-		or not _meta.kept_relic_for(_class_id).is_empty()
-	_sync_relic_tree()
+	_kept_relic_pending = true
+	_grant_kept_relic()
 
 ## Act 2 entry: every earned relic joins, cap five active.
 func _grant_kept_relic() -> void:
@@ -6538,7 +6552,7 @@ func _grant_supply_cache(bag: Node) -> void:
 
 func _recompute_stats(full_heal: bool) -> void:
 	var old_max := _max_health
-	_max_health = 100.0 + _effect("max_health")
+	_max_health = 100.0
 	if _class_id == "shield":
 		_max_health += 40.0
 	elif _class_id == "climber":
@@ -6555,9 +6569,9 @@ func _recompute_stats(full_heal: bool) -> void:
 		_max_health -= 40.0
 	elif _class_id == "phantom":
 		_max_health -= 30.0
-	if _meta.has_unlock("iron_skin"):
-		_max_health += 25.0
-	_max_health *= 1.0 + _effect("max_health_pct")
+	var hp_bonus := _effect("max_health") + (25.0 if _meta.has_unlock("iron_skin") else 0.0)
+	_max_health = (_max_health + RivalGlueToolkit.soft_hp_bonus(hp_bonus)) \
+		* (1.0 + minf(_effect("max_health_pct"), 0.25))
 	_max_health = maxf(_max_health, 20.0)
 	_player_health.max_health = _max_health
 	_player_health.recap_shield()
@@ -7791,7 +7805,19 @@ func _damage_hooks() -> Dictionary:
 	}
 	return _damage_hooks_cache
 
+const SHADOW_BAT_LIFESTEAL := 0.20
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	var dealer: Variant = hit.get("from", null)
+	if amount > 0.0 and dealer != null and is_instance_valid(dealer) \
+			and bool(dealer.get_meta("shadow_bat", false)) \
+			and dealer.has_meta("summon_owner"):
+		var bat_owner: Variant = dealer.get_meta("summon_owner")
+		if bat_owner == _player:
+			_heal_player(amount * SHADOW_BAT_LIFESTEAL)
+		elif bat_owner != null and is_instance_valid(bat_owner) \
+				and bat_owner.get("health_node") != null:
+			var oh: Node = bat_owner.health_node
+			oh.health = minf(oh.max_health, oh.health + amount * SHADOW_BAT_LIFESTEAL)
 	_damage_state["started"] = _started
 	_damage_state["run_over"] = _run_over
 	_damage_state["class_id"] = _class_id
@@ -8057,7 +8083,8 @@ func _spawn_summon(at: Vector3, team: String = "player",
 		if is_instance_valid(c) and bool(c.get_meta("summoned", false)) and c.alive: live += 1
 	if live >= 6: return
 	var bat: Node3D = Creature.new()
-	bat.setup("bat")
+	bat.setup("shadow_bat")
+	bat.set_meta("shadow_bat", true)
 	# Main is PROCESS_MODE_ALWAYS: without this the summon
 	# inherits ALWAYS and fights behind the pause panel.
 	bat.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -8065,8 +8092,7 @@ func _spawn_summon(at: Vector3, team: String = "player",
 	bat.global_position = at + Vector3(0, 2, 0)
 	bat.health_node.team = team
 	bat.set_meta("summoned", true)
-	if owner != null:
-		bat.set_meta("summon_owner", owner)
+	bat.set_meta("summon_owner", owner if owner != null else _player)
 	bat.visible = not _player_stealthed() \
 		if team == "player" else not _body_stealthed(owner)
 	_wire_brain(bat)
@@ -8491,6 +8517,9 @@ func _wire_brain(body: Node3D) -> void:
 		brain.heal_policy = []
 	brain.sight = 25.0
 	brain.engage_range = 25.0
+	if str(body.get("kind")) == "shadow_bat":
+		brain.sight = 999.0
+		brain.engage_range = 999.0
 	if body.get_node_or_null("Navigator") == null:
 		var nav: Node = preload("res://addons/nav/navigator.gd").new()
 		nav.name = "Navigator"
@@ -8660,6 +8689,11 @@ func _foe_candidates(body: Node3D) -> Array:
 				for foe in _foe_candidates(owner):
 					if foe != body and foe != owner:
 						out.append(foe)
+			if bool(body.get_meta("shadow_bat", false)):
+				for creature in _creatures:
+					if creature != body and creature.alive and creature.kind != "turret" \
+							and not bool(creature.get_meta("shadow_bat", false)):
+						out.append(creature)
 			elif body.health_node.team == "player":
 				for rival in _rivals:
 					if rival.alive and not _body_stealthed(rival) \

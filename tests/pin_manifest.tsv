@@ -90,6 +90,7 @@ tests/round32_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under x
 tests/round34_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/round35_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/round36_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/round37_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/scoreboard_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_aim_snap.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/shot_boot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -476,6 +477,7 @@ tests/test_overnight_round33_1219.gd	pin	180	10	headless pin
 tests/test_overnight_round34_1219.gd	pin	180	28	headless pin
 tests/test_overnight_round35_1219.gd	pin	180	22	headless pin
 tests/test_overnight_round36_1219.gd	pin	180	21	headless pin
+tests/test_overnight_round37_1219.gd	pin	180	23	headless pin
 tests/test_overnight_round5_1219.gd	pin	90	22	headless pin
 tests/test_overnight_round9_1219.gd	pin	90	18	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin

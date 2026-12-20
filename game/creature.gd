@@ -24,6 +24,7 @@ var _visual: Node3D
 
 const SPECS := {
 	"bat": {"skin": "bat", "hp": 25.0, "color": Color(0.35, 0.3, 0.5), "title": "Bat"},
+	"shadow_bat": {"skin": "bat", "hp": 25.0, "color": Color(0.85, 0.08, 0.08), "title": "Shadow Bat"},
 	"rat": {"skin": "critter", "hp": 30.0, "color": Color(0.45, 0.42, 0.4), "title": "Rat"},
 	"beast": {"skin": "beast", "hp": 160.0, "color": Color(0.4, 0.28, 0.2), "title": "Beast"},
 	"turret": {"skin": "turret", "hp": 120.0, "color": Color(0.55, 0.58, 0.65), "title": "Turret"},
@@ -82,9 +83,9 @@ func setup(creature_kind: String) -> void:
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
-	capsule.height = 3.2 if kind == "bat" else 1.2
+	capsule.height = 3.2 if kind in ["bat", "shadow_bat"] else 1.2
 	shape.shape = capsule
-	shape.position.y = 1.6 if kind == "bat" else 0.6
+	shape.position.y = 1.6 if kind in ["bat", "shadow_bat"] else 0.6
 	add_child(shape)
 	_visual = Node3D.new()
 	_visual.position.y = 0.85
@@ -112,6 +113,9 @@ func setup(creature_kind: String) -> void:
 	brain = Brain.new()
 	brain.name = "Brain"
 	brain.behaviour = "flee" if kind in ["rat", "rabbit", "fawn", "stag"] else "hunt"
+	if kind == "shadow_bat":
+		brain.sight = 999.0
+		brain.engage_range = 999.0
 	add_child(brain)
 	var anim: Node = LimbAnim.new()
 	anim.name = "LimbAnim"
@@ -161,6 +165,23 @@ func setup(creature_kind: String) -> void:
 	_hp_shield.top_level = true
 	_hp_shield.visible = false
 	add_child(_hp_shield)
+	if kind == "shadow_bat":
+		# Red skin, black trim, no HP bar (Micheal).
+		_hp_bg.visible = false
+		_hp_fg.visible = false
+		_hp_shield.visible = false
+		var trim := MeshInstance3D.new()
+		trim.name = "ShadowBatTrim"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.16
+		torus.outer_radius = 0.26
+		trim.mesh = torus
+		var tmat := StandardMaterial3D.new()
+		tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		tmat.albedo_color = Color(0.02, 0.02, 0.02)
+		trim.material_override = tmat
+		trim.position.y = 0.95
+		add_child(trim)
 	add_to_group("targets")
 	refresh_label()
 
@@ -189,7 +210,7 @@ var _want_scale := Vector3.ONE
 var _turn_rate := 14.0
 func _process(delta: float) -> void:
 	refresh_label()  # poll HP bar, damage path cannot miss update
-	if kind == "bat":
+	if kind in ["bat", "shadow_bat"]:
 		set_meta("flight_height", bat_flight_height(brain != null and brain.enabled))
 	if _visual and _visual.scale.distance_squared_to(_want_scale) > 0.000001:
 		_visual.scale = _visual.scale.lerp(_want_scale, minf(delta * 10.0, 1.0))
@@ -210,7 +231,7 @@ func refresh_label() -> void:
 		_shown_frac = frac
 		if _hp_fg.mesh is BoxMesh:
 			(_hp_fg.mesh as BoxMesh).size.x = 0.96 * maxf(frac, 0.001)
-		_hp_fg.visible = frac > 0.0
+		_hp_fg.visible = frac > 0.0 and kind != "shadow_bat"
 
 func bite_damage() -> float:
 	var base := float(attacker.weapon.damage) if attacker and attacker.weapon else 4.0

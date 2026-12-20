@@ -47,6 +47,7 @@ static func bag_lines(bag: Variant) -> Array[String]:
 static func _label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 20)
 	return label
 
