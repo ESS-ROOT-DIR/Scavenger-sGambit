@@ -657,6 +657,13 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	_refresh_difficulty_ceiling()
 	farm_herbs = maxi(0, _int(parsed.get("farm_herbs", 0), 0))
 	crop_stock = SaveClean.count_map(parsed.get("crop_stock", {}))
+	# Legacy doubled herb: harvest credited both
+	# homes. Fold the crop copy into farm_herbs so
+	# the displayed wallet survives, single home
+	# from here (round twenty-three).
+	if int(crop_stock.get("herb", 0)) > 0:
+		farm_herbs += int(crop_stock["herb"])
+		crop_stock.erase("herb")
 	_sync_consumable_counts()
 	fish_stock = _clean_stock(parsed.get("fish_stock", null), SaveClean.clamped_int(parsed.get("fish", 0), 0, 999999))
 	fish_casts = maxi(0, _int(parsed.get("fish_casts", 0), 0))
@@ -1237,6 +1244,15 @@ func _sync_consumable_counts() -> void:
 		recipe_stock[item["id"]] = int(recipe_stock.get(item["id"], 0)) + 1
 	potions = potion_items.size()
 
+## Full at the 999 load cap: craft callers check
+## BEFORE eating ingredients (round twenty-three;
+## add_consumable refusing after the deduction
+## paid full cost for zero items).
+func consumable_full(kind: String) -> bool:
+	var existing: Array = food_items if kind == "food" \
+		else recipe_items if kind == "recipe" else potion_items
+	return existing.size() >= 999
+
 func add_consumable(kind: String, item_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -1684,6 +1700,12 @@ func mail_gift(name: String, gift_id: String, day: int) -> Dictionary:
 	var outcome := EndlessGifts.mail_gift(gift_stock, rival_state,
 		name, gift_id)
 	if not bool(outcome.get("ok", false)):
+		# Already-maxed refusal still claims a due
+		# legendary: maxing first, choosing after
+		# used to lose the week silently (round 23).
+		outcome["legendary"] = _claim_legendary_if_due(day)
+		if str(outcome["legendary"]) != "":
+			save_meta()
 		return outcome
 	Mailbox.enqueue(mail, name, "gift_thanks", day,
 		"The %s. You remembered. Hearts: %d/%d." % [
@@ -1701,6 +1723,11 @@ func choose_weekly_friend(name: String) -> Dictionary:
 		weekly_friend, season_week, name)
 	if bool(outcome.get("ok", false)):
 		weekly_friend = outcome["weekly_friend"]
+		# Hearts maxed before the pick: legendary
+		# fires on choose, not only on a later
+		# successful mail that can never happen.
+		outcome["legendary"] = _claim_legendary_if_due(
+			int(Time.get_unix_time_from_system() / 7200))
 		save_meta()
 	return outcome
 

@@ -27,7 +27,7 @@ const ContactGate := preload(
 ##     timer here ticks at 1/cdr_mult rate, so periods
 ##     land at exactly duration x cdr_mult.
 ##   class_id: String, cam_yaw / max_health: floats
-##   player_health: Node with health + add_shield()
+##   player_health: Node with health + grant_bubble()
 ## Hooks:
 ##   effect(name) -> float,
 ##   behavior(relic_id) -> Dictionary (scoped: level
@@ -371,7 +371,7 @@ static func tick(player: Node3D, state: Dictionary,
 								* float(_behavior(hooks, rid)[
 									"heal_cap_mult"]))
 					else:
-						player_health.add_shield(8.0)
+						player_health.grant_bubble(8.0)
 			"auto_snare":
 				for foe in _foes(player, hooks):
 					if foe.global_position.distance_to(

@@ -1101,6 +1101,7 @@ func _ready() -> void:
 	# Pause Settings is the real SettingsUI via the toolkit:
 	# volume/frame parity with title/hub, Back returns origin.
 	var cd_row := CooldownSettingsRow.new()
+	cd_row.bind(load("res://game/cooldown_config.gd").load_config())
 	cd_row.changed.connect(func(cfg): cfg.save(); cfg.apply_to(_touch))
 	_pause_toolkit.build_settings_ui(layer, _settings_res,
 		func() -> void: _settings_res.apply(); _apply_live_settings(),
@@ -1501,7 +1502,7 @@ func _on_dash() -> void:
 		set_meta("blink_crit_ready", true)
 
 	if _effect("dash_aegis") > 0.0:
-		_player_health.add_shield(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
+		_player_health.grant_bubble(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
 	if _effect("dash_trail") > 0.0:
 		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
@@ -1537,8 +1538,11 @@ func _class_dash_tech() -> void:
 			_class_zones.append({"pos": _player.global_position,
 				"left": 6.0, "radius": 4.5, "kind": "sanctuary",
 				"owner": "player", "owner_body": _player})
-		_player_health.shield_max = maxf(_player_health.shield_max, 50.0)
-		_player_health.shield = minf(50.0, maxf(_player_health.shield, 50.0))
+		# Hearth bubble: capped top-up, no regen,
+		# never shrinks a bigger bubble (round 23;
+		# was a permanent 50 regen ceiling that
+		# also cut Hyperion stacks down to 50).
+		_player_health.top_up_bubble(50.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55), 64, 7.0)
 		# Team Synergy inherent: the hearth heals and bubbles
@@ -6742,7 +6746,7 @@ func _tick_new_classes(delta: float) -> void:
 					# Overheal becomes shield, capped at 30 total.
 					var want := minf(30.0, float(owner_health.shield) + heal - room)
 					if want > float(owner_health.shield):
-						owner_health.add_shield(want - float(owner_health.shield))
+						owner_health.top_up_bubble(want)
 				if owner_body == _player:
 					_health = _player_health.health
 			# Ally parity: sanctuary heals allies in the
@@ -6775,7 +6779,7 @@ func _tick_new_classes(delta: float) -> void:
 					var awant := minf(30.0,
 						float(ah.shield) + aheal - aroom)
 					if awant > float(ah.shield):
-						ah.add_shield(awant - float(ah.shield))
+						ah.top_up_bubble(awant)
 			var zone_team := "player"
 			if owner_body != _player:
 				zone_team = "player" if _is_player_friend(owner_body) else "rival"
@@ -7146,7 +7150,9 @@ func _try_attack() -> void:
 		_aim_snap_target = best_foe
 		if best_foe != null:
 			_snap_facing(best_foe.global_position)
-		for creature in _creatures:
+		# Charm is Vesta's (L4 DETAIL); Merlin's beam
+		# was charming and healing beasts too.
+		for creature in _creatures if _class_id == "healer" else []:
 			if is_instance_valid(creature) and creature.kind in ["beast", "boar", "stag", "wolf"]:
 				var to_rat: Vector3 = creature.global_position - _player.global_position
 				if to_rat.length() < 14.0 and fwd.dot(to_rat.normalized()) > 0.7:
@@ -7962,7 +7968,7 @@ func _stealth_kill_reset(killer: Variant) -> void:
 
 func _on_relic_kill() -> void:
 	if _effect("crimson_aegis") > 0.0:
-		_player_health.add_shield(6.0 * float(_relic_behavior("crimson_aegis")["stat_mult"]))
+		_player_health.grant_bubble(6.0 * float(_relic_behavior("crimson_aegis")["stat_mult"]))
 	if _effect("bloodrush") > 0.0:
 		_heal_player(2.0 * float(_relic_behavior("bloodrush")["heal_cap_mult"]))
 
@@ -9048,7 +9054,7 @@ func _tick_orbitals(delta: float) -> void:
 			_shield_slam()
 		elif _class_id == "shield":
 			_atlas_landing_thud(drop)
-		if _class_id == "climber" and drop > 1.2:
+		if _class_id == "climber" and _level >= 5 and drop > 1.2:
 			_zephyr_landing_slam(drop)
 		if _class_id != "climber" and drop > 8.0 and not _player.dashing:
 			_damage_player((drop - 8.0) * 4.0)
@@ -9577,6 +9583,11 @@ func _reset_run(new_seed: bool) -> void:
 	# twelve root: mithril and a maxed step survived
 	# reset into the next run, free).
 	_fresh_player_armor()
+	# Fresh run, fresh bubble: last run's regen
+	# ceiling and shield do not walk in free.
+	if _player_health:
+		_player_health.shield = 0.0
+		_player_health.shield_max = 0.0
 	_weapon_tiers.clear()
 	_abilities.weapons.clear()
 	_abilities.weapons.append(load("res://data/weapons/fists.tres"))

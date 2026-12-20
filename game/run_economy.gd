@@ -49,8 +49,10 @@ const SeasonalAnimals := preload(
 ## seasonal silently rides in the bag.
 static func material_tiers() -> Dictionary:
 	var tiers := {"wood": 1, "stone": 1, "herb": 1,
-		"iron_ore": 2, "hide": 2, "meat": 2, "rope": 2,
-		"bandage": 2, "cooked_meat": 3, "gold_ore": 5}
+		"cloth": 1, "iron_ore": 2, "ironwood": 2,
+		"hide": 2, "meat": 2, "rope": 2,
+		"bandage": 2, "cooked_meat": 3, "gold_ore": 5,
+		"mithril": 3, "heartwood": 3}
 	for id in SeasonalAnimals.REAGENT_ITEMS:
 		tiers[id] = 2
 	for id in SeasonalAnimals.CRAFTED_ITEMS:

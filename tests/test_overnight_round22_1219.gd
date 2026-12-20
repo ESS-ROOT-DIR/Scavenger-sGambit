@@ -31,6 +31,10 @@ class FakeHealth:
 		hits.append(hit)
 	func add_shield(a: float) -> void:
 		shield += a
+	func grant_bubble(a: float) -> void:
+		shield += a
+	func top_up_bubble(cap: float) -> void:
+		shield = maxf(shield, cap)
 	func add_bubble_no_regen(a: float) -> void:
 		shield += a
 

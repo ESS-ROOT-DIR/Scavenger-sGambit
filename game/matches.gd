@@ -246,7 +246,21 @@ func _show_shard_shop() -> void:
 		var feat_ok: bool = feat < 0 or wins[feat] >= 1 \
 			or _meta.soulshard_purchases_unlocked()
 		var b2 := _btn("%s (%d): %s%s" % [info["title"], int(info["cost"]), info["desc"], " owned" if owned else ""])
-		b2.custom_minimum_size = Vector2(520, 48)
+		# Exact deal wraps: single-line rows clipped
+		# title/cost and effect tail at phone width.
+		b2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b2.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b2.add_theme_font_size_override("font_size", 20)
+		b2.custom_minimum_size = Vector2(520, 72)
+		# Lock icon sits at the right edge; reserve
+		# its gutter so wrapped text never runs under it.
+		for style_name in ["normal", "disabled", "pressed"]:
+			var sb: StyleBox = b2.get_theme_stylebox(style_name)
+			if sb is StyleBoxFlat:
+				var dup: StyleBoxFlat = sb.duplicate()
+				dup.content_margin_right = 56.0
+				dup.content_margin_left = 16.0
+				b2.add_theme_stylebox_override(style_name, dup)
 		b2.disabled = owned or not feat_ok or _meta.shards < int(info["cost"])
 		# Ready light: lit exactly when buyable, gold owned.
 		b2.modulate = Color(1.4, 1.2, 0.6) if owned \

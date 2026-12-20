@@ -32,7 +32,8 @@ const ARCHETYPES := {
 		"feat": {"kind": "beat_difficulty", "tier": 1}},
 	"monk": {"title": "Wukong", "unlock_id": "class_monk",
 		"feat": {"kind": "beat_difficulty", "tier": 2}},
-	"starfall": {"title": "Hyperion", "unlock_id": "",
+	"starfall": {"title": "Hyperion",
+		"unlock_id": "class_starfall",
 		"cost_override": 3000,
 		"feat": {"kind": "beat_difficulty", "tier": 2}},
 }

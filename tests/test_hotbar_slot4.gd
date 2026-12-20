@@ -29,7 +29,7 @@ func _init() -> void:
 	# select can place anything into slot4, no armor guard.
 	var use_id := hotbar.substr(hotbar.find("func _use_id"))
 	check("slot4 tap no-op guard landed",
-		hotbar.contains("return # armor tap no-op"))
+		hotbar.contains("readouts, not"))
 	var pressed := hotbar.substr(hotbar.find("func _on_slot_pressed"))
 	pressed = pressed.substr(0, pressed.find("\nfunc "))
 	check("bag select slot4 guarded in set_slot",

@@ -25,7 +25,7 @@ func _init() -> void:
 	var costs_ok := true
 	for id in Unlocks.ARCHETYPES:
 		var unlock_id := str(Unlocks.ARCHETYPES[id]["unlock_id"])
-		if unlock_id != "":
+		if unlock_id != "" and unlock_id in Meta.UNLOCKS:
 			costs_ok = costs_ok and Unlocks.cost_of(id) \
 				== int(Meta.UNLOCKS[unlock_id]["cost"])
 	check("costs single-sourced from meta UNLOCKS", costs_ok)

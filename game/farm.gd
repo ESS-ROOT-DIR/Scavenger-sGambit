@@ -2543,9 +2543,13 @@ func _on_button(kind: String) -> void:
 				yield_n = 1
 				_say("Pests took their cut of plot %d." % (i + 1))
 			plot.erase("pest")
-			meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + yield_n
+			# Herb lives in farm_herbs only; every
+			# other crop in crop_stock. Crediting
+			# both doubled the yield (round 23).
 			if crop_kind == "herb":
 				meta.farm_herbs += yield_n
+			else:
+				meta.crop_stock[crop_kind] = int(meta.crop_stock.get(crop_kind, 0)) + yield_n
 			pond.bait_stock.add("worm", 1)
 			_sync_bait()
 			var got := seed_drop(randf())
@@ -2913,6 +2917,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if meta.farm_herbs < 3:
 				_say("Need 3 herbs to brew an elixir.")
 				return
+			if meta.consumable_full("potion"):
+				_say("Bag full of battle elixirs.")
+				return
 			meta.farm_herbs -= 3
 			var item: Dictionary = meta.add_consumable("potion", "battle_elixir")
 			meta.save_meta()
@@ -2954,6 +2961,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 						meta.farm_herbs, meta.embers, true):
 					_say("Need ingredients for %s." % str(recipe["title"]))
 					return
+				if meta.consumable_full("food"):
+					_say("Bag full of meals.")
+					return
 				for i in int(recipe["fish"]):
 					meta.take_fish()
 				meta.farm_herbs -= int(recipe["herbs"])
@@ -2987,6 +2997,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					_say("Need %s for %s." % [
 						FarmRecipes.ingredients_text(rid),
 						str(r["title"])])
+					return
+				if meta.consumable_full("recipe"):
+					_say("Bag full of recipes.")
 					return
 				meta.farm_herbs = FarmRecipes.spend(rid,
 					meta.crop_stock, meta.farm_herbs)

@@ -244,21 +244,21 @@ func _on_touch_gui(index: int, event: InputEvent) -> void:
 			_touch_drag_moved = true
 
 func _on_slot_pressed(index: int) -> void:
-	if index == 3:
-		_selected = ""
-		return # armor tap no-op
-	if _selected != "":
-		# A bag item was tapped first: place it in this slot.
-		set_slot(index, _selected)
-		_selected = ""
-		return
-	_use(index)
+	# Weapon/tool/armor slots are readouts, not
+	# equip buttons (always-best law): tapping
+	# axe/pickaxe used to equip the tool while
+	# held art stayed best weapon (round 23).
+	_selected = ""
 
 ## Use what is in the slot. A weapon equips; a consumable is used.
 ## Returns true when something happened. A weapon equips even when it is
 ## not in the bag, because weapons are equipped, not consumed; only a
 ## consumable needs to be in the bag to be used.
 func _use(index: int) -> bool:
+	# Keys 5-9/0 used to index past the 4 slots
+	# (round twenty-three).
+	if index < 0 or index >= SLOT_COUNT:
+		return false
 	return _use_id(_slots[index], index)
 
 func _use_id(item_id: String, index: int) -> bool:
@@ -514,7 +514,14 @@ func _notification(what: int) -> void:
 
 ## Handle the 1-9 keys. The game calls this from its input, or the
 ## hotbar reads them itself when it has focus.
+## Hidden hotbar (pause/settings/forced panel)
+## takes no number keys.
+func key_input_allowed() -> bool:
+	return visible and is_visible_in_tree()
+
 func _unhandled_key_input(event: InputEvent) -> void:
+	if not key_input_allowed():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.keycode
 		if key >= KEY_1 and key <= KEY_9:

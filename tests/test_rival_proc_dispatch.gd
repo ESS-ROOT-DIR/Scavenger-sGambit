@@ -20,6 +20,10 @@ class FakeHealth:
 	var hits: Array = []
 	func add_shield(amount: float) -> void:
 		shield_added += amount
+	func grant_bubble(amount: float) -> void:
+		shield_added += amount
+	func top_up_bubble(cap: float) -> void:
+		shield_added = maxf(shield_added, cap)
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
 

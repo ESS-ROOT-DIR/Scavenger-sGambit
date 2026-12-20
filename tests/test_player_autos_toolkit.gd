@@ -19,6 +19,10 @@ class FakeHealth:
 	var hits: Array = []
 	func add_shield(amount: float) -> void:
 		shield_added += amount
+	func grant_bubble(amount: float) -> void:
+		shield_added += amount
+	func top_up_bubble(cap: float) -> void:
+		shield_added = maxf(shield_added, cap)
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
 
@@ -319,6 +323,6 @@ func _run() -> void:
 		and "var proc_rate" not in main_text
 		and "_auto_timers[\"nova\"]" not in main_text
 		and "_storm_timer -=" not in main_text
-		and "fan_left" not in main_text)
+		and "_fan_timer" not in main_text)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

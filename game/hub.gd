@@ -33,6 +33,7 @@ const PURPLE := Color(0.72, 0.45, 1.0)
 const PANEL_BG := Color(0.05, 0.03, 0.12, 0.88)
 
 var _meta: RefCounted
+var _shard_count_label: Label
 var _gem_store: PanelContainer
 var _gem_rewards_page: PanelContainer
 var _gem_rewards_scroll: ScrollContainer
@@ -213,6 +214,7 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	stats.add_child(shard_icon)
 	var shard_count := _label(str(meta.shards), 28, GOLD)
 	shard_count.name = "ShardCount"
+	_shard_count_label = shard_count
 	stats.add_child(shard_count)
 	stats.add_child(_label("Soul Shards", 20, MUTED))
 	var spacer := Control.new()
@@ -253,6 +255,11 @@ func _process(delta: float) -> void:
 		_refresh_farm_panel()
 
 func _refresh_farm_panel() -> void:
+	# Shard count rides the 1s tick: weekly reset,
+	# quest claims, and ad extras used to leave the
+	# displayed wallet stale (round twenty-three).
+	if _meta and _shard_count_label:
+		_shard_count_label.text = str(_meta.shards)
 	if _meta and not _farm_panel.is_empty():
 		FarmStatusPanel.update(_farm_panel,
 			FarmStatus.data(_meta))

@@ -46,6 +46,9 @@ func _ready() -> void:
 	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
 	_bindings_ui.closed.connect(_close_controls)
 	var cd_row := CooldownSettingsRow.new()
+	# Bind the saved config or the row shows the
+	# default style and a pick wipes saved colors.
+	cd_row.bind(load("res://game/cooldown_config.gd").load_config())
 	cd_row.changed.connect(func(cfg): cfg.save())
 	_ui.add_extra_row(cd_row)
 	# Privacy, plainly, where players look for it. The full

@@ -80,6 +80,25 @@ func add_shield(amount: float) -> void:
 func recap_shield() -> void:
 	shield_max = minf(shield_max, max_health)
 
+## Temporary proc bubble (Dash/Crimson Aegis, Auto
+## Mend): stacks as shield up to max health but
+## NEVER raises shield_max. add_shield is the
+## inherent regen ceiling (Bulwark, Merlin); a proc
+## riding it turned every dash into permanent
+## regenerating bubble (round twenty-three).
+func grant_bubble(amount: float) -> void:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+		return
+	shield = minf(shield + amount, max_health)
+
+## Top the bubble up to a cap, never shrink a
+## bigger one, never raise the regen ceiling
+## (hearth, sanctuary overheal, synergy pattern).
+func top_up_bubble(cap: float) -> void:
+	if is_nan(cap) or is_inf(cap) or cap <= 0.0:
+		return
+	shield = maxf(shield, cap)
+
 func add_bubble_no_regen(amount: float) -> void:
 	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return

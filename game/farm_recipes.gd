@@ -158,7 +158,11 @@ static func recipe(recipe_id: String) -> Dictionary:
 static func stock_of(crop_stock: Dictionary, farm_herbs: int,
 		kind: String) -> int:
 	if kind == "herb":
-		return farm_herbs + int(crop_stock.get("herb", 0))
+		# Single home: farm_herbs. Harvest used to
+		# credit crop_stock too, doubling every
+		# yield (round twenty-three); legacy crop
+		# herb folds into farm_herbs on load.
+		return farm_herbs
 	return int(crop_stock.get(kind, 0))
 
 static func can_craft(recipe_id: String,
@@ -182,9 +186,8 @@ static func spend(recipe_id: String,
 	for kind in recipe(recipe_id)["ingredients"]:
 		var need := int(recipe(recipe_id)["ingredients"][kind])
 		if kind == "herb":
-			var from_herbs := mini(farm_herbs, need)
-			farm_herbs -= from_herbs
-			need -= from_herbs
+			farm_herbs -= need
+			need = 0
 		if need > 0:
 			crop_stock[kind] = int(crop_stock.get(kind, 0)) - need
 	return farm_herbs
