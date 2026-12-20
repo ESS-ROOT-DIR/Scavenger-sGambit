@@ -80,8 +80,14 @@ static func tier_item(kind: String, tier: int) -> String:
 # bands 0/1/2/4% -> 0/0.5/1/2%, floor roll 50% -> 25%.
 ## Act gating (Micheal 2026-12-19) supersedes the old
 ## Act 1 trickle: Act 1 no iron, no ironwood, no gold.
-const GOLD_CHANCE := [0.0, 0.005, 0.01, 0.02]
-const GOLD_FLOOR_CHANCE := 0.25
+# Gold rare (Micheal 2026-12-20 08:59): order of
+# magnitude down in total availability, Act 2 about
+# 0.5%, no minimum or floor, cap two per map, no
+# difficulty inflation, one-and-done no respawn.
+const GOLD_CHANCE := [0.0, 0.005, 0.0075, 0.01]
+const GOLD_FLOOR_CHANCE := 0.0
+const GOLD_CAP := 2
+const CHEST_CHANCE := [0.0, 0.005, 0.01, 0.02]
 const IRON_CHANCE := [0.0, 0.02, 0.04, 0.06]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
@@ -90,7 +96,13 @@ const TIER3_CHANCE := [0.0, 0.0, 0.02, 0.06]
 static func gold_chance(act: int, difficulty: int = 0) -> float:
 	if act <= 0:
 		return 0.0 # Act 1 no gold, difficulty cannot bend it
-	return GOLD_CHANCE[clampi(act, 0, 3)] * (1.0 + 0.5 * clampi(difficulty, 0, 3))
+	return GOLD_CHANCE[clampi(act, 0, 3)]
+## Chests keep their own band (round 42 halved), not
+## dragged down by the gold rarity cut.
+static func chest_chance(act: int, difficulty: int = 0) -> float:
+	if act <= 0:
+		return 0.0
+	return CHEST_CHANCE[clampi(act, 0, 3)] * (1.0 + 0.5 * clampi(difficulty, 0, 3))
 static func iron_chance(act: int) -> float:
 	return IRON_CHANCE[clampi(act, 0, 3)]
 static func rock_chance(act: int) -> float:

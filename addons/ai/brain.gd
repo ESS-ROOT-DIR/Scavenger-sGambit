@@ -2526,7 +2526,11 @@ func _blocked(body: CharacterBody3D, direction: Vector3) -> bool:
 	var from := body.global_position + Vector3.DOWN * 0.5
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * 1.0, 1, [body.get_rid()])
 	var found := body.get_world_3d().direct_space_state.intersect_ray(query)
-	if not found or absf(found.normal.y) > 0.5:
+	# Slope faces up to the rival motor max (75 deg,
+	# normal.y about 0.26) are walkable, not hop walls
+	# (Micheal 2026-12-20 08:57 hopping Acts 3/4): the
+	# old 0.5 gate hopped at every 60-degree face.
+	if not found or absf(found.normal.y) > 0.25:
 		return false
 	var may_climb: bool = body.abilities == null or body.abilities.can_climb
 	return not (may_climb and found.collider.is_in_group("climbable"))

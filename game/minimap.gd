@@ -95,6 +95,7 @@ func _draw() -> void:
 	_dot(center, world_to_map(Vector2.ZERO - pp, yaw, scale_f), 5.0, Color(1.0, 0.85, 0.3))
 	for rival in main._rivals:
 		if rival.alive and not bool(rival.get_meta("stealthed", false)) \
+				and not bool(rival.get_meta("arena_bystander", false)) \
 				and not bool(rival.get_meta("respawn_settling", false)):
 			var rp := Vector2(rival.global_position.x, rival.global_position.z)
 			_dot(center, world_to_map(rp - pp, yaw, scale_f), 3.5,

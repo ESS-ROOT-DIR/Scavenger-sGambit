@@ -34,33 +34,34 @@ func _near(a: float, b: float) -> bool:
 func _init() -> void:
 	# Gold bands halved every act, Act 1 still zero.
 	check("gold bands halved",
-		Loops.GOLD_CHANCE == [0.0, 0.005, 0.01, 0.02],
+		Loops.GOLD_CHANCE == [0.0, 0.005, 0.0075, 0.01],
 		Loops.GOLD_CHANCE)
 	check("gold chance by act halved",
 		Loops.gold_chance(0) == 0.0
 		and _near(Loops.gold_chance(1), 0.005)
-		and _near(Loops.gold_chance(2), 0.01)
-		and _near(Loops.gold_chance(3), 0.02))
+		and _near(Loops.gold_chance(2), 0.0075)
+		and _near(Loops.gold_chance(3), 0.01))
 	# Difficulty scaling halves too, multiplier untouched:
 	# Nightmare Act 4 was 0.04 * 2.5 = 0.10, now 0.05.
+	# Round 47 supersedes: no difficulty inflation.
 	check("gold difficulty scaled halved",
 		Loops.gold_chance(0, 3) == 0.0
-		and _near(Loops.gold_chance(3, 3), 0.05)
-		and _near(Loops.gold_chance(1, 1), 0.0075),
+		and _near(Loops.gold_chance(3, 3), 0.01)
+		and _near(Loops.gold_chance(1, 1), 0.005),
 		[Loops.gold_chance(3, 3), Loops.gold_chance(1, 1)])
 	# Guarantee adjusted: seeded floor roll halved.
 	check("gold floor roll halved",
-		Loops.GOLD_FLOOR_CHANCE == 0.25,
+		Loops.GOLD_FLOOR_CHANCE == 0.0,
 		Loops.GOLD_FLOOR_CHANCE)
 	# Chest expectation exactly half of before per act
 	# (Normal): 1.6/2.7/4.9 -> 0.8/1.35/2.45.
 	check("chest expected halved by act",
-		_near(Kit.expected_count(Loops.gold_chance(1)), 0.8)
-		and _near(Kit.expected_count(Loops.gold_chance(2)), 1.35)
-		and _near(Kit.expected_count(Loops.gold_chance(3)), 2.45),
-		[Kit.expected_count(Loops.gold_chance(1)),
-			Kit.expected_count(Loops.gold_chance(2)),
-			Kit.expected_count(Loops.gold_chance(3))])
+		_near(Kit.expected_count(Loops.chest_chance(1)), 0.8)
+		and _near(Kit.expected_count(Loops.chest_chance(2)), 1.35)
+		and _near(Kit.expected_count(Loops.chest_chance(3)), 2.45),
+		[Kit.expected_count(Loops.chest_chance(1)),
+			Kit.expected_count(Loops.chest_chance(2)),
+			Kit.expected_count(Loops.chest_chance(3))])
 	# Chest floor term halved on its own: zero gold
 	# chance leaves the 0.25 floor, not 0.5.
 	check("chest floor term halved",
@@ -75,7 +76,7 @@ func _init() -> void:
 	# Seeded mean tracks the halved expectation.
 	var total := 0
 	for n in 4000:
-		total += Kit.roll_count(Loops.gold_chance(3), 9, rng)
+		total += Kit.roll_count(Loops.chest_chance(3), 9, rng)
 	check("chest seeded mean halved",
 		absf(float(total) / 4000.0 - 2.45) < 0.08,
 		float(total) / 4000.0)
@@ -198,7 +199,7 @@ func _init() -> void:
 		and main_src.find("floor_y + 3.0") < 0
 		and motor_src.find("low_hit") >= 0
 		and motor_src.find("normal") >= 0
-		and motor_src.find("0.35") >= 0)
+		and motor_src.find("0.15") >= 0)
 	# Zephyr grapple 10s cooldown both sides, no spam:
 	# player climber class dash 0.5 -> 10, rival plan
 	# grapple 6 -> 10.

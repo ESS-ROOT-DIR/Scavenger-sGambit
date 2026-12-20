@@ -1,6 +1,8 @@
 extends RefCounted
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
+const FloorClamp := preload(
+	"res://addons/floor_clamp/floor_clamp.gd")
 ## Rival tick dispatch toolkit (modular extraction,
 ## 2026-12-19): the per-frame rival update moved verbatim
 ## from main.gd, no behavior change. Passive XP leveling
@@ -216,14 +218,37 @@ static func tick(delta: float, state: Dictionary,
 			var floor_y := _ground(hooks, Vector2(
 				rival.global_position.x,
 				rival.global_position.z)).y - 0.1
-			if rival.global_position.y < floor_y - 0.5:
-				rival.global_position.y = floor_y + 3.0
-				rival.velocity.y = maxf(rival.velocity.y, 0.0)
-				rival.set_meta("respawn_settling", true)
-				if rival.get("brain") != null:
-					rival.brain.enabled = false
+			# Floor clamp, not the old +3 teleport
+			# (Micheal 2026-12-20 08:57 still hopping
+			# Acts 3/4): steep-slope grounded rivals
+			# read sunk against centre height and the
+			# +3 drop looped spastically, brain off
+			# each fall. Grounded never lifts; airborne
+			# sunk settles damped; only deep airborne
+			# rescue reads as respawn settling.
+			var now_s := Time.get_ticks_msec() / 1000.0
+			var verdict: Dictionary = FloorClamp.decide(
+				rival.global_position.y, floor_y, now_s,
+				float(rival.get_meta(
+					"floor_lift_at", -99.0)),
+				rival.is_on_floor())
+			if bool(verdict["lift"]):
+				var deep: bool = floor_y \
+					- rival.global_position.y \
+					> FloorClamp.DEEP_SINK
+				rival.global_position.y = \
+					float(verdict["y"])
+				rival.velocity.y = float(verdict["vy"])
+				rival.set_meta("floor_lift_at", now_s)
+				if deep:
+					rival.set_meta(
+						"respawn_settling", true)
+					if rival.get("brain") != null:
+						rival.brain.enabled = false
 			elif bool(rival.get_meta("respawn_settling", false)) \
-					and rival.global_position.y <= floor_y + 0.6:
+					and (rival.is_on_floor()
+					or rival.global_position.y \
+						<= floor_y + 0.6):
 				rival.set_meta("respawn_settling", false)
 				if rival.get("brain") != null:
 					rival.brain.enabled = true
@@ -231,8 +256,13 @@ static func tick(delta: float, state: Dictionary,
 		# visible, every tick, whatever hid it (cached
 		# body, death fall, stealth leak). Vex right in
 		# front invisible, Micheal 2026-12-19.
-		if rival.alive and bool(
-				rival.get_meta("death_handled", false)):
+		# Arena bystanders stay out (Micheal 2026-12-20
+		# 09:03 multiple nemesis): the visibility
+		# invariant unhid every hidden bystander.
+		if rival.alive and not bool(
+				rival.get_meta("arena_bystander", false)) \
+				and bool(rival.get_meta(
+					"death_handled", false)):
 			# Alive but death-handled: some heal raised a
 			# corpse. Restore the whole body, never a sunk
 			# invisible blocker.
@@ -243,6 +273,8 @@ static func tick(delta: float, state: Dictionary,
 			rival.visible = true
 			_call(hooks, "enable_body", [rival])
 		if rival.alive and not bool(
+				rival.get_meta("arena_bystander", false)) \
+				and not bool(
 				rival.get_meta("stealthed", false)) \
 				and not rival.visible:
 			rival.visible = true
@@ -252,6 +284,7 @@ static func tick(delta: float, state: Dictionary,
 			# respawned nemesis could be re-killed for rewards.
 			if bool(rival.get_meta("apex_champion", false)) \
 					or bool(rival.get_meta("nemesis_body", false)) \
+					or bool(rival.get_meta("arena_bystander", false)) \
 					or bool(rival.get_meta("nemesis_ally", false)):
 				continue
 			var left := float(rival.get_meta("respawn_left", 12.0)) - delta

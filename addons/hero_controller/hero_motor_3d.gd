@@ -303,7 +303,7 @@ func _physics_process(delta: float) -> void:
 			# normals tilt up and never step.
 			_step_active = not low_hit.is_empty() \
 				and high_hit.is_empty() \
-				and absf(float(low_hit["normal"].y)) < 0.35
+				and absf(float(low_hit["normal"].y)) < 0.15
 			if _step_active:
 				global_position.y += 0.4 # step, never a hop (Micheal)
 	# No stacking: if this body is resting on another body's head and

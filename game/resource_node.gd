@@ -15,6 +15,11 @@ var _base_scale := Vector3.ONE
 
 const RESPAWN_SECONDS := 45.0
 
+## Gold one-and-done (Micheal 2026-12-20 08:59):
+## gold nodes never respawn, like chests.
+static func respawns(node_kind: String) -> bool:
+	return node_kind != "gold"
+
 func setup(node_kind: String, item_resource: Resource, hits: int) -> void:
 	kind = node_kind
 	item = item_resource

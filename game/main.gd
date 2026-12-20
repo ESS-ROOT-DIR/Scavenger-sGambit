@@ -2121,6 +2121,9 @@ func _reveal_act() -> void:
 		_recompute_stats(true)
 	if _terrain:
 		for rival in _rivals:
+			if bool(rival.get_meta("arena_bystander", false)):
+				rival.visible = false
+				continue
 			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.2)
 			rival.velocity = Vector3.ZERO
 			rival.collision_layer = 4
@@ -2903,7 +2906,7 @@ func _spawn_loot_chests(act_seed: int) -> void:
 	rng.seed = act_seed ^ 0x1007C4E57
 	var spots := _loot_chest_spots()
 	var count := LootChestToolkit.roll_count(
-		MatchLoops.gold_chance(act, _meta.difficulty),
+		MatchLoops.chest_chance(act, _meta.difficulty),
 		spots.size(), rng)
 	for spot in LootChestToolkit.pick_spots(spots, count, rng):
 		var parts := LootChestToolkit.build_chest()
@@ -3283,6 +3286,7 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 					"disposition", "enemy")))
 			_rivals[i].set_meta("nemesis_body", false)
 			_rivals[i].set_meta("nemesis_ally", false)
+			_rivals[i].set_meta("arena_bystander", false)
 			_rivals[i].set_meta("apex_champion", false)
 			if true: # no Apex Champion: Act 4 rivals are rivals
 				_rivals[i].rival_name = str(roster[i]["name"])
@@ -3601,6 +3605,12 @@ func _scatter_step(act_seed: int) -> bool:
 			# much): band width 2% of 110 nodes, about 2 iron.
 			var gold_chance: float = MatchLoops.gold_chance(
 				act, _meta.difficulty)
+			# Gold cap two per map (Micheal 2026-12-20
+			# 08:59): past the cap the roll falls through
+			# to iron/rock/herb bands as rock.
+			if int(_scatter_state.get("gold_placed", 0)) \
+					>= MatchLoops.GOLD_CAP:
+				gold_chance = 0.0
 			var iron_chance: float = MatchLoops.iron_chance(act)
 			if roll < gold_chance:
 				kind = "gold"
@@ -3659,14 +3669,18 @@ func _scatter_step(act_seed: int) -> bool:
 					node.health_node.health = \
 						node.health_node.max_health
 			_nodes.append(node)
+			if kind == "gold":
+				_scatter_state["gold_placed"] = \
+					int(_scatter_state.get(
+						"gold_placed", 0)) + 1
 			_scatter_state["placed"] = \
 				int(_scatter_state["placed"]) + 1
 			return false
 		1:
-			# Gold floor halved with the spawn chance (Micheal
-			# 2026-12-20): seeded 25% floor roll.
-			var has_gold := act <= 0 or rng.randf() \
-				>= MatchLoops.GOLD_FLOOR_CHANCE # Act 1 no gold
+			# No gold floor (Micheal 2026-12-20 08:59):
+			# no minimum, just a chance. Zero gold maps
+			# are fine.
+			var has_gold := true
 			for node in _nodes:
 				if node.kind == "gold":
 					has_gold = true
@@ -4253,8 +4267,11 @@ func _instant_farm_node(node: Node3D) -> void:
 
 func _on_node_died(node: Node3D) -> void:
 	node.visible = false
-	node.respawn_left = node.RESPAWN_SECONDS
-	node.set_process(true)
+	# Gold one-and-done (Micheal 2026-12-20 08:59):
+	# never respawns, like chests.
+	node.respawn_left = node.RESPAWN_SECONDS \
+		if node.respawns(node.kind) else 0.0
+	node.set_process(node.respawns(node.kind))
 	node.set_meta("first_stick_bitten", false)
 	if node.health_node.last_attacker == _player:
 		var node_shards := _earn_shards(1, "node")
@@ -4694,7 +4711,8 @@ func _floor_failsafe() -> void:
 			body.global_position.x, body.global_position.z)
 		var verdict: Dictionary = FloorClamp.decide(
 			body.global_position.y, floor_y, now,
-			float(body.get_meta("floor_lift_at", -99.0)))
+			float(body.get_meta("floor_lift_at", -99.0)),
+			body is CharacterBody3D and body.is_on_floor())
 		if bool(verdict["lift"]):
 			body.global_position.y = float(verdict["y"])
 			body.set_meta("floor_lift_at", now)
@@ -6105,7 +6123,8 @@ func _owned_relic_ids(class_id: String = "") -> Array:
 	if owner == _class_id:
 		for id in _run_relics:
 			if str(id) not in out: out.append(str(id))
-	return out
+	# Owned cap five: card never shows a sixth.
+	return out.slice(0, _meta.OWNED_RELIC_CAP)
 
 ## One relic data row for the draft toolkit panels:
 ## game data (tag, level, alignment) in, render out.
@@ -6289,17 +6308,13 @@ func _choose_relic_option(index: int) -> void:
 				_pick_relic_affix.bind(relic, str(affix_id)))
 		return
 	_pending_relic_affix = affix
-	if _run_relics.size() < _meta.relic_cap():
-		_grant_relic(relic, affix)
-		if _meta.has_unlock("shrine_mastery"):
-			_heal_player(_max_health)
-		_show_toast("OK: %s gained." % relic.title)
+	if _earn_relic(relic, affix):
 		_finish_relic_screen()
 		return
-	# Five total: swap any one out for the new relic.
+	# Owned five: swap/delete one owned for the new.
 	_open_panel(RelicDraftToolkit.swap_title(relic.title, relic.description), "relic_swap")
 	var by_id := _relics_by_id()
-	var rows := _run_relics.filter(func(id): return by_id.has(str(id))).map(func(id): return _relic_row(by_id[str(id)]))
+	var rows := _owned_relic_ids().filter(func(id): return by_id.has(str(id))).map(func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_swap_panel(rows, relic.title, _panel_button, _swap_relic.bind(relic.id), _finish_relic_screen)
 
 func _pick_relic_affix(relic: Resource,
@@ -6308,26 +6323,47 @@ func _pick_relic_affix(relic: Resource,
 	if not bool(picked.get("ok", false)):
 		return
 	_pending_relic_affix = picked
-	if _run_relics.size() < _meta.relic_cap():
-		_grant_relic(relic, picked)
-		if _meta.has_unlock("shrine_mastery"):
-			_heal_player(_max_health)
-		_show_toast("OK: %s gained." % relic.title)
+	if _earn_relic(relic, picked):
 		_finish_relic_screen()
 		return
 	_open_panel(RelicDraftToolkit.swap_title(relic.title,
 		relic.description), "relic_swap")
 	var by_id := _relics_by_id()
-	var rows := _run_relics.filter(
+	var rows := _owned_relic_ids().filter(
 		func(id): return by_id.has(str(id))).map(
 		func(id): return _relic_row(by_id[str(id)]))
 	RelicDraftToolkit.build_swap_panel(rows, relic.title,
 		_panel_button, _swap_relic.bind(relic.id),
 		_finish_relic_screen)
 
+## Earn into owned five; activate if a slot is open.
+## False only when owned is full and new is sixth:
+## caller offers swap/delete over the owned five.
+func _earn_relic(relic: Resource,
+		affix: Dictionary = {}) -> bool:
+	if relic.id in _owned_relic_ids():
+		if _run_relics.size() < _meta.relic_cap():
+			_grant_relic(relic, affix)
+		return true
+	if _owned_relic_ids().size() >= _meta.OWNED_RELIC_CAP:
+		return false
+	_meta.record_class_relic(_class_id, relic.id, affix)
+	_meta.save_meta()
+	if _run_relics.size() < _meta.relic_cap():
+		_grant_relic(relic, affix)
+	if _meta.has_unlock("shrine_mastery"):
+		_heal_player(_max_health)
+	_show_toast("OK: %s gained." % relic.title)
+	return true
+
 func _swap_relic(old_id: String, new_id: String) -> void:
+	var was_active := old_id in _run_relics
 	_remove_run_relic(old_id)
-	_grant_relic(_relics_by_id()[new_id], _pending_relic_affix)
+	_meta.replace_class_relic(_class_id, old_id, new_id,
+		_pending_relic_affix)
+	_meta.save_meta()
+	if was_active or _run_relics.size() < _meta.relic_cap():
+		_grant_relic(_relics_by_id()[new_id], _pending_relic_affix)
 	# Shrine Mastery heals on the swap path too, not only
 	# the under-cap take (Micheal 2026-12-19).
 	if _meta.has_unlock("shrine_mastery"):

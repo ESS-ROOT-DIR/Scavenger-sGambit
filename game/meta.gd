@@ -182,6 +182,11 @@ var endless_meal_capacity := false
 ## beat Normal, 2 Hard, 3 Hell, 4 Nightmare, fifth
 ## slot an endless unlock (flag, source not wired).
 var endless_relic_slot := false
+## Owned cap (Micheal 2026-12-20 09:05): only five
+## relics owned at a time per class, so only five
+## ever show or activate on class cards. Active cap
+## progression rides inside the owned five.
+const OWNED_RELIC_CAP := 5
 func relic_cap() -> int:
 	if endless_relic_slot:
 		return 5
@@ -1226,8 +1231,14 @@ func purge_removed_relics() -> void:
 		if str(class_id) not in ClassStats.CLASS_IDS:
 			class_relics.erase(class_id)
 			continue
-		class_relics[class_id] = (class_relics[class_id] as Array).filter(
+		var cleaned: Array = (class_relics[class_id] as Array).filter(
 			func(id: Variant) -> bool: return str(id) in RelicSynergy.TAGS)
+		var deduped: Array = []
+		for id in cleaned:
+			if str(id) not in deduped:
+				deduped.append(str(id))
+		class_relics[class_id] = deduped.slice(
+			0, OWNED_RELIC_CAP)
 	if str(kept_relic.get("id", "")) not in RelicSynergy.TAGS:
 		kept_relic = {}
 	for cid in kept_relics_by_class.keys():
@@ -1280,12 +1291,15 @@ func migrate_legacy_relics(class_id: String) -> void:
 			kept_relics_by_class[owner] = {"id": str(ids[0]), "level": 1}
 
 func record_class_relic(class_id: String, relic_id: String,
-		affix: Dictionary = {}) -> void:
+		affix: Dictionary = {}) -> bool:
 	if relic_id not in RelicSynergy.TAGS:
-		return
+		return false
 	if class_id == "": class_id = "shield"
 	var mine: Array = class_relics.get(class_id, []).duplicate()
-	if relic_id not in mine: mine.append(relic_id)
+	if relic_id not in mine:
+		if mine.size() >= OWNED_RELIC_CAP:
+			return false
+		mine.append(relic_id)
 	class_relics[class_id] = mine
 	if relic_id not in drafted_relics: drafted_relics.append(relic_id)
 	if not affix.is_empty():
@@ -1293,6 +1307,30 @@ func record_class_relic(class_id: String, relic_id: String,
 			class_id, {}).duplicate()
 		by_id[relic_id] = GearAffixes.clean(affix)
 		earned_relic_affixes[class_id] = by_id
+	return true
+
+## Swap/delete choice over five owned: old leaves the
+## collection, new takes its slot. Affix follows new.
+func replace_class_relic(class_id: String, old_id: String,
+		new_id: String, affix: Dictionary = {}) -> bool:
+	if new_id not in RelicSynergy.TAGS:
+		return false
+	if class_id == "": class_id = "shield"
+	var mine: Array = class_relics.get(class_id, []).duplicate()
+	var at := mine.find(old_id)
+	if at < 0:
+		return record_class_relic(class_id, new_id, affix)
+	mine[at] = new_id
+	class_relics[class_id] = mine
+	if new_id not in drafted_relics:
+		drafted_relics.append(new_id)
+	var by_id: Dictionary = earned_relic_affixes.get(
+		class_id, {}).duplicate()
+	by_id.erase(old_id)
+	if not affix.is_empty():
+		by_id[new_id] = GearAffixes.clean(affix)
+	earned_relic_affixes[class_id] = by_id
+	return true
 
 func earned_affix_for(class_id: String,
 		relic_id: String) -> Dictionary:
