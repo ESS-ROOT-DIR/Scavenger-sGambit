@@ -214,6 +214,12 @@ static func fire(rival: Node3D, arch: String,
 	var hp_frac := float(rival.health_node.health) \
 		/ maxf(float(rival.health_node.max_health), 1.0)
 	var disp := _disposition(rival, hooks)
+	# Hit team follows disposition (tag-team law): a
+	# friendly teammate fights on "player", so its kit
+	# hits must not claim "enemy" and feed the wrong
+	# retaliation/credit side. Everyone else is "rival",
+	# the same label their weapon hits carry.
+	var hit_team := "player" if disp in ["friendly", "friend"] else "rival"
 	var plan := plan(arch,
 		int(rival.get_meta("level", 1)), foe_dist, hp_frac, disp)
 	if plan.is_empty():
@@ -251,7 +257,7 @@ static func fire(rival: Node3D, arch: String,
 					foe.set_meta("slow_left", 2.0)
 					_health_of(foe).take_hit({"damage": 16.0,
 						"kind": "pierce", "mode": "projectile",
-						"team": "enemy", "from": rival,
+						"team": hit_team, "from": rival,
 						"chain": true})
 			rival.velocity += (at - nearest.global_position) \
 				.normalized() * 10.0
@@ -262,7 +268,7 @@ static func fire(rival: Node3D, arch: String,
 				if foe.global_position.distance_to(at) < 7.5:
 					_health_of(foe).take_hit({"damage": 18.0,
 						"kind": "blunt", "mode": "melee",
-						"team": "enemy", "from": rival,
+						"team": hit_team, "from": rival,
 						"chain": true})
 					if StunGate.apply(foe, 1.0) \
 							and foe.get("brain") != null:
@@ -298,7 +304,7 @@ static func fire(rival: Node3D, arch: String,
 					foe.set_meta("slow_decay", true)
 					_health_of(foe).take_hit({"damage": 15.0,
 						"kind": "blunt", "mode": "melee",
-						"team": "enemy", "from": rival,
+						"team": hit_team, "from": rival,
 						"chain": true})
 		"big_bomb":
 			var parent: Node = hooks.get("parent")
@@ -341,7 +347,7 @@ static func fire(rival: Node3D, arch: String,
 								"damage": lerpf(60.0, 15.0,
 									bd / bomb_radius),
 								"kind": "blunt", "mode": "melee",
-								"team": "enemy", "from": rival,
+								"team": hit_team, "from": rival,
 								"chain": true, "blast": true}))
 		"frost":
 			_ring(hooks, at + Vector3(0, 0.4, 0),
@@ -354,7 +360,7 @@ static func fire(rival: Node3D, arch: String,
 					foe.set_meta("slow_amount", 1.0)
 					_health_of(foe).take_hit({"damage": 20.0,
 						"kind": "blunt", "mode": "melee",
-						"team": "enemy", "from": rival,
+						"team": hit_team, "from": rival,
 						"chain": true, "blast": true})
 		"blink":
 			var away: Vector3 = at - nearest.global_position
@@ -425,7 +431,7 @@ static func fire(rival: Node3D, arch: String,
 					_monk_slow(hooks, foe)
 					_health_of(foe).take_hit({"damage": monk_damage,
 						"kind": "blunt", "mode": "melee",
-						"team": "enemy", "from": rival,
+						"team": hit_team, "from": rival,
 						"chain": true})
 			if str(plan["action"]) == "fof":
 				rival.velocity.y = 9.0

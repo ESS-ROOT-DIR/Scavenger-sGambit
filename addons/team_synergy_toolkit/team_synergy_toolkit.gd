@@ -374,6 +374,12 @@ static func tick(delta: float, state: Dictionary,
 						ring.call(rival.global_position + Vector3(0, 0.3, 0),
 							Color(1.0, 0.8, 0.4), 7.5)
 					var foe_candidates := _hook(hooks, "foe_candidates")
+					# Slam team follows disposition: friendly
+					# teammate slams for "player", else "rival".
+					var disp_hook := _hook(hooks, "disposition")
+					var slam_team := "player" if disp_hook.is_valid() \
+						and str(disp_hook.call(rival)) in ["friendly", "friend"] \
+						else "rival"
 					if foe_candidates.is_valid():
 						for foe in foe_candidates.call(rival):
 							if foe.global_position.distance_to(
@@ -382,7 +388,7 @@ static func tick(delta: float, state: Dictionary,
 								if foe_health != null:
 									foe_health.take_hit({
 										"damage": 18.0, "kind": "blunt",
-										"mode": "melee", "team": "enemy",
+										"mode": "melee", "team": slam_team,
 										"from": rival, "chain": true})
 								if StunGate.apply(foe, 1.0):
 									var foe_brain: Variant = foe.get("brain")

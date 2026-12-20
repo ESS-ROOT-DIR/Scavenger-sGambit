@@ -330,7 +330,7 @@ func _run() -> void:
 		and float(actor.get_meta("synergy_cd", 0.0)) == 10.0
 		and near(float(state["tick_left"]), 0.25))
 	# Leap timer landing: synergy leap shields the ally;
-	# kit leap slams foes only, team enemy, never shields.
+	# kit leap slams foes only, team rival, never shields.
 	actor = body_at(0.0)
 	ally = body_at(5.0)
 	actor.set_meta("synergy_leap_ally", ally)
@@ -350,7 +350,7 @@ func _run() -> void:
 	check("leap landings shield versus slam",
 		shielded and foe.health_node.shield == 0.0
 		and foe.health_node.hits[0]["damage"] == 18.0
-		and foe.health_node.hits[0]["team"] == "enemy"
+		and foe.health_node.hits[0]["team"] == "rival"
 		and float(foe.get_meta("stun_left")) == 1.0
 		and not foe.brain.enabled)
 	# Gate: not started, nothing moves, state untouched.

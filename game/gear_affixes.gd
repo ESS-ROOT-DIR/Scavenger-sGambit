@@ -57,8 +57,13 @@ const SYNERGY := {
 	"clockwork_heart": {"title": "Clockwork Heart",
 		"tag": "auto",
 		"effects": {"damage": 0.10, "max_health": 15.0}},
+	# Windstep rides its own key, not dash_cooldown: the
+	# nimble/gear dash_cooldown exclusion (Atlas, Artemis,
+	# Lilith) must not make a legendary affix dead on
+	# three classes. Windstep cuts every dash, normal
+	# dash included, whoever wears it.
 	"windstep": {"title": "Windstep", "tag": "dash",
-		"effects": {"move_speed": 0.10, "dash_cooldown": -0.20}},
+		"effects": {"move_speed": 0.10, "windstep_dash_cd": -0.20}},
 	"bloodbound": {"title": "Bloodbound", "tag": "blood",
 		"effects": {"max_health": 30.0, "heal_mult": 0.25}},
 	"deadeye_crown": {"title": "Deadeye Crown", "tag": "crit",
@@ -180,7 +185,8 @@ static func effect_text(affix: Dictionary) -> String:
 		"crit_chance": "crit chance", "crit_mult": "crit damage",
 		"move_speed": "move speed", "heal_mult": "healing",
 		"projectile_speed": "projectile speed",
-		"elusive_bonus": "dodge", "dash_cooldown": "dash cooldown"}
+		"elusive_bonus": "dodge", "dash_cooldown": "dash cooldown",
+		"windstep_dash_cd": "dash cooldown"}
 	var flat := ["armor", "max_health", "shield"]
 	var bits: Array[String] = []
 	var effects: Dictionary = affix.get("effects", {})

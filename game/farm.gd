@@ -2665,6 +2665,14 @@ func recipe_synergy(recipe_id: String) -> bool:
 	var kept_tag := RelicSynergy.tag_of(str(kept.get("id", "")))
 	return FarmRecipes.synergy_fires(recipe_id, class_tag, kept_tag)
 
+## Ready light (Micheal): lit green exactly when the
+## button can be used now, plain when it cannot. Same
+## green the match panels use. Meal buttons read the
+## cookable count, so a lone Ember Koi never lights one.
+const READY_GREEN := Color(0.55, 1.0, 0.6)
+func _ready_light(button: Button, ready: bool) -> void:
+	button.modulate = READY_GREEN if ready else Color.WHITE
+
 func _shop_section(text: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "ShopSection"
@@ -2916,9 +2924,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(brew_b)
 	if mode in ["craft", "grill"]:
 		var cook_b := Button.new()
-		cook_b.text = "🔥 Grill a meal — 1 fish (fish %d, meals %d)" % [meta.fish_total(), meta.meals]
+		cook_b.name = "GrillMealButton"
+		cook_b.text = "🔥 Grill a meal — 1 fish (fish %d, meals %d)" % [meta.cookable_fish_total(), meta.meals]
+		_ready_light(cook_b, meta.cookable_fish_total() > 0)
 		cook_b.pressed.connect(func() -> void:
-			if meta.fish_total() <= 0:
+			if meta.cookable_fish_total() <= 0:
 				_say("No fish to cook. Catch one on the dock.")
 				return
 			meta.take_fish()
@@ -2933,13 +2943,17 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			var food_tier: String = tier
 			var recipe: Dictionary = Foods.TIERS[food_tier]
 			var craft_b := Button.new()
+			craft_b.name = "MealCraftButton_" + food_tier
 			craft_b.text = "🍽️ Craft %s — %d fish, %d herbs, %d embers (have %d fish, %d herbs, %d embers, %d made)" % [
 				str(recipe["title"]), int(recipe["fish"]),
 				int(recipe["herbs"]), int(recipe["embers"]),
-				meta.fish_total(), meta.farm_herbs, meta.embers,
+				meta.cookable_fish_total(), meta.farm_herbs, meta.embers,
 				int(meta.food_stock.get(food_tier, 0))]
+			_ready_light(craft_b, Foods.can_craft(food_tier,
+				meta.cookable_fish_total(), meta.farm_herbs,
+				meta.embers, true))
 			craft_b.pressed.connect(func() -> void:
-				if not Foods.can_craft(food_tier, meta.fish_total(),
+				if not Foods.can_craft(food_tier, meta.cookable_fish_total(),
 						meta.farm_herbs, meta.embers, true):
 					_say("Need ingredients for %s." % str(recipe["title"]))
 					return

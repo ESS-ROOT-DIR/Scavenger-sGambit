@@ -46,10 +46,12 @@ tests/landmark_seasonal_shot.gd	shot	0	0	display screenshot tool, run by hand un
 tests/laser_beam_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/lilith_stealth_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/loading_countdown_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/meal_ready_light_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/mini_quests_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/minimap_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/mithril_node_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/orbiting_blades_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/passive_table_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/perf_act1_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/perf_act2_bisect.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/perf_act2_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
@@ -418,13 +420,13 @@ tests/test_open_batch2_1218.gd	pin	90	17	headless pin
 tests/test_open_batch3_1218.gd	pin	90	12	headless pin
 tests/test_open_batch_1218.gd	pin	90	16	headless pin
 tests/test_orbiting_blades.gd	pin	90	19	headless pin
+tests/test_overnight_round5_1219.gd	pin	90	22	headless pin
 tests/test_paddle_duel_flagship.gd	pin	90	5	headless pin
 tests/test_panel_mailbox_equivalence.gd	pin	90	3	headless pin
 tests/test_panel_readability.gd	pin	90	19	headless pin
 tests/test_panel_stuck_input.gd	pin	90	8	headless pin
 tests/test_particle_bounds.gd	pin	90	8	headless pin
 tests/test_passive_table_1219.gd	pin	90	17	headless pin
-tests/passive_table_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_pause_origin.gd	pin	122	24	headless pin
 tests/test_pc_no_click_anywhere.gd	pin	90	5	headless pin
 tests/test_pc_tap.gd	pin	108	4	headless pin

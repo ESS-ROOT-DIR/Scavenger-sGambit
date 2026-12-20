@@ -101,7 +101,7 @@ func _run() -> void:
 	var hit: Dictionary = foe.health_node.hits[0]
 	check("bash hit stun cooldown ring",
 		hit["damage"] == 18.0 and hit["kind"] == "blunt"
-		and hit["mode"] == "melee" and hit["team"] == "enemy"
+		and hit["mode"] == "melee" and hit["team"] == "rival"
 		and hit["from"] == r and bool(hit["chain"])
 		and float(foe.get_meta("stun_left")) == 1.0
 		and not foe.brain.enabled

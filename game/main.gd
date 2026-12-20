@@ -1651,6 +1651,10 @@ func _zephyr_skyhook() -> bool:
 ## Rival talk bubbles (Micheal): melee rival near the
 ## player not hurting them for 2s starts Sims gibberish
 ## talking bubbles, varied cooldown, ! ?? paranoia mixed.
+## The nemesis (mirror included) talks whatever weapon
+## the mantle carries: a bow or staff mirror is still
+## you, scheming out loud. A bubble never outlives the
+## body or reveals a stealthed one.
 const TALK_GIBBERISH := ["blabba nub nub", "sulsul maroo",
 	"keeble wob wob", "dag dag choo", "mip mip sulsul",
 	"nooboo gabba", "wibble narf", "choo choo dag"]
@@ -1659,16 +1663,25 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	for rival in _rivals:
-		if not is_instance_valid(rival) or not rival.alive:
+		if not is_instance_valid(rival):
 			continue
 		var bubble: Label3D = rival.get_node_or_null("TalkBubble")
+		if not rival.alive or _body_stealthed(rival):
+			if bubble:
+				bubble.visible = false
+			rival.set_meta("talk_near_since", 0.0)
+			continue
 		if bubble and now > float(rival.get_meta("talk_until", 0.0)):
 			bubble.visible = false
 		var near: bool = rival.global_position.distance_to(
 			_player.global_position) < 3.2
 		var melee: bool = rival.attacker and rival.attacker.weapon \
 			and str(rival.attacker.weapon.mode) == "melee"
-		if not near or not melee or _is_player_friend(rival):
+		var nemesis_talk: bool = bool(rival.get_meta(
+			"nemesis_body", false)) or str(_rival_entry(
+			rival.rival_name).get("disposition", "")) == "nemesis"
+		if not near or not (melee or nemesis_talk) \
+				or _is_player_friend(rival):
 			rival.set_meta("talk_near_since", 0.0)
 			continue
 		if float(rival.get_meta("talk_near_since", 0.0)) <= 0.0:
@@ -4333,10 +4346,34 @@ func _armory_gated_armor(armor_step: int, armor_line: Array) -> bool:
 	return not _armory_owned() and armor_line.size() > 1 \
 		and armor_step >= armor_line.size() - 1
 
+## Craft the first affordable recipe in priority order.
+## True when something crafted (one craft per tick).
+func _craft_first(priority: Array) -> bool:
+	for pid in priority:
+		# Healing stock caps: auto-heal spends them, auto-craft
+		# restocks to a sensible pile, never eats every grass.
+		if pid == "bandage" and _bag.count("bandage") >= 3:
+			continue
+		if pid == "cooked_meat" and _bag.count("cooked_meat") >= 2:
+			continue
+		if pid == "rope" and _bag.count("rope") >= 1:
+			continue # one rope for the bow, never a rope pile
+		for recipe in _recipes:
+			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
+				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == pid):
+					continue
+				_craft_recipe(recipe)
+				return true
+	return false
+
 func _auto_craft_tick() -> void:
 	if not _started or _run_over or _transition_stage >= 0:
 		return
-	# Priorities: axe, pickaxe, weapon next tier, armor next, cooked meat, bandage.
+	# Priorities: axe, pickaxe, weapon next tier, armor
+	# next, bandage, cooked meat. The armor block used to
+	# run before the whole priority list, so cloth ate
+	# Artemis's bow herbs and armor outranked the weapon
+	# tier it was supposed to follow.
 	# Artemis exception (Micheal): hunting bow is her first
 	# craft, so rope (bow prerequisite) then bow outrank tools.
 	var priority := ["axe", "pickaxe"]
@@ -4351,6 +4388,8 @@ func _auto_craft_tick() -> void:
 		priority.append(line[highest + 1])
 	if _class_id == "archer" and highest < 0:
 		priority = ["rope", "bow", "axe", "pickaxe"]
+	if _craft_first(priority):
+		return
 	# Armor before bandage: cloth from herbs first
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
@@ -4377,22 +4416,7 @@ func _auto_craft_tick() -> void:
 			return
 	# Consumable order law: bandage stock restocked first,
 	# cooked meat second, same as auto-heal checks.
-	priority.append_array(["bandage", "cooked_meat"])
-	for pid in priority:
-		# Healing stock caps: auto-heal spends them, auto-craft
-		# restocks to a sensible pile, never eats every grass.
-		if pid == "bandage" and _bag.count("bandage") >= 3:
-			continue
-		if pid == "cooked_meat" and _bag.count("cooked_meat") >= 2:
-			continue
-		if pid == "rope" and _bag.count("rope") >= 1:
-			continue # one rope for the bow, never a rope pile
-		for recipe in _recipes:
-			if recipe.id == pid and _crafting.can_craft(recipe, _bag, _player):
-				if recipe.output_weapon != null and _abilities.weapons.any(func(w): return _weapon_id(str(w.title)) == pid):
-					continue
-				_craft_recipe(recipe)
-				return
+	_craft_first(["bandage", "cooked_meat"])
 
 func _process(delta: float) -> void:
 	if int(get_meta("dash_buffer_until", 0)) > 0:
@@ -5545,7 +5569,7 @@ func _show_farm() -> void:
 		_meta.furnace = true
 		_meta.save_meta()
 		_show_farm())
-	_panel_button("Grill meal at the hut (1 fish)", _meta.fish_total() > 0, func() -> void:
+	_panel_button("Grill meal at the hut (1 fish)", _meta.cookable_fish_total() > 0, func() -> void:
 		_meta.take_fish()
 		_meta.meals += 1
 		var rng := RandomNumberGenerator.new()
@@ -6196,6 +6220,11 @@ func _apply_mobility() -> void:
 		# Player DASH_COOLDOWN base is 1.0s; mult 3 = 3s
 		# flat, x0.9 with Swift (normal dash included).
 		_player.dash_cooldown_mult = _swift_cd(NORMAL_DASH_COOLDOWN) / _player.DASH_COOLDOWN
+	# Windstep (legendary affix) cuts every dash 20%,
+	# every class and the normal dash included; it rides
+	# its own key so the nimble exclusion above stands.
+	_player.dash_cooldown_mult *= clampf(
+		1.0 + _effect("windstep_dash_cd"), 0.3, 1.0)
 	_player.dash_cooldown_mult *= 1.0 + float(_reagent_buffs.get("dash_cd", 0.0))
 	if _touch:
 		_touch.dash_class_unlocked = class_dash

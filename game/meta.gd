@@ -26,6 +26,7 @@ const GearAffixes := preload("res://game/gear_affixes.gd")
 const PermanentLegendary := preload(
 	"res://game/permanent_legendary.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
+const RivalFarms := preload("res://game/rival_farms.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 
 const UNLOCKS := {
@@ -406,7 +407,7 @@ func apply_weekly_season(now: int = -1) -> bool:
 	# upgrade slot frees itself because its week key no longer
 	# matches. Run relics are never saved, so nothing to wipe.
 	rival_state = RivalState.build(
-		PrestigeGate.cycle_seed(world_seed, cycle), {})
+		PrestigeGate.cycle_seed(prestige_seed_base(), cycle), {})
 	# Mirror until prestige: weekly reroll names no nemesis
 	# before first prestige; after, weekly nemesis stands.
 	if MirrorNemesis.mirror_active(prestige_tier()):
@@ -420,10 +421,21 @@ func apply_weekly_season(now: int = -1) -> bool:
 func _apply_weekly_season() -> void:
 	apply_weekly_season()
 
+## Prestige seed base: dispositions derive from
+## (world_seed, prestige tier) through the one
+## RivalFarms derivation, then the weekly cycle advances
+## it. Tier 0 is the locked world seed itself, unchanged,
+## so pre-prestige saves roll exactly as before; each
+## prestige tier reseeds the split the week then walks.
+## Before this, live code ignored prestige entirely and
+## the prestige reroll existed only in the pure module.
+func prestige_seed_base() -> int:
+	return RivalFarms.effective_seed(world_seed, prestige_tier())
+
 func ensure_rivals(roll: int = 0) -> void:
 	if world_seed == 0:
 		world_seed = roll if roll != 0 else maxi(1, randi())
-	rival_state = RivalState.build(world_seed, rival_state)
+	rival_state = RivalState.build(prestige_seed_base(), rival_state)
 	if MirrorNemesis.mirror_active(prestige_tier()):
 		RivalState.demote_nemesis(rival_state)
 func rival(name: String) -> Dictionary:
@@ -1524,14 +1536,29 @@ func fish_total() -> int:
 		n += int(fish_stock[id])
 	return n
 
+## Cookable fish: everything except the Ember Koi. Koi
+## never cooks at any tier (fish_cooking law); it is
+## embers and a trophy. Meal/grill counts read this, so
+## a lone koi can never light a meal button or be eaten.
+func cookable_fish_total() -> int:
+	var n := 0
+	for id in fish_stock:
+		if str(id) != "ember_koi":
+			n += int(fish_stock[id])
+	return n
+
 const TIER4_FISH_IDS := ["nightmare_pike", "gloom_sturgeon"]
 func add_fish(id: String) -> void:
 	if id in Fishing.ORDER or id in TIER4_FISH_IDS:
 		fish_stock[id] = int(fish_stock.get(id, 0)) + 1
 
-## Takes one fish in pond order. Choosing a species is a later pass.
+## Takes one cookable fish in pond order. Ember Koi is
+## skipped by name: koi never cooks, take_fish is the
+## cooking path, so the trophy can never be spent here.
 func take_fish() -> String:
 	for id in Fishing.ORDER + TIER4_FISH_IDS:
+		if str(id) == "ember_koi":
+			continue
 		if int(fish_stock.get(id, 0)) > 0:
 			fish_stock[id] = int(fish_stock[id]) - 1
 			if int(fish_stock[id]) == 0:
