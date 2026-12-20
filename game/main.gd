@@ -97,6 +97,8 @@ const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 const SkyhookToolkit := preload(
 	"res://addons/skyhook_toolkit/skyhook_toolkit.gd")
+const ArmorToolkit := preload(
+	"res://addons/armor_toolkit/armor_toolkit.gd")
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
@@ -3192,17 +3194,18 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	if shield_want > rival.health_node.shield_max:
 		rival.health_node.add_shield(
 			shield_want - rival.health_node.shield_max)
-	# Passive armor parity: Atlas/Vulcan passive armor
-	# stacks on the class base the spawn configure set.
-	rival.health_node.armor = load(
-		"res://game/class_weapons.gd").base_armor(arch) \
-		+ float(block.get("armor", 0.0))
-	# Blast parity: rival Atlas shrugs blast like the player
-	# (x0.30); worn-tier tracking is a separate slice, so
-	# armor_id is usually empty and class base decides.
-	rival.health_node.blast_frac = load(
-		"res://game/class_weapons.gd").blast_taken_frac(
-			arch, str(rival.get_meta("armor_id", "")))
+	# Worn armor parity (round twelve): rivals craft
+	# their armor line out of their own bag through
+	# the armor toolkit, worn replaces base only when
+	# higher, passive rides both sides, same formula
+	# as the player. Blast follows the worn tier.
+	rival.set_meta("passive_armor",
+		float(block.get("armor", 0.0)))
+	rival.health_node.armor = ArmorToolkit.effective_armor(
+		arch, float(block.get("armor", 0.0)),
+		str(rival.get_meta("armor_id", "")))
+	rival.health_node.blast_frac = ArmorToolkit.blast_frac(
+		arch, str(rival.get_meta("armor_id", "")))
 	rival.brain.dash_bonus = float(block["dash_bonus"])
 	rival.brain.kite_scale = float(block["kite_scale"])
 
@@ -4379,26 +4382,28 @@ func _auto_craft_tick() -> void:
 		priority = ["rope", "bow", "axe", "pickaxe"]
 	if _craft_first(priority):
 		return
-	# Armor before bandage: cloth from herbs first
+	# Armor before bandage: cloth from herbs first.
+	# The walk itself is the armor toolkit, shared
+	# with rival armor crafting (round twelve).
 	var armor_step := int(get_meta("armor_step", 0))
-	var armor_line: Array = CW.ARMOR_LINES.get(_class_id, [])
+	var armor_line := ArmorToolkit.line_for(_class_id)
 	if armor_step < armor_line.size() \
 			and not _armory_gated_armor(armor_step, armor_line):
-		var armor_id: String = armor_line[armor_step]
-		var costs: Dictionary = CW.ARMOR_RECIPES[armor_id]
+		var armor_id := ArmorToolkit.next_armor(
+			_class_id, armor_step)
 		if armor_id == "cloth_armor" and _bag.count("cloth") < 3 and _bag.count("herb") >= 2:
 			for recipe in _recipes:
 				if recipe.id == "cloth" and _crafting.can_craft(recipe, _bag, _player):
 					_craft_recipe(recipe)
 					return
-		var afford := true
-		for cid in costs:
-			if _bag.count(cid) < int(costs[cid]): afford = false
-		if afford:
-			for cid in costs: _bag.remove(cid, int(costs[cid]))
-			set_meta("armor_step", armor_step + 1)
-			set_meta("armor_id", armor_id)
-			if _hotbar: _hotbar.set_slot(3, armor_id)
+		var crafted := ArmorToolkit.try_craft(
+			_bag, _class_id, armor_step)
+		if bool(crafted["crafted"]):
+			set_meta("armor_step",
+				int(crafted["armor_step"]))
+			set_meta("armor_id", str(crafted["armor_id"]))
+			if _hotbar:
+				_hotbar.set_slot(3, str(crafted["armor_id"]))
 			_apply_armor_stats()
 			# Armor never steals weapon selection/attacker/held.
 			_sync_equipped_weapon()
@@ -5059,6 +5064,11 @@ func _start_run(class_id: String) -> void:
 	_meta.apply_prestige_start() # prestige perks: bait/embers
 	if _meta.has_unlock("herbalist"):
 		_grant_survivalist_kit()
+	# Fresh run, fresh armor (round twelve): unworn
+	# except Wukong born leather, rivals likewise.
+	_fresh_player_armor()
+	for ri in _rivals.size():
+		_fresh_rival_armor(_rivals[ri], _rival_archetype(ri))
 	_restore_owned_relics()
 	_recompute_stats(true)
 	# Class HP is pending until reveal: loading reads base 100,
@@ -5073,9 +5083,7 @@ func _start_run(class_id: String) -> void:
 		if _class_id == "archer" else "Hyperion starts with his iron chakram. Upgrade it to mithril."
 		if _class_id == "starfall" else "Everyone starts with fists. Walk up to a tree.")
 	if _class_id == "monk":
-		set_meta("armor_id", "leather_armor")
-		set_meta("armor_step", 2)
-		if _hotbar: _hotbar.set_slot(3, "leather_armor")
+		# Born leather already set by fresh armor.
 		_apply_armor_stats()
 	_begin_act_transition(act) # Act1 launch counts too, every reload
 
@@ -8341,7 +8349,65 @@ func _rival_tick_hooks() -> Dictionary:
 	}
 	return _rival_tick_hooks_cache
 
+## Fresh-run armor, player and rivals (round twelve
+## root: reset never cleared armor, last run's mithril
+## walked in free and the step sat maxed). Wukong
+## born leather is the one inherent exception.
+func _fresh_player_armor() -> void:
+	var state := ArmorToolkit.fresh_state(_class_id)
+	set_meta("armor_id", str(state["armor_id"]))
+	set_meta("armor_step", int(state["armor_step"]))
+	if _hotbar:
+		_hotbar.set_slot(3, str(state["armor_id"]))
+
+func _fresh_rival_armor(rival: Node3D, arch: String) -> void:
+	var state := ArmorToolkit.fresh_state(arch)
+	rival.set_meta("armor_id", str(state["armor_id"]))
+	rival.set_meta("armor_step", int(state["armor_step"]))
+	rival.set_meta("passive_armor", 0.0)
+	if rival.health_node:
+		rival.health_node.armor = \
+			ArmorToolkit.effective_armor(arch, 0.0,
+				str(state["armor_id"]))
+		rival.health_node.blast_frac = \
+			ArmorToolkit.blast_frac(arch,
+				str(state["armor_id"]))
+
+## Rival armor crafting: once a second each rival
+## walks its armor line out of its own bag through
+## the toolkit, player parity. Rivals are not
+## Armory gated (standing interpretation). One
+## tier per check, materials spent exactly.
+var _rival_armor_clock := 0.0
+func _tick_rival_armor(delta: float) -> void:
+	_rival_armor_clock += delta
+	if _rival_armor_clock < 1.0:
+		return
+	_rival_armor_clock = 0.0
+	for i in _rivals.size():
+		var rival: Node3D = _rivals[i]
+		if rival.health_node == null \
+				or rival.health_node.health <= 0.0:
+			continue
+		var arch := _rival_archetype(i)
+		var crafted := ArmorToolkit.try_craft(rival.bag,
+			arch, int(rival.get_meta("armor_step", 0)))
+		if bool(crafted["crafted"]):
+			rival.set_meta("armor_id",
+				str(crafted["armor_id"]))
+			rival.set_meta("armor_step",
+				int(crafted["armor_step"]))
+			rival.health_node.armor = \
+				ArmorToolkit.effective_armor(arch,
+					float(rival.get_meta(
+						"passive_armor", 0.0)),
+					str(crafted["armor_id"]))
+			rival.health_node.blast_frac = \
+				ArmorToolkit.blast_frac(arch,
+					str(crafted["armor_id"]))
+
 func _tick_rivals(delta: float) -> void:
+	_tick_rival_armor(delta)
 	# Difficulty can change between runs; the cached hooks
 	# dict must never carry a stale rival XP rate.
 	_rival_tick_hooks()["npc_xp_per_level"] = _npc_xp_per_level()
@@ -9163,6 +9229,11 @@ func _reset_run(new_seed: bool) -> void:
 	_bag.counts.clear()
 	_bag.items.clear()
 	_bag.changed.emit()
+	# Fresh run, fresh armor and weapon tiers (round
+	# twelve root: mithril and a maxed step survived
+	# reset into the next run, free).
+	_fresh_player_armor()
+	_weapon_tiers.clear()
 	_abilities.weapons.clear()
 	_abilities.weapons.append(load("res://data/weapons/fists.tres"))
 	_equipped = null
@@ -9181,6 +9252,7 @@ func _reset_run(new_seed: bool) -> void:
 		var rival: Node3D = _rivals[ri]
 		rival.bag.counts.clear()
 		rival.bag.items.clear()
+		_fresh_rival_armor(rival, _rival_archetype(ri))
 		rival.abilities.weapons.clear()
 		var start_id := RivalGlueToolkit.start_weapon(
 			_rival_archetype(ri))
@@ -9302,17 +9374,16 @@ func _equip_weapon(weapon: Resource) -> void:
 ## Worn armor stats in one place: flat value replaces base
 ## (never wiped by recompute), blast fraction for health.
 func _apply_armor_stats() -> void:
-	var CW := load("res://game/class_weapons.gd")
 	var armor_id := str(get_meta("armor_id", ""))
-	var worn := 0.0
-	if armor_id in CW.ARMOR:
-		worn = CW.ARMOR_VALUES[CW.ARMOR.find(armor_id) + 1] + _effect("armor")
+	var worn := ArmorToolkit.worn_value(armor_id)
+	if worn > 0.0:
+		worn += _effect("armor")
 	# Armor adornment (Micheal 2026-12-19): a chest-set
 	# jewel, permanent per class, +1 flat armor while
 	# armor is worn or inherent (Wukong born leather).
 	# Stats only, no armor skin visual, per the law.
 	if _class_id in _meta.adorned_armor \
-			and (armor_id in CW.ARMOR or _class_id == "monk"):
+			and (worn > 0.0 or _class_id == "monk"):
 		worn = maxf(worn, _abilities.armor) + 1.0
 	_player_health.armor = maxf(_abilities.armor, worn)
 	# Iron Skin +2 armor AFTER the maxf (Micheal
@@ -9320,7 +9391,8 @@ func _apply_armor_stats() -> void:
 	# swallowed by the flat-replace max.
 	if _meta.has_unlock("iron_skin"):
 		_player_health.armor += 2.0
-	_player_health.blast_frac = CW.blast_taken_frac(_class_id, armor_id)
+	_player_health.blast_frac = ArmorToolkit.blast_frac(
+		_class_id, armor_id)
 
 ## No armor skin visual (Micheal 2026-12-18): worn armor is
 ## stats and slot 4 only, never a box strapped over the
@@ -9401,13 +9473,20 @@ func _creatures_step(act_seed: int) -> bool:
 	## Difficulty scales hostile creatures on the same table
 	## as rivals: HP +30%/tier, damage +20%/tier. Prey
 	## (rabbit/fawn/stag) and the friendly turret do not.
+	## Endless loops scale them on the rival endless
+	## table too (round twelve gap: rivals looped
+	## harder, creatures stayed loop-zero forever).
 	if kind in ["bat", "rat", "beast", "boar", "wolf"]:
+		var endless := RivalGlueToolkit.endless_mult(
+			_endless_loop if _endless else 0)
 		creature.health_node.max_health *= \
-			Meta.enemy_hp_mult(_meta.difficulty)
+			Meta.enemy_hp_mult(_meta.difficulty) \
+			* float(endless["hp"])
 		creature.health_node.health = \
 			creature.health_node.max_health
 		creature.attacker.damage_scale = \
-			Meta.enemy_damage_mult(_meta.difficulty)
+			Meta.enemy_damage_mult(_meta.difficulty) \
+			* float(endless["damage"])
 		creature.refresh_label()
 	var angle := rng.randf_range(0.0, TAU)
 	var radius := rng.randf_range(14.0, 48.0)

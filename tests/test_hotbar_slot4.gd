@@ -18,7 +18,7 @@ func _init() -> void:
 	var hotbar := FileAccess.get_file_as_string("res://addons/ui/hotbar.gd")
 	var health := FileAccess.get_file_as_string("res://addons/combat/health.gd")
 	check("armor crafted into slot4 (index3)",
-		main.contains("_hotbar.set_slot(3, armor_id)"))
+		main.contains("_hotbar.set_slot(3, str(crafted[\"armor_id\"]))"))
 	check("weapon/axe/pickaxe slots1-3, fists fills empty slot1",
 		hotbar.contains('_slots[1] = "axe"')
 		and hotbar.contains('_slots[2] = "pickaxe"')
@@ -33,6 +33,6 @@ func _init() -> void:
 	var pressed := hotbar.substr(hotbar.find("func _on_slot_pressed"))
 	pressed = pressed.substr(0, pressed.find("\nfunc "))
 	check("bag select slot4 guarded in set_slot",
-		hotbar.contains('if index == 3 and not item_id.ends_with("_armor"):'))
+		hotbar.contains('and not item_id.ends_with("_armor"):'))
 	print("test_hotbar_slot4: %d PASS, %d FAIL" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

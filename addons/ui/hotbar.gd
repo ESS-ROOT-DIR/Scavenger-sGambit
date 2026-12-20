@@ -161,8 +161,9 @@ func _auto_assign() -> void:
 func set_slot(index: int, item_id: String) -> void:
 	if index < 0 or index >= SLOT_COUNT:
 		return
-	if index == 3 and not item_id.ends_with("_armor"):
-		return # slot4 armor only
+	if index == 3 and item_id != "" \
+			and not item_id.ends_with("_armor"):
+		return # slot4 armor only; "" clears (fresh run)
 	pass # slot1 weapon
 	_slots[index] = item_id
 	_refresh()
