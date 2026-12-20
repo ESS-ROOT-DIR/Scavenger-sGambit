@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1348,
+ "file_count": 1350,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 47509,
-   "bytes": 1348981
+   "lines": 47586,
+   "bytes": 1351011
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 47509,
-   "bytes": 1348981
+   "lines": 47586,
+   "bytes": 1351011
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -478,6 +478,20 @@
    "doc": "Baseline pushed b08e42d, suite 561 exact. LANDED-HEADLESS until pushed; phone verdict closes each item."
   },
   {
+   "path": "docs/GAPS_ROUND33.md",
+   "kind": "md",
+   "lines": 44,
+   "bytes": 1593,
+   "headings": [
+    "Gaps round thirty-three",
+    "Micheal exact",
+    "Landed",
+    "Proof",
+    "Phone verdict owed"
+   ],
+   "doc": "Baseline pushed 057cb2c, suite 561 exact. LANDED-HEADLESS until pushed; phone verdict closes the item."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -494,8 +508,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 47509,
-   "bytes": 1348981
+   "lines": 47586,
+   "bytes": 1351011
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -22401,8 +22415,8 @@
   {
    "path": "addons/damage_reaction_toolkit/damage_reaction_toolkit.gd",
    "kind": "gd",
-   "lines": 558,
-   "bytes": 23479,
+   "lines": 568,
+   "bytes": 23927,
    "functions": [
     {
      "name": "clear_cooldowns",
@@ -22422,17 +22436,17 @@
     },
     {
      "name": "_effect",
-     "line": 535,
+     "line": 545,
      "args": "hooks: Dictionary, name: String"
     },
     {
      "name": "_best_weapon_title",
-     "line": 551,
+     "line": 561,
      "args": "hooks: Dictionary"
     },
     {
      "name": "_foes",
-     "line": 556,
+     "line": 566,
      "args": "hooks: Dictionary, body: Variant"
     }
    ],
@@ -41022,8 +41036,8 @@
   {
    "path": "tests/test_overnight_round31_1219.gd",
    "kind": "gd",
-   "lines": 360,
-   "bytes": 13935,
+   "lines": 363,
+   "bytes": 14053,
    "functions": [
     {
      "name": "check",
@@ -41104,6 +41118,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Round thirty-two (Micheal 2026-12-20 04:12): portrait and pencil edit inside the homestead panel; Play lands on match selection, never class selection, even with a stale death-return flag."
+  },
+  {
+   "path": "tests/test_overnight_round33_1219.gd",
+   "kind": "gd",
+   "lines": 174,
+   "bytes": 6042,
+   "functions": [
+    {
+     "name": "check",
+     "line": 50,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "body_at",
+     "line": 55,
+     "args": "pos: Vector3"
+    },
+    {
+     "name": "_init",
+     "line": 61,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Kit"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/damage_reaction_toolkit/damage_reaction_toolkit.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round thirty-three (Micheal 2026-12-20): \"Artemis always retaliates, but only from the front, can't retaliate back hits.\" Front arc = facing dot > 0.5, the same front gate generic retaliation already uses (within 60 degrees of facing; side and back excluded, shaping named in docs/GAPS_ROUND33.md)."
   },
   {
    "path": "tests/test_overnight_round5_1219.gd",

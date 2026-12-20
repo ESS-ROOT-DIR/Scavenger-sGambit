@@ -180,7 +180,8 @@ func _init() -> void:
 	check("positive control crafts with hide",
 		crafting.can_craft(bow, bag, hero))
 	# Artemis retaliation: player with bow in hand, hit
-	# from behind in melee range, dagger answers.
+	# from the front in melee range, dagger answers
+	# (front arc only, round thirty-three).
 	var dagger := FakeWeapon.new()
 	dagger.title = "Stone Dagger"
 	var bow_w := FakeWeapon.new()
@@ -188,7 +189,8 @@ func _init() -> void:
 	bow_w.mode = "projectile"
 	bow_w.reach = 16.0
 	var player := body_at(0.0)
-	var foe := body_at(-1.2)
+	var foe := body_at(0.0)
+	foe.position = Vector3(0, 0, -1.2)
 	var p_attacker := FakeAttacker.new()
 	p_attacker.weapon = bow_w
 	p_attacker._wait = 5.0
@@ -211,7 +213,7 @@ func _init() -> void:
 		"cdr_mult": 1.0, "level": 1}
 	Kit.react(0.0, {"from": foe, "mode": "melee"},
 		player, state, hooks)
-	check("player Artemis bow in hand retaliates dagger behind",
+	check("player Artemis bow in hand retaliates dagger front",
 		p_attacker.swung_with == ["Stone Dagger"],
 		p_attacker.swung_with)
 	check("retaliation restores bow in hand",
@@ -229,7 +231,8 @@ func _init() -> void:
 	mara.attacker.weapon = bow_w
 	mara.attacker._wait = 5.0
 	rivals.append(mara)
-	var striker := body_at(11.2)
+	var striker := body_at(10.0)
+	striker.position = Vector3(10, 0, -1.2)
 	Kit.react(0.0, {"from": striker, "mode": "melee"},
 		mara, state, hooks)
 	check("rival Artemis retaliates inherent dagger",

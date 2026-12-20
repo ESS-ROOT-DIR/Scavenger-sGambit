@@ -179,9 +179,12 @@ static func react(amount: float, hit: Dictionary,
 			body.set_meta("aggro_until", GameClock.now() + 10.0)
 	# Auto-retaliate: melee in hand, in real melee range.
 	# Artemis always retaliates in melee range with her
-	# inherent dagger, any facing, bow in hand or not
-	# (Micheal 2026-12-20): upgrading to the bow never
-	# takes the dagger counter away.
+	# inherent dagger, bow in hand or not (Micheal
+	# 2026-12-20), but only from the front: back hits
+	# cannot be retaliated (Micheal 2026-12-20 round
+	# thirty-three). Front arc is facing dot > 0.5, the
+	# same front gate generic retaliation uses; side
+	# hits sit outside it.
 	# Wukong always retaliates in melee range, any facing
 	# (Micheal 2026-12-18), even mid swing-cooldown. Atlas
 	# retaliates only on a back attack, 3x, max bleed, one
@@ -243,11 +246,12 @@ static func react(amount: float, hit: Dictionary,
 			var in_range: bool = to.length() > 0.01 \
 				and to.length() <= float(weapon.reach) + 0.6 \
 				and absf(to_full.y) <= 3.2
+			var front_attack: bool = to.length() > 0.01 \
+				and forward.dot(to.normalized()) > 0.5
 			if icd_ok and in_range \
-					and (monk or artemis \
+					and (monk or (artemis and front_attack) \
 					or (atlas and back_attack) \
-					or (not atlas \
-					and forward.dot(to.normalized()) > 0.5)):
+					or (not atlas and front_attack)):
 				var widowmaker: bool = _flag(hooks,
 					"is_dagger_title", [str(weapon.title)]) \
 					and _flag(hooks, "has_heirloom",
@@ -334,8 +338,8 @@ static func react(amount: float, hit: Dictionary,
 							"atlas_retaliate_pending_until",
 							0.0)
 	# Rival retaliation parity: Wukong always in melee
-	# range; Artemis always, inherent dagger, bow or
-	# not (Micheal 2026-12-20); Atlas back attacks
+	# range; Artemis front arc only, inherent dagger,
+	# bow or not (Micheal 2026-12-20); Atlas back attacks
 	# only, 3x, max current
 	# bleed stacks, one slow stack, 5s ICD stamped on
 	# the counter swing (player numbers, player law).
@@ -369,13 +373,19 @@ static func react(amount: float, hit: Dictionary,
 			and r_forward.length() > 0.01 \
 			and r_forward.normalized().dot(
 				r_to.normalized()) < -0.5
+		var r_front: bool = r_to.length() > 0.01 \
+			and r_forward.length() > 0.01 \
+			and r_forward.normalized().dot(
+				r_to.normalized()) > 0.5
 		var r_icd_ok: bool = not r_atlas or GameClock.now() \
 			>= float(body.get_meta("atlas_retaliate_until", 0.0))
 		if r_weapon != null and str(r_weapon.mode) == "melee" \
 				and r_to.length() > 0.01 \
 				and r_to.length() <= float(r_weapon.reach) + 0.6 \
 				and absf(r_to_full.y) <= 3.2 \
-				and r_icd_ok and (not r_atlas or r_back):
+				and r_icd_ok and ((r_atlas and r_back) \
+					or (r_artemis and r_front) \
+					or (not r_atlas and not r_artemis)):
 			var r_prev_weapon: Variant = body.attacker.weapon
 			var r_prev_flags: Dictionary = \
 				body.attacker.next_hit_flags.duplicate()
