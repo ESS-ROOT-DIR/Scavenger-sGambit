@@ -210,8 +210,10 @@ func _init() -> void:
 		pond.bait_count() == 1)
 	# Bait HUD declutter + bubble letters + koi
 	# (Micheal 06:38/06:40).
+	# Round59 law: bait text button became the
+	# selected-bait icon chip, same love as seeds.
 	check("bait hud context wired",
-		_has(farm_src2, "BaitButton")
+		_has(farm_src2, "BaitChip_")
 		and _has(farm_src2, "_hud_contexts"))
 	check("seed water fenced only",
 		_has(farm_src2, "in_fenced_plots"))

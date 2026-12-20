@@ -14,7 +14,8 @@ var status: Label
 var hand_seed := "herb"
 var hud_seed_row: HBoxContainer
 var hud_seed_chips := {}
-var bait_button: Button
+var hud_bait_row: HBoxContainer
+var hud_bait_chips := {}
 var _farm_sound: Node
 var last_koi_sound := ""
 var shop_b: Button
@@ -104,6 +105,8 @@ func tend_seconds() -> float:
 	return seconds
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
+const BAIT_TYPES := ["worm", "bread", "glow_grub",
+	"koi_lure"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
 const SEED_ICONS := {"herb": "🌿", "swift_mint": "💨",
 	"frost_mint": "❄️", "gold_wheat": "🌾",
@@ -1542,17 +1545,72 @@ func _build_ui() -> void:
 		hud_seed_row.add_child(chip)
 		hud_seed_chips[kind] = chip
 	# Bait in hand overtakes seed slot while fishing
-	# (Micheal 06:38): tap cycles bait, persists.
-	bait_button = Button.new()
-	bait_button.name = "BaitButton"
-	bait_button.position = Vector2(430, 8)
-	bait_button.size = Vector2(420, 44)
-	bait_button.visible = false
-	# Display only (Micheal 07:09): seed/bait change
-	# only from the bag, top shows in-hand.
-	bait_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bait_button.disabled = true
-	ui.add_child(bait_button)
+	# (Micheal 06:38). Same love as seeds (Micheal
+	# 2026-12-20 12:56): sexy painted icon per bait
+	# type, no name, icon + amount only for the
+	# selected bait, gold-trim plate, center top,
+	# pier context. Display only (Micheal 07:09):
+	# seed/bait change only from the bag.
+	hud_bait_row = HBoxContainer.new()
+	hud_bait_row.name = "BaitRow"
+	hud_bait_row.anchor_left = 0.5
+	hud_bait_row.anchor_right = 0.5
+	hud_bait_row.offset_left = -252.0
+	hud_bait_row.offset_right = 252.0
+	hud_bait_row.offset_top = 8.0
+	hud_bait_row.offset_bottom = 72.0
+	hud_bait_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hud_bait_row.add_theme_constant_override(
+		"separation", 10)
+	hud_bait_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_bait_row.visible = false
+	ui.add_child(hud_bait_row)
+	for kind in BAIT_TYPES:
+		var chip := PanelContainer.new()
+		chip.name = "BaitChip_" + kind
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+		plate.border_color = Color(0.85, 0.65, 0.25)
+		plate.set_border_width_all(2)
+		plate.set_corner_radius_all(14)
+		plate.content_margin_left = 6
+		plate.content_margin_right = 10
+		plate.content_margin_top = 4
+		plate.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", plate)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var chip_box := HBoxContainer.new()
+		chip_box.add_theme_constant_override("separation", 2)
+		chip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(chip_box)
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		# Raw-PNG fallback via _icon_texture, same
+		# round58 law as the seed chip.
+		icon.texture = _icon_texture(
+			"res://assets/icons/bait_%s.png" % kind)
+		icon.custom_minimum_size = Vector2(52, 52)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip_box.add_child(icon)
+		var amount := Label.new()
+		amount.name = "Amount"
+		amount.custom_minimum_size = Vector2(40, 52)
+		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		amount.add_theme_font_size_override("font_size", 28)
+		amount.add_theme_color_override(
+			"font_color", Color.WHITE)
+		amount.add_theme_color_override(
+			"font_shadow_color", Color(0, 0, 0, 0.85))
+		amount.add_theme_constant_override(
+			"shadow_offset_x", 2)
+		amount.add_theme_constant_override(
+			"shadow_offset_y", 2)
+		chip_box.add_child(amount)
+		hud_bait_row.add_child(chip)
+		hud_bait_chips[kind] = chip
 	hud_prompt = Label.new()
 	hud_prompt.position = Vector2(430, 104)
 	hud_prompt.add_theme_font_size_override("font_size", 24)
@@ -2035,13 +2093,24 @@ func _refresh_hud() -> void:
 				if kind == hand_seed and count > 0 \
 				else Color(1, 1, 1) if count > 0 \
 				else Color(0.45, 0.45, 0.45, 0.65)
-	if bait_button:
-		bait_button.visible = bool(ctx["fishing"])
+	if hud_bait_row:
+		hud_bait_row.visible = bool(ctx["fishing"])
 		if pond and pond.selected_bait != meta.selected_bait:
 			pond.select_bait(meta.selected_bait)
-		bait_button.text = "🪱 Bait: %s ×%d" % [
-			meta.selected_bait.replace("_", " ").capitalize(),
-			pond.bait_count(meta.selected_bait) if pond else 0]
+		for kind in BAIT_TYPES:
+			var chip: PanelContainer = hud_bait_chips[kind]
+			# Only selected bait icon + number up
+			# top (Micheal 12:56), no name.
+			chip.visible = kind == meta.selected_bait
+			var count: int = pond.bait_count(kind) \
+				if pond else 0
+			(chip.find_child("Amount", true, false)
+				as Label).text = "×%d" % count
+			chip.modulate = Color(1.25, 1.15, 0.75) \
+				if kind == meta.selected_bait \
+					and count > 0 \
+				else Color(1, 1, 1) if count > 0 \
+				else Color(0.45, 0.45, 0.45, 0.65)
 	if hud_water:
 		hud_water.visible = bool(ctx["in_fenced_plots"])
 		if hud_water_icon:
@@ -2550,7 +2619,7 @@ func _process(delta: float) -> void:
 	# Context HUD pops the frame you enter the fence or
 	# step on the pier, not at the next minute tick
 	# (Micheal 06:56: standing on a plot a long time).
-	if player != null and bait_button != null:
+	if player != null and hud_bait_row != null:
 		var ctx_now := _hud_contexts()
 		if ctx_now != _last_hud_ctx:
 			_last_hud_ctx = ctx_now
