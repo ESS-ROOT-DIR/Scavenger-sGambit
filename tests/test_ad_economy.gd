@@ -143,9 +143,12 @@ func _init() -> void:
 		and m.shards == 10, [r, m.gold, m.gems, m.shards])
 	var r2: Dictionary = m.claim_ad_reward("farm_gems", "farm",
 		"sdk:after-week", t + Meta.STARTER_WEEK_SEC + 60)
+	# Shards clear weekly (law): the claim a week later
+	# pays extras into the new week, last week's 10 wiped
+	# by the boundary the claim itself crosses.
 	check("claim long after starter purchase still pays extras",
 		bool(r2["ok"]) and int(r2["premium_gems"]) == 5
-		and m.gems == 5 + 20 + 5 and m.shards == 20,
+		and m.gems == 5 + 20 + 5 and m.shards == 10,
 		[r2, m.gems, m.shards])
 	# Gem Store Rewards: hub context, shared gold cap with farm.
 	var r2b: Dictionary = m.claim_ad_reward("gemstore_gold", "hub",

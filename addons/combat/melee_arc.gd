@@ -22,6 +22,9 @@ const KIND_COLORS := {
 }
 
 func setup(weapon: Resource, direction: Vector3, side: float, duration: float, alpha: float = 0.5) -> void:
+	# Pausable own mode: arcs parent to the ALWAYS main
+	# scene and must freeze in pause (round fifteen).
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	radius = float(weapon.get("reach"))
 	arc_degrees = float(weapon.get("arc_degrees"))
 	life = maxf(duration, 0.08)

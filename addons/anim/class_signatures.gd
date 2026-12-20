@@ -108,6 +108,7 @@ func rocket_fx() -> void:
 func shield_slam_fx() -> void:
 	Haptics.play("slam")
 	var dust := _particles(Color(0.85, 0.65, 0.4), 18, 0.4, 5.0)
+	dust.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_host().add_child(dust)
 	dust.global_position = player.global_position + Vector3(0, 0.25, 0)
 	dust.one_shot = true

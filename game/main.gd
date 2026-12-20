@@ -997,8 +997,10 @@ func _ready() -> void:
 	_toast_label.name = "ToastLabel"
 	_toast_label.anchor_left = 0.22
 	_toast_label.anchor_right = 0.78
-	_toast_label.offset_top = 12.0
-	_toast_label.offset_bottom = 76.0
+	# Below the act line: centered toast at top 12 sat
+	# on the act/HUD text and both went unreadable.
+	_toast_label.offset_top = 84.0
+	_toast_label.offset_bottom = 148.0
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast_label.add_theme_font_size_override("font_size", 22)
@@ -2782,7 +2784,8 @@ func _tick_loot_chests(delta: float) -> void:
 func _pay_loot_chest(at: Vector3) -> void:
 	var loot := LootChestToolkit.roll_loot(act, _rng)
 	_earn_gold_class(int(loot["gold"]))
-	_earn_shards(int(loot["shards"]), "chest")
+	var chest_shards := _earn_shards(
+		int(loot["shards"]), "chest")
 	_earn_premium_class(int(loot["jewels"]))
 	_bag.add(_items["mithril"], int(loot["mithril"]))
 	_bag.add(_items["bandage"], int(loot["bandage"]))
@@ -2794,7 +2797,7 @@ func _pay_loot_chest(at: Vector3) -> void:
 	_popup(at + Vector3(0, 2.0, 0), "+%d gold" % int(loot["gold"]),
 		Color(1.0, 0.85, 0.3))
 	var lines := ["Chest: +%d gold, +%d shards, +%d jewels, +%d mithril" % [
-		int(loot["gold"]), int(loot["shards"]),
+		int(loot["gold"]), chest_shards,
 		int(loot["jewels"]), int(loot["mithril"])]]
 	if bool(loot["relic_event"]):
 		lines.append(_chest_relic_event())
@@ -4280,8 +4283,11 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	_touch.queue_redraw()
 func _physics_process(delta: float) -> void:
 	# Heal ticks on physics frames so HoT actually heals at a
-	# fixed rate regardless of render frame rate.
-	if _started and not _run_over:
+	# fixed rate regardless of render frame rate. Pause
+	# means pause: main is ALWAYS, so without the menu
+	# gate HoT and regen healed to full behind the panel
+	# (round fifteen).
+	if _started and not _run_over and not _menu_paused():
 		_tick_meat_hot(delta)
 		_tick_hp_regen(delta)
 
@@ -5181,6 +5187,10 @@ func _use_reagent_item(item_id: String) -> void:
 		_toggle_craft_panel()
 
 func _toggle_craft_panel() -> void:
+	# Forced-choice panels are never user-replaced.
+	if not PauseToolkit.can_user_replace(_panel_id,
+			_panel != null and _panel.visible, "craft"):
+		return
 	if _panel.visible and _panel_id == "craft":
 		_pause_toolkit.origin = ""
 		_panel.visible = false
@@ -5223,6 +5233,10 @@ func _toggle_craft_panel() -> void:
 	_panel_close()
 
 func _toggle_skill_panel() -> void:
+	# Forced-choice panels are never user-replaced.
+	if not PauseToolkit.can_user_replace(_panel_id,
+			_panel != null and _panel.visible, "skill"):
+		return
 	if _panel.visible and _panel_id == "skill":
 		_pause_toolkit.origin = ""
 		_panel.visible = false
@@ -5273,6 +5287,11 @@ func _toggle_skill_panel() -> void:
 	_panel_close()
 
 func _toggle_pause_panel() -> void:
+	# Esc / Android back / pause button must never
+	# replace a forced choice (relic draft, nemesis).
+	if not PauseToolkit.can_user_replace(_panel_id,
+			_panel != null and _panel.visible, "pause"):
+		return
 	if _panel.visible and _panel_id == "pause":
 		_resume_from_pause()
 		return
@@ -5426,10 +5445,21 @@ func _apply_elixir_buff() -> void:
 ## Buff icons top right (Micheal 2026-12-19): active
 ## food, battle elixir, and recipe buffs as icon +
 ## minutes remaining chips beside premium and shards.
+## Food clock expiry inside an act: re-derive the buff
+## the second its 20 minutes end, not at act change.
+## Elixir/recipe already gate on their clocks; food
+## kept buffing and its chip read 1m forever.
+func _tick_food_expiry() -> void:
+	if _meta.active_food != "" and int(
+			Time.get_unix_time_from_system()) \
+			>= _meta.active_food_until:
+		_apply_food_buff()
+		_recompute_stats(false)
+
 func _buff_chips() -> Array:
 	var chips: Array = []
 	var now := int(Time.get_unix_time_from_system())
-	if _meta.active_food != "":
+	if _meta.active_food != "" and _meta.active_food_until > now:
 		var left: int = _meta.active_food_until - now
 		chips.append("🍽️ %dm" % maxi(1,
 			int(ceil(left / 60.0))))
@@ -5519,6 +5549,10 @@ func _use_loadout(kind: String) -> void:
 		_apply_meal()
 
 func _toggle_bag_panel() -> void:
+	# Forced-choice panels are never user-replaced.
+	if not PauseToolkit.can_user_replace(_panel_id,
+			_panel != null and _panel.visible, "bag"):
+		return
 	if _panel.visible and _panel_id == "bag":
 		_pause_toolkit.origin = ""
 		_panel.visible = false
@@ -5532,6 +5566,10 @@ func _toggle_bag_panel() -> void:
 	_panel_close()
 
 func _toggle_use_panel() -> void:
+	# Forced-choice panels are never user-replaced.
+	if not PauseToolkit.can_user_replace(_panel_id,
+			_panel != null and _panel.visible, "use"):
+		return
 	if _panel.visible and _panel_id == "use":
 		_pause_toolkit.origin = ""
 		_panel.visible = false
@@ -5890,6 +5928,9 @@ func _retain_choice(relic_id: String) -> void:
 		_end_run(true)
 
 func _buy_archetype(id: String) -> void:
+	# Week boundary first: stale shards never buy a
+	# class after the reset (round fifteen).
+	_meta.apply_weekly_season()
 	var wins := [0, 0, 0, 0]
 	var remap := {0: 0, 1: 1, 2: 2, 3: 3}
 	for key in _meta.victories_by_difficulty:
@@ -5937,6 +5978,8 @@ func _start_consumable_gcd() -> void:
 		_hotbar.start_gcd()
 
 func _use_bandage() -> void:
+	if _menu_paused():
+		return
 	if not _consumable_ready():
 		_show_toast("Consumable cooldown.")
 		return
@@ -5951,6 +5994,8 @@ func _use_bandage() -> void:
 	_panel.visible = false
 
 func _use_cooked_meat() -> void:
+	if _menu_paused():
+		return
 	if not _consumable_ready():
 		_show_toast("Consumable cooldown.")
 		return
@@ -7630,13 +7675,14 @@ func _on_rival_died(rival: Node3D) -> void:
 			_spawn_gem_drop(rival.global_position)
 		_healer_kill_grace(rival.global_position)
 		_gain_xp(25, rival.global_position)
-		_earn_shards(5, "rival:" + rival.rival_name)
+		var rival_shards := _earn_shards(5,
+			"rival:" + rival.rival_name)
 		_stats["kills"] += 1
 		_score_row()["rival_kills"] = int(_score_row()["rival_kills"]) + 1
 		var score_rival := _score_rival_row(rival)
 		score_rival["kills"] = int(score_rival["kills"]) + 1
 		_record_rival_kill(rival)
-		_show_toast("Rival down. +5 shards.")
+		_show_toast("Rival down. +%d shards." % rival_shards)
 		_roll_endless_gift(true)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
@@ -7684,6 +7730,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	if creature.health_node.last_attacker == _player:
 		_on_relic_kill()
 	var impact := ImpactFeedback.new()
+	impact.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(impact)
 	impact.trigger("kill")
 	get_tree().create_timer(1.0, false).timeout.connect(impact.queue_free)
@@ -7701,7 +7748,7 @@ func _on_creature_died(creature: Node3D) -> void:
 			_spawn_gem_drop(creature.global_position)
 		_healer_kill_grace(creature.global_position)
 		_gain_xp(12, creature.global_position)
-		_earn_shards(2, "creature")
+		var creature_shards := _earn_shards(2, "creature")
 		# Hide law: prey 40%, bat 10%, beast-skin seasonal 100%.
 		var hide_chance := 0.40 if creature.kind in ["rat", "rabbit", "fawn"] else 0.10 if creature.kind == "bat" else 1.0 if creature.kind in ["beast", "boar", "stag", "wolf"] else 0.0
 		if _rng.randf() < hide_chance:
@@ -7729,9 +7776,9 @@ func _on_creature_died(creature: Node3D) -> void:
 			loot_bits.append("+meat")
 		# Kills are rivals only; animals never count.
 		_meta.save_meta()
-		_show_toast("%s down. %s +2 shards" % [
+		_show_toast("%s down. %s +%d shards" % [
 			creature.SPECS[creature.kind]["title"],
-			" ".join(loot_bits)])
+			" ".join(loot_bits), creature_shards])
 		_roll_endless_gift(false)
 		if creature.kind != "bat":
 			_spawn_roost_bats(creature.global_position)
@@ -7804,9 +7851,9 @@ func _earn_premium_class(amount: int) -> void:
 
 ## Shards bank the second they are earned, no pile at risk.
 ## Featured season act pays x1.5; every earn ceils, no remainder.
-func _earn_shards(amount: int, source: String = "misc") -> void:
+func _earn_shards(amount: int, source: String = "misc") -> int:
 	if amount <= 0:
-		return
+		return 0
 	if _gambit.is_empty():
 		_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
@@ -7831,6 +7878,7 @@ func _earn_shards(amount: int, source: String = "misc") -> void:
 	_meta.earn(added)
 	_meta.unbanked_shards = 0
 	_gambit["unbanked"] = 0
+	return added
 
 func _damage_player(amount: float) -> void:
 	if _run_over:
@@ -8644,6 +8692,7 @@ func _tick_orbitals(delta: float) -> void:
 	_tick_player_autos(delta)
 
 func _tick_run_loop(_delta: float) -> void:
+	_tick_food_expiry()
 	if act >= 4 and not _run_over \
 			and elapsed >= RunConfig.act_length(act) \
 			and not _nemesis_toolkit.premium_pending():

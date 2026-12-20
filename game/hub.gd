@@ -245,6 +245,10 @@ func _process(delta: float) -> void:
 	_farm_tick += delta
 	if _farm_tick >= 1.0:
 		_farm_tick = 0.0
+		# Week boundary while sitting in hub: shards and
+		# rival state reset on time, not on relaunch.
+		if _meta:
+			_meta.apply_weekly_season()
 		_refresh_farm_panel()
 
 func _refresh_farm_panel() -> void:

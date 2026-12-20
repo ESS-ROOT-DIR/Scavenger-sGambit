@@ -76,6 +76,10 @@ func _tolerance() -> float:
 	return CHAKRAM_TOLERANCE if _returning else DAMAGE_TOLERANCE
 
 func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0, armor_pen := 0.0) -> void:
+	# Pausable own mode: shots parent to the ALWAYS main
+	# scene and must freeze in pause, never hit behind
+	# a panel (round fifteen).
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_team = team
 	_weapon = weapon
 	_damage_scale = damage_scale

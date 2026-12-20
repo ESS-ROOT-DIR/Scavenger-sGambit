@@ -1173,6 +1173,11 @@ func claim_ad_reward(placement_id: String, context: String,
 			gold += int(result["amount"])
 		# Extras only with starter pack or Remove Ads; base
 		# rewards pay zero here and the gate already decided.
+		# Week boundary first: extras claimed in the new
+		# week must not land on last week's pile and get
+		# wiped by the next earn (round fifteen).
+		if int(result.get("shards", 0)) > 0:
+			apply_weekly_season(now)
 		shards += int(result.get("shards", 0))
 		gems += int(result.get("premium_gems", 0))
 		save_meta()
@@ -1281,6 +1286,9 @@ func bundle_label() -> String:
 func apply_bundle_purchase() -> Dictionary:
 	if bundle_owned:
 		return {"ok": false, "reason": "already owned"}
+	# Week boundary first: bundle shards are new-week
+	# shards, never stacked on a stale pile (round 15).
+	apply_weekly_season()
 	bundle_owned = true
 	starter_pack_owned = true
 	remove_ads = true
@@ -1617,6 +1625,9 @@ func bring_home(weapon_ids: Array, victory: bool) -> Array:
 func forge_legendary(class_id: String, slot: String,
 		owned_classes: Array,
 		rng: RandomNumberGenerator) -> Dictionary:
+	# Week boundary first: stale shards are not forge
+	# currency after the reset (round fifteen).
+	apply_weekly_season()
 	var wallet := {"wolf_fur": wolf_fur, "jewels": gems,
 		"gold": gold, "shards": shards,
 		"armory": has_unlock("armory"),

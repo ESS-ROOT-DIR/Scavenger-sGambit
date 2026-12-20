@@ -14,6 +14,39 @@ const SettingsUI := preload("res://addons/save/settings_ui.gd")
 var origin := ""
 var settings_ui: Control
 
+## Forced-choice panels: a choice the run is waiting on.
+## User toggles (pause/bag/craft/skills/store, Esc,
+## Android back) must never replace one, or the choice
+## and its continuation are lost (relic draft replaced
+## by Bag left the act transition waiting forever).
+## Internal flow still advances forced to forced through
+## the game's own open calls; this gate is user entry.
+const FORCED_PANELS := ["relic", "relic_affix",
+	"relic_swap", "relic_retain", "relic_upgrade",
+	"gambit_relic", "gambit_affix", "nemesis_choice",
+	"nemesis_premium", "summary", "confirm", "prize",
+	"loading"]
+
+static func is_forced(panel_id: String) -> bool:
+	return panel_id in FORCED_PANELS
+
+## True when a user toggle may open next_id over the
+## current panel. Ordinary panels switch freely.
+static func can_user_replace(current_id: String,
+		current_visible: bool, next_id: String) -> bool:
+	if not current_visible or current_id == next_id:
+		return true
+	return not is_forced(current_id)
+
+## Freeze a spawned subtree in pause even when its host
+## is PROCESS_MODE_ALWAYS (main): projectiles, arcs and
+## dust parented to main flew and hit behind panels.
+static func freeze(node: Node) -> Node:
+	node.process_mode = Node.PROCESS_MODE_PAUSABLE
+	for child in node.get_children():
+		freeze(child)
+	return node
+
 func open_from(from: String, action: Callable) -> void:
 	origin = from
 	action.call()

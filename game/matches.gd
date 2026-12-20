@@ -185,6 +185,9 @@ func _show_menu() -> void:
 	_add_overlay(back)
 
 func _show_shard_shop() -> void:
+	# Week boundary first: the shop never shows or spends
+	# last week's shards after the reset (round fifteen).
+	_meta.apply_weekly_season()
 	_clear()
 	var head := _btn("Soul Shards: %d" % _meta.shards)
 	head.disabled = true

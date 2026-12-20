@@ -54,7 +54,7 @@ func _confirm_new_game() -> void:
 	var box := VBoxContainer.new()
 	overlay.add_child(box)
 	var head := Label.new()
-	head.text = "New Game?\n\nWipe EVERYTHING back to day 1:\nshards, relics, abilities, purchases,\nfarm, all of it.\n\nThis cannot be undone."
+	head.text = "New Game?\n\nWipe back to day 1:\nshards, relics, abilities, farm, all of it.\nPurchases you paid for are kept.\n\nThis cannot be undone."
 	head.add_theme_font_size_override("font_size", 26)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(head)

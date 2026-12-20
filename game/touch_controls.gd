@@ -345,6 +345,11 @@ func _sync_held() -> void:
 
 ## Public so tests can drive the controls without a touchscreen.
 func press_at(index: int, at: Vector2) -> void:
+	# Hidden controls take no presses: settings/bindings
+	# and farm panels hide the cluster, but _input kept
+	# firing Action/Bag behind the panel (round fifteen).
+	if not visible:
+		return
 	# Finger index reuse mid-hold must not leave the old role
 	# stuck (attack_held with no finger on attack).
 	if _fingers.has(index):
@@ -383,6 +388,8 @@ func press_at(index: int, at: Vector2) -> void:
 		_fingers[index] = "look"
 
 func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
+	if not visible:
+		return
 	_finger_pos[index] = at
 	var look_fingers: Array[int] = []
 	for i in _fingers:
