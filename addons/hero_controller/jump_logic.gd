@@ -16,6 +16,14 @@ func _init(p_feel: Resource) -> void:
 func press() -> void:
 	_buffer = feel.jump_buffer
 
+## Spawn-clean: no buffered/coyote jump rides a
+## respawn or act transition into the next life.
+func reset() -> void:
+	_coyote = 0.0
+	_buffer = 0.0
+	_was_on_floor = false
+	_rising = false
+
 func release(up_speed: float) -> float:
 	if _rising and up_speed > 0.0:
 		_rising = false

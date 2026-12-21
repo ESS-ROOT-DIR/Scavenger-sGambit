@@ -98,6 +98,35 @@ func _ready() -> void:
 			_capsule_y = child.position.y
 			break
 
+## Spawn-clean motor state (round eighty-six):
+## cached bodies port across acts, and climb,
+## crouch, dash, mantle, and stale input rode the
+## transition into the next act. Respawn calls
+## this; a new life starts standing, still, and
+## uncommitted. Capsule restores directly, no
+## headroom refusal at a spawn pad.
+func reset_motor_state() -> void:
+	move_input = Vector2.ZERO
+	velocity = Vector3.ZERO
+	climbing = false
+	dashing = false
+	_dash_timer = 0.0
+	_dash_dir = Vector3.ZERO
+	_normal = Vector3.ZERO
+	_regrab = 0.0
+	_climb_time = 0.0
+	_mantle = 0.0
+	jump_arc_active = false
+	if _jump != null:
+		_jump.reset()
+	if crouching:
+		crouching = false
+		if _capsule != null:
+			_capsule.shape.height = _capsule_height
+			_capsule.position.y = _capsule_y
+		crouch_changed.emit(false)
+	_set_invulnerable(false)
+
 func press_jump() -> void:
 	if climbing:
 		_set_climbing(false)

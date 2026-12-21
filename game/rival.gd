@@ -382,6 +382,22 @@ func respawn(at: Vector3) -> void:
 	health_node.health = health_node.max_health
 	set_meta("death_handled", false)
 	set_meta("stealthed", false)
+	# Whole live body (round eighty-six): death
+	# disables brain, motor physics, and the
+	# collision shape. A rival dead at the act
+	# boundary ported through the transition with
+	# the shape still off; reveal restored layer,
+	# mask, and process but never the shape, so
+	# she fell through next-act terrain and the
+	# floor clamp yo-yoed her under the map with
+	# the brain driving (Act 2 Lilith). Respawn
+	# restores shape, physics, and clean motor
+	# state; brain stays off until landing.
+	reset_motor_state()
+	set_physics_process(true)
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", false)
 	# Drop from higher (Micheal 2026-12-20, raised
 	# 2026-12-21): spawning flush at ground+0.1 buried
 	# bodies under terrain and structures, roaming

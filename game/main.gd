@@ -2405,6 +2405,12 @@ func _reveal_act() -> void:
 			rival.process_mode = Node.PROCESS_MODE_PAUSABLE
 			rival.set_physics_process(true)
 			rival.set_process(true)
+			# Go-live means a whole body (round
+			# eighty-six): a death-disabled shape
+			# never rides reveal into the act.
+			for child in rival.get_children():
+				if child is CollisionShape3D:
+					child.set_deferred("disabled", false)
 			# Reveal never inherits a hidden cached body:
 			# alive and not veiled means visible, period.
 			rival.visible = rival.alive and not bool(
@@ -2417,6 +2423,10 @@ func _reveal_act() -> void:
 			creature.collision_mask = 1
 			creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 			creature.set_process(true)
+			creature.set_physics_process(true)
+			for child in creature.get_children():
+				if child is CollisionShape3D:
+					child.set_deferred("disabled", false)
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	_revealed = true
 	if _loading_overlay: _loading_overlay.visible = false

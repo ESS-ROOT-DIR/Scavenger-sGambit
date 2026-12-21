@@ -732,3 +732,6 @@ tests/test_overnight_round83_1219.gd	pin	180	8	headless pin
 tests/test_overnight_round84_1219.gd	pin	180	10	headless pin
 tests/round84_relief_probe.gd	probe	0	0	relief candidate probe, run by hand
 tests/test_overnight_round85_1219.gd	pin	180	5	headless pin
+tests/test_overnight_round86_1219.gd	pin	180	6	headless pin
+tests/round86_probe.gd	probe	0	0	act1-transition-act2 lilith tracking probe, run by hand
+tests/round86_probe2.gd	probe	0	0	forced end-of-act state carryover matrix probe, run by hand
