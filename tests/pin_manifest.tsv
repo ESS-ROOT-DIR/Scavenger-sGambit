@@ -722,3 +722,5 @@ tests/round78_wall_probe.gd	probe	0	0	climb wall probe, run by hand
 tests/round78_shadow_probe.gd	probe	0	0	shadow step probe, run by hand
 tests/round78_player_climb_probe.gd	probe	0	0	player climb probe, run by hand
 tests/round78_probe.gd	probe	0	0	act2 rival tracking probe, run by hand
+tests/test_overnight_round79_1219.gd	pin	180	5	headless pin
+tests/round79_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

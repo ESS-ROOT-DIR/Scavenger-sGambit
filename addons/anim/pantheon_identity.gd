@@ -49,7 +49,7 @@ const DETAIL := {
 	"climber": {"skin": Color(0.80, 0.62, 0.48), "layer": "wind wraps + scarf tail", "grip": "open_claws", "impact": 0.8, "lean": 0.28, "swing": 1.35, "bounce": 0.10},
 	"bomber": {"skin": Color(0.62, 0.44, 0.32), "layer": "forge apron + tool belt", "grip": "heft_two_hand", "impact": 1.6, "lean": 0.10, "swing": 0.65, "bounce": 0.0},
 	"mage": {"skin": Color(0.90, 0.74, 0.60), "layer": "star robe + beard sway", "grip": "staff_ponder", "impact": 1.1, "lean": 0.05, "swing": 0.60, "bounce": 0.01},
-	"healer": {"skin": Color(0.98, 0.96, 0.94), "layer": "white dress, green and brown trim", "grip": "tend_open_palms", "impact": 0.7, "lean": 0.08, "swing": 0.75, "bounce": 0.02},
+	"healer": {"skin": Color(0.98, 0.96, 0.94), "layer": "white dress, green and gold trim", "grip": "tend_open_palms", "impact": 0.7, "lean": 0.08, "swing": 0.75, "bounce": 0.02},
 	"phantom": {"skin": Color(0.92, 0.82, 0.80), "layer": "wine corset + bat cape", "grip": "claw_prowl", "impact": 1.0, "lean": 0.32, "swing": 1.15, "bounce": 0.04},
 	"monk": {"skin": Color(0.78, 0.58, 0.40), "layer": "tiger vest + tail sash", "grip": "staff_spin", "impact": 1.2, "lean": 0.18, "swing": 1.45, "bounce": 0.12},
 	"starfall": {"skin": Color(0.95, 0.78, 0.55), "layer": "sun plate + light mantle", "grip": "radiate_open", "impact": 1.4, "lean": -0.05, "swing": 0.70, "bounce": 0.02},

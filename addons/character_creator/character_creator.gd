@@ -477,7 +477,7 @@ static func preset_data(name: String) -> Dictionary:
 			d["accessory"].merge({"necklace": true,
 				"signature": "crescent_staff"}, true)
 		"vesta":
-			# Hearth keeper: cream-gold dress, leaf crown, flame.
+			# Hearth keeper: white skin/dress, green and gold trim (Micheal 2026-12-21 12:43), leaf crown, flame.
 			d["body"].merge({"build": 0.9, "hip": 1.08,
 				"jaw": 0.82}, true)
 			d["skin"]["tone"] = "f7dcc0"
@@ -486,7 +486,7 @@ static func preset_data(name: String) -> Dictionary:
 				"color": "5a3420"}, true)
 			d["outfit"].merge({"top": "dress", "bottom": "skirt",
 				"shoes": "sandals", "hat": "circlet",
-				"primary": "f0e2c8", "secondary": "c87838",
+				"primary": "f8f5ec", "secondary": "2e7d4f",
 				"trim": "e8b85c", "emissive": "f08a28"}, true)
 			d["accessory"].merge({"earrings": true,
 				"necklace": true, "signature": "flame"}, true)
@@ -1612,6 +1612,17 @@ static func _build_leg(leg: Node3D, d: Dictionary,
 			radial), mats["primary"],
 			Vector3(0, leg.position.y, 0))
 		skirt.material_override = mats["primary"]
+		# Secondary band over trim hem: skirt shell
+		# covers the top HemTrim, so trim must ride
+		# the skirt itself to read (Vesta green/gold).
+		_band(leg.get_parent(), "SkirtBand",
+			leg.position.y - 0.355, 0.335 * build_f,
+			0.27 * build_f, 0.05, mats["secondary"],
+			radial, 1, lod)
+		_band(leg.get_parent(), "SkirtHemTrim",
+			leg.position.y - 0.425, 0.355 * build_f,
+			0.285 * build_f, 0.04, mats["trim"],
+			radial, 1, lod)
 
 
 static func _build_arm(arm: Node3D, d: Dictionary,
