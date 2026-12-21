@@ -135,7 +135,7 @@ const DETAIL := {
 		"Rocket dash and big bomb cooldowns both -20%.",
 		"Blast resistance another +25%. Demolition is a love language.",
 		"+40 max HP. Regenerate 4 HP every second. The death explosion is armed and waiting.",
-		"Auto-Cracker: every 5s a firecracker at every enemy, never neutral or friendly. On death drops the same big bomb, 3s death fuse, double damage, no instant explode. Player and rival Vulcan both."],
+		"Auto-Cracker: every 5s a firecracker at every rival within 20m, nothing else, never neutral or friendly. Below level 10 it autos only the nearest rabbit or rat within 20m. On death drops the same big bomb, 3s death fuse, double damage, no instant explode. Player and rival Vulcan both."],
 	"mage": [
 		"+25% staff damage. Weak hands, terrifying staff: the first staff still hits soft, tiers carry him.",
 		"Class dash unlocked: blink. Phase through buildings +0.25s longer.",

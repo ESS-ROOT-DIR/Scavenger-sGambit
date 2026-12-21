@@ -241,26 +241,27 @@ phantom, monk, starfall.
 
 - Unlock: 350 shards after beating Hard.
 - Stats: 65 HP, speed x0.80 (4.8), crit 10% x2.0.
-  Firecracker auto-kills nearest rat/rabbit within 6m, no AoE,
-  not consumed (coded as a per-frame check while class is bomber,
-  not tied to firing; verify intent).
+  Auto firecracker below L10 targets nearest rabbit/rat within
+  20m only; L10 CD5 autos every eligible rival within 20m,
+  nothing else. No AoE, never blocks manual shots.
 - Dash: rocket jump, 8.0s cd (memory says 10 then 8; code 8).
   Launch AoE 15 dmg, 3m, slow decaying 90% to 10% over 5s,
   velocity.y 9, then +30% speed for 1s leaving fire trail zones
   (3s life, 1.2m radius, 6 dps) every 0.15s while grounded.
-- Jump button: big bomb, 24s cd, 5s fuse with visible countdown,
-  radius 6m, damage lerps 60 center to 15 edge, blast flag set but
-  blast resistance uncalled. No jump.
-- Death: explodes 25 dmg, 3.5m, player Vulcan too; can hurt the
-  player from a rival bomber, not self.
+- Jump button: big bomb, 24s cd, exact 3s fuse with visible
+  countdown, no proximity fuse, radius 6m, damage lerps 100
+  center to 25 edge. No jump.
+- Death: drops the same timer bomb at double damage, 200
+  center to 50 edge, radius 7m, exact 3s fuse, no proximity
+  trigger, player Vulcan too.
 - Weapons (projectile slash template: reach 18, 35 deg, kb 1,
   back x4, speed 30, drop 0). **No explosion AoE on any bomb
   projectile; single-target hit like an arrow.**
-  - Firecracker: 1 stone + 1 herb. 7 dmg, 5.0s swing cd (round 72).
-  - Iron Bomb: 2 iron + 1 herb. 11 dmg, 3.0s attack cd (round 72). Icon blank
+  - Firecracker: 1 stone + 1 herb. 30 dmg, 3.0s swing cd (round 74).
+  - Iron Bomb: 20 dmg, 3.0s attack cd (round 74). Icon blank
     (iron_bomb.png missing). Title mismatch also breaks auto-craft
     skip, so it recrafts and drains mats, tier rising to III.
-  - Mithril Rocket: 1 mithril + 2 iron. 16 dmg, 3.0s attack cd (round 72).
+  - Mithril Rocket: 35 dmg, 3.0s attack cd (round 74).
     Same recraft drain (title vs cluster_bomb id).
   - Turret is in his allowed list (40 dmg, 3s, reach 13.2) but has
     no recipe and is never granted. Dead entry.

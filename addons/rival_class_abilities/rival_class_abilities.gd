@@ -28,9 +28,13 @@ const SlowToolkit := preload(
 ## 24, shadow step 45, flash 30, trap 20/vines 15).
 
 const DASH_LEVEL := 3
-## Timer bomb fuse, both Vulcans 3s (Micheal
-## 2026-12-21 10:37 EST), player BIG_BOMB_FUSE parity.
+## Timer bomb fuse, both Vulcans exactly 3s
+## (Micheal 2026-12-21 10:37 EST), no proximity
+## fuse. Ability damage 100 center to 25 rim,
+## player parity; death bomb double in main.
 const BIG_BOMB_FUSE := 3.0
+const BIG_BOMB_DAMAGE := 100.0
+const BIG_BOMB_RIM_DAMAGE := 25.0
 
 ## Foes include the player, whose Health is a child node,
 ## not a health_node property (rivals/creatures carry one).
@@ -431,7 +435,7 @@ static func fire(rival: Node3D, arch: String,
 			if parent == null:
 				return
 			# Same fuse and falloff as the player's: 3s,
-			# 60 center to 15 rim, radius 6, +50% at L5
+			# 100 center to 25 rim, radius 6, +50% at L5
 			# Big Bomb passive, player parity. Escapable.
 			var bomb_radius := 6.0
 			if auto_hook.is_valid():
@@ -470,7 +474,9 @@ static func fire(rival: Node3D, arch: String,
 							.distance_to(pos)
 						if bd < bomb_radius:
 							_health_of(foe).take_hit({
-								"damage": lerpf(60.0, 15.0,
+								"damage": lerpf(
+									BIG_BOMB_DAMAGE,
+									BIG_BOMB_RIM_DAMAGE,
 									bd / bomb_radius),
 								"kind": "blunt", "mode": "melee",
 								"team": hit_team, "from": rival,

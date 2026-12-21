@@ -2,10 +2,10 @@ extends SceneTree
 ## Round seventy-two (Micheal 2026-12-21 10:31 EST):
 ## "Vulcan firecracker 5 sec CD between swings and
 ## bomb attack 3 seconds". Swing cooldowns on the
-## weapon resources: firecracker 5.0, Iron Bomb and
-## Mithril Rocket 3.0. Rival cadence x1.25 rides on
-## top (existing law), Auto-Cracker L10 3s passive
-## is separate and untouched.
+## weapon resources then: firecracker 5.0, Iron Bomb
+## and Mithril Rocket 3.0. Round 74 supersedes:
+## all Vulcan weapons CD3. Rival cadence x1.25 rides
+## on top (existing law).
 const Attacker := preload(
 	"res://addons/combat/attacker.gd")
 
@@ -31,9 +31,9 @@ func _run() -> void:
 		"res://data/weapons/cluster_bomb.tres")
 	var sword: Resource = load(
 		"res://data/weapons/sword.tres")
-	check("firecracker swing cd 5s",
+	check("firecracker swing cd 3s",
 		is_equal_approx(
-			atk.effective_cooldown(cracker), 5.0),
+			atk.effective_cooldown(cracker), 3.0),
 		atk.effective_cooldown(cracker))
 	check("iron bomb attack cd 3s",
 		is_equal_approx(
@@ -44,11 +44,11 @@ func _run() -> void:
 			atk.effective_cooldown(rocket), 3.0),
 		atk.effective_cooldown(rocket))
 	# Rival cadence law: base attack speed -20%, so a
-	# rival Vulcan swings at 6.25 / 3.75.
+	# rival Vulcan swings at 3.75 / 3.75.
 	atk.base_cooldown_mult = 1.25
-	check("rival firecracker cd 6.25s",
+	check("rival firecracker cd 3.75s",
 		is_equal_approx(
-			atk.effective_cooldown(cracker), 6.25),
+			atk.effective_cooldown(cracker), 3.75),
 		atk.effective_cooldown(cracker))
 	check("rival bomb cd 3.75s",
 		is_equal_approx(

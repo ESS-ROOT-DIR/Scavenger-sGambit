@@ -152,11 +152,13 @@ func _run() -> void:
 		int(rocket_r.inputs.get("iron_ore", 0)) == 3
 		and int(rocket_r.inputs.get("hide", 0)) == 2,
 		rocket_r.inputs)
-	check("ability bomb proximity trigger",
-		Main.BIG_BOMB_TRIGGER == 3.0
-		and Main.BIG_BOMB_ARM > 0.0
-		and Main.BIG_BOMB_ARM < Main.BIG_BOMB_FUSE,
-		[Main.BIG_BOMB_TRIGGER, Main.BIG_BOMB_ARM])
+	var main_consts: Dictionary = \
+		Main.get_script_constant_map()
+	check("both bombs full 3s no proximity",
+		Main.BIG_BOMB_FUSE == 3.0
+		and not main_consts.has("BIG_BOMB_TRIGGER")
+		and not main_consts.has("BIG_BOMB_ARM"),
+		main_consts.keys())
 	# Nightmare rivals random companions, nemesis
 	# always random companion (10:13 EST).
 	check("nightmare rival random companion",

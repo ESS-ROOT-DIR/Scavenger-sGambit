@@ -58,7 +58,7 @@ func _run() -> void:
 		and AutoLevels.boost("bomber", 10).find(
 			"Auto-Cracker 5s") >= 0,
 		AutoLevels.detail("bomber", 10))
-	# Manual seams unchanged (round 72): swing 5s,
+	# Manual seams: all Vulcan weapons CD3 (round 74),
 	# bomb attacks 3s. The auto volley rides neither
 	# cooldown, so it never blocks a manual shot.
 	var atk: Node3D = Attacker.new()
@@ -69,9 +69,9 @@ func _run() -> void:
 		"res://data/weapons/bomb.tres")
 	var rocket: Resource = load(
 		"res://data/weapons/cluster_bomb.tres")
-	check("manual firecracker swing cd 5s",
+	check("manual firecracker swing cd 3s",
 		is_equal_approx(
-			atk.effective_cooldown(cracker), 5.0),
+			atk.effective_cooldown(cracker), 3.0),
 		atk.effective_cooldown(cracker))
 	check("firecracker no AoE",
 		float(cracker.get("splash_radius")) == 0.0,
@@ -132,7 +132,8 @@ func _run() -> void:
 		[shots.size(),
 			shots[0]._velocity if shots.size() > 0
 				else "none"])
-	# Below L10 always on: nearest enemy only.
+	# Below L10 always on: rabbits/rats only
+	# (round 74), so enemy rivals get no shot.
 	var rival2: Node3D = main._rivals[1]
 	main._rival_entry(rival2.rival_name)[
 		"disposition"] = "enemy"
@@ -141,8 +142,8 @@ func _run() -> void:
 	before = main.get_child_count()
 	main._auto_cracker_volley(main._player, "player",
 		false)
-	check("auto cracker below L10 nearest only",
-		main.get_child_count() - before == 1,
+	check("auto cracker below L10 prey only",
+		main.get_child_count() - before == 0,
 		main.get_child_count() - before)
 	before = main.get_child_count()
 	main._auto_cracker_volley(main._player, "player",

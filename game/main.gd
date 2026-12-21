@@ -1585,13 +1585,21 @@ func _mage_frost_nova() -> void:
 			frost.attach_feet(foe, 3.0 + _effect("frost_freeze"))
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
-## Both Vulcan bombs fuse 3s (Micheal 2026-12-21
-## 10:04 EST): ability bomb and death bomb alike.
+## Both Vulcan bombs fuse exactly 3s (Micheal
+## 2026-12-21 10:04 EST): ability and death alike,
+## no proximity fuse at all. Ability damage 100
+## center to 25 rim; death double, 200 to 50,
+## falloff ratio preserved.
 const BIG_BOMB_FUSE := 3.0
+const BIG_BOMB_DAMAGE := 100.0
+const BIG_BOMB_RIM_DAMAGE := 25.0
 ## Auto-Cracker L10 auto-all interval (Micheal
-## 2026-12-21 10:37 EST): same 5s as the manual
-## firecracker swing, own seam, never blocks shots.
+## 2026-12-21 10:37 EST): L10 auto volley 5s,
+## own seam, never blocks manual weapon shots.
+## Any Vulcan auto checks 20m (11:00 EST): below
+## L10 rabbits/rats only, at L10 rivals only.
 const AUTO_CRACKER_CD := 5.0
+const AUTO_CRACKER_RANGE := 20.0
 const MERLIN_STACK_BONUS := 0.15
 
 func _bomber_big_bomb() -> void:
@@ -5621,14 +5629,11 @@ func _process(delta: float) -> void:
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
 			set_meta("fire_trail_next", GameClock.now() + 0.15)
 			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "burn_mult": 1.0 + _effect("fire_trail"), "kind": "fire", "owner_body": _player})
-	# Auto-Cracker L10 auto-all (Micheal 2026-12-21
-	# 06:23, interval 10:37 EST): every 5s a
-	# firecracker at every enemy, never neutral or
-	# friendly, own seam so it never blocks manual
-	# shots. Rival Vulcan parity below.
-	# Always on (Micheal 10:37 EST): below L10 the
-	# auto cracker picks the nearest enemy, at L10
-	# auto-all. Same 5s, never blocks manual shots.
+	# Auto-Cracker (Micheal 2026-12-21 10:37 and
+	# 11:00 EST): below L10 nearest rabbit/rat only;
+	# at L10 every eligible rival, nothing else.
+	# Any auto checks 20m. Own seam so it never
+	# blocks manual shots. Rival Vulcan parity.
 	if not menu_paused and not in_transition \
 			and _started and _class_id == "bomber" \
 			and float(get_meta("auto_cracker_next", 0.0)) \
@@ -9080,21 +9085,47 @@ func _auto_cracker_volley(source: Node3D,
 	var weapon: Resource = load(
 		"res://data/weapons/firecracker.tres")
 	var foes: Array = []
-	for foe in _foe_candidates(source):
-		if source == _player and foe in _rivals:
-			var disp := str(_rival_entry(
-				_rival_name_of(foe)).get(
-				"disposition", "enemy"))
-			if disp not in ["enemy", "nemesis"] \
-					and not (disp == "neutral"
-						and elapsed < float(foe.get_meta(
-							"neutral_provoked_until",
-							-1.0))):
+	if auto_all:
+		# L10 autos rivals, nothing else. For a
+		# rival Vulcan, enemy persons are the
+		# player and hostile rivals; creatures,
+		# prey and bats included, never qualify.
+		for foe in _foe_candidates(source):
+			if foe in _creatures:
 				continue
-		elif foe in _creatures and foe.kind not in \
-				["beast", "bat", "boar", "wolf", "rat"]:
-			continue
-		foes.append(foe)
+			if source.global_position.distance_to(
+					foe.global_position) \
+					> AUTO_CRACKER_RANGE:
+				continue
+			if source == _player and foe in _rivals:
+				var disp := str(_rival_entry(
+					_rival_name_of(foe)).get(
+					"disposition", "enemy"))
+				if disp not in ["enemy", "nemesis"] \
+						and not (disp == "neutral"
+							and elapsed < float(
+								foe.get_meta(
+								"neutral_provoked_until",
+								-1.0))):
+					continue
+			foes.append(foe)
+	else:
+		# Below L10 the always-on cracker is prey
+		# control only: nearest rabbit or rat in
+		# 20m. Rivals, bats and beasts never qualify.
+		for creature in _creatures:
+			if not creature.alive \
+					or creature.kind not in [
+						"rabbit", "rat"] \
+					or bool(creature.get_meta(
+						"charmed", false)) \
+					or bool(creature.get_meta(
+						"summoned", false)):
+				continue
+			if source.global_position.distance_to(
+					creature.global_position) \
+					<= AUTO_CRACKER_RANGE:
+				foes.append(creature)
 	if not auto_all and foes.size() > 1:
 		foes.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 			return a.global_position.distance_squared_to(
@@ -9150,18 +9181,13 @@ func _drop_big_bomb(pos: Vector3, source: Node3D,
 		radius_bonus, bomb_mesh, fuse_label,
 		fuse_serial, fuse_act, fuse_transition)
 
-## Proximity trigger (Micheal 2026-12-21 10:09
-## EST, ability bomb zero damage): chasers follow
-## Vulcan out of the radius during the fuse and
-## the bomb exploded empty. After a short arm, a
-## foe crossing the inner radius detonates it;
-## the 3s fuse stays the max wait.
-const BIG_BOMB_ARM := 0.8
-const BIG_BOMB_TRIGGER := 3.0
-
-func _big_bomb_fuse(pos: Vector3, source: Node3D,
-		damage_mult: float, fuse_sec: float,
-		radius_bonus: float, bomb_mesh: Node3D,
+## No proximity trigger (Micheal 2026-12-21
+## 11:06 EST): ability bomb and death bomb both
+## burn the full 3s fuse. The round-seventy
+## proximity break exploded the death bomb at
+## about 0.8s with the killer standing on it,
+## while the label still said 3.
+func _big_bomb_label(fuse_sec: float,
 		fuse_label: Label3D, fuse_serial: int,
 		fuse_act: int, fuse_transition: int) -> void:
 	var waited := 0.0
@@ -9171,29 +9197,24 @@ func _big_bomb_fuse(pos: Vector3, source: Node3D,
 		if fuse_serial != _run_serial \
 				or fuse_act != act \
 				or fuse_transition \
-					!= _transition_serial:
-			if is_instance_valid(bomb_mesh):
-				bomb_mesh.queue_free()
-			if is_instance_valid(fuse_label):
-				fuse_label.queue_free()
+					!= _transition_serial \
+				or not is_instance_valid(fuse_label):
 			return
-		if is_instance_valid(fuse_label):
-			fuse_label.text = str(maxi(1,
-				int(ceil(fuse_sec - waited))))
-		if waited >= BIG_BOMB_ARM \
-				and is_instance_valid(source):
-			var triggered := false
-			for foe in _foe_candidates(source):
-				if foe == source:
-					continue
-				var flat := Vector2(
-					foe.global_position.x - pos.x,
-					foe.global_position.z - pos.z)
-				if flat.length() < BIG_BOMB_TRIGGER:
-					triggered = true
-					break
-			if triggered:
-				break
+		fuse_label.text = str(maxi(1,
+			int(ceil(fuse_sec - waited))))
+
+func _big_bomb_fuse(pos: Vector3, source: Node3D,
+		damage_mult: float, fuse_sec: float,
+		radius_bonus: float, bomb_mesh: Node3D,
+		fuse_label: Label3D, fuse_serial: int,
+		fuse_act: int, fuse_transition: int) -> void:
+	# One exact fuse timer. Sequential 0.1s timers
+	# added a frame of coroutine overhead each and
+	# stretched the labelled 3s fuse past 3.4s.
+	_big_bomb_label(fuse_sec, fuse_label,
+		fuse_serial, fuse_act, fuse_transition)
+	await get_tree().create_timer(
+		fuse_sec, false).timeout
 	if is_instance_valid(bomb_mesh):
 		bomb_mesh.queue_free()
 	if is_instance_valid(fuse_label):
@@ -9222,7 +9243,8 @@ func _big_bomb_fuse(pos: Vector3, source: Node3D,
 				RivalRelicProcs.health_of(foe)
 			if foe_health != null:
 				foe_health.take_hit({
-					"damage": lerpf(60.0, 15.0,
+					"damage": lerpf(BIG_BOMB_DAMAGE,
+						BIG_BOMB_RIM_DAMAGE,
 						bomb_dist / bomb_radius)
 						* damage_mult,
 					"kind": "blunt", "mode": "melee",

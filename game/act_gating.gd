@@ -95,8 +95,10 @@ static func gate_spawn_plan(plan: Dictionary, act: int,
 		# four there (high-tier food).
 		if act == 3:
 			out["boar"] = 4
-		if int(out.get("stag", 0)) + int(out.get("fawn", 0)) <= 0:
-			out["stag"] = 2
+		# At least two deer: winter stag rounds to
+		# one, which slipped the old zero-only floor.
+		if int(out.get("stag", 0)) + int(out.get("fawn", 0)) < 2:
+			out["stag"] = 2 - int(out.get("fawn", 0))
 		if int(out.get("rat", 0)) <= 0:
 			out["rat"] = 6
 	if is_nemesis_stage(act):
