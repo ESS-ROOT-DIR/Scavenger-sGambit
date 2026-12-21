@@ -29,13 +29,13 @@ class FakeHealth:
 	var hits: Array = []
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
-	func add_shield(a: float) -> void:
+	func add_shield(a: float, _source: String = "") -> void:
 		shield += a
-	func grant_bubble(a: float) -> void:
+	func grant_bubble(a: float, _source: String = "") -> void:
 		shield += a
-	func top_up_bubble(cap: float) -> void:
+	func top_up_bubble(cap: float, _source: String = "") -> void:
 		shield = maxf(shield, cap)
-	func add_bubble_no_regen(a: float) -> void:
+	func add_bubble_no_regen(a: float, _source: String = "") -> void:
 		shield += a
 
 class FakeBrain:

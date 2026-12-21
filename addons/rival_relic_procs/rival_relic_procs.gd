@@ -423,7 +423,7 @@ static func fire_timed(rival: Node3D, key: String,
 					rival.health_node.health
 						+ rival.health_node.max_health * 0.04)
 			else:
-				rival.health_node.grant_bubble(8.0)
+				rival.health_node.grant_bubble(8.0, "auto_mend")
 			rival.refresh_label()
 		"auto_snare":
 			for foe in foes_in(rival, 12.0, hooks):
@@ -519,7 +519,7 @@ static func on_dashed(rival: Node3D, owned: Array,
 				+ Vector3(0, 0.4, 0),
 				Color(0.5, 0.9, 1.0), 5.0)
 	if float(plan["aegis_shield"]) > 0.0:
-		rival.health_node.grant_bubble(float(plan["aegis_shield"]))
+		rival.health_node.grant_bubble(float(plan["aegis_shield"]), "dash_aegis")
 		rival.refresh_label()
 	if bool(plan["trail"]):
 		for foe in foes_in(rival, 6.0, hooks):
@@ -656,7 +656,7 @@ static func kill(killer: Node3D, at: Vector3,
 			killer.health_node.grant_decaying_bubble(
 				float(plan["shield"]))
 		else:
-			killer.health_node.grant_bubble(float(plan["shield"]))
+			killer.health_node.grant_bubble(float(plan["shield"]), "crimson_aegis")
 	if float(plan["heal"]) > 0.0 or float(plan["shield"]) > 0.0:
 		killer.refresh_label()
 	if bool(plan["summon_bat"]):

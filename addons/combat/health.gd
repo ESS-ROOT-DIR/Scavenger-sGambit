@@ -36,17 +36,89 @@ const BLEED_WEAPON_FRACTION := 0.10
 ## caps at half max health, both sides. Before:
 ## shield 100% + overheal 50% + Hyperion uncapped.
 const BUBBLE_CAP_FRAC := 0.5
-var shield := 0.0
+## Bubble pools, each to their own (Micheal
+## 2026-12-21 13:08 EST): relic, companion, class
+## Bulwark/latent, Vesta, synergy bubbles never
+## count against each other's cap, never refill
+## or decay each other. The one shared rule left
+## is the round-37 global ceiling: shield plus
+## overheal caps at half max health total.
+## Pool: {amount, cap, delay, rate, decay, tier}
+## tier soak order: decaying 0, temporary 1,
+## inherent 2; proportional inside a tier.
+var _bubble_pools := {}
+var shield: float:
+	get:
+		var total := 0.0
+		for pool in _bubble_pools.values():
+			total += float(pool["amount"])
+		return total
+	set(value):
+		# Legacy direct write (fixtures, resets):
+		# scale every pool proportionally, or seed
+		# a generic temporary pool from empty.
+		if is_nan(value) or is_inf(value) \
+				or value <= 0.0:
+			for pool in _bubble_pools.values():
+				pool["amount"] = 0.0
+			return
+		var current := shield
+		if current > 0.0:
+			for pool in _bubble_pools.values():
+				pool["amount"] = float(
+					pool["amount"]) * value / current
+		else:
+			_pool("generic", 1)["amount"] = value
 ## Overheal: temporary health from hearts, decays over time,
 ## capped at half max health, soaks after shield.
 var overheal := 0.0
 var overheal_decay_scale := 1.0
-var shield_max := 0.0
+## Regen ceiling total: sum of inherent pool caps.
+var shield_max: float:
+	get:
+		var total := 0.0
+		for pool in _bubble_pools.values():
+			if int(pool["tier"]) == 2:
+				total += float(pool["cap"])
+		return total
+	set(value):
+		# Legacy direct write: generic inherent cap.
+		# Zero clears every inherent pool (reset).
+		if is_nan(value) or is_inf(value) \
+				or value <= 0.0:
+			for source in _bubble_pools.keys():
+				if int(_bubble_pools[source]["tier"]) == 2:
+					_bubble_pools.erase(source)
+			return
+		var pool := _pool("inherent", 2)
+		pool["cap"] = value
+		pool["amount"] = minf(
+			float(pool["amount"]), value)
 ## Decaying proc shield (Crimson Aegis, Micheal
 ## 2026-12-20): melts at DECAY per second, soaks
 ## first, never raises the regen ceiling.
 const DECAYING_SHIELD_PER_SEC := 0.5
-var decaying_shield := 0.0
+var decaying_shield: float:
+	get:
+		var total := 0.0
+		for pool in _bubble_pools.values():
+			if float(pool["decay"]) > 0.0:
+				total += float(pool["amount"])
+		return total
+	set(value):
+		var current := decaying_shield
+		if value <= 0.0:
+			for pool in _bubble_pools.values():
+				if float(pool["decay"]) > 0.0:
+					pool["amount"] = 0.0
+		elif current > 0.0:
+			for pool in _bubble_pools.values():
+				if float(pool["decay"]) > 0.0:
+					pool["amount"] = float(
+						pool["amount"]) \
+						* value / current
+		else:
+			grant_decaying_bubble(value)
 var shield_refill_delay := 15.0
 var _since_damage := 999.0
 var health := 0.0
@@ -72,70 +144,173 @@ var last_attacker: Node = null
 func _ready() -> void:
 	health = max_health
 
-## Grant a shield (a bubble) of this much extra health. It stacks with
-## any shield already there, up to the body's max health.
 func bubble_cap() -> float:
 	return max_health * BUBBLE_CAP_FRAC
-func add_shield(amount: float) -> void:
-	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
-		return
-	shield_max = minf(shield_max + amount, bubble_cap())
-	shield = minf(shield + amount, minf(shield_max, bubble_cap() - overheal))
 
-## Bubble with no cap and no regen (Hyperion flash): stacks
-## past shield_max, soaks first, never refills on its own
-## because shield stays above the refill ceiling.
-## Max health dropped (Glass Cannon): the regen ceiling
-## follows it down, or shield refills to a stale cap above
-## the new max. Current shield is NOT clamped: a no-regen
-## bubble past the cap (Hyperion) is not eaten.
+func _pool(source: String, tier: int) -> Dictionary:
+	if not _bubble_pools.has(source):
+		_bubble_pools[source] = {
+			"amount": 0.0, "cap": 0.0,
+			"delay": shield_refill_delay,
+			"rate": 2.0, "decay": 0.0,
+			"tier": tier}
+	return _bubble_pools[source]
+
+func bubble_pool(source: String) -> float:
+	if not _bubble_pools.has(source):
+		return 0.0
+	return float(_bubble_pools[source]["amount"])
+
+func bubble_pool_cap(source: String) -> float:
+	if not _bubble_pools.has(source):
+		return 0.0
+	return float(_bubble_pools[source]["cap"])
+
+func bubble_pool_delay(source: String) -> float:
+	if not _bubble_pools.has(source):
+		return -1.0
+	return float(_bubble_pools[source]["delay"])
+
+func _bubble_room() -> float:
+	return maxf(bubble_cap() - overheal - shield, 0.0)
+
+func _grant_pool(source: String, amount: float,
+		tier: int, decay: float = 0.0) -> float:
+	if is_nan(amount) or is_inf(amount) \
+			or amount <= 0.0:
+		return 0.0
+	var granted := minf(amount, _bubble_room())
+	var pool := _pool(source, tier)
+	pool["tier"] = tier
+	if decay > 0.0:
+		pool["decay"] = decay
+	pool["amount"] = float(pool["amount"]) + granted
+	return granted
+
+## Inherent bubble with its own cap and refill
+## rule: Atlas Bulwark 50 after 10s clean, Merlin
+## latent 20% steady, relic/gear static 15s.
+## Cap growth grants the delta at once (level-up
+## Bulwark lands full); recompute at the same cap
+## never refills for free.
+func set_inherent_bubble(source: String,
+		cap: float, delay: float,
+		rate: float = 2.0) -> void:
+	if source != "inherent":
+		_bubble_pools.erase("inherent")
+	if is_nan(cap) or is_inf(cap) or cap <= 0.0:
+		_bubble_pools.erase(source)
+		return
+	var pool := _pool(source, 2)
+	var old_cap := float(pool["cap"])
+	pool["cap"] = cap
+	pool["delay"] = delay
+	pool["rate"] = rate
+	pool["tier"] = 2
+	if cap > old_cap:
+		pool["amount"] = minf(cap,
+			float(pool["amount"]) + minf(
+				cap - old_cap, _bubble_room()))
+	else:
+		pool["amount"] = minf(
+			float(pool["amount"]), cap)
+
+## Legacy inherent grant: cap and amount grow.
+func add_shield(amount: float,
+		source: String = "inherent") -> void:
+	if is_nan(amount) or is_inf(amount) \
+			or amount <= 0.0:
+		return
+	var pool := _pool(source, 2)
+	pool["cap"] = float(pool["cap"]) + amount
+	pool["amount"] = float(pool["amount"]) \
+		+ minf(amount, _bubble_room())
+
+## Max health dropped (Glass Cannon): inherent
+## caps recap proportionally under the new global
+## ceiling. Temporary pools are not eaten.
 func recap_shield() -> void:
-	shield_max = minf(shield_max, bubble_cap())
-	shield = minf(shield, maxf(bubble_cap() - overheal, 0.0))
-	decaying_shield = minf(decaying_shield, shield)
-
-## Temporary proc bubble (Dash/Crimson Aegis, Auto
-## Mend): stacks as shield up to max health but
-## NEVER raises shield_max. add_shield is the
-## inherent regen ceiling (Bulwark, Merlin); a proc
-## riding it turned every dash into permanent
-## regenerating bubble (round twenty-three).
-func grant_bubble(amount: float) -> void:
-	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+	var total_cap := shield_max
+	if total_cap <= bubble_cap() \
+			or total_cap <= 0.0:
 		return
-	shield = minf(shield + amount, maxf(bubble_cap() - overheal, 0.0))
+	var scale := bubble_cap() / total_cap
+	for pool in _bubble_pools.values():
+		if int(pool["tier"]) == 2:
+			pool["cap"] = float(pool["cap"]) * scale
+			pool["amount"] = minf(
+				float(pool["amount"]),
+				float(pool["cap"]))
 
-## Crimson Aegis grant: same cap, tracked decaying
-## portion melts in _physics_process.
-func grant_decaying_bubble(amount: float) -> void:
-	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
-		return
-	var before := shield
-	grant_bubble(amount)
-	decaying_shield += shield - before
+## Temporary proc bubble (Dash Aegis, Auto Mend):
+## own pool, never raises any regen ceiling.
+func grant_bubble(amount: float,
+		source: String = "proc") -> void:
+	_grant_pool(source, amount, 1)
 
-## Top the bubble up to a cap, never shrink a
-## bigger one, never raise the regen ceiling
-## (hearth, sanctuary overheal, synergy pattern).
-func top_up_bubble(cap: float) -> void:
+## Crimson Aegis: own decaying pool, melts alone.
+func grant_decaying_bubble(amount: float,
+		source: String = "crimson_aegis") -> void:
+	_grant_pool(source, amount, 0,
+		DECAYING_SHIELD_PER_SEC)
+
+## Top one source up to its own cap, never
+## counting other bubbles against it, never
+## shrinking it (Wisp, Vesta hearth/sanctuary,
+## Atlas ally, synergy).
+func top_up_bubble(cap: float,
+		source: String = "top_up") -> void:
 	if is_nan(cap) or is_inf(cap) or cap <= 0.0:
 		return
-	shield = maxf(shield, minf(cap, maxf(bubble_cap() - overheal, 0.0)))
+	var pool := _pool(source, 1)
+	pool["tier"] = 1
+	pool["amount"] = maxf(float(pool["amount"]),
+		minf(cap, float(pool["amount"])
+			+ _bubble_room()))
 
-func add_bubble_no_regen(amount: float) -> void:
-	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+## Grant into one source pool up to its own cap
+## (sanctuary overheal accumulates to 30).
+func grant_bubble_capped(amount: float,
+		cap: float, source: String) -> void:
+	if is_nan(amount) or is_inf(amount) \
+			or amount <= 0.0 or cap <= 0.0:
 		return
-	shield = minf(shield + amount, maxf(bubble_cap() - overheal, 0.0))
+	var pool := _pool(source, 1)
+	pool["tier"] = 1
+	var want := minf(amount,
+		maxf(cap - float(pool["amount"]), 0.0))
+	pool["amount"] = float(pool["amount"]) \
+		+ minf(want, _bubble_room())
+
+func add_bubble_no_regen(amount: float,
+		source: String = "no_regen") -> void:
+	_grant_pool(source, amount, 1)
 
 func add_overheal(amount: float) -> void:
-	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
+	if is_nan(amount) or is_inf(amount) \
+			or amount <= 0.0:
 		return
-	overheal = minf(overheal + amount, maxf(bubble_cap() - shield, 0.0))
+	overheal = minf(overheal + amount,
+		maxf(bubble_cap() - shield, 0.0))
 
-## Every bubble on this body as one number: shield (any
-## source, Hyperion no-cap included) plus overheal. HP bars
-## draw it as an overlay growing right to left (Micheal
-## 2026-12-18), width = bubble / max health, clamped full.
+## Act start clean: temporary and decaying pools
+## clear, overheal clears, every inherent pool
+## refills its own cap.
+func reset_bubbles_act_clean() -> void:
+	overheal = 0.0
+	for source in _bubble_pools.keys():
+		if int(_bubble_pools[source]["tier"]) < 2:
+			_bubble_pools.erase(source)
+	var total_cap := shield_max
+	var scale := 1.0
+	if total_cap > bubble_cap() and total_cap > 0.0:
+		scale = bubble_cap() / total_cap
+	for pool in _bubble_pools.values():
+		pool["amount"] = float(pool["cap"]) * scale
+	_since_damage = 999.0
+
+## Every bubble on this body as one number for
+## HP bars: shield pools plus overheal.
 func bubble_total() -> float:
 	return shield + overheal
 
@@ -146,13 +321,53 @@ func _physics_process(delta: float) -> void:
 	_since_damage += delta
 	if overheal > 0.0:
 		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
-	if decaying_shield > 0.0:
-		var melt := minf(decaying_shield,
-			minf(DECAYING_SHIELD_PER_SEC * delta, shield))
-		shield -= melt
-		decaying_shield -= melt
-	if shield_max > 0.0 and shield < shield_max and _since_damage > shield_refill_delay and health > 0.0:
-		shield = minf(shield + 2.0 * delta, shield_max)
+	for pool in _bubble_pools.values():
+		if float(pool["decay"]) > 0.0 \
+				and float(pool["amount"]) > 0.0:
+			pool["amount"] = maxf(
+				float(pool["amount"])
+				- float(pool["decay"]) * delta, 0.0)
+	# Each inherent pool refills itself on its own
+	# delay: Merlin steady in combat, Bulwark
+	# after 10s clean, static after 15s.
+	if health > 0.0:
+		for pool in _bubble_pools.values():
+			if int(pool["tier"]) != 2:
+				continue
+			if _since_damage <= float(pool["delay"]):
+				continue
+			if float(pool["amount"]) \
+					>= float(pool["cap"]):
+				continue
+			pool["amount"] = minf(
+				float(pool["cap"]),
+				float(pool["amount"]) + minf(
+					float(pool["rate"]) * delta,
+					_bubble_room()))
+
+## Soak damage pool by pool: decaying first,
+## temporary next, inherent last, proportional
+## inside a tier. Returns damage left over.
+func _soak_bubbles(amount: float) -> float:
+	for tier in [0, 1, 2]:
+		if amount <= 0.0:
+			break
+		var tier_total := 0.0
+		for pool in _bubble_pools.values():
+			if int(pool["tier"]) == tier:
+				tier_total += float(pool["amount"])
+		if tier_total <= 0.0:
+			continue
+		var soaked := minf(tier_total, amount)
+		for pool in _bubble_pools.values():
+			if int(pool["tier"]) == tier \
+					and float(pool["amount"]) > 0.0:
+				pool["amount"] = float(
+					pool["amount"]) - soaked \
+					* float(pool["amount"]) \
+					/ tier_total
+		amount -= soaked
+	return amount
 
 ## hit = { damage, kind, mode, direction, knockback }
 ## The resist cycle is mode against mode only, with no distance check:
@@ -353,10 +568,7 @@ func take_hit(hit: Dictionary) -> float:
 				fh.take_hit({"damage": pre_armor * 0.25, "kind": "slash", "mode": "melee", "direction": Vector3.ZERO, "knockback": 0.0, "from": get_parent()})
 	if amount <= 0.0:
 		return 0.0
-	var soaked := minf(shield, amount)
-	shield -= soaked
-	decaying_shield = maxf(decaying_shield - soaked, 0.0)
-	amount -= soaked
+	amount = _soak_bubbles(amount)
 	var over_soaked := minf(overheal, amount)
 	overheal -= over_soaked
 	amount -= over_soaked
@@ -377,8 +589,7 @@ func take_hit(hit: Dictionary) -> float:
 
 func restore() -> void:
 	health = max_health
-	shield = shield_max
-	decaying_shield = 0.0
+	reset_bubbles_act_clean()
 
 ## The mode of this body's primary weapon (melee or projectile), or ""
 ## when it has no Attacker or no weapon. The resist cycle uses it to

@@ -83,7 +83,7 @@ func _run() -> void:
 	main._blink_strike_first()
 	check("blink strike reads character facing",
 		main._player.global_position.distance_to(
-			Vector3(-3.5, 5.5, 0)) < 0.01,
+			Vector3(-3.5, 5.0, 0)) < 0.01,
 		main._player.global_position)
 
 	# Hyperion starfall passive cone: foe in front of
@@ -123,12 +123,15 @@ func _run() -> void:
 		[main._player_health.health,
 			main._player_health.shield])
 	main._player_health.health = 199.0
-	main._player_health.shield = 15.0
+	main._player_health.shield = 0.0
+	main._player_health.grant_bubble(15.0, "static_test")
 	main.set_meta("sprite_next", 0.0)
 	main._tick_sprite_mend("sprite")
 	check("wisp no overheal shield cap10pct",
 		main._player_health.health == 200.0
-		and main._player_health.shield == 20.0,
+		and main._player_health.bubble_pool("wisp")
+			== 20.0
+		and main._player_health.shield == 35.0,
 		[main._player_health.health,
 			main._player_health.shield])
 

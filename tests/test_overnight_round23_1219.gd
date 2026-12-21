@@ -80,8 +80,8 @@ func _run() -> void:
 	if h.has_method("grant_bubble"):
 		for i in 10:
 			h.grant_bubble(12.0)
-		check("dash aegis bubble caps at max health",
-			h.shield == 100.0, h.shield)
+		check("dash aegis bubble caps at half max health",
+			h.shield == 50.0, h.shield)
 		check("temporary grants never raise shield_max",
 			h.shield_max == 0.0, h.shield_max)
 		h.shield = 80.0

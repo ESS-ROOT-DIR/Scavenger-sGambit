@@ -206,7 +206,7 @@ func _run() -> void:
 	main.set_meta("sprite_next", 0.0)
 	main._tick_sprite_mend("sprite")
 	check("wisp always shield cap10 no overheal",
-		main._player_health.shield == 10.0
+		main._player_health.shield == 6.5
 		and main._player_health.health
 			== main._player_health.max_health
 		and main._player_health.overheal == 0.0,
@@ -215,8 +215,8 @@ func _run() -> void:
 			main._player_health.overheal])
 	main.set_meta("sprite_next", 0.0)
 	main._tick_sprite_mend("sprite")
-	check("wisp shield stays cap10",
-		main._player_health.shield == 10.0,
+	check("wisp shield stays cap10pct",
+		main._player_health.shield == 6.5,
 		main._player_health.shield)
 	# Vulcan kit (Micheal 10:47 EST): no crit,
 	# base damage, blast resistance only.

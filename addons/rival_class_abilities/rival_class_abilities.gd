@@ -637,7 +637,7 @@ static func fire(rival: Node3D, arch: String,
 				* spin_heal_frac)
 			rival.health_node.add_bubble_no_regen(
 				float(rival.health_node.max_health)
-				* spin_bubble_frac)
+				* spin_bubble_frac, "hyperion_flash")
 			# Ally parity: player flash heals friends
 			# 20% + 20% bubble; rival flash heals allies.
 			for ally in _allies(rival, hooks):
@@ -653,7 +653,7 @@ static func fire(rival: Node3D, arch: String,
 							* spin_heal_frac)
 						ah2.add_bubble_no_regen(
 							float(ah2.max_health)
-							* spin_bubble_frac)
+							* spin_bubble_frac, "hyperion_flash")
 			_burst(hooks, at + Vector3(0, 1.0, 0),
 				Color(1.0, 0.9, 0.4), 64, 10.0)
 			_ring(hooks, at + Vector3(0, 0.4, 0),

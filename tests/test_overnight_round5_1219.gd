@@ -28,7 +28,7 @@ class FakeHealth:
 	var invulnerable := false
 	var bubble := 0.0
 	var hits: Array = []
-	func add_bubble_no_regen(amount: float) -> void:
+	func add_bubble_no_regen(amount: float, _source: String = "") -> void:
 		bubble += amount
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)

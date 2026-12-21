@@ -19,7 +19,7 @@ class FakeHealth:
 	var max_health := 100.0
 	var invulnerable := false
 	var hits: Array = []
-	func add_bubble_no_regen(_a: float) -> void: pass
+	func add_bubble_no_regen(_a: float, _source: String = "") -> void: pass
 	func take_hit(hit: Dictionary) -> void: hits.append(hit)
 class FakeBrain:
 	extends RefCounted

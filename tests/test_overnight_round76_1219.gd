@@ -18,8 +18,8 @@ class FakeHealth:
 	var team := "rival"
 	var health := 100.0
 	var hits: Array = []
-	func grant_bubble(_amount: float) -> void: pass
-	func top_up_bubble(_cap: float) -> void: pass
+	func grant_bubble(_amount: float, _source: String = "") -> void: pass
+	func top_up_bubble(_cap: float, _source: String = "") -> void: pass
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
 

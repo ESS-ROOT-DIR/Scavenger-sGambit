@@ -54,7 +54,17 @@ func _find_health() -> Node:
 
 func shield_fraction() -> float:
 	var health := _find_health()
-	if health == null or float(health.shield_max) <= 0.0:
+	if health == null:
+		return 0.0
+	# Every pool counts (round eighty-one): a
+	# Wisp-only bubble shows, and Bulwark beside
+	# it never distorts the fraction.
+	if health.has_method("bubble_total") \
+			and health.has_method("bubble_cap") \
+			and float(health.bubble_cap()) > 0.0:
+		return clampf(float(health.bubble_total())
+			/ float(health.bubble_cap()), 0.0, 1.0)
+	if float(health.shield_max) <= 0.0:
 		return 0.0
 	return clampf(float(health.shield) / float(health.shield_max), 0.0, 1.0)
 

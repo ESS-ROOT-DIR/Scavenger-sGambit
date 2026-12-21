@@ -71,8 +71,8 @@ func _init() -> void:
 		[main._level, main._player_health.shield,
 			main._player_health.shield_max])
 	check("bulwark refill delay 10s clean",
-		main._player_health.shield_refill_delay == 10.0,
-		main._player_health.shield_refill_delay)
+		main._player_health.bubble_pool_delay("bulwark") == 10.0,
+		main._player_health.bubble_pool_delay("bulwark"))
 	# Bubble soaks first, health untouched, then refills
 	# only after 10s clean.
 	var hp_before: float = main._player_health.health

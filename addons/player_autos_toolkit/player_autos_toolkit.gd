@@ -518,7 +518,7 @@ static func tick(player: Node3D, state: Dictionary,
 								* float(_behavior(hooks, rid)[
 									"heal_cap_mult"]))
 					else:
-						player_health.grant_bubble(8.0)
+						player_health.grant_bubble(8.0, "auto_mend")
 			"auto_snare":
 				for foe in _foes(player, hooks):
 					if foe.global_position.distance_to(

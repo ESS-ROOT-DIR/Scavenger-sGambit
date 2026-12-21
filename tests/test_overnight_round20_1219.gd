@@ -37,7 +37,7 @@ class FakeHealth:
 	var hits: Array = []
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
-	func add_bubble_no_regen(_amount: float) -> void:
+	func add_bubble_no_regen(_amount: float, _source: String = "") -> void:
 		pass
 
 class FakeBrain:

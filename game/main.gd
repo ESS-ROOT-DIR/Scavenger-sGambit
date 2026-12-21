@@ -481,6 +481,7 @@ var _portal_open := false
 var _run_over := false
 var _gambit: Dictionary = {}
 var _extracted := false
+var _nemesis_timeout := false
 var _endless := false
 var _endless_loop := 0
 var _run_serial := 0 ## bumps each reset; rival cache grant key
@@ -1228,7 +1229,7 @@ func _hyperion_spin_flash() -> void:
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(1.0, 0.9, 0.4), HYPERION_SPIN_RADIUS)
 	_heal_player(_max_health * HYPERION_SPIN_HEAL_FRAC)
-	_player_health.add_bubble_no_regen(_max_health * HYPERION_SPIN_BUBBLE_FRAC)
+	_player_health.add_bubble_no_regen(_max_health * HYPERION_SPIN_BUBBLE_FRAC, "hyperion_flash")
 	for rival in _rivals:
 		if not is_instance_valid(rival) or not rival.alive:
 			continue
@@ -1242,7 +1243,7 @@ func _hyperion_spin_flash() -> void:
 
 			rival.health_node.health = minf(rival.health_node.max_health,
 				rival.health_node.health + rival.health_node.max_health * HYPERION_SPIN_HEAL_FRAC)
-			rival.health_node.add_bubble_no_regen(rival.health_node.max_health * HYPERION_SPIN_BUBBLE_FRAC)
+			rival.health_node.add_bubble_no_regen(rival.health_node.max_health * HYPERION_SPIN_BUBBLE_FRAC, "hyperion_flash")
 		elif disp == "neutral":
 			pass # flash never harms neutral or friend
 		else:
@@ -1766,7 +1767,7 @@ func _dash_relic_procs() -> void:
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.9, 1.0), 40, 7.0)
 		_suppress_relic_vfx = false
 	if _effect("dash_aegis") > 0.0:
-		_player_health.grant_bubble(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]))
+		_player_health.grant_bubble(12.0 * float(_relic_behavior("dash_aegis")["stat_mult"]), "dash_aegis")
 	if _effect("dash_trail") > 0.0:
 		_suppress_relic_vfx = _player_stealthed()
 		for foe in _foe_candidates(_player):
@@ -1812,7 +1813,7 @@ func _class_dash_tech() -> void:
 		# never shrinks a bigger bubble (round 23;
 		# was a permanent 50 regen ceiling that
 		# also cut Hyperion stacks down to 50).
-		_player_health.top_up_bubble(50.0)
+		_player_health.top_up_bubble(50.0, "vesta_hearth")
 		_expanding_globe(_player.global_position,
 			Color(0.45, 1.0, 0.60))
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), dash_r)
@@ -2560,7 +2561,7 @@ func _clear_act_transients() -> void:
 	if _player_health != null:
 		_player_health.health = \
 			_player_health.max_health
-		_player_health.overheal = 0.0
+		_player_health.reset_bubbles_act_clean()
 	var bodies: Array = [_player]
 	bodies.append_array(_rivals)
 	bodies.append_array(_creatures)
@@ -2587,7 +2588,7 @@ func _clear_act_transients() -> void:
 		if hn != null and body != _player \
 				and bool(body.get("alive")):
 			hn.health = hn.max_health
-			hn.overheal = 0.0
+			hn.reset_bubbles_act_clean()
 
 
 func _freeze_transition_actors() -> void:
@@ -3696,11 +3697,22 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	rival.health_node.shield_refill_delay = \
 		10.0 if arch == "shield" else \
 		0.0 if arch == "mage" else 15.0
-	var shield_want := float(block["max_health"]) * 0.20 \
-		if arch == "mage" else float(block["shield"])
-	if shield_want > rival.health_node.shield_max:
-		rival.health_node.add_shield(
-			shield_want - rival.health_node.shield_max)
+	# Bubble pools each to their own (round
+	# eighty-one): class bubble and relic/gear
+	# static shield are separate pools with
+	# separate refill rules. Merlin latent used
+	# to overwrite relic shield entirely.
+	var auto_shield := AutoLevels.effect(
+		arch, rlevel, "shield")
+	rival.health_node.set_inherent_bubble(
+		"latent", float(block["max_health"]) * 0.20
+		if arch == "mage" else 0.0, 0.0)
+	rival.health_node.set_inherent_bubble(
+		"bulwark", auto_shield
+		if arch == "shield" else 0.0, 10.0)
+	rival.health_node.set_inherent_bubble(
+		"static", maxf(float(block["shield"])
+			- auto_shield, 0.0), 15.0)
 	# Worn armor parity (round twelve): rivals craft
 	# their armor line out of their own bag through
 	# the armor toolkit, worn replaces base only when
@@ -4053,12 +4065,11 @@ func _tick_sprite_mend(kind: String) -> void:
 	set_meta("sprite_next", now_s + Companions.SPRITE_CD)
 	_heal_player(_max_health
 		* Companions.SPRITE_HEAL_FRAC)
-	var shield_cap := _max_health \
-		* Companions.SPRITE_SHIELD_CAP_FRAC
-	if _player_health.shield < shield_cap:
-		_player_health.shield = minf(shield_cap,
-			_player_health.shield + _max_health
-				* Companions.SPRITE_BUBBLE_FRAC)
+	# Wisp pool is its own (round eighty-one):
+	# cap counts Wisp bubble only, never Bulwark
+	# or relic shield beside it.
+	_player_health.top_up_bubble(_max_health
+		* Companions.SPRITE_SHIELD_CAP_FRAC, "wisp")
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(0.55, 1.0, 0.65), 1.6)
 	_play_companion_chirp("sprite", "act")
@@ -4301,14 +4312,9 @@ func _tick_rival_companions(delta: float) -> void:
 				max_hp, owner.health_node.health
 				+ max_hp
 				* Companions.SPRITE_HEAL_FRAC)
-			var shield_cap := max_hp \
-				* Companions.SPRITE_SHIELD_CAP_FRAC
-			if owner.health_node.shield < shield_cap:
-				owner.health_node.shield = minf(
-					shield_cap,
-					owner.health_node.shield
-					+ max_hp
-					* Companions.SPRITE_BUBBLE_FRAC)
+			owner.health_node.top_up_bubble(max_hp
+				* Companions.SPRITE_SHIELD_CAP_FRAC,
+				"wisp")
 			_ring(owner.global_position
 				+ Vector3(0, 0.4, 0),
 				Color(0.55, 1.0, 0.65), 1.6)
@@ -7826,14 +7832,20 @@ func _recompute_stats(full_heal: bool) -> void:
 	# Merlin latent bubble (Micheal 2026-12-21 06:28
 	# EST): 20% max HP, steady refill combat or not,
 	# no 15s clean timer.
-	var shield_want := _max_health * 0.20 \
-		if _class_id == "mage" else _effect("shield") \
-		+ AutoLevels.base_bubble(_class_id)
-	_player_health.shield_refill_delay = \
-		10.0 if _class_id == "shield" else \
-		0.0 if _class_id == "mage" else 15.0
-	if shield_want > _player_health.shield_max:
-		_player_health.add_shield(shield_want - _player_health.shield_max)
+	# Bubble pools each to their own (round
+	# eighty-one): latent/Bulwark class pool and
+	# relic/gear static pool refill separately.
+	var auto_shield := AutoLevels.effect(
+		_class_id, _level, "shield")
+	_player_health.set_inherent_bubble(
+		"latent", _max_health * 0.20
+		if _class_id == "mage" else 0.0, 0.0)
+	_player_health.set_inherent_bubble(
+		"bulwark", auto_shield
+		if _class_id == "shield" else 0.0, 10.0)
+	_player_health.set_inherent_bubble(
+		"static", maxf(_effect("shield")
+			- auto_shield, 0.0), 15.0)
 	if _class_id == "shield":
 		for rival in _rivals:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
@@ -7843,9 +7855,8 @@ func _recompute_stats(full_heal: bool) -> void:
 				# Bulwark: capped, no regen. Top up to the
 				# cap without raising shield_max, or the
 				# bubble refills forever after damage.
-				if rival.health_node.shield < friend_bubble:
-					rival.health_node.add_bubble_no_regen(
-						friend_bubble - rival.health_node.shield)
+				rival.health_node.top_up_bubble(
+					friend_bubble, "atlas_ally")
 				if rival.get_node_or_null("bubble_visual") == null:
 					var bubble := MeshInstance3D.new()
 					bubble.name = "bubble_visual"
@@ -8182,10 +8193,10 @@ func _tick_new_classes(delta: float) -> void:
 					owner_health.health = minf(owner_max,
 						float(owner_health.health) + minf(heal, room))
 				if heal > room:
-					# Overheal becomes shield, capped at 30 total.
-					var want := minf(30.0, float(owner_health.shield) + heal - room)
-					if want > float(owner_health.shield):
-						owner_health.top_up_bubble(want)
+					# Overheal becomes sanctuary
+					# shield, own pool capped 30.
+					owner_health.grant_bubble_capped(
+						heal - room, 30.0, "sanctuary")
 				if owner_body == _player:
 					_health = _player_health.health
 			# Ally parity: sanctuary heals allies in the
@@ -8213,10 +8224,8 @@ func _tick_new_classes(delta: float) -> void:
 					ah.health = minf(ally_max,
 						float(ah.health) + minf(aheal, aroom))
 				if aheal > aroom:
-					var awant := minf(30.0,
-						float(ah.shield) + aheal - aroom)
-					if awant > float(ah.shield):
-						ah.top_up_bubble(awant)
+					ah.grant_bubble_capped(
+						aheal - aroom, 30.0, "sanctuary")
 			var zone_team := "player"
 			if owner_body != _player:
 				zone_team = "player" if _is_player_friend(owner_body) else "rival"
@@ -10577,7 +10586,14 @@ func _apply_rival_level_delta(rival: Node3D, arch: String,
 			arch, float(rival.get_meta("passive_armor", 0.0)),
 			str(rival.get_meta("armor_id", "")))
 	if float(delta_fx.get("shield", 0.0)) > 0.0:
-		rival.health_node.add_shield(float(delta_fx["shield"]))
+		var src := "bulwark" if arch == "shield" \
+			else "latent" if arch == "mage" \
+			else "static"
+		rival.health_node.set_inherent_bubble(src,
+			rival.health_node.bubble_pool_cap(src)
+			+ float(delta_fx["shield"]),
+			10.0 if arch == "shield" else
+			0.0 if arch == "mage" else 15.0)
 	if float(delta_fx.get("elusive_bonus", 0.0)) != 0.0:
 		# Incremental like armor: recomputing from inherent
 		# + auto dropped relic/affix elusive on level-up.
@@ -11060,11 +11076,14 @@ func _tick_run_loop(_delta: float) -> void:
 	if act >= 4 and not _run_over \
 			and elapsed >= RunConfig.act_length(act) \
 			and not _nemesis_toolkit.premium_pending():
-		# Arena clock out with the nemesis alive: it slips away,
-		# run ends with no premium. No portal, no Act 4 retain
-		# loop, no softlock waiting on an unreachable kill.
+		# Nemesis timer (Micheal 2026-12-21
+		# 13:12 EST): 4:30 reverse countdown,
+		# timeout loses. Arena clock out with
+		# the nemesis alive is a loss settlement,
+		# never victory rewards for slipping away.
+		_nemesis_timeout = true
 		_show_toast("The Nemesis slips away.")
-		_end_run(true)
+		_end_run(false)
 		return
 	if not _portal_open and act < 4 \
 			and elapsed >= RunConfig.act_length(act):
@@ -11490,6 +11509,8 @@ func _end_run(victory: bool) -> void:
 	# (Micheal): no instant scene change hiding the run.
 	var end_title := "Victory. The gambit pays." if victory else \
 		"Extracted safe." if _extracted else \
+		"Time. The Nemesis slips away." \
+		if _nemesis_timeout else \
 		"Death. %s claims you." % _score_act_key()
 	_open_panel(end_title, "summary")
 	var view := get_viewport().get_visible_rect().size
@@ -11571,6 +11592,7 @@ func _reset_run(new_seed: bool) -> void:
 		run_seed = _rng.randi_range(0, 1073741823)
 	_run_over = false
 	_extracted = false
+	_nemesis_timeout = false
 	_endless_loop = 0
 	_nemesis_toolkit.reset()
 	_rival_relics = _fresh_rival_relics()

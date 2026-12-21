@@ -77,8 +77,10 @@ func _init() -> void:
 	# Positive control: a real shield_max bubble does
 	# regen, so the no-regen check can tell the apart.
 	health.add_shield(10.0)
-	health.take_hit({"damage": 4.0, "kind": "blunt",
-		"mode": "melee", "team": "enemy", "from": null})
+	# Own pools: synergy bubble never regens, the
+	# inherent pool regens itself. Drain both, then
+	# only inherent comes back.
+	health.shield = 0.0
 	var regen_before := health.shield
 	health._physics_process(30.0)
 	check("shield_max bubble regens positive control",

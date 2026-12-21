@@ -18,11 +18,11 @@ class FakeHealth:
 	var max_health := 100.0
 	var shield_added := 0.0
 	var hits: Array = []
-	func add_shield(amount: float) -> void:
+	func add_shield(amount: float, _source: String = "") -> void:
 		shield_added += amount
-	func grant_bubble(amount: float) -> void:
+	func grant_bubble(amount: float, _source: String = "") -> void:
 		shield_added += amount
-	func top_up_bubble(cap: float) -> void:
+	func top_up_bubble(cap: float, _source: String = "") -> void:
 		shield_added = maxf(shield_added, cap)
 	func take_hit(hit: Dictionary) -> void:
 		hits.append(hit)
