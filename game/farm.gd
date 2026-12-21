@@ -31,6 +31,8 @@ var ad_meals_b: Button
 var hud_water: ProgressBar
 var hud_hoe: ProgressBar
 var hud_water_icon: TextureRect
+var hud_farm_element: PanelContainer
+var hud_action_fill: StyleBoxFlat
 var hud_hoe_icon: TextureRect
 var hud_rod_icon: TextureRect
 var _spawn_save_t := 0.0
@@ -1494,10 +1496,6 @@ func _build_ui() -> void:
 	hud_seed_row.name = "SeedRow"
 	hud_seed_row.anchor_left = 0.5
 	hud_seed_row.anchor_right = 0.5
-	hud_seed_row.offset_left = -252.0
-	hud_seed_row.offset_right = 252.0
-	hud_seed_row.offset_top = 8.0
-	hud_seed_row.offset_bottom = 72.0
 	hud_seed_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	hud_seed_row.add_theme_constant_override(
 		"separation", 10)
@@ -1894,6 +1892,8 @@ func _build_ui() -> void:
 	hud_water = ProgressBar.new()
 	var water_bg := StyleBoxFlat.new()
 	water_bg.bg_color = Color(0.05, 0.12, 0.25, 0.85)
+	water_bg.border_color = Color(0.85, 0.65, 0.25)
+	water_bg.set_border_width_all(2)
 	water_bg.corner_radius_top_left = 8
 	water_bg.corner_radius_top_right = 8
 	water_bg.corner_radius_bottom_left = 8
@@ -1913,13 +1913,16 @@ func _build_ui() -> void:
 	hud_hoe = ProgressBar.new()
 	hud_hoe.visible = false
 	var hoe_bg := StyleBoxFlat.new()
-	hoe_bg.bg_color = Color(0.08, 0.2, 0.08, 0.85)
+	hoe_bg.bg_color = Color(0.16, 0.16, 0.18, 0.9)
+	hoe_bg.border_color = Color(0.85, 0.65, 0.25)
+	hoe_bg.set_border_width_all(2)
 	hoe_bg.corner_radius_top_left = 8
 	hoe_bg.corner_radius_top_right = 8
 	hoe_bg.corner_radius_bottom_left = 8
 	hoe_bg.corner_radius_bottom_right = 8
 	var hoe_fill := StyleBoxFlat.new()
-	hoe_fill.bg_color = Color(0.3, 0.95, 0.4)
+	hud_action_fill = hoe_fill
+	hoe_fill.bg_color = Color(0.45, 0.45, 0.48) # grey idle
 	hoe_fill.corner_radius_top_left = 8
 	hoe_fill.corner_radius_top_right = 8
 	hoe_fill.corner_radius_bottom_left = 8
@@ -1935,8 +1938,70 @@ func _build_ui() -> void:
 	hud_hoe_icon = _hud_icon("HoeIcon",
 		"res://assets/icons/action_hoe.png", 640.0, 100.0)
 	hud_hoe_icon.visible = false
+	# Sexy farm element (Micheal 2026-12-21 05:59
+	# EST): seed, can fill level, and action bar
+	# wrapped in one bordered farm panel, each bar
+	# bordered too. Action bar grey idle, green
+	# while acting. No hoe icon in the element.
+	hud_farm_element = PanelContainer.new()
+	hud_farm_element.name = "FarmHudElement"
+	var elem_style := StyleBoxFlat.new()
+	elem_style.bg_color = Color(0.13, 0.16, 0.09, 0.92)
+	elem_style.border_color = Color(0.85, 0.65, 0.25)
+	elem_style.set_border_width_all(2)
+	elem_style.set_corner_radius_all(16)
+	elem_style.set_content_margin_all(8)
+	elem_style.shadow_color = Color(0, 0, 0, 0.5)
+	elem_style.shadow_size = 6
+	hud_farm_element.add_theme_stylebox_override(
+		"panel", elem_style)
+	hud_farm_element.anchor_left = 0.5
+	hud_farm_element.anchor_right = 0.5
+	hud_farm_element.offset_left = -170.0
+	hud_farm_element.offset_right = 170.0
+	hud_farm_element.offset_top = 8.0
+	hud_farm_element.mouse_filter = \
+		Control.MOUSE_FILTER_IGNORE
+	ui.add_child(hud_farm_element)
+	var elem_box := VBoxContainer.new()
+	elem_box.add_theme_constant_override("separation", 6)
+	elem_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_farm_element.add_child(elem_box)
+	hud_seed_row.reparent(elem_box)
+	hud_seed_row.offset_left = 0
+	hud_seed_row.offset_right = 0
+	hud_seed_row.offset_top = 0
+	hud_seed_row.offset_bottom = 64
+	var water_row := HBoxContainer.new()
+	water_row.add_theme_constant_override("separation", 6)
+	water_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	elem_box.add_child(water_row)
+	hud_water_icon.reparent(water_row)
+	hud_water_icon.custom_minimum_size = Vector2(36, 36)
+	hud_water.reparent(water_row)
+	hud_water.custom_minimum_size = Vector2(270, 16)
+	hud_water.size_flags_horizontal = \
+		Control.SIZE_EXPAND_FILL
+	hud_water.size_flags_vertical = \
+		Control.SIZE_SHRINK_CENTER
+	hud_hoe.reparent(elem_box)
+	hud_hoe.name = "ActionBar"
+	hud_hoe.custom_minimum_size = Vector2(312, 14)
+	hud_hoe.visible = true
+	hud_hoe.max_value = 1.0
+	hud_hoe.value = 0.0
+	hud_hoe_icon.visible = false
 	_build_hoe()
 	_refresh_hud()
+
+## Action bar state: grey idle, green acting.
+func _set_action_bar(acting: bool) -> void:
+	if hud_action_fill:
+		hud_action_fill.bg_color = \
+			Color(0.3, 0.95, 0.4) if acting \
+			else Color(0.45, 0.45, 0.48)
+	if hud_hoe_icon:
+		hud_hoe_icon.visible = false
 
 func _toggle_rewards() -> void:
 	rewards_open = not rewards_open
@@ -2117,10 +2182,14 @@ func _refresh_hud() -> void:
 					and count > 0 \
 				else Color(1, 1, 1) if count > 0 \
 				else Color(0.45, 0.45, 0.45, 0.65)
+	if hud_farm_element:
+		hud_farm_element.visible = \
+			bool(ctx["in_fenced_plots"]) \
+			or water_plot >= 0 or tend_plot >= 0
 	if hud_water:
-		hud_water.visible = bool(ctx["in_fenced_plots"])
+		hud_water.visible = true
 		if hud_water_icon:
-			hud_water_icon.visible = hud_water.visible
+			hud_water_icon.visible = true
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
 	if shop_b:
@@ -2346,7 +2415,8 @@ func _update_tool(delta: float) -> void:
 		var frac := 0.5
 		if water_plot >= 0 and meta.water_seconds() > 0.0:
 			frac = clampf(water_t / meta.water_seconds(), 0.0, 1.0)
-		watering_pose.apply(player, tool, frac, _t)
+		watering_pose.apply(player, tool, frac, _t,
+			water_plot >= 0)
 	else:
 		watering_pose.clear()
 	if tool_name != "watering_can":
@@ -2428,6 +2498,7 @@ func _start_tend(i: int) -> void:
 	hoe.visible = true
 	hoe_anim.setup(self, player)
 	hud_hoe.visible = true
+	_set_action_bar(true)
 	hud_hoe.max_value = tend_seconds()
 	hud_hoe.value = 0.0
 	var to_plot: Vector3 = plot_pos[i] - player.position
@@ -2453,9 +2524,14 @@ func _start_water(i: int) -> void:
 	water_t = 0.0
 	water_start_unix = Time.get_unix_time_from_system()
 	_show_tool("watering_can", meta.water_seconds()) ## can stays in hands entire watering
+	_set_action_bar(true)
 	hud_hoe.visible = true
 	hud_hoe.max_value = meta.water_seconds()
 	hud_hoe.value = 0.0
+	hud_water.max_value = maxi(1, meta.water_can_capacity())
+	hud_water.value = meta.water_can
+	if hud_farm_element:
+		hud_farm_element.visible = true
 	var to_plot: Vector3 = plot_pos[i] - player.position
 	player.facing_yaw = atan2(-to_plot.x, -to_plot.z)
 	_say("Watering plot %d..." % (i + 1))
@@ -2467,7 +2543,8 @@ func _update_water(delta: float) -> void:
 		player.position.z - water_anchor.z).length()
 	if drift > TEND_TOLERANCE:
 		water_plot = -1
-		hud_hoe.visible = false
+		_set_action_bar(false)
+		hud_hoe.value = 0.0
 		tool_t = 0.0
 		if tool: tool.visible = false
 		_say("Watering stopped, walked away from the plot.")
@@ -2478,7 +2555,8 @@ func _update_water(delta: float) -> void:
 	if water_t >= meta.water_seconds():
 		var i := water_plot
 		water_plot = -1
-		hud_hoe.visible = false
+		_set_action_bar(false)
+		hud_hoe.value = 0.0
 		tool_t = 0.0
 		if tool: tool.visible = false
 		var plot: Dictionary = meta.farm_plots[i]
@@ -2518,9 +2596,12 @@ func _update_growth_clock() -> void:
 	if changed:
 		meta.save_meta()
 		_refresh_crops()
-	for i in timer_bars.size():
-		if not timer_bars[i].is_empty():
-			_refresh_timer_bar(i)
+	# Crop time left ticks real time (Micheal
+	# 2026-12-21 06:06 EST): create/remove/refresh
+	# every second, label only, no bar.
+	for i in mini(timer_bars.size(),
+			meta.farm_plots.size()):
+		_refresh_timer_bar(i)
 
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
@@ -2532,7 +2613,8 @@ func _update_tend(delta: float) -> void:
 		tend_plot = -1
 		hoe.visible = false
 		hoe_anim.clear()
-		hud_hoe.visible = false
+		_set_action_bar(false)
+		hud_hoe.value = 0.0
 		_say("Tending stopped, walked away from the plot.")
 		return
 	# Wall clock, not frame delta: hoeing continues while
@@ -2551,7 +2633,8 @@ func _update_tend(delta: float) -> void:
 		tend_plot = -1
 		hoe.visible = false
 		hoe_anim.clear()
-		hud_hoe.visible = false
+		_set_action_bar(false)
+		hud_hoe.value = 0.0
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)
 		if plot.get("pest") is Dictionary:
@@ -2630,8 +2713,8 @@ func _process(delta: float) -> void:
 		if ctx_now != _last_hud_ctx:
 			_last_hud_ctx = ctx_now
 			_refresh_hud()
-	if hud_hoe_icon and hud_hoe:
-		hud_hoe_icon.visible = hud_hoe.visible
+	if hud_hoe_icon:
+		hud_hoe_icon.visible = false
 	if hud_rod_icon and reel_bar:
 		hud_rod_icon.visible = reel_bar.visible
 	if _farm_music and farm_pc:
@@ -2921,8 +3004,8 @@ func _refresh_crops() -> void:
 		crop_refs[i] = refs
 		_refresh_timer_bar(i)
 
-## Floating bar over half-grown plants only: fill is the 24h
-## clock (tend cuts included), label is real time left.
+## Time left over half-grown plants only, label
+## only (Micheal 2026-12-21 06:06 EST).
 func _refresh_timer_bar(i: int) -> void:
 	var plot: Dictionary = meta.farm_plots[i]
 	var half := str(plot.get("state", "")) == "half"
@@ -2948,17 +3031,19 @@ func _nearest_plot() -> int:
 			best = i
 	return best
 
-## Harvest seed drop, occasionally (Micheal 2026-12-16): most
-## harvests drop none, some drop one, rare double.
-## Planting eats one, so the farm is not seed self-sustaining;
-## shop, ads and matches stay the seed sources.
-## Halved 2026-12-20 07:44: expected 0.40 -> 0.20 seeds.
-static func seed_drop(roll: float) -> int:
-	if roll < 0.025:
-		return 2
-	if roll < 0.175:
-		return 1
-	return 0
+## Harvest ranges (Micheal 2026-12-21 06:03 EST):
+## 1-3 for all crops, 0-2 seeds for all, fertilized
+## doubles output. Weather and season growth effects
+## stay intact (06:03): they move the clock, never
+## these ranges.
+static func harvest_yield(roll: float,
+		fertilized: bool = false) -> int:
+	var n := 1 + mini(2, int(clampf(roll, 0.0, 0.999) * 3.0))
+	return n * 2 if fertilized else n
+static func seed_drop(roll: float,
+		fertilized: bool = false) -> int:
+	var n := mini(2, int(clampf(roll, 0.0, 0.999) * 3.0))
+	return n * 2 if fertilized else n
 
 func _on_button(kind: String) -> void:
 	if kind in ["Use", "Interact"]:
@@ -3091,12 +3176,16 @@ func _on_button(kind: String) -> void:
 			plot["watered"] = false
 			plot["sprinkler_clock"] = false
 			var crop_kind := str(plot.get("seed_kind", "herb"))
-			# Harvest halved 2026-12-20 07:44: 2 -> 1, severe
-			# pests take the whole cut half the time.
-			var yield_n := 1
+			# 1-3 all crops, fertilized double
+			# (Micheal 06:03); severe pests still take
+			# the whole cut half the time.
+			var fertilized := bool(
+				plot.get("fertilized", false))
+			var yield_n := harvest_yield(randf(),
+				fertilized)
 			if plot.get("pest") is Dictionary \
 					and int(plot.pest.get("severity", 1)) >= 2:
-				yield_n = 1 if randf() < 0.5 else 0
+				yield_n = yield_n if randf() < 0.5 else 0
 				_say("Pests took their cut of plot %d." % (i + 1))
 			plot.erase("pest")
 			# Herb lives in farm_herbs only; every
@@ -3112,7 +3201,7 @@ func _on_button(kind: String) -> void:
 				pond.bait_stock.add("worm", 1) \
 				if worm_rolled else {"added": 0}
 			_sync_bait()
-			var got := seed_drop(randf())
+			var got := seed_drop(randf(), fertilized)
 			meta.seed_stock[crop_kind] = int(meta.seed_stock.get(crop_kind, 0)) + got
 			meta.seeds += got
 			_say("Picked +%d %s%s%s Plot empty." % [
@@ -3750,25 +3839,44 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_say("Brewed %s battle elixir. Battle elixirs %d." % [FarmRecipes.item_label(item), meta.potions]))
 		vbox.add_child(brew_b)
 	if mode == "grill":
-		var cook_b := Button.new()
-		_cooking_row(cook_b)
-		cook_b.name = "GrillMealButton"
-		cook_b.text = "🔥 Fish Dinner — grey fish (chub/perch or better) + 2 grasses, meal buff · 20 min"
-		_ready_light(cook_b, meta.cookable_fish_total() > 0
-			and meta.farm_herbs >= 2)
-		cook_b.pressed.connect(func() -> void:
-			if meta.cookable_fish_total() <= 0 \
-					or meta.farm_herbs < 2:
-				_show_recipe_popup("🔥 Fish Dinner",
-					"1 fish, 2 grasses")
-				return
-			meta.farm_herbs -= 2
-			meta.take_fish()
-			meta.meals += 1
-			meta.save_meta()
-			_show_bag(mode, true)
-			_say("Grilled a meal. Meals %d." % meta.meals))
-		vbox.add_child(cook_b)
+		# Cook on the grill (Micheal 2026-12-21):
+		# tiered grilled fish, the chain into oven
+		# meals. Grey is the basic fish dish.
+		var FoodsG := preload("res://game/foods.gd")
+		for grilled in FoodsG.GRILLED_ORDER:
+			var gid: String = grilled
+			var cook_b := Button.new()
+			_cooking_row(cook_b)
+			cook_b.name = "GrillMealButton" \
+				if gid == "grey" \
+				else "GrillMealButton_" + gid
+			cook_b.text = FoodsG.grill_menu_text(gid)
+			_ready_light(cook_b, FoodsG.can_grill_stock(
+				gid, meta.fish_stock, meta.crop_stock,
+				meta.farm_herbs))
+			cook_b.pressed.connect(func() -> void:
+				if not FoodsG.can_grill_stock(gid,
+						meta.fish_stock,
+						meta.crop_stock,
+						meta.farm_herbs):
+					_show_recipe_popup("🔥 " + str(
+						FoodsG.GRILLED[gid]["title"]),
+						FoodsG.grill_recipe_text(gid))
+					return
+				meta.take_fish(
+					FoodsG.min_fish_tier(gid))
+				meta.farm_herbs = FoodsG.spend_grill(
+					gid, meta.crop_stock,
+					meta.farm_herbs)
+				var key := FoodsG.cooked_key(gid)
+				meta.crop_stock[key] = int(
+					meta.crop_stock.get(key, 0)) + 1
+				meta.save_meta()
+				_show_bag(mode, true)
+				_say("Grilled %s. Stock %d. Bake 3 into the next meal, or eat the grey dish from the bag." % [
+					str(FoodsG.GRILLED[gid]["title"]),
+					int(meta.crop_stock[key])]))
+			vbox.add_child(cook_b)
 	if mode in ["grill", "oven"]:
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:
@@ -3781,18 +3889,20 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			craft_b.name = "MealCraftButton_" + food_tier
 			craft_b.text = Foods.menu_text(food_tier)
 			_ready_light(craft_b, Foods.can_craft_stock(
-				food_tier, meta.fish_stock, meta.farm_herbs)
+				food_tier, meta.crop_stock,
+				meta.farm_herbs)
 				and not meta.consumable_full("food"))
 			craft_b.pressed.connect(func() -> void:
 				if not Foods.can_craft_stock(food_tier,
-						meta.fish_stock, meta.farm_herbs) \
+						meta.crop_stock,
+						meta.farm_herbs) \
 						or meta.consumable_full("food"):
 					_show_recipe_popup("🍽️ " + str(recipe["title"]),
 						Foods.recipe_text(food_tier))
 					return
-				for i in int(recipe["fish"]):
-					meta.take_fish(Foods.min_fish_tier(food_tier))
-				meta.farm_herbs -= int(recipe["herbs"])
+				meta.farm_herbs = Foods.spend_meal(
+					food_tier, meta.crop_stock,
+					meta.farm_herbs)
 				# Foods cost no embers (round sixty-one).
 				var item: Dictionary = meta.add_consumable("food", food_tier)
 				meta.save_meta()
@@ -3803,7 +3913,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + embers"))
 	if mode in ["grill", "cauldron", "oven"]:
 		vbox.add_child(_shop_section(
-			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🔥 Grilled meals — over open flame" if mode == "grill" else "🧱 Meals and bread — bake in the brick oven"))
+			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🔥 Grilled — over open flame" if mode == "grill" else "🧱 Meals and bread — bake in the brick oven"))
 		for recipe_id in FarmRecipes.ORDER:
 			var rid: String = recipe_id
 			var r := FarmRecipes.recipe(rid)
@@ -4070,9 +4180,10 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_show_bag("bag", true)
 				_say("Brought meal. Auto-eats in battle when no food buff."))
 			vbox.add_child(bring_r)
-	if mode == "bag" and meta.meals > 0:
+	if mode == "bag" and (meta.meals > 0 or int(
+			meta.crop_stock.get("grilled_fish_grey", 0)) > 0):
 		var meal_b := Button.new()
-		meal_b.text = "🍲 Eat fish dinner (x%d) - basic meal buff" % meta.meals
+		meal_b.text = "🍲 Eat grilled fish (x%d) - basic meal buff" % (meta.meals + int(meta.crop_stock.get("grilled_fish_grey", 0)))
 		meal_b.name = "EatFishDinnerButton"
 		_ready_light(meal_b, true)
 		meal_b.pressed.connect(func() -> void:
@@ -4082,7 +4193,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			# panel shows it top left at once. It granted
 			# nothing and showed nothing before.
 			var Foods := preload("res://game/foods.gd")
-			meta.meals -= 1
+			if int(meta.crop_stock.get(
+					"grilled_fish_grey", 0)) > 0:
+				meta.crop_stock["grilled_fish_grey"] = int(
+					meta.crop_stock["grilled_fish_grey"]) - 1
+			else:
+				meta.meals -= 1
 			meta.active_food = "basic"
 			# Plain dinner, plain buff: never inherit a
 			# stale legendary roll from the last feast.
@@ -4096,21 +4212,26 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			meta.save_meta()
 			bag_panel.visible = false
 			_refresh_hud()
-			_say("Ate fish dinner. Basic meal buff on, panel top left. Meals left %d" % meta.meals))
+			_say("Ate grilled fish. Basic meal buff on, panel top left."))
 		vbox.add_child(meal_b)
 		var bring_d := Button.new()
 		bring_d.name = "BringFishDinnerButton"
-		bring_d.text = "🎒 Bring fish dinner to battle (%d/%d)" % [meta.brought_meals.size(), meta.brought_meal_capacity()]
+		bring_d.text = "🎒 Bring grilled fish to battle (%d/%d)" % [meta.brought_meals.size(), meta.brought_meal_capacity()]
 		_ready_light(bring_d, meta.brought_meals.size() < meta.brought_meal_capacity())
 		bring_d.pressed.connect(func() -> void:
 			if meta.brought_meals.size() >= meta.brought_meal_capacity():
 				_say("Meal slot full (%d)." % meta.brought_meal_capacity())
 				return
-			meta.meals -= 1
+			if int(meta.crop_stock.get(
+					"grilled_fish_grey", 0)) > 0:
+				meta.crop_stock["grilled_fish_grey"] = int(
+					meta.crop_stock["grilled_fish_grey"]) - 1
+			else:
+				meta.meals -= 1
 			meta.bring_meal({"kind": "food", "tier": "basic", "rarity": "grey", "affixes": []})
 			meta.save_meta()
 			_show_bag("bag", true)
-			_say("Brought fish dinner. Auto-eats in battle."))
+			_say("Brought grilled fish. Auto-eats in battle."))
 		vbox.add_child(bring_d)
 	_style_farm_shop(vbox)
 	ui.add_child(bag_panel)

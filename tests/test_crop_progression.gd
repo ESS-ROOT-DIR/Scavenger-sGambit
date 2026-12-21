@@ -55,7 +55,7 @@ func _init() -> void:
 		ancient["ready"] and int(ancient["stage"]) == 4, ancient)
 	# Lineage: seeds come back a generation on, rarity never falls.
 	var seeds: Array = on_time["seeds"]
-	var lineage_ok := seeds.size() == 1
+	var lineage_ok := seeds.size() <= 2
 	for child in seeds:
 		if int(child["generation"]) != 4:
 			lineage_ok = false
@@ -81,10 +81,15 @@ func _init() -> void:
 		if str(child["rarity"]) != "legendary":
 			holds = false
 	check("legendary line holds tier", holds, legendary["seeds"])
-	check("rarity yield scales",
-		int(legendary["amount"]) > int(Crops.harvest(
-			Crops.make_seed("herb"), t0,
-			t0 + Crops.grow_seconds("herb"), "", 42)["amount"]))
+	check("harvest 1-3 all, fertilized doubles",
+		int(legendary["amount"]) >= 1
+		and int(legendary["amount"]) <= 3
+		and int(Crops.harvest(Crops.make_seed("herb"),
+			t0, t0 + Crops.grow_seconds("herb"),
+			"", 42, true)["amount"])
+			== int(Crops.harvest(Crops.make_seed("herb"),
+				t0, t0 + Crops.grow_seconds("herb"),
+				"", 42)["amount"]) * 2)
 	# Weekly rhythm: next Friday is a Friday, within the week.
 	var friday := Crops.next_plant_moment(t0, 5)
 	check("next plant moment within a week",

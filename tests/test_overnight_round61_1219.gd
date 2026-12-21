@@ -210,26 +210,34 @@ func _init() -> void:
 	# Fish tier gating: higher fish makes lower food,
 	# lower fish never makes higher food. Grey chub/perch,
 	# mid carp/eel, rare catfish; koi never cooks.
-	check("perch cannot make rare or legendary",
+	check("perch grills grey, never green or blue",
+		Foods.can_grill_stock("grey", {"perch": 1}, {}, 2)
+		and not Foods.can_grill_stock("green",
+			{"perch": 9}, {"swift_mint": 9}, 99)
+		and not Foods.can_grill_stock("blue",
+			{"carp": 9}, {"shadow_cap": 9,
+				"frost_mint": 9}, 99))
+	check("carp grills green, catfish blue, koi never",
+		Foods.can_grill_stock("green", {"carp": 1},
+			{"swift_mint": 1}, 2)
+		and Foods.can_grill_stock("blue",
+			{"catfish": 1}, {"shadow_cap": 1,
+				"frost_mint": 1}, 2)
+		and not Foods.can_grill_stock("grey",
+			{"ember_koi": 9}, {}, 99))
+	check("oven meals need cooked tier chain",
 		not Foods.can_craft_stock("rare",
-			{"perch": 9}, 99)
-		and not Foods.can_craft_stock("legendary",
-			{"perch": 9, "carp": 9}, 99))
-	check("carp makes basic and rare, not legendary",
-		Foods.can_craft_stock("basic", {"carp": 1}, 0)
-		and Foods.can_craft_stock("rare",
-			{"carp": 2}, 99)
-		and not Foods.can_craft_stock("legendary",
-			{"carp": 9}, 99))
-	check("catfish makes legendary, koi never cooks",
-		Foods.can_craft_stock("legendary",
-			{"catfish": 3}, 99)
-		and not Foods.can_craft_stock("basic",
-			{"ember_koi": 9}, 99))
-	check("legendary recipe text catfish, no embers",
-		Foods.recipe_text("legendary").find("catfish") >= 0
+			{"grilled_fish_grey": 9, "gold_wheat": 9,
+				"ember_pepper": 9, "shadow_cap": 9}, 99)
+		and Foods.can_craft_stock("legendary",
+			{"grilled_fish_blue": 3, "gold_wheat": 1,
+				"ember_pepper": 1, "shadow_cap": 1,
+				"swift_mint": 1}, 0))
+	check("legendary recipe text grilled blue, no embers",
+		Foods.recipe_text("legendary").find(
+			"grilled blue fish") >= 0
 		and Foods.recipe_text("legendary")
-			.find("ember") == -1,
+			.find(" embers") == -1,
 		Foods.recipe_text("legendary"))
 	var cook = fresh_meta(0)
 	cook.fish_stock = {"perch": 1, "carp": 1, "catfish": 1}
@@ -238,11 +246,11 @@ func _init() -> void:
 		and cook.take_fish(1) == "carp"
 		and cook.take_fish(2) == "catfish"
 		and cook.take_fish(0) == "", cook.fish_stock)
-	# Station balance 6/6: grill fish dinner + basic/rare
-	# + grilled recipes; oven bread bait + legendary +
-	# baked recipes.
-	var grill_rows := 1
+	# Station balance 6/6/6: grilled tiers + skewers
+	# grill; bread bait + oven meals bake; drinks brew.
+	var grill_rows := 3
 	var oven_rows := 1
+	var cauldron_rows := 2
 	for tier in Foods.ORDER:
 		if Foods.station_of(tier) == "grill":
 			grill_rows += 1
@@ -253,9 +261,12 @@ func _init() -> void:
 			grill_rows += 1
 		elif FarmRecipes.station_of(rid) == "oven":
 			oven_rows += 1
+		elif FarmRecipes.station_of(rid) == "cauldron":
+			cauldron_rows += 1
 	check("grill oven recipe balance 6 and 6",
-		grill_rows == 6 and oven_rows == 6,
-		[grill_rows, oven_rows])
+		grill_rows == 6 and oven_rows == 6
+		and cauldron_rows == 6,
+		[grill_rows, oven_rows, cauldron_rows])
 
 	# Bait tiers (Micheal 05:08): bread 1, worms 2,
 	# grubs 3, lure 4. Order, prices, effects ladder.

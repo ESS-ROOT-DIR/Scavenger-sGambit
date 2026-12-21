@@ -47,49 +47,59 @@ static func ember_cost(recipe_id: String) -> int:
 const RECIPES := {
 	"golden_loaf": {"title": "Golden Loaf", "icon": "🍞",
 		"kind": "bread", "tag": "blood",
-		"ingredients": {"gold_wheat": 2},
+		"ingredients": {"gold_wheat": 2, "herb": 1,
+			"berry": 1},
 		"effect": {"damage": 0.04, "heal": 0.14, "haste": 0.03},
 		"blurb": "Real bread, not bait. Warm, gold, filling."},
 	"herb_meal": {"title": "Herb Meal", "icon": "🥗",
 		"kind": "food", "tag": "blood",
-		"ingredients": {"herb": 2, "gold_wheat": 1},
+		"ingredients": {"herb": 2, "gold_wheat": 1,
+			"berry": 1},
 		"effect": {"damage": 0.05, "heal": 0.12, "haste": 0.05},
 		"blurb": "Garden food that keeps you standing."},
 	"storm_tea": {"title": "Storm Tea", "icon": "🍵",
 		"kind": "food", "tag": "storm",
-		"ingredients": {"swift_mint": 2, "herb": 1},
+		"station": "cauldron",
+		"ingredients": {"swift_mint": 2, "herb": 1,
+			"frost_mint": 1},
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.12},
 		"blurb": "Mint lightning in a cup."},
-	"ember_stew": {"title": "Ember Stew", "icon": "🍲",
+	"ember_stew": {"title": "Ember Skewer", "icon": "🍢",
 		"kind": "food", "tag": "auto", "station": "grill",
-		"ingredients": {"ember_pepper": 2, "gold_wheat": 1},
+		"ingredients": {"ember_pepper": 2, "gold_wheat": 1,
+			"herb": 1},
 		"effect": {"damage": 0.14, "heal": 0.05, "haste": 0.0},
-		"blurb": "Slow fire, fast hands."},
+		"blurb": "Peppers and wheat blistered on skewers."},
 	"shadow_broth": {"title": "Shadow Broth", "icon": "🍵",
 		"kind": "food", "tag": "dash",
-		"ingredients": {"shadow_cap": 2, "swift_mint": 1},
+		"station": "cauldron",
+		"ingredients": {"shadow_cap": 2, "swift_mint": 1,
+			"herb": 1},
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
 		"blurb": "Dark, quick, gone."},
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
 		"kind": "food", "tag": "auto", "station": "grill",
-		"fish": 1,
-		"ingredients": {"berry": 1, "swift_mint": 1,
+		"ingredients": {"grilled_fish_grey": 1,
+			"berry": 1, "swift_mint": 1,
 			"shadow_cap": 2},
 		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
-		"blurb": "Fish, berries, mint, fungi."},
+		"blurb": "Grilled fish, berries, mint, fungi."},
 	"pepper_skewer": {"title": "Pepper Skewer", "icon": "🍢",
 		"kind": "food", "tag": "crit", "station": "grill",
-		"ingredients": {"ember_pepper": 1, "herb": 1},
+		"ingredients": {"ember_pepper": 1, "herb": 1,
+			"gold_wheat": 1},
 		"effect": {"damage": 0.10, "heal": 0.0, "haste": 0.06},
 		"blurb": "Peppers blistered over open flame."},
 	"fire_elixir": {"title": "Fire Elixir", "icon": "🧪",
 		"kind": "elixir", "tag": "crit",
-		"ingredients": {"ember_pepper": 2, "herb": 1},
+		"ingredients": {"ember_pepper": 2, "herb": 1,
+			"shadow_cap": 1},
 		"effect": {"damage": 0.16, "heal": 0.0, "haste": 0.04},
 		"blurb": "Bottled pepper fire."},
 	"frost_ward": {"title": "Frost Ward Elixir", "icon": "⚗️",
 		"kind": "elixir", "tag": "storm",
-		"ingredients": {"frost_mint": 2, "herb": 1},
+		"ingredients": {"frost_mint": 2, "herb": 1,
+			"swift_mint": 1},
 		"effect": {"damage": 0.0, "heal": 0.18, "haste": 0.05},
 		"blurb": "Cold that holds you together."},
 }
@@ -185,11 +195,10 @@ const ORDER := ["golden_loaf", "herb_meal", "fishing_meal",
 	"storm_tea", "ember_stew", "shadow_broth",
 	"pepper_skewer", "fire_elixir", "frost_ward"]
 
-## Station balance (Micheal 2026-12-20 08:10 EST):
-## grill and oven carry equal recipe rows. Fish and
-## fire food grills; bread, loaf, tea, broth bake;
-## elixirs stay in the cauldron untouched. Explicit
-## "station" wins, kind is the fallback.
+## Station roles (Micheal 2026-12-21 05:55 EST):
+## grill grills, oven bakes meals and bread, cauldron
+## brews drinks and elixirs. Explicit "station" wins,
+## kind is the fallback.
 static func station_of(recipe_id: String) -> String:
 	var r := recipe(recipe_id)
 	if r.has("station"):
@@ -244,10 +253,15 @@ static func ingredients_text(recipe_id: String) -> String:
 	if int(recipe(recipe_id).get("fish", 0)) > 0:
 		parts.append("%d fish (any tier, koi never cooks)"
 			% int(recipe(recipe_id)["fish"]))
+	const PRETTY := {"herb": "grasses",
+		"grilled_fish_grey": "grilled grey fish",
+		"grilled_fish_green": "grilled green fish",
+		"grilled_fish_blue": "grilled blue fish"}
 	for kind in recipe(recipe_id).get("ingredients", {}):
 		parts.append("%d %s" % [
 			int(recipe(recipe_id)["ingredients"][kind]),
-			str(kind).replace("_", " ")])
+			str(PRETTY.get(kind,
+				str(kind).replace("_", " ")))])
 	if ember_cost(recipe_id) > 0:
 		parts.append("%d embers" % ember_cost(recipe_id))
 	return ", ".join(parts)

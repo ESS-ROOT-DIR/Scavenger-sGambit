@@ -16,7 +16,7 @@ func _init() -> void:
 	main._abilities.weapons.append(load("res://data/weapons/wooden_staff.tres"))
 	main._sync_equipped_weapon()
 	main._cam_yaw = 0.0
-	main._cam_dist = 9.0
+	main._cam_dist = 6.0
 	for r in main._rivals:
 		r.global_position = main._player.global_position + Vector3(40, 0, 40)
 	for c in main._creatures:
@@ -25,10 +25,16 @@ func _init() -> void:
 	rival.global_position = main._player.global_position + Vector3(1.5, 0, -10.0)
 	for i in 10:
 		await process_frame
+	for i in 6:
+		main._attack_cooldown = 0.0
+		main._try_attack()
+		await process_frame
 	main._attack_cooldown = 0.0
 	main._try_attack()
-	await RenderingServer.frame_post_draw
+	await process_frame
 	root.get_texture().get_image().save_png("res://docs/shots/laser_beam.png")
+	print("LASER bubble ", main._player.get_node_or_null("ShieldBubble"), " vis ", main._player.get_node("ShieldBubble").bubble_visible(), " alpha ", main._player.get_node("ShieldBubble").bubble_alpha())
+	print("LASER held ", main._body_anim(main._player).held_origin(), " player ", main._player.global_position, " shield ", main._player_health.shield, "/", main._player_health.shield_max)
 	print("LASER SHOT beam_pool ", main._beam_pool.size(),
 		" scale ", main._beam_pool[0]["node"].scale if not main._beam_pool.is_empty() else "none")
 	quit(0)

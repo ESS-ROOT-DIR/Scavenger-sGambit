@@ -76,23 +76,23 @@ func _init() -> void:
 		FR.station_of("ember_stew") == "grill")
 	check("pepper skewer grills",
 		FR.station_of("pepper_skewer") == "grill")
-	check("loaf herb tea broth bake",
+	check("loaf herb bake, tea broth brew",
 		FR.station_of("golden_loaf") == "oven"
 		and FR.station_of("herb_meal") == "oven"
-		and FR.station_of("storm_tea") == "oven"
-		and FR.station_of("shadow_broth") == "oven")
+		and FR.station_of("storm_tea") == "cauldron"
+		and FR.station_of("shadow_broth") == "cauldron")
 	check("elixirs stay cauldron",
 		FR.station_of("fire_elixir") == "cauldron"
 		and FR.station_of("frost_ward") == "cauldron")
-	check("basic and rare fish meals grill",
-		Foods.station_of("basic") == "grill"
-		and Foods.station_of("rare") == "grill")
+	check("basic and rare meals bake from grilled",
+		Foods.station_of("basic") == "oven"
+		and Foods.station_of("rare") == "oven")
 	check("legendary banquet bakes",
 		Foods.station_of("legendary") == "oven")
 	# Row counts: grill = grilled fish meal + grill
 	# foods + grill recipes; oven = bread bait + oven
 	# foods + oven recipes. Balanced equal.
-	var grill_rows := 1
+	var grill_rows := 3 # grilled grey/green/blue
 	var oven_rows := 1
 	for tier in Foods.ORDER:
 		if Foods.station_of(tier) == "grill": grill_rows += 1
@@ -105,7 +105,7 @@ func _init() -> void:
 		[grill_rows, oven_rows])
 	check("pepper skewer craftable shaping",
 		FR.can_craft("pepper_skewer",
-			{"ember_pepper": 1}, 1)
+			{"ember_pepper": 1, "gold_wheat": 1}, 1)
 		and not FR.can_craft("pepper_skewer", {}, 0)
 		and float(FR.effect("pepper_skewer")["damage"]) > 0.0)
 	var stations_ok := true

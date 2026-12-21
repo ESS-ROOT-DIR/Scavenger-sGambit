@@ -17,8 +17,8 @@ func _run() -> void:
 	check("fishing meal +2 fungi",
 		int(fm.get("ingredients", {}).get("shadow_cap", 0)) == 2,
 		fm)
-	check("fishing meal keeps fish berry mint, no ember",
-		int(fm.get("fish", 0)) == 1
+	check("fishing meal keeps grilled fish berry mint, no ember",
+		int(fm["ingredients"].get("grilled_fish_grey", 0)) == 1
 		and int(fm.get("embers", 0)) == 0
 		and int(fm["ingredients"].get("berry", 0)) == 1
 		and int(fm["ingredients"].get("swift_mint", 0)) == 1)
@@ -30,17 +30,21 @@ func _run() -> void:
 	var water: ProgressBar = farm.hud_water
 	var hoe: ProgressBar = farm.hud_hoe
 	var reel: ProgressBar = farm.reel_bar
-	check("water bar half both dims",
-		water != null and water.size == Vector2(210, 11),
+	check("water bar in farm element",
+		water != null and water.size.y == 16.0
+		and farm.hud_farm_element.is_ancestor_of(water),
 		water.size if water else "missing")
-	check("hoe bar half both dims",
-		hoe != null and hoe.size == Vector2(210, 9),
+	check("action bar in farm element grey idle",
+		hoe != null and hoe.size.y == 14.0
+		and farm.hud_farm_element.is_ancestor_of(hoe)
+		and farm.hud_action_fill.bg_color
+			== Color(0.45, 0.45, 0.48),
 		hoe.size if hoe else "missing")
 	check("reel bar half both dims",
 		reel != null and reel.size == Vector2(210, 10),
 		reel.size if reel else "missing")
 	for pair in [["WaterCanIcon", water],
-			["HoeIcon", hoe], ["RodIcon", reel]]:
+			["RodIcon", reel]]:
 		var icon: TextureRect = farm.find_child(
 			pair[0], true, false)
 		var bar: ProgressBar = pair[1]
@@ -52,13 +56,11 @@ func _run() -> void:
 			[icon.get_global_rect() if icon else "missing",
 				bar.get_global_rect() if bar else "missing"])
 	var cx := 640.0
-	check("water hoe center top",
-		absf(water.get_global_rect().get_center().x
-			- cx) < 30.0
-		and absf(hoe.get_global_rect().get_center().x
-			- cx) < 30.0
-		and water.get_global_rect().position.y < 120.0
-		and hoe.get_global_rect().position.y < 140.0,
+	check("farm element center top",
+		absf(farm.hud_farm_element.get_global_rect()
+			.get_center().x - cx) < 30.0
+		and farm.hud_farm_element.get_global_rect()
+			.position.y < 40.0,
 		[water.get_global_rect(), hoe.get_global_rect()])
 	var cast: Control = farm.cast_bar
 	check("cast bar same size",

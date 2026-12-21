@@ -77,11 +77,11 @@ func _init() -> void:
 	# Forge ungate: meal tiers craft with no furnace,
 	# ingredient refusal still refuses.
 	check("meal craft ungated by forge",
-		Foods.can_craft("basic", 1, 0, 0, false)
-		and Foods.can_craft("legendary", 3, 5, 10, false))
+		Foods.can_craft("basic", 3, 1, 0, false)
+		and Foods.can_craft("legendary", 3, 0, 10, false))
 	check("ungated still needs ingredients",
-		not Foods.can_craft("basic", 0, 9, 9, false)
-		and not Foods.can_craft("legendary", 3, 4, 0, false)
+		not Foods.can_craft("basic", 2, 9, 9, false)
+		and not Foods.can_craft("legendary", 2, 4, 0, false)
 		and not Foods.can_craft("nope", 9, 9, 9, false))
 	# Built visuals: named parts per station, fire and
 	# bubbles animate, colliders present.

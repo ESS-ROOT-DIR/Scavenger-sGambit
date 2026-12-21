@@ -53,11 +53,20 @@ var monk_spinning := false
 func set_class(id: String) -> void:
 	class_id = id
 	var bubble_node = get_node_or_null("ShieldBubble")
-	if bubble_node:
-		if id == "shield":
+	if id == "shield":
+		if bubble_node:
 			bubble_node.queue_free()
-		else:
-			bubble_node.visible = true
+	elif bubble_node == null:
+		# Recreate after Atlas freed it: Merlin bubble
+		# must exist when he is picked next.
+		var bubble: Node = ShieldBubble.new()
+		bubble.name = "ShieldBubble"
+		add_child(bubble)
+		var health_node = get_node_or_null("Health")
+		if health_node != null:
+			bubble.bind_health(health_node)
+	else:
+		bubble_node.visible = true
 	if _visual == null:
 		return
 	for child in _visual.get_children():

@@ -95,15 +95,15 @@ func _init() -> void:
 		and _near(Loops.chance_for("tree"), 0.05)
 		and _near(Loops.chance_for("iron"), 0.20)
 		and _near(Loops.chance_for("rock"), 0.10))
-	# Farm harvest seed drop expected value halved:
-	# was 2@5% + 1@30% = 0.40, now 0.20.
+	# Farm seeds 0-2 even thirds (round sixty-three
+	# supersedes halved): average one seed.
 	var seed_total := 0
 	for i in 10000:
 		seed_total += Farm.seed_drop(float(i) / 10000.0)
-	check("farm seed drop halved",
-		Farm.seed_drop(0.0) == 2 and Farm.seed_drop(0.1) == 1
-		and Farm.seed_drop(0.2) == 0
-		and absf(float(seed_total) / 10000.0 - 0.20) < 0.01,
+	check("farm seeds 0-2 even thirds",
+		Farm.seed_drop(0.0) == 0 and Farm.seed_drop(0.5) == 1
+		and Farm.seed_drop(0.99) == 2
+		and absf(float(seed_total) / 10000.0 - 1.0) < 0.01,
 		seed_total)
 	# Berry pick halved: 2 berries -> 1, grub 20% -> 10%.
 	check("berry pick halved",
@@ -137,9 +137,9 @@ func _init() -> void:
 	# Live farm harvest yield and worm halved in source.
 	var farm_src := FileAccess.get_file_as_string(
 		"res://game/farm.gd")
-	check("farm harvest halved source",
-		farm_src.find("var yield_n := 1") >= 0
-		and farm_src.find("randf() < 0.5") >= 0)
+	check("farm harvest 1-3 source",
+		farm_src.find("harvest_yield(randf()") >= 0
+		and farm_src.find("seed_drop(randf()") >= 0)
 	# Soul shard drops halved ceil min 1 at the Gambit seam:
 	# every match source (node, creature, chest, act,
 	# victory, nemesis, rival) pays through earn().

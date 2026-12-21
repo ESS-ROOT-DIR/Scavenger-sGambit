@@ -61,14 +61,17 @@ func shield_fraction() -> float:
 func bubble_visible() -> bool:
 	return _mesh != null and _mesh.visible
 
-## Class tints distinct at a glance: Mage arcane violet,
+## Class tints distinct at a glance: Merlin ice
+## cyan / pale arcane (Micheal 2026-12-21 06:32 EST),
 ## Shield gold amber, everyone else arcane blue.
 func tint_for(class_id: String) -> Color:
 	match class_id:
 		"mage":
-			return Color(0.62, 0.30, 1.0)
+			return Color(0.55, 0.95, 1.0)
 		"shield":
 			return Color(1.0, 0.72, 0.20)
+		"healer":
+			return Color(0.45, 1.0, 0.60)
 		_:
 			return Color(0.45, 0.75, 1.0)
 
@@ -78,7 +81,7 @@ func tint_for(class_id: String) -> Color:
 func fit_for(class_id: String) -> Vector3:
 	match class_id:
 		"mage":
-			return Vector3(1.05, 1.45, 1.05)
+			return Vector3(0.78, 1.18, 0.78)
 		"shield":
 			return Vector3(1.20, 1.30, 1.20)
 		"phantom":
@@ -87,6 +90,8 @@ func fit_for(class_id: String) -> Vector3:
 			return Vector3(1.15, 1.35, 1.15)
 		"monk":
 			return Vector3(1.10, 1.15, 1.10)
+		"healer":
+			return Vector3(0.82, 1.12, 0.82)
 		_:
 			return Vector3.ONE
 
@@ -125,7 +130,7 @@ func tick(delta: float) -> void:
 	var fit := fit_for(str(fit_parent.get("class_id")) if fit_parent != null and fit_parent.get("class_id") != null else "")
 	_mesh.scale = fit * scale_factor
 	_mesh.position.y = 1.0 * fit.y
-	var alpha := 0.10 + frac * 0.22 + _pulse * 0.30 + _break_flash * 0.45
+	var alpha := 0.10 + frac * 0.18 + _pulse * 0.30 + _break_flash * 0.45
 	var parent := get_parent()
 	var tint := tint_for(str(parent.get("class_id")) if parent != null and parent.get("class_id") != null else "")
 	_mat.albedo_color = Color(tint.r, tint.g, tint.b, clampf(alpha, 0.0, 0.85))

@@ -165,7 +165,9 @@ static func tick(player: Node3D, state: Dictionary,
 		else:
 			player.set_meta("fan_left", fan)
 	# Orbital shot: 9 pierce every 1s at the first foe
-	# in 8m (never bats), tracer rides pending_hits.
+	# in 8m. Orby targets anything, bats included,
+	# unless owner stealthed (main holds autos then).
+	# Relic blades alone never target bats.
 	var orbital_shot := float(state.get("orbital_shot", 0.0)) \
 		- delta / cdr_mult * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
 			else 1.0) * float(_behavior(hooks,
@@ -176,7 +178,8 @@ static func tick(player: Node3D, state: Dictionary,
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
 					player.global_position) < 8.0 \
-					and foe.get("kind") != "bat":
+					and (companion
+						or foe.get("kind") != "bat"):
 				proc_hit(player, foe, 9.0, "pierce", "projectile")
 				orb_recoil = 1.0
 				if parent != null:

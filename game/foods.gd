@@ -1,29 +1,56 @@
 extends RefCounted
 ## Crafted foods (Micheal 2026-12-16; clocks 2026-12-19):
-## basic, rare, legendary. Fish dinners per tier (round
-## sixty-one): grey fish (chub/perch) makes Basic, mid
-## fish (carp/eel) makes Rare, rare fish (catfish) makes
-## Legendary; higher fish always makes lower food, lower
-## fish never makes higher. Koi never cooks. Foods cost
-## no embers, that is elixirs (Micheal 05:07). Meals run
+## basic, rare, legendary oven meals baked from grilled
+## fish (round sixty-three chain). Higher fish grills
+## lower, lower fish never grills higher. Koi never
+## cooks. Foods cost no embers, that is elixirs. Meals run
 ## 20 minutes, elixirs
 ## 60. Both persist through death and tick while the game
 ## is closed (unix clock). Ad triples the clock: meal 60,
 ## elixir 180. Stats never double. One active food.
 
+## Recipe chain (Micheal 2026-12-21 05:55 EST):
+## cook on the grill, make meals in the oven. Only
+## the basic fish dish is grey fish + grass, real
+## cooking; harder fish carries more recipe. Grey
+## cooked fish feeds green meals, green feeds blue,
+## blue feeds legendary. 3-5 ingredients per dish.
+const GRILLED := {
+	"grey": {"title": "Grilled Fish", "fish_tier": 0,
+		"ingredients": {"herb": 2}},
+	"green": {"title": "Grilled Green Fish",
+		"fish_tier": 1,
+		"ingredients": {"herb": 2, "swift_mint": 1}},
+	"blue": {"title": "Grilled Blue Fish",
+		"fish_tier": 2,
+		"ingredients": {"herb": 2, "shadow_cap": 1,
+			"frost_mint": 1}},
+}
+const GRILLED_ORDER := ["grey", "green", "blue"]
+const COOKED_KEYS := ["grilled_fish_grey",
+	"grilled_fish_green", "grilled_fish_blue"]
+const COOKED_NAMES := ["grilled grey fish",
+	"grilled green fish", "grilled blue fish"]
 const TIERS := {
-	"basic": {"title": "Basic Meal", "station": "grill",
+	"basic": {"title": "Basic Meal", "station": "oven",
 		"damage": 0.08, "heal": 0.08,
-		"haste": 0.05, "fish": 1, "fish_tier": 0,
-		"herbs": 0, "embers": 0},
-	"rare": {"title": "Rare Feast", "station": "grill",
+		"haste": 0.05, "cooked": 3, "cooked_tier": 0,
+		"ingredients": {"gold_wheat": 1, "herb": 1},
+		"embers": 0},
+	"rare": {"title": "Rare Feast", "station": "oven",
 		"damage": 0.16, "heal": 0.16,
-		"haste": 0.10, "fish": 2, "fish_tier": 1,
-		"herbs": 2, "embers": 0},
+		"haste": 0.10, "cooked": 3, "cooked_tier": 1,
+		"ingredients": {"gold_wheat": 1,
+			"ember_pepper": 1, "shadow_cap": 1},
+		"embers": 0},
 	"legendary": {"title": "Legendary Banquet",
 		"station": "oven", "damage": 0.30,
-		"heal": 0.30, "haste": 0.18, "fish": 3,
-		"fish_tier": 2, "herbs": 5, "embers": 0},
+		"heal": 0.30, "haste": 0.18, "cooked": 3,
+		"cooked_tier": 2,
+		"ingredients": {"gold_wheat": 1,
+			"ember_pepper": 1, "shadow_cap": 1,
+			"swift_mint": 1},
+		"embers": 0},
 }
 const BASE_DURATION_SEC := 1200 ## meal 20 min
 const AD_DURATION_SEC := 3600 ## meal ad-tripled 60 min
@@ -48,8 +75,8 @@ static func effect(tier: String, affixes: Array = []) -> Dictionary:
 			out[key] = float(out[key]) + float(a.get(key, 0.0))
 	return out
 
-## Station balance (Micheal 2026-12-20): fish meals
-## grill, the banquet bakes. Unknown tier reads oven.
+## Meals bake in the oven (Micheal 2026-12-21):
+## cook on the grill, make meals in the oven.
 static func station_of(tier: String) -> String:
 	return str(TIERS.get(tier, {}).get("station", "oven"))
 
@@ -64,8 +91,8 @@ const FISH_TIER_NAMES := ["grey fish (chub/perch or better)",
 	"rare fish (catfish or better)"]
 static func fish_tier_of(fish_id: String) -> int:
 	return int(FISH_TIERS.get(fish_id, -1))
-static func min_fish_tier(tier: String) -> int:
-	return int(TIERS.get(tier, {}).get("fish_tier", 0))
+static func min_fish_tier(grilled: String) -> int:
+	return int(GRILLED.get(grilled, {}).get("fish_tier", 0))
 static func eligible_fish_count(stock: Dictionary,
 		min_tier: int) -> int:
 	var n := 0
@@ -73,34 +100,117 @@ static func eligible_fish_count(stock: Dictionary,
 		if fish_tier_of(str(id)) >= min_tier:
 			n += int(stock[id])
 	return n
-## Stock-aware craft gate: fish in hand must meet the
-## dinner's tier. No ember cost, foods never cost embers.
-static func can_craft_stock(tier: String, stock: Dictionary,
+static func _supports_ok(ingredients: Dictionary,
+		crop_stock: Dictionary, herbs: int) -> bool:
+	for kind in ingredients:
+		var have := herbs if kind == "herb" \
+			else int(crop_stock.get(kind, 0))
+		if have < int(ingredients[kind]):
+			return false
+	return true
+static func _spend_supports(ingredients: Dictionary,
+		crop_stock: Dictionary, herbs: int) -> int:
+	for kind in ingredients:
+		if kind == "herb":
+			herbs -= int(ingredients[kind])
+		else:
+			crop_stock[kind] = int(
+				crop_stock.get(kind, 0)) \
+				- int(ingredients[kind])
+	return herbs
+## Grill gate: raw fish must meet the grilled tier,
+## supports in hand. Foods never cost embers.
+static func can_grill_stock(grilled: String,
+		fish_stock: Dictionary, crop_stock: Dictionary,
 		herbs: int) -> bool:
+	var g: Dictionary = GRILLED.get(grilled, {})
+	return not g.is_empty() \
+		and eligible_fish_count(fish_stock,
+			min_fish_tier(grilled)) >= 1 \
+		and _supports_ok(g["ingredients"],
+			crop_stock, herbs)
+static func spend_grill(grilled: String,
+		crop_stock: Dictionary, herbs: int) -> int:
+	return _spend_supports(
+		GRILLED[grilled]["ingredients"], crop_stock, herbs)
+static func cooked_key(grilled: String) -> String:
+	return "grilled_fish_" + grilled
+static func eligible_cooked_count(crop_stock: Dictionary,
+		min_tier: int) -> int:
+	var n := 0
+	for t in range(min_tier, 3):
+		n += int(crop_stock.get(COOKED_KEYS[t], 0))
+	return n
+## Oven meal gate: 3 cooked fish of the tier below
+## (higher cooked substitutes, lower never) plus
+## supports. No ember cost, foods never cost embers.
+static func can_craft_stock(tier: String,
+		crop_stock: Dictionary, herbs: int) -> bool:
 	var t: Dictionary = TIERS.get(tier, {})
 	return not t.is_empty() \
-		and eligible_fish_count(stock, min_fish_tier(tier)) \
-			>= int(t["fish"]) \
-		and herbs >= int(t["herbs"])
-## Recipe popup text: exact fish tier, grasses, no embers.
+		and eligible_cooked_count(crop_stock,
+			int(t["cooked_tier"])) >= int(t["cooked"]) \
+		and _supports_ok(t["ingredients"],
+			crop_stock, herbs)
+## Spend a meal: lowest eligible cooked first, then
+## supports. Returns new herbs; refusal spends
+## nothing and returns herbs unchanged.
+static func spend_meal(tier: String,
+		crop_stock: Dictionary, herbs: int) -> int:
+	if not can_craft_stock(tier, crop_stock, herbs):
+		return herbs
+	var t: Dictionary = TIERS[tier]
+	var need := int(t["cooked"])
+	for ct in range(int(t["cooked_tier"]), 3):
+		var key: String = COOKED_KEYS[ct]
+		var take := mini(need,
+			int(crop_stock.get(key, 0)))
+		crop_stock[key] = int(
+			crop_stock.get(key, 0)) - take
+		need -= take
+		if need <= 0: break
+	return _spend_supports(t["ingredients"],
+		crop_stock, herbs)
+static func _ingredient_parts(
+		ingredients: Dictionary) -> Array[String]:
+	var parts: Array[String] = []
+	for kind in ingredients:
+		var label := "grasses" if kind == "herb" \
+			else str(kind).replace("_", " ")
+		parts.append("%d %s" % [
+			int(ingredients[kind]), label])
+	return parts
+## Recipe popup text: the chain, just the recipe.
+static func grill_recipe_text(grilled: String) -> String:
+	var g: Dictionary = GRILLED.get(grilled, {})
+	if g.is_empty():
+		return "no dish"
+	var parts: Array[String] = ["1 %s" % FISH_TIER_NAMES[
+		clampi(min_fish_tier(grilled), 0, 2)]]
+	parts.append_array(_ingredient_parts(g["ingredients"]))
+	return ", ".join(parts)
 static func recipe_text(tier: String) -> String:
 	var t: Dictionary = TIERS.get(tier, {})
 	if t.is_empty():
 		return "no food"
-	var parts: Array[String] = ["%d %s" % [int(t["fish"]),
-		FISH_TIER_NAMES[clampi(min_fish_tier(tier), 0, 2)]]]
-	if int(t["herbs"]) > 0:
-		parts.append("%d grasses" % int(t["herbs"]))
+	var parts: Array[String] = ["%d %s (or better)" % [
+		int(t["cooked"]),
+		COOKED_NAMES[int(t["cooked_tier"])]]]
+	parts.append_array(_ingredient_parts(t["ingredients"]))
 	return ", ".join(parts)
 
 ## Recipes ungated by the forge (Micheal 2026-12-19):
 ## meals cook at the tiki hut from day one. The
 ## furnace argument stays for caller shape, ignored.
-static func can_craft(tier: String, fish: int, herbs: int,
-		embers: int, _furnace: bool = true) -> bool:
+static func can_craft(tier: String, cooked: int,
+		herbs: int, _embers: int,
+		_furnace: bool = true) -> bool:
 	var t: Dictionary = TIERS.get(tier, {})
-	return not t.is_empty() and fish >= int(t["fish"]) \
-		and herbs >= int(t["herbs"]) and embers >= int(t["embers"])
+	if t.is_empty() or cooked < int(t["cooked"]):
+		return false
+	# Legacy count gate: herbs cover grass supports,
+	# other supports are the stock gate's business.
+	return herbs >= int(t["ingredients"].get("herb", 0))
 
 static func describe(tier: String, ad_extended: bool = false, item: Dictionary = {}) -> String:
 	var e := effect(tier, item.get("affixes", []))
@@ -120,9 +230,21 @@ static func menu_text(tier: String) -> String:
 	if t.is_empty():
 		return "no food"
 	var e := effect(tier)
-	return "🍽️ %s — %s, +%d%% damage, +%d%% healing, +%d%% haste · 20 min" % [
+	return "🍽️ %s — baked from %s, +%d%% damage, +%d%% healing, +%d%% haste · 20 min" % [
 		str(t["title"]),
-		FISH_TIER_NAMES[clampi(min_fish_tier(tier), 0, 2)],
+		COOKED_NAMES[int(t["cooked_tier"])],
 		roundi(float(e["damage"]) * 100.0),
 		roundi(float(e["heal"]) * 100.0),
 		roundi(float(e["haste"]) * 100.0)]
+
+## Succinct grilled row: what you are making, no
+## owned counts. Grey dish is the basic fish dinner.
+static func grill_menu_text(grilled: String) -> String:
+	var g: Dictionary = GRILLED.get(grilled, {})
+	if g.is_empty():
+		return "no dish"
+	if grilled == "grey":
+		return "🔥 Grilled Fish — basic fish dish, eat it or bake 3 into a meal"
+	return "🔥 %s — grill %s, bake 3 into the next meal" % [
+		str(g["title"]),
+		FISH_TIER_NAMES[clampi(min_fish_tier(grilled), 0, 2)]]

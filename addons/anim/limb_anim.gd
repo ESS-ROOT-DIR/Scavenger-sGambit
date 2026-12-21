@@ -188,7 +188,7 @@ func play(weapon: Resource) -> void:
 	_style = HeldWeapon.style_for(str(weapon.get("title")) if weapon else "")
 	_attack = 0.0
 	_attack_time = clampf(float(weapon.cooldown) * 0.8, 0.18, 0.7) if weapon else ATTACK_TIME
-	_left = _style == "punch" and not _left
+	_left = _style in ["punch", "double_stab"] and not _left
 
 ## Farm swing: full swing completes exactly on the farm
 ## interval. Combat timing stopped farming animation two
@@ -265,6 +265,9 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles.merge({"ArmL": 3.0, "ArmR": 3.0, "Head": 0.2, "LegL": 0.6, "LegR": -0.4}, true)
 			"climber_slam":  # crater crouch, one fist down
 				angles.merge({"ArmL": 0.4, "ArmR": 1.6, "Head": 0.55, "LegL": 1.3, "LegR": 0.8}, true)
+			"princess_float":  # Vesta ascension: arms out
+				# graceful, legs together pointed, head up
+				angles.merge({"ArmL": -0.85, "ArmR": -0.85, "Head": -0.35, "LegL": -0.18, "LegR": -0.28}, true)
 	elif grappling:
 		# Grapple pull: both arms up reaching toward anchor, legs
 		# trailing split, distinct from dash swept-back arms.
@@ -314,6 +317,9 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			"disengage":
 				knee_bend_l = 0.4
 				knee_bend_r = 0.9
+			"princess_float":
+				knee_bend_l = 0.12
+				knee_bend_r = 0.22
 	elif grappling:
 		knee_bend_l = 0.5
 		knee_bend_r = 0.9
@@ -343,6 +349,17 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				var arm := "ArmL" if _left else "ArmR"
 				angles[arm] = 1.6 * hit
 				push[arm] = -0.2 * hit
+			"double_stab":
+				# Both arms alternating (Micheal 07:09
+				# EST): CD 0.25, left then right thrust.
+				# Stone/iron stay one hand at 0.10.
+				var dthrust: float = ease.call(
+					minf(p / 0.35, 1.0)) * (1.0 - ease.call(
+					clampf((p - 0.55) / 0.45, 0.0, 1.0)))
+				var darm := "ArmL" if _left else "ArmR"
+				angles[darm] = PI * 0.5 * dthrust
+				push[darm] = -0.45 * dthrust
+				angles["Head"] = 0.15 * dthrust
 			"stab":
 				# Thrust, not swing: arm snaps to horizontal, pushes
 				# straight forward, retracts. No arc in the motion.
@@ -549,11 +566,17 @@ func show_weapon(title: String) -> void:
 ## tip reads half a metre past the grip along the node's up).
 ## Falls back to chest height over the rig root when fists.
 func held_origin() -> Vector3:
-	if held != null and held.node != null \
-			and is_instance_valid(held.node) \
-			and held.node.is_inside_tree():
-		return held.node.global_position \
-			+ held.node.global_transform.basis.y * -0.55
+	# Staff tip, not feet (Micheal 2026-12-21 06:31
+	# EST): held node origin sits at the body origin,
+	# so the tip is body-relative: up at hat height,
+	# forward and to the staff side. Vesta same.
+	if body != null and is_instance_valid(body):
+		var yaw := float(body.get("facing_yaw"))
+		var facing := Vector3(-sin(yaw), 0, -cos(yaw))
+		var side := Vector3(cos(yaw), 0, -sin(yaw))
+		return body.global_position \
+			+ Vector3(0, 1.85, 0) + facing * 0.35 \
+			+ side * 0.45
 	if rig != null and is_instance_valid(rig):
 		return rig.global_position + Vector3(0, 1.2, 0)
 	return Vector3(0, 1.2, 0)

@@ -37,7 +37,7 @@ const DETAILED := {
 ## to punch: hunting/ironwood bow, every staff, every chakram.
 const STYLES := {
 	"Dagger": "stab", "Stone Dagger": "stab",
-	"Iron Dagger": "stab", "Mithril Double Daggers": "stab",
+	"Iron Dagger": "stab", "Mithril Double Daggers": "double_stab",
 	"Sword": "chop", "Wooden Sword": "chop", "Axe": "chop",
 	"Pickaxe": "chop", "Greatsword": "heavy_cleave",
 	"Bow": "bow", "Shortbow": "bow", "Hunting Bow": "bow",

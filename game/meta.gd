@@ -837,7 +837,9 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	crop_stock = SaveClean.count_map(
 		parsed.get("crop_stock", {}),
 		CropProgression.crop_kinds() + ["berry", "spice",
-			"ironwood_seed", "heartwood_seed"])
+			"ironwood_seed", "heartwood_seed",
+			"grilled_fish_grey", "grilled_fish_green",
+			"grilled_fish_blue"])
 	# Legacy doubled herb: harvest credited both
 	# homes. Fold the crop copy into farm_herbs so
 	# the displayed wallet survives, single home

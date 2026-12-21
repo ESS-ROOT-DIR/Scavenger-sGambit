@@ -551,58 +551,33 @@ static func _shadow_cap(crop: Node3D, scale: float, full: bool, leaf: Material) 
 						h + cap_r * 0.75, at.y + sin(ang) * cap_r * 0.55), "CapSpot")
 		i += 1
 
-## Floating timer bar above a half-grown plant: Micheal wants
-## to see how close the 24h clock is at a glance. Fill is the
-## clock progress (tend cuts included), label is time left.
-const BAR_WIDTH := 1.6
-
+## Crop time left only (Micheal 2026-12-21 06:06
+## EST): no HP/ready bar, just smaller time text
+## ticking in real time, hours and minutes, no
+## milliseconds. Farm refreshes it every second.
 static func build_timer_bar(parent: Node3D, at: Vector3) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "PlotTimerBar"
-	root.position = at + Vector3(0, 1.75, 0)
+	root.position = at + Vector3(0, 1.65, 0)
 	parent.add_child(root)
-	var bg := MeshInstance3D.new()
-	var bg_mesh := BoxMesh.new()
-	bg_mesh.size = Vector3(BAR_WIDTH + 0.08, 0.2, 0.04)
-	bg.mesh = bg_mesh
-	var bg_mat := StandardMaterial3D.new()
-	bg_mat.albedo_color = Color(0.08, 0.1, 0.08, 0.85)
-	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bg.material_override = bg_mat
-	root.add_child(bg)
-	var fill := MeshInstance3D.new()
-	var fill_mesh := BoxMesh.new()
-	fill_mesh.size = Vector3(1, 0.16, 0.05)
-	fill.mesh = fill_mesh
-	var fill_mat := StandardMaterial3D.new()
-	fill_mat.albedo_color = Color(0.55, 1.0, 0.3)
-	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.material_override = fill_mat
-	fill.position.z = 0.01
-	root.add_child(fill)
 	var label := Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 64
-	label.pixel_size = 0.0055
-	label.position = Vector3(0, 0.32, 0)
+	label.font_size = 40
+	label.pixel_size = 0.004
 	label.modulate = Color(0.95, 1.0, 0.9)
-	label.outline_size = 12
+	label.outline_size = 8
 	root.add_child(label)
-	return {"root": root, "fill": fill, "label": label}
+	return {"root": root, "label": label}
 
-## progress 0..1 of the 24h clock; label counts real time left.
+## progress 0..1 of the clock; label is time left
+## in hours:minutes, minutes tracked, no seconds.
 static func set_timer_bar(refs: Dictionary, progress: float) -> void:
 	var p := clampf(progress, 0.0, 1.0)
-	var fill: MeshInstance3D = refs["fill"]
-	fill.scale.x = maxf(0.001, BAR_WIDTH * p)
-	fill.position.x = -BAR_WIDTH * 0.5 + BAR_WIDTH * p * 0.5
-	var left := int(round((1.0 - p) * float(
+	var left := int(ceil((1.0 - p) * float(
 		int(refs.get("span", HALF_GROW_SECONDS)))))
 	var label: Label3D = refs["label"]
-	if left >= 3600:
-		label.text = "%dh left" % int(ceil(float(left) / 3600.0))
-	elif left >= 60:
-		label.text = "%dm left" % int(ceil(float(left) / 60.0))
-	else:
+	if left <= 0:
 		label.text = "ready"
+	else:
+		label.text = "%d:%02d left" % [
+			left / 3600, (left % 3600) / 60]

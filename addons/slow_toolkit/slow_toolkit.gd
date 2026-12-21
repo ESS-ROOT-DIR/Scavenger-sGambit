@@ -49,7 +49,7 @@ static func clear(body: Node) -> void:
 ## Trap and disengage slows stack (Micheal 2026-12-20),
 ## exception to the single slot: each owns a slot and
 ## they multiply, total capped at 95% slow shaping.
-const STACK_KINDS := ["trap", "disengage"]
+const STACK_KINDS := ["trap", "disengage", "beam"]
 const STACK_MIN_MULT := 0.05
 
 
@@ -85,7 +85,12 @@ static func tick_stacking_mult(body: Node,
 			continue
 		var amt := float(body.get_meta(
 			kind + "_slow_amount", 0.0))
-		if bool(body.get_meta(kind + "_slow_decay", false)):
+		if kind == "beam":
+			# Beam slow decays one stack per second:
+			# 5% per stack, cap 5 stacks, 25% total
+			# (Micheal 2026-12-21 06:31 EST).
+			amt = 0.05 * ceilf(left)
+		elif bool(body.get_meta(kind + "_slow_decay", false)):
 			amt = lerpf(0.10, 0.90, clampf(
 				left / maxf(vines_time, 0.01), 0.0, 1.0))
 		mult *= 1.0 - amt

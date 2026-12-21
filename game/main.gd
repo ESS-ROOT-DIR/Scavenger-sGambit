@@ -599,13 +599,14 @@ var _phantom_veil := 0.0
 ## Dealing or taking damage breaks it; relic damage does not
 ## and relic animations stay hidden while stealthed.
 const STEALTH_FADE := 0.65 ## GeometryInstance transparency
-## Stealth movement is exactly 20% slower (Micheal).
-const STEALTH_SPEED_MULT := 0.80
+## Stealth movement 40% slower (Micheal 07:11 EST):
+## Lilith 1.15 base to 0.69 stealthed.
+const STEALTH_SPEED_MULT := 0.60
 ## Entering stealth triggers Fan of black bats: foes within
 ## 8m take 2x weapon damage (scaled with the dagger tier),
 ## lifesteal doubled from her normal 15%/30%-vs-bats rates
 ## to 30%/60%. Fan damage does not break her own stealth.
-const FAN_BATS_RADIUS := 8.0
+const FAN_BATS_RADIUS := 12.0
 const FAN_BATS_DAMAGE_MULT := 2.0
 const FAN_BATS_LIFESTEAL := 0.30
 const FAN_BATS_LIFESTEAL_VS_BAT := 0.60
@@ -750,7 +751,7 @@ const CLASSES := {
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, instant-farms whole trees, one-shot regular rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
 	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Hell + 3000 shards."},
-	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 20% slower, faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Con: -30 HP. Beat Hard, unlock 1990 shards."},
+	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 40% slower (1.15 to 0.69), faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Dagger armor pen: stone 0, iron 1, mithril 2 (Lilith only). Con: -30 HP. Beat Hard, unlock 1990 shards."},
 }
 ## Rival roster by difficulty lives in rival_roster.gd:
 ## Normal Atlas/Artemis/Zephyr, Hard +Vulcan/Merlin,
@@ -988,6 +989,10 @@ func _ready() -> void:
 	_player_health.max_health = 100.0
 	_player_health.team = "player"
 	_player.add_child(_player_health)
+	var shield_bubble := _player.get_node_or_null(
+		"ShieldBubble")
+	if shield_bubble != null:
+		shield_bubble.bind_health(_player_health)
 	_player_attacker = Attacker.new()
 	_player_attacker.name = "Attacker"
 	_player_attacker.position.y = 1.2
@@ -1272,6 +1277,12 @@ func _on_jump() -> void:
 	if _menu_paused() or _player_stunned() \
 			or _transition_stage >= 0:
 		return
+	if _class_id == "healer":
+		# Jump button is ascension, no jump (Micheal
+		# 06:52 EST): bat roost height, 5s out of
+		# combat, no damage taken, slow fall, CD30.
+		_vesta_ascent()
+		return
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
 		# from level 1, rope then entangling vines at 5.
@@ -1291,8 +1302,17 @@ func _on_jump() -> void:
 			return
 		# Search first, burn on step: no foe used to eat
 		# the whole 45s for nothing (round nineteen).
+		# Shadow step: enemy rivals and nemesis only,
+		# never neutral, friendly, or creatures. No
+		# target, no cooldown (Micheal 07:15 EST).
 		var nearest: Node3D = null
-		for foe in _foe_candidates(_player):
+		for foe in _rivals:
+			if not is_instance_valid(foe) or not foe.alive:
+				continue
+			if str(_rival_entry(_rival_name_of(foe)).get(
+					"disposition", "enemy")) \
+					not in ["enemy", "nemesis"]:
+				continue
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
 		if nearest != null:
@@ -1306,9 +1326,15 @@ func _on_jump() -> void:
 			_player.global_position = nearest.global_position - foe_fwd * 1.5 + Vector3(0, 0.5, 0)
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
-			if StunGate.apply(nearest, 3.0) and nearest.brain:
+			# MUST port behind, MUST stun, MUST attack
+			# (Micheal 07:18 EST): stun lands direct,
+			# no gate refusal, then the dagger swings.
+			nearest.set_meta("stun_left", 3.0)
+			if nearest.brain:
 				nearest.brain.enabled = false
 			set_meta("stab_boost_until", GameClock.now() + 2.0)
+			_attack_cooldown = 0.0
+			_try_attack()
 	elif _class_id == "starfall":
 		# Level 5 Flash of Light is reactive on ONE press
 		# (Micheal 2026-12-18): the old optional double-press
@@ -1325,11 +1351,7 @@ func _on_jump() -> void:
 			_hyperion_spin_flash()
 		_player.press_jump()
 	elif _class_id == "healer":
-		# Luigi float: invulnerable until she lands.
-		if _player.is_on_floor() or _player._air_jumps_left > 0:
-			_player.start_luigi_float()
-			_player_health.invulnerable = true
-		_player.press_jump()
+		_vesta_ascent()
 	else:
 		if _class_id == "shield":
 			if float(get_meta("leap_cd", 0.0)) > GameClock.now():
@@ -1343,6 +1365,84 @@ func _on_jump() -> void:
 			# Zephyr double jump etc: plain class jump,
 			# never monk uppercut / heroic leap.
 			_player.press_jump()
+
+const VESTA_ASCENT_CD := 30.0
+const VESTA_ASCENT_TIME := 5.0
+
+func _vesta_ascent() -> void:
+	if float(get_meta("vesta_ascent_cd", 0.0)) \
+			> GameClock.now():
+		return
+	set_meta("vesta_ascent_cd",
+		GameClock.now() + _jump_cd(VESTA_ASCENT_CD))
+	set_meta("vesta_ascent_until",
+		GameClock.now() + VESTA_ASCENT_TIME)
+	_player.start_luigi_float()
+	_player_health.invulnerable = true
+	_player.velocity.y = 4.0
+	_pose("princess_float", VESTA_ASCENT_TIME + 2.0)
+	_burst(_player.global_position + Vector3(0, 0.4, 0),
+		Color(0.55, 1.0, 0.65), 40, 5.0)
+	_ring(_player.global_position + Vector3(0, 0.3, 0),
+		Color(0.55, 1.0, 0.65), 2.0)
+
+## Rise to bat roost height, hover the 5s, slow fall.
+## Air attack heals whatever; she deals no damage and
+## takes none while ascended (Micheal 06:52/06:54 EST).
+func _tick_vesta_ascent() -> void:
+	if _class_id != "healer" or _player == null:
+		return
+	var until := float(get_meta("vesta_ascent_until", 0.0))
+	if until <= 0.0:
+		return
+	var ground: float = _terrain.height_at(
+		_player.global_position.x,
+		_player.global_position.z) if _terrain \
+		else _player.global_position.y - 5.0
+	var target: float = ground + Creature.BAT_ROOST_HEIGHT
+	if GameClock.now() < until:
+		_player_health.invulnerable = true
+		if _player.global_position.y < target - 0.1:
+			_player.velocity.y = 3.2
+		else:
+			_player.global_position.y = target \
+				+ sin(GameClock.now() * 2.0) * 0.12
+			_player.velocity.y = 0.0
+	elif not _player.is_on_floor():
+		_player.velocity.y = maxf(_player.velocity.y, -1.1)
+	else:
+		set_meta("vesta_ascent_until", 0.0)
+		_player_health.invulnerable = false
+		_player.pose_flag = ""
+
+func _vesta_ascended() -> bool:
+	return float(get_meta("vesta_ascent_until", 0.0)) \
+		> GameClock.now()
+
+## Dash flash: expanding globe that pops (Micheal
+## 06:52 EST).
+func _expanding_globe(at: Vector3, color: Color) -> void:
+	var globe := MeshInstance3D.new()
+	globe.name = "DashGlobe"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	globe.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 1.6
+	globe.material_override = mat
+	globe.position = at + Vector3(0, 1.0, 0)
+	add_child(globe)
+	var tween := create_tween()
+	tween.tween_property(globe, "scale",
+		Vector3.ONE * 16.0, 0.35)
+	tween.parallel().tween_property(mat, "albedo_color:a",
+		0.0, 0.35)
+	tween.tween_callback(globe.queue_free)
 
 ## Artemis traps visible (Micheal): rope coil / vine ring
 ## on the ground the whole armed life, ensnaring burst on
@@ -1641,6 +1741,10 @@ func _class_dash_tech() -> void:
 					"disengage", 2.0, 0.5)
 		_ring(_player.global_position + forward * 3.0, Color(0.6, 1.0, 0.6), 3.0)
 	elif _class_id == "healer":
+		# Dash radius 8m: heal, bubble, damage,
+		# knockback, globe, ring, sanctuary all
+		# ride it (Micheal 06:57-06:58 EST).
+		var dash_r := 8.0
 		var heal_amt := _max_health * 0.20 \
 			* (1.0 + _effect("heal_mult"))
 		_heal_player(heal_amt)
@@ -1648,21 +1752,23 @@ func _class_dash_tech() -> void:
 		# sanctuary zone (heals you, burns foes, kill Grace).
 		if _effect("sanctuary_grace") > 0.0:
 			_class_zones.append({"pos": _player.global_position,
-				"left": 6.0, "radius": 4.5, "kind": "sanctuary",
+				"left": 6.0, "radius": dash_r, "kind": "sanctuary",
 				"owner": "player", "owner_body": _player})
 		# Hearth bubble: capped top-up, no regen,
 		# never shrinks a bigger bubble (round 23;
 		# was a permanent 50 regen ceiling that
 		# also cut Hyperion stacks down to 50).
 		_player_health.top_up_bubble(50.0)
-		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), 4.5)
+		_expanding_globe(_player.global_position,
+			Color(0.45, 1.0, 0.60))
+		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(0.4, 1.0, 0.55), dash_r)
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.55), 64, 7.0)
 		# Team Synergy inherent: the hearth heals and bubbles
 		# the friend too, and its knockback spares them.
 		for rival in _rivals:
 			if rival.alive and _is_player_friend(rival) \
 					and rival.global_position.distance_to(
-						_player.global_position) < 4.5:
+						_player.global_position) < dash_r:
 				var before_hp: float = rival.health_node.health
 				rival.health_node.health = minf(rival.max_health,
 					rival.health + rival.max_health * 0.20
@@ -1674,8 +1780,18 @@ func _class_dash_tech() -> void:
 			if _is_player_friend(foe):
 				continue
 			var to_foe: Vector3 = foe.global_position - _player.global_position
-			if to_foe.length() < 4.5:
-				foe.velocity += to_foe.normalized() * 12.0
+			to_foe.y = 0.0
+			if to_foe.length() < dash_r:
+				# Damage equals the heal (shaping).
+				# Displacement, not velocity: the
+				# brain overwrites velocity next tick.
+				foe.health_node.take_hit({
+					"damage": heal_amt, "kind": "holy",
+					"mode": "melee", "team": "player",
+					"from": _player, "chain": true})
+				if to_foe.length() > 0.01:
+					foe.global_position += \
+						to_foe.normalized() * 5.0
 	elif _class_id == "phantom":
 		_enter_player_stealth()
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
@@ -1702,7 +1818,11 @@ func _class_dash_tech() -> void:
 			_player_health.invulnerable = true
 	elif _class_id == "bomber":
 		_pose("rocket_tuck", 0.6)
-		_player.velocity.y = 9.0
+		# Rocket boost rides Atlas Heroic Leap
+		# trajectory magnitude exactly (Micheal
+		# 2026-12-21 06:22 EST), cooldown 8s base,
+		# L7 passive cuts it 20%.
+		_player.press_heroic_leap()
 		_burst(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 48, 7.0)
 		_ring(_player.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.2), 3.5)
 		for foe in _foe_candidates(_player):
@@ -3329,19 +3449,18 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			_apply_rival_mobility(_rivals[i],
 				_rival_archetype(i),
 				int(_rivals[i].get_meta("level", 1)))
-			# Acts 2, 3, 4: every rival gets the same supply
-			# cache the player can buy, whether the player
-			# bought it or not. Once per act per run, rebuilds
-			# never re-grant. The nemesis arena is a duel, not
-			# a farm act: no cache.
-			if act >= 1 and act < 4:
+			# Acts 2-4 and nemesis arena: tier 1 once
+			# per act; Nightmare/Endless tier 2 stacks.
+			if act >= 1:
 				var cache_key := "%d:%d:%d" % [_run_serial,
 					_endless_loop, act]
 				if str(_rivals[i].get_meta(
 						"supply_cache_act", "")) != cache_key:
 					_rivals[i].set_meta("supply_cache_act",
 						cache_key)
-					_grant_supply_cache(_rivals[i].bag)
+					_grant_supply_cache(_rivals[i].bag,
+						_meta.difficulty >= 3
+						or _endless_loop > 0)
 			var at := spawns[i + 1]
 			_rivals[i].respawn(_terrain.ground_position(
 				at.x, at.y, 0.1))
@@ -3469,9 +3588,10 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	# Bulwark refill 10s both sides (DETAIL); rival
 	# Atlas sat on the Health default 15.
 	rival.health_node.shield_refill_delay = \
-		10.0 if arch == "shield" else 15.0
-	var shield_want := float(block["shield"]) \
-		+ (AutoLevels.base_bubble(arch) if arch == "mage" else 0.0)
+		10.0 if arch == "shield" else \
+		0.0 if arch == "mage" else 15.0
+	var shield_want := float(block["max_health"]) * 0.20 \
+		if arch == "mage" else float(block["shield"])
 	if shield_want > rival.health_node.shield_max:
 		rival.health_node.add_shield(
 			shield_want - rival.health_node.shield_max)
@@ -3597,17 +3717,111 @@ func _play_autos_sound_at(name: String, at: Vector3) -> void:
 	if _sound:
 		_sound.play_at(name, at)
 
+## Orby the companion (Micheal 2026-12-21 06:28
+## EST correction): bought once, stays with the
+## owner, not the class. Wheatley eye that follows
+## the action, Sims-style reactive bubble with
+## gibberish and punctuation, cooldown so no spam.
 func _make_companion_familiar() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Orby"
 	var orb := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.2
-	sphere.height = 0.4
+	sphere.radius = 0.22
+	sphere.height = 0.44
 	orb.mesh = sphere
 	orb.material_override = Textures.material(
-		"metal", Color(0.6, 0.85, 1.0), 0.4)
-	return orb
+		"metal", Color(0.92, 0.94, 0.96), 0.35)
+	root.add_child(orb)
+	var iris := MeshInstance3D.new()
+	iris.name = "OrbyIris"
+	var iris_mesh := SphereMesh.new()
+	iris_mesh.radius = 0.11
+	iris_mesh.height = 0.22
+	iris.mesh = iris_mesh
+	iris.material_override = Textures.material(
+		"metal", Color(0.15, 0.55, 1.0), 0.2)
+	iris.position = Vector3(0, 0, -0.16)
+	root.add_child(iris)
+	var pupil := MeshInstance3D.new()
+	var pupil_mesh := SphereMesh.new()
+	pupil_mesh.radius = 0.05
+	pupil_mesh.height = 0.10
+	pupil.mesh = pupil_mesh
+	pupil.material_override = Textures.material(
+		"metal", Color(0.02, 0.02, 0.05), 0.1)
+	pupil.position = Vector3(0, 0, -0.25)
+	root.add_child(pupil)
+	var bubble := Label3D.new()
+	bubble.name = "OrbyBubble"
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.font_size = 72
+	bubble.pixel_size = 0.006
+	bubble.position = Vector3(0, 0.55, 0)
+	bubble.modulate = Color(1.0, 0.98, 0.9)
+	bubble.outline_size = 14
+	bubble.visible = false
+	root.add_child(bubble)
+	return root
+
+func _tick_orby() -> void:
+	if _orbitals.is_empty() \
+			or not _meta.has_unlock("companion"):
+		return
+	var orby: Node3D = _orbitals[0]
+	if orby.name != "Orby":
+		return
+	# Eye follows the action: nearest foe, else the
+	# way the owner faces.
+	var look := _player.global_position + Vector3(
+		-sin(_player.facing_yaw), 1.0,
+		-cos(_player.facing_yaw)) * 6.0
+	var best := 18.0
+	for foe in _foe_candidates(_player):
+		var d: float = foe.global_position.distance_to(
+			_player.global_position)
+		if d < best:
+			best = d
+			look = foe.global_position + Vector3(0, 1.0, 0)
+	if orby.global_position.distance_to(look) > 0.5:
+		orby.look_at(look, Vector3.UP)
+	# Reactive bubble, cooldown gated, no spam.
+	var bubble := orby.get_node_or_null(
+		"OrbyBubble") as Label3D
+	if bubble == null:
+		return
+	var now_s := GameClock.now()
+	if float(get_meta("orby_bubble_until", 0.0)) <= now_s:
+		bubble.visible = false
+	if float(get_meta("orby_next", 0.0)) > now_s:
+		return
+	var hp_frac: float = _player_health.health \
+		/ maxf(_max_health, 1.0)
+	var kills := int(_stats.get("kills", 0))
+	var gold := int(_meta.gold)
+	var line := ""
+	if hp_frac < 0.25:
+		line = "!! wibble wobble !!"
+	elif int(get_meta("orby_gold", gold)) < gold:
+		line = "ooh shiny! blip blop!"
+	elif best < 5.0:
+		line = "?? danger noodle ??"
+	elif kills != int(get_meta("orby_kills_seen", kills)):
+		line = "pow! zingle zangle!"
+	if line == "":
+		return
+	set_meta("orby_gold", gold)
+	set_meta("orby_kills_seen", kills)
+	set_meta("orby_next", now_s + 4.0)
+	set_meta("orby_bubble_until", now_s + 1.6)
+	bubble.text = line
+	bubble.visible = true
 
 func _tick_player_autos(delta: float) -> void:
+	# Stealthed Lilith: relics and companions hold
+	# fire (Micheal 07:01 EST).
+	if _player_stealthed():
+		return
 	if _player_autos_state.is_empty():
 		_player_autos_state = {
 			"orbitals": _orbitals,
@@ -3637,6 +3851,7 @@ func _tick_player_autos(delta: float) -> void:
 	_orb_recoil = float(_player_autos_state["orb_recoil"])
 	_storm_timer = float(_player_autos_state["storm_timer"])
 	_shake = float(_player_autos_state["shake"])
+	_tick_orby()
 
 ## Resource scatter as a resumable state machine: one
 ## placement attempt per step, guarantee passes (gold floor,
@@ -4884,6 +5099,14 @@ func _process(delta: float) -> void:
 		if _meta != null and _meta.stats_dirty \
 				and safe_sec % 10 == 0:
 			_meta.save_meta()
+		# Neutral proximity reputation: +50 shaping
+		# spread over time spent near, diminishing.
+		if _started and not _run_over and _player != null:
+			for rival in _rivals:
+				if is_instance_valid(rival) and rival.alive \
+						and rival.global_position.distance_to(
+							_player.global_position) < 10.0:
+					_neutral_rep_add(rival, 50.0 / 60.0)
 		if _touch != null and _touch.has_method("_refresh_safe_insets"):
 			_touch._refresh_safe_insets()
 	# Menu pause freezes gameplay in _process too: main
@@ -4895,6 +5118,8 @@ func _process(delta: float) -> void:
 		and _revealed and not _run_over and not _farm_mode,
 		Time.get_unix_time_from_system())
 	var in_transition := _transition_stage >= 0
+	if not menu_paused and not in_transition:
+		_tick_vesta_ascent()
 	_floor_failsafe()
 	if float(get_meta("dash_buffer_until", 0.0)) > 0.0:
 		if menu_paused or in_transition \
@@ -4939,6 +5164,16 @@ func _process(delta: float) -> void:
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
 			set_meta("fire_trail_next", GameClock.now() + 0.15)
 			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "burn_mult": 1.0 + _effect("fire_trail"), "kind": "fire", "owner_body": _player})
+	# Auto-Cracker L10 (Micheal 2026-12-21 06:23
+	# EST): every 3s a firecracker projectile at
+	# every enemy, never neutral or friendly.
+	if not menu_paused and not in_transition \
+			and _started and _class_id == "bomber" \
+			and _effect("auto_cracker") > 0.0 \
+			and float(get_meta("auto_cracker_next", 0.0)) \
+				<= GameClock.now():
+		set_meta("auto_cracker_next", GameClock.now() + 3.0)
+		_auto_cracker_volley()
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -5582,7 +5817,7 @@ func _start_run(class_id: String) -> void:
 	for creature in _creatures:
 		creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	if _meta.has_unlock("supply_cache"):
-		_grant_supply_cache(_bag)
+		_grant_supply_cache(_bag, _meta.bundle_owned)
 	if not _meta.loadout.is_empty():
 		_show_toast("Loadout ready in Farm panel: %s (unused lost on death)" % ", ".join(_meta.loadout))
 	_meta.apply_prestige_start() # prestige perks: bait/embers
@@ -6894,17 +7129,28 @@ func _apply_rival_mobility(rival: Node3D, archetype: String, level: int) -> void
 			(archetype == "phantom" and level >= 2) else 1.0
 		rival.attacker.bleed_cap = _bleed_cap_for(archetype, level)
 		rival.attacker.spare_rabbits_on_farm = archetype == "archer"
-		rival.attacker.armor_pen_bonus = 1.0 \
-			if archetype == "monk" and rival.attacker.weapon != null \
-			and str(rival.attacker.weapon.title) == "Fists" else 0.0
+		rival.attacker.armor_pen_bonus = (1.0
+			if archetype == "monk"
+				and rival.attacker.weapon != null
+				and str(rival.attacker.weapon.title)
+					== "Fists"
+			else dagger_armor_pen(archetype,
+				str(rival.attacker.weapon.title)
+					if rival.attacker.weapon != null
+					else ""))
 	rival.abilities.can_dash = bool(block["can_dash"])
 	rival.abilities.can_jump = bool(block["can_jump"])
 	rival.abilities.can_climb = bool(block["can_climb"])
 
-## The supply cache the player can buy: 7 wood, 6 grasses,
-## 4 stone, 1 meat. One table, player and rivals identical.
-func _grant_supply_cache(bag: Node) -> void:
-	var cache: Dictionary = SUPPLY_CACHE_TIER2 if _meta.bundle_owned else SUPPLY_CACHE
+## Supply cache (Micheal 07:04 EST supersedes 07:02):
+## rivals tier 1 Acts 2-4 and nemesis arena, once per
+## act, never Act 1. Nightmare and Endless stack tier 2
+## on all rivals including nemesis. Below that tier 1
+## only. Player bundle tier 2 unchanged.
+func _grant_supply_cache(bag: Node,
+		tier2: bool = false) -> void:
+	var cache: Dictionary = SUPPLY_CACHE_TIER2 \
+		if tier2 else SUPPLY_CACHE
 	for id in cache:
 		bag.add(_items[id], int(cache[id]))
 
@@ -6975,9 +7221,15 @@ func _recompute_stats(full_heal: bool) -> void:
 	# full projectile damage to the shooter.
 	_player_health.deflect_projectile_chance = 0.25 \
 		if _class_id == "shield" else 0.0
-	var shield_want := _effect("shield") \
+	# Merlin latent bubble (Micheal 2026-12-21 06:28
+	# EST): 20% max HP, steady refill combat or not,
+	# no 15s clean timer.
+	var shield_want := _max_health * 0.20 \
+		if _class_id == "mage" else _effect("shield") \
 		+ AutoLevels.base_bubble(_class_id)
-	_player_health.shield_refill_delay = 10.0 if _class_id == "shield" else 15.0
+	_player_health.shield_refill_delay = \
+		10.0 if _class_id == "shield" else \
+		0.0 if _class_id == "mage" else 15.0
 	if shield_want > _player_health.shield_max:
 		_player_health.add_shield(shield_want - _player_health.shield_max)
 	if _class_id == "shield":
@@ -7100,6 +7352,21 @@ func _best_weapon() -> Resource:
 
 ## Sync equipped/attacker/held/hotbar to the law weapon. During
 ## farming the attacker holds the tool; equipped stays weapon.
+## Dagger armor pen is Lilith only (Micheal 07:07
+## EST, corrected): stone 0, iron 1, mithril 2.
+## Zephyr 0 on every dagger. Player and rivals.
+static func dagger_armor_pen(class_id: String,
+		weapon_title: String) -> float:
+	if class_id != "phantom":
+		return 0.0
+	match weapon_title:
+		"Iron Dagger":
+			return 1.0
+		"Mithril Double Daggers":
+			return 2.0
+		_:
+			return 0.0
+
 func _sync_equipped_weapon() -> void:
 	var weapon := _best_weapon()
 	if weapon == null:
@@ -7107,8 +7374,11 @@ func _sync_equipped_weapon() -> void:
 	_equipped = weapon
 	if not _farming:
 		_player_attacker.weapon = weapon
-		_player_attacker.armor_pen_bonus = 1.0 \
-			if _class_id == "monk" and str(weapon.title) == "Fists" else 0.0
+		_player_attacker.armor_pen_bonus = (1.0
+			if _class_id == "monk"
+				and str(weapon.title) == "Fists"
+			else dagger_armor_pen(_class_id,
+				str(weapon.title)))
 		_apply_mobility()
 	if _hotbar:
 		_hotbar.set_slot(0, _weapon_id(str(weapon.title)))
@@ -7744,6 +8014,12 @@ func _try_attack() -> void:
 				stacks = mini(5, stacks + 1)
 				best_foe.set_meta("merlin_dot_stacks", stacks)
 				best_foe.set_meta("merlin_dot_at", now_s)
+				# Beam slow +5% per stack, cap 5, 25%
+				# total, decays one stack per second
+				# off-beam (Micheal 06:31 EST).
+				SlowToolkit.apply_stacking(best_foe,
+					"beam", float(stacks),
+					0.05 * float(stacks))
 				beam_tick = tick * (1.0 + 0.10 * float(stacks - 1))
 				# Stacks read on the foe: ice pips, no words.
 				if _beam_pips == null or not is_instance_valid(_beam_pips):
@@ -7752,11 +8028,31 @@ func _try_attack() -> void:
 				_beam_pips.show_stacks(
 					best_foe.global_position + Vector3(0, 2.2, 0),
 					stacks)
+			# Vesta laser knockback 5m, ICD 2s, melee
+			# range only (Micheal 06:52 EST).
+			if _class_id == "healer" \
+					and best_foe.global_position.distance_to(
+						_player.global_position) <= 2.5 \
+					and float(best_foe.get_meta(
+						"vesta_kb_cd", 0.0)) <= GameClock.now():
+				best_foe.set_meta("vesta_kb_cd",
+					GameClock.now() + 2.0)
+				var kb_dir: Vector3 = \
+					best_foe.global_position \
+					- _player.global_position
+				kb_dir.y = 0.0
+				if kb_dir.length() > 0.01:
+					best_foe.global_position += \
+						kb_dir.normalized() * 5.0
 			var beam_hit := {"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player}
 			if bool(get_meta("blink_crit_ready", false)):
 				set_meta("blink_crit_ready", false)
 				beam_hit["force_crit"] = true
-			best_foe.health_node.take_hit(beam_hit)
+			# Ascended: air attack heals whatever,
+			# deals no damage (Micheal 06:54 EST).
+			if not (_class_id == "healer" \
+					and _vesta_ascended()):
+				best_foe.health_node.take_hit(beam_hit)
 			_beam_cylinder(beam_from, best_foe.global_position + Vector3(0, 1.0, 0), beam_color)
 		else:
 			# Attack held always lasers, target or not: visible beam
@@ -7867,13 +8163,28 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	var pick := AimSnap.select(_aim.device, _player.global_position,
 		forward, float(weapon.reach), candidates, _rivals, melee,
 		_aim_snap_target if not melee else null)
+	# Iron Bomb and Mithril Rocket ground-target
+	# (Micheal 2026-12-21 06:22 EST): aim at the
+	# ground under the foe, explode on ground or
+	# structure, never farm resources.
+	var ground_aim := str(weapon.title) in \
+		["Iron Bomb", "Mithril Rocket"]
 	if pick == null:
 		if not melee:
 			_aim_snap_target = null
+		if ground_aim:
+			var gp := _player.global_position \
+				+ forward * 10.0
+			gp.y = _player.global_position.y
+			return _player_attacker.lead(gp, weapon)
 		return (forward + Vector3.UP * 0.06).normalized()
 	if not melee:
 		_aim_snap_target = pick
 	_snap_facing(pick.global_position)
+	if ground_aim:
+		return _player_attacker.lead(
+			pick.global_position + Vector3(0, 0.1, 0),
+			weapon)
 	return _player_attacker.lead(pick.global_position + Vector3(0, 1.0, 0)
 		+ AimSnap.lead_offset(_aim.device, _player.global_position,
 			pick, weapon, float(_abilities.get("projectile_speed_scale"))), weapon)
@@ -7935,7 +8246,7 @@ func _beam_cylinder(from: Vector3, to: Vector3, color: Color) -> void:
 	beam.look_at(to, Vector3.UP)
 	beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 	beam.scale = Vector3(1, maxf(from.distance_to(to), 0.01), 1)
-	entry["left"] = 0.12
+	entry["left"] = 0.25
 
 func _ensure_vfx_pool() -> Node:
 	if _vfx_pool == null or not is_instance_valid(_vfx_pool):
@@ -8035,7 +8346,34 @@ func _on_rival_healed(_amount: float, _rival: Node3D) -> void:
 	return
 
 ## Player<->rival healing records on that rival's card.
+## Neutral reputation (Micheal 07:14 EST): intelligent,
+## amenable when not damaged, never becomes friend.
+## Cap 100, diminishing gains. Shaping: no-damage act
+## +25, proximity +50 over time near, heal amount/2,
+## bubble amount/4, assist +15. Damage resets rep to
+## 0: that is the cost. Behavior stays neutral:
+## engage half, center claim allowed, trade, defend
+## when attacked, incidental contact.
+const NEUTRAL_REP_CAP := 100.0
+func neutral_rep_gain(rep: float, base: float) -> float:
+	return clampf(rep + base * (1.0 - rep / NEUTRAL_REP_CAP),
+		0.0, NEUTRAL_REP_CAP)
+
+func _neutral_rep_add(rival: Node3D, base: float) -> void:
+	var entry := _rival_entry(_rival_name_of(rival))
+	if str(entry.get("disposition", "")) != "neutral":
+		return
+	entry["neutral_rep"] = neutral_rep_gain(
+		float(entry.get("neutral_rep", 0.0)), base)
+
+func _neutral_rep_reset(rival: Node3D) -> void:
+	var entry := _rival_entry(_rival_name_of(rival))
+	if str(entry.get("disposition", "")) == "neutral":
+		entry["neutral_rep"] = 0.0
+		entry["neutral_damaged_act"] = act
+
 func _record_rival_healing(rival: Node3D, amount: float) -> void:
+	_neutral_rep_add(rival, amount * 0.5)
 	if amount <= 0.0 or not _started or _is_mirror(rival):
 		return
 	var entry := _rival_entry(_rival_name_of(rival))
@@ -8174,6 +8512,15 @@ func _damage_hooks() -> Dictionary:
 
 const SHADOW_BAT_LIFESTEAL := 0.20
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	# Any damage dealt breaks stealth, bleed ticks
+	# included; Fan of Bats entry is the exception
+	# (Micheal 07:01 EST).
+	if amount > 0.0 and hit.get("from") == _player \
+			and not bool(hit.get("fan_bats", false)):
+		_break_player_stealth()
+	if amount > 0.0 and hit.get("from") == _player \
+			and body in _rivals:
+		_neutral_rep_reset(body)
 	_provoke_neutral(hit, body)
 	var dealer: Variant = hit.get("from", null)
 	if amount > 0.0 and dealer != null and is_instance_valid(dealer) \
@@ -8197,14 +8544,36 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	DamageReactionToolkit.react(amount, hit, body,
 		_damage_state, _damage_hooks())
 
+func _auto_cracker_volley() -> void:
+	var weapon: Resource = load(
+		"res://data/weapons/firecracker.tres")
+	for foe in _foe_candidates(_player):
+		if foe in _rivals:
+			var disp := str(_rival_entry(
+				_rival_name_of(foe)).get(
+				"disposition", "enemy"))
+			if disp not in ["enemy", "nemesis"]:
+				continue
+		elif foe in _creatures and foe.kind not in \
+				["beast", "bat", "boar", "wolf", "rat"]:
+			continue
+		var shot := Projectile.new()
+		var dir: Vector3 = (foe.global_position
+			+ Vector3(0, 1.0, 0)
+			- _player.global_position).normalized()
+		shot.setup(weapon, dir, _player, "player")
+		add_child(shot)
+		shot.global_position = _player.global_position \
+			+ Vector3(0, 1.2, 0)
+
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
-	# Death explosion 100 fire at L10, both sides: base
-	# 50, Auto-Cracker doubles it. Rival Bram reads his
-	# own level from the same table, never player-only.
+	# Death explosion separate, no doubling (Micheal
+	# 2026-12-21 06:23 EST): base 50, L10 is 100.
+	# Rival Bram reads his own level, never player-only.
 	var boom_mult := _effect("death_boom") if source == _player \
 		else AutoLevels.effect("bomber",
 			int(source.get_meta("level", 1)), "death_boom")
-	var boom_damage := 50.0 * (1.0 + boom_mult)
+	var boom_damage := 100.0 if boom_mult > 0.0 else 50.0
 	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
 	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
 	# Foe list is the whole policy: the old explicit
@@ -8743,14 +9112,19 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		# Chest channel is live (Micheal 2026-12-19):
 		# damage breaks it. Fight or flee.
 		_chest_interrupt = true
-	if amount > 0.0 and not bool(hit.get("relic", false)) \
-			and not bool(hit.get("fan_bats", false)):
+	# Bats dive Lilith but deal zero damage; her
+	# lifesteal vs bats stays (Micheal 07:00 EST).
+	# Zero damage never breaks her stealth.
+	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
+		_heal_player(amount)
+		_health = _player_health.health
+		return
+	# Any damage taken breaks stealth, bleed ticks
+	# included (Micheal 07:01 EST).
+	if amount > 0.0:
 		_break_player_stealth()
 	if bool(hit.get("status_tick", false)):
 		_health = _player_health.health
-		return
-	if _class_id == "phantom" and hit.get("from") != null and is_instance_valid(hit.get("from")) and str(hit.get("from").get("kind")) == "bat":
-		_heal_player(amount)
 		return
 	_health = _player_health.health
 	if bool(hit.get("dodged", false)):
@@ -9928,10 +10302,14 @@ func _center_blockers() -> Array:
 		if Vector2(rival.global_position.x,
 				rival.global_position.z).length() > CENTER_BLOCK_RADIUS:
 			continue
-		var disp := str(_rival_entry(rival.rival_name).get(
+		# Person name, not archetype: rival_name can
+		# carry the class, whose entry defaults enemy
+		# and made neutral/friendly block (06:56 EST).
+		var person := _rival_name_of(rival)
+		var disp := str(_rival_entry(person).get(
 			"disposition", "enemy"))
 		if disp in ["enemy", "nemesis", "aggressive"]:
-			out.append(rival.rival_name)
+			out.append(person)
 	return out
 
 func _portal_blocked() -> bool:
@@ -9947,6 +10325,12 @@ func _complete_act() -> void:
 	ClassStats.record(_meta.class_stats, _class_id,
 		"acts_cleared", 1)
 	_meta.record_act_clear(act, _meta.difficulty)
+	for rival in _rivals:
+		if is_instance_valid(rival) and rival.alive \
+				and int(_rival_entry(
+					_rival_name_of(rival)).get(
+					"neutral_damaged_act", -1)) != act:
+			_neutral_rep_add(rival, 25.0)
 	# Ten total Nightmare endless days survived earns
 	# eat-anytime. Unannounced easter egg: no toast here.
 	_meta.record_endless_day_survived(_endless)
@@ -10827,7 +11211,10 @@ func _tick_creatures(_delta: float) -> void:
 			var nd := 999.0
 			for rival in _rivals:
 				if is_instance_valid(rival) and rival.alive \
-						and _player_side_foe(rival) \
+						and str(_rival_entry(
+							_rival_name_of(rival)).get(
+							"disposition", "enemy")) \
+							in ["enemy", "nemesis"] \
 						and creature.global_position.distance_to(rival.global_position) < nd:
 					nd = creature.global_position.distance_to(rival.global_position)
 					nearest = rival
@@ -10837,7 +11224,7 @@ func _tick_creatures(_delta: float) -> void:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)
 			creature.set_meta("charm_cd", float(creature.get_meta("charm_cd", 0.0)) - _delta)
-		var never: bool = ((creature.kind in ["beast", "boar", "stag", "wolf"] and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") or (creature.kind == "bat" and _class_id == "phantom"))
+		var never: bool = ((creature.kind in ["beast", "boar", "stag", "wolf"] and _class_id == "archer") or (creature.kind == "rat" and _class_id == "healer") )
 		if never and creature.brain:
 			creature.brain.enabled = false
 			creature.brain._cached_foe = null
@@ -10881,19 +11268,9 @@ func _tick_creatures(_delta: float) -> void:
 					creature.velocity.z = 0.0
 		elif creature.brain and _started and float(creature.get_meta("stun_left", 0.0)) <= 0.0:
 			creature.brain.enabled = true
-	# Bomber firecracker: single nearest rat/rabbit, no AoE.
-	if _class_id == "bomber":
-		var target = null
-		var best := 6.0
-		for creature in _creatures:
-			if creature.kind in ["rat", "rabbit"] and creature.alive:
-				var d: float = creature.global_position.distance_to(_player.global_position)
-				if d < best:
-					best = d
-					target = creature
-		if target != null:
-			_sound.play_at("hit", target.global_position)
-			target.health_node.take_hit({"damage": 9999.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true})
+	# Orby gone (Micheal 2026-12-21 06:22 EST):
+	# firecrackers are normal aimed projectiles,
+	# no auto-kill, no AoE. Companions later.
 	for rival in _rivals:
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2 \

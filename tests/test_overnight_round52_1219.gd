@@ -218,7 +218,7 @@ func _run() -> void:
 				or not overlay.visible)
 	# Positive control: craftable row crafts, no popup.
 	farm.meta.crop_stock = {"berry": 9, "swift_mint": 9,
-		"shadow_cap": 9}
+		"shadow_cap": 9, "grilled_fish_grey": 9}
 	farm.meta.farm_herbs = 9
 	farm.meta.embers = 9
 	farm.meta.fish_stock = {"chub": 9}

@@ -31,7 +31,9 @@ func _set_stock(farm: Node, rich: bool) -> void:
 	var n := 99 if rich else 0
 	farm.meta.crop_stock = {"gold_wheat": n, "berry": n,
 		"swift_mint": n, "ember_pepper": n,
-		"shadow_cap": n, "frost_mint": n}
+		"shadow_cap": n, "frost_mint": n,
+		"grilled_fish_grey": n, "grilled_fish_green": n,
+		"grilled_fish_blue": n}
 	farm.meta.farm_herbs = n
 	farm.meta.embers = n
 	farm.meta.fish_stock = {"chub": n, "eel": n, "catfish": n}

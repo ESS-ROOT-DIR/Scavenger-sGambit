@@ -158,27 +158,26 @@ static func next_plant_moment(now: int, weekday: int = 5) -> int:
 ## Returned seeds carry the lineage forward a generation, each
 ## with a chance to climb one rarity tier, never to fall.
 static func harvest(seed: Dictionary, planted_at: int, now: int,
-		season: String = "", rng_seed: int = 0) -> Dictionary:
+		season: String = "", rng_seed: int = 0,
+		fertilized: bool = false) -> Dictionary:
 	var kind := str(seed.get("kind", "herb"))
 	if kind not in CROPS:
 		kind = "herb"
 	var state := growth(kind, planted_at, now, season)
 	if not state["ready"]:
 		return {}
-	var spec: Dictionary = CROPS[kind]
 	var tier := rarity_tier(str(seed.get("rarity", "common")))
-	var amount := int(round(float(spec["base_yield"])
-		* RARITY_MULT[tier] * (1.0 + float(state["patience_bonus"]))))
-	amount = maxi(1, amount)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed if rng_seed != 0 else planted_at * 31 + tier
+	# 1-3 all crops, 0-2 seeds all, fertilized
+	# doubles output (Micheal 2026-12-21 06:03 EST).
+	# Weather/season growth effects intact: clock only.
+	var amount := rng.randi_range(1, 3)
+	var seed_count := rng.randi_range(0, 2)
+	if fertilized:
+		amount *= 2
+		seed_count *= 2
 	var seeds: Array = []
-	# Fractional seed return (halved table): whole seeds
-	# always, the fraction rolls once.
-	var seed_count := int(floor(float(spec["seed_return"])))
-	if rng.randf() < float(spec["seed_return"]) \
-			- float(seed_count):
-		seed_count += 1
 	for i in seed_count:
 		var child_tier := tier
 		if rng.randf() < UPGRADE_CHANCE[tier]:

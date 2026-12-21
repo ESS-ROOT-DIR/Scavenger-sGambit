@@ -31,10 +31,10 @@ func _init() -> void:
 	farm.weather = "clear"
 	farm._refresh_hud()
 	check("no bottom slot buttons", farm.get("slot_buttons") == null)
-	check("top HUD seed count and blue water bar",
-		farm.hud_seed != null and farm.hud_water != null
-		and farm.hud_seed.text.contains("in hand"),
-		farm.hud_seed.text if farm.hud_seed else "no hud")
+	check("top HUD seed row and blue water bar",
+		farm.hud_seed_row != null and farm.hud_water != null
+		and farm.hud_farm_element.is_ancestor_of(
+			farm.hud_seed_row))
 	# Bag: click a seed type, it stays in hand, menu closes.
 	farm._show_bag()
 	check("bag opens", farm.bag_panel.visible)
@@ -47,8 +47,8 @@ func _init() -> void:
 		seed_button.pressed.emit()
 	check("bag seed stays in hand, menu closes",
 		farm.hand_seed == "ember_pepper" and not farm.bag_panel.visible
-		and farm.hud_seed.text.contains("Ember Pepper"),
-		[farm.hand_seed, farm.hud_seed.text])
+		and farm.hud_seed_chips["ember_pepper"].visible,
+		farm.hand_seed)
 	# Contextual ladder on plot 0, Use only. Seed a non-rain
 	# game day first: planting in actual rain auto-waters, which
 	# would skip the timed-watering rung nondeterministically.
@@ -119,7 +119,7 @@ func _init() -> void:
 	# Clock starts at half. Tends cut 20% each: five finish it.
 	check("timer bar floats over half plant",
 		not farm.timer_bars[0].is_empty()
-		and farm.timer_bars[0]["label"].text == "24h left",
+		and farm.timer_bars[0]["label"].text == "24:00 left",
 		farm.timer_bars[0])
 	check("half starts the clock",
 		int(farm.meta.farm_plots[0].get("half_at", 0)) > 0,
@@ -131,9 +131,10 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "half"
 		and int(farm.meta.farm_plots[0].get("tend_cuts", 0)) == 4,
 		farm.meta.farm_plots[0])
-	check("bar fill grows with tend cuts",
-		farm.timer_bars[0]["fill"].scale.x > 1.0,
-		farm.timer_bars[0]["fill"].scale.x)
+	check("time left drops with tend cuts, no bar",
+		farm.timer_bars[0]["root"].get_child_count() == 1
+		and farm.timer_bars[0]["label"].text != "24:00 left",
+		farm.timer_bars[0]["label"].text)
 	farm._on_button("Use")
 	farm._update_tend(farm.tend_seconds() + 1.0)
 	check("fifth tend finishes clock to full",
@@ -270,8 +271,8 @@ func _init() -> void:
 			node.pressed.emit()
 	check("bag click swaps HUD seed icon",
 		farm.hand_seed == "gold_wheat"
-		and "🌾" in farm.hud_seed.text
-		and "Gold Wheat" in farm.hud_seed.text, farm.hud_seed.text)
+		and farm.hud_seed_chips["gold_wheat"].visible,
+		farm.hand_seed)
 	# Bag/shop split. No creative menu in shipped code.
 	farm.meta.gold = 77
 	farm._refresh_hud()
@@ -298,7 +299,8 @@ func _init() -> void:
 	check("shop seeds arrive in bag stock",
 		int(farm.meta.seed_stock.get("shadow_cap", 0)) == 5
 		and farm.hand_seed == "shadow_cap"
-		and "×5" in farm.hud_seed.text, farm.hud_seed.text)
+		and farm.hud_seed_chips["shadow_cap"].visible,
+		farm.hand_seed)
 	# Tend tolerance: tiny move/spin continues, far stops.
 	farm.meta.farm_plots[0] = {"state": "watered", "seed_kind": "herb", "watered": true}
 	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)

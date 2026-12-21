@@ -22,9 +22,9 @@ func _init() -> void:
 	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
 	check("craft ungated by forge, needs ingredients",
 		Foods.can_craft("basic", 5, 5, 5, false)
-		and not Foods.can_craft("basic", 0, 5, 5, false)
-		and Foods.can_craft("basic", 1, 0, 0, true)
-		and Foods.can_craft("legendary", 3, 5, 0, true)
+		and not Foods.can_craft("basic", 2, 5, 5, false)
+		and Foods.can_craft("basic", 3, 1, 0, true)
+		and Foods.can_craft("legendary", 3, 0, 0, true)
 		and not Foods.can_craft("legendary", 2, 5, 9, true))
 	check("meal 20/60, elixir 60/180",
 		Foods.duration_sec(false) == 1200

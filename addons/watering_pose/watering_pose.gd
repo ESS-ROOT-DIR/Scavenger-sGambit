@@ -10,8 +10,8 @@ extends RefCounted
 ## elapsed / total. Tool local: spout forward -z.
 const LIFT_END := 0.12
 const SETTLE_START := 0.88
-const TILT_REST := 0.18 ## rad, can carried near level
-const TILT_POUR := 0.95 ## rad, spout down pouring
+const TILT_REST := -0.10 ## rad, can carried near level
+const TILT_POUR := -0.85 ## rad, spout down at feet
 const SWAY_RAD := 0.16 ## side sweep across the plot
 const BOB_M := 0.035
 
@@ -61,13 +61,13 @@ static func ensure_stream(tool: Node3D) -> GPUParticles3D:
 	stream.local_coords = false
 	stream.visibility_aabb = AABB(
 		Vector3(-2, -2, -2), Vector3(4, 4, 4))
-	stream.position = Vector3(0, -0.52, -0.78)
+	stream.position = Vector3(0, -0.55, -0.62)
 	var pm := ParticleProcessMaterial.new()
-	pm.direction = Vector3(0, -0.55, -1).normalized()
-	pm.spread = 16.0
-	pm.initial_velocity_min = 1.5
-	pm.initial_velocity_max = 2.1
-	pm.gravity = Vector3(0, -6.5, 0)
+	pm.direction = Vector3(0, -1, -0.22).normalized()
+	pm.spread = 10.0
+	pm.initial_velocity_min = 0.7
+	pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3(0, -9.0, 0)
 	pm.scale_min = 0.016
 	pm.scale_max = 0.032
 	pm.color = Color(0.55, 0.80, 1.0, 0.85)
@@ -175,19 +175,24 @@ func clear() -> void:
 ## left hand under the body steadying the tilt.
 ## Returns state/tilt/stream for pins and HUD.
 func apply(player: Node3D, tool: Node3D,
-		frac: float, t: float) -> Dictionary:
+		frac: float, t: float,
+		pouring: bool = true) -> Dictionary:
 	if tool == null or not tool.is_inside_tree():
 		return {}
 	_capture_rest(player)
 	var yaw := float(player.get("facing_yaw"))
 	var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
-	var stream_amt := stream_at(frac)
+	# Filling at the pond: can pops in hand, no
+	# spout stream (Micheal 2026-12-21 06:02 EST).
+	var stream_amt := stream_at(frac) if pouring else 0.0
 	var sway := sin(t * 1.7) * SWAY_RAD * stream_amt
 	var bob := sin(t * 3.4) * BOB_M * stream_amt
-	tool.position = player.position + Vector3(0, 1.02 + bob, 0) \
-		+ facing * 0.58 + side * sin(t * 1.7) * 0.10 * stream_amt
-	tool.rotation = Vector3(tilt_at(frac), yaw + sway,
+	tool.position = player.position + Vector3(0, 0.88 + bob, 0) \
+		+ facing * 0.45 + side * sin(t * 1.7) * 0.08 * stream_amt
+	tool.rotation = Vector3(
+		tilt_at(frac) if pouring else TILT_REST,
+		yaw + sway,
 		sin(t * 1.7 + 0.6) * 0.07 * stream_amt)
 	var stream := ensure_stream(tool)
 	stream.emitting = stream_amt > 0.05
@@ -198,5 +203,6 @@ func apply(player: Node3D, tool: Node3D,
 		-facing * 0.5 + Vector3.DOWN * 0.6 + side * 0.5)
 	_ik_arm(player, "ArmL", grip_left,
 		-facing * 0.6 + Vector3.DOWN * 0.5 - side * 0.3)
-	return {"state": state_at(frac), "tilt": tilt_at(frac),
+	return {"state": state_at(frac) if pouring else "fill",
+		"tilt": tilt_at(frac) if pouring else TILT_REST,
 		"stream": stream_amt, "sway": sway}
