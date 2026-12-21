@@ -80,11 +80,11 @@ static func plan(archetype: String, level: int,
 			if level >= JUMP_LEVEL and foe_dist < 4.0:
 				return {"action": "frost", "cooldown": 20.0}
 			if level >= DASH_LEVEL and foe_dist < 5.0:
-				return {"action": "blink", "cooldown": 4.0}
+				return {"action": "blink", "cooldown": 5.0}
 		"healer":
 			if level >= DASH_LEVEL \
 					and (hp_frac < 0.7 or foe_dist < 4.5):
-				return {"action": "hearth", "cooldown": 10.0}
+				return {"action": "hearth", "cooldown": 15.0}
 		"phantom":
 			if level >= JUMP_LEVEL and foe_dist >= 3.0 \
 					and foe_dist < 12.0 \

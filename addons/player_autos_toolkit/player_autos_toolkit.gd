@@ -268,13 +268,79 @@ static func tick(player: Node3D, state: Dictionary,
 	for i in orbitals.size():
 		if i == 0 and companion:
 			# Pip ground, Wheatley float, Wisp circles
-			# (Micheal 2026-12-21 08:24 EST).
-			orbitals[i].global_position = \
-				player.global_position \
-				+ Companions.follow_offset(
-					str(state.get("companion_kind",
-						"orby")), t, right, back,
-					orb_recoil)
+			# (Micheal 2026-12-21 08:24 EST). Pip
+			# ground-follows terrain at his own xz,
+			# upright yaw only, never dragged or
+			# toppled (Micheal 09:59 EST).
+			var kind := str(state.get(
+				"companion_kind", "orby"))
+			if kind == "pet":
+				var target: Vector3 = \
+					player.global_position \
+					+ Companions.follow_offset(
+						kind, t, right, back,
+						orb_recoil)
+				var ground_hook := _hook(hooks,
+					"ground_height")
+				# Stride phase rides distance traveled
+				# so legs match ground speed, no
+				# skating. pet_step bob reads t*9.
+				var phase := float(state.get(
+					"pet_phase", 0.0))
+				var probe: Dictionary = \
+					Companions.pet_step(
+						orbitals[i].global_position,
+						target, 0.0, delta,
+						phase / 9.0)
+				var gy: float = \
+					float(ground_hook.call(
+						probe["pos"].x,
+						probe["pos"].z)) \
+					if ground_hook.is_valid() \
+					else player.global_position.y
+				var stepped: Dictionary = \
+					Companions.pet_step(
+						orbitals[i].global_position,
+						target, gy, delta,
+						phase / 9.0)
+				var traveled: float = Vector2(
+					stepped["pos"].x
+					- orbitals[i].global_position.x,
+					stepped["pos"].z
+					- orbitals[i].global_position.z) \
+					.length()
+				phase += traveled * 4.5
+				state["pet_phase"] = phase
+				orbitals[i].global_position = \
+					stepped["pos"]
+				var yaw := float(state.get(
+					"pet_yaw", stepped["yaw"]))
+				if bool(stepped["moving"]):
+					yaw = lerp_angle(yaw,
+						float(stepped["yaw"]),
+						clampf(delta * 10.0,
+							0.0, 1.0))
+				state["pet_yaw"] = yaw
+				orbitals[i].rotation = \
+					Vector3(0, yaw, 0)
+				var frac := float(
+					stepped["speed_frac"])
+				for part in orbitals[i].get_children():
+					if part.name == "PipLeg":
+						part.rotation.x = sin(
+							phase + float(
+								part.get_meta(
+									"phase", 0.0))) \
+							* 0.55 * frac
+					elif part.name == "PipTail":
+						part.rotation.z = sin(
+							t * 6.0) * 0.35
+			else:
+				orbitals[i].global_position = \
+					player.global_position \
+					+ Companions.follow_offset(
+						kind, t, right, back,
+						orb_recoil)
 			orbitals[i].scale = Vector3.ONE \
 				* (1.0 + orb_recoil * 0.5)
 			var blink := Companions.blink_amount(t)

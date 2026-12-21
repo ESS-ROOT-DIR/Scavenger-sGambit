@@ -7,7 +7,7 @@
 script = ExtResource("s")
 id = "cluster_bomb"
 title = "Mithril Rocket"
-inputs = {"mithril": 1, "iron_ore": 2}
+inputs = {"mithril": 1, "iron_ore": 3, "hide": 2}
 output_weapon = ExtResource("w")
 output_amount = 1
 requires_weapon_any = ["bomb"]

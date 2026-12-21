@@ -491,7 +491,7 @@ static func preset_data(name: String) -> Dictionary:
 			d["accessory"].merge({"earrings": true,
 				"necklace": true, "signature": "flame"}, true)
 		"lilith":
-			# Pale, black hair, black dress gold trims, bat wings (Micheal 2026-12-21 08:32).
+			# Pale, black hair, red dress black trim, black cape, bat wings. Think Dracula (Micheal 2026-12-21 10:23, supersedes black/gold).
 			d["body"].merge({"build": 0.88, "hip": 1.12,
 				"jaw": 0.8}, true)
 			d["skin"]["tone"] = "f7dcc0"
@@ -500,9 +500,10 @@ static func preset_data(name: String) -> Dictionary:
 			d["hair"].merge({"style": "long",
 				"color": "17120e"}, true)
 			d["outfit"].merge({"top": "dress", "bottom": "skirt",
-				"shoes": "shoes", "pattern": "diamonds",
-				"primary": "141014", "secondary": "0a0a0c",
-				"trim": "e8b85c", "emissive": "c9973f"}, true)
+				"shoes": "shoes", "cape": true,
+				"pattern": "diamonds",
+				"primary": "8a1220", "secondary": "4a0a12",
+				"trim": "050507", "emissive": "a01828"}, true)
 			d["accessory"].merge({"earrings": true,
 				"necklace": true, "signature": "wings"}, true)
 		"wukong":
@@ -1007,7 +1008,7 @@ static func build(raw: Dictionary, tier_name := "high") -> Node3D:
 			"emissive_energy": 1.6,
 			"double_sided": true}, tier),
 		"cape": make_material(trim, {"roughness": 0.85,
-			"rim": 0.2, "double_sided": true}, tier),
+			"rim": 0.06, "double_sided": true}, tier),
 		"card": make_material(hair_c, {"roughness": 0.5,
 			"rim": 0.35, "double_sided": true}, tier),
 	}

@@ -18,6 +18,15 @@ const SPRITE_HEAL := 5.0
 const SPRITE_BUBBLE := 10.0
 const SPRITE_CD := 20.0
 const WISP_ALPHA := 0.45 ## translucent smokey
+## Pip ground follow (Micheal 2026-12-21 09:59
+## EST): dragged through dirt and toppling. Root
+## rides leg clearance over terrain at Pip's own
+## xz, chase speed grows with distance, far snap
+## beside owner, trot bob only while moving.
+const PET_CLEARANCE := 0.29 ## leg bottom to root
+const PET_WALK_SPEED := 4.5
+const PET_CATCHUP_SPEED := 9.0
+const PET_SNAP_DIST := 12.0
 const KINDS := ["orby", "pet", "sprite"]
 
 const CARDS := {
@@ -77,6 +86,19 @@ const CHIRPS := {
 static func valid_kind(kind: String) -> String:
 	return kind if kind in KINDS else "orby"
 
+## Rival companions (Micheal 2026-12-21 10:13
+## EST): Nightmare rivals each get a random
+## companion, the nemesis always gets a random
+## companion at any difficulty. Seeded so a run
+## is stable across acts. "" means none.
+static func rival_companion_kind(difficulty: int,
+		is_nemesis: bool, seed_value: int) -> String:
+	if difficulty < 3 and not is_nemesis:
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 2654435761 + 97
+	return KINDS[rng.randi_range(0, KINDS.size() - 1)]
+
 static func line(kind: String, event: String,
 		seed_value: int) -> String:
 	var rows: Array = SCRIPTS.get(valid_kind(kind),
@@ -100,9 +122,10 @@ static func follow_offset(kind: String, t: float,
 		recoil: float = 0.0) -> Vector3:
 	match valid_kind(kind):
 		"pet":
+			# xz target only; pet_step owns y from
+			# terrain at Pip's own xz.
 			return right * 1.0 + back * 0.5 \
-				+ Vector3(0, 0.24
-					+ absf(sin(t * 9.0)) * 0.05, 0)
+				+ Vector3(0, PET_CLEARANCE, 0)
 		"sprite":
 			var a := t * 2.2
 			return Vector3(cos(a) * 0.95,
@@ -113,6 +136,42 @@ static func follow_offset(kind: String, t: float,
 				+ back * (0.4 + recoil * 0.35) \
 				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15
 					+ recoil * 0.2, 0)
+
+## One ground-follow step for Pip. current and
+## target_xz world space (target y ignored),
+## ground_y terrain height at the stepped xz.
+## Returns {pos, yaw, speed_frac}: pos feet on
+## ground plus trot bob scaled by speed, yaw faces
+## travel (tail rides +z, forward -z), speed_frac
+## 0 idle to 1 full catch-up for leg swing.
+static func pet_step(current: Vector3,
+		target_xz: Vector3, ground_y: float,
+		delta: float, t: float) -> Dictionary:
+	var flat := Vector2(target_xz.x - current.x,
+		target_xz.z - current.z)
+	var dist := flat.length()
+	var pos := current
+	var speed_frac := 0.0
+	var yaw := atan2(-flat.x, -flat.y) \
+		if dist > 0.05 else 0.0
+	if dist > PET_SNAP_DIST:
+		pos.x = target_xz.x
+		pos.z = target_xz.z
+	elif dist > 0.05:
+		var speed := lerpf(PET_WALK_SPEED,
+			PET_CATCHUP_SPEED,
+			clampf((dist - 1.5) / 4.0, 0.0, 1.0))
+		var step := minf(dist, speed * delta)
+		var dir := flat / dist
+		pos.x += dir.x * step
+		pos.z += dir.y * step
+		speed_frac = clampf(step / maxf(delta, 0.001)
+			/ PET_CATCHUP_SPEED, 0.0, 1.0)
+	pos.y = ground_y + PET_CLEARANCE \
+		+ absf(sin(t * 9.0)) * 0.05 * speed_frac
+	return {"pos": pos, "yaw": yaw,
+		"speed_frac": speed_frac,
+		"moving": dist > 0.05}
 
 ## Wheatley blink: 0 open, 1 closed, brief every
 ## ~3.4s with a double-blink sometimes.

@@ -545,6 +545,7 @@ var _panel_scroll_by_id := {}
 var _act_cleared := false
 var _structure_anchors: Array = []
 var _orbitals: Array = []
+var _rival_companions: Array = []
 ## Orbiting Blade Storm (Micheal, 2026-12-18): three blades,
 ## one shared orbit speed, one radius, even 120 degree spacing.
 const BLADE_ORBIT_SPEED := 3.2
@@ -1584,12 +1585,18 @@ func _mage_frost_nova() -> void:
 			frost.attach_feet(foe, 3.0 + _effect("frost_freeze"))
 			foe.health_node.take_hit({"damage": 20.0, "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true})
 
+## Both Vulcan bombs fuse 3s (Micheal 2026-12-21
+## 10:04 EST): ability bomb and death bomb alike.
+const BIG_BOMB_FUSE := 3.0
+const MERLIN_STACK_BONUS := 0.15
+
 func _bomber_big_bomb() -> void:
 	if float(get_meta("big_bomb_cd", 0.0)) > GameClock.now():
 		return
 	set_meta("big_bomb_cd", GameClock.now() + _jump_cd(24.0))
 	_pose("bomb_drop")
-	_drop_big_bomb(_player.global_position, _player, 1.0)
+	_drop_big_bomb(_player.global_position, _player,
+		1.0, BIG_BOMB_FUSE)
 
 func _on_dash() -> void:
 	if _menu_paused() or _player_stunned() \
@@ -3714,6 +3721,10 @@ func _player_autos_hooks() -> Dictionary:
 		"orbit_speed": BLADE_ORBIT_SPEED,
 		"orbit_radius": BLADE_ORBIT_RADIUS,
 		"orbit_height": BLADE_ORBIT_HEIGHT,
+		"ground_height": func(x: float,
+				z: float) -> float:
+			return _terrain.height_at(x, z) \
+				if _terrain else 0.0,
 		"heal_player": Callable(self, "_heal_player"),
 		"play": Callable(self, "_play_autos_sound"),
 		"play_at": Callable(self, "_play_autos_sound_at"),
@@ -3736,9 +3747,11 @@ func _play_autos_sound_at(name: String, at: Vector3) -> void:
 ## owner, not the class. Wheatley eye that follows
 ## the action, Sims-style reactive bubble with
 ## gibberish and punctuation, cooldown so no spam.
-func _make_companion_familiar() -> Node3D:
+func _make_companion_familiar(
+		kind_override: String = "") -> Node3D:
 	var kind := Companions.valid_kind(
-		_meta.companion_choice)
+		kind_override if kind_override != "" \
+		else _meta.companion_choice)
 	if kind != "orby":
 		return _make_pet_sprite_familiar(kind)
 	var root := Node3D.new()
@@ -3859,9 +3872,15 @@ func _make_pet_sprite_familiar(kind: String) -> Node3D:
 			root.add_child(ear)
 		# Ground walker love (Micheal 08:24): four
 		# stubby legs and a tail, Pip walks not hovers.
+		var leg_i := 0
 		for lx in [-0.11, 0.11]:
 			for lz in [-0.11, 0.11]:
 				var leg := MeshInstance3D.new()
+				leg.name = "PipLeg"
+				# Diagonal pairs swing together.
+				leg.set_meta("phase",
+					PI if leg_i in [1, 2] else 0.0)
+				leg_i += 1
 				var leg_mesh := CylinderMesh.new()
 				leg_mesh.top_radius = 0.045
 				leg_mesh.bottom_radius = 0.05
@@ -3872,6 +3891,7 @@ func _make_pet_sprite_familiar(kind: String) -> Node3D:
 				leg.position = Vector3(lx, -0.20, lz)
 				root.add_child(leg)
 		var tail := MeshInstance3D.new()
+		tail.name = "PipTail"
 		var tail_mesh := CylinderMesh.new()
 		tail_mesh.top_radius = 0.02
 		tail_mesh.bottom_radius = 0.045
@@ -3963,7 +3983,12 @@ func _tick_orby() -> void:
 		if d < best:
 			best = d
 			look = foe.global_position + Vector3(0, 1.0, 0)
-	if orby.global_position.distance_to(look) > 0.5:
+	# Eye follows the action is Orby only: look_at
+	# pitched Pip nose-up at foes 1m over his head
+	# and rolled him over (Micheal 09:59 EST). Pip
+	# stays upright, yaw from his ground follow.
+	if kind == "orby" and orby.global_position \
+			.distance_to(look) > 0.5:
 		orby.look_at(look, Vector3.UP)
 	# Reactive bubble, cooldown gated, no spam.
 	var bubble := orby.get_node_or_null(
@@ -3991,6 +4016,197 @@ func _tick_orby() -> void:
 	set_meta("orby_bubble_until", now_s + 1.6)
 	bubble.text = line
 	bubble.visible = true
+
+## Rival companions (Micheal 2026-12-21 10:13
+## EST): Nightmare rivals each a random companion,
+## nemesis always a random companion. Same trio,
+## same numbers as the player's: Orby shoots 9
+## pierce every 0.8s, Pip stuns the attacker 2s
+## ICD 10, Wisp mends under 70%. Autos law rides
+## _foe_candidates: neutral owners never start on
+## the player unprovoked, friendly never targeted.
+func _sync_rival_companions() -> void:
+	var want: Array = []
+	for i in _rivals.size():
+		var rival: Node3D = _rivals[i]
+		var disp := str(_rival_entry(
+			_rival_name_of(rival)).get(
+			"disposition", "enemy"))
+		var is_nemesis := disp == "nemesis" \
+			or bool(rival.get_meta("nemesis_body",
+				false))
+		var kind := Companions.rival_companion_kind(
+			_meta.difficulty if _meta else 0,
+			is_nemesis, int(run_seed) + i * 131)
+		if kind != "":
+			want.append([rival, kind])
+	var have: Array = []
+	for entry in _rival_companions:
+		if is_instance_valid(entry.get("owner")) \
+				and is_instance_valid(entry.get("node")):
+			have.append([entry["owner"],
+				entry["kind"]])
+	if have == want:
+		return
+	for entry in _rival_companions:
+		if is_instance_valid(entry.get("node")):
+			entry["node"].queue_free()
+	_rival_companions.clear()
+	for pair in want:
+		var node := _make_companion_familiar(pair[1])
+		node.set_meta("transition_transient", true)
+		add_child(node)
+		node.global_position = \
+			pair[0].global_position + Vector3(0, 2, 0)
+		_rival_companions.append({
+			"owner": pair[0], "kind": pair[1],
+			"node": node, "next": 0.0, "phase": 0.0,
+			"yaw": 0.0,
+			"prev_hp": pair[0].health_node.health})
+
+func _tick_rival_companions(delta: float) -> void:
+	if _rivals.is_empty() or not _started:
+		return
+	_sync_rival_companions()
+	var t := GameClock.now()
+	for entry in _rival_companions:
+		var owner: Node3D = entry["owner"]
+		var node: Node3D = entry["node"]
+		var kind := str(entry["kind"])
+		if not is_instance_valid(owner) \
+				or not owner.alive \
+				or not owner.visible \
+				or _body_stealthed(owner):
+			node.visible = false
+			continue
+		node.visible = true
+		var facing: Vector3 = owner.get("facing") \
+			if owner.get("facing") != null \
+			else Vector3.FORWARD
+		var yaw := atan2(-facing.x, -facing.z)
+		var right := Vector3(cos(yaw), 0, -sin(yaw))
+		var back := Vector3(sin(yaw), 0, cos(yaw))
+		if kind == "pet":
+			var target: Vector3 = \
+				owner.global_position \
+				+ Companions.follow_offset(kind, t,
+					right, back)
+			var probe: Dictionary = \
+				Companions.pet_step(
+					node.global_position, target,
+					0.0, delta,
+					float(entry["phase"]) / 9.0)
+			var gy: float = _terrain.height_at(
+				probe["pos"].x, probe["pos"].z) \
+				if _terrain else owner.global_position.y
+			var stepped: Dictionary = \
+				Companions.pet_step(
+					node.global_position, target,
+					gy, delta,
+					float(entry["phase"]) / 9.0)
+			entry["phase"] = float(entry["phase"]) \
+				+ Vector2(stepped["pos"].x
+					- node.global_position.x,
+					stepped["pos"].z
+					- node.global_position.z) \
+					.length() * 4.5
+			node.global_position = stepped["pos"]
+			if bool(stepped["moving"]):
+				entry["yaw"] = lerp_angle(
+					float(entry["yaw"]),
+					float(stepped["yaw"]),
+					clampf(delta * 10.0, 0.0, 1.0))
+			node.rotation = Vector3(0,
+				float(entry["yaw"]), 0)
+			for part in node.get_children():
+				if part.name == "PipLeg":
+					part.rotation.x = sin(
+						float(entry["phase"])
+						+ float(part.get_meta(
+							"phase", 0.0))) * 0.55 \
+						* float(stepped["speed_frac"])
+				elif part.name == "PipTail":
+					part.rotation.z = sin(t * 6.0) \
+						* 0.35
+		else:
+			node.global_position = \
+				owner.global_position \
+				+ Companions.follow_offset(kind, t,
+					right, back)
+			if kind == "orby":
+				var blink := Companions.blink_amount(t)
+				for lid_name in ["OrbyLidTop",
+						"OrbyLidBottom"]:
+					var lid: Node3D = \
+						node.get_node_or_null(lid_name)
+					if lid:
+						var sgn := 1.0 if lid_name \
+							== "OrbyLidTop" else -1.0
+						lid.position.y = sgn * lerpf(
+							0.13, 0.035, blink)
+						lid.scale.y = lerpf(0.28,
+							0.85, blink)
+		if _run_over or float(entry["next"]) > t:
+			continue
+		var team := "player" if bool(owner.get_meta(
+			"nemesis_ally", false)) else "rival"
+		if kind == "orby":
+			entry["next"] = t \
+				+ Companions.ORBY_SHOT_PERIOD
+			var best: Node3D = null
+			var best_d := 8.0
+			for foe in _foe_candidates(owner):
+				if foe == owner:
+					continue
+				var d: float = \
+					foe.global_position.distance_to(
+						owner.global_position)
+				if d < best_d:
+					best_d = d
+					best = foe
+			if best != null:
+				var fh: Variant = \
+					RivalRelicProcs.health_of(best)
+				if fh != null:
+					fh.take_hit({"damage": 9.0,
+						"kind": "pierce",
+						"mode": "projectile",
+						"team": team, "from": owner,
+						"chain": true})
+					_ring(best.global_position
+						+ Vector3(0, 1, 0),
+						Color(0.5, 0.9, 1.0), 0.8)
+		elif kind == "pet":
+			var hp: float = owner.health_node.health
+			if hp < float(entry["prev_hp"]) - 0.01:
+				var attacker: Variant = \
+					owner.health_node.last_attacker
+				if attacker != null \
+						and is_instance_valid(attacker) \
+						and attacker != owner:
+					StunGate.apply(attacker,
+						Companions.PET_STUN)
+					entry["next"] = t \
+						+ Companions.PET_ICD
+			entry["prev_hp"] = hp
+		elif kind == "sprite":
+			var max_hp: float = \
+				owner.health_node.max_health
+			if owner.health_node.health \
+					< Companions.SPRITE_THRESHOLD \
+						* max_hp:
+				entry["next"] = t \
+					+ Companions.SPRITE_CD
+				owner.health_node.health = minf(
+					max_hp, owner.health_node.health
+					+ Companions.SPRITE_HEAL)
+				owner.health_node.shield = minf(
+					max_hp * 0.5,
+					owner.health_node.shield
+					+ Companions.SPRITE_BUBBLE)
+				_ring(owner.global_position
+					+ Vector3(0, 0.4, 0),
+					Color(0.55, 1.0, 0.65), 1.6)
 
 func _tick_player_autos(delta: float) -> void:
 	# Stealthed Lilith: relics and companions hold
@@ -7191,7 +7407,7 @@ func _relic_behavior(relic_id: String = "") -> Dictionary:
 ## Level 3 unlocks the class dash, level 5 the class jump;
 ## icons swap then. Class dash cooldowns in seconds:
 const CLASS_DASH_COOLDOWNS := {"shield": 3.0, "archer": 8.0,
-	"climber": 10.0, "bomber": 8.0, "mage": 1.0, "healer": 10.0,
+	"climber": 10.0, "bomber": 8.0, "mage": 5.0, "healer": 15.0,
 	"phantom": 30.0, "monk": 2.0, "starfall": 1.2, "grunt": 3.0}
 
 ## Live rabbits inside the 10m bond radius, counted up to the
@@ -8213,7 +8429,9 @@ func _try_attack() -> void:
 		if best_foe != null:
 			var beam_tick := tick
 			if _class_id == "mage":
-				# Stacks pay: +10% beam tick per stack, cap 5.
+				# Stacks pay per stack past the first,
+				# cap 5. Five stacks first weapon a
+				# little more damage (10:17 EST).
 				# They were write-only (flagged). Decay one per
 				# second off-beam, read from the last-hit stamp
 				# so no per-frame sweep over every body.
@@ -8230,7 +8448,7 @@ func _try_attack() -> void:
 				SlowToolkit.apply_stacking(best_foe,
 					"beam", float(stacks),
 					0.05 * float(stacks))
-				beam_tick = tick * (1.0 + 0.10 * float(stacks - 1))
+				beam_tick = tick * (1.0 + MERLIN_STACK_BONUS * float(stacks - 1))
 				# Stacks read on the foe: ice pips, no words.
 				if _beam_pips == null or not is_instance_valid(_beam_pips):
 					_beam_pips = BeamStackPips.new()
@@ -8825,14 +9043,15 @@ func _auto_cracker_volley() -> void:
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
 	# Death drops the same bomb, double damage, no
 	# instant explode (Micheal 2026-12-21 07:50 EST).
-	# Death fuse 3s radius +1m, ability 5s (08:28, 08:35).
-	_drop_big_bomb(pos, source, 2.0, 3.0, 1.0)
+	# Death fuse 3s radius +1m (08:28, 08:35);
+	# both bombs 3s since 10:04 EST.
+	_drop_big_bomb(pos, source, 2.0, BIG_BOMB_FUSE, 1.0)
 
 ## Shared big bomb drop: dash bomb 1x, Vulcan death
 ## bomb 2x. Same mesh, same fuse countdown label,
 ## same radius and falloff, doubled on death.
 func _drop_big_bomb(pos: Vector3, source: Node3D,
-		damage_mult: float, fuse_sec: float = 5.0,
+		damage_mult: float, fuse_sec: float = BIG_BOMB_FUSE,
 		radius_bonus: float = 0.0) -> void:
 	var fuse_serial := _run_serial
 	var fuse_act := act
@@ -8855,49 +9074,89 @@ func _drop_big_bomb(pos: Vector3, source: Node3D,
 	fuse_label.set_meta("transition_transient", true)
 	add_child(fuse_label)
 	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
-	for i in range(int(fuse_sec), 0, -1):
-		get_tree().create_timer(fuse_sec - i, false).timeout.connect(
-			func() -> void:
-				if is_instance_valid(fuse_label):
-					fuse_label.text = str(i))
-	get_tree().create_timer(fuse_sec, false).timeout.connect(
-		func() -> void:
+	_big_bomb_fuse(pos, source, damage_mult, fuse_sec,
+		radius_bonus, bomb_mesh, fuse_label,
+		fuse_serial, fuse_act, fuse_transition)
+
+## Proximity trigger (Micheal 2026-12-21 10:09
+## EST, ability bomb zero damage): chasers follow
+## Vulcan out of the radius during the fuse and
+## the bomb exploded empty. After a short arm, a
+## foe crossing the inner radius detonates it;
+## the 3s fuse stays the max wait.
+const BIG_BOMB_ARM := 0.8
+const BIG_BOMB_TRIGGER := 3.0
+
+func _big_bomb_fuse(pos: Vector3, source: Node3D,
+		damage_mult: float, fuse_sec: float,
+		radius_bonus: float, bomb_mesh: Node3D,
+		fuse_label: Label3D, fuse_serial: int,
+		fuse_act: int, fuse_transition: int) -> void:
+	var waited := 0.0
+	while waited < fuse_sec:
+		await get_tree().create_timer(0.1, false).timeout
+		waited += 0.1
+		if fuse_serial != _run_serial \
+				or fuse_act != act \
+				or fuse_transition \
+					!= _transition_serial:
 			if is_instance_valid(bomb_mesh):
 				bomb_mesh.queue_free()
 			if is_instance_valid(fuse_label):
 				fuse_label.queue_free()
-			if fuse_serial != _run_serial \
-					or fuse_act != act \
-					or fuse_transition \
-						!= _transition_serial:
-				return
-			var bomb_radius := (6.0 + radius_bonus) * (1.0 + (
-				_effect("big_bomb_radius")
-				if source == _player else 0.0))
-			_ring(pos + Vector3(0, 0.4, 0),
-				Color(1.0, 0.5, 0.15), bomb_radius)
-			_burst(pos + Vector3(0, 1.0, 0),
-				Color(1.0, 0.5, 0.15), 80, 10.0)
-			var boom_team := "player" \
-				if source == _player \
-				or _is_friendly_body(source) else "rival"
+			return
+		if is_instance_valid(fuse_label):
+			fuse_label.text = str(maxi(1,
+				int(ceil(fuse_sec - waited))))
+		if waited >= BIG_BOMB_ARM \
+				and is_instance_valid(source):
+			var triggered := false
 			for foe in _foe_candidates(source):
 				if foe == source:
 					continue
-				var bomb_dist: float = \
-					foe.global_position.distance_to(pos)
-				if bomb_dist < bomb_radius:
-					var foe_health: Variant = \
-						RivalRelicProcs.health_of(foe)
-					if foe_health != null:
-						foe_health.take_hit({
-							"damage": lerpf(60.0, 15.0,
-								bomb_dist / bomb_radius)
-								* damage_mult,
-							"kind": "blunt", "mode": "melee",
-							"team": boom_team,
-							"from": source, "chain": true,
-							"blast": true}))
+				var flat := Vector2(
+					foe.global_position.x - pos.x,
+					foe.global_position.z - pos.z)
+				if flat.length() < BIG_BOMB_TRIGGER:
+					triggered = true
+					break
+			if triggered:
+				break
+	if is_instance_valid(bomb_mesh):
+		bomb_mesh.queue_free()
+	if is_instance_valid(fuse_label):
+		fuse_label.queue_free()
+	if fuse_serial != _run_serial \
+			or fuse_act != act \
+			or fuse_transition != _transition_serial:
+		return
+	var bomb_radius := (6.0 + radius_bonus) * (1.0 + (
+		_effect("big_bomb_radius")
+		if source == _player else 0.0))
+	_ring(pos + Vector3(0, 0.4, 0),
+		Color(1.0, 0.5, 0.15), bomb_radius)
+	_burst(pos + Vector3(0, 1.0, 0),
+		Color(1.0, 0.5, 0.15), 80, 10.0)
+	var boom_team := "player" \
+		if source == _player \
+		or _is_friendly_body(source) else "rival"
+	for foe in _foe_candidates(source):
+		if foe == source:
+			continue
+		var bomb_dist: float = \
+			foe.global_position.distance_to(pos)
+		if bomb_dist < bomb_radius:
+			var foe_health: Variant = \
+				RivalRelicProcs.health_of(foe)
+			if foe_health != null:
+				foe_health.take_hit({
+					"damage": lerpf(60.0, 15.0,
+						bomb_dist / bomb_radius)
+						* damage_mult,
+					"kind": "blunt", "mode": "melee",
+					"team": boom_team,
+					"from": source, "chain": true,
+					"blast": true})
 
 ## Gambit reward (Micheal 2026-12-19): Act 4 progression
 ## success turns ONE grey relic uncommon. Player picks the
@@ -8970,6 +9229,16 @@ func _nemesis_identity() -> Dictionary:
 		_meta.rival_state, name_to_arch, _scoreboard,
 		_class_id, live_vessel, _meta.class_stats)
 
+## Nemesis relics (Micheal 2026-12-21 10:14 EST):
+## Normal 1, Hard 2, Hell 3, Nightmare 4,
+## Endless 5. Arena setup tops the nemesis slot
+## up to the ladder, synergy-weighted draft.
+static func nemesis_relic_target(difficulty: int,
+		endless: bool) -> int:
+	if endless:
+		return 5
+	return clampi(difficulty, 0, 3) + 1
+
 ## Face Nemesis: the toolkit plans the arena by disposition
 ## lookup (never rivals[0]), opens it exactly once, and this
 ## dispatch builds Act 5 and marks the duel bodies. The choice
@@ -9018,6 +9287,35 @@ func _face_nemesis() -> void:
 		elif str(plan.get("nemesis_name", "")) != "":
 			nemesis.rival_name = str(plan["nemesis_name"])
 		nemesis.set_meta("nemesis_body", true)
+		# Nemesis relic ladder top-up before arena
+		# scaling, so relic HP/damage ride under it.
+		var relic_target := nemesis_relic_target(
+			_meta.difficulty, _endless)
+		if _rival_relics.size() == _rivals.size():
+			var draft_arch := str(identity["archetype"]) \
+				if bool(identity.get("mirror", false)) \
+				else _rival_archetype(nemesis_idx)
+			var guard := 0
+			while _rival_relics[nemesis_idx].size() \
+					< relic_target and guard < 8:
+				guard += 1
+				var pool: Array = []
+				for relic in _relics:
+					if relic.id not in \
+							_rival_relics[nemesis_idx]:
+						pool.append(relic.id)
+				var rng := RandomNumberGenerator.new()
+				rng.seed = RunConfig.derive_seed(
+					run_seed, act) + 515151 \
+					+ guard * 104729
+				var pick := RelicSynergy.draft_pick(
+					pool, _rival_relics[nemesis_idx],
+					draft_arch, rng)
+				if pick == "":
+					break
+				_rival_relics[nemesis_idx].append(pick)
+			_apply_rival_relics(nemesis_idx,
+				float(_rival_roster()[nemesis_idx]["hp"]))
 		nemesis.max_health *= float(scaling.get("hp_mult", 1.0)) \
 			* NemesisAct5.strength_mult()
 		nemesis.health = nemesis.max_health
@@ -10445,6 +10743,7 @@ func _collect_all_xp_orbs() -> int:
 	return total
 
 func _tick_orbitals(delta: float) -> void:
+	_tick_rival_companions(delta)
 	_tick_gem_drops(delta)
 	var collected_xp := 0
 	for entry in _xp_orbs.duplicate():

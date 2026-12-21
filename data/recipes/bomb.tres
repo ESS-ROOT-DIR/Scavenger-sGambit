@@ -7,7 +7,7 @@
 script = ExtResource("s")
 id = "bomb"
 title = "Iron Bomb"
-inputs = {"iron_ore": 2, "herb": 1}
+inputs = {"iron_ore": 3, "herb": 1, "hide": 2}
 output_weapon = ExtResource("w")
 output_amount = 1
 requires_weapon_any = ["firecracker"]

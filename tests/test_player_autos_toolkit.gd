@@ -148,7 +148,7 @@ func _run() -> void:
 		and orb_foe.health_node.hits[0]["damage"] == 9.0 \
 		and orb_state["pending_hits"].size() == 1 \
 		and orb_state["pending_hits"][0]["target"] == orb_foe \
-		and near(float(orb_state["orbital_shot"]), 1.0) \
+		and near(float(orb_state["orbital_shot"]), 0.8) \
 		and float(orb_state["orb_recoil"]) > 0.0 \
 		and ["play", "shoot"] in orb_log
 	orb_effects["orbitals"] = 0.0

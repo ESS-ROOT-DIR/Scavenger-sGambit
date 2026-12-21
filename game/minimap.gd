@@ -11,6 +11,9 @@ var main: Node
 ## across, never the whole map.
 const VIEW_RADIUS := 20.0
 
+## Center relic icon purple (Micheal 2026-12-21
+## 10:17 EST): faceted purple diamond, gold trim.
+const RELIC_PURPLE := Color(0.62, 0.25, 1.0)
 const DOT_RED := Color(1.0, 0.25, 0.25)
 const DOT_GREEN := Color(0.35, 1.0, 0.45)
 const DOT_AMBER := Color(1.0, 0.75, 0.2)
@@ -91,8 +94,31 @@ func _draw() -> void:
 	var scale_f := rim / view_radius()
 	var yaw: float = main._cam_yaw
 	var pp := Vector2(main._player.global_position.x, main._player.global_position.z)
-	# Portal / map center, gold.
-	_dot(center, world_to_map(Vector2.ZERO - pp, yaw, scale_f), 5.0, Color(1.0, 0.85, 0.3))
+	# Center relic: purple faceted diamond with
+	# gold trim and bright core, pulse so it reads
+	# as the prize, not a dot.
+	var relic_off := world_to_map(Vector2.ZERO - pp,
+		yaw, scale_f)
+	var rim_c := size.x * 0.5 - 4.0
+	if relic_off.length() > rim_c:
+		relic_off = relic_off.normalized() * rim_c
+	var relic_at := center + relic_off
+	var pulse := 1.0 + sin(Time.get_ticks_msec()
+		* 0.004) * 0.12
+	var rr := 7.0 * pulse
+	draw_colored_polygon(PackedVector2Array([
+		relic_at + Vector2(0, -rr - 2.0),
+		relic_at + Vector2(rr * 0.72 + 2.0, 0),
+		relic_at + Vector2(0, rr + 2.0),
+		relic_at + Vector2(-rr * 0.72 - 2.0, 0)]),
+		Color(1.0, 0.85, 0.3))
+	draw_colored_polygon(PackedVector2Array([
+		relic_at + Vector2(0, -rr),
+		relic_at + Vector2(rr * 0.72, 0),
+		relic_at + Vector2(0, rr),
+		relic_at + Vector2(-rr * 0.72, 0)]),
+		RELIC_PURPLE)
+	draw_circle(relic_at, 2.2, Color(0.92, 0.8, 1.0))
 	for rival in main._rivals:
 		if rival.alive and not bool(rival.get_meta("stealthed", false)) \
 				and not bool(rival.get_meta("arena_bystander", false)) \
