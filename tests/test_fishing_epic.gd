@@ -297,7 +297,7 @@ func _init() -> void:
 	check("CAST SET REEL DRAG order in farm label machine",
 		farm_src.contains('"sweeping":\n\t\t\t\treturn "SET"')
 		and farm_src.contains(
-			'return "REEL" if touch != null and touch.interact_held else "DRAG"')
+			'return "DRAG" if touch != null and touch.interact_held else "REEL"')
 		and farm_src.contains('if ctx == "dock":\n\t\treturn "CAST"'))
 	var adapter_src := FileAccess.get_file_as_string(
 		"res://game/fishing_pond_adapter.gd")

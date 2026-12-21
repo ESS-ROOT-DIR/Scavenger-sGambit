@@ -32,6 +32,17 @@ const ROD_WAIT_MULT := {"twig": 1.0, "reed": 0.7, "ironwood": 0.45}
 const ROD_REEL_SPEED := {"twig": 1.0, "reed": 1.35, "ironwood": 1.8}
 const REEL_BASE_SEC := [4.0, 11.0, 26.0] ## by fish rarity
 const REEL_MAX_SEC := 30.0
+## All fish pull harder (Micheal 2026-12-21 08:46):
+## released shore loss per second by rarity, x1.5
+## over the old 1.3 / 2.6 / 3.9 on the twig rod,
+## shaping. Better rods work the drag: pull divides
+## by sqrt(rod reel speed), net x1.5 twig, x1.29
+## reed, x1.12 ironwood over old, harder on every
+## rod. Struggle multiplies pull 2.3x and runs
+## 650ms, down from 800: flat x1.5 at 800 made the
+## best fish impossible even on reed, breaking the
+## rod ladder law; shorter struggle keeps the flip.
+const PULL_PER_SEC := [1.95, 3.9, 5.85]
 const PITY_AFTER := 30 ## resolved casts without a koi stir the pond
 const PITY_MULT := 3.0 ## koi weight multiplier while stirred
 
@@ -253,7 +264,7 @@ func _tick_reel(step: float) -> Dictionary:
 	if _reel_elapsed_ms > reel_seconds * 2500.0:
 		return _resolve(false) ## played too long, fish throws hook
 	_struggle_t_ms += step
-	if struggling and _struggle_t_ms >= 800.0:
+	if struggling and _struggle_t_ms >= 650.0:
 		struggling = false
 		_struggle_t_ms = 0.0
 		_next_struggle_ms = _rng.randf_range(2000.0, 4000.0)
@@ -275,7 +286,7 @@ func _tick_reel(step: float) -> Dictionary:
 		tension += step / 1000.0 * (struggle_load if struggling
 			else calm_load) / (speed * speed)
 	else:
-		var pull: float = [1.3, 2.6, 3.9][rarity] \
+		var pull: float = PULL_PER_SEC[rarity] / sqrt(speed) \
 			* (2.3 if struggling else 1.0)
 		shore_pct -= step / 1000.0 * pull
 		tension = maxf(tension - step / 1000.0 * shed, 0.0)

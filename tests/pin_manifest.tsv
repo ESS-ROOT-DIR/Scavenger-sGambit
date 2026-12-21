@@ -696,3 +696,7 @@ tests/round65_companions_shot.gd	shot	0	0	display screenshot tool, run by hand u
 tests/round65_skills_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round66_1219.gd	pin	180	21	headless pin
 tests/round66_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round67_1219.gd	pin	180	20	headless pin
+tests/round67_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round68_1219.gd	pin	180	23	headless pin
+tests/round68_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

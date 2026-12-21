@@ -43,9 +43,9 @@ func _init() -> void:
 			check(farm._action_label() == "SET", "fishing %s SET" % st)
 		farm.pond.session.state = "reeling"
 		farm.touch.interact_held = true
-		check(farm._action_label() == "REEL", "reeling held REEL")
+		check(farm._action_label() == "DRAG", "reeling held DRAG")
 		farm.touch.interact_held = false
-		check(farm._action_label() == "DRAG", "reeling released DRAG")
+		check(farm._action_label() == "REEL", "reeling released REEL")
 		farm.pond.session.state = "idle"
 		# Missed set returns to CAST at dock.
 		farm.pond.session.state = "idle"

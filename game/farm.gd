@@ -2860,6 +2860,8 @@ func _process(delta: float) -> void:
 	# so a thumb outside the panel cannot walk him.
 	var panel_open: bool = bag_panel != null \
 		and is_instance_valid(bag_panel) and bag_panel.visible
+	if not panel_open and _craft_overlay != null:
+		_clear_craft_overlay() # no invisible blocker
 	# Separate scene feel: farm UI/buttons/touch fully
 	# gone while PC open, restored on exit.
 	if ui and ui.visible == pc_open:
@@ -3367,6 +3369,17 @@ func _sync_bait() -> void:
 
 var bag_panel: PanelContainer
 var bag_panel_mode := ""
+var _craft_overlay: ColorRect
+
+## Crafting menus click off anywhere close (Micheal
+## 2026-12-21), same standard as the mailbox: dim
+## overlay behind the station panel, a click off the
+## panel closes menu and overlay together.
+func _clear_craft_overlay() -> void:
+	if _craft_overlay != null \
+			and is_instance_valid(_craft_overlay):
+		_craft_overlay.queue_free()
+	_craft_overlay = null
 
 ## Farm bag lines: proper names, collected only, never zero
 ## clutter (same love as the match bag, Micheal).
@@ -3567,6 +3580,8 @@ func _panel_header(vbox: VBoxContainer, text: String,
 	close_b.custom_minimum_size = Vector2(48, 48)
 	close_b.add_theme_font_size_override("font_size", 22)
 	close_b.pressed.connect(func() -> void:
+		_clear_craft_overlay()
+		_clear_mail_overlay()
 		bag_panel.visible = false)
 	header.add_child(close_b)
 	vbox.add_child(header)
@@ -3577,6 +3592,7 @@ func _panel_header(vbox: VBoxContainer, text: String,
 
 func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	_clear_mail_overlay()
+	_clear_craft_overlay()
 	if mode == "craft":
 		mode = "bag" # crafting button/mode deleted 2026-12-20
 	if not force and bag_panel and bag_panel.visible and bag_panel_mode == mode:
@@ -3587,6 +3603,22 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if touch:
 		touch.release_all()
 	bag_panel_mode = mode
+	if mode in CookingStations.ORDER:
+		_craft_overlay = ColorRect.new()
+		_craft_overlay.name = "CraftPanelOverlay"
+		_craft_overlay.color = Color(0, 0, 0, 0.25)
+		_craft_overlay.set_anchors_preset(
+			Control.PRESET_FULL_RECT)
+		_craft_overlay.mouse_filter = \
+			Control.MOUSE_FILTER_STOP
+		_craft_overlay.gui_input.connect(
+			func(event: InputEvent) -> void:
+				if event is InputEventMouseButton \
+						and event.pressed:
+					_clear_craft_overlay()
+					if bag_panel:
+						bag_panel.visible = false)
+		ui.add_child(_craft_overlay)
 	if bag_panel:
 		if bag_panel.get_parent():
 			bag_panel.get_parent().remove_child(bag_panel)
@@ -4820,8 +4852,12 @@ func _action_label() -> String:
 			"bite":
 				return "SET"
 			"reeling":
-				# Fish on: holding reels, letting go drags.
-				return "REEL" if touch != null and touch.interact_held else "DRAG"
+				# Fish on: button names the next move
+				# (Micheal 2026-12-21 08:46, icons were
+				# switched). Released shows REEL, hold
+				# to reel in; held shows DRAG, ease off
+				# and let the drag work.
+				return "DRAG" if touch != null and touch.interact_held else "REEL"
 	if farm_pc != null and farm_pc.mode == "farm" \
 			and player.position.distance_to(
 				farm_pc.to_global(farm_pc.DESK)) < 3.5:

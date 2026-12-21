@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1481,
+ "file_count": 1484,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 51265,
-   "bytes": 1463019
+   "lines": 51419,
+   "bytes": 1467890
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 51265,
-   "bytes": 1463019
+   "lines": 51419,
+   "bytes": 1467890
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -964,6 +964,20 @@
    "doc": "Baseline deaceb8. Micheal 2026-12-21 08:18-08:35 EST. No push, no pipe; parent pipes and reports hash."
   },
   {
+   "path": "docs/GAPS_ROUND67.md",
+   "kind": "md",
+   "lines": 67,
+   "bytes": 2554,
+   "headings": [
+    "Round sixty-seven: reel/drag unswitched, fish pull harder",
+    "Icons switched",
+    "All fish pull harder",
+    "Crafting menus click off close",
+    "Proof"
+   ],
+   "doc": "Baseline fdcdcec. Micheal 2026-12-21 08:46 EST: \"reel and drag icons switched, all fish pull harder.\" No push, no pipe; parent pipes and reports hash."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -980,8 +994,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 51265,
-   "bytes": 1463019
+   "lines": 51419,
+   "bytes": 1467890
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4392,8 +4406,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4852,
-   "bytes": 183807,
+   "lines": 4888,
+   "bytes": 185056,
    "functions": [
     {
      "name": "_notification",
@@ -4756,196 +4770,202 @@
     },
     {
      "name": "_camera_clear",
-     "line": 2928,
+     "line": 2930,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 2941,
+     "line": 2943,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2951,
+     "line": 2953,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2990,
+     "line": 2992,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 3009,
+     "line": 3011,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3028,
+     "line": 3030,
      "args": "i: int",
      "doc": "Time left over half-grown plants only, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3043,
+     "line": 3045,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3067,
+     "line": 3069,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3243,
+     "line": 3245,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3249,
+     "line": 3251,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3319,
+     "line": 3321,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3351,
+     "line": 3353,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3358,
+     "line": 3360,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3364,
+     "line": 3366,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
+     "name": "_clear_craft_overlay",
+     "line": 3378,
+     "args": "",
+     "doc": "Crafting menus click off anywhere close (Micheal 2026-12-21), same standard as the mailbox: dim overlay behind the station panel, a click off the panel closes menu and overlay together."
+    },
+    {
      "name": "_farm_bag_lines",
-     "line": 3373,
+     "line": 3386,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3415,
+     "line": 3428,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3436,
+     "line": 3449,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3452,
+     "line": 3465,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3458,
+     "line": 3471,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 3511,
+     "line": 3524,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3527,
+     "line": 3540,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3537,
+     "line": 3550,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_show_bag",
-     "line": 3578,
+     "line": 3593,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 4299,
+     "line": 4331,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 4304,
+     "line": 4336,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 4406,
+     "line": 4438,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 4413,
+     "line": 4445,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 4495,
+     "line": 4527,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4599,
+     "line": 4631,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4616,
+     "line": 4648,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4688,
+     "line": 4720,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4698,
+     "line": 4730,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4711,
+     "line": 4743,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4786,
+     "line": 4818,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4790,
+     "line": 4822,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4813,
+     "line": 4845,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -7379,8 +7399,8 @@
   {
    "path": "game/fishing_session.gd",
    "kind": "gd",
-   "lines": 293,
-   "bytes": 11237,
+   "lines": 304,
+   "bytes": 11791,
    "functions": [
     {
      "name": "sweep_ms_for",
@@ -7389,85 +7409,85 @@
     },
     {
      "name": "_init",
-     "line": 73,
+     "line": 84,
      "args": "rng: RandomNumberGenerator, saved_casts_since_koi: int = 0"
     },
     {
      "name": "harvest_bait",
-     "line": 77,
+     "line": 88,
      "args": ""
     },
     {
      "name": "craft_bait",
-     "line": 81,
+     "line": 92,
      "args": "herbs_available: int",
      "doc": "Returns {ok, herbs_spent, bait_gained}. Caller applies to meta."
     },
     {
      "name": "pity_active",
-     "line": 88,
+     "line": 99,
      "args": ""
     },
     {
      "name": "pick_fish",
-     "line": 94,
+     "line": 105,
      "args": "",
      "doc": "Species roll delegates to fishing_gear.gd: base rod and worm bait reproduce Fishing.pick_fish exactly (pinned), bait and pity only scale weights."
     },
     {
      "name": "sweep_fraction",
-     "line": 122,
+     "line": 133,
      "args": "",
      "doc": "Cast bar read (Micheal 2026-12-20 06:27): marker ping-pongs like pong, endless until pressed or walking away. 0.5 is center perfect, green. Yellow sides are good. Tap stops; distance from center is the timing error."
     },
     {
      "name": "tick",
-     "line": 130,
+     "line": 141,
      "args": "delta_ms: float",
      "doc": "Advance time. Returns an event dictionary when something resolves: sweep auto-lock, bite arrival, or hook window expiry."
     },
     {
      "name": "press_use",
-     "line": 155,
+     "line": 166,
      "args": "",
      "doc": "The Use button. Locks the sweep, scares fish on an early tap, hooks on a bite."
     },
     {
      "name": "cancel",
-     "line": 175,
+     "line": 186,
      "args": "",
      "doc": "The Interact button / walk away. Free before the bite; once a fish is on, letting go costs the bait like a lost hook does."
     },
     {
      "name": "_lock_cast",
-     "line": 185,
+     "line": 196,
      "args": ""
     },
     {
      "name": "_resolve",
-     "line": 203,
+     "line": 214,
      "args": "caught: bool"
     },
     {
      "name": "_count_resolved_cast",
-     "line": 223,
+     "line": 234,
      "args": "caught: bool = false",
      "doc": "Pity counts resolved casts. Only a caught koi resets it; a lost koi keeps the pond stirred."
     },
     {
      "name": "_start_reel",
-     "line": 231,
+     "line": 242,
      "args": "",
      "doc": "Fish on: hold to reel. Bigger fish need longer holds, up to 30s; rod upgrades reel faster and ease tension."
     },
     {
      "name": "set_holding",
-     "line": 248,
+     "line": 259,
      "args": "held: bool"
     },
     {
      "name": "_tick_reel",
-     "line": 251,
+     "line": 262,
      "args": "step: float"
     }
    ],
@@ -7483,6 +7503,7 @@
     "ROD_REEL_SPEED",
     "REEL_BASE_SEC",
     "REEL_MAX_SEC",
+    "PULL_PER_SEC",
     "PITY_AFTER",
     "PITY_MULT",
     "BAIT_PER_HARVEST",
@@ -30758,6 +30779,28 @@
    "doc": "Round sixty-six eyes: plot timer yellow black border same size over a half-grown crop, spice shop row expensive. xvfb-run godot --resolution 1600x720 -s tests/round66_gaps_shot.gd"
   },
   {
+   "path": "tests/round67_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 60,
+   "bytes": 2103,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round sixty-seven eyes: reel/drag icons unswitched. Fish on, released shows REEL (hold to reel in), held shows DRAG (ease off, let drag work). xvfb-run godot --resolution 1600x720 -s tests/round67_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round sixty-seven eyes: reel/drag icons unswitched. Fish on, released shows REEL (hold to reel in), held shows DRAG (ease off, let drag work). xvfb-run godot --resolution 1600x720 -s tests/round67_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -44760,6 +44803,35 @@
    ],
    "extends": "SceneTree",
    "doc": "Round sixty-six (Micheal 2026-12-21 08:18 EST): plot timers yellow with black border, same size. Meal that uses 3 fish needs a boost, too similar to just plain fish. What's spice, where to get, maybe expensive shop item if no source already."
+  },
+  {
+   "path": "tests/test_overnight_round67_1219.gd",
+   "kind": "gd",
+   "lines": 145,
+   "bytes": 4881,
+   "functions": [
+    {
+     "name": "_reeling",
+     "line": 19,
+     "args": "fish: String, rod: String = \"twig\""
+    },
+    {
+     "name": "_init",
+     "line": 29,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Session"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn",
+    "res://game/fishing_session.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round sixty-seven (Micheal 2026-12-21 08:46 EST): reel and drag icons switched, all fish pull harder. Icon art files are right (reel art is a reel, drag art is a bobber); the switch is in when each shows. The button names the next move: released shows REEL (hold to reel in), held shows DRAG (ease off and let the drag work). Pull: released shore loss x1.5 every rarity, struggle multiplier kept."
   },
   {
    "path": "tests/test_overnight_round9_1219.gd",
