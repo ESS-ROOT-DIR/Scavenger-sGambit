@@ -436,6 +436,8 @@ var _stuck_time := 0.0
 ## Movement, swings, timers, and the fight-or-farm decision still
 ## run every frame on the cached foe.
 var think_interval := 0.1
+var _decision_at := 0.0
+var _decision_accum := 0.0
 var _acquire_at := 0.0
 var _cached_foe: Node3D = null
 ## Farm scan cache, same think interval as foe acquisition. The
@@ -779,6 +781,21 @@ func _execute_stuck(body: CharacterBody3D, flat: Vector3, move: bool, intent: Di
 		else:
 			_stuck_time += delta
 			var climbable_skip := _climbable_ahead(body, flat)
+			# Climbable-skip timeout (Micheal 2026-12-21
+			# 09:17, Vex stuck in ground bouncing): the
+			# skip trusted the motor to climb, but the
+			# brain ray (0.5 below origin, 1 m) and the
+			# motor wall ray (origin, 0.75 m) sample
+			# different lines, and overhang/slope-above
+			# refusals are motor-side only. A climber
+			# pushing a wall the motor will not take
+			# skipped unstick forever, step-up lifting
+			# and depenetration dropping her in place.
+			# Past 2.5 s stuck and not actually climbing,
+			# unstick fires whatever the wall is.
+			if climbable_skip and not body.climbing \
+					and _stuck_time > 2.5:
+				climbable_skip = false
 			if _stuck_time > 1.0 and _unstick_time <= 0.0 and not climbable_skip:
 				if body.is_on_floor() and body.has_method("press_jump") and _jumpable(body, flat):
 					body.press_jump()
@@ -904,6 +921,27 @@ func _physics_process(delta: float) -> void:
 	# Brain still heals instead of sitting low on health. When the
 	# Brain is off (Auto off), the player heals by hand.
 	_use_heal_if_hurt()
+	# Far decision cadence (Micheal 2026-12-21 09:17,
+	# Act 2 lag final boss returned): LOD already sets
+	# think_interval 0.5 past 38 m, but the full
+	# fight-or-farm decision still ran every physics
+	# frame for every far body; only acquisition and
+	# farm scans were gated. Far bodies now decide on
+	# their think interval, staggered by home hash so
+	# the room never decides on one frame. Heal,
+	# watchdog, hold, and crouch above stay per-frame;
+	# move_input persists between decisions so the
+	# motor keeps driving; accumulated delta keeps
+	# progress and unstick timers honest. Near bodies
+	# (0.1) decide every frame exactly as before.
+	if think_interval > 0.2:
+		_decision_accum += delta
+		if _clock < _decision_at:
+			return
+		delta = _decision_accum
+		_decision_accum = 0.0
+		_decision_at = _clock + think_interval \
+			+ float(abs(hash(_home)) % 100) * 0.001
 	var attacker: Node3D = body.get_node_or_null("Attacker")
 	# We prefer to farm. The fight-or-farm call below is utility
 	# scores plus bonuses, overridden by the farm-first hard gate

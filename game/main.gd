@@ -9591,7 +9591,12 @@ func _wire_brain(body: Node3D) -> void:
 	brain.recipes = WeaponRestrictions.rival_recipes(
 		archetype, _recipes)
 	brain.must_have = "bandage"
-	brain.heal_policy = [{"id": "bandage", "below": 0.8}]
+	# Bandage first, cooked meat second under 50%
+	# (Micheal 2026-12-21 09:17): rivals carried
+	# cooked meat they never ate, policy named
+	# bandage only.
+	brain.heal_policy = [{"id": "bandage", "below": 0.8},
+		{"id": "cooked_meat", "below": 0.5}]
 	# Heal parity: Vesta bandage drinks heal_mult +
 	# bandage_mult + inherent, live by level, same fold
 	# the player bandage uses.

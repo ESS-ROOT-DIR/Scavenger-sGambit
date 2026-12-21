@@ -63,7 +63,13 @@ func setup(display_name: String, color: Color,
 	class_id = archetype
 	set_meta("archetype", archetype)
 	feel = preload("res://addons/hero_controller/hero_feel.gd").new()
-	feel.max_slope_degrees = 75.0
+	# Floor-angle parity with the player climb rules:
+	# climber 78, phantom 76, everyone else 75. Vex
+	# read steep faces as walls at 75 while the player
+	# Zephyr walked them at 78.
+	feel.max_slope_degrees = float(preload(
+		"res://game/climb_rules.gd").rule_for(
+		archetype)["floor_angle_deg"])
 	var abilities_path := "res://data/abilities/%s.tres" % archetype
 	if not ResourceLoader.exists(abilities_path):
 		abilities_path = "res://data/abilities/grunt.tres"

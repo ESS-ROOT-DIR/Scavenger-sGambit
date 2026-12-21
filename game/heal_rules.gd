@@ -43,8 +43,13 @@ static func auto_heal_choice(frac: float, bandages: int,
 		return "bandage"
 	if frac <= 0.5 and bandages > 0:
 		return "bandage"
-	# Second check, always: cooked meat.
-	if hot_active:
+	# Second check, always: cooked meat. A ticking HoT
+	# blocks re-eating at moderate hurt, never deep
+	# hurt with no bandage to answer (Micheal
+	# 2026-12-21 09:17: cooked meat should be eaten
+	# if no bandages and under 50% HP; the HoT block
+	# was the sometimes-it-doesn't).
+	if hot_active and not (frac < 0.5 and bandages <= 0):
 		return ""
 	if meats > 0 and frac <= 0.65 and missing >= meat_pct * 0.7:
 		return "cooked_meat"
