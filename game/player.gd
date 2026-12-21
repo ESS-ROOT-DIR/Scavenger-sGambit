@@ -216,10 +216,10 @@ var _leap_velocity := Vector3.ZERO
 func press_heroic_leap() -> void:
 	leap_active = true
 	velocity.y = LEAP_SPEED
-	var dir := _wish_dir()
-	dir.y = 0.0
-	if dir.length() < 0.1:
-		dir = facing
+	# Character facing, never camera or stick
+	# (Micheal 2026-12-21 11:22 EST): backpedal
+	# rocket jump travelled backward from facing.
+	var dir := facing
 	_leap_velocity = dir.normalized() * SPEED * speed_mult * LEAP_DISTANCE_MULT
 	velocity.x = _leap_velocity.x
 	velocity.z = _leap_velocity.z
@@ -239,7 +239,8 @@ func press_jump() -> void:
 	else:
 		jump_buffer_left = JUMP_BUFFER_SEC
 
-## Dash in the current move direction, or facing when standing.
+## Dash in character facing (Archer reverse), never
+## camera or stick (Micheal 2026-12-21 11:22 EST).
 ## Dashing at landing negates fall damage once fall damage exists;
 ## the flag is here so that rule has one home.
 func consume_dash() -> bool:
@@ -304,10 +305,8 @@ func press_dash() -> void:
 	elif dash_up_walls:
 		_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
 	else:
-		var dir := -facing if dash_reverse else _wish_dir()
-		if dir.length() < 0.1:
-			dir = facing
-		_dash_dir = dir.normalized()
+		_dash_dir = (-facing if dash_reverse
+			else facing).normalized()
 	_dash_left = SkyhookToolkit.PULL_TIME if pulling else DASH_TIME * dash_time_mult
 
 func is_dashing() -> bool:

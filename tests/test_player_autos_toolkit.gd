@@ -104,8 +104,9 @@ func _run() -> void:
 		and hit["from"] == player and bool(hit["chain"])
 		and bool(hit["relic"]) and bool(hit["blast"]))
 	# Orbitals: companion familiar first, three blades at
-	# orbit radius/height, contact shred 6, 1s shot 9
-	# with tracer + sound + recoil, excess frees.
+	# orbit radius/height, contact shred 6, Orby's 0.8s
+	# shot 9 with tracer + sound + recoil, excess frees.
+	# Blades alone never shoot (round seventy-six).
 	var parent := Node3D.new()
 	get_root().add_child(parent)
 	var orb_foe := body_at(100.0)

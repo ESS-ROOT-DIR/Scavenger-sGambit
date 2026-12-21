@@ -1704,7 +1704,7 @@ func _blink_strike_first() -> void:
 		# so dashing teleported him behind roosting bats
 		# and he flew. Animals/nodes never blink targets.
 		var nearest: Node3D = null
-		var facing := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		var facing: Vector3 = _player.facing
 		for foe in _rivals:
 			if not foe.alive or _body_stealthed(foe) \
 					or not _player_side_foe(foe):
@@ -1721,7 +1721,7 @@ func _blink_strike_first() -> void:
 			if nearest == null or foe.global_position.distance_to(_player.global_position) < nearest.global_position.distance_to(_player.global_position):
 				nearest = foe
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
-			var behind: Vector3 = nearest.global_position - Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw)) * 1.5
+			var behind: Vector3 = nearest.global_position - facing * 1.5
 			_player.global_position = behind + Vector3(0, 0.5, 0)
 			# One-shot flag, never a stat pin: pinning
 			# crit_chance leaked into every beam tick
@@ -1825,7 +1825,9 @@ func _class_dash_tech() -> void:
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
-		var dir := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		# Character facing, never camera (Micheal
+		# 2026-12-21 11:22 EST).
+		var dir: Vector3 = _player.facing
 		var blink_distance: float = 8.0 * (1.0 + _effect("blink_distance")) if _class_id == "starfall" else 14.0 * 0.18 * 3.0
 		# Footprint truth lives in the blink toolkit:
 		# Hyperion cannot cross a structure, landing
@@ -3987,8 +3989,9 @@ func _play_companion_chirp(kind: String,
 const ORBY_TALK_COOLDOWN := 30.0
 
 ## Wisp mend (Micheal 07:49, reworked 10:45 EST):
-## always mends, no 70% trigger, heal 5 no overheal,
-## shield topped to cap 10, CD 10, no damage ever.
+## always mends, no 70% trigger, heal 5% max HP
+## no overheal, bubble 10% max HP capped at 10%
+## max HP, CD 10, no damage ever.
 func _tick_sprite_mend(kind: String) -> void:
 	if kind != "sprite" or not _started or _run_over:
 		return
@@ -3998,13 +4001,14 @@ func _tick_sprite_mend(kind: String) -> void:
 	if _player_health.health <= 0.0:
 		return
 	set_meta("sprite_next", now_s + Companions.SPRITE_CD)
-	_heal_player(Companions.SPRITE_HEAL)
-	if _player_health.shield \
-			< Companions.SPRITE_SHIELD_CAP:
-		_player_health.shield = minf(
-			Companions.SPRITE_SHIELD_CAP,
-			_player_health.shield
-				+ Companions.SPRITE_BUBBLE)
+	_heal_player(_max_health
+		* Companions.SPRITE_HEAL_FRAC)
+	var shield_cap := _max_health \
+		* Companions.SPRITE_SHIELD_CAP_FRAC
+	if _player_health.shield < shield_cap:
+		_player_health.shield = minf(shield_cap,
+			_player_health.shield + _max_health
+				* Companions.SPRITE_BUBBLE_FRAC)
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(0.55, 1.0, 0.65), 1.6)
 	_play_companion_chirp("sprite", "act")
@@ -4070,7 +4074,8 @@ func _tick_orby() -> void:
 ## nemesis always a random companion. Same trio,
 ## same numbers as the player's: Orby shoots 9
 ## pierce every 0.8s, Pip stuns the attacker 2s
-## ICD 10, Wisp always mends CD 10 shield cap 10. Autos law rides
+## ICD 10, Wisp always mends CD 10, heal 5% and bubble
+## cap 10% max HP. Autos law rides
 ## _foe_candidates: neutral owners never start on
 ## the player unprovoked, friendly never targeted.
 func _sync_rival_companions() -> void:
@@ -4244,13 +4249,16 @@ func _tick_rival_companions(delta: float) -> void:
 				+ Companions.SPRITE_CD
 			owner.health_node.health = minf(
 				max_hp, owner.health_node.health
-				+ Companions.SPRITE_HEAL)
-			if owner.health_node.shield \
-					< Companions.SPRITE_SHIELD_CAP:
+				+ max_hp
+				* Companions.SPRITE_HEAL_FRAC)
+			var shield_cap := max_hp \
+				* Companions.SPRITE_SHIELD_CAP_FRAC
+			if owner.health_node.shield < shield_cap:
 				owner.health_node.shield = minf(
-					Companions.SPRITE_SHIELD_CAP,
+					shield_cap,
 					owner.health_node.shield
-					+ Companions.SPRITE_BUBBLE)
+					+ max_hp
+					* Companions.SPRITE_BUBBLE_FRAC)
 			_ring(owner.global_position
 				+ Vector3(0, 0.4, 0),
 				Color(0.55, 1.0, 0.65), 1.6)
@@ -8125,7 +8133,9 @@ func _tick_new_classes(delta: float) -> void:
 		return
 	var eclipse := phase == "eclipse"
 	_star_timer = 5.0 if eclipse else 10.0 if phase == "day" else 8.0
-	var forward := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+	# Starfall cone reads character facing, never
+	# camera (Micheal 2026-12-21 11:22 EST).
+	var forward: Vector3 = _player.facing
 	var best: Node3D = null
 	for foe in _foe_candidates(_player):
 		var to_foe: Vector3 = foe.global_position - _player.global_position
@@ -11590,9 +11600,12 @@ func _tick_popups(delta: float) -> void:
 			label.visible = false
 
 func _beep(freq: float, seconds: float) -> void:
-	if _sound:
-		_sound.play("hit" if freq < 300.0 else "pickup" if freq < 700.0 else "level")
-		return
+	# Always synthesize the note (Micheal 2026-12-21
+	# 11:30 EST, Wisp no sound effects): the bank
+	# shortcut substituted generic hit/pickup/level
+	# for every companion voice, so Wisp chimes,
+	# Pip chirps and Orby beep-boops never played
+	# their notes.
 	var rate := 22050
 	var frames := int(rate * seconds)
 	var data := PackedByteArray()
@@ -11600,7 +11613,7 @@ func _beep(freq: float, seconds: float) -> void:
 	for i in frames:
 		var t := float(i) / rate
 		var envelope := 1.0 - float(i) / frames
-		var sample := int(sin(TAU * freq * t) * envelope * 9000.0)
+		var sample := int(sin(TAU * freq * t) * envelope * 16000.0)
 		data.encode_s16(i * 2, sample)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

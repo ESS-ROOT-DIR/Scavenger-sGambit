@@ -204,29 +204,28 @@ static func tick(player: Node3D, state: Dictionary,
 				Color(1.0, 0.85, 0.4), 40, 8.0)
 		else:
 			player.set_meta("fan_left", fan)
-	# Orbital shot: 9 pierce every 1s at the first foe
-	# in 8m. Orby targets enemy/nemesis rivals and
-	# creatures, bats included, never neutral or
+	# Orby's shot: 9 pierce every 0.8s at the first
+	# foe in 8m. Orby targets enemy/nemesis rivals
+	# and creatures, bats included, never neutral or
 	# friendly rivals (Micheal 2026-12-21 07:39),
 	# unless owner stealthed (main holds autos then).
-	# Relic blades alone never target bats.
+	# The spectral blades never shoot (Micheal
+	# 2026-12-21 11:34): Orbiting Blade Storm circles
+	# and shreds on contact, that is the whole relic.
+	# The shot rode the shared orbitals array and the
+	# blades inherited it; Pip and Wisp inherited it
+	# too. Only Orby deals companion damage.
 	var orbital_shot := float(state.get("orbital_shot", 0.0)) \
 		- delta / cdr_mult * (2.0 if _effect(hooks, "proc_doubler") > 0.0 \
-			else 1.0) * float(_behavior(hooks,
-				"orbiting_blades")["proc_mult"])
+			else 1.0)
 	var orb_recoil := float(state.get("orb_recoil", 0.0))
-	if want > 0 and orbital_shot <= 0.0 \
-			and (companion_damage or want > (1 if companion else 0)):
+	if companion_damage and orbital_shot <= 0.0:
 		# Orby shoots 20% faster (Micheal 07:58):
-		# 0.8s period. Blades alone keep 1.0s.
-		orbital_shot = 0.8 if companion_damage else 1.0
+		# 0.8s period.
+		orbital_shot = 0.8
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
-					player.global_position) < 8.0 \
-					and (companion_damage \
-						or foe.get("kind") != "bat") \
-					and (not companion_damage \
-						or auto_may_hit(foe, hooks)):
+					player.global_position) < 8.0:
 				proc_hit(player, foe, 9.0, "pierce", "projectile")
 				orb_recoil = 1.0
 				if parent != null:

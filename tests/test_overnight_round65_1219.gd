@@ -216,10 +216,10 @@ func _init() -> void:
 	check("pet stun 2 icd 10 no damage",
 		Comp.PET_STUN == 2.0 and Comp.PET_ICD == 10.0
 		and not Comp.deals_damage("pet"))
-	check("sprite always heal5 shieldcap10 cd10",
-		Comp.SPRITE_HEAL == 5.0
-		and Comp.SPRITE_BUBBLE == 10.0
-		and Comp.SPRITE_SHIELD_CAP == 10.0
+	check("sprite always heal5pct shieldcap10pct cd10",
+		Comp.SPRITE_HEAL_FRAC == 0.05
+		and Comp.SPRITE_BUBBLE_FRAC == 0.10
+		and Comp.SPRITE_SHIELD_CAP_FRAC == 0.10
 		and Comp.SPRITE_CD == 10.0
 		and not Comp.deals_damage("sprite"))
 	check("only orby damages",

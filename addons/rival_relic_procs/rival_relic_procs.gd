@@ -440,9 +440,10 @@ static func fire_timed(rival: Node3D, key: String,
 					Color(0.7, 0.5, 1.0), 10.0)
 
 ## Orbiting Blade Storm on a rival: three real blades at
-## the player's orbit, shredding contact foes, plus the
-## 1s shot at the nearest foe in 8m. Blades hide with
-## stealth and free on death or relic loss.
+## the player's orbit, shredding contact foes. Blades
+## never shoot (Micheal 2026-12-21 11:34), either side.
+## Blades hide with stealth and free on death or relic
+## loss.
 static func tick_orbitals(rival: Node3D, owned: Array,
 		delta: float, hooks: Dictionary) -> void:
 	var want := orbital_blades(owned) if rival.alive else 0
@@ -485,16 +486,6 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 						foe.get_instance_id(),
 						ContactGate.ORBITAL_INTERVAL):
 				proc_hit(rival, foe, 6.0, "slash", "melee")
-	var shot_left := float(rival.get_meta("relic_orbital_shot", 1.0)) \
-		- delta * proc_rate(owned)
-	if shot_left <= 0.0:
-		shot_left = 1.0
-		for foe in foes_in(rival, 8.0, hooks):
-			if foe.get("kind") != "bat":
-				proc_hit(rival, foe, 9.0,
-					"pierce", "projectile")
-				break
-	rival.set_meta("relic_orbital_shot", shot_left)
 
 ## Dash procs when a rival's motor dashes.
 static func on_dashed(rival: Node3D, owned: Array,

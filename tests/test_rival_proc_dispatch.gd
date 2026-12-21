@@ -186,8 +186,8 @@ func _run() -> void:
 		and float(s_out.get_meta("slow_left", 0.0)) == 0.0
 		and near(pulled.global_position.x, 4.0))
 	# Orbitals: three blades under the parent at orbit
-	# radius, contact shred 6, 1s shot 9, stealth hides,
-	# death frees.
+	# radius, contact shred 6, never shoot (Micheal
+	# 2026-12-21 11:34), stealth hides, death frees.
 	var orb_rival := body_at(0.0)
 	var parent := Node3D.new()
 	get_root().add_child(parent)
@@ -220,8 +220,7 @@ func _run() -> void:
 	orb_rival.set_meta("relic_orbital_shot", 0.05)
 	Procs.tick_orbitals(orb_rival, ["orbiting_blades"], 0.1,
 		orb_hooks)
-	var shot: bool = orb_foe.health_node.hits.size() == 1 \
-		and orb_foe.health_node.hits[0]["damage"] == 9.0
+	var shot: bool = orb_foe.health_node.hits.is_empty()
 	orb_hooks["stealthed"] = func(_b: Node3D) -> bool:
 		return true
 	Procs.tick_orbitals(orb_rival, ["orbiting_blades"], 0.0,
@@ -230,7 +229,7 @@ func _run() -> void:
 	orb_rival.alive = false
 	Procs.tick_orbitals(orb_rival, ["orbiting_blades"], 0.0,
 		orb_hooks)
-	check("orbitals blades shred shot stealth death",
+	check("orbitals blades shred no-shot stealth death",
 		orbit_ok and shred and shot and hidden
 		and orb_rival.get_meta("relic_blades", []).is_empty()
 		and blades[0].is_queued_for_deletion())

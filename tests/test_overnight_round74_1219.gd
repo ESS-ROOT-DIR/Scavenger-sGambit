@@ -264,10 +264,10 @@ func _run() -> void:
 			main._player._leap_velocity,
 			main._player.facing])
 
-	# Backpedal reproduction: facing forward with
-	# stick pulled back, rocket jump travels with
-	# the stick, backward from facing. Forward and
-	# standing above never reverse on their own.
+	# Backpedal: facing forward with stick pulled
+	# back. Round seventy-five law (Micheal 11:22
+	# EST): character facing, never camera or
+	# stick, so rocket jump travels forward.
 	main._player.velocity = Vector3.ZERO
 	main._player._dash_cooldown = 0.0
 	main._player.leap_active = false
@@ -276,9 +276,9 @@ func _run() -> void:
 	main._player.move_yaw = 0.0
 	main._player.move_input = Vector2(0, -1)
 	main._on_dash()
-	check("vulcan rocket jump backpedal input",
+	check("vulcan rocket jump backpedal facing",
 		main._player.velocity.y > 0.0
-		and main._player._leap_velocity.z > 0.0,
+		and main._player._leap_velocity.z < 0.0,
 		[main._player.velocity,
 			main._player._leap_velocity,
 			main._player.facing])
