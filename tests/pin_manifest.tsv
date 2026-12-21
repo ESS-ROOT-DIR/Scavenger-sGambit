@@ -707,3 +707,5 @@ tests/round70_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under x
 tests/round70_bomb_probe.gd	probe	0	0	display probe, run by hand under xvfb
 tests/test_overnight_round71_1219.gd	pin	180	5	headless pin
 tests/round71_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round72_1219.gd	pin	180	6	headless pin
+tests/test_overnight_round73_1219.gd	pin	180	7	headless pin

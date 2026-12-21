@@ -256,11 +256,11 @@ phantom, monk, starfall.
 - Weapons (projectile slash template: reach 18, 35 deg, kb 1,
   back x4, speed 30, drop 0). **No explosion AoE on any bomb
   projectile; single-target hit like an arrow.**
-  - Firecracker: 1 stone + 1 herb. 7 dmg, 0.60s.
-  - Iron Bomb: 2 iron + 1 herb. 11 dmg, 0.60s. Icon blank
+  - Firecracker: 1 stone + 1 herb. 7 dmg, 5.0s swing cd (round 72).
+  - Iron Bomb: 2 iron + 1 herb. 11 dmg, 3.0s attack cd (round 72). Icon blank
     (iron_bomb.png missing). Title mismatch also breaks auto-craft
     skip, so it recrafts and drains mats, tier rising to III.
-  - Mithril Rocket: 1 mithril + 2 iron. 16 dmg, 0.60s.
+  - Mithril Rocket: 1 mithril + 2 iron. 16 dmg, 3.0s attack cd (round 72).
     Same recraft drain (title vs cluster_bomb id).
   - Turret is in his allowed list (40 dmg, 3s, reach 13.2) but has
     no recipe and is never granted. Dead entry.

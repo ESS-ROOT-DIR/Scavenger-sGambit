@@ -346,9 +346,9 @@ func _init() -> void:
 		and AutoLevels.effect("bomber", 10,
 			"auto_cracker") == 1.0
 		and AutoLevels.detail("bomber", 10) ==
-			"Auto-Cracker: every 3s a firecracker at every enemy, never neutral or friendly. Death explosion 100 fire damage, separate, no doubling. Player and rival Vulcan both."
+			"Auto-Cracker: every 5s a firecracker at every enemy, never neutral or friendly. On death drops the same big bomb, 3s death fuse, double damage, no instant explode. Player and rival Vulcan both."
 		and AutoLevels.boost("bomber", 10) ==
-			"Auto-Cracker: Auto-Cracker 3s, death explosion 100 fire")
+			"Auto-Cracker: Auto-Cracker 5s, death drops bomb double")
 	# Merlin + Orby (Micheal 06:28-06:31 EST).
 	check("merlin latent bubble text L4",
 		AutoLevels.detail("mage", 4) ==

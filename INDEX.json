@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1499,
+ "file_count": 1501,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 51824,
-   "bytes": 1478899
+   "lines": 51880,
+   "bytes": 1480597
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 51824,
-   "bytes": 1478899
+   "lines": 51880,
+   "bytes": 1480597
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -1033,6 +1033,18 @@
    "doc": "Baseline round seventy (pushing). Micheal 2026-12-21 10:23 EST: \"no! black AND red. moreso, red with black trim, for Lilith. think Dracula.\" No push, no pipe; parent pipes and reports hash."
   },
   {
+   "path": "docs/GAPS_ROUND72.md",
+   "kind": "md",
+   "lines": 45,
+   "bytes": 1523,
+   "headings": [
+    "Round seventy-two",
+    "Vulcan swing cooldowns",
+    "Proof"
+   ],
+   "doc": "Baseline round seventy-one (pushing). Micheal 2026-12-21 10:31 EST: \"Vulcan firecracker 5 sec CD between swings and bomb attack 3 seconds\". No push, no pipe; parent pipes and reports hash."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -1049,8 +1061,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 51824,
-   "bytes": 1478899
+   "lines": 51880,
+   "bytes": 1480597
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1085,7 +1097,7 @@
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
    "kind": "md",
    "lines": 489,
-   "bytes": 26781,
+   "bytes": 26840,
    "headings": [
     "Pantheon character sheets",
     "Shared rules (all nine)",
@@ -27348,7 +27360,7 @@
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
     "damage": "11",
-    "cooldown": "0.6",
+    "cooldown": "3.0",
     "reach": "18.0",
     "arc_degrees": "35.0",
     "knockback": "1.0",
@@ -27429,7 +27441,7 @@
     "mode": "\"projectile\"",
     "kind": "\"slash\"",
     "damage": "16",
-    "cooldown": "0.6",
+    "cooldown": "3.0",
     "reach": "18.0",
     "arc_degrees": "35.0",
     "knockback": "1.0",
@@ -27474,7 +27486,7 @@
     "kind": "\"slash\"",
     "damage": "48",
     "damage_variance": "0.0",
-    "cooldown": "0.6",
+    "cooldown": "5.0",
     "reach": "18.0",
     "arc_degrees": "35.0",
     "knockback": "1.0",
@@ -45242,6 +45254,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Round seventy-one (Micheal 2026-12-21 10:23 EST): \"no! black AND red. moreso, red with black trim, for Lilith. think Dracula.\" Supersedes round 66 black dress gold trims."
+  },
+  {
+   "path": "tests/test_overnight_round72_1219.gd",
+   "kind": "gd",
+   "lines": 64,
+   "bytes": 2040,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Attacker"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/attacker.gd",
+    "res://data/weapons/bomb.tres",
+    "res://data/weapons/cluster_bomb.tres",
+    "res://data/weapons/firecracker.tres",
+    "res://data/weapons/sword.tres"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round seventy-two (Micheal 2026-12-21 10:31 EST): \"Vulcan firecracker 5 sec CD between swings and bomb attack 3 seconds\". Swing cooldowns on the weapon resources: firecracker 5.0, Iron Bomb and Mithril Rocket 3.0. Rival cadence x1.25 rides on top (existing law), Auto-Cracker L10 3s passive is separate and untouched."
   },
   {
    "path": "tests/test_overnight_round9_1219.gd",
