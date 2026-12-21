@@ -15,7 +15,7 @@ const QUESTS := [
 		"quota": 250, "reward": {"gold": 200}},
 	{"id": "stone", "item": "stone", "title": "Stone",
 		"quota": 200, "reward": {"gold": 200}},
-	{"id": "herb", "item": "herb", "title": "Grasses",
+	{"id": "herb", "item": "herb", "title": "Herbs",
 		"quota": 400, "reward": {"shards": 40}},
 	{"id": "iron", "item": "iron_ore", "title": "Iron Ore",
 		"quota": 120, "reward": {"gems": 25}},

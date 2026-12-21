@@ -1,6 +1,6 @@
 extends RefCounted
 ## Farm <-> match loops (Micheal 2026-12-16): last hit of a
-## match node occasionally pays farm stock. Ore and grasses
+## match node occasionally pays farm stock. Ore and herbs
 ## turn up worms for the pond, trees glow grubs, rock mineral
 ## fertilizer for plots. Herb seeds live in act_seeds.gd.
 ## Pure roll table; main applies outcomes to meta.

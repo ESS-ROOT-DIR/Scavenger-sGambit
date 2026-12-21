@@ -151,7 +151,7 @@ phantom, monk, starfall.
   landing thud: tiny damage scaled between
   weapon damage and drop height (10% weapon per meter, capped
   at bat roost height 5m), one slow stack, radius 3m.
-  - Wooden Sword: 3 wood + 3 grasses (herb). 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
+  - Wooden Sword: 3 wood + 3 herbs. 8 dmg, 0.50s, 2.5m, 100 deg, kb 2.
   - Sword: 4 iron_ore + 2 wood. 14 dmg, 0.40s, 2.5m, 100 deg, kb 3.
   - Greatsword: 3 mithril + 3 iron_ore + 2 hide + 1 ironwood.
     26 dmg, 1.10s, 3.0m, 160 deg, kb 6.

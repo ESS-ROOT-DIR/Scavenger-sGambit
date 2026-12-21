@@ -175,7 +175,7 @@ func attack(direction: Vector3) -> bool:
 ## weapon cooldown. Axe/pickaxe cooldown 0.6 ate alternate
 ## 0.35s farm swings and their swing indicators. Indicator
 ## is forced, full interval, at vegetation height: arms
-## moved but no swing indicator showed on grasses/trees,
+## moved but no swing indicator showed on herbs/trees,
 ## instant farm bypassed Attacker entirely (Micheal).
 ## The interval GOVERNS, it never resets: resetting the
 ## wait let a Brain calling attack_farm every physics

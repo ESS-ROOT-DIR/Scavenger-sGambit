@@ -21,7 +21,7 @@ const ELIXIR_DURATION_SEC := 3600 ## elixir 60 min
 const SYNERGY_EFFECT_MULT := 1.25
 const SYNERGY_DURATION_MULT := 1.5
 ## Elixir ladder (Micheal 2026-12-21 07:33 EST):
-## cauldron brews elixirs only, no grasses in any
+## cauldron brews elixirs only, no herbs in any
 ## elixir, embers scaled 1-4 common to legendary,
 ## real ingredients scaled by act drops: Act 2
 ## uncommon (ironwood mushroom), Act 3 rare (ember
@@ -268,15 +268,20 @@ static func ingredients_text(recipe_id: String) -> String:
 	if int(recipe(recipe_id).get("fish", 0)) > 0:
 		parts.append("%d fish (any tier, koi never cooks)"
 			% int(recipe(recipe_id)["fish"]))
-	const PRETTY := {"herb": "grasses",
+	const PRETTY := {
 		"grilled_fish_grey": "grilled grey fish",
 		"grilled_fish_green": "grilled green fish",
 		"grilled_fish_blue": "grilled blue fish"}
 	for kind in recipe(recipe_id).get("ingredients", {}):
-		parts.append("%d %s" % [
-			int(recipe(recipe_id)["ingredients"][kind]),
-			str(PRETTY.get(kind,
-				str(kind).replace("_", " ")))])
+		var need := int(
+			recipe(recipe_id)["ingredients"][kind])
+		# One name (Micheal 2026-12-21): herb/herbs,
+		# never grasses.
+		var label := ("herb" if need == 1
+			else "herbs") if kind == "herb" \
+			else str(PRETTY.get(kind,
+				str(kind).replace("_", " ")))
+		parts.append("%d %s" % [need, label])
 	if ember_cost(recipe_id) > 0:
 		parts.append("%d embers" % ember_cost(recipe_id))
 	return ", ".join(parts)

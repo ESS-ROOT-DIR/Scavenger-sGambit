@@ -41,7 +41,7 @@ const PremiumCatalog := preload(
 
 const UNLOCKS := {
 	"supply_cache": {"feat_tier": -1, "title": "Supply Cache", "cost": 360,
-		"desc": "Start each run with 7 wood, 6 grasses, 4 stone and 1 meat."},
+		"desc": "Start each run with 7 wood, 6 herbs, 4 stone and 1 meat."},
 	"iron_skin": {"feat_tier": -1, "title": "Iron Skin", "cost": 900,
 		"desc": "+25 max health and +2 armor every run."},
 	"swift_boots": {"feat_tier": 0, "title": "Swift Boots", "cost": 800,
@@ -1861,7 +1861,7 @@ func apply_remove_ads_purchase() -> void:
 func bundle_label() -> String:
 	if bundle_owned:
 		return "👑 Bundle owned · no ads, extras, Endless tier 2, Supply Cache tier 2"
-	return "👑 Bundle %s tentative one-time · no ads + reward extras, +2000 shards, Hyperion, +500 ◆, best gift, nemesis threshold stopped, weekly friend unlock, soulshard purchases on Normal (difficulty never sold), Endless tier 2, Supply Cache tier 2 (+2 meat +3 grasses +2 wood +4 iron +5 mithril)" % _price_text(BUNDLE_CENTS)
+	return "👑 Bundle %s tentative one-time · no ads + reward extras, +2000 shards, Hyperion, +500 ◆, best gift, nemesis threshold stopped, weekly friend unlock, soulshard purchases on Normal (difficulty never sold), Endless tier 2, Supply Cache tier 2 (+2 meat +3 herbs +2 wood +4 iron +5 mithril)" % _price_text(BUNDLE_CENTS)
 
 ## Verified callback only, idempotent: second call grants zero.
 func apply_bundle_purchase() -> Dictionary:

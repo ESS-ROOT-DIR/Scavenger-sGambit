@@ -106,7 +106,7 @@ are HP bars, no nametags.
 ## The core systems
 
 - Crafting: trees, rocks, iron, mithril, gold, and
-  grasses. Gold is scarce and pays 25 XP. Proper names
+  herbs. Gold is scarce and pays 25 XP. Proper names
   in the bag, never a zero-count line. Act 1 has no
   beasts, iron, ironwood, gold, or chests; wolves are
   nemesis-stage only; wild bats floor five every act.

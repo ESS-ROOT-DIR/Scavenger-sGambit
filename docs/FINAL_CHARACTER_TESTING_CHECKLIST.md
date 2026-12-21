@@ -19,7 +19,7 @@ For each of Atlas, Artemis, Zephyr, Vulcan, Merlin, Vesta, Lilith,
 Wukong, Hyperion, verify in code and with a behavior pin, not a
 string check:
 - Inherent talents all live: instant farming lines (Atlas rock not
-  gold, Artemis and Vesta Grasses, Merlin vegetation not Grasses no
+  gold, Artemis and Vesta Herbs, Merlin vegetation not Herbs no
   trees, Wukong trees), aggro exceptions, starting gear, base armor,
   crit, retaliation, dodge, lifesteal, bubble, charm, starfall.
 - Dash at level 3, jump at level 5, normal dash and jump before.

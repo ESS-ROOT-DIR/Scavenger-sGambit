@@ -347,7 +347,7 @@ const HYPERION_SPIN_HEAL_FRAC := 0.20
 const HYPERION_SPIN_BUBBLE_FRAC := 0.20
 const HYPERION_SPIN_STUN := 5.0
 const SUPPLY_CACHE := {"wood": 7, "herb": 6, "stone": 4, "meat": 1}
-## Tier 2 (bundle): +2 meat +3 grasses +2 wood +4 iron +5 mithril.
+## Tier 2 (bundle): +2 meat +3 herbs +2 wood +4 iron +5 mithril.
 const SUPPLY_CACHE_TIER2 := {"wood": 9, "herb": 9, "stone": 4,
 	"meat": 3, "iron_ore": 4, "mithril": 5}
 ## Artemis (Micheal): no jump ever. Jump button is her trap
@@ -760,12 +760,12 @@ var _healer_grace := 0
 
 const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
-	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Grasses nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
+	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Herbs nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -30 HP. Unlock 340 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Grasses, never trees. Con: -30 HP. Beat Normal, unlock 910 shards."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Herbs, never trees. Con: -30 HP. Beat Normal, unlock 910 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. Dash rocket-jumps, places turret/traps. Con: -35 HP. Beat Normal, unlock 550 shards."},
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, instant-farms whole trees, one-shot regular rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
-	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Grasses nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
+	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Herbs nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Hell + 3000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 40% slower (1.15 to 0.69), faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Dagger armor pen: stone 0, iron 1, mithril 2 (Lilith only). Con: -30 HP. Beat Hard, unlock 1990 shards."},
 }
@@ -2444,6 +2444,13 @@ func _begin_act_transition(next_act: int) -> void:
 	# Bleed/poison/slow/stun never carry across acts
 	# (Micheal 2026-12-20: bleeds Act 1 into Act 2).
 	_clear_act_transients()
+	# Axe/pickaxe out farming never rides the
+	# transition into combat (round eighty-five):
+	# tool away, best weapon back in hand. The
+	# tool itself stays owned across acts.
+	if _farming:
+		_farming = false
+		_sync_equipped_weapon()
 	set_meta("dash_buffer_until", 0.0)
 	set_meta("rocket_speed_until", 0.0)
 	set_meta("fire_trail_next", 0.0)
@@ -2741,7 +2748,7 @@ func _setup_step(new_act: int) -> bool:
 				var sangle := TAU * float(i) / 6.0 + 0.4
 				_terrain.add_pad(
 					Vector2(cos(sangle), sin(sangle)) * 24.0,
-					9.0, 11.0)
+					7.0, 8.0)
 			# Landmarks: three seeded kinds between ring and
 			# spawn, flattened pads so structures sit level.
 			# Act 5 is the Nemesis arena; no landmarks, no
@@ -2752,7 +2759,7 @@ func _setup_step(new_act: int) -> bool:
 			_lore_toast_text = ""
 			for row in _landmarks:
 				var at: Vector2 = row["position"]
-				_terrain.add_pad(at, 7.0, 9.0)
+				_terrain.add_pad(at, 6.0, 7.0)
 			# Worn paths: shrine spokes to structures and
 			# spawns, baked into terrain vertex colours.
 			# Navigation aid, zero meshes.
@@ -4365,7 +4372,7 @@ func _tick_player_autos(delta: float) -> void:
 
 ## Resource scatter as a resumable state machine: one
 ## placement attempt per step, guarantee passes (gold floor,
-## extra grasses, ironwood, tier-3 floor) as their own steps.
+## extra herbs, ironwood, tier-3 floor) as their own steps.
 ## The seeded RNG lives in the state across ticks, so the
 ## transition budget changes pacing only: same tries, same
 ## rolls, same nodes in the same order as the synchronous
@@ -4503,9 +4510,9 @@ func _scatter_step(act_seed: int) -> bool:
 					pick.health_node.max_health = 20.0
 					pick.health_node.health = 20.0
 					_apply_gold_visual(pick, rng)
-			# Grasses doubled again (Micheal): extra herb pass
+			# Herbs doubled again (Micheal): extra herb pass
 			# is 3x the first pass, exact 4x original herb
-			# count. Grasses only, nothing else touched.
+			# count. Herbs only, nothing else touched.
 			var herb_count := 0
 			for node in _nodes:
 				if node.kind == "herb":
@@ -5080,12 +5087,12 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					+ yields * GOLD_XP_MULT)
 
 ## Class instant farming (Micheal 2026-12-19): Artemis and
-## Vesta take a whole Grasses node in one swing, Merlin takes
-## whole vegetation that is not Grasses and never trees,
+## Vesta take a whole Herbs node in one swing, Merlin takes
+## whole vegetation that is not Herbs and never trees,
 ## Wukong takes whole trees, Atlas instantly mines any rock
 ## resource (stone, iron, mithril) except Gold. Whole node
 ## means every yield unit left in it through the normal node
-## economy. Match vegetation today is only Grasses (herb) and
+## economy. Match vegetation today is only herbs and
 ## trees, both excluded for Merlin, so no current match node
 ## qualifies for him; a new vegetation kind joins
 ## VEGETATION_NODE_KINDS and Merlin takes it whole at once.
@@ -8499,7 +8506,7 @@ func _auto_farm() -> void:
 		_instant_farm_node(node)
 		return
 	if str(tool.title) == "Fists" and _class_id != "monk" and node.kind != "herb" and (node.kind not in ["tree", "rock"] or int(node.get_meta("tier", 1)) > 1):
-		# Fists only pine, stone, grasses. Say so once per node
+		# Fists only pine, stone, herbs. Say so once per node
 		# kind instead of silently doing nothing (flagged at
 		# the creature-cost landing; nearest-node sticks, so
 		# silence read as a broken game).
@@ -9796,9 +9803,13 @@ func _on_rival_died(rival: Node3D) -> void:
 		_roll_endless_gift(true)
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
-		rival.bag.counts.clear()
-		rival.bag.items.clear()
 		_spawn_roost_bats(rival.global_position)
+	# Dead drops the bag whoever dealt it (round
+	# eighty-five): rival-on-rival and creature
+	# kills used to respawn Artemis with her whole
+	# bag free, supply cache stacking on top.
+	rival.bag.counts.clear()
+	rival.bag.items.clear()
 	if finish_nemesis_repeat:
 		# Repeat-week kill: small reward banked above, run ends
 		# here once kill credit and loot have landed.
@@ -10214,7 +10225,7 @@ func _nearest_resource_for(body: Node3D, type_id: String) -> Node3D:
 	return _nearest_node(body.global_position, [kind])
 
 ## Bounded candidate scan (lag probe end Act 1): herbs alone
-## are 84 nodes at 4x grasses; sorting every one with a fresh
+## are 84 nodes at 4x herbs; sorting every one with a fresh
 ## distance_to per comparison, per gather type, per Brain think
 ## was a CPU root. Brain only walks the list until the first
 ## usable entry, so nearest 8 with cached squared distance is
@@ -11656,6 +11667,20 @@ func _reset_run(new_seed: bool) -> void:
 		set_meta(cd_meta, 0.0)
 	_phase_until = 0.0
 	_consumable_ready_at = 0.0
+	# Carryover audit (round eighty-four): run-scoped
+	# timers, stacks, and overheal never walk into
+	# the next match free on a same-scene retry.
+	_meat_hot_left = 0.0
+	_auto_timers = {"nova": 12.0, "volley": 8.0,
+		"bigshot": 15.0}
+	_storm_timer = 0.0
+	_star_timer = 8.0
+	_orbital_shot = 0.0
+	_synergy_tick_left = 0.0
+	_healer_grace = 0
+	_artemis_rabbit_stacks = 0
+	if _player_health:
+		_player_health.overheal = 0.0
 	DamageReactionToolkit.clear_cooldowns(self)
 	_stats = {"kills": 0, "crafted": 0, "farmed": 0, "shards": 0, "acts": 0, "gold": 0, "gems": 0}
 	_scoreboard.clear()
@@ -12116,7 +12141,15 @@ func _tick_creatures(_delta: float) -> void:
 					nd = creature.global_position.distance_to(rival.global_position)
 					nearest = rival
 			if nearest != null:
-				creature.velocity = (nearest.global_position - creature.global_position).normalized() * 6.0 * creature.slow_mult
+				# Charmed chase is horizontal; gravity
+				# owns the vertical, never the target
+				# height difference.
+				var chase: Vector3 = nearest.global_position \
+					- creature.global_position
+				chase.y = 0.0
+				creature.velocity = chase.normalized() \
+					* 6.0 * creature.slow_mult \
+					+ Vector3(0, creature.velocity.y, 0)
 				if nd < 1.5 and float(creature.get_meta("charm_cd", 0.0)) <= 0.0:
 					nearest.health_node.take_hit({"damage": 5.0, "kind": "bite", "mode": "melee", "team": "player", "from": creature})
 					creature.set_meta("charm_cd", 0.5)

@@ -33,7 +33,7 @@ Rulings folded in:
   Back attack only, back damage immunity stands.
 - Atlas Bulwark at L10 is his own shield passive. Heroic Leap gives
   the ally the bubble, not himself, from the leap itself.
-- Merlin instant farms all vegetation that is not Grasses, no trees.
+- Merlin instant farms all vegetation that is not Herbs, no trees.
   Only one class gets instant tree farming. Proposal: Wukong, monkey
   in the trees. Needs Micheal confirm.
 - Vulcan firecracker is always there behind the scenes for rats and

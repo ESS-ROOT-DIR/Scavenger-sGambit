@@ -24,14 +24,18 @@ const ACT5_INDEX := 4
 ## bandaids): ridge 0.45-0.85 put 40% of Act 3 over
 ## 45 degrees and bodies rode every crest. Smooth ridge
 ## math in heightmap.gd plus these weights keep the act
-## escalation (vy RMS walking 0.7/1.3/2.6/1.5) without
-## the bounce. Act 3 stays the steepest country.
+## escalation without the bounce. Act 3 stays steepest.
+## Relief restored round eighty-four (Micheal: map
+## flatter boring): amplitude up about 20% and ridge
+## up 0.05-0.10 per act on the smooth math; measured
+## height spread up every act, vy flips still under
+## the round-64 caps, walkable gate still green.
 const TERRAIN_PROFILES := [
-	[3.6, 34.0, 0.35, 0.35, 7.0, 1.35],
-	[4.6, 30.0, 0.45, 0.55, 9.0, 1.60],
-	[5.6, 28.0, 0.55, 0.35, 11.0, 1.90],
-	[3.8, 26.0, 0.50, 0.50, 9.0, 1.75],
-	[3.2, 24.0, 0.45, 0.65, 8.0, 1.45],
+	[4.3, 34.0, 0.45, 0.35, 7.0, 1.35],
+	[5.5, 30.0, 0.55, 0.55, 9.0, 1.60],
+	[6.2, 28.0, 0.60, 0.35, 11.0, 1.90],
+	[4.6, 26.0, 0.60, 0.50, 9.0, 1.75],
+	[3.8, 24.0, 0.55, 0.65, 8.0, 1.45],
 ]
 
 var _arena_open := false

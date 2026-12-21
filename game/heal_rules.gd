@@ -58,7 +58,7 @@ static func auto_heal_choice(frac: float, bandages: int,
 	return ""
 
 ## Hurt with nothing usable: craft the cheap instant first
-## (bandage, 3 grasses), else cook meat. Only at <=65%
+## (bandage, 3 herbs), else cook meat. Only at <=65%
 ## so survival crafting never eats armor/weapon materials
 ## for a scratch; normal auto-craft stocks above that.
 static func auto_heal_craft(frac: float, bandages: int,

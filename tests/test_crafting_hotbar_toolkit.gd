@@ -52,7 +52,7 @@ func _init() -> void:
 	var lines := Toolkit.bag_lines(bag)
 	check("bag lines materials only names zeros omitted",
 		lines == ["Pine Wood x3", "Mithril x1",
-			"Grasses x5"], lines)
+			"Herbs x5"], lines)
 	check("bag lines empty and null bag safe",
 		Toolkit.bag_lines(FakeBag.new()).is_empty()
 		and Toolkit.bag_lines(null).is_empty())
@@ -80,7 +80,7 @@ func _init() -> void:
 	check("bag panel material rows only",
 		rows == [["Pine Wood x3", false],
 			["Mithril x1", false],
-			["Grasses x5", false]], rows)
+			["Herbs x5", false]], rows)
 	# Empty bag reads Empty, nothing else.
 	var live_box := VBoxContainer.new()
 	root.add_child(live_box)

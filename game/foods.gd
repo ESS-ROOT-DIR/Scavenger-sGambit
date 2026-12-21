@@ -11,7 +11,7 @@ extends RefCounted
 
 ## Recipe chain (Micheal 2026-12-21 05:55 EST):
 ## cook on the grill, make meals in the oven. Only
-## the basic fish dish is grey fish + grass, real
+## the basic fish dish is grey fish + herbs, real
 ## cooking; harder fish carries more recipe. Grey
 ## cooked fish feeds green meals, green feeds blue,
 ## blue feeds legendary. 3-5 ingredients per dish.
@@ -180,7 +180,11 @@ static func _ingredient_parts(
 		ingredients: Dictionary) -> Array[String]:
 	var parts: Array[String] = []
 	for kind in ingredients:
-		var label := "grasses" if kind == "herb" \
+		# One name (Micheal 2026-12-21): the herb
+		# resource reads herb/herbs, never grasses.
+		var label := ("herb" if int(
+			ingredients[kind]) == 1 else "herbs") \
+			if kind == "herb" \
 			else str(kind).replace("_", " ")
 		parts.append("%d %s" % [
 			int(ingredients[kind]), label])
@@ -213,7 +217,7 @@ static func can_craft(tier: String, cooked: int,
 	var t: Dictionary = TIERS.get(tier, {})
 	if t.is_empty() or cooked < int(t["cooked"]):
 		return false
-	# Legacy count gate: herbs cover grass supports,
+	# Legacy count gate: herbs cover herb supports,
 	# other supports are the stock gate's business.
 	return herbs >= int(t["ingredients"].get("herb", 0))
 

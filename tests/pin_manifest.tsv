@@ -728,3 +728,7 @@ tests/test_overnight_round80_1219.gd	pin	180	9	headless pin
 tests/round80_matrix_probe.gd	probe	0	0	all-archetype Acts1-4 hopping matrix probe, run by hand
 tests/test_overnight_round81_1219.gd	pin	180	14	headless pin
 tests/test_overnight_round82_1219.gd	pin	180	8	headless pin
+tests/test_overnight_round83_1219.gd	pin	180	8	headless pin
+tests/test_overnight_round84_1219.gd	pin	180	10	headless pin
+tests/round84_relief_probe.gd	probe	0	0	relief candidate probe, run by hand
+tests/test_overnight_round85_1219.gd	pin	180	5	headless pin

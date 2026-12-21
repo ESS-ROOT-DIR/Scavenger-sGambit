@@ -3426,7 +3426,7 @@ func _clear_craft_overlay() -> void:
 func _farm_bag_lines() -> Array[String]:
 	var lines: Array[String] = []
 	if meta.farm_herbs > 0:
-		lines.append("Grasses x%d" % meta.farm_herbs)
+		lines.append("Herbs x%d" % meta.farm_herbs)
 	for kind in meta.crop_stock:
 		var crop_count := int(meta.crop_stock[kind])
 		if crop_count > 0:

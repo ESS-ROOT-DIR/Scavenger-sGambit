@@ -103,7 +103,7 @@ func _init() -> void:
 	main._meta.bait_stock = {}
 	main._meta.fertilizer = 0
 	var lines: Array = main._bag_lines()
-	check("bag materials this run only", lines == ["Pine Wood x3", "Ironwood x2", "Heartwood x1", "Mithril x1", "Grasses x5"], lines)
+	check("bag materials this run only", lines == ["Pine Wood x3", "Ironwood x2", "Heartwood x1", "Mithril x1", "Herbs x5"], lines)
 	main._panel.visible = false
 	main._toggle_bag_panel()
 	var texts: Array[String] = []
@@ -121,6 +121,6 @@ func _init() -> void:
 	farm.meta.potions = 1
 	farm.meta.fertilizer = 0
 	var farm_lines: Array = farm._farm_bag_lines()
-	check("farm bag proper names no zero", farm_lines == ["Grasses x4", "Shadow Cap x2", "Ember Koi x1", "Worm Bait x3", "Battle Elixirs x1"], farm_lines)
+	check("farm bag proper names no zero", farm_lines == ["Herbs x4", "Shadow Cap x2", "Ember Koi x1", "Worm Bait x3", "Battle Elixirs x1"], farm_lines)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

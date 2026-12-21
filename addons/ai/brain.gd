@@ -2440,7 +2440,7 @@ func _is_unarmed(body: CharacterBody3D) -> bool:
 ## no range term, so a bow never out-ranges the axe for a tree.
 ## The axe wins wood and the pickaxe stone at any distance; the
 ## body walks to the resource and swings in reach. Projectiles
-## are excluded outright for every resource, grasses included:
+## are excluded outright for every resource, herbs included:
 ## no projectile farms anything (Micheal).
 func _pick_tool(target: Node3D, attacker: Node3D) -> void:
 	var body: CharacterBody3D = get_parent()

@@ -347,8 +347,15 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 						Color(0.8, 0.6, 0.3),
 						_num(hooks, "rope_trap_trigger_radius"))
 				if actor is CharacterBody3D:
-					actor.velocity += (actor.global_position \
-						- pursuer.global_position).normalized() * 6.0
+					# Horizontal only: height difference
+					# must never launch the peel.
+					var peel_away: Vector3 = \
+						actor.global_position \
+						- pursuer.global_position
+					peel_away.y = 0.0
+					if peel_away.length() > 0.01:
+						actor.velocity += \
+							peel_away.normalized() * 6.0
 		"grapple_peel":
 			if not threat_list.is_empty():
 				var foe: Node3D = threat_list[0]

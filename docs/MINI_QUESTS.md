@@ -30,7 +30,7 @@ large final gift, unnamed yet, unlocks.
 |---|---:|---|
 | Wood | 250 | 200 gold |
 | Stone | 200 | 200 gold |
-| Grasses | 400 | 40 Soul Shards |
+| Herbs | 400 | 40 Soul Shards |
 | Iron Ore | 120 | 25 gems |
 | Ironwood | 60 | 60 Soul Shards |
 | Mithril | 30 | 50 gems |

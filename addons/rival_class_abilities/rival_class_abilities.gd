@@ -38,6 +38,18 @@ const BIG_BOMB_RIM_DAMAGE := 25.0
 
 ## Foes include the player, whose Health is a child node,
 ## not a health_node property (rivals/creatures carry one).
+## Horizontal away vector: kit hops and knockbacks
+## never read the height difference. Full 3D
+## normalized launched Artemis upward off a
+## downhill foe and slammed her down off an uphill
+## one, every trap/scatter (Micheal 2026-12-21,
+## Artemis bouncing Act 2).
+static func _flat_away(from: Vector3,
+		to: Vector3) -> Vector3:
+	var away := from - to
+	away.y = 0.0
+	return away.normalized() \
+		if away.length() > 0.01 else Vector3.ZERO
 static func _health_of(body: Node) -> Variant:
 	var hn: Variant = body.get("health_node")
 	return hn if hn != null else body.get_node_or_null("Health")
@@ -333,8 +345,8 @@ static func fire(rival: Node3D, arch: String,
 		"trap":
 			var vines := int(rival.get_meta("level", 1)) \
 				>= jump_level
-			rival.velocity += (at - nearest.global_position) \
-				.normalized() * 10.0
+			rival.velocity += _flat_away(at,
+				nearest.global_position) * 10.0
 			_add_zone(hooks, {"pos": at,
 				"left": trap_armed_time,
 				"radius": vines_trigger_radius if vines \
@@ -360,8 +372,8 @@ static func fire(rival: Node3D, arch: String,
 						"kind": "pierce", "mode": "projectile",
 						"team": hit_team, "from": rival,
 						"chain": true})
-			rival.velocity += (at - nearest.global_position) \
-				.normalized() * 10.0
+			rival.velocity += _flat_away(at,
+				nearest.global_position) * 10.0
 		"bash":
 			_ring(hooks, at + Vector3(0, 0.3, 0),
 				Color(1.0, 0.8, 0.4), 7.5)
@@ -564,7 +576,8 @@ static func fire(rival: Node3D, arch: String,
 				var to_foe3: Vector3 = foe.global_position - at
 				if to_foe3.length() < 4.5 \
 						and foe is CharacterBody3D:
-					foe.velocity += to_foe3.normalized() * 12.0
+					foe.velocity += _flat_away(
+						foe.global_position, at) * 12.0
 		"veil":
 			_fan_bats(rival, arch, hooks, foes, hit_team)
 			_stealth(hooks, rival, true)

@@ -41,7 +41,7 @@ billing exists: previous ad extras and Remove Ads, +2000
 shards, Hyperion, +500 gems, best gift (Eclipse Keepsake),
 nemesis threshold stopped, weekly friend unlock, soulshard
 purchases buyable on Normal (difficulty itself never sold),
-Endless tier 2, Supply Cache tier 2 (+2 meat, +3 grasses,
+Endless tier 2, Supply Cache tier 2 (+2 meat, +3 herbs,
 +2 wood, +4 iron, +5 mithril). This breaks rules 1, 3, 5,
 and 9 above as written; it is tentative and needs Micheal's
 final call against the charter before it ships.
