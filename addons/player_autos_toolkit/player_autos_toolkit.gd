@@ -7,6 +7,8 @@ const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
 const Companions := preload(
 	"res://addons/companions/companions.gd")
+const BlinkToolkit := preload(
+	"res://addons/blink_toolkit/blink_toolkit.gd")
 ## Player autos/orbitals toolkit: dispatch for the
 ## player's timed relic autos, Stormcaller Crown,
 ## Orbiting Blade Storm plus companion familiar, and
@@ -444,8 +446,19 @@ static func tick(player: Node3D, state: Dictionary,
 			for foe in _foes(player, hooks):
 				if foe.global_position.distance_to(
 						player.global_position) < 18.0:
-					foe.global_position = foe.global_position \
+					var pull: Vector3 = foe.global_position \
 						.move_toward(player.global_position, 6.0)
+					var anchors_hook := _hook(hooks,
+						"structure_anchors")
+					if anchors_hook.is_valid():
+						pull = BlinkToolkit.resolve(
+							foe.global_position, pull,
+							anchors_hook.call(), false)
+					var gh := _hook(hooks, "ground_height")
+					if gh.is_valid():
+						pull.y = maxf(foe.global_position.y,
+							float(gh.call(pull.x, pull.z)) + 0.1)
+					foe.global_position = pull
 			_ring(hooks, player.global_position + Vector3(0, 0.5, 0),
 				Color(0.7, 0.5, 1.0), 10.0)
 			_burst(hooks, player.global_position

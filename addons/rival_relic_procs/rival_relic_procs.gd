@@ -5,6 +5,8 @@ const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
+const BlinkToolkit := preload(
+	"res://addons/blink_toolkit/blink_toolkit.gd")
 ## Rival relic procs toolkit: plans plus dispatch.
 ## Rivals draft real relics from the player's pool; this
 ## owns what those relics DO on a rival body, at the same
@@ -432,8 +434,22 @@ static func fire_timed(rival: Node3D, key: String,
 					Color(0.55, 0.9, 0.6), 8.0)
 		"gravity_vortex":
 			for foe in foes_in(rival, 18.0, hooks):
-				foe.global_position = foe.global_position.move_toward(
+				# Pull landing resolves footprint and
+				# terrain (round eighty): raw move_toward
+				# dragged foes through walls/slopes.
+				var pull: Vector3 = foe.global_position.move_toward(
 					rival.global_position, 6.0)
+				var anchors_hook := _hook(hooks,
+					"structure_anchors")
+				if anchors_hook.is_valid():
+					pull = BlinkToolkit.resolve(
+						foe.global_position, pull,
+						anchors_hook.call(), false)
+				var ground := _hook(hooks, "ground")
+				if ground.is_valid():
+					pull.y = maxf(foe.global_position.y,
+						ground.call(pull).y)
+				foe.global_position = pull
 			if not quiet:
 				_ring(hooks, rival.global_position
 					+ Vector3(0, 0.5, 0),
@@ -551,6 +567,12 @@ static func on_dashed(rival: Node3D, owned: Array,
 			if away.length() > 0.1:
 				var dest: Vector3 = nearest.global_position \
 					+ away.normalized() * 1.5
+				var anchors_hook := _hook(hooks,
+					"structure_anchors")
+				if anchors_hook.is_valid():
+					dest = BlinkToolkit.resolve(
+						rival.global_position, dest,
+						anchors_hook.call(), false)
 				var ground := _hook(hooks, "ground")
 				rival.global_position = ground.call(dest) \
 					if ground.is_valid() else dest

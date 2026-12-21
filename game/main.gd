@@ -1347,10 +1347,9 @@ func _on_jump() -> void:
 			if foe_fwd.length() < 0.01: foe_fwd = Vector3(0, 0, -1)
 			foe_fwd = foe_fwd.normalized()
 			var step_dest: Vector3 = nearest.global_position - foe_fwd * 1.5
-			step_dest.y = maxf(nearest.global_position.y + 0.1,
-				_terrain.height_at(step_dest.x, step_dest.z) + 0.1 \
-				if _terrain else step_dest.y + 0.1)
-			_player.global_position = step_dest
+			_player.global_position = _landing(
+				_player.global_position, step_dest, false,
+				nearest.global_position.y + 0.1)
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
 			# MUST port behind, MUST stun, MUST attack
@@ -1701,6 +1700,25 @@ func _on_dash() -> void:
 ## that triggered it (Micheal 07:21): port behind the
 ## faced rival, then dash travel/tech/procs resolve
 ## from the new spot.
+## Displacement landing seam (round eighty): every
+## teleport/knockback landing resolves XZ against
+## structure footprints (phase passes through, never
+## lands inside; non-phase stops at the face, never
+## tunnels) and Y against terrain, never buried
+## uphill. base_y is the caller's floor (foe Y for
+## behind-ports, body Y for knockbacks).
+func _landing(from: Vector3, dest: Vector3,
+		phase_through: bool = false,
+		base_y: float = -1e9) -> Vector3:
+	var out := BlinkToolkit.resolve(from, dest,
+		_structure_anchors, phase_through)
+	out.x = clampf(out.x, -MAP_BOUND, MAP_BOUND)
+	out.z = clampf(out.z, -MAP_BOUND, MAP_BOUND)
+	if _terrain:
+		out.y = maxf(base_y,
+			_terrain.height_at(out.x, out.z) + 0.1)
+	return out
+
 func _blink_strike_first() -> void:
 	if _effect("blink_strike") > 0.0:
 		# Blink Strike targets rivals only (Micheal
@@ -1726,7 +1744,12 @@ func _blink_strike_first() -> void:
 				nearest = foe
 		if nearest != null and nearest.global_position.distance_to(_player.global_position) < 16.0:
 			var behind: Vector3 = nearest.global_position - facing * 1.5
-			_player.global_position = behind + Vector3(0, 0.5, 0)
+			# Terrain/footprint landing (round eighty):
+			# foe Y + 0.5 buried him uphill/behind walls,
+			# the shadow-step twin round 78 missed.
+			_player.global_position = _landing(
+				_player.global_position, behind, false,
+				nearest.global_position.y + 0.1)
 			# One-shot flag, never a stat pin: pinning
 			# crit_chance leaked into every beam tick
 			# and retaliation swing until a recompute.
@@ -1821,8 +1844,11 @@ func _class_dash_tech() -> void:
 					"mode": "melee", "team": "player",
 					"from": _player, "chain": true})
 				if to_foe.length() > 0.01:
-					foe.global_position += \
-						to_foe.normalized() * 5.0
+					foe.global_position = _landing(
+						foe.global_position,
+						foe.global_position
+							+ to_foe.normalized() * 5.0,
+						false, foe.global_position.y)
 	elif _class_id == "phantom":
 		_enter_player_stealth()
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.35, 0.33, 0.4, 0.8), 80, 6.0) # smoke screen
@@ -1838,6 +1864,12 @@ func _class_dash_tech() -> void:
 		# beside one is fine, Merlin phases through.
 		var dest: Vector3 = BlinkToolkit.dest(_class_id,
 			from, dir, blink_distance, _structure_anchors)
+		# Merlin phases through, never lands inside a
+		# structure (round eighty); Hyperion dest is
+		# already footprint-blocked by the toolkit.
+		if _class_id == "mage":
+			dest = BlinkToolkit.resolve(from, dest,
+				_structure_anchors, true)
 		dest.x = clampf(dest.x, -MAP_BOUND, MAP_BOUND)
 		dest.z = clampf(dest.z, -MAP_BOUND, MAP_BOUND)
 		dest.y = _terrain.height_at(dest.x, dest.z) + 0.5 if _terrain else dest.y
@@ -3719,6 +3751,8 @@ func _rival_proc_hooks() -> Dictionary:
 			return _terrain.ground_position(dest.x, dest.z, 0.5) \
 				if _terrain else dest,
 		"spawn_summon": Callable(self, "_spawn_summon"),
+		"structure_anchors": func() -> Array:
+			return _structure_anchors,
 	}
 	return _rival_hooks_cache
 
@@ -3788,6 +3822,8 @@ func _player_autos_hooks() -> Dictionary:
 			return _terrain.height_at(x, z) \
 				if _terrain else 0.0,
 		"heal_player": Callable(self, "_heal_player"),
+		"structure_anchors": func() -> Array:
+			return _structure_anchors,
 		"play": Callable(self, "_play_autos_sound"),
 		"play_at": Callable(self, "_play_autos_sound_at"),
 	}
@@ -8612,8 +8648,11 @@ func _try_attack() -> void:
 					- _player.global_position
 				kb_dir.y = 0.0
 				if kb_dir.length() > 0.01:
-					best_foe.global_position += \
-						kb_dir.normalized() * 5.0
+					best_foe.global_position = _landing(
+						best_foe.global_position,
+						best_foe.global_position
+							+ kb_dir.normalized() * 5.0,
+						false, best_foe.global_position.y)
 			var beam_hit := {"damage": beam_tick, "kind": "beam", "mode": "beam", "team": "player", "from": _player}
 			if bool(get_meta("blink_crit_ready", false)):
 				set_meta("blink_crit_ready", false)
@@ -9110,14 +9149,11 @@ func _merlin_melee_knockback(body: Node3D,
 	dir.y = 0.0
 	if dir.length() < 0.01:
 		dir = Vector3(0, 0, -1)
-	attacker.global_position += \
-		dir.normalized() * MERLIN_KB_DIST
-	if _terrain:
-		attacker.global_position.y = maxf(
-			attacker.global_position.y,
-			_terrain.height_at(
-				attacker.global_position.x,
-				attacker.global_position.z) + 0.1)
+	attacker.global_position = _landing(
+		attacker.global_position,
+		attacker.global_position
+			+ dir.normalized() * MERLIN_KB_DIST,
+		false, attacker.global_position.y)
 	_ring(body.global_position + Vector3(0, 0.4, 0),
 		Color(0.55, 0.85, 1.0), 2.2)
 
@@ -10433,6 +10469,8 @@ func _synergy_hooks() -> Dictionary:
 		"rope_trap_slow": ROPE_TRAP_SLOW,
 		"rope_trap_slow_time": ROPE_TRAP_SLOW_TIME,
 		"rope_trap_trigger_radius": ROPE_TRAP_TRIGGER_RADIUS,
+		"structure_anchors": func() -> Array:
+			return _structure_anchors,
 		"auto_effect": func(arch: String, level: int,
 				key: String) -> float:
 			return AutoLevels.effect(arch, level, key),

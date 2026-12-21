@@ -5,6 +5,8 @@ const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
+const BlinkToolkit := preload(
+	"res://addons/blink_toolkit/blink_toolkit.gd")
 ## Team Synergy dispatch toolkit (modular extraction,
 ## 2026-12-18): applying mass for the inherent class
 ## synergies, moved verbatim from main.gd, no behavior
@@ -369,6 +371,12 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				0.0, 3.0, 12.0)
 		"frost_peel":
 			var dest: Vector3 = ally.global_position + Vector3(1.5, 0, 0)
+			var anchors_dest := _hook(hooks,
+				"structure_anchors")
+			if anchors_dest.is_valid():
+				dest = BlinkToolkit.resolve(
+					actor.global_position, dest,
+					anchors_dest.call(), false)
 			var ground := _hook(hooks, "ground")
 			actor.global_position = ground.call(dest) \
 				if ground.is_valid() else dest
@@ -388,8 +396,20 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				fwd.y = 0.0
 				if fwd.length() < 0.01:
 					fwd = Vector3(0, 0, -1)
-				actor.global_position = foe2.global_position \
-					- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
+				var peel_dest: Vector3 = foe2.global_position \
+					- fwd.normalized() * 1.5
+				var anchors_hook := _hook(hooks,
+					"structure_anchors")
+				if anchors_hook.is_valid():
+					peel_dest = BlinkToolkit.resolve(
+						actor.global_position, peel_dest,
+						anchors_hook.call(), false)
+				var ground := _hook(hooks, "ground")
+				peel_dest.y = maxf(
+					foe2.global_position.y + 0.1,
+					ground.call(peel_dest).y
+						if ground.is_valid() else peel_dest.y)
+				actor.global_position = peel_dest
 				hit_threats(actor, ally, [foe2], 6.0, 18.0, hooks, 2.0)
 		"roundhouse_peel":
 			if ring.is_valid():
@@ -399,6 +419,12 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				1.0, 0.0, 8.0)
 		"light_peel":
 			var dest2: Vector3 = ally.global_position + Vector3(-1.5, 0, 0)
+			var anchors_dest2 := _hook(hooks,
+				"structure_anchors")
+			if anchors_dest2.is_valid():
+				dest2 = BlinkToolkit.resolve(
+					actor.global_position, dest2,
+					anchors_dest2.call(), false)
 			var ground2 := _hook(hooks, "ground")
 			actor.global_position = ground2.call(dest2) \
 				if ground2.is_valid() else dest2

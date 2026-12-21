@@ -223,7 +223,7 @@ func _run() -> void:
 	Kit.fire(r, "phantom", hooks_for([foe], log))
 	check("shadow step behind stun stealth",
 		near(r.global_position.x, 8.0)
-		and near(r.global_position.y, 0.5)
+		and near(r.global_position.y, 0.1) # terrain-clear landing, round 78/80
 		and near(r.global_position.z, 1.5)
 		and float(foe.get_meta("stun_left")) == 3.0
 		and not foe.brain.enabled

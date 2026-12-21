@@ -238,7 +238,7 @@ func _run() -> void:
 	check("backstab peel behind hit stun",
 		near(actor.global_position.x, 4.0)
 		and near(actor.global_position.z, 1.5)
-		and near(actor.global_position.y, 0.5)
+		and near(actor.global_position.y, 0.1) # terrain-clear landing, round 80
 		and foe.health_node.hits[0]["damage"] == 18.0
 		and float(foe.get_meta("stun_left")) == 2.0)
 	# Roundhouse peel: 20 + stun 1 + knockback 8, ring 2.5.

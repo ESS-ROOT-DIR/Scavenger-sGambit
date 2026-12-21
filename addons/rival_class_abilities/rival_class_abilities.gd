@@ -501,6 +501,13 @@ static func fire(rival: Node3D, arch: String,
 			if away.length() > 0.1:
 				var dest: Vector3 = at \
 					+ away.normalized() * 7.56
+				# Phase through, never land inside a
+				# structure (round eighty).
+				var anchors_hook := _hook(hooks,
+					"structure_anchors")
+				if anchors_hook.is_valid():
+					dest = BlinkToolkit.resolve(at, dest,
+						anchors_hook.call(), true)
 				dest.x = clampf(dest.x, -map_bound, map_bound)
 				dest.z = clampf(dest.z, -map_bound, map_bound)
 				rival.global_position = \
@@ -573,6 +580,12 @@ static func fire(rival: Node3D, arch: String,
 			# behind the foe Acts 2/3, stuck bouncing.
 			var dest: Vector3 = nearest.global_position \
 				- fwd.normalized() * 1.5
+			var anchors_hook2 := _hook(hooks,
+				"structure_anchors")
+			if anchors_hook2.is_valid():
+				dest = BlinkToolkit.resolve(
+					rival.global_position, dest,
+					anchors_hook2.call(), false)
 			dest.y = maxf(nearest.global_position.y + 0.1,
 				_ground(hooks, dest).y)
 			rival.global_position = dest
