@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1496,
+ "file_count": 1499,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 51773,
-   "bytes": 1477760
+   "lines": 51824,
+   "bytes": 1478899
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 51773,
-   "bytes": 1477760
+   "lines": 51824,
+   "bytes": 1478899
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -1021,6 +1021,18 @@
    "doc": "Baseline 466d218. Micheal 2026-12-21 09:59-10:15 EST. No push, no pipe; parent pipes and reports hash."
   },
   {
+   "path": "docs/GAPS_ROUND71.md",
+   "kind": "md",
+   "lines": 41,
+   "bytes": 1479,
+   "headings": [
+    "Round seventy-one",
+    "Lilith red with black trim",
+    "Proof"
+   ],
+   "doc": "Baseline round seventy (pushing). Micheal 2026-12-21 10:23 EST: \"no! black AND red. moreso, red with black trim, for Lilith. think Dracula.\" No push, no pipe; parent pipes and reports hash."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -1037,8 +1049,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 51773,
-   "bytes": 1477760
+   "lines": 51824,
+   "bytes": 1478899
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -22205,8 +22217,8 @@
   {
    "path": "addons/character_creator/character_creator.gd",
    "kind": "gd",
-   "lines": 2639,
-   "bytes": 100650,
+   "lines": 2640,
+   "bytes": 100717,
    "functions": [
     {
      "name": "default_data",
@@ -22278,97 +22290,97 @@
     },
     {
      "name": "random_data",
-     "line": 547,
+     "line": 548,
      "args": "seed_value: int"
     },
     {
      "name": "card_mesh",
-     "line": 792,
+     "line": 793,
      "args": "w: float, h: float",
      "doc": "Thin hair card quad, double-sided material does the rest."
     },
     {
      "name": "build",
-     "line": 932,
+     "line": 933,
      "args": "raw: Dictionary, tier_name := \"high\"",
      "doc": "Build a character Node3D from data at a quality tier. Deterministic: same data + tier, same node tree and geometry."
     },
     {
      "name": "apply_pose",
-     "line": 2219,
+     "line": 2220,
      "args": "character: Node3D, pose: String"
     },
     {
      "name": "bounds",
-     "line": 2251,
+     "line": 2252,
      "args": "character: Node3D"
     },
     {
      "name": "estimate_all",
-     "line": 2311,
+     "line": 2312,
      "args": "raw: Dictionary"
     },
     {
      "name": "build_studio",
-     "line": 2322,
+     "line": 2323,
      "args": "tier_name := \"high\"",
      "doc": "Turntable studio: key/fill/rim lights, backdrop disc, camera. Shadow size follows the quality tier (max really is 8192)."
     },
     {
      "name": "_rebuild",
-     "line": 2400,
+     "line": 2401,
      "args": ""
     },
     {
      "name": "apply_outfit_color",
-     "line": 2426,
+     "line": 2427,
      "args": "d: Dictionary, hex: String",
      "doc": "Outfit colour is the whole outfit (Micheal 2026-12-20): top, bottom, cape, hat, gloves, trim together, never just the top."
     },
     {
      "name": "set_data",
-     "line": 2440,
+     "line": 2441,
      "args": "raw: Dictionary"
     },
     {
      "name": "set_quality",
-     "line": 2446,
+     "line": 2447,
      "args": "tier_name: String"
     },
     {
      "name": "set_pose",
-     "line": 2452,
+     "line": 2453,
      "args": "pose: String"
     },
     {
      "name": "randomize_character",
-     "line": 2459,
+     "line": 2460,
      "args": "seed_value: int"
     },
     {
      "name": "apply_preset",
-     "line": 2463,
+     "line": 2464,
      "args": "preset: String"
     },
     {
      "name": "confirm",
-     "line": 2467,
+     "line": 2468,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2473,
+     "line": 2474,
      "args": "delta: float"
     },
     {
      "name": "attach_to_game_config",
-     "line": 2492,
+     "line": 2493,
      "args": "cfg: Variant",
      "doc": "GameConfig knobs, duck-typed like the other QoL addons."
     },
     {
      "name": "_build_panel",
-     "line": 2509,
+     "line": 2510,
      "args": ""
     }
    ],
@@ -31042,6 +31054,29 @@
    ],
    "extends": "SceneTree",
    "doc": "Round seventy eyes: Pip ground follow uphill, upright, feet on terrain. Sequence of three. xvfb-run godot --resolution 1600x720 -s tests/round70_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round71_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 51,
+   "bytes": 1768,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 7,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ActorSkin"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/actor_skin.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round seventy-one eyes: Lilith red dress black trim, black cape, front and back enlarged. xvfb-run godot --resolution 1600x720 -s tests/round71_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -45179,6 +45214,34 @@
    ],
    "extends": "SceneTree",
    "doc": "Round seventy (Micheal 2026-12-21 09:59 EST): \"Pip gets dragged along through the dirt and topples over and stuff.\" Ground follow: feet on the terrain at Pip's own xz, upright always, trot bob and leg swing only while moving, catch-up chase, far snap instead of dragging."
+  },
+  {
+   "path": "tests/test_overnight_round71_1219.gd",
+   "kind": "gd",
+   "lines": 53,
+   "bytes": 1928,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 19,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Creator"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/character_creator/character_creator.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round seventy-one (Micheal 2026-12-21 10:23 EST): \"no! black AND red. moreso, red with black trim, for Lilith. think Dracula.\" Supersedes round 66 black dress gold trims."
   },
   {
    "path": "tests/test_overnight_round9_1219.gd",
