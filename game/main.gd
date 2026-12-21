@@ -1588,6 +1588,10 @@ func _mage_frost_nova() -> void:
 ## Both Vulcan bombs fuse 3s (Micheal 2026-12-21
 ## 10:04 EST): ability bomb and death bomb alike.
 const BIG_BOMB_FUSE := 3.0
+## Auto-Cracker L10 auto-all interval (Micheal
+## 2026-12-21 10:37 EST): same 5s as the manual
+## firecracker swing, own seam, never blocks shots.
+const AUTO_CRACKER_CD := 5.0
 const MERLIN_STACK_BONUS := 0.15
 
 func _bomber_big_bomb() -> void:
@@ -2482,6 +2486,25 @@ func _tick_act_transition(delta: float) -> bool:
 ## Every body starts the new act clean: bleed, poison,
 ## slow slot (root rides it), stun and its ICD.
 func _clear_act_transients() -> void:
+	# Act start clean, all actors (Micheal 2026-12-21
+	# 10:43 EST): CDs reset, DoTs/HoTs removed, HP
+	# full, swinging stops clean.
+	_meat_hot_left = 0.0
+	_trap_cooldown = 0.0
+	for cd_meta in ["lilith_blink_cd",
+			"hyperion_spin_cd", "leap_cd",
+			"vesta_ascent_cd", "frost_nova_cd",
+			"big_bomb_cd", "auto_cracker_next",
+			"orby_next", "pet_next", "sprite_next"]:
+		set_meta(cd_meta, 0.0)
+	if _player != null:
+		_player._dash_cooldown = 0.0
+	if _player_attacker != null:
+		_player_attacker.reset_swing()
+	if _player_health != null:
+		_player_health.health = \
+			_player_health.max_health
+		_player_health.overheal = 0.0
 	var bodies: Array = [_player]
 	bodies.append_array(_rivals)
 	bodies.append_array(_creatures)
@@ -2497,6 +2520,18 @@ func _clear_act_transients() -> void:
 		body.set_meta("slow_mult", 1.0)
 		body.set_meta("slow_stacks", 0)
 		body.set_meta("bleed_stacks", 0)
+		body.set_meta("kit_cd", 0.0)
+		body.set_meta("auto_cracker_next", 0.0)
+		body.set_meta("merlin_kb_cd", 0.0)
+		body.set_meta("vesta_kb_cd", 0.0)
+		var atk: Node = body.get("attacker")
+		if atk != null and atk.has_method("reset_swing"):
+			atk.reset_swing()
+		var hn: Node = body.get("health_node")
+		if hn != null and body != _player \
+				and bool(body.get("alive")):
+			hn.health = hn.max_health
+			hn.overheal = 0.0
 
 
 func _freeze_transition_actors() -> void:
@@ -3621,7 +3656,10 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		arch, float(block.get("armor", 0.0)),
 		str(rival.get_meta("armor_id", "")))
 	rival.health_node.blast_frac = ArmorToolkit.blast_frac(
-		arch, str(rival.get_meta("armor_id", "")))
+		arch, str(rival.get_meta("armor_id", "")),
+		AutoLevels.effect(arch,
+			int(rival.get_meta("level", 1)),
+			"blast_resist"))
 	rival.brain.dash_bonus = float(block["dash_bonus"])
 	rival.brain.kite_scale = float(block["kite_scale"])
 
@@ -3940,23 +3978,25 @@ func _play_companion_chirp(kind: String,
 ## only, routine gold/kill chatter cut.
 const ORBY_TALK_COOLDOWN := 30.0
 
-## Wisp mend (Micheal 07:49): owner below 70%,
-## heal 5 + bubble 10 capped at the 50% shield
-## law, CD 20, no damage ever.
+## Wisp mend (Micheal 07:49, reworked 10:45 EST):
+## always mends, no 70% trigger, heal 5 no overheal,
+## shield topped to cap 10, CD 10, no damage ever.
 func _tick_sprite_mend(kind: String) -> void:
 	if kind != "sprite" or not _started or _run_over:
 		return
 	var now_s := GameClock.now()
 	if float(get_meta("sprite_next", 0.0)) > now_s:
 		return
-	if _player_health.health <= 0.0 or _player_health.health \
-			>= Companions.SPRITE_THRESHOLD * _max_health:
+	if _player_health.health <= 0.0:
 		return
 	set_meta("sprite_next", now_s + Companions.SPRITE_CD)
 	_heal_player(Companions.SPRITE_HEAL)
-	var cap := _max_health * 0.5
-	_player_health.shield = minf(cap,
-		_player_health.shield + Companions.SPRITE_BUBBLE)
+	if _player_health.shield \
+			< Companions.SPRITE_SHIELD_CAP:
+		_player_health.shield = minf(
+			Companions.SPRITE_SHIELD_CAP,
+			_player_health.shield
+				+ Companions.SPRITE_BUBBLE)
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(0.55, 1.0, 0.65), 1.6)
 	_play_companion_chirp("sprite", "act")
@@ -4022,7 +4062,7 @@ func _tick_orby() -> void:
 ## nemesis always a random companion. Same trio,
 ## same numbers as the player's: Orby shoots 9
 ## pierce every 0.8s, Pip stuns the attacker 2s
-## ICD 10, Wisp mends under 70%. Autos law rides
+## ICD 10, Wisp always mends CD 10 shield cap 10. Autos law rides
 ## _foe_candidates: neutral owners never start on
 ## the player unprovoked, friendly never targeted.
 func _sync_rival_companions() -> void:
@@ -4192,21 +4232,20 @@ func _tick_rival_companions(delta: float) -> void:
 		elif kind == "sprite":
 			var max_hp: float = \
 				owner.health_node.max_health
-			if owner.health_node.health \
-					< Companions.SPRITE_THRESHOLD \
-						* max_hp:
-				entry["next"] = t \
-					+ Companions.SPRITE_CD
-				owner.health_node.health = minf(
-					max_hp, owner.health_node.health
-					+ Companions.SPRITE_HEAL)
+			entry["next"] = t \
+				+ Companions.SPRITE_CD
+			owner.health_node.health = minf(
+				max_hp, owner.health_node.health
+				+ Companions.SPRITE_HEAL)
+			if owner.health_node.shield \
+					< Companions.SPRITE_SHIELD_CAP:
 				owner.health_node.shield = minf(
-					max_hp * 0.5,
+					Companions.SPRITE_SHIELD_CAP,
 					owner.health_node.shield
 					+ Companions.SPRITE_BUBBLE)
-				_ring(owner.global_position
-					+ Vector3(0, 0.4, 0),
-					Color(0.55, 1.0, 0.65), 1.6)
+			_ring(owner.global_position
+				+ Vector3(0, 0.4, 0),
+				Color(0.55, 1.0, 0.65), 1.6)
 
 func _tick_player_autos(delta: float) -> void:
 	# Stealthed Lilith: relics and companions hold
@@ -5582,16 +5621,38 @@ func _process(delta: float) -> void:
 		if _player.is_on_floor() and float(get_meta("fire_trail_next", 0.0)) <= GameClock.now():
 			set_meta("fire_trail_next", GameClock.now() + 0.15)
 			_class_zones.append({"pos": _player.global_position, "left": 3.0, "radius": 1.2 * (1.0 + _effect("fire_trail")), "burn_mult": 1.0 + _effect("fire_trail"), "kind": "fire", "owner_body": _player})
-	# Auto-Cracker L10 (Micheal 2026-12-21 06:23
-	# EST): every 3s a firecracker projectile at
-	# every enemy, never neutral or friendly.
+	# Auto-Cracker L10 auto-all (Micheal 2026-12-21
+	# 06:23, interval 10:37 EST): every 5s a
+	# firecracker at every enemy, never neutral or
+	# friendly, own seam so it never blocks manual
+	# shots. Rival Vulcan parity below.
+	# Always on (Micheal 10:37 EST): below L10 the
+	# auto cracker picks the nearest enemy, at L10
+	# auto-all. Same 5s, never blocks manual shots.
 	if not menu_paused and not in_transition \
 			and _started and _class_id == "bomber" \
-			and _effect("auto_cracker") > 0.0 \
 			and float(get_meta("auto_cracker_next", 0.0)) \
 				<= GameClock.now():
-		set_meta("auto_cracker_next", GameClock.now() + 3.0)
-		_auto_cracker_volley()
+		set_meta("auto_cracker_next",
+			GameClock.now() + AUTO_CRACKER_CD)
+		_auto_cracker_volley(_player, "player",
+			_effect("auto_cracker") > 0.0)
+	if not menu_paused and not in_transition \
+			and _started:
+		for rival in _rivals:
+			if not rival.alive \
+					or str(rival.get_meta(
+						"archetype", "")) != "bomber" \
+					or float(rival.get_meta(
+						"auto_cracker_next", 0.0)) \
+						> GameClock.now():
+				continue
+			rival.set_meta("auto_cracker_next",
+				GameClock.now() + AUTO_CRACKER_CD)
+			_auto_cracker_volley(rival, "rival",
+				AutoLevels.effect("bomber",
+					int(rival.get_meta("level", 1)),
+					"auto_cracker") > 0.0)
 	if _touch and str(get_meta("last_aim_device", "")) != str(_aim.device):
 		set_meta("last_aim_device", str(_aim.device))
 		_touch.release_all()
@@ -9014,11 +9075,13 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	DamageReactionToolkit.react(amount, hit, body,
 		_damage_state, _damage_hooks())
 
-func _auto_cracker_volley() -> void:
+func _auto_cracker_volley(source: Node3D,
+		team: String, auto_all: bool) -> void:
 	var weapon: Resource = load(
 		"res://data/weapons/firecracker.tres")
-	for foe in _foe_candidates(_player):
-		if foe in _rivals:
+	var foes: Array = []
+	for foe in _foe_candidates(source):
+		if source == _player and foe in _rivals:
 			var disp := str(_rival_entry(
 				_rival_name_of(foe)).get(
 				"disposition", "enemy"))
@@ -9031,13 +9094,22 @@ func _auto_cracker_volley() -> void:
 		elif foe in _creatures and foe.kind not in \
 				["beast", "bat", "boar", "wolf", "rat"]:
 			continue
+		foes.append(foe)
+	if not auto_all and foes.size() > 1:
+		foes.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+			return a.global_position.distance_squared_to(
+				source.global_position) \
+				< b.global_position.distance_squared_to(
+					source.global_position))
+		foes = [foes[0]]
+	for foe in foes:
 		var shot := Projectile.new()
 		var dir: Vector3 = (foe.global_position
 			+ Vector3(0, 1.0, 0)
-			- _player.global_position).normalized()
-		shot.setup(weapon, dir, _player, "player")
+			- source.global_position).normalized()
+		shot.setup(weapon, dir, source, team)
 		add_child(shot)
-		shot.global_position = _player.global_position \
+		shot.global_position = source.global_position \
 			+ Vector3(0, 1.2, 0)
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
@@ -11590,7 +11662,7 @@ func _apply_armor_stats() -> void:
 	if _meta.has_unlock("iron_skin"):
 		_player_health.armor += 2.0
 	_player_health.blast_frac = ArmorToolkit.blast_frac(
-		_class_id, armor_id)
+		_class_id, armor_id, _effect("blast_resist"))
 
 ## No armor skin visual (Micheal 2026-12-18): worn armor is
 ## stats and slot 4 only, never a box strapped over the

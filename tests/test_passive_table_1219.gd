@@ -71,7 +71,7 @@ func _init() -> void:
 		and AutoLevels.effect("bomber", 10, "armor") == 1.0
 		and AutoLevels.effect("bomber", 5, "big_bomb_radius") == 0.5
 		and AutoLevels.passive_name("bomber", 10) == "Auto-Cracker"
-		and "100 fire" in AutoLevels.detail("bomber", 10))
+		and "3s death fuse" in AutoLevels.detail("bomber", 10))
 	check("wukong signature totals",
 		is_equal_approx(AutoLevels.effect("monk", 10, "crit_chance"), 0.15)
 		and AutoLevels.effect("monk", 9, "stomp_shockwave") == 1.0

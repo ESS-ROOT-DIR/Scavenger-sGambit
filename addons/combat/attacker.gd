@@ -55,6 +55,16 @@ func swing_duration(w: Resource = null) -> float:
 	return clampf(effective_cooldown(use) * 0.5, 0.15, 0.4)
 
 ## Continuous attacks (laser held) refresh the window.
+## Act start clean (Micheal 2026-12-21 10:43 EST):
+## swinging stops, swing cooldowns reset.
+func reset_swing() -> void:
+	_wait = 0.0
+	_secondary_wait = 0.0
+	attacking_left = 0.0
+	_pending.clear()
+	next_hit_flags.clear()
+	next_swing_resolve = Callable()
+
 func mark_attacking(duration: float) -> void:
 	attacking_left = maxf(attacking_left, duration)
 

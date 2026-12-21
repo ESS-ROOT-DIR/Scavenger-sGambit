@@ -13,10 +13,13 @@ const TALK_COOLDOWN := 30.0
 const ORBY_SHOT_PERIOD := 0.8 ## 20% faster, Micheal 07:58
 const PET_STUN := 2.0
 const PET_ICD := 10.0
-const SPRITE_THRESHOLD := 0.70
+## Wisp (Micheal 2026-12-21 10:45 EST): always
+## mends, no 70% trigger, CD 10, shield cap 10,
+## no overheal.
 const SPRITE_HEAL := 5.0
 const SPRITE_BUBBLE := 10.0
-const SPRITE_CD := 20.0
+const SPRITE_SHIELD_CAP := 10.0
+const SPRITE_CD := 10.0
 const WISP_ALPHA := 0.45 ## translucent smokey
 ## Pip ground follow (Micheal 2026-12-21 09:59
 ## EST): dragged through dirt and toppling. Root
@@ -40,7 +43,7 @@ const CARDS := {
 		"color": Color(1.0, 0.62, 0.35)},
 	"sprite": {"title": "Wisp",
 		"role": "Mend",
-		"blurb": "Heal sprite. Under 70% health:\nheal 5 + bubble 10, every 20s.",
+		"blurb": "Heal sprite. Always mending:\nheal 5 + shield to 10, every 10s.",
 		"color": Color(0.55, 1.0, 0.65)},
 }
 

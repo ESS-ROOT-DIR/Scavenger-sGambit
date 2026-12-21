@@ -327,11 +327,15 @@ func _init() -> void:
 		"res://data/weapons/cluster_bomb.tres")
 	var Meta := load("res://game/meta.gd")
 	var rat_max: float = 30.0 * Meta.enemy_hp_mult(3)
-	check("firecracker low roll one-shots rat rabbit",
-		fc.damage * (1.0 - fc.damage_variance) >= rat_max
-		and fc.damage * (1.0 - fc.damage_variance) >= 12.0
+	# Round 73 damage law (Micheal 10:40 EST):
+	# cracker 30, bomb 20, rocket 35. The old 48
+	# one-shot Nightmare rats (48 HP); 30 does not,
+	# his number stands, named in GAPS_ROUND73.
+	check("vulcan damage cracker30 bomb20 rocket35",
+		fc.damage == 30 and bomb.damage == 20
+		and rocket.damage == 35
 		and fc.splash_radius == 0.0,
-		[fc.damage, rat_max])
+		[fc.damage, bomb.damage, rocket.damage])
 	check("iron bomb radius +1, rocket larger",
 		bomb.splash_radius == 3.5
 		and rocket.splash_radius > bomb.splash_radius,

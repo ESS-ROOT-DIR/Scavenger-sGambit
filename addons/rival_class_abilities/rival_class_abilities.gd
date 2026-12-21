@@ -28,6 +28,9 @@ const SlowToolkit := preload(
 ## 24, shadow step 45, flash 30, trap 20/vines 15).
 
 const DASH_LEVEL := 3
+## Timer bomb fuse, both Vulcans 3s (Micheal
+## 2026-12-21 10:37 EST), player BIG_BOMB_FUSE parity.
+const BIG_BOMB_FUSE := 3.0
 
 ## Foes include the player, whose Health is a child node,
 ## not a health_node property (rivals/creatures carry one).
@@ -427,7 +430,7 @@ static func fire(rival: Node3D, arch: String,
 			var parent: Node = hooks.get("parent")
 			if parent == null:
 				return
-			# Same fuse and falloff as the player's: 5s,
+			# Same fuse and falloff as the player's: 3s,
 			# 60 center to 15 rim, radius 6, +50% at L5
 			# Big Bomb passive, player parity. Escapable.
 			var bomb_radius := 6.0
@@ -449,7 +452,7 @@ static func fire(rival: Node3D, arch: String,
 			var fuse_key := str(fuse_hook.call()) if fuse_hook.is_valid() else ""
 			_ring(hooks, pos + Vector3(0, 0.2, 0),
 				Color(1.0, 0.5, 0.15), bomb_radius)
-			parent.get_tree().create_timer(5.0, false).timeout.connect(
+			parent.get_tree().create_timer(BIG_BOMB_FUSE, false).timeout.connect(
 				func() -> void:
 					if is_instance_valid(bomb_mesh):
 						bomb_mesh.queue_free()

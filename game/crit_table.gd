@@ -43,6 +43,10 @@ static func row(kind: String, id: String,
 			{"chance": BASE_CHANCE, "mult": 1.5})
 		return {"chance": float(entry["chance"]) + dagger,
 			"mult": float(entry["mult"])}
+	# Vulcan never crits (Micheal 2026-12-21 10:47
+	# EST): base damage, blast resistance only.
+	if id == "bomber":
+		return {"chance": 0.0, "mult": 1.0}
 	var chance := BASE_CHANCE + float(CLASS_BONUS.get(id, 0.0))
 	if kind == "rival":
 		chance = minf(chance + RIVAL_BONUS, RIVAL_CAP)

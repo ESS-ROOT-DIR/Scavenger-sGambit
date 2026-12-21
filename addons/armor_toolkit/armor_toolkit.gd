@@ -91,8 +91,10 @@ static func effective_armor(class_id: String,
 	return maxf(base, worn)
 
 static func blast_frac(class_id: String,
-		armor_id: String) -> float:
-	return CW.blast_taken_frac(class_id, armor_id)
+		armor_id: String,
+		blast_resist: float = 0.0) -> float:
+	return CW.blast_taken_frac(class_id, armor_id) \
+		* clampf(1.0 - blast_resist, 0.0, 1.0)
 
 ## Armor tier: cloth 1, leather 2, iron 3, mithril 4.
 ## Unworn or unknown is 0.
