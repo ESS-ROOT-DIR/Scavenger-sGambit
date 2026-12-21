@@ -716,3 +716,9 @@ tests/test_overnight_round77_1219.gd	pin	180	11	headless pin
 tests/round77_spawn_probe.gd	probe	0	0	spawn drop probe, run by hand
 tests/round77_climb_probe.gd	probe	0	0	climber structure probe, run by hand
 tests/round77_wall_probe.gd	probe	0	0	climber wall lip probe, run by hand
+tests/test_overnight_round78_1219.gd	pin	180	11	headless pin
+tests/round78_spawn_probe.gd	probe	0	0	spawn dice probe, run by hand
+tests/round78_wall_probe.gd	probe	0	0	climb wall probe, run by hand
+tests/round78_shadow_probe.gd	probe	0	0	shadow step probe, run by hand
+tests/round78_player_climb_probe.gd	probe	0	0	player climb probe, run by hand
+tests/round78_probe.gd	probe	0	0	act2 rival tracking probe, run by hand

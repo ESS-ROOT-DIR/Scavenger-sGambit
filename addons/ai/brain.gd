@@ -796,6 +796,15 @@ func _execute_stuck(body: CharacterBody3D, flat: Vector3, move: bool, intent: Di
 			if climbable_skip and not body.climbing \
 					and _stuck_time > 2.5:
 				climbable_skip = false
+			# Motor gate alignment (round seventy-eight):
+			# brain skipped unstick for walls the motor
+			# auto-climb gate refuses (tall/lipped), so
+			# Lilith pushed the base for seconds. If the
+			# motor will not grab it, unstick now.
+			if climbable_skip and not body.climbing \
+					and body.has_method("_auto_climb_ok") \
+					and not body._auto_climb_ok(flat):
+				climbable_skip = false
 			if _stuck_time > 1.0 and _unstick_time <= 0.0 and not climbable_skip:
 				if body.is_on_floor() and body.has_method("press_jump") and _jumpable(body, flat):
 					body.press_jump()

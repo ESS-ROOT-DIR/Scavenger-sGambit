@@ -33,6 +33,8 @@ var dashing := false
 var crouching := false
 var _normal := Vector3.ZERO
 var _regrab := 0.0
+var _climb_time := 0.0
+var _climb_start_y := 0.0
 var _mantle := 0.0
 var _jump: RefCounted
 var jump_arc_active := false
@@ -203,7 +205,7 @@ func _physics_process(delta: float) -> void:
 	if not _can("can_move"):
 		wish = Vector3.ZERO
 	if climbing:
-		_climb(wish)
+		_climb(wish, delta)
 		return
 	if wish.length() > 0.2:
 		facing = wish.normalized()
@@ -358,7 +360,20 @@ func _physics_process(delta: float) -> void:
 func _can(what: String) -> bool:
 	return abilities == null or abilities.get(what)
 
-func _climb(wish: Vector3) -> void:
+func _climb(wish: Vector3, delta: float = 0.016) -> void:
+	# Progress watchdog (round seventy-eight): Lilith
+	# half-speed climb grabbed Act 2/3 structure
+	# corners the top probe missed, gained nothing,
+	# fell, regrabbed, stuck bouncing at the base.
+	# Two seconds climbing with under half a metre
+	# gained ejects with a long regrab so the brain
+	# routes around instead of looping.
+	_climb_time += delta
+	if _climb_time > 2.0 and global_position.y \
+			- _climb_start_y < 0.5:
+		_set_climbing(false)
+		_regrab = 2.0
+		return
 	facing = -_normal
 	var up := wish.dot(-_normal)               # push in = up, pull back = down
 	var side := wish - _normal * wish.dot(_normal)
@@ -430,13 +445,27 @@ func _auto_climb_ok(direction: Vector3) -> bool:
 	var brain: Node = get_node_or_null("Brain")
 	if brain == null or not bool(brain.enabled):
 		return true
-	var from := global_position + direction * 0.8 + Vector3.UP * 12.0
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 12.0, 1, [get_rid()])
-	var found := get_world_3d().direct_space_state.intersect_ray(query)
-	if found.is_empty():
+	# Fan probe (round seventy-eight): one centre ray
+	# missed tall corners on diagonal approaches, so
+	# Lilith grabbed walls the gate meant to refuse.
+	# Any fan ray reading tall or lipped refuses.
+	var side := Vector3(-direction.z, 0, direction.x)
+	var top := -1.0
+	for off in [-0.45, 0.0, 0.45]:
+		var from: Vector3 = global_position + direction * 0.8 \
+			+ side * off + Vector3.UP * 12.0
+		var query := PhysicsRayQueryParameters3D.create(
+			from, from + Vector3.DOWN * 12.0, 1, [get_rid()])
+		var found := get_world_3d().direct_space_state.intersect_ray(query)
+		if found.is_empty():
+			continue
+		var hit_top: float = found.position.y - global_position.y
+		top = maxf(top, hit_top)
+		if hit_top >= 4.0:
+			return false
+	if top < 0.0:
 		return true
-	var top: float = found.position.y - global_position.y
-	if top <= 0.9 or top >= 4.0:
+	if top <= 0.9:
 		return false
 	# Roof lip over the wall face: climbing ends at
 	# its underside, so refuse the grab and let the
@@ -464,5 +493,8 @@ func _wall(direction: Vector3) -> Vector3:
 
 func _set_climbing(on: bool) -> void:
 	climbing = on
+	if on:
+		_climb_time = 0.0
+		_climb_start_y = global_position.y
 	velocity = Vector3.ZERO
 	climb_changed.emit(on)

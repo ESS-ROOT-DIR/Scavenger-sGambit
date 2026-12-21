@@ -568,8 +568,14 @@ static func fire(rival: Node3D, arch: String,
 			fwd.y = 0.0
 			if fwd.length() < 0.01:
 				fwd = Vector3(0, 0, -1)
-			rival.global_position = nearest.global_position \
-				- fwd.normalized() * 1.5 + Vector3(0, 0.5, 0)
+			# Ground-clear landing (round seventy-eight):
+			# foe Y + 0.5 buried her in uphill terrain
+			# behind the foe Acts 2/3, stuck bouncing.
+			var dest: Vector3 = nearest.global_position \
+				- fwd.normalized() * 1.5
+			dest.y = maxf(nearest.global_position.y + 0.1,
+				_ground(hooks, dest).y)
+			rival.global_position = dest
 			if StunGate.apply(nearest, 3.0) \
 					and nearest.get("brain") != null:
 				nearest.brain.enabled = false

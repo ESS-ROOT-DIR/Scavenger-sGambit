@@ -1346,7 +1346,11 @@ func _on_jump() -> void:
 			foe_fwd.y = 0.0
 			if foe_fwd.length() < 0.01: foe_fwd = Vector3(0, 0, -1)
 			foe_fwd = foe_fwd.normalized()
-			_player.global_position = nearest.global_position - foe_fwd * 1.5 + Vector3(0, 0.5, 0)
+			var step_dest: Vector3 = nearest.global_position - foe_fwd * 1.5
+			step_dest.y = maxf(nearest.global_position.y + 0.1,
+				_terrain.height_at(step_dest.x, step_dest.z) + 0.1 \
+				if _terrain else step_dest.y + 0.1)
+			_player.global_position = step_dest
 			var to_foe: Vector3 = nearest.global_position - _player.global_position
 			_player.facing_yaw = atan2(-to_foe.x, -to_foe.z)
 			# MUST port behind, MUST stun, MUST attack
@@ -4523,7 +4527,7 @@ func _scatter_step(act_seed: int) -> bool:
 									Color(0.62, 0.25, 0.16), 0.9)
 			_scatter_state["phase"] = 4
 			return false
-		_:
+		4:
 			# Tier-3 begins Act 3 (Micheal 2026-12-20):
 			# floor 0/0/2/3, and the floor always includes
 			# mithril and heartwood both, so neither top
@@ -4605,6 +4609,58 @@ func _scatter_step(act_seed: int) -> bool:
 						mithril_count += 1
 					if node.has_meta("heartwood"):
 						heartwood_count += 1
+			_scatter_state["phase"] = 5
+			return false
+		_:
+			# Iron floor (round seventy-eight dice
+			# audit): mithril/ironwood guaranteed,
+			# iron was not, Act 2/3 zero-iron maps
+			# in sample. Convert plain rocks closest
+			# to centre, never mithril/heartwood.
+			var iron_count := 0
+			for node in _nodes:
+				if node.kind == "iron" \
+						and not node.has_meta("mithril"):
+					iron_count += 1
+			var want_iron := MatchLoops.iron_floor(act)
+			if iron_count < want_iron:
+				var rocks: Array = _nodes.filter(
+					func(n: Node) -> bool:
+						return n.kind == "rock" \
+							and int(n.get_meta("tier", 1)) < 3 \
+							and not n.has_meta("mithril"))
+				rocks.sort_custom(
+					func(a: Node, b: Node) -> bool:
+						return Vector2(a.position.x,
+							a.position.z).length() < Vector2(
+							b.position.x, b.position.z).length())
+				for node in rocks:
+					if iron_count >= want_iron:
+						break
+					node.kind = "iron"
+					node.item = _items["iron_ore"]
+					node.set_meta("resource_kind", "iron")
+					node.set_meta("foe_type", "iron")
+					node.health_node.max_health = 24.0
+					node.health_node.health = 24.0
+					for child in node.get_children():
+						if child is MeshInstance3D:
+							child.material_override = \
+								Textures.material("stone",
+									Color(0.72, 0.52, 0.38), 0.9)
+							break
+					for i in 3:
+						var fleck := MeshInstance3D.new()
+						var box := BoxMesh.new()
+						box.size = Vector3.ONE * 0.22
+						fleck.mesh = box
+						fleck.position = Vector3(
+							-0.3 + 0.3 * i, 0.7, 0.2)
+						fleck.material_override = \
+							Textures.material("metal",
+								Color(0.9, 0.55, 0.3), 1.2)
+						node.add_child(fleck)
+					iron_count += 1
 			_scatter_state = {}
 			return true
 

@@ -89,6 +89,12 @@ const GOLD_FLOOR_CHANCE := 0.0
 const GOLD_CAP := 2
 const CHEST_CHANCE := [0.0, 0.005, 0.01, 0.02]
 const IRON_CHANCE := [0.0, 0.02, 0.04, 0.06]
+## Iron floor (round seventy-eight dice audit):
+## mithril and ironwood had guarantees, iron had
+## none, and centre-weighted rejection bias left
+## Act 2/3 maps with zero iron in the sample.
+## At least two iron nodes Acts 2-4, shaping.
+const IRON_FLOOR := [0, 2, 2, 2]
 const ROCK_CHANCE := [0.19, 0.19, 0.22, 0.25]
 const HERB_CHANCE := [0.144, 0.144, 0.16, 0.18]
 const TIER2_CHANCE := [0.0, 0.02, 0.04, 0.06]
@@ -105,6 +111,8 @@ static func chest_chance(act: int, difficulty: int = 0) -> float:
 	return CHEST_CHANCE[clampi(act, 0, 3)] * (1.0 + 0.5 * clampi(difficulty, 0, 3))
 static func iron_chance(act: int) -> float:
 	return IRON_CHANCE[clampi(act, 0, 3)]
+static func iron_floor(act: int) -> int:
+	return IRON_FLOOR[clampi(act, 0, 3)]
 static func rock_chance(act: int) -> float:
 	return ROCK_CHANCE[clampi(act, 0, 3)]
 static func herb_chance(act: int) -> float:
