@@ -80,8 +80,9 @@ func _init() -> void:
 		pips.lit_count() == 0, pips.lit_count())
 	pips.queue_free()
 
-	# Plot bed: collision top at soil, player steps on
-	# with no jump, walks off back to ground.
+	# Plot bed: mesh only, no side hitbox (Micheal
+	# 2026-12-21 round sixty-two supersedes SG3-10);
+	# player walks through at ground height.
 	var ground := StaticBody3D.new()
 	ground.collision_layer = 1
 	ground.collision_mask = 0
@@ -96,7 +97,7 @@ func _init() -> void:
 		Vector3.ZERO, "herb")
 	var bed: Node = refs["root"].get_node_or_null(
 		"BedCollision")
-	check("plot bed carries collision body", bed != null)
+	check("plot bed carries no collision body", bed == null)
 	var player: CharacterBody3D = load(
 		"res://game/player.gd").new()
 	player.position = Vector3(0, 0.05, 3.0)
@@ -111,8 +112,8 @@ func _init() -> void:
 		max_y = maxf(max_y, player.position.y)
 		if player.position.z < 0.2:
 			break
-	check("player steps onto plot bed, no jump",
-		max_y > 0.25 and player.position.z < 0.6,
+	check("player walks through plot, no lift",
+		max_y < 0.12 and player.position.z < 0.6,
 		[max_y, player.position])
 	player.move_input = Vector2(0, 1)
 	for i in 120:

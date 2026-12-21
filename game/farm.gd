@@ -1300,7 +1300,9 @@ func _build_player() -> void:
 		cam_yaw = float(saved_spawn["yaw"])
 		cam_dist = float(saved_spawn["dist"])
 	player.allow_climb = false
-	player.floor_max_angle = deg_to_rad(60.0) # farm slopes walk, plot sides stay walls (round 61)
+	# No farm floor-angle override (round sixty-two):
+	# plot beds carry no hitbox, so nothing here needs
+	# a wall reading; player default walks the farm.
 	add_child(player)
 	# Shadow blob under feet for 3D grounding (Micheal
 	# 2026-12-16): dark disc on terrain, shrinks as you jump.
@@ -3432,7 +3434,8 @@ func _layout_bag_panel() -> void:
 	bag_panel.position = Vector2((vp.x - w) * 0.5, 28.0)
 
 ## Header bar: title left, close right. One bar, no dump.
-func _panel_header(vbox: VBoxContainer, text: String) -> void:
+func _panel_header(vbox: VBoxContainer, text: String,
+		show_close: bool = true) -> void:
 	var header := HBoxContainer.new()
 	header.name = "PanelHeader"
 	header.add_theme_constant_override("separation", 10)
@@ -3443,6 +3446,13 @@ func _panel_header(vbox: VBoxContainer, text: String) -> void:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 24)
 	header.add_child(title)
+	if not show_close:
+		vbox.add_child(header)
+		var rule0 := HSeparator.new()
+		rule0.add_theme_stylebox_override("separator",
+			_style_line(Color(0.85, 0.65, 0.25, 0.8)))
+		vbox.add_child(rule0)
+		return
 	var close_b := Button.new()
 	close_b.name = "PanelClose"
 	close_b.text = "✕"
@@ -3458,6 +3468,7 @@ func _panel_header(vbox: VBoxContainer, text: String) -> void:
 	vbox.add_child(rule)
 
 func _show_bag(mode: String = "bag", force: bool = false) -> void:
+	_clear_mail_overlay()
 	if mode == "craft":
 		mode = "bag" # crafting button/mode deleted 2026-12-20
 	if not force and bag_panel and bag_panel.visible and bag_panel_mode == mode:
@@ -4109,7 +4120,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 ## Gifts only drop in Endless; saving them for the weekly
 ## friend and maxing their hearts pays their legendary gift.
 var _mail_gift_selected := ""
+func _clear_mail_overlay() -> void:
+	var old := find_child("MailPanelOverlay", true, false)
+	if old != null:
+		old.queue_free()
+
 func _show_mail_panel() -> void:
+	_clear_mail_overlay()
 	if bag_panel and bag_panel.visible and bag_panel_mode == "mail":
 		bag_panel.visible = false
 		return
@@ -4120,6 +4137,20 @@ func _show_mail_panel() -> void:
 		if bag_panel.get_parent():
 			bag_panel.get_parent().remove_child(bag_panel)
 		bag_panel.queue_free()
+	# Click off anywhere closes (Micheal 2026-12-21
+	# 05:37: that is the standard). No close button.
+	var overlay := ColorRect.new()
+	overlay.name = "MailPanelOverlay"
+	overlay.color = Color(0, 0, 0, 0.25)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton \
+				and event.pressed:
+			overlay.queue_free()
+			if bag_panel:
+				bag_panel.visible = false)
+	ui.add_child(overlay)
 	bag_panel = PanelContainer.new()
 	bag_panel.name = "FarmPanel"
 	_layout_bag_panel()
@@ -4129,12 +4160,30 @@ func _show_mail_panel() -> void:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 6)
 	FatScrollbar.wrap(scroll, vbox)
-	_panel_header(vbox, "Mailbox")
+	_panel_header(vbox, "Mailbox", false)
 	# Mail list only (Micheal round sixty-one 05:18):
 	# rival stuff out of mailbox UI. Click a mail, info
 	# pops in a grey box like recipes, click anywhere
 	# else closes. Grant claim lives inside the popup.
+	# Delete per mail + delete all read (05:37).
 	meta.import_mail_grants(farm_day)
+	var del_all := Button.new()
+	del_all.name = "MailDeleteAllReadButton"
+	del_all.text = "Delete all read"
+	del_all.custom_minimum_size.y = 56
+	var read_count := 0
+	for entry in meta.mail:
+		if entry is Dictionary \
+				and bool(entry.get("read", false)):
+			read_count += 1
+	_ready_light(del_all, read_count > 0)
+	del_all.pressed.connect(func() -> void:
+		var gone := meta.delete_read_mail()
+		meta.save_meta()
+		_say("Deleted %d read mail." % gone)
+		_show_mail_panel_refresh()
+		_refresh_hud())
+	vbox.add_child(del_all)
 	if meta.mail.is_empty():
 		var none := Label.new()
 		none.text = "Mailbox empty."
@@ -4143,9 +4192,12 @@ func _show_mail_panel() -> void:
 		if not entry is Dictionary:
 			continue
 		var mail_entry: Dictionary = entry
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
 		var mb := Button.new()
 		mb.name = "MailEntryButton"
 		mb.custom_minimum_size.y = 56
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mb.text = "%s%s from %s" % [
 			"● " if not bool(mail_entry.get("read", false))
 				else "",
@@ -4159,12 +4211,19 @@ func _show_mail_panel() -> void:
 			mb.text += " — Claimed"
 		mb.pressed.connect(func() -> void:
 			_show_mail_popup(mail_entry))
-		vbox.add_child(mb)
-	var close_b := Button.new()
-	close_b.text = "Close"
-	close_b.pressed.connect(func() -> void:
-		bag_panel.visible = false)
-	vbox.add_child(close_b)
+		row.add_child(mb)
+		var del_b := Button.new()
+		del_b.name = "MailDeleteButton"
+		del_b.text = "Delete"
+		del_b.custom_minimum_size = Vector2(110, 56)
+		del_b.pressed.connect(func() -> void:
+			if meta.delete_mail(mail_entry):
+				meta.save_meta()
+				_say("Mail deleted.")
+			_show_mail_panel_refresh()
+			_refresh_hud())
+		row.add_child(del_b)
+		vbox.add_child(row)
 	_style_farm_shop(vbox)
 	ui.add_child(bag_panel)
 

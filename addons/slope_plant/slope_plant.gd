@@ -26,8 +26,17 @@ extends RefCounted
 # Tilt cap lowered round sixty-one (Micheal 05:07): farm
 # player tilted ~45 degrees walking a plot bed's vertical
 # side. Feet plant, body stays near upright: cap ~24.
-const TILT_FRACTION := 0.45
+# Deadband round sixty-two (Micheal 2026-12-21 05:33):
+# "now my guy is walking around all funky" on the farm.
+# Plant fired on any slope over ~2.5 degrees, so gentle
+# farm ground leaned him constantly as the normal
+# wandered. Under 20 degrees is walking, not planting:
+# plain upright. Steep Act faces plant as before, tilt
+# ramping in past the deadband so onset never pops.
+const TILT_FRACTION := 0.75
 const TILT_CAP_RAD := 0.42 # about 24 degrees
+const PLANT_DEADBAND_RAD := 0.35 # about 20 degrees
+const PLANT_MIN_NORMAL_Y := 0.9397 # cos(20 degrees)
 const LIFT_FRACTION := 0.5
 const CAPSULE_RADIUS := 0.35
 const MIN_STICK := -0.5
@@ -69,7 +78,8 @@ static func plant(floor_normal: Vector3, yaw: float,
 		grounded: bool,
 		visual_lift: float = 0.85) -> Dictionary:
 	var yaw_basis := Basis(Vector3.UP, yaw)
-	if not grounded or floor_normal.y >= 0.999:
+	if not grounded \
+			or floor_normal.y >= PLANT_MIN_NORMAL_Y:
 		return {"basis": yaw_basis,
 			"offset": Vector3(0, visual_lift, 0)}
 	var n := floor_normal.normalized()
@@ -78,10 +88,12 @@ static func plant(floor_normal: Vector3, yaw: float,
 		return {"basis": yaw_basis,
 			"offset": Vector3(0, visual_lift, 0)}
 	axis = axis.normalized()
-	var angle := minf(acos(clampf(n.y, -1.0, 1.0))
-		* TILT_FRACTION, TILT_CAP_RAD)
+	var slope := acos(clampf(n.y, -1.0, 1.0))
+	var angle := minf(maxf(slope - PLANT_DEADBAND_RAD,
+		0.0) * TILT_FRACTION, TILT_CAP_RAD)
 	var tilt := Basis(axis, angle)
-	var lift := penetration(n) * LIFT_FRACTION
+	var lift := penetration(n) * LIFT_FRACTION \
+		* clampf(angle / TILT_CAP_RAD, 0.0, 1.0)
 	return {"basis": tilt * yaw_basis,
 		"offset": Vector3(0, lift, 0)
 			+ visual_lift * (tilt * Vector3.UP)}

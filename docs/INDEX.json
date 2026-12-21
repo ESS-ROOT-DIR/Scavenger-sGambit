@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1462,
+ "file_count": 1465,
  "files": [
   {
    "path": "INDEX.json",
@@ -883,6 +883,20 @@
     "Proof"
    ],
    "doc": "Micheal, 2026-12-21: - 05:01 \"send me a mail that gives 20k shards and one that removes 10k\" - 05:07 \"my player in farm was tilting ~45 degrees trying to walk the vertical side of my plots, or getting stuck on its edges. foods don't cost embers, that's elixers. we need to differentiate the fish per level so if I use a mid-tier thing like carp to make gray food that is fine but I can't use gray stu"
+  },
+  {
+   "path": "docs/GAPS_ROUND62.md",
+   "kind": "md",
+   "lines": 74,
+   "bytes": 3132,
+   "headings": [
+    "Gaps round sixty-two (2026-12-21)",
+    "Plot hitbox gone, beautiful restored",
+    "Walking funky: slope plant deadband",
+    "Mailbox delete, no close button",
+    "Proof"
+   ],
+   "doc": "Baseline pushed `daab657`, suite 561. Micheal 05:33 EST: \"I don't know why we have a hitbox on the side of the plots to begin with we didn't before and it was beautiful. And now my guy is walking around all funky\" Micheal 05:37 EST: \"test emails worked, mailbox looks good, need a delete button for individual mail and a delete all read button. remove close button. click off anywhere to close is the"
   },
   {
    "path": "docs/HEIRLOOMS.md",
@@ -4313,8 +4327,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 4617,
-   "bytes": 175496,
+   "lines": 4676,
+   "bytes": 177397,
    "functions": [
     {
      "name": "_notification",
@@ -4545,329 +4559,328 @@
     },
     {
      "name": "_icon_texture",
-     "line": 1334,
+     "line": 1336,
      "args": "path: String",
      "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
     },
     {
      "name": "_build_ui",
-     "line": 1373,
+     "line": 1375,
      "args": ""
     },
     {
      "name": "_toggle_rewards",
-     "line": 1939,
+     "line": 1941,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 1954,
+     "line": 1956,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 1988,
+     "line": 1990,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 1993,
+     "line": 1995,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 2005,
+     "line": 2007,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 2014,
+     "line": 2016,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 2027,
+     "line": 2029,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 2045,
+     "line": 2047,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 2058,
+     "line": 2060,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 2082,
+     "line": 2084,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2149,
+     "line": 2151,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2231,
+     "line": 2233,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2322,
+     "line": 2324,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2411,
+     "line": 2413,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 2421,
+     "line": 2423,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 2442,
+     "line": 2444,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 2448,
+     "line": 2450,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 2461,
+     "line": 2463,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 2492,
+     "line": 2494,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_update_tend",
-     "line": 2523,
+     "line": 2525,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 2614,
+     "line": 2616,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 2824,
+     "line": 2826,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 2837,
+     "line": 2839,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 2847,
+     "line": 2849,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 2886,
+     "line": 2888,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot, kind icon + number, so which plot is never a guess."
     },
     {
      "name": "_refresh_crops",
-     "line": 2905,
+     "line": 2907,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 2924,
+     "line": 2926,
      "args": "i: int",
      "doc": "Floating bar over half-grown plants only: fill is the 24h clock (tend cuts included), label is real time left."
     },
     {
      "name": "_nearest_plot",
-     "line": 2939,
+     "line": 2941,
      "args": ""
     },
     {
      "name": "seed_drop",
-     "line": 2954,
+     "line": 2956,
      "args": "roll: float",
      "doc": "Harvest seed drop, occasionally (Micheal 2026-12-16): most harvests drop none, some drop one, rare double. Planting eats one, so the farm is not seed self-sustaining; shop, ads and matches stay the seed sources. Halved 2026-12-20 07:44: expected 0.40 -> 0.20 seeds."
     },
     {
      "name": "_on_button",
-     "line": 2961,
+     "line": 2963,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3133,
+     "line": 3135,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3139,
+     "line": 3141,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3209,
+     "line": 3211,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3241,
+     "line": 3243,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3248,
+     "line": 3250,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3254,
+     "line": 3256,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3263,
+     "line": 3265,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3305,
+     "line": 3307,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3326,
+     "line": 3328,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3342,
+     "line": 3344,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3348,
+     "line": 3350,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 3401,
+     "line": 3403,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3417,
+     "line": 3419,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3427,
+     "line": 3429,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
-     "name": "_panel_header",
-     "line": 3435,
-     "args": "vbox: VBoxContainer, text: String",
-     "doc": "Header bar: title left, close right. One bar, no dump."
-    },
-    {
      "name": "_show_bag",
-     "line": 3460,
+     "line": 3470,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
+     "name": "_clear_mail_overlay",
+     "line": 4123,
+     "args": ""
+    },
+    {
      "name": "_show_mail_panel",
-     "line": 4112,
+     "line": 4128,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 4171,
+     "line": 4230,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 4178,
+     "line": 4237,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 4260,
+     "line": 4319,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4364,
+     "line": 4423,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4381,
+     "line": 4440,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4453,
+     "line": 4512,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4463,
+     "line": 4522,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4476,
+     "line": 4535,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4551,
+     "line": 4610,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4555,
+     "line": 4614,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 4578,
+     "line": 4637,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -11733,8 +11746,8 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 2308,
-   "bytes": 97542,
+   "lines": 2340,
+   "bytes": 98528,
    "functions": [
     {
      "name": "relic_cap",
@@ -12164,193 +12177,205 @@
      "args": "id: String"
     },
     {
-     "name": "import_mail_grants",
+     "name": "delete_mail",
      "line": 1897,
+     "args": "entry: Dictionary",
+     "doc": "Delete one mail entry (Micheal 2026-12-21 05:37). Exact entry only, identity not equality, so two identical mails never eat each other. Caller saves."
+    },
+    {
+     "name": "delete_read_mail",
+     "line": 1909,
+     "args": "",
+     "doc": "Delete every read mail (Micheal 2026-12-21 05:37), except an unclaimed grant: opening it marks it read, and delete-all must never quietly burn unclaimed shards. Individual delete stays his explicit call. Returns how many went. Caller saves."
+    },
+    {
+     "name": "import_mail_grants",
+     "line": 1929,
      "args": "day: int, now: int = -1",
      "doc": "Import signed outside envelopes from the drop folders into the mailbox (round sixty-one). Returns how many landed; caller saves. Replay/forged/foreign skip silent."
     },
     {
      "name": "enemy_hp_mult",
-     "line": 1975,
+     "line": 2007,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 1978,
+     "line": 2010,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 1981,
+     "line": 2013,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 1984,
+     "line": 2016,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 1997,
+     "line": 2029,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 2000,
+     "line": 2032,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 2004,
+     "line": 2036,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 2010,
+     "line": 2042,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 2015,
+     "line": 2047,
      "args": ""
     },
     {
      "name": "prestige_record",
-     "line": 2027,
+     "line": 2059,
      "args": "",
      "doc": "Prestige record in prestige.gd shape, whatever key type the save carried. First gate is a Nightmare Act Four win."
     },
     {
      "name": "prestige_tier",
-     "line": 2036,
+     "line": 2068,
      "args": ""
     },
     {
      "name": "prestige_perks",
-     "line": 2041,
+     "line": 2073,
      "args": "",
      "doc": "Prestige perks, applied (SG8-09: perks_of had zero consumers, display only). Cumulative at the earned tier."
     },
     {
      "name": "mark_run_ended",
-     "line": 2046,
+     "line": 2078,
      "args": "",
      "doc": "Run-start grant: starting bait/embers land in the real stocks once per run start. Returns what was granted ({} at tier 0)."
     },
     {
      "name": "apply_prestige_start",
-     "line": 2049,
+     "line": 2081,
      "args": ""
     },
     {
      "name": "prestige_gift_roll",
-     "line": 2072,
+     "line": 2104,
      "args": "day: int",
      "doc": "Daily mailbox gift roll (tier 3+), seeded by day so farm re-entry cannot reroll. Pure roll; farm enqueue is the latch."
     },
     {
      "name": "endless_unlocked",
-     "line": 2084,
+     "line": 2116,
      "args": "",
      "doc": "Endless lock (Micheal, 2026-12-18): locked before launch, unlocks when you first prestige. First prestige is the Nightmare Act Four gate, so Endless is the post-mastery farm where heart gifts drop."
     },
     {
      "name": "endless_lock_text",
-     "line": 2089,
+     "line": 2121,
      "args": ""
     },
     {
      "name": "mail_gift",
-     "line": 2099,
+     "line": 2131,
      "args": "name: String, gift_id: String, day: int",
      "doc": "Mail one heart gift from stock. Applies the legendary payout in the same breath when this gift maxes the weekly friend. Returns the outcome dict; saves on success."
     },
     {
      "name": "choose_weekly_friend",
-     "line": 2124,
+     "line": 2156,
      "args": "name: String"
     },
     {
      "name": "_claim_legendary_if_due",
-     "line": 2143,
+     "line": 2175,
      "args": "day: int",
      "doc": "Legendary gift when the weekly friend is maxed: next unowned epic, once per week, applied to real meta fields. Returns gift id granted or \"\"."
     },
     {
      "name": "record_act_clear",
-     "line": 2168,
+     "line": 2200,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 2174,
+     "line": 2206,
      "args": ""
     },
     {
      "name": "monk_gate_met",
-     "line": 2186,
+     "line": 2218,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him. Wukong gate (Micheal 2026-12-19): beat Hell, price 2360. No Act 3 gate."
     },
     {
      "name": "fish_total",
-     "line": 2190,
+     "line": 2222,
      "args": ""
     },
     {
      "name": "cookable_fish_total",
-     "line": 2201,
+     "line": 2233,
      "args": "min_tier: int = 0",
      "doc": "Cookable fish at or above a tier (round sixty-one): grey 0 chub/perch, mid 1 carp/eel, rare 2 catfish. Ember Koi never cooks at any tier; it is embers and a trophy. Higher fish makes lower food, lower fish never makes higher food."
     },
     {
      "name": "add_fish",
-     "line": 2205,
+     "line": 2237,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 2213,
+     "line": 2245,
      "args": "min_tier: int = 0",
      "doc": "Takes one cookable fish at or above min_tier, lowest eligible tier first (pond order inside a tier), so a grey dinner spends perch before carp and a rare feast spends carp before catfish. Koi never spent."
     },
     {
      "name": "next_cast_rng",
-     "line": 2227,
+     "line": 2259,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 2236,
+     "line": 2268,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 2245,
+     "line": 2277,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 2248,
+     "line": 2280,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 2255,
+     "line": 2287,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     },
     {
      "name": "legendary_effects",
-     "line": 2303,
+     "line": 2335,
      "args": "class_id: String"
     },
     {
      "name": "relic_affix_for",
-     "line": 2307,
+     "line": 2339,
      "args": "class_id: String"
     }
    ],
@@ -13418,8 +13443,8 @@
   {
    "path": "game/plot_stage_visuals.gd",
    "kind": "gd",
-   "lines": 617,
-   "bytes": 24755,
+   "lines": 608,
+   "bytes": 24449,
    "functions": [
     {
      "name": "normalize_stage",
@@ -13498,43 +13523,43 @@
     },
     {
      "name": "_seeded",
-     "line": 284,
+     "line": 275,
      "args": "root: Node3D, kind: String = \"herb\""
     },
     {
      "name": "_watered",
-     "line": 292,
+     "line": 283,
      "args": "root: Node3D, kind: String = \"herb\""
     },
     {
      "name": "_jit",
-     "line": 348,
+     "line": 339,
      "args": "i: int, salt: float",
      "doc": "Deterministic jitter so every plot of a kind reads the same species but not stamped clones."
     },
     {
      "name": "_wheat",
-     "line": 400,
+     "line": 391,
      "args": "crop: Node3D, scale: float, full: bool"
     },
     {
      "name": "_herb",
-     "line": 482,
+     "line": 473,
      "args": "crop: Node3D, scale: float, full: bool, leaf: Material"
     },
     {
      "name": "_shadow_cap",
-     "line": 532,
+     "line": 523,
      "args": "crop: Node3D, scale: float, full: bool, leaf: Material"
     },
     {
      "name": "build_timer_bar",
-     "line": 568,
+     "line": 559,
      "args": "parent: Node3D, at: Vector3"
     },
     {
      "name": "set_timer_bar",
-     "line": 604,
+     "line": 595,
      "args": "refs: Dictionary, progress: float",
      "doc": "progress 0..1 of the 24h clock; label counts real time left."
     }
@@ -24591,13 +24616,15 @@
   {
    "path": "addons/slope_plant/slope_plant.gd",
    "kind": "gd",
-   "lines": 87,
-   "bytes": 3416,
+   "lines": 99,
+   "bytes": 4015,
    "functions": [],
    "signals": [],
    "consts": [
     "TILT_FRACTION",
     "TILT_CAP_RAD",
+    "PLANT_DEADBAND_RAD",
+    "PLANT_MIN_NORMAL_Y",
     "LIFT_FRACTION",
     "CAPSULE_RADIUS",
     "MIN_STICK",
@@ -30320,6 +30347,28 @@
    ],
    "extends": "SceneTree",
    "doc": "Round sixty-one eyes: mailbox list (no rival stuff), grey mail popup with claim inside, grill/oven menus. xvfb-run godot --resolution 1600x900 -s tests/round61_gaps_shot.gd"
+  },
+  {
+   "path": "tests/round62_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 41,
+   "bytes": 1404,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round sixty-two eyes: farm plots walk. Player stands in the middle of a plot bed, mesh only, no hitbox lift, upright on gentle farm ground. xvfb-run godot --resolution 1600x900 -s tests/round62_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round sixty-two eyes: farm plots walk. Player stands in the middle of a plot bed, mesh only, no hitbox lift, upright on gentle farm ground. xvfb-run godot --resolution 1600x900 -s tests/round62_gaps_shot.gd"
   },
   {
    "path": "tests/run_suite.sh",
@@ -42198,8 +42247,8 @@
   {
    "path": "tests/test_overnight_round13_1219.gd",
    "kind": "gd",
-   "lines": 169,
-   "bytes": 5678,
+   "lines": 170,
+   "bytes": 5725,
    "functions": [
     {
      "name": "check",
@@ -44136,6 +44185,35 @@
    ],
    "extends": "SceneTree",
    "doc": "Round sixty-one (Micheal 2026-12-21 05:01): \"send me a mail that gives 20k shards and one that removes 10k.\" In-game mailbox claim half: signed grants positive and negative, claim payout floors at zero, claim id burned, honest adjustment text by default. Shard cap raised 5000 -> 20000 both sides so the 20k test mail is legal. Shipped test envelopes in data/mail_grants (export- excluded) import under the armed public key for the micheal-test account; private key lives outside repo."
+  },
+  {
+   "path": "tests/test_overnight_round62_1219.gd",
+   "kind": "gd",
+   "lines": 180,
+   "bytes": 6084,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 24,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PlotStages",
+    "SlopePlant",
+    "Meta"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/slope_plant/slope_plant.gd",
+    "res://game/farm.tscn",
+    "res://game/meta.gd",
+    "res://game/player.gd",
+    "res://game/plot_stage_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round sixty-two (Micheal 2026-12-21 05:33): \"I don't know why we have a hitbox on the side of the plots to begin with we didn't before and it was beautiful. And now my guy is walking around all funky\" Plot beds are mesh only again: no side hitbox, walk straight through/over a plot at ground height, no step-up teleport, no stuck edge. Slope plant tilt is for steep Act faces only; gentle farm ground walks upright, no funky lean. Steep plant stays (control)."
   },
   {
    "path": "tests/test_overnight_round9_1219.gd",

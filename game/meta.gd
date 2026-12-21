@@ -1891,6 +1891,38 @@ func buy_unlock(id: String,
 	save_meta()
 	return true
 
+## Delete one mail entry (Micheal 2026-12-21 05:37).
+## Exact entry only, identity not equality, so two
+## identical mails never eat each other. Caller saves.
+func delete_mail(entry: Dictionary) -> bool:
+	for i in mail.size():
+		if is_same(mail[i], entry):
+			mail.remove_at(i)
+			return true
+	return false
+
+## Delete every read mail (Micheal 2026-12-21 05:37),
+## except an unclaimed grant: opening it marks it read,
+## and delete-all must never quietly burn unclaimed
+## shards. Individual delete stays his explicit call.
+## Returns how many went. Caller saves.
+func delete_read_mail() -> int:
+	var kept: Array = []
+	var gone := 0
+	for entry in mail:
+		var unclaimed_grant: bool = entry is Dictionary \
+			and str(entry.get("kind", "")) == "grant" \
+			and not bool(entry.get("grant", {}).get(
+				"claimed", false))
+		if entry is Dictionary \
+				and bool(entry.get("read", false)) \
+				and not unclaimed_grant:
+			gone += 1
+		else:
+			kept.append(entry)
+	mail = kept
+	return gone
+
 ## Import signed outside envelopes from the drop folders
 ## into the mailbox (round sixty-one). Returns how many
 ## landed; caller saves. Replay/forged/foreign skip silent.
