@@ -4,9 +4,12 @@ extends RefCounted
 ##  "classes_won": [ids], "hell_victories": int}
 ## victories_by_difficulty is Diablo order [Normal, Hard, Hell,
 ## Nightmare], the same order meta.gd records wins in.
-## First gate (Micheal, 2026-12-18): beat Act Four on Nightmare.
-## No prestige at all before that, however many Normal wins are
-## farmed. Higher tiers stack difficulty wins and class breadth
+## First gate (Micheal, 2026-12-21 13:30 EST): beat the
+## Nightmare Nemesis. Beating Act Four unlocks the next
+## difficulty and the nemesis is free loot if you win; the
+## only divergence is prestige needs the Nightmare nemesis
+## kill itself. No prestige before that, however many wins
+## are farmed. Higher tiers stack difficulty wins and class breadth
 ## on top of the Nightmare win, monotonic, so one farmed build
 ## cannot climb alone. Prestige is mastery made visible, not
 ## power bought: perks are small, capped, mostly convenience.
@@ -29,15 +32,16 @@ const TIERS := [
 		"min_difficulty_wins": [1, 1, 2, 3], "classes": 6},
 ]
 
-## The first prestige gate, plain: Act Four beaten on Nightmare
-## is a Nightmare victory in the record. Nothing else opens it.
+## The first prestige gate, plain: the Nightmare Nemesis
+## kill in the record. A Nightmare Act Four victory alone
+## (extract, arena death, timeout) never opens it.
 static func first_gate_met(record: Dictionary) -> bool:
-	return _wins_at(record, NIGHTMARE) >= 1
+	return int(record.get("nightmare_nemesis_wins", 0)) >= 1
 
 static func first_gate_text(record: Dictionary) -> String:
 	if first_gate_met(record):
-		return "Prestige gate open: Act Four beaten on Nightmare."
-	return "Prestige unlocks: beat Act Four on Nightmare."
+		return "Prestige gate open: Nightmare Nemesis beaten."
+	return "Prestige unlocks: beat the Nightmare Nemesis."
 
 ## Per-tier perks, cumulative. Shard bonus is deliberately tiny:
 ## prestige widens the start, it does not buy the run.
@@ -57,6 +61,8 @@ static func _wins_at(record: Dictionary, difficulty: int) -> int:
 	return 0
 
 static func tier_met(record: Dictionary, tier_def: Dictionary) -> bool:
+	if not first_gate_met(record):
+		return false
 	if int(record.get("victories", 0)) < int(tier_def["victories"]):
 		return false
 	var classes: Array = record.get("classes_won", [])
@@ -105,6 +111,8 @@ static func next_tier_needs(record: Dictionary) -> Array:
 			else:
 				needs.append("%d more %s victories" % [short,
 					DIFFICULTY_NAMES[d]])
+	if tier == 0 and not first_gate_met(record):
+		needs.append("beat the Nightmare Nemesis")
 	return needs
 
 ## Cumulative perks at a tier.

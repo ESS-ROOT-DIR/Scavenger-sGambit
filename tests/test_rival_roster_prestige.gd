@@ -61,7 +61,8 @@ func _init() -> void:
 	check("difficulty clamped",
 		Roster.count_for(-1) == 3 and Roster.count_for(99) == 9)
 
-	# Prestige first gate: Nightmare Act Four or nothing.
+	# Prestige first gate (round eighty-two): the
+	# Nightmare nemesis kill, not Act Four alone.
 	var fresh := {"victories": 0, "victories_by_difficulty": [0, 0, 0, 0],
 		"classes_won": []}
 	check("fresh no prestige, gate text names nightmare",
@@ -80,15 +81,17 @@ func _init() -> void:
 		Prestige.tier_of(hell_win) == 0)
 	var nightmare_win := {"victories": 4,
 		"victories_by_difficulty": [1, 1, 1, 1],
-		"classes_won": ["shield"]}
-	check("nightmare act four opens prestige 1",
+		"classes_won": ["shield"],
+		"nightmare_nemesis_wins": 1}
+	check("nightmare nemesis opens prestige 1",
 		Prestige.first_gate_met(nightmare_win)
 		and Prestige.tier_of(nightmare_win) == 1,
 		Prestige.tier_of(nightmare_win))
 	var legend := {"victories": 15,
 		"victories_by_difficulty": [4, 4, 4, 3],
 		"classes_won": ["shield", "archer", "climber", "mage",
-			"bomber", "monk"]}
+			"bomber", "monk"],
+		"nightmare_nemesis_wins": 3}
 	check("full record still legend", Prestige.tier_of(legend) == 5)
 	check("next needs name nightmare gate",
 		"beat Act Four on Nightmare" in Prestige.next_tier_needs(fresh),

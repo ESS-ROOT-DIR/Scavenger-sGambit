@@ -1567,7 +1567,9 @@ func _test_gambit_prestige() -> void:
 	check("prestige zero before any victory",
 		Prestige.tier_of({"victories": 0}) == 0
 		and Prestige.title_of(0) == "Unranked")
-	# First prestige gate (Micheal): beat Act Four on Nightmare.
+	# First prestige gate (Micheal 2026-12-21): beat
+	# the Nightmare Nemesis; Act Four alone unlocks
+	# difficulty, nemesis is free loot.
 	var normal_win := {"victories": 1,
 		"victories_by_difficulty": [1, 0, 0, 0],
 		"classes_won": ["shield"]}
@@ -1575,8 +1577,9 @@ func _test_gambit_prestige() -> void:
 		Prestige.tier_of(normal_win) == 0
 		and not Prestige.first_gate_met(normal_win))
 	var p1 := {"victories": 1, "victories_by_difficulty": [0, 0, 0, 1],
-		"classes_won": ["shield"]}
-	check("Nightmare Act Four is prestige 1 Scavenger",
+		"classes_won": ["shield"],
+		"nightmare_nemesis_wins": 1}
+	check("Nightmare Nemesis is prestige 1 Scavenger",
 		Prestige.tier_of(p1) == 1
 		and Prestige.first_gate_met(p1)
 		and Prestige.title_of(1) == "Scavenger")
@@ -1588,7 +1591,8 @@ func _test_gambit_prestige() -> void:
 	var legend := {"victories": 15,
 		"victories_by_difficulty": [4, 4, 4, 3],
 		"classes_won": ["shield", "archer", "climber", "mage",
-			"bomber", "monk"]}
+			"bomber", "monk"],
+		"nightmare_nemesis_wins": 3}
 	check("full record reaches Starfall Legend",
 		Prestige.tier_of(legend) == 5
 		and Prestige.next_tier_needs(legend).is_empty())

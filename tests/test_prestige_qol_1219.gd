@@ -14,10 +14,11 @@ func _tier1_meta() -> Variant:
 	meta.victories = 1
 	meta.victories_by_difficulty = {"3": 1}
 	meta.classes_won = ["shield"]
+	meta.nightmare_nemesis_wins = 1
 	return meta
 func _init() -> void:
 	var meta = _tier1_meta()
-	check(meta.prestige_tier() == 1, "nightmare win is prestige tier 1")
+	check(meta.prestige_tier() == 1, "nightmare nemesis is prestige tier 1")
 	check(meta.endless_unlocked(), "tier 1 unlocks endless")
 	var first: Dictionary = meta.apply_prestige_start()
 	check(int(first.get("bait", 0)) > 0, "first start grants bait")

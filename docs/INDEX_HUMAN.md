@@ -28,8 +28,10 @@ A run crosses four acts at 4:30 each: day, dusk, night,
 eclipse. Between acts you draft relics behind the
 loading cover; the countdown and hot-load wait for your
 OK. Death ends the run and costs the carried loadout and
-any relics not retained. Beat Act Four on Nightmare to
-open prestige and Endless; Endless loops the acts harder
+any relics not retained. Beating Act Four unlocks the
+next difficulty; the nemesis after it is free loot if
+you win, and beating the Nightmare Nemesis opens
+prestige and Endless. Endless loops the acts harder
 with its own music. Between runs you live at the farm
 homestead: crops, fishing, cooking, mail, weather, and
 the house PC.

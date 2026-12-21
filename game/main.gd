@@ -482,6 +482,12 @@ var _run_over := false
 var _gambit: Dictionary = {}
 var _extracted := false
 var _nemesis_timeout := false
+## Act Four victory banked (Micheal 2026-12-21
+## 13:30 EST): beating Act Four unlocks the next
+## difficulty at once; the nemesis after it is
+## free loot if you win, and arena death or
+## timeout settles the loadout, never the unlock.
+var _act4_victory_recorded := false
 var _endless := false
 var _endless_loop := 0
 var _run_serial := 0 ## bumps each reset; rival cache grant key
@@ -6400,6 +6406,7 @@ func _start_run(class_id: String) -> void:
 	_gambit = Gambit.new_state()
 	_gambit["unbanked"] = _meta.unbanked_shards
 	_extracted = false
+	_act4_victory_recorded = false
 	_endless_loop = 0 # loop count is per run, never carried
 	_meta.runs += 1
 	ClassStats.record(_meta.class_stats, _class_id, "runs", 1)
@@ -9423,7 +9430,7 @@ func _show_nemesis_offer() -> void:
 		{"act4_cleared": true, "act": act,
 		"rivals": _meta.rival_state,
 		"difficulty": _meta.difficulty})
-	_open_panel("Nemesis", "nemesis_choice")
+	_open_panel("Act Four beaten. Nemesis is free loot.", "nemesis_choice")
 	_panel_button("Extract", true, _extract_run)
 	_panel_button("Face Nemesis", true, _face_nemesis)
 
@@ -9727,6 +9734,9 @@ func _on_rival_died(rival: Node3D) -> void:
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	var finish_nemesis_repeat := false
 	if act >= 4 and bool(rival.get_meta("nemesis_body", false)):
+		# Free loot if you win; the Nightmare kill is
+		# also the prestige divergence (13:30 EST).
+		_meta.record_nemesis_kill(_meta.difficulty)
 		# Toolkit resolves the kill once; the reward week persists
 		# now, before any choice, so death/restart/repeat clicks
 		# can never re-offer this week's premium.
@@ -11174,6 +11184,21 @@ func _center_blockers() -> Array:
 func _portal_blocked() -> bool:
 	return not _center_blockers().is_empty()
 
+## Bank the Act Four victory once per run: victory
+## count, difficulty unlock ceiling, class won.
+## Settlement (shards, gambit, bring-home) still
+## follows the Extract / arena outcome in _end_run.
+func _record_act4_victory() -> void:
+	if _act4_victory_recorded:
+		return
+	_act4_victory_recorded = true
+	ClassStats.record(_meta.class_stats, _class_id,
+		"victories", 1)
+	_meta.record_victory()
+	if _class_id not in _meta.classes_won:
+		_meta.classes_won.append(_class_id)
+	_meta.save_meta()
+
 func _complete_act() -> void:
 	if _act_cleared:
 		return
@@ -11198,6 +11223,11 @@ func _complete_act() -> void:
 	# Continue, swap at five), then countdown + hotload +
 	# cleanup, or on Act 4 victory the retain-one choice.
 	if act >= 3 and not _endless:
+		# Act 4 beaten: victory and the next difficulty
+		# unlock bank NOW (Micheal 2026-12-21 13:30
+		# EST). Extract or Face Nemesis after this is
+		# loot choice, never unlock hostage.
+		_record_act4_victory()
 		# Act 4 progression is the gambit (no Apex): relic,
 		# then Extract or Face Nemesis, then retain one.
 		_show_relic_screen(_show_gambit_relic_upgrade)
@@ -11455,11 +11485,12 @@ func _end_run(victory: bool) -> void:
 		var won := GambitOutcome.settle(_gambit, "victory")
 		_gambit = won["state_after"]
 		_meta.earn(int(won["bank_delta"]))
-		ClassStats.record(_meta.class_stats, _class_id,
-			"victories", 1)
-		_meta.record_victory()
-		if _class_id not in _meta.classes_won:
-			_meta.classes_won.append(_class_id)
+		# Progression already banked at Act Four clear;
+		# this guard keeps extract / nemesis-kill
+		# settlement from double-counting it. A victory
+		# end without an Act Four record (none in the
+		# normal flow) still records here.
+		_record_act4_victory()
 		_meta.save_meta()
 	# Meals and elixirs persist through death (Micheal
 	# 2026-12-19): only their clocks remove them.
@@ -11593,6 +11624,7 @@ func _reset_run(new_seed: bool) -> void:
 	_run_over = false
 	_extracted = false
 	_nemesis_timeout = false
+	_act4_victory_recorded = false
 	_endless_loop = 0
 	_nemesis_toolkit.reset()
 	_rival_relics = _fresh_rival_relics()

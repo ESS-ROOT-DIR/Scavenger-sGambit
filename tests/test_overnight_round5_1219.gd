@@ -246,6 +246,7 @@ func _init() -> void:
 	fresh.victories = 1
 	fresh.victories_by_difficulty = {"3": 1}
 	fresh.classes_won = ["shield"]
+	fresh.nightmare_nemesis_wins = 1
 	check("prestige tier1 seed base reseeds",
 		fresh.prestige_tier() == 1
 		and fresh.prestige_seed_base()

@@ -21,6 +21,7 @@ func _tier5_meta() -> Variant:
 	meta.victories_by_difficulty = {"0": 1, "1": 1, "2": 2, "3": 3}
 	meta.classes_won = ["shield", "archer", "climber",
 		"bomber", "mage", "healer"]
+	meta.nightmare_nemesis_wins = 3
 	return meta
 
 func _init() -> void:

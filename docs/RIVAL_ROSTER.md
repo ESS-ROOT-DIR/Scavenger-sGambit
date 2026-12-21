@@ -47,11 +47,14 @@ chakram and upgrades from there.
 
 ## Prestige first gate
 
-Beat Act Four on Nightmare. That is the first gate to
-prestige: no prestige tier at all before a Nightmare victory
-is in the record, however many Normal wins are farmed.
-Higher tiers stack difficulty wins and class breadth on top
-of the Nightmare win. Source of truth: `game/prestige.gd`
+Beat the Nightmare Nemesis. Beating Act Four unlocks the
+next difficulty and the nemesis after it is free loot if
+you win; the only divergence is prestige needs the
+Nightmare nemesis kill itself (Micheal 2026-12-21). No
+prestige tier at all before that kill is in the record,
+however many wins are farmed. Higher tiers stack
+difficulty wins and class breadth on top. Source of
+truth: `game/prestige.gd`
 (`first_gate_met`, `first_gate_text`).
 
 ## Scoreboard identity

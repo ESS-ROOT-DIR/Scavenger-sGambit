@@ -68,8 +68,12 @@ func _init() -> void:
 	main._meta.victories = 1
 	main._meta.victories_by_difficulty = {"3": 1}
 	main._meta.classes_won = ["shield"]
+	main._meta.nightmare_nemesis_wins = 1
 	main._meta.rival_state = state.duplicate(true)
-	main._meta.season_week = "season_10"
+	# Stage the CURRENT week: a hardcoded season_10
+	# went stale as the season clock walked past it.
+	var live_week: String = main._meta.week_key_now()
+	main._meta.season_week = live_week
 	main._meta.nemesis_reward_week = ""
 	main._reset_run(false)
 	main._start_run("shield")
@@ -99,27 +103,30 @@ func _init() -> void:
 	nemesis.health_node.last_attacker = main._player
 	main._on_rival_died(nemesis)
 	check("reward week persisted on kill",
-		main._meta.nemesis_reward_week == "season_10"
-		and str(main._meta.to_dict()["nemesis_reward_week"]) == "season_10"
+		main._meta.nemesis_reward_week == live_week
+		and str(main._meta.to_dict()["nemesis_reward_week"]) == live_week
 		and main._panel.visible
-		and main._panel_id == "nemesis_premium")
+		and main._panel_id == "nemesis_premium",
+		[main._meta.nemesis_reward_week,
+		main._meta.week_key_now(),
+		main._panel.visible, main._panel_id])
 	var restored = Meta.new()
 	restored.apply_parsed(main._meta.to_dict())
 	check("reward week survives save roundtrip",
-		restored.nemesis_reward_week == "season_10")
+		restored.nemesis_reward_week == live_week)
 	restored.wipe(4242, false)
 	check("new game wipe clears reward week",
 		restored.nemesis_reward_week == "")
 
 	# Premium: +0.5 exactly once, panel closes, run ends.
-	var mult_before := float(main.get_meta("auto_damage_mult", 1.0))
+	var mult_before := float(main._meta.main_ability_mult)
 	main._apply_nemesis_premium("main_ability_upgrade")
 	main._apply_nemesis_premium("main_ability_upgrade")
 	main._apply_nemesis_premium("main_ability_upgrade")
 	check("premium unbounded click bounded",
-		is_equal_approx(float(main.get_meta("auto_damage_mult", 1.0)),
+		is_equal_approx(float(main._meta.main_ability_mult),
 			mult_before + 0.5),
-		main.get_meta("auto_damage_mult", 1.0))
+		main._meta.main_ability_mult)
 	check("premium claim closes panel ends run",
 		main._run_over and main._panel_id != "nemesis_premium")
 
