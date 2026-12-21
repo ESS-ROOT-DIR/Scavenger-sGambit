@@ -209,9 +209,12 @@ static func mail_grant(raw: Variant) -> Dictionary:
 			var gid := text(g.get("id", ""), 64)
 			if gkind == "" or gid == "":
 				continue
+			# Negative amount is a signed adjustment
+			# (round sixty-one); clamping it to zero
+			# would silently forgive the removal.
 			grants.append({"kind": gkind, "id": gid,
 				"amount": clamped_int(g.get("amount", 0),
-					0, 999999, 0)})
+					-999999, 999999, 0)})
 	if grants.is_empty():
 		return {}
 	return {"claim_id": claim_id,

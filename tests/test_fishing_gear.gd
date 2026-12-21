@@ -28,7 +28,7 @@ func _init() -> void:
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)
 
-## The contract: Twig + Worm changes nothing, roll for roll.
+## No bait changes nothing, roll for roll; worm is tier two.
 func _test_base_compatibility() -> void:
 	for phase in ["day", "dusk", "night"]:
 		for quality in ["perfect", "good", "miss"]:
@@ -36,7 +36,8 @@ func _test_base_compatibility() -> void:
 			var base_rng := _rng(987654)
 			var same := true
 			for i in 200:
-				if Gear.pick_fish(gear_rng, phase, quality) != \
+				if Gear.pick_fish(gear_rng, phase, quality,
+						"none") != \
 						Fishing.pick_fish(base_rng, phase, quality):
 					same = false
 			check("base gear pick matches fishing table %s/%s" % [phase, quality],
@@ -56,9 +57,10 @@ func _test_base_compatibility() -> void:
 				Fishing.quality_from_error(error_ms):
 			quality_same = false
 	check("twig cast quality matches the base table", quality_same)
-	check("worm bait scales nothing",
-		Gear.bite_wait_mult("worm") == 1.0
-		and Fishing.ORDER.all(func(id): return Gear.weight_mult(id, "worm") == 1.0))
+	check("worm tier two waits less, lifts a little",
+		Gear.bite_wait_mult("worm") == 0.85
+		and Gear.weight_mult("chub", "worm") == 1.1
+		and Gear.weight_mult("carp", "worm") == 1.0)
 	check("unknown gear falls back to base, never a bonus",
 		Gear.hook_window_ms("ember_koi", "starfall") == 250.0
 		and Gear.quality_from_error(60.0, "starfall") == "good"
@@ -101,8 +103,8 @@ func _test_rods() -> void:
 		and Gear.can_buy_rod("starfall", 999, true, []).reason == "unknown_rod")
 
 func _test_baits() -> void:
-	check("crumb halves the bite wait and favours commons",
-		Gear.bite_wait_mult("crumb") == 0.5
+	check("bread tier one favours commons, plain wait",
+		Gear.bite_wait_mult("crumb") == 1.0
 		and Gear.weight_mult("chub", "crumb") == 1.5
 		and Gear.weight_mult("perch", "crumb") == 1.5
 		and Gear.weight_mult("carp", "crumb") == 1.0
@@ -113,7 +115,7 @@ func _test_baits() -> void:
 		and Gear.weight_mult("ember_koi", "glow_grub") == 2.0
 		and Gear.weight_mult("chub", "glow_grub") == 1.0
 		and Gear.weight_mult("carp", "glow_grub") == 1.0
-		and Gear.bite_wait_mult("glow_grub") == 1.0)
+		and Gear.bite_wait_mult("glow_grub") == 0.82)
 	var grub_rng := _rng(13579)
 	var worm_rng := _rng(13579)
 	var koi_grub := 0

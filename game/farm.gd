@@ -105,7 +105,7 @@ func tend_seconds() -> float:
 	return seconds
 const SEED_TYPES := ["herb", "swift_mint", "frost_mint",
 	"gold_wheat", "ember_pepper", "shadow_cap"]
-const BAIT_TYPES := ["worm", "bread", "glow_grub",
+const BAIT_TYPES := ["bread", "worm", "glow_grub",
 	"koi_lure"]
 ## Per-seed HUD icon: bag click swaps the icon up top.
 const SEED_ICONS := {"herb": "🌿", "swift_mint": "💨",
@@ -134,6 +134,7 @@ const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
 const Mailbox := preload("res://game/mailbox.gd")
+const MailboxGrants := preload("res://game/mailbox_grants.gd")
 const Growth := preload("res://game/farm_growth_weather.gd")
 const Pests := preload("res://game/farm_pests.gd")
 const Digest := preload("res://game/mailbox_digest.gd")
@@ -319,6 +320,9 @@ func _ready() -> void:
 	gear_ui = FishingSelection.new(pond, meta.fishing_shop)
 	pond.rod_id = FishingEpic.best_rod(meta.has_epic_rod, meta.has_heartwood_rod, pond.rod_id)
 	pond.rare_fish = bool(FarmWeather.effects(weather, phase).rare_fish)
+	# Outside signed grants land in the mailbox on farm
+	# entry (round sixty-one); claim buttons in the panel.
+	meta.import_mail_grants(farm_day)
 	meta.save_meta()
 	_build_sky(hour)
 	_build_world()
@@ -1296,7 +1300,7 @@ func _build_player() -> void:
 		cam_yaw = float(saved_spawn["yaw"])
 		cam_dist = float(saved_spawn["dist"])
 	player.allow_climb = false
-	player.floor_max_angle = deg_to_rad(75.0) # all slopes traversable (2026-12-19), crawl steep
+	player.floor_max_angle = deg_to_rad(60.0) # farm slopes walk, plot sides stay walls (round 61)
 	add_child(player)
 	# Shadow blob under feet for 3D grounding (Micheal
 	# 2026-12-16): dark disc on terrain, shrinks as you jump.
@@ -2021,7 +2025,7 @@ func _on_pier() -> bool:
 	return flat.distance_to(closest) <= 2.2
 
 func _cycle_bait() -> void:
-	var order := ["worm", "bread", "glow_grub", "koi_lure"]
+	var order := ["bread", "worm", "glow_grub", "koi_lure"]
 	var i := order.find(meta.selected_bait)
 	for step in order.size():
 		var next: String = order[(i + 1 + step) % order.size()]
@@ -3523,14 +3527,15 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		bait_grid.name = "BagBaitGrid"
 		bait_grid.columns = 4
 		vbox.add_child(bait_grid)
-		for bait_id in ["worm", "bread", "glow_grub", "koi_lure"]:
+		for bait_id in ["bread", "worm", "glow_grub", "koi_lure"]:
 			var bait_b := Button.new()
 			bait_b.name = "BagBaitButton_" + bait_id
 			bait_b.custom_minimum_size = Vector2(185, 64)
 			bait_b.add_theme_font_size_override("font_size", 20)
 			var count: int = pond.bait_count(bait_id) if pond else 0
-			bait_b.text = "%s\n×%d%s" % [
-				bait_id.replace("_", " ").capitalize(), count,
+			bait_b.text = "%s T%d\n×%d%s" % [
+				bait_id.replace("_", " ").capitalize(),
+				BAIT_TYPES.find(bait_id) + 1, count,
 				"  SELECTED" if bait_id == meta.selected_bait else ""]
 			bait_b.disabled = count <= 0
 			var picked_bait: String = bait_id
@@ -3673,7 +3678,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_show_bag("shop", true))
 			vbox.add_child(rod_b)
 	var bread_b := Button.new()
-	bread_b.text = "🍞 Bread Bait x3 — soft bait for dock fish"
+	bread_b.text = "🍞 Bread Bait T1 x3 — soft bait for dock fish"
 	_cooking_row(bread_b)
 	bread_b.name = "BreadBaitButton"
 	_ready_light(bread_b,
@@ -3737,7 +3742,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		var cook_b := Button.new()
 		_cooking_row(cook_b)
 		cook_b.name = "GrillMealButton"
-		cook_b.text = "🔥 Fish Dinner — fish + 2 grasses, meal buff · 20 min"
+		cook_b.text = "🔥 Fish Dinner — grey fish (chub/perch or better) + 2 grasses, meal buff · 20 min"
 		_ready_light(cook_b, meta.cookable_fish_total() > 0
 			and meta.farm_herbs >= 2)
 		cook_b.pressed.connect(func() -> void:
@@ -3764,28 +3769,20 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_cooking_row(craft_b)
 			craft_b.name = "MealCraftButton_" + food_tier
 			craft_b.text = Foods.menu_text(food_tier)
-			_ready_light(craft_b, Foods.can_craft(food_tier,
-				meta.cookable_fish_total(), meta.farm_herbs,
-				meta.embers, true)
+			_ready_light(craft_b, Foods.can_craft_stock(
+				food_tier, meta.fish_stock, meta.farm_herbs)
 				and not meta.consumable_full("food"))
 			craft_b.pressed.connect(func() -> void:
-				if not Foods.can_craft(food_tier, meta.cookable_fish_total(),
-						meta.farm_herbs, meta.embers, true) \
+				if not Foods.can_craft_stock(food_tier,
+						meta.fish_stock, meta.farm_herbs) \
 						or meta.consumable_full("food"):
-					var parts: Array[String] = []
-					if int(recipe["fish"]) > 0:
-						parts.append("%d fish" % int(recipe["fish"]))
-					if int(recipe["herbs"]) > 0:
-						parts.append("%d grasses" % int(recipe["herbs"]))
-					if int(recipe["embers"]) > 0:
-						parts.append("%d embers" % int(recipe["embers"]))
 					_show_recipe_popup("🍽️ " + str(recipe["title"]),
-						", ".join(parts))
+						Foods.recipe_text(food_tier))
 					return
 				for i in int(recipe["fish"]):
-					meta.take_fish()
+					meta.take_fish(Foods.min_fish_tier(food_tier))
 				meta.farm_herbs -= int(recipe["herbs"])
-				meta.embers -= int(recipe["embers"])
+				# Foods cost no embers (round sixty-one).
 				var item: Dictionary = meta.add_consumable("food", food_tier)
 				meta.save_meta()
 				_show_bag(mode, true)
@@ -4133,72 +4130,36 @@ func _show_mail_panel() -> void:
 	vbox.add_theme_constant_override("separation", 6)
 	FatScrollbar.wrap(scroll, vbox)
 	_panel_header(vbox, "Mailbox")
-	var read_b := Button.new()
-	read_b.text = "Read mail (%d unread)" % Mailbox.unread_count(meta.mail)
-	read_b.pressed.connect(func() -> void:
-		var m := Mailbox.read_next(meta.mail)
-		meta.save_meta()
-		if m.is_empty():
-			_say("Mailbox empty.")
-		else:
-			_say("%s mail from %s: %s (%d unread)" % [str(m.kind),
-				str(m.sender), str(m.body),
-				Mailbox.unread_count(meta.mail)])
-		_show_mail_panel_refresh())
-	vbox.add_child(read_b)
-	var gift_head := Label.new()
-	var total := EndlessGifts.stock_total(meta.gift_stock)
-	gift_head.text = "Heart gifts (Endless drops): %d saved" % total
-	gift_head.add_theme_font_size_override("font_size", 22)
-	vbox.add_child(gift_head)
-	if total <= 0:
+	# Mail list only (Micheal round sixty-one 05:18):
+	# rival stuff out of mailbox UI. Click a mail, info
+	# pops in a grey box like recipes, click anywhere
+	# else closes. Grant claim lives inside the popup.
+	meta.import_mail_grants(farm_day)
+	if meta.mail.is_empty():
 		var none := Label.new()
-		none.text = "None yet. Rare drops in Endless only. Save them, balance your scales."
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.text = "Mailbox empty."
 		vbox.add_child(none)
-	for gift_id in EndlessGifts.ORDER:
-		var have := int(meta.gift_stock.get(gift_id, 0))
-		if have <= 0:
+	for entry in meta.mail:
+		if not entry is Dictionary:
 			continue
-		var gb := Button.new()
-		gb.text = "%s x%d  (+%d hearts)%s" % [
-			EndlessGifts.title_of(gift_id), have,
-			EndlessGifts.points_of(gift_id) / 100,
-			"  SELECTED" if gift_id == _mail_gift_selected else ""]
-		var picked: String = gift_id
-		gb.pressed.connect(func() -> void:
-			_mail_gift_selected = picked
-			_show_mail_panel_refresh())
-		vbox.add_child(gb)
-	var friend_head := Label.new()
-	var chosen := str(meta.weekly_friend.get("name", ""))
-	var same_week: bool = str(meta.weekly_friend.get("week", "")) == meta.season_week
-	friend_head.text = "Weekly friend: %s" % (chosen if same_week and chosen != "" else "pick one")
-	friend_head.add_theme_font_size_override("font_size", 22)
-	vbox.add_child(friend_head)
-	var hint := Label.new()
-	hint.text = "Mail the selected gift, or pick this week's friend. Max their hearts this week for their legendary gift."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size.x = 590
-	vbox.add_child(hint)
-	meta.ensure_rivals()
-	for name in RivalState.NAMES:
-		var entry: Dictionary = meta.rival_state.get(name, {})
-		if entry.is_empty():
-			continue
-		var hearts := EndlessGifts.hearts_of(entry)
-		var max_h := EndlessGifts.max_hearts_of(entry)
-		var rb := Button.new()
-		var tag := ""
-		if same_week and name == chosen:
-			tag = "  WEEKLY FRIEND"
-		rb.text = "%s  %s %d/%d%s" % [name,
-			"♥".repeat(hearts) + "♡".repeat(maxi(0, max_h - hearts)),
-			hearts, max_h, tag]
-		var rival_name: String = name
-		rb.pressed.connect(func() -> void:
-			_mail_panel_rival(rival_name))
-		vbox.add_child(rb)
+		var mail_entry: Dictionary = entry
+		var mb := Button.new()
+		mb.name = "MailEntryButton"
+		mb.custom_minimum_size.y = 56
+		mb.text = "%s%s from %s" % [
+			"● " if not bool(mail_entry.get("read", false))
+				else "",
+			str(mail_entry.get("kind", "mail")).capitalize(),
+			str(mail_entry.get("sender", "the valley"))]
+		var grant_label := MailboxGrants.claim_label(
+			mail_entry)
+		if grant_label != "":
+			mb.text += " — unclaimed"
+		elif str(mail_entry.get("kind", "")) == "grant":
+			mb.text += " — Claimed"
+		mb.pressed.connect(func() -> void:
+			_show_mail_popup(mail_entry))
+		vbox.add_child(mb)
 	var close_b := Button.new()
 	close_b.text = "Close"
 	close_b.pressed.connect(func() -> void:
@@ -4212,31 +4173,85 @@ func _show_mail_panel_refresh() -> void:
 		bag_panel.visible = false
 	_show_mail_panel()
 
-func _mail_panel_rival(name: String) -> void:
-	if _mail_gift_selected != "" \
-			and int(meta.gift_stock.get(_mail_gift_selected, 0)) > 0:
-		var outcome := meta.mail_gift(name, _mail_gift_selected, farm_day)
-		if bool(outcome.get("ok", false)):
-			var msg := "Mailed %s to %s. Hearts %d/%d." % [
-				EndlessGifts.title_of(_mail_gift_selected), name,
-				int(outcome["hearts"]), int(outcome["max_hearts"])]
-			if bool(outcome.get("became_neutral", false)):
-				msg += " %s is neutral now." % name
-			if str(outcome.get("legendary", "")) != "":
-				msg += " LEGENDARY GIFT: %s!" % EndlessGifts.legendary_title(str(outcome["legendary"]))
-			_say(msg)
-		else:
-			_say("Cannot mail %s: %s. Gift kept." % [name,
-				str(outcome.get("reason", "")).replace("_", " ")])
-		_show_mail_panel_refresh()
-		return
-	var outcome := meta.choose_weekly_friend(name)
-	if bool(outcome.get("ok", false)):
-		_say("%s is this week's friend. Max their hearts for their legendary gift." % name)
-	else:
-		_say("Cannot pick %s: %s." % [name,
-			str(outcome.get("reason", "")).replace("_", " ")])
-	_show_mail_panel_refresh()
+## Grey mail popup, recipe style (Micheal 05:18):
+## click anywhere else closes; grant claim inside.
+func _show_mail_popup(entry: Dictionary) -> void:
+	entry["read"] = true
+	meta.save_meta()
+	var old := find_child("MailPopupOverlay", true, false)
+	if old != null:
+		old.queue_free()
+	var overlay := ColorRect.new()
+	overlay.name = "MailPopupOverlay"
+	overlay.color = Color(0, 0, 0, 0.45)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton \
+				and event.pressed:
+			overlay.queue_free()
+			_show_mail_panel_refresh())
+	ui.add_child(overlay)
+	var panel := PanelContainer.new()
+	panel.name = "MailPopup"
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.32, 0.32, 0.36, 0.98)
+	style.border_color = Color(0.75, 0.75, 0.8)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(18)
+	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_size = 8
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	overlay.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	var label := Label.new()
+	label.name = "MailPopupText"
+	label.text = "%s from %s\n%s" % [
+		str(entry.get("kind", "mail")).capitalize(),
+		str(entry.get("sender", "the valley")),
+		str(entry.get("body", ""))]
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color",
+		Color(0.96, 0.96, 0.98))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(460, 0)
+	box.add_child(label)
+	var claim_label := MailboxGrants.claim_label(entry)
+	if claim_label != "":
+		var claim_b := Button.new()
+		claim_b.name = "GrantClaimButton"
+		claim_b.text = claim_label
+		claim_b.custom_minimum_size.y = 56
+		_ready_light(claim_b, true)
+		claim_b.pressed.connect(func() -> void:
+			var outcome := meta.claim_mail_grant(entry)
+			meta.save_meta()
+			if bool(outcome.get("ok", false)):
+				_say("Claimed: %s. Shards %d." % [
+					str(outcome.get("text", "")),
+					meta.shards])
+				claim_b.text = "Claimed."
+				claim_b.disabled = true
+				_ready_light(claim_b, false)
+			else:
+				_say("Cannot claim: %s." % str(
+					outcome.get("reason", "")))
+			_refresh_hud())
+		box.add_child(claim_b)
+	elif str(entry.get("kind", "")) == "grant":
+		var done_l := Label.new()
+		done_l.text = "Claimed."
+		done_l.horizontal_alignment = \
+			HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(done_l)
 
 
 ## Farm shop love (Micheal): same purple/gold language as the

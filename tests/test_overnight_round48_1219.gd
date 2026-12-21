@@ -34,7 +34,7 @@ func _set_stock(farm: Node, rich: bool) -> void:
 		"shadow_cap": n, "frost_mint": n}
 	farm.meta.farm_herbs = n
 	farm.meta.embers = n
-	farm.meta.fish_stock = {"chub": n, "eel": n}
+	farm.meta.fish_stock = {"chub": n, "eel": n, "catfish": n}
 	farm.meta.recipe_stock = {}
 	farm.meta.food_stock = {}
 	farm.meta.potions = 0

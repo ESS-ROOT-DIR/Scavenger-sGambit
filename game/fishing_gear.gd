@@ -3,17 +3,16 @@ extends RefCounted
 ## no meta: the caller owns ownership, stock, and saving, this file
 ## only answers what a rod or bait does to a cast.
 ##
-## Compatibility contract: base gear (Twig rod, Worm bait) changes
-## nothing. Gear.pick_fish with worm bait and no pity reproduces
-## Fishing.pick_fish roll for roll for the same seed, hook windows
-## and cast quality match fishing.gd exactly. Pinned in
-## tests/test_fishing_gear.gd so the tables cannot drift.
+## Bait tiers (Micheal round sixty-one): bread/crumb tier
+## one, worm two, glow grub three, koi lure four (lure
+## lives in fishing_bait.gd). Wait ladder climbs tiers:
+## bread 1.0, worm 0.85, grub 0.82 wait with glow x2.
 
 const Fishing := preload("res://game/fishing.gd")
 
 ## Fixed order. Iteration order is part of determinism: never sort it.
 const ROD_ORDER := ["twig", "reed", "ironwood"]
-const BAIT_ORDER := ["worm", "crumb", "glow_grub"]
+const BAIT_ORDER := ["crumb", "worm", "glow_grub"]
 const KOI_TIER_ORDER := ["cinder", "ember", "blaze", "phoenix"]
 
 ## koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap:
@@ -35,11 +34,14 @@ const RODS := {
 ## Sources: worm from plot harvests, crumb crafted from herbs,
 ## glow grub crafted from eels.
 const BAITS := {
-	"worm": {"title": "Worm", "bite_wait_mult": 1.0,
-		"common_mult": 1.0, "glow_mult": 1.0},
-	"crumb": {"title": "Crumb Bait", "bite_wait_mult": 0.5,
+	"crumb": {"title": "Bread Bait", "tier": 1,
+		"bite_wait_mult": 1.0,
 		"common_mult": 1.5, "glow_mult": 1.0},
-	"glow_grub": {"title": "Glow Grub", "bite_wait_mult": 1.0,
+	"worm": {"title": "Worm", "tier": 2,
+		"bite_wait_mult": 0.85,
+		"common_mult": 1.1, "glow_mult": 1.1},
+	"glow_grub": {"title": "Glow Grub", "tier": 3,
+		"bite_wait_mult": 0.82,
 		"common_mult": 1.0, "glow_mult": 2.0},
 }
 const GLOW_SPECIES := ["eel", "catfish", "ember_koi"]
@@ -112,9 +114,8 @@ static func weight_mult(fish_id: String, bait_id: String) -> float:
 		return float(BAITS[bait_id]["common_mult"])
 	return 1.0
 
-## Fishing.pick_fish plus bait weight and an optional pity multiplier
-## on koi. Worm bait and pity_mult 1.0 reproduce the base table
-## exactly: same weights, same order, one randf per roll.
+## Fishing.pick_fish plus bait weight and an optional pity
+## multiplier on koi. One randf per roll, pond order fixed.
 static func pick_fish(rng: RandomNumberGenerator, phase: String,
 		quality: String, bait_id: String = "worm",
 		pity_mult: float = 1.0, rare_mult: float = 1.0) -> String:

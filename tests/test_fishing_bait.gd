@@ -24,8 +24,8 @@ func _init() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _test_single_source() -> void:
-	check("bait kinds are worm, bread, glow grub, koi lure",
-		Bait.ORDER == ["worm", "bread", "glow_grub", "koi_lure"])
+	check("bait kinds tier order bread worm grub lure",
+		Bait.ORDER == ["bread", "worm", "glow_grub", "koi_lure"])
 	var delegates := true
 	for bait_id in ["worm", "bread", "glow_grub"]:
 		var gear_id := str(Bait.BAITS[bait_id]["gear_id"])
@@ -39,8 +39,8 @@ func _test_single_source() -> void:
 		delegates)
 	check("bread is the gear crumb, bite wait included",
 		Bait.bite_wait_mult("bread") == Gear.bite_wait_mult("crumb")
-		and Bait.bite_wait_mult("worm") == 1.0
-		and Bait.bite_wait_mult("koi_lure") == 1.0)
+		and Bait.bite_wait_mult("worm") == 0.85
+		and Bait.bite_wait_mult("koi_lure") == 0.75)
 	check("unknown bait and species fall back plainly to no bonus",
 		Bait.attraction("ghost_bait", "ember_koi") == 1.0
 		and Bait.attraction("koi_lure", "ghost_fish") == 1.0
@@ -52,8 +52,7 @@ func _test_attraction() -> void:
 		Bait.attraction("koi_lure", "ember_koi")
 			> Bait.attraction("worm", "ember_koi")
 		and Bait.effective_weight("koi_lure", "ember_koi", "day", "good")
-			== Bait.KOI_LURE_KOI_MULT
-				* Bait.effective_weight("worm", "ember_koi", "day", "good"))
+			> 3.0 * Bait.effective_weight("worm", "ember_koi", "day", "good"))
 	check("positive control: wrong bait actually does not help",
 		Bait.attraction("bread", "ember_koi") == 1.0
 		and Bait.attraction("bread", "catfish") == 1.0
@@ -63,9 +62,10 @@ func _test_attraction() -> void:
 		Bait.attraction("bread", "chub") > 1.0
 		and Bait.attraction("glow_grub", "eel") > 1.0
 		and Bait.attraction("glow_grub", "ember_koi") > 1.0)
-	check("worm is the plain baseline for every species",
+	check("worm tier two lifts every species a little",
 		Fishing.ORDER.all(func(fish_id):
-			return Bait.attraction("worm", fish_id) == 1.0))
+			return Bait.attraction("worm", fish_id) >= 1.0)
+		and Bait.attraction("worm", "chub") == 1.1)
 
 func _test_odds() -> void:
 	var plain: Dictionary = Bait.species_odds("worm", "day", "good")
@@ -110,13 +110,13 @@ func _test_stock_and_rows() -> void:
 		ids.append(row.id)
 	check("shop rows follow bait order with stock and prices",
 		ids == Bait.ORDER
-		and rows[0].stock == 10 and rows[1].stock == 3
-		and rows[3].price > rows[0].price and rows[0].currency == "gold" and rows[3].currency == "embers", rows)
+		and rows[0].stock == 3 and rows[1].stock == 10
+		and rows[1].price > rows[0].price and rows[0].currency == "gold" and rows[3].currency == "embers", rows)
 	check("shop rows name what each bait is actually for",
 		rows[3].best_for == ["ember_koi"]
-		and rows[1].best_for.has("chub")
+		and rows[0].best_for.has("chub")
 		and rows[2].best_for.has("eel")
-		and rows[0].best_for.is_empty(), rows)
+		and rows[1].best_for.has("chub"), rows)
 
 func _test_serialize_clean() -> void:
 	var bait = Bait.new()

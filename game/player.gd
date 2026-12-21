@@ -383,7 +383,7 @@ func _physics_process(delta: float) -> void:
 
 ## Step up a low lip (SG3-10, plot beds): ankle ray
 ## finds the lip, a downward ray past it measures the
-## top, and only a top within 0.45 of the feet steps.
+## top, and only a top within 0.60 of the feet steps.
 ## Cover/walls stay walls; no jump needed for a bed.
 func _step_up_low_lip() -> void:
 	if not is_on_floor() or _dash_left > 0.0 or climbing:
@@ -407,17 +407,33 @@ func _step_up_low_lip() -> void:
 	if low.is_empty() \
 			or absf(float(low["normal"].y)) >= 0.15:
 		return
-	var probe: Vector3 = low["position"] + fwd * 0.35
-	var down := space.intersect_ray(
-		PhysicsRayQueryParameters3D.create(
-			Vector3(probe.x, feet_y + 1.2, probe.z),
-			Vector3(probe.x, feet_y - 0.5, probe.z),
-			1, [get_rid()]))
-	if down.is_empty():
-		return
-	var top_y := float(down["position"].y)
-	if top_y - feet_y > 0.05 and top_y - feet_y <= 0.45:
-		global_position.y = top_y + 0.02
+	# Plot-edge probes (Micheal round sixty-one): one
+	# centre probe missed bed corners and downhill
+	# edges where bed top sits over 0.45 over the feet,
+	# leaving the body stuck pushing the vertical side.
+	# Probe a small fan past the lip; top face must read
+	# up, height within a bed step, then lift and step
+	# forward onto it so depenetration cannot shove the
+	# body back off the edge.
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	for fwd_off in [0.2, 0.35, 0.5]:
+		for side_off in [0.0, -0.25, 0.25]:
+			var probe: Vector3 = low["position"] \
+				+ fwd * fwd_off + side * side_off
+			var down := space.intersect_ray(
+				PhysicsRayQueryParameters3D.create(
+					Vector3(probe.x, feet_y + 1.2, probe.z),
+					Vector3(probe.x, feet_y - 0.5, probe.z),
+					1, [get_rid()]))
+			if down.is_empty() \
+					or float(down["normal"].y) < 0.7:
+				continue
+			var top_y := float(down["position"].y)
+			if top_y - feet_y > 0.05 \
+					and top_y - feet_y <= 0.60:
+				global_position += fwd * 0.12
+				global_position.y = top_y + 0.02
+				return
 
 ## Fists placeholder with honest feedback: a short lunge and a squash
 ## pulse, cooldown gated. Damage lands with combat; the button is

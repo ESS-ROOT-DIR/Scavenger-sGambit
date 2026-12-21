@@ -74,8 +74,9 @@ func _test_rows_single_source() -> void:
 	check("bait rows are bait-table kinds at bait-table prices",
 		bait_ids == Bait.ORDER and bait_prices_match, baits)
 	check("bait rows carry live adapter stock and affordability",
-		baits[0].stock == 4 and baits[0].selected
-		and baits[0].can_afford and not baits[3].can_afford, baits)
+		baits[1].stock == 4 and baits[1].selected
+		and baits[0].can_afford and not baits[1].can_afford
+		and not baits[3].can_afford, baits)
 
 func _test_buy() -> void:
 	var pond = Adapter.new(5, {"bait_stock": {"worm": 1}})

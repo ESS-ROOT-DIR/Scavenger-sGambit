@@ -17,9 +17,9 @@ func _run() -> void:
 	check("fishing meal +2 fungi",
 		int(fm.get("ingredients", {}).get("shadow_cap", 0)) == 2,
 		fm)
-	check("fishing meal keeps fish berry mint ember",
+	check("fishing meal keeps fish berry mint, no ember",
 		int(fm.get("fish", 0)) == 1
-		and int(fm.get("embers", 0)) == 1
+		and int(fm.get("embers", 0)) == 0
 		and int(fm["ingredients"].get("berry", 0)) == 1
 		and int(fm["ingredients"].get("swift_mint", 0)) == 1)
 	root.size = Vector2i(1280, 720)

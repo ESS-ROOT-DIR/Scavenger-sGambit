@@ -39,13 +39,13 @@ func _init() -> void:
 	check("keygen refuses overwrite", r["code"] != 0, r["out"])
 	r = sh([server, "create", "--private", priv,
 		"--account", "acct-micheal-test",
-		"--grant", "currency:shards:5000",
+		"--grant", "currency:shards:20000",
 		"--grant", "unlock:class_mage:1",
 		"--days", "30", "--out", env_path])
 	check("server creates at-cap envelope", r["code"] == 0, r["out"])
 	r = sh([server, "create", "--private", priv,
 		"--account", "acct-micheal-test",
-		"--grant", "currency:shards:5001",
+		"--grant", "currency:shards:20001",
 		"--out", dir + "/over.json"])
 	check("server refuses over-cap", r["code"] != 0, r["out"])
 	r = sh([server, "create", "--private", priv,
@@ -83,7 +83,7 @@ func _init() -> void:
 		and mail.size() == 1, verdict)
 
 	var tampered := envelope.duplicate(true)
-	tampered["grants"][0]["amount"] = 4999
+	tampered["grants"][0]["amount"] = 19999
 	verdict = Grants.import_to_mail([], tampered,
 		"acct-micheal-test", now, 42, {}, pem)
 	check("tampered amount refused", not verdict["ok"]
@@ -94,8 +94,10 @@ func _init() -> void:
 	verdict = Grants.import_to_mail([], envelope,
 		"acct-micheal-test", now + 31 * 86400, 42, {}, pem)
 	check("expired refused", not verdict["ok"], verdict)
+	# Round sixty-one armed the real public key; the
+	# unarmed refusal is pinned with an explicit empty key.
 	verdict = Grants.import_to_mail([], envelope,
-		"acct-micheal-test", now, 42, {})
+		"acct-micheal-test", now, 42, {}, "")
 	check("unarmed public key refuses all", not verdict["ok"]
 		and str(verdict["reason"]) == "outside grants not armed",
 		verdict)

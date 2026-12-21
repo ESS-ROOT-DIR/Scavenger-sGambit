@@ -1,13 +1,15 @@
 extends RefCounted
-## Outside mailbox grants, game half (round sixty, 2026-12-21).
-## Micheal sequencing: server side first, "ensure we can ship
-## to the mailbox from 'the outside'", in-game claim UI later.
-## So this module is the import seam only: verify a signed
-## envelope created by server/mailbox_grants/grant_server.py,
-## enforce caps / account binding / expiry / one-time claim id,
-## and land it in the meta.mail array as a kind="grant" entry
-## carrying the grant payload for the later claim UI. Nothing
-## here pays out, shows UI, or touches meta: caller applies.
+## Outside mailbox grants, game half (round sixty, 2026-12-21;
+## round sixty-one builds the in-game claim half on Micheal's
+## word: "send me a mail that gives 20k shards and one that
+## removes 10k"). Verify a signed envelope created by
+## server/mailbox_grants/grant_server.py, enforce caps /
+## account binding / expiry / one-time claim id, land it in
+## the meta.mail array as a kind="grant" entry, and describe
+## it honestly: positive currency is a gift, negative
+## currency is an adjustment that removes on claim, floored
+## at zero. Payout itself lives in meta.claim_mail_grant;
+## the farm mailbox panel renders the claim buttons.
 ##
 ## Security shape: RSA-2048 PKCS#1 v1.5 + SHA-256. The private
 ## key never leaves the server; the game ships the public key
@@ -24,17 +26,33 @@ const Mailbox := preload("res://game/mailbox.gd")
 
 const ENVELOPE_VERSION := 1
 const MAX_GRANTS := 8
-const CURRENCY_CAPS := {"shards": 5000, "gold": 50000,
+const CURRENCY_CAPS := {"shards": 20000, "gold": 50000,
 	"gems": 1000, "embers": 500}
 const UNLOCK_IDS := ["class_climber", "class_bomber", "class_mage",
 	"class_healer", "class_phantom", "class_monk",
-	"class_starfall", "iron_skin", "armory", "survivalist",
+	"class_starfall", "iron_skin", "armory", "herbalist",
 	"swift_boots", "companion", "shrine_mastery",
 	"difficulty_hell", "difficulty_nightmare"]
 
-## Paste the server-generated public key here to arm outside
-## grants. Empty means import refuses everything.
-const PUBLIC_KEY_PEM := ""
+## Server-generated public key (round sixty-one test keypair;
+## private half lives outside the repo on the grant box,
+## never in repo or chat). Empty would refuse everything.
+const PUBLIC_KEY_PEM := "-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtiW9zFPkT6z2V387lL+kLotTVFi3NjZz
+PFeVeH4Jd4MENpleZ4u3TRZo/AH9hsarF9weU28P6yBKJz/UU+0oupPsnlrKibXRm2sDcMb8crJ7
+2eXii0SdJNyWFTOj0RLNR4cP6nkFY0ABY2cCl7IBW6ZZHjDf20KUQaawQLQLwQ7lqAxZSufogJXT
+Azg6xJ25gaHQC6SphIL0nsmIRlkdI/tWUu9DerZaNxafpy3XL2lHEZzRMVuwPk6hqQQh3pQRfueh
+V2UsykYm1b2MAXT104gY38jzTjy+okcnaJZKD3F3oquBYxPIcWpoAbUqdGGH5mKNo2DCmf1eHWde
+y96JMQIDAQAB
+-----END PUBLIC KEY-----
+"
+## Envelope drop folders scanned on farm entry / mailbox
+## open. data/mail_grants ships the round-61 test envelopes
+## to the phone project and is export-excluded, so store
+## builds never carry them; user://mail_grants is the
+## future per-player drop. Signed + account-bound either way.
+const INBOX_DIRS := ["res://data/mail_grants",
+	"user://mail_grants"]
 
 ## Canonical signed bytes, byte-identical to the server's
 ## json.dumps(sort_keys, separators, ascii). Payload fields are
@@ -90,8 +108,8 @@ static func validate_grants(grants: Variant) -> String:
 		var amount: Variant = g.get("amount", 0)
 		if typeof(amount) not in [TYPE_INT, TYPE_FLOAT] \
 				or float(amount) != floorf(float(amount)) \
-				or int(amount) <= 0:
-			return "grant %s:%s amount must be a positive int" \
+				or int(amount) == 0:
+			return "grant %s:%s amount must be a nonzero int" \
 				% [kind, gid]
 		var pair := kind + ":" + gid
 		if seen.has(pair):
@@ -100,7 +118,9 @@ static func validate_grants(grants: Variant) -> String:
 		if kind == "currency":
 			if not CURRENCY_CAPS.has(gid):
 				return "unknown currency '%s'" % gid
-			if int(amount) > int(CURRENCY_CAPS[gid]):
+			# Negative currency = adjustment, removes on
+			# claim floored at zero; cap binds magnitude.
+			if absi(int(amount)) > int(CURRENCY_CAPS[gid]):
 				return "%s amount %d over cap %d" % [gid,
 					int(amount), int(CURRENCY_CAPS[gid])]
 		elif kind == "unlock":
@@ -161,18 +181,70 @@ static func verify_envelope(envelope: Variant, account_id: String,
 		return {"ok": false, "reason": "bad signature"}
 	return {"ok": true, "reason": ""}
 
+## Thousands separators for player-facing amounts.
+static func fmt_amount(amount: int) -> String:
+	var sign := "-" if amount < 0 else ""
+	var digits := str(absi(amount))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return sign + digits + out
+
 ## Player-facing line for the mailbox body, generated game-side
 ## from the verified grants (body text is never signed input).
+## Honesty is the policy (Micheal round sixty-one): a negative
+## grant says Adjustment and removed up front, never dressed
+## as a gift. Claim button text reads the same grants.
 static func describe(grants: Array) -> String:
-	var parts: Array = []
+	var gifts: Array = []
+	var adjustments: Array = []
 	for g in grants:
 		if str(g.get("kind", "")) == "currency":
-			parts.append("%d %s" % [int(g.get("amount", 0)),
+			var amount := int(g.get("amount", 0))
+			var label := "%s %s" % [fmt_amount(amount),
+				str(g.get("id", "")).capitalize()]
+			if amount < 0:
+				adjustments.append(label)
+			else:
+				gifts.append("+" + label)
+		else:
+			gifts.append(str(g.get("id", "")).replace("_", " ")
+				.capitalize())
+	var lines: Array = []
+	if not gifts.is_empty():
+		lines.append("A gift from outside the valley: "
+			+ ", ".join(gifts) + ".")
+	if not adjustments.is_empty():
+		lines.append("Adjustment: " + ", ".join(adjustments)
+			+ " will be removed when claimed.")
+	return " ".join(lines)
+
+## Claim button label for one grant mail entry, honest both
+## directions. Empty when the entry carries no live grant.
+static func claim_label(entry: Dictionary) -> String:
+	var grant: Dictionary = entry.get("grant", {})
+	if grant.is_empty() or bool(grant.get("claimed", false)):
+		return ""
+	var parts: Array = []
+	var negative := false
+	for g in grant.get("grants", []):
+		if str(g.get("kind", "")) == "currency":
+			var amount := int(g.get("amount", 0))
+			negative = negative or amount < 0
+			parts.append(("%s %s" % [fmt_amount(amount),
+				str(g.get("id", "")).capitalize()])
+				if amount < 0 else "+%s %s" % [
+				fmt_amount(amount),
 				str(g.get("id", "")).capitalize()])
 		else:
 			parts.append(str(g.get("id", "")).replace("_", " ")
 				.capitalize())
-	return "A gift from outside the valley: " + ", ".join(parts) + "."
+	if parts.is_empty():
+		return ""
+	return ("Claim adjustment: " if negative else "Claim: ") \
+		+ ", ".join(parts) \
+		+ (" removed" if negative else "")
 
 ## Verify, then land in the mailbox. On success the claim id is
 ## recorded in seen_claim_ids (caller persists it) and the mail
@@ -211,3 +283,33 @@ static func import_to_mail(mail: Array, envelope: Variant,
 			"grants": grants, "claimed": false}})
 	seen_claim_ids[str(envelope["claim_id"])] = true
 	return {"ok": true, "reason": ""}
+
+## Scan envelope drop folders and import everything that
+## verifies for this account. Already-seen, expired, forged,
+## or foreign envelopes are skipped silently (replay law);
+## returns how many landed. Caller persists mail + ledger.
+static func import_inbox(mail: Array, account_id: String,
+		now_unix: int, day: int, seen_claim_ids: Dictionary,
+		dirs: Array = INBOX_DIRS,
+		public_key_pem: String = PUBLIC_KEY_PEM) -> int:
+	var landed := 0
+	for dir_path in dirs:
+		var dir := DirAccess.open(str(dir_path))
+		if dir == null:
+			continue
+		var names := dir.get_files()
+		names.sort()
+		for fname in names:
+			if not fname.ends_with(".json"):
+				continue
+			var parsed: Variant = JSON.parse_string(
+				FileAccess.get_file_as_string(
+					str(dir_path) + "/" + fname))
+			if not parsed is Dictionary:
+				continue
+			var verdict := import_to_mail(mail, parsed,
+				account_id, now_unix, day, seen_claim_ids,
+				public_key_pem)
+			if bool(verdict.get("ok", false)):
+				landed += 1
+	return landed

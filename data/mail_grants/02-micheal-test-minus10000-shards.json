@@ -1,0 +1,15 @@
+{
+ "account_id": "micheal-test",
+ "claim_id": "ca5db5175cf74253801cd106c2b48f85",
+ "expires_at": 1805623559,
+ "grants": [
+  {
+   "amount": -10000,
+   "id": "shards",
+   "kind": "currency"
+  }
+ ],
+ "issued_at": 1797847559,
+ "sig": "krqMp/HDRmxxAaTFjN+M7ikusCV9nYnf9ICe1DvQJsNpzpwV5X5GEbnYCclJpXvxgvIaDFwYon3uLetAXmQwnZLmqoJ75ef0gTGtxcgzaoSqKqIZfphUn8FI1V2AT4PXF1bYzLWHor14PQbYjpGleBK/7y4ekRk9Ii81+ifS92ypKI+XKkJeazKH/2e9S2EVVk8B7IbiVHpcEronXjmgmRsD2HMFjlTrg4IhmIdZai4f6Z4CEGnpHFdNWRHAUh9fBcYBzLhHT0gEd/oQjKjl2bpVeoqDCc66TC09D51frxBA7P28Wqf9JZXgXohwUS9Ghj6qA2yxVOSaIZygTSs63A==",
+ "v": 1
+}

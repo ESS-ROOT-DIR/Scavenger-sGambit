@@ -4,9 +4,12 @@ extends RefCounted
 ## no nodes, no clock, no meta. The pond asks what a bait does,
 ## consumes through here, and persists serialize() in meta later.
 ##
-## Existing baits delegate to fishing_gear.gd so attraction cannot
-## drift from the cast roll: worm is base, bread is the gear table's
-## crumb under its kitchen name, glow grub is gear's glow grub.
+## Bait tiers (Micheal round sixty-one 05:08): bread tier
+## one, worms two, grubs three, lure four. Order, gold
+## prices, and bite-wait ladder all climb that order.
+## Existing baits delegate to fishing_gear.gd so attraction
+## cannot drift from the cast roll: bread is the gear
+## table's crumb under its kitchen name.
 ## Koi lure is the new kind: it exists for one fish and actively
 ## puts the commons off. Species and rarity single-sourced from
 ## fishing.gd, pinned in tests/test_fishing_bait.gd.
@@ -16,22 +19,25 @@ const Gear := preload("res://game/fishing_gear.gd")
 
 const VERSION := 1
 const STOCK_CAP := 999
-const ORDER := ["worm", "bread", "glow_grub", "koi_lure"]
+const ORDER := ["bread", "worm", "glow_grub", "koi_lure"]
 
 ## gear_id maps a bait onto the gear table where one exists.
 ## Everyday bait costs gold, the soft home currency Micheal earns
 ## from runs, so he can always buy his way back to fishing. The
 ## koi lure stays ember-priced: trophy bait for trophy fish.
 const BAITS := {
-	"worm": {"title": "Worm", "gear_id": "worm", "currency": "gold",
-		"price": 20, "source": "plot harvests or buy"},
-	"bread": {"title": "Bread", "gear_id": "crumb", "currency": "gold",
-		"price": 50, "source": "crafted from herbs or buy"},
-	"glow_grub": {"title": "Glow Grub", "gear_id": "glow_grub",
-		"currency": "gold", "price": 150,
-		"source": "crafted from eels or buy"},
-	"koi_lure": {"title": "Koi Lure", "gear_id": "",
+	"bread": {"title": "Bread", "tier": 1, "gear_id": "crumb",
+		"currency": "gold", "price": 15,
+		"source": "baked from gold wheat or buy"},
+	"worm": {"title": "Worm", "tier": 2, "gear_id": "worm",
+		"currency": "gold", "price": 40,
+		"source": "plot harvests or buy"},
+	"glow_grub": {"title": "Glow Grub", "tier": 3,
+		"gear_id": "glow_grub", "currency": "gold",
+		"price": 150, "source": "crafted from eels or buy"},
+	"koi_lure": {"title": "Koi Lure", "tier": 4, "gear_id": "",
 		"currency": "embers", "price": 25,
+		"bite_wait_mult": 0.75,
 		"source": "ember-forged at the furnace"},
 }
 const KOI_LURE_KOI_MULT := 4.0
@@ -61,7 +67,9 @@ static func bite_wait_mult(bait_id: String) -> float:
 	if not BAITS.has(bait_id):
 		return 1.0
 	var gear_id := str(BAITS[bait_id]["gear_id"])
-	return Gear.bite_wait_mult(gear_id) if gear_id != "" else 1.0
+	if gear_id != "":
+		return Gear.bite_wait_mult(gear_id)
+	return float(BAITS[bait_id].get("bite_wait_mult", 1.0))
 
 ## Effective pond weight for a cast, mirroring the gear pick roll:
 ## bite window, miss quality commons only, perfect cast rarity
@@ -141,6 +149,7 @@ func shop_rows() -> Array:
 			elif mult == best_mult and mult > 1.0:
 				best.append(fish_id)
 		out.append({"id": bait_id,
+			"tier": int(BAITS[bait_id].get("tier", 0)),
 			"title": str(BAITS[bait_id]["title"]),
 			"currency": str(BAITS[bait_id]["currency"]),
 			"price": int(BAITS[bait_id]["price"]),

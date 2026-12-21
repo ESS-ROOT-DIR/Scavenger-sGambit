@@ -81,7 +81,7 @@ func _init() -> void:
 		and Foods.can_craft("legendary", 3, 5, 10, false))
 	check("ungated still needs ingredients",
 		not Foods.can_craft("basic", 0, 9, 9, false)
-		and not Foods.can_craft("legendary", 3, 5, 9, false)
+		and not Foods.can_craft("legendary", 3, 4, 0, false)
 		and not Foods.can_craft("nope", 9, 9, 9, false))
 	# Built visuals: named parts per station, fire and
 	# bubbles animate, colliders present.

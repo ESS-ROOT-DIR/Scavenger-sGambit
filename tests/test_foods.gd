@@ -24,8 +24,8 @@ func _init() -> void:
 		Foods.can_craft("basic", 5, 5, 5, false)
 		and not Foods.can_craft("basic", 0, 5, 5, false)
 		and Foods.can_craft("basic", 1, 0, 0, true)
-		and not Foods.can_craft("legendary", 3, 5, 9, true)
-		and Foods.can_craft("legendary", 3, 5, 10, true))
+		and Foods.can_craft("legendary", 3, 5, 0, true)
+		and not Foods.can_craft("legendary", 2, 5, 9, true))
 	check("meal 20/60, elixir 60/180",
 		Foods.duration_sec(false) == 1200
 		and Foods.duration_sec(true) == 3600

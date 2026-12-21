@@ -24,18 +24,22 @@ const SYNERGY_DURATION_MULT := 1.5
 ## ingredients plus ember cost, shaping 10.
 const ELIXIR_EMBER_COST := 10
 ## Fishing meal (Micheal 2026-12-20 06:25 EST): fish,
-## berries, swift mint, an ember, +2 fungi
-## (Micheal 09:48). Same 20 min timer.
+## berries, swift mint, +2 fungi (Micheal 09:48). Ember
+## cost removed round sixty-one: foods don't cost
+## embers, that's elixirs. Same 20 min timer.
 ## Small wait reducer, better fish. Shaping numbers.
 const FISHING_MEAL_WAIT_MULT := 0.85
 const FISHING_MEAL_RARE_MULT := 1.5
 
 static func ember_cost(recipe_id: String) -> int:
+	# Ember law (Micheal round sixty-one): foods and
+	# bread never cost embers, elixirs only. A stray
+	# "embers" field on a food recipe is ignored here.
 	var r := recipe(recipe_id)
-	if r.has("embers"):
-		return int(r["embers"])
-	return ELIXIR_EMBER_COST \
-		if str(r.get("kind", "")) == "elixir" else 0
+	if str(r.get("kind", "")) != "elixir":
+		return 0
+	return int(r["embers"]) if r.has("embers") \
+		else ELIXIR_EMBER_COST
 
 ## ingredients are crop_stock kinds; farm_herbs count as
 ## "herb". effect keys are the consumable seams main
@@ -68,11 +72,11 @@ const RECIPES := {
 		"blurb": "Dark, quick, gone."},
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
 		"kind": "food", "tag": "auto", "station": "grill",
-		"fish": 1, "embers": 1,
+		"fish": 1,
 		"ingredients": {"berry": 1, "swift_mint": 1,
 			"shadow_cap": 2},
 		"effect": {"damage": 0.0, "heal": 0.0, "haste": 0.0},
-		"blurb": "Fish, berries, mint, fungi, ember."},
+		"blurb": "Fish, berries, mint, fungi."},
 	"pepper_skewer": {"title": "Pepper Skewer", "icon": "🍢",
 		"kind": "food", "tag": "crit", "station": "grill",
 		"ingredients": {"ember_pepper": 1, "herb": 1},
@@ -238,7 +242,8 @@ static func spend(recipe_id: String,
 static func ingredients_text(recipe_id: String) -> String:
 	var parts: Array[String] = []
 	if int(recipe(recipe_id).get("fish", 0)) > 0:
-		parts.append("%d fish" % int(recipe(recipe_id)["fish"]))
+		parts.append("%d fish (any tier, koi never cooks)"
+			% int(recipe(recipe_id)["fish"]))
 	for kind in recipe(recipe_id).get("ingredients", {}):
 		parts.append("%d %s" % [
 			int(recipe(recipe_id)["ingredients"][kind]),

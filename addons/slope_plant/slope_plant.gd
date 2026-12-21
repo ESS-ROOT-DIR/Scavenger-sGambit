@@ -23,8 +23,11 @@ extends RefCounted
 ## Pure math; caller owns bodies and smoothing.
 ## Remove the preloads and calls to uninstall.
 
-const TILT_FRACTION := 0.6
-const TILT_CAP_RAD := 0.70 # about 40 degrees
+# Tilt cap lowered round sixty-one (Micheal 05:07): farm
+# player tilted ~45 degrees walking a plot bed's vertical
+# side. Feet plant, body stays near upright: cap ~24.
+const TILT_FRACTION := 0.45
+const TILT_CAP_RAD := 0.42 # about 24 degrees
 const LIFT_FRACTION := 0.5
 const CAPSULE_RADIUS := 0.35
 const MIN_STICK := -0.5

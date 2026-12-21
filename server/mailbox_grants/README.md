@@ -1,4 +1,4 @@
-# Mailbox grants: the outside half
+# Mailbox grants: outside half and claim half
 
 Round sixty (Micheal, Rook Ops 2026-12-21): "we already have
 a dev tool assets, we should look into that. let's set just
@@ -7,10 +7,18 @@ from 'the outside'. then we can build the one that's meant
 to be in game."
 
 This folder is the server side. It never ships in the game
-(export presets exclude `server/*`). The game half is
-`game/mailbox_grants.gd`: verify + import into the mailbox,
-no claim UI and no payout yet, by design. Directives for
-what actually gets sent come separately, later.
+(export presets exclude `server/*`). Round sixty-one built
+the game half: `game/mailbox_grants.gd` verifies and
+imports, the mailbox list opens a grey popup per mail,
+and the claim button inside pays out. Positive grants
+pay, negative adjustments remove with honest text before
+the tap, balances floor at zero, claim ids burn into a
+persisted seen ledger. Shard cap is 20000 either
+direction. The test keypair lives outside the repo; the
+private key is never committed. Test envelopes under
+`data/mail_grants/` are export-excluded. Real account id
+source, transport endpoint, and server ledger are later
+directives.
 
 ## Dev tool assets inventory (what was reused)
 

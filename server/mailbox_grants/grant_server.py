@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Outside mailbox grant server tool (round sixty, 2026-12-21).
+"""Outside mailbox grant server tool (round sixty, 2026-12-21;
+round sixty-one adds negative currency adjustments and the
+in-game claim half).
 
 Micheal sequencing: "we already have a dev tool assets, we should
 look into that. let's set just the server side, so we can ensure
@@ -30,7 +32,7 @@ Usage:
   grant_server.py keygen --private /srv/sg/grant_key.json \
       --public game/mailbox_grant_pubkey.pem   (refuses overwrite)
   grant_server.py create --private /srv/sg/grant_key.json \
-      --account ACCOUNT_ID --grant currency:shards:500 \
+      --account ACCOUNT_ID --grant currency:shards:500 (negative = adjustment) \
       --grant unlock:class_mage:1 --days 30 --out envelope.json
   grant_server.py ship --envelope envelope.json --outbox DIR
   grant_server.py ship --envelope envelope.json \
@@ -51,12 +53,12 @@ import uuid
 # Mirrored in game/mailbox_grants.gd. Change both or neither;
 # the round60 pin creates at-cap and over-cap on this side and
 # imports on the game side, so drift fails loudly.
-CURRENCY_CAPS = {"shards": 5000, "gold": 50000, "gems": 1000,
+CURRENCY_CAPS = {"shards": 20000, "gold": 50000, "gems": 1000,
                  "embers": 500}
 UNLOCK_IDS = {
     "class_climber", "class_bomber", "class_mage", "class_healer",
     "class_phantom", "class_monk", "class_starfall",
-    "iron_skin", "armory", "survivalist", "swift_boots",
+    "iron_skin", "armory", "herbalist", "swift_boots",
     "companion", "shrine_mastery",
     "difficulty_hell", "difficulty_nightmare",
 }
@@ -80,18 +82,24 @@ def validate_grants(grants: list) -> str:
     seen = set()
     for g in grants:
         kind, gid, amount = g.get("kind"), g.get("id"), g.get("amount")
-        if not isinstance(amount, int) or amount <= 0:
-            return "grant %s:%s amount must be a positive int" % (kind, gid)
+        if not isinstance(amount, int) or isinstance(amount, bool) \
+                or amount == 0:
+            return "grant %s:%s amount must be a nonzero int" % (kind, gid)
         if (kind, gid) in seen:
             return "duplicate grant %s:%s" % (kind, gid)
         seen.add((kind, gid))
         if kind == "currency":
             if gid not in CURRENCY_CAPS:
                 return "unknown currency '%s'" % gid
-            if amount > CURRENCY_CAPS[gid]:
+            # Negative currency is an adjustment (round 61):
+            # claim removes, floored at zero game-side. Cap
+            # binds magnitude either direction.
+            if abs(amount) > CURRENCY_CAPS[gid]:
                 return "%s amount %d over cap %d" % (
                     gid, amount, CURRENCY_CAPS[gid])
         elif kind == "unlock":
+            # Unlocks never revoke from outside (round 61):
+            # negative amount refused below by amount != 1.
             if gid not in UNLOCK_IDS:
                 return "unlock '%s' not on the allowlist" % gid
             if amount != 1:
@@ -130,9 +138,13 @@ def _prime(bits: int) -> int:
 
 
 def keygen() -> dict:
-    p, q = _prime(1024), _prime(1024)
-    while q == p:
-        q = _prime(1024)
+    # Full 2048-bit modulus required: a 2047-bit n is valid
+    # RSA but Godot's mbedtls public-key parser rejects it
+    # (round sixty-one armed key failed on device seam).
+    while True:
+        p, q = _prime(1024), _prime(1024)
+        if q != p and (p * q).bit_length() == 2048:
+            break
     n, e = p * q, 65537
     d = pow(e, -1, (p - 1) * (q - 1))
     return {"n": n, "e": e, "d": d}
