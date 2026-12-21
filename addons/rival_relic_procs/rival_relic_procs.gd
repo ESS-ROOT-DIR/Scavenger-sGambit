@@ -518,8 +518,17 @@ static func on_dashed(rival: Node3D, owned: Array,
 		# 2026-12-20): creatures carry kind, player and
 		# rivals do not. Never blink behind a bat.
 		var nearest: Node3D = null
-		var rival_yaw := float(rival.get("facing_yaw"))
-		var rival_facing := Vector3(-sin(rival_yaw), 0, -cos(rival_yaw))
+		# Character facing, not camera (round
+		# seventy-five). Rival bodies carry a facing
+		# vector from the motor, never facing_yaw;
+		# reading the missing property errored live.
+		var rival_facing := Vector3(0, 0, -1)
+		var facing_value: Variant = rival.get("facing")
+		if facing_value is Vector3 \
+				and Vector3(facing_value).length() > 0.01:
+			rival_facing = Vector3(facing_value)
+			rival_facing.y = 0.0
+			rival_facing = rival_facing.normalized()
 		for foe in foes_in(rival, 16.0, hooks):
 			var foe_kind: Variant = foe.get("kind")
 			if foe_kind != null and str(foe_kind) != "":

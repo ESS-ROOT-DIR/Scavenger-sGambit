@@ -34,6 +34,7 @@ class FakeAbilities:
 class FakeBody:
 	extends Node3D
 	var alive := true
+	var facing := Vector3(-1, 0, 0)
 	var health := 100.0
 	var kind := "" # person: real rivals/player carry no kind
 	var health_node := FakeHealth.new()

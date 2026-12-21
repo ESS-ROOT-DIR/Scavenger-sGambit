@@ -571,7 +571,18 @@ func held_origin() -> Vector3:
 	# so the tip is body-relative: up at hat height,
 	# forward and to the staff side. Vesta same.
 	if body != null and is_instance_valid(body):
-		var yaw := float(body.get("facing_yaw"))
+		# Player carries facing_yaw; rival bodies
+		# carry a facing vector. Reading the missing
+		# property float(null) errors live.
+		var yaw := 0.0
+		var yaw_value: Variant = body.get("facing_yaw")
+		var facing_value: Variant = body.get("facing")
+		if yaw_value != null:
+			yaw = float(yaw_value)
+		elif facing_value is Vector3 \
+				and Vector3(facing_value).length() > 0.01:
+			yaw = atan2(-Vector3(facing_value).x,
+				-Vector3(facing_value).z)
 		var facing := Vector3(-sin(yaw), 0, -cos(yaw))
 		var side := Vector3(cos(yaw), 0, -sin(yaw))
 		return body.global_position \

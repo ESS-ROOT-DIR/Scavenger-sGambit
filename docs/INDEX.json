@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1507,
+ "file_count": 1509,
  "files": [
   {
    "path": "INDEX.json",
@@ -1080,6 +1080,19 @@
     "Proof"
    ],
    "doc": "Micheal: \"all classes should be character facing and not camera facing for dashs/jumps/abilities.\""
+  },
+  {
+   "path": "docs/GAPS_ROUND76.md",
+   "kind": "md",
+   "lines": 53,
+   "bytes": 2063,
+   "headings": [
+    "Gaps round seventy-six (2026-12-21)",
+    "Spectral blades shooting (Micheal 11:34 EST)",
+    "Facing reads on rival bodies (audit find)",
+    "Proof"
+   ],
+   "doc": "Baseline round seventy-five (pushing). No push from this round; parent pipes and reports hash."
   },
   {
    "path": "docs/HEIRLOOMS.md",
@@ -18968,8 +18981,8 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 586,
-   "bytes": 22595,
+   "lines": 597,
+   "bytes": 22998,
    "functions": [
     {
      "name": "_joint_root",
@@ -19068,7 +19081,7 @@
     },
     {
      "name": "set_held_fade",
-     "line": 585,
+     "line": 596,
      "args": "fade: float",
      "doc": "Stealth fade rides the owner, so swaps re-fade."
     }
@@ -23262,7 +23275,7 @@
    "path": "addons/rival_relic_procs/rival_relic_procs.gd",
    "kind": "gd",
    "lines": 643,
-   "bytes": 23061,
+   "bytes": 23090,
    "functions": [
     {
      "name": "has",
@@ -23340,8 +23353,8 @@
   {
    "path": "addons/player_autos_toolkit/player_autos_toolkit.gd",
    "kind": "gd",
-   "lines": 559,
-   "bytes": 20749,
+   "lines": 558,
+   "bytes": 20693,
    "functions": [
     {
      "name": "_hook",
@@ -45438,6 +45451,46 @@
    "doc": "Round seventy-five (Micheal 2026-12-21 11:22 EST): all classes character facing, not camera facing, for dashes, jumps and abilities."
   },
   {
+   "path": "tests/test_overnight_round76_1219.gd",
+   "kind": "gd",
+   "lines": 202,
+   "bytes": 6644,
+   "functions": [
+    {
+     "name": "body_at",
+     "line": 39,
+     "args": "x: float"
+    },
+    {
+     "name": "state_for",
+     "line": 45,
+     "args": "companion: bool, kind: String"
+    },
+    {
+     "name": "_init",
+     "line": 85,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 88,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Autos",
+    "Procs"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/player_autos_toolkit/player_autos_toolkit.gd",
+    "res://addons/rival_relic_procs/rival_relic_procs.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round seventy-six (Micheal 2026-12-21 11:34 EST): \"why is the spinning spectral blades shooting things?\" Orbiting Blade Storm promises circle and shred nearby foes, nothing about shooting. The shot is Orby's; blades inherited it through the shared orbitals array. Blades never shoot, either side. Orby keeps his shot."
+  },
+  {
    "path": "tests/test_overnight_round9_1219.gd",
    "kind": "gd",
    "lines": 179,
@@ -45880,8 +45933,8 @@
   {
    "path": "tests/test_player_autos_toolkit.gd",
    "kind": "gd",
-   "lines": 328,
-   "bytes": 12177,
+   "lines": 329,
+   "bytes": 12235,
    "functions": [
     {
      "name": "check",
@@ -47298,36 +47351,36 @@
    "path": "tests/test_rival_proc_dispatch.gd",
    "kind": "gd",
    "lines": 363,
-   "bytes": 13471,
+   "bytes": 13482,
    "functions": [
     {
      "name": "check",
-     "line": 46,
+     "line": 47,
      "args": "name: String, ok: bool, detail: Variant = \"\""
     },
     {
      "name": "near",
-     "line": 52,
+     "line": 53,
      "args": "a: float, b: float"
     },
     {
      "name": "body_at",
-     "line": 55,
+     "line": 56,
      "args": "x: float, z: float = 0.0"
     },
     {
      "name": "hooks_for",
-     "line": 61,
+     "line": 62,
      "args": "foes: Array, log: Array"
     },
     {
      "name": "_init",
-     "line": 72,
+     "line": 73,
      "args": ""
     },
     {
      "name": "_run",
-     "line": 75,
+     "line": 76,
      "args": ""
     }
    ],
