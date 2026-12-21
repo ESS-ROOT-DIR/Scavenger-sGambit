@@ -18,13 +18,13 @@ const KOI_TIER_ORDER := ["cinder", "ember", "blaze", "phoenix"]
 ## koi_tier_cap indexes KOI_TIER_ORDER. Phoenix sits above every cap:
 ## it only rolls on an Ironwood rod with a perfect cast.
 const RODS := {
-	"twig": {"title": "Twig Rod", "cost_gold": 0,
+	"twig": {"title": "Twig Rod", "cost_gold": 0, "cost_premium": 0,
 		"requires_furnace": false, "hook_bonus_ms": 0,
 		"perfect_bonus_ms": 0, "koi_tier_cap": 0},
-	"reed": {"title": "Reed Rod", "cost_gold": 1000,
+	"reed": {"title": "Reed Rod", "cost_gold": 1000, "cost_premium": 25,
 		"requires_furnace": false, "hook_bonus_ms": 60,
 		"perfect_bonus_ms": 20, "koi_tier_cap": 1},
-	"ironwood": {"title": "Ironwood Rod", "cost_gold": 3000,
+	"ironwood": {"title": "Ironwood Rod", "cost_gold": 3000, "cost_premium": 75,
 		"requires_furnace": true, "hook_bonus_ms": 120,
 		"perfect_bonus_ms": 40, "koi_tier_cap": 2},
 }
@@ -180,22 +180,25 @@ static func embers_for_tier(tier_id: String, quality: String) -> int:
 	return embers * 2 if quality == "perfect" else embers
 
 ## Purchase gate as a pure check. Caller owns gold and ownership
-## Pricing law (Micheal 2026-12-20): match-obtainable buys
-## with gold, never embers or shards. Reed 1000 gold his
-## number; ironwood 3000 gold shaping, furnace gate kept.
+## Pricing law: rods gold + premium, never embers
+## (Micheal 2026-12-21). Reed 1000 gold his number;
+## premium 25/75 shaping, furnace gate kept.
 ## and applies the result; this never spends anything.
 static func can_buy_rod(rod_id: String, gold: int, furnace_built: bool,
-		owned: Array) -> Dictionary:
+		owned: Array, premium: int = 999999999) -> Dictionary:
 	if not RODS.has(rod_id):
-		return {"ok": false, "reason": "unknown_rod", "cost_gold": 0}
+		return {"ok": false, "reason": "unknown_rod", "cost_gold": 0, "cost_premium": 0}
 	var cost := int(RODS[rod_id]["cost_gold"])
+	var premium_cost := int(RODS[rod_id].get("cost_premium", 0))
 	if rod_id in owned:
-		return {"ok": false, "reason": "owned", "cost_gold": cost}
+		return {"ok": false, "reason": "owned", "cost_gold": cost, "cost_premium": premium_cost}
 	if bool(RODS[rod_id]["requires_furnace"]) and not furnace_built:
-		return {"ok": false, "reason": "needs_furnace", "cost_gold": cost}
+		return {"ok": false, "reason": "needs_furnace", "cost_gold": cost, "cost_premium": premium_cost}
 	if gold < cost:
-		return {"ok": false, "reason": "needs_gold", "cost_gold": cost}
-	return {"ok": true, "reason": "", "cost_gold": cost}
+		return {"ok": false, "reason": "needs_gold", "cost_gold": cost, "cost_premium": premium_cost}
+	if premium < premium_cost:
+		return {"ok": false, "reason": "needs_premium", "cost_gold": cost, "cost_premium": premium_cost}
+	return {"ok": true, "reason": "", "cost_gold": cost, "cost_premium": premium_cost}
 
 ## Returns {ok, eels_spent, bait_gained}. Caller applies to meta.
 static func craft_glow_grub(eels_available: int) -> Dictionary:

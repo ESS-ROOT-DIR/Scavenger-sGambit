@@ -10,9 +10,9 @@ extends RefCounted
 ## prices from fishing_bait.gd. No price is restated here, pinned
 ## in tests/test_fishing_selection.gd.
 ##
-## Currencies stay in their lanes: rods and everyday
-## bait costs gold (soft home currency), koi lure costs Embers.
-## Wallet is {shards, gold, embers} as meta holds them.
+## Rods gold + premium, never embers (Micheal
+## 2026-12-21); everyday bait gold, koi lure embers.
+## Wallet is {shards, gold, embers, gems}.
 
 const Gear := preload("res://game/fishing_gear.gd")
 const Shop := preload("res://game/fishing_shop.gd")
@@ -43,12 +43,14 @@ static func _shop_bait(adapter_bait_id: String) -> String:
 ## Rod rows for UI: owned, locked with reason, price, selected.
 func rod_rows(wallet: Dictionary, furnace_built: bool) -> Array:
 	var rows: Array = shop.rod_rows(
-		maxi(int(wallet.get("gold", 0)), 0), furnace_built)
+		maxi(int(wallet.get("gold", 0)), 0), furnace_built,
+		maxi(int(wallet.get("gems", 0)), 0))
 	for row in rows:
 		row["selected"] = pond != null and pond.rod_id == row["id"]
 		row["locked"] = not bool(row["owned"]) \
 			and not bool(row["can_buy"])
 		row["price_gold"] = int(row["cost_gold"])
+		row["price_premium"] = int(row["cost_premium"])
 	return rows
 
 ## Bait rows for UI: all four kinds, price and currency, live
@@ -75,24 +77,26 @@ func buy_rod(rod_id: String, wallet: Dictionary,
 		furnace_built: bool) -> Dictionary:
 	var gold := maxi(int(wallet.get("gold", 0)), 0)
 	var verdict: Dictionary = shop.purchase_verdict(rod_id, gold,
-		furnace_built)
+		furnace_built, maxi(int(wallet.get("gems", 0)), 0))
 	if not bool(verdict.get("ok", false)):
 		return {"ok": false, "reason": str(verdict.get("reason", "")),
-			"rod_id": rod_id, "gold_spent": 0,
+			"rod_id": rod_id, "gold_spent": 0, "premium_spent": 0,
 			"wallet_after": wallet.duplicate(),
 			"message": _rod_refusal(rod_id,
 				str(verdict.get("reason", "")))}
 	var confirmed: Dictionary = shop.confirm_purchase(rod_id)
 	if not bool(confirmed.get("ok", false)):
 		return {"ok": false, "reason": str(confirmed.get("reason", "")),
-			"rod_id": rod_id, "gold_spent": 0,
+			"rod_id": rod_id, "gold_spent": 0, "premium_spent": 0,
 			"wallet_after": wallet.duplicate(), "message": ""}
 	if pond != null:
 		pond.select_rod(rod_id)
 	var after := wallet.duplicate()
 	after["gold"] = int(verdict["gold_after"])
+	after["gems"] = int(verdict["premium_after"])
 	return {"ok": true, "reason": "", "rod_id": rod_id,
 		"gold_spent": int(verdict["cost_gold"]),
+		"premium_spent": int(verdict["cost_premium"]),
 		"wallet_after": after, "selected_rod": rod_id,
 		"message": "Bought %s" % str(Gear.RODS[rod_id]["title"])}
 

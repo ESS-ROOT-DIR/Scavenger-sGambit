@@ -13,6 +13,8 @@ const TitleBorder := preload(
 	"res://addons/title_border/title_border.gd")
 const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
+const PremiumCatalog := preload(
+	"res://addons/premium_catalog/premium_catalog.gd")
 
 const COMPLIANCE := {
 	"Privacy": "Privacy Policy\n\n"
@@ -106,6 +108,29 @@ func _ready() -> void:
 		get_tree().change_scene_to_file(
 			"res://game/settings.tscn"))
 	box.add_child(settings_button)
+	var registry := PremiumCatalog.load_registry()
+	var capacity := PremiumCatalog.profile_capacity(int(registry["extra_slots"]))
+	if capacity > 1:
+		var profiles := HBoxContainer.new()
+		profiles.name = "ProfileSlots"
+		profiles.alignment = BoxContainer.ALIGNMENT_CENTER
+		profiles.add_theme_constant_override("separation", 8)
+		for slot in capacity:
+			var active := slot == int(registry["active"])
+			var profile_b := _menu_button("ProfileButton%d" % slot,
+				"Profile %d%s" % [slot + 1, " ●" if active else ""],
+				Vector2(150, 48), 20,
+				Color(0.16, 0.07, 0.3, 0.95) if active else Color(0.05, 0.03, 0.12, 0.85),
+				Color(0.98, 0.8, 0.34, 1.0) if active else Color(0.85, 0.65, 0.2, 0.9),
+				3 if active else 2)
+			var picked := slot
+			profile_b.pressed.connect(func() -> void:
+				var next := PremiumCatalog.load_registry()
+				next["active"] = picked
+				PremiumCatalog.save_registry(next)
+				get_tree().reload_current_scene())
+			profiles.add_child(profile_b)
+		box.add_child(profiles)
 	# Compliance footer, quiet and professional.
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_BEGIN

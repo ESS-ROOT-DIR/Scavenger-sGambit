@@ -54,9 +54,9 @@ var water_t := 0.0
 var water_start_unix := 0.0
 var _clock_tick := 0.0
 const BIG_BUCKET_GOLD := 600
-const BIG_BUCKET_EMBERS := 10 ## dual cost shaping
+const BIG_BUCKET_PREMIUM := 25 ## gold + premium, no embers
 const SHOP_HOE_GOLD := 1000
-const SHOP_HOE_EMBERS := 15 ## dual cost shaping
+const SHOP_HOE_PREMIUM := 40 ## gold + premium, no embers
 
 ## Tend ladder (Micheal): base hoe by season, spring 40s,
 ## summer 30s, autumn 35s, winter 45s. Shop hoe flat -10s all
@@ -156,6 +156,8 @@ const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
+const PremiumCatalog := preload(
+	"res://addons/premium_catalog/premium_catalog.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
 const BerryBushes := preload("res://game/berry_bushes.gd")
@@ -811,6 +813,7 @@ func _build_world() -> void:
 	_decor_season = SeasonClock.season_of(int(Time.get_unix_time_from_system()))
 	decor_refs = FarmSeasonDecor.build(self, _decor_season, {"seed": int(meta.world_seed), "fence_rect": Rect2(FarmLayout.FIELD2_AT - Vector2(3.2, 3.2), Vector2(6.4, 6.4))})
 	_build_mailbox()
+	_build_premium_decorations()
 	_build_dressing()
 	_build_berry_bushes()
 	for item in FarmLayout.scatter(terrain, int(meta.world_seed), layout["keepouts"]):
@@ -823,6 +826,43 @@ func _build_world() -> void:
 			_tree(item["at"], float(item["scale"]))
 		else:
 			_rock(item["at"], float(item["scale"]), float(item["yaw"]))
+
+
+## Premium decorations stand on the farm once owned.
+## Simple painted-color props, no collision, no power.
+func _build_premium_decorations() -> void:
+	var old := get_node_or_null("PremiumDecorations")
+	if old: old.queue_free()
+	var root := Node3D.new()
+	root.name = "PremiumDecorations"
+	add_child(root)
+	var spots := {
+		"stone_lantern": [Vector2(2.5, 8.0), Color(1.0, 0.72, 0.3), 1.2],
+		"flower_arch": [Vector2(-4.0, 4.0), Color(0.95, 0.45, 0.65), 2.4],
+		"koi_statue": [Vector2(-18.0, -4.0), Color(0.95, 0.45, 0.2), 1.0],
+		"crystal_garden": [Vector2(10.0, -8.0), Color(0.62, 0.3, 0.95), 1.5],
+		"golden_scarecrow": [Vector2(14.0, 2.0), Color(0.95, 0.72, 0.2), 2.0],
+		"vine_gem_gate": [Vector2(0.0, 14.0), Color(0.25, 0.65, 0.3), 2.8],
+	}
+	for id in meta.premium_decorations:
+		if not spots.has(id): continue
+		var spec: Array = spots[id]
+		var at: Vector2 = spec[0]
+		var prop := MeshInstance3D.new()
+		prop.name = "PremiumDecor_" + str(id)
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.28
+		mesh.bottom_radius = 0.42
+		mesh.height = float(spec[2])
+		prop.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = spec[1]
+		mat.emission_enabled = true
+		mat.emission = spec[1]
+		mat.emission_energy_multiplier = 0.35
+		prop.material_override = mat
+		prop.position = Vector3(at.x, terrain.height_at(at.x, at.y) + float(spec[2]) * 0.5, at.y)
+		root.add_child(prop)
 
 ## The map is 80m with a flat rim; walls keep the
 ## player on it, edge smoke shows where they are.
@@ -3635,7 +3675,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var station_title := "%s %s" % [
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
-	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    💎 %d shards" % [meta.gold, meta.embers, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag    🔥 %d embers    🪙 %d" % [meta.embers, meta.gold])
+	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    ◆ %d premium    💎 %d shards" % [meta.gold, meta.embers, meta.gems, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag    🔥 %d embers    🪙 %d" % [meta.embers, meta.gold])
 	if mode in CookingStations.ORDER:
 		var odds := Label.new()
 		odds.name = "AffixOdds"
@@ -3793,9 +3833,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_say(str(bought["message"]) + ". Selected for fishing."))
 		vbox.add_child(bait_b)
 	if mode == "shop":
-		vbox.add_child(_shop_section("🎣 Rods — gold"))
+		vbox.add_child(_shop_section("🎣 Rods — gold + premium"))
 		for row in gear_ui.rod_rows({"gold": meta.gold,
-				"embers": meta.embers}, meta.furnace):
+				"embers": meta.embers, "gems": meta.gems}, meta.furnace):
 			var rod_b := Button.new()
 			var rod_id := str(row["id"])
 			rod_b.name = "RodBuyButton_" + rod_id
@@ -3803,11 +3843,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				rod_b.text = "🎣 %s — owned%s" % [str(row["title"]),
 					"  SELECTED" if bool(row["selected"]) else " · tap to hold"]
 			elif str(row["reason"]) == "needs_furnace":
-				rod_b.text = "🎣 Buy %s — %d gold [needs furnace]" % [
-					str(row["title"]), int(row["cost_gold"])]
+				rod_b.text = "🎣 Buy %s — %d gold + %d premium [needs furnace]" % [
+					str(row["title"]), int(row["cost_gold"]), int(row["cost_premium"])]
 			else:
-				rod_b.text = "🎣 Buy %s — %d gold (have %d)" % [
-					str(row["title"]), int(row["cost_gold"]), meta.gold]
+				rod_b.text = "🎣 Buy %s — %d gold + %d premium (have %d gold, %d premium)" % [
+					str(row["title"]), int(row["cost_gold"]), int(row["cost_premium"]), meta.gold, meta.gems]
 			_ready_light(rod_b, bool(row["owned"])
 				or bool(row["can_buy"]))
 			rod_b.pressed.connect(func() -> void:
@@ -3817,12 +3857,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				else:
 					var bought: Dictionary = gear_ui.buy_rod(rod_id,
 						{"shards": meta.shards, "gold": meta.gold,
-						"embers": meta.embers}, meta.furnace)
+						"embers": meta.embers, "gems": meta.gems}, meta.furnace)
 					if not bool(bought.get("ok", false)):
 						_say(str(bought.get("message",
 							"Cannot buy that rod")))
 						return
 					meta.gold = int(bought["wallet_after"]["gold"])
+					meta.gems = int(bought["wallet_after"].get("gems", meta.gems))
 					_say(str(bought["message"]) + ". Holding it now.")
 				meta.fishing_shop = gear_ui.serialize()["shop"]
 				meta.save_meta()
@@ -3977,7 +4018,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_say("Crafted %s. Eat it from the bag; affixes ride the buff." % Foods.describe(food_tier, false, item)))
 			vbox.add_child(craft_b)
 	if mode == "shop":
-		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + embers"))
+		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + premium"))
 	if mode in ["grill", "cauldron", "oven"]:
 		vbox.add_child(_shop_section(
 			"🗿 Elixirs — brew in the tiki cauldron" if mode == "cauldron" else "🔥 Grilled — over open flame" if mode == "grill" else "🧱 Meals and bread — bake in the brick oven"))
@@ -4015,16 +4056,16 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_say("Crafted %s. Eat it from the bag at the farm." % FarmRecipes.describe(rid, false, item)))
 			vbox.add_child(craft_r)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
-	# shop hoe 25s. Tools dual gold + embers (2026-12-20).
+	# shop hoe 25s. Tools gold + premium, no embers.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
 		var bucket_b := Button.new()
-		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d embers%s" % [
-			BIG_BUCKET_GOLD, BIG_BUCKET_EMBERS,
+		bucket_b.text = "🪣 Watering can (9 slots) — %d gold + %d premium%s" % [
+			BIG_BUCKET_GOLD, BIG_BUCKET_PREMIUM,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
 		bucket_b.name = "BucketButton"
 		_ready_light(bucket_b, meta.victories >= 1
 			and meta.gold >= BIG_BUCKET_GOLD
-			and meta.embers >= BIG_BUCKET_EMBERS)
+			and meta.gems >= BIG_BUCKET_PREMIUM)
 		bucket_b.pressed.connect(func() -> void:
 			if meta.apply_weekly_season():
 				_show_bag("shop", true)
@@ -4033,12 +4074,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the big watering can.")
 				return
-			if meta.gold < BIG_BUCKET_GOLD or meta.embers < BIG_BUCKET_EMBERS:
-				_say("Need %d gold + %d embers (have %d gold, %d shards)." % [
-					BIG_BUCKET_GOLD, BIG_BUCKET_EMBERS, meta.gold, meta.embers])
+			if meta.gold < BIG_BUCKET_GOLD or meta.gems < BIG_BUCKET_PREMIUM:
+				_say("Need %d gold + %d premium (have %d gold, %d premium)." % [
+					BIG_BUCKET_GOLD, BIG_BUCKET_PREMIUM, meta.gold, meta.gems])
 				return
 			meta.gold -= BIG_BUCKET_GOLD
-			meta.embers -= BIG_BUCKET_EMBERS
+			meta.gems -= BIG_BUCKET_PREMIUM
 			meta.can_tier = 1
 			meta.save_meta()
 			bag_panel.visible = false
@@ -4047,13 +4088,13 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(bucket_b)
 	if mode == "shop" and meta.hoe_tier == 0 and not meta.has_epic_hoe:
 		var hoe_b := Button.new()
-		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d embers%s" % [
-			SHOP_HOE_GOLD, SHOP_HOE_EMBERS,
+		hoe_b.text = "⛏️ Shop hoe (tend 25s) — %d gold + %d premium%s" % [
+			SHOP_HOE_GOLD, SHOP_HOE_PREMIUM,
 			"" if meta.victories >= 1 else "  [beat Normal]"]
 		hoe_b.name = "ShopHoeButton"
 		_ready_light(hoe_b, meta.victories >= 1
 			and meta.gold >= SHOP_HOE_GOLD
-			and meta.embers >= SHOP_HOE_EMBERS)
+			and meta.gems >= SHOP_HOE_PREMIUM)
 		hoe_b.pressed.connect(func() -> void:
 			if meta.apply_weekly_season():
 				_show_bag("shop", true)
@@ -4062,12 +4103,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			if meta.victories < 1:
 				_say("Beat Normal to unlock the shop hoe.")
 				return
-			if meta.gold < SHOP_HOE_GOLD or meta.embers < SHOP_HOE_EMBERS:
-				_say("Need %d gold + %d embers (have %d gold, %d shards)." % [
-					SHOP_HOE_GOLD, SHOP_HOE_EMBERS, meta.gold, meta.embers])
+			if meta.gold < SHOP_HOE_GOLD or meta.gems < SHOP_HOE_PREMIUM:
+				_say("Need %d gold + %d premium (have %d gold, %d premium)." % [
+					SHOP_HOE_GOLD, SHOP_HOE_PREMIUM, meta.gold, meta.gems])
 				return
 			meta.gold -= SHOP_HOE_GOLD
-			meta.embers -= SHOP_HOE_EMBERS
+			meta.gems -= SHOP_HOE_PREMIUM
 			meta.hoe_tier = 1
 			meta.save_meta()
 			bag_panel.visible = false
@@ -4134,6 +4175,45 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			_refresh_hud()
 			_say("Spice yours (%d). Elixirs at the cauldron." % int(meta.crop_stock["spice"])))
 		vbox.add_child(spice_b)
+		vbox.add_child(_shop_section("◆ Premium — decorations and profile slots"))
+		for row in PremiumCatalog.decoration_rows(meta.premium_decorations, meta.gems):
+			var decor_b := Button.new()
+			var decor_id := str(row["id"])
+			decor_b.name = "PremiumDecorButton_" + decor_id
+			decor_b.text = "%s %s — %s" % [str(row["icon"]), str(row["title"]),
+				"owned on your farm" if bool(row["owned"]) else "%d premium · %s" % [int(row["price"]), str(row["desc"])]]
+			_ready_light(decor_b, bool(row["owned"]) or bool(row["can_buy"]))
+			decor_b.pressed.connect(func() -> void:
+				var bought: Dictionary = PremiumCatalog.buy_decoration(decor_id, meta.premium_decorations, meta.gems)
+				if not bool(bought.get("ok", false)):
+					_say("Already on your farm." if str(bought.get("reason", "")) == "owned" else "Need %d premium (have %d)." % [int(bought.get("price", 0)), meta.gems])
+					return
+				meta.gems = int(bought["gems_after"])
+				meta.premium_decorations = bought["owned"]
+				meta.save_meta()
+				_build_premium_decorations()
+				_show_bag("shop", true)
+				_say("%s yours, standing on the farm." % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
+			vbox.add_child(decor_b)
+		var registry := PremiumCatalog.load_registry()
+		var slot_price := PremiumCatalog.profile_slot_price(int(registry["extra_slots"]))
+		var slot_b := Button.new()
+		slot_b.name = "PremiumProfileSlotButton"
+		slot_b.text = "👤 Extra save/profile slot — %s" % ("max %d profiles" % PremiumCatalog.profile_capacity(int(registry["extra_slots"])) if slot_price < 0 else "%d premium · profiles %d/%d" % [slot_price, PremiumCatalog.profile_capacity(int(registry["extra_slots"])), PremiumCatalog.profile_capacity(PremiumCatalog.MAX_EXTRA_PROFILE_SLOTS)])
+		_ready_light(slot_b, slot_price >= 0 and meta.gems >= slot_price)
+		slot_b.pressed.connect(func() -> void:
+			var bought: Dictionary = PremiumCatalog.buy_profile_slot(PremiumCatalog.load_registry(), meta.gems)
+			if not bool(bought.get("ok", false)):
+				_say("Profile slots maxed." if str(bought.get("reason", "")) == "max_slots" else "Need %d premium (have %d)." % [int(bought.get("price", 0)), meta.gems])
+				return
+			if not PremiumCatalog.save_registry(bought["registry"]):
+				_say("Could not save the new profile slot. Nothing spent.")
+				return
+			meta.gems = int(bought["gems_after"])
+			meta.save_meta()
+			_show_bag("shop", true)
+			_say("Extra profile slot yours. Pick profiles on the title screen."))
+		vbox.add_child(slot_b)
 	if mode == "bag":
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:

@@ -25,12 +25,14 @@ var bait_stock := {}
 ## --- Rod purchase: verdict first, caller spends, then confirm ---
 
 func purchase_verdict(rod_id: String, gold: int,
-		furnace_built: bool) -> Dictionary:
+		furnace_built: bool, premium: int = 999999999) -> Dictionary:
 	var verdict: Dictionary = Gear.can_buy_rod(rod_id, gold,
-		furnace_built, owned_rods)
+		furnace_built, owned_rods, premium)
 	verdict["rod_id"] = rod_id
 	verdict["gold_after"] = gold - int(verdict["cost_gold"]) \
 		if verdict["ok"] else gold
+	verdict["premium_after"] = premium - int(verdict["cost_premium"]) \
+		if verdict["ok"] else premium
 	return verdict
 
 ## Record a purchase the caller has already paid for. Equips the new
@@ -137,13 +139,14 @@ func apply_quote(quote: Dictionary) -> Dictionary:
 
 ## --- Shop rows for UI, gear order, verdicts included ---
 
-func rod_rows(gold: int, furnace_built: bool) -> Array:
+func rod_rows(gold: int, furnace_built: bool, premium: int = 999999999) -> Array:
 	var out: Array = []
 	for rod_id in Gear.ROD_ORDER:
-		var verdict := purchase_verdict(rod_id, gold, furnace_built)
+		var verdict := purchase_verdict(rod_id, gold, furnace_built, premium)
 		out.append({"id": rod_id,
 			"title": str(Gear.RODS[rod_id]["title"]),
 			"cost_gold": int(Gear.RODS[rod_id]["cost_gold"]),
+			"cost_premium": int(Gear.RODS[rod_id].get("cost_premium", 0)),
 			"requires_furnace": bool(Gear.RODS[rod_id]["requires_furnace"]),
 			"owned": owns_rod(rod_id),
 			"equipped": equipped_rod == rod_id,
