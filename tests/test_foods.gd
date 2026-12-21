@@ -18,7 +18,7 @@ func _init() -> void:
 		and Foods.AD_DURATION_SEC == 3600
 		and Foods.ELIXIR_BASE_DURATION_SEC == 3600
 		and Foods.ELIXIR_AD_DURATION_SEC == 10800
-		and Foods.effect("legendary").damage == 0.30)
+		and Foods.effect("legendary").damage == 0.36)
 	check("unknown tier no effect", Foods.effect("nope").damage == 0.0)
 	check("craft ungated by forge, needs ingredients",
 		Foods.can_craft("basic", 5, 5, 5, false)

@@ -491,7 +491,7 @@ static func preset_data(name: String) -> Dictionary:
 			d["accessory"].merge({"earrings": true,
 				"necklace": true, "signature": "flame"}, true)
 		"lilith":
-			# Pale, black hair, red-black corset dress, bat wings.
+			# Pale, black hair, black dress gold trims, bat wings (Micheal 2026-12-21 08:32).
 			d["body"].merge({"build": 0.88, "hip": 1.12,
 				"jaw": 0.8}, true)
 			d["skin"]["tone"] = "f7dcc0"
@@ -501,8 +501,8 @@ static func preset_data(name: String) -> Dictionary:
 				"color": "17120e"}, true)
 			d["outfit"].merge({"top": "dress", "bottom": "skirt",
 				"shoes": "shoes", "pattern": "diamonds",
-				"primary": "6b1220", "secondary": "1a0e14",
-				"trim": "c03048", "emissive": "a01830"}, true)
+				"primary": "141014", "secondary": "0a0a0c",
+				"trim": "e8b85c", "emissive": "c9973f"}, true)
 			d["accessory"].merge({"earrings": true,
 				"necklace": true, "signature": "wings"}, true)
 		"wukong":

@@ -17,6 +17,7 @@ const SPRITE_THRESHOLD := 0.70
 const SPRITE_HEAL := 5.0
 const SPRITE_BUBBLE := 10.0
 const SPRITE_CD := 20.0
+const WISP_ALPHA := 0.45 ## translucent smokey
 const KINDS := ["orby", "pet", "sprite"]
 
 const CARDS := {
@@ -89,3 +90,36 @@ static func chirp(kind: String, event: String) -> Array:
 
 static func deals_damage(kind: String) -> bool:
 	return valid_kind(kind) == "orby"
+
+## Movement love (Micheal 2026-12-21 08:24 EST):
+## Pip walks the ground beside you, Wheatley floats
+## at the shoulder, Wisp circles your body. Offset
+## from the owner, cam-relative right/back supplied.
+static func follow_offset(kind: String, t: float,
+		right: Vector3, back: Vector3,
+		recoil: float = 0.0) -> Vector3:
+	match valid_kind(kind):
+		"pet":
+			return right * 1.0 + back * 0.5 \
+				+ Vector3(0, 0.24
+					+ absf(sin(t * 9.0)) * 0.05, 0)
+		"sprite":
+			var a := t * 2.2
+			return Vector3(cos(a) * 0.95,
+				1.45 + sin(t * 3.4) * 0.18,
+				sin(a) * 0.95)
+		_:
+			return right * 0.9 \
+				+ back * (0.4 + recoil * 0.35) \
+				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15
+					+ recoil * 0.2, 0)
+
+## Wheatley blink: 0 open, 1 closed, brief every
+## ~3.4s with a double-blink sometimes.
+static func blink_amount(t: float) -> float:
+	var phase := fmod(t, 3.4)
+	if phase < 0.14:
+		return sin(phase / 0.14 * PI)
+	if phase > 3.05 and phase < 3.19:
+		return sin((phase - 3.05) / 0.14 * PI) * 0.7
+	return 0.0

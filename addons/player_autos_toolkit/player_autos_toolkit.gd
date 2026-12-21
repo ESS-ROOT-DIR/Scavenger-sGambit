@@ -5,6 +5,8 @@ const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
+const Companions := preload(
+	"res://addons/companions/companions.gd")
 ## Player autos/orbitals toolkit: dispatch for the
 ## player's timed relic autos, Stormcaller Crown,
 ## Orbiting Blade Storm plus companion familiar, and
@@ -265,12 +267,26 @@ static func tick(player: Node3D, state: Dictionary,
 	var orbit_height := float(hooks.get("orbit_height", 1.2))
 	for i in orbitals.size():
 		if i == 0 and companion:
-			orbitals[i].global_position = player.global_position \
-				+ right * 0.9 + back * (0.4 + orb_recoil * 0.35) \
-				+ Vector3(0, 2.1 + sin(t * 3.0) * 0.15 \
-					+ orb_recoil * 0.2, 0)
+			# Pip ground, Wheatley float, Wisp circles
+			# (Micheal 2026-12-21 08:24 EST).
+			orbitals[i].global_position = \
+				player.global_position \
+				+ Companions.follow_offset(
+					str(state.get("companion_kind",
+						"orby")), t, right, back,
+					orb_recoil)
 			orbitals[i].scale = Vector3.ONE \
 				* (1.0 + orb_recoil * 0.5)
+			var blink := Companions.blink_amount(t)
+			for lid_name in ["OrbyLidTop",
+					"OrbyLidBottom"]:
+				var lid: Node3D = orbitals[i].get_node_or_null(lid_name)
+				if lid:
+					var sgn := 1.0 if lid_name \
+						== "OrbyLidTop" else -1.0
+					lid.position.y = sgn * lerpf(
+						0.13, 0.035, blink)
+					lid.scale.y = lerpf(0.28, 0.85, blink)
 		else:
 			var blade_i := i - (1 if companion else 0)
 			var blade_n := maxi(orbitals.size() \

@@ -1473,7 +1473,7 @@ func _test_brain() -> void:
 	main._apply_food_buff()
 	main._apply_elixir_buff()
 	check("food haste and elixir haste stack, neither overwrites",
-		absf(main._meal_haste - 0.05) < 0.001
+		absf(main._meal_haste - 0.08) < 0.001
 		and absf(main._elixir_haste - 0.15) < 0.001,
 		[main._meal_haste, main._elixir_haste])
 	main._meta.loadout = ["potion"]

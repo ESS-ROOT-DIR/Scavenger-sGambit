@@ -564,8 +564,11 @@ static func build_timer_bar(parent: Node3D, at: Vector3) -> Dictionary:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 40
 	label.pixel_size = 0.004
-	label.modulate = Color(0.95, 1.0, 0.9)
-	label.outline_size = 8
+	# Yellow with black border, same size (Micheal
+	# 2026-12-21 08:18 EST).
+	label.modulate = Color(1.0, 0.85, 0.1)
+	label.outline_modulate = Color(0, 0, 0)
+	label.outline_size = 12
 	root.add_child(label)
 	return {"root": root, "label": label}
 

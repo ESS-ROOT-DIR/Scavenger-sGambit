@@ -507,13 +507,22 @@ func _show_classes(endless: bool) -> void:
 			_meta.death_return = false
 			_meta.run_seed = _seed
 			_meta.save_meta()
-			get_tree().change_scene_to_file("res://game/main.tscn"))
+			# Flow (Micheal 2026-12-21 08:21 EST):
+			# pick class, companion bought pick next,
+			# then the timer starts in the match.
+			if _meta.has_unlock("companion"):
+				_show_companions(endless)
+			else:
+				get_tree().change_scene_to_file(
+					"res://game/main.tscn"))
 		grid.add_child(b)
-	# Companion choice at Act 1 start (Micheal
-	# 2026-12-21 07:47): trio cards only when the
-	# Companion Forge unlock is owned. Pick persists;
-	# the run launches with it.
-	if _meta.has_unlock("companion"):
+## Companion page after class pick (Micheal
+## 2026-12-21 08:21 EST): own clean bordered page,
+## not a mess under the class grid. Pick launches
+## the match; the countdown timer starts only then.
+func _show_companions(endless: bool) -> void:
+	_clear()
+	if true:
 		var head := Label.new()
 		head.text = "Choose your companion"
 		head.horizontal_alignment = \
@@ -556,5 +565,13 @@ func _show_classes(endless: bool) -> void:
 			b2.pressed.connect(func() -> void:
 				_meta.companion_choice = pick
 				_meta.save_meta()
-				_show_classes(endless))
+				get_tree().change_scene_to_file(
+					"res://game/main.tscn"))
 			row.add_child(b2)
+	var back := _btn("Back")
+	back.custom_minimum_size = Vector2(260, 48)
+	back.size_flags_horizontal = \
+		Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(
+		func() -> void: _show_classes(endless))
+	_root.add_child(back)

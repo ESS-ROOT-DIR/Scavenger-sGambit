@@ -3835,9 +3835,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		meta.save_meta()
 		_show_bag(mode, true)
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
-	# Glow grub is bait, not an elixir: grill row
-	# (Micheal 2026-12-21 07:33, cauldron elixirs only).
-	if mode == "grill":
+	# Glow grub is bait, not grilling, not an elixir:
+	# bag row (Micheal 2026-12-21 08:19 EST: only
+	# grilling on the grill, only oven things in the
+	# oven, no overlap, stations separate, each clean).
+	if mode == "bag":
 		vbox.add_child(grub_b)
 	if mode == "cauldron":
 		var brew_b := Button.new()
@@ -4080,6 +4082,26 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		_say("Fertilizer bag yours (%d). It goes in on your next tend." % meta.fertilizer))
 	if mode == "shop":
 		vbox.add_child(fert_b)
+		# Spice (Micheal 2026-12-21 08:18 EST): elixir
+		# ingredient, drops rare from trees, ironwood,
+		# heartwood. Expensive shop route so brewing is
+		# never pure RNG. 500 gold shaping.
+		var spice_b := Button.new()
+		spice_b.text = "🧂 Spice (elixir ingredient) — 500 gold · have %d" % int(meta.crop_stock.get("spice", 0))
+		spice_b.name = "SpiceButton"
+		_ready_light(spice_b, meta.gold >= 500)
+		spice_b.pressed.connect(func() -> void:
+			if meta.gold < 500:
+				_say("Need 500 gold for spice. Trees, ironwood and heartwood drop it rare.")
+				return
+			meta.gold -= 500
+			meta.crop_stock["spice"] = int(
+				meta.crop_stock.get("spice", 0)) + 1
+			meta.save_meta()
+			bag_panel.visible = false
+			_refresh_hud()
+			_say("Spice yours (%d). Elixirs at the cauldron." % int(meta.crop_stock["spice"])))
+		vbox.add_child(spice_b)
 	if mode == "bag":
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:

@@ -382,6 +382,12 @@ static func _artemis_attack_cooldown_mult(weapon: Resource,
 	# (Micheal): no bow penalty, no rabbit cadence.
 	if weapon != null and str(weapon.get("title")) == "Repeater Crossbow":
 		return 1.0
+	# Artemis dagger swings at hunting bow speed
+	# (Micheal 2026-12-21 08:28 EST): bow 0.7 x1.25
+	# over dagger 0.10 base, rabbits on top.
+	if weapon != null and str(weapon.get("title")) \
+			== "Stone Dagger":
+		return 8.75 / _artemis_rabbit_mult(stacks, level)
 	var bow_mult := ARTEMIS_BOW_COOLDOWN_MULT if weapon != null \
 		and str(weapon.get("title")) in ["Bow", "Ironwood Bow"] else 1.0
 	return bow_mult / _artemis_rabbit_mult(stacks, level)
@@ -3764,6 +3770,22 @@ func _make_companion_familiar() -> Node3D:
 		"metal", Color(0.02, 0.02, 0.05), 0.1)
 	pupil.position = Vector3(0, 0, -0.25)
 	root.add_child(pupil)
+	# Wheatley eyelids (Micheal 08:29): lids over the
+	# iris, toolkit blinks them on a slow cycle.
+	for lid_name in ["OrbyLidTop", "OrbyLidBottom"]:
+		var lid := MeshInstance3D.new()
+		lid.name = lid_name
+		var lid_mesh := SphereMesh.new()
+		lid_mesh.radius = 0.13
+		lid_mesh.height = 0.26
+		lid.mesh = lid_mesh
+		lid.material_override = Textures.material(
+			"metal", Color(0.55, 0.58, 0.62), 0.4)
+		lid.scale = Vector3(1.15, 0.28, 0.55)
+		lid.position = Vector3(0,
+			0.13 if lid_name == "OrbyLidTop" else -0.13,
+			-0.17)
+		root.add_child(lid)
 	var bubble := Label3D.new()
 	bubble.name = "OrbyBubble"
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -3791,6 +3813,37 @@ func _make_pet_sprite_familiar(kind: String) -> Node3D:
 		"fur" if kind == "pet" else "glow",
 		Color(0.95, 0.62, 0.35) if kind == "pet"
 		else Color(0.55, 1.0, 0.65), 0.3)
+	if kind == "sprite":
+		# Translucent smokey Wisp (Micheal 08:26):
+		# see-through body, smoke puffs trailing its
+		# circle around you, death-walk wisp energy.
+		var sm := StandardMaterial3D.new()
+		sm.transparency = \
+			BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.albedo_color = Color(0.55, 1.0, 0.65,
+			Companions.WISP_ALPHA)
+		sm.emission_enabled = true
+		sm.emission = Color(0.35, 0.9, 0.5)
+		sm.emission_energy_multiplier = 0.8
+		body.material_override = sm
+		for i in 4:
+			var puff := MeshInstance3D.new()
+			puff.name = "WispSmoke"
+			var pm := SphereMesh.new()
+			pm.radius = 0.13 - float(i) * 0.02
+			pm.height = pm.radius * 2.0
+			puff.mesh = pm
+			var pmat := StandardMaterial3D.new()
+			pmat.transparency = \
+				BaseMaterial3D.TRANSPARENCY_ALPHA
+			pmat.albedo_color = Color(0.7, 0.95,
+				0.8, 0.30 - float(i) * 0.06)
+			puff.material_override = pmat
+			puff.position = Vector3(
+				sin(float(i) * 1.7) * 0.10,
+				-0.14 - float(i) * 0.13,
+				cos(float(i) * 1.7) * 0.10)
+			root.add_child(puff)
 	root.add_child(body)
 	if kind == "pet":
 		for side in [-1.0, 1.0]:
@@ -3804,6 +3857,30 @@ func _make_pet_sprite_familiar(kind: String) -> Node3D:
 			ear.position = Vector3(side * 0.11, 0.22, 0)
 			ear.rotation.z = -side * 0.35
 			root.add_child(ear)
+		# Ground walker love (Micheal 08:24): four
+		# stubby legs and a tail, Pip walks not hovers.
+		for lx in [-0.11, 0.11]:
+			for lz in [-0.11, 0.11]:
+				var leg := MeshInstance3D.new()
+				var leg_mesh := CylinderMesh.new()
+				leg_mesh.top_radius = 0.045
+				leg_mesh.bottom_radius = 0.05
+				leg_mesh.height = 0.18
+				leg.mesh = leg_mesh
+				leg.material_override = \
+					body.material_override
+				leg.position = Vector3(lx, -0.20, lz)
+				root.add_child(leg)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := CylinderMesh.new()
+		tail_mesh.top_radius = 0.02
+		tail_mesh.bottom_radius = 0.045
+		tail_mesh.height = 0.28
+		tail.mesh = tail_mesh
+		tail.material_override = body.material_override
+		tail.position = Vector3(0, 0.10, 0.24)
+		tail.rotation.x = 0.9
+		root.add_child(tail)
 	else:
 		for side in [-1.0, 1.0]:
 			var wing := MeshInstance3D.new()
@@ -4702,6 +4779,19 @@ func _on_node_died(node: Node3D) -> void:
 					_meta.bait += 1
 			_meta.save_meta()
 			toast += "  +%s for the farm" % loop_drop.label
+		if node.kind == "tree" \
+				and not node.has_meta("ironwood") \
+				and not node.has_meta("heartwood"):
+			# Spice source (Micheal 2026-12-21 08:18
+			# EST): tree table carried spice 2% but no
+			# caller ever rolled it, so the common
+			# battle elixir had no Act 1 source. Plain
+			# tree depletion rolls it home now.
+			if ResourceDrops.roll("tree", _rng) == "spice":
+				_meta.crop_stock["spice"] = int(
+					_meta.crop_stock.get("spice", 0)) + 1
+				_meta.save_meta()
+				toast += "  +spice"
 		if node.has_meta("ironwood"):
 			# Act 2 elixir ingredient (Micheal
 			# 2026-12-21 07:33): ironwood drops
@@ -8733,17 +8823,17 @@ func _auto_cracker_volley() -> void:
 			+ Vector3(0, 1.2, 0)
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
-	# Death drops the same bomb, same 5s timer,
-	# double damage, no instant explode (Micheal
-	# 2026-12-21 07:50 EST). Supersedes instant
-	# 50/100 death explosion.
-	_drop_big_bomb(pos, source, 2.0)
+	# Death drops the same bomb, double damage, no
+	# instant explode (Micheal 2026-12-21 07:50 EST).
+	# Death fuse 3s radius +1m, ability 5s (08:28, 08:35).
+	_drop_big_bomb(pos, source, 2.0, 3.0, 1.0)
 
 ## Shared big bomb drop: dash bomb 1x, Vulcan death
 ## bomb 2x. Same mesh, same fuse countdown label,
 ## same radius and falloff, doubled on death.
 func _drop_big_bomb(pos: Vector3, source: Node3D,
-		damage_mult: float) -> void:
+		damage_mult: float, fuse_sec: float = 5.0,
+		radius_bonus: float = 0.0) -> void:
 	var fuse_serial := _run_serial
 	var fuse_act := act
 	var fuse_transition := _transition_serial
@@ -8758,19 +8848,19 @@ func _drop_big_bomb(pos: Vector3, source: Node3D,
 	add_child(bomb_mesh)
 	bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
 	var fuse_label := Label3D.new()
-	fuse_label.text = "5"
+	fuse_label.text = str(int(fuse_sec))
 	fuse_label.font_size = 128
 	fuse_label.modulate = Color(1.0, 0.85, 0.3)
 	fuse_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	fuse_label.set_meta("transition_transient", true)
 	add_child(fuse_label)
 	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
-	for i in range(5, 0, -1):
-		get_tree().create_timer(5.0 - i, false).timeout.connect(
+	for i in range(int(fuse_sec), 0, -1):
+		get_tree().create_timer(fuse_sec - i, false).timeout.connect(
 			func() -> void:
 				if is_instance_valid(fuse_label):
 					fuse_label.text = str(i))
-	get_tree().create_timer(5.0, false).timeout.connect(
+	get_tree().create_timer(fuse_sec, false).timeout.connect(
 		func() -> void:
 			if is_instance_valid(bomb_mesh):
 				bomb_mesh.queue_free()
@@ -8781,7 +8871,7 @@ func _drop_big_bomb(pos: Vector3, source: Node3D,
 					or fuse_transition \
 						!= _transition_serial:
 				return
-			var bomb_radius := 6.0 * (1.0 + (
+			var bomb_radius := (6.0 + radius_bonus) * (1.0 + (
 				_effect("big_bomb_radius")
 				if source == _player else 0.0))
 			_ring(pos + Vector3(0, 0.4, 0),

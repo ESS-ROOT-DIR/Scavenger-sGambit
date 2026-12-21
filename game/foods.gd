@@ -32,20 +32,25 @@ const COOKED_KEYS := ["grilled_fish_grey",
 const COOKED_NAMES := ["grilled grey fish",
 	"grilled green fish", "grilled blue fish"]
 const TIERS := {
+	# Boosted ladder (Micheal 2026-12-21 08:18 EST):
+	# the 3-fish meal read too similar to plain grilled
+	# fish, which granted this same basic buff. Basic
+	# 14/14/8 shaping, rare and legendary step up so
+	# every rung stays distinct.
 	"basic": {"title": "Basic Meal", "station": "oven",
-		"damage": 0.08, "heal": 0.08,
-		"haste": 0.05, "cooked": 3, "cooked_tier": 0,
+		"damage": 0.14, "heal": 0.14,
+		"haste": 0.08, "cooked": 3, "cooked_tier": 0,
 		"ingredients": {"gold_wheat": 1, "herb": 1},
 		"embers": 0},
 	"rare": {"title": "Rare Feast", "station": "oven",
-		"damage": 0.16, "heal": 0.16,
-		"haste": 0.10, "cooked": 3, "cooked_tier": 1,
+		"damage": 0.22, "heal": 0.22,
+		"haste": 0.13, "cooked": 3, "cooked_tier": 1,
 		"ingredients": {"gold_wheat": 1,
 			"ember_pepper": 1, "shadow_cap": 1},
 		"embers": 0},
 	"legendary": {"title": "Legendary Banquet",
-		"station": "oven", "damage": 0.30,
-		"heal": 0.30, "haste": 0.18, "cooked": 3,
+		"station": "oven", "damage": 0.36,
+		"heal": 0.36, "haste": 0.20, "cooked": 3,
 		"cooked_tier": 2,
 		"ingredients": {"gold_wheat": 1,
 			"ember_pepper": 1, "shadow_cap": 1,
