@@ -2345,7 +2345,17 @@ func _reveal_act() -> void:
 			if bool(rival.get_meta("arena_bystander", false)):
 				rival.visible = false
 				continue
-			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.2)
+			# Same drop height every spawn (Micheal
+			# 2026-12-21): placement respawn drops
+			# rivals SPAWN_DROP_HEIGHT + 0.1 over
+			# ground, reveal used
+			# to cancel the drop and flush-place at
+			# ground + 0.2 with brain live and
+			# settling still set. Reveal keeps the
+			# drop; brain/marker wait for landing,
+			# exactly like a death respawn.
+			rival.global_position = _terrain.ground_position(rival.global_position.x, rival.global_position.z, 0.1 + Rival.SPAWN_DROP_HEIGHT)
+			rival.set_meta("respawn_settling", true)
 			rival.velocity = Vector3.ZERO
 			rival.collision_layer = 4
 			rival.collision_mask = 1
@@ -2356,7 +2366,7 @@ func _reveal_act() -> void:
 			# alive and not veiled means visible, period.
 			rival.visible = rival.alive and not bool(
 				rival.get_meta("stealthed", false))
-			if rival.brain: rival.brain.enabled = rival.alive
+			if rival.brain: rival.brain.enabled = false
 		for creature in _creatures:
 			creature.global_position = _terrain.ground_position(creature.global_position.x, creature.global_position.z, 5.0 if creature.kind == "bat" else 0.1)
 			creature.velocity = Vector3.ZERO

@@ -26,7 +26,7 @@ func _init() -> void:
 		and not ClimbRules.can_climb("grunt"))
 	check("Climber full climb, Phantom veil-cling slower",
 		ClimbRules.rule_for("climber")["climb_speed"] == 3.6
-		and ClimbRules.rule_for("phantom")["climb_speed"] == 2.4
+		and ClimbRules.rule_for("phantom")["climb_speed"] == 1.8
 		and ClimbRules.rule_for("phantom")["floor_angle_deg"] == 76.0)
 	var player := FileAccess.get_file_as_string("res://game/player.gd")
 	var rival := FileAccess.get_file_as_string("res://game/rival.gd")

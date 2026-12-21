@@ -17,6 +17,10 @@ const ClassWeapons := preload("res://game/class_weapons.gd")
 
 ## Level badge (Micheal 2026-12-18): gold circle, purple level
 ## number, screen-left of the HP bar. No name/class text.
+## Spawn drop height over the ground point, every
+## rival every spawn (Micheal 2026-12-21: higher).
+## Single seam: respawn adds it, act reveal reads it.
+const SPAWN_DROP_HEIGHT := 6.0
 const LEVEL_BADGE_OFFSET := 0.68
 const LEVEL_BADGE_RADIUS := 0.17
 const LEVEL_BADGE_GOLD := Color(0.92, 0.68, 0.22)
@@ -67,9 +71,14 @@ func setup(display_name: String, color: Color,
 	# climber 78, phantom 76, everyone else 75. Vex
 	# read steep faces as walls at 75 while the player
 	# Zephyr walked them at 78.
-	feel.max_slope_degrees = float(preload(
-		"res://game/climb_rules.gd").rule_for(
-		archetype)["floor_angle_deg"])
+	var climb_rule: Dictionary = preload(
+		"res://game/climb_rules.gd").rule_for(archetype)
+	feel.max_slope_degrees = float(
+		climb_rule["floor_angle_deg"])
+	# Rival climb speed reads the same rules as the
+	# player (Micheal 2026-12-21): Zephyr 3.6, Lilith
+	# half at 1.8. Feel default 3.0 made both equal.
+	feel.climb_speed = float(climb_rule["climb_speed"])
 	var abilities_path := "res://data/abilities/%s.tres" % archetype
 	if not ResourceLoader.exists(abilities_path):
 		abilities_path = "res://data/abilities/grunt.tres"
@@ -373,15 +382,16 @@ func respawn(at: Vector3) -> void:
 	health_node.health = health_node.max_health
 	set_meta("death_handled", false)
 	set_meta("stealthed", false)
-	# Drop from higher (Micheal 2026-12-20): spawning
-	# flush at ground+0.1 buried bodies under terrain
-	# and structures, roaming unslowed under the map
-	# with marker and blocker live. Fall and settle;
-	# brain, marker, blocker wait for landing.
+	# Drop from higher (Micheal 2026-12-20, raised
+	# 2026-12-21): spawning flush at ground+0.1 buried
+	# bodies under terrain and structures, roaming
+	# unslowed under the map with marker and blocker
+	# live. Fall and settle; brain, marker, blocker
+	# wait for landing.
 	set_meta("respawn_settling", true)
 	if brain != null:
 		brain.enabled = false
-	at.y += 3.0
+	at.y += SPAWN_DROP_HEIGHT
 	visible = true
 	if _anim != null and _anim.has_method("reset_pose"):
 		_anim.reset_pose()

@@ -363,9 +363,20 @@ func _climb(wish: Vector3) -> void:
 	var up := wish.dot(-_normal)               # push in = up, pull back = down
 	var side := wish - _normal * wish.dot(_normal)
 	if up > 0.0 and _slope_above():
+		# Roof lip at head height: mantle up and over
+		# it, same as reaching a wall top. The old
+		# eject dropped climbers halfway up a building
+		# and the brain looped grab-climb-eject on the
+		# same lip forever (Micheal 2026-12-21).
+		# Brain bodies keep a long regrab if the
+		# mantle falls short, so the brain stuck check
+		# can sidestep instead of re-grabbing at once.
 		_set_climbing(false)
-		_regrab = 0.5
-		velocity = _normal * 2.0
+		var brain: Node = get_node_or_null("Brain")
+		_regrab = 2.0 if brain != null \
+			and bool(brain.enabled) else 0.5
+		_mantle = 0.35
+		velocity = Vector3.UP * feel.mantle_speed
 		return
 	velocity = (Vector3.UP * up + side) * feel.climb_speed - _normal * 0.5
 	move_and_slide()
@@ -390,8 +401,12 @@ func _climb(wish: Vector3) -> void:
 ## near-vertical hit ejects the climber the frame after grabbing,
 ## at any height, and the regrab timer makes it loop at the base.
 func _slope_above() -> bool:
+	# Head clearance only: the old ray reached 3.3 m
+	# above the feet and ejected climbers halfway up
+	# a 6 m building whose roof lip was still metres
+	# overhead (Micheal 2026-12-21).
 	var from := global_position + Vector3.UP * 1.8
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 1.5 - _normal * 0.8, 1, [get_rid()])
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 0.6 - _normal * 0.8, 1, [get_rid()])
 	var found := get_world_3d().direct_space_state.intersect_ray(query)
 	if found.is_empty():
 		return false
@@ -406,8 +421,14 @@ func _slope_above() -> bool:
 	return ahead < radius - 0.15
 
 func _auto_climb_ok(direction: Vector3) -> bool:
+	# Brain bodies only: manual climbers grab what they
+	# push into. The old name check ("hero", a gym body
+	# name) made this gate dead for every Scavenger
+	# rival, so Vex and Nyx auto-grabbed any wall,
+	# lipped or tall, and looped halfway up buildings
+	# (Micheal 2026-12-21).
 	var brain: Node = get_node_or_null("Brain")
-	if str(name) != "hero" or brain == null or not bool(brain.enabled):
+	if brain == null or not bool(brain.enabled):
 		return true
 	var from := global_position + direction * 0.8 + Vector3.UP * 12.0
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 12.0, 1, [get_rid()])
@@ -415,7 +436,18 @@ func _auto_climb_ok(direction: Vector3) -> bool:
 	if found.is_empty():
 		return true
 	var top: float = found.position.y - global_position.y
-	return top > 0.9 and top < 4.0
+	if top <= 0.9 or top >= 4.0:
+		return false
+	# Roof lip over the wall face: climbing ends at
+	# its underside, so refuse the grab and let the
+	# brain route around instead of looping.
+	var lip_from := global_position + direction * 0.2 \
+		+ Vector3.UP * 0.5
+	var lip_query := PhysicsRayQueryParameters3D.create(
+		lip_from, lip_from + Vector3.UP * (top + 1.0),
+		1, [get_rid()])
+	var lip := get_world_3d().direct_space_state.intersect_ray(lip_query)
+	return lip.is_empty() or lip.normal.y >= -0.3
 
 func _overhang(direction: Vector3) -> bool:
 	var from := global_position + Vector3.UP * 1.5

@@ -712,3 +712,7 @@ tests/test_overnight_round73_1219.gd	pin	180	18	headless pin
 tests/test_overnight_round74_1219.gd	pin	180	22	headless pin
 tests/test_overnight_round75_1219.gd	pin	180	10	headless pin
 tests/test_overnight_round76_1219.gd	pin	180	8	headless pin
+tests/test_overnight_round77_1219.gd	pin	180	11	headless pin
+tests/round77_spawn_probe.gd	probe	0	0	spawn drop probe, run by hand
+tests/round77_climb_probe.gd	probe	0	0	climber structure probe, run by hand
+tests/round77_wall_probe.gd	probe	0	0	climber wall lip probe, run by hand
