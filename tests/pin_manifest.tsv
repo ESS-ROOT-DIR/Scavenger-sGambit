@@ -735,3 +735,6 @@ tests/test_overnight_round85_1219.gd	pin	180	5	headless pin
 tests/test_overnight_round86_1219.gd	pin	180	6	headless pin
 tests/round86_probe.gd	probe	0	0	act1-transition-act2 lilith tracking probe, run by hand
 tests/round86_probe2.gd	probe	0	0	forced end-of-act state carryover matrix probe, run by hand
+tests/test_overnight_round87_animals_1219.gd	pin	180	12	headless pin
+tests/round87_animals_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round87_1219.gd	pin	180	7	headless pin

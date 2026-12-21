@@ -2047,7 +2047,7 @@ func _rival_zephyr_landing_slam(rival: Node3D,
 			if hn != null:
 				hn.take_hit({"damage": slam_dmg,
 					"kind": "slash", "mode": "melee",
-					"team": "rival", "from": rival,
+					"team": str(rival.health_node.team), "from": rival,
 					"chain": true, "weapon": weapon})
 
 func _zephyr_grapple_arrival() -> void:
@@ -2427,6 +2427,10 @@ func _reveal_act() -> void:
 			for child in creature.get_children():
 				if child is CollisionShape3D:
 					child.set_deferred("disabled", false)
+			# Reveal never inherits a hidden cached
+			# creature either (round eighty-seven,
+			# rival parity above): visible = alive.
+			creature.visible = creature.alive
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	_revealed = true
 	if _loading_overlay: _loading_overlay.visible = false
@@ -2601,6 +2605,10 @@ func _clear_act_transients() -> void:
 		body.set_meta("slow_stacks", 0)
 		body.set_meta("bleed_stacks", 0)
 		body.set_meta("kit_cd", 0.0)
+		body.set_meta("kit_dash_cd", 0.0)
+		body.set_meta("kit_jump_cd", 0.0)
+		body.set_meta("combo_next", "")
+		body.set_meta("ascent_until", 0.0)
 		body.set_meta("auto_cracker_next", 0.0)
 		body.set_meta("merlin_kb_cd", 0.0)
 		body.set_meta("vesta_kb_cd", 0.0)
@@ -2874,7 +2882,13 @@ func _apply_render_culling() -> void:
 				mi.visibility_range_end_margin = 8.0
 	for body in _creatures:
 		if is_instance_valid(body):
-			_cull_range(body, 44.0)
+			# Deer/boar are the act's headline
+			# animals (round eighty-seven): rival
+			# silhouette parity at 72m, not the
+			# 44m small-creature trim that hid
+			# them past the fog line.
+			_cull_range(body, 72.0 if body.kind in
+				["stag", "fawn", "boar"] else 44.0)
 	# Rivals are people, never scenery (Micheal 2026-12-19:
 	# Vex invisible most times). She is the fastest roamer
 	# and spent most of a sampled act past the old flat
@@ -3601,7 +3615,8 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			_rivals[i].health_node.team = TeamSynergy.rival_team(
 				str(_meta.rival_state.get(
 					str(roster[i]["name"]), {}).get(
-					"disposition", "enemy")))
+					"disposition", "enemy")),
+				str(roster[i]["name"]))
 			_rivals[i].set_meta("nemesis_body", false)
 			_rivals[i].set_meta("nemesis_ally", false)
 			_rivals[i].set_meta("arena_bystander", false)
@@ -4286,7 +4301,7 @@ func _tick_rival_companions(delta: float) -> void:
 		if _run_over or float(entry["next"]) > t:
 			continue
 		var team := "player" if bool(owner.get_meta(
-			"nemesis_ally", false)) else "rival"
+			"nemesis_ally", false)) else str(owner.health_node.team)
 		if kind == "orby":
 			entry["next"] = t \
 				+ Companions.ORBY_SHOT_PERIOD
@@ -5793,7 +5808,7 @@ func _process(delta: float) -> void:
 				continue
 			rival.set_meta("auto_cracker_next",
 				GameClock.now() + AUTO_CRACKER_CD)
-			_auto_cracker_volley(rival, "rival",
+			_auto_cracker_volley(rival, str(rival.health_node.team),
 				AutoLevels.effect("bomber",
 					int(rival.get_meta("level", 1)),
 					"auto_cracker") > 0.0)
@@ -8082,7 +8097,7 @@ func _tick_new_classes(delta: float) -> void:
 				continue
 			var fire_team := "player" \
 				if fire_owner == _player \
-				or _is_friendly_body(fire_owner) else "rival"
+				or _is_friendly_body(fire_owner) else str(fire_owner.health_node.team)
 			_burst(zone["pos"] + Vector3(0, 0.5, 0), Color(1.0, 0.45, 0.1), 2, 3.0)
 			for foe in _foe_candidates(fire_owner):
 				if foe.global_position.distance_to(zone["pos"]) < float(zone["radius"]) \
@@ -8252,7 +8267,7 @@ func _tick_new_classes(delta: float) -> void:
 						aheal - aroom, 30.0, "sanctuary")
 			var zone_team := "player"
 			if owner_body != _player:
-				zone_team = "player" if _is_player_friend(owner_body) else "rival"
+				zone_team = "player" if _is_player_friend(owner_body) else str(owner_body.health_node.team)
 			for foe in _foe_candidates(owner_body):
 				if foe.global_position.distance_to(
 						zone["pos"]) <= float(zone["radius"]) \
@@ -9193,6 +9208,29 @@ func _merlin_melee_knockback(body: Node3D,
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 	if amount > 0.0:
 		_merlin_melee_knockback(body, hit)
+		# Vulcan combo (Micheal 2026-12-21): attacked up
+		# close, drop the bomb and blast off. Arms the
+		# combo seam; big_bomb arms rocket itself.
+		var attacker: Variant = hit.get("from", null)
+		if body in _rivals and bool(body.get("alive")) \
+				and attacker != null \
+				and is_instance_valid(attacker) \
+				and attacker != body \
+				and str(body.get_meta("archetype", "")) \
+					== "bomber" \
+				and body.global_position.distance_to(
+					attacker.global_position) < 6.0 \
+				and str(body.get_meta("combo_next", "")) == "":
+			if int(body.get_meta("level", 1)) >= 5 \
+					and float(body.get_meta(
+						"kit_jump_cd", 0.0)) <= 0.0:
+				RivalClassAbilities.arm_combo(body,
+					"big_bomb", 0.0, 2.0)
+			elif int(body.get_meta("level", 1)) >= 3 \
+					and float(body.get_meta(
+						"kit_dash_cd", 0.0)) <= 0.0:
+				RivalClassAbilities.arm_combo(body,
+					"rocket", 0.0, 2.0)
 	# Any damage dealt breaks stealth, bleed ticks
 	# included; Fan of Bats entry is the exception
 	# (Micheal 07:01 EST).
@@ -9377,7 +9415,7 @@ func _big_bomb_fuse(pos: Vector3, source: Node3D,
 		Color(1.0, 0.5, 0.15), 80, 10.0)
 	var boom_team := "player" \
 		if source == _player \
-		or _is_friendly_body(source) else "rival"
+		or _is_friendly_body(source) else str(source.health_node.team)
 	for foe in _foe_candidates(source):
 		if foe == source:
 			continue
@@ -10693,6 +10731,10 @@ func _rival_tick_hooks() -> Dictionary:
 				level),
 		"rival_class_ability": Callable(self,
 			"_rival_class_ability"),
+		"rival_sky_tick": func(rival: Node3D,
+				delta: float) -> void:
+			RivalClassAbilities.tick_sky(rival,
+				_rival_kit_hooks(), delta),
 		"rival_zephyr_landing_slam": Callable(self,
 			"_rival_zephyr_landing_slam"),
 		"tick_team_synergy": Callable(self,
@@ -11924,6 +11966,54 @@ func _safe_spawn_pos(x: float, z: float) -> Vector2:
 			return cand
 	return _spawns[0] + Vector2.LEFT * 26.0
 
+## Anchored animal pair (round eighty-seven): the first
+## two deer and first two boar spawn as a pair 16-26m
+## from the player spawn, toward arena centre with a
+## seeded swing, so the act's signature animals are
+## actually seen (uniform 14-48m around centre put them
+## a mean ~46m from the player ring, past the old cull).
+## Boar anchors at 25.3-25.8m: inside the seen band,
+## still outside the 25m spawn aggro window. Rest of
+## each kind scatters as before. Returns NaN when this
+## ordinal is not anchored. Deer kinds share one herd
+## centre; pairmates stand either side of it.
+func _animal_anchor_pos(kind: String, ordinal: int,
+		rng: RandomNumberGenerator) -> Vector2:
+	if kind not in ["stag", "fawn", "boar"] or ordinal >= 2:
+		return Vector2(NAN, NAN)
+	var key := "boar_anchor" if kind == "boar" \
+		else "deer_anchor"
+	var spawn_at: Vector2 = _spawns[0] \
+		if not _spawns.is_empty() else Vector2(36, 0)
+	if not _creatures_state.has(key):
+		var toward := (-spawn_at).normalized()
+		if toward == Vector2.ZERO:
+			toward = Vector2.LEFT
+		var dir := toward.rotated(
+			rng.randf_range(-0.55, 0.55))
+		var dist := rng.randf_range(25.3, 25.8) \
+			if kind == "boar" \
+			else rng.randf_range(18.0, 21.0)
+		_creatures_state[key] = spawn_at + dir * dist
+	var centre: Vector2 = _creatures_state[key]
+	var rel := centre - spawn_at
+	var side := Vector2(-rel.y, rel.x).normalized()
+	if side == Vector2.ZERO:
+		side = Vector2.UP
+	var at := centre + side * (1.6 if ordinal == 0 else -1.6) \
+		+ Vector2(rng.randf_range(-0.4, 0.4),
+			rng.randf_range(-0.4, 0.4))
+	# Jitter never breaks the band (or the boar aggro
+	# floor): clamp the spawn distance, keep direction.
+	var lo := 25.05 if kind == "boar" else 16.5
+	var d := at.distance_to(spawn_at)
+	if d < lo or d > 25.9:
+		at = spawn_at + (at - spawn_at).normalized() \
+			* clampf(d, lo, 25.9)
+	at.x = clampf(at.x, -MAP_BOUND, MAP_BOUND)
+	at.y = clampf(at.y, -MAP_BOUND, MAP_BOUND)
+	return at
+
 ## Creatures: bats swarm at 1 minute left, rats graze and bite when
 ## cornered, beasts charge, shrine turrets shoot rivals and beasts.
 ## Seasonal plan (2026-12-18): live season scales common counts
@@ -11990,6 +12080,15 @@ func _creatures_step(act_seed: int) -> bool:
 	var radius := rng.randf_range(14.0, 48.0)
 	var x := cos(angle) * radius
 	var z := sin(angle) * radius
+	var counts: Dictionary = _creatures_state.get(
+		"kind_counts", {})
+	var ordinal := int(counts.get(kind, 0))
+	counts[kind] = ordinal + 1
+	_creatures_state["kind_counts"] = counts
+	var anchored := _animal_anchor_pos(kind, ordinal, rng)
+	if not is_nan(anchored.x):
+		x = anchored.x
+		z = anchored.y
 	if kind == "wolf":
 		# Wolves in packs: one anchor near arena center
 		# so the pack is seen (Micheal 2026-12-20 saw

@@ -101,6 +101,12 @@ static func plan(archetype: String, level: int,
 			if level >= DASH_LEVEL and foe_dist < 5.0:
 				return {"action": "blink", "cooldown": 5.0}
 		"healer":
+			# Ascension is her jump tech (Micheal
+			# 2026-12-21: Vesta attacking from the
+			# sky); it was player-only, dead rival-side.
+			if level >= JUMP_LEVEL and foe_dist < 12.0:
+				return {"action": "ascension",
+					"cooldown": 30.0}
 			if level >= DASH_LEVEL \
 					and (hp_frac < 0.7 or foe_dist < 4.5):
 				return {"action": "hearth", "cooldown": 15.0}
@@ -129,6 +135,55 @@ static func plan(archetype: String, level: int,
 static func archetypes() -> Array:
 	return ["shield", "archer", "climber", "bomber",
 		"mage", "healer", "phantom", "monk", "starfall"]
+
+## Combo layer (Micheal 2026-12-21: tune the brains,
+## own synergies and combos, then team synergies).
+## Dash tech and jump tech run separate cooldowns like
+## the player; one shared kit_cd made any two-ability
+## sequence impossible. A fired action arms combo_next
+## with an earliest time and a window; fire() prefers
+## the armed step. Team synergy arms the same meta.
+const ACTION_SLOT := {
+	"trap": "jump", "scatter": "dash", "leap": "jump",
+	"bash": "dash", "grapple": "dash", "rocket": "dash",
+	"big_bomb": "jump", "frost": "jump", "blink": "dash",
+	"hearth": "dash", "ascension": "jump",
+	"shadow_step": "jump", "veil": "dash", "fof": "jump",
+	"kick": "dash", "flash": "jump", "blink_out": "dash"}
+const ACTION_CD := {
+	"trap": 20.0, "scatter": 8.0, "leap": 10.0,
+	"bash": 3.0, "grapple": 10.0, "rocket": 8.0,
+	"big_bomb": 24.0, "frost": 20.0, "blink": 5.0,
+	"hearth": 15.0, "ascension": 30.0,
+	"shadow_step": 45.0, "veil": 30.0, "fof": 6.0,
+	"kick": 6.0, "flash": 30.0, "blink_out": 4.0}
+## action -> [next, delay, window]
+const COMBO_NEXT := {
+	"big_bomb": ["rocket", 0.15, 2.5],
+	"leap": ["bash", 0.9, 2.5],
+	"trap": ["scatter", 1.2, 3.5],
+	"frost": ["blink", 0.3, 2.5],
+	"kick": ["fof", 0.35, 2.5],
+	"fof": ["kick", 0.8, 2.5],
+	"flash": ["blink_out", 0.4, 2.5],
+	"hearth": ["ascension", 0.4, 3.0]}
+const DASH_FALLBACK := {
+	"shield": "bash", "archer": "scatter",
+	"bomber": "rocket", "mage": "blink",
+	"healer": "hearth", "phantom": "veil",
+	"monk": "kick", "starfall": "blink_out",
+	"climber": "grapple"}
+
+static func slot_cd(rival: Node3D, slot: String) -> float:
+	return float(rival.get_meta(
+		"kit_" + slot + "_cd", 0.0))
+
+static func arm_combo(rival: Node3D, next: String,
+		delay: float, window: float) -> void:
+	rival.set_meta("combo_next", next)
+	rival.set_meta("combo_at", GameClock.now() + delay)
+	rival.set_meta("combo_until",
+		GameClock.now() + delay + window)
 
 ## ---- Dispatch: applying the plan on a rival body ----
 ## Extracted from main.gd (modular extraction, no
@@ -318,11 +373,39 @@ static func fire(rival: Node3D, arch: String,
 	# hits must not claim "enemy" and feed the wrong
 	# retaliation/credit side. Everyone else is "rival",
 	# the same label their weapon hits carry.
-	var hit_team := "player" if disp in ["friendly", "friend"] else "rival"
-	var plan := plan(arch,
-		int(rival.get_meta("level", 1)), foe_dist, hp_frac, disp)
+	var ht: Variant = rival.health_node.get("team")
+	var hit_team := str(ht) if ht != null else "rival"
+	var level_now := int(rival.get_meta("level", 1))
+	var plan := {}
+	var combo_next := str(rival.get_meta("combo_next", ""))
+	if combo_next != "":
+		if GameClock.now() > float(
+				rival.get_meta("combo_until", 0.0)):
+			rival.set_meta("combo_next", "")
+		elif GameClock.now() < float(
+				rival.get_meta("combo_at", 0.0)):
+			return # sequence armed, step not due yet
+		elif slot_cd(rival, str(ACTION_SLOT.get(
+				combo_next, "dash"))) <= 0.0:
+			plan = {"action": combo_next,
+				"cooldown": float(ACTION_CD.get(
+					combo_next, 8.0))}
+			rival.set_meta("combo_next", "")
+	if plan.is_empty():
+		plan = plan(arch, level_now, foe_dist, hp_frac, disp)
 	if plan.is_empty():
 		return
+	# Slot on cooldown: fall back to the other slot's
+	# tech instead of standing kitless (split clocks).
+	if slot_cd(rival, str(ACTION_SLOT.get(
+			str(plan["action"]), "dash"))) > 0.0:
+		var fb := str(DASH_FALLBACK.get(arch, ""))
+		if fb == "" or level_now < DASH_LEVEL \
+				or slot_cd(rival, str(ACTION_SLOT.get(
+					fb, "dash"))) > 0.0:
+			return
+		plan = {"action": fb,
+			"cooldown": float(ACTION_CD.get(fb, 8.0))}
 	# L7 passive parity: kit cooldowns (dash and jump
 	# abilities share this clock) run 20% shorter from
 	# level 7, same passive_jump_cd the player folds.
@@ -339,7 +422,15 @@ static func fire(rival: Node3D, arch: String,
 			int(rival.get_meta("level", 1)),
 			"trap_cooldown"), 0.3, 1.0)
 	rival.set_meta("kit_cd", float(plan["cooldown"]) * kit_mult)
+	rival.set_meta("kit_" + str(ACTION_SLOT.get(
+		str(plan["action"]), "dash")) + "_cd",
+		float(plan["cooldown"]) * kit_mult)
 	rival.set_meta("kit_last_action", str(plan["action"]))
+	var combo: Array = COMBO_NEXT.get(
+		str(plan["action"]), [])
+	if not combo.is_empty():
+		arm_combo(rival, str(combo[0]),
+			float(combo[1]), float(combo[2]))
 	var at: Vector3 = rival.global_position
 	match str(plan["action"]):
 		"trap":
@@ -427,6 +518,10 @@ static func fire(rival: Node3D, arch: String,
 			# 2026-12-20 04:35 final): grapple keeps
 			# travel and L5 slam, stuns nobody ever.
 		"rocket":
+			# Blast off: up and away from the foe, the
+			# bomb-drop escape (Micheal 2026-12-21).
+			rival.velocity = _flat_away(at,
+				nearest.global_position) * 9.0
 			rival.velocity.y = 9.0
 			# Fire trail window, player parity 1.0s of
 			# game clock; procs toolkit drops the zones.
@@ -578,6 +673,19 @@ static func fire(rival: Node3D, arch: String,
 						and foe is CharacterBody3D:
 					foe.velocity += _flat_away(
 						foe.global_position, at) * 12.0
+		"ascension":
+			# Sky attack: rise, hover invulnerable 5s,
+			# tick_sky beams foes and mends allies
+			# below. Player parity numbers.
+			rival.set_meta("ascent_until",
+				GameClock.now() + 5.0)
+			rival.set_meta("ascent_beam_next", 0.0)
+			rival.health_node.invulnerable = true
+			rival.velocity.y = 4.0
+			_burst(hooks, at + Vector3(0, 0.4, 0),
+				Color(0.55, 1.0, 0.65), 40, 5.0)
+			_ring(hooks, at + Vector3(0, 0.3, 0),
+				Color(0.55, 1.0, 0.65), 2.0)
 		"veil":
 			_fan_bats(rival, arch, hooks, foes, hit_team)
 			_stealth(hooks, rival, true)
@@ -701,3 +809,76 @@ static func fire(rival: Node3D, arch: String,
 				dest2.z = clampf(dest2.z, -map_bound, map_bound)
 				rival.global_position = \
 					_ground(hooks, dest2)
+
+## Vesta sky tick: hover at roost height while ascended,
+## beam the nearest foe below and mend the hurt ally
+## below once a second. Slow fall after, invulnerable
+## only while up (player parity).
+static func tick_sky(rival: Node3D, hooks: Dictionary,
+		delta: float) -> void:
+	var until := float(rival.get_meta("ascent_until", 0.0))
+	if until <= 0.0 or not bool(rival.get("alive")):
+		return
+	var ground_y: float = _ground(hooks,
+		rival.global_position).y
+	var target_y := ground_y + 5.0
+	if GameClock.now() < until:
+		rival.health_node.invulnerable = true
+		if rival.global_position.y < target_y - 0.1:
+			rival.velocity.y = 3.2
+		else:
+			rival.global_position.y = target_y \
+				+ sin(GameClock.now() * 2.0) * 0.12
+			rival.velocity.y = 0.0
+		var next := float(rival.get_meta(
+			"ascent_beam_next", 0.0)) - delta
+		rival.set_meta("ascent_beam_next", next)
+		if next > 0.0:
+			return
+		rival.set_meta("ascent_beam_next", 1.0)
+		var at: Vector3 = rival.global_position
+		var best_foe: Node3D = null
+		var best_d := 14.0
+		for foe in _foes(rival, hooks):
+			var d: float = at.distance_to(
+				foe.global_position)
+			if d < best_d:
+				best_d = d
+				best_foe = foe
+		if best_foe != null:
+			_health_of(best_foe).take_hit({
+				"damage": 12.0, "kind": "holy",
+				"mode": "projectile",
+				"team": str(rival.health_node.get("team")),
+				"from": rival, "chain": true})
+			_ring(hooks, best_foe.global_position
+				+ Vector3(0, 0.3, 0),
+				Color(0.55, 1.0, 0.65), 1.2)
+		var hurt: Node3D = null
+		var hurt_frac := 1.0
+		for ally in _allies(rival, hooks):
+			if ally == rival or not bool(ally.get("alive")):
+				continue
+			if at.distance_to(ally.global_position) > 14.0:
+				continue
+			var ah: Variant = _health_of(ally)
+			if ah == null:
+				continue
+			var frac := float(ah.health) \
+				/ maxf(float(ah.max_health), 1.0)
+			if frac < hurt_frac:
+				hurt_frac = frac
+				hurt = ally
+		if hurt != null and hurt_frac < 1.0:
+			var hh: Variant = _health_of(hurt)
+			hh.health = minf(float(hh.max_health),
+				float(hh.health)
+				+ float(hh.max_health) * 0.05)
+			_ring(hooks, hurt.global_position
+				+ Vector3(0, 0.3, 0),
+				Color(0.4, 1.0, 0.55), 1.6)
+	elif rival.is_on_floor():
+		rival.set_meta("ascent_until", 0.0)
+		rival.health_node.invulnerable = false
+	else:
+		rival.velocity.y = maxf(rival.velocity.y, -1.1)

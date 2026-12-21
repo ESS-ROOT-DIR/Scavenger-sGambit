@@ -3,7 +3,9 @@ extends Control
 ## dead center; the world turns with the camera, camera-forward is
 ## always up. Rival dots by disposition (Micheal 2026-12-20):
 ## friendly/teammate green, neutral amber (never red), enemy and
-## nemesis red. Beasts orange, portal gold at map center.
+## nemesis red. Beasts orange, deer sky, boar magenta
+## (round eighty-seven: prey and the tusked hostile each
+## read at a glance), portal gold at map center.
 ## Landmarks teal diamonds sized by row scale (2026-12-18).
 var main: Node
 
@@ -17,6 +19,21 @@ const RELIC_PURPLE := Color(0.62, 0.25, 1.0)
 const DOT_RED := Color(1.0, 0.25, 0.25)
 const DOT_GREEN := Color(0.35, 1.0, 0.45)
 const DOT_AMBER := Color(1.0, 0.75, 0.2)
+const DOT_DEER := Color(0.45, 0.8, 1.0)
+const DOT_BOAR := Color(0.9, 0.3, 0.65)
+const DOT_BEAST := Color(1.0, 0.55, 0.2)
+
+## Creature dot colour by kind, pinned round
+## eighty-seven. Transparent = no dot (small fry).
+static func creature_dot_color(kind: String) -> Color:
+	match kind:
+		"stag", "fawn":
+			return DOT_DEER
+		"boar":
+			return DOT_BOAR
+		"beast", "wolf":
+			return DOT_BEAST
+	return Color(0, 0, 0, 0)
 
 ## Pure disposition color, pinned round forty-four. Ally
 ## (nemesis ally / teammate side) reads green whatever the
@@ -131,9 +148,10 @@ func _draw() -> void:
 		_diamond(center, world_to_map(lp - pp, yaw, scale_f),
 			3.0 * float(row["scale"]), Color(0.35, 0.95, 0.85))
 	for creature in main._creatures:
-		if creature.alive and creature.kind in ["beast", "boar", "wolf"]:
+		var dot := creature_dot_color(creature.kind)
+		if creature.alive and dot.a > 0.0:
 			var cp := Vector2(creature.global_position.x, creature.global_position.z)
-			_dot(center, world_to_map(cp - pp, yaw, scale_f), 3.0, Color(1.0, 0.55, 0.2))
+			_dot(center, world_to_map(cp - pp, yaw, scale_f), 3.0, dot)
 	# Player: dead center, arrow up the camera's nose.
 	var arrow := PackedVector2Array([
 		center + Vector2(0, -8), center + Vector2(5, 5),

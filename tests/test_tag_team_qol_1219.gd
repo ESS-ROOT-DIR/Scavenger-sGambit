@@ -14,12 +14,12 @@ func _init() -> void:
 	if probe.has_method("rival_team"):
 		check(str(probe.call("rival_team", "friendly")) == "player",
 			"friendly rival joins player team")
-		check(str(probe.call("rival_team", "enemy")) == "rival",
-			"enemy rival stays rival team")
-		check(str(probe.call("rival_team", "neutral")) == "rival",
-			"neutral rival stays rival team")
-		check(str(probe.call("rival_team", "nemesis")) == "rival",
-			"nemesis stays rival team")
+		check(str(probe.call("rival_team", "enemy", "Vex")) == "rival:Vex",
+			"enemy rival own team")
+		check(str(probe.call("rival_team", "neutral", "Iris")) == "rival:Iris",
+			"neutral rival own team")
+		check(str(probe.call("rival_team", "nemesis", "Orin")) == "rival:Orin",
+			"nemesis own team")
 	if probe.has_method("rival_foe"):
 		check(bool(probe.call("rival_foe", "friendly", "enemy")),
 			"friendly fights enemy")

@@ -77,10 +77,16 @@ static func atlas_friend_bubble_cap(disposition: String) -> float:
 
 ## Tag-team team label: the friendly rival fights on the
 ## player's team. Attacker skips same-team bodies, so one
-## shared "rival" label made the teammate unable to weapon
-## -hit enemy rivals (and enemies unable to hit them back).
-static func rival_team(disposition: String) -> String:
-	return "player" if is_friend_disposition(disposition) else "rival"
+## shared "rival" label made every non-friend rival unable
+## to weapon-hit each other (Micheal 2026-12-21: they try,
+## HP never moves; only kit trickle landed). Each
+## non-friend rival is its own team; targeting still
+## respects rival_foe, delivery now agrees.
+static func rival_team(disposition: String,
+		rival_name: String = "") -> String:
+	if is_friend_disposition(disposition):
+		return "player"
+	return "rival:" + rival_name if rival_name != "" else "rival"
 
 
 ## Who a rival may hunt among rivals. The teammate tag

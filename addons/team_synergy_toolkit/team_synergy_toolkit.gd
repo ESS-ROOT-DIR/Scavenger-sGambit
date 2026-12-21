@@ -308,6 +308,11 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 				actor.velocity.y = 9.0
 			actor.set_meta("synergy_leap_ally", ally)
 			actor.set_meta("synergy_leap_left", 0.85)
+			# Team combo: shield-leap landing flows
+			# into bash (round eighty-seven).
+			actor.set_meta("combo_next", "bash")
+			actor.set_meta("combo_at", now() + 0.9)
+			actor.set_meta("combo_until", now() + 3.4)
 		"heal_rival":
 			var h := health_of(ally, hooks)
 			if h == null:
@@ -346,6 +351,11 @@ static func fire(actor: Node3D, archetype: String, ally: Node3D,
 					ring.call(pursuer.global_position + Vector3(0, 0.2, 0),
 						Color(0.8, 0.6, 0.3),
 						_num(hooks, "rope_trap_trigger_radius"))
+				# Team combo: rooted pursuer eats the
+				# scatter follow-up.
+				actor.set_meta("combo_next", "scatter")
+				actor.set_meta("combo_at", now() + 1.2)
+				actor.set_meta("combo_until", now() + 4.7)
 				if actor is CharacterBody3D:
 					# Horizontal only: height difference
 					# must never launch the peel.

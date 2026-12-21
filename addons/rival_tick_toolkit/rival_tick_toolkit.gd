@@ -411,10 +411,21 @@ static func tick(delta: float, state: Dictionary,
 		# the toolkit (gates/cooldowns), dispatch here.
 		var kit_cd := float(rival.get_meta("kit_cd", 0.0)) - delta
 		rival.set_meta("kit_cd", kit_cd)
+		# Split dash/jump kit clocks (round eighty-seven
+		# combos): either slot ready may fire.
+		for slot in ["kit_dash_cd", "kit_jump_cd"]:
+			rival.set_meta(slot,
+				float(rival.get_meta(slot, 0.0)) - delta)
+		var slot_ready := float(rival.get_meta(
+				"kit_dash_cd", 0.0)) <= 0.0 \
+			or float(rival.get_meta(
+				"kit_jump_cd", 0.0)) <= 0.0
+		if float(rival.get_meta("ascent_until", 0.0)) > 0.0:
+			_call(hooks, "rival_sky_tick", [rival, delta])
 		# Stun stops the kit too (Atlas bash, Micheal
 		# 2026-12-19): brain off alone let a stunned rival
 		# fire its class ability and bash straight back.
-		if kit_cd <= 0.0 and float(
+		if (kit_cd <= 0.0 or slot_ready) and float(
 				rival.get_meta("stun_left", 0.0)) <= 0.0:
 			_call(hooks, "rival_class_ability", [rival, arch])
 		# Zephyr landing slam parity (Micheal 2026-12-20

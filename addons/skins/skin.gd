@@ -120,6 +120,96 @@ const BODIES := {
 		["box", Vector3(0.28, 0.1, 0.36), Vector3(-0.25, -0.75, -0.26), "shade", "fur", "LegFL"],
 		["box", Vector3(0.28, 0.1, 0.36), Vector3(0.25, -0.75, -0.26), "shade", "fur", "LegFR"],
 	],
+	## Stag (round eighty-seven): own deer silhouette, long
+	## neck, splayed ears, branching antlers high over the
+	## head. Feet at y -0.8 like every body, front -z.
+	"stag": [
+		["capsule", Vector2(0.62, 1.05), Vector3(0, -0.02, 0.08), null, "fur", null, {"rot": Vector3(90, 0, 0)}],
+		["ball", Vector2(0.56, 0.58), Vector3(0, 0.04, 0.38), null, "fur"],
+		["capsule", Vector2(0.3, 0.62), Vector3(0, 0.32, -0.48), null, "fur", null, {"rot": Vector3(-35, 0, 0)}],
+		["ball", Vector2(0.34, 0.36), Vector3(0, 0.58, -0.62), null, "fur"],
+		["box", Vector3(0.2, 0.18, 0.34), Vector3(0, 0.5, -0.82), "shade", "fur"],
+		["box", Vector3(0.14, 0.1, 0.08), Vector3(0, 0.54, -0.98), DARK, "fur"],
+		["ball", Vector2(0.07, 0.07), Vector3(-0.14, 0.64, -0.74), DARK, "metal"],
+		["ball", Vector2(0.07, 0.07), Vector3(0.14, 0.64, -0.74), DARK, "metal"],
+		["capsule", Vector2(0.1, 0.3), Vector3(-0.24, 0.66, -0.55), null, "fur", null, {"rot": Vector3(0, 0, 55)}],
+		["capsule", Vector2(0.1, 0.3), Vector3(0.24, 0.66, -0.55), null, "fur", null, {"rot": Vector3(0, 0, -55)}],
+		["capsule", Vector2(0.1, 0.72), Vector3(-0.17, 1.02, -0.5), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(14, 0, 26)}],
+		["capsule", Vector2(0.1, 0.72), Vector3(0.17, 1.02, -0.5), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(14, 0, -26)}],
+		["cone", Vector2(0.05, 0.28), Vector3(-0.13, 0.86, -0.66), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(-48, 0, 10)}],
+		["cone", Vector2(0.05, 0.28), Vector3(0.13, 0.86, -0.66), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(-48, 0, -10)}],
+		["cone", Vector2(0.085, 0.36), Vector3(-0.3, 1.08, -0.58), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(-12, 0, 16)}],
+		["cone", Vector2(0.085, 0.36), Vector3(0.3, 1.08, -0.58), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(-12, 0, -16)}],
+		["cone", Vector2(0.075, 0.32), Vector3(-0.34, 1.3, -0.4), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(10, 0, 38)}],
+		["cone", Vector2(0.075, 0.32), Vector3(0.34, 1.3, -0.4), Color(0.85, 0.74, 0.55), "fur", null, {"rot": Vector3(10, 0, -38)}],
+		["box", Vector3(0.13, 0.62, 0.16), Vector3(-0.2, -0.52, -0.3), null, "fur", "LegFL"],
+		["box", Vector3(0.13, 0.62, 0.16), Vector3(0.2, -0.52, -0.3), null, "fur", "LegFR"],
+		["box", Vector3(0.13, 0.62, 0.16), Vector3(-0.2, -0.52, 0.38), null, "fur", "LegBL"],
+		["box", Vector3(0.13, 0.62, 0.16), Vector3(0.2, -0.52, 0.38), null, "fur", "LegBR"],
+		["box", Vector3(0.15, 0.09, 0.2), Vector3(-0.2, -0.78, -0.32), DARK, "fur", "LegFL"],
+		["box", Vector3(0.15, 0.09, 0.2), Vector3(0.2, -0.78, -0.32), DARK, "fur", "LegFR"],
+		["box", Vector3(0.15, 0.09, 0.2), Vector3(-0.2, -0.78, 0.36), DARK, "fur", "LegBL"],
+		["box", Vector3(0.15, 0.09, 0.2), Vector3(0.2, -0.78, 0.36), DARK, "fur", "LegBR"],
+		["cone", Vector2(0.14, 0.34), Vector3(0, 0.08, 0.66), CREAM, "fur", null, {"rot": Vector3(155, 0, 0)}],
+	],
+	## Fawn: small deer, long neck, splayed ears (never
+	## rabbit-tall), cream spots down both flanks.
+	"fawn": [
+		["capsule", Vector2(0.52, 0.85), Vector3(0, -0.18, 0.05), null, "fur", null, {"rot": Vector3(90, 0, 0)}],
+		["capsule", Vector2(0.24, 0.5), Vector3(0, 0.08, -0.4), null, "fur", null, {"rot": Vector3(-35, 0, 0)}],
+		["ball", Vector2(0.32, 0.34), Vector3(0, 0.3, -0.56), null, "fur"],
+		["box", Vector3(0.18, 0.16, 0.28), Vector3(0, 0.24, -0.74), CREAM, "fur"],
+		["box", Vector3(0.12, 0.09, 0.07), Vector3(0, 0.28, -0.88), DARK, "fur"],
+		["ball", Vector2(0.09, 0.09), Vector3(-0.13, 0.36, -0.68), DARK, "metal"],
+		["ball", Vector2(0.09, 0.09), Vector3(0.13, 0.36, -0.68), DARK, "metal"],
+		["capsule", Vector2(0.1, 0.34), Vector3(-0.26, 0.36, -0.48), null, "fur", null, {"rot": Vector3(0, 0, 65)}],
+		["capsule", Vector2(0.1, 0.34), Vector3(0.26, 0.36, -0.48), null, "fur", null, {"rot": Vector3(0, 0, -65)}],
+		["ball", Vector2(0.11, 0.11), Vector3(-0.27, -0.05, -0.15), CREAM, "fur"],
+		["ball", Vector2(0.11, 0.11), Vector3(0.27, -0.05, -0.15), CREAM, "fur"],
+		["ball", Vector2(0.11, 0.11), Vector3(-0.28, -0.18, 0.12), CREAM, "fur"],
+		["ball", Vector2(0.11, 0.11), Vector3(0.28, -0.18, 0.12), CREAM, "fur"],
+		["ball", Vector2(0.11, 0.11), Vector3(-0.26, -0.02, 0.34), CREAM, "fur"],
+		["ball", Vector2(0.11, 0.11), Vector3(0.26, -0.02, 0.34), CREAM, "fur"],
+		["box", Vector3(0.1, 0.55, 0.13), Vector3(-0.17, -0.55, -0.26), null, "fur", "LegFL"],
+		["box", Vector3(0.1, 0.55, 0.13), Vector3(0.17, -0.55, -0.26), null, "fur", "LegFR"],
+		["box", Vector3(0.1, 0.55, 0.13), Vector3(-0.17, -0.55, 0.32), null, "fur", "LegBL"],
+		["box", Vector3(0.1, 0.55, 0.13), Vector3(0.17, -0.55, 0.32), null, "fur", "LegBR"],
+		["box", Vector3(0.12, 0.08, 0.17), Vector3(-0.17, -0.78, -0.28), DARK, "fur", "LegFL"],
+		["box", Vector3(0.12, 0.08, 0.17), Vector3(0.17, -0.78, -0.28), DARK, "fur", "LegFR"],
+		["box", Vector3(0.12, 0.08, 0.17), Vector3(-0.17, -0.78, 0.3), DARK, "fur", "LegBL"],
+		["box", Vector3(0.12, 0.08, 0.17), Vector3(0.17, -0.78, 0.3), DARK, "fur", "LegBR"],
+		["cone", Vector2(0.12, 0.28), Vector3(0, -0.02, 0.52), CREAM, "fur", null, {"rot": Vector3(155, 0, 0)}],
+	],
+	## Boar: low barrel body, shoulder hump, bristle ridge
+	## down the spine, disc snout, cream tusks curving up.
+	"boar": [
+		["capsule", Vector2(0.78, 1.1), Vector3(0, -0.12, 0.1), null, "fur", null, {"rot": Vector3(90, 0, 0)}],
+		["ball", Vector2(0.72, 0.66), Vector3(0, 0.02, -0.28), null, "fur"],
+		["ball", Vector2(0.52, 0.5), Vector3(0, -0.08, -0.55), null, "fur"],
+		["disc", Vector2(0.34, 0.22), Vector3(0, -0.14, -0.82), Color(0.55, 0.38, 0.36), "fur", null, {"rot": Vector3(90, 0, 0)}],
+		["ball", Vector2(0.06, 0.06), Vector3(-0.08, -0.12, -0.93), DARK, "fur"],
+		["ball", Vector2(0.06, 0.06), Vector3(0.08, -0.12, -0.93), DARK, "fur"],
+		["cone", Vector2(0.09, 0.36), Vector3(-0.21, -0.16, -0.78), CREAM, "fur", null, {"rot": Vector3(-14, 0, 22)}],
+		["cone", Vector2(0.09, 0.36), Vector3(0.21, -0.16, -0.78), CREAM, "fur", null, {"rot": Vector3(-14, 0, -22)}],
+		["ball", Vector2(0.07, 0.07), Vector3(-0.18, 0.08, -0.72), DARK, "metal"],
+		["ball", Vector2(0.07, 0.07), Vector3(0.18, 0.08, -0.72), DARK, "metal"],
+		["cone", Vector2(0.16, 0.3), Vector3(-0.24, 0.24, -0.45), null, "fur", null, {"rot": Vector3(0, 0, 25)}],
+		["cone", Vector2(0.16, 0.3), Vector3(0.24, 0.24, -0.45), null, "fur", null, {"rot": Vector3(0, 0, -25)}],
+		["cone", Vector2(0.18, 0.32), Vector3(0, 0.34, -0.35), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["cone", Vector2(0.18, 0.34), Vector3(0, 0.38, -0.05), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["cone", Vector2(0.18, 0.32), Vector3(0, 0.36, 0.25), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["cone", Vector2(0.16, 0.28), Vector3(0, 0.3, 0.5), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["box", Vector3(0.17, 0.5, 0.2), Vector3(-0.26, -0.58, -0.3), null, "fur", "LegFL"],
+		["box", Vector3(0.17, 0.5, 0.2), Vector3(0.26, -0.58, -0.3), null, "fur", "LegFR"],
+		["box", Vector3(0.17, 0.5, 0.2), Vector3(-0.26, -0.58, 0.4), null, "fur", "LegBL"],
+		["box", Vector3(0.17, 0.5, 0.2), Vector3(0.26, -0.58, 0.4), null, "fur", "LegBR"],
+		["box", Vector3(0.19, 0.09, 0.24), Vector3(-0.26, -0.78, -0.32), DARK, "fur", "LegFL"],
+		["box", Vector3(0.19, 0.09, 0.24), Vector3(0.26, -0.78, -0.32), DARK, "fur", "LegFR"],
+		["box", Vector3(0.19, 0.09, 0.24), Vector3(-0.26, -0.78, 0.38), DARK, "fur", "LegBL"],
+		["box", Vector3(0.19, 0.09, 0.24), Vector3(0.26, -0.78, 0.38), DARK, "fur", "LegBR"],
+		["capsule", Vector2(0.06, 0.4), Vector3(0, 0.02, 0.68), null, "fur", null, {"rot": Vector3(35, 0, 0)}],
+		["ball", Vector2(0.12, 0.12), Vector3(0, -0.16, 0.78), "shade", "fur"],
+	],
 	## Bat: wings hang on the arm joints, so limb swing reads as
 	## flapping. Body rides high in the hitbox; it flies.
 	"bat": [
@@ -306,6 +396,24 @@ const BEST_EXTRA := {
 		["disc", Vector2(0.56, 0.1), Vector3(0, 0.44, 0.36), DARK, "metal"],
 		["box", Vector3(0.36, 0.14, 0.06), Vector3(0, 0.18, -0.31), "trim", "cloth"],
 	],
+	"stag": [
+		["ball", Vector2(0.4, 0.44), Vector3(0, 0.18, -0.42), "shade", "fur"],
+		["ball", Vector2(0.44, 0.4), Vector3(0, -0.2, 0.02), CREAM, "fur"],
+		["ball", Vector2(0.12, 0.12), Vector3(-0.12, 0.74, -0.56), Color(0.85, 0.74, 0.55), "fur"],
+		["ball", Vector2(0.12, 0.12), Vector3(0.12, 0.74, -0.56), Color(0.85, 0.74, 0.55), "fur"],
+	],
+	"fawn": [
+		["ball", Vector2(0.38, 0.34), Vector3(0, -0.32, -0.02), CREAM, "fur"],
+		["ball", Vector2(0.14, 0.12), Vector3(0, 0.44, -0.54), "shade", "fur"],
+		["ball", Vector2(0.1, 0.1), Vector3(-0.2, 0.2, -0.66), CREAM, "fur"],
+		["ball", Vector2(0.1, 0.1), Vector3(0.2, 0.2, -0.66), CREAM, "fur"],
+	],
+	"boar": [
+		["ball", Vector2(0.6, 0.5), Vector3(0, -0.3, 0.08), "shade", "fur"],
+		["ball", Vector2(0.2, 0.2), Vector3(-0.28, -0.16, -0.6), "shade", "fur"],
+		["ball", Vector2(0.2, 0.2), Vector3(0.28, -0.16, -0.6), "shade", "fur"],
+		["box", Vector3(0.36, 0.09, 0.12), Vector3(0, 0.16, -0.68), "shade", "fur"],
+	],
 }
 
 ## The best-tier figure: the frozen normal parts plus the detail
@@ -463,6 +571,25 @@ const ULTRA_EXTRA := {
 		["disc", Vector2(0.2, 0.08), Vector3(-0.1, 0.68, -0.22), STEEL, "metal", "Head", {"rot": Vector3(90, 0, 0)}],
 		["disc", Vector2(0.2, 0.08), Vector3(0.1, 0.68, -0.22), STEEL, "metal", "Head", {"rot": Vector3(90, 0, 0)}],
 	],
+	"stag": [
+		["capsule", Vector2(0.09, 0.24), Vector3(-0.3, 0.62, -0.55), PINK, "fur", null, {"rot": Vector3(0, 0, 55)}],
+		["capsule", Vector2(0.09, 0.24), Vector3(0.3, 0.62, -0.55), PINK, "fur", null, {"rot": Vector3(0, 0, -55)}],
+		["cone", Vector2(0.12, 0.3), Vector3(0, 0.3, -0.58), "shade", "fur", null, {"rot": Vector3(170, 0, 0)}],
+		["ball", Vector2(0.3, 0.26), Vector3(0, 0.16, 0.52), CREAM, "fur"],
+	],
+	"fawn": [
+		["ball", Vector2(0.09, 0.09), Vector3(-0.24, -0.28, -0.28), CREAM, "fur"],
+		["ball", Vector2(0.09, 0.09), Vector3(0.24, -0.28, -0.28), CREAM, "fur"],
+		["capsule", Vector2(0.08, 0.26), Vector3(-0.32, 0.34, -0.48), PINK, "fur", null, {"rot": Vector3(0, 0, 65)}],
+		["capsule", Vector2(0.08, 0.26), Vector3(0.32, 0.34, -0.48), PINK, "fur", null, {"rot": Vector3(0, 0, -65)}],
+	],
+	"boar": [
+		["cone", Vector2(0.13, 0.26), Vector3(0, 0.4, -0.2), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["cone", Vector2(0.13, 0.26), Vector3(0, 0.4, 0.1), "shade", "fur", null, {"rot": Vector3(18, 0, 0)}],
+		["disc", Vector2(0.38, 0.08), Vector3(0, -0.14, -0.74), "shade", "fur", null, {"rot": Vector3(90, 0, 0)}],
+		["ball", Vector2(0.1, 0.1), Vector3(-0.3, 0.28, -0.45), PINK, "fur"],
+		["ball", Vector2(0.1, 0.1), Vector3(0.3, 0.28, -0.45), PINK, "fur"],
+	],
 }
 
 ## The ultra-tier figure: the best parts plus the ultra detail
@@ -609,6 +736,21 @@ const MAXIMUM_EXTRA := {
 		["disc", Vector2(0.16, 0.07), Vector3(0.1, 0.68, -0.26), Color(0.5, 0.85, 1.0), "metal", "Head", {"rot": Vector3(90, 0, 0)}],
 		["ball", Vector2(0.09, 0.09), Vector3(0.48, 0.18, -0.12), Color(1, 0.6, 0.2), "metal", "ArmR", {"glow": true}],
 		["box", Vector3(0.38, 0.08, 0.06), Vector3(0, -0.3, -0.3), DARK, "cloth"],
+	],
+	"stag": [
+		["ball", Vector2(0.16, 0.14), Vector3(-0.28, -0.42, -0.3), "shade", "fur"],
+		["ball", Vector2(0.16, 0.14), Vector3(0.28, -0.42, -0.3), "shade", "fur"],
+		["box", Vector3(0.24, 0.06, 0.1), Vector3(0, 0.42, -0.7), "trim", "fur"],
+	],
+	"fawn": [
+		["ball", Vector2(0.08, 0.08), Vector3(0, -0.08, -0.34), CREAM, "fur"],
+		["ball", Vector2(0.12, 0.1), Vector3(-0.2, -0.44, 0.32), "shade", "fur"],
+		["ball", Vector2(0.12, 0.1), Vector3(0.2, -0.44, 0.32), "shade", "fur"],
+	],
+	"boar": [
+		["ball", Vector2(0.18, 0.14), Vector3(-0.3, -0.62, -0.3), LEATHER, "fur"],
+		["ball", Vector2(0.18, 0.14), Vector3(0.3, -0.62, 0.4), LEATHER, "fur"],
+		["box", Vector3(0.3, 0.06, 0.08), Vector3(0, -0.02, -0.76), "trim", "fur"],
 	],
 }
 

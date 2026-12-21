@@ -4,7 +4,9 @@ extends "res://addons/hero_controller/hero_motor_3d.gd"
 ## Bat hunts at dusk/night, rat flees and bites triple cornered,
 ## beast charges, turret shoots rivals and beasts, never player.
 ## Seasonal kinds (2026-12-18): fawn/stag flee prey, boar/wolf
-## hunt, all on existing critter/beast skins with own colors.
+## hunt. Round eighty-seven: deer/boar wear own skins
+## (antlers, spots, tusks, ridge) via the visual key;
+## skin still names the abilities/crit row they fight on.
 
 const Attacker := preload("res://addons/combat/attacker.gd")
 const Health := preload("res://addons/combat/health.gd")
@@ -29,24 +31,25 @@ const SPECS := {
 	"beast": {"skin": "beast", "hp": 160.0, "color": Color(0.4, 0.28, 0.2), "title": "Beast"},
 	"turret": {"skin": "turret", "hp": 120.0, "color": Color(0.55, 0.58, 0.65), "title": "Turret"},
 	"rabbit": {"skin": "critter", "hp": 12.0, "color": Color(0.9, 0.85, 0.8), "title": "Rabbit"},
-	"fawn": {"skin": "critter", "hp": 20.0, "color": Color(0.72, 0.52, 0.34), "title": "Fawn"},
-	"boar": {"skin": "beast", "hp": 110.0, "color": Color(0.36, 0.27, 0.22), "title": "Boar"},
-	"stag": {"skin": "beast", "hp": 90.0, "color": Color(0.55, 0.40, 0.26), "title": "Stag"},
+	"fawn": {"skin": "critter", "visual": "fawn", "hp": 20.0, "color": Color(0.78, 0.55, 0.34), "title": "Fawn"},
+	"boar": {"skin": "beast", "visual": "boar", "hp": 110.0, "color": Color(0.16, 0.15, 0.24), "title": "Boar"},
+	"stag": {"skin": "beast", "visual": "stag", "hp": 90.0, "color": Color(0.62, 0.42, 0.24), "title": "Stag"},
 	"wolf": {"skin": "beast", "hp": 80.0, "color": Color(0.48, 0.52, 0.60), "title": "Wolf"},
 	"raider_grunt": {"skin": "grunt", "hp": 60.0, "color": Color(0.6, 0.3, 0.3), "title": "Raider"},
 	"raider_mage": {"skin": "mage", "hp": 45.0, "color": Color(0.5, 0.3, 0.7), "title": "Raider Mage"},
 	"raider_bomber": {"skin": "bomber", "hp": 40.0, "color": Color(0.8, 0.5, 0.2), "title": "Raider Bomber"},
 }
 
-## Per-kind visual scale on the shared skins: fawn small,
-## boar low and wide, stag tall, wolf lean. Rat keeps its
-## shipped squash.
+## Per-kind visual scale: fawn narrow, boar wide, stag
+## tall, wolf lean. Y stays near 1 on the deer/boar skins
+## (feet authored at y -0.8 under a 0.85 lift) so hooves
+## plant instead of floating. Rat keeps its shipped squash.
 static func visual_scale_for(creature_kind: String) -> Vector3:
 	match creature_kind:
 		"rat": return Vector3(1.15, 0.8, 1.3)
-		"fawn": return Vector3(0.72, 0.72, 0.72)
-		"boar": return Vector3(1.08, 0.82, 1.18)
-		"stag": return Vector3(0.92, 1.12, 1.05)
+		"fawn": return Vector3(0.82, 1.0, 0.88)
+		"boar": return Vector3(1.12, 1.0, 1.08)
+		"stag": return Vector3(0.95, 1.06, 1.0)
 		"wolf": return Vector3(0.88, 0.9, 1.12)
 		_: return Vector3.ONE
 
@@ -91,7 +94,8 @@ func setup(creature_kind: String) -> void:
 	_visual.position.y = 0.85
 	add_child(_visual)
 	BodySkin.set_quality("ultra")
-	var rig := BodySkin.apply(_visual, spec["skin"], spec["color"])
+	var rig := BodySkin.apply(_visual,
+		str(spec.get("visual", spec["skin"])), spec["color"])
 	_visual.scale = visual_scale_for(kind)
 	health_node = Health.new()
 	health_node.name = "Health"

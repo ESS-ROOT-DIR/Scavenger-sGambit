@@ -228,12 +228,16 @@ func _run() -> void:
 		not rival.health_node.invulnerable
 		and float(rival.get_meta("phase_until", -1.0)) == 0.0
 		and ["stealth", false] in log, log)
-	# Kit dispatch only when the cooldown lands.
+	# Kit dispatch only when a slot cooldown lands
+	# (split dash/jump clocks, round eighty-seven).
 	rival.set_meta("kit_cd", 5.0)
+	rival.set_meta("kit_dash_cd", 5.0)
+	rival.set_meta("kit_jump_cd", 5.0)
 	log.clear()
 	Kit.tick(0.016, state, hooks)
 	var kit_held := not (["kit", "mage"] in log)
 	rival.set_meta("kit_cd", 0.1)
+	rival.set_meta("kit_dash_cd", 0.1)
 	Kit.tick(0.2, state, hooks)
 	check("kit cooldown dispatch exact",
 		kit_held and ["kit", "mage"] in log, log)
