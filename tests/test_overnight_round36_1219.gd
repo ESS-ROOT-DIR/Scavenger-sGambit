@@ -124,8 +124,10 @@ func _init() -> void:
 		and Recipes.ember_cost("herb_meal") == 0)
 	check("elixir craft refuses short embers",
 		not Recipes.can_craft("fire_elixir",
-			{"ember_pepper": 9}, 9, 0)
+			{"ember_pepper": 9, "shadow_cap": 9,
+			"spice": 9}, 9, 0)
 		and Recipes.can_craft("fire_elixir",
-			{"ember_pepper": 9}, 9, 99))
+			{"ember_pepper": 9, "shadow_cap": 9,
+			"spice": 9}, 9, 99))
 	print("failures: %d" % failures)
 	quit(1 if failures > 0 else 0)

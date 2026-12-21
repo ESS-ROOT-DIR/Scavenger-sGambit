@@ -2316,24 +2316,43 @@ func _show_tool(name: String, duration: float = 1.2) -> void:
 		body.mesh = can
 		body.material_override = Textures.material("metal", Color(0.35, 0.55, 0.75), 0.7)
 		body.position = Vector3(0, -0.18, -0.1)
+		# Can geometry right side up (Micheal
+		# 2026-12-21 07:29 fill can still upside
+		# down): spout rises from the lower body
+		# angled up-forward to a rose head, handle
+		# is a vertical arch over the top. The old
+		# spout pointed down-forward at rest and
+		# the handle lay flat like a lid, so the
+		# can read inverted in hand while filling.
 		var spout := MeshInstance3D.new()
 		var spout_mesh := CylinderMesh.new()
-		spout_mesh.top_radius = 0.04
+		spout_mesh.top_radius = 0.035
 		spout_mesh.bottom_radius = 0.07
 		spout_mesh.height = 0.7
 		spout.mesh = spout_mesh
 		spout.material_override = body.material_override
-		spout.position = Vector3(0, -0.28, -0.48)
+		spout.position = Vector3(0, -0.18, -0.48)
+		spout.rotation.x = -0.96
+		tool.add_child(spout)
+		var rose := MeshInstance3D.new()
+		var rose_mesh := CylinderMesh.new()
+		rose_mesh.top_radius = 0.09
+		rose_mesh.bottom_radius = 0.05
+		rose_mesh.height = 0.08
+		rose.mesh = rose_mesh
+		rose.material_override = body.material_override
+		rose.position = Vector3(0, 0.04, -0.79)
+		rose.rotation.x = -0.96
+		tool.add_child(rose)
 		var handle := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.16
-		torus.outer_radius = 0.21
+		torus.inner_radius = 0.15
+		torus.outer_radius = 0.20
 		handle.mesh = torus
 		handle.material_override = body.material_override
-		handle.position = Vector3(0, 0.08, 0.05)
+		handle.position = Vector3(0, 0.10, -0.05)
+		handle.rotation.z = PI / 2.0
 		tool.add_child(handle)
-		spout.rotation.x = 1.1
-		tool.add_child(spout)
 	elif name == "fishing_rod":
 		var rod := CylinderMesh.new()
 		rod.top_radius = 0.025
@@ -3816,23 +3835,37 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		meta.save_meta()
 		_show_bag(mode, true)
 		_say("Crafted 2 glow grubs. Grub stock %d." % pond.bait_count("glow_grub")))
-	if mode == "cauldron":
+	# Glow grub is bait, not an elixir: grill row
+	# (Micheal 2026-12-21 07:33, cauldron elixirs only).
+	if mode == "grill":
 		vbox.add_child(grub_b)
 	if mode == "cauldron":
 		var brew_b := Button.new()
-		brew_b.text = "🧪 Battle Elixir — +15% damage, +15% haste · 60 min"
+		brew_b.text = "🧪 Battle Elixir (common, 1 ember) — +15% damage, +15% haste · 60 min"
 		_cooking_row(brew_b)
 		brew_b.name = "BrewElixirButton"
-		_ready_light(brew_b, meta.farm_herbs >= 3 and meta.embers >= 10
-			and not meta.consumable_full("potion"))
+		var battle_cost := FarmRecipes.tier_ember_cost(
+			FarmRecipes.BATTLE_TIER)
+		var battle_ok := func() -> bool:
+			for kind in FarmRecipes.BATTLE_INGREDIENTS:
+				if int(meta.crop_stock.get(kind, 0)) \
+						< int(FarmRecipes
+							.BATTLE_INGREDIENTS[kind]):
+					return false
+			return meta.embers >= battle_cost \
+				and not meta.consumable_full("potion")
+		_ready_light(brew_b, battle_ok.call())
 		brew_b.pressed.connect(func() -> void:
-			if meta.farm_herbs < 3 or meta.embers < 10 \
-					or meta.consumable_full("potion"):
+			if not battle_ok.call():
 				_show_recipe_popup("🧪 Battle Elixir",
-					"3 grasses, 10 embers")
+					"2 berry, 1 spice, 1 ember")
 				return
-			meta.farm_herbs -= 3
-			meta.embers -= 10
+			for kind in FarmRecipes.BATTLE_INGREDIENTS:
+				meta.crop_stock[kind] = int(
+					meta.crop_stock.get(kind, 0)) \
+					- int(FarmRecipes
+						.BATTLE_INGREDIENTS[kind])
+			meta.embers -= battle_cost
 			var item: Dictionary = meta.add_consumable("potion", "battle_elixir")
 			meta.save_meta()
 			_show_bag(mode, true)

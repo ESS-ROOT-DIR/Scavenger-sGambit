@@ -33,6 +33,8 @@ const RivalRelicProcs := preload(
 	"res://addons/rival_relic_procs/rival_relic_procs.gd")
 const RivalClassAbilities := preload(
 	"res://addons/rival_class_abilities/rival_class_abilities.gd")
+const Companions := preload(
+	"res://addons/companions/companions.gd")
 const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 const TeamSynergyToolkit := preload(
@@ -1277,11 +1279,25 @@ func _on_jump() -> void:
 	if _menu_paused() or _player_stunned() \
 			or _transition_stage >= 0:
 		return
-	if _class_id == "healer":
-		# Jump button is ascension, no jump (Micheal
-		# 06:52 EST): bat roost height, 5s out of
-		# combat, no damage taken, slow fall, CD30.
+	if _class_id == "healer" and _vesta_ascended():
+		# Jump again cancels ascension, instant drop
+		# (Micheal 08:07 EST).
+		set_meta("vesta_ascent_until", 0.0)
+		_player_health.invulnerable = false
+		_player.pose_flag = ""
+		_player.velocity.y = -14.0
+		var bubble3 := get_node_or_null("VestaGoldBubble")
+		if bubble3: bubble3.visible = false
+		return
+	if _class_id == "healer" and _level >= CLASS_JUMP_LEVEL:
+		# Ascension from L5 (Micheal 08:04 EST):
+		# regular jump until then. Bat roost height,
+		# 5s invulnerable, gold bubble target below,
+		# slow fall, CD30.
 		_vesta_ascent()
+		return
+	if _class_id == "healer":
+		_player.press_jump()
 		return
 	if _class_id == "archer":
 		# Artemis starts with no jump: the button is her trap
@@ -1402,6 +1418,29 @@ func _tick_vesta_ascent() -> void:
 	var target: float = ground + Creature.BAT_ROOST_HEIGHT
 	if GameClock.now() < until:
 		_player_health.invulnerable = true
+		# Gold bubble target below (Micheal 08:04):
+		# landing mark under her for the 5s.
+		var bubble := get_node_or_null(
+			"VestaGoldBubble") as MeshInstance3D
+		if bubble == null:
+			bubble = MeshInstance3D.new()
+			bubble.name = "VestaGoldBubble"
+			var bs := SphereMesh.new()
+			bs.radius = 1.1
+			bs.height = 2.2
+			bubble.mesh = bs
+			var bm := StandardMaterial3D.new()
+			bm.albedo_color = Color(1.0, 0.82, 0.25, 0.35)
+			bm.emission_enabled = true
+			bm.emission = Color(1.0, 0.75, 0.2)
+			bm.transparency = \
+				BaseMaterial3D.TRANSPARENCY_ALPHA
+			bubble.material_override = bm
+			add_child(bubble)
+		bubble.visible = true
+		bubble.global_position = Vector3(
+			_player.global_position.x, ground + 0.6,
+			_player.global_position.z)
 		if _player.global_position.y < target - 0.1:
 			_player.velocity.y = 3.2
 		else:
@@ -1414,6 +1453,8 @@ func _tick_vesta_ascent() -> void:
 		set_meta("vesta_ascent_until", 0.0)
 		_player_health.invulnerable = false
 		_player.pose_flag = ""
+		var bubble2 := get_node_or_null("VestaGoldBubble")
+		if bubble2: bubble2.visible = false
 
 func _vesta_ascended() -> bool:
 	return float(get_meta("vesta_ascent_until", 0.0)) \
@@ -1542,46 +1583,7 @@ func _bomber_big_bomb() -> void:
 		return
 	set_meta("big_bomb_cd", GameClock.now() + _jump_cd(24.0))
 	_pose("bomb_drop")
-	var pos := _player.global_position
-	# Fuse belongs to this act of this run: portal or
-	# death inside 5s must not detonate it against the
-	# next act's fresh spawns (round nineteen).
-	var fuse_serial := _run_serial
-	var fuse_act := act
-	var fuse_transition := _transition_serial
-	var bomb_mesh := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.7
-	sphere.height = 1.4
-	bomb_mesh.mesh = sphere
-	bomb_mesh.material_override = Textures.material("metal", Color(0.08, 0.08, 0.12), 0.3)
-	bomb_mesh.set_meta("transition_transient", true)
-	add_child(bomb_mesh)
-	bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
-	var fuse_label := Label3D.new()
-	fuse_label.text = "5"
-	fuse_label.font_size = 128
-	fuse_label.modulate = Color(1.0, 0.85, 0.3)
-	fuse_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	fuse_label.set_meta("transition_transient", true)
-	add_child(fuse_label)
-	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
-	for i in range(5, 0, -1):
-		get_tree().create_timer(5.0 - i, false).timeout.connect(func() -> void:
-			if is_instance_valid(fuse_label): fuse_label.text = str(i))
-	get_tree().create_timer(5.0, false).timeout.connect(func() -> void:
-		if is_instance_valid(bomb_mesh): bomb_mesh.queue_free()
-		if is_instance_valid(fuse_label): fuse_label.queue_free()
-		if fuse_serial != _run_serial or fuse_act != act or _run_over \
-				or fuse_transition != _transition_serial:
-			return
-		var bomb_radius := 6.0 * (1.0 + _effect("big_bomb_radius"))
-		_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), bomb_radius)
-		_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 80, 10.0)
-		for foe in _foe_candidates(_player):
-			var bomb_dist: float = foe.global_position.distance_to(pos)
-			if bomb_dist < bomb_radius:
-				foe.health_node.take_hit({"damage": lerpf(60.0, 15.0, bomb_dist / bomb_radius), "kind": "blunt", "mode": "melee", "team": "player", "from": _player, "chain": true, "blast": true}))
+	_drop_big_bomb(_player.global_position, _player, 1.0)
 
 func _on_dash() -> void:
 	if _menu_paused() or _player_stunned() \
@@ -3688,6 +3690,12 @@ func _player_autos_hooks() -> Dictionary:
 		"effect": Callable(self, "_effect"),
 		"behavior": Callable(self, "_relic_behavior"),
 		"foe_candidates": Callable(self, "_foe_candidates"),
+		"disposition": func(rival: Node3D) -> String:
+			return str(_rival_entry(rival.rival_name).get(
+				"disposition", "enemy")),
+		"provoked": func(rival: Node3D) -> bool:
+			return elapsed < float(rival.get_meta(
+				"neutral_provoked_until", -1.0)),
 		"stealthed": Callable(self, "_player_stealthed"),
 		"set_suppress_relic_vfx": Callable(self,
 			"_set_suppress_relic_vfx"),
@@ -3723,6 +3731,10 @@ func _play_autos_sound_at(name: String, at: Vector3) -> void:
 ## the action, Sims-style reactive bubble with
 ## gibberish and punctuation, cooldown so no spam.
 func _make_companion_familiar() -> Node3D:
+	var kind := Companions.valid_kind(
+		_meta.companion_choice)
+	if kind != "orby":
+		return _make_pet_sprite_familiar(kind)
 	var root := Node3D.new()
 	root.name = "Orby"
 	var orb := MeshInstance3D.new()
@@ -3764,13 +3776,104 @@ func _make_companion_familiar() -> Node3D:
 	root.add_child(bubble)
 	return root
 
+## Pip and Wisp bodies (Micheal 07:47-07:49):
+## cute pet with ears, glowing sprite with wings.
+## Neither deals damage; pet stuns, sprite mends.
+func _make_pet_sprite_familiar(kind: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Pip" if kind == "pet" else "Wisp"
+	var body := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.20 if kind == "pet" else 0.16
+	sphere.height = sphere.radius * 2.0
+	body.mesh = sphere
+	body.material_override = Textures.material(
+		"fur" if kind == "pet" else "glow",
+		Color(0.95, 0.62, 0.35) if kind == "pet"
+		else Color(0.55, 1.0, 0.65), 0.3)
+	root.add_child(body)
+	if kind == "pet":
+		for side in [-1.0, 1.0]:
+			var ear := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.07
+			cone.height = 0.16
+			ear.mesh = cone
+			ear.material_override = body.material_override
+			ear.position = Vector3(side * 0.11, 0.22, 0)
+			ear.rotation.z = -side * 0.35
+			root.add_child(ear)
+	else:
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.34, 0.18)
+			wing.mesh = quad
+			wing.material_override = Textures.material(
+				"glow", Color(0.8, 1.0, 0.85, 0.7), 0.2)
+			wing.position = Vector3(side * 0.22, 0.06, 0.05)
+			wing.rotation = Vector3(0, side * 0.7,
+				side * 0.5)
+			root.add_child(wing)
+	var bubble := Label3D.new()
+	bubble.name = "OrbyBubble"
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.font_size = 72
+	bubble.pixel_size = 0.006
+	bubble.position = Vector3(0, 0.55, 0)
+	bubble.modulate = Color(1.0, 0.98, 0.9)
+	bubble.outline_size = 14
+	bubble.visible = false
+	root.add_child(bubble)
+	return root
+
+## Synthesized companion voice (Micheal 07:49): note
+## patterns only, no samples. Only Orby beep-boops,
+## pet chirps/growls, sprite chimes.
+func _play_companion_chirp(kind: String,
+		event: String) -> void:
+	for note in Companions.chirp(kind, event):
+		_beep(float(note[0]), float(note[1]))
+		await get_tree().create_timer(
+			float(note[1]) * 0.9).timeout
+
+## Orby talk (Micheal 2026-12-21 07:44 EST):
+## substantially longer cooldown, big reactions
+## only, routine gold/kill chatter cut.
+const ORBY_TALK_COOLDOWN := 30.0
+
+## Wisp mend (Micheal 07:49): owner below 70%,
+## heal 5 + bubble 10 capped at the 50% shield
+## law, CD 20, no damage ever.
+func _tick_sprite_mend(kind: String) -> void:
+	if kind != "sprite" or not _started or _run_over:
+		return
+	var now_s := GameClock.now()
+	if float(get_meta("sprite_next", 0.0)) > now_s:
+		return
+	if _player_health.health <= 0.0 or _player_health.health \
+			>= Companions.SPRITE_THRESHOLD * _max_health:
+		return
+	set_meta("sprite_next", now_s + Companions.SPRITE_CD)
+	_heal_player(Companions.SPRITE_HEAL)
+	var cap := _max_health * 0.5
+	_player_health.shield = minf(cap,
+		_player_health.shield + Companions.SPRITE_BUBBLE)
+	_ring(_player.global_position + Vector3(0, 0.4, 0),
+		Color(0.55, 1.0, 0.65), 1.6)
+	_play_companion_chirp("sprite", "act")
+
 func _tick_orby() -> void:
 	if _orbitals.is_empty() \
 			or not _meta.has_unlock("companion"):
 		return
 	var orby: Node3D = _orbitals[0]
-	if orby.name != "Orby":
+	var kind := Companions.valid_kind(
+		_meta.companion_choice)
+	if orby.name not in ["Orby", "Pip", "Wisp"]:
 		return
+	_tick_sprite_mend(kind)
 	# Eye follows the action: nearest foe, else the
 	# way the owner faces.
 	var look := _player.global_position + Vector3(
@@ -3797,22 +3900,17 @@ func _tick_orby() -> void:
 		return
 	var hp_frac: float = _player_health.health \
 		/ maxf(_max_health, 1.0)
-	var kills := int(_stats.get("kills", 0))
-	var gold := int(_meta.gold)
-	var line := ""
+	var event := ""
 	if hp_frac < 0.25:
-		line = "!! wibble wobble !!"
-	elif int(get_meta("orby_gold", gold)) < gold:
-		line = "ooh shiny! blip blop!"
+		event = "near_death"
 	elif best < 5.0:
-		line = "?? danger noodle ??"
-	elif kills != int(get_meta("orby_kills_seen", kills)):
-		line = "pow! zingle zangle!"
-	if line == "":
+		event = "danger"
+	if event == "":
 		return
-	set_meta("orby_gold", gold)
-	set_meta("orby_kills_seen", kills)
-	set_meta("orby_next", now_s + 4.0)
+	var line := Companions.line(kind, event,
+		int(now_s * 7.0))
+	_play_companion_chirp(kind, event)
+	set_meta("orby_next", now_s + ORBY_TALK_COOLDOWN)
 	set_meta("orby_bubble_until", now_s + 1.6)
 	bubble.text = line
 	bubble.visible = true
@@ -3834,6 +3932,8 @@ func _tick_player_autos(delta: float) -> void:
 	_player_autos_state["shake"] = _shake
 	_player_autos_state["companion"] = \
 		_meta.has_unlock("companion")
+	_player_autos_state["companion_kind"] = \
+		Companions.valid_kind(_meta.companion_choice)
 	_player_autos_state["fan_unlocked"] = \
 		_class_id == "climber" and \
 		(_skill_tree.is_unlocked("fan_of_knives") or \
@@ -4602,6 +4702,18 @@ func _on_node_died(node: Node3D) -> void:
 					_meta.bait += 1
 			_meta.save_meta()
 			toast += "  +%s for the farm" % loop_drop.label
+		if node.has_meta("ironwood"):
+			# Act 2 elixir ingredient (Micheal
+			# 2026-12-21 07:33): ironwood drops
+			# mushroom and spice home to crop stock.
+			var idrop := ResourceDrops.roll(
+				"ironwood", _rng,
+				_meta.has_unlock("armory"))
+			if idrop in ["mushroom", "spice"]:
+				_meta.crop_stock[idrop] = int(
+					_meta.crop_stock.get(idrop, 0)) + 1
+				_meta.save_meta()
+				toast += "  +%s" % idrop
 		if node.has_meta("heartwood"):
 			# Placeholder 0.5% pole, Micheal tunes.
 			var drop := ResourceDrops.roll("heartwood", _rng, _meta.has_unlock("armory"))
@@ -5413,6 +5525,11 @@ func _build_panel(layer: CanvasLayer) -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
+	# Grow both ways from center: a long unwrapped
+	# line must never shove the panel off right
+	# (Micheal 2026-12-21 07:52, Skills relics).
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var view := get_viewport().get_visible_rect().size
 	var half_w := minf(260.0, view.x * 0.46)
 	var half_h := minf(310.0, view.y * 0.46)
@@ -6021,6 +6138,9 @@ func _toggle_skill_panel() -> void:
 	var rl := Label.new()
 	var owned_relics := _owned_relic_titles()
 	rl.text = "%s Relics (%d/%d active, %d locked): %s" % [CLASSES[_class_id]["title"], mini(_run_relics.size(), _meta.relic_cap()), _meta.relic_cap(), 5 - _meta.relic_cap(), ", ".join(owned_relics) if not owned_relics.is_empty() else "none yet"]
+	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rl.clip_text = true
+	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rl.add_theme_font_size_override("font_size", 20)
 	_panel_box.add_child(rl)
 	# Gear rows: weapon and armor now, next tier and
@@ -8511,7 +8631,49 @@ func _damage_hooks() -> Dictionary:
 	return _damage_hooks_cache
 
 const SHADOW_BAT_LIFESTEAL := 0.20
+## Merlin melee knockback (Micheal 08:02 EST):
+## melee attacker shoved 8m, internal CD 5s shaping,
+## player and rival Merlin both.
+const MERLIN_KB_CD := 5.0
+const MERLIN_KB_DIST := 8.0
+
+func _merlin_melee_knockback(body: Node3D,
+		hit: Dictionary) -> void:
+	if str(hit.get("mode", "")) != "melee":
+		return
+	var is_merlin := (body == _player \
+		and _class_id == "mage") or (body in _rivals \
+		and _rival_archetype(_rivals.find(body)) == "mage")
+	if not is_merlin:
+		return
+	var attacker: Variant = hit.get("from", null)
+	if attacker == null or not is_instance_valid(attacker) \
+			or attacker == body:
+		return
+	if float(body.get_meta("merlin_kb_cd", 0.0)) \
+			> GameClock.now():
+		return
+	body.set_meta("merlin_kb_cd",
+		GameClock.now() + MERLIN_KB_CD)
+	var dir: Vector3 = attacker.global_position \
+		- body.global_position
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = Vector3(0, 0, -1)
+	attacker.global_position += \
+		dir.normalized() * MERLIN_KB_DIST
+	if _terrain:
+		attacker.global_position.y = maxf(
+			attacker.global_position.y,
+			_terrain.height_at(
+				attacker.global_position.x,
+				attacker.global_position.z) + 0.1)
+	_ring(body.global_position + Vector3(0, 0.4, 0),
+		Color(0.55, 0.85, 1.0), 2.2)
+
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	if amount > 0.0:
+		_merlin_melee_knockback(body, hit)
 	# Any damage dealt breaks stealth, bleed ticks
 	# included; Fan of Bats entry is the exception
 	# (Micheal 07:01 EST).
@@ -8552,7 +8714,11 @@ func _auto_cracker_volley() -> void:
 			var disp := str(_rival_entry(
 				_rival_name_of(foe)).get(
 				"disposition", "enemy"))
-			if disp not in ["enemy", "nemesis"]:
+			if disp not in ["enemy", "nemesis"] \
+					and not (disp == "neutral"
+						and elapsed < float(foe.get_meta(
+							"neutral_provoked_until",
+							-1.0))):
 				continue
 		elif foe in _creatures and foe.kind not in \
 				["beast", "bat", "boar", "wolf", "rat"]:
@@ -8567,29 +8733,81 @@ func _auto_cracker_volley() -> void:
 			+ Vector3(0, 1.2, 0)
 
 func _bomber_death_boom(pos: Vector3, source: Node3D) -> void:
-	# Death explosion separate, no doubling (Micheal
-	# 2026-12-21 06:23 EST): base 50, L10 is 100.
-	# Rival Bram reads his own level, never player-only.
-	var boom_mult := _effect("death_boom") if source == _player \
-		else AutoLevels.effect("bomber",
-			int(source.get_meta("level", 1)), "death_boom")
-	var boom_damage := 100.0 if boom_mult > 0.0 else 50.0
-	_ring(pos + Vector3(0, 0.4, 0), Color(1.0, 0.5, 0.15), 3.5)
-	_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 64, 9.0)
-	# Foe list is the whole policy: the old explicit
-	# player hit double-hit through enemy disposition
-	# and hit through friendly/neutral (round 26).
-	var boom_team := "player" if source == _player \
-		or _is_friendly_body(source) else "rival"
-	for foe in _foe_candidates(source):
-		if foe != source and foe.global_position.distance_to(pos) < 3.5:
-			# Player body has no health_node property;
-			# health_of reads its Health child. The old
-			# direct read script-errored on the player.
-			var foe_health: Variant = \
-				RivalRelicProcs.health_of(foe)
-			if foe_health != null:
-				foe_health.take_hit({"damage": boom_damage, "kind": "blunt", "mode": "melee", "team": boom_team, "from": source, "chain": true, "blast": true})
+	# Death drops the same bomb, same 5s timer,
+	# double damage, no instant explode (Micheal
+	# 2026-12-21 07:50 EST). Supersedes instant
+	# 50/100 death explosion.
+	_drop_big_bomb(pos, source, 2.0)
+
+## Shared big bomb drop: dash bomb 1x, Vulcan death
+## bomb 2x. Same mesh, same fuse countdown label,
+## same radius and falloff, doubled on death.
+func _drop_big_bomb(pos: Vector3, source: Node3D,
+		damage_mult: float) -> void:
+	var fuse_serial := _run_serial
+	var fuse_act := act
+	var fuse_transition := _transition_serial
+	var bomb_mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.7
+	sphere.height = 1.4
+	bomb_mesh.mesh = sphere
+	bomb_mesh.material_override = Textures.material(
+		"metal", Color(0.08, 0.08, 0.12), 0.3)
+	bomb_mesh.set_meta("transition_transient", true)
+	add_child(bomb_mesh)
+	bomb_mesh.global_position = pos + Vector3(0, 0.7, 0)
+	var fuse_label := Label3D.new()
+	fuse_label.text = "5"
+	fuse_label.font_size = 128
+	fuse_label.modulate = Color(1.0, 0.85, 0.3)
+	fuse_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	fuse_label.set_meta("transition_transient", true)
+	add_child(fuse_label)
+	fuse_label.global_position = pos + Vector3(0, 2.2, 0)
+	for i in range(5, 0, -1):
+		get_tree().create_timer(5.0 - i, false).timeout.connect(
+			func() -> void:
+				if is_instance_valid(fuse_label):
+					fuse_label.text = str(i))
+	get_tree().create_timer(5.0, false).timeout.connect(
+		func() -> void:
+			if is_instance_valid(bomb_mesh):
+				bomb_mesh.queue_free()
+			if is_instance_valid(fuse_label):
+				fuse_label.queue_free()
+			if fuse_serial != _run_serial \
+					or fuse_act != act \
+					or fuse_transition \
+						!= _transition_serial:
+				return
+			var bomb_radius := 6.0 * (1.0 + (
+				_effect("big_bomb_radius")
+				if source == _player else 0.0))
+			_ring(pos + Vector3(0, 0.4, 0),
+				Color(1.0, 0.5, 0.15), bomb_radius)
+			_burst(pos + Vector3(0, 1.0, 0),
+				Color(1.0, 0.5, 0.15), 80, 10.0)
+			var boom_team := "player" \
+				if source == _player \
+				or _is_friendly_body(source) else "rival"
+			for foe in _foe_candidates(source):
+				if foe == source:
+					continue
+				var bomb_dist: float = \
+					foe.global_position.distance_to(pos)
+				if bomb_dist < bomb_radius:
+					var foe_health: Variant = \
+						RivalRelicProcs.health_of(foe)
+					if foe_health != null:
+						foe_health.take_hit({
+							"damage": lerpf(60.0, 15.0,
+								bomb_dist / bomb_radius)
+								* damage_mult,
+							"kind": "blunt", "mode": "melee",
+							"team": boom_team,
+							"from": source, "chain": true,
+							"blast": true}))
 
 ## Gambit reward (Micheal 2026-12-19): Act 4 progression
 ## success turns ONE grey relic uncommon. Player picks the
@@ -9096,6 +9314,8 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
+	if amount > 0.0:
+		_merlin_melee_knockback(_player, hit)
 	# Poison arrives Act 3 (Micheal): rat bites poison from
 	# Act 3 on, never before.
 	var hitter: Variant = hit.get("from", null)
@@ -9123,6 +9343,23 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	# included (Micheal 07:01 EST).
 	if amount > 0.0:
 		_break_player_stealth()
+		# Pip guard (Micheal 07:49): attacker stunned
+		# 2s, ICD 10, pet deals no damage. Attacker
+		# already hit the owner, so disposition is
+		# settled; friendly never attacks.
+		if _meta.has_unlock("companion") \
+				and Companions.valid_kind(
+					_meta.companion_choice) == "pet" \
+				and hitter != null \
+				and is_instance_valid(hitter) \
+				and hitter != _player:
+			var now_p := GameClock.now()
+			if float(get_meta("pet_next", 0.0)) <= now_p:
+				set_meta("pet_next",
+					now_p + Companions.PET_ICD)
+				StunGate.apply(hitter,
+					Companions.PET_STUN)
+				_play_companion_chirp("pet", "act")
 	if bool(hit.get("status_tick", false)):
 		_health = _player_health.health
 		return
@@ -9419,20 +9656,21 @@ func _neutral_engage_roll(body: Node3D) -> float:
 		body.set_meta("neutral_engage_roll", _rng.randf())
 	return float(body.get_meta("neutral_engage_roll", 1.0))
 
-## Full defense (Micheal 2026-12-20): a player-side hit
-## attempt on a neutral provokes it, dodged or soaked
-## included, for the linger window.
+## Full defense: Micheal's own direct hit attempt on
+## a neutral provokes it, dodged or soaked included,
+## for the linger window. Autos never provoke.
 func _provoke_neutral(hit: Dictionary, body: Node3D) -> void:
 	if body not in _rivals:
 		return
 	var dealer: Variant = hit.get("from", null)
 	if dealer == null or not is_instance_valid(dealer):
 		return
-	var player_side: bool = dealer == _player \
-		or bool(dealer.get_meta("charmed", false)) \
-		or (dealer.has_meta("summon_owner")
-			and dealer.get_meta("summon_owner") == _player)
-	if not player_side:
+	# Only Micheal's own direct hit provokes
+	# (2026-12-21 07:40): autos, companions, relics,
+	# summons, and charmed beasts never start it.
+	# Chain/relic hits are auto hits by construction.
+	if dealer != _player or bool(hit.get("chain", false)) \
+			or bool(hit.get("relic", false)):
 		return
 	if str(_rival_entry(body.rival_name).get(
 			"disposition", "enemy")) != "neutral":

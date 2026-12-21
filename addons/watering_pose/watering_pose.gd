@@ -61,7 +61,7 @@ static func ensure_stream(tool: Node3D) -> GPUParticles3D:
 	stream.local_coords = false
 	stream.visibility_aabb = AABB(
 		Vector3(-2, -2, -2), Vector3(4, 4, 4))
-	stream.position = Vector3(0, -0.55, -0.62)
+	stream.position = Vector3(0, 0.0, -0.82)
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3(0, -1, -0.22).normalized()
 	pm.spread = 10.0
@@ -197,7 +197,7 @@ func apply(player: Node3D, tool: Node3D,
 	var stream := ensure_stream(tool)
 	stream.emitting = stream_amt > 0.05
 	stream.amount_ratio = clampf(stream_amt, 0.0, 1.0)
-	var grip_right := tool.to_global(Vector3(0.10, 0.16, 0.05))
+	var grip_right := tool.to_global(Vector3(0.0, 0.30, -0.05))
 	var grip_left := tool.to_global(Vector3(-0.20, -0.34, -0.08))
 	_ik_arm(player, "ArmR", grip_right,
 		-facing * 0.5 + Vector3.DOWN * 0.6 + side * 0.5)

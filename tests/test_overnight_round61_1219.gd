@@ -204,8 +204,8 @@ func _init() -> void:
 			food_embers += FarmRecipes.ember_cost(rid)
 	check("foods cost no embers, elixirs only",
 		food_embers == 0
-		and FarmRecipes.ember_cost("fire_elixir") == 10
-		and FarmRecipes.ember_cost("frost_ward") == 10,
+		and FarmRecipes.ember_cost("fire_elixir") == 3
+		and FarmRecipes.ember_cost("frost_ward") == 4,
 		food_embers)
 	# Fish tier gating: higher fish makes lower food,
 	# lower fish never makes higher food. Grey chub/perch,
@@ -248,9 +248,9 @@ func _init() -> void:
 		and cook.take_fish(0) == "", cook.fish_stock)
 	# Station balance 6/6/6: grilled tiers + skewers
 	# grill; bread bait + oven meals bake; drinks brew.
-	var grill_rows := 3
+	var grill_rows := 4 # 3 grilled + glow grub (round 65)
 	var oven_rows := 1
-	var cauldron_rows := 2
+	var cauldron_rows := 1 # battle elixir; glow grub grills (round 65)
 	for tier in Foods.ORDER:
 		if Foods.station_of(tier) == "grill":
 			grill_rows += 1
@@ -263,9 +263,9 @@ func _init() -> void:
 			oven_rows += 1
 		elif FarmRecipes.station_of(rid) == "cauldron":
 			cauldron_rows += 1
-	check("grill oven recipe balance 6 and 6",
-		grill_rows == 6 and oven_rows == 6
-		and cauldron_rows == 6,
+	check("stations grill7 oven6 cauldron5 elixirs only",
+		grill_rows == 7 and oven_rows == 6
+		and cauldron_rows == 5,
 		[grill_rows, oven_rows, cauldron_rows])
 
 	# Bait tiers (Micheal 05:08): bread 1, worms 2,

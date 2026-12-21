@@ -64,7 +64,40 @@ static func _behavior(hooks: Dictionary,
 
 static func _foes(player: Node3D, hooks: Dictionary) -> Array:
 	var cb := _hook(hooks, "foe_candidates")
-	return cb.call(player) if cb.is_valid() else []
+	if not cb.is_valid():
+		return []
+	# Every player auto reads this list: companions,
+	# relics, Fan, orbitals. None may start on a
+	# neutral or friendly rival (Micheal 07:39-07:40).
+	var out: Array = []
+	for foe in cb.call(player):
+		if auto_may_hit(foe, hooks):
+			out.append(foe)
+	return out
+
+## Auto disposition law (Micheal 2026-12-21
+## 07:39-07:40): autos, companions, and relics never
+## start on neutral or friendly rivals. Enemy and
+## nemesis rivals plus creatures (bats included) are
+## fair. A neutral counts only once provoked by
+## Micheal's own direct hit; friendly never.
+static func auto_may_hit(foe: Node3D,
+		hooks: Dictionary) -> bool:
+	var is_rival: bool = foe.get("rival_name") != null \
+		or foe.has_meta("rival_name")
+	if not is_rival:
+		return true
+	var cb := _hook(hooks, "disposition")
+	var disp := str(cb.call(foe)) if cb.is_valid() \
+		else str(foe.get_meta("disposition", "enemy"))
+	if disp in ["enemy", "nemesis"]:
+		return true
+	if disp != "neutral":
+		return false
+	var provoked := _hook(hooks, "provoked")
+	if provoked.is_valid():
+		return bool(provoked.call(foe))
+	return bool(foe.get_meta("neutral_provoked", false))
 
 static func _stealthed(hooks: Dictionary) -> bool:
 	var cb := _hook(hooks, "stealthed")
@@ -117,6 +150,11 @@ static func tick(player: Node3D, state: Dictionary,
 	state["contact_gate"] = contact_gate
 	ContactGate.advance(contact_gate, delta)
 	var companion := bool(state.get("companion", false))
+	# Trio (Micheal 07:47): only Orby deals damage.
+	# Pet stuns, sprite mends, neither shoots nor
+	# contact-hits. Blades keep their own contact.
+	var companion_damage := companion and \
+		str(state.get("companion_kind", "orby")) == "orby"
 	var cdr_mult := float(state.get("cdr_mult", 1.0))
 	if cdr_mult <= 0.0:
 		cdr_mult = 1.0
@@ -165,7 +203,9 @@ static func tick(player: Node3D, state: Dictionary,
 		else:
 			player.set_meta("fan_left", fan)
 	# Orbital shot: 9 pierce every 1s at the first foe
-	# in 8m. Orby targets anything, bats included,
+	# in 8m. Orby targets enemy/nemesis rivals and
+	# creatures, bats included, never neutral or
+	# friendly rivals (Micheal 2026-12-21 07:39),
 	# unless owner stealthed (main holds autos then).
 	# Relic blades alone never target bats.
 	var orbital_shot := float(state.get("orbital_shot", 0.0)) \
@@ -173,13 +213,18 @@ static func tick(player: Node3D, state: Dictionary,
 			else 1.0) * float(_behavior(hooks,
 				"orbiting_blades")["proc_mult"])
 	var orb_recoil := float(state.get("orb_recoil", 0.0))
-	if want > 0 and orbital_shot <= 0.0:
-		orbital_shot = 1.0
+	if want > 0 and orbital_shot <= 0.0 \
+			and (companion_damage or want > (1 if companion else 0)):
+		# Orby shoots 20% faster (Micheal 07:58):
+		# 0.8s period. Blades alone keep 1.0s.
+		orbital_shot = 0.8 if companion_damage else 1.0
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
 					player.global_position) < 8.0 \
-					and (companion
-						or foe.get("kind") != "bat"):
+					and (companion_damage \
+						or foe.get("kind") != "bat") \
+					and (not companion_damage \
+						or auto_may_hit(foe, hooks)):
 				proc_hit(player, foe, 9.0, "pierce", "projectile")
 				orb_recoil = 1.0
 				if parent != null:
@@ -236,6 +281,8 @@ static func tick(player: Node3D, state: Dictionary,
 				+ Vector3(cos(angle) * orbit_radius,
 					orbit_height, sin(angle) * orbit_radius)
 			orbitals[i].rotation = Vector3(0, -angle, t * 9.0)
+		if i == 0 and companion and not companion_damage:
+			continue
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
 					orbitals[i].global_position) < 2.0 \

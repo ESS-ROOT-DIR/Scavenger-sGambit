@@ -373,7 +373,7 @@ func _physics_process(delta: float) -> void:
 			wish = wish.normalized()
 		var slope_mult := 1.0
 		if is_on_floor():
-			slope_mult = Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
+			slope_mult = Traversal.slope_speed_mult(Traversal.signed_grade(get_floor_normal(), wish))
 		var air_mult := JUMP_TIME_SCALE if jump_arc_active and not is_on_floor() else 1.0
 		velocity.x = wish.x * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.x
 		velocity.z = wish.z * SPEED * speed_mult * slow_mult * slope_mult * air_mult * rocket_mult + _lunge.z

@@ -19,12 +19,19 @@ const ACT5_INDEX := 4
 ## warp, steepness. Five rows for five acts; the arena row is a
 ## flatter sanctum bowl than Act 4 so the duel reads clean. The
 ## missing fifth row was the Act 5 crash (profile indexed act 4).
+## Ridge weights cut round sixty-four (Micheal 2026-12-21
+## 07:21/07:22 bounce hunt, terrain tweak allowed, no
+## bandaids): ridge 0.45-0.85 put 40% of Act 3 over
+## 45 degrees and bodies rode every crest. Smooth ridge
+## math in heightmap.gd plus these weights keep the act
+## escalation (vy RMS walking 0.7/1.3/2.6/1.5) without
+## the bounce. Act 3 stays the steepest country.
 const TERRAIN_PROFILES := [
-	[3.6, 34.0, 0.45, 0.35, 7.0, 1.35],
-	[4.6, 30.0, 0.65, 0.55, 9.0, 1.60],
-	[5.6, 28.0, 0.85, 0.35, 11.0, 1.90],
-	[3.8, 26.0, 0.75, 0.50, 9.0, 1.75],
-	[3.2, 24.0, 0.65, 0.65, 8.0, 1.45],
+	[3.6, 34.0, 0.35, 0.35, 7.0, 1.35],
+	[4.6, 30.0, 0.45, 0.55, 9.0, 1.60],
+	[5.6, 28.0, 0.55, 0.35, 11.0, 1.90],
+	[3.8, 26.0, 0.50, 0.50, 9.0, 1.75],
+	[3.2, 24.0, 0.45, 0.65, 8.0, 1.45],
 ]
 
 var _arena_open := false

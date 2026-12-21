@@ -20,9 +20,24 @@ const BASE_DURATION_SEC := 1200 ## meal 20 min
 const ELIXIR_DURATION_SEC := 3600 ## elixir 60 min
 const SYNERGY_EFFECT_MULT := 1.25
 const SYNERGY_DURATION_MULT := 1.5
-## All elixirs cost embers (Micheal 2026-12-20):
-## ingredients plus ember cost, shaping 10.
-const ELIXIR_EMBER_COST := 10
+## Elixir ladder (Micheal 2026-12-21 07:33 EST):
+## cauldron brews elixirs only, no grasses in any
+## elixir, embers scaled 1-4 common to legendary,
+## real ingredients scaled by act drops: Act 2
+## uncommon (ironwood mushroom), Act 3 rare (ember
+## pepper, shadow cap), Act 4 legendary (frost
+## mint). Common rides Act 1 berry and tree spice.
+const ELIXIR_EMBERS := {"common": 1, "uncommon": 2,
+	"rare": 3, "legendary": 4}
+const ELIXIR_TIER_ACT := {"common": 1, "uncommon": 2,
+	"rare": 3, "legendary": 4}
+## Battle elixir is the common rung; its row lives in
+## farm.gd (potion stock), recipe single-sourced here.
+const BATTLE_TIER := "common"
+const BATTLE_INGREDIENTS := {"berry": 2, "spice": 1}
+
+static func tier_ember_cost(tier: String) -> int:
+	return int(ELIXIR_EMBERS.get(tier, 1))
 ## Fishing meal (Micheal 2026-12-20 06:25 EST): fish,
 ## berries, swift mint, +2 fungi (Micheal 09:48). Ember
 ## cost removed round sixty-one: foods don't cost
@@ -38,8 +53,7 @@ static func ember_cost(recipe_id: String) -> int:
 	var r := recipe(recipe_id)
 	if str(r.get("kind", "")) != "elixir":
 		return 0
-	return int(r["embers"]) if r.has("embers") \
-		else ELIXIR_EMBER_COST
+	return tier_ember_cost(str(r.get("tier", "common")))
 
 ## ingredients are crop_stock kinds; farm_herbs count as
 ## "herb". effect keys are the consumable seams main
@@ -57,11 +71,11 @@ const RECIPES := {
 			"berry": 1},
 		"effect": {"damage": 0.05, "heal": 0.12, "haste": 0.05},
 		"blurb": "Garden food that keeps you standing."},
-	"storm_tea": {"title": "Storm Tea", "icon": "🍵",
-		"kind": "food", "tag": "storm",
-		"station": "cauldron",
-		"ingredients": {"swift_mint": 2, "herb": 1,
-			"frost_mint": 1},
+	"storm_tea": {"title": "Storm Tea Elixir",
+		"icon": "🍵", "kind": "elixir", "tag": "storm",
+		"station": "cauldron", "tier": "uncommon",
+		"ingredients": {"swift_mint": 2,
+			"mushroom": 1},
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.12},
 		"blurb": "Mint lightning in a cup."},
 	"ember_stew": {"title": "Ember Skewer", "icon": "🍢",
@@ -70,11 +84,11 @@ const RECIPES := {
 			"herb": 1},
 		"effect": {"damage": 0.14, "heal": 0.05, "haste": 0.0},
 		"blurb": "Peppers and wheat blistered on skewers."},
-	"shadow_broth": {"title": "Shadow Broth", "icon": "🍵",
-		"kind": "food", "tag": "dash",
-		"station": "cauldron",
-		"ingredients": {"shadow_cap": 2, "swift_mint": 1,
-			"herb": 1},
+	"shadow_broth": {"title": "Shadow Broth Elixir",
+		"icon": "🍵", "kind": "elixir", "tag": "dash",
+		"station": "cauldron", "tier": "rare",
+		"ingredients": {"shadow_cap": 2,
+			"swift_mint": 1, "spice": 1},
 		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
 		"blurb": "Dark, quick, gone."},
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
@@ -91,15 +105,16 @@ const RECIPES := {
 		"effect": {"damage": 0.10, "heal": 0.0, "haste": 0.06},
 		"blurb": "Peppers blistered over open flame."},
 	"fire_elixir": {"title": "Fire Elixir", "icon": "🧪",
-		"kind": "elixir", "tag": "crit",
-		"ingredients": {"ember_pepper": 2, "herb": 1,
-			"shadow_cap": 1},
+		"kind": "elixir", "tag": "crit", "tier": "rare",
+		"ingredients": {"ember_pepper": 2,
+			"shadow_cap": 1, "spice": 1},
 		"effect": {"damage": 0.16, "heal": 0.0, "haste": 0.04},
 		"blurb": "Bottled pepper fire."},
-	"frost_ward": {"title": "Frost Ward Elixir", "icon": "⚗️",
-		"kind": "elixir", "tag": "storm",
-		"ingredients": {"frost_mint": 2, "herb": 1,
-			"swift_mint": 1},
+	"frost_ward": {"title": "Frost Ward Elixir",
+		"icon": "⚗️", "kind": "elixir", "tag": "storm",
+		"tier": "legendary",
+		"ingredients": {"frost_mint": 2,
+			"shadow_cap": 2, "spice": 1},
 		"effect": {"damage": 0.0, "heal": 0.18, "haste": 0.05},
 		"blurb": "Cold that holds you together."},
 }
@@ -197,7 +212,7 @@ const ORDER := ["golden_loaf", "herb_meal", "fishing_meal",
 
 ## Station roles (Micheal 2026-12-21 05:55 EST):
 ## grill grills, oven bakes meals and bread, cauldron
-## brews drinks and elixirs. Explicit "station" wins,
+## brews elixirs only (Micheal 2026-12-21 07:33). Explicit "station" wins,
 ## kind is the fallback.
 static func station_of(recipe_id: String) -> String:
 	var r := recipe(recipe_id)
@@ -311,8 +326,15 @@ static func menu_text(recipe_id: String) -> String:
 		bits.append("+%d%% haste" % roundi(float(e["haste"]) * 100.0))
 	if recipe_id == "fishing_meal":
 		bits.append("bites quicker, better fish")
-	return "%s %s — %s %s · %d min [%s]" % [
-		str(r["icon"]), str(r["title"]), str(r["blurb"]),
+	var tier_bit := ""
+	if str(r.get("kind", "")) == "elixir":
+		tier_bit = " (%s, %d ember%s)" % [
+			str(r.get("tier", "common")),
+			ember_cost(recipe_id),
+			"s" if ember_cost(recipe_id) != 1 else ""]
+	return "%s %s%s — %s %s · %d min [%s]" % [
+		str(r["icon"]), str(r["title"]), tier_bit,
+		str(r["blurb"]),
 		", ".join(bits), duration_sec(false, recipe_id) / 60,
 		str(r["tag"])]
 

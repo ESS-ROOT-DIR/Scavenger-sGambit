@@ -220,7 +220,7 @@ func _physics_process(delta: float) -> void:
 	if jump_arc_active and not is_on_floor():
 		speed *= feel.JUMP_TIME_SCALE
 	if is_on_floor():
-		speed *= Traversal.slope_speed_mult(Traversal.uphill_grade(get_floor_normal(), wish))
+		speed *= Traversal.slope_speed_mult(Traversal.signed_grade(get_floor_normal(), wish))
 	if crouching:
 		speed *= crouch_speed_scale
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(wish * speed, accel * delta)

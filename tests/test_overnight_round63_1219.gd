@@ -116,9 +116,9 @@ func _init() -> void:
 		and FR.station_of("shadow_broth") == "cauldron"
 		and FR.station_of("fire_elixir") == "cauldron"
 		and FR.station_of("frost_ward") == "cauldron")
-	var grill_rows := 3 # grilled grey/green/blue
+	var grill_rows := 4 # 3 grilled + glow grub (round 65) # grilled grey/green/blue
 	var oven_rows := 1 # bread bait
-	var cauldron_rows := 2 # glow grub, battle elixir
+	var cauldron_rows := 1 # battle elixir; glow grub grills (round 65) # glow grub, battle elixir
 	for tier in Foods.ORDER:
 		if Foods.station_of(tier) == "oven":
 			oven_rows += 1
@@ -127,9 +127,9 @@ func _init() -> void:
 			"grill": grill_rows += 1
 			"oven": oven_rows += 1
 			"cauldron": cauldron_rows += 1
-	check("stations balanced 6 6 6",
-		grill_rows == 6 and oven_rows == 6
-		and cauldron_rows == 6,
+	check("stations grill7 oven6 cauldron5 elixirs only",
+		grill_rows == 7 and oven_rows == 6
+		and cauldron_rows == 5,
 		[grill_rows, oven_rows, cauldron_rows])
 	# No ember foods, elixirs only (control).
 	var food_embers := 0
@@ -140,7 +140,7 @@ func _init() -> void:
 			food_embers += FR.ember_cost(rid)
 	check("foods no embers, elixirs cost embers",
 		food_embers == 0
-		and FR.ember_cost("fire_elixir") == 10)
+		and FR.ember_cost("fire_elixir") == 3)
 	# Popup text names the chain, no ember in foods.
 	check("legendary popup names grilled blue chain",
 		Foods.recipe_text("legendary") ==
@@ -461,7 +461,7 @@ func _init() -> void:
 		absf(1.15 * Main.STEALTH_SPEED_MULT - 0.69) < 0.001
 		and FileAccess.get_file_as_string(
 			"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
-			.count("Orby targets anything") == 1)
+			.count("Auto disposition law") == 1)
 	var rep_main = Main.new()
 	check("neutral rep cap100 diminishing never friend",
 		rep_main.neutral_rep_gain(0.0, 25.0) == 25.0

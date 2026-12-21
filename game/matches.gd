@@ -10,6 +10,8 @@ const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
 const FatScrollbar := preload("res://game/fat_scrollbar.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const RunConfig := preload("res://game/run_config.gd")
+const Companions := preload(
+	"res://addons/companions/companions.gd")
 const TitleBorder := preload(
 	"res://addons/title_border/title_border.gd")
 var _meta
@@ -507,3 +509,52 @@ func _show_classes(endless: bool) -> void:
 			_meta.save_meta()
 			get_tree().change_scene_to_file("res://game/main.tscn"))
 		grid.add_child(b)
+	# Companion choice at Act 1 start (Micheal
+	# 2026-12-21 07:47): trio cards only when the
+	# Companion Forge unlock is owned. Pick persists;
+	# the run launches with it.
+	if _meta.has_unlock("companion"):
+		var head := Label.new()
+		head.text = "Choose your companion"
+		head.horizontal_alignment = \
+			HORIZONTAL_ALIGNMENT_CENTER
+		head.add_theme_font_size_override("font_size", 24)
+		head.add_theme_color_override("font_color",
+			Color(1.0, 0.9, 0.6))
+		_root.add_child(head)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 18)
+		_root.add_child(row)
+		for kind in Companions.KINDS:
+			var card: Dictionary = Companions.CARDS[kind]
+			var b2 := _btn("%s — %s\n%s" % [
+				card["title"], card["role"],
+				card["blurb"]])
+			b2.name = "CompanionCard_" + kind
+			b2.custom_minimum_size = Vector2(320, 118)
+			b2.add_theme_font_size_override("font_size", 19)
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(0.05, 0.03, 0.12, 0.88)
+			st.border_color = card["color"]
+			st.set_border_width_all(3)
+			st.set_corner_radius_all(14)
+			st.shadow_color = Color(0, 0, 0, 0.55)
+			st.shadow_size = 6
+			st.shadow_offset = Vector2(0, 3)
+			b2.add_theme_stylebox_override("normal", st)
+			if Companions.valid_kind(
+					_meta.companion_choice) == kind:
+				_pop(b2)
+				var popped := b2.get_theme_stylebox(
+					"normal").duplicate()
+				popped.border_color = card["color"]
+				popped.set_border_width_all(4)
+				b2.add_theme_stylebox_override(
+					"normal", popped)
+			var pick: String = kind
+			b2.pressed.connect(func() -> void:
+				_meta.companion_choice = pick
+				_meta.save_meta()
+				_show_classes(endless))
+			row.add_child(b2)

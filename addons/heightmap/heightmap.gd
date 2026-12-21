@@ -428,10 +428,15 @@ func _base_height(x: float, z: float) -> float:
 	for o in octaves:
 		var n := _noise(wx / w, wz / w, o)
 		base += a * n
-		# Ridged octave: 1-|n| peaks where the field crosses zero,
-		# squared to sharpen the crest line.
-		var r := 1.0 - absf(n)
-		ridged += a * (r * r * 2.0 - 1.0)
+		# Ridged octave: peaks where the field crosses
+		# zero. Smooth parabola 1-2n^2, never 1-|n|:
+		# the absolute value kinked the gradient at
+		# every crest, so bodies riding Act 2+ terrain
+		# flipped vertical velocity at each crest line
+		# and read as bouncing (Micheal 2026-12-21
+		# 07:21, everyone bounces after Act 1; Act 3
+		# vy flips 129 to 10 over 8 walk lines).
+		ridged += a * (1.0 - 2.0 * n * n)
 		norm += a
 		a *= 0.5
 		w *= 0.5
@@ -442,7 +447,11 @@ func _base_height(x: float, z: float) -> float:
 		var vw := wave * 1.6
 		var v := _noise(wx / vw, wz / vw, 77)
 		var channel := clampf(1.0 - absf(v) * 2.4, 0.0, 1.0)
-		h -= valley * eff_amp * channel * channel
+		# Smoothstep the channel: raw clamp kinked the
+		# gradient at the channel centre and rim, the
+		# same bounce mechanism as the ridge kink.
+		channel = channel * channel * (3.0 - 2.0 * channel)
+		h -= valley * eff_amp * channel
 		h += valley * eff_amp * 0.12
 	# Edge fade: flat rim so nothing spawns half off a hillside at
 	# the boundary and the mesh meets a flat skirt cleanly.
