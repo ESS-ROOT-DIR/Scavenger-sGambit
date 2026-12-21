@@ -296,6 +296,9 @@ static func tick(delta: float, state: Dictionary,
 				rival.respawn(_ground(hooks, at))
 				_call(hooks, "set_rival_stealth", [rival, false])
 				_call(hooks, "enable_body", [rival])
+				# Endless secret nemesis roll rides the
+				# respawn (round eighty-eight).
+				_call(hooks, "on_respawn", [rival])
 			continue
 		var tech_rush := 1.6 if elapsed < 60.0 else 1.0
 		# Bias + portal drive are act-constant (relics and the

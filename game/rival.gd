@@ -421,6 +421,26 @@ func respawn(at: Vector3) -> void:
 	refresh_label()
 
 
+## Random creator skin swap (Endless rivals and the
+## secret nemesis respawn, round eighty-eight): same
+## person, same archetype mantle, new vessel seed.
+## Visual children rebuild whole; anim rig re-points.
+func reskin(variant: int) -> void:
+	if _visual == null:
+		return
+	var archetype := str(get_meta("archetype", class_id))
+	for child in _visual.get_children():
+		_visual.remove_child(child)
+		child.queue_free()
+	var skin_name := rival_name + "#" + str(variant)
+	var rig: Node3D = ActorSkin.apply_data(_visual,
+		Vessel.mantle_data(Vessel.rival_vessel(skin_name),
+			archetype), "low", ActorSkin.preset_for(archetype))
+	if _anim:
+		_anim.rig = rig
+		_anim._flash_meshes.clear()
+	refresh_label()
+
 ## Mirror nemesis body (Micheal 2026-12-19): farm skin
 ## exactly as made (own clothes, no mantle), worst-enemy
 ## archetype kit. Identity is the player's; the fighting

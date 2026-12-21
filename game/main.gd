@@ -81,6 +81,8 @@ const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
 const RivalState := preload("res://game/rival_state.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
+const EndlessMode := preload(
+	"res://addons/endless_mode/endless_mode.gd")
 const Health := preload("res://addons/combat/health.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
@@ -490,6 +492,21 @@ var _nemesis_timeout := false
 var _act4_victory_recorded := false
 var _endless := false
 var _endless_loop := 0
+## Endless built (round eighty-eight): one act, day
+## clock, center shrine/shop/safe zone, turrets,
+## gem sinks, secret nemesis respawns. Rules live in
+## addons/endless_mode; this state is the live run.
+var _endless_day := 1
+var _endless_turrets: Array = []
+var _endless_rebuilds := 0
+var _endless_safe_drop_until := 0.0
+var _endless_safe_expand_until := 0.0
+var _endless_safe_ring: MeshInstance3D
+var _endless_reroll_next := false
+var _endless_respawn_delay_next := 0.0
+var _endless_companion_down := false
+var _endless_leave := false
+var _endless_safe_held := false
 var _run_serial := 0 ## bumps each reset; rival cache grant key
 var _meat_hot_left := 0.0
 var _consumable_ready_at := 0.0
@@ -773,6 +790,11 @@ const CLASSES := {
 ## Normal Atlas/Artemis/Zephyr, Hard +Vulcan/Merlin,
 ## Hell +Vesta/Lilith, Nightmare +Wukong/Hyperion.
 func _rival_roster() -> Array:
+	# Endless is all nine rivals whatever the dial
+	# says (round eighty-eight).
+	if _endless:
+		return RivalRoster.roster_for(
+			EndlessMode.roster_difficulty())
 	return RivalRoster.roster_for(_meta.difficulty if _meta else 0)
 func _fresh_rival_relics() -> Array:
 	# Act 1 start clean (Micheal 2026-12-20): match
@@ -2752,8 +2774,7 @@ func _setup_step(new_act: int) -> bool:
 		2:
 			var act_seed := _build_seed
 			_spawns.clear()
-			var spawn_count := RivalRoster.count_for(
-				_meta.difficulty) + 1
+			var spawn_count := _rival_roster().size() + 1
 			for i in spawn_count:
 				var angle := TAU * float(i) / float(spawn_count)
 				var at := Vector2(cos(angle), sin(angle)) \
@@ -3604,7 +3625,7 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 						cache_key)
 					_grant_supply_cache(_rivals[i].bag,
 						_meta.difficulty >= 3
-						or _endless_loop > 0)
+						or _endless)
 			var at := spawns[i + 1]
 			_rivals[i].respawn(_terrain.ground_position(
 				at.x, at.y, 0.1))
@@ -3618,6 +3639,9 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 					"disposition", "enemy")),
 				str(roster[i]["name"]))
 			_rivals[i].set_meta("nemesis_body", false)
+			_rivals[i].set_meta("endless_nemesis", false)
+			if _rivals[i].has_meta("endless_base_relics"):
+				_rivals[i].remove_meta("endless_base_relics")
 			_rivals[i].set_meta("nemesis_ally", false)
 			_rivals[i].set_meta("arena_bystander", false)
 			_rivals[i].set_meta("apex_champion", false)
@@ -3671,11 +3695,18 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 				[armor_affix])[stat])
 	var endless := RivalGlueToolkit.endless_mult(
 		_endless_loop if _endless else 0)
+	var nemesis_hp := EndlessMode.NEMESIS_HP_MULT \
+		if bool(rival.get_meta("endless_nemesis", false)) \
+		else 1.0
+	var nemesis_dmg := EndlessMode.NEMESIS_DAMAGE_MULT \
+		if bool(rival.get_meta("endless_nemesis", false)) \
+		else 1.0
 	var block := RivalGlueToolkit.stat_block(base_hp,
 		Meta.enemy_hp_mult(_meta.difficulty)
-			* float(endless["hp"]),
+			* float(endless["hp"]) * nemesis_hp,
 		Meta.enemy_damage_mult(_meta.difficulty)
-			* float(endless["damage"]), totals, auto,
+			* float(endless["damage"]) * nemesis_dmg,
+		totals, auto,
 		float(CritTable.row("rival", arch, str(rival.attacker.weapon.title) if rival.attacker and rival.attacker.weapon else "")["chance"]),
 		RelicSynergy.brain_bias(owned))
 	var frac := 1.0
@@ -4093,7 +4124,8 @@ const ORBY_TALK_COOLDOWN := 30.0
 ## no overheal, bubble 10% max HP capped at 10%
 ## max HP, CD 10, no damage ever.
 func _tick_sprite_mend(kind: String) -> void:
-	if kind != "sprite" or not _started or _run_over:
+	if kind != "sprite" or not _started or _run_over \
+			or _endless_companion_down:
 		return
 	var now_s := GameClock.now()
 	if float(get_meta("sprite_next", 0.0)) > now_s:
@@ -4186,9 +4218,11 @@ func _sync_rival_companions() -> void:
 			"disposition", "enemy"))
 		var is_nemesis := disp == "nemesis" \
 			or bool(rival.get_meta("nemesis_body",
+				false)) \
+			or bool(rival.get_meta("endless_nemesis",
 				false))
 		var kind := Companions.rival_companion_kind(
-			_meta.difficulty if _meta else 0,
+			3 if _endless else (_meta.difficulty if _meta else 0),
 			is_nemesis, int(run_seed) + i * 131)
 		if kind != "":
 			want.append([rival, kind])
@@ -4373,7 +4407,8 @@ func _tick_player_autos(delta: float) -> void:
 	_player_autos_state["storm_timer"] = _storm_timer
 	_player_autos_state["shake"] = _shake
 	_player_autos_state["companion"] = \
-		_meta.has_unlock("companion")
+		_meta.has_unlock("companion") \
+		and not _endless_companion_down
 	_player_autos_state["companion_kind"] = \
 		Companions.valid_kind(_meta.companion_choice)
 	_player_autos_state["fan_unlocked"] = \
@@ -5384,6 +5419,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 	var objective := ""
 	if _run_over:
 		objective = "Run over"
+	elif _endless and _portal_open and _portal_blocked():
+		objective = "Day %d relic held: enemy in the circle. Clear it." % _endless_day
+	elif _endless and _portal_open:
+		objective = "Day %d relic open at the shrine. Claim it." % _endless_day
+	elif _endless:
+		objective = "Endless Day %d: survive to the relic (%ds). Shrine shop at center." % [_endless_day, int(maxf(EndlessMode.DAY_SECONDS - elapsed, 0.0))]
 	elif act == 3:
 		objective = "Act Four: survive (%ds to portal), then take it" % int(maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	elif act >= 4:
@@ -5401,7 +5442,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		var bv = rival.get_node_or_null("bubble_visual")
 		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or TeamSynergy.atlas_friend_bubble_cap(str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", ""))) <= 0.0):
 			bv.queue_free()
-	var remain := maxi(0, int(RunConfig.act_length(act) - elapsed))
+	var remain := maxi(0, int((EndlessMode.DAY_SECONDS if _endless else RunConfig.act_length(act)) - elapsed))
 	var applied_portrait := HudToolkit.update(_hud_nodes, {
 		"health": _health, "max_health": _max_health,
 		"bubble": _player_health.bubble_total() if _player_health else 0.0,
@@ -5415,7 +5456,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"dash_frac": 1.0 - clampf(_player._dash_cooldown / maxf(_player.DASH_COOLDOWN * _player.dash_cooldown_mult, 0.01), 0.0, 1.0),
 		"gems": _meta.gems, "shards": _shards(),
 		"buffs": _buff_chips(),
-		"hud_text": "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
+		"hud_text": ("Endless Day %d  %d:%02d" % [_endless_day, remain / 60, remain % 60]) if _endless else "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
 	if _toast_label:
 		_toast_label.text = _toast
 		_toast_label.visible = _toast_left > 0.0 and _toast != "" \
@@ -6300,7 +6341,7 @@ func _show_class_select() -> void:
 				"unlock in Store, %d shards" % int(row["cost"]))
 		_panel_button("%s: %s%s" % [info["title"], info["desc"], lock_text],
 			not locked, _start_run.bind(id))
-	_panel_button("✨ Endless ✨ GOLD: acts loop harder" if _endless else ("▶ Acts: four acts, then the Nemesis" if _meta.endless_unlocked() else "🔒 Endless: unlocks at first prestige"), _endless or _meta.endless_unlocked(), func() -> void: _endless = not _endless; _show_class_select())
+	_panel_button("✨ Endless ✨ GOLD: one act, days, shrine shop" if _endless else ("▶ Acts: four acts, then the Nemesis" if _meta.endless_unlocked() else "🔒 Endless: unlocks at first prestige"), _endless or _meta.endless_unlocked(), func() -> void: _endless = not _endless; _show_class_select())
 	if _meta.endless_prize_pending:
 		_show_endless_prize_popup()
 		return
@@ -6440,6 +6481,21 @@ func _start_run(class_id: String) -> void:
 	_extracted = false
 	_act4_victory_recorded = false
 	_endless_loop = 0 # loop count is per run, never carried
+	# Endless runs the Act Four map profile (all
+	# tiers, chests, boar) as one act that never
+	# transitions; the day clock replaces acts.
+	if _endless:
+		act = 3
+	_endless_day = 1
+	_endless_turrets.clear()
+	_endless_rebuilds = 0
+	_endless_safe_drop_until = 0.0
+	_endless_safe_expand_until = 0.0
+	_endless_reroll_next = false
+	_endless_respawn_delay_next = 0.0
+	_endless_companion_down = false
+	_endless_leave = false
+	_endless_safe_held = false
 	_meta.runs += 1
 	ClassStats.record(_meta.class_stats, _class_id, "runs", 1)
 	_meta.save_meta()
@@ -7043,6 +7099,179 @@ func _toggle_bag_panel() -> void:
 	_add_relic_rows()
 	_panel_close()
 
+## Endless center shop (round eighty-eight): shard
+## shop lives at the shrine in Endless, gems buy
+## staying alive longer. Ready light green exactly
+## when buyable now.
+func _endless_shop_refresh() -> void:
+	var origin := _pause_toolkit.origin
+	_toggle_use_panel()
+	_pause_toolkit.origin = origin
+	_toggle_use_panel()
+
+func _endless_shop_row(text: String, enabled: bool,
+		action: Callable) -> void:
+	var btn := _panel_button(text, enabled, action)
+	if enabled:
+		btn.modulate = Color(0.55, 1.0, 0.6)
+
+func _endless_shop_rows() -> void:
+	var prices: Dictionary = EndlessMode.GEM_PRICES
+	var leave_btn := _panel_button(
+		"Leave Endless - keep everything", true,
+		_endless_leave_run)
+	leave_btn.modulate = Color(0.55, 1.0, 0.6)
+	var mastery: bool = _meta.has_unlock("shrine_mastery")
+	var heal_cost := 0 if mastery else int(
+		prices["shrine_heal"])
+	_endless_shop_row("Shrine heal full (%s)" % (
+		"Shrine Mastery" if mastery else "%d gems" % heal_cost),
+		_player_health.health < _max_health
+		and _meta.gems >= heal_cost,
+		_endless_buy.bind("shrine_heal"))
+	var damaged := false
+	var dead_turret := false
+	for turret in _endless_turrets:
+		if not is_instance_valid(turret):
+			continue
+		if turret.alive and turret.health_node.health \
+				< turret.health_node.max_health:
+			damaged = true
+		if not turret.alive:
+			dead_turret = true
+	if _meta.endless_turrets_unlocked:
+		_endless_shop_row("Repair turrets (%d gems)" % int(
+			prices["turret_repair"]),
+			damaged and _meta.gems >= int(
+				prices["turret_repair"]),
+			_endless_buy.bind("turret_repair"))
+		var rebuild_cost := EndlessMode.turret_rebuild_cost(
+			_endless_rebuilds)
+		_endless_shop_row(
+			"Rebuild turret (%d gems)" % rebuild_cost,
+			dead_turret and _meta.gems >= rebuild_cost,
+			_endless_buy.bind("turret_rebuild"))
+	_endless_shop_row("Reroll center relic (%d gems)" % int(
+		prices["relic_reroll"]),
+		not _endless_reroll_next and _meta.gems >= int(
+			prices["relic_reroll"]),
+		_endless_buy.bind("relic_reroll"))
+	_endless_shop_row(
+		"Delay next rival respawn +15s (%d gems)" % int(
+			prices["respawn_delay"]),
+		_endless_respawn_delay_next <= 0.0
+		and _meta.gems >= int(prices["respawn_delay"]),
+		_endless_buy.bind("respawn_delay"))
+	_endless_shop_row(
+		"Expand safe zone 60s (%d gems)" % int(
+			prices["safe_expand"]),
+		not _endless_safe_expanded()
+		and _meta.gems >= int(prices["safe_expand"]),
+		_endless_buy.bind("safe_expand"))
+	_endless_shop_row("Revive companion (%d gems)" % int(
+		prices["companion_revive"]),
+		_endless_companion_down and _meta.gems >= int(
+			prices["companion_revive"]),
+		_endless_buy.bind("companion_revive"))
+	_endless_shop_row("Bandage (%d shards)" % int(
+		EndlessMode.SHARD_PRICES["bandage"]),
+		_meta.shards >= int(
+			EndlessMode.SHARD_PRICES["bandage"]),
+		_endless_buy.bind("bandage"))
+	_endless_shop_row("Cooked meat (%d shards)" % int(
+		EndlessMode.SHARD_PRICES["cooked_meat"]),
+		_meta.shards >= int(
+			EndlessMode.SHARD_PRICES["cooked_meat"]),
+		_endless_buy.bind("cooked_meat"))
+
+func _endless_buy(id: String) -> void:
+	var prices: Dictionary = EndlessMode.GEM_PRICES
+	match id:
+		"bandage", "cooked_meat":
+			var cost := int(EndlessMode.SHARD_PRICES[id])
+			if _meta.shards < cost:
+				return
+			_meta.shards -= cost
+			_meta.save_meta()
+			_bag.add(_items[id], 1)
+			_show_toast("Bought %s." % id.replace("_", " "))
+		"turret_rebuild":
+			var rcost := EndlessMode.turret_rebuild_cost(
+				_endless_rebuilds)
+			if not _meta.spend_gems(rcost):
+				return
+			for turret in _endless_turrets:
+				if is_instance_valid(turret) \
+						and not turret.alive:
+					turret.set_meta("death_handled", false)
+					turret.health_node.health = \
+						turret.health_node.max_health
+					turret.global_position = \
+						_endless_turret_pos(int(turret.get_meta(
+							"endless_turret_slot", 0)))
+					turret.visible = true
+					_enable_body(turret)
+					turret.refresh_label()
+					_ring(turret.global_position
+						+ Vector3(0, 0.4, 0),
+						Color(0.45, 1.0, 0.65), 2.5)
+					break
+			_endless_rebuilds += 1
+			_show_toast("Turret rebuilt.")
+		_:
+			var cost := int(prices.get(id, 0))
+			if id == "shrine_heal" and _meta.has_unlock(
+					"shrine_mastery"):
+				cost = 0
+			if cost > 0 and not _meta.spend_gems(cost):
+				return
+			match id:
+				"shrine_heal":
+					_heal_player(_max_health)
+					_health = _player_health.health
+					_ring(_player.global_position
+						+ Vector3(0, 0.4, 0),
+						Color(0.55, 1.0, 0.65), 3.0)
+					_show_toast("Shrine heal.")
+				"turret_repair":
+					for turret in _endless_turrets:
+						if is_instance_valid(turret) \
+								and turret.alive:
+							turret.health_node.health = \
+								turret.health_node.max_health
+							turret.refresh_label()
+					_show_toast("Turrets repaired.")
+				"relic_reroll":
+					_endless_reroll_next = true
+					_show_toast("Center relic rerolled.")
+				"respawn_delay":
+					_endless_respawn_delay_next = 15.0
+					_show_toast(
+						"Next rival respawn delayed.")
+				"safe_expand":
+					_endless_safe_expand_until = \
+						GameClock.now() \
+						+ EndlessMode.SAFE_EXPAND_SECONDS
+					_show_toast("Safe zone expanded.")
+				"companion_revive":
+					_endless_companion_down = false
+					_show_toast("Companion back up.")
+	_endless_shop_refresh()
+
+## Leave at the center, keep everything (Micheal
+## approved the shape): settlement rides the
+## extracted path, never the death path.
+func _endless_leave_run() -> void:
+	if _run_over:
+		return
+	_endless_leave = true
+	_extracted = true
+	_collect_all_xp_orbs()
+	_panel.visible = false
+	_panel_id = ""
+	_end_run(false)
+
+
 func _toggle_use_panel() -> void:
 	# Forced-choice panels are never user-replaced.
 	if not PauseToolkit.can_user_replace(_panel_id,
@@ -7060,9 +7289,14 @@ func _toggle_use_panel() -> void:
 		return
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
-	# Relics are portal-granted only; no shrine choice.
+	# Endless shard shop lives at the center shrine.
+	if _endless and _started and not _endless_at_center():
+		_show_toast("Shrine shop is at the center.")
+		return
 	if true:
-		_open_panel("Store - Soul Shards: %d" % _shards(), "use")
+		_open_panel("Endless Shrine - Day %d - Shards: %d - Gems: %d" % [_endless_day, _shards(), _meta.gems] if _endless else "Store - Soul Shards: %d" % _shards(), "use")
+		if _endless:
+			_endless_shop_rows()
 		for row in _archetype_rows():
 			if str(row["id"]) in ["shield", "archer"]:
 				continue
@@ -7281,7 +7515,11 @@ func _draw_relic_options() -> Array:
 	var pool := RelicDraftToolkit.draft_pool(_relics.map(func(r): return r.id), _run_relics)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RunConfig.derive_seed(run_seed, act) + 31337 \
-		+ _run_relics.size() * 104729 + _meta.runs * 7919 + hash(_class_id)
+		+ _run_relics.size() * 104729 + _meta.runs * 7919 + hash(_class_id) \
+		+ (_endless_day * 104729 if _endless else 0) \
+		+ (999983 if _endless and _endless_reroll_next else 0)
+	if _endless:
+		_endless_reroll_next = false
 	var ids := RelicSynergy.draw_two_options(pool, _run_relics, _class_id, rng)
 	var by_id := _relics_by_id()
 	var out: Array = []
@@ -8930,8 +9168,8 @@ func _blood(at: Vector3, amount: float) -> void:
 	_burst(at, Color(0.75, 0.05, 0.08), clampi(int(amount), 6, 64), 5.0)
 
 func _score_act_key() -> String:
-	if _endless_loop > 0:
-		return "Endless %d Act %d" % [_endless_loop, act + 1]
+	if _endless:
+		return "Endless Day %d" % _endless_day
 	return "Act %d" % (act + 1)
 
 func _score_row() -> Dictionary:
@@ -9206,6 +9444,15 @@ func _merlin_melee_knockback(body: Node3D,
 		Color(0.55, 0.85, 1.0), 2.2)
 
 func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
+	# Safe zone law: attacking from inside drops the
+	# hard protection for 10s. Turret fire is defense,
+	# never the player's attack, and never drops it.
+	if _endless and amount > 0.0 \
+			and hit.get("from") == _player \
+			and _endless_at_center(EndlessMode.safe_radius(
+				_endless_safe_expanded())):
+		_endless_safe_drop_until = GameClock.now() \
+			+ EndlessMode.SAFE_DROP_SECONDS
 	if amount > 0.0:
 		_merlin_melee_knockback(body, hit)
 		# Vulcan combo (Micheal 2026-12-21): attacked up
@@ -9824,7 +10071,18 @@ func _on_rival_died(rival: Node3D) -> void:
 		rival_anim.start_death_fall()
 	else:
 		rival.visible = false
-	rival.set_meta("respawn_left", 12.0)
+	rival.set_meta("respawn_left",
+		12.0 + _endless_respawn_delay_next)
+	_endless_respawn_delay_next = 0.0
+	if _endless and bool(rival.get_meta(
+			"endless_nemesis", false)) \
+			and rival.health_node.last_attacker == _player:
+		# No tell while it lived; death pays like one.
+		_earn_shards(25, "nemesis")
+		_earn_premium_class(5)
+		_show_toast("That was no ordinary rival. +25 shards, +5 gems.")
+		if _meta.endless_fireworks_unlocked:
+			_endless_fireworks()
 	_rival_relic_kill(rival.health_node.last_attacker,
 		rival.global_position, true)
 	_stealth_kill_reset(rival.health_node.last_attacker)
@@ -9916,6 +10174,13 @@ func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("death_handled", false)):
 		return
 	creature.set_meta("death_handled", true)
+	if bool(creature.get_meta("endless_turret", false)):
+		_disable_body(creature)
+		creature.visible = false
+		_burst(creature.global_position + Vector3(0, 1.0, 0),
+			Color(1.0, 0.55, 0.2), 60, 8.0)
+		_show_toast("Turret down. Rebuild at the shrine.")
+		return
 	if bool(creature.get_meta("summoned", false)):
 		_creatures.erase(creature)
 		creature.queue_free()
@@ -9967,7 +10232,7 @@ func _on_creature_died(creature: Node3D) -> void:
 				int(reagents[item_id])])
 			if item_id in ["venison", "boar_meat"]:
 				got_meat = true
-		if creature.kind == "wolf" and act >= 4:
+		if creature.kind == "wolf" and (act >= 4 or _endless):
 			# Wolf fur: top-tier permanent armor material,
 			# banked to meta for the Armory legendary forge.
 			_meta.wolf_fur += PermanentLegendary.FUR_PER_WOLF
@@ -9986,6 +10251,16 @@ func _on_creature_died(creature: Node3D) -> void:
 
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
+	# Endless companion down (shaping): a hit that
+	# drops you under 20% downs the companion until
+	# shrine revive or morning.
+	if _endless and amount > 0.0 \
+			and not _endless_companion_down \
+			and _meta.has_unlock("companion") \
+			and _player_health.health > 0.0 \
+			and _player_health.health < _max_health * 0.2:
+		_endless_companion_down = true
+		_show_toast("Companion down. Revive at the shrine.")
 	if amount > 0.0:
 		_merlin_melee_knockback(_player, hit)
 	# Poison arrives Act 3 (Micheal): rat bites poison from
@@ -10020,6 +10295,7 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		# already hit the owner, so disposition is
 		# settled; friendly never attacks.
 		if _meta.has_unlock("companion") \
+				and not _endless_companion_down \
 				and Companions.valid_kind(
 					_meta.companion_choice) == "pet" \
 				and hitter != null \
@@ -10139,7 +10415,7 @@ func _wire_brain(body: Node3D) -> void:
 				"is_animal": foe in _creatures, "seen": brain.sees_finder.call(foe) if brain.sees_finder.is_valid() else true, "avoid": false,
 				# Tag-team focus: the friendly teammate
 				# peels foes on the player first.
-				"focus": body in _rivals and TeamSynergy.is_friend_disposition(str(_rival_entry(body.rival_name).get("disposition", "enemy"))) and foe != _player and _player != null and foe.global_position.distance_to(_player.global_position) <= 12.0})
+				"focus": (body in _rivals and TeamSynergy.is_friend_disposition(str(_rival_entry(body.rival_name).get("disposition", "enemy"))) and foe != _player and _player != null and foe.global_position.distance_to(_player.global_position) <= 12.0) or (foe in _creatures and str(foe.get("kind")) == "turret" and _endless_safe_protected())})
 		return out
 	var archetype := "assassin"
 	if body in _rivals:
@@ -10252,8 +10528,12 @@ func _wire_brain(body: Node3D) -> void:
 			brain.auto_gather = false
 			brain.behaviour = "flee"
 		if kind == "turret":
-			body.health_node.invulnerable = true
-			body.remove_from_group("targets")
+			# Shrine turrets can be killed by rivals,
+			# never by the player (health guard).
+			body.health_node.invulnerable = not bool(
+				body.get_meta("endless_turret", false))
+			if body.health_node.invulnerable:
+				body.remove_from_group("targets")
 		if kind == "bat":
 			body.set_meta("flight_height", Creature.bat_flight_height(true))
 
@@ -10375,7 +10655,7 @@ func _foe_candidates(body: Node3D) -> Array:
 					and not _synergy_protected(body, rival):
 				out.append(rival)
 		for creature in _creatures:
-			if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
+			if creature.alive and (creature.kind in ["beast", "bat", "boar", "wolf"] or (creature.kind == "turret" and bool(creature.get_meta("endless_turret", false)) and (disp in ["enemy", "nemesis", "aggressive"] or elapsed < float(body.get_meta("neutral_provoked_until", -1.0))))) \
 					and not (_player_side_creature(creature)
 						and (disp in ["friend", "friendly",
 							"neutral"]
@@ -10387,8 +10667,11 @@ func _foe_candidates(body: Node3D) -> Array:
 	elif body in _creatures:
 		if body.kind == "turret":
 			for rival in _rivals:
+				var rdisp := str(_rival_entry(
+					_rival_name_of(rival)).get(
+					"disposition", "enemy"))
 				if rival.alive and not _body_stealthed(rival) \
-						and _player_side_foe(rival):
+						and (rdisp in ["enemy", "nemesis", "aggressive"] or (rdisp == "neutral" and elapsed < float(rival.get_meta("neutral_provoked_until", -1.0)))):
 					out.append(rival)
 			for creature in _creatures:
 				if creature.alive and creature.kind in ["beast", "bat", "boar", "wolf"] \
@@ -10713,6 +10996,7 @@ func _rival_tick_hooks() -> Dictionary:
 		"set_rival_stealth": Callable(self,
 			"_set_rival_stealth"),
 		"enable_body": Callable(self, "_enable_body"),
+		"on_respawn": Callable(self, "_on_rival_respawned"),
 		"brain_bias": func(owned: Array) -> Dictionary:
 			return RelicSynergy.brain_bias(owned),
 		"run_mult": func(phase_name: String,
@@ -10811,6 +11095,44 @@ func _tick_rival_armor(delta: float) -> void:
 			rival.health_node.blast_frac = \
 				ArmorToolkit.blast_frac(arch,
 					str(crafted["armor_id"]))
+
+## Rival respawn in Endless: random creator skin
+## every time, and 20% the slot secretly comes back
+## as the nemesis. No announcement, disposition and
+## minimap unchanged, companion guaranteed, relics
+## topped to five for that life only.
+func _on_rival_respawned(rival: Node3D) -> void:
+	if not _endless or rival not in _rivals:
+		return
+	var i := _rivals.find(rival)
+	if rival.has_meta("endless_base_relics"):
+		_rival_relics[i] = rival.get_meta(
+			"endless_base_relics")
+		rival.remove_meta("endless_base_relics")
+	rival.set_meta("endless_nemesis", false)
+	rival.reskin(1000 + _rng.randi_range(0, 999999))
+	var disp := str(_rival_entry(
+		_rival_name_of(rival)).get(
+		"disposition", "enemy"))
+	if disp in ["enemy", "nemesis", "aggressive"] \
+			and EndlessMode.nemesis_roll(_rng):
+		rival.set_meta("endless_nemesis", true)
+		rival.set_meta("endless_base_relics",
+			_rival_relics[i].duplicate())
+		var pool: Array = []
+		for relic in _relics:
+			if relic.id not in _rival_relics[i]:
+				pool.append(relic.id)
+		pool.shuffle()
+		while _rival_relics[i].size() \
+				< EndlessMode.NEMESIS_RELIC_CAP \
+				and not pool.is_empty():
+			_rival_relics[i].append(pool.pop_back())
+	_apply_rival_relics(i,
+		float(_rival_roster()[i]["hp"]))
+	rival.health_node.health = rival.health_node.max_health
+	rival.refresh_label()
+
 
 func _tick_rivals(delta: float) -> void:
 	_tick_rival_armor(delta)
@@ -11144,8 +11466,237 @@ func _tick_orbitals(delta: float) -> void:
 		_leap_was_active = false
 	_tick_player_autos(delta)
 
+## Endless core (round eighty-eight). One act, day
+## clock, center shrine. The relic claim at day end
+## is the morning gate: draft, then the next day
+## rolls with no map rebuild and no transition.
+func _endless_at_center(radius: float = 12.0) -> bool:
+	return _player != null and Vector2(
+		_player.global_position.x,
+		_player.global_position.z).length() <= radius
+
+func _endless_safe_expanded() -> bool:
+	return GameClock.now() < _endless_safe_expand_until
+
+func _endless_safe_protected() -> bool:
+	if not _endless or _player == null or not _started \
+			or _run_over:
+		return false
+	return EndlessMode.safe_protected(Vector2(
+		_player.global_position.x,
+		_player.global_position.z).length(),
+		GameClock.now(), _endless_safe_drop_until,
+		_endless_safe_expanded())
+
+func _ensure_endless_safe_ring() -> void:
+	if _endless_safe_ring != null \
+			and is_instance_valid(_endless_safe_ring):
+		return
+	_endless_safe_ring = MeshInstance3D.new()
+	_endless_safe_ring.name = "EndlessSafeRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = EndlessMode.SAFE_RADIUS - 0.3
+	torus.outer_radius = EndlessMode.SAFE_RADIUS + 0.3
+	_endless_safe_ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.45, 1.0, 0.65, 0.75)
+	mat.emission_enabled = true
+	mat.emission = Color(0.45, 1.0, 0.65)
+	mat.emission_energy_multiplier = 1.4
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_endless_safe_ring.material_override = mat
+	# TorusMesh already lies flat around Y; rotating
+	# it stood the ring up as a giant hoop overhead
+	# (round eighty-eight eyes).
+	_endless_safe_ring.position = Vector3(0, 0.14, 0)
+	_endless_safe_ring.visible = false
+	add_child(_endless_safe_ring)
+
+func _tick_endless(_delta: float) -> void:
+	_ensure_endless_safe_ring()
+	_endless_safe_ring.visible = _started and not _run_over
+	if _terrain:
+		_endless_safe_ring.position.y = \
+			_terrain.height_at(0, 0) + 1.1
+	var want_radius := EndlessMode.safe_radius(
+		_endless_safe_expanded())
+	var ring_scale := want_radius / EndlessMode.SAFE_RADIUS
+	_endless_safe_ring.scale = Vector3(
+		ring_scale, 1, ring_scale)
+	var mat: StandardMaterial3D = \
+		_endless_safe_ring.material_override
+	var protected := _endless_safe_protected()
+	mat.albedo_color.a = 0.9 if protected else 0.35
+	if protected:
+		_player_health.invulnerable = true
+		_endless_safe_held = true
+	elif _endless_safe_held:
+		_endless_safe_held = false
+		# Never clobber blink phase or Vesta ascent.
+		if GameClock.now() >= _phase_until and \
+				GameClock.now() >= float(get_meta(
+					"vesta_ascent_until", 0.0)):
+			_player_health.invulnerable = false
+	if _meta.endless_turrets_unlocked and _revealed:
+		_ensure_endless_turrets()
+
+func _endless_turret_pos(slot: int) -> Vector3:
+	var angle := deg_to_rad(90.0 + float(slot) * 120.0)
+	var at := Vector2(cos(angle), sin(angle)) \
+		* EndlessMode.TURRET_RING_RADIUS
+	return _terrain.ground_position(at.x, at.y, 0.1) \
+		if _terrain else Vector3(at.x, 0.1, at.y)
+
+func _ensure_endless_turrets() -> void:
+	_endless_turrets = _endless_turrets.filter(
+		func(t): return is_instance_valid(t))
+	for slot in EndlessMode.TURRET_COUNT:
+		var found := false
+		for turret in _endless_turrets:
+			if int(turret.get_meta(
+					"endless_turret_slot", -1)) == slot:
+				found = true
+		if found:
+			continue
+		var turret: Node3D = Creature.new()
+		turret.setup("turret")
+		turret.set_meta("endless_turret", true)
+		turret.set_meta("endless_turret_slot", slot)
+		_wire_brain(turret)
+		turret.brain.sight = 30.0
+		turret.brain.engage_range = 30.0
+		turret.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(turret)
+		turret.global_position = _endless_turret_pos(slot)
+		turret.health_node.died.connect(
+			_on_creature_died.bind(turret))
+		turret.health_node.damaged.connect(
+			_on_body_damaged.bind(turret))
+		_creatures.append(turret)
+		_endless_turrets.append(turret)
+		_ring(turret.global_position + Vector3(0, 0.4, 0),
+			Color(0.45, 1.0, 0.65), 2.0)
+
+func _endless_fireworks() -> void:
+	# Day sixteen: cool, fun, near-useless in battle.
+	for i in 5:
+		var at := Vector3(randf_range(-6.0, 6.0),
+			randf_range(6.0, 10.0),
+			randf_range(-6.0, 6.0))
+		_burst(at, [Color(1.0, 0.45, 0.7),
+			Color(0.45, 0.85, 1.0), Color(1.0, 0.85, 0.3),
+			Color(0.55, 1.0, 0.65),
+			Color(0.8, 0.5, 1.0)][i], 90, 9.0)
+		_ring(at, Color(1.0, 0.9, 0.55), 3.5)
+	_beep(1320.0, 0.3)
+
+func _endless_draft_rivals() -> void:
+	var drafted: Array[String] = []
+	var by_id := _relics_by_id()
+	for i in _rivals.size():
+		if i >= _rival_relics.size():
+			break
+		# Secret nemesis relics are temporary; the
+		# morning draft lands on the base loadout.
+		var owned: Array = _rivals[i].get_meta(
+			"endless_base_relics", _rival_relics[i])
+		if owned.size() >= RelicSynergy.PLAYER_RELIC_CAP:
+			continue
+		var pool: Array = []
+		for relic in _relics:
+			if relic.id not in owned:
+				pool.append(relic.id)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = RunConfig.derive_seed(run_seed, act) \
+			+ 424243 + i * 7919 + _endless_day * 104729
+		var pick := RelicSynergy.draft_pick(pool, owned,
+			_rival_archetype(i), rng)
+		if pick != "":
+			owned.append(pick)
+			if _rivals[i].has_meta("endless_base_relics"):
+				_rivals[i].set_meta(
+					"endless_base_relics", owned)
+			else:
+				_rival_relics[i] = owned
+			drafted.append("%s: %s" % [
+				_rivals[i].rival_name,
+				str(by_id[pick].title)])
+	if not drafted.is_empty():
+		_show_toast("Rivals gain relics. "
+			+ ", ".join(drafted))
+
+func _endless_morning() -> void:
+	_endless_day += 1
+	var old_loop := _endless_loop
+	_endless_loop = EndlessMode.scale_loop(_endless_day)
+	elapsed = 0.0
+	_act_cleared = false
+	_portal_open = false
+	_panel.visible = false
+	_panel_id = ""
+	_endless_companion_down = false
+	_meta.endless_best_day = maxi(
+		_meta.endless_best_day, _endless_day)
+	_meta.save_meta()
+	var reward := EndlessMode.morning_reward(_endless_day)
+	if reward != "":
+		var line: String = _meta.apply_endless_morning(
+			reward, _endless_day)
+		if line != "":
+			_show_toast(line)
+			_beep(1180.0, 0.35)
+	if _meta.endless_turrets_unlocked:
+		_ensure_endless_turrets()
+	if _meta.endless_fireworks_unlocked:
+		_endless_fireworks()
+	# Rivals draft and restock like an act boundary;
+	# animals restock dead slots at the ring.
+	_endless_draft_rivals()
+	for rival in _rivals:
+		_grant_supply_cache(rival.bag, true)
+		_apply_rival_relics(_rivals.find(rival),
+			float(_rival_roster()[_rivals.find(rival)]["hp"]))
+	if _endless_loop > old_loop:
+		var old_mult := RivalGlueToolkit.endless_mult(old_loop)
+		var new_mult := RivalGlueToolkit.endless_mult(
+			_endless_loop)
+		for creature in _creatures:
+			if creature.kind in ["bat", "rat", "beast",
+					"boar", "wolf"]:
+				creature.health_node.max_health *= \
+					float(new_mult["hp"]) / float(old_mult["hp"])
+				creature.attacker.damage_scale *= \
+					float(new_mult["damage"]) \
+					/ float(old_mult["damage"])
+	for creature in _creatures:
+		if creature.alive or bool(creature.get_meta(
+				"summoned", false)) or bool(creature.get_meta(
+				"endless_turret", false)):
+			continue
+		creature.set_meta("death_handled", false)
+		creature.health_node.health = \
+			creature.health_node.max_health
+		var angle := _rng.randf_range(0.0, TAU)
+		var radius := _rng.randf_range(18.0, 44.0)
+		creature.global_position = _terrain.ground_position(
+			cos(angle) * radius, sin(angle) * radius,
+			5.0 if creature.kind == "bat" else 0.1)
+		creature.visible = true
+		_enable_body(creature)
+		creature.refresh_label()
+	# Morning clean, same law as act start.
+	_clear_act_transients()
+	_health = _player_health.health
+	_show_toast("Endless Day %d. Next morning gift: Day %d." % [
+		_endless_day,
+		EndlessMode.next_morning(_endless_day + 1)])
+
+
 func _tick_run_loop(_delta: float) -> void:
 	_tick_buff_expiry()
+	if _endless:
+		_tick_endless(_delta)
 	if act >= 4 and not _run_over \
 			and elapsed >= RunConfig.act_length(act) \
 			and not _nemesis_toolkit.premium_pending():
@@ -11162,7 +11713,7 @@ func _tick_run_loop(_delta: float) -> void:
 			and elapsed >= RunConfig.act_length(act):
 		_portal_open = true
 		if true:
-			_show_toast("Portal open at the shrine.")
+			_show_toast("Day %d relic open at the shrine." % _endless_day if _endless else "Portal open at the shrine.")
 			_beep(880.0, 0.25)
 	if _shrine_gem != null and is_instance_valid(_shrine_gem):
 		var pulse := 1.0 + (0.25 * sin(GameClock.now() * 5.556) if _portal_open else 0.0)
@@ -11264,6 +11815,19 @@ func _record_act4_victory() -> void:
 
 func _complete_act() -> void:
 	if _act_cleared:
+		return
+	if _endless:
+		# Day survived: center relic draft, then
+		# morning. No Act Four victory, no unlock,
+		# no transition, map stays.
+		_act_cleared = true
+		_portal_open = false
+		_collect_all_xp_orbs()
+		_stats["acts"] += 1
+		_meta.record_endless_day_survived(true)
+		_earn_shards(10, "act")
+		_heal_player(_max_health * 0.3)
+		_show_relic_screen(_endless_morning)
 		return
 	_act_cleared = true
 	_portal_open = false
@@ -11561,11 +12125,13 @@ func _end_run(victory: bool) -> void:
 	var carried: Array = []
 	for weapon in _abilities.weapons:
 		carried.append(weapon.resource_path.get_file().get_basename())
-	var forged: Array = _meta.bring_home(carried, victory or _extracted)
+	# Endless keep law: leave or die, keep everything.
+	var keep_home := victory or _extracted or _endless
+	var forged: Array = _meta.bring_home(carried, keep_home)
 	# Run economy: unused materials convert to gold home on a win,
 	# duplicate family weapons melt to gold (one counts per trip).
 	var gold_home := 0
-	if victory or _extracted:
+	if keep_home:
 		var material_tiers := RunEconomy.material_tiers()
 		var haul: Array = []
 		for id in material_tiers:
@@ -11582,9 +12148,9 @@ func _end_run(victory: bool) -> void:
 				seen_families[id] = true
 		if gold_home > 0:
 			_earn_gold_class(gold_home)
-	if not victory and not _extracted:
+	if not keep_home:
 		_meta.loadout.clear()
-	if not victory and not _extracted:
+	if not keep_home:
 		var died := GambitOutcome.settle(_gambit, "death")
 		_gambit = died["state_after"]
 		_meta.earn(int(died["bank_delta"]))
@@ -11596,12 +12162,14 @@ func _end_run(victory: bool) -> void:
 	for id in forged:
 		_show_toast("Heirloom forged: %s - %s" % [Meta.HEIRLOOMS[id]["title"],
 			Meta.HEIRLOOMS[id]["effect"]])
-	if not victory and not _extracted:
+	if not keep_home:
 		_meta.death_return = true
 		_meta.save_meta()
 	# Death and Act 4 victory both land on the scoreboard
 	# (Micheal): no instant scene change hiding the run.
 	var end_title := "Victory. The gambit pays." if victory else \
+		"Left Endless Day %d. Kept everything." % _endless_day if _endless and _endless_leave else \
+		"Death. Endless Day %d claims you. Kept everything." % _endless_day if _endless else \
 		"Extracted safe." if _extracted else \
 		"Time. The Nemesis slips away." \
 		if _nemesis_timeout else \
@@ -11619,7 +12187,7 @@ func _end_run(victory: bool) -> void:
 			if id in Meta.HEIRLOOMS:
 				home_bits.append("%s %d/%d" % [id, _meta.storage_count(id),
 					int(Meta.HEIRLOOMS[id]["need"])])
-	summary.text = "Acts cleared: %d   Kills: %d   Crafted: %d   Farmed: %d   Time: %d:%02d   Seed: %s\nShards earned: %d (bank: %d)   Gold home: %d (bank: %d)   ◆ gems found: %d (bank: %d)\nBrought home: %s" % [
+	summary.text = (("Days survived: %d" if _endless else "Acts cleared: %d") + "   Kills: %d   Crafted: %d   Farmed: %d   Time: %d:%02d   Seed: %s\nShards earned: %d (bank: %d)   Gold home: %d (bank: %d)   ◆ gems found: %d (bank: %d)\nBrought home: %s") % [
 		_stats["acts"], _stats["kills"], _stats["crafted"], _stats["farmed"],
 		int(_run_time) / 60, int(_run_time) % 60,
 		RunConfig.seed_code(run_seed),
@@ -11689,6 +12257,19 @@ func _reset_run(new_seed: bool) -> void:
 	_nemesis_timeout = false
 	_act4_victory_recorded = false
 	_endless_loop = 0
+	_endless_day = 1
+	_endless_turrets.clear()
+	_endless_rebuilds = 0
+	_endless_safe_drop_until = 0.0
+	_endless_safe_expand_until = 0.0
+	_endless_reroll_next = false
+	_endless_respawn_delay_next = 0.0
+	_endless_companion_down = false
+	_endless_leave = false
+	_endless_safe_held = false
+	if _endless_safe_ring != null \
+			and is_instance_valid(_endless_safe_ring):
+		_endless_safe_ring.visible = false
 	_nemesis_toolkit.reset()
 	_rival_relics = _fresh_rival_relics()
 	_player_dying = false
@@ -12040,8 +12621,11 @@ func _creatures_step(act_seed: int) -> bool:
 		# (Micheal).
 		_current_season = SeasonalAnimals.season_at(
 			int(Time.get_unix_time_from_system()))
-		var plan := SeasonalAnimals.spawn_plan(
-			_current_season, act)
+		# Endless: every animal from day one, no
+		# act or season gate (round eighty-eight).
+		var plan := EndlessMode.spawn_plan() if _endless \
+			else SeasonalAnimals.spawn_plan(
+				_current_season, act)
 		var kinds: Array = []
 		for kind in plan:
 			for i in int(plan[kind]):

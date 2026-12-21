@@ -399,6 +399,11 @@ func take_hit(hit: Dictionary) -> float:
 	if get_parent().has_meta("summon_owner") \
 			and hit.get("from") == get_parent().get_meta("summon_owner"):
 		return 0.0
+	# Endless shrine turrets (round eighty-eight):
+	# rivals can kill them, the player side cannot.
+	if bool(get_parent().get_meta("endless_turret", false)) \
+			and str(hit.get("team", "")) == "player":
+		return 0.0
 	if deflect_projectile_chance > 0.0 \
 			and str(hit.get("mode", "")) == "projectile" \
 			and not bool(hit.get("reflected", false)) \
