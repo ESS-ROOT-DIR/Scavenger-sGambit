@@ -184,8 +184,49 @@ static func plots(raw: Variant, max_plots: int) -> Array:
 		out.append(plot)
 	return out
 
+## Outside-grant payload riding a grant mail row (round
+## sixty): claim/account ids capped text, expiry clamped,
+## grants bounded rows of kind/id/amount, claimed bool.
+## Anything malformed drops the payload, never the row.
+## Caps themselves are enforced at import in
+## game/mailbox_grants.gd; this only bounds the shape so a
+## tampered save cannot bloat or crash the later claim UI.
+static func mail_grant(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var claim_id := text(raw.get("claim_id", ""), 64)
+	if claim_id == "":
+		return {}
+	var grants: Array = []
+	var raw_grants: Variant = raw.get("grants", [])
+	if raw_grants is Array:
+		for g in raw_grants:
+			if grants.size() >= 8:
+				break
+			if not g is Dictionary:
+				continue
+			var gkind := text(g.get("kind", ""), 32)
+			var gid := text(g.get("id", ""), 64)
+			if gkind == "" or gid == "":
+				continue
+			grants.append({"kind": gkind, "id": gid,
+				"amount": clamped_int(g.get("amount", 0),
+					0, 999999, 0)})
+	if grants.is_empty():
+		return {}
+	return {"claim_id": claim_id,
+		"account_id": text(raw.get("account_id", ""), 128),
+		"expires_at": clamped_int(raw.get("expires_at", 0),
+			0, 4102444800, 0),
+		"grants": grants,
+		"claimed": bool(raw.get("claimed", false)) \
+			if typeof(raw.get("claimed", false)) == TYPE_BOOL \
+			else false}
+
 ## Mailbox rows: sender/kind/body text capped, day int,
-## read bool, list capped at the mailbox maximum.
+## read bool, list capped at the mailbox maximum. Grant
+## rows keep their sanitized grant payload (round sixty);
+## every other row is exactly the old shape.
 static func mail(raw: Variant, cap: int = 20) -> Array:
 	var out: Array = []
 	if not raw is Array:
@@ -199,10 +240,15 @@ static func mail(raw: Variant, cap: int = 20) -> Array:
 		var kind := text(row.get("kind", ""), 32)
 		if sender == "" or kind == "":
 			continue
-		out.append({"sender": sender, "kind": kind,
+		var clean := {"sender": sender, "kind": kind,
 			"day": clamped_int(row.get("day", -1), -1, 999999, -1),
 			"body": text(row.get("body", "")),
 			"read": bool(row.get("read", false)) \
 				if typeof(row.get("read", false)) == TYPE_BOOL \
-				else false})
+				else false}
+		if kind == "grant":
+			var grant := mail_grant(row.get("grant", {}))
+			if not grant.is_empty():
+				clean["grant"] = grant
+		out.append(clean)
 	return out

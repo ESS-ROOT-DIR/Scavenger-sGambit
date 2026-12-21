@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1452,
+ "file_count": 1457,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 50321,
-   "bytes": 1431944
+   "lines": 50389,
+   "bytes": 1433905
   },
   {
    "path": "INDEX.md",
@@ -50,13 +50,13 @@
    "path": "export_presets.cfg",
    "kind": "cfg",
    "lines": 113,
-   "bytes": 7793
+   "bytes": 7820
   },
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 50321,
-   "bytes": 1431944
+   "lines": 50389,
+   "bytes": 1433905
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -854,6 +854,22 @@
    "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
   },
   {
+   "path": "docs/GAPS_ROUND60.md",
+   "kind": "md",
+   "lines": 98,
+   "bytes": 4284,
+   "headings": [
+    "Gaps round sixty (2026-12-21)",
+    "Micheal direction landed",
+    "Dev tool assets inventory",
+    "Server side (server/mailbox_grants/)",
+    "Game half: import seam only (game/mailbox_grants.gd)",
+    "Named gaps, later directives",
+    "Proof"
+   ],
+   "doc": "LANDED-HEADLESS, not pushed. Parent pipes. Nothing phone-verified yet."
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -870,8 +886,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 50321,
-   "bytes": 1431944
+   "lines": 50389,
+   "bytes": 1433905
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -9014,6 +9030,52 @@
    ],
    "extends": "RefCounted",
    "doc": "Mailbox daily digest: pure composition of farm_forecast, rival_visit_plan, and season_clock. Display/mail data only; caller enqueues through mailbox rules (caps apply there). No state: seeded inputs re-derive the identical digest. Call sites: Claude's farm.gd on farm entry (enqueue mail), hub/mailbox panel (render lines). Mail kinds are deduped: one digest entry plus at most one entry per visit mail kind."
+  },
+  {
+   "path": "game/mailbox_grants.gd",
+   "kind": "gd",
+   "lines": 213,
+   "bytes": 8479,
+   "functions": [
+    {
+     "name": "canonical",
+     "line": 43,
+     "args": "value: Variant",
+     "doc": "Canonical signed bytes, byte-identical to the server's json.dumps(sort_keys, separators, ascii). Payload fields are ASCII strings, ints, arrays, dicts by contract; anything else canonicalizes to \"\" and verification fails closed."
+    },
+    {
+     "name": "validate_grants",
+     "line": 80,
+     "args": "grants: Variant",
+     "doc": "\"\" when grants are well formed and inside caps, else why."
+    },
+    {
+     "name": "_payload",
+     "line": 115,
+     "args": "envelope: Dictionary"
+    },
+    {
+     "name": "describe",
+     "line": 166,
+     "args": "grants: Array",
+     "doc": "Player-facing line for the mailbox body, generated game-side from the verified grants (body text is never signed input)."
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Mailbox",
+    "ENVELOPE_VERSION",
+    "MAX_GRANTS",
+    "CURRENCY_CAPS",
+    "UNLOCK_IDS",
+    "PUBLIC_KEY_PEM"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/mailbox.gd"
+   ],
+   "extends": "RefCounted",
+   "doc": "Outside mailbox grants, game half (round sixty, 2026-12-21). Micheal sequencing: server side first, \"ensure we can ship to the mailbox from 'the outside'\", in-game claim UI later. So this module is the import seam only: verify a signed envelope created by server/mailbox_grants/grant_server.py, enforce caps / account binding / expiry / one-time claim id, and land it in the meta.mail array as a kind=\"grant\" entry carrying the grant payload for the later claim UI. Nothing here pays out, shows UI, or touches meta: caller applies.  Security shape: RSA-2048 PKCS#1 v1.5 + SHA-256. The private key never leaves the server; the game ships the public key only (PUBLIC_KEY_PEM below, empty until the real keypair is generated server-side and the public half pasted in, which keeps outside grants disabled until then). A ripped client can verify but never forge. HMAC was rejected: its secret would ship in the client.  Caps mirror server/mailbox_grants/grant_server.py exactly. Change both or neither; the round60 pin cross-checks. Paste the server-generated public key here to arm outside grants. Empty means import refuses everything. Canonical signed bytes, byte-identical to the server's json.dumps(s"
   },
   {
    "path": "game/main.gd",
@@ -23988,8 +24050,8 @@
   {
    "path": "addons/save_clean/save_clean.gd",
    "kind": "gd",
-   "lines": 208,
-   "bytes": 6827,
+   "lines": 254,
+   "bytes": 8417,
    "functions": [
     {
      "name": "integer",
@@ -24021,10 +24083,16 @@
      "doc": "Farm plots: a list of plot dicts, capped at the owned plot count. A non-dict row becomes an empty plot in place (positions are plot identity, never shift). Scalar fields survive cleaned; the one nested field, pest, is scalar-cleaned; everything else nested drops."
     },
     {
+     "name": "mail_grant",
+     "line": 194,
+     "args": "raw: Variant",
+     "doc": "Outside-grant payload riding a grant mail row (round sixty): claim/account ids capped text, expiry clamped, grants bounded rows of kind/id/amount, claimed bool. Anything malformed drops the payload, never the row. Caps themselves are enforced at import in game/mailbox_grants.gd; this only bounds the"
+    },
+    {
      "name": "mail",
-     "line": 189,
+     "line": 230,
      "args": "raw: Variant, cap: int = 20",
-     "doc": "Mailbox rows: sender/kind/body text capped, day int, read bool, list capped at the mailbox maximum."
+     "doc": "Mailbox rows: sender/kind/body text capped, day int, read bool, list capped at the mailbox maximum. Grant rows keep their sanitized grant payload (round sixty); every other row is exactly the old shape."
     }
    ],
    "signals": [],
@@ -43894,6 +43962,41 @@
    "doc": "Overnight round five pinned remainder (2026-12-19): koi meal ready light, windstep, autocraft priority, friendly kits team label, mirror talk, prestige seed. Each check is behavior with a positive control: the thing that must still work is asserted beside the thing that must stop."
   },
   {
+   "path": "tests/test_overnight_round60_1219.gd",
+   "kind": "gd",
+   "lines": 141,
+   "bytes": 6035,
+   "functions": [
+    {
+     "name": "check",
+     "line": 18,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "sh",
+     "line": 22,
+     "args": "args: Array"
+    },
+    {
+     "name": "_init",
+     "line": 26,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grants",
+    "SaveClean"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/save_clean/save_clean.gd",
+    "res://game/mailbox_grants.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round sixty (Micheal, Rook Ops 2026-12-21 04:46): mailbox grants from outside, server side first. \"we already have a dev tool assets, we should look into that. let's set just the server side, so we can ensure we can ship to the mailbox from 'the outside'. then we can build the one that's meant to be in game.\" This pin is the outside-to-mailbox proof end to end: the python server tool generates an ephemeral keypair in /tmp, creates + ships a signed envelope to an outbox, and the game import seam verifies and lands it in a mail array. Replay, tamper, wrong account, expiry, over-cap, and full-mailbox refusals are pinned. No claim UI, no payout, no Test Unlocks: import only, caller applies later."
+  },
+  {
    "path": "tests/test_overnight_round9_1219.gd",
    "kind": "gd",
    "lines": 179,
@@ -50384,6 +50487,103 @@
    "kind": "gdshader",
    "lines": 17,
    "bytes": 904
+  },
+  {
+   "path": "server/mailbox_grants/README.md",
+   "kind": "md",
+   "lines": 99,
+   "bytes": 4346,
+   "headings": [
+    "Mailbox grants: the outside half",
+    "Dev tool assets inventory (what was reused)",
+    "Security shape",
+    "Runbook"
+   ],
+   "doc": "Round sixty (Micheal, Rook Ops 2026-12-21): \"we already have a dev tool assets, we should look into that. let's set just the server side, so we can ensure we can ship to the mailbox from 'the outside'. then we can build the one that's meant to be in game.\""
+  },
+  {
+   "path": "server/mailbox_grants/grant_server.py",
+   "kind": "py",
+   "lines": 370,
+   "bytes": 13285,
+   "functions": [
+    {
+     "name": "canonical",
+     "line": 68,
+     "args": "payload: dict"
+    },
+    {
+     "name": "validate_grants",
+     "line": 76,
+     "args": "grants: list"
+    },
+    {
+     "name": "_prime",
+     "line": 106,
+     "args": "bits: int"
+    },
+    {
+     "name": "keygen",
+     "line": 132,
+     "args": ""
+    },
+    {
+     "name": "_der_len",
+     "line": 141,
+     "args": "length: int"
+    },
+    {
+     "name": "_der",
+     "line": 148,
+     "args": "tag: int, body: bytes"
+    },
+    {
+     "name": "_der_int",
+     "line": 152,
+     "args": "x: int"
+    },
+    {
+     "name": "public_pem",
+     "line": 159,
+     "args": "key: dict"
+    },
+    {
+     "name": "parse_public_pem",
+     "line": 168,
+     "args": "pem: str"
+    },
+    {
+     "name": "sign",
+     "line": 197,
+     "args": "key: dict, payload: dict"
+    },
+    {
+     "name": "verify",
+     "line": 206,
+     "args": "pub: dict, payload: dict, sig_b64: str"
+    },
+    {
+     "name": "envelope_payload",
+     "line": 249,
+     "args": "envelope: dict"
+    },
+    {
+     "name": "_load_private",
+     "line": 257,
+     "args": "path: str"
+    },
+    {
+     "name": "_parse_grant",
+     "line": 263,
+     "args": "text: str"
+    },
+    {
+     "name": "main",
+     "line": 268,
+     "args": "argv=None"
+    }
+   ],
+   "classes": []
   }
  ]
 }
