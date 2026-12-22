@@ -90,7 +90,9 @@ static func allies(actor: Node3D, archetype: String,
 	var out: Array = []
 	var is_friend := _hook(hooks, "is_friend_disposition")
 	for rival in hooks.get("rivals", []):
-		if rival == actor or not bool(rival.get("alive")):
+		if rival == actor or not bool(rival.get("alive")) \
+				or bool(rival.get_meta(
+					"arena_bystander", false)):
 			continue
 		# Peer team never includes the player's teammate or
 		# nemesis ally. Vesta heal-rival exception stands:
@@ -465,7 +467,9 @@ static func tick(delta: float, state: Dictionary,
 	var rivals: Array = hooks.get("rivals", [])
 	var ring := _hook(hooks, "ring")
 	for rival in rivals:
-		if not is_instance_valid(rival):
+		if not is_instance_valid(rival) \
+				or bool(rival.get_meta(
+					"arena_bystander", false)):
 			continue
 		rival.set_meta("synergy_cd",
 			maxf(float(rival.get_meta("synergy_cd", 0.0)) - delta, 0.0))
@@ -523,7 +527,9 @@ static func tick(delta: float, state: Dictionary,
 	if not synergy_for.is_valid() or not pick_ally.is_valid():
 		return
 	for rival in rivals:
-		if not is_instance_valid(rival) or not bool(rival.get("alive")):
+		if not is_instance_valid(rival) or not bool(rival.get("alive")) \
+				or bool(rival.get_meta(
+					"arena_bystander", false)):
 			continue
 		var brain: Variant = rival.get("brain")
 		if brain == null or not bool(brain.enabled):

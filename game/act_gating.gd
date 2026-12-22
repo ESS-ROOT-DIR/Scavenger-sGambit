@@ -48,11 +48,11 @@ const CHEST_FIRST_ACT := 1
 ## Poison arrives Act 3: rat bites poison from Act 3 on,
 ## never before, however the rat got there.
 const POISON_FIRST_ACT := 2
-## Wolves in packs (Micheal 2026-12-21: more
-## wolves nemesis; shaping 6-9, was 3-5),
-## nemesis stages only.
-const WOLF_PACK_MIN := 6
-const WOLF_PACK_MAX := 9
+## Wolves in packs (Micheal 2026-12-21 more
+## wolves, 2026-12-22 "like two spawn if I'm
+## lucky": shaping 9-12, was 6-9), nemesis only.
+const WOLF_PACK_MIN := 9
+const WOLF_PACK_MAX := 12
 ## Wild bats: floor five every act, five extra nemesis.
 const BAT_FLOOR := 5
 const BAT_NEMESIS_EXTRA := 5

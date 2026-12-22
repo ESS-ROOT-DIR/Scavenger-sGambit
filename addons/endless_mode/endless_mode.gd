@@ -66,7 +66,7 @@ const SHARD_PRICES := {
 ## Wolves travel as a pack in Endless too.
 static func spawn_plan() -> Dictionary:
 	return {"rabbit": 6, "rat": 8, "bat": 8, "beast": 5,
-		"stag": 2, "fawn": 2, "boar": 4, "wolf": 7}
+		"stag": 2, "fawn": 2, "boar": 4, "wolf": 10}
 
 ## All nine rivals whatever the difficulty dial says.
 static func roster_difficulty() -> int:

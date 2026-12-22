@@ -258,7 +258,9 @@ static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
 static func tick_all(rivals: Array, rival_relics: Array,
 		delta: float, hooks: Dictionary) -> void:
 	for rival in rivals:
-		if not is_instance_valid(rival):
+		if not is_instance_valid(rival) \
+				or bool(rival.get_meta(
+					"arena_bystander", false)):
 			continue
 		var owned := owned_for(rivals, rival_relics, rival)
 		tick_orbitals(rival, owned, delta, hooks)

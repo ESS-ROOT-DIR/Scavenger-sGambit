@@ -161,7 +161,8 @@ static func animals_for_season(season: String) -> Array:
 ## Spawn counts for a season: shipped plan scaled by seasonal
 ## weight (rounded, min 0), seasonal-only at base 3 scaled.
 ## Beast keeps its shipped +act scaling via act param.
-static func spawn_plan(season: String, act: int = 0) -> Dictionary:
+static func spawn_plan(season: String, act: int = 0,
+		rng: RandomNumberGenerator = null) -> Dictionary:
 	var plan := {}
 	for kind in ANIMALS:
 		var base := float(SHIPPED_PLAN.get(kind, 3))
@@ -173,7 +174,9 @@ static func spawn_plan(season: String, act: int = 0) -> Dictionary:
 	# Act gating (Micheal 2026-12-19): Act 1 no beasts,
 	# deer/rats Act 3, boar Act 4, wolves in packs nemesis
 	# only, wild bats floor five every act (+5 nemesis).
-	return ActGating.gate_spawn_plan(plan, act)
+	# rng rides in so the wolf pack actually rolls
+	# its range; null pinned it at the minimum.
+	return ActGating.gate_spawn_plan(plan, act, rng)
 
 ## Deterministic drops for a kill: shipped baseline always,
 ## reagent rolls seeded by (seed, kind) so a kill is replayable.

@@ -145,6 +145,12 @@ const MAP_BOUND := 58.5
 const EDGE_SMOKE_AMOUNT := 340
 const EDGE_SMOKE_RANGE := 58.0
 const SPAWN_RING_RADIUS := 36.0
+## Bag cap in stacks (round one hundred one):
+## 12 stacks under 26 distinct material/reagent
+## types silently refused late ironwood/mithril
+## and blocked the mithril weapon. 40 covers the
+## whole catalog with headroom; stacks hold 99.
+const BAG_MAX_SLOTS := 40
 ## Wukong (Micheal 2026-12-18): swings at 0.15, always
 ## retaliates in melee range. Flying serpent kick (class
 ## dash): launch and landing AoE doubled (2.5 -> 5.0 radius),
@@ -1016,7 +1022,7 @@ func _ready() -> void:
 	add_child(_player)
 	_bag = Inventory.new()
 	_bag.name = "Inventory"
-	_bag.max_slots = 12
+	_bag.max_slots = BAG_MAX_SLOTS
 	_player.add_child(_bag)
 	_abilities = load("res://data/abilities/player.tres").duplicate()
 	_abilities.weapons.clear()
@@ -2909,7 +2915,7 @@ func _apply_render_culling() -> void:
 			# 44m small-creature trim that hid
 			# them past the fog line.
 			_cull_range(body, 72.0 if body.kind in
-				["stag", "fawn", "boar"] else 44.0)
+				["stag", "fawn", "boar", "wolf"] else 44.0)
 	# Rivals are people, never scenery (Micheal 2026-12-19:
 	# Vex invisible most times). She is the fastest roamer
 	# and spent most of a sampled act past the old flat
@@ -5085,7 +5091,13 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					gold_paid += ResourceDrops.gold_payout("gold", _rng)
 				_earn_gold_class(gold_paid, true)
 			else:
-				bag.add(node.item, per_yield * yields)
+				# Popup/quest read what landed, never
+				# what was offered (round 101: full
+				# bag ate ironwood/mithril silently
+				# behind a +N popup).
+				var refused: int = bag.add(node.item,
+					per_yield * yields)
+				node.set_meta("last_refused", refused)
 			if from in _rivals and not _is_mirror(from):
 				var farm_entry := _rival_entry(
 					_rival_name_of(from))
@@ -5106,7 +5118,9 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				MiniQuests.record(_meta.collected,
 					str(node.item.id),
 					yields if node.kind == "gold"
-					else per_yield * yields)
+					else per_yield * yields
+						- int(node.get_meta(
+							"last_refused", 0)))
 				for yield_i in yields:
 					if node.kind == "herb":
 						# Herb harvest drops seeds occasionally: herb
@@ -5142,7 +5156,14 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 				_popup(node.global_position + Vector3(0, 2.2, 0),
 					("+%d 🪙 gold" % gold_paid)
 					if node.kind == "gold"
-					else "+%d %s" % [per_yield * yields, node.item.title],
+					else "+%d %s" % [per_yield * yields
+						- int(node.get_meta(
+							"last_refused", 0)),
+						node.item.title]
+						if per_yield * yields
+							- int(node.get_meta(
+								"last_refused", 0)) > 0
+						else "Bag full", 
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
 					else Color(0.7, 1.0, 0.7))
 			elif from in _rivals:
@@ -10665,7 +10686,7 @@ func _wire_brain(body: Node3D) -> void:
 			and not brain.healed.is_connected(_on_rival_healed.bind(body)):
 		brain.healed.connect(_on_rival_healed.bind(body))
 	if body.get("bag") != null:
-		body.bag.max_slots = 12
+		body.bag.max_slots = BAG_MAX_SLOTS
 	if body.health_node != null and body.get("abilities") != null:
 		# Rival base armor parity with the player table;
 		# creatures keep their abilities value.
@@ -10792,6 +10813,12 @@ func _provoke_neutral(hit: Dictionary, body: Node3D) -> void:
 
 func _foe_candidates(body: Node3D) -> Array:
 	var out: Array = []
+	# Arena bystanders are out of the game (round
+	# one hundred one): invisible rivals everywhere
+	# in the nemesis stage were bystanders still
+	# hunting and hunted through foe lists.
+	if bool(body.get_meta("arena_bystander", false)):
+		return out
 	if body in _rivals:
 		# Disposition gates hunting (Micheal 2026-12-20):
 		# enemy and nemesis always hunt the player,
@@ -10804,6 +10831,7 @@ func _foe_candidates(body: Node3D) -> Array:
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive and not _body_stealthed(rival) \
+					and not bool(rival.get_meta("arena_bystander", false)) \
 					and TeamSynergy.rival_foe(disp, str(
 						_rival_entry(rival.rival_name).get(
 						"disposition", "enemy"))) \
@@ -10872,6 +10900,7 @@ func _foe_candidates(body: Node3D) -> Array:
 			# Teammate and nemesis ally are never player
 			# foes: aim, beams, stars spare them.
 			if rival.alive and not _body_stealthed(rival) \
+					and not bool(rival.get_meta("arena_bystander", false)) \
 					and _player_side_foe(rival):
 				out.append(rival)
 		for creature in _creatures:
@@ -10890,6 +10919,8 @@ func _foe_candidates(body: Node3D) -> Array:
 ## owner's ally list never carries the player.
 func _ally_candidates(body: Node3D) -> Array:
 	var out: Array = []
+	if bool(body.get_meta("arena_bystander", false)):
+		return out
 	if body == _player:
 		for rival in _rivals:
 			if rival.alive and _is_player_friend(rival):
@@ -10902,7 +10933,9 @@ func _ally_candidates(body: Node3D) -> Array:
 		if _is_player_friend(body) and arch != "healer":
 			out.append(_player)
 		for rival in _rivals:
-			if rival == body or not rival.alive:
+			if rival == body or not rival.alive \
+					or bool(rival.get_meta(
+						"arena_bystander", false)):
 				continue
 			var their := str(_rival_entry(
 				rival.rival_name).get("disposition", "enemy"))
@@ -12780,7 +12813,7 @@ func _creatures_step(act_seed: int) -> bool:
 		# act or season gate (round eighty-eight).
 		var plan := EndlessMode.spawn_plan() if _endless \
 			else SeasonalAnimals.spawn_plan(
-				_current_season, act)
+				_current_season, act, rng)
 		var kinds: Array = []
 		for kind in plan:
 			for i in int(plan[kind]):

@@ -217,16 +217,16 @@ func _init() -> void:
 			victories_before, head_text])
 	main.free()
 	# More wolves nemesis (Micheal 13:17 EST):
-	# pack 6-9 shaping, was 3-5, arena only.
+	# pack 9-12 shaping (round 101), arena only.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81
 	var plan: Dictionary = ActGating.gate_spawn_plan(
 		{"wolf": 1, "stag": 2, "bat": 5}, 4, rng)
-	check("nemesis wolf pack more 6 to 9",
-		ActGating.WOLF_PACK_MIN == 6
-		and ActGating.WOLF_PACK_MAX == 9
-		and int(plan.get("wolf", 0)) >= 6
-		and int(plan.get("wolf", 0)) <= 9
+	check("nemesis wolf pack more 9 to 12",
+		ActGating.WOLF_PACK_MIN == 9
+		and ActGating.WOLF_PACK_MAX == 12
+		and int(plan.get("wolf", 0)) >= 9
+		and int(plan.get("wolf", 0)) <= 12
 		and plan.size() == 1,
 		[ActGating.WOLF_PACK_MIN,
 			ActGating.WOLF_PACK_MAX, plan])

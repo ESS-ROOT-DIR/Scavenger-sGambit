@@ -150,6 +150,12 @@ static func tick(delta: float, state: Dictionary,
 	var health := float(state.get("health", 0.0))
 	var max_health := float(state.get("max_health", 0.0))
 	for rival in rivals:
+		# Arena bystanders tick nothing (round one
+		# hundred one): invisible rivals in the
+		# nemesis stage were bystanders gaining XP,
+		# firing kits, and hunting through this tick.
+		if bool(rival.get_meta("arena_bystander", false)):
+			continue
 		# Dead rivals gain no XP: the level heal raised a
 		# corpse above zero with brain/physics/collision
 		# still off, blocking the center invisible under
@@ -204,12 +210,16 @@ static func tick(delta: float, state: Dictionary,
 				[rival, _arch(hooks, rivals.find(rival)),
 					mini(rlevel, 10)])
 	for rival in rivals:
+		if bool(rival.get_meta("arena_bystander", false)):
+			continue
 		var flat := Vector2(rival.global_position.x, rival.global_position.z)
 		if flat.length() > 57.0:
 			var clamped := flat.normalized() * 57.0
 			rival.global_position.x = clamped.x
 			rival.global_position.z = clamped.y
 	for rival in rivals:
+		if bool(rival.get_meta("arena_bystander", false)):
+			continue
 		# Floor failsafe + respawn settling (Micheal
 		# 2026-12-20): below the heightmap floor lifts
 		# to a drop; brain waits until the body lands
