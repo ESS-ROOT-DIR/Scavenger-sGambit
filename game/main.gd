@@ -6021,10 +6021,11 @@ func _process(delta: float) -> void:
 		# backpedal/strafe as kiting; Micheal corrected
 		# the premise (2026-12-21 21:17 EST, standing
 		# straight, not kiting), so the kiting facing
-		# law is reverted. The regular jump carries no
-		# horizontal logic at all now, so facing can
-		# never buy backward jump travel. Attack snap
-		# still wins below.
+		# law is reverted. The regular jump arc steers
+		# by the camera-relative stick, never facing,
+		# so facing can never buy backward jump travel
+		# (2026-12-22 06:22 EST). Attack snap still
+		# wins below.
 		_player.facing_yaw = lerp_angle(
 			_player.facing_yaw, target_yaw,
 			minf(delta * 12.0, 1.0))

@@ -6,14 +6,15 @@ extends SceneTree
 ## Rounds seventy-five, eighty-nine, and ninety-one
 ## each added horizontal logic to the regular jump
 ## (facing capture, stick magnitude, kiting facing
-## law) and he still sees backward travel standing
-## straight. New law, his words: jump only up,
-## fall, no horizontal logic. The regular jump
-## adds no horizontal travel in any stick, camera,
-## or facing state. Backward travel belongs to
-## exactly one place: Artemis disengage dash,
-## dash_reverse, intentional. Vulcan rocket boost
-## dash still travels facing.
+## law) and he still saw backward travel standing
+## straight, so this round killed all horizontal
+## travel. Round ninety-five superseded that
+## overcorrection (2026-12-22 06:22 EST): the
+## stick steers the arc camera-relative, no stick
+## means no travel, back stick travels back only
+## on ask. Checks below read current law, same
+## count. Artemis disengage dash and Vulcan
+## rocket boost controls unchanged.
 
 var failures := 0
 func check(name: String, ok: bool,
@@ -73,39 +74,43 @@ func _run() -> void:
 	root.add_child(_floor())
 
 	# Standing straight: camera and body aligned,
-	# stick full forward. Up and fall only.
+	# stick full forward. Travels the wish.
 	var a := _body(Vector3(0, 0.1, 0), 0.7, 0.7,
 		Vector2(0, 1))
 	var ta := await _jump_travel(a)
 	check("standing forward jump rises",
 		ta.y > 0.5, ta)
-	check("standing forward jump no horizontal",
-		Vector2(ta.x, ta.z).length() < 0.05, ta)
+	check("standing forward jump travels wish",
+		Vector2(ta.x, ta.z).dot(Vector2(
+			-sin(0.7), -cos(0.7))) > 1.5, ta)
 	a.queue_free()
 	await process_frame
 
-	# Standing straight, stick full back: the exact
-	# backward report. Still no horizontal.
+	# Standing straight, stick full back: travels
+	# back because he asked, never on its own.
 	var b := _body(Vector3(10, 0.1, 0), 0.7, 0.7,
 		Vector2(0, -1))
 	var tb := await _jump_travel(b)
-	check("standing back jump no horizontal",
-		Vector2(tb.x, tb.z).length() < 0.05, tb)
+	check("standing back jump travels back on ask",
+		Vector2(tb.x, tb.z).dot(Vector2(
+			-sin(0.7), -cos(0.7))) < -1.5, tb)
 	b.queue_free()
 	await process_frame
 
 	# Camera swung opposite the body, stick strafe:
-	# no facing or camera state buys travel.
+	# travel follows the camera-relative wish,
+	# never facing.
 	var c := _body(Vector3(20, 0.1, 0), 0.7,
 		0.7 + PI, Vector2(1, 0))
 	var tc := await _jump_travel(c)
-	check("camera opposite jump no horizontal",
-		Vector2(tc.x, tc.z).length() < 0.05, tc)
+	check("camera opposite jump travels wish",
+		Vector2(tc.x, tc.z).dot(Vector2(
+			cos(0.7 + PI), -sin(0.7 + PI))) > 1.5, tc)
 	c.queue_free()
 	await process_frame
 
-	# Running jump: momentum is not jump logic.
-	# The press kills horizontal, up and fall only.
+	# Running jump: stick held forward keeps
+	# travelling forward through the arc.
 	var d := _body(Vector3(30, 0.1, 0), 0.0, 0.0,
 		Vector2(0, 1))
 	for i in 10:
@@ -122,8 +127,8 @@ func _run() -> void:
 			if Vector2(flat.x, flat.z).length() \
 					> Vector2(td.x, td.z).length():
 				td = flat
-	check("running jump no horizontal",
-		Vector2(td.x, td.z).length() < 0.05, td)
+	check("running jump travels forward",
+		td.z < -1.5, td)
 	d.queue_free()
 	await process_frame
 

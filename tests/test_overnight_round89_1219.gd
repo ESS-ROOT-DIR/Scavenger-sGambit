@@ -36,9 +36,11 @@ func _run() -> void:
 
 	# Backpedal regular jump: character faces -x,
 	# camera yaw 0, stick pulled straight back.
-	# Round ninety-two law supersedes the facing
-	# arc: jump is up and fall only, no horizontal
-	# travel in any direction.
+	# Round ninety-five law supersedes the facing
+	# arc and the vertical-only arc: the stick
+	# steers the jump camera-relative, so back
+	# stick travels back on ask, never sideways
+	# along facing.
 	var p: Node3D = Player.new()
 	root.add_child(p)
 	p.global_position = Vector3(0, 0.1, 0)
@@ -53,10 +55,10 @@ func _run() -> void:
 	for i in 20:
 		await physics_frame
 	var travelled: Vector3 = p.global_position - start
-	check("regular jump no horizontal travel",
+	check("regular jump no sideways travel",
 		absf(travelled.x) < 0.05, travelled)
-	check("regular jump never travels backward",
-		absf(travelled.z) < 0.05, travelled)
+	check("back stick jump travels back on ask",
+		travelled.z > 1.0, travelled)
 	p.queue_free()
 	await process_frame
 

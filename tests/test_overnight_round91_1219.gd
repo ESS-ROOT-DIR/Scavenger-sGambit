@@ -59,14 +59,15 @@ func _run() -> void:
 		main._player.move_input)
 	# Round ninety-two: kiting facing law reverted
 	# (standing straight, not kiting); facing turns
-	# to the wish again, and the regular jump has
-	# no horizontal logic at all.
+	# to the wish again. Round ninety-five: the
+	# jump press itself adds no horizontal velocity;
+	# the stick steers the arc from the next frame.
 	check("backpedal turns character to wish",
 		absf(angle_difference(
 			main._player.facing_yaw, PI)) < 0.05,
 		main._player.facing_yaw)
 	main._on_jump()
-	check("regular jump no horizontal velocity",
+	check("regular jump press adds no horizontal",
 		absf(main._player.velocity.x) < 0.05
 			and absf(main._player.velocity.z) < 0.05
 			and main._player.velocity.y > 1.0,

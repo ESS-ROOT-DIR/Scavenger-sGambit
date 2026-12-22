@@ -183,15 +183,18 @@ func _process(_delta: float) -> void:
 
 var air_jumps := 1
 var jump_arc_active := false ## airborne from a jump press until landing
-## Regular jump is up and fall only, no horizontal
-## logic (Micheal 2026-12-21 21:17 EST): rounds
-## seventy-five, eighty-nine, and ninety-one layered
-## facing capture, stick magnitude, and a kiting
-## facing law onto the arc and he still saw backward
-## travel standing straight. The press kills
-## horizontal velocity and the arc holds zero, in
-## every stick, camera, and facing state. Backward
-## travel is Artemis disengage dash only.
+## Regular jump arc is stick-steered, camera-
+## relative, live mid-arc (Micheal 2026-12-22
+## 06:22 EST): "not ONLY straight up on a jump...
+## I can't move while jumping now. It's just not
+## supposed to make me auto jump backwards. I need
+## to control where jump goes, still." Round
+## ninety-two killed all horizontal travel; that
+## was the overcorrection. No stick, no horizontal
+## travel, so nothing auto jumps backwards. Stick
+## back travels back only because he asked. Facing
+## never buys jump travel. Backward dash travel
+## is Artemis disengage only.
 var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
@@ -239,15 +242,11 @@ func press_jump() -> void:
 		_air_jumps_left = air_jumps
 		air_jump_used = false
 		jump_arc_active = true
-		velocity.x = 0.0
-		velocity.z = 0.0
 		velocity.y = JUMP_SPEED * jump_speed_mult
 	elif _air_jumps_left > 0:
 		_air_jumps_left -= 1
 		air_jump_used = true
 		jump_arc_active = true
-		velocity.x = 0.0
-		velocity.z = 0.0
 		velocity.y = JUMP_SPEED * 0.9
 	else:
 		jump_buffer_left = JUMP_BUFFER_SEC
@@ -379,15 +378,12 @@ func _physics_process(delta: float) -> void:
 	elif leap_active and not is_on_floor():
 		velocity.x = _leap_velocity.x
 		velocity.z = _leap_velocity.z
-	elif jump_arc_active and not (is_on_floor()
-			and velocity.y <= 0.0):
-		# Up and fall only: no stick, camera, facing,
-		# or momentum buys horizontal travel mid-arc.
-		# Ledge falls (no jump press) still steer by
-		# wish in the branch below.
-		velocity.x = 0.0
-		velocity.z = 0.0
 	else:
+		# Ground, ledge fall, and jump arc all steer
+		# by the same camera-relative wish: the stick
+		# controls where the jump goes, live mid-arc,
+		# and no stick means no horizontal travel, so
+		# a jump never auto travels backwards.
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
 			wish = wish.normalized()
