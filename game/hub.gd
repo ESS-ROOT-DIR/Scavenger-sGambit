@@ -15,6 +15,7 @@ const Vessel := preload("res://game/vessel.gd")
 const RivalRoster := preload("res://game/rival_roster.gd")
 const RivalCard := preload("res://game/rival_card.gd")
 const RivalFarms := preload("res://game/rival_farms.gd")
+const RivalFavor := preload("res://game/rival_favor.gd")
 const FarmWeather := preload("res://game/farm_weather.gd")
 const ClassStats := preload("res://game/class_stats.gd")
 const MiniQuests := preload("res://game/mini_quests.gd")
@@ -788,6 +789,41 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 	_style_store_button(pick_b)
 	pick_b.pressed.connect(_choose_weekly_friend.bind(person))
 	col.add_child(pick_b)
+	# Daily favor lives on the weekly friend's card
+	# (round one hundred eleven): bring the day's ask,
+	# +1 heart, +5 gems, seventh of the week +25 bonus.
+	# Before the pick the friendly card carries the hint.
+	if weekly_name == person or (disp == "friendly" \
+			and weekly_name == ""):
+		var favor_b := Button.new()
+		favor_b.name = "RivalFavor_" + person
+		if weekly_name != person:
+			favor_b.text = \
+				"Daily favor: choose weekly friend first"
+			favor_b.disabled = true
+		else:
+			var fp: Dictionary = _meta.favor_preview(person,
+				_visit_day_now())
+			var ask: Dictionary = fp["ask"]
+			if bool(fp.get("ok", false)):
+				favor_b.text = "Daily favor: bring %d %s · ♥+1 · +%d gems%s" % [
+					int(ask["need"]), str(ask["label"]),
+					int(fp["gems"]),
+					" (weekly bonus)"
+						if int(fp["bonus"]) > 0 else ""]
+			elif str(fp.get("reason", "")) == "done today":
+				favor_b.text = "Daily favor done today ✓ (%d/%d this week)" % [
+					int(fp["count"]),
+					RivalFavor.WEEKLY_BONUS_AT]
+				favor_b.disabled = true
+			else:
+				favor_b.text = "Daily favor: %s" % str(
+					fp.get("reason", "not today"))
+				favor_b.disabled = true
+		favor_b.custom_minimum_size = Vector2(0, 48)
+		_style_store_button(favor_b)
+		favor_b.pressed.connect(_rival_favor.bind(person))
+		col.add_child(favor_b)
 	# Actions first, table after: hearts and favor must
 	# not bury under twenty stat rows (eyes round 108).
 	col.add_child(table)
@@ -822,6 +858,25 @@ func _choose_weekly_friend(person: String) -> void:
 	else:
 		_rivals_status = "%s: favor refused (%s)" % [
 			person, str(outcome.get("reason", "no"))]
+	_refresh_rivals()
+
+func _rival_favor(person: String) -> void:
+	var outcome: Dictionary = _meta.complete_daily_favor(
+		person, _visit_day_now())
+	if bool(outcome.get("ok", false)):
+		_rivals_status = "%s: favor done, hearts %d/%d, +%d gems%s%s" % [
+			person, int(outcome.get("hearts", 0)),
+			int(outcome.get("max_hearts", 10)),
+			int(outcome.get("gems", 0)),
+			" (weekly bonus)"
+				if int(outcome.get("bonus", 0)) > 0 else "",
+			" · legendary: " + EndlessGifts.legendary_title(
+				str(outcome["legendary"]))
+				if str(outcome.get("legendary", "")) != ""
+				else ""]
+	else:
+		_rivals_status = "%s: %s" % [person,
+			str(outcome.get("reason", "not today"))]
 	_refresh_rivals()
 
 ## Share/trade/raid lands goods in the player's real

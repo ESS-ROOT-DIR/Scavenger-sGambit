@@ -136,16 +136,18 @@ func _run() -> void:
 			== "friendly",
 		[meta.weekly_friend, meta.rival_state[enemy]])
 	# Neutral trade and enemy raid ready state tells truth:
-	# no gold means neutral trade disabled with reason;
+	# neutral trade free since round 109, lit at 0 gold;
 	# stocked enemy raid enabled, then disabled same day.
 	meta.gold = 0
 	hub._refresh_rivals()
 	await process_frame
 	var trade_b: Button = hub.find_child(
 		"RivalInteract_" + neutral, true, false)
-	check("neutral trade disabled without gold",
-		trade_b != null and trade_b.disabled
-		and "100 gold" in trade_b.text,
+	# Round 109 law: neutral trade is free, so no gold
+	# still lights it.
+	check("neutral trade free without gold",
+		trade_b != null and not trade_b.disabled
+		and "Free trade" in trade_b.text,
 		trade_b.text if trade_b else "missing")
 	var raid_person := ""
 	for person in meta.rival_state:

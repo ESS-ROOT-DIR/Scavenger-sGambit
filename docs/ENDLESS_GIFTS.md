@@ -6,8 +6,10 @@ Rivals cards. Mailbox stays mail list only.
 
 ## The loop
 
-Endless is locked until first prestige (beat Act Four on
-Nightmare). That makes Endless the post-mastery farm, and
+Endless is locked until first prestige (beat the
+Nightmare Nemesis; beating Act Four alone unlocks the
+next difficulty, the nemesis is free loot). That makes
+Endless the post-mastery farm, and
 its rare drops are heart gifts: items that exist only to be
 mailed to a rival to raise their hearts.
 
@@ -57,6 +59,23 @@ neutralize enemies and unblock centers, or save them to
 max the friend and take the legendary. Maxing from zero is
 10 hearts of saved Endless drops, roughly a week of
 farming rivals, not one lucky drop.
+
+## Daily favors
+
+The weekly friend's card carries a daily favor (round
+one hundred eleven, Claude spec relayed by Micheal
+2026-12-22). Once per real day, midnight UTC like rival
+visits, the ask rotates: 10 herbs, 8 berries, 3 fish
+(cookable fish, lowest first, koi never spent). Bring
+the goods for +1 heart and +5 gems; the seventh favor
+of the week pays a +25 gem bonus, 60 gems across a
+full week. Seven favors carry the friend to 7 hearts
+before Endless, and Endless gifts cover the last 3 for
+the legendary. The favor needs the weekly pick first,
+refuses at max hearts with goods kept, and a short bag
+reads Need on the button. Amounts are shaping for
+Micheal's feel call; missing a day means no weekly
+bonus that week unless the bonus moves earlier.
 
 ## Where it lives
 

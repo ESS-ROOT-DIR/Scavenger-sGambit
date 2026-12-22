@@ -158,7 +158,8 @@ static func choose_weekly_friend(rival_state: Dictionary,
 			break
 	entry["disposition"] = RivalState.FRIENDLY
 	return {"ok": true, "reason": "", "weekly_friend": {
-		"week": week, "name": name, "legendary_claimed": false}}
+		"week": week, "name": name, "legendary_claimed": false,
+		"favor_count": 0, "favor_last_day": 0}}
 
 ## The legendary payout check: chosen friend, this week,
 ## hearts maxed, not yet claimed. Returns the gift id to

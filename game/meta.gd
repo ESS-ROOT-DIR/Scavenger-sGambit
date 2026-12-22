@@ -18,6 +18,7 @@ const SeasonClock := preload("res://game/season_clock.gd")
 const PrestigeGate := preload("res://game/prestige_gate.gd")
 const Prestige := preload("res://game/prestige.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
+const RivalFavor := preload("res://game/rival_favor.gd")
 const GiftGrants := preload("res://game/gift_grants.gd")
 const Mailbox := preload("res://game/mailbox.gd")
 const MailboxGrants := preload("res://game/mailbox_grants.gd")
@@ -2269,6 +2270,61 @@ func choose_weekly_friend(name: String) -> Dictionary:
 		outcome["legendary"] = _claim_legendary_if_due(
 			int(Time.get_unix_time_from_system() / 7200))
 		save_meta()
+	return outcome
+
+## Daily favor stock in hand for one ask kind. Fish
+## counts cookable fish only: koi are embers and a
+## trophy, never favor goods (take_fish law).
+func favor_have(kind: String) -> int:
+	match kind:
+		"herbs":
+			return farm_herbs
+		"berries":
+			return int(crop_stock.get("berry", 0))
+		"fish":
+			return cookable_fish_total(0)
+	return 0
+
+func favor_preview(name: String, day: int) -> Dictionary:
+	apply_weekly_season()
+	if rival_state.is_empty():
+		ensure_rivals()
+	var ask := RivalFavor.ask_for_day(day)
+	return RivalFavor.preview(weekly_friend, season_week,
+		name, rival_state.get(name, {}), day,
+		favor_have(str(ask["kind"])))
+
+## Daily favor on the weekly friend's card (round one
+## hundred eleven): spend the ask, +1 heart, +5 gems,
+## seventh favor of the week +25 bonus. Refusals spend
+## nothing. A favor that maxes hearts claims the
+## legendary in the same breath, like a heart gift.
+func complete_daily_favor(name: String, day: int) -> Dictionary:
+	var preview := favor_preview(name, day)
+	if not bool(preview.get("ok", false)):
+		return preview
+	var ask: Dictionary = preview["ask"]
+	var need := int(ask["need"])
+	match str(ask["kind"]):
+		"herbs":
+			farm_herbs -= need
+		"berries":
+			crop_stock["berry"] = int(
+				crop_stock.get("berry", 0)) - need
+		"fish":
+			for _i in need:
+				take_fish(0)
+	earn_gems(int(preview["gems"]))
+	var landed := RivalFavor.complete(weekly_friend,
+		rival_state[name], day)
+	var outcome := {"ok": true, "reason": "", "ask": ask,
+		"gems": int(preview["gems"]),
+		"bonus": int(preview["bonus"]),
+		"count": int(landed["count"]),
+		"hearts": int(landed["hearts"]),
+		"max_hearts": int(landed["max_hearts"])}
+	outcome["legendary"] = _claim_legendary_if_due(day)
+	save_meta()
 	return outcome
 
 ## Legendary gift when the weekly friend is maxed: next
