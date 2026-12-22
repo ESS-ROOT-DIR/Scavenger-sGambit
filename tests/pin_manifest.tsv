@@ -775,3 +775,4 @@ tests/round107_decor_shot.gd	shot	0	0	display screenshot tool, run by hand under
 tests/test_overnight_round108_1219.gd	pin	180	14	headless pin
 tests/round108_rivals_relic_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round109_1219.gd	pin	180	11	headless pin
+tests/test_overnight_round110_1219.gd	pin	180	22	headless pin

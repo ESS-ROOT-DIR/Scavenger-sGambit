@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1612,
+ "file_count": 1614,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 54852,
-   "bytes": 1565502
+   "lines": 54905,
+   "bytes": 1567131
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 54852,
-   "bytes": 1565502
+   "lines": 54905,
+   "bytes": 1567131
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -366,6 +366,16 @@
     "Gaps round one hundred nine"
    ],
    "doc": "Baseline 8773c4e. Claude four-fixes patch, reconciled with round 108 (hearts home, gift field source, radio and Victrola kept). Patch file itself stayed on the phone stash; fixes landed from his written spec."
+  },
+  {
+   "path": "docs/GAPS_ROUND110.md",
+   "kind": "md",
+   "lines": 28,
+   "bytes": 1208,
+   "headings": [
+    "Gaps round one hundred ten"
+   ],
+   "doc": "Baseline 8cba81a. Play listing claims verified against code, counts read from constants in the pin."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1551,8 +1561,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 54852,
-   "bytes": 1565502
+   "lines": 54905,
+   "bytes": 1567131
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1631,11 +1641,11 @@
    "path": "docs/PLAY_LISTING.md",
    "kind": "md",
    "lines": 119,
-   "bytes": 4496,
+   "bytes": 4491,
    "headings": [
     "Play Store listing, v1",
     "App name",
-    "Short description (76 of 80 characters)",
+    "Short description (78 of 80 characters)",
     "Full description",
     "Category and tags",
     "Assets",
@@ -44952,6 +44962,36 @@
    "doc": "Overnight round ten (2026-12-19): dead-code audit. Private funcs/vars/consts with no caller anywhere in ship or tests removed; each removal paired with a positive control proving the live path still works."
   },
   {
+   "path": "tests/test_overnight_round110_1219.gd",
+   "kind": "gd",
+   "lines": 69,
+   "bytes": 2663,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "cond: bool, label: String"
+    },
+    {
+     "name": "_init",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "RunConfig",
+    "Archetypes"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/archetype_unlocks.gd",
+    "res://game/run_config.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round 110: Play listing claims verified against code. Counts read constants, stale relic law gone, no brand names, no Easter eggs revealed, asset sizes exact."
+  },
+  {
    "path": "tests/test_overnight_round11_1219.gd",
    "kind": "gd",
    "lines": 271,
@@ -48726,7 +48766,7 @@
    "path": "tests/test_play_release.gd",
    "kind": "gd",
    "lines": 93,
-   "bytes": 4041,
+   "bytes": 4043,
    "functions": [
     {
      "name": "check",

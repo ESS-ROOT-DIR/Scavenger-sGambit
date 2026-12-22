@@ -11,9 +11,9 @@ the data safety answers change in the same landing
 
 Scavenger's Gambit
 
-## Short description (76 of 80 characters)
+## Short description (78 of 80 characters)
 
-Race rivals, farm the wilds, keep one relic. A symmetric eco-race roguelite.
+Race rivals, farm the wilds, keep your relics. A symmetric eco-race roguelite.
 
 ## Full description
 
@@ -41,14 +41,14 @@ crops that grow on a real clock, tend them by hand,
 cook meals and brew elixirs at the tiki hut, fish the
 pond, read the mail, and watch the seasons turn over
 a farm that keeps living while you are gone. Food and
-elixirs carry Diablo-style affixes, so the perfect
-roll is worth cooking for.
+elixirs carry rolled affixes, so the perfect roll
+is worth cooking for.
 
-Relics are the gambit. Draft them act by act, build
-something strange, and know the price: die before the
-fourth act falls and the run relics are gone. Win, and
-you keep exactly one. Choose well. It upgrades weekly,
-and it is the only thing the wilds cannot take back.
+Relics are the gambit. Draft them act by act and build
+something strange. Earn the relic, keep the relic: what
+you earn stays on your character, and how many ride
+with you grows as you beat harder difficulties. Only
+five are ever yours at a time, so choose well.
 
 Rivals are people, not targets. They farm, craft,
 scheme, talk among themselves, hold grudges, and
@@ -94,8 +94,8 @@ progress lives on your device and nowhere else.
 - Data collected: None. Data shared: None.
 - Internet: Not required, permission off.
 - Content rating: fantasy combat against rival
-  characters and animals, no blood or gore beyond
-  stylized hit effects, no sexual content, no
+  characters and animals, stylized blood splatter on
+  bleed effects, no gore, no sexual content, no
   gambling, no user-generated content, no
   communication between players, no location sharing.
   Answer the questionnaire from the shipped build.

@@ -71,7 +71,7 @@ func _init() -> void:
 	var listing := FileAccess.get_file_as_string(
 		"res://docs/PLAY_LISTING.md")
 	check("listing copy honest v1",
-		"Race rivals, farm the wilds, keep one relic." in listing
+		"Race rivals, farm the wilds, keep your relics." in listing
 		and "No account. No ads. No purchases. No internet." in listing
 		and "docs/play_listing/" in listing)
 	var shots := ["01_hub.png", "02_farm.png", "03_match.png",
