@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmm7n51cftw4s"
-path="res://.godot/imported/round123_lilith_bleed.png-cba44dea4242603f967810c761dc5ef2.ctex"
+path="res://.godot/imported/round123_lilith_bleed.png-93bf512751f8429f0843b759bafda1a6.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/shots/round123_lilith_bleed.png"
-dest_files=["res://.godot/imported/round123_lilith_bleed.png-cba44dea4242603f967810c761dc5ef2.ctex"]
+dest_files=["res://.godot/imported/round123_lilith_bleed.png-93bf512751f8429f0843b759bafda1a6.ctex"]
 
 [params]
 

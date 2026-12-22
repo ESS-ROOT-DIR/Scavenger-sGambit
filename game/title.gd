@@ -15,6 +15,8 @@ const ReleaseGate := preload(
 	"res://addons/release_gate/release_gate.gd")
 const PremiumCatalog := preload(
 	"res://addons/premium_catalog/premium_catalog.gd")
+const DevNews := preload(
+	"res://addons/dev_news/dev_news.gd")
 
 const COMPLIANCE := {
 	"Privacy": "Privacy Policy\n\n"
@@ -141,7 +143,8 @@ func _ready() -> void:
 	column.add_child(footer)
 	for pair in [["PrivacyButton", "Privacy Policy", "Privacy"],
 			["TermsButton", "Terms of Use", "Terms"],
-			["CreditsButton", "Credits", "Credits"]]:
+			["CreditsButton", "Credits", "Credits"],
+			["DevNewsButton", "Dev News", "DevNews"]]:
 		var b := _footer_button(pair[0], pair[1])
 		var key: String = pair[2]
 		b.pressed.connect(func() -> void:
@@ -157,6 +160,36 @@ func _ready() -> void:
 	border.offset_right = 0
 	border.offset_bottom = 0
 	add_child(border)
+	# Build number, small white text bottom right
+	# inside the frame (Micheal 2026-12-22). One
+	# source: application/config/version.
+	var build := Label.new()
+	build.name = "BuildNumber"
+	build.text = "Build " + _version()
+	build.anchor_left = 1.0
+	build.anchor_top = 1.0
+	build.anchor_right = 1.0
+	build.anchor_bottom = 1.0
+	build.offset_left = -234
+	build.offset_top = -60
+	build.offset_right = -84
+	build.offset_bottom = -34
+	build.horizontal_alignment = \
+		HORIZONTAL_ALIGNMENT_RIGHT
+	build.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	build.add_theme_font_size_override("font_size", 15)
+	build.add_theme_color_override("font_color",
+		Color.WHITE)
+	build.add_theme_color_override("font_shadow_color",
+		Color(0, 0, 0, 0.8))
+	build.add_theme_constant_override("shadow_offset_x", 1)
+	build.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(build)
+
+
+func _version() -> String:
+	return str(ProjectSettings.get_setting(
+		"application/config/version", ""))
 
 
 func _menu_button(node_name: String, label: String,
@@ -219,7 +252,7 @@ func _show_compliance(key: String) -> void:
 	# dedication, both names, engine, and music close
 	# visible at once. Privacy and Terms keep 500.
 	var overlay_height := 630.0 if key == "Credits" \
-		else 500.0
+		or key == "DevNews" else 500.0
 	overlay.position = Vector2(-330,
 		-overlay_height * 0.5)
 	overlay.size = Vector2(660, overlay_height)
@@ -241,7 +274,8 @@ func _show_compliance(key: String) -> void:
 	box.add_child(scroll)
 	var body := Label.new()
 	body.name = "ComplianceBody"
-	body.text = COMPLIANCE[key]
+	body.text = DevNews.text(_version()) \
+		if key == "DevNews" else COMPLIANCE[key]
 	if key == "Privacy":
 		body.text += "\n\n" + ReleaseGate.PRIVACY_SUMMARY
 	body.add_theme_font_size_override("font_size", 21)
