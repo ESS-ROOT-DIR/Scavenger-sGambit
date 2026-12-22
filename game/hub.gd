@@ -30,6 +30,8 @@ const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
+const GearAffixes := preload("res://game/gear_affixes.gd")
+const EndlessGifts := preload("res://game/endless_gifts.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
 const GOLD_DIM := Color(0.85, 0.65, 0.2, 0.9)
@@ -51,6 +53,7 @@ const GEM_REWARD_PLACEMENTS := ["gemstore_gold", "gemstore_gems",
 	"gemstore_boost", "gemstore_fishing", "gemstore_meals"]
 var _classes_panel: PanelContainer
 var _rivals_panel: PanelContainer
+var _rivals_status := ""
 var _quests_panel: PanelContainer
 var _quests_button: Button
 var _profile_name: Label
@@ -627,6 +630,9 @@ func _farm_day_now() -> int:
 func _refresh_rivals() -> void:
 	if _rivals_panel == null:
 		return
+	_meta.apply_weekly_season()
+	if _meta.rival_state.is_empty():
+		_meta.ensure_rivals()
 	RivalFarms.accrue(_meta.rival_state,
 		int(_meta.world_seed), _farm_day_now())
 	_meta.save_meta()
@@ -643,6 +649,26 @@ func _refresh_rivals() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	head.add_child(_label("Farm stock grows daily", 17, MUTED))
+	var gift_bits: Array[String] = []
+	for gift_id in EndlessGifts.ORDER:
+		gift_bits.append("%s x%d" % [
+			EndlessGifts.title_of(gift_id),
+			int(_meta.gift_stock.get(gift_id, 0))])
+	var favor := "Choose this week's friend"
+	if str(_meta.weekly_friend.get("week", "")) \
+			== _meta.season_week \
+			and str(_meta.weekly_friend.get("name", "")) != "":
+		favor = "Weekly friend: %s" % str(
+			_meta.weekly_friend["name"])
+	var sub_label := _label(
+		"Heart gifts: %s · %s%s" % [
+			" · ".join(gift_bits), favor,
+			" · " + _rivals_status
+				if _rivals_status != "" else ""],
+		16, CREAM)
+	sub_label.name = "RivalsStatus"
+	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(sub_label)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 0)
@@ -672,8 +698,11 @@ func _refresh_rivals() -> void:
 func _rival_card(entry: Dictionary) -> PanelContainer:
 	var person := str(entry["name"])
 	var state: Dictionary = _meta.rival_state.get(person, {})
+	var weekly_name := (str(_meta.weekly_friend.get(
+		"name", "")) if str(_meta.weekly_friend.get(
+		"week", "")) == _meta.season_week else "")
 	var card_data := RivalCard.build(entry, state, {},
-		str(_meta.weekly_friend.get("name", "")))
+		weekly_name)
 	var card := PanelContainer.new()
 	card.name = "RivalCard_" + person
 	card.custom_minimum_size = Vector2(0, 0)
@@ -693,7 +722,6 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 	table.columns = 2
 	table.add_theme_constant_override("h_separation", 20)
 	table.add_theme_constant_override("v_separation", 1)
-	col.add_child(table)
 	for row in RivalCard.rows(card_data):
 		var k := _label(str(row[0]), 15, CREAM)
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -704,14 +732,93 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 	var disp := str(card_data["disposition"])
 	var act_b := Button.new()
 	act_b.name = "RivalInteract_" + person
-	act_b.text = "Claim share" if disp == "friendly" \
-		else "Trade · 100 gold" if disp == "neutral" \
-		else "Raid farm"
+	var preview := RivalFarms.interact_preview(
+		_meta.rival_state, person, _farm_day_now(),
+		int(_meta.gold))
+	if bool(preview.get("ok", false)):
+		act_b.text = "Claim share" if disp == "friendly" \
+			else "Trade · 100 gold" if disp == "neutral" \
+			else "Raid farm"
+	else:
+		act_b.disabled = true
+		act_b.text = str(preview.get("reason", "Not today"))
 	act_b.custom_minimum_size = Vector2(0, 48)
 	_style_store_button(act_b)
 	act_b.pressed.connect(_rival_interact.bind(person))
 	col.add_child(act_b)
+	# Hearts live here, not the mailbox (mail list only).
+	# Endless drops spend on any non-nemesis below max.
+	var gift_row := HBoxContainer.new()
+	gift_row.add_theme_constant_override("separation", 6)
+	col.add_child(gift_row)
+	for gift_id in EndlessGifts.ORDER:
+		var have := int(_meta.gift_stock.get(gift_id, 0))
+		var gift_b := Button.new()
+		gift_b.name = "RivalGift_%s_%s" % [person, gift_id]
+		gift_b.text = "♥ +%d x%d" % [
+			EndlessGifts.points_of(gift_id) / 100, have]
+		gift_b.tooltip_text = EndlessGifts.title_of(gift_id)
+		gift_b.custom_minimum_size = Vector2(0, 48)
+		gift_b.size_flags_horizontal = \
+			Control.SIZE_EXPAND_FILL
+		gift_b.disabled = have <= 0 or disp == "nemesis" \
+			or int(state.get("friendship", 0)) >= 1000
+		_style_store_button(gift_b)
+		gift_b.pressed.connect(
+			_rival_gift.bind(person, gift_id))
+		gift_row.add_child(gift_b)
+	var pick_b := Button.new()
+	pick_b.name = "WeeklyFriend_" + person
+	if weekly_name == person:
+		pick_b.text = "Weekly friend ✓"
+		pick_b.disabled = true
+	elif weekly_name != "":
+		pick_b.text = "Weekly favor chosen"
+		pick_b.disabled = true
+	elif disp == "nemesis":
+		pick_b.text = "Nemesis refuses favor"
+		pick_b.disabled = true
+	else:
+		pick_b.text = "Choose weekly friend"
+	pick_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(pick_b)
+	pick_b.pressed.connect(_choose_weekly_friend.bind(person))
+	col.add_child(pick_b)
+	# Actions first, table after: hearts and favor must
+	# not bury under twenty stat rows (eyes round 108).
+	col.add_child(table)
 	return card
+
+func _rival_gift(person: String, gift_id: String) -> void:
+	var outcome: Dictionary = _meta.mail_gift(
+		person, gift_id, _farm_day_now())
+	if bool(outcome.get("ok", false)):
+		_rivals_status = "%s: %s sent, hearts %d/%d%s" % [
+			person, EndlessGifts.title_of(gift_id),
+			int(outcome.get("hearts", 0)),
+			int(outcome.get("max_hearts", 10)),
+			" · legendary: " + EndlessGifts.legendary_title(
+				str(outcome["legendary"]))
+				if str(outcome.get("legendary", "")) != ""
+				else ""]
+	else:
+		_rivals_status = "%s: gift refused (%s)" % [
+			person, str(outcome.get("reason", "no"))]
+	_refresh_rivals()
+
+func _choose_weekly_friend(person: String) -> void:
+	var outcome: Dictionary = _meta.choose_weekly_friend(person)
+	if bool(outcome.get("ok", false)):
+		_rivals_status = "%s is this week's friend%s" % [
+			person,
+			" · legendary: " + EndlessGifts.legendary_title(
+				str(outcome["legendary"]))
+				if str(outcome.get("legendary", "")) != ""
+				else ""]
+	else:
+		_rivals_status = "%s: favor refused (%s)" % [
+			person, str(outcome.get("reason", "no"))]
+	_refresh_rivals()
 
 ## Share/trade/raid lands goods in the player's real
 ## stocks: herbs, crops, seeds, gold, shards, meals,
@@ -720,10 +827,9 @@ func _rival_interact(person: String) -> void:
 	var result := RivalFarms.interact(_meta.rival_state,
 		person, _farm_day_now(), int(_meta.gold))
 	if not bool(result.get("ok", false)):
-		var btn := _rivals_panel.find_child(
-			"RivalInteract_" + person, true, false) as Button
-		if btn:
-			btn.text = str(result.get("reason", "Not today"))
+		_rivals_status = "%s: %s" % [person,
+			str(result.get("reason", "Not today"))]
+		_refresh_rivals()
 		return
 	_meta.gold = maxi(0, int(_meta.gold)
 		- int(result.get("cost", 0)))
@@ -1044,7 +1150,7 @@ func _show_class_relic_detail(class_id: String,
 	var affix: Dictionary = _meta.earned_affix_for(
 		class_id, relic_id)
 	if not affix.is_empty():
-		lines.append("Affix: " + str(affix))
+		lines.append("Affix: " + GearAffixes.label(affix))
 	var label := _label("\n".join(lines), 20, CREAM)
 	label.name = "ClassRelicDetail"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

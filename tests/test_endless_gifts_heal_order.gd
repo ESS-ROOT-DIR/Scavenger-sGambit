@@ -72,14 +72,17 @@ func _init() -> void:
 	check("endless locked pre prestige", not meta.endless_unlocked())
 	meta.victories_by_difficulty["3"] = 1
 	meta.victories = 11
+	# Round 82 law: Nightmare Act Four alone never opens
+	# prestige; the Nightmare nemesis kill does.
+	meta.nightmare_nemesis_wins = 1
 	check("endless unlocks first prestige", meta.endless_unlocked())
 	check("lock text names gate",
 		"first prestige" in meta.endless_lock_text())
 	var matches_text := FileAccess.get_file_as_string(
 		"res://game/matches.gd")
 	check("matches endless lock icon wired",
-		matches_text.contains("endless_unlocked")
-		and matches_text.contains("_add_lock(endless)"))
+		matches_text.find("endless_unlocked") >= 0
+		and matches_text.find("_add_lock(endless)") >= 0)
 	# Drops: endless only, seeded positive control.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
@@ -179,12 +182,12 @@ func _init() -> void:
 	meta2.wipe(4242, false)
 	check("new game clears gifts and choice",
 		meta2.gift_stock.is_empty() and meta2.weekly_friend.is_empty())
-	# Farm mailbox panel wired, rival card weekly tag.
-	var farm_text := FileAccess.get_file_as_string("res://game/farm.gd")
-	check("farm mailbox gift panel wired",
-		farm_text.contains("_show_mail_panel")
-		and farm_text.contains("choose_weekly_friend")
-		and farm_text.contains("mail_gift"))
+	# Hearts live on hub Rivals cards; mailbox mail only.
+	var hub_text := FileAccess.get_file_as_string("res://game/hub.gd")
+	check("hub rivals gift panel wired",
+		hub_text.find("RivalGift_") >= 0
+		and hub_text.find("choose_weekly_friend") >= 0
+		and hub_text.find("mail_gift") >= 0)
 	var card: Dictionary = load("res://game/rival_card.gd").build(
 		{"name": enemy}, state[enemy], {}, enemy)
 	var card_text := "\n".join(

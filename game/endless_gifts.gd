@@ -38,7 +38,8 @@ const RIVAL_DROP_CHANCE := 0.20
 const CREATURE_DROP_CHANCE := 0.05
 ## Legendary payout order: next unowned epic friend gift.
 const LEGENDARY_ORDER := ["home_pc", "epic_fishing_rod",
-	"epic_hoe", "epic_frying_pan", "sprinkler"]
+	"epic_hoe", "epic_frying_pan", "sprinkler",
+	"gift_field", "radio", "victrola"]
 const LEGENDARY_GOLD_FALLBACK := 250
 
 static func title_of(gift_id: String) -> String:

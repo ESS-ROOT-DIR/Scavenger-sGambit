@@ -49,9 +49,11 @@ static func visible_field_centers(gift_unlocked: bool,
 
 ## Plot centers: new area ring first eight; grandfathered next.
 ## Center of each eight is decoration/gadget, never a plot.
-static func plot_positions(plot_count: int) -> Array:
+static func plot_positions(plot_count: int,
+		gift_unlocked: bool = false) -> Array:
 	var out: Array = []
-	var n := clampi(plot_count, 0, 8) ## left plots hidden until gift; crop data preserved in meta
+	var n := clampi(plot_count, 0,
+		15 if gift_unlocked else 8)
 	for i in n:
 		var center: Vector2 = FIELD2_AT if i < 8 else FIELD_AT
 		out.append(center + RING[i % 8] * PLOT_SPACING)
@@ -73,7 +75,8 @@ static func tiki_at() -> Vector2:
 
 ## Terrain plus everything that must be true of it. Returns
 ## {terrain, plots, field_half, water_r, pier, pads, keepouts}.
-static func build(seed_value: int, plot_count: int) -> Dictionary:
+static func build(seed_value: int, plot_count: int,
+		gift_unlocked: bool = false) -> Dictionary:
 	var t := Heightmap.new(seed_value, SIZE, "meadow")
 	# Gentle country: the farm is a place to walk around, not climb.
 	t.set_shaping(1.3, 30.0, 4)
@@ -101,7 +104,7 @@ static func build(seed_value: int, plot_count: int) -> Dictionary:
 	var keepouts: Array = []
 	for p in pads:
 		keepouts.append([p["center"], float(p["radius"]) + float(p["feather"]) * 0.5])
-	return {"terrain": t, "plots": plot_positions(plot_count), "field_half": half,
+	return {"terrain": t, "plots": plot_positions(plot_count, gift_unlocked), "field_half": half,
 		"water_r": water_r, "pads": pads, "keepouts": keepouts,
 		"pier": {"landing": landing, "dir": Vector2(-1, 0),
 			"length": PIER_LENGTH, "width": PIER_WIDTH}}

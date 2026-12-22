@@ -24,6 +24,9 @@ const GIFTS := {
 	"epic_hoe": {"title": "Epic Hoe and Watering Can", "field": "has_epic_hoe"},
 	"epic_frying_pan": {"title": "Epic Frying Pan Cook Set", "field": "has_cook_set"},
 	"sprinkler": {"title": "Legendary Sprinkler Plot Tender", "field": "has_sprinkler"},
+	"gift_field": {"title": "Gift Field", "field": "gift_field_unlocked"},
+	"radio": {"title": "Farm Radio", "field": "has_radio"},
+	"victrola": {"title": "Victrola", "field": "has_victrola"},
 }
 
 static func can_grant(entry: Dictionary) -> Dictionary:

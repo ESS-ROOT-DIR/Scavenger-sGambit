@@ -797,7 +797,8 @@ func _sky_fx(delta: float) -> void:
 # --- world ---------------------------------------------------------
 
 func _build_world() -> void:
-	layout = FarmLayout.build(int(meta.world_seed), meta.plot_count)
+	layout = FarmLayout.build(int(meta.world_seed),
+		meta.plot_count, meta.gift_field_unlocked)
 	terrain = layout["terrain"]
 	var ground_mat: StandardMaterial3D = Textures.material("grass", Color.WHITE, 0.32).duplicate()
 	ground_mat.vertex_color_use_as_albedo = true
@@ -1124,8 +1125,10 @@ func _build_hut_interior() -> void:
 	farm_pc.position = origin
 	farm_pc.rotation.y = hut_yaw
 	add_child(farm_pc)
+	# Shelf stays whole after the first cartridge lands:
+	# owning one game never locks the other eight.
 	farm_pc.setup(interior_refs, meta.owned_cartridges,
-		meta.owned_cartridges.is_empty(), true,
+		true, true,
 		meta.cartridge_scores)
 	farm_pc.score_recorded.connect(
 		func(_summary: Dictionary,

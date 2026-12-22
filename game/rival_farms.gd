@@ -211,7 +211,9 @@ static func accrue(state: Dictionary, _world_seed: int,
 ## quarter of stock free, neutral trade is a quarter for
 ## TRADE_COST gold, raid takes a third (nemesis half)
 ## and grudge rises. Empty farm refuses plainly.
-static func interact(state: Dictionary, name: String,
+## Preview is the same truth without mutating stock, so
+## buttons light exactly when the tap pays.
+static func interact_preview(state: Dictionary, name: String,
 		farm_day: int, player_gold: int) -> Dictionary:
 	if not (state.get(name) is Dictionary):
 		return {"ok": false, "reason": "unknown rival"}
@@ -231,38 +233,62 @@ static func interact(state: Dictionary, name: String,
 		frac = 0.25
 		cost = TRADE_COST
 		if player_gold < cost:
-			return {"ok": false, "reason": "need %d gold" % cost,
+			return {"ok": false,
+				"reason": "need %d gold" % cost,
 				"kind": kind, "cost": cost}
 	elif disp == "nemesis":
 		frac = 0.5
 	var goods := {}
+	var takes := {}
 	var keys := {"herbs": "herbs", "crops": "crops",
 		"seeds_stock": "seeds", "stock_gold": "gold",
 		"shards_banked": "shards", "meals": "meals",
 		"potions": "potions"}
 	for key in keys:
-		var have := int(entry.get(key, 0))
-		var take := int(floor(float(have) * frac))
+		var take := int(floor(
+			float(int(entry.get(key, 0))) * frac))
 		if take > 0:
-			entry[key] = have - take
+			takes[key] = take
 			goods[keys[key]] = take
 	var fish: Dictionary = entry.get("fish_stock", {}) \
 		if entry.get("fish_stock") is Dictionary else {}
+	var fish_takes := {}
 	var fish_take := 0
 	for fkind in fish:
-		var take2 := int(floor(float(int(fish[fkind])) * frac))
+		var take2 := int(floor(
+			float(int(fish[fkind])) * frac))
 		if take2 > 0:
-			fish[fkind] = int(fish[fkind]) - take2
+			fish_takes[fkind] = take2
 			fish_take += take2
 	if fish_take > 0:
 		goods["fish"] = fish_take
-	entry["fish_stock"] = fish
 	if goods.is_empty():
 		return {"ok": false, "reason": "nothing stocked",
 			"kind": kind, "cost": cost}
-	entry["interact_day"] = farm_day
-	if kind == "raid":
-		entry["grudge"] = int(entry.get("grudge", 0)) \
-			+ (3 if disp == "nemesis" else 1)
 	return {"ok": true, "kind": kind, "cost": cost,
-		"goods": goods}
+		"goods": goods, "takes": takes,
+		"fish_takes": fish_takes}
+
+static func interact(state: Dictionary, name: String,
+		farm_day: int, player_gold: int) -> Dictionary:
+	var preview := interact_preview(state, name,
+		farm_day, player_gold)
+	if not bool(preview.get("ok", false)):
+		return preview
+	var entry: Dictionary = state[name]
+	for key in preview["takes"]:
+		entry[key] = int(entry.get(key, 0)) \
+			- int(preview["takes"][key])
+	var fish: Dictionary = entry.get("fish_stock", {}) \
+		if entry.get("fish_stock") is Dictionary else {}
+	for fkind in preview["fish_takes"]:
+		fish[fkind] = int(fish.get(fkind, 0)) \
+			- int(preview["fish_takes"][fkind])
+	entry["fish_stock"] = fish
+	entry["interact_day"] = farm_day
+	if str(preview["kind"]) == "raid":
+		entry["grudge"] = int(entry.get("grudge", 0)) \
+			+ (3 if str(entry.get("disposition", "")) \
+				== "nemesis" else 1)
+	return {"ok": true, "kind": preview["kind"],
+		"cost": preview["cost"], "goods": preview["goods"]}
