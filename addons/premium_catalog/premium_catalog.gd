@@ -12,6 +12,56 @@ const DECORATIONS := {
 	"vine_gem_gate": {"title": "Vine Gem Gate", "price": 350, "icon": "🍇", "desc": "Title-page vines and gems at home."},
 }
 const DECOR_ORDER := ["stone_lantern", "flower_arch", "koi_statue", "crystal_garden", "golden_scarecrow", "vine_gem_gate"]
+## Placement (Micheal 2026-12-22): touch a decoration,
+## drag it where you want, turn it, it stays. Defaults
+## are the old fixed spots; saved placements win.
+const DEFAULT_PLACEMENTS := {
+	"stone_lantern": {"x": 2.5, "z": 8.0, "yaw": 0.0},
+	"flower_arch": {"x": -4.0, "z": 4.0, "yaw": 0.0},
+	"koi_statue": {"x": -18.0, "z": -4.0, "yaw": 0.6},
+	"crystal_garden": {"x": 10.0, "z": -8.0, "yaw": 0.0},
+	"golden_scarecrow": {"x": 14.0, "z": 2.0, "yaw": -0.4},
+	"vine_gem_gate": {"x": 0.0, "z": 14.0, "yaw": 0.0},
+}
+const PLACEMENT_RIM := 38.0
+
+static func default_placements() -> Dictionary:
+	return DEFAULT_PLACEMENTS.duplicate(true)
+
+static func clean_placements(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		for id in DECOR_ORDER:
+			var entry: Variant = raw.get(id, null)
+			if not (entry is Dictionary):
+				continue
+			var ok := true
+			var clean := {}
+			for key in ["x", "z", "yaw"]:
+				var v: Variant = entry.get(key, null)
+				if typeof(v) not in [TYPE_INT, TYPE_FLOAT] \
+						or not is_finite(float(v)):
+					ok = false
+					break
+				clean[key] = float(v)
+			if not ok:
+				continue
+			clean["x"] = clampf(clean["x"],
+				-PLACEMENT_RIM, PLACEMENT_RIM)
+			clean["z"] = clampf(clean["z"],
+				-PLACEMENT_RIM, PLACEMENT_RIM)
+			clean["yaw"] = wrapf(clean["yaw"], -PI, PI)
+			out[id] = clean
+	return out
+
+static func placement_for(id: String,
+		placements: Dictionary) -> Dictionary:
+	var clean := clean_placements(placements)
+	if clean.has(id):
+		return clean[id]
+	return DEFAULT_PLACEMENTS.get(id,
+		{"x": 0.0, "z": 0.0, "yaw": 0.0}).duplicate()
+
 const PROFILE_SLOT_PRICES := [150, 250, 400]
 const MAX_EXTRA_PROFILE_SLOTS := 3
 const REGISTRY_PATH := "user://profiles.json"

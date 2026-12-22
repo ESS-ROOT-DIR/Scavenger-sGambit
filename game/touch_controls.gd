@@ -19,6 +19,12 @@ signal skill_pressed
 signal bag_pressed
 signal look_dragged(relative: Vector2, at: Vector2)
 signal zoom_changed(amount: float)
+signal world_dragged(at: Vector2)
+signal world_lifted
+## World pick hook (farm decorations, Micheal 2026-12-22):
+## farm sets this; a press it claims becomes a "world"
+## finger that drags the prop, never look/stick/buttons.
+var world_pick: Callable
 
 const SafeAreaCluster := preload("res://game/safe_area_cluster.gd")
 ## Display safe-area insets (notch/gesture bar), refreshed
@@ -386,6 +392,9 @@ func press_at(index: int, at: Vector2) -> void:
 			"bag":
 				bag_pressed.emit()
 		return
+	if world_pick.is_valid() and bool(world_pick.call(at)):
+		_fingers[index] = "world"
+		return
 	var size := get_viewport_rect().size
 	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():
 		_fingers[index] = "move"
@@ -420,6 +429,8 @@ func drag_at(index: int, at: Vector2, relative: Vector2) -> void:
 			_fingers[index] = "look"
 			_sync_held()
 	match _fingers.get(index):
+		"world":
+			world_dragged.emit(at)
 		"move":
 			stick = ((at - _origin) / (STICK_RADIUS * _scale())).limit_length(1.0)
 			if stick.length() < 0.12:
@@ -440,6 +451,8 @@ func release_all() -> void:
 	queue_redraw()
 
 func lift(index: int) -> void:
+	if _fingers.get(index) == "world":
+		world_lifted.emit()
 	_finger_pos.erase(index)
 	_pinch_dist = 0.0
 	if _fingers.get(index) == "move":

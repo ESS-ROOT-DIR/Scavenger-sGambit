@@ -158,6 +158,8 @@ const RelicSynergy := preload("res://game/relic_synergy.gd")
 const FarmSeasonDecor := preload("res://game/farm_season_decor.gd")
 const PremiumCatalog := preload(
 	"res://addons/premium_catalog/premium_catalog.gd")
+const PremiumDecorations := preload(
+	"res://addons/premium_decorations/premium_decorations.gd")
 const Fishing := preload("res://game/fishing.gd")
 const FishingEpic := preload("res://game/fishing_epic.gd")
 const BerryBushes := preload("res://game/berry_bushes.gd")
@@ -230,6 +232,16 @@ var cooking_refs: Dictionary = {}
 var cooking_spots: Dictionary = {}
 var path_refs: Dictionary = {}
 var decor_refs: Dictionary = {}
+## Premium decorations: touch to pick up, drag to drop
+## where you want, turn with the place bar (Micheal
+## 2026-12-22). Placement persists in meta.
+var decor_nodes: Dictionary = {}
+var decor_selected := ""
+var _decor_dragging := false
+var _decor_grab_offset := Vector2.ZERO
+var _decor_bar: PanelContainer
+var _decor_bar_name: Label
+var _decor_ring: MeshInstance3D
 var _decor_season := ""
 var _sun: DirectionalLight3D
 var _env_res: Environment
@@ -828,41 +840,200 @@ func _build_world() -> void:
 			_rock(item["at"], float(item["scale"]), float(item["yaw"]))
 
 
-## Premium decorations stand on the farm once owned.
-## Simple painted-color props, no collision, no power.
+## Premium decorations stand on the farm once owned,
+## where Micheal put them. Sexy props from the
+## premium_decorations addon, no collision, no power.
 func _build_premium_decorations() -> void:
 	var old := get_node_or_null("PremiumDecorations")
-	if old: old.queue_free()
+	if old:
+		remove_child(old)
+		old.free()
+	decor_nodes.clear()
+	decor_selected = ""
+	_decor_dragging = false
 	var root := Node3D.new()
 	root.name = "PremiumDecorations"
 	add_child(root)
-	var spots := {
-		"stone_lantern": [Vector2(2.5, 8.0), Color(1.0, 0.72, 0.3), 1.2],
-		"flower_arch": [Vector2(-4.0, 4.0), Color(0.95, 0.45, 0.65), 2.4],
-		"koi_statue": [Vector2(-18.0, -4.0), Color(0.95, 0.45, 0.2), 1.0],
-		"crystal_garden": [Vector2(10.0, -8.0), Color(0.62, 0.3, 0.95), 1.5],
-		"golden_scarecrow": [Vector2(14.0, 2.0), Color(0.95, 0.72, 0.2), 2.0],
-		"vine_gem_gate": [Vector2(0.0, 14.0), Color(0.25, 0.65, 0.3), 2.8],
-	}
 	for id in meta.premium_decorations:
-		if not spots.has(id): continue
-		var spec: Array = spots[id]
-		var at: Vector2 = spec[0]
-		var prop := MeshInstance3D.new()
-		prop.name = "PremiumDecor_" + str(id)
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.28
-		mesh.bottom_radius = 0.42
-		mesh.height = float(spec[2])
-		prop.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = spec[1]
-		mat.emission_enabled = true
-		mat.emission = spec[1]
-		mat.emission_energy_multiplier = 0.35
-		prop.material_override = mat
-		prop.position = Vector3(at.x, terrain.height_at(at.x, at.y) + float(spec[2]) * 0.5, at.y)
+		if id not in PremiumCatalog.DECOR_ORDER:
+			continue
+		var prop: Node3D = PremiumDecorations.build(str(id))
 		root.add_child(prop)
+		decor_nodes[id] = prop
+		var place: Dictionary = PremiumCatalog.placement_for(
+			str(id), meta.premium_decor_placements)
+		_decor_place(str(id),
+			Vector2(float(place["x"]), float(place["z"])),
+			float(place["yaw"]), false)
+	# Selection ring: gold, pulsing, only while placing.
+	_decor_ring = MeshInstance3D.new()
+	_decor_ring.name = "DecorSelectionRing"
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.92
+	ring_mesh.outer_radius = 1.0
+	ring_mesh.rings = 40
+	ring_mesh.ring_segments = 8
+	_decor_ring.mesh = ring_mesh
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(1.0, 0.8, 0.3)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(1.0, 0.75, 0.25)
+	ring_mat.emission_energy_multiplier = 0.9
+	_decor_ring.material_override = ring_mat
+	_decor_ring.visible = false
+	add_child(_decor_ring)
+	if _decor_bar:
+		_decor_bar.visible = false
+
+func _decor_base_y(at: Vector2) -> float:
+	var y: float = terrain.height_at(at.x, at.y)
+	# Dropped in the pond it floats on the water, his call.
+	if at.distance_to(FarmLayout.POND_AT) < 4.2:
+		y = maxf(y, FarmLayout.WATER_Y)
+	return y
+
+func _decor_place(id: String, at: Vector2, yaw: float,
+		persist: bool) -> void:
+	var node: Node3D = decor_nodes.get(id)
+	if node == null:
+		return
+	at.x = clampf(at.x, -PremiumCatalog.PLACEMENT_RIM,
+		PremiumCatalog.PLACEMENT_RIM)
+	at.y = clampf(at.y, -PremiumCatalog.PLACEMENT_RIM,
+		PremiumCatalog.PLACEMENT_RIM)
+	yaw = wrapf(yaw, -PI, PI)
+	node.position = Vector3(at.x, _decor_base_y(at), at.y)
+	node.rotation.y = yaw
+	meta.premium_decor_placements[id] = \
+		{"x": at.x, "z": at.y, "yaw": yaw}
+	if persist:
+		meta.save_meta()
+	if decor_selected == id:
+		_decor_ring_follow()
+
+func _decor_ring_follow() -> void:
+	var node: Node3D = decor_nodes.get(decor_selected)
+	if node == null or _decor_ring == null:
+		return
+	var r: float = float(PremiumDecorations.FOOTPRINT
+		.get(decor_selected, 0.9)) + 0.25
+	_decor_ring.scale = Vector3(r, 1.0, r)
+	_decor_ring.position = node.position + Vector3(0, 0.07, 0)
+	_decor_ring.visible = true
+
+## Screen tap -> nearest decoration within a fat thumb
+## radius of its body on screen. Claims the finger.
+func _decor_pick_at(screen: Vector2) -> bool:
+	if cam == null or decor_nodes.is_empty():
+		return false
+	if farm_pc != null and farm_pc.mode != "farm":
+		return false
+	if bag_panel != null and is_instance_valid(bag_panel) \
+			and bag_panel.visible:
+		return false
+	var reach := 120.0 * clampf(
+		get_viewport().get_visible_rect().size.y / 1080.0,
+		0.6, 1.4)
+	var best := ""
+	var best_d := reach
+	for id in decor_nodes:
+		var node: Node3D = decor_nodes[id]
+		var mid: Vector3 = node.position + Vector3(0,
+			float(PremiumDecorations.HEIGHTS.get(id, 1.6))
+			* 0.5, 0)
+		if cam.is_position_behind(mid):
+			continue
+		var d := screen.distance_to(
+			cam.unproject_position(mid))
+		if d < best_d:
+			best_d = d
+			best = str(id)
+	if best == "":
+		return false
+	decor_selected = best
+	_decor_dragging = true
+	var node2: Node3D = decor_nodes[best]
+	_decor_grab_offset = _decor_ground_at(screen) \
+		- Vector2(node2.position.x, node2.position.z)
+	_decor_ring_follow()
+	if _decor_bar:
+		_decor_bar_name.text = str(PremiumCatalog
+			.DECORATIONS[best]["title"])
+		_decor_bar.visible = true
+	_say("%s: drag it where you want, turn it, Done."
+		% str(PremiumCatalog.DECORATIONS[best]["title"]))
+	return true
+
+func _decor_ground_at(screen: Vector2) -> Vector2:
+	var origin := cam.project_ray_origin(screen)
+	var dir := cam.project_ray_normal(screen)
+	var node: Node3D = decor_nodes.get(decor_selected)
+	var fallback := Vector2(node.position.x,
+		node.position.z) if node else Vector2.ZERO
+	if dir.y > -0.04:
+		return fallback
+	var at := fallback
+	var y := _decor_base_y(at)
+	for i in 3:
+		var t := (y - origin.y) / dir.y
+		if t <= 0.0:
+			return fallback
+		var hit := origin + dir * t
+		at = Vector2(clampf(hit.x,
+			-PremiumCatalog.PLACEMENT_RIM,
+			PremiumCatalog.PLACEMENT_RIM),
+			clampf(hit.z, -PremiumCatalog.PLACEMENT_RIM,
+				PremiumCatalog.PLACEMENT_RIM))
+		y = _decor_base_y(at)
+	return at
+
+func _decor_drag_to(screen: Vector2) -> void:
+	if decor_selected == "" or not _decor_dragging:
+		return
+	var node: Node3D = decor_nodes[decor_selected]
+	_decor_place(decor_selected,
+		_decor_ground_at(screen) - _decor_grab_offset,
+		node.rotation.y, false)
+	node.position.y += 0.14 ## lifted while carried
+	_decor_ring_follow()
+
+func _decor_drop() -> void:
+	if decor_selected == "":
+		return
+	_decor_dragging = false
+	var node: Node3D = decor_nodes[decor_selected]
+	_decor_place(decor_selected,
+		Vector2(node.position.x, node.position.z),
+		node.rotation.y, true)
+	_say("%s placed. Turn it or tap Done."
+		% str(PremiumCatalog.DECORATIONS[decor_selected]
+			["title"]))
+
+func _decor_rotate(degrees: float) -> void:
+	if decor_selected == "":
+		return
+	var node: Node3D = decor_nodes[decor_selected]
+	_decor_place(decor_selected,
+		Vector2(node.position.x, node.position.z),
+		node.rotation.y + deg_to_rad(degrees), true)
+
+func _decor_done() -> void:
+	decor_selected = ""
+	_decor_dragging = false
+	if _decor_bar:
+		_decor_bar.visible = false
+	if _decor_ring:
+		_decor_ring.visible = false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if decor_selected == "":
+		return
+	if event is InputEventKey and event.pressed \
+			and not event.echo:
+		match event.keycode:
+			KEY_Q: _decor_rotate(-15.0)
+			KEY_E: _decor_rotate(15.0)
+			KEY_ESCAPE: _decor_done()
 
 ## The map is 80m with a flat rim; walls keep the
 ## player on it, edge smoke shows where they are.
@@ -1414,6 +1585,54 @@ func _half_bar(bar: ProgressBar, y: float,
 	bar.offset_top = y
 	bar.offset_bottom = y + h
 
+## Place bar: name, turn left/right, Done. Fat targets,
+## bottom center, only while a decoration is selected.
+func _build_decor_bar() -> void:
+	_decor_bar = PanelContainer.new()
+	_decor_bar.name = "DecorPlaceBar"
+	_decor_bar.set_anchors_preset(
+		Control.PRESET_CENTER_BOTTOM)
+	_decor_bar.offset_left = -330
+	_decor_bar.offset_right = 330
+	_decor_bar.offset_top = -150
+	_decor_bar.offset_bottom = -76
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.07, 0.18, 0.94)
+	style.border_color = Color(0.85, 0.65, 0.25)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(10)
+	_decor_bar.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_decor_bar.add_child(row)
+	_decor_bar_name = Label.new()
+	_decor_bar_name.add_theme_font_size_override(
+		"font_size", 24)
+	_decor_bar_name.vertical_alignment = \
+		VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_decor_bar_name)
+	for spec in [["TurnLeft", "⟲ Turn", -15.0],
+			["TurnRight", "Turn ⟳", 15.0]]:
+		var b := Button.new()
+		b.name = "Decor" + str(spec[0])
+		b.text = str(spec[1])
+		b.custom_minimum_size = Vector2(150, 54)
+		b.add_theme_font_size_override("font_size", 24)
+		var deg := float(spec[2])
+		b.pressed.connect(func() -> void:
+			_decor_rotate(deg))
+		row.add_child(b)
+	var done := Button.new()
+	done.name = "DecorDone"
+	done.text = "Done"
+	done.custom_minimum_size = Vector2(130, 54)
+	done.add_theme_font_size_override("font_size", 24)
+	done.pressed.connect(_decor_done)
+	row.add_child(done)
+	_decor_bar.visible = false
+	ui.add_child(_decor_bar)
+
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
@@ -1431,6 +1650,11 @@ func _build_ui() -> void:
 				and not (bag_panel != null and is_instance_valid(bag_panel) and bag_panel.visible):
 			cam_yaw -= rel.x * 0.0025 * _sensitivity)
 	touch.zoom_changed.connect(func(amount: float) -> void: cam_dist = clampf(cam_dist + amount, 6.0, 30.0))
+	# Decoration placing: tap a prop, drag it, turn it.
+	touch.world_pick = _decor_pick_at
+	touch.world_dragged.connect(_decor_drag_to)
+	touch.world_lifted.connect(_decor_drop)
+	_build_decor_bar()
 	# Shop is its own top-right button. Rewards is a separate
 	# dropdown, collapsed by default, so neither buries the
 	# other nor covers the farm touch buttons (Micheal).
@@ -2926,7 +3150,7 @@ func _process(delta: float) -> void:
 		ui.visible = not pc_open
 	if touch:
 		touch.visible = not pc_open and not panel_open
-	var frozen: bool = pc_open or panel_open
+	var frozen: bool = pc_open or panel_open or _decor_dragging
 	var input: Vector2 = Vector2.ZERO if frozen \
 		else (touch.stick if touch else Vector2.ZERO)
 	if not frozen:
@@ -2982,6 +3206,14 @@ func _process(delta: float) -> void:
 		FarmInterior.animate(interior_refs, _t)
 	if not decor_refs.is_empty():
 		FarmSeasonDecor.animate(decor_refs, _t)
+	for id in decor_nodes:
+		PremiumDecorations.animate(decor_nodes[id], _t)
+	if _decor_ring and _decor_ring.visible:
+		var pulse := 1.0 + sin(_t * 5.0) * 0.05
+		var base_r: float = float(PremiumDecorations
+			.FOOTPRINT.get(decor_selected, 0.9)) + 0.25
+		_decor_ring.scale = Vector3(base_r * pulse,
+			1.0, base_r * pulse)
 
 ## Pull camera inside walls/roofs so interiors are visible.
 var _cam_pos := Vector3.ZERO
@@ -4329,7 +4561,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_build_premium_decorations()
 				_show_bag("shop", true)
-				_say("%s yours, standing on the farm." % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
+				_say("%s yours. Touch it to move and turn it." % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
 			vbox.add_child(decor_b)
 		var registry := PremiumCatalog.load_registry()
 		var slot_price := PremiumCatalog.profile_slot_price(int(registry["extra_slots"]))

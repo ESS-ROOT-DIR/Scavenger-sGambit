@@ -770,3 +770,5 @@ tests/round104_recipe_cards_shot.gd	shot	0	0	display screenshot tool, run by han
 tests/test_overnight_round105_1219.gd	pin	180	6	headless pin
 tests/test_overnight_round106_1219.gd	pin	180	8	headless pin
 tests/round106_credits_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round107_1219.gd	pin	180	13	headless pin
+tests/round107_decor_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
