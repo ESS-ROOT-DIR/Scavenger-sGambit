@@ -167,8 +167,8 @@ func _init() -> void:
 			legendary = str(out["legendary"])
 	check("max hearts weekly friend", int(state[enemy]["friendship"]) == 1000
 		and EndlessGifts_hearts(state[enemy]) == 10, state[enemy])
-	check("legendary gift paid once", legendary == "home_pc"
-		and meta.has_home_pc, legendary)
+	check("legendary gift paid once", legendary == "gift_field"
+		and meta.gift_field_unlocked, legendary)
 	out = meta.mail_gift(enemy, "heartseed", 10)
 	check("no second legendary no waste", not bool(out["ok"])
 		and int(meta.gift_stock["heartseed"]) == 10)

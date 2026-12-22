@@ -110,7 +110,7 @@ static func events_for_day(state: Dictionary, world_seed: int, day: int,
 ## and personality specialty; friendship and gifts improve
 ## yield; perishables decay; stock caps so no farm is an
 ## infinite bank. Player loop, once per rival per farm
-## day: friendly shares free, neutral trades for gold,
+## real day: friendly shares free, neutral trades free,
 ## enemy/nemesis can be raided (steal, grudge rises,
 ## nemesis stock bigger and grudge harder). Shaping
 ## numbers for Micheal's feel. No new currency.
@@ -125,7 +125,7 @@ const STOCK_CAPS := {"herbs": 99, "crops": 99,
 	"shards_banked": 99, "meals": 20, "potions": 20}
 const DISPOSITION_MULT := {"friendly": 1.2, "neutral": 1.0,
 	"enemy": 0.9, "nemesis": 1.5}
-const TRADE_COST := 100
+const TRADE_COST := 0 ## neutral trade free (2026-12-22)
 const MAX_CATCHUP_DAYS := 7
 
 static func _yield_mult(entry: Dictionary) -> float:
@@ -205,21 +205,28 @@ static func accrue(state: Dictionary, _world_seed: int,
 		entry["stock_day"] = farm_day
 	return state
 
-## One useful interaction per rival per farm day. Returns
+## Visits reset once per real day, midnight UTC
+## (Claude fix 2026-12-22): farm stock still grows on
+## farm days, but share/trade/raid is a real-day loop.
+## Old saves carry a tiny farm-day stamp, far below any
+## real day, so every rival is visitable at once.
+static func visit_day(unix: int) -> int:
+	return unix / 86400
+
+## One useful interaction per rival per real day. Returns
 ## goods for the caller to credit to the player; stock
 ## leaves the rival farm either way. Friendly share is a
-## quarter of stock free, neutral trade is a quarter for
-## TRADE_COST gold, raid takes a third (nemesis half)
+## quarter of stock free, neutral trade is a quarter, free, raid takes a third (nemesis half)
 ## and grudge rises. Empty farm refuses plainly.
 ## Preview is the same truth without mutating stock, so
 ## buttons light exactly when the tap pays.
 static func interact_preview(state: Dictionary, name: String,
-		farm_day: int, player_gold: int) -> Dictionary:
+		visit_day_now: int, player_gold: int) -> Dictionary:
 	if not (state.get(name) is Dictionary):
 		return {"ok": false, "reason": "unknown rival"}
 	var entry: Dictionary = state[name]
-	if int(entry.get("interact_day", 0)) >= farm_day \
-			and farm_day > 0:
+	if int(entry.get("interact_day", 0)) >= visit_day_now \
+			and visit_day_now > 0:
 		return {"ok": false, "reason": "already today"}
 	var disp := str(entry.get("disposition", "enemy"))
 	var kind := "raid"
@@ -232,10 +239,6 @@ static func interact_preview(state: Dictionary, name: String,
 		kind = "trade"
 		frac = 0.25
 		cost = TRADE_COST
-		if player_gold < cost:
-			return {"ok": false,
-				"reason": "need %d gold" % cost,
-				"kind": kind, "cost": cost}
 	elif disp == "nemesis":
 		frac = 0.5
 	var goods := {}
@@ -270,9 +273,9 @@ static func interact_preview(state: Dictionary, name: String,
 		"fish_takes": fish_takes}
 
 static func interact(state: Dictionary, name: String,
-		farm_day: int, player_gold: int) -> Dictionary:
+		visit_day_now: int, player_gold: int) -> Dictionary:
 	var preview := interact_preview(state, name,
-		farm_day, player_gold)
+		visit_day_now, player_gold)
 	if not bool(preview.get("ok", false)):
 		return preview
 	var entry: Dictionary = state[name]
@@ -285,7 +288,7 @@ static func interact(state: Dictionary, name: String,
 		fish[fkind] = int(fish.get(fkind, 0)) \
 			- int(preview["fish_takes"][fkind])
 	entry["fish_stock"] = fish
-	entry["interact_day"] = farm_day
+	entry["interact_day"] = visit_day_now
 	if str(preview["kind"]) == "raid":
 		entry["grudge"] = int(entry.get("grudge", 0)) \
 			+ (3 if str(entry.get("disposition", "")) \

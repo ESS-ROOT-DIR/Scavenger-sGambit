@@ -44,9 +44,10 @@ The pick is locked for the week.
 
 If their hearts are maxed that week, they give their
 legendary gift, once that week: the next unowned epic
-friend gift (Home PC, Epic Fishing Rod, Epic Hoe and
-Watering Can, Epic Frying Pan Cook Set, Legendary
-Sprinkler, Gift Field, Farm Radio, Victrola), or 250
+friend gift (Gift Field first, then Epic Fishing Rod, Epic Hoe
+and Watering Can, Epic Frying Pan Cook Set, Legendary
+Sprinkler, Farm Radio, Victrola; the Home PC already
+lives in the house and is not a gift), or 250
 gold when every epic is owned. Radio and Victrola are
 the final gifts; playback wiring lands with their
 assets, ownership persists now.

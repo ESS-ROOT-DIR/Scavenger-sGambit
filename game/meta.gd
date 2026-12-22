@@ -901,9 +901,11 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	farm_plots = SaveClean.plots(parsed.get("farm_plots", []), MAX_PLOTS)
 	plot_count = clampi(_int(parsed.get("plot_count", START_PLOTS), START_PLOTS), START_PLOTS, MAX_PLOTS) ## migrate owned count, cap 16
 	gift_field_v = 3
+	# Absent gift_field_v means a pre-v3 save: migrate
+	# (gift locked, one plot), never default to current.
 	gift_field_unlocked = bool(parsed.get("gift_field_unlocked", false)) \
-		if _int(parsed.get("gift_field_v", 3), 3) >= 3 else false
-	if _int(parsed.get("gift_field_v", 3), 3) < 3:
+		if _int(parsed.get("gift_field_v", 0), 0) >= 3 else false
+	if _int(parsed.get("gift_field_v", 0), 0) < 3:
 		plot_count = START_PLOTS
 		farm_plots = farm_plots.slice(0, START_PLOTS)
 	if farm_plots.size() > plot_count:

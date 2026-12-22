@@ -587,7 +587,7 @@ func _refresh_classes() -> void:
 ## Rivals (Micheal 2026-12-20 04:27): button under
 ## Classes, active rivals and their stats in
 ## meta.rival_state. Table cards, farm stock useful:
-## share, trade, or raid once per rival per farm day.
+## share, trade, or raid once per rival per real day.
 ## No prestige gate lock yet: that lands when he
 ## loves it. Person name headline, no class names.
 func _toggle_rivals() -> void:
@@ -618,6 +618,10 @@ func _toggle_rivals() -> void:
 
 func _fit_rivals_panel() -> void:
 	_fit_panel(_rivals_panel)
+
+func _visit_day_now() -> int:
+	return RivalFarms.visit_day(
+		int(Time.get_unix_time_from_system()))
 
 func _farm_day_now() -> int:
 	var now := int(Time.get_unix_time_from_system())
@@ -733,11 +737,11 @@ func _rival_card(entry: Dictionary) -> PanelContainer:
 	var act_b := Button.new()
 	act_b.name = "RivalInteract_" + person
 	var preview := RivalFarms.interact_preview(
-		_meta.rival_state, person, _farm_day_now(),
+		_meta.rival_state, person, _visit_day_now(),
 		int(_meta.gold))
 	if bool(preview.get("ok", false)):
 		act_b.text = "Claim share" if disp == "friendly" \
-			else "Trade · 100 gold" if disp == "neutral" \
+			else "Free trade" if disp == "neutral" \
 			else "Raid farm"
 	else:
 		act_b.disabled = true
@@ -825,7 +829,7 @@ func _choose_weekly_friend(person: String) -> void:
 ## elixirs, fish. Refusals say why on the button.
 func _rival_interact(person: String) -> void:
 	var result := RivalFarms.interact(_meta.rival_state,
-		person, _farm_day_now(), int(_meta.gold))
+		person, _visit_day_now(), int(_meta.gold))
 	if not bool(result.get("ok", false)):
 		_rivals_status = "%s: %s" % [person,
 			str(result.get("reason", "Not today"))]
