@@ -80,6 +80,11 @@ var _jump_starfall_icon: Texture2D = preload("res://assets/icons/jump_starfall.p
 ## medallion both buttons used to share.
 var _dash_monk_icon: Texture2D = preload("res://assets/icons/dash_monk.png")
 var _jump_monk_icon: Texture2D = preload("res://assets/icons/jump_monk.png")
+## Vulcan dash is the rocket boost, jump is the big
+## bomb (Micheal 2026-12-21 20:48 EST): dash read the
+## skill_bomber bomb medallion, so both buttons were
+## bombs. Rocket boots for dash, bomb stays jump.
+var _dash_bomber_icon: Texture2D = preload("res://assets/icons/dash_bomber.png")
 var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
 var _attack_mage_icon: Texture2D = preload("res://assets/icons/attack_mage.png")
 var _attack_healer_icon: Texture2D = preload("res://assets/icons/attack_healer.png")
@@ -256,6 +261,8 @@ func icon_for(name: String) -> Texture2D:
 			return _dash_icon
 		if skill_class == "monk":
 			return _dash_monk_icon
+		if skill_class == "bomber":
+			return _dash_bomber_icon
 		return _skill_icons.get(skill_class, _dash_icon)
 	return _dash_icon
 

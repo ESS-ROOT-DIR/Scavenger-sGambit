@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1552,
+ "file_count": 1556,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 53058,
-   "bytes": 1513553
+   "lines": 53307,
+   "bytes": 1522313
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 53058,
-   "bytes": 1513553
+   "lines": 53307,
+   "bytes": 1522313
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -1253,8 +1253,8 @@
   {
    "path": "docs/GAPS_ROUND88.md",
    "kind": "md",
-   "lines": 92,
-   "bytes": 3911,
+   "lines": 96,
+   "bytes": 4087,
    "headings": [
     "Round eighty-eight: Endless built",
     "Built",
@@ -1262,6 +1262,19 @@
     "Named shaping, Micheal's feel calls"
    ],
    "doc": "Baseline `0610f81`. Micheal 2026-12-21 15:29-15:51 EST: single act, all animals, all rivals, center relic shrine heal, shard shop, gem sinks, turrets day 6, second meal day 11, fun day 16, fifth relic day 21, cosmetics day 26, leave/death keep, safe zone attack drops, nemesis respawn chance 20% random skin no tell."
+  },
+  {
+   "path": "docs/GAPS_ROUND89.md",
+   "kind": "md",
+   "lines": 70,
+   "bytes": 2497,
+   "headings": [
+    "Round eighty-nine: Vulcan jump and dash icon",
+    "Regular jump backwards",
+    "Dash icon bomb",
+    "Proof"
+   ],
+   "doc": "Baseline `1790ab8`. Micheal 2026-12-21 20:48 EST: \"Vulcan still jumping backwards with regular jump and his dash icon changed to a bomb. can we fix those.\""
   },
   {
    "path": "docs/HEIRLOOMS.md",
@@ -1280,8 +1293,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 53058,
-   "bytes": 1513553
+   "lines": 53307,
+   "bytes": 1522313
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -13914,8 +13927,8 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 456,
-   "bytes": 17014,
+   "lines": 482,
+   "bytes": 18056,
    "functions": [
     {
      "name": "set_class",
@@ -13941,65 +13954,71 @@
     },
     {
      "name": "start_luigi_float",
-     "line": 199,
+     "line": 206,
      "args": ""
     },
     {
      "name": "press_heroic_leap",
-     "line": 216,
+     "line": 223,
      "args": ""
     },
     {
      "name": "leap_gravity",
-     "line": 226,
+     "line": 233,
      "args": ""
     },
     {
      "name": "press_jump",
-     "line": 228,
+     "line": 235,
      "args": ""
     },
     {
+     "name": "_capture_jump_arc",
+     "line": 255,
+     "args": "",
+     "doc": "Arc travel reads character facing; the stick only says how hard. No stick is a standing jump, full backpedal is a full hop along facing, never backward from it."
+    },
+    {
      "name": "consume_dash",
-     "line": 246,
+     "line": 263,
      "args": "",
      "doc": "Dash in character facing (Archer reverse), never camera or stick (Micheal 2026-12-21 11:22 EST). Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "cancel_grapple",
-     "line": 255,
+     "line": 272,
      "args": "",
      "doc": "Act boundary: an armed wall-grapple pull must not teleport to the old act anchor after reveal."
     },
     {
      "name": "press_dash",
-     "line": 259,
+     "line": 276,
      "args": ""
     },
     {
      "name": "is_dashing",
-     "line": 312,
+     "line": 329,
      "args": ""
     },
     {
      "name": "_wish_dir",
-     "line": 315,
+     "line": 332,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 323,
+     "line": 340,
      "args": "delta: float"
     },
     {
      "name": "_step_up_low_lip",
-     "line": 396,
+     "line": 422,
      "args": "",
      "doc": "Step up a low lip (SG3-10, plot beds): ankle ray finds the lip, a downward ray past it measures the top, and only a top within 0.60 of the feet steps. Cover/walls stay walls; no jump needed for a bed."
     },
     {
      "name": "press_attack",
-     "line": 449,
+     "line": 475,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -16374,88 +16393,88 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 439,
-   "bytes": 17513,
+   "lines": 446,
+   "bytes": 17861,
    "functions": [
     {
      "name": "_ready",
-     "line": 154,
+     "line": 159,
      "args": ""
     },
     {
      "name": "_notification",
-     "line": 159,
+     "line": 164,
      "args": "what: int"
     },
     {
      "name": "_refresh_safe_insets",
-     "line": 164,
+     "line": 169,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 172,
+     "line": 177,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 176,
+     "line": 181,
      "args": ""
     },
     {
      "name": "icon_for",
-     "line": 224,
+     "line": 229,
      "args": "name: String",
      "doc": "Button medallion for a name, class-aware. Hyperion: dash previous skill medallion, jump spin cone, attack chakram donut; all three distinct (Micheal)."
     },
     {
      "name": "_draw",
-     "line": 262,
+     "line": 269,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 310,
+     "line": 317,
      "args": "event: InputEvent"
     },
     {
      "name": "_hit_pad",
-     "line": 324,
+     "line": 331,
      "args": "",
      "doc": "Fat-finger hit pad: thumbs land beside medallions, not on their exact rim. Hit area grows past the art, nearest button wins where pads overlap; visuals never move."
     },
     {
      "name": "_button_at",
-     "line": 327,
+     "line": 334,
      "args": "at: Vector2"
     },
     {
      "name": "_sync_held",
-     "line": 342,
+     "line": 349,
      "args": "",
      "doc": "Held state is derived from live fingers, never toggled by one lift: two thumbs on attack keep it held until the last one leaves."
     },
     {
      "name": "press_at",
-     "line": 347,
+     "line": 354,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 388,
+     "line": 395,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "release_all",
-     "line": 424,
+     "line": 431,
      "args": "",
      "doc": "Device switch / panel close: drop every held role so no movement or action sticks. Call site packet for main: on aim device change away from touch, _touch.release_all()."
     },
     {
      "name": "lift",
-     "line": 433,
+     "line": 440,
      "args": "index: int"
     }
    ],
@@ -16506,6 +16525,7 @@
     "res://assets/icons/bag_duffle.png",
     "res://assets/icons/big_bomb.png",
     "res://assets/icons/chakram.png",
+    "res://assets/icons/dash_bomber.png",
     "res://assets/icons/dash_button.png",
     "res://assets/icons/dash_monk.png",
     "res://assets/icons/frost_nova.png",
@@ -31949,6 +31969,28 @@
    "doc": "Round eighty-eight eyes: Endless center, safe ring, three shrine turrets, then the center shop. Synchronous build; the staged transition build is too slow under llvmpipe for a screenshot. xvfb-run godot --resolution 1600x900 -s tests/round88_endless_shot.gd"
   },
   {
+   "path": "tests/round89_gaps_shot.gd",
+   "kind": "gd",
+   "lines": 29,
+   "bytes": 954,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 5,
+     "args": "",
+     "doc": "Round eighty-nine eyes: Vulcan button cluster, dash rocket boots beside jump big bomb. xvfb-run godot --resolution 1600x900 -s tests/round89_gaps_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round eighty-nine eyes: Vulcan button cluster, dash rocket boots beside jump big bomb. xvfb-run godot --resolution 1600x900 -s tests/round89_gaps_shot.gd"
+  },
+  {
    "path": "tests/run_suite.sh",
    "kind": "sh",
    "lines": 251,
@@ -46715,6 +46757,38 @@
    "doc": "Round eighty-eight (Micheal 2026-12-21 15:29-15:51 EST): Endless built. One act, all animals, all rivals, center relic/shrine/shop, gem sinks, turrets day 6, second meal day 11, fireworks day 16, fifth relic day 21, cosmetics day 26 weekly, leave or die and keep, safe zone drops on attack, rival respawn 20% secret nemesis random skin."
   },
   {
+   "path": "tests/test_overnight_round89_1219.gd",
+   "kind": "gd",
+   "lines": 111,
+   "bytes": 3292,
+   "functions": [
+    {
+     "name": "_floor",
+     "line": 20,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 32,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 110,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/player.gd",
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round eighty-nine (Micheal 2026-12-21 20:48 EST): Vulcan still jumping backwards with regular jump, and his dash icon changed to a bomb.  Regular jump was the one jump round seventy-five missed: press_jump set only vy, so the arc's horizontal travel read the backpedal stick and a kiting Vulcan hopped backward from his facing. Dash icon read skill_bomber, a bomb, while the jump icon is already the big bomb: two bombs."
+  },
+  {
    "path": "tests/test_overnight_round9_1219.gd",
    "kind": "gd",
    "lines": 179,
@@ -52671,6 +52745,12 @@
    "kind": "json",
    "lines": 12,
    "bytes": 400
+  },
+  {
+   "path": "assets/icons/media-generation-create-one-square-painted-fantasy-game-s-1797904200.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
   },
   {
    "path": "assets/icons/media-generation-game-icon-sprite-sheet-exactly-3-separat-1797433659.json",

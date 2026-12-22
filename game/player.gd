@@ -183,6 +183,13 @@ func _process(_delta: float) -> void:
 
 var air_jumps := 1
 var jump_arc_active := false ## airborne from a jump press until landing
+## Regular jump arc travel, captured at the press:
+## character facing scaled by stick magnitude, never
+## the stick direction. Round seventy-five made dash,
+## leap, and blink read facing; press_jump set only
+## vy, so a backpedaling Vulcan still hopped backward
+## off the wish (Micheal 2026-12-21 20:48 EST).
+var _jump_velocity := Vector3.ZERO
 var float_mult := 0.25
 var jump_speed_mult := 1.0
 var _air_jumps_left := 1
@@ -230,14 +237,24 @@ func press_jump() -> void:
 		_air_jumps_left = air_jumps
 		air_jump_used = false
 		jump_arc_active = true
+		_capture_jump_arc()
 		velocity.y = JUMP_SPEED * jump_speed_mult
 	elif _air_jumps_left > 0:
 		_air_jumps_left -= 1
 		air_jump_used = true
 		jump_arc_active = true
+		_capture_jump_arc()
 		velocity.y = JUMP_SPEED * 0.9
 	else:
 		jump_buffer_left = JUMP_BUFFER_SEC
+
+## Arc travel reads character facing; the stick only
+## says how hard. No stick is a standing jump, full
+## backpedal is a full hop along facing, never
+## backward from it.
+func _capture_jump_arc() -> void:
+	_jump_velocity = facing * SPEED * speed_mult \
+		* slow_mult * minf(move_input.length(), 1.0)
 
 ## Dash in character facing (Archer reverse), never
 ## camera or stick (Micheal 2026-12-21 11:22 EST).
@@ -366,6 +383,15 @@ func _physics_process(delta: float) -> void:
 	elif leap_active and not is_on_floor():
 		velocity.x = _leap_velocity.x
 		velocity.z = _leap_velocity.z
+	elif jump_arc_active and not (is_on_floor()
+			and velocity.y <= 0.0):
+		# Captured facing travel for the whole arc,
+		# takeoff frame included; air_mult keeps jump
+		# distance identical to the old wish arc.
+		velocity.x = _jump_velocity.x \
+			* JUMP_TIME_SCALE * rocket_mult
+		velocity.z = _jump_velocity.z \
+			* JUMP_TIME_SCALE * rocket_mult
 	else:
 		var wish := _wish_dir()
 		if wish.length() > 1.0:
