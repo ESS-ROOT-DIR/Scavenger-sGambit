@@ -171,7 +171,7 @@ phantom, monk, starfall.
 ## Artemis (archer, female hunt)
 
 - Unlock: free starter.
-- Stats: 80 HP, base speed x1.155, bow base attack speed -20% (repeater unaffected), crit 25% x2.5, projectile speed
+- Stats: 90 HP, base speed x1.155, bow base attack speed -20% (repeater unaffected), crit 25% x2.5, projectile speed
   x1.5. Beasts never aggro her. Rabbits never run from her; attracted within 25m. Each live rabbit within 10m gives +10% movement and +10% attack speed, capped at 3 stacks (+30%). Starts with stone dagger in hand, no fists; hunting bow is her first craft.
 - Dash: Disengage, reverse leap (dash time x2), 8.0s cd, scatter:
   foes within 6m in front take 16 pierce and slow_left 2s (50%
@@ -277,7 +277,7 @@ phantom, monk, starfall.
 ## Merlin (mage, male wizard)
 
 - Unlock: 400 shards after beating Hard.
-- Stats: 70 HP, speed x1.0 (6.0), crit 10% x2.0, projectile speed
+- Stats: 80 HP, speed x1.0 (6.0), crit 10% x2.0, projectile speed
   x1.5, projectile damage +30%, melee -25%, proc rate x1.4,
   latent 20 HP bubble, refill delay 15s.
 - Dash: blink 7.56m (14 x 0.18 x 3) toward camera, 1.0s cd,
@@ -305,7 +305,7 @@ phantom, monk, starfall.
 ## Vesta (healer, female hearth)
 
 - Unlock: 500 shards after beating Hell.
-- Stats: 75 HP, speed x1.0, crit 10% x2.0, weapon damage -20%
+- Stats: 105 HP, speed x1.0, crit 10% x2.0, weapon damage -20%
   (beam bypasses that scale, see below), bandage heal +50%,
   rats never aggro her.
 - Dash button: bubble heal in place, 10.0s cd. Heals 20% max HP,
@@ -412,7 +412,7 @@ phantom, monk, starfall.
 
 - Unlock: 1000 shards after beating Nightmare, cost override in
   archetype_unlocks (no store entry).
-- Stats: 60 HP, speed x1.15 (6.9), crit 15% x2.0, projectile speed
+- Stats: 95 HP, speed x1.15 (6.9), crit 15% x2.0, projectile speed
   x1.5, projectile damage +40%, melee -50%.
 - Dash: blink 8m toward camera, 1.2s cd, no phase invulnerability.
 - Jump: normal jump, 1 air jump. Level 5 Flash of Light

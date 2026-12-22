@@ -438,14 +438,14 @@ func _test_main_scene() -> void:
 		if main._transition_stage < 0:
 			break
 		main._tick_act_transition(0.04) # reveal: class HP lands
-	check("healer HP con at reveal", main._max_health == 75.0, main._max_health)
+	check("healer base HP at reveal", main._max_health == 105.0, main._max_health)
 	main._player_health.health = 40.0
 	var foe: Node3D = main._rivals[0]
 	foe.global_position = main._player.global_position + Vector3(1, 0, 0)
 	foe.health_node.armor = 0.0
 	foe.health_node.health = 100.0
 	main._class_dash_tech()
-	check("healer dash bubble heal shield cap37.5", main._player_health.health > 40.0 and main._player_health.shield == 37.5, [main._player_health.health, main._player_health.shield])
+	check("healer dash bubble heal shield 50", main._player_health.health > 40.0 and main._player_health.shield == 50.0, [main._player_health.health, main._player_health.shield])
 	main._reset_run(false)
 	main._start_run("starfall")
 	check("starfall loading base HP 100", main._max_health == 100.0, main._max_health)
@@ -454,7 +454,7 @@ func _test_main_scene() -> void:
 		if main._transition_stage < 0:
 			break
 		main._tick_act_transition(0.04) # reveal: class HP lands
-	check("starfall HP con at reveal", main._max_health == 60.0, main._max_health)
+	check("starfall HP con at reveal", main._max_health == 95.0, main._max_health)
 	main._cam_yaw = 0.0
 	foe = main._rivals[0]
 	foe.global_position = main._player.global_position + Vector3(0, 0, -5)

@@ -51,8 +51,8 @@ func _run() -> void:
 		main._max_health == 140.0, main._max_health)
 	main._class_id = "mage"
 	main._recompute_stats(true)
-	check("merlin starting HP still 70",
-		main._max_health == 70.0, main._max_health)
+	check("merlin starting HP 80 round119",
+		main._max_health == 80.0, main._max_health)
 
 	# Bram keeps the established rival offset, ten
 	# under the player body, before difficulty and

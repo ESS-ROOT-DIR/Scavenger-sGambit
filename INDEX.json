@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1639,
+ "file_count": 1641,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 55647,
-   "bytes": 1586965
+   "lines": 55743,
+   "bytes": 1590089
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 55647,
-   "bytes": 1586965
+   "lines": 55743,
+   "bytes": 1590089
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -479,6 +479,19 @@
     "Proof"
    ],
    "doc": "Baseline `9b81786` plus rounds 114 to 117 already in the VM tree. Micheal 2026-12-22 14:07 EST: \"need a lock icon button with a decorations icon on the farm so we don't accidentally move our premium decorations unless we want to, probably top left just a pop-up that you can click on (not intrusive), when you walk in your house.\""
+  },
+  {
+   "path": "docs/GAPS_ROUND119.md",
+   "kind": "md",
+   "lines": 69,
+   "bytes": 2256,
+   "headings": [
+    "Round one hundred nineteen: base HP four classes",
+    "Audit",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline `f22a136`, parent pushing. Micheal 2026-12-22: base HP Artemis 90, Vesta 105, Merlin 80, Hyperion 95, parity."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1664,8 +1677,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 55647,
-   "bytes": 1586965
+   "lines": 55743,
+   "bytes": 1590089
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1700,7 +1713,7 @@
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
    "kind": "md",
    "lines": 490,
-   "bytes": 26825,
+   "bytes": 26826,
    "headings": [
     "Pantheon character sheets",
     "Shared rules (all nine)",
@@ -10032,7 +10045,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 13171,
-   "bytes": 521537,
+   "bytes": 521616,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -45750,6 +45763,33 @@
    "doc": "Round one hundred eighteen: decoration lock (Micheal 2026-12-22 14:07 EST): a lock icon button with a decorations icon, top left, pops up when he walks in the house, not intrusive, so premium decorations do not move by accident."
   },
   {
+   "path": "tests/test_overnight_round119_1219.gd",
+   "kind": "gd",
+   "lines": 108,
+   "bytes": 4337,
+   "functions": [
+    {
+     "name": "_run",
+     "line": 24,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 107,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn",
+    "res://game/rival_roster.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred nineteen (Micheal 2026-12-22): base HP Artemis 90, Vesta 105, Merlin 80, Hyperion 95, rival parity.  Audit: player bases were Artemis 80, Vesta 75, Merlin 70, Hyperion 60 (100 plus class adjustment in _recompute_stats). Rival bases were Mara 70, Sable 75, Koda 65, Sol 50, an inconsistent offset under the player body. Parity here keeps the round ninety law: rival base ten under the player body before difficulty, level, relic, nemesis, and Endless scaling. Base HP is level 1 before passives, relics, Iron Skin, gear, or difficulty scaling."
+  },
+  {
    "path": "tests/test_overnight_round11_1219.gd",
    "kind": "gd",
    "lines": 271,
@@ -48763,7 +48803,7 @@
    "path": "tests/test_overnight_round90_1219.gd",
    "kind": "gd",
    "lines": 78,
-   "bytes": 2526,
+   "bytes": 2529,
    "functions": [
     {
      "name": "_run",
@@ -51453,7 +51493,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3447,
-   "bytes": 146837,
+   "bytes": 146834,
    "functions": [
     {
      "name": "check",

@@ -785,13 +785,13 @@ var _healer_grace := 0
 
 const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
-	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Herbs nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -20 HP, no jump."},
+	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Herbs nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -10 HP, no jump."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -30 HP. Unlock 340 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Herbs, never trees. Con: -30 HP. Beat Normal, unlock 910 shards."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Herbs, never trees. Con: -20 HP. Beat Normal, unlock 910 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. +20 HP. Dash rocket-jumps, places turret/traps. Beat Normal, unlock 550 shards."},
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, instant-farms whole trees, one-shot regular rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
-	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Herbs nodes. Con: -25 HP, -20% weapon damage. Beat Hard, unlock 1320 shards."},
-	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -40 HP, -50% melee. Beat Hell + 3000 shards."},
+	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Herbs nodes. +5 HP. Con: -20% weapon damage. Beat Hard, unlock 1320 shards."},
+	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -5 HP, -50% melee. Beat Hell + 3000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 40% slower (1.15 to 0.69), faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Dagger armor pen: stone 0, iron 1, mithril 2 (Lilith only). Con: -30 HP. Beat Hard, unlock 1990 shards."},
 }
 ## Rival roster by difficulty lives in rival_roster.gd:
@@ -8119,15 +8119,15 @@ func _recompute_stats(full_heal: bool) -> void:
 	elif _class_id == "climber":
 		_max_health -= 30.0 # Zephyr base HP 70 (-20)
 	elif _class_id == "mage":
-		_max_health -= 30.0
+		_max_health -= 20.0 # Merlin base HP 80
 	elif _class_id == "archer":
-		_max_health -= 20.0
+		_max_health -= 10.0 # Artemis base HP 90
 	elif _class_id == "bomber":
 		_max_health += 20.0 # Vulcan starting HP 120
 	elif _class_id == "healer":
-		_max_health -= 25.0
+		_max_health += 5.0 # Vesta base HP 105
 	elif _class_id == "starfall":
-		_max_health -= 40.0
+		_max_health -= 5.0 # Hyperion base HP 95
 	elif _class_id == "phantom":
 		_max_health -= 30.0
 	var hp_bonus := _effect("max_health") + (25.0 if _meta.has_unlock("iron_skin") else 0.0)
