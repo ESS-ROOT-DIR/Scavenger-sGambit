@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1660,
+ "file_count": 1663,
  "files": [
   {
    "path": "INDEX.json",
@@ -589,6 +589,19 @@
     "Phone verdict owed"
    ],
    "doc": "Micheal 2026-12-22, relayed terse: \"Remove top seed display keep copy paste eyes.\""
+  },
+  {
+   "path": "docs/GAPS_ROUND127.md",
+   "kind": "md",
+   "lines": 38,
+   "bytes": 1472,
+   "headings": [
+    "Round one hundred twenty-seven: 63 premium mailbox package",
+    "Landed",
+    "Pins",
+    "Phone verdict owed"
+   ],
+   "doc": "Micheal 2026-12-22 16:11 EST: \"the mailbox route, I need a package of 63 premium... I'll buy the 4 extra save slots and start a new save. that way we can ensure that functionality is wired in and then we can work on the economy tuning until I git gud...\""
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -29758,6 +29771,12 @@
    "bytes": 587
   },
   {
+   "path": "data/mail_grants/03-micheal-test-plus63-premium.json",
+   "kind": "json",
+   "lines": 15,
+   "bytes": 581
+  },
+  {
    "path": "tests/act_mesh_audit.gd",
    "kind": "gd",
    "lines": 40,
@@ -46318,6 +46337,38 @@
    "doc": "Round one hundred twenty-six (Micheal 2026-12-22): remove the top seed display from the classes screen corner. Copy seed and Paste seed stay, Back stays."
   },
   {
+   "path": "tests/test_overnight_round127_1219.gd",
+   "kind": "gd",
+   "lines": 61,
+   "bytes": 2347,
+   "functions": [
+    {
+     "name": "check",
+     "line": 11,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Grants",
+    "Meta",
+    "PremiumCatalog"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/premium_catalog/premium_catalog.gd",
+    "res://game/mailbox_grants.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round 127 (Micheal 2026-12-22): mailbox package of 63 premium, then buy the extra save slots and start a new save to prove the wiring."
+  },
+  {
    "path": "tests/test_overnight_round12_1219.gd",
    "kind": "gd",
    "lines": 171,
@@ -48244,7 +48295,7 @@
    "path": "tests/test_overnight_round61_1219.gd",
    "kind": "gd",
    "lines": 307,
-   "bytes": 12095,
+   "bytes": 12109,
    "functions": [
     {
      "name": "check",

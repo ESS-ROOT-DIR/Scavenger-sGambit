@@ -177,8 +177,8 @@ func _init() -> void:
 			if v["ok"]:
 				amounts.append(int(env.grants[0].amount))
 	amounts.sort()
-	check("shipped amounts are -10000 and +20000 shards",
-		amounts == [-10000, 20000], amounts)
+	check("shipped amounts are -10000, +63 premium, +20000 shards",
+		amounts == [-10000, 63, 20000], amounts)
 	var presets := FileAccess.get_file_as_string(
 		"res://export_presets.cfg")
 	check("test inbox export-excluded everywhere",

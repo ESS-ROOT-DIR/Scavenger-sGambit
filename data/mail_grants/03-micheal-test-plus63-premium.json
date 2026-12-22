@@ -1,0 +1,15 @@
+{
+ "account_id": "micheal-test",
+ "claim_id": "72e797fdd778402ca52e14bfffa6877f",
+ "expires_at": 1805749886,
+ "grants": [
+  {
+   "amount": 63,
+   "id": "gems",
+   "kind": "currency"
+  }
+ ],
+ "issued_at": 1797973886,
+ "sig": "RWZvz36gssN7jPO1nYJmK/Y2UG2F+Q5X695L8XIiGkoA1qMxf2jjKe+V4HgoIxuzdE+V6+31gsCcXbNRtYlh+O+9fjalCFDdpmQBkdtHPRmqHqbIDbD9Y0KLsp33KNzqkOdiwCrVDMnrfrbATCztONj/apx6GtxGK5XccBXZvd87aTXN4/Shnp+2xeF4VSWyoPmLmG8X7/yclnUgjG3ojifvd99ExuNqM2V357IOSlQH/ud3u5L3dy4Ya2TG+FSjObTQmL0+UpIMa47zSlv4Wr3prxqNSitZFLdj32Ks9mVJUFdg1oQWqIJQxI/ZXUS7dnkCOwJJAUScDo/Y4NHmqw==",
+ "v": 1
+}
