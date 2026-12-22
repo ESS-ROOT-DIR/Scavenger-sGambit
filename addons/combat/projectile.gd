@@ -338,9 +338,10 @@ func _splash(at: Vector3, primary: Node3D, damage: float,
 		var dist := other.global_position.distance_to(at)
 		var falloff := 1.0 - 0.5 * clampf(dist / radius, 0.0, 1.0)
 		other_health.take_hit({"damage": damage * falloff,
-			"kind": "blunt", "mode": "melee",
+			"kind": "fire", "mode": "melee",
 			"team": _team, "from": _shooter,
 			"chain": true, "blast": true,
+			"fire_dot_seconds": float(_weapon.get("fire_dot_seconds")) if _weapon != null else 0.0,
 			"heirloom": heirloom})
 
 func _damage_body(body: Node3D, at: Vector3) -> bool:
@@ -355,7 +356,10 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 	var mult := _return_damage_mult if _return_pass else 1.0
 	var was_invulnerable: bool = bool(health.get("invulnerable"))
 	var hit := {"damage": ceilf(_weapon.damage * _damage_scale * mult),
-		"kind": _weapon.kind, "mode": _weapon.mode,
+		"kind": "fire" if float(_weapon.get("fire_dot_seconds")) > 0.0 else _weapon.kind,
+		"blast": float(_weapon.get("splash_radius")) > 0.0,
+		"fire_dot_seconds": float(_weapon.get("fire_dot_seconds")),
+		"mode": _weapon.mode,
 		"direction": _velocity.normalized(),
 		"knockback": _weapon.knockback, "team": _team,
 		"from": _shooter, "weapon": _weapon,
@@ -367,7 +371,7 @@ func _damage_body(body: Node3D, at: Vector3) -> bool:
 		_splash(at, body, 12.0, 3.0, true)
 	elif float(_weapon.get("splash_radius")) > 0.0:
 		_splash(at, body,
-			ceilf(_weapon.damage * _damage_scale
+			ceilf(_weapon.damage
 				* float(_weapon.get("splash_frac"))),
 			float(_weapon.get("splash_radius")), false)
 	# A connected chakram hit slows, shield soak included;
@@ -449,8 +453,7 @@ func _physics_process(delta: float) -> void:
 				if float(_weapon.get("splash_radius")) > 0.0:
 					# Bomb on ground/structure still goes off.
 					_splash(found.position, null,
-						ceilf(_weapon.damage * _damage_scale
-							* float(_weapon.get("splash_frac"))),
+						ceilf(_weapon.damage * float(_weapon.get("splash_frac"))),
 						float(_weapon.get("splash_radius")), false)
 				else:
 					_burst_at(found.position, trail_color(_visual_kind), 8, 3.5)
@@ -497,4 +500,9 @@ func _physics_process(delta: float) -> void:
 		if _returning and not _return_pass:
 			_start_return()
 		else:
+			if float(_weapon.get("splash_radius")) > 0.0:
+				_splash(global_position, null,
+					ceilf(_weapon.damage
+						* float(_weapon.get("splash_frac"))),
+					float(_weapon.get("splash_radius")), false)
 			queue_free()

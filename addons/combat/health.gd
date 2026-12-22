@@ -604,6 +604,20 @@ func take_hit(hit: Dictionary) -> float:
 			"res://addons/slow_toolkit/slow_toolkit.gd")
 		slow_kit.apply_stacking(get_parent(),
 			"fire", FIRE_SLOW_SECONDS, FIRE_SLOW_AMOUNT)
+	# Vulcan fire DoT (2026-12-22): 3s burn, total
+	# equal to the hit that lit it, kill credit to
+	# the shooter. Shaping: total = hit amount.
+	var fire_dot := float(hit.get("fire_dot_seconds", 0.0))
+	if hostile and amount > 0.0 and fire_dot > 0.0:
+		var fse: Node = get_parent().get_node_or_null(
+			"StatusEffects")
+		if fse == null:
+			fse = load("res://addons/status_effects/status_effects.gd").new()
+			fse.name = "StatusEffects"
+			get_parent().add_child(fse)
+		fse.apply_stack("fire", amount / fire_dot,
+			fire_dot, from, 5, false,
+			str(hit.get("team", "")))
 	# Bleed always scales weapon damage (Micheal), every
 	# source/class/tier: 10% of weapon damage per second per
 	# stack. bleed_mult scales that (Zephyr slam 3x/5x).

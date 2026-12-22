@@ -2495,7 +2495,7 @@ func _begin_act_transition(next_act: int) -> void:
 	set_meta("monk_dash_landing", 0.0)
 	if _player:
 		_player.jump_buffer_left = 0.0
-		_player.leap_active = false
+		_player._clear_leap()
 		_player.climbing = false
 		_player.dashing = false
 		_player.jump_arc_active = false
@@ -4118,7 +4118,7 @@ const ORBY_TALK_COOLDOWN := 30.0
 
 ## Wisp mend (Micheal 07:49, reworked 10:45 EST):
 ## always mends, no 70% trigger, heal 5% max HP
-## no overheal, bubble 10% max HP capped at 10%
+## no overheal, bubble stacks to 20%
 ## max HP, CD 10, no damage ever.
 func _tick_sprite_mend(kind: String) -> void:
 	if kind != "sprite" or not _started or _run_over \
@@ -4203,7 +4203,7 @@ func _tick_orby() -> void:
 ## same numbers as the player's: Orby shoots 9
 ## pierce every 0.8s, Pip stuns the attacker 2s
 ## ICD 10, Wisp always mends CD 10, heal 5% and bubble
-## cap 10% max HP. Autos law rides
+## cap 20% max HP. Autos law rides
 ## _foe_candidates: neutral owners never start on
 ## the player unprovoked, friendly never targeted.
 func _sync_rival_companions() -> void:
@@ -6463,7 +6463,7 @@ func _restore_player_body() -> void:
 	_player.remove_meta("slow_decay")
 	_player._dash_left = 0.0
 	_player._lunge = Vector3.ZERO
-	_player.leap_active = false
+	_player._clear_leap()
 	_player.grappling = false
 	_player.collision_layer = 2
 	_player.collision_mask = 1
@@ -9099,12 +9099,12 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 	var pick := AimSnap.select(_aim.device, _player.global_position,
 		forward, float(weapon.reach), candidates, _rivals, melee,
 		_aim_snap_target if not melee else null)
-	# Iron Bomb and Mithril Rocket ground-target
-	# (Micheal 2026-12-21 06:22 EST): aim at the
-	# ground under the foe, explode on ground or
-	# structure, never farm resources.
+	# Vulcan weapons ground-target (bomb/rocket
+	# 2026-12-21, firecracker joins 2026-12-22):
+	# aim at the ground under the foe, explode on
+	# any terrain or structure, never farm.
 	var ground_aim := str(weapon.title) in \
-		["Iron Bomb", "Mithril Rocket"]
+		["Firecracker", "Iron Bomb", "Mithril Rocket"]
 	if pick == null:
 		if not melee:
 			_aim_snap_target = null

@@ -225,6 +225,25 @@ const LEAP_GRAVITY_FALL := 52.0
 const LEAP_DISTANCE_MULT := 1.35 # round37: leap ~7.2m, inside 8m bash
 var leap_active := false
 var _leap_velocity := Vector3.ZERO
+## Leap state latch guard (Micheal 2026-12-22
+## 07:53 EST): standing jump backwards, walking
+## normal, and once bouncing backwards jump
+## control was lost. Landing on a slope bounce
+## could leave leap_active armed (the old clear
+## needed velocity.y < 0 on a floor frame), so
+## the stale leap velocity owned every later
+## jump and the travel lock held facing stale.
+## Leap now clears on any touchdown after being
+## airborne, expires on a hard clock, and a
+## plain jump press always takes control back.
+var _leap_airborne_seen := false
+var _leap_left := 0.0
+const LEAP_MAX_SEC := 1.4
+func _clear_leap() -> void:
+	leap_active = false
+	_leap_airborne_seen = false
+	_leap_left = 0.0
+	_leap_velocity = Vector3.ZERO
 ## Travel direction for dash/leap/rocket/blink.
 ## Standing, backpedal, or strafe, character
 ## facing buys travel (Micheal 2026-12-21 11:22
@@ -247,6 +266,9 @@ func travel_dir() -> Vector3:
 
 func press_heroic_leap() -> void:
 	leap_active = true
+	_leap_airborne_seen = false
+	_leap_left = LEAP_MAX_SEC
+	jump_arc_active = false
 	velocity.y = LEAP_SPEED
 	var dir := travel_dir()
 	# Body aligned with travel for the whole arc;
@@ -258,6 +280,10 @@ func press_heroic_leap() -> void:
 func leap_gravity() -> float:
 	return LEAP_GRAVITY_RISE if velocity.y > 0.0 else LEAP_GRAVITY_FALL
 func press_jump() -> void:
+	# A plain jump always takes control back: no
+	# latched leap velocity, no stale lunge.
+	_clear_leap()
+	_lunge = Vector3.ZERO
 	if is_on_floor():
 		_air_jumps_left = air_jumps
 		air_jump_used = false
@@ -374,14 +400,26 @@ func _physics_process(delta: float) -> void:
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	if _visual != null:
 		_visual.scale = _visual.scale.lerp(Vector3.ONE, minf(delta * 10.0, 1.0))
+	if leap_active:
+		_leap_left -= delta
+		if _leap_left <= 0.0:
+			_clear_leap()
 	if not is_on_floor():
 		if leap_active:
+			_leap_airborne_seen = true
 			velocity.y -= leap_gravity() * delta
 		else:
 			velocity.y -= GRAVITY * delta * (float_mult if velocity.y < 0.0 and InputMap.has_action("jump") and Input.is_action_pressed("jump") else 1.0)
+	elif _leap_airborne_seen:
+		# Touchdown after a leap arc, any vy sign:
+		# slope bounce landing clears the state.
+		_clear_leap()
+		jump_arc_active = false
+		if velocity.y < 0.0:
+			velocity.y = -0.5
 	elif velocity.y < 0.0:
 		velocity.y = -0.5
-		leap_active = false
+		_clear_leap()
 		jump_arc_active = false
 	dashing = _dash_left > 0.0
 	# Climb: pushing into a climbable wall goes up it.
@@ -427,6 +465,10 @@ func _physics_process(delta: float) -> void:
 			Vector3(velocity.x, 0, velocity.z),
 			get_floor_normal())
 	move_and_slide()
+	if is_on_floor() and _leap_airborne_seen \
+			and velocity.y <= 0.0:
+		_clear_leap()
+		jump_arc_active = false
 	_step_up_low_lip()
 
 ## Step up a low lip (SG3-10, plot beds): ankle ray

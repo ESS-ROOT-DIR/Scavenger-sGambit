@@ -185,10 +185,10 @@ func _init() -> void:
 		"res://data/weapons/cluster_bomb.tres")
 	var cracker: Resource = load(
 		"res://data/weapons/firecracker.tres")
-	check("bomb splash data, firecracker none",
-		float(bomb.splash_radius) == 2.5
-		and float(cluster.splash_radius) == 3.5
-		and float(cracker.splash_radius) == 0.0,
+	check("vulcan splash radius plus one",
+		float(bomb.splash_radius) == 4.5
+		and float(cluster.splash_radius) == 5.5
+		and float(cracker.splash_radius) == 1.0,
 		[bomb.splash_radius, cluster.splash_radius,
 			cracker.splash_radius])
 	var shooter := Node3D.new()

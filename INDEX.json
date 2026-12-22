@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1584,
+ "file_count": 1587,
  "files": [
   {
    "path": "INDEX.json",
@@ -238,6 +238,19 @@
     "Game Clock"
    ],
    "doc": "Gameplay cooldowns read the game clock, never wall time (overnight round seven, 2026-12-19). Before this, every deadline read `Time.get_ticks_msec`, so pausing expired class jump cooldowns (leap, frost nova, big bomb, shadow step, Hyperion flash), Merlin phase, charm, stab window, rocket speed, fire trail, dash buffer, Atlas retaliation ICD, aggro, synergy ally windows, talk bubbles, beam stack de"
+  },
+  {
+   "path": "docs/GAPS_ROUND100.md",
+   "kind": "md",
+   "lines": 59,
+   "bytes": 2170,
+   "headings": [
+    "Round one hundred: standing jump backwards, latch, Wisp, Vulcan AoE",
+    "Mechanism",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline dda7f5d. Micheal 2026-12-22 07:53 EST: walking forward jump normal, standing still jumping backwards. Follow-ups: once bouncing backwards, jump control lost (state latch); Wisp shield stacks to 20 percent; Vulcan bomb and firecracker upgrade: aim at terrain, explode on any terrain, AoE unscaled, radius +1, fire DoT 3s."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -2710,7 +2723,7 @@
    "path": "game/auto_levels.gd",
    "kind": "gd",
    "lines": 323,
-   "bytes": 17926,
+   "bytes": 17972,
    "functions": [
     {
      "name": "passive_name",
@@ -9694,7 +9707,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 13124,
-   "bytes": 519791,
+   "bytes": 519788,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -10285,7 +10298,7 @@
      "name": "_tick_sprite_mend",
      "line": 4123,
      "args": "kind: String",
-     "doc": "Wisp mend (Micheal 07:49, reworked 10:45 EST): always mends, no 70% trigger, heal 5% max HP no overheal, bubble 10% max HP capped at 10% max HP, CD 10, no damage ever."
+     "doc": "Wisp mend (Micheal 07:49, reworked 10:45 EST): always mends, no 70% trigger, heal 5% max HP no overheal, bubble stacks to 20% max HP, CD 10, no damage ever."
     },
     {
      "name": "_tick_orby",
@@ -10296,7 +10309,7 @@
      "name": "_sync_rival_companions",
      "line": 4209,
      "args": "",
-     "doc": "Rival companions (Micheal 2026-12-21 10:13 EST): Nightmare rivals each a random companion, nemesis always a random companion. Same trio, same numbers as the player's: Orby shoots 9 pierce every 0.8s, Pip stuns the attacker 2s ICD 10, Wisp always mends CD 10, heal 5% and bubble cap 10% max HP. Autos "
+     "doc": "Rival companions (Micheal 2026-12-21 10:13 EST): Nightmare rivals each a random companion, nemesis always a random companion. Same trio, same numbers as the player's: Orby shoots 9 pierce every 0.8s, Pip stuns the attacker 2s ICD 10, Wisp always mends CD 10, heal 5% and bubble cap 20% max HP. Autos "
     },
     {
      "name": "_tick_rival_companions",
@@ -14064,8 +14077,8 @@
   {
    "path": "game/player.gd",
    "kind": "gd",
-   "lines": 496,
-   "bytes": 18659,
+   "lines": 538,
+   "bytes": 20002,
    "functions": [
     {
      "name": "set_class",
@@ -14095,67 +14108,72 @@
      "args": ""
     },
     {
+     "name": "_clear_leap",
+     "line": 242,
+     "args": ""
+    },
+    {
      "name": "travel_dir",
-     "line": 240,
+     "line": 259,
      "args": "",
      "doc": "Travel direction for dash/leap/rocket/blink. Standing, backpedal, or strafe, character facing buys travel (Micheal 2026-12-21 11:22 EST: backpedal rocket never travels backward). Stick pushed into the forward half, the wish he is walking buys it (2026-12-22 07:01 EST: \"wasn't holding attack. literal"
     },
     {
      "name": "press_heroic_leap",
-     "line": 248,
+     "line": 267,
      "args": ""
     },
     {
      "name": "leap_gravity",
-     "line": 258,
+     "line": 280,
      "args": ""
     },
     {
      "name": "press_jump",
-     "line": 260,
+     "line": 282,
      "args": ""
     },
     {
      "name": "consume_dash",
-     "line": 279,
+     "line": 305,
      "args": "",
      "doc": "Dash travel reads travel_dir: stick wish while walking, character facing standing (Archer reverse). See travel_dir. Dashing at landing negates fall damage once fall damage exists; the flag is here so that rule has one home."
     },
     {
      "name": "cancel_grapple",
-     "line": 288,
+     "line": 314,
      "args": "",
      "doc": "Act boundary: an armed wall-grapple pull must not teleport to the old act anchor after reveal."
     },
     {
      "name": "press_dash",
-     "line": 292,
+     "line": 318,
      "args": ""
     },
     {
      "name": "is_dashing",
-     "line": 347,
+     "line": 373,
      "args": ""
     },
     {
      "name": "_wish_dir",
-     "line": 350,
+     "line": 376,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 358,
+     "line": 384,
      "args": "delta: float"
     },
     {
      "name": "_step_up_low_lip",
-     "line": 436,
+     "line": 478,
      "args": "",
      "doc": "Step up a low lip (SG3-10, plot beds): ankle ray finds the lip, a downward ray past it measures the top, and only a top within 0.60 of the feet steps. Cover/walls stay walls; no jump needed for a bed."
     },
     {
      "name": "press_attack",
-     "line": 489,
+     "line": 531,
      "args": "",
      "doc": "Fists placeholder with honest feedback: a short lunge and a squash pulse, cooldown gated. Damage lands with combat; the button is never a dead control."
     }
@@ -14183,7 +14201,8 @@
     "LEAP_SPEED",
     "LEAP_GRAVITY_RISE",
     "LEAP_GRAVITY_FALL",
-    "LEAP_DISTANCE_MULT"
+    "LEAP_DISTANCE_MULT",
+    "LEAP_MAX_SEC"
    ],
    "exports": [],
    "refs": [
@@ -18158,8 +18177,8 @@
   {
    "path": "addons/combat/health.gd",
    "kind": "gd",
-   "lines": 697,
-   "bytes": 27245,
+   "lines": 711,
+   "bytes": 27812,
    "functions": [
     {
      "name": "_ready",
@@ -18243,12 +18262,12 @@
     },
     {
      "name": "restore",
-     "line": 686,
+     "line": 700,
      "args": ""
     },
     {
      "name": "_my_weapon_mode",
-     "line": 693,
+     "line": 707,
      "args": "",
      "doc": "The mode of this body's primary weapon (melee or projectile), or \"\" when it has no Attacker or no weapon. The resist cycle uses it to decide whether an incoming hit counters this body."
     }
@@ -18336,8 +18355,8 @@
   {
    "path": "addons/combat/projectile.gd",
    "kind": "gd",
-   "lines": 500,
-   "bytes": 18570,
+   "lines": 508,
+   "bytes": 19002,
    "functions": [
     {
      "name": "apply_chakram_slow",
@@ -18429,17 +18448,17 @@
     },
     {
      "name": "_damage_body",
-     "line": 346,
+     "line": 347,
      "args": "body: Node3D, at: Vector3"
     },
     {
      "name": "_start_return",
-     "line": 380,
+     "line": 384,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 385,
+     "line": 389,
      "args": "delta: float"
     }
    ],
@@ -18462,8 +18481,8 @@
   {
    "path": "addons/combat/weapon.gd",
    "kind": "gd",
-   "lines": 48,
-   "bytes": 2379,
+   "lines": 52,
+   "bytes": 2550,
    "functions": [],
    "signals": [],
    "consts": [],
@@ -18488,7 +18507,8 @@
     "hits",
     "armor_pen",
     "splash_radius",
-    "splash_frac"
+    "splash_frac",
+    "fire_dot_seconds"
    ],
    "refs": [],
    "extends": "Resource",
@@ -25475,17 +25495,17 @@
    "path": "addons/companions/README.md",
    "kind": "md",
    "lines": 13,
-   "bytes": 525,
+   "bytes": 521,
    "headings": [
     "Companions"
    ],
-   "doc": "Trio final (Micheal 2026-12-21): Orby damage, Pip the cute pet stuns attackers 2s ICD 10 no damage, Wisp the heal sprite always mends (heal 5% max HP, bubble 10% max HP capped at 10%, CD 10, no overheal, no damage). Choice at Act 1 start when Companion Forge is owned, persisted in meta. Own talk scripts, restrained, big reactions only. Only Orby beep-boops; pet chirps/growls; sprite chimes. Synthe"
+   "doc": "Trio final (Micheal 2026-12-21): Orby damage, Pip the cute pet stuns attackers 2s ICD 10 no damage, Wisp the heal sprite always mends (heal 5% max HP, bubble stacks to 20% max HP, CD 10, no overheal, no damage). Choice at Act 1 start when Companion Forge is owned, persisted in meta. Own talk scripts, restrained, big reactions only. Only Orby beep-boops; pet chirps/growls; sprite chimes. Synthesize"
   },
   {
    "path": "addons/companions/companions.gd",
    "kind": "gd",
    "lines": 188,
-   "bytes": 6404,
+   "bytes": 6430,
    "functions": [
     {
      "name": "valid_kind",
@@ -25532,7 +25552,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Companions toolkit (Micheal 2026-12-21 07:47-07:49 EST): trio final. Choice at Act 1 start if the Companion Forge unlock is owned. Orby damages, cute pet stuns attackers, heal sprite mends. Every companion talks its own script, restrained, big reactions only. Only Orby beep-boops; pet chirps and growls; sprite chimes. All voices synthesized note patterns, no samples. Autos and companions hold while owner stealthed (main gate). Wisp (Micheal 2026-12-21 10:45 EST): always mends, no 70% trigger, CD 10, heal 5% max HP, bubble 10% max HP capped at 10% max HP, no overheal. Pip ground follow (Micheal 2026-12-21 09:59 EST): dragged through dirt and toppling. Root rides leg clearance over terrain at Pip's own xz, chase speed grows with distance, far snap beside owner, trot bob only while moving. Own scripts per personality. Big reactions only: near_death and danger. No routine chatter. Synthesized voices: [frequency, seconds] notes. Orby square-ish beeps, pet chirps/growl lows, sprite high chime arpeggios. No samples."
+   "doc": "Companions toolkit (Micheal 2026-12-21 07:47-07:49 EST): trio final. Choice at Act 1 start if the Companion Forge unlock is owned. Orby damages, cute pet stuns attackers, heal sprite mends. Every companion talks its own script, restrained, big reactions only. Only Orby beep-boops; pet chirps and growls; sprite chimes. All voices synthesized note patterns, no samples. Autos and companions hold while owner stealthed (main gate). Wisp (Micheal 2026-12-21 10:45 EST): always mends, no 70% trigger, CD 10, heal 5% max HP, bubble stacks to 20% max HP, no overheal. Pip ground follow (Micheal 2026-12-21 09:59 EST): dragged through dirt and toppling. Root rides leg clearance over terrain at Pip's own xz, chase speed grows with distance, far snap beside owner, trot bob only while moving. Own scripts per personality. Big reactions only: near_death and danger. No routine chatter. Synthesized voices: [frequency, seconds] notes. Orby square-ish beeps, pet chirps/growl lows, sprite high chime arpeggios. No samples."
   },
   {
    "path": "addons/premium_catalog/README.md",
@@ -27984,8 +28004,8 @@
   {
    "path": "data/weapons/bomb.tres",
    "kind": "tres",
-   "lines": 18,
-   "bytes": 372,
+   "lines": 19,
+   "bytes": 395,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -28000,8 +28020,9 @@
     "knockback": "1.0",
     "back_attack_mult": "4.0",
     "preferred": "true",
-    "splash_radius": "3.5",
-    "splash_frac": "0.5"
+    "splash_radius": "4.5",
+    "splash_frac": "1.0",
+    "fire_dot_seconds": "3.0"
    }
   },
   {
@@ -28065,8 +28086,8 @@
   {
    "path": "data/weapons/cluster_bomb.tres",
    "kind": "tres",
-   "lines": 18,
-   "bytes": 377,
+   "lines": 19,
+   "bytes": 400,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -28081,8 +28102,9 @@
     "knockback": "1.0",
     "back_attack_mult": "4.0",
     "preferred": "true",
-    "splash_radius": "4.5",
-    "splash_frac": "0.5"
+    "splash_radius": "5.5",
+    "splash_frac": "1.0",
+    "fire_dot_seconds": "3.0"
    }
   },
   {
@@ -28109,8 +28131,8 @@
   {
    "path": "data/weapons/firecracker.tres",
    "kind": "tres",
-   "lines": 17,
-   "bytes": 358,
+   "lines": 20,
+   "bytes": 419,
    "refs": [
     "res://addons/combat/weapon.gd"
    ],
@@ -28125,7 +28147,10 @@
     "arc_degrees": "35.0",
     "knockback": "1.0",
     "back_attack_mult": "4.0",
-    "preferred": "true"
+    "preferred": "true",
+    "splash_radius": "1.0",
+    "splash_frac": "1.0",
+    "fire_dot_seconds": "3.0"
    }
   },
   {
@@ -30241,6 +30266,51 @@
    ],
    "extends": "SceneTree",
    "doc": "Rival HP bar with gold-circle purple-level badge at its left, level 7 at 65% HP. xvfb-run godot --resolution 1280x720 \\ -s tests/rival_level_badge_shot.gd"
+  },
+  {
+   "path": "tests/round100_probe.gd",
+   "kind": "gd",
+   "lines": 83,
+   "bytes": 3007,
+   "functions": [
+    {
+     "name": "_setup",
+     "line": 2,
+     "args": "class_id: String, level: int"
+    },
+    {
+     "name": "_frames",
+     "line": 24,
+     "args": "main: Node3D, n: int"
+    },
+    {
+     "name": "_front",
+     "line": 28,
+     "args": "main: Node3D"
+    },
+    {
+     "name": "_case",
+     "line": 37,
+     "args": "class_id: String, level: int, action: String, stick: Vector2, cam: float"
+    },
+    {
+     "name": "_run",
+     "line": 72,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 82,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree"
   },
   {
    "path": "tests/round10_landmark_shot.gd",
@@ -44092,6 +44162,62 @@
    "doc": "Orbiting Blade Storm (Micheal, 2026-12-18): three blades, same speed, better skin. Live scene: grant the relic, tick orbitals, measure count/spacing/radius/speed/skin parts. Run: godot --headless --fixed-fps 60 -s tests/test_orbiting_blades.gd"
   },
   {
+   "path": "tests/test_overnight_round100_1219.gd",
+   "kind": "gd",
+   "lines": 179,
+   "bytes": 6357,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_setup",
+     "line": 11,
+     "args": "class_id: String, level: int"
+    },
+    {
+     "name": "_frames",
+     "line": 39,
+     "args": "main: Node3D, n: int"
+    },
+    {
+     "name": "_done",
+     "line": 43,
+     "args": "main: Node3D"
+    },
+    {
+     "name": "_drift",
+     "line": 48,
+     "args": "main: Node3D, start: Vector3"
+    },
+    {
+     "name": "_run",
+     "line": 57,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 178,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/companions/companions.gd",
+    "res://data/weapons/bomb.tres",
+    "res://data/weapons/cluster_bomb.tres",
+    "res://data/weapons/firecracker.tres",
+    "res://game/main.tscn",
+    "res://game/player.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred (Micheal 2026-12-22 07:53 EST): walking forward jump normal, standing still jumping backwards; once bouncing backwards, jump control is lost (state latch). Plus Wisp shield stacks to 20% max HP."
+  },
+  {
    "path": "tests/test_overnight_round10_1219.gd",
    "kind": "gd",
    "lines": 115,
@@ -44129,7 +44255,7 @@
    "path": "tests/test_overnight_round11_1219.gd",
    "kind": "gd",
    "lines": 271,
-   "bytes": 9330,
+   "bytes": 9325,
    "functions": [
     {
      "name": "check",
@@ -46538,7 +46664,7 @@
    "path": "tests/test_overnight_round73_1219.gd",
    "kind": "gd",
    "lines": 236,
-   "bytes": 8214,
+   "bytes": 8321,
    "functions": [
     {
      "name": "_init",

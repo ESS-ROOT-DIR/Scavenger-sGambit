@@ -219,7 +219,7 @@ func _init() -> void:
 	check("sprite always heal5pct shieldcap10pct cd10",
 		Comp.SPRITE_HEAL_FRAC == 0.05
 		and Comp.SPRITE_BUBBLE_FRAC == 0.10
-		and Comp.SPRITE_SHIELD_CAP_FRAC == 0.10
+		and Comp.SPRITE_SHIELD_CAP_FRAC == 0.20
 		and Comp.SPRITE_CD == 10.0
 		and not Comp.deals_damage("sprite"))
 	check("only orby damages",

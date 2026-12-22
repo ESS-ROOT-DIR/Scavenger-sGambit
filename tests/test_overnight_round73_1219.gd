@@ -73,8 +73,8 @@ func _run() -> void:
 		is_equal_approx(
 			atk.effective_cooldown(cracker), 3.0),
 		atk.effective_cooldown(cracker))
-	check("firecracker no AoE",
-		float(cracker.get("splash_radius")) == 0.0,
+	check("firecracker AoE radius one",
+		float(cracker.get("splash_radius")) == 1.0,
 		cracker.get("splash_radius"))
 	check("damage cracker30 bomb20 rocket35",
 		cracker.damage == 30 and bomb.damage == 20
@@ -198,15 +198,15 @@ func _run() -> void:
 		[main._meat_hot_left,
 			main._player._dash_cooldown])
 	# Wisp (Micheal 10:45 EST): always mends at
-	# full HP, shield cap 10, CD 10, no overheal.
+	# full HP, shield stacks to 20%, CD 10, no overheal.
 	main._player_health.health = \
 		main._player_health.max_health
 	main._player_health.shield = 0.0
 	main._player_health.overheal = 0.0
 	main.set_meta("sprite_next", 0.0)
 	main._tick_sprite_mend("sprite")
-	check("wisp always shield cap10 no overheal",
-		main._player_health.shield == 6.5
+	check("wisp always shield cap20 no overheal",
+		absf(main._player_health.shield - main._player_health.max_health * 0.20) < 0.01
 		and main._player_health.health
 			== main._player_health.max_health
 		and main._player_health.overheal == 0.0,
@@ -215,8 +215,8 @@ func _run() -> void:
 			main._player_health.overheal])
 	main.set_meta("sprite_next", 0.0)
 	main._tick_sprite_mend("sprite")
-	check("wisp shield stays cap10pct",
-		main._player_health.shield == 6.5,
+	check("wisp shield stays cap20pct",
+		absf(main._player_health.shield - main._player_health.max_health * 0.20) < 0.01,
 		main._player_health.shield)
 	# Vulcan kit (Micheal 10:47 EST): no crit,
 	# base damage, blast resistance only.

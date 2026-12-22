@@ -759,3 +759,5 @@ tests/round98_probe2.gd	probe	0	0	jump sequence state probe, run by hand
 tests/round98_probe3.gd	probe	0	0	real spawn jump probe, run by hand
 tests/round98_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round99_1219.gd	pin	180	7	headless pin
+tests/test_overnight_round100_1219.gd	pin	180	10	headless pin
+tests/round100_probe.gd	probe	0	0	standing jump matrix probe, run by hand

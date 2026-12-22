@@ -15,11 +15,11 @@ const PET_STUN := 2.0
 const PET_ICD := 10.0
 ## Wisp (Micheal 2026-12-21 10:45 EST): always
 ## mends, no 70% trigger, CD 10, heal 5% max HP,
-## bubble 10% max HP capped at 10% max HP,
+## bubble stacks to 20% max HP,
 ## no overheal.
 const SPRITE_HEAL_FRAC := 0.05
 const SPRITE_BUBBLE_FRAC := 0.10
-const SPRITE_SHIELD_CAP_FRAC := 0.10
+const SPRITE_SHIELD_CAP_FRAC := 0.20 ## stacks to 20% (2026-12-22)
 const SPRITE_CD := 10.0
 const WISP_ALPHA := 0.45 ## translucent smokey
 ## Pip ground follow (Micheal 2026-12-21 09:59
@@ -44,7 +44,7 @@ const CARDS := {
 		"color": Color(1.0, 0.62, 0.35)},
 	"sprite": {"title": "Wisp",
 		"role": "Mend",
-		"blurb": "Heal sprite. Always mending:\nheal 5% + shield to 10% max HP, every 10s.",
+		"blurb": "Heal sprite. Always mending:\nheal 5% + shield stacks to 20% max HP, every 10s.",
 		"color": Color(0.55, 1.0, 0.65)},
 }
 

@@ -128,7 +128,7 @@ const DETAIL := {
 		"Elusive dodge +10%, 45% total cap. Regenerate 3 HP every second.",
 		"Periodic fan of knives around Zephyr every 30s. Never rats, never rabbits, only real threats."],
 	"bomber": [
-		"Blast resistance +25%. No crit, base damage. Firecrackers are normal aimed projectiles, no AoE.",
+		"Blast resistance +25%. No crit, base damage. Firecracker, bomb, and rocket aim at terrain, explode on any terrain, unscaled AoE, fire DoT 3s.",
 		"Class dash unlocked: rocket dash. Fire trail radius and burn +25%.",
 		"+40 max HP and +1 flat armor. Tanky stays tanky.",
 		"Class jump button: big bomb, radius +50%, 24s cooldown before passive cuts.",

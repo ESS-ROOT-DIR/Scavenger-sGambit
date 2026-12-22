@@ -334,10 +334,10 @@ func _init() -> void:
 	check("vulcan damage cracker30 bomb20 rocket35",
 		fc.damage == 30 and bomb.damage == 20
 		and rocket.damage == 35
-		and fc.splash_radius == 0.0,
+		and fc.splash_radius == 1.0,
 		[fc.damage, bomb.damage, rocket.damage])
 	check("iron bomb radius +1, rocket larger",
-		bomb.splash_radius == 3.5
+		bomb.splash_radius == 4.5
 		and rocket.splash_radius > bomb.splash_radius,
 		[bomb.splash_radius, rocket.splash_radius])
 	var Main := load("res://game/main.gd")

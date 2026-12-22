@@ -40,9 +40,13 @@ extends Resource
 ## Artemis bow pen 1/2/3). Melee and projectile hits
 ## both carry it into Health.
 @export var armor_pen := 0.0
-## Splash on impact (Micheal: firecrackers do no AoE,
-## bombs do). Radius 0 = single target. Splash damage is
-## damage * splash_frac, blast type, falloff to half at
+## Splash on impact. Vulcan upgrade (2026-12-22):
+## firecracker, bomb, and rocket all aim at terrain,
+## explode on any terrain, AOE damage unscaled
+## (weapon damage x splash_frac, no damage_scale),
+## radius +1 over the old bomb/rocket values, and
+## every hit leaves a fire DoT. Falloff to half at
 ## the rim, primary target and same team excluded.
 @export var splash_radius := 0.0
 @export var splash_frac := 0.5
+@export var fire_dot_seconds := 0.0
