@@ -26,7 +26,7 @@ func _init() -> void:
 	var flash_energy: float = farm._env_res.ambient_light_energy
 	farm._sky_fx(0.1)
 	check("lightning decays", farm._env_res.ambient_light_energy < flash_energy)
-	farm.phase = "day"
+	farm._sky_hour = 12.0
 	farm._lightning_flash = 0.0
 	farm._sky_fx(0.016)
 	check("day ambient brighter than night", farm._env_res.ambient_light_energy > 0.15)

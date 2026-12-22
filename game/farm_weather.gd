@@ -204,3 +204,55 @@ static func sun_pitch(hour: float) -> float:
 	# Sunrise 6h at horizon, noon overhead-ish, sunset 18h, below at night.
 	var t := clampf((hour - 6.0) / 12.0, 0.0, 1.0)
 	return -10.0 - sin(t * PI) * 55.0
+
+## Continuous daylight (Micheal round 132: daylight
+## updated on the farm but the light did not move
+## dynamically). Keyframes carry the old phase looks
+## (night/dawn/day/dusk sky, sun, ambient) and blend
+## smoothstep between them, so dawn and dusk are
+## journeys, not snaps at the phase boundary. Sun
+## pitch and yaw arc across the day; noon keeps the
+## old -30 yaw. Weather modifiers match sky_color
+## and sun_energy exactly. Phase mechanics (fishing,
+## critters) still read phase_of, untouched.
+const DAYLIGHT_KEYS := [
+	[0.0, Color(0.05, 0.08, 0.2), 0.12, 0.12],
+	[4.5, Color(0.05, 0.08, 0.2), 0.12, 0.12],
+	[6.0, Color(0.95, 0.65, 0.45), 0.55, 0.26],
+	[8.0, Color(0.45, 0.7, 0.95), 1.0, 0.35],
+	[16.0, Color(0.45, 0.7, 0.95), 1.0, 0.35],
+	[18.0, Color(0.85, 0.45, 0.35), 0.55, 0.26],
+	[19.5, Color(0.05, 0.08, 0.2), 0.12, 0.12],
+	[24.0, Color(0.05, 0.08, 0.2), 0.12, 0.12],
+]
+static func daylight_at(hour: float,
+		weather: String) -> Dictionary:
+	var h := fposmod(hour, 24.0)
+	var a: Array = DAYLIGHT_KEYS[0]
+	var b: Array = DAYLIGHT_KEYS[DAYLIGHT_KEYS.size() - 1]
+	for i in DAYLIGHT_KEYS.size() - 1:
+		if h >= float(DAYLIGHT_KEYS[i][0]) \
+				and h <= float(DAYLIGHT_KEYS[i + 1][0]):
+			a = DAYLIGHT_KEYS[i]
+			b = DAYLIGHT_KEYS[i + 1]
+			break
+	var span := maxf(float(b[0]) - float(a[0]), 0.001)
+	var t := clampf((h - float(a[0])) / span, 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	var sky: Color = (a[1] as Color).lerp(b[1], t)
+	var sun := lerpf(float(a[2]), float(b[2]), t)
+	var ambient := lerpf(float(a[3]), float(b[3]), t)
+	match weather:
+		"rain":
+			sky = sky.lerp(Color(0.22, 0.27, 0.38), 0.65)
+			sun *= 0.7
+		"storm":
+			sky = sky.lerp(Color(0.04, 0.05, 0.1), 0.85)
+			sun *= 0.45
+		"fog":
+			sky = sky.lerp(Color(0.75, 0.78, 0.8), 0.6)
+			sun *= 0.8
+	var arc := clampf((h - 6.0) / 12.0, 0.0, 1.0)
+	return {"sky": sky, "sun": sun, "ambient": ambient,
+		"pitch": sun_pitch(h),
+		"yaw": -30.0 + (arc - 0.5) * 80.0}

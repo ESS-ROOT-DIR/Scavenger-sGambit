@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1675,
+ "file_count": 1678,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 56533,
-   "bytes": 1614568
+   "lines": 56606,
+   "bytes": 1616886
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 56533,
-   "bytes": 1614568
+   "lines": 56606,
+   "bytes": 1616886
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -642,6 +642,16 @@
     "Round 131: mailbox corner, dirt under stone, shop toggle"
    ],
    "doc": "Micheal 2026-12-22 17:28 EST: \"put mail on at the edge of driveway/road. put the dirt pathing under the stone texture as well. make a path over to the shop, same orientation. it will be our shop, not a furnace. we can decorate later. grab all shop things, eyes on, and package them as a toggle for the unlock. once I confirm the look, we can toggle it.\" Follow-up: shop path toggled off too."
+  },
+  {
+   "path": "docs/GAPS_ROUND132.md",
+   "kind": "md",
+   "lines": 73,
+   "bytes": 3037,
+   "headings": [
+    "Round 132: mail dim stack, dynamic daylight, live plots"
+   ],
+   "doc": "Micheal 2026-12-22 17:46 EST: \"deleting a mail item darkens the screen, each time one is deleted. gets real dark. ah, I know why... daylight is updated while I'm on the farm, light isn't moving dynamically. also, plots don't appear until I leave and come back. weird, the more I move the character, the faster it got brighter, so my initial thoughts might be flawed.\""
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1827,8 +1837,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 56533,
-   "bytes": 1614568
+   "lines": 56606,
+   "bytes": 1616886
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5249,8 +5259,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5469,
-   "bytes": 205967,
+   "lines": 5535,
+   "bytes": 208259,
    "functions": [
     {
      "name": "_notification",
@@ -5270,631 +5280,640 @@
     },
     {
      "name": "_ready",
-     "line": 281,
+     "line": 282,
      "args": ""
     },
     {
      "name": "_apply_weather_to_plots",
-     "line": 363,
+     "line": 364,
      "args": "now_unix: int = -1",
      "doc": "now_unix injectable so pins place the clock inside a seeded rain window deterministically instead of depending on the wall clock the test happens to run at."
     },
     {
      "name": "_build_sky",
-     "line": 434,
+     "line": 435,
      "args": "hour: float"
     },
     {
      "name": "_build_rain_fx",
-     "line": 459,
+     "line": 463,
      "args": "",
      "doc": "Rain visible falling day/night (Micheal): particle sheet over the farm. Lite rain and storm are different sheets now (weather_fx spec): slower fall, shorter streaks, lite is sparse and quiet, winter precipitation is snow instead."
     },
     {
      "name": "_apply_precip",
-     "line": 488,
+     "line": 492,
      "args": "",
      "doc": "Push the current weather/season precip spec onto the sheet. Cheap key check so _sky_fx can call it every frame."
     },
     {
      "name": "_build_cloud_fx",
-     "line": 509,
+     "line": 513,
      "args": "",
      "doc": "Dark storm clouds overhead, drifting, storm darkest."
     },
     {
      "name": "_build_weather_sfx",
-     "line": 540,
+     "line": 544,
      "args": "",
      "doc": "Rain loop + thunder, sfx slider volume. The rain loop is two voices overlapping by 0.3s (Micheal): the next voice starts 0.3s before the current ends and they crossfade, so the seam never clicks. Stream loop stays OFF; the overlap machine in _tick_rain_loop owns looping."
     },
     {
      "name": "_rain_voice",
-     "line": 572,
+     "line": 576,
      "args": "active_b: bool"
     },
     {
      "name": "_tick_rain_loop",
-     "line": 578,
+     "line": 582,
      "args": "delta: float",
      "doc": "Rain audio state machine: lite quieter than storm, voices overlap RAIN_LOOP_OVERLAP at the seam, off stops both. Winter precip is snow, so no rain audio there either."
     },
     {
      "name": "_apply_season_visuals",
-     "line": 630,
+     "line": 634,
      "args": "",
      "doc": "Seasonal visuals: ground tint by season progress, snow/leaves falling particles, sound hook id ready for Micheal mp3s."
     },
     {
      "name": "_apply_roof_tint",
-     "line": 702,
+     "line": 706,
      "args": "season: String, season_day: int",
      "doc": "Roof tint wired into structures: snow caps scale/visible by cover ramp, roof materials tinted seasonally."
     },
     {
      "name": "weather_sound_id",
-     "line": 733,
+     "line": 737,
      "args": ""
     },
     {
      "name": "_sky_fx",
-     "line": 740,
+     "line": 744,
      "args": "delta: float",
      "doc": "Per-frame sky fx: night ambient stays low, precip sheet follows weather/season, lightning flash with fast decay, thunder timed after the flash, heat lightning the night before a storm."
     },
     {
      "name": "_build_world",
-     "line": 802,
+     "line": 815,
      "args": ""
     },
     {
      "name": "_build_premium_decorations",
-     "line": 850,
+     "line": 863,
      "args": "",
      "doc": "Premium decorations stand on the farm once owned, where Micheal put them. Sexy props from the premium_decorations addon, no collision, no power."
     },
     {
      "name": "_decor_base_y",
-     "line": 892,
+     "line": 905,
      "args": "at: Vector2"
     },
     {
      "name": "_decor_ring_follow",
-     "line": 918,
+     "line": 931,
      "args": ""
     },
     {
      "name": "_decor_pick_at",
-     "line": 930,
+     "line": 943,
      "args": "screen: Vector2",
      "doc": "Screen tap -> nearest decoration within a fat thumb radius of its body on screen. Claims the finger."
     },
     {
      "name": "_decor_ground_at",
-     "line": 975,
+     "line": 988,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drag_to",
-     "line": 998,
+     "line": 1011,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drop",
-     "line": 1010,
+     "line": 1023,
      "args": ""
     },
     {
      "name": "_decor_rotate",
-     "line": 1022,
+     "line": 1035,
      "args": "degrees: float"
     },
     {
      "name": "_decor_done",
-     "line": 1032,
+     "line": 1045,
      "args": ""
     },
     {
      "name": "_decor_toggle_lock",
-     "line": 1044,
+     "line": 1057,
      "args": "",
      "doc": "Decoration lock (Micheal 2026-12-22 14:07): locked by default so nothing moves by accident. The button only pops up inside the house, top left under the status panel, lock + lantern."
     },
     {
      "name": "_decor_lock_refresh",
-     "line": 1055,
+     "line": 1068,
      "args": ""
     },
     {
      "name": "_build_decor_lock",
-     "line": 1078,
+     "line": 1091,
      "args": ""
     },
     {
      "name": "_unhandled_input",
-     "line": 1100,
+     "line": 1113,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_bounds",
-     "line": 1112,
+     "line": 1125,
      "args": "",
      "doc": "The map is 80m with a flat rim; walls keep the player on it, edge smoke shows where they are."
     },
     {
      "name": "_build_pond",
-     "line": 1125,
+     "line": 1138,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 1145,
+     "line": 1158,
      "args": "",
      "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
     },
     {
      "name": "_build_paths",
-     "line": 1160,
+     "line": 1173,
      "args": "",
      "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 1176,
+     "line": 1189,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 1187,
+     "line": 1200,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 1215,
+     "line": 1228,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 1233,
+     "line": 1246,
      "args": ""
     },
     {
      "name": "_build_fence",
-     "line": 1248,
+     "line": 1262,
+     "args": ""
+    },
+    {
+     "name": "_sync_plot_field",
+     "line": 1278,
      "args": "",
-     "doc": "Fence round the beds with a gate gap facing the spawn side."
+     "doc": "Bought plots appear live (Micheal round 132: plots did not appear until leaving and coming back). The field was built once at entry from the owned count then; buying grew meta but not the beds. Sync grows every per-plot array to the owned positions and builds a newly visible field's fence, so the ne"
     },
     {
      "name": "_center_gadget",
-     "line": 1255,
+     "line": 1298,
      "args": "c: Vector2",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 1264,
+     "line": 1307,
      "args": "c: Vector2, f: float"
     },
     {
      "name": "_fence_area",
-     "line": 1275,
+     "line": 1318,
      "args": "c: Vector2"
     },
     {
      "name": "_fence_run",
-     "line": 1288,
+     "line": 1331,
      "args": "a: Vector2, b: Vector2"
     },
     {
      "name": "set_shop_unlocked",
-     "line": 1308,
+     "line": 1351,
      "args": "on: bool",
      "doc": "The one shop toggle (Micheal round 131): building, path, button, and panel flip together, persisted. Off until he confirms the look."
     },
     {
      "name": "_shop_door_pos",
-     "line": 1327,
+     "line": 1370,
      "args": "",
      "doc": "Shop door ground point: building faces farm center, door 4.6m out (same math as the path)."
     },
     {
      "name": "_build_mailbox",
-     "line": 1333,
+     "line": 1376,
      "args": ""
     },
     {
      "name": "_build_berry_bushes",
-     "line": 1348,
+     "line": 1391,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1383,
+     "line": 1426,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1392,
+     "line": 1435,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1412,
+     "line": 1455,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1509,
+     "line": 1552,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1541,
+     "line": 1584,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1563,
+     "line": 1606,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
     },
     {
      "name": "_water_mat",
-     "line": 1584,
+     "line": 1627,
      "args": "color: Color"
     },
     {
      "name": "_save_farm_spawn",
-     "line": 1596,
+     "line": 1639,
      "args": "",
      "doc": "Persist spawn + camera when they moved, so leaving and returning lands close to where you were."
     },
     {
      "name": "_exit_tree",
-     "line": 1605,
+     "line": 1648,
      "args": ""
     },
     {
      "name": "_build_player",
-     "line": 1608,
+     "line": 1651,
      "args": ""
     },
     {
      "name": "_icon_texture",
-     "line": 1656,
+     "line": 1699,
      "args": "path: String",
      "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
     },
     {
      "name": "_build_decor_bar",
-     "line": 1697,
+     "line": 1740,
      "args": "",
      "doc": "Place bar: name, turn left/right, Done. Fat targets, bottom center, only while a decoration is selected."
     },
     {
      "name": "_build_ui",
-     "line": 1743,
+     "line": 1786,
      "args": ""
     },
     {
      "name": "_set_action_bar",
-     "line": 2390,
+     "line": 2433,
      "args": "acting: bool",
      "doc": "Action bar state: grey idle, green acting."
     },
     {
      "name": "_toggle_rewards",
-     "line": 2398,
+     "line": 2441,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 2413,
+     "line": 2456,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 2447,
+     "line": 2490,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 2452,
+     "line": 2495,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 2464,
+     "line": 2507,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 2473,
+     "line": 2516,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 2486,
+     "line": 2529,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 2504,
+     "line": 2547,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 2517,
+     "line": 2560,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 2541,
+     "line": 2584,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2613,
+     "line": 2656,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2695,
+     "line": 2738,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2805,
+     "line": 2848,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2895,
+     "line": 2938,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 2905,
+     "line": 2948,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 2927,
+     "line": 2970,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 2933,
+     "line": 2976,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 2951,
+     "line": 2994,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 2984,
+     "line": 3027,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_update_tend",
-     "line": 3018,
+     "line": 3061,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 3111,
+     "line": 3154,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 3340,
+     "line": 3386,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 3353,
+     "line": 3399,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 3363,
+     "line": 3409,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 3403,
+     "line": 3449,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot. Micheal 2026-12-22: display the pest only, no plot-number box beside it; the plot under it carries location."
     },
     {
      "name": "_refresh_crops",
-     "line": 3422,
+     "line": 3468,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3441,
+     "line": 3488,
      "args": "i: int",
      "doc": "Time left over half-grown plants only, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3456,
+     "line": 3503,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3480,
+     "line": 3527,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3661,
+     "line": 3708,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3667,
+     "line": 3714,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3737,
+     "line": 3784,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3769,
+     "line": 3816,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3776,
+     "line": 3823,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3782,
+     "line": 3829,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
+     "name": "_clear_dim_overlay",
+     "line": 3856,
+     "args": "tag: String"
+    },
+    {
      "name": "_clear_craft_overlay",
-     "line": 3795,
-     "args": "",
-     "doc": "Every farm panel click off anywhere closes (Micheal 2026-12-21 crafting, 2026-12-22 shop and bag too), same standard as the mailbox: dim overlay behind the panel, a click off the panel closes menu and overlay together."
+     "line": 3865,
+     "args": ""
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3810,
+     "line": 3877,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3852,
+     "line": 3919,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3873,
+     "line": 3940,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3889,
+     "line": 3956,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3895,
+     "line": 3962,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 4006,
+     "line": 4071,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 4022,
+     "line": 4087,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 4032,
+     "line": 4097,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_show_bag",
-     "line": 4075,
+     "line": 4140,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 4909,
+     "line": 4976,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 4914,
+     "line": 4980,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 5016,
+     "line": 5083,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 5023,
+     "line": 5090,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 5105,
+     "line": 5171,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 5209,
+     "line": 5275,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 5226,
+     "line": 5292,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 5298,
+     "line": 5364,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 5308,
+     "line": 5374,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 5321,
+     "line": 5387,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 5396,
+     "line": 5462,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 5400,
+     "line": 5466,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5423,
+     "line": 5489,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -7168,8 +7187,8 @@
   {
    "path": "game/farm_weather.gd",
    "kind": "gd",
-   "lines": 206,
-   "bytes": 7647,
+   "lines": 258,
+   "bytes": 9584,
    "functions": [
     {
      "name": "day_index",
@@ -7281,7 +7300,8 @@
     "SeasonClock",
     "GAME_MORNING_HOUR",
     "GAME_TIME_SCALE",
-    "GAME_DAYS_PER_SEASON"
+    "GAME_DAYS_PER_SEASON",
+    "DAYLIGHT_KEYS"
    ],
    "exports": [],
    "refs": [
@@ -31703,6 +31723,28 @@
    "doc": "Round one hundred thirty-one eyes: mailbox at the driveway/road edge, dirt under the stone path, and the shop path with the unlock toggle forced on so Micheal can confirm the look before it flips live. xvfb-run godot --resolution 2400x1080 \\ -s tests/round131_shop_path_shot.gd"
   },
   {
+   "path": "tests/round132_daylight_shot.gd",
+   "kind": "gd",
+   "lines": 33,
+   "bytes": 1051,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 7,
+     "args": "",
+     "doc": "Round one hundred thirty-two eyes: same farm stand at dawn, noon, and dusk. Daylight blends and the sun arcs while standing on the farm. xvfb-run godot --resolution 2400x1080 \\ -s tests/round132_daylight_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred thirty-two eyes: same farm stand at dawn, noon, and dusk. Daylight blends and the sun arcs while standing on the farm. xvfb-run godot --resolution 2400x1080 \\ -s tests/round132_daylight_shot.gd"
+  },
+  {
    "path": "tests/round13_gaps_shot.gd",
    "kind": "gd",
    "lines": 67,
@@ -45146,7 +45188,7 @@
    "path": "tests/test_night_rain_lightning.gd",
    "kind": "gd",
    "lines": 35,
-   "bytes": 1439,
+   "bytes": 1442,
    "functions": [
     {
      "name": "check",
@@ -46664,6 +46706,37 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred thirty-one (Micheal 2026-12-22 17:28 EST): mailbox at the edge of driveway/road, dirt pathing under the stone texture, a path over to the shop in the same construction, the forge building is our shop not a furnace, and every shop thing packaged behind one unlock toggle, toggled off until he confirms the look."
+  },
+  {
+   "path": "tests/test_overnight_round132_1219.gd",
+   "kind": "gd",
+   "lines": 134,
+   "bytes": 4670,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 18,
+     "args": ""
+    },
+    {
+     "name": "_dim_layers",
+     "line": 20,
+     "args": "farm: Node"
+    },
+    {
+     "name": "_run",
+     "line": 26,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred thirty-two (Micheal 2026-12-22 17:46 EST): deleting a mail item darkens the screen each time, daylight updates on the farm but the light does not move dynamically, plots do not appear until leaving and coming back, and moving the character made it brighter faster."
   },
   {
    "path": "tests/test_overnight_round13_1219.gd",

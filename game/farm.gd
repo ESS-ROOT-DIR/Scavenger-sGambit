@@ -247,6 +247,7 @@ var _decor_ring: MeshInstance3D
 var _decor_lock_b: Button
 var _decor_season := ""
 var _sun: DirectionalLight3D
+var _sky_hour := 8.0 ## live game hour, daylight arc
 var _env_res: Environment
 var _rain_fx: GPUParticles3D
 var _rain_pm: ParticleProcessMaterial
@@ -432,21 +433,24 @@ func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 	return watered > 0 or rain_boosted > 0.001 or pested > 0
 
 func _build_sky(hour: float) -> void:
+	_sky_hour = hour
+	var daylight := FarmWeather.daylight_at(hour, weather)
 	var sun := DirectionalLight3D.new()
 	_sun = sun
-	sun.rotation_degrees = Vector3(FarmWeather.sun_pitch(hour), -30, 0)
-	sun.light_energy = FarmWeather.sun_energy(weather, phase)
+	sun.rotation_degrees = Vector3(float(daylight["pitch"]),
+		float(daylight["yaw"]), 0)
+	sun.light_energy = float(daylight["sun"])
 	sun.shadow_enabled = true
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = FarmWeather.sky_color(weather, phase)
+	e.background_color = daylight["sky"]
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.62, 0.75)
 	# Micheal: night 1am way too bright. Proper darkness,
 	# barely see besides flickering lights, still playable.
-	e.ambient_light_energy = 0.12 if phase == "night" else 0.35
+	e.ambient_light_energy = float(daylight["ambient"])
 	_env_res = e
 	env.environment = e
 	add_child(env)
@@ -757,8 +761,13 @@ func _sky_fx(delta: float) -> void:
 		if player:
 			_cloud_fx.position = Vector3(snappedf(player.position.x, 8.0),
 				26.0, snappedf(player.position.z, 8.0))
+	# Daylight moves dynamically (Micheal round 132):
+	# phase, sky, sun arc, and ambient follow the live
+	# game hour every frame, blended, never snapped.
+	phase = FarmWeather.phase_of(_sky_hour)
+	var daylight := FarmWeather.daylight_at(_sky_hour, weather)
 	if _env_res:
-		_env_res.background_color = FarmWeather.sky_color(weather, phase)
+		_env_res.background_color = daylight["sky"]
 	_tick_rain_loop(delta)
 	var heat := WeatherFx.heat_lightning(weather,
 		weather_tomorrow, phase)
@@ -791,10 +800,14 @@ func _sky_fx(delta: float) -> void:
 			_thunder_sfx.play()
 	_lightning_flash = maxf(0.0, _lightning_flash - delta * 6.0)
 	if _env_res:
-		var base := 0.12 if phase == "night" else 0.35
-		_env_res.ambient_light_energy = base + _lightning_flash * 1.6
+		_env_res.ambient_light_energy = \
+			float(daylight["ambient"]) \
+			+ _lightning_flash * 1.6
 	if _sun:
-		_sun.light_energy = FarmWeather.sun_energy(weather, phase) \
+		_sun.rotation_degrees = Vector3(
+			float(daylight["pitch"]),
+			float(daylight["yaw"]), 0)
+		_sun.light_energy = float(daylight["sun"]) \
 			+ _lightning_flash * 2.5
 
 # --- world ---------------------------------------------------------
@@ -1245,10 +1258,40 @@ func _build_field() -> void:
 	_build_fence()
 
 ## Fence round the beds with a gate gap facing the spawn side.
+var _fence_centers: Array = []
 func _build_fence() -> void:
 	for c in FarmLayout.visible_field_centers(meta.gift_field_unlocked, meta.plot_count):
+		if c in _fence_centers:
+			continue
+		_fence_centers.append(c)
 		_fence_area(c)
 		_center_gadget(c)
+
+## Bought plots appear live (Micheal round 132:
+## plots did not appear until leaving and coming
+## back). The field was built once at entry from the
+## owned count then; buying grew meta but not the
+## beds. Sync grows every per-plot array to the
+## owned positions and builds a newly visible
+## field's fence, so the new bed stands, refreshes,
+## and interacts in the same visit.
+func _sync_plot_field() -> void:
+	while meta.farm_plots.size() < meta.plot_count:
+		meta.farm_plots.append(
+			{"state": "empty", "planted_at": 0})
+	var positions: Array = FarmLayout.plot_positions(
+		meta.plot_count, meta.gift_field_unlocked)
+	while plot_pos.size() < positions.size():
+		var p: Vector2 = positions[plot_pos.size()]
+		var y: float = terrain.height_at(p.x, p.y)
+		plot_pos.append(Vector3(p.x, y, p.y))
+		crop_nodes.append(null)
+		crop_stage.append("")
+		crop_refs.append({})
+		timer_bars.append({})
+		fert_nodes.append(null)
+		pest_nodes.append(null)
+	_build_fence()
 
 ## Center of each eight: decoration auto waterer/tender gadget,
 ## never a plot. Visual post, tank, sprinkler head, gold orb.
@@ -3136,6 +3179,9 @@ func _process(delta: float) -> void:
 			_farm_music.stream_paused = true
 		elif not in_game and _farm_music.stream_paused:
 			_farm_music.stream_paused = false
+	_sky_hour = FarmWeather.game_hour(
+		int(Time.get_unix_time_from_system()),
+		meta.season_start_unix)
 	_sky_fx(delta)
 	_apply_season_visuals()
 	# Calendar ticks each real minute; phase icon follows the sky.
@@ -3420,6 +3466,7 @@ func _refresh_pest_marker(i: int) -> void:
 		pest_nodes[i] = null
 
 func _refresh_crops() -> void:
+	_sync_plot_field()
 	for i in crop_nodes.size():
 		_refresh_fertilizer_stones(i)
 		_refresh_pest_marker(i)
@@ -3792,13 +3839,33 @@ var _craft_overlay: ColorRect
 ## bag too), same standard as the mailbox: dim
 ## overlay behind the panel, a click off the panel
 ## closes menu and overlay together.
+## One dim layer per tag, ever (Micheal round 132:
+## deleting mail darkened the screen each time, and
+## moving peeled it back). A same-frame panel rebuild
+## queue_freed the old overlay and added the new one
+## beside it; Godot auto-renamed the new sibling, so
+## find_child by name never saw it again and every
+## delete stacked another black sheet, each movement
+## tap clicking one off. Overlays carry a tag meta;
+## clearing sweeps every tagged layer out of the tree
+## at once, renamed or not.
+func _tag_dim_overlay(overlay: ColorRect,
+		tag: String) -> void:
+	overlay.set_meta("dim_tag", tag)
+
+func _clear_dim_overlay(tag: String) -> void:
+	if ui == null:
+		return
+	for c in ui.get_children():
+		if c is ColorRect \
+				and str(c.get_meta("dim_tag", "")) == tag:
+			ui.remove_child(c)
+			c.queue_free()
+
 func _clear_craft_overlay() -> void:
+	_clear_dim_overlay("craft")
 	if _craft_overlay != null \
 			and is_instance_valid(_craft_overlay):
-		# Remove now, not just queue_free: a panel switch
-		# in the same frame reuses the overlay name, and
-		# a queued sibling forces an auto-rename that
-		# hides the live overlay (round 104 shop).
 		if _craft_overlay.get_parent():
 			_craft_overlay.get_parent().remove_child(
 				_craft_overlay)
@@ -3962,19 +4029,17 @@ func _recipe_card(card_name: String, tier: String,
 ## closes it.
 func _show_recipe_popup(title: String,
 		recipe_text: String) -> void:
-	var old := find_child("RecipePopupOverlay",
-		true, false)
-	if old != null:
-		old.queue_free()
+	_clear_dim_overlay("recipe")
 	var overlay := ColorRect.new()
 	overlay.name = "RecipePopupOverlay"
+	_tag_dim_overlay(overlay, "recipe")
 	overlay.color = Color(0, 0, 0, 0.45)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton \
 				and event.pressed:
-			overlay.queue_free())
+			_clear_dim_overlay("recipe"))
 	ui.add_child(overlay)
 	var panel := PanelContainer.new()
 	panel.name = "RecipePopup"
@@ -4094,6 +4159,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if true:
 		_craft_overlay = ColorRect.new()
 		_craft_overlay.name = "CraftPanelOverlay"
+		_tag_dim_overlay(_craft_overlay, "craft")
 		_craft_overlay.color = Color(0, 0, 0, 0.25)
 		_craft_overlay.set_anchors_preset(
 			Control.PRESET_FULL_RECT)
@@ -4630,11 +4696,12 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				return
 			meta.save_meta()
 			bag_panel.visible = false
+			_refresh_crops() # new bed stands live
 			_refresh_hud()
 			if _farm_sound:
 				_farm_sound.play("pickup")
 				_farm_sound.play("gem_pickup")
-			_say("✨ Plot %d yours! Paid %d gold + %d shards + %d premium + %d embers. Embers left: %d. Re-enter the farm to see the new bed." % [meta.plot_count, int(pcost["gold"]), int(pcost["shards"]), int(pcost["premium"]), int(pcost["embers"]), meta.embers]))
+			_say("✨ Plot %d yours! Paid %d gold + %d shards + %d premium + %d embers. Embers left: %d. The new bed is in the field." % [meta.plot_count, int(pcost["gold"]), int(pcost["shards"]), int(pcost["premium"]), int(pcost["embers"]), meta.embers]))
 		vbox.add_child(plot_b)
 	if mode == "shop":
 		vbox.add_child(_shop_section("🧺 Supplies — gold"))
@@ -4907,9 +4974,8 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 ## friend and maxing their hearts pays their legendary gift.
 var _mail_gift_selected := ""
 func _clear_mail_overlay() -> void:
-	var old := find_child("MailPanelOverlay", true, false)
-	if old != null:
-		old.queue_free()
+	_clear_dim_overlay("mail_panel")
+	_clear_dim_overlay("mail_popup")
 
 func _show_mail_panel() -> void:
 	_clear_mail_overlay()
@@ -4927,13 +4993,14 @@ func _show_mail_panel() -> void:
 	# 05:37: that is the standard). No close button.
 	var overlay := ColorRect.new()
 	overlay.name = "MailPanelOverlay"
+	_tag_dim_overlay(overlay, "mail_panel")
 	overlay.color = Color(0, 0, 0, 0.25)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton \
 				and event.pressed:
-			overlay.queue_free()
+			_clear_mail_overlay()
 			if bag_panel:
 				bag_panel.visible = false)
 	ui.add_child(overlay)
@@ -5023,18 +5090,17 @@ func _show_mail_panel_refresh() -> void:
 func _show_mail_popup(entry: Dictionary) -> void:
 	entry["read"] = true
 	meta.save_meta()
-	var old := find_child("MailPopupOverlay", true, false)
-	if old != null:
-		old.queue_free()
+	_clear_dim_overlay("mail_popup")
 	var overlay := ColorRect.new()
 	overlay.name = "MailPopupOverlay"
+	_tag_dim_overlay(overlay, "mail_popup")
 	overlay.color = Color(0, 0, 0, 0.45)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton \
 				and event.pressed:
-			overlay.queue_free()
+			_clear_dim_overlay("mail_popup")
 			_show_mail_panel_refresh())
 	ui.add_child(overlay)
 	var panel := PanelContainer.new()
