@@ -16,9 +16,9 @@ Player: earn the relic, keep the relic, period (Micheal
 2026-12-20). Only five relics owned at a time per class,
 so only five ever show or activate on class cards, and
 all earned relics stay on the character always inside
-the active cap. Active cap: 1 until beat Normal, 2 after
-Normal, 3 after Hard, 4 after Hell; the fifth slot
-unlocks on Endless day 21. End of each act, a relic
+the active cap. Active cap: 2 until beat Normal, 3 after
+Normal, 4 after Hard; Hell and Nightmare hold four,
+and the fifth slot unlocks on Endless day 21. End of each act, a relic
 screen animates in two random options, the first
 synergy-aligned to your class tag or a tag you already
 own. Cards show name, tag, and description. OK takes

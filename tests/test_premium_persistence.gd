@@ -18,7 +18,7 @@ func _init() -> void:
 		meta.shards == 0,
 		# Negative control: non-premium materials do not survive death.
 		RunEconomy.convert_home([{"tier": 1, "count": 10}], false) == 0,
-		RunEconomy.convert_home([{"tier": 1, "count": 10}], true) == 10,
+		RunEconomy.convert_home([{"tier": 1, "count": 10}], true) == 0,
 	]
 	var fails := checks.count(false)
 	print("premium persistence pin: %d PASS %d FAIL" % [checks.size()-fails, fails])

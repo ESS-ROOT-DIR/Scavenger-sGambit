@@ -132,6 +132,8 @@ func _apply_farm_settings(res: Resource) -> void:
 		clampi(int(res.get("quality")), 0, 2)]
 	Textures.set_quality(_texture_quality)
 const FarmWeather := preload("res://game/farm_weather.gd")
+const ShopAssistAddon := preload("res://addons/shop_assist/shop_assist.gd")
+const RunEconomy := preload("res://game/run_economy.gd")
 const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
 const PlotStages := preload("res://game/plot_stage_visuals.gd")
@@ -4137,6 +4139,39 @@ func _panel_header(vbox: VBoxContainer, text: String,
 		_style_line(Color(0.85, 0.65, 0.25, 0.8)))
 	vbox.add_child(rule)
 
+## Manual sell interface: shop_assist vendored
+## from Godot Spike, sell-only. Inventory is the
+## material bank itself, mutated in place; gold
+## credits exact and whole, saved at once.
+func _open_sell_materials() -> void:
+	if not meta.shop_unlocked:
+		return
+	var shop: Control = ShopAssistAddon.install(ui, {
+		"title": "🛒 Sell materials",
+		"catalog": RunEconomy.sell_catalog(
+			meta.material_bank),
+		"balances": {"gold": meta.gold},
+		"inventory": meta.material_bank,
+		"allow_buy": false,
+		"currencies": [{"id": "gold",
+			"name": "Gold"}],
+		"credit_fn": func(_currency: String,
+				amount: int) -> bool:
+			meta.gold += amount
+			meta.save_meta()
+			_refresh_hud()
+			return true,
+	})
+	shop.item_sold.connect(
+		func(_id: String, _qty: int,
+				_total: int, _cur: String) -> void:
+			for bank_id in meta.material_bank.keys():
+				if int(meta.material_bank[bank_id]) <= 0:
+					meta.material_bank.erase(bank_id)
+			meta.save_meta())
+	shop.shop_closed.connect(
+		func() -> void: _show_bag("shop", true))
+
 func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	# Shop toggle off: panel stays shut with the
 	# button, path, and building (round 131).
@@ -4267,6 +4302,26 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		stock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(stock)
 	if mode == "shop":
+		# Manual sell (Micheal 2026-12-22): banked run
+		# materials sell by hand through the vendored
+		# shop_assist standard. Same button, same
+		# cart icon and style as the Shop button.
+		var banked_total := 0
+		for bank_id in meta.material_bank:
+			banked_total += int(
+				meta.material_bank[bank_id])
+		var sell_b := Button.new()
+		sell_b.name = "SellMaterialsButton"
+		sell_b.text = "🛒 Sell materials — %d banked" % banked_total
+		sell_b.custom_minimum_size = Vector2(0, 56)
+		sell_b.add_theme_font_size_override(
+			"font_size", 19)
+		if shop_b:
+			sell_b.add_theme_stylebox_override(
+				"normal", shop_b.get_theme_stylebox(
+					"normal").duplicate())
+		sell_b.pressed.connect(_open_sell_materials)
+		vbox.add_child(sell_b)
 		# Farm store layout (Micheal 2026-12-19): gold
 		# first, sections in order Seeds, Bait, Tools,
 		# Plots, Supplies. Farm goods for farm currency

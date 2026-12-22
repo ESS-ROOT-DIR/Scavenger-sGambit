@@ -477,12 +477,13 @@ func become_mirror(vessel_data: Dictionary,
 			child.queue_free()
 		set_meta("mirror_vessel",
 			Vessel.farm_data(vessel_data))
-		# Player skin/face/hair, worst-enemy archetype
-		# outfit (Micheal 2026-12-20: neither his skin
-		# nor the archetype skin showed).
+		# Player skin exactly as made, no class skin
+		# (Micheal 2026-12-22 18:03 EST: pre-prestige
+		# nemesis is the player, not a god suit).
+		# Mechanics above stay the archetype's.
 		var rig: Node3D = ActorSkin.apply_data(_visual,
-			Vessel.mantle_data(vessel_data, archetype),
-			"low", ActorSkin.preset_for(archetype))
+			Vessel.farm_data(vessel_data),
+			"low", "mirror")
 		if _anim:
 			_anim.rig = rig
 			_anim._flash_meshes.clear()

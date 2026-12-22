@@ -2,9 +2,9 @@ extends RefCounted
 ## Run economy policy, ported from Hero3D economy (2026-12-15).
 ## Pure caller-applies module: the match asks, this answers, the
 ## wallet/meta layer pays. Three currencies, never mixed:
-##   Gold   soft, home currency. Unused materials convert to gold
-##          when you bring them home, so farming is always worth
-##          something even when the craft never happened.
+##   Gold   soft, home currency. Materials never auto-sell
+##          (Micheal 2026-12-22): act wins bank them home,
+##          the farm shop sells them by hand, exact total.
 ##   Gems   premium, purple diamond. Bought in the title store
 ##          (cosmetics/convenience only, STORE_CHARTER) or found
 ##          in tiny chances below. Never buys power or shards.
@@ -19,8 +19,9 @@ extends RefCounted
 ## tier 1/2 harvests never drop gems, tier 3+ can, enemies carry
 ## a tiny chance. A good run finds about a gem, not a pack.
 
-## Gold per unused material unit, by item tier.
-const GOLD_BY_TIER := {1: 1, 2: 3, 3: 8, 4: 20, 5: 50}
+## Sell value by tier: manual shop selling of banked
+## materials, and duplicate heirloom weapon melt.
+const GOLD_BY_TIER := {1: 1, 2: 2, 3: 4, 4: 10, 5: 25}
 
 ## Gold ore pays instantly on yield, with the XP (Micheal
 ## 2026-12-16): premium roll 80-120 per yield (SG1-95),
@@ -59,15 +60,49 @@ static func material_tiers() -> Dictionary:
 		tiers[id] = 3
 	return tiers
 
-## Convert unused materials brought home into gold.
-## items: [{tier: int, count: int}, ...]. Death converts nothing.
-static func convert_home(items: Array, won: bool) -> int:
-	if not won:
-		return 0
-	var gold := 0
-	for item in items:
-		gold += gold_value(int(item.get("tier", 1))) * maxi(0, int(item.get("count", 0)))
-	return gold
+## No auto-selling, ever (Micheal 2026-12-22
+## 18:06 EST). Act-win and home runs bank
+## materials into meta.material_bank; selling is
+## manual at the farm shop. The seam stays so
+## every exit reads the same law: zero gold here.
+static func convert_home(_items: Array,
+		_won: bool) -> int:
+	return 0
+
+const MATERIAL_NAMES := {
+	"wood": "Wood", "stone": "Stone",
+	"herb": "Herbs", "cloth": "Cloth",
+	"iron_ore": "Iron Ore",
+	"ironwood": "Ironwood", "hide": "Hide",
+	"meat": "Meat", "rope": "Rope",
+	"bandage": "Bandage",
+	"cooked_meat": "Cooked Meat",
+	"gold_ore": "Gold Ore",
+	"mithril": "Mithril",
+	"heartwood": "Heartwood"}
+
+## Manual sell catalog for the farm shop: every
+## known material, sell price by tier, banked
+## count rides the shop inventory dictionary.
+static func sell_catalog(bank: Dictionary) -> Array:
+	var tiers := material_tiers()
+	var out: Array = []
+	var ids: Array = tiers.keys()
+	ids.sort()
+	for id in ids:
+		if int(bank.get(id, 0)) <= 0:
+			continue
+		var tier := int(tiers[id])
+		out.append({
+			"id": id,
+			"name": str(MATERIAL_NAMES.get(id,
+				str(id).replace("_", " ").capitalize())),
+			"category": "tier %d" % tier,
+			"description": "Banked from your runs. Sell by hand, exact total.",
+			"buy_price": gold_value(tier) * 2,
+			"sell_price": gold_value(tier),
+			"currency": "gold", "stock": -1})
+	return out
 
 static func gem_chance_harvest(tier: int) -> float:
 	return float(GEM_CHANCE_BY_TIER.get(clampi(tier, 1, 5), 0.0))

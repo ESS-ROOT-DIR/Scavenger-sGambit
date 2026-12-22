@@ -57,6 +57,7 @@ var _rivals_panel: PanelContainer
 var _rivals_status := ""
 var _quests_panel: PanelContainer
 var _quests_button: Button
+var _rivals_button: Button
 var _profile_name: Label
 var _profile_state: Label
 var _avatar_tex: TextureRect
@@ -450,7 +451,10 @@ func _build_buttons() -> void:
 		(primary_box if primary else box).add_child(b)
 		if label == "Quests":
 			_quests_button = b
+		if label == "Rivals":
+			_rivals_button = b
 	_refresh_quests_button()
+	_refresh_hub_buttons()
 	# Live farm panel bottom-right under Play/Classes:
 	# season, game time, weather, mail, buffs on you,
 	# and the Farm button itself (Micheal 2026-12-19).
@@ -589,8 +593,24 @@ func _refresh_classes() -> void:
 ## Classes, active rivals and their stats in
 ## meta.rival_state. Table cards, farm stock useful:
 ## share, trade, or raid once per rival per real day.
-## No prestige gate lock yet: that lands when he
-## loves it. Person name headline, no class names.
+## Prestige lock landed 2026-12-22 on his word:
+## lock icon and gate panel until the Nightmare
+## Nemesis win. Person name headline, no class
+## names.
+## Hub button icons (Micheal 2026-12-22 18:14
+## EST): Quests carries a scroll; Rivals carries
+## a lock until prestige, then crossed swords.
+func _refresh_hub_buttons() -> void:
+	if _quests_button:
+		_quests_button.text = "📜 Quests"
+	if _rivals_button:
+		_rivals_button.text = "⚔ Rivals" \
+			if _meta.prestige_tier() > 0 \
+			else "🔒 Rivals"
+
+func _rivals_locked() -> bool:
+	return _meta.prestige_tier() <= 0
+
 func _toggle_rivals() -> void:
 	if _rivals_panel and is_instance_valid(_rivals_panel):
 		_rivals_panel.visible = not _rivals_panel.visible
@@ -634,6 +654,30 @@ func _farm_day_now() -> int:
 
 func _refresh_rivals() -> void:
 	if _rivals_panel == null:
+		return
+	if _rivals_locked():
+		for child in _rivals_panel.get_children():
+			_rivals_panel.remove_child(child)
+			child.queue_free()
+		var lock_col := VBoxContainer.new()
+		lock_col.add_theme_constant_override(
+			"separation", 14)
+		_rivals_panel.add_child(lock_col)
+		lock_col.add_child(_label(
+			"🔒 Rivals", 36, GOLD))
+		var gate := _label(
+			"Prestige locked. Beat the Nightmare Nemesis to prestige and open the rival roster: friendships, gifts, trade, and raids.", 20, CREAM)
+		gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gate.custom_minimum_size = Vector2(560, 0)
+		lock_col.add_child(gate)
+		var lock_close := Button.new()
+		lock_close.name = "RivalsClose"
+		lock_close.text = "Close"
+		lock_close.custom_minimum_size = Vector2(0, 48)
+		_style_store_button(lock_close)
+		lock_close.pressed.connect(func() -> void:
+			_rivals_panel.visible = false)
+		lock_col.add_child(lock_close)
 		return
 	_meta.apply_weekly_season()
 	if _meta.rival_state.is_empty():

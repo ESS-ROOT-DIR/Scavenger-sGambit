@@ -152,8 +152,9 @@ nametags.
   relics stay on the character always inside the active
   cap. Only five relics owned at a time per class; a
   sixth earn offers a player-chosen swap, and chests
-  never reroll a player's kit. Active cap: 1 until beat
-  Normal, 2 after Normal, 3 after Hard, 4 after Hell;
+  never reroll a player's kit. Active cap: 2 until beat
+  Normal, 3 after Normal, 4 after Hard, Hell and
+  Nightmare holding four;
   the fifth slot unlocks on Endless day 21. One upgrade
   per week across every class, levels 1-5 with behavior
   growth at Lv3 and Lv5, scoped to that relic only.

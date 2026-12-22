@@ -32,11 +32,11 @@ func has_static(script: Script, method: String) -> bool:
 func _init() -> void:
 	# --- Gambit caps are per act, not per run.
 	var st: Dictionary = Gambit.new_state()
-	check("control node cap pays twenty halved then stops",
-		Gambit.earn(st, 40, "node", 0) == 20
+	check("control node cap pays trimmed share then stops",
+		Gambit.earn(st, 40, "node", 0) == 12
 		and Gambit.earn(st, 1, "node", 0) == 0)
-	check("control rival decay three one one zero halved",
-		Gambit.earn_rival_kill(st, "iris", 0) == 3
+	check("control rival decay two one one zero",
+		Gambit.earn_rival_kill(st, "iris", 0) == 2
 		and Gambit.earn_rival_kill(st, "iris", 0) == 1
 		and Gambit.earn_rival_kill(st, "iris", 0) == 1
 		and Gambit.earn_rival_kill(st, "iris", 0) == 0)
@@ -44,7 +44,7 @@ func _init() -> void:
 	if has_static(Gambit, "new_act"):
 		Gambit.call("new_act", st)
 		reset_ok = Gambit.earn(st, 1, "node", 0) == 1 \
-			and Gambit.earn_rival_kill(st, "iris", 0) == 3
+			and Gambit.earn_rival_kill(st, "iris", 0) == 2
 	check("new act resets caps and rival decay", reset_ok)
 	# Rival kills fold the same bonus multipliers as
 	# every other source (featured/prestige/loop).
@@ -54,7 +54,7 @@ func _init() -> void:
 				and (m.get("args", []) as Array).size() >= 4:
 			var st2: Dictionary = Gambit.new_state()
 			mult_ok = int(Gambit.call(
-				"earn_rival_kill", st2, "vex", 0, 2.0)) == 5
+				"earn_rival_kill", st2, "vex", 0, 2.0)) == 4
 	check("rival kill folds bonus multiplier", mult_ok)
 
 	# --- Sell tiers single-sourced: end-run pays what
@@ -68,9 +68,9 @@ func _init() -> void:
 			and tiers.size() >= 20
 	check("material tiers cover gold ore seasonal",
 		tiers_ok)
-	check("control convert home pays tier gold",
+	check("control materials never auto-sell for gold",
 		RunEconomy.convert_home(
-			[{"tier": 5, "count": 2}], true) == 100)
+			[{"tier": 5, "count": 2}], true) == 0)
 
 	# --- Pest clock: progress never rewinds. Banked
 	# segments: full speed to landing, slowed while

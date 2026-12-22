@@ -1535,23 +1535,23 @@ func _test_rival_state() -> void:
 func _test_gambit_prestige() -> void:
 	var g := Gambit.new_state()
 	check("gambit earns unbanked, nothing banked",
-		Gambit.earn(g, 10, "act") == 5 and g["unbanked"] == 5
+		Gambit.earn(g, 10, "act") == 4 and g["unbanked"] == 4
 		and g["banked"] == 0)
 	var capped := Gambit.new_state()
 	Gambit.earn(capped, 100, "node")
-	check("node faucet caps at 40 base, 20 paid halved", capped["unbanked"] == 20)
+	check("node faucet caps at 28 base, 12 paid share", capped["unbanked"] == 12)
 	Gambit.push(capped)
 	check("push pays 25 percent interest and resets caps",
-		capped["unbanked"] == 25
-		and Gambit.earn(capped, 100, "node") == 20)
+		capped["unbanked"] == 15
+		and Gambit.earn(capped, 100, "node") == 12)
 	var craft := Gambit.new_state()
 	Gambit.earn(craft, 100, "craft")
-	check("craft faucet caps at 15 base, 8 paid halved", craft["unbanked"] == 8)
+	check("craft faucet caps at 15 base, 6 paid share", craft["unbanked"] == 6)
 	var rival := Gambit.new_state()
 	var pays: Array = []
 	for i in 4:
 		pays.append(Gambit.earn_rival_kill(rival, "Vex"))
-	check("rival repeat kills pay 3/1/1/0 halved", pays == [3, 1, 1, 0], pays)
+	check("rival repeat kills pay 2/1/1/0 share", pays == [2, 1, 1, 0], pays)
 	var diff := Gambit.new_state()
 	Gambit.earn(diff, 1, "node", 1)
 	var second := Gambit.earn(diff, 1, "node", 1)
@@ -1562,12 +1562,12 @@ func _test_gambit_prestige() -> void:
 	Gambit.earn(death, 41, "act")
 	var outcome := Gambit.death(death)
 	check("death keeps every shard, banks the whole pile",
-		outcome["lost"] == 0 and outcome["banked"] == 21
+		outcome["lost"] == 0 and outcome["banked"] == 17
 		and death["unbanked"] == 0)
 	var extract := Gambit.new_state()
 	Gambit.earn(extract, 30, "act")
 	check("extract banks all and ends earning",
-		Gambit.extract(extract) == 15 and extract["banked"] == 15
+		Gambit.extract(extract) == 12 and extract["banked"] == 12
 		and Gambit.earn(extract, 10, "act") == 0)
 	check("push breakeven survival is 80 percent",
 		absf(Gambit.push_breakeven_survival() - 0.8) < 0.001)
@@ -2156,8 +2156,8 @@ func _test_held_weapon() -> void:
 	var main_src := FileAccess.get_file_as_string("res://game/main.gd")
 	var rival_src := FileAccess.get_file_as_string("res://game/rival.gd")
 	check("held weapon no second attach owner",
-		not main_src.contains("WeaponVisual.attach")
-		and not rival_src.contains("WeaponVisual.attach"))
+		not ("WeaponVisual.attach" in main_src)
+		and not ("WeaponVisual.attach" in rival_src))
 
 func _test_actor_scale() -> void:
 	# Scale law: actors at creator scale 1.0, sized to

@@ -3,8 +3,9 @@ extends RefCounted
 ## prestige, your nemesis is your MIRROR, the farm
 ## character themselves. The loophole in the gambit: a
 ## mantle with nobody inside it copies the one scavenger
-## who keeps walking in wearing borrowed gods, your farm
-## skin, your face, and the archetype of your worst enemy.
+## who keeps walking in wearing borrowed gods: your farm
+## skin and face exactly, no class skin, fighting with
+## the archetype of your worst enemy (2026-12-22).
 ## After prestige the mirror lets go and the nemesis is a
 ## named rival again, rerolled weekly like friendships.
 ##
@@ -14,7 +15,8 @@ extends RefCounted
 const LORE_TITLE := "The loophole"
 const LORE := "Every run leaves a you behind. The " \
 	+ "gambit makes you fight the one who stayed: your " \
-	+ "farm skin, fighting like the worst enemy you made " \
+	+ "farm skin, no god suit, fighting like the worst " \
+	+ "enemy you made " \
 	+ "this run. Prestige closes the loophole; after " \
 	+ "that, the nemesis is a person again, rerolled " \
 	+ "every week."

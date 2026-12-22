@@ -7,6 +7,25 @@ extends RefCounted
 const RivalState := preload("res://game/rival_state.gd")
 const Meta := preload("res://game/meta.gd")
 const REWARDS := ["kept_relic_upgrade", "main_ability_upgrade", "epic_cartridge"]
+## Player-facing reward text (round one hundred
+## thirty-three): the panel showed raw ids and
+## Micheal had no clue what each choice paid.
+## Button text says the reward and the pay in
+## plain words; ids stay internal.
+const REWARD_LABELS := {
+	"kept_relic_upgrade":
+		"Upgrade kept relic\n+1 level for this class",
+	"main_ability_upgrade":
+		"Main ability upgrade\n+0.5 damage multiplier, permanent",
+	"epic_cartridge":
+		"Epic cartridge: Bubble Trappers\nA new game for the farm PC",
+}
+
+static func reward_label(choice: String) -> String:
+	if REWARD_LABELS.has(choice):
+		return str(REWARD_LABELS[choice])
+	# Unknown id never reaches the player raw.
+	return choice.replace("_", " ").capitalize()
 
 static func offer(state: Dictionary) -> Dictionary:
 	var cleared: bool = bool(state.get("act4_cleared",

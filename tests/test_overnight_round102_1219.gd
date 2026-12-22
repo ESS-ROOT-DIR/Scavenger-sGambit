@@ -67,10 +67,10 @@ func _run() -> void:
 	var fifth := meta.relic_cap()
 	check("relic cap progression documented",
 		Meta.OWNED_RELIC_CAP == 5
-		and caps == [1, 2, 3, 4, 4] and fifth == 5
+		and caps == [2, 3, 4, 4, 4] and fifth == 5
 		and has(docs, "Only five relics owned at a time per class")
-		and has(docs, "1 until beat Normal, 2 after Normal, "
-			+ "3 after Hard, 4 after Hell")
+		and has(docs, "2 until beat Normal, 3 after Normal, "
+			+ "4 after Hard")
 		and has(docs, "fifth slot unlocks on Endless day 21"),
 		[caps, fifth])
 	# Earned relics stay on character, no Act 2 join,

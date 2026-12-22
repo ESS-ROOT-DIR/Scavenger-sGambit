@@ -1,4 +1,4 @@
-# Run economy: farming always pays
+# Run economy: bank it, sell it by hand
 
 Ported from the Hero3D economy front (2026-12-15), shaped by the
 Store Charter. Policy lives in `game/run_economy.gd`, pure and
@@ -6,12 +6,14 @@ pinned; the match and meta layers apply it.
 
 ## Three currencies, never mixed
 
-- **Gold** is the soft home currency. Unused materials convert to
-  gold when brought home from a won run: tier 1 pays 10, tier 2
-  pays 30, tier 3 pays 80, tier 4 pays 200, tier 5 pays 500, per
-  unit. Farming is always worth something, even when the craft
-  never happened. Death brings no materials home, so death
-  converts nothing. Bag capacity is the anti-farm cap.
+- **Gold** is the soft home currency. Materials never auto-sell
+  (Micheal 2026-12-22): act wins bank them home into the
+  material bank, home runs bank the rest, death banks nothing.
+  The farm shop sells banked materials by hand through the
+  manual sell interface, exact total shown first, paid whole:
+  tier 1 pays 1, tier 2 pays 2, tier 3 pays 4, tier 4 pays 10,
+  tier 5 pays 25 per unit. Duplicate heirloom weapons still
+  melt to gold by tier.
 - **Gems** are premium. No gem packs are sold: buy-shards and
   gem-pack SKUs were removed, and the old store guard is
   quarantined dormant (docs/DORMANT_QUARANTINE.md). The Gem
@@ -20,10 +22,9 @@ pinned; the match and meta layers apply it.
   in v1), none billing-wired; see
   docs/STORE_CHARTER.md and docs/AD_REWARDS.md. In a run gems
   are a trickle: tier 3 harvests drop a
-  gem 1% of the time, tier 4 at 2.5%, tier 5 at 5%. Tier 1 and 2
+  gem 5% of the time, tier 4 at 8%, tier 5 at 12%. Tier 1 and 2
   never drop gems, so early farming cannot be gem-farmed.
-  Enemies carry a tiny 0.5% chance, elites and rivals 3%. A good
-  run finds about a gem, not a pack.
+  Enemies carry a 3% chance, elites and rivals 10%.
 - **Soul Shards** stay earned-only meta progression, with the
   charter rule 3 capped exception: starter pack / Remove Ads
   add +10 shards per reward claim within daily caps, and
@@ -44,7 +45,8 @@ Scavenger's at a glance and never confuses with gold or shards.
 ## Shops tie together
 
 - Farm shop takes **gold**: seeds, consumables, convenience.
-  The run feeds it through material conversion.
+  The run feeds it through gold nodes, chests, quests,
+  and manual selling of banked materials.
 - Gem Store takes **cash offers only** (starter pack, Remove
   Ads; bundle not sold in v1), exact grants listed, no power, no
   pressure (charter); gems themselves are earned and spent,

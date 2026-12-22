@@ -2217,6 +2217,40 @@ func _on_attack() -> void:
 func _show_toast(text: String) -> void:
 	_toast = text
 	_toast_left = 2.5
+	_sync_toast()
+
+## Toast paint + placement, one seam (round one
+## hundred thirty-three): an open panel pauses
+## _process before the old HUD sync, so the label
+## froze with its pre-panel text sitting on the
+## panel title (Bat down over Nemesis Reward).
+## Sync runs on show, on panel open, and every
+## _process frame before the pause return. The
+## toast moves clear of the panel: above it when
+## there is room, below it when there is room
+## there, hidden while a full-height panel leaves
+## no room either way (state kept, it paints when
+## the panel closes).
+func _sync_toast() -> void:
+	if _toast_label == null:
+		return
+	_toast_label.text = _toast
+	var show: bool = _toast_left > 0.0 and _toast != "" \
+		and _started and _revealed and not _run_over
+	var top := 84.0
+	if _panel != null and _panel.visible:
+		var rect := _panel.get_global_rect()
+		var view_y := get_viewport() \
+			.get_visible_rect().size.y
+		if rect.position.y >= 76.0:
+			top = rect.position.y - 68.0
+		elif view_y - rect.end.y >= 76.0:
+			top = rect.end.y + 4.0
+		else:
+			show = false
+	_toast_label.offset_top = top
+	_toast_label.offset_bottom = top + 64.0
+	_toast_label.visible = show
 
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -5705,10 +5739,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		"gems": _meta.gems, "shards": _shards(),
 		"buffs": _buff_chips(),
 		"hud_text": ("Endless Day %d  %d:%02d" % [_endless_day, remain / 60, remain % 60]) if _endless else "Act %d  %s  %d:%02d" % [act + 1, info["name"], remain / 60, remain % 60]})
-	if _toast_label:
-		_toast_label.text = _toast
-		_toast_label.visible = _toast_left > 0.0 and _toast != "" \
-			and _started and _revealed and not _run_over
+	_sync_toast()
 	if applied_portrait != "":
 		set_meta("portrait_class", applied_portrait)
 	_touch.cooldowns["jump"] = 1.0 # normal jump: no cooldown
@@ -5999,6 +6030,11 @@ func _floor_failsafe() -> void:
 				body.velocity.y = float(verdict["vy"])
 
 func _process(delta: float) -> void:
+	# Toast sync before every pause/transition
+	# return: panel open must never freeze it on
+	# the panel title (round one hundred
+	# thirty-three).
+	_sync_toast()
 	# Safe-area flip poll, 1x/s: a 180-degree sensor
 	# landscape flip keeps the same size, so no resize
 	# event is guaranteed and insets would stay on the
@@ -6445,6 +6481,7 @@ func _open_panel(title: String, panel_id: String = "") -> void:
 	head.add_theme_font_size_override("font_size", 26)
 	_panel_box.add_child(head)
 	_panel.visible = true
+	_sync_toast()
 
 func _panel_button(text: String, enabled: bool, action: Callable) -> Button:
 	var button := Button.new()
@@ -10209,7 +10246,7 @@ func _apply_nemesis_premium(choice: String) -> void:
 	_meta.save_meta()
 	_panel.visible = false
 	_panel_id = ""
-	_show_toast(choice)
+	_show_toast("Claimed: " + NemesisAct5.reward_label(choice).split("\n")[0])
 	_end_run(true)
 
 ## Kill bats (Micheal, reverting vengeful spirits): simple.
@@ -10420,9 +10457,53 @@ func _on_rival_died(rival: Node3D) -> void:
 			var nemesis_premium: Array = reward.get("reward_choices", [])
 			if not nemesis_premium.is_empty():
 				_open_panel("Nemesis Reward", "nemesis_premium")
+				# Plain labels, honest greys (round
+				# one hundred thirty-three): raw ids
+				# told him nothing, and a choice that
+				# pays nothing (no kept relic yet,
+				# cartridge already owned) must read
+				# grey with its reason, never a trap.
+				var sub := Label.new()
+				sub.text = "Nemesis down. Choose one reward."
+				sub.autowrap_mode = \
+					TextServer.AUTOWRAP_WORD_SMART
+				sub.add_theme_font_size_override(
+					"font_size", 18)
+				_panel_box.add_child(sub)
 				for choice in nemesis_premium:
-					_panel_button(str(choice), true,
-						_apply_nemesis_premium.bind(str(choice)))
+					var cid := str(choice)
+					var label := \
+						NemesisAct5.reward_label(cid)
+					var enabled := true
+					if cid == "kept_relic_upgrade":
+						var kept: Dictionary = _meta.kept_relic_for(
+							_class_id)
+						if kept.is_empty():
+							enabled = false
+							label = "Upgrade kept relic\nNo kept relic for this class yet"
+						elif int(kept.get("level", 1)) >= 5:
+							enabled = false
+							label = "Upgrade kept relic\nAlready level 5"
+						elif not _meta.weekly_upgrade_available(
+							_meta.week_key_now()):
+							enabled = false
+							label = "Upgrade kept relic\nThis week's upgrade already spent"
+					elif cid == "epic_cartridge" \
+							and "bubble_trappers" \
+							in _meta.owned_cartridges:
+						enabled = false
+						label = "Epic cartridge: Bubble Trappers\nAlready owned"
+					var btn := _panel_button(label,
+						enabled,
+						_apply_nemesis_premium.bind(cid))
+					btn.custom_minimum_size.y = 64.0
+				# Compact panel: three choices never
+				# needed the full-height sheet, and
+				# the shorter panel leaves the toast
+				# room to sit clear above it.
+				_panel.offset_top = -175.0
+				_panel.offset_bottom = 175.0
+				_sync_toast()
 			var nemesis_repeat: Dictionary = reward.get("repeat_reward", {})
 			if not nemesis_repeat.is_empty():
 				_earn_shards(int(nemesis_repeat.get("shards", 0)), "nemesis")
@@ -12322,21 +12403,21 @@ func _advance_act() -> void:
 	_sell_all_barehanded()
 	_begin_act_transition(act + 1)
 
-## Act win: sell all materials for gold, next act barehanded.
-## Level/skills and run relics stay for the run only.
+## Act win: materials bank home, next act
+## barehanded (Micheal 2026-12-22). No auto-sell;
+## the farm shop sells by hand. Level/skills and
+## run relics stay for the run only.
 func _sell_all_barehanded() -> void:
-	# Single-sourced tiers: act-win and end-run sell
-	# the same table (RunEconomy.material_tiers).
 	var tiers := RunEconomy.material_tiers()
-	var haul: Array = []
+	var haul := {}
 	for id in tiers:
 		if _bag.count(id) > 0:
-			haul.append({"tier": int(tiers[id]), "count": _bag.count(id)})
+			haul[id] = _bag.count(id)
 			_bag.remove(id, _bag.count(id))
-	var gold := RunEconomy.convert_home(haul, true)
-	if gold > 0:
-		gold = _earn_gold_class(gold)
-		_show_toast("Act win: materials sold for %d gold. Tools and weapons keep building." % gold)
+	var banked: int = _meta.bank_materials(haul)
+	if banked > 0:
+		_meta.save_meta()
+		_show_toast("Act win: %d materials banked home. Tools and weapons keep building." % banked)
 	_refresh_player_weapon()
 	_refresh_hotbar()
 
@@ -12541,17 +12622,18 @@ func _end_run(victory: bool) -> void:
 	# Endless keep law: leave or die, keep everything.
 	var keep_home := victory or _extracted or _endless
 	var forged: Array = _meta.bring_home(carried, keep_home)
-	# Run economy: unused materials convert to gold home on a win,
-	# duplicate family weapons melt to gold (one counts per trip).
+	# Materials bank home on a home run, never
+	# auto-sell; duplicate family weapons still
+	# melt to gold (one counts per trip). Death
+	# banks nothing.
 	var gold_home := 0
 	if keep_home:
 		var material_tiers := RunEconomy.material_tiers()
-		var haul: Array = []
+		var haul := {}
 		for id in material_tiers:
 			if _bag.count(id) > 0:
-				haul.append({"tier": int(material_tiers[id]),
-					"count": _bag.count(id)})
-		gold_home += RunEconomy.convert_home(haul, true)
+				haul[id] = _bag.count(id)
+		_meta.bank_materials(haul)
 		var seen_families := {}
 		for id in carried:
 			if id in Meta.HEIRLOOMS:

@@ -26,8 +26,9 @@ func _init() -> void:
 	# creator face (Micheal 2026-12-20 03:46), and
 	# portrait plus pencil also live inside the
 	# homestead panel (04:12).
-	check(buttons == ["✎", "Play", "Classes", "Rivals",
-		"Quests", "Gem Store",
+	check(buttons == ["✎", "Play", "Classes",
+		"🔒 Rivals" if hub._meta.prestige_tier() <= 0 else "⚔ Rivals",
+		"📜 Quests", "Gem Store",
 		"Back to Main Menu", "✎", "Save", "✎",
 		"Farm"],
 		"hub buttons exact, no Your Scavenger button")
@@ -68,8 +69,8 @@ func _init() -> void:
 				exact = false
 		elif b.text in ["✎", "Save"]:
 			pass
-		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes", "Rivals"] else 48) \
-				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes", "Rivals"] else 48) \
+		elif b.custom_minimum_size != Vector2(250, 56 if b.text in ["Play", "Classes", "🔒 Rivals", "⚔ Rivals"] else 48) \
+				or b.size != Vector2(250, 56 if b.text in ["Play", "Classes", "🔒 Rivals", "⚔ Rivals"] else 48) \
 				or b.alignment != HORIZONTAL_ALIGNMENT_LEFT:
 			exact = false
 	check(exact, "primary three same 250x56, secondary 250x48, Farm panel button")
@@ -80,7 +81,7 @@ func _init() -> void:
 	check(pname != null and pname.text == "Guest Scavenger",
 		"guest profile name placeholder")
 	var pstate = hub.find_child("ProfileSignIn", true, false)
-	check(pstate != null and pstate.text.contains("Google Play")
+	check(pstate != null and "Google Play" in pstate.text
 		and pstate.text.contains("Not signed in"),
 		"google play sign-in state placeholder")
 	var avatar = hub.find_child("ProfileAvatar", true, false)

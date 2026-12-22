@@ -15,8 +15,8 @@ func check(name: String, ok: bool, detail: Variant = "") -> void:
 func _init() -> void:
 	var haul := [{"tier": 1, "count": 10}, {"tier": 3, "count": 2},
 		{"tier": 5, "count": 1}]
-	check("unused materials convert to gold home",
-		RunEconomy.convert_home(haul, true) == 10 + 16 + 50,
+	check("materials never auto-sell for gold",
+		RunEconomy.convert_home(haul, true) == 0,
 		RunEconomy.convert_home(haul, true))
 	check("death converts nothing", RunEconomy.convert_home(haul, false) == 0)
 	check("tier 1 and 2 never drop gems",
@@ -41,6 +41,6 @@ func _init() -> void:
 	check("gold ore instant coins pinned at 100",
 		RunEconomy.GOLD_ORE_INSTANT_COINS == 100)
 	check("duplicate heirloom weapon melts to gold",
-		RunEconomy.duplicate_weapon_gold(3) == 32)
+		RunEconomy.duplicate_weapon_gold(3) == 16)
 	print("failures: ", failures)
 	quit(1 if failures > 0 else 0)

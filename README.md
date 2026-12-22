@@ -39,7 +39,8 @@ day 26 cosmetics and materials. Leave or die, keep everything.
 - Relics are drafted, never bought: earn the relic, keep the
   relic. Only five relics owned at a time per class, and all
   earned relics stay on the character always inside the active
-  cap: 1 until beat Normal, 2 after Normal, 3 after Hard, 4 after Hell;
+  cap: 2 until beat Normal, 3 after Normal, 4 after Hard;
+  Hell and Nightmare hold four,
   the fifth slot unlocks on Endless day 21.
   A sixth earn offers a player-chosen swap. Chests never reroll
   a player's kit. One upgrade per week (see `docs/RELICS.md`).

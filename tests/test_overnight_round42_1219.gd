@@ -145,18 +145,18 @@ func _init() -> void:
 	# victory, nemesis, rival) pays through earn().
 	check("shard halved ceil min one",
 		Gambit.halved(0) == 0 and Gambit.halved(1) == 1
-		and Gambit.halved(2) == 1 and Gambit.halved(5) == 3
-		and Gambit.halved(10) == 5 and Gambit.halved(25) == 13)
+		and Gambit.halved(2) == 1 and Gambit.halved(5) == 2
+		and Gambit.halved(10) == 4 and Gambit.halved(25) == 10)
 	var gs := Gambit.new_state()
 	check("shard earn halved by source",
 		Gambit.earn(gs, 1, "node", 0) == 1
 		and Gambit.earn(gs, 2, "creature", 0) == 1
-		and Gambit.earn(gs, 10, "act", 0) == 5
-		and Gambit.earn(gs, 25, "victory", 0) == 13
-		and int(gs["unbanked"]) == 20, gs)
+		and Gambit.earn(gs, 10, "act", 0) == 4
+		and Gambit.earn(gs, 25, "victory", 0) == 10
+		and int(gs["unbanked"]) == 16, gs)
 	var rs := Gambit.new_state()
 	check("rival kill shards halved decay",
-		Gambit.earn_rival_kill(rs, "iris", 0) == 3
+		Gambit.earn_rival_kill(rs, "iris", 0) == 2
 		and Gambit.earn_rival_kill(rs, "iris", 0) == 1
 		and Gambit.earn_rival_kill(rs, "iris", 0) == 1
 		and Gambit.earn_rival_kill(rs, "iris", 0) == 0)
@@ -165,8 +165,8 @@ func _init() -> void:
 	var capped := 0
 	for i in 50:
 		capped += Gambit.earn(cs, 1, "node", 0)
-	check("shard node cap payout halved floor",
-		capped == 40 and Gambit.earn(cs, 1, "node", 0) == 0,
+	check("shard node cap payout trimmed floor",
+		capped == 28 and Gambit.earn(cs, 1, "node", 0) == 0,
 		capped)
 	# Floor clamp: shallow sink settles at floor, no +3
 	# bounce; repeat inside cooldown does nothing; deep

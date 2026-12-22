@@ -20,7 +20,7 @@ func check(name: String, ok: bool,
 func button_with(node: Node, text: String) -> Button:
 	for b in node.find_children("*", "Button",
 			true, false):
-		if b.text == text:
+		if text in b.text:
 			return b
 	return null
 
@@ -68,11 +68,13 @@ func _init() -> void:
 	root.add_child(hub)
 	await process_frame
 	await process_frame
+	hub._meta.nightmare_nemesis_wins = 1
+	hub._refresh_hub_buttons()
 	var classes_b := button_with(hub, "Classes")
 	var rivals_b := button_with(hub, "Rivals")
 	check("positive control Classes button present",
 		classes_b != null)
-	check("Rivals button present no prestige lock",
+	check("Rivals button present prestige unlocked",
 		rivals_b != null and rivals_b.visible
 		and not rivals_b.disabled)
 	check("Rivals sits under Classes",

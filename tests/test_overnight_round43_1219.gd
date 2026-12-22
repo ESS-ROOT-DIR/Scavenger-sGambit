@@ -56,12 +56,13 @@ func _init() -> void:
 		and str(data.get("hair", {}).get("style", "")) == "braid"
 		and str(data.get("hair", {}).get("color", "")) == "c03048",
 		data)
-	var lilith := Creator.preset_data("lilith")
-	check("nemesis wears archetype outfit over player",
+	# Round one hundred thirty-four: player skin,
+	# no class skin. Outfit is the player's own.
+	check("nemesis wears player outfit no class skin",
 		str(data.get("outfit", {}).get("primary", ""))
-			== str(lilith["outfit"]["primary"])
-		and str(data.get("outfit", {}).get("top", ""))
-			== str(lilith["outfit"]["top"]),
+			== "123abc"
+		and str(data.get("outfit", {}).get("trim", ""))
+			== "fed321",
 		data.get("outfit", {}))
 	check("nemesis name and archetype kept",
 		rival.rival_name == "Mirror"
@@ -84,7 +85,7 @@ func _init() -> void:
 			"beast": 4, "rat": 6}, 4, rng)
 	check("nemesis stage wolves only",
 		nem.keys() == ["wolf"]
-		and int(nem["wolf"]) >= 3 and int(nem["wolf"]) <= 5,
+		and int(nem["wolf"]) >= 9 and int(nem["wolf"]) <= 12,
 		nem)
 	# Stag Act 3+, boar exactly four Act 4, none earlier.
 	var a3 := ActGating.gate_spawn_plan({}, 2, rng)

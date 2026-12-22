@@ -83,3 +83,8 @@ the next sync from the toolbox knows what diverged and why.
   save_data() writes via addons/save/atomic_json.gd
   (temp+rename) like every other save in this repo.
 - 2026-12-18 dev tools removed: character creator dev budget readout and ui_kit dev-portal actions deleted from vendored copies; restore only via a separate dev-tools addon, never in shipped code.
+
+- addons/shop_assist/ vendored verbatim 2026-12-22 from Godot
+  Spike threedassests hero3d (md5 identical at import): the
+  buy/sell shop standard. Farm shop manual sell interface is
+  its first caller, sell-only, material bank as inventory.
