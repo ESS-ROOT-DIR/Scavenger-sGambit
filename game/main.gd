@@ -4259,6 +4259,36 @@ func _sync_rival_companions() -> void:
 			"yaw": 0.0,
 			"prev_hp": pair[0].health_node.health})
 
+## Pip guard, event-true (round one hundred
+## twenty-one): hp polling froze prev_hp while the
+## owner was dead or Pip was on ICD and
+## last_attacker never expired, so a later hp drop
+## stunned a stale killer: Hyperion stunned after
+## killing a rival. A live owner taking a real hit
+## stuns that hit's attacker; a killing blow, a
+## stealthed owner, and a bystander stun nobody.
+func _pip_guard(body: Node3D, hit: Dictionary) -> void:
+	if body not in _rivals or not bool(body.get("alive")) \
+			or _body_stealthed(body) \
+			or bool(body.get_meta("arena_bystander", false)):
+		return
+	var attacker: Variant = hit.get("from", null)
+	if attacker == null or not is_instance_valid(attacker) \
+			or attacker == body:
+		return
+	if _started:
+		_sync_rival_companions()
+	for entry in _rival_companions:
+		if entry["owner"] != body \
+				or str(entry["kind"]) != "pet":
+			continue
+		var t := GameClock.now()
+		if float(entry["next"]) > t:
+			return
+		entry["next"] = t + Companions.PET_ICD
+		StunGate.apply(attacker, Companions.PET_STUN)
+		return
+
 func _tick_rival_companions(delta: float) -> void:
 	if _rivals.is_empty() or not _started:
 		return
@@ -4372,18 +4402,9 @@ func _tick_rival_companions(delta: float) -> void:
 						+ Vector3(0, 1, 0),
 						Color(0.5, 0.9, 1.0), 0.8)
 		elif kind == "pet":
-			var hp: float = owner.health_node.health
-			if hp < float(entry["prev_hp"]) - 0.01:
-				var attacker: Variant = \
-					owner.health_node.last_attacker
-				if attacker != null \
-						and is_instance_valid(attacker) \
-						and attacker != owner:
-					StunGate.apply(attacker,
-						Companions.PET_STUN)
-					entry["next"] = t \
-						+ Companions.PET_ICD
-			entry["prev_hp"] = hp
+			# Guard is event-true in _pip_guard;
+			# no hp polling, no stale attacker.
+			pass
 		elif kind == "sprite":
 			var max_hp: float = \
 				owner.health_node.max_health
@@ -9551,6 +9572,7 @@ func _on_body_damaged(amount: float, hit: Dictionary, body: Node3D) -> void:
 			+ EndlessMode.SAFE_DROP_SECONDS
 	if amount > 0.0:
 		_merlin_melee_knockback(body, hit)
+		_pip_guard(body, hit)
 		# Vulcan combo (Micheal 2026-12-21): attacked up
 		# close, drop the bomb and blast off. Arms the
 		# combo seam; big_bomb arms rocket itself.
@@ -10483,8 +10505,11 @@ func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 		# Pip guard (Micheal 07:49): attacker stunned
 		# 2s, ICD 10, pet deals no damage. Attacker
 		# already hit the owner, so disposition is
-		# settled; friendly never attacks.
-		if _meta.has_unlock("companion") \
+		# settled; friendly never attacks. A killing
+		# blow stuns nobody (round one hundred
+		# twenty-one, rival parity).
+		if _player_health.health > 0.0 \
+				and _meta.has_unlock("companion") \
 				and not _endless_companion_down \
 				and Companions.valid_kind(
 					_meta.companion_choice) == "pet" \
