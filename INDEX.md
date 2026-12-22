@@ -10,11 +10,18 @@ gate and CI calls it. Query before grepping:
 
 Symmetric eco-race roguelite, third person. You are a mortal
 scavenger wearing a god's mantle. Four acts at 4:30 each.
-Difficulty is a fat slider, Normal/Nightmare labels at the
-ends only, middle stops unlabeled (roster 3/5/7/9), graded
-down Normal x0.85 / Hell = old Hard / Nightmare = old Hell.
-Relics draft between acts; Act Four success is the gambit
-affix upgrade, then one retained. Soul Shards persist,
+Difficulty is four difficulty buttons with gold padlocks,
+no rival count shown (roster 3/5/7/9), graded down
+Normal x0.85 / Hell = old Hard / Nightmare = old Hell.
+Relics draft between acts; earn the relic, keep the relic:
+only five owned per class, all earned stay on the
+character inside the active cap (1 until beat Normal,
+2 after Normal, 3 after Hard, 4 after Hell, fifth slot
+Endless day 21). Beating Act Four unlocks the next
+difficulty at once; the nemesis is free loot on a 4:30
+reverse timer, and only the Nightmare nemesis kill
+opens prestige and Endless (one act, all rivals and
+animals, keep everything). Soul Shards persist,
 earned only except the capped starter/Remove Ads +10 per
 reward claim and mini-quest earn-gate claims.
 
@@ -52,7 +59,8 @@ reward claim and mini-quest earn-gate claims.
   Champion is removed. Retaliate on hit attempted. Rival
   relic procs and auto-level boosts match the player's.
   Class damage done/taken and kills count rivals only.
-- 30 relics, five held, one retained, one upgrade per week.
+- 30 relics, five owned per class, keep the relic, cap
+  ladder above. Chests never reroll a player's kit.
   Drafted, never bought. See `docs/RELICS.md`.
 - Round action buttons with cooldowns; square hotbar. No word
   labels on abilities. ESDF primary, WASD fallback.

@@ -1432,9 +1432,12 @@ func _test_brain() -> void:
 		[main._legacy_meal_damage, main._legacy_meal_heal])
 	main._player_health.health = 10.0
 	main._apply_potion()
+	# Round 103 ladder: battle +8/+8; Atlas base 0.90
+	# speed, haste lifts it to 0.972, not past 1.0.
 	check("elixir damage and haste real, furnace raises heal",
-		absf(main._elixir_damage_bonus - 0.15) < 0.001
-		and main._player.speed_mult > 1.0
+		absf(main._elixir_damage_bonus - 0.08) < 0.001
+		and absf(main._elixir_haste - 0.08) < 0.001
+		and main._player.speed_mult > 0.90
 		and main._player_health.health > 10.0 + main._max_health * 0.3,
 		[main._elixir_damage_bonus, main._player.speed_mult,
 			main._player_health.health, main._max_health])
@@ -1452,7 +1455,7 @@ func _test_brain() -> void:
 	main._player_attacker._wait = 0.0
 	main._try_attack()
 	check("consumable bonus reaches attacker damage_scale",
-		main._player_attacker.damage_scale >= 1.15,
+		main._player_attacker.damage_scale >= 1.08,
 		[main._player_attacker.damage_scale, main._menu_paused(),
 			main._panel.visible, main._panel_id, paused,
 			main._pause_toolkit.settings_open(),
@@ -1467,8 +1470,8 @@ func _test_brain() -> void:
 		main._meta.loadout)
 	main.build_act(main.act)
 	check("act rebuild keeps battle elixir, clears meal affix",
-		absf(main._elixir_damage_bonus - 0.15) < 0.001
-		and absf(main._elixir_haste - 0.15) < 0.001
+		absf(main._elixir_damage_bonus - 0.08) < 0.001
+		and absf(main._elixir_haste - 0.08) < 0.001
 		and main._legacy_meal_heal == 0.0,
 		[main._elixir_damage_bonus, main._elixir_haste,
 			main._legacy_meal_heal])
@@ -1478,7 +1481,7 @@ func _test_brain() -> void:
 	main._apply_elixir_buff()
 	check("food haste and elixir haste stack, neither overwrites",
 		absf(main._meal_haste - 0.08) < 0.001
-		and absf(main._elixir_haste - 0.15) < 0.001,
+		and absf(main._elixir_haste - 0.08) < 0.001,
 		[main._meal_haste, main._elixir_haste])
 	main._meta.loadout = ["potion"]
 	main._end_run(false)

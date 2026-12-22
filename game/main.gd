@@ -6812,7 +6812,7 @@ func _active_buff_lines() -> Array:
 			_meta.active_food_rarity, _meta.active_food,
 			maxi(1, int(ceil((_meta.active_food_until - now) / 60.0)))])
 	if _meta.battle_elixir_active():
-		lines.append("🧪 Battle Elixir (%s) %dm left, +15%% damage, +15%% haste" % [
+		lines.append("🧪 Battle Elixir (%s) %dm left, +8%% damage, +8%% haste" % [
 			_meta.active_elixir_rarity,
 			maxi(1, int(ceil((_meta.active_elixir_until - now) / 60.0)))])
 	if _meta.active_recipe != "" and _meta.active_recipe_until > now:
@@ -6962,8 +6962,10 @@ func _apply_food_buff() -> void:
 ## elixirs clear; death never does.
 func _apply_elixir_buff() -> void:
 	if _meta.battle_elixir_active():
-		_elixir_damage_bonus = 0.15
-		_elixir_haste = 0.15
+		_elixir_damage_bonus = float(
+			FarmRecipes.BATTLE_EFFECT["damage"])
+		_elixir_haste = float(
+			FarmRecipes.BATTLE_EFFECT["haste"])
 		_elixir_heal_bonus = 0.0
 		for a in _meta.active_elixir_affixes:
 			_elixir_damage_bonus += float(a.get("damage", 0.0))
@@ -7100,7 +7102,7 @@ func _apply_meal() -> void:
 		_meta.meal_affix if _meta.meal_affix != "" else "healing only"))
 	_panel.visible = false
 
-## Battle elixir: +15% damage, +15% haste, heal 30%, on the
+## Battle elixir: BATTLE_EFFECT damage/haste, heal 30%, on the
 ## elixir clock (60 min, ad triples to 180). Every potion
 ## is a battle elixir; drinking again refreshes, never stacks.
 ## of_the_furnace meal affix raises the heal, cap after multiplier

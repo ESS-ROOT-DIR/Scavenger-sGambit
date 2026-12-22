@@ -97,9 +97,11 @@ func _init() -> void:
 	check("next plant moment is the weekday asked",
 		((friday / Crops.DAY) + 4) % 7 == 5)
 	# Cooking and alchemy.
+	# Round 103: shadow broth is a cauldron elixir,
+	# station alchemy in the legacy table too.
 	check("recipes split by station",
-		Crops.recipes_for("cooking").size() == 4
-		and Crops.recipes_for("alchemy").size() == 5,
+		Crops.recipes_for("cooking").size() == 3
+		and Crops.recipes_for("alchemy").size() == 6,
 		[Crops.recipes_for("cooking"), Crops.recipes_for("alchemy")])
 	var pantry := {"herb": 5, "gold_wheat": 1, "ember_pepper": 2}
 	var cooked := Crops.craft("ember_stew", pantry)

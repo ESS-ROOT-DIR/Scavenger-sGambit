@@ -59,11 +59,15 @@ const CROPS := {
 		"alchemy": "rogue poison, damage over time"},
 }
 
-## Recipes: cooking makes meals, alchemy makes potions/poisons.
-## Ingredients are crop kinds; product names feed loadout later.
+## Recipes: legacy affix-source table (meal_affix_roll
+## reads station + primary ingredient). Recipe truth is
+## farm_recipes.gd / foods.gd; shared ids below carry the
+## same ingredients as farm_recipes (round 103, Claude
+## found Herb Meal disagreeing). Do not craft from here.
 const RECIPES := {
 	"herb_meal": {"station": "cooking", "display": "Herb Meal",
-		"ingredients": {"herb": 2, "gold_wheat": 1},
+		"ingredients": {"herb": 2, "gold_wheat": 1,
+			"berry": 1},
 		"effect": {"meal_value": 2}},
 	"haste_tea": {"station": "cooking", "display": "Haste Tea",
 		"ingredients": {"swift_mint": 2},
@@ -71,17 +75,20 @@ const RECIPES := {
 	"ember_stew": {"station": "cooking", "display": "Ember Stew",
 		"ingredients": {"ember_pepper": 2, "gold_wheat": 1},
 		"effect": {"damage": 0.12, "duration_acts": 1}},
-	"shadow_broth": {"station": "cooking", "display": "Shadow Broth",
-		"ingredients": {"shadow_cap": 2, "frost_mint": 1},
+	"shadow_broth": {"station": "alchemy", "display": "Shadow Broth",
+		"ingredients": {"shadow_cap": 2,
+			"swift_mint": 1, "spice": 1},
 		"effect": {"stealth": 0.25, "duration_acts": 1}},
 	"battle_elixir": {"station": "alchemy", "display": "Battle Elixir",
 		"ingredients": {"herb": 3},
 		"effect": {"damage": 0.10, "haste": 0.10}},
 	"frost_ward": {"station": "alchemy", "display": "Frost Ward",
-		"ingredients": {"frost_mint": 2, "herb": 1},
+		"ingredients": {"frost_mint": 2,
+			"shadow_cap": 2, "spice": 1},
 		"effect": {"ward": 0.30}},
 	"fire_elixir": {"station": "alchemy", "display": "Fire Elixir",
-		"ingredients": {"ember_pepper": 2, "herb": 1},
+		"ingredients": {"ember_pepper": 2,
+			"shadow_cap": 1, "spice": 1},
 		"effect": {"burn_dps": 6}},
 	"rogue_poison": {"station": "alchemy", "display": "Rogue Poison",
 		"ingredients": {"shadow_cap": 2, "swift_mint": 1},

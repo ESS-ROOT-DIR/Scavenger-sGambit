@@ -35,6 +35,14 @@ const ELIXIR_TIER_ACT := {"common": 1, "uncommon": 2,
 ## farm.gd (potion stock), recipe single-sourced here.
 const BATTLE_TIER := "common"
 const BATTLE_INGREDIENTS := {"berry": 2, "spice": 1}
+## Elixir rarity ladder (Claude round 103): totals step
+## up every tier, common 16 / uncommon 26 / rare 32 /
+## legendary 40. Battle was +15/+15 (30) hardcoded in
+## main, beating every higher tier; single-sourced here.
+## Shaping numbers, Micheal feel call. Battle keeps its
+## drink heal identity in main.
+const BATTLE_EFFECT := {"damage": 0.08, "heal": 0.0,
+	"haste": 0.08}
 
 static func tier_ember_cost(tier: String) -> int:
 	return int(ELIXIR_EMBERS.get(tier, 1))
@@ -76,7 +84,7 @@ const RECIPES := {
 		"station": "cauldron", "tier": "uncommon",
 		"ingredients": {"swift_mint": 2,
 			"mushroom": 1},
-		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.12},
+		"effect": {"damage": 0.10, "heal": 0.0, "haste": 0.16},
 		"blurb": "Mint lightning in a cup."},
 	"ember_stew": {"title": "Ember Skewer", "icon": "🍢",
 		"kind": "food", "tag": "auto", "station": "grill",
@@ -89,7 +97,7 @@ const RECIPES := {
 		"station": "cauldron", "tier": "rare",
 		"ingredients": {"shadow_cap": 2,
 			"swift_mint": 1, "spice": 1},
-		"effect": {"damage": 0.08, "heal": 0.0, "haste": 0.14},
+		"effect": {"damage": 0.12, "heal": 0.0, "haste": 0.20},
 		"blurb": "Dark, quick, gone."},
 	"fishing_meal": {"title": "Fishing Meal", "icon": "🎣",
 		"kind": "food", "tag": "auto", "station": "grill",
@@ -108,14 +116,14 @@ const RECIPES := {
 		"kind": "elixir", "tag": "crit", "tier": "rare",
 		"ingredients": {"ember_pepper": 2,
 			"shadow_cap": 1, "spice": 1},
-		"effect": {"damage": 0.16, "heal": 0.0, "haste": 0.04},
+		"effect": {"damage": 0.24, "heal": 0.0, "haste": 0.08},
 		"blurb": "Bottled pepper fire."},
 	"frost_ward": {"title": "Frost Ward Elixir",
 		"icon": "⚗️", "kind": "elixir", "tag": "storm",
 		"tier": "legendary",
 		"ingredients": {"frost_mint": 2,
 			"shadow_cap": 2, "spice": 1},
-		"effect": {"damage": 0.0, "heal": 0.18, "haste": 0.05},
+		"effect": {"damage": 0.0, "heal": 0.30, "haste": 0.10},
 		"blurb": "Cold that holds you together."},
 }
 ## Rarity affixes (Micheal): grey 0, green 1, rare 2,

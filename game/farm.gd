@@ -1656,7 +1656,17 @@ func _build_ui() -> void:
 		hud_bait_row.add_child(chip)
 		hud_bait_chips[kind] = chip
 	hud_prompt = Label.new()
-	hud_prompt.position = Vector2(430, 104)
+	# Center anchored (Claude round 103): stretch expand
+	# widens the canvas past 1280 on wide phones, fixed
+	# x sat left of center. Real width, centered text.
+	hud_prompt.anchor_left = 0.5
+	hud_prompt.anchor_right = 0.5
+	hud_prompt.offset_left = -300.0
+	hud_prompt.offset_right = 300.0
+	hud_prompt.offset_top = 104.0
+	hud_prompt.offset_bottom = 140.0
+	hud_prompt.horizontal_alignment = \
+		HORIZONTAL_ALIGNMENT_CENTER
 	hud_prompt.add_theme_font_size_override("font_size", 24)
 	hud_prompt.add_theme_color_override("font_color", Color.WHITE)
 	hud_prompt.add_theme_color_override("font_shadow_color",
@@ -1684,8 +1694,12 @@ func _build_ui() -> void:
 	# rides session.sweep_fraction().
 	cast_bar = Control.new()
 	cast_bar.name = "CastBar"
-	cast_bar.position = Vector2(340, 600)
-	cast_bar.size = Vector2(600, 64)
+	cast_bar.set_anchors_preset(
+		Control.PRESET_CENTER_BOTTOM)
+	cast_bar.offset_left = -300.0
+	cast_bar.offset_right = 300.0
+	cast_bar.offset_top = -120.0
+	cast_bar.offset_bottom = -56.0
 	cast_bar.visible = false
 	# Gold blue border wrap (Micheal 09:48), bar
 	# itself stays 600x64.
@@ -1895,8 +1909,12 @@ func _build_ui() -> void:
 		add_child(ring)
 		ripples.append(ring)
 	catch_label = Label.new()
-	catch_label.position = Vector2(340, 200)
-	catch_label.size = Vector2(600, 60)
+	catch_label.anchor_left = 0.5
+	catch_label.anchor_right = 0.5
+	catch_label.offset_left = -300.0
+	catch_label.offset_right = 300.0
+	catch_label.offset_top = 200.0
+	catch_label.offset_bottom = 260.0
 	catch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	catch_label.add_theme_font_size_override("font_size", 40)
 	catch_label.add_theme_color_override("font_color",
@@ -3514,6 +3532,63 @@ func _cooking_row(button: Button) -> void:
 	button.add_theme_font_size_override("font_size", 20)
 	button.custom_minimum_size = Vector2(0, 64)
 
+## Cauldron recipe card (Claude mockup round 103, law
+## kept): tier ring, name, stats, needs only. No owned
+## counts anywhere (Micheal 2026-12-20); the Brew
+## button ready-light says craftable, grey tap pops the
+## recipe. Needs list is the recipe, not the bag.
+const TIER_RING := {"common": Color(0.62, 0.62, 0.66),
+	"uncommon": Color(0.44, 0.88, 0.50),
+	"rare": Color(0.44, 0.69, 1.0),
+	"legendary": Color(1.0, 0.68, 0.20)}
+func _recipe_card(card_name: String, tier: String,
+		title: String, stats: String, needs: String,
+		button: Button) -> PanelContainer:
+	var ring: Color = TIER_RING.get(tier,
+		Color(0.62, 0.62, 0.66))
+	var card := PanelContainer.new()
+	card.name = card_name
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.15, 0.11, 0.26, 0.97)
+	style.border_color = ring
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
+	var tier_l := Label.new()
+	tier_l.text = tier.to_upper()
+	tier_l.add_theme_font_size_override("font_size", 14)
+	tier_l.add_theme_color_override("font_color", ring)
+	box.add_child(tier_l)
+	var title_l := Label.new()
+	title_l.text = title
+	title_l.add_theme_font_size_override("font_size", 22)
+	title_l.add_theme_color_override("font_color",
+		Color(1.0, 0.96, 0.88))
+	box.add_child(title_l)
+	var stats_l := Label.new()
+	stats_l.text = stats
+	stats_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats_l.add_theme_font_size_override("font_size", 18)
+	stats_l.add_theme_color_override("font_color",
+		Color(0.55, 1.0, 0.6))
+	box.add_child(stats_l)
+	var needs_l := Label.new()
+	needs_l.text = needs
+	needs_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	needs_l.add_theme_font_size_override("font_size", 16)
+	needs_l.add_theme_color_override("font_color",
+		Color(0.85, 0.80, 0.70))
+	box.add_child(needs_l)
+	button.text = "Brew"
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(0, 48)
+	box.add_child(button)
+	return card
+
 ## Grey row tap (Micheal 2026-12-20 10:08 EST): a
 ## pop-up with the recipe, just the recipe; owned
 ## counts live in the bag. Click anywhere else
@@ -3916,7 +3991,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		vbox.add_child(grub_b)
 	if mode == "cauldron":
 		var brew_b := Button.new()
-		brew_b.text = "🧪 Battle Elixir (common, 1 ember) — +15% damage, +15% haste · 60 min"
+		brew_b.text = "🧪 Battle Elixir (common, 1 ember) — +8% damage, +8% haste · 60 min"
 		_cooking_row(brew_b)
 		brew_b.name = "BrewElixirButton"
 		var battle_cost := FarmRecipes.tier_ember_cost(
@@ -3945,7 +4020,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 			meta.save_meta()
 			_show_bag(mode, true)
 			_say("Brewed %s battle elixir. Battle elixirs %d." % [FarmRecipes.item_label(item), meta.potions]))
-		vbox.add_child(brew_b)
+		vbox.add_child(_recipe_card(
+			"RecipeCard_battle_elixir", "common",
+			"🧪 Battle Elixir · 60 min",
+			"+8% damage, +8% haste",
+			"2 berry, 1 spice, 1 ember", brew_b))
 	if mode == "grill":
 		# Cook on the grill (Micheal 2026-12-21):
 		# tiered grilled fish, the chain into oven
@@ -4054,7 +4133,20 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag at the farm." % FarmRecipes.describe(rid, false, item)))
-			vbox.add_child(craft_r)
+			if mode == "cauldron":
+				vbox.add_child(_recipe_card(
+					"RecipeCard_" + rid,
+					str(r.get("tier", "common")),
+					"%s %s · %d min" % [str(r["icon"]),
+						str(r["title"]),
+						FarmRecipes.duration_sec(
+							false, rid) / 60],
+					FarmRecipes.effect_text(
+						FarmRecipes.effect(rid)),
+					FarmRecipes.ingredients_text(rid),
+					craft_r))
+			else:
+				vbox.add_child(craft_r)
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Tools gold + premium, no embers.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:
