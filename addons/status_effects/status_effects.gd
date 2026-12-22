@@ -13,7 +13,8 @@ extends Node
 ## the player when any active stack is player-applied, even if
 ## a rival stack landed later (Micheal: bleed death player
 ## applied counts player kill, loot and XP). Without a player
-## stack, the largest DPS share takes the kill.
+## stack, the last damaging application takes the kill:
+## last hit, DoT included (round ninety-three).
 const SLOW_MULT_PER_STACK := 0.85
 const SLOW_STACK_CAP := 3
 var stacks := {}
@@ -98,30 +99,23 @@ func _sync(kind: String) -> void:
 	_dps[kind] = total / float(entries.size())
 	_left[kind] = longest
 
-## Kill credit for a status death: player-applied stack wins,
-## else largest total DPS share among active appliers.
+## Kill credit for a status death: player-applied stack wins
+## (Micheal law), else the last damaging application. Entries
+## ride in application order; cap replacement appends, so the
+## newest applier is always last represented.
 func credit_source(kind: String) -> Node:
-	var shares := {}
 	var player_source: Node = null
+	var last_source: Node = null
 	for entry in _entries.get(kind, []):
 		var src: Variant = entry.get("from", null)
 		if src == null or not is_instance_valid(src):
 			continue
+		if float(entry.get("dps", 0.0)) <= 0.0:
+			continue
 		if str(entry.get("team", "")) == "player":
 			player_source = src
-		var key := int(src.get_instance_id())
-		var row: Dictionary = shares.get(key, {"node": src, "dps": 0.0})
-		row["dps"] = float(row["dps"]) + float(entry.get("dps", 0.0))
-		shares[key] = row
-	if player_source != null:
-		return player_source
-	var best: Node = null
-	var best_dps := -1.0
-	for row in shares.values():
-		if float(row["dps"]) > best_dps:
-			best_dps = float(row["dps"])
-			best = row["node"]
-	return best
+		last_source = src
+	return player_source if player_source != null else last_source
 
 func _process(delta: float) -> void:
 	for kind in stacks.keys():

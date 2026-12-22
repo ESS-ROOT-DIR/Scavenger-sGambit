@@ -5138,13 +5138,15 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 					else "+%d %s" % [per_yield * yields, node.item.title],
 					Color(1.0, 0.85, 0.3) if node.kind == "gold"
 					else Color(0.7, 1.0, 0.7))
-			elif node.kind == "gold" and from in _rivals:
-				# Gold 25 XP across the board, all actors
-				# (Micheal 2026-12-19): a rival mining gold
-				# banks the same XP into its level curve.
+			elif from in _rivals:
+				# Rivals farm their own levels (round
+				# ninety-three): every yield pays the
+				# rival the player's XP, gold at 25
+				# across the board (Micheal 2026-12-19).
 				from.set_meta("xp",
 					float(from.get_meta("xp", 0.0))
-					+ yields * GOLD_XP_MULT)
+					+ yields * (GOLD_XP_MULT
+						if node.kind == "gold" else 1))
 
 ## Class instant farming (Micheal 2026-12-19): Artemis and
 ## Vesta take a whole Herbs node in one swing, Merlin takes
@@ -10005,6 +10007,63 @@ func _spawn_summon(at: Vector3, team: String = "player",
 	_creatures.append(bat)
 	_cull_range(bat, 44.0)
 
+## Kill credit (round ninety-three): the last hit
+## takes the kill, DoT tick included. Indirect
+## damage credits its owner: a summon's owner, the
+## player for a charmed beast or shrine turret.
+## Companions already hit as their owner.
+func _kill_credit(victim: Node3D) -> Variant:
+	var health: Variant = _player_health \
+		if victim == _player else victim.get("health_node")
+	if health == null:
+		return null
+	var killer: Variant = health.last_attacker
+	if killer == null or not is_instance_valid(killer):
+		return null
+	if killer.has_meta("summon_owner"):
+		var owner: Variant = killer.get_meta("summon_owner")
+		if owner != null and is_instance_valid(owner):
+			return owner
+	if bool(killer.get_meta("endless_turret", false)) \
+			or str(killer.get("kind")) == "turret" \
+			or bool(killer.get_meta("charmed", false)):
+		return _player
+	return killer
+
+## Rivals level and farm their own (round
+## ninety-three): a rival kill banks the same XP
+## into its level curve and the same shards into
+## its own farm bank the player would have earned.
+## Loot and relic procs ride the death handlers.
+func _award_rival_kill(killer: Variant, xp: int,
+		shards: int) -> void:
+	if killer == null or not is_instance_valid(killer) \
+			or killer not in _rivals:
+		return
+	killer.set_meta("xp",
+		float(killer.get_meta("xp", 0.0)) + float(xp))
+	if _is_mirror(killer):
+		return
+	var entry := _rival_entry(_rival_name_of(killer))
+	entry["met"] = true
+	entry["shards_banked"] = int(
+		entry.get("shards_banked", 0)) + shards
+	entry["shards_earned"] = int(
+		entry.get("shards_earned", 0)) + shards
+	_meta.stats_dirty = true
+
+## Neutral assist (round sixty-three shaping, hooked
+## round ninety-three): a neutral rival landing the
+## kill on an enemy rival or hostile animal earns
+## reputation toward the player.
+func _neutral_assist(killer: Variant,
+		victim_disp: String) -> void:
+	if killer == null or not is_instance_valid(killer) \
+			or killer not in _rivals:
+		return
+	if victim_disp in ["enemy", "nemesis", "hostile"]:
+		_neutral_rep_add(killer, 15.0)
+
 func _on_rival_died(rival: Node3D) -> void:
 	# Revive Grace parity (round 21): healer L10 rival
 	# death becomes a 50% revive once per run, before
@@ -10032,11 +10091,12 @@ func _on_rival_died(rival: Node3D) -> void:
 	if bool(rival.get_meta("death_handled", false)):
 		return
 	rival.set_meta("death_handled", true)
+	var credit: Variant = _kill_credit(rival)
 	# Deaths record only when the player dealt it
 	# (Micheal 2026-12-20): rival-on-rival and animal
 	# kills record nothing on the card.
 	if not _is_mirror(rival) \
-			and rival.health_node.last_attacker == _player:
+			and credit == _player:
 		var dead_entry := _rival_entry(_rival_name_of(rival))
 		dead_entry["met"] = true
 		dead_entry["deaths"] = int(dead_entry.get("deaths", 0)) + 1
@@ -10045,7 +10105,14 @@ func _on_rival_died(rival: Node3D) -> void:
 		_bomber_death_boom(rival.global_position, rival)
 	_blood(rival.global_position + Vector3(0, 1.2, 0), 40.0)
 	var finish_nemesis_repeat := false
-	if act >= 4 and bool(rival.get_meta("nemesis_body", false)):
+	if act >= 4 and bool(rival.get_meta("nemesis_body", false)) \
+			and credit != _player:
+		# Kill credit: another hand took the nemesis.
+		# No prestige, no free loot, no reward week;
+		# Act Four already banked, the run settles.
+		_show_toast("The Nemesis falls to another hand.")
+		finish_nemesis_repeat = true
+	elif act >= 4 and bool(rival.get_meta("nemesis_body", false)):
 		# Free loot if you win; the Nightmare kill is
 		# also the prestige divergence (13:30 EST).
 		_meta.record_nemesis_kill(_meta.difficulty)
@@ -10086,24 +10153,24 @@ func _on_rival_died(rival: Node3D) -> void:
 	_endless_respawn_delay_next = 0.0
 	if _endless and bool(rival.get_meta(
 			"endless_nemesis", false)) \
-			and rival.health_node.last_attacker == _player:
+			and credit == _player:
 		# No tell while it lived; death pays like one.
 		_earn_shards(25, "nemesis")
 		_earn_premium_class(5)
 		_show_toast("That was no ordinary rival. +25 shards, +5 gems.")
 		if _meta.endless_fireworks_unlocked:
 			_endless_fireworks()
-	_rival_relic_kill(rival.health_node.last_attacker,
+	_rival_relic_kill(credit,
 		rival.global_position, true)
-	_stealth_kill_reset(rival.health_node.last_attacker)
-	if rival.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
+	_stealth_kill_reset(credit)
+	if credit == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
-	if rival.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
+	if credit == _player and _effect("vampiric_swarm") > 0.0:
 		_heal_player(5.0)
 		_spawn_summon(rival.global_position)
-	if rival.health_node.last_attacker == _player:
+	if credit == _player:
 		_on_relic_kill(true)
-	if rival.health_node.last_attacker == _player:
+	if credit == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(true), _rng):
 			_spawn_gem_drop(rival.global_position)
 		_healer_kill_grace(rival.global_position)
@@ -10120,6 +10187,14 @@ func _on_rival_died(rival: Node3D) -> void:
 		for id in rival.bag.counts.keys():
 			_bag.add(_items[id], int(rival.bag.counts[id]) / 2)
 		_spawn_roost_bats(rival.global_position)
+	if credit in _rivals and credit != rival:
+		_award_rival_kill(credit, 25, 5)
+		for id in rival.bag.counts.keys():
+			credit.bag.add(_items[id],
+				int(rival.bag.counts[id]) / 2)
+		_neutral_assist(credit, str(_rival_entry(
+			_rival_name_of(rival)).get(
+				"disposition", "enemy")))
 	# Dead drops the bag whoever dealt it (round
 	# eighty-five): rival-on-rival and creature
 	# kills used to respawn Artemis with her whole
@@ -10184,6 +10259,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("death_handled", false)):
 		return
 	creature.set_meta("death_handled", true)
+	var credit: Variant = _kill_credit(creature)
 	if bool(creature.get_meta("endless_turret", false)):
 		_disable_body(creature)
 		creature.visible = false
@@ -10195,15 +10271,15 @@ func _on_creature_died(creature: Node3D) -> void:
 		_creatures.erase(creature)
 		creature.queue_free()
 		return
-	_rival_relic_kill(creature.health_node.last_attacker,
+	_rival_relic_kill(credit,
 		creature.global_position, false)
-	_stealth_kill_reset(creature.health_node.last_attacker)
-	if creature.health_node.last_attacker == _player and _effect("feather_step") > 0.0:
+	_stealth_kill_reset(credit)
+	if credit == _player and _effect("feather_step") > 0.0:
 		_player._dash_cooldown = 0.0
-	if creature.health_node.last_attacker == _player and _effect("vampiric_swarm") > 0.0:
+	if credit == _player and _effect("vampiric_swarm") > 0.0:
 		_heal_player(5.0)
 		_spawn_summon(creature.global_position)
-	if creature.health_node.last_attacker == _player:
+	if credit == _player:
 		_on_relic_kill(false)
 	var impact := ImpactFeedback.new()
 	impact.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -10219,7 +10295,7 @@ func _on_creature_died(creature: Node3D) -> void:
 		creature.visible = false
 	if _sound:
 		_sound.play_at("die", creature.global_position)
-	if creature.health_node.last_attacker == _player:
+	if credit == _player:
 		if RunEconomy.roll_gem(RunEconomy.gem_chance_enemy(false), _rng):
 			_spawn_gem_drop(creature.global_position)
 		_healer_kill_grace(creature.global_position)
@@ -10258,7 +10334,27 @@ func _on_creature_died(creature: Node3D) -> void:
 		_roll_endless_gift(false)
 		if creature.kind != "bat":
 			_spawn_roost_bats(creature.global_position)
-
+	if credit in _rivals:
+		_award_rival_kill(credit, 12, 2)
+		var r_hide := 0.40 if creature.kind in ["rat", "rabbit", "fawn"] else 0.10 if creature.kind == "bat" else 1.0 if creature.kind in ["beast", "boar", "stag", "wolf"] else 0.0
+		if _rng.randf() < r_hide:
+			credit.bag.add(_items["hide"],
+				_rng.randi_range(1, 3)
+				if creature.kind == "beast" else 1)
+		var r_reagents := SeasonalAnimals.reagent_drops_for(
+			creature.kind, _rng.randi())
+		var r_meat := false
+		for item_id in r_reagents:
+			credit.bag.add(_items[item_id],
+				int(r_reagents[item_id]))
+			if item_id in ["venison", "boar_meat"]:
+				r_meat = true
+		if not r_meat:
+			credit.bag.add(_items["meat"], 1)
+		if creature.kind in ["beast", "boar", "wolf", "bat"]:
+			_neutral_assist(credit, "hostile")
+		if creature.kind != "bat":
+			_spawn_roost_bats(creature.global_position)
 func _on_player_damaged(amount: float, hit: Dictionary) -> void:
 	_score_damage(amount, hit, _player)
 	# Endless companion down (shaping): a hit that
@@ -11962,7 +12058,7 @@ func _on_player_died() -> void:
 		_bomber_death_boom(_player.global_position, _player)
 	if _touch: _touch.release_all()
 	ClassStats.record(_meta.class_stats, _class_id, "deaths", 1)
-	var killer: Variant = _player_health.last_attacker
+	var killer: Variant = _kill_credit(_player)
 	if killer != null and is_instance_valid(killer) \
 			and killer in _rivals and not _is_mirror(killer):
 		var killer_entry := _rival_entry(_rival_name_of(killer))
