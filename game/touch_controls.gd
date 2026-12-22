@@ -83,8 +83,10 @@ var _jump_monk_icon: Texture2D = preload("res://assets/icons/jump_monk.png")
 ## Vulcan dash is the rocket boost, jump is the big
 ## bomb (Micheal 2026-12-21 20:48 EST): dash read the
 ## skill_bomber bomb medallion, so both buttons were
-## bombs. Rocket boots for dash, bomb stays jump.
-var _dash_bomber_icon: Texture2D = preload("res://assets/icons/dash_bomber.png")
+## bombs. Round ninety-one: "was a rocket boost, not
+## boots" -- twin-nozzle booster pack art for dash,
+## bomb stays jump.
+var _dash_bomber_icon: Texture2D = preload("res://assets/icons/dash_rocket_boost.png")
 var _attack_icon: Texture2D = preload("res://assets/icons/attack_button.png")
 var _attack_mage_icon: Texture2D = preload("res://assets/icons/attack_mage.png")
 var _attack_healer_icon: Texture2D = preload("res://assets/icons/attack_healer.png")

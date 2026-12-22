@@ -91,9 +91,11 @@ func _run() -> void:
 	touch.jump_class_unlocked = true
 	var dash_icon: Texture2D = touch.icon_for("dash")
 	var jump_icon: Texture2D = touch.icon_for("jump")
+	# Round ninety-one moved this to rocket boost
+	# art: "was a rocket boost, not boots".
 	check("vulcan dash icon is rocket art",
 		dash_icon.resource_path.ends_with(
-			"dash_bomber.png"),
+			"dash_rocket_boost.png"),
 		dash_icon.resource_path)
 	check("vulcan jump icon stays big bomb",
 		jump_icon.resource_path.ends_with(

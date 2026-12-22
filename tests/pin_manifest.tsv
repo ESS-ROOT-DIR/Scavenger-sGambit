@@ -743,3 +743,4 @@ tests/round88_endless_shot.gd	shot	0	0	display screenshot tool, run by hand unde
 tests/test_overnight_round89_1219.gd	pin	180	7	headless pin
 tests/round89_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round90_1219.gd	pin	180	7	headless pin
+tests/test_overnight_round91_1219.gd	pin	180	9	headless pin

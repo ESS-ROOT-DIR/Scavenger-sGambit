@@ -1169,12 +1169,16 @@ func _test_brain() -> void:
 	main._revealed = true
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = 0.0
-	main._touch.stick = Vector2(1, 0)
+	# Forward-right stick: pure strafe holds facing
+	# since round ninety-one (kiting), a forward
+	# wish still spins the character ahead of the
+	# settling camera.
+	main._touch.stick = Vector2(1, -1)
 	for i in 30:
 		main._process(1.0 / 60.0)
 	check("character spins ahead of settling camera",
-		main._player.facing_yaw < -1.6
-		and main._cam_yaw - main._player.facing_yaw > 0.8,
+		main._player.facing_yaw < -0.9
+		and main._cam_yaw - main._player.facing_yaw > 0.6,
 		[main._cam_yaw, main._player.facing_yaw])
 	main._touch.stick = Vector2.ZERO
 	main._player.facing_yaw = PI / 2.0
