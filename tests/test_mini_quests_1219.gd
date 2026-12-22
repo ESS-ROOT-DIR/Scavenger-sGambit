@@ -55,12 +55,12 @@ func _init() -> void:
 	meta.collected["wood"] = int(wood_q["quota"])
 	var paid: Dictionary = meta.claim_mini_quest("wood")
 	check("met quota pays reward once",
-		int(paid.get("gold", 0)) == 200 and meta.gold == 200
+		int(paid.get("gold", 0)) == 500 and meta.gold == 500
 		and meta.claim_mini_quest("wood").is_empty()
-		and meta.gold == 200, [paid, meta.gold])
+		and meta.gold == 500, [paid, meta.gold])
 	check("unknown quest refuses",
 		meta.claim_mini_quest("bogus").is_empty()
-		and meta.gold == 200, meta.gold)
+		and meta.gold == 500, meta.gold)
 	# Final gift locked until every quota claimed.
 	check("final gift locked early",
 		meta.claim_final_gift().is_empty()
@@ -150,7 +150,7 @@ func _init() -> void:
 	var claim_b2: Button = hub.find_child(
 		"QuestClaim_wood", true, false)
 	check("panel click pays and locks",
-		hub._meta.gold == 200
+		hub._meta.gold == 500
 		and claim_b2 != null and claim_b2.disabled
 		and claim_b2.text == "Claimed",
 		[hub._meta.gold, claim_b2])

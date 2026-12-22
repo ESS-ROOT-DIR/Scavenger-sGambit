@@ -28,16 +28,22 @@ large final gift, unnamed yet, unlocks.
 
 | Collect | Quota | Reward |
 |---|---:|---|
-| Wood | 250 | 200 gold |
-| Stone | 200 | 200 gold |
-| Herbs | 400 | 40 Soul Shards |
-| Iron Ore | 120 | 25 gems |
-| Ironwood | 60 | 60 Soul Shards |
-| Mithril | 30 | 50 gems |
-| Heartwood | 20 | 100 Soul Shards |
-| Gold | 25 | 75 gems |
+| Wood | 250 | 500 gold |
+| Stone | 200 | 500 gold |
+| Herbs | 400 | 100 Soul Shards |
+| Iron Ore | 120 | 50 gems |
+| Ironwood | 60 | 150 Soul Shards |
+| Mithril | 30 | 100 gems |
+| Heartwood | 20 | 250 Soul Shards |
+| Gold | 25 | 150 gems |
 | Final gift (unnamed) | all claimed | 5000 gold + 250 gems + 500 Soul Shards |
 
 Quotas, rewards, and the final gift name/amounts are
-shaping for Micheal's hands. Creature drops (hide, meat)
+shaping for Micheal's hands. Round one hundred twenty
+(2026-12-22): rewards raised worth tracking down,
+higher than ordinary earnings, and quest gold pays
+whole, exempt from gold halving like ads and gold
+nodes, so the displayed reward is the paid reward.
+Lifetime quest totals: 6000 gold, 550 gems,
+1000 Soul Shards. Creature drops (hide, meat)
 are not quest materials yet; node materials only.

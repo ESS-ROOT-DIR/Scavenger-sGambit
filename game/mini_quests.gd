@@ -9,25 +9,30 @@ extends RefCounted
 ## meta owns collected / claimed and pays the rewards, main
 ## records collection where node yields are granted.
 ## Quotas and rewards are shaping for Micheal's hands.
+## Round one hundred twenty: rewards raised worth
+## tracking down (Micheal: higher than ordinary
+## earnings), and the displayed reward is the paid
+## reward, quest gold exempt from halving like ads
+## and gold nodes.
 
 const QUESTS := [
 	{"id": "wood", "item": "wood", "title": "Wood",
-		"quota": 250, "reward": {"gold": 200}},
+		"quota": 250, "reward": {"gold": 500}},
 	{"id": "stone", "item": "stone", "title": "Stone",
-		"quota": 200, "reward": {"gold": 200}},
+		"quota": 200, "reward": {"gold": 500}},
 	{"id": "herb", "item": "herb", "title": "Herbs",
-		"quota": 400, "reward": {"shards": 40}},
+		"quota": 400, "reward": {"shards": 100}},
 	{"id": "iron", "item": "iron_ore", "title": "Iron Ore",
-		"quota": 120, "reward": {"gems": 25}},
+		"quota": 120, "reward": {"gems": 50}},
 	{"id": "ironwood", "item": "ironwood", "title": "Ironwood",
-		"quota": 60, "reward": {"shards": 60}},
+		"quota": 60, "reward": {"shards": 150}},
 	{"id": "mithril", "item": "mithril", "title": "Mithril",
-		"quota": 30, "reward": {"gems": 50}},
+		"quota": 30, "reward": {"gems": 100}},
 	{"id": "heartwood", "item": "heartwood",
 		"title": "Heartwood", "quota": 20,
-		"reward": {"shards": 100}},
+		"reward": {"shards": 250}},
 	{"id": "gold", "item": "gold_ore", "title": "Gold",
-		"quota": 25, "reward": {"gems": 75}},
+		"quota": 25, "reward": {"gems": 150}},
 ]
 ## The large final gift, unnamed (Micheal has yet to name
 ## it). Shaping amounts.

@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1641,
+ "file_count": 1643,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 55743,
-   "bytes": 1590089
+   "lines": 55784,
+   "bytes": 1591685
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 55743,
-   "bytes": 1590089
+   "lines": 55784,
+   "bytes": 1591685
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -492,6 +492,19 @@
     "Proof"
    ],
    "doc": "Baseline `f22a136`, parent pushing. Micheal 2026-12-22: base HP Artemis 90, Vesta 105, Merlin 80, Hyperion 95, parity."
+  },
+  {
+   "path": "docs/GAPS_ROUND120.md",
+   "kind": "md",
+   "lines": 58,
+   "bytes": 2061,
+   "headings": [
+    "Round one hundred twenty: quest display pays whole, rewards worth tracking",
+    "Audit",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline `605af46`, parent pushing. Micheal 2026-12-22: make sure display and actual values match in case he clicks those buttons, and adjust so quests are worth tracking down, higher rewards than ordinary earnings."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1677,8 +1690,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 55743,
-   "bytes": 1590089
+   "lines": 55784,
+   "bytes": 1591685
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1700,8 +1713,8 @@
   {
    "path": "docs/MINI_QUESTS.md",
    "kind": "md",
-   "lines": 43,
-   "bytes": 1657,
+   "lines": 49,
+   "bytes": 1950,
    "headings": [
     "Mini quests",
     "How it works",
@@ -12825,8 +12838,8 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 2509,
-   "bytes": 105505,
+   "lines": 2513,
+   "bytes": 105680,
    "functions": [
     {
      "name": "relic_cap",
@@ -13089,406 +13102,407 @@
     },
     {
      "name": "_pay_quest_reward",
-     "line": 1561,
-     "args": "reward: Dictionary"
+     "line": 1565,
+     "args": "reward: Dictionary",
+     "doc": "Quest gold pays whole: the row displays this amount, so display and payout are one number (round one hundred twenty). Ordinary gold earnings still halve in earn_gold."
     },
     {
      "name": "spend_gold",
-     "line": 1571,
+     "line": 1575,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 1578,
+     "line": 1582,
      "args": "cost: int"
     },
     {
      "name": "_load_items",
-     "line": 1586,
+     "line": 1590,
      "args": "parsed: Dictionary, field: String, id_key: String, counts: Dictionary, allowed: Array = []"
     },
     {
      "name": "_sync_consumable_counts",
-     "line": 1615,
+     "line": 1619,
      "args": ""
     },
     {
      "name": "consumable_full",
-     "line": 1628,
+     "line": 1632,
      "args": "kind: String",
      "doc": "Full at the 999 load cap: craft callers check BEFORE eating ingredients (round twenty-three; add_consumable refusing after the deduction paid full cost for zero items)."
     },
     {
      "name": "add_consumable",
-     "line": 1633,
+     "line": 1637,
      "args": "kind: String, item_id: String, rng: RandomNumberGenerator = null"
     },
     {
      "name": "start_battle_elixir",
-     "line": 1675,
+     "line": 1679,
      "args": "now: int = -1",
      "doc": "Drink a battle elixir: starts (or refreshes, never stacks) the food-clock duration. Consumes a ready ad extension. Caller owns the potion count and saving."
     },
     {
      "name": "fishing_meal_active",
-     "line": 1688,
+     "line": 1692,
      "args": "now: int = -1",
      "doc": "Fishing meal active (Micheal 2026-12-20): recipe clock governs, persists death and closed time."
     },
     {
      "name": "battle_elixir_active",
-     "line": 1695,
+     "line": 1699,
      "args": "now: int = -1"
     },
     {
      "name": "clear_battle_elixir",
-     "line": 1704,
+     "line": 1708,
      "args": "",
      "doc": "Expiry or New Game wipe removes the elixir. Death, act changes, victory, extraction do not (2026-12-19)."
     },
     {
      "name": "record_endless_day_survived",
-     "line": 1786,
+     "line": 1790,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "apply_endless_morning",
-     "line": 1800,
+     "line": 1804,
      "args": "reward: String, day: int",
      "doc": "Morning ladder grant (round eighty-eight). Main names the reward from the endless toolkit; meta owns the permanent flags and the weekly cosmetic. Returns a player-facing line, \"\" when already owned or the weekly cosmetic already paid."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 1836,
+     "line": 1840,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 1844,
+     "line": 1848,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 1847,
+     "line": 1851,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 1851,
+     "line": 1855,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_claims_left",
-     "line": 1860,
+     "line": 1864,
      "args": "placement_id: String"
     },
     {
      "name": "ad_claimable",
-     "line": 1866,
+     "line": 1870,
      "args": "placement_id: String, now: int = -1"
     },
     {
      "name": "ad_button_label",
-     "line": 1875,
+     "line": 1879,
      "args": "placement_id: String"
     },
     {
      "name": "reward_extras_active",
-     "line": 1884,
+     "line": 1888,
      "args": "_now: int = -1",
      "doc": "Starter pack owned (lifetime), or Remove Ads owned."
     },
     {
      "name": "starter_pack_price_cents",
-     "line": 1888,
+     "line": 1892,
      "args": "now: int = -1",
      "doc": "$0.99 during the player's first real-life week, $1.99 after."
     },
     {
      "name": "_price_text",
-     "line": 1896,
+     "line": 1900,
      "args": "cents: int"
     },
     {
      "name": "starter_pack_label",
-     "line": 1901,
+     "line": 1905,
      "args": "now: int = -1",
      "doc": "Gem Store label: exact deal, plain price-rise warning, no urgency theatre. One-time purchase, extras for life."
     },
     {
      "name": "remove_ads_label",
-     "line": 1910,
+     "line": 1914,
      "args": ""
     },
     {
      "name": "purchase_placeholder",
-     "line": 1918,
+     "line": 1922,
      "args": "product_id: String",
      "doc": "Honest placeholder until Google Play billing is wired: a tap grants nothing and says so. Never a fake purchase."
     },
     {
      "name": "apply_starter_pack_purchase",
-     "line": 1924,
+     "line": 1928,
      "args": "_now: int = -1",
      "doc": "Verified-purchase callbacks only. Starter pack is one-time, owned for life, never expires, never renews."
     },
     {
      "name": "apply_remove_ads_purchase",
-     "line": 1928,
-     "args": ""
-    },
-    {
-     "name": "bundle_label",
      "line": 1932,
      "args": ""
     },
     {
+     "name": "bundle_label",
+     "line": 1936,
+     "args": ""
+    },
+    {
      "name": "apply_bundle_purchase",
-     "line": 1938,
+     "line": 1942,
      "args": "",
      "doc": "Verified callback only, idempotent: second call grants zero."
     },
     {
      "name": "soulshard_purchases_unlocked",
-     "line": 1968,
+     "line": 1972,
      "args": "",
      "doc": "Soulshard purchases buyable on Normal with the bundle: feat gates open for shard buys, difficulty never sold."
     },
     {
      "name": "endless_tier",
-     "line": 1971,
+     "line": 1975,
      "args": ""
     },
     {
      "name": "has_unlock",
-     "line": 1974,
+     "line": 1978,
      "args": "id: String"
     },
     {
      "name": "delete_mail",
-     "line": 2002,
+     "line": 2006,
      "args": "entry: Dictionary",
      "doc": "Delete one mail entry (Micheal 2026-12-21 05:37). Exact entry only, identity not equality, so two identical mails never eat each other. Caller saves."
     },
     {
      "name": "delete_read_mail",
-     "line": 2014,
+     "line": 2018,
      "args": "",
      "doc": "Delete every read mail (Micheal 2026-12-21 05:37), except an unclaimed grant: opening it marks it read, and delete-all must never quietly burn unclaimed shards. Individual delete stays his explicit call. Returns how many went. Caller saves."
     },
     {
      "name": "import_mail_grants",
-     "line": 2034,
+     "line": 2038,
      "args": "day: int, now: int = -1",
      "doc": "Import signed outside envelopes from the drop folders into the mailbox (round sixty-one). Returns how many landed; caller saves. Replay/forged/foreign skip silent."
     },
     {
      "name": "enemy_hp_mult",
-     "line": 2112,
+     "line": 2116,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 2115,
+     "line": 2119,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 2118,
+     "line": 2122,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 2121,
+     "line": 2125,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 2134,
+     "line": 2138,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 2137,
+     "line": 2141,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 2141,
+     "line": 2145,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 2147,
+     "line": 2151,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 2152,
+     "line": 2156,
      "args": ""
     },
     {
      "name": "prestige_record",
-     "line": 2164,
+     "line": 2168,
      "args": "",
      "doc": "Prestige record in prestige.gd shape, whatever key type the save carried. First gate is the Nightmare nemesis kill."
     },
     {
      "name": "prestige_tier",
-     "line": 2174,
+     "line": 2178,
      "args": ""
     },
     {
      "name": "prestige_perks",
-     "line": 2179,
+     "line": 2183,
      "args": "",
      "doc": "Prestige perks, applied (SG8-09: perks_of had zero consumers, display only). Cumulative at the earned tier."
     },
     {
      "name": "mark_run_ended",
-     "line": 2184,
+     "line": 2188,
      "args": "",
      "doc": "Run-start grant: starting bait/embers land in the real stocks once per run start. Returns what was granted ({} at tier 0)."
     },
     {
      "name": "apply_prestige_start",
-     "line": 2187,
+     "line": 2191,
      "args": ""
     },
     {
      "name": "prestige_gift_roll",
-     "line": 2210,
+     "line": 2214,
      "args": "day: int",
      "doc": "Daily mailbox gift roll (tier 3+), seeded by day so farm re-entry cannot reroll. Pure roll; farm enqueue is the latch."
     },
     {
      "name": "endless_unlocked",
-     "line": 2222,
+     "line": 2226,
      "args": "",
      "doc": "Endless lock (Micheal, 2026-12-18): locked before launch, unlocks when you first prestige. First prestige is the Nightmare nemesis kill, so Endless is the post-mastery farm where heart gifts drop."
     },
     {
      "name": "endless_lock_text",
-     "line": 2227,
+     "line": 2231,
      "args": ""
     },
     {
      "name": "mail_gift",
-     "line": 2237,
+     "line": 2241,
      "args": "name: String, gift_id: String, day: int",
      "doc": "Mail one heart gift from stock. Applies the legendary payout in the same breath when this gift maxes the weekly friend. Returns the outcome dict; saves on success."
     },
     {
      "name": "choose_weekly_friend",
-     "line": 2262,
+     "line": 2266,
      "args": "name: String"
     },
     {
      "name": "favor_have",
-     "line": 2281,
+     "line": 2285,
      "args": "kind: String",
      "doc": "Daily favor stock in hand for one ask kind. Fish counts cookable fish only: koi are embers and a trophy, never favor goods (take_fish law)."
     },
     {
      "name": "favor_preview",
-     "line": 2291,
+     "line": 2295,
      "args": "name: String, day: int"
     },
     {
      "name": "complete_daily_favor",
-     "line": 2305,
+     "line": 2309,
      "args": "name: String, day: int",
      "doc": "Daily favor on the weekly friend's card (round one hundred eleven): spend the ask, +1 heart, +5 gems, seventh favor of the week +25 bonus. Refusals spend nothing. A favor that maxes hearts claims the legendary in the same breath, like a heart gift."
     },
     {
      "name": "_claim_legendary_if_due",
-     "line": 2336,
+     "line": 2340,
      "args": "day: int",
      "doc": "Legendary gift when the weekly friend is maxed: next unowned epic, once per week, applied to real meta fields. Returns gift id granted or \"\"."
     },
     {
      "name": "record_act_clear",
-     "line": 2361,
+     "line": 2365,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 2367,
+     "line": 2371,
      "args": ""
     },
     {
      "name": "record_nemesis_kill",
-     "line": 2377,
+     "line": 2381,
      "args": "at_difficulty: int",
      "doc": "Nemesis kill (Micheal 2026-12-21 13:30 EST): free loot on any difficulty; only the Nightmare kill counts, and it is the sole prestige divergence."
     },
     {
      "name": "monk_gate_met",
-     "line": 2387,
+     "line": 2391,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him. Wukong gate (Micheal 2026-12-19): beat Hell, price 2360. No Act 3 gate."
     },
     {
      "name": "fish_total",
-     "line": 2391,
+     "line": 2395,
      "args": ""
     },
     {
      "name": "cookable_fish_total",
-     "line": 2402,
+     "line": 2406,
      "args": "min_tier: int = 0",
      "doc": "Cookable fish at or above a tier (round sixty-one): grey 0 chub/perch, mid 1 carp/eel, rare 2 catfish. Ember Koi never cooks at any tier; it is embers and a trophy. Higher fish makes lower food, lower fish never makes higher food."
     },
     {
      "name": "add_fish",
-     "line": 2406,
+     "line": 2410,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 2414,
+     "line": 2418,
      "args": "min_tier: int = 0",
      "doc": "Takes one cookable fish at or above min_tier, lowest eligible tier first (pond order inside a tier), so a grey dinner spends perch before carp and a rare feast spends carp before catfish. Koi never spent."
     },
     {
      "name": "next_cast_rng",
-     "line": 2428,
+     "line": 2432,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 2437,
+     "line": 2441,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 2446,
+     "line": 2450,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 2449,
+     "line": 2453,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 2456,
+     "line": 2460,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     },
     {
      "name": "legendary_effects",
-     "line": 2504,
+     "line": 2508,
      "args": "class_id: String"
     },
     {
      "name": "relic_affix_for",
-     "line": 2508,
+     "line": 2512,
      "args": "class_id: String"
     }
    ],
@@ -13650,39 +13664,39 @@
   {
    "path": "game/mini_quests.gd",
    "kind": "gd",
-   "lines": 111,
-   "bytes": 3740,
+   "lines": 116,
+   "bytes": 3963,
    "functions": [
     {
      "name": "quest",
-     "line": 37,
+     "line": 42,
      "args": "id: String"
     },
     {
      "name": "item_ids",
-     "line": 43,
+     "line": 48,
      "args": ""
     },
     {
      "name": "clean_collected",
-     "line": 51,
+     "line": 56,
      "args": "raw: Variant",
      "doc": "Lifetime collected per quest item; junk, negatives, and unknown items clean out, missing fill at zero."
     },
     {
      "name": "clean_claimed",
-     "line": 65,
+     "line": 70,
      "args": "raw: Variant",
      "doc": "Claimed quest ids: known only, once each."
     },
     {
      "name": "all_claimed",
-     "line": 97,
+     "line": 102,
      "args": "claimed: Array"
     },
     {
      "name": "reward_text",
-     "line": 103,
+     "line": 108,
      "args": "reward: Dictionary"
     }
    ],
@@ -13695,7 +13709,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Mini quests (Micheal 2026-12-19): players love to click a button and get stuff for free even though they were doing the thing anyway. One-time collect quotas over the lifetime collected stats; the earn gate is the quota itself, met by playing, then claimed with one click for gold / gems / Soul Shards. When every quota is claimed, one large final gift, unnamed yet, unlocks. Pure state; meta owns collected / claimed and pays the rewards, main records collection where node yields are granted. Quotas and rewards are shaping for Micheal's hands. The large final gift, unnamed (Micheal has yet to name it). Shaping amounts."
+   "doc": "Mini quests (Micheal 2026-12-19): players love to click a button and get stuff for free even though they were doing the thing anyway. One-time collect quotas over the lifetime collected stats; the earn gate is the quota itself, met by playing, then claimed with one click for gold / gems / Soul Shards. When every quota is claimed, one large final gift, unnamed yet, unlocks. Pure state; meta owns collected / claimed and pays the rewards, main records collection where node yields are granted. Quotas and rewards are shaping for Micheal's hands. Round one hundred twenty: rewards raised worth tracking down (Micheal: higher than ordinary earnings), and the displayed reward is the paid reward, quest gold exempt from halving like ads and gold nodes. The large final gift, unnamed (Micheal has yet to name it). Shaping amounts."
   },
   {
    "path": "game/minimap.gd",
@@ -45843,6 +45857,33 @@
    ],
    "extends": "SceneTree",
    "doc": "Overnight round eleven (2026-12-19): diagnostic OPEN gaps. Glass Cannon shield recap, rival blast parity, bomb splash (firecracker none), read-only metas wired or deleted, farm all-epics gift loop removed (weekly legendary sole grantor), heartwood seed/spice home, ad ceiling total pinned. Each fix paired with a positive control proving the live path still works."
+  },
+  {
+   "path": "tests/test_overnight_round120_1219.gd",
+   "kind": "gd",
+   "lines": 91,
+   "bytes": 3312,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/meta.gd",
+    "res://game/mini_quests.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred twenty (Micheal 2026-12-22): quest rows must display what a claim actually pays, and rewards must be worth tracking down, higher than ordinary earnings. Display read 200 / 5000 gold while _pay_quest_reward halved gold on pay: 100 / 2500."
   },
   {
    "path": "tests/test_overnight_round12_1219.gd",

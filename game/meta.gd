@@ -1558,8 +1558,12 @@ func claim_final_gift() -> Dictionary:
 	save_meta()
 	return MiniQuests.FINAL_GIFT.duplicate()
 
+## Quest gold pays whole: the row displays this
+## amount, so display and payout are one number
+## (round one hundred twenty). Ordinary gold
+## earnings still halve in earn_gold.
 func _pay_quest_reward(reward: Dictionary) -> void:
-	gold = clampi(gold + halved_gold(int(reward.get("gold", 0))), 0, 999999999)
+	gold = clampi(gold + maxi(0, int(reward.get("gold", 0))), 0, 999999999)
 	gems = clampi(gems + maxi(0, int(reward.get("gems", 0))), 0, 999999999)
 	var shard_reward := maxi(0, int(reward.get("shards", 0)))
 	if shard_reward > 0:

@@ -791,3 +791,4 @@ tests/test_overnight_round117_1219.gd	pin	180	12	headless pin
 tests/test_overnight_round118_1219.gd	pin	180	13	headless pin
 tests/round118_decor_lock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round119_1219.gd	pin	180	12	headless pin
+tests/test_overnight_round120_1219.gd	pin	180	5	headless pin
