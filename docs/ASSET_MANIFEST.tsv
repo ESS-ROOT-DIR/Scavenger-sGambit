@@ -1,0 +1,522 @@
+# Asset compliance manifest round94: every assets/ file exactly once. Waiver required for excluded, orphan, unverified.
+path	bytes	kind	disposition	provenance	waiver
+assets/icon_512.png	461895	image	shipped	project-generated-or-authored	
+assets/icon_512.png.import	1040	import-sidecar	sidecar	godot-generated	
+assets/icon_adaptive_bg.png	1713	image	shipped	project-generated-or-authored	
+assets/icon_adaptive_bg.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/media-generation-title-art-1797340229.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/title_art.png	3545976	image	shipped	project-generated-or-authored	
+assets/title_art.png.import	1043	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Acts.mp3	5400493	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Acts.mp3.import	363	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Endless.mp3	5856278	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Endless.mp3.import	371	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Farm.mp3	4871357	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Farm.mp3.import	361	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Home.mp3	429496	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Home.mp3.import	363	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Lightning.mp3	173520	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Lightning.mp3.import	378	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Main.mp3	622593	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Main.mp3.import	363	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Rain.mp3	5713336	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Rain.mp3.import	363	import-sidecar	sidecar	godot-generated	
+assets/audio/SG_Wait.mp3	1270848	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
+assets/audio/SG_Wait.mp3.import	363	import-sidecar	sidecar	godot-generated	
+assets/boot/LX.mp4	593495	video-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/boot/lx_loading.ogv	1228128	video	shipped	project-generated-or-authored	Godot video uses uid sidecar, no .import pair
+assets/boot/lx_loading.ogv.uid	20	uid-sidecar	sidecar	godot-generated	
+assets/boot/mdl_logo.jpg	85076	image	shipped	unverified	boot logo source/license proof not cataloged; compliance debt ratcheted
+assets/boot/mdl_logo.jpg.import	1045	import-sidecar	sidecar	godot-generated	
+assets/icons/MANIFEST.json	2111	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/acolyte_staff.png	322549	image	shipped	project-generated-or-authored	
+assets/icons/acolyte_staff.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/action_boot.png	414177	image	shipped	project-generated-or-authored	
+assets/icons/action_boot.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_cast.png	377993	image	shipped	project-generated-or-authored	
+assets/icons/action_cast.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/action_cauldron.png	404347	image	shipped	project-generated-or-authored	
+assets/icons/action_cauldron.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/action_drag.png	423466	image	shipped	project-generated-or-authored	
+assets/icons/action_drag.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_fill.png	437038	image	shipped	project-generated-or-authored	
+assets/icons/action_fill.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_fist.png	436899	image	shipped	project-generated-or-authored	
+assets/icons/action_fist.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/action_grill.png	457505	image	shipped	project-generated-or-authored	
+assets/icons/action_grill.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/action_hoe.png	1527975	image	shipped	project-generated-or-authored	
+assets/icons/action_hoe.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/action_jump.png	426573	image	shipped	project-generated-or-authored	
+assets/icons/action_jump.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/action_oven.png	470766	image	shipped	project-generated-or-authored	
+assets/icons/action_oven.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_pick.png	414012	image	shipped	project-generated-or-authored	
+assets/icons/action_pick.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_plant.png	417310	image	shipped	project-generated-or-authored	
+assets/icons/action_plant.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/action_read.png	443477	image	shipped	project-generated-or-authored	
+assets/icons/action_read.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/action_reel.png	406895	image	shipped	project-generated-or-authored	
+assets/icons/action_reel.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/action_set.png	434306	image	shipped	project-generated-or-authored	
+assets/icons/action_set.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/action_tend.png	398243	image	shipped	project-generated-or-authored	
+assets/icons/action_tend.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/action_water.png	402474	image	shipped	project-generated-or-authored	
+assets/icons/action_water.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/arc_staff.png	352990	image	shipped	project-generated-or-authored	
+assets/icons/arc_staff.png.import	1048	import-sidecar	sidecar	godot-generated	
+assets/icons/armor_cloth.png	421189	image	shipped	project-generated-or-authored	
+assets/icons/armor_cloth.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/armor_iron.png	411647	image	shipped	project-generated-or-authored	
+assets/icons/armor_iron.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/armor_leather.png	444456	image	shipped	project-generated-or-authored	
+assets/icons/armor_leather.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/armor_mithril.png	471546	image	shipped	project-generated-or-authored	
+assets/icons/armor_mithril.png.import	1060	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_archer.png	413778	image	shipped	project-generated-or-authored	
+assets/icons/attack_archer.png.import	1060	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_bomber.png	440209	image	shipped	project-generated-or-authored	
+assets/icons/attack_bomber.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_button.png	454194	image	shipped	project-generated-or-authored	
+assets/icons/attack_button.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_climber.png	330930	image	shipped	project-generated-or-authored	
+assets/icons/attack_climber.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_healer.png	428206	image	shipped	project-generated-or-authored	
+assets/icons/attack_healer.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_mage.png	449297	image	shipped	project-generated-or-authored	
+assets/icons/attack_mage.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_monk.png	444371	image	shipped	project-generated-or-authored	
+assets/icons/attack_monk.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_phantom.png	387217	image	shipped	project-generated-or-authored	
+assets/icons/attack_phantom.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/attack_shield.png	449449	image	shipped	project-generated-or-authored	
+assets/icons/attack_shield.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/axe.png	363321	image	shipped	project-generated-or-authored	
+assets/icons/axe.png.import	1031	import-sidecar	sidecar	godot-generated	
+assets/icons/bag_duffle.png	438262	image	shipped	project-generated-or-authored	
+assets/icons/bag_duffle.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/bait_bread.png	112948	image	shipped	project-generated-or-authored	
+assets/icons/bait_bread.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/bait_glow_grub.png	114910	image	shipped	project-generated-or-authored	
+assets/icons/bait_glow_grub.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/bait_koi_lure.png	114513	image	shipped	project-generated-or-authored	
+assets/icons/bait_koi_lure.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/bait_worm.png	112895	image	shipped	project-generated-or-authored	
+assets/icons/bait_worm.png.import	1049	import-sidecar	sidecar	godot-generated	
+assets/icons/bandage.png	459567	image	shipped	project-generated-or-authored	
+assets/icons/bandage.png.import	1042	import-sidecar	sidecar	godot-generated	
+assets/icons/big_bomb.png	393817	image	shipped	project-generated-or-authored	
+assets/icons/big_bomb.png.import	1046	import-sidecar	sidecar	godot-generated	
+assets/icons/bomb.png	363494	image	shipped	project-generated-or-authored	
+assets/icons/bomb.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/bow.png	273164	image	shipped	project-generated-or-authored	
+assets/icons/bow.png.import	1030	import-sidecar	sidecar	godot-generated	
+assets/icons/brought_meal.png	121453	image	shipped	project-generated-or-authored	
+assets/icons/brought_meal.png.import	1057	import-sidecar	sidecar	godot-generated	
+assets/icons/chakram.png	470955	image	shipped	project-generated-or-authored	
+assets/icons/chakram.png.import	1043	import-sidecar	sidecar	godot-generated	
+assets/icons/claws.png	402219	image	shipped	project-generated-or-authored	
+assets/icons/claws.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/cloth.png	367371	image	shipped	project-generated-or-authored	
+assets/icons/cloth.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/cluster_bomb.png	386940	image	shipped	project-generated-or-authored	
+assets/icons/cluster_bomb.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/cooked_meat.png	379817	image	shipped	project-generated-or-authored	
+assets/icons/cooked_meat.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/craft_button.png	409737	image	shipped	project-generated-or-authored	
+assets/icons/craft_button.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/dagger.png	305195	image	shipped	project-generated-or-authored	
+assets/icons/dagger.png.import	1040	import-sidecar	sidecar	godot-generated	
+assets/icons/dash_bomber.png	508056	image	shipped	project-generated-or-authored	
+assets/icons/dash_bomber.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/dash_button.png	429470	image	shipped	project-generated-or-authored	
+assets/icons/dash_button.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/dash_monk.png	434673	image	shipped	project-generated-or-authored	
+assets/icons/dash_monk.png.import	1048	import-sidecar	sidecar	godot-generated	
+assets/icons/dash_rocket_boost.png	531514	image	shipped	project-generated-or-authored	
+assets/icons/dash_rocket_boost.png.import	1072	import-sidecar	sidecar	godot-generated	
+assets/icons/dash_starfall.png	434978	image	shipped	project-generated-or-authored	
+assets/icons/dash_starfall.png.import	1060	import-sidecar	sidecar	godot-generated	
+assets/icons/firecracker.png	383106	image	shipped	project-generated-or-authored	
+assets/icons/firecracker.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/fists.png	351319	image	shipped	project-generated-or-authored	
+assets/icons/fists.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/frost_nova.png	470287	image	shipped	project-generated-or-authored	
+assets/icons/frost_nova.png.import	1051	import-sidecar	sidecar	godot-generated	
+assets/icons/gold_ore.png	391879	image	shipped	project-generated-or-authored	
+assets/icons/gold_ore.png.import	1046	import-sidecar	sidecar	godot-generated	
+assets/icons/greatsword.png	398989	image	shipped	project-generated-or-authored	
+assets/icons/greatsword.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/heartwood.png	384429	image	shipped	project-generated-or-authored	
+assets/icons/heartwood.png.import	1049	import-sidecar	sidecar	godot-generated	
+assets/icons/heartwood_staff.png	362385	image	shipped	project-generated-or-authored	
+assets/icons/heartwood_staff.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/herb.png	464044	image	shipped	project-generated-or-authored	
+assets/icons/herb.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/hide.png	384445	image	shipped	project-generated-or-authored	
+assets/icons/hide.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/iron.png	410802	image	shipped	project-generated-or-authored	
+assets/icons/iron.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/iron_chakram.png	435024	image	shipped	project-generated-or-authored	
+assets/icons/iron_chakram.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/iron_dagger.png	356729	image	shipped	project-generated-or-authored	
+assets/icons/iron_dagger.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/iron_knuckles.png	370248	image	shipped	project-generated-or-authored	
+assets/icons/iron_knuckles.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/iron_ore.png	375452	image	shipped	project-generated-or-authored	
+assets/icons/iron_ore.png.import	1046	import-sidecar	sidecar	godot-generated	
+assets/icons/ironwood.png	371037	image	shipped	project-generated-or-authored	
+assets/icons/ironwood.png.import	1046	import-sidecar	sidecar	godot-generated	
+assets/icons/ironwood_bow.png	318463	image	shipped	project-generated-or-authored	
+assets/icons/ironwood_bow.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/ironwood_staff.png	332413	image	shipped	project-generated-or-authored	
+assets/icons/ironwood_staff.png.import	1063	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_button.png	426571	image	shipped	project-generated-or-authored	
+assets/icons/jump_button.png.import	1055	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_climber.png	381380	image	shipped	project-generated-or-authored	
+assets/icons/jump_climber.png.import	1057	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_healer.png	418271	image	shipped	project-generated-or-authored	
+assets/icons/jump_healer.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_monk.png	452039	image	shipped	project-generated-or-authored	
+assets/icons/jump_monk.png.import	1049	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_phantom.png	411170	image	shipped	project-generated-or-authored	
+assets/icons/jump_phantom.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_shield.png	456386	image	shipped	project-generated-or-authored	
+assets/icons/jump_shield.png.import	1054	import-sidecar	sidecar	godot-generated	
+assets/icons/jump_starfall.png	454881	image	shipped	project-generated-or-authored	
+assets/icons/jump_starfall.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/leather_gloves.png	386675	image	shipped	project-generated-or-authored	
+assets/icons/leather_gloves.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/lock.png	373655	image	shipped	project-generated-or-authored	
+assets/icons/lock.png.import	1033	import-sidecar	sidecar	godot-generated	
+assets/icons/meat.png	303076	image	shipped	project-generated-or-authored	
+assets/icons/meat.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-bag-duffle-1797431155.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-brought-meal-new-1797782544.json	630	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-craft-button-1797431154.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-high-definition-realistic-paint-1797491397.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-acti-0-05ac2e6d-2835-4cc4-be16-5694193d016c.webp.import	1283	import-sidecar	sidecar	godot-generated	orphan import debt; ratcheted, remove or restore source
+assets/icons/media-generation-create-a-new-painted-game-acti-0-35bce446-1523-4fe7-b8d2-bb101faa5771.webp.import	1283	import-sidecar	sidecar	godot-generated	orphan import debt; ratcheted, remove or restore source
+assets/icons/media-generation-create-a-new-painted-game-acti-0-37e7451e-1320-46b4-ada3-909251945eab.webp	648048	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-acti-0-37e7451e-1320-46b4-ada3-909251945eab.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-create-a-new-painted-game-acti-0-c90e0c0c-a7ae-42ec-a991-0cce76b01bb7.webp	460022	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-acti-0-c90e0c0c-a7ae-42ec-a991-0cce76b01bb7.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-create-a-new-painted-game-acti-0-f2c21c47-9c2e-45c8-a84b-7e7f58cedc60.webp	606072	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-acti-0-f2c21c47-9c2e-45c8-a84b-7e7f58cedc60.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-create-a-new-painted-game-action-button-1797703682.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-action-button-1797703683.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-action-button-1797703684.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-action-icon-ma-1797778128.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-painted-game-action-icon-ma-1797778143.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-one-circular-fantasy-ga-0-11f1bbe2-ab77-4642-9b1e-7f8a2e0651aa.webp	116932	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-one-circular-fantasy-ga-0-11f1bbe2-ab77-4642-9b1e-7f8a2e0651aa.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-create-one-circular-fantasy-game-action-1797585768.json	400	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-one-square-painted-fantasy-game-s-1797904200.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-3-separat-1797433659.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-3-separat-1797433660.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-3-separat-1797435922.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-3-separat-1797435924.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-4-separat-1797435660.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-game-icon-sprite-sheet-exactly-4-separat-1797443996.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797493004.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797493006.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494235.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494236.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494237.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494267.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494268.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494270.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494278.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494801.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494990.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797494991.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797496028.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797497127.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797497128.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797497129.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797497151.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797497154.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797498960.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797501589.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797501668.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797501670.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-high-definition-realistic-painted-fantas-1797505545.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-one-circular-fantasy-game-skill-button-i-1797435802.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-one-circular-fantasy-game-skill-button-i-1797601672.json	400	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-painted-fantasy-rpg-inventory-icon-singl-1797509372.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-painted-fantasy-rpg-inventory-icon-singl-1797509373.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-painted-fantasy-rpg-inventory-item-icon-1797505613.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-painted-fantasy-rpg-inventory-item-icon-1797508871.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-ember-pepper-1797782331.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-frost-mint-1797782318.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-gold-wheat-1797782327.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-herb-1797782317.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-shadow-cap-1797782322.json	630	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-seed-swift-mint-1797782318.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-game-icon-match-0-0d515de2-059e-4151-a450-444c77461700.webp	354416	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-game-icon-match-0-0d515de2-059e-4151-a450-444c77461700.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-game-icon-match-0-9114b1a5-a311-48e8-a175-b897a3b71a3b.webp	360032	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-game-icon-match-0-9114b1a5-a311-48e8-a175-b897a3b71a3b.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-game-icon-match-0-d6a5eda6-3ba1-40c3-aad4-4774286bb4df.webp	426036	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-game-icon-match-0-d6a5eda6-3ba1-40c3-aad4-4774286bb4df.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-game-icon-match-0-fc8aa6e6-d3cb-49ab-bffa-2e5541d06ffc.webp	402562	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-game-icon-match-0-fc8aa6e6-d3cb-49ab-bffa-2e5541d06ffc.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-game-icon-matching-the-st-1797789443.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-073fc000-9639-407f-95f0-83e52a2e5471.webp	625934	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-073fc000-9639-407f-95f0-83e52a2e5471.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-1a84e0e2-cb06-4b18-9d37-b8951d12d391.webp	617930	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-1a84e0e2-cb06-4b18-9d37-b8951d12d391.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-239b03b8-8b88-4d93-afad-fa54d02e4f31.webp	754944	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-239b03b8-8b88-4d93-afad-fa54d02e4f31.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-286a6981-df0f-4ac1-a182-40cf317514f5.webp	550920	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-286a6981-df0f-4ac1-a182-40cf317514f5.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-28bb2a41-f6d0-444c-851e-8d043b585271.webp	746408	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-28bb2a41-f6d0-444c-851e-8d043b585271.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-2d2c47b5-b65b-41ea-9f45-a46b69bac4fb.webp	660568	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-2d2c47b5-b65b-41ea-9f45-a46b69bac4fb.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-2df3eee1-f441-4a9f-8b97-ab9f4cd68d21.webp	699828	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-2df3eee1-f441-4a9f-8b97-ab9f4cd68d21.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-30771eaf-9bc6-43fc-8195-0f977eca373b.webp	686940	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-30771eaf-9bc6-43fc-8195-0f977eca373b.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3376f9be-eaa6-4fb0-a0a5-03f6519e1513.webp	757866	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3376f9be-eaa6-4fb0-a0a5-03f6519e1513.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-338289e5-74bd-440a-b25e-57aae74589ab.webp	610726	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-338289e5-74bd-440a-b25e-57aae74589ab.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3821f6d9-2923-4f42-a14c-93cb1b7e4fa9.webp	551236	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3821f6d9-2923-4f42-a14c-93cb1b7e4fa9.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3d55a7b4-7471-44fa-a6a2-7412cf8ad9b2.webp	634054	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-3d55a7b4-7471-44fa-a6a2-7412cf8ad9b2.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-448ab326-ada4-44df-8e32-e74cbd443cab.webp	525256	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-448ab326-ada4-44df-8e32-e74cbd443cab.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-716d98d7-ad83-4ea5-8b26-5754f2b76bfd.webp	539420	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-716d98d7-ad83-4ea5-8b26-5754f2b76bfd.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-7984c1dc-dd68-43f9-8851-2e5a068028b8.webp	520896	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-7984c1dc-dd68-43f9-8851-2e5a068028b8.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-80d47904-76a0-4981-b38d-9b225ea3eb05.webp	750932	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-80d47904-76a0-4981-b38d-9b225ea3eb05.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-8fe2d6a7-680b-4745-8491-4572f2f44712.webp	640034	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-8fe2d6a7-680b-4745-8491-4572f2f44712.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-9354f108-e4a7-40e4-918a-cfe2bcefae74.webp	645542	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-9354f108-e4a7-40e4-918a-cfe2bcefae74.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-aa11e2ac-a688-4f9d-8634-ec8fe72441dd.webp	640172	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-aa11e2ac-a688-4f9d-8634-ec8fe72441dd.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ab74a876-7fbc-4923-8039-cdf1304c8a63.webp	494102	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ab74a876-7fbc-4923-8039-cdf1304c8a63.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-b0a956fa-4d8a-4f91-a925-e8bbb4855d39.webp	682896	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-b0a956fa-4d8a-4f91-a925-e8bbb4855d39.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-b82400de-e5c5-4432-82ba-8f396fc7f1aa.webp	638032	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-b82400de-e5c5-4432-82ba-8f396fc7f1aa.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-dac04adb-94cd-452e-a783-f482f860667b.webp	549338	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-dac04adb-94cd-452e-a783-f482f860667b.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ebfcd385-0eb4-456a-ae6b-3f59eeac879b.webp	439872	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ebfcd385-0eb4-456a-ae6b-3f59eeac879b.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-eee0d3a5-b051-4aa3-bdc9-5d5474ff49e7.webp	824236	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-eee0d3a5-b051-4aa3-bdc9-5d5474ff49e7.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ef841ea8-6bbe-4fee-90ef-326a73313c89.webp	777426	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-ef841ea8-6bbe-4fee-90ef-326a73313c89.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gol-0-fc7ea425-52b9-4cd0-afd7-6b133f30a863.webp	981710	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gol-0-fc7ea425-52b9-4cd0-afd7-6b133f30a863.webp.import	1282	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ar-1797534843.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ar-1797534920.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-at-1797534918.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-be-1797535031.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-bl-1797534956.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-cr-1797534843.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534758.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534759.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-da-1797534882.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-du-1797534844.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534807.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534843.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ha-1797534882.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-hy-1797534998.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ju-1797534806.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ju-1797534882.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-li-1797534998.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-me-1797534958.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-op-1797534807.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-se-1797534808.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-sk-1797534883.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ve-1797534957.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-vu-1797534919.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-wu-1797534959.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-icon-purple-gold-frame-ze-1797534919.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-0af8153d-7257-448a-a96f-d772f9cec2df.webp	567966	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-0af8153d-7257-448a-a96f-d772f9cec2df.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-1cc8b31b-130c-41eb-972c-5e4d88359790.webp	550316	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-1cc8b31b-130c-41eb-972c-5e4d88359790.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-2acde6ff-deec-4abf-b7e3-87433abe3e97.webp	453362	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-2acde6ff-deec-4abf-b7e3-87433abe3e97.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-2f44ada7-4fdc-4bd7-8e87-c737e79afd88.webp	649042	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-2f44ada7-4fdc-4bd7-8e87-c737e79afd88.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-2fc5711e-1e95-41bb-8e25-fd1cbd3c1d3b.webp	358556	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-2fc5711e-1e95-41bb-8e25-fd1cbd3c1d3b.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-3110ce3f-4753-4bb9-bd2c-f5df6e693fd5.webp	530848	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-3110ce3f-4753-4bb9-bd2c-f5df6e693fd5.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-350ec5ae-8aed-43b0-b203-a2532d41446d.webp	506270	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-350ec5ae-8aed-43b0-b203-a2532d41446d.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-3707d482-a178-4c13-85e0-248f3bbbbb10.webp	580702	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-3707d482-a178-4c13-85e0-248f3bbbbb10.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-3ab490c1-1e97-43df-894b-4698f2f7218a.webp	546790	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-3ab490c1-1e97-43df-894b-4698f2f7218a.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-3d330037-d325-4b10-afd5-8bb32a662f9b.webp	372930	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-3d330037-d325-4b10-afd5-8bb32a662f9b.webp.import	1279	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-43a57db5-358f-4b29-b7db-a24b0c5c6d05.webp	447652	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-43a57db5-358f-4b29-b7db-a24b0c5c6d05.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-4af7bb0b-c6e0-4432-afbb-88ab7bf08f6c.webp	434578	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-4af7bb0b-c6e0-4432-afbb-88ab7bf08f6c.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-4cafaca9-856f-4457-9d27-5887bde95047.webp	299342	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-4cafaca9-856f-4457-9d27-5887bde95047.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-4f5f7ec8-dc98-4dd8-b279-0dd785b33c1f.webp	627278	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-4f5f7ec8-dc98-4dd8-b279-0dd785b33c1f.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-53df6d56-311b-4e49-9c8d-57ca1718a355.webp	634120	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-53df6d56-311b-4e49-9c8d-57ca1718a355.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-5ad702bf-6e1f-48df-a0f5-3ce4d8b79a6e.webp	362850	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-5ad702bf-6e1f-48df-a0f5-3ce4d8b79a6e.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-5d8608a4-73f5-4426-8b2e-e9fccf90835e.webp	575472	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-5d8608a4-73f5-4426-8b2e-e9fccf90835e.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-61e3eb33-3f9f-4196-bea9-31fbf0bf7b4d.webp	538956	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-61e3eb33-3f9f-4196-bea9-31fbf0bf7b4d.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-6c171bb7-7c20-47a9-b029-62cc0ff7a818.webp	389902	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-6c171bb7-7c20-47a9-b029-62cc0ff7a818.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-6c17edf1-101b-4b64-8d94-ae6ec9901b49.webp	657752	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-6c17edf1-101b-4b64-8d94-ae6ec9901b49.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-8b3c6b0d-dcaf-417a-ad56-ceec7a1bc573.webp	584408	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-8b3c6b0d-dcaf-417a-ad56-ceec7a1bc573.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-8b88cff8-e579-498d-84d9-001371df212b.webp	568710	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-8b88cff8-e579-498d-84d9-001371df212b.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-8bf3df23-799f-4a9e-87b4-5c9ce4d2d33f.webp	575168	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-8bf3df23-799f-4a9e-87b4-5c9ce4d2d33f.webp.import	1278	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-9724ec10-dd4a-430d-be2c-ca19692d84e7.webp	383666	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-9724ec10-dd4a-430d-be2c-ca19692d84e7.webp.import	1279	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-a26c852a-5662-453e-be84-0d14358db683.webp	691508	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-a26c852a-5662-453e-be84-0d14358db683.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-a3eae045-3164-45f3-8fa0-8534ea12c58b.webp	507530	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-a3eae045-3164-45f3-8fa0-8534ea12c58b.webp.import	1279	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-ab05ab07-a919-415c-ae1a-13209de9f316.webp	490628	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-ab05ab07-a919-415c-ae1a-13209de9f316.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-bc69c5b8-5f6d-4ec3-8aa5-9417b5d6e279.webp	465164	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-bc69c5b8-5f6d-4ec3-8aa5-9417b5d6e279.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-bdd17ce2-8ad2-4744-9d2d-39df9129679b.webp	398572	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-bdd17ce2-8ad2-4744-9d2d-39df9129679b.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-c1e9397d-9da6-498e-a48f-4ae688d2ad0b.webp	518894	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-c1e9397d-9da6-498e-a48f-4ae688d2ad0b.webp.import	1279	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-ce004ba7-fefd-489e-8db7-789f9785818f.webp	540982	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-ce004ba7-fefd-489e-8db7-789f9785818f.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-d57cb925-0f9b-4901-a71b-08d1ca1c5886.webp	459038	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-d57cb925-0f9b-4901-a71b-08d1ca1c5886.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-0-ff0b6585-6f59-4e4c-8d2d-4a29a5999db4.webp	652576	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-0-ff0b6585-6f59-4e4c-8d2d-4a29a5999db4.webp.import	1280	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797509940.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797509941.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797509942.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797510014.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797510016.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797510017.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797510083.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797534700.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797534701.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-first-1797534702.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797505702.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797505703.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797505725.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797505747.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797505748.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797507294.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797507295.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797507296.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797509914.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-square-painted-inventory-icon-like-the-f-1797509916.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-trap-painted-1797448968.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/mithril.png	381016	image	shipped	project-generated-or-authored	
+assets/icons/mithril.png.import	1042	import-sidecar	sidecar	godot-generated	
+assets/icons/mithril_chakram.png	400390	image	shipped	project-generated-or-authored	
+assets/icons/mithril_chakram.png.import	1066	import-sidecar	sidecar	godot-generated	
+assets/icons/mithril_double_daggers.png	347093	image	shipped	project-generated-or-authored	
+assets/icons/mithril_double_daggers.png.import	1088	import-sidecar	sidecar	godot-generated	
+assets/icons/mithril_knuckles.png	415764	image	shipped	project-generated-or-authored	
+assets/icons/mithril_knuckles.png.import	1070	import-sidecar	sidecar	godot-generated	
+assets/icons/mithril_rocket.png	339529	image	shipped	project-generated-or-authored	
+assets/icons/mithril_rocket.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/pickaxe.png	300708	image	shipped	project-generated-or-authored	
+assets/icons/pickaxe.png.import	1042	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_artemis.png	479062	image	shipped	project-generated-or-authored	
+assets/icons/portrait_artemis.png.import	1070	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_atlas.png	486024	image	shipped	project-generated-or-authored	
+assets/icons/portrait_atlas.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_hyperion.png	527844	image	shipped	project-generated-or-authored	
+assets/icons/portrait_hyperion.png.import	1073	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_lilith.png	441283	image	shipped	project-generated-or-authored	
+assets/icons/portrait_lilith.png.import	1066	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_merlin.png	506707	image	shipped	project-generated-or-authored	
+assets/icons/portrait_merlin.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_vesta.png	470485	image	shipped	project-generated-or-authored	
+assets/icons/portrait_vesta.png.import	1064	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_vulcan.png	471959	image	shipped	project-generated-or-authored	
+assets/icons/portrait_vulcan.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_wukong.png	515196	image	shipped	project-generated-or-authored	
+assets/icons/portrait_wukong.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/portrait_zephyr.png	486156	image	shipped	project-generated-or-authored	
+assets/icons/portrait_zephyr.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/repeater_crossbow.png	328801	image	shipped	project-generated-or-authored	
+assets/icons/repeater_crossbow.png.import	1073	import-sidecar	sidecar	godot-generated	
+assets/icons/rope.png	450765	image	shipped	project-generated-or-authored	
+assets/icons/rope.png.import	1033	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_ember_pepper.png	103097	image	shipped	project-generated-or-authored	
+assets/icons/seed_ember_pepper.png.import	1073	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_frost_mint.png	112691	image	shipped	project-generated-or-authored	
+assets/icons/seed_frost_mint.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_gold_wheat.png	112052	image	shipped	project-generated-or-authored	
+assets/icons/seed_gold_wheat.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_herb.png	110880	image	shipped	project-generated-or-authored	
+assets/icons/seed_herb.png.import	1049	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_shadow_cap.png	117124	image	shipped	project-generated-or-authored	
+assets/icons/seed_shadow_cap.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/seed_swift_mint.png	110496	image	shipped	project-generated-or-authored	
+assets/icons/seed_swift_mint.png.import	1067	import-sidecar	sidecar	godot-generated	
+assets/icons/sheet.png	93940	image	shipped	project-generated-or-authored	
+assets/icons/sheet.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_archer.png	411539	image	shipped	project-generated-or-authored	
+assets/icons/skill_archer.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_bomber.png	421518	image	shipped	project-generated-or-authored	
+assets/icons/skill_bomber.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_climber.png	408588	image	shipped	project-generated-or-authored	
+assets/icons/skill_climber.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_healer.png	409284	image	shipped	project-generated-or-authored	
+assets/icons/skill_healer.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_mage.png	423086	image	shipped	project-generated-or-authored	
+assets/icons/skill_mage.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_monk.png	420381	image	shipped	project-generated-or-authored	
+assets/icons/skill_monk.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_phantom.png	421035	image	shipped	project-generated-or-authored	
+assets/icons/skill_phantom.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_shield.png	426376	image	shipped	project-generated-or-authored	
+assets/icons/skill_shield.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/skill_starfall.png	425517	image	shipped	project-generated-or-authored	
+assets/icons/skill_starfall.png.import	1063	import-sidecar	sidecar	godot-generated	
+assets/icons/skills_button.png	472209	image	shipped	project-generated-or-authored	
+assets/icons/skills_button.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/soul_shard.png	428644	image	shipped	project-generated-or-authored	
+assets/icons/soul_shard.png.import	1052	import-sidecar	sidecar	godot-generated	
+assets/icons/stone.png	432180	image	shipped	project-generated-or-authored	
+assets/icons/stone.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/stone_chakram.png	418746	image	shipped	project-generated-or-authored	
+assets/icons/stone_chakram.png.import	1061	import-sidecar	sidecar	godot-generated	
+assets/icons/stone_dagger.png	324918	image	shipped	project-generated-or-authored	
+assets/icons/stone_dagger.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/sword.png	343305	image	shipped	project-generated-or-authored	
+assets/icons/sword.png.import	1037	import-sidecar	sidecar	godot-generated	
+assets/icons/trap.png	425524	image	shipped	project-generated-or-authored	
+assets/icons/trap.png.import	1033	import-sidecar	sidecar	godot-generated	
+assets/icons/turret.png	394654	image	shipped	project-generated-or-authored	
+assets/icons/turret.png.import	1040	import-sidecar	sidecar	godot-generated	
+assets/icons/wood.png	427370	image	shipped	project-generated-or-authored	
+assets/icons/wood.png.import	1034	import-sidecar	sidecar	godot-generated	
+assets/icons/wooden_staff.png	290004	image	shipped	project-generated-or-authored	
+assets/icons/wooden_staff.png.import	1058	import-sidecar	sidecar	godot-generated	
+assets/icons/wooden_sword.png	303372	image	shipped	project-generated-or-authored	
+assets/icons/wooden_sword.png.import	1057	import-sidecar	sidecar	godot-generated	
+assets/shaders/affordable_smoke.gdshader	904	shader	shipped	project-generated-or-authored	
+assets/shaders/affordable_smoke.gdshader.uid	20	uid-sidecar	sidecar	godot-generated	

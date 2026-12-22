@@ -1,0 +1,5 @@
+# Debt ratchet round94: counts may only fall.
+orphan_imports=2
+unverified_provenance=9
+duplicate_scale_formulas=0
+unmanifested_assets=0

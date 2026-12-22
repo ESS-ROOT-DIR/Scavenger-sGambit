@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1565,
+ "file_count": 1568,
  "files": [
   {
    "path": "INDEX.json",
@@ -1327,6 +1327,19 @@
     "Proof"
    ],
    "doc": "Baseline `5ebb625`. Kill credit audit: last hit, DoT, rivals leveling and farming their own, animal and rival kills paying XP, shards, loot, relic procs, reputation, and Endless rewards to the credited killer only."
+  },
+  {
+   "path": "docs/GAPS_ROUND94.md",
+   "kind": "md",
+   "lines": 59,
+   "bytes": 2294,
+   "headings": [
+    "Round ninety-four: assets compliance catalog",
+    "Catalog",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline `ad271a6`. Catalog first, then adopt: asset manifest with waivers, UiScale duplication removed, debt ratcheted. Parent pipes and reports hash."
   },
   {
    "path": "docs/HEIRLOOMS.md",
@@ -15478,7 +15491,7 @@
    "path": "game/safe_area_cluster.gd",
    "kind": "gd",
    "lines": 54,
-   "bytes": 2191,
+   "bytes": 2167,
    "functions": [
     {
      "name": "scale_for",
@@ -16446,7 +16459,7 @@
    "path": "game/touch_controls.gd",
    "kind": "gd",
    "lines": 448,
-   "bytes": 17942,
+   "bytes": 17925,
    "functions": [
     {
      "name": "_ready",
@@ -16608,7 +16621,7 @@
    "path": "game/touch_layout.gd",
    "kind": "gd",
    "lines": 149,
-   "bytes": 5897,
+   "bytes": 5873,
    "functions": [
     {
      "name": "set_preset",
@@ -21581,13 +21594,19 @@
   {
    "path": "addons/ui/ui_scale.gd",
    "kind": "gd",
-   "lines": 7,
-   "bytes": 302,
+   "lines": 12,
+   "bytes": 534,
    "functions": [
     {
      "name": "factor",
      "line": 6,
      "args": "size: Vector2"
+    },
+    {
+     "name": "layout_factor",
+     "line": 11,
+     "args": "size: Vector2",
+     "doc": "Touch layout scale, one home (round94): authored for 720p short side, clamped so tiny and huge viewports stay usable."
     }
    ],
    "signals": [],
@@ -29117,6 +29136,12 @@
     "res://game/farm.tscn"
    ],
    "extends": "SceneTree"
+  },
+  {
+   "path": "tests/debt_budget.txt",
+   "kind": "txt",
+   "lines": 5,
+   "bytes": 136
   },
   {
    "path": "tests/edge_smoke_shot.gd",
@@ -46987,6 +47012,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Round ninety-three: kill credit is the last hit, DoT included. Rivals level and farm their own: animal and rival kills pay the killer XP, shards, loot, and relic procs; neutral assists earn reputation; Endless and nemesis rewards pay only the credited killer. Indirect player damage (summon, charmed beast, shrine turret) credits the owner, never the creature body."
+  },
+  {
+   "path": "tests/test_overnight_round94_1219.gd",
+   "kind": "gd",
+   "lines": 102,
+   "bytes": 3193,
+   "functions": [
+    {
+     "name": "check",
+     "line": 9,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_walk",
+     "line": 16,
+     "args": "dir: String, out: Array"
+    },
+    {
+     "name": "_init",
+     "line": 31,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/safe_area_cluster.gd",
+    "res://game/touch_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round94 asset compliance manifest, waivers, UiScale duplication, debt ratchet. Catalog first: every assets/ file listed once, excluded/unverified carry a waiver, debt counts at or under tests/debt_budget.txt."
   },
   {
    "path": "tests/test_overnight_round9_1219.gd",

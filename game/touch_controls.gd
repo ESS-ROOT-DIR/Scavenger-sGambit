@@ -178,7 +178,7 @@ func _refresh_safe_insets() -> void:
 ## reach and scale with the short side of the viewport.
 func _scale() -> float:
 	var s := get_viewport_rect().size
-	return clampf(minf(s.x, s.y) / 720.0, 0.55, 1.6)
+	return UiScale.layout_factor(s)
 
 func buttons() -> Dictionary:
 	var specs := FARM_BUTTONS if profile == "farm" else BUTTONS

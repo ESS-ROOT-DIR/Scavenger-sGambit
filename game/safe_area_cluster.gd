@@ -13,7 +13,7 @@ extends RefCounted
 ## geometry unchanged; only the anchor moves.
 
 static func scale_for(viewport: Vector2) -> float:
-	return clampf(minf(viewport.x, viewport.y) / 720.0, 0.55, 1.6)
+	return UiScale.layout_factor(viewport)
 
 static func insets_from_safe_rect(viewport: Vector2,
 		safe_rect: Rect2) -> Dictionary:

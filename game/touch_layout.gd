@@ -69,7 +69,7 @@ func apply_settings(settings: Variant) -> bool:
 	return false
 
 static func scale_for(viewport: Vector2) -> float:
-	return clampf(minf(viewport.x, viewport.y) / 720.0, 0.55, 1.6)
+	return UiScale.layout_factor(viewport)
 
 ## Full layout outcome for a viewport. safe_insets is
 ## {left, top, right, bottom} in pixels, all optional.
