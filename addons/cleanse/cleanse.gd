@@ -1,6 +1,7 @@
 extends RefCounted
-## Cleanse toolkit (Micheal 2026-12-22): Vesta
-## ascension removes CC, Merlin blink cleanses.
+## Cleanse toolkit (Micheal 2026-12-22): Atlas
+## heroic leap clears CC, Vesta ascension and
+## Merlin blink cleanse CC and all DoTs.
 ## CC is every movement lock the game stamps:
 ## stun, root/slow slot, stacking slows (trap,
 ## disengage, beam, fire), monk slows, chakram
@@ -8,9 +9,20 @@ extends RefCounted
 ## clear_cc(body) sheds CC only; bleed/poison
 ## damage keeps ticking. clear_cc(body, true)
 ## is the full cleanse: DoTs go too.
+## clear_dots(body) sheds DoTs only, CC stays:
+## Lilith dash vanish (round 125), so a tick
+## cannot instantly break her stealth.
 ## No autoload; one preload line installs it.
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
+
+static func clear_dots(body: Node) -> void:
+	if body == null:
+		return
+	var se: Node = body.get_node_or_null(
+		"StatusEffects")
+	if se != null and se.has_method("clear_all"):
+		se.clear_all()
 
 static func clear_cc(body: Node,
 		dots: bool = false) -> void:

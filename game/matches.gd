@@ -413,8 +413,9 @@ func _show_shard_shop() -> void:
 
 func _show_classes(endless: bool) -> void:
 	_clear()
-	# Seed/Paste/Back fitted bottom right corner
-	# (Micheal 2026-12-20), small, fat targets.
+	# Copy/Paste/Back fitted bottom right corner
+	# (Micheal 2026-12-20; top seed display
+	# removed 2026-12-22), small, fat targets.
 	var stack := VBoxContainer.new()
 	stack.anchor_left = 1.0
 	stack.anchor_right = 1.0
@@ -422,22 +423,13 @@ func _show_classes(endless: bool) -> void:
 	stack.anchor_bottom = 1.0
 	stack.offset_left = -308
 	stack.offset_right = -48
-	stack.offset_top = -264
+	stack.offset_top = -208
 	stack.offset_bottom = -48
 	stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	stack.add_theme_constant_override("separation", 8)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	_add_overlay(stack)
-	var seed_btn := _btn("Seed: %d (%s)" % [_seed,
-		RunConfig.seed_code(_seed)])
-	seed_btn.custom_minimum_size = Vector2(260, 48)
-	seed_btn.add_theme_font_size_override("font_size", 20)
-	seed_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	seed_btn.pressed.connect(func() -> void:
-		_seed = randi_range(100000, 999999)
-		_show_classes(endless))
-	stack.add_child(seed_btn)
 	# Copy the shareable code: same seed, same map, so a
 	# friend can hunt the exact run (round 112).
 	var copy_btn := _btn("Copy seed")

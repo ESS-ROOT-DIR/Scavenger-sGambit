@@ -797,3 +797,7 @@ tests/test_overnight_round122_1219.gd	pin	180	9	headless pin
 tests/round122_vesta_float_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round123_1219.gd	pin	180	15	headless pin
 tests/round123_orby_shot.gd	shot	60	0	eyes
+tests/test_overnight_round124_1219.gd	pin	180	10	headless pin
+tests/test_overnight_round125_1219.gd	pin	180	8	headless pin
+tests/test_overnight_round126_1219.gd	pin	180	5	headless pin
+tests/round126_seed_shot.gd	shot	60	0	eyes

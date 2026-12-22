@@ -482,6 +482,9 @@ static func fire(rival: Node3D, arch: String,
 							and foe.get("brain") != null:
 						foe.brain.enabled = false
 		"leap":
+			# Heroic Leap clears CC, player
+			# parity (round 124). DoTs stay.
+			Cleanse.clear_cc(rival)
 			var to_foe: Vector3 = nearest.global_position - at
 			to_foe.y = 0.0
 			var dist := maxf(to_foe.length(), 0.01)
@@ -681,8 +684,9 @@ static func fire(rival: Node3D, arch: String,
 			# Sky attack: rise, hover invulnerable 5s,
 			# tick_sky beams foes and mends allies
 			# below. Player parity numbers.
-			# Ascension removes CC, player parity.
-			Cleanse.clear_cc(rival)
+			# Ascension removes CC and all
+			# DoTs, player parity (round 124).
+			Cleanse.clear_cc(rival, true)
 			rival.set_meta("ascent_until",
 				GameClock.now() + 5.0)
 			rival.set_meta("ascent_beam_next", 0.0)
@@ -693,6 +697,9 @@ static func fire(rival: Node3D, arch: String,
 			_ring(hooks, at + Vector3(0, 0.3, 0),
 				Color(0.55, 1.0, 0.65), 2.0)
 		"veil":
+			# Dash vanish clears DoTs, player
+			# parity (round 125). CC stays.
+			Cleanse.clear_dots(rival)
 			_fan_bats(rival, arch, hooks, foes, hit_team)
 			_stealth(hooks, rival, true)
 		"shadow_step":
