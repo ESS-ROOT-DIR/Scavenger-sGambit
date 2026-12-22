@@ -240,7 +240,7 @@ phantom, monk, starfall.
 ## Vulcan (bomber, male forge)
 
 - Unlock: 350 shards after beating Hard.
-- Stats: 65 HP, speed x0.80 (4.8), crit 10% x2.0.
+- Stats: 120 HP, speed x0.80 (4.8), crit 10% x2.0.
   Auto firecracker below L10 targets nearest rabbit/rat within
   20m only; L10 CD5 autos every eligible rival within 20m,
   nothing else. No AoE, never blocks manual shots.

@@ -33,7 +33,7 @@ func _init() -> void:
 		and not main._hotbar.visible and not main._touch.visible)
 	check("launch countdown hidden", not main._countdown_label.visible)
 
-	# Deterministic class: Vulcan, HP con -35 from base.
+	# Deterministic class: Vulcan, starting HP 120.
 	main._reset_run(false)
 	main._act_music_started = false
 	if main._audio: main._audio.stop()

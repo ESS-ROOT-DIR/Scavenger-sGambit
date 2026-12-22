@@ -22,7 +22,7 @@ const ENTRIES := [
 	{"archetype": "climber", "title": "Zephyr", "name": "Vex",
 		"hp": 80.0, "min_difficulty": 0},
 	{"archetype": "bomber", "title": "Vulcan", "name": "Bram",
-		"hp": 55.0, "min_difficulty": 1},
+		"hp": 110.0, "min_difficulty": 1},
 	{"archetype": "mage", "title": "Merlin", "name": "Koda",
 		"hp": 65.0, "min_difficulty": 1},
 	{"archetype": "healer", "title": "Vesta", "name": "Sable",

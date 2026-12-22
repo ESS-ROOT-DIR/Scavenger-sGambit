@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1556,
+ "file_count": 1558,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 53307,
-   "bytes": 1522313
+   "lines": 53427,
+   "bytes": 1525883
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 53307,
-   "bytes": 1522313
+   "lines": 53427,
+   "bytes": 1525883
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -1277,6 +1277,19 @@
    "doc": "Baseline `1790ab8`. Micheal 2026-12-21 20:48 EST: \"Vulcan still jumping backwards with regular jump and his dash icon changed to a bomb. can we fix those.\""
   },
   {
+   "path": "docs/GAPS_ROUND90.md",
+   "kind": "md",
+   "lines": 70,
+   "bytes": 2304,
+   "headings": [
+    "Round ninety: Vulcan starting HP 120",
+    "Audit",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline round eighty-nine, parent pushing. Micheal 2026-12-21 20:58 EST: \"Vulcan starting HP 120.\""
+  },
+  {
    "path": "docs/HEIRLOOMS.md",
    "kind": "md",
    "lines": 68,
@@ -1293,8 +1306,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 53307,
-   "bytes": 1522313
+   "lines": 53427,
+   "bytes": 1525883
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1329,7 +1342,7 @@
    "path": "docs/PANTHEON_CHARACTER_SHEETS.md",
    "kind": "md",
    "lines": 490,
-   "bytes": 26824,
+   "bytes": 26825,
    "headings": [
     "Pantheon character sheets",
     "Shared rules (all nine)",
@@ -9564,7 +9577,7 @@
    "path": "game/main.gd",
    "kind": "gd",
    "lines": 12969,
-   "bytes": 514032,
+   "bytes": 514052,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -14849,7 +14862,7 @@
    "path": "game/rival_roster.gd",
    "kind": "gd",
    "lines": 75,
-   "bytes": 2791,
+   "bytes": 2792,
    "functions": [
     {
      "name": "roster_for",
@@ -46789,6 +46802,33 @@
    "doc": "Round eighty-nine (Micheal 2026-12-21 20:48 EST): Vulcan still jumping backwards with regular jump, and his dash icon changed to a bomb.  Regular jump was the one jump round seventy-five missed: press_jump set only vy, so the arc's horizontal travel read the backpedal stick and a kiting Vulcan hopped backward from his facing. Dash icon read skill_bomber, a bomb, while the jump icon is already the big bomb: two bombs."
   },
   {
+   "path": "tests/test_overnight_round90_1219.gd",
+   "kind": "gd",
+   "lines": 78,
+   "bytes": 2526,
+   "functions": [
+    {
+     "name": "_run",
+     "line": 19,
+     "args": ""
+    },
+    {
+     "name": "_init",
+     "line": 77,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/main.tscn",
+    "res://game/rival_roster.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round ninety (Micheal 2026-12-21 20:58 EST): \"Vulcan starting HP 120.\"  Audit: player Vulcan started at 65 (100 - 35), class text said Con: -35 HP, Bram the rival Vulcan started at 55, ten under the player like most rival bodies, and the character sheet said 65 HP. Starting HP is level 1 before passives, relics, Iron Skin, gear, or difficulty scaling."
+  },
+  {
    "path": "tests/test_overnight_round9_1219.gd",
    "kind": "gd",
    "lines": 179,
@@ -51534,7 +51574,7 @@
    "path": "tests/test_transition_reveal.gd",
    "kind": "gd",
    "lines": 117,
-   "bytes": 5830,
+   "bytes": 5825,
    "functions": [
     {
      "name": "check",
