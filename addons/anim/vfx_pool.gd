@@ -70,7 +70,9 @@ func burst(at: Vector3, color: Color, amount: int,
 	var node: GPUParticles3D = acquire("burst", spawned)
 	if node == null:
 		return null
-	node.amount = spawned
+	# Writing amount can rebuild the particle buffer.
+	if node.amount != spawned:
+		node.amount = spawned
 	var mat: ParticleProcessMaterial = node.process_material
 	mat.initial_velocity_min = speed * 0.4
 	mat.initial_velocity_max = speed

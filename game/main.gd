@@ -976,6 +976,23 @@ func _shards() -> int:
 		return int(_meta.call("effective_shards"))
 	return int(_meta.shards) if _meta != null else 0
 
+## Matches only: cap phones at 60 fps to limit heat and
+## throttling. Only uncapped (Max) is pulled down; a
+## player's own 30/60 setting is never raised. Restored
+## on leaving, so the farm is unchanged.
+var _prior_max_fps := 0
+var _fps_capped := false
+func _enter_tree() -> void:
+	_prior_max_fps = Engine.max_fps
+	_fps_capped = OS.has_feature("mobile") \
+		and (_prior_max_fps == 0 or _prior_max_fps > 60)
+	if _fps_capped:
+		Engine.max_fps = 60
+
+func _exit_tree() -> void:
+	if _fps_capped and Engine.max_fps == 60:
+		Engine.max_fps = _prior_max_fps
+
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	_parse_args()
@@ -4556,16 +4573,7 @@ func _tick_rival_companions(delta: float) -> void:
 						best.global_position
 						+ Vector3(0, 1, 0), 1.0)
 					var tracer := MeshInstance3D.new()
-					var ts := CylinderMesh.new()
-					ts.top_radius = 0.035
-					ts.bottom_radius = 0.035
-					ts.height = 1.0
-					tracer.mesh = ts
-					var tmat := StandardMaterial3D.new()
-					tmat.albedo_color = Color(0.5, 0.9, 1.0)
-					tmat.emission_enabled = true
-					tmat.emission = Color(0.4, 0.85, 1.0)
-					tracer.material_override = tmat
+					tracer.mesh = _orby_tracer_mesh()
 					add_child(tracer)
 					tracer.global_position = node.global_position
 					_pending_hits.append({"left": 0.45,
@@ -12820,6 +12828,23 @@ func _tick_popups(delta: float) -> void:
 		if float(entry["left"]) <= 0.0:
 			label.visible = false
 
+## One mesh and material shared by every Orby tracer.
+var _orby_mesh: CylinderMesh
+func _orby_tracer_mesh() -> CylinderMesh:
+	if _orby_mesh == null:
+		_orby_mesh = CylinderMesh.new()
+		_orby_mesh.top_radius = 0.035
+		_orby_mesh.bottom_radius = 0.035
+		_orby_mesh.height = 1.0
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.5, 0.9, 1.0)
+		mat.emission_enabled = true
+		mat.emission = Color(0.4, 0.85, 1.0)
+		_orby_mesh.material = mat
+	return _orby_mesh
+
+## Each distinct note is synthesized once, then replayed.
+var _beep_cache := {}
 func _beep(freq: float, seconds: float) -> void:
 	# Always synthesize the note (Micheal 2026-12-21
 	# 11:30 EST, Wisp no sound effects): the bank
@@ -12827,19 +12852,23 @@ func _beep(freq: float, seconds: float) -> void:
 	# for every companion voice, so Wisp chimes,
 	# Pip chirps and Orby beep-boops never played
 	# their notes.
-	var rate := 22050
-	var frames := int(rate * seconds)
-	var data := PackedByteArray()
-	data.resize(frames * 2)
-	for i in frames:
-		var t := float(i) / rate
-		var envelope := 1.0 - float(i) / frames
-		var sample := int(sin(TAU * freq * t) * envelope * 16000.0)
-		data.encode_s16(i * 2, sample)
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = rate
-	stream.data = data
+	var key := Vector2(freq, seconds)
+	var stream: AudioStreamWAV = _beep_cache.get(key)
+	if stream == null:
+		var rate := 22050
+		var frames := int(rate * seconds)
+		var data := PackedByteArray()
+		data.resize(frames * 2)
+		for i in frames:
+			var t := float(i) / rate
+			var envelope := 1.0 - float(i) / frames
+			var sample := int(sin(TAU * freq * t) * envelope * 16000.0)
+			data.encode_s16(i * 2, sample)
+		stream = AudioStreamWAV.new()
+		stream.format = AudioStreamWAV.FORMAT_16_BITS
+		stream.mix_rate = rate
+		stream.data = data
+		_beep_cache[key] = stream
 	# Own throwaway player on SFX: swapping the music
 	# player's stream here used to silence act music for
 	# the rest of the run.
@@ -12848,7 +12877,10 @@ func _beep(freq: float, seconds: float) -> void:
 	beep.stream = stream
 	add_child(beep)
 	beep.finished.connect(beep.queue_free)
-	beep.play()
+	if is_inside_tree():
+		beep.play()
+	else:
+		beep.queue_free()
 
 ## Weapon hotbar construction/wiring lives in the HUD
 ## toolkit addon; hooks apply consumable/slot outcomes here.
