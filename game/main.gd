@@ -6014,19 +6014,18 @@ func _process(delta: float) -> void:
 		var backpedal := input.y < -0.2
 		_cam_yaw = lerp_angle(_cam_yaw, target_yaw,
 			minf(delta * (0.35 if backpedal else 0.7), 1.0))
-		# Character facing turns only on a forward wish
-		# (Micheal 2026-12-21 21:06 EST, still jumping
-		# backwards): backpedal and strafe are kiting,
-		# the character keeps facing the enemy. Turning
-		# facing to the wish rotated it backward before
-		# the press, so jump, dash, and Vulcan rocket
-		# boost faithfully travelled the turned facing
-		# straight backward. Forward stick still turns
-		# the character to run; attack snap still wins.
-		if input.y > 0.2:
-			_player.facing_yaw = lerp_angle(
-				_player.facing_yaw, target_yaw,
-				minf(delta * 12.0, 1.0))
+		# Character facing turns to the wish, any
+		# direction. Round ninety-one held facing on
+		# backpedal/strafe as kiting; Micheal corrected
+		# the premise (2026-12-21 21:17 EST, standing
+		# straight, not kiting), so the kiting facing
+		# law is reverted. The regular jump carries no
+		# horizontal logic at all now, so facing can
+		# never buy backward jump travel. Attack snap
+		# still wins below.
+		_player.facing_yaw = lerp_angle(
+			_player.facing_yaw, target_yaw,
+			minf(delta * 12.0, 1.0))
 	elif _started or _farm_mode:
 		# Standing: face where the camera looks, so attacks and
 		# retaliation read off the same clock. While running this

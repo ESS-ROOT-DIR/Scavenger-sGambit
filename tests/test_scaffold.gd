@@ -1169,10 +1169,10 @@ func _test_brain() -> void:
 	main._revealed = true
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = 0.0
-	# Forward-right stick: pure strafe holds facing
-	# since round ninety-one (kiting), a forward
-	# wish still spins the character ahead of the
-	# settling camera.
+	# Forward-right stick: the wish spins the
+	# character ahead of the settling camera.
+	# (Round ninety-one kiting facing hold was
+	# reverted round ninety-two.)
 	main._touch.stick = Vector2(1, -1)
 	for i in 30:
 		main._process(1.0 / 60.0)

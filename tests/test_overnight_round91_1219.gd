@@ -57,15 +57,20 @@ func _run() -> void:
 	check("backpedal stick moves backward",
 		main._player.move_input.y < -0.9,
 		main._player.move_input)
-	check("backpedal keeps character facing",
+	# Round ninety-two: kiting facing law reverted
+	# (standing straight, not kiting); facing turns
+	# to the wish again, and the regular jump has
+	# no horizontal logic at all.
+	check("backpedal turns character to wish",
 		absf(angle_difference(
-			main._player.facing_yaw, 0.0)) < 0.05,
+			main._player.facing_yaw, PI)) < 0.05,
 		main._player.facing_yaw)
 	main._on_jump()
-	check("regular jump travels facing not stick",
-		main._player._jump_velocity.z < -1.0
-			and absf(main._player._jump_velocity.x) < 0.05,
-		main._player._jump_velocity)
+	check("regular jump no horizontal velocity",
+		absf(main._player.velocity.x) < 0.05
+			and absf(main._player.velocity.z) < 0.05
+			and main._player.velocity.y > 1.0,
+		main._player.velocity)
 
 	# Rocket boost, same kiting input at dash level.
 	main._level = 3
@@ -80,23 +85,28 @@ func _run() -> void:
 		main._process(1.0 / 60.0)
 	main._on_dash()
 	check("rocket boost dash travels facing",
-		main._player._dash_dir.z < -0.9,
-		main._player._dash_dir)
+		main._player._dash_dir.dot(
+			main._player.facing) > 0.9,
+		[main._player._dash_dir,
+			main._player.facing])
 	check("rocket boost leap travels facing",
-		main._player._leap_velocity.z < -1.0
-			and absf(main._player._leap_velocity.x) < 0.05,
-		main._player._leap_velocity)
+		Vector3(main._player._leap_velocity.x, 0,
+			main._player._leap_velocity.z)
+			.normalized().dot(
+				main._player.facing) > 0.9,
+		[main._player._leap_velocity,
+			main._player.facing])
 
-	# Strafe is kiting too: facing holds. Forward
-	# stick still turns the character to run.
+	# Strafe turns facing to the wish again
+	# (round ninety-two revert). Forward stick
+	# still turns the character to run.
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = 0.0
 	main._touch.stick = Vector2(1, 0)
 	for i in 30:
 		main._process(1.0 / 60.0)
-	check("strafe keeps character facing",
-		absf(angle_difference(
-			main._player.facing_yaw, 0.0)) < 0.05,
+	check("strafe turns character to wish",
+		main._player.facing_yaw < -1.0,
 		main._player.facing_yaw)
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = PI / 2.0
