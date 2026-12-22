@@ -151,7 +151,8 @@ func _init() -> void:
 	for child in proot.get_children():
 		if str(child.name).begins_with("RoadDash"):
 			dashes += 1
-		if str(child.name).begins_with("Stone"):
+		if str(child.name).begins_with("Stone") \
+				and not "Dirt" in str(child.name):
 			stones += 1
 		if child is StaticBody3D:
 			bodies += 1

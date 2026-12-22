@@ -27,6 +27,9 @@ func _init() -> void:
 	check("Bag" in bag_joined, "bag panel title")
 	check(not ("Buy" in bag_joined), "no buy rows in bag")
 	check(not ("🛒" in bag_joined), "no shop rows in bag")
+	# Shop hangs off the unlock toggle (round 131);
+	# this pin reads the unlocked panel.
+	farm.meta.shop_unlocked = true
 	farm._show_bag("shop")
 	await process_frame
 	var shop_joined := " | ".join(texts(farm.bag_panel))

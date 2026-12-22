@@ -190,7 +190,8 @@ var farm_day := 0
 var weather := "clear"
 var weather_tomorrow := "clear" ## heat lightning signals this
 var phase := "day"
-var mailbox_pos := Vector3(3, 0, 12)
+var mailbox_pos := Vector3(FarmLayout.MAILBOX_AT.x, 0,
+	FarmLayout.MAILBOX_AT.y)
 var layout: Dictionary = {}
 var terrain: RefCounted
 var plot_pos: Array = []      ## Vector3 per plot, ground height included
@@ -231,6 +232,7 @@ var interior_refs: Dictionary = {}
 var cooking_refs: Dictionary = {}
 var cooking_spots: Dictionary = {}
 var path_refs: Dictionary = {}
+var structure_refs: Dictionary = {}
 var decor_refs: Dictionary = {}
 ## Premium decorations: touch to pick up, drag to drop
 ## where you want, turn with the place bar (Micheal
@@ -818,9 +820,9 @@ func _build_world() -> void:
 	# pond dressing, not the dock.
 	_build_pier()
 	_build_field()
-	FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
+	structure_refs = FarmVisuals.build_structures(self, {"hut_at": FarmLayout.hut_at(),
 		"forge_at": FarmLayout.forge_at(), "dock_at": null,
-		"furnace_built": meta.furnace, "seed": int(meta.world_seed)})
+		"shop_unlocked": meta.shop_unlocked, "seed": int(meta.world_seed)})
 	_build_hut_interior()
 	_build_cooking_stations()
 	_build_paths()
@@ -1156,13 +1158,18 @@ func _build_cooking_stations() -> void:
 ## the dock. Built before dressing so nothing grows in
 ## the road; dressing and scatter clear it by route.
 func _build_paths() -> void:
+	var old := get_node_or_null("FarmPaths")
+	if old:
+		remove_child(old)
+		old.free()
 	path_refs = FarmPaths.build(self, {
 		"hut": FarmLayout.hut_at(),
 		"forge": FarmLayout.forge_at(),
 		"mailbox": Vector2(mailbox_pos.x, mailbox_pos.z),
 		"spawn": FarmLayout.SPAWN_AT,
 		"tiki": cooking_spots["cauldron"],
-		"dock": layout["pier"]["landing"]},
+		"dock": layout["pier"]["landing"],
+		"shop_path": meta.shop_unlocked},
 		func(p: Vector2) -> float:
 			return terrain.height_at(p.x, p.y))
 
@@ -1294,6 +1301,34 @@ func _fence_run(a: Vector2, b: Vector2) -> void:
 		var rail := _box(Vector3(mid.x, y_mid + rail_y, mid.y), Vector3(length, 0.07, 0.06),
 			Color(0.8, 0.75, 0.65), false, "plank")
 		rail.rotation.y = yaw
+
+## The one shop toggle (Micheal round 131): building,
+## path, button, and panel flip together, persisted.
+## Off until he confirms the look.
+func set_shop_unlocked(on: bool) -> void:
+	meta.shop_unlocked = on
+	meta.save_meta()
+	var old_shop := get_node_or_null("FarmShop")
+	if old_shop:
+		remove_child(old_shop)
+		old_shop.free()
+	var old_piles := get_node_or_null("ShopConstruction")
+	if old_piles:
+		remove_child(old_piles)
+		old_piles.free()
+	structure_refs["forge"] = FarmVisuals.build_shop(
+		self, FarmLayout.forge_at(), on,
+		int(meta.world_seed))
+	_build_paths()
+	_refresh_hud()
+
+## Shop door ground point: building faces farm
+## center, door 4.6m out (same math as the path).
+func _shop_door_pos() -> Vector3:
+	var at := FarmLayout.forge_at()
+	var door := at + (Vector2.ZERO - at).normalized() * 4.6
+	return Vector3(door.x,
+		terrain.height_at(door.x, door.y), door.y)
 
 func _build_mailbox() -> void:
 	var y: float = terrain.height_at(mailbox_pos.x, mailbox_pos.z)
@@ -2550,6 +2585,7 @@ func _refresh_hud() -> void:
 		hud_water.max_value = maxi(1, meta.water_can_capacity())
 		hud_water.value = meta.water_can
 	if shop_b:
+		shop_b.visible = meta.shop_unlocked
 		shop_b.text = "🛒 Shop  🪙 %d" % meta.gold
 	FarmStatusPanel.update(farm_panel,
 		FarmStatus.data(meta, -1, weather, phase))
@@ -3471,6 +3507,11 @@ func _on_button(kind: String) -> void:
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		_show_mail_panel()
 		return
+	if kind == "Action" and meta.shop_unlocked \
+			and player.position.distance_to(
+				_shop_door_pos()) < 3.0:
+		_show_bag("shop")
+		return
 	if kind == "Action" and _nearest_berry() >= 0:
 		_pick_berry(_nearest_berry())
 		meta.save_meta()
@@ -4032,6 +4073,10 @@ func _panel_header(vbox: VBoxContainer, text: String,
 	vbox.add_child(rule)
 
 func _show_bag(mode: String = "bag", force: bool = false) -> void:
+	# Shop toggle off: panel stays shut with the
+	# button, path, and building (round 131).
+	if mode == "shop" and not meta.shop_unlocked:
+		return
 	_clear_mail_overlay()
 	_clear_craft_overlay()
 	if mode == "craft":
@@ -4238,7 +4283,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if mode == "shop":
 		vbox.add_child(_shop_section("🎣 Rods — gold + premium"))
 		for row in gear_ui.rod_rows({"gold": meta.gold,
-				"embers": meta.embers, "gems": meta.gems}, meta.furnace):
+				"embers": meta.embers, "gems": meta.gems}, meta.shop_unlocked):
 			var rod_b := Button.new()
 			var rod_id := str(row["id"])
 			rod_b.name = "RodBuyButton_" + rod_id
@@ -4246,7 +4291,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				rod_b.text = "🎣 %s — owned%s" % [str(row["title"]),
 					"  SELECTED" if bool(row["selected"]) else " · tap to hold"]
 			elif str(row["reason"]) == "needs_furnace":
-				rod_b.text = "🎣 Buy %s — %d gold + %d premium [needs furnace]" % [
+				rod_b.text = "🎣 Buy %s — %d gold + %d premium [needs shop]" % [
 					str(row["title"]), int(row["cost_gold"]), int(row["cost_premium"])]
 			else:
 				rod_b.text = "🎣 Buy %s — %d gold + %d premium (have %d gold, %d premium)" % [
@@ -4260,7 +4305,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				else:
 					var bought: Dictionary = gear_ui.buy_rod(rod_id,
 						{"shards": meta.shards, "gold": meta.gold,
-						"embers": meta.embers, "gems": meta.gems}, meta.furnace)
+						"embers": meta.embers, "gems": meta.gems}, meta.shop_unlocked)
 					if not bool(bought.get("ok", false)):
 						_say(str(bought.get("message",
 							"Cannot buy that rod")))
@@ -5400,6 +5445,9 @@ func _action_label() -> String:
 		return station.to_upper() # GRILL / CAULDRON / OVEN art
 	if player.position.distance_to(mailbox_pos) < 2.5:
 		return "MAIL"
+	if meta.shop_unlocked and player.position.distance_to(
+			_shop_door_pos()) < 3.0:
+		return "SHOP"
 	var ctx := PondContext.context_at(player.position, layout)
 	if ctx == "dock":
 		return "CAST"

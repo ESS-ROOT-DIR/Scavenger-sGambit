@@ -13,7 +13,10 @@ const FarmVisuals := preload("res://game/farm_visuals.gd")
 const SIZE := 80.0
 const DATUM := 0.0
 const SPAWN_AT := Vector2(0, 8)
-const MAILBOX_AT := Vector2(3, 12)
+# Mailbox at the edge of driveway/road (Micheal
+# round 131): beside the dirt driveway (half width
+# 1.5), just south of the paved road edge (z 21.9).
+const MAILBOX_AT := Vector2(2.3, 20.7)
 const FIELD_AT := Vector2(12, -8)
 const PLOT_SPACING := 2.0
 const PLOT_SIZE := 1.4
@@ -91,7 +94,8 @@ static func build(seed_value: int, plot_count: int,
 	# Tiki cooking yard way back center: its own flat pad,
 	# separate from the house (Micheal 2026-12-19).
 	_pad(t, pads, tiki_at(), 7.0, 5.0, DATUM)
-	_pad(t, pads, (SPAWN_AT + MAILBOX_AT) * 0.5, 6.0, 6.0, DATUM)
+	_pad(t, pads, SPAWN_AT + Vector2(0, 2.0), 6.0, 6.0, DATUM)
+	_pad(t, pads, MAILBOX_AT, 2.5, 3.0, DATUM)
 	# Wide level apron first so the basin always sits in flat country
 	# and the waterline stays a bounded, measurable ring.
 	_pad(t, pads, POND_AT, 9.0, 6.0, DATUM)

@@ -1,10 +1,15 @@
 extends RefCounted
 ## Farm paths (Micheal 2026-12-19): a paved road coming
-## in from off screen, running behind the furnace and
-## behind the house, with a driveway splitting off it up
-## to the mailbox. Stone paths run straight from the
-## spawn/driveway side to the tiki hut cooking yard,
-## and a dirt path breaks off that, curved, to the dock.
+## in from off screen, running behind the shop and
+## behind the house, with a dirt driveway splitting
+## off it; the mailbox stands at that corner. Stone
+## paths run straight from the spawn/driveway side to
+## the tiki hut cooking yard, dirt pathing under the
+## stones, and a dirt path breaks off curved to the
+## dock. Round 131: a matching stone-over-dirt path
+## branches east to the shop door, built only when
+## the caller passes shop_path true (the shop unlock
+## toggle, off until Micheal confirms the look).
 ##
 ## Caller owns terrain and anchors. This module owns the
 ## routes, what they look like, and the clearance test
@@ -26,8 +31,9 @@ const LIFT := 0.07 ## above terrain, under feet: no z-fight
 const EDGE := 40.0 ## farm half-size: road runs off screen
 
 ## Routes from the caller's anchors (Vector2 xz):
-## {hut, forge, mailbox, spawn, tiki, dock} where dock is
-## the pier landing. Returns id -> {points, width, kind}
+## {hut, forge, mailbox, spawn, tiki, dock, shop_path}
+## where dock is the pier landing and forge is the
+## shop building. Returns id -> {points, width, kind}
 ## with points sampled smooth, ready to ribbon or measure.
 static func routes(anchors: Dictionary) -> Dictionary:
 	var hut: Vector2 = anchors["hut"]
@@ -56,17 +62,21 @@ static func routes(anchors: Dictionary) -> Dictionary:
 	# It starts at the paved border and just touches
 	# it (Micheal 2026-12-20): no dirt ribbon reaches
 	# into the highway.
+	# Junction where driveway hands over to stones,
+	# just behind spawn. The mailbox no longer sets
+	# it: round 131 moved the box to the road corner.
+	var junction := spawn.y + 5.5
 	var drive := _sample([
 		Vector2(tiki.x, road_z - ROAD_WIDTH * 0.5),
-		Vector2(tiki.x, mailbox.y + 6.0),
-		Vector2(tiki.x, mailbox.y + 1.5),
+		Vector2(tiki.x, junction + 4.5),
+		Vector2(tiki.x, junction),
 	], 1.2)
 	# Stone path: straight up the center line the tiki
 	# cauldron sits on, from the driveway side through
 	# spawn to the cooking yard edge. Straight means
 	# straight: every point shares the tiki x.
 	var stone: Array = []
-	var stone_from := mailbox.y + 1.5
+	var stone_from := junction
 	var stone_to := tiki.y + 2.2
 	var rows := maxi(2, int(ceil(
 		(stone_from - stone_to) / STONE_SPACING)))
@@ -83,11 +93,11 @@ static func routes(anchors: Dictionary) -> Dictionary:
 		Vector2(dock.x + 1.6, dock.y + 3.0),
 		Vector2(dock.x + 0.6, dock.y),
 	], 1.1)
-	return {
+	var out := {
 		"road": {"points": road, "width": ROAD_WIDTH,
 			"kind": "paved"},
-		# Dirt road to the mailbox (Micheal 2026-12-19):
-		# only the back road is paved.
+		# Dirt driveway off the road (Micheal
+		# 2026-12-19): only the back road is paved.
 		"driveway": {"points": drive, "width": DRIVE_WIDTH,
 			"kind": "dirt"},
 		"stone": {"points": stone, "width": STONE_WIDTH,
@@ -95,6 +105,23 @@ static func routes(anchors: Dictionary) -> Dictionary:
 		"dirt": {"points": dirt, "width": DIRT_WIDTH,
 			"kind": "dirt"},
 	}
+	if bool(anchors.get("shop_path", false)):
+		# Shop path: same construction as the tiki
+		# stone path, branched east off the center
+		# line at spawn height to the shop door
+		# (door faces farm center, 4.6m out).
+		var door_dir := (Vector2.ZERO - forge).normalized()
+		var door := forge + door_dir * 4.6
+		var from := Vector2(tiki.x, door.y)
+		var srows := maxi(2, int(ceil(
+			from.distance_to(door) / STONE_SPACING)))
+		var shop: Array = []
+		for i in srows + 1:
+			shop.append(from.lerp(door,
+				float(i) / float(srows)))
+		out["shop"] = {"points": shop,
+			"width": STONE_WIDTH, "kind": "stone"}
+	return out
 
 ## True when a ground point clears every route by its
 ## half width plus margin. Dressing and scatter ask this
@@ -180,8 +207,32 @@ static func build(parent: Node, anchors: Dictionary,
 		"width": DIRT_WIDTH * 0.55}
 	_ribbon(root, core, dirt_core, height_fn,
 		"DirtDockCore", 0.015)
-	_stones(root, route_map["stone"], cobble, height_fn)
+	# Dirt pathing under the stone texture (Micheal
+	# round 131): a worn dirt bed wider than the
+	# stones, darker core down the middle, stones on
+	# top. Same bed under the shop path.
+	_stone_bed(root, route_map["stone"], dirt_mat,
+		dirt_core, height_fn, "StonePath")
+	_stones(root, route_map["stone"], cobble, height_fn,
+		"Stone")
+	if route_map.has("shop"):
+		_stone_bed(root, route_map["shop"], dirt_mat,
+			dirt_core, height_fn, "ShopPath")
+		_stones(root, route_map["shop"], cobble,
+			height_fn, "ShopStone")
 	return {"root": root, "routes": route_map}
+
+static func _stone_bed(parent: Node, route: Dictionary,
+		dirt_mat: Material, dirt_core: Material,
+		height_fn: Callable, part_name: String) -> void:
+	var bed := {"points": route["points"],
+		"width": STONE_WIDTH + 0.7}
+	_ribbon(parent, bed, dirt_mat, height_fn,
+		part_name + "Dirt", -0.02)
+	var core := {"points": route["points"],
+		"width": STONE_WIDTH * 0.55}
+	_ribbon(parent, core, dirt_core, height_fn,
+		part_name + "DirtCore", -0.005)
 
 static func _ribbon(parent: Node, route: Dictionary,
 		mat: Material, height_fn: Callable, part_name: String,
@@ -271,22 +322,26 @@ static func _center_dashes(parent: Node, route: Dictionary,
 ## Deterministic wobble by index so the path is the
 ## same farm every load.
 static func _stones(parent: Node, route: Dictionary,
-		mat: Material, height_fn: Callable) -> void:
+		mat: Material, height_fn: Callable,
+		prefix: String) -> void:
 	var pts: Array = route["points"]
 	for i in pts.size():
 		var p: Vector2 = pts[i]
+		var dir := _dir_at(pts, i)
+		var perp := Vector2(-dir.y, dir.x)
 		var wob := sin(float(i) * 12.9898) * 0.5
 		var shift := 0.22 if i % 2 == 0 else -0.22
 		for side in [-1.0, 1.0]:
-			var at := Vector2(p.x + shift + side * 0.72
-				+ wob * 0.08, p.y + wob * 0.1 * side)
+			var at: Vector2 = p + perp * (shift
+				+ side * 0.72 + wob * 0.08) \
+				+ dir * (wob * 0.1 * side)
 			var disc := CylinderMesh.new()
 			disc.top_radius = 0.62 + wob * 0.05 * side
 			disc.bottom_radius = disc.top_radius + 0.06
 			disc.height = 0.1
 			disc.radial_segments = 9
 			var m := MeshInstance3D.new()
-			m.name = "Stone%d_%d" % [i, 0 if side < 0.0 else 1]
+			m.name = "%s%d_%d" % [prefix, i, 0 if side < 0.0 else 1]
 			m.mesh = disc
 			m.material_override = mat
 			m.position = Vector3(at.x,

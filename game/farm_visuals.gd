@@ -76,10 +76,13 @@ static func _build_one(parent: Node, kind: String, at: Vector2,
 	return {"root": root, "data": data, "built": built,
 		"footprint": footprint(data)}
 
-## Hut, forge (furnace), dock. Each under its own root so the
-## unbuilt furnace can ghost alone. opts: hut_at, forge_at,
-## dock_at (Vector2, or null to skip the dock), furnace_built,
-## seed, biome. Returns roots, footprints, placed_kinds.
+## Hut, shop, dock. The front-right building is our
+## shop, not a furnace (Micheal round 131); structure
+## grammar kind stays "forge" internally. Each under
+## its own root so the locked shop can mute alone.
+## opts: hut_at, forge_at, dock_at (Vector2, or null
+## to skip the dock), shop_unlocked, seed, biome.
+## Returns roots, footprints, placed_kinds.
 static func build_structures(parent: Node, opts: Dictionary = {}) -> Dictionary:
 	Textures.set_quality("ultra")
 	Platform.set_quality("ultra")
@@ -91,22 +94,36 @@ static func build_structures(parent: Node, opts: Dictionary = {}) -> Dictionary:
 	out["hut"] = _build_one(parent, "hut", hut_at,
 		facing_toward(hut_at, Vector2.ZERO), seed_value, biome)
 	out["placed_kinds"].append("hut")
-	out["forge"] = _build_one(parent, "forge", forge_at,
-		facing_toward(forge_at, Vector2.ZERO), seed_value ^ 0xF09E, biome)
+	out["forge"] = build_shop(parent, forge_at,
+		bool(opts.get("shop_unlocked",
+			opts.get("furnace_built", false))),
+		seed_value, biome)
 	out["placed_kinds"].append("forge")
-	if not bool(opts.get("furnace_built", true)):
-		# Solid construction site, not a ghost blueprint: the forge
-		# stands, muted, with materials piled beside it until built.
-		_mute(out["forge"]["root"])
-		_construction_props(parent, forge_at)
-		out["forge"]["ghost"] = false
-		out["forge"]["unbuilt"] = true
 	var dock_at: Variant = opts.get("dock_at", DOCK_AT)
 	if dock_at is Vector2:
 		out["dock"] = _build_one(parent, "dock", dock_at,
 			float(opts.get("dock_facing", -PI * 0.5)), seed_value ^ 0xD0C, biome)
 		out["placed_kinds"].append("dock")
 	return out
+
+## The shop building alone, so the unlock toggle can
+## rebuild it live: locked stands muted with materials
+## piled beside it, unlocked stands full color.
+static func build_shop(parent: Node, forge_at: Vector2,
+		unlocked: bool, seed_value: int,
+		biome: String = "meadow") -> Dictionary:
+	Textures.set_quality("ultra")
+	Platform.set_quality("ultra")
+	var built := _build_one(parent, "forge", forge_at,
+		facing_toward(forge_at, Vector2.ZERO),
+		seed_value ^ 0xF09E, biome)
+	built["root"].name = "FarmShop"
+	if not unlocked:
+		_mute(built["root"])
+		_construction_props(parent, forge_at)
+		built["ghost"] = false
+		built["unbuilt"] = true
+	return built
 
 static func _mute(root: Node) -> void:
 	for child in root.get_children():
@@ -123,6 +140,10 @@ static func _mute(root: Node) -> void:
 		(root as GPUParticles3D).emitting = false
 
 static func _construction_props(parent: Node, at: Vector2) -> void:
+	var pile_root := Node3D.new()
+	pile_root.name = "ShopConstruction"
+	parent.add_child(pile_root)
+	parent = pile_root
 	var plank := Textures.material("plank", Color(0.62, 0.45, 0.28), 0.8)
 	var stone := Textures.material("stone", Color(0.58, 0.56, 0.52), 0.8)
 	for i in 4:

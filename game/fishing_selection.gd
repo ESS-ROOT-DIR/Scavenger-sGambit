@@ -179,7 +179,7 @@ func _rod_refusal(rod_id: String, reason: String) -> String:
 		"not_owned":
 			return "Buy %s first" % str(Gear.RODS[rod_id]["title"])
 		"needs_furnace":
-			return "%s needs the furnace" \
+			return "%s needs the shop" \
 				% str(Gear.RODS[rod_id]["title"])
 		"needs_gold":
 			return "Need %d gold" \
