@@ -59,7 +59,7 @@ Synergy bonuses and Brain bias are unchanged.
 | Auto Nova | auto | Shockwave around player every 12s | Kept |
 | Auto Volley | auto | Arrows rain on nearby foes every 8s | Kept |
 | Auto Big Shot | auto | Huge bolt hits toughest foe every 15s | Kept |
-| Orbiting Blade Storm | auto | Three spectral blades circle at one speed and shred foes | Kept |
+| Orbiting Blade Storm | auto | Three spectral blades circle at one speed and shred foes; instant-farms whole herb nodes while equipped | Kept |
 | Tempest Heart | storm | Every 5th hit lightning; +15% projectile speed | New, pool doubled |
 | Cyclone Sigil | storm | Every 10s knockback blast; +5% move | New |
 | Stormglass Lens | storm | Hits slow; +15% secondary, +10% projectile speed | New |

@@ -3755,6 +3755,8 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 		+ float(block.get("elusive_bonus", 0.0)),
 		0.0, 0.45 if arch in ["climber", "phantom"] else 0.60)
 	rival.health_node.back_damage_mult = 0.5 if arch == "climber" else 1.0
+	rival.health_node.back_reflect = AutoLevels.effect(
+		arch, rlevel, "back_reflect") > 0.0
 	if rival.attacker:
 		rival.attacker.secondary_damage_scale = float(
 			block.get("secondary_damage_scale", 1.0))
@@ -5044,6 +5046,16 @@ func _on_node_damaged(amount: float, hit: Dictionary, node: Node3D) -> void:
 					"kind": "chop", "mode": "melee",
 					"team": "player", "from": _player,
 					"chain": true, "heirloom": true})
+	# Spectral blades rival parity: a rival carrying
+	# Orbiting Blade Storm takes the whole herb node
+	# into their own bag on the first swing.
+	var hitter: Variant = hit.get("from")
+	if node.kind == "herb" and hitter in _rivals:
+		var ri := _rivals.find(hitter)
+		if ri >= 0 and ri < _rival_relics.size() \
+				and "orbiting_blades" in _rival_relics[ri]:
+			_instant_farm_node(node, hitter, amount)
+			return
 	# Yield is earned by damage dealt: one yield per 12
 	# damage, 24 for vegetation (halved 2026-12-20).
 	# Punching a rock chips it, it does not pay out per punch.
@@ -5149,7 +5161,10 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 						if node.kind == "gold" else 1))
 
 ## Class instant farming (Micheal 2026-12-19): Artemis and
-## Vesta take a whole Herbs node in one swing, Merlin takes
+## Vesta take a whole Herbs node in one swing, and so does
+## anyone with Orbiting Blade Storm equipped (Micheal
+## 2026-12-22, spinning spectral blades instant farm
+## herbs; rival Bram parity in _on_node_damaged), Merlin takes
 ## whole vegetation that is not Herbs and never trees,
 ## Wukong takes whole trees, Atlas instantly mines any rock
 ## resource (stone, iron, mithril) except Gold. Whole node
@@ -5160,6 +5175,8 @@ func _grant_node_yields(node: Node3D, from: Variant, yields: int) -> void:
 ## VEGETATION_NODE_KINDS and Merlin takes it whole at once.
 const VEGETATION_NODE_KINDS := ["herb", "tree"]
 func _class_instant_farms(node: Node3D) -> bool:
+	if node.kind == "herb" and _effect("orbitals") > 0.0:
+		return true # spectral blades equipped
 	match _class_id:
 		"archer", "healer":
 			return node.kind == "herb"
@@ -5172,19 +5189,27 @@ func _class_instant_farms(node: Node3D) -> bool:
 			return node.kind in ["rock", "iron"]
 	return false
 
-func _instant_farm_node(node: Node3D) -> void:
+func _instant_farm_node(node: Node3D,
+		from: Variant = null, dealt: float = 0.0) -> void:
+	if from == null:
+		from = _player
 	var banked: float = float(node.get_meta("yield_bank", 0.0)) \
-		+ node.health_node.health
+		+ dealt + node.health_node.health
 	var per_yield_damage := MatchLoops.yield_damage(node.kind)
-	var yields := int(banked / per_yield_damage)
+	# Whole node never pays zero: a tier-1 herb node
+	# holds 18 HP against 24 vegetation yield damage
+	# (halved 2026-12-20), so floor math paid nothing
+	# for Artemis/Vesta instant herbs. One yield min.
+	var yields := maxi(1, int(banked / per_yield_damage)) \
+		if banked > 0.0 else 0
 	node.set_meta("yield_bank",
 		banked - float(yields) * per_yield_damage)
 	node.shake()
 	if _sound:
 		_sound.play_at("hit", node.global_position)
 	_burst(node.global_position + Vector3(0, 1.2, 0), {"tree": Color(0.45, 0.3, 0.15), "rock": Color(0.6, 0.6, 0.65), "iron": Color(0.85, 0.55, 0.3), "herb": Color(0.35, 0.85, 0.4)}.get(node.kind, Color.WHITE), 10, 5.0)
-	_grant_node_yields(node, _player, yields)
-	node.health_node.last_attacker = _player
+	_grant_node_yields(node, from, yields)
+	node.health_node.last_attacker = from
 	node.health_node.health = 0.0
 	node.health_node.died.emit()
 
@@ -8115,6 +8140,10 @@ func _recompute_stats(full_heal: bool) -> void:
 	_player_health.dodge_chance = clampf((0.30 if _class_id == "phantom" else 0.25 if _class_id == "climber" else 0.0) + _effect("elusive_bonus"), 0.0, 0.45 if _class_id in ["climber", "phantom"] else 0.60)
 	_player_health.back_damage_mult = 0.5 if _class_id == "climber" else 1.0
 	_player_health.back_immune = _class_id == "shield"
+	# Vulcan L9 Living Fuse back reflect, passive
+	# table only, never a relic or gear key.
+	_player_health.back_reflect = AutoLevels.effect(
+		_class_id, _level, "back_reflect") > 0.0
 	# Atlas deflect talent: 25% shaping chance, reflect
 	# full projectile damage to the shooter.
 	_player_health.deflect_projectile_chance = 0.25 \

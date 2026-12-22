@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "orbiting_blades"
 title = "Orbiting Blade Storm"
-description = "Three spectral blades circle you at one speed and shred nearby foes."
+description = "Three spectral blades circle you at one speed and shred nearby foes. Instant-farms whole herb nodes while equipped."
 cost = 0
 pool = "shrine"
 effects = {"orbitals": 3.0}

@@ -134,6 +134,15 @@ var back_immune := false  ## Atlas: no increased back-attack damage
 ## its full incoming damage back to the shooter. Reflected
 ## hits cannot deflect again.
 var deflect_projectile_chance := 0.0
+## Vulcan L9 Living Fuse (Micheal 2026-12-22):
+## back attack only, 60s internal cooldown, zero
+## damage taken, the hit reflects onto the attacker
+## as fire damage over 3s and stuns them 3s. Main
+## arms it from the passive table, both sides.
+var back_reflect := false
+var _back_reflect_left := 0.0
+const BACK_REFLECT_ICD := 60.0
+const BACK_REFLECT_SECONDS := 3.0
 ## Fraction of blast damage taken (Atlas x0.30, armor blast
 ## resist and percent reduction folded in by main). 1 = full.
 var blast_frac := 1.0
@@ -308,6 +317,7 @@ func reset_bubbles_act_clean() -> void:
 	for pool in _bubble_pools.values():
 		pool["amount"] = float(pool["cap"]) * scale
 	_since_damage = 999.0
+	_back_reflect_left = 0.0 # act start clean
 
 ## Every bubble on this body as one number for
 ## HP bars: shield pools plus overheal.
@@ -319,6 +329,9 @@ func bubble_frac() -> float:
 
 func _physics_process(delta: float) -> void:
 	_since_damage += delta
+	if _back_reflect_left > 0.0:
+		_back_reflect_left = maxf(
+			_back_reflect_left - delta, 0.0)
 	if overheal > 0.0:
 		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
 	for pool in _bubble_pools.values():
@@ -493,7 +506,8 @@ func take_hit(hit: Dictionary) -> float:
 	# body, and a defender with no Brain is immune. The attacker must
 	# be behind the defender: the direction from the defender to the
 	# attacker points opposite the defender's facing.
-	if not reflected and from != null and is_instance_valid(from) and weapon != null:
+	var behind_hit := false
+	if not reflected and from != null and is_instance_valid(from):
 		var defender: Node3D = get_parent()
 		var forward: Vector3 = defender.get("facing") if defender.get("facing") != null else -defender.global_transform.basis.z
 		forward.y = 0.0
@@ -502,13 +516,47 @@ func take_hit(hit: Dictionary) -> float:
 		# Lilith stealth opener: full backstab bonus on first swing
 		# regardless of angle. Atlas back immunity still wins.
 		var behind: bool = to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5
-		if not back_immune and (behind or bool(hit.get("force_back", false))):
-			var back_bonus := 0.0
-			var fa: Resource = from.get("abilities")
-			if fa:
-				back_bonus = float(fa.get("back_attack_bonus"))
-			amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
+		behind_hit = behind or bool(hit.get("force_back", false))
+		if not back_immune and behind_hit:
 			hit["back"] = true
+			if weapon != null:
+				var back_bonus := 0.0
+				var fa: Resource = from.get("abilities")
+				if fa:
+					back_bonus = float(fa.get("back_attack_bonus"))
+				amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
+	# Vulcan Living Fuse: back attack only, hostile
+	# only, 60s ICD. Zero damage taken, bubble and
+	# bleed untouched, the whole hit (back bonus
+	# included) burns the attacker over 3s and the
+	# stun gate stuns them 3s. Front hits never
+	# spend the ICD.
+	if back_reflect and behind_hit \
+			and _back_reflect_left <= 0.0 \
+			and from != null and is_instance_valid(from) \
+			and from != get_parent() and team != "" \
+			and str(hit.get("team", "")) != "" \
+			and str(hit.get("team", "")) != team:
+		_back_reflect_left = BACK_REFLECT_ICD
+		hit["back_reflected"] = true
+		var se: Node = from.get_node_or_null(
+			"StatusEffects")
+		if se == null:
+			se = load("res://addons/status_effects/status_effects.gd").new()
+			se.name = "StatusEffects"
+			from.add_child(se)
+		se.apply_stack("fire",
+			amount / BACK_REFLECT_SECONDS,
+			BACK_REFLECT_SECONDS, get_parent(), 5,
+			false, team)
+		var gate: GDScript = load(
+			"res://addons/stun_gate/stun_gate.gd")
+		if gate.apply(from, BACK_REFLECT_SECONDS) \
+				and "brain" in from \
+				and from.get("brain") != null:
+			from.get("brain").enabled = false
+		damaged.emit(0.0, hit)
+		return 0.0
 	# Bleed only on a hostile living defender: never attacker,
 	# never same team, never teamless resource nodes (trees/rocks
 	# were showing BLEED labels). Label parents to defender.

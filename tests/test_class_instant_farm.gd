@@ -59,11 +59,13 @@ func _init() -> void:
 		await physics_frame
 	check("bow-only artemis tree takes hand swing", bow_tree.health_node.health < 36.0, bow_tree.health_node.health)
 	check("bow-only farm tool is hands not projectile", str(main._farm_tool_for(bow_tree).title) == "Fists" and str(main._farm_tool_for(bow_tree).mode) != "projectile")
-	# Vesta: tier-3 Grasses, 54 HP = 4 yields x 4 grasses.
+	# Vesta: tier-3 herbs, 54 HP at 24 vegetation
+	# yield damage (halved 2026-12-20) = 2 yields
+	# x 4 herbs. Round ninety-six stale count moved.
 	start(main, "healer")
 	var herb3 := place(main, "herb", 3, "herb", 54.0)
 	main._auto_farm()
-	check("vesta grasses tier3 whole node", main._bag.count("herb") == 16 and herb3.depleted(), [main._bag.count("herb"), herb3.health_node.health])
+	check("vesta grasses tier3 whole node", main._bag.count("herb") == 8 and herb3.depleted(), [main._bag.count("herb"), herb3.health_node.health])
 	# Partial node: banked 6 + remaining 6 HP still pays its yield.
 	start(main, "archer")
 	var partial := place(main, "herb", 1, "herb", 6.0)
@@ -78,11 +80,12 @@ func _init() -> void:
 	check("merlin tree not instant", not main._class_instant_farms(tree) and not tree.depleted() and main._bag.count("ironwood") == 0, [main._bag.count("ironwood"), tree.health_node.health])
 	check("merlin grasses not instant", not main._class_instant_farms(place(main, "herb", 1, "herb", 18.0)))
 	check("merlin non-vegetation not instant", not main._class_instant_farms(place(main, "rock", 1, "stone", 36.0)) and not main._class_instant_farms(place(main, "iron", 1, "iron_ore", 48.0)) and not main._class_instant_farms(place(main, "gold", 1, "gold_ore", 120.0)))
-	# Wukong: tier-2 tree whole node, 72 HP = 6 yields x 2.
+	# Wukong: tier-2 tree whole node, 72 HP at 24
+	# vegetation yield damage = 3 yields x 2.
 	start(main, "monk")
 	var monk_tree := place(main, "tree", 2, "ironwood", 72.0)
 	main._auto_farm()
-	check("wukong tree whole node", main._bag.count("ironwood") == 12 and monk_tree.depleted(), [main._bag.count("ironwood"), monk_tree.health_node.health])
+	check("wukong tree whole node", main._bag.count("ironwood") == 6 and monk_tree.depleted(), [main._bag.count("ironwood"), monk_tree.health_node.health])
 	check("wukong grasses not instant", not main._class_instant_farms(place(main, "herb", 1, "herb", 18.0)))
 	# Atlas: tier-3 rock is mithril, 108 HP = 9 yields x 3.
 	start(main, "shield")

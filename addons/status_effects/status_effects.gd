@@ -208,7 +208,7 @@ func _tick_feedback(kind: String, amount: int) -> void:
 	num.text = str(amount)
 	num.font_size = 56
 	num.pixel_size = 0.01
-	num.modulate = Color(1.0, 0.18, 0.12) if kind == "bleed" else Color(0.45, 1.0, 0.35)
+	num.modulate = Color(1.0, 0.18, 0.12) if kind == "bleed" else Color(1.0, 0.55, 0.1) if kind == "fire" else Color(0.45, 1.0, 0.35)
 	num.outline_size = 12
 	num.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	num.no_depth_test = false
