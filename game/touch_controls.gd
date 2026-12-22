@@ -45,6 +45,24 @@ var locked := {}
 var dash_class_unlocked := false
 var jump_class_unlocked := false
 var profile := "match"
+## Editable touch layout (round 115): preset mirrors or
+## compacts the cluster, size scales buttons, opacity
+## fades the whole cluster. Defaults are approved
+## geometry exactly. Set by touch_controls_config.
+var layout_preset := "default":
+	set(value):
+		layout_preset = value if value in [
+			"default", "lefty", "compact"] else "default"
+		queue_redraw()
+var button_scale := 1.0:
+	set(value):
+		button_scale = clampf(value, 0.8, 1.3)
+		queue_redraw()
+var button_opacity := 1.0:
+	set(value):
+		button_opacity = clampf(value, 0.35, 1.0)
+		self_modulate.a = button_opacity
+		queue_redraw()
 ## Farm Action task label, set by farm each frame.
 var action_label := "JUMP"
 var _bag_icon: Texture2D = preload("res://assets/icons/bag_duffle.png")
@@ -188,8 +206,24 @@ func _scale() -> float:
 
 func buttons() -> Dictionary:
 	var specs := FARM_BUTTONS if profile == "farm" else BUTTONS
-	return SafeAreaCluster.anchored_buttons(specs,
-		get_viewport_rect().size, safe_insets)
+	var vp := get_viewport_rect().size
+	var out := SafeAreaCluster.anchored_buttons(specs,
+		vp, safe_insets)
+	if layout_preset == "default" and button_scale == 1.0:
+		return out
+	var compact := 0.8 if layout_preset == "compact" else 1.0
+	var anchor := vp - Vector2(
+		float(safe_insets.get("right", 0.0)),
+		float(safe_insets.get("bottom", 0.0)))
+	var left := float(safe_insets.get("left", 0.0))
+	for name in out:
+		var center: Vector2 = anchor + (out[name][0]
+			as Vector2 - anchor) * compact
+		if layout_preset == "lefty":
+			center.x = left + (anchor.x - center.x)
+		out[name] = [center,
+			float(out[name][1]) * compact * button_scale]
+	return out
 
 ## Menu buttons never highlight (Micheal 2026-12-19: Bag
 ## double green highlight, never highlighted; Skills
@@ -396,7 +430,9 @@ func press_at(index: int, at: Vector2) -> void:
 		_fingers[index] = "world"
 		return
 	var size := get_viewport_rect().size
-	if at.x < size.x * 0.5 and at.y > size.y * 0.35 and not "move" in _fingers.values():
+	var stick_side: bool = at.x > size.x * 0.5 \
+		if layout_preset == "lefty" else at.x < size.x * 0.5
+	if stick_side and at.y > size.y * 0.35 and not "move" in _fingers.values():
 		_fingers[index] = "move"
 		_origin = at
 		stick = Vector2.ZERO

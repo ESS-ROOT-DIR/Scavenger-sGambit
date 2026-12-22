@@ -34,14 +34,21 @@ built under, and the test suite enforces them.
 9. No whale prices. The most expensive thing in the store is under $8.
 10. Prices shown are the prices Google Play charges, in your currency.
 
-## Tentative bundle (Micheal 2026-12-18, not final)
+## Bundle: decided for v1, not sold
 
-$9.99 one-time bundle, wired as an honest placeholder until
-billing exists: previous ad extras and Remove Ads, +2000
-shards, Hyperion, +500 gems, best gift (Eclipse Keepsake),
-nemesis threshold stopped, weekly friend unlock, soulshard
-purchases buyable on Normal (difficulty itself never sold),
-Endless tier 2, Supply Cache tier 2 (+2 meat, +3 herbs,
-+2 wood, +4 iron, +5 mithril). This breaks rules 1, 3, 5,
-and 9 above as written; it is tentative and needs Micheal's
-final call against the charter before it ships.
+Decided (Rook, 2026-12-22, fast v1 path): the bundle is
+not sold in v1 and never appears in a release build.
+The $9.99 placeholder from 2026-12-18 (ad extras and
+Remove Ads, +2000 shards, Hyperion, +500 gems, best
+gift, nemesis threshold stopped, weekly friend unlock,
+soulshard purchases buyable on Normal, Endless tier 2,
+Supply Cache tier 2) stays a debug-only placeholder
+behind the release gate, granting nothing. It breaks
+rules 1, 3, 5, and 9 above as written, so that exact
+bundle will not ship in that form.
+
+Any future bundle is a new design under this charter:
+under $8, no power, no sold shards, no sold friendship,
+exact grants listed before pay, and Micheal's final
+call before billing wires. Until that landing, v1
+declares no in-app purchases, and that stays true.

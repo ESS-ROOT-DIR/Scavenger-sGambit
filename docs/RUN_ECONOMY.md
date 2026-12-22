@@ -15,8 +15,9 @@ pinned; the match and meta layers apply it.
 - **Gems** are premium. No gem packs are sold: buy-shards and
   gem-pack SKUs were removed, and the old store guard is
   quarantined dormant (docs/DORMANT_QUARANTINE.md). The Gem
-  Store carries the starter pack, Remove Ads, and the tentative
-  $9.99 bundle placeholder, none billing-wired; see
+  Store carries the starter pack and Remove Ads placeholders,
+  plus the debug-only bundle placeholder (decided: not sold
+  in v1), none billing-wired; see
   docs/STORE_CHARTER.md and docs/AD_REWARDS.md. In a run gems
   are a trickle: tier 3 harvests drop a
   gem 1% of the time, tier 4 at 2.5%, tier 5 at 5%. Tier 1 and 2
@@ -45,7 +46,7 @@ Scavenger's at a glance and never confuses with gold or shards.
 - Farm shop takes **gold**: seeds, consumables, convenience.
   The run feeds it through material conversion.
 - Gem Store takes **cash offers only** (starter pack, Remove
-  Ads, tentative bundle), exact grants listed, no power, no
+  Ads; bundle not sold in v1), exact grants listed, no power, no
   pressure (charter); gems themselves are earned and spent,
   never packed for sale.
 - Meta unlocks take **shards**: earned by playing, plus the

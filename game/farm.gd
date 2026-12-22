@@ -242,6 +242,7 @@ var _decor_grab_offset := Vector2.ZERO
 var _decor_bar: PanelContainer
 var _decor_bar_name: Label
 var _decor_ring: MeshInstance3D
+var _decor_lock_b: Button
 var _decor_season := ""
 var _sun: DirectionalLight3D
 var _env_res: Environment
@@ -951,6 +952,10 @@ func _decor_pick_at(screen: Vector2) -> bool:
 			best = str(id)
 	if best == "":
 		return false
+	if meta.premium_decor_locked:
+		_say("%s is locked. Unlock decorations in your house to move it."
+			% str(PremiumCatalog.DECORATIONS[best]["title"]))
+		return true ## claim the finger, move nothing
 	decor_selected = best
 	_decor_dragging = true
 	var node2: Node3D = decor_nodes[best]
@@ -989,6 +994,8 @@ func _decor_ground_at(screen: Vector2) -> Vector2:
 	return at
 
 func _decor_drag_to(screen: Vector2) -> void:
+	if meta.premium_decor_locked:
+		return
 	if decor_selected == "" or not _decor_dragging:
 		return
 	var node: Node3D = decor_nodes[decor_selected]
@@ -1011,6 +1018,8 @@ func _decor_drop() -> void:
 			["title"]))
 
 func _decor_rotate(degrees: float) -> void:
+	if meta.premium_decor_locked:
+		return
 	if decor_selected == "":
 		return
 	var node: Node3D = decor_nodes[decor_selected]
@@ -1025,6 +1034,66 @@ func _decor_done() -> void:
 		_decor_bar.visible = false
 	if _decor_ring:
 		_decor_ring.visible = false
+
+## Decoration lock (Micheal 2026-12-22 14:07):
+## locked by default so nothing moves by accident.
+## The button only pops up inside the house, top
+## left under the status panel, lock + lantern.
+func _decor_toggle_lock() -> void:
+	meta.premium_decor_locked = \
+		not meta.premium_decor_locked
+	meta.save_meta()
+	if meta.premium_decor_locked:
+		_decor_done()
+		_say("Decorations locked. They stay put.")
+	else:
+		_say("Decorations unlocked. Touch one to move and turn it.")
+	_decor_lock_refresh()
+
+func _decor_lock_refresh() -> void:
+	if _decor_lock_b == null:
+		return
+	var locked: bool = meta.premium_decor_locked
+	_decor_lock_b.tooltip_text = \
+		"Decorations locked. Tap to unlock." if locked \
+		else "Decorations unlocked. Tap to lock."
+	_decor_lock_b.modulate = Color.WHITE if locked \
+		else Color(1, 1, 1, 0.55)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.07, 0.18, 0.92)
+	style.border_color = Color(0.85, 0.65, 0.25) \
+		if locked else Color(0.55, 0.62, 0.45)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(6)
+	_decor_lock_b.add_theme_stylebox_override(
+		"normal", style)
+	_decor_lock_b.add_theme_stylebox_override(
+		"hover", style)
+	_decor_lock_b.add_theme_stylebox_override(
+		"pressed", style)
+
+func _build_decor_lock() -> void:
+	_decor_lock_b = Button.new()
+	_decor_lock_b.name = "DecorLockButton"
+	_decor_lock_b.text = "🏮"
+	_decor_lock_b.icon = _icon_texture(
+		"res://assets/icons/lock.png")
+	_decor_lock_b.expand_icon = true
+	_decor_lock_b.add_theme_constant_override(
+		"icon_max_width", 34)
+	_decor_lock_b.add_theme_font_size_override(
+		"font_size", 26)
+	_decor_lock_b.set_anchors_preset(
+		Control.PRESET_TOP_LEFT)
+	_decor_lock_b.offset_left = 12
+	_decor_lock_b.offset_right = 96
+	_decor_lock_b.offset_top = 208
+	_decor_lock_b.offset_bottom = 272
+	_decor_lock_b.visible = false
+	_decor_lock_b.pressed.connect(_decor_toggle_lock)
+	ui.add_child(_decor_lock_b)
+	_decor_lock_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if decor_selected == "":
@@ -1641,6 +1710,8 @@ func _build_ui() -> void:
 	add_child(ui)
 	touch = preload("res://game/touch_controls.gd").new()
 	touch.profile = "farm"
+	preload("res://game/touch_controls_config.gd") \
+		.load_config().apply_to(touch)
 	ui.add_child(touch)
 	# Single center Action does all use/interact, jumps when
 	# nothing near; right side
@@ -1754,6 +1825,7 @@ func _build_ui() -> void:
 		func() -> void: get_tree().change_scene_to_file(
 			"res://game/hub.tscn"))
 	status = farm_panel["message"]
+	_build_decor_lock()
 	# Seed row (Micheal 2026-12-20 10:57): each seed
 	# type a sexy painted icon and amount, no name,
 	# center top above the water can, inside the fence
@@ -3189,6 +3261,15 @@ func _process(delta: float) -> void:
 		player.position.z - hut.y).rotated(-hut_yaw)
 	var inside_house := absf(local.x) < 4.6 \
 		and absf(local.y) < 4.0
+	if _decor_lock_b:
+		_decor_lock_b.visible = inside_house \
+			and not decor_nodes.is_empty() \
+			and not pc_open and not panel_open
+		if _decor_lock_b.visible and farm_panel:
+			var under: float = farm_panel["panel"] \
+				.get_global_rect().end.y + 8.0
+			_decor_lock_b.offset_top = under
+			_decor_lock_b.offset_bottom = under + 64.0
 	var eff_dist := minf(cam_dist, 3.4) if inside_house \
 		else cam_dist
 	var eff_height := 0.42 if inside_house else 0.8
@@ -3280,14 +3361,15 @@ func _refresh_fertilizer_stones(i: int) -> void:
 	fert_nodes[i] = root
 
 const PEST_ICONS := {"aphids": "🐛", "blight": "🍂", "moles": "🦫"}
-## Pest marker floating over the exact plot, kind icon + number,
-## so which plot is never a guess.
+## Pest marker floating over the exact plot. Micheal
+## 2026-12-22: display the pest only, no plot-number
+## box beside it; the plot under it carries location.
 func _refresh_pest_marker(i: int) -> void:
 	var plot: Dictionary = meta.farm_plots[i]
 	var pest = plot.get("pest")
 	if pest is Dictionary and not pest_nodes[i]:
 		var label := Label3D.new()
-		label.text = "%s %d" % [PEST_ICONS.get(str(pest.kind), "🐛"), i + 1]
+		label.text = PEST_ICONS.get(str(pest.kind), "🐛")
 		label.font_size = 96
 		label.pixel_size = 0.006
 		label.no_depth_test = true
@@ -4564,7 +4646,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_build_premium_decorations()
 				_show_bag("shop", true)
-				_say("%s yours. Touch it to move and turn it." % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
+				_say(("%s yours. Unlock decorations in your house to move it." if meta.premium_decor_locked else "%s yours. Touch it to move and turn it.") % str(PremiumCatalog.DECORATIONS[decor_id]["title"])))
 			vbox.add_child(decor_b)
 		var registry := PremiumCatalog.load_registry()
 		var slot_price := PremiumCatalog.profile_slot_price(int(registry["extra_slots"]))

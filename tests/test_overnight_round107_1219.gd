@@ -58,6 +58,7 @@ func _run() -> void:
 	farm.meta.premium_decorations = ["stone_lantern",
 		"flower_arch", "koi_statue", "crystal_garden"]
 	farm.meta.premium_decor_placements = {}
+	farm.meta.premium_decor_locked = false
 	farm._build_premium_decorations()
 	await process_frame
 	var detailed := true

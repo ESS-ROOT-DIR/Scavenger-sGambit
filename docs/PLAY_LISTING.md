@@ -66,6 +66,28 @@ progress lives on your device and nowhere else.
 - Category: Games, Role Playing (alt: Action)
 - Tags: roguelite, farming, crafting, survival, offline
 
+## Requirements
+
+Truth from the Android Release preset and project
+settings, pinned by round 114. Play shows most of
+this itself; never publish a number the build has
+not measured.
+
+- Android 7.0 or newer (API 24 minimum).
+- 64-bit ARM device (arm64-v8a only; 32-bit-only
+  devices are excluded by the release preset).
+- Landscape play, either way up.
+- No internet, no account. Vibrate is the only
+  permission.
+- Download size and memory use are unknown until
+  the first signed AAB is built and measured on a
+  real phone. Do not quote either before then.
+
+The About copy above is the whole public story.
+Hidden systems stay hidden: listing, screenshots,
+and feature graphic name none of them. Discovery
+is part of the game.
+
 ## Assets
 
 - Icon 512: `assets/icon_512.png`

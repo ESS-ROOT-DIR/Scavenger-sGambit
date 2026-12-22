@@ -84,9 +84,11 @@ quarantined, kept not trashed, and excluded from exports
 Play Store path: signed AAB release preset, target SDK 36,
 runbook in `docs/PLAY_STORE.md`. Billing and ad SDKs are not
 wired; cash and ad buttons are honest placeholders that grant
-nothing until Micheal calls hide-for-v1 or wire. The $9.99 bundle
-is tentative and conflicts with the Store Charter as written;
-that call is Micheal's.
+nothing in debug builds and are hidden in release builds.
+The bundle is decided for v1: not sold, debug placeholder
+only, because the $9.99 form conflicts with the Store
+Charter. A future bundle is a new charter-compliant design
+with Micheal's final call, landed with billing.
 
 Run it: open the repo root in Godot 4.8 and play, or headless:
 

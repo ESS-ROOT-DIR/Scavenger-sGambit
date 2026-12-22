@@ -782,3 +782,11 @@ tests/test_overnight_round112_1219.gd	pin	180	10	headless pin
 tests/round112_seed_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/test_overnight_round113_1219.gd	pin	180	9	headless pin
 tests/round113_anim_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round114_1219.gd	pin	180	21	headless pin
+tests/test_overnight_round115_1219.gd	pin	180	13	headless pin
+tests/round115_touch_tab_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round116_1219.gd	pin	180	7	headless pin
+tests/round116_pest_marker_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round117_1219.gd	pin	180	12	headless pin
+tests/test_overnight_round118_1219.gd	pin	180	13	headless pin
+tests/round118_decor_lock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

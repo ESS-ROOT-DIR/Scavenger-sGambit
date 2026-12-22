@@ -19,6 +19,7 @@ const Player := preload("res://game/player.gd")
 const TouchControls := preload("res://game/touch_controls.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
 const ControlsPanel := preload("res://game/controls_panel.gd")
+const TouchConfig := preload("res://game/touch_controls_config.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
@@ -539,6 +540,7 @@ var _hotbar: Control
 var _hud_nodes := {}
 var _bindings: Resource
 var _pad: RefCounted
+var _touch_cfg: RefCounted
 var _bindings_ui: Control
 var _settings_res: Resource
 ## Pause/settings contract (origin return, settings parity,
@@ -1128,6 +1130,8 @@ func _ready() -> void:
 	_touch = TouchControls.new()
 	_touch.name = "TouchControls"
 	load("res://game/cooldown_config.gd").load_config().apply_to(_touch)
+	_touch_cfg = TouchConfig.load_config()
+	_touch_cfg.apply_to(_touch)
 	layer.add_child(_touch)
 	_touch.jump_pressed.connect(_on_jump)
 	_touch.dash_pressed.connect(_on_dash)
@@ -1187,8 +1191,10 @@ func _ready() -> void:
 	_bindings_ui.name = "BindingsUI"
 	_bindings_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	layer.add_child(_bindings_ui)
-	_bindings_ui.bind(_bindings, _pad)
-	_bindings_ui.changed.connect(func() -> void: InputCompliance.apply_all(_bindings, _pad))
+	_bindings_ui.bind(_bindings, _pad, _touch_cfg)
+	_bindings_ui.changed.connect(func() -> void:
+		InputCompliance.apply_all(_bindings, _pad)
+		_touch_cfg.apply_to(_touch))
 	_bindings_ui.closed.connect(func() -> void:
 		InputCompliance.apply_all(_bindings, _pad)
 		_open_settings_ui())
@@ -6560,8 +6566,14 @@ func _start_run(class_id: String) -> void:
 	_panel.visible = false
 	_panel_id = ""
 	_started = true
-	_level = maxi(_level, _start_level()) if _run_time > 0.0 else _start_level()
+	# Every start lands on the difficulty start level
+	# (round 117 XP audit): keeping the old level on a
+	# same-scene restart read as fast leveling, rivals
+	# already reset. Duplicate-start guard above is
+	# what protects a live run, not level carryover.
+	_level = _start_level()
 	_xp = 0
+	_run_time = 0.0
 	for rival in _rivals:
 		rival.set_meta("level", _start_level())
 		rival.set_meta("xp", 0.0)

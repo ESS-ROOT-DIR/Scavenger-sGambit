@@ -214,9 +214,11 @@ nametags.
   Remove Ads are honest placeholders in debug builds,
   billing not wired, tapping grants nothing; release
   builds hide the unwired store/ad/sign-in surfaces
-  entirely (addons/release_gate/). The $9.99 bundle is tentative
-  and conflicts with the Store Charter as written; that
-  call is Micheal's. Ad rewards are player-tapped, exact
+  entirely (addons/release_gate/). The bundle is decided
+  for v1: not sold, debug placeholder only, because the
+  $9.99 form conflicts with the Store Charter; a future
+  bundle needs a charter-compliant design and Micheal's
+  final call. Ad rewards are player-tapped, exact
   reward stated first, calm contexts only, hard daily
   ceilings, never cheat a watched reward.
 

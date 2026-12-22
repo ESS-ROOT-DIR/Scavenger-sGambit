@@ -113,9 +113,12 @@ SDK and internet permission, host the privacy policy,
 update data safety and the ads/IAP declarations, test
 purchases on a license-tester account. The pin fails if a
 flag flips while the preset still says internet=false.
-The $9.99 bundle is still tentative and conflicts with the
-Store Charter as written; final call before it can be sold,
-and it cannot appear in a release build until billing wires.
+The bundle is decided for v1: not sold in v1, never in a
+release build. The $9.99 placeholder conflicts with the
+Store Charter as written and stays debug-only behind the
+release gate. A future bundle is a new charter-compliant
+design (under $8, no power) with Micheal's final call,
+landed with billing, never before it.
 
 ## Data safety and privacy, exact answers for v1
 
