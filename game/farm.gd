@@ -3429,13 +3429,21 @@ var bag_panel: PanelContainer
 var bag_panel_mode := ""
 var _craft_overlay: ColorRect
 
-## Crafting menus click off anywhere close (Micheal
-## 2026-12-21), same standard as the mailbox: dim
-## overlay behind the station panel, a click off the
-## panel closes menu and overlay together.
+## Every farm panel click off anywhere closes
+## (Micheal 2026-12-21 crafting, 2026-12-22 shop and
+## bag too), same standard as the mailbox: dim
+## overlay behind the panel, a click off the panel
+## closes menu and overlay together.
 func _clear_craft_overlay() -> void:
 	if _craft_overlay != null \
 			and is_instance_valid(_craft_overlay):
+		# Remove now, not just queue_free: a panel switch
+		# in the same frame reuses the overlay name, and
+		# a queued sibling forces an auto-rename that
+		# hides the live overlay (round 104 shop).
+		if _craft_overlay.get_parent():
+			_craft_overlay.get_parent().remove_child(
+				_craft_overlay)
 		_craft_overlay.queue_free()
 	_craft_overlay = null
 
@@ -3532,18 +3540,19 @@ func _cooking_row(button: Button) -> void:
 	button.add_theme_font_size_override("font_size", 20)
 	button.custom_minimum_size = Vector2(0, 64)
 
-## Cauldron recipe card (Claude mockup round 103, law
-## kept): tier ring, name, stats, needs only. No owned
-## counts anywhere (Micheal 2026-12-20); the Brew
-## button ready-light says craftable, grey tap pops the
-## recipe. Needs list is the recipe, not the bag.
+## Recipe card (Claude mockup round 103, Micheal
+## 2026-12-22 same love grill and oven): tier ring,
+## name, stats, needs only. No owned counts anywhere
+## (Micheal 2026-12-20); the action button ready-light
+## says craftable, grey tap pops the recipe. Needs
+## list is the recipe, not the bag.
 const TIER_RING := {"common": Color(0.62, 0.62, 0.66),
 	"uncommon": Color(0.44, 0.88, 0.50),
 	"rare": Color(0.44, 0.69, 1.0),
 	"legendary": Color(1.0, 0.68, 0.20)}
 func _recipe_card(card_name: String, tier: String,
 		title: String, stats: String, needs: String,
-		button: Button) -> PanelContainer:
+		button: Button, action: String = "Brew") -> PanelContainer:
 	var ring: Color = TIER_RING.get(tier,
 		Color(0.62, 0.62, 0.66))
 	var card := PanelContainer.new()
@@ -3583,7 +3592,7 @@ func _recipe_card(card_name: String, tier: String,
 	needs_l.add_theme_color_override("font_color",
 		Color(0.85, 0.80, 0.70))
 	box.add_child(needs_l)
-	button.text = "Brew"
+	button.text = action
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.custom_minimum_size = Vector2(0, 48)
 	box.add_child(button)
@@ -3718,7 +3727,9 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	if touch:
 		touch.release_all()
 	bag_panel_mode = mode
-	if mode in CookingStations.ORDER:
+	# Every farm panel click-off closes (Micheal
+	# 2026-12-22): shop and bag join cooking and mail.
+	if true:
 		_craft_overlay = ColorRect.new()
 		_craft_overlay.name = "CraftPanelOverlay"
 		_craft_overlay.color = Color(0, 0, 0, 0.25)
@@ -3964,7 +3975,11 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 		_show_bag(mode, true)
 		_say("Baked 3 bread bait. Bread stock %d." % pond.bait_count("bread")))
 	if mode == "oven":
-		vbox.add_child(bread_b)
+		vbox.add_child(_recipe_card(
+			"RecipeCard_bread_bait", "common",
+			"🍞 Bread Bait x3",
+			"Soft bait for dock fish",
+			"1 gold wheat", bread_b, "Bake"))
 	var grub_b := Button.new()
 	grub_b.text = "✨ Glow Grub x2 — glow bait, glow fish bite"
 	_cooking_row(grub_b)
@@ -4063,7 +4078,18 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				_say("Grilled %s. Stock %d. Bake 3 into the next meal, or eat the grey dish from the bag." % [
 					str(FoodsG.GRILLED[gid]["title"]),
 					int(meta.crop_stock[key])]))
-			vbox.add_child(cook_b)
+			var grill_tier: String = {
+				"grey": "common", "green": "uncommon",
+				"blue": "rare"}[gid]
+			var grill_stats := "Basic fish dish, eat it or bake 3 into a meal" \
+				if gid == "grey" else \
+				"Bake 3 into the next meal"
+			vbox.add_child(_recipe_card(
+				"RecipeCard_grilled_" + gid, grill_tier,
+				"🔥 " + str(FoodsG.GRILLED[gid]["title"]),
+				grill_stats,
+				FoodsG.grill_recipe_text(gid),
+				cook_b, "Grill"))
 	if mode in ["grill", "oven"]:
 		var Foods := preload("res://game/foods.gd")
 		for tier in Foods.ORDER:
@@ -4095,7 +4121,16 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag; affixes ride the buff." % Foods.describe(food_tier, false, item)))
-			vbox.add_child(craft_b)
+			var meal_tier: String = {
+				"basic": "common", "rare": "rare",
+				"legendary": "legendary"}[food_tier]
+			vbox.add_child(_recipe_card(
+				"RecipeCard_meal_" + food_tier, meal_tier,
+				"🍽️ %s · 20 min" % str(recipe["title"]),
+				FarmRecipes.effect_text(
+					Foods.effect(food_tier)),
+				Foods.recipe_text(food_tier),
+				craft_b, "Bake"))
 	if mode == "shop":
 		vbox.add_child(_shop_section("⛏️ Tools and plots — gold + premium"))
 	if mode in ["grill", "cauldron", "oven"]:
@@ -4133,20 +4168,29 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 				meta.save_meta()
 				_show_bag(mode, true)
 				_say("Crafted %s. Eat it from the bag at the farm." % FarmRecipes.describe(rid, false, item)))
-			if mode == "cauldron":
-				vbox.add_child(_recipe_card(
-					"RecipeCard_" + rid,
-					str(r.get("tier", "common")),
-					"%s %s · %d min" % [str(r["icon"]),
-						str(r["title"]),
-						FarmRecipes.duration_sec(
-							false, rid) / 60],
-					FarmRecipes.effect_text(
-						FarmRecipes.effect(rid)),
-					FarmRecipes.ingredients_text(rid),
-					craft_r))
-			else:
-				vbox.add_child(craft_r)
+			var card_tier := str(r.get("tier", {
+				"golden_loaf": "common",
+				"herb_meal": "common",
+				"fishing_meal": "uncommon",
+				"ember_stew": "rare",
+				"pepper_skewer": "uncommon",
+				}.get(rid, "common")))
+			var card_stats := FarmRecipes.effect_text(
+				FarmRecipes.effect(rid))
+			if rid == "fishing_meal":
+				card_stats = "Bites quicker, better fish"
+			var card_action := "Brew" \
+				if mode == "cauldron" else \
+				"Grill" if mode == "grill" else "Bake"
+			vbox.add_child(_recipe_card(
+				"RecipeCard_" + rid, card_tier,
+				"%s %s · %d min" % [str(r["icon"]),
+					str(r["title"]),
+					FarmRecipes.duration_sec(
+						false, rid) / 60],
+				card_stats,
+				FarmRecipes.ingredients_text(rid),
+				craft_r, card_action))
 	# Tiered farm shop (Micheal): beat Normal unlocks can 9 and
 	# shop hoe 25s. Tools gold + premium, no embers.
 	if mode == "shop" and meta.can_tier == 0 and not meta.has_epic_hoe:

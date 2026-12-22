@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1594,
+ "file_count": 1597,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 54369,
-   "bytes": 1553469
+   "lines": 54449,
+   "bytes": 1555414
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 54369,
-   "bytes": 1553469
+   "lines": 54449,
+   "bytes": 1555414
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -289,6 +289,18 @@
     "Proof"
    ],
    "doc": "Baseline 378c4b2. Claude cloned, read export presets, farm UI, recipes, progression. Findings checked against the tree; law kept where Claude proposed against it."
+  },
+  {
+   "path": "docs/GAPS_ROUND104.md",
+   "kind": "md",
+   "lines": 40,
+   "bytes": 1712,
+   "headings": [
+    "Round one hundred four: grill and oven cards",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline 971eeb6. Micheal 2026-12-22: cauldron UI gorgeous, same love for grill and oven. Then: shop dropdown cards click off close any all farm."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1474,8 +1486,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 54369,
-   "bytes": 1553469
+   "lines": 54449,
+   "bytes": 1555414
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -4886,8 +4898,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5060,
-   "bytes": 192543,
+   "lines": 5104,
+   "bytes": 194213,
    "functions": [
     {
      "name": "_notification",
@@ -5332,126 +5344,126 @@
     },
     {
      "name": "_clear_craft_overlay",
-     "line": 3436,
+     "line": 3437,
      "args": "",
-     "doc": "Crafting menus click off anywhere close (Micheal 2026-12-21), same standard as the mailbox: dim overlay behind the station panel, a click off the panel closes menu and overlay together."
+     "doc": "Every farm panel click off anywhere closes (Micheal 2026-12-21 crafting, 2026-12-22 shop and bag too), same standard as the mailbox: dim overlay behind the panel, a click off the panel closes menu and overlay together."
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3444,
+     "line": 3452,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3486,
+     "line": 3494,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3507,
+     "line": 3515,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3523,
+     "line": 3531,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3529,
+     "line": 3537,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 3639,
+     "line": 3648,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 3655,
+     "line": 3664,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 3665,
+     "line": 3674,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_show_bag",
-     "line": 3708,
+     "line": 3717,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 4503,
+     "line": 4547,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 4508,
+     "line": 4552,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 4610,
+     "line": 4654,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 4617,
+     "line": 4661,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 4699,
+     "line": 4743,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 4803,
+     "line": 4847,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 4820,
+     "line": 4864,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 4892,
+     "line": 4936,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 4902,
+     "line": 4946,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 4915,
+     "line": 4959,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 4990,
+     "line": 5034,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 4994,
+     "line": 5038,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5017,
+     "line": 5061,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -30370,6 +30382,28 @@
    "doc": "Round 103 eyes: cauldron recipe cards. xvfb-run godot --resolution 2400x1080 -s tests/round103_cauldron_cards_shot.gd"
   },
   {
+   "path": "tests/round104_recipe_cards_shot.gd",
+   "kind": "gd",
+   "lines": 26,
+   "bytes": 900,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 4,
+     "args": "",
+     "doc": "Round 104 eyes: grill and oven recipe cards. xvfb-run godot --resolution 2400x1080 -s tests/round104_recipe_cards_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round 104 eyes: grill and oven recipe cards. xvfb-run godot --resolution 2400x1080 -s tests/round104_recipe_cards_shot.gd"
+  },
+  {
    "path": "tests/round10_landmark_shot.gd",
    "kind": "gd",
    "lines": 44,
@@ -44382,6 +44416,52 @@
    "doc": "Round one hundred three: Claude findings. INDEX.md current law, farm cast/catch/prompt centered at any aspect, elixir rarity ladder steps up, recipe tables agree, cauldron cards with needs only (no owned counts, Micheal 2026-12-20 law stands)."
   },
   {
+   "path": "tests/test_overnight_round104_1219.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 2884,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_cards",
+     "line": 11,
+     "args": "farm: Node"
+    },
+    {
+     "name": "_owned_leak",
+     "line": 18,
+     "args": "cards: Array"
+    },
+    {
+     "name": "_actions",
+     "line": 26,
+     "args": "cards: Array"
+    },
+    {
+     "name": "_init",
+     "line": 33,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 35,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred four: grill and oven recipe cards, same love as cauldron (Micheal 2026-12-22: cauldron UI gorgeous, same for grill and oven). Needs only, no owned counts anywhere on a card."
+  },
+  {
    "path": "tests/test_overnight_round10_1219.gd",
    "kind": "gd",
    "lines": 115,
@@ -46635,7 +46715,7 @@
    "path": "tests/test_overnight_round67_1219.gd",
    "kind": "gd",
    "lines": 145,
-   "bytes": 4881,
+   "bytes": 4889,
    "functions": [
     {
      "name": "_reeling",

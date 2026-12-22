@@ -131,15 +131,15 @@ func _init() -> void:
 			not farm2.bag_panel.visible
 			and farm2.find_child("CraftPanelOverlay",
 				true, false) == null)
-	# Positive control: bag mode has no craft overlay
-	# and stays open until closed its own way.
+	# Round 104 law: bag and shop click off too, every
+	# farm panel. Positive control moved same count.
 	farm2._show_bag("bag", true)
 	for i in 3:
 		await process_frame
-	check("positive control bag no craft overlay",
+	check("positive control bag click-off overlay",
 		farm2.bag_panel.visible
 		and farm2.find_child("CraftPanelOverlay",
-			true, false) == null)
+			true, false) != null)
 	farm2.queue_free()
 	print("round67: failures: %d" % failures)
 	quit(1 if failures else 0)
