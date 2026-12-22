@@ -42,10 +42,11 @@ Weekly upgrade: one relic, one class, once per week. Offered
 after the upgrade-target choice and through the nemesis
 premium; the first upgrade that week spends it for every
 class. Relic levels run 1-5: stats scale +25% per level,
-behavior changes at level 3 (extra target, wider radius,
-faster procs, extra orbiting blade, higher lifesteal cap)
-and again at level 5 (two extra targets, double proc
-rate, two extra blades).
+levels 3 and 5 add new abilities: level 3 adds an extra
+target, wider radius, an extra orbiting blade, and a higher
+lifesteal cap; level 5 adds two more targets, two more
+blades, and double proc rate. Levels 2 and 4 amplify what
+you have (faster procs, wider radius), not new behavior.
 
 Weekly reset keeps earned relics and frees the upgrade
 slot.

@@ -505,12 +505,15 @@ static func react(amount: float, hit: Dictionary,
 			hit_set.append(next_foe)
 			next_foe.health_node.take_hit({"damage": 8.0 - bounce, "kind": "pierce",
 				"mode": "projectile", "team": "player", "from": player, "chain": true, "relic": true})
+			_call(hooks, "arc", [from_body.global_position + Vector3(0, 1.2, 0), next_foe.global_position + Vector3(0, 1.2, 0), Color(0.7, 0.85, 1.0)])
 			from_body = next_foe
 	if hit.get("from") == player and amount > 0.0 and not bool(hit.get("chain", false)) and _effect(hooks, "crit_explosion") > 0.0 and bool(hit.get("crit", false)):
 		for foe in _foes(hooks, player):
 			if foe != body and foe.global_position.distance_to(body.global_position) < 6.0:
 				foe.health_node.take_hit({"damage": 16.0, "kind": "blunt",
 					"mode": "melee", "team": "player", "from": player, "chain": true, "relic": true})
+	if hit.get("from") == player and amount > 0.0 and not bool(hit.get("chain", false)) and _effect(hooks, "crit_explosion") > 0.0 and bool(hit.get("crit", false)):
+		_call(hooks, "ring", [body.global_position + Vector3(0, 0.5, 0), Color(1.0, 0.8, 0.3), 6.0])
 	if hit.get("from") == player and body != player and not bool(hit.get("chain", false)):
 		if _effect(hooks, "stormglass_lens") > 0.0:
 			SlowToolkit.apply(body, 1.5, 0.5)

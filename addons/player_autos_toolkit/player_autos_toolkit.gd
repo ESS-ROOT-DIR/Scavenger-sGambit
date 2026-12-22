@@ -458,7 +458,8 @@ static func tick(player: Node3D, state: Dictionary,
 					if gh.is_valid():
 						pull.y = maxf(foe.global_position.y,
 							float(gh.call(pull.x, pull.z)) + 0.1)
-					foe.global_position = pull
+					var pull_tween: Tween = foe.create_tween()
+					pull_tween.tween_property(foe, "global_position", pull, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			_ring(hooks, player.global_position + Vector3(0, 0.5, 0),
 				Color(0.7, 0.5, 1.0), 10.0)
 			_burst(hooks, player.global_position
@@ -519,6 +520,7 @@ static func tick(player: Node3D, state: Dictionary,
 									"heal_cap_mult"]))
 					else:
 						player_health.grant_bubble(8.0, "auto_mend")
+					_burst(hooks, player.global_position + Vector3(0, 1.2, 0), Color(0.4, 1.0, 0.55), 14, 3.0)
 			"auto_snare":
 				for foe in _foes(player, hooks):
 					if foe.global_position.distance_to(

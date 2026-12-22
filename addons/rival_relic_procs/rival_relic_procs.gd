@@ -200,6 +200,14 @@ static func _burst(hooks: Dictionary, at: Vector3,
 	if cb.is_valid():
 		cb.call(at, color, amount, speed)
 
+## Chain lightning arc between two bodies. Hook is optional:
+## a missing "arc" hook draws nothing and never breaks the chain.
+static func _arc(hooks: Dictionary, from: Vector3,
+		to: Vector3, color: Color) -> void:
+	var cb := _hook(hooks, "arc")
+	if cb.is_valid():
+		cb.call(from, to, color)
+
 static func _ring(hooks: Dictionary, at: Vector3,
 		color: Color, radius: float) -> void:
 	var cb := _hook(hooks, "ring")
@@ -426,6 +434,10 @@ static func fire_timed(rival: Node3D, key: String,
 						+ rival.health_node.max_health * 0.04)
 			else:
 				rival.health_node.grant_bubble(8.0, "auto_mend")
+			if not quiet:
+				_burst(hooks, rival.global_position
+					+ Vector3(0, 1.2, 0),
+					Color(0.4, 1.0, 0.55), 14, 3.0)
 			rival.refresh_label()
 		"auto_snare":
 			for foe in foes_in(rival, 12.0, hooks):
@@ -451,7 +463,11 @@ static func fire_timed(rival: Node3D, key: String,
 				if ground.is_valid():
 					pull.y = maxf(foe.global_position.y,
 						ground.call(pull).y)
-				foe.global_position = pull
+				# Tween the pull so foes slide in instead of snapping.
+				var pull_tween: Tween = foe.create_tween()
+				pull_tween.tween_property(foe, "global_position",
+					pull, 0.35).set_trans(Tween.TRANS_QUAD) \
+					.set_ease(Tween.EASE_OUT)
 			if not quiet:
 				_ring(hooks, rival.global_position
 					+ Vector3(0, 0.5, 0),
@@ -620,12 +636,22 @@ static func hit_procs(rival: Node3D, owned: Array,
 			hit_set.append(next_foe)
 			proc_hit(rival, next_foe, 8.0 - bounce,
 				"pierce", "projectile")
+			if not _quiet(rival, hooks):
+				_arc(hooks, from_body.global_position
+					+ Vector3(0, 1.2, 0),
+					next_foe.global_position
+					+ Vector3(0, 1.2, 0),
+					Color(0.7, 0.85, 1.0))
 			from_body = next_foe
 	if bool(plan["crit_blast"]):
 		for foe in _foes(rival, hooks):
 			if foe != body and foe.global_position.distance_to(
 					body.global_position) < 6.0:
 				proc_hit(rival, foe, 16.0, "blunt", "melee")
+		if not _quiet(rival, hooks):
+			_ring(hooks, body.global_position
+				+ Vector3(0, 0.5, 0),
+				Color(1.0, 0.8, 0.3), 6.0)
 	if float(plan["slow_seconds"]) > 0.0:
 		SlowToolkit.apply(body, float(plan["slow_seconds"]), 0.5)
 	if bool(plan["tempest_strike"]):
