@@ -35,6 +35,7 @@ Vulcan the bomber, Merlin the frost mage, Vesta the
 hearth keeper, Lilith the veil, Wukong the fist,
 Hyperion the falling star. You are the scavenger
 underneath. The mantle is borrowed. The face is yours.
+Create your scavenger, then name your homestead.
 
 Between matches, the homestead is yours too. Plant
 crops that grow on a real clock, tend them by hand,

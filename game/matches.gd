@@ -422,7 +422,7 @@ func _show_classes(endless: bool) -> void:
 	stack.anchor_bottom = 1.0
 	stack.offset_left = -308
 	stack.offset_right = -48
-	stack.offset_top = -208
+	stack.offset_top = -264
 	stack.offset_bottom = -48
 	stack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -438,6 +438,18 @@ func _show_classes(endless: bool) -> void:
 		_seed = randi_range(100000, 999999)
 		_show_classes(endless))
 	stack.add_child(seed_btn)
+	# Copy the shareable code: same seed, same map, so a
+	# friend can hunt the exact run (round 112).
+	var copy_btn := _btn("Copy seed")
+	copy_btn.name = "CopySeed"
+	copy_btn.custom_minimum_size = Vector2(260, 48)
+	copy_btn.add_theme_font_size_override("font_size", 20)
+	copy_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	copy_btn.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(RunConfig.seed_code(_seed))
+		copy_btn.text = "Seed copied: %s" \
+			% RunConfig.seed_code(_seed))
+	stack.add_child(copy_btn)
 	# Paste a shared seed (decimal or code) from clipboard.
 	var paste_btn := _btn("Paste seed")
 	paste_btn.custom_minimum_size = Vector2(260, 48)

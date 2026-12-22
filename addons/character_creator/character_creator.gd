@@ -1309,7 +1309,28 @@ static func _build_signature(root: Node3D, d: Dictionary,
 					1, lod)
 		"wings":
 			for side in [-1.0, 1.0]:
-				var wing := _part(root, "BatWing", cape_mesh(
+				# Curved horns sweeping back from the
+				# hairline (round 113): three lathe
+				# segments a side, dark with red tip.
+				for seg in 3:
+					var t := float(seg) / 2.0
+					_part(root,
+						"HornL" if side < 0.0 else "HornR",
+						lathe_mesh([
+							Vector3(0.035 - t * 0.02, 0,
+								0.035 - t * 0.02),
+							Vector3(0.002, 0.16, 0.002)],
+							radial),
+						mats["accent"] if seg == 2
+							else mats["dark"],
+						Vector3(side * (0.1 + t * 0.09),
+							head_y + head_r * (0.72 + t * 0.34),
+							-0.02 + t * 0.1),
+						Vector3(0.55 + t * 0.5, 0,
+							side * (-0.5 - t * 0.45)), 1, lod)
+				var wing := _part(root,
+					"BatWingL" if side < 0.0 else "BatWingR",
+					cape_mesh(
 					0.32, 0.95, 8, 8, 90 + int(side)),
 					mats["deep"], Vector3(side * 0.28,
 						shoulder_y + 0.18, 0.2),

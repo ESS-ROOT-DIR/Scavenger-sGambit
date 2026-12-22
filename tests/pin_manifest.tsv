@@ -778,3 +778,7 @@ tests/test_overnight_round109_1219.gd	pin	180	11	headless pin
 tests/test_overnight_round110_1219.gd	pin	180	22	headless pin
 tests/test_overnight_round111_1219.gd	pin	180	14	headless pin
 tests/round111_favor_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round112_1219.gd	pin	180	10	headless pin
+tests/round112_seed_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round113_1219.gd	pin	180	9	headless pin
+tests/round113_anim_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb

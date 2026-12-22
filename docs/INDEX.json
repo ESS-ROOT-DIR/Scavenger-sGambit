@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1618,
+ "file_count": 1624,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 54945,
-   "bytes": 1568068
+   "lines": 55151,
+   "bytes": 1574280
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 54945,
-   "bytes": 1568068
+   "lines": 55151,
+   "bytes": 1574280
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -387,6 +387,34 @@
     "Gaps round one hundred eleven"
    ],
    "doc": "Baseline a1e836a. Claude daily-favors patch spec, Micheal relayed 2026-12-22. Patch file stayed on the phone; landed from his written spec, reconciled with rounds 108/109 (hearts home on Rivals cards, visits once per real day, neutral trade free)."
+  },
+  {
+   "path": "docs/GAPS_ROUND112.md",
+   "kind": "md",
+   "lines": 60,
+   "bytes": 2385,
+   "headings": [
+    "Gaps round one hundred twelve",
+    "Already true, pinned now",
+    "Landed",
+    "Named, not built (outside claims vs tree)",
+    "Proof"
+   ],
+   "doc": "Baseline `1e511ba`. Outside write-up relayed by Micheal 2026-12-22: seed sharing as treasure hunt, creator body under class outfits, Endless procedural skins, listing front-door line. Checked against code; landed only the real gaps."
+  },
+  {
+   "path": "docs/GAPS_ROUND113.md",
+   "kind": "md",
+   "lines": 47,
+   "bytes": 1694,
+   "headings": [
+    "Gaps round one hundred thirteen",
+    "Attack follow-through (LimbAnim)",
+    "Lilith wings and horns",
+    "Atlas rings and cape flare",
+    "Proof"
+   ],
+   "doc": "Baseline `1e511ba` plus round 112 (seed copy, listing line, INDEX 1,621 files triplicated)."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1572,8 +1600,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 54945,
-   "bytes": 1568068
+   "lines": 55151,
+   "bytes": 1574280
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1651,8 +1679,8 @@
   {
    "path": "docs/PLAY_LISTING.md",
    "kind": "md",
-   "lines": 119,
-   "bytes": 4491,
+   "lines": 120,
+   "bytes": 4540,
    "headings": [
     "Play Store listing, v1",
     "App name",
@@ -12399,8 +12427,8 @@
   {
    "path": "game/matches.gd",
    "kind": "gd",
-   "lines": 577,
-   "bytes": 21320,
+   "lines": 589,
+   "bytes": 21844,
    "functions": [
     {
      "name": "_shards",
@@ -12472,7 +12500,7 @@
     },
     {
      "name": "_show_companions",
-     "line": 523,
+     "line": 535,
      "args": "endless: bool",
      "doc": "Companion page after class pick (Micheal 2026-12-21 08:21 EST): own clean bordered page, not a mess under the class grid. Pick launches the match; the countdown timer starts only then."
     }
@@ -19718,8 +19746,8 @@
   {
    "path": "addons/anim/limb_anim.gd",
    "kind": "gd",
-   "lines": 597,
-   "bytes": 22998,
+   "lines": 684,
+   "bytes": 26160,
    "functions": [
     {
      "name": "_joint_root",
@@ -19733,92 +19761,104 @@
      "args": ""
     },
     {
+     "name": "follow_through",
+     "line": 75,
+     "args": "p: float",
+     "doc": "Follow-through curve over attack progress p."
+    },
+    {
      "name": "gait_band_for",
-     "line": 69,
+     "line": 85,
      "args": "speed: float"
     },
     {
      "name": "knee_amp_for",
-     "line": 81,
+     "line": 97,
      "args": "speed: float",
      "doc": "Knee flexion amplitude (radians) by speed, smoothstep blended across the gates: walk ~0.55, jog ~0.95, sprint heel-kick ~1.4. Zero at idle."
     },
     {
      "name": "knee_bend_at",
-     "line": 91,
+     "line": 107,
      "args": "phase: float, amp: float",
      "doc": "One leg's knee bend at gait phase. Leg hip angle is amp*sin(phase); swing-through is phase ~0 (passing neutral moving forward), heel strike pi/2. Bend peaks just after neutral, straightens for heel strike, small stance bend while the leg carries weight."
     },
     {
      "name": "flinch",
-     "line": 98,
+     "line": 114,
      "args": "world_dir: Vector3 = Vector3.ZERO, crit: bool = false",
      "doc": "Directional recoil. world_dir is the direction the hit travels. A frontal hit throws head/arms back; a side hit rolls the pose."
     },
     {
      "name": "hit_flash",
-     "line": 117,
+     "line": 133,
      "args": "crit: bool = false",
      "doc": "Brief material_overlay flash. Overlay, never the cached skin materials, so shared textures/materials stay untouched."
     },
     {
      "name": "_collect_flash_meshes",
-     "line": 138,
+     "line": 154,
      "args": "node: Node"
     },
     {
      "name": "_clear_flash",
-     "line": 144,
+     "line": 160,
      "args": ""
     },
     {
      "name": "start_death_fall",
-     "line": 151,
+     "line": 167,
      "args": "duration: float = 0.45",
      "doc": "Death fall: caller disables brain/collision immediately; the visual falls back, sinks, then hides. Respawn calls reset_pose."
     },
     {
      "name": "reset_pose",
-     "line": 160,
+     "line": 176,
      "args": ""
     },
     {
      "name": "play",
-     "line": 187,
+     "line": 204,
      "args": "weapon: Resource"
     },
     {
      "name": "play_farm",
-     "line": 198,
+     "line": 215,
      "args": "weapon: Resource, interval: float",
      "doc": "Farm swing: full swing completes exactly on the farm interval. Combat timing stopped farming animation two ways: axe/pickaxe 0.48s anim restarted at the 0.35s farm tick before the chop landed, fists 0.18s anim idled half the interval, and instant farm never called play at all."
     },
     {
      "name": "_process",
-     "line": 202,
+     "line": 219,
      "args": "delta: float"
     },
     {
      "name": "pose",
-     "line": 249,
+     "line": 266,
      "args": "speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = \"\", class_id: String = \"\"",
      "doc": "Set every joint for one instant. p runs 0 to 1 through an attack."
     },
     {
+     "name": "_animate_signature",
+     "line": 598,
+     "args": "speed: float",
+     "doc": "Signature life (round 113): Lilith wings flare with follow-through and breathe at idle, Atlas armillary rings spin slowly, any cape flares past the strike and streams with speed. Parts cached per rig; base rotations stored in meta on first sight."
+    },
+    {
      "name": "show_weapon",
-     "line": 559,
+     "line": 646,
      "args": "title: String",
      "doc": "Put the weapon in the hand. HeldWeapon is the single owner: one visual at the Hand, detailed mesh or box, never both. Bows left hand, the rest right."
     },
     {
      "name": "held_origin",
-     "line": 568,
+     "line": 655,
      "args": "",
      "doc": "World position of the held weapon's tip end (staff box is ~1.1 long, grip at origin, blade up local -Y in box space; tip reads half a metre past the grip along the node's up). Falls back to chest height over the rig root when fists."
     },
     {
      "name": "set_held_fade",
-     "line": 596,
+     "line": 683,
      "args": "fade: float",
      "doc": "Stealth fade rides the owner, so swaps re-fade."
     }
@@ -23036,8 +23076,8 @@
   {
    "path": "addons/character_creator/character_creator.gd",
    "kind": "gd",
-   "lines": 2651,
-   "bytes": 101197,
+   "lines": 2672,
+   "bytes": 101847,
    "functions": [
     {
      "name": "default_data",
@@ -23126,80 +23166,80 @@
     },
     {
      "name": "apply_pose",
-     "line": 2231,
+     "line": 2252,
      "args": "character: Node3D, pose: String"
     },
     {
      "name": "bounds",
-     "line": 2263,
+     "line": 2284,
      "args": "character: Node3D"
     },
     {
      "name": "estimate_all",
-     "line": 2323,
+     "line": 2344,
      "args": "raw: Dictionary"
     },
     {
      "name": "build_studio",
-     "line": 2334,
+     "line": 2355,
      "args": "tier_name := \"high\"",
      "doc": "Turntable studio: key/fill/rim lights, backdrop disc, camera. Shadow size follows the quality tier (max really is 8192)."
     },
     {
      "name": "_rebuild",
-     "line": 2412,
+     "line": 2433,
      "args": ""
     },
     {
      "name": "apply_outfit_color",
-     "line": 2438,
+     "line": 2459,
      "args": "d: Dictionary, hex: String",
      "doc": "Outfit colour is the whole outfit (Micheal 2026-12-20): top, bottom, cape, hat, gloves, trim together, never just the top."
     },
     {
      "name": "set_data",
-     "line": 2452,
+     "line": 2473,
      "args": "raw: Dictionary"
     },
     {
      "name": "set_quality",
-     "line": 2458,
+     "line": 2479,
      "args": "tier_name: String"
     },
     {
      "name": "set_pose",
-     "line": 2464,
+     "line": 2485,
      "args": "pose: String"
     },
     {
      "name": "randomize_character",
-     "line": 2471,
+     "line": 2492,
      "args": "seed_value: int"
     },
     {
      "name": "apply_preset",
-     "line": 2475,
+     "line": 2496,
      "args": "preset: String"
     },
     {
      "name": "confirm",
-     "line": 2479,
+     "line": 2500,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 2485,
+     "line": 2506,
      "args": "delta: float"
     },
     {
      "name": "attach_to_game_config",
-     "line": 2504,
+     "line": 2525,
      "args": "cfg: Variant",
      "doc": "GameConfig knobs, duck-typed like the other QoL addons."
     },
     {
      "name": "_build_panel",
-     "line": 2521,
+     "line": 2542,
      "args": ""
     }
    ],
@@ -30829,6 +30869,57 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred eleven eyes: daily favor button on the weekly friend's card, ready and Need states. xvfb-run godot --resolution 2400x1080 \\ -s tests/round111_favor_shot.gd"
+  },
+  {
+   "path": "tests/round112_seed_shot.gd",
+   "kind": "gd",
+   "lines": 19,
+   "bytes": 632,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round one hundred twelve eyes: classes screen seed corner with Copy seed beside Seed/Paste/Back. xvfb-run godot --resolution 2400x1080 \\ -s tests/round112_seed_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/matches.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred twelve eyes: classes screen seed corner with Copy seed beside Seed/Paste/Back. xvfb-run godot --resolution 2400x1080 \\ -s tests/round112_seed_shot.gd"
+  },
+  {
+   "path": "tests/round113_anim_shot.gd",
+   "kind": "gd",
+   "lines": 48,
+   "bytes": 1737,
+   "functions": [
+    {
+     "name": "_figure",
+     "line": 7,
+     "args": "archetype: String, at: Vector3, style: String",
+     "doc": "Round one hundred thirteen eyes: Lilith horns/wings and Atlas rings/cape at follow-through peak, backs to camera so wings, cape, rings read. xvfb-run godot --resolution 2400x1080 \\ -s tests/round113_anim_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://game/actor_skin.gd",
+    "res://game/vessel.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred thirteen eyes: Lilith horns/wings and Atlas rings/cape at follow-through peak, backs to camera so wings, cape, rings read. xvfb-run godot --resolution 2400x1080 \\ -s tests/round113_anim_shot.gd"
   },
   {
    "path": "tests/round11_bomb_splash_shot.gd",
@@ -45125,6 +45216,79 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred eleven: daily favors on the weekly friend's card (Claude patch spec, Micheal relayed 2026-12-22). Bring goods, +1 heart, +5 gems, seventh favor of the week +25 bonus gems. Ask rotates daily 10 herbs / 8 berries / 3 fish."
+  },
+  {
+   "path": "tests/test_overnight_round112_1219.gd",
+   "kind": "gd",
+   "lines": 108,
+   "bytes": 4104,
+   "functions": [
+    {
+     "name": "check",
+     "line": 7,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 11,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 13,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/cartridges.gd",
+    "res://game/matches.gd",
+    "res://game/matches.tscn",
+    "res://game/meta.gd",
+    "res://game/run_config.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred twelve: seed sharing, creator and homestead, Endless skins, listing alignment audit (outside write-up relayed by Micheal 2026-12-22). Claims checked against code; only real gaps land."
+  },
+  {
+   "path": "tests/test_overnight_round113_1219.gd",
+   "kind": "gd",
+   "lines": 103,
+   "bytes": 4141,
+   "functions": [
+    {
+     "name": "check",
+     "line": 6,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_init",
+     "line": 10,
+     "args": ""
+    },
+    {
+     "name": "_body",
+     "line": 12,
+     "args": "archetype: String"
+    },
+    {
+     "name": "_run",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/anim/limb_anim.gd",
+    "res://game/actor_skin.gd",
+    "res://game/vessel.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred thirteen: attack follow-through in LimbAnim, Lilith wings/horns, Atlas rings/cape flare. Cosmetic only; hit timing stays with the Attacker."
   },
   {
    "path": "tests/test_overnight_round11_1219.gd",

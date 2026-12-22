@@ -61,6 +61,22 @@ var show_held := true
 ## Base run is 6.0 x class mult 0.8-1.25, so full stick is
 ## jog-to-sprint by class, partial stick and slows walk.
 var gait_band := "idle"
+## Attack follow-through amount this pose (round 113):
+## 0 through windup/strike, peaks past the hit, settles
+## by p=1. Drives off-arm, head, rig twist, wing/cape
+## flare. Cosmetic only.
+var follow_amount := 0.0
+var _sig_rig: Node3D
+var _sig_wings: Array = []
+var _sig_rings: Array = []
+var _sig_cape: Node3D
+
+## Follow-through curve over attack progress p.
+static func follow_through(p: float) -> float:
+	if p < 0.5 or p >= 1.0:
+		return 0.0
+	var t := (p - 0.5) / 0.5
+	return sin(PI * t)
 var knee_bend_l := 0.0
 var knee_bend_r := 0.0
 var elbow_bend_l := 0.0
@@ -158,6 +174,7 @@ func start_death_fall(duration: float = 0.45) -> void:
 		body.visible = true
 
 func reset_pose() -> void:
+	follow_amount = 0.0
 	_death_left = 0.0
 	_flinch = 0.0
 	_flash_left = 0.0
@@ -434,6 +451,25 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 		var elbow_keep := 0.25 + 0.75 * p
 		elbow_bend_l *= elbow_keep
 		elbow_bend_r *= elbow_keep
+	# Follow-through (round 113): past the strike the body
+	# keeps travelling: head dips into it, off arm throws
+	# back for counterweight, legs brace. Settles by p=1
+	# so the next swing starts from honest neutral.
+	follow_amount = follow_through(p) if pose_flag == "" else 0.0
+	if follow_amount > 0.0:
+		var f := follow_amount
+		angles["Head"] = float(angles.get("Head", 0.0)) + 0.28 * f
+		var off_arm := "ArmL" if style not in ["punch",
+			"double_stab"] or not _left else "ArmR"
+		if style in ["chop", "stab", "sling", "swipe"]:
+			off_arm = "ArmL"
+		angles[off_arm] = float(angles.get(off_arm, 0.0)) \
+			- 0.65 * f
+		push[off_arm] = float(push.get(off_arm, 0.0)) + 0.12 * f
+		angles["LegL"] = float(angles.get("LegL", 0.0)) + 0.22 * f
+		angles["LegR"] = float(angles.get("LegR", 0.0)) - 0.22 * f
+		knee_bend_l += 0.3 * f
+		knee_bend_r += 0.15 * f
 	var z_angles := {}
 	if kind == "bat":
 		# Wings mirror around Z so both tips rise and fall together;
@@ -552,6 +588,57 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			var elbow := arm.get_node_or_null("Elbow")
 			if elbow != null:
 				elbow.rotation.x = float(bends[side][1])
+	_animate_signature(speed)
+
+## Signature life (round 113): Lilith wings flare with
+## follow-through and breathe at idle, Atlas armillary
+## rings spin slowly, any cape flares past the strike
+## and streams with speed. Parts cached per rig; base
+## rotations stored in meta on first sight.
+func _animate_signature(speed: float) -> void:
+	if rig == null:
+		return
+	rig.rotation.y = -0.16 * follow_amount
+	if rig != _sig_rig:
+		_sig_rig = rig
+		_sig_wings.clear()
+		_sig_rings.clear()
+		_sig_cape = rig.find_child("Cape", true, false)
+		for n in ["BatWingL", "BatWingR"]:
+			var w: Node3D = rig.find_child(n, true, false)
+			if w != null:
+				if not w.has_meta("base_rot"):
+					w.set_meta("base_rot", w.rotation)
+				_sig_wings.append(w)
+		for r in rig.find_children("ArmillaryRing*",
+				"MeshInstance3D", true, false):
+			if not r.has_meta("base_rot"):
+				r.set_meta("base_rot", r.rotation)
+			_sig_rings.append(r)
+		if _sig_cape != null \
+				and not _sig_cape.has_meta("base_rot_x"):
+			_sig_cape.set_meta("base_rot_x",
+				_sig_cape.rotation.x)
+	var breath := sin(_idle_phase * 1.8) * 0.05
+	for w in _sig_wings:
+		if is_instance_valid(w):
+			var base: Vector3 = w.get_meta("base_rot")
+			var side := -1.0 if str(w.name).ends_with("L") else 1.0
+			w.rotation = base + Vector3(
+				-0.35 * follow_amount, 0,
+				side * (0.45 * follow_amount + breath))
+	for i in _sig_rings.size():
+		var r: Node3D = _sig_rings[i]
+		if is_instance_valid(r):
+			var base: Vector3 = r.get_meta("base_rot")
+			r.rotation = base + Vector3(
+				_idle_phase * (0.35 + i * 0.22),
+				_idle_phase * (0.5 - i * 0.13), 0)
+	if _sig_cape != null and is_instance_valid(_sig_cape):
+		_sig_cape.rotation.x = float(
+			_sig_cape.get_meta("base_rot_x", 0.0)) \
+			+ 0.4 * follow_amount \
+			+ clampf(speed / 6.0, 0.0, 1.0) * 0.25
 
 ## Put the weapon in the hand. HeldWeapon is the single
 ## owner: one visual at the Hand, detailed mesh or box,
