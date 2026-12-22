@@ -1,6 +1,6 @@
 # Scavenger's Gambit: the one page index
 
-For Micheal. Plain version, rewritten 2026-12-18, updated 2026-12-19
+For Micheal. Plain version, rewritten 2026-12-18, updated 2026-12-22
 against the shipped tree and current rulings. Machine index:
 `INDEX.json` (query it before grepping; counts move every
 landing, trust the JSON over any number written here).
@@ -17,24 +17,28 @@ mortal scavenger wearing a god's mantle; the god never
 shows up, you do, wearing them. Rival scavengers drop
 into the same map on the same rules: they farm, craft,
 gear up, heal, fight, draft relics, and drop what they
-built. Difficulty is a fat slider with Normal and
-Nightmare labels at the ends only; the middle stops are
-unlabeled because the roster is the surprise: 3/5/7/9
-rivals. Graded down 2026-12-19: Normal x0.85, Hell = old
-Hard, Nightmare = old Hell. Start levels ride the stop:
-1/2/3/5.
+built. Difficulty is four difficulty buttons: Normal,
+Hard, Hell, Nightmare, gold padlocks on the gated tiers,
+no rival count shown because the roster is the surprise:
+3/5/7/9 rivals. Graded down 2026-12-19: Normal x0.85,
+Hell = old Hard, Nightmare = old Hell. Start levels ride
+the tier: 1/2/3/5.
 
 A run crosses four acts at 4:30 each: day, dusk, night,
 eclipse. Between acts you draft relics behind the
 loading cover; the countdown and hot-load wait for your
-OK. Death ends the run and costs the carried loadout and
-any relics not retained. Beating Act Four unlocks the
-next difficulty; the nemesis after it is free loot if
-you win, and beating the Nightmare Nemesis opens
-prestige and Endless. Endless loops the acts harder
-with its own music. Between runs you live at the farm
-homestead: crops, fishing, cooking, mail, weather, and
-the house PC.
+OK. Death ends the run and costs the carried loadout;
+earned relics are never deleted. Beating Act Four unlocks the next difficulty
+at once, before the Extract or Face Nemesis choice; the
+nemesis after it is free loot if you win, on a 4:30
+reverse timer, and only the Nightmare Nemesis kill opens prestige
+and Endless. Endless is one act, all nine rivals and all
+animals from day one, center relic and shrine, morning
+ladder: day 6 turrets, day 11 second brought meal,
+day 16 fireworks, day 21 fifth relic slot, day 26
+cosmetics and materials. Leave or die, keep everything.
+Between runs you live at the farm homestead: crops,
+fishing, cooking, mail, weather, and the house PC.
 
 ## The screens
 
@@ -46,13 +50,13 @@ Separate scenes, no panel over a live match.
   farm-name edit pencil inside it; Quests, Gem Store,
   Back bottom-left. Classes shows lifetime damage
   done/taken and kills (rivals only), healing, deaths,
-  gold/shards/premium earned, and kept relic, owned
-  classes only. Mini quests: one-time collect quotas
-  claimed for gold, gems, or shards, then one unnamed
-  final gift.
-- Matches: Acts or Endless, difficulty fat slider
-  (Normal/Nightmare ends only), class, seed. No rival
-  count shown. No dev tools ship.
+  gold/shards/premium earned, and owned relics (five max
+  shown), owned classes only. Mini quests: one-time
+  collect quotas claimed for gold, gems, or shards, then
+  one unnamed final gift.
+- Matches: Acts or Endless, four difficulty buttons with
+  gold padlocks, class, companion if unlocked, seed. No
+  rival count shown. No dev tools ship.
 - Match: the run itself. Round action buttons with
   cooldowns, square hotbar, no word labels on abilities.
   Pause opens only Resume, Settings, Main Menu. Game
@@ -83,8 +87,11 @@ wired (game/auto_levels.gd NAMES/TABLE/DETAIL/EFFECTS);
 the Skills panel shows named rows, tap for detail.
 Atlas L10 Bulwark is his own 50 bubble, refills after
 10s clean; Heroic Leap bubbles the ally for 20.
-Attacking slows movement 15% for everyone except Atlas.
-Retaliation is on hit attempted, not damage dealt.
+Attacking slows movement to x0.80 for everyone, Atlas
+included. Retaliation is on hit attempted, not damage
+dealt. Bubble sources each keep their own pool and cap;
+only the shared ceiling stands: shield plus overheal
+caps at half max HP total.
 
 | Class | Weapon line | Armor line |
 |---|---|---|
@@ -98,10 +105,36 @@ Retaliation is on hit attempted, not damage dealt.
 | Wukong | fists, iron knuckles, mithril knuckles | born leather |
 | Hyperion | iron chakram, mithril chakram | leather, iron |
 
-Atlas and Artemis are free. The rest are shard and
-difficulty gated. Rival cards and the scoreboard show
-the person only, never the class name; in a match there
-are HP bars, no nametags.
+Atlas and Artemis are free. The rest are shard priced
+with a feat gate; shards alone never open a feat gate.
+Locks show only while the gate is unmet; buyable rows
+wear the green ready-light.
+
+| Class | Price | Gate |
+|---|---|---|
+| Zephyr | 340 shards | no feat gate |
+| Vulcan | 550 shards | beat Normal |
+| Merlin | 910 shards | beat Normal |
+| Vesta | 1320 shards | beat Hard |
+| Lilith | 1990 shards | beat Hard |
+| Wukong | 2360 shards | beat Hell |
+| Hyperion | 3000 shards | beat Hell |
+
+Shard shop unlocks, same lock and ready-light law:
+
+| Unlock | Price | Gate |
+|---|---|---|
+| Supply Cache | 360 shards | no feat gate |
+| Iron Skin | 900 shards | no feat gate |
+| Swift Boots | 800 shards | beat Normal |
+| Survivalist | 1000 shards | beat Normal |
+| The Armory | 1200 shards | beat Hard |
+| Companion Forge | 2000 shards | beat Hard |
+| Shrine Mastery | 5000 shards | beat Hell |
+
+Rival cards and the scoreboard show the person only,
+never the class name; in a match there are HP bars, no
+nametags.
 
 ## The core systems
 
@@ -113,15 +146,21 @@ are HP bars, no nametags.
   Meals last 20 minutes, elixirs 60, both persist
   through death and closed time; the daily ad triples
   both clocks.
-- Relics: 30 in the pool, drafted never bought. Five
-  held total. Acts 1-3 relics are lost if Act Four is
-  not completed; on Act Four victory you retain exactly
-  one, chosen by you, saved at once so death after
-  cannot take it. At five you may swap any one. One
-  kept relic per character through prestige, one upgrade
+- Relics: 30 in the pool, drafted never bought. Earn
+  the relic, keep the relic: saved at earn time, death
+  and incomplete runs delete nothing, and all earned
+  relics stay on the character always inside the active
+  cap. Only five relics owned at a time per class; a
+  sixth earn offers a player-chosen swap, and chests
+  never reroll a player's kit. Active cap: 1 until beat
+  Normal, 2 after Normal, 3 after Hard, 4 after Hell;
+  the fifth slot unlocks on Endless day 21. One upgrade
   per week across every class, levels 1-5 with behavior
   growth at Lv3 and Lv5, scoped to that relic only.
-  Rivals draft from the same pool and their procs fire.
+  Rivals start Act 1 with zero, draft one between acts
+  to five, and their procs fire. The nemesis tops up to
+  the difficulty ladder: Normal 1, Hard 2, Hell 3,
+  Nightmare 4, Endless 5.
 - Shards: Soul Shards bank the second you earn them and
   are earned only, with one capped exception: starter
   pack / Remove Ads add +10 shards per reward claim;
@@ -132,7 +171,7 @@ are HP bars, no nametags.
   rerolls after prestige, and the shard bank clears,
   checked on load, on earn and spend, and on the farm
   clock, so a session sitting across the boundary
-  resets then, not at next launch. Kept relics and gift
+  resets then, not at next launch. Earned relics and gift
   stock survive. Everything else keeps accumulating.
 - Dispositions: 1 friendly, 2 neutral, 6 enemy across
   the nine match names plus Orin. Before first prestige

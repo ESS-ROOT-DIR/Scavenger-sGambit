@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1589,
+ "file_count": 1591,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 54205,
-   "bytes": 1549422
+   "lines": 54239,
+   "bytes": 1550269
   },
   {
    "path": "INDEX.md",
@@ -27,8 +27,8 @@
   {
    "path": "README.md",
    "kind": "md",
-   "lines": 101,
-   "bytes": 4816,
+   "lines": 115,
+   "bytes": 5626,
    "headings": [
     "Scavenger's Gambit",
     "Core invariants",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 54205,
-   "bytes": 1549422
+   "lines": 54239,
+   "bytes": 1550269
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -264,6 +264,18 @@
     "Proof"
    ],
    "doc": "Baseline c282da4. Micheal 2026-12-22 08:31 EST, beat Hell: ironwood and mithril not going in bag, mithril weapon blocked; invisible rivals everywhere during nemesis stage; more wolves, like two spawn if lucky."
+  },
+  {
+   "path": "docs/GAPS_ROUND102.md",
+   "kind": "md",
+   "lines": 53,
+   "bytes": 2119,
+   "headings": [
+    "Round one hundred two: docs prices, gates, relic cap",
+    "Stale law found",
+    "Proof"
+   ],
+   "doc": "Baseline edf4f53. README, INDEX_HUMAN, and RELICS audited against code constants and current rulings. No gameplay change."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1449,14 +1461,14 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 54205,
-   "bytes": 1549422
+   "lines": 54239,
+   "bytes": 1550269
   },
   {
    "path": "docs/INDEX_HUMAN.md",
    "kind": "md",
-   "lines": 248,
-   "bytes": 11213,
+   "lines": 287,
+   "bytes": 12815,
    "headings": [
     "Scavenger's Gambit: the one page index",
     "What the game is",
@@ -1467,7 +1479,7 @@
     "Where things live",
     "Run it and test it"
    ],
-   "doc": "For Micheal. Plain version, rewritten 2026-12-18, updated 2026-12-19 against the shipped tree and current rulings. Machine index: `INDEX.json` (query it before grepping; counts move every landing, trust the JSON over any number written here). Suite floor is the exact measured PASS count in `tests/suite_floor.txt`; the runner gate (`tests/run_suite.sh`) proves it can fail before it is trusted to pa"
+   "doc": "For Micheal. Plain version, rewritten 2026-12-18, updated 2026-12-22 against the shipped tree and current rulings. Machine index: `INDEX.json` (query it before grepping; counts move every landing, trust the JSON over any number written here). Suite floor is the exact measured PASS count in `tests/suite_floor.txt`; the runner gate (`tests/run_suite.sh`) proves it can fail before it is trusted to pa"
   },
   {
    "path": "docs/MINI_QUESTS.md",
@@ -1593,8 +1605,8 @@
   {
    "path": "docs/RELICS.md",
    "kind": "md",
-   "lines": 94,
-   "bytes": 5335,
+   "lines": 106,
+   "bytes": 5818,
    "headings": [
     "Relics",
     "Pool audit and redesign"
@@ -44250,6 +44262,46 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred one (Micheal 2026-12-22 08:31 EST, beat Hell): ironwood and mithril not going in bag, mithril weapon blocked; invisible rivals everywhere in nemesis stage; more wolves, like two spawn if lucky."
+  },
+  {
+   "path": "tests/test_overnight_round102_1219.gd",
+   "kind": "gd",
+   "lines": 101,
+   "bytes": 4053,
+   "functions": [
+    {
+     "name": "check",
+     "line": 8,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "has",
+     "line": 12,
+     "args": "doc: String, needle: String"
+    },
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 16,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Meta",
+    "Archetypes"
+   ],
+   "exports": [],
+   "refs": [
+    "res://game/archetype_unlocks.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred two: current prices, gates, and relic cap law agree across README, INDEX_HUMAN, RELICS, and code constants."
   },
   {
    "path": "tests/test_overnight_round10_1219.gd",

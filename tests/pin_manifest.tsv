@@ -762,3 +762,4 @@ tests/test_overnight_round99_1219.gd	pin	180	7	headless pin
 tests/test_overnight_round100_1219.gd	pin	180	10	headless pin
 tests/round100_probe.gd	probe	0	0	standing jump matrix probe, run by hand
 tests/test_overnight_round101_1219.gd	pin	180	7	headless pin
+tests/test_overnight_round102_1219.gd	pin	180	6	headless pin

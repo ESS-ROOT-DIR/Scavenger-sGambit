@@ -7,16 +7,28 @@ ironwood, beasts, or chests. The guaranteed floor node
 is a seeded 25% roll where gold is allowed.
 
 Rivals start Act 1 with zero relics at every difficulty
-and gain one between acts, capped at five total.
+and gain one between acts, capped at five total. The
+nemesis tops up to the difficulty ladder at arena setup:
+Normal 1, Hard 2, Hell 3, Nightmare 4, Endless 5, and
+never loses relics above the ladder.
 
-Player: five active relics total. Earned relics are kept,
-period (Micheal 2026-12-20). Act 1 starts clean, earned
-relics join at Act 2. End of each act, a relic screen animates in two
-random options, the first synergy-aligned to your class tag or
-a tag you already own. Cards show name, tag, and description.
-OK takes one; at five, swap any one out; Delete or Continue
-takes neither. Then the countdown hotloads the next act with
-the usual cleanup behind the loading cover.
+Player: earn the relic, keep the relic, period (Micheal
+2026-12-20). Only five relics owned at a time per class,
+so only five ever show or activate on class cards, and
+all earned relics stay on the character always inside
+the active cap. Active cap: 1 until beat Normal, 2 after
+Normal, 3 after Hard, 4 after Hell; the fifth slot
+unlocks on Endless day 21. End of each act, a relic
+screen animates in two random options, the first
+synergy-aligned to your class tag or a tag you already
+own. Cards show name, tag, and description. OK takes
+one; at five owned, swap any one out by your choice;
+Delete or Continue takes neither. Chests never reroll a
+player's kit: at the active cap a chest pays jewels and
+touches nothing, under cap it grants only a relic
+neither active nor owned. Then the countdown hotloads
+the next act with the usual cleanup behind the loading
+cover.
 
 Every earned relic is recorded to its class and saved at
 earn time. Death, incomplete Act 4, and new runs delete
@@ -27,16 +39,16 @@ relic as that character's prestige upgrade target. That
 choice never deletes the other earned relics.
 
 Weekly upgrade: one relic, one class, once per week. Offered
-after the retain choice and through the nemesis premium; the
-first upgrade that week spends it for every class. Kept relic
-levels run 1-5: stats scale +25% per level, behavior changes
-at level 3 (extra target, wider radius, faster procs, extra
-orbiting blade, higher lifesteal cap) and again at level 5
-(two extra targets, double proc rate, two extra blades).
+after the upgrade-target choice and through the nemesis
+premium; the first upgrade that week spends it for every
+class. Relic levels run 1-5: stats scale +25% per level,
+behavior changes at level 3 (extra target, wider radius,
+faster procs, extra orbiting blade, higher lifesteal cap)
+and again at level 5 (two extra targets, double proc
+rate, two extra blades).
 
-Old collections stay earned and active from Act 2, cap
-five active. Weekly reset keeps earned relics and frees
-the upgrade slot.
+Weekly reset keeps earned relics and frees the upgrade
+slot.
 
 Two relics of a tag give synergy tier 1; three or more tier 2.
 Synergy bonuses and Brain bias are unchanged.
