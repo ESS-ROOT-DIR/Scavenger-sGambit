@@ -34,6 +34,8 @@ const RivalRelicProcs := preload(
 	"res://addons/rival_relic_procs/rival_relic_procs.gd")
 const RivalClassAbilities := preload(
 	"res://addons/rival_class_abilities/rival_class_abilities.gd")
+const Cleanse := preload(
+	"res://addons/cleanse/cleanse.gd")
 const Companions := preload(
 	"res://addons/companions/companions.gd")
 const PlayerAutosToolkit := preload(
@@ -787,10 +789,10 @@ const CLASSES := {
 	"shield": {"title": "Atlas", "desc": "Unstoppable. +40 HP, armor, landing slam shockwave, instant-mines rock except Gold. Con: slow."},
 	"archer": {"title": "Artemis", "desc": "Deadeye. Fast projectiles, +15% crit, instant-farms whole Herbs nodes, rope trap slows a chasing rival, entangling vines at level 5. Con: -10 HP, no jump."},
 	"climber": {"title": "Zephyr", "desc": "Apex Predator. Only full climber. +20% speed, dash often, back +100%. Con: -30 HP. Unlock 340 shards in Normal."},
-	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance, +30% damage, autos 40% faster, instant-farms vegetation that is not Herbs, never trees. Con: -20 HP. Beat Normal, unlock 910 shards."},
+	"mage": {"title": "Merlin", "desc": "Conduit. Dash blinks 3x distance and cleanses, +30% damage, autos 40% faster, instant-farms vegetation that is not Herbs, never trees. Con: -20 HP. Beat Normal, unlock 910 shards."},
 	"bomber": {"title": "Vulcan", "desc": "Demolitionist. +20 HP. Dash rocket-jumps, places turret/traps. Beat Normal, unlock 550 shards."},
 	"monk": {"title": "Wukong", "desc": "Fists of Fury: fists count as tool and weapon, instant-farms whole trees, one-shot regular rocks, huge fist damage, mob farmer, roundhouse dash. Con: no ranged. Beat Hell + 2360 shards."},
-	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Herbs nodes. +5 HP. Con: -20% weapon damage. Beat Hard, unlock 1320 shards."},
+	"healer": {"title": "Vesta", "desc": "Sanctuary. Dash leaves a healing kill-zone, bandages 50% stronger, kills there build Grace, instant-farms whole Herbs nodes, ascension removes CC. +5 HP. Con: -20% weapon damage. Beat Hard, unlock 1320 shards."},
 	"starfall": {"title": "Hyperion", "desc": "Eclipse artillery. Stars fall on the toughest foe you face, blink 8m, +40% projectile. Con: -5 HP, -50% melee. Beat Hell + 3000 shards."},
 	"phantom": {"title": "Lilith", "desc": "Veilwalker. Veil-cling wall climb. Dash stealth 40% slower (1.15 to 0.69), faded to you and invisible to foes until you deal or take damage, fan of black bats on entry for 2x weapon damage with double lifesteal, 30s cooldown, strike from the veil for double with full backstab and guaranteed crit, shadow step from stealth, back +150%. Dagger armor pen: stone 0, iron 1, mithril 2 (Lilith only). Con: -30 HP. Beat Hard, unlock 1990 shards."},
 }
@@ -1340,7 +1342,7 @@ func _on_jump() -> void:
 	if _class_id == "healer" and _level >= CLASS_JUMP_LEVEL:
 		# Ascension from L5 (Micheal 08:04 EST):
 		# regular jump until then. Bat roost height,
-		# 5s invulnerable, gold bubble target below,
+		# 5s invulnerable, gold bubble wraps her,
 		# slow fall, CD30.
 		_vesta_ascent()
 		return
@@ -1445,6 +1447,9 @@ func _vesta_ascent() -> void:
 	set_meta("vesta_ascent_until",
 		GameClock.now() + VESTA_ASCENT_TIME)
 	_player.start_luigi_float()
+	# Ascension removes CC (Micheal 2026-12-22):
+	# stun/root/slows shed, bleed keeps ticking.
+	Cleanse.clear_cc(_player)
 	_player_health.invulnerable = true
 	_player.velocity.y = 4.0
 	_pose("princess_float", VESTA_ASCENT_TIME + 2.0)
@@ -1467,31 +1472,17 @@ func _tick_vesta_ascent() -> void:
 		_player.global_position.z) if _terrain \
 		else _player.global_position.y - 5.0
 	var target: float = ground + Creature.BAT_ROOST_HEIGHT
-	if GameClock.now() < until:
+	if _player.global_position.y > ground + 1.0:
+		set_meta("vesta_ascent_airborne", true)
+	if GameClock.now() < until and not (
+			_player.is_on_floor() and bool(get_meta(
+				"vesta_ascent_airborne", false))):
 		_player_health.invulnerable = true
-		# Gold bubble target below (Micheal 08:04):
-		# landing mark under her for the 5s.
-		var bubble := get_node_or_null(
-			"VestaGoldBubble") as MeshInstance3D
-		if bubble == null:
-			bubble = MeshInstance3D.new()
-			bubble.name = "VestaGoldBubble"
-			var bs := SphereMesh.new()
-			bs.radius = 1.1
-			bs.height = 2.2
-			bubble.mesh = bs
-			var bm := StandardMaterial3D.new()
-			bm.albedo_color = Color(1.0, 0.82, 0.25, 0.35)
-			bm.emission_enabled = true
-			bm.emission = Color(1.0, 0.75, 0.2)
-			bm.transparency = \
-				BaseMaterial3D.TRANSPARENCY_ALPHA
-			bubble.material_override = bm
-			add_child(bubble)
-		bubble.visible = true
-		bubble.global_position = Vector3(
-			_player.global_position.x, ground + 0.6,
-			_player.global_position.z)
+		# Gold bubble wraps her and follows her in
+		# the air (Micheal 2026-12-22 15:33 EST; it
+		# sat on the ground as a landing mark and
+		# she left it behind).
+		_vesta_bubble_follow()
 		if _player.global_position.y < target - 0.1:
 			_player.velocity.y = 3.2
 		else:
@@ -1500,12 +1491,37 @@ func _tick_vesta_ascent() -> void:
 			_player.velocity.y = 0.0
 	elif not _player.is_on_floor():
 		_player.velocity.y = maxf(_player.velocity.y, -1.1)
+		_vesta_bubble_follow()
 	else:
 		set_meta("vesta_ascent_until", 0.0)
+		set_meta("vesta_ascent_airborne", false)
 		_player_health.invulnerable = false
 		_player.pose_flag = ""
 		var bubble2 := get_node_or_null("VestaGoldBubble")
 		if bubble2: bubble2.visible = false
+
+## Gold ascension bubble: created once, then pinned
+## to her body centre every tick she is airborne.
+func _vesta_bubble_follow() -> void:
+	var bubble := get_node_or_null(
+		"VestaGoldBubble") as MeshInstance3D
+	if bubble == null:
+		bubble = MeshInstance3D.new()
+		bubble.name = "VestaGoldBubble"
+		var bs := SphereMesh.new()
+		bs.radius = 1.25
+		bs.height = 2.5
+		bubble.mesh = bs
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(1.0, 0.72, 0.12, 0.22)
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.transparency = \
+			BaseMaterial3D.TRANSPARENCY_ALPHA
+		bubble.material_override = bm
+		add_child(bubble)
+	bubble.visible = true
+	bubble.global_position = _player.global_position \
+		+ Vector3(0, 0.95, 0)
 
 func _vesta_ascended() -> bool:
 	return float(get_meta("vesta_ascent_until", 0.0)) \
@@ -1919,6 +1935,9 @@ func _class_dash_tech() -> void:
 		_burst(dest + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 36, 5.0)
 		_ring(dest + Vector3(0, 0.4, 0), Color(0.8, 0.6, 1.0), 2.5)
 		if _class_id == "mage":
+			# Blink cleanses (Micheal 2026-12-22):
+			# CC and bleed/poison shed on arrival.
+			Cleanse.clear_cc(_player, true)
 			_phase_until = GameClock.now() \
 				+ 1.5 + _effect("blink_phase")
 			_player_health.invulnerable = true
@@ -3963,6 +3982,7 @@ func _make_companion_familiar(
 	iris.position = Vector3(0, 0, -0.16)
 	root.add_child(iris)
 	var pupil := MeshInstance3D.new()
+	pupil.name = "OrbyPupil"
 	var pupil_mesh := SphereMesh.new()
 	pupil_mesh.radius = 0.05
 	pupil_mesh.height = 0.10
@@ -4153,7 +4173,84 @@ func _tick_sprite_mend(kind: String) -> void:
 		Color(0.55, 1.0, 0.65), 1.6)
 	_play_companion_chirp("sprite", "act")
 
-func _tick_orby() -> void:
+## Wheatley expression (Micheal 2026-12-22):
+## lids, iris, pupil read the event; bubble pops.
+## Shared player and rival Orby.
+func _orby_express(orby: Node3D, event: String) -> void:
+	var ex: Dictionary = Companions.expression(
+		"orby", event)
+	orby.set_meta("expr_event", event)
+	orby.set_meta("expr_until",
+		GameClock.now() + 1.2)
+	var iris := orby.get_node_or_null(
+		"OrbyIris") as Node3D
+	if iris:
+		var isc := float(ex.get("iris", 1.0))
+		iris.scale = Vector3(isc, isc, 1.0)
+	var pupil := orby.get_node_or_null(
+		"OrbyPupil") as Node3D
+	if pupil:
+		var psc := float(ex.get("pupil", 1.0))
+		pupil.scale = Vector3(psc, psc, 1.0)
+	var bubble := orby.get_node_or_null(
+		"OrbyBubble") as Label3D
+	if bubble and bubble.visible:
+		var bsc := float(ex.get("bubble", 1.0))
+		bubble.scale = Vector3(bsc, bsc, bsc)
+
+func _orby_lids(orby: Node3D, t: float) -> void:
+	var blink := Companions.blink_amount(t)
+	var lid_amt := blink
+	if float(orby.get_meta("expr_until", 0.0)) \
+			> GameClock.now():
+		var ex: Dictionary = Companions.expression(
+			"orby", str(orby.get_meta(
+				"expr_event", "act")))
+		lid_amt = clampf(blink
+			+ float(ex.get("lid", 0.0)), -0.3, 1.0)
+	for lid_name in ["OrbyLidTop", "OrbyLidBottom"]:
+		var lid: Node3D = orby.get_node_or_null(lid_name)
+		if lid:
+			var sgn := 1.0 if lid_name \
+				== "OrbyLidTop" else -1.0
+			lid.position.y = sgn * lerpf(
+				0.13, 0.035, clampf(lid_amt, 0.0, 1.0)) \
+				+ sgn * maxf(-lid_amt, 0.0) * 0.05
+			lid.scale.y = lerpf(0.28, 0.85,
+				clampf(lid_amt, 0.0, 1.0))
+
+## Smooth facing: slerp toward the look target,
+## never the old instant look_at snap.
+func _orby_face(orby: Node3D, look: Vector3,
+		delta: float) -> void:
+	if orby.global_position.distance_to(look) <= 0.5:
+		return
+	var want := orby.global_transform.looking_at(
+		look, Vector3.UP)
+	var cur := orby.global_transform
+	var wq := want.basis.get_rotation_quaternion()
+	var cq := cur.basis.get_rotation_quaternion()
+	var q := cq.slerp(wq, clampf(delta * 10.0, 0.0, 1.0))
+	orby.global_transform = Transform3D(
+		Basis(q).scaled(cur.basis.get_scale()),
+		cur.origin)
+	# Iris darts toward the look side.
+	var local: Vector3 = orby.global_basis.inverse() \
+		* (look - orby.global_position).normalized()
+	var iris := orby.get_node_or_null(
+		"OrbyIris") as Node3D
+	if iris:
+		iris.position = Vector3(
+			clampf(local.x, -1.0, 1.0) * 0.045,
+			clampf(local.y, -1.0, 1.0) * 0.04, -0.16)
+	var pupil := orby.get_node_or_null(
+		"OrbyPupil") as Node3D
+	if pupil:
+		pupil.position = Vector3(
+			clampf(local.x, -1.0, 1.0) * 0.06,
+			clampf(local.y, -1.0, 1.0) * 0.05, -0.25)
+
+func _tick_orby(delta: float = 0.016) -> void:
 	if _orbitals.is_empty() \
 			or not _meta.has_unlock("companion"):
 		return
@@ -4163,26 +4260,34 @@ func _tick_orby() -> void:
 	if orby.name not in ["Orby", "Pip", "Wisp"]:
 		return
 	_tick_sprite_mend(kind)
-	# Eye follows the action: nearest foe, else the
-	# way the owner faces.
 	var look := _player.global_position + Vector3(
 		-sin(_player.facing_yaw), 1.0,
 		-cos(_player.facing_yaw)) * 6.0
 	var best := 18.0
+	var best_foe: Node3D = null
 	for foe in _foe_candidates(_player):
 		var d: float = foe.global_position.distance_to(
 			_player.global_position)
 		if d < best:
 			best = d
+			best_foe = foe
 			look = foe.global_position + Vector3(0, 1.0, 0)
-	# Eye follows the action is Orby only: look_at
-	# pitched Pip nose-up at foes 1m over his head
-	# and rolled him over (Micheal 09:59 EST). Pip
-	# stays upright, yaw from his ground follow.
-	if kind == "orby" and orby.global_position \
-			.distance_to(look) > 0.5:
-		orby.look_at(look, Vector3.UP)
-	# Reactive bubble, cooldown gated, no spam.
+	# Eye follows the action is Orby only (Pip
+	# stays upright, round seventy). Smooth now.
+	if kind == "orby":
+		_orby_face(orby, look, delta)
+		_orby_lids(orby, GameClock.now())
+		# Shoot expression on recoil rising; the
+		# shot sound rides autos, chirp on talk CD.
+		var recoil := float(_player_autos_state.get(
+			"orb_recoil", 0.0))
+		if recoil > float(get_meta(
+				"orby_recoil_seen", 0.0)) + 0.5:
+			_orby_express(orby, "shoot")
+			if best_foe != null and not bool(
+					best_foe.get("alive")):
+				_orby_express(orby, "kill")
+		set_meta("orby_recoil_seen", recoil)
 	var bubble := orby.get_node_or_null(
 		"OrbyBubble") as Label3D
 	if bubble == null:
@@ -4190,6 +4295,7 @@ func _tick_orby() -> void:
 	var now_s := GameClock.now()
 	if float(get_meta("orby_bubble_until", 0.0)) <= now_s:
 		bubble.visible = false
+		bubble.scale = Vector3.ONE
 	if float(get_meta("orby_next", 0.0)) > now_s:
 		return
 	var hp_frac: float = _player_health.health \
@@ -4199,6 +4305,9 @@ func _tick_orby() -> void:
 		event = "near_death"
 	elif best < 5.0:
 		event = "danger"
+	elif int(get_meta("orby_act_seen", -1)) != act:
+		event = "act"
+		set_meta("orby_act_seen", act)
 	if event == "":
 		return
 	var line := Companions.line(kind, event,
@@ -4208,6 +4317,8 @@ func _tick_orby() -> void:
 	set_meta("orby_bubble_until", now_s + 1.6)
 	bubble.text = line
 	bubble.visible = true
+	if kind == "orby":
+		_orby_express(orby, event)
 
 ## Rival companions (Micheal 2026-12-21 10:13
 ## EST): Nightmare rivals each a random companion,
@@ -4359,18 +4470,48 @@ func _tick_rival_companions(delta: float) -> void:
 				+ Companions.follow_offset(kind, t,
 					right, back)
 			if kind == "orby":
-				var blink := Companions.blink_amount(t)
-				for lid_name in ["OrbyLidTop",
-						"OrbyLidBottom"]:
-					var lid: Node3D = \
-						node.get_node_or_null(lid_name)
-					if lid:
-						var sgn := 1.0 if lid_name \
-							== "OrbyLidTop" else -1.0
-						lid.position.y = sgn * lerpf(
-							0.13, 0.035, blink)
-						lid.scale.y = lerpf(0.28,
-							0.85, blink)
+				_orby_lids(node, t)
+				var rlook: Vector3 = \
+					owner.global_position \
+					+ facing * 6.0 + Vector3(0, 1, 0)
+				var rbest := 18.0
+				for foe in _foe_candidates(owner):
+					if foe == owner:
+						continue
+					var fd: float = \
+						foe.global_position.distance_to(
+							owner.global_position)
+					if fd < rbest:
+						rbest = fd
+						rlook = foe.global_position \
+							+ Vector3(0, 1, 0)
+				_orby_face(node, rlook, delta)
+				var rbubble := node.get_node_or_null(
+					"OrbyBubble") as Label3D
+				if rbubble:
+					if float(entry.get(
+							"bubble_until", 0.0)) <= t:
+						rbubble.visible = false
+						rbubble.scale = Vector3.ONE
+					var ohp: float = \
+						owner.health_node.health \
+						/ maxf(owner.health_node.max_health, 1.0)
+					var revent := ""
+					if ohp < 0.25:
+						revent = "near_death"
+					elif rbest < 5.0:
+						revent = "danger"
+					if revent != "" and float(entry.get(
+							"talk_next", 0.0)) <= t:
+						entry["talk_next"] = t \
+							+ ORBY_TALK_COOLDOWN
+						entry["bubble_until"] = t + 1.6
+						rbubble.text = Companions.line(
+							"orby", revent, int(t * 7.0))
+						rbubble.visible = true
+						_orby_express(node, revent)
+						_play_companion_chirp(
+							"orby", revent)
 		if _run_over or float(entry["next"]) > t:
 			continue
 		var team := "player" if bool(owner.get_meta(
@@ -4401,6 +4542,26 @@ func _tick_rival_companions(delta: float) -> void:
 					_ring(best.global_position
 						+ Vector3(0, 1, 0),
 						Color(0.5, 0.9, 1.0), 0.8)
+					_orby_express(node, "shoot")
+					_orby_face(node,
+						best.global_position
+						+ Vector3(0, 1, 0), 1.0)
+					var tracer := MeshInstance3D.new()
+					var ts := CylinderMesh.new()
+					ts.top_radius = 0.035
+					ts.bottom_radius = 0.035
+					ts.height = 1.0
+					tracer.mesh = ts
+					var tmat := StandardMaterial3D.new()
+					tmat.albedo_color = Color(0.5, 0.9, 1.0)
+					tmat.emission_enabled = true
+					tmat.emission = Color(0.4, 0.85, 1.0)
+					tracer.material_override = tmat
+					add_child(tracer)
+					tracer.global_position = node.global_position
+					_pending_hits.append({"left": 0.45,
+						"damage": 0.0, "tracer": tracer,
+						"target": best})
 		elif kind == "pet":
 			# Guard is event-true in _pip_guard;
 			# no hp polling, no stale attacker.
@@ -4458,7 +4619,7 @@ func _tick_player_autos(delta: float) -> void:
 	_orb_recoil = float(_player_autos_state["orb_recoil"])
 	_storm_timer = float(_player_autos_state["storm_timer"])
 	_shake = float(_player_autos_state["shake"])
-	_tick_orby()
+	_tick_orby(delta)
 
 ## Resource scatter as a resumable state machine: one
 ## placement attempt per step, guarantee passes (gold floor,
@@ -5550,6 +5711,12 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("lilith_blink_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(45.0), 0.0, 1.0)
 		elif _class_id == "starfall":
 			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("hyperion_spin_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(HYPERION_SPIN_CD), 0.0, 1.0)
+		elif _class_id == "healer":
+			# Ascension CD on the button (Micheal
+			# 2026-12-22): healer had no branch, so
+			# it always read ready while the real
+			# 30s gate refused the second click.
+			_touch.cooldowns["jump"] = clampf(1.0 - maxf(float(get_meta("vesta_ascent_cd", 0.0)) - GameClock.now(), 0.0) / _jump_cd(VESTA_ASCENT_CD), 0.0, 1.0)
 	_touch.cooldowns["attack"] = 1.0 - clampf(_attack_cooldown / maxf(_swing_cooldown(_best_weapon()), 0.01), 0.0, 1.0)
 	# Bag and Skills never highlight (Micheal 2026-12-19:
 	# double green highlight on Bag, never highlighted;

@@ -55,6 +55,9 @@ const SCRIPTS := {
 		"near_death": ["BEEP BEEP BEEP!!", "BOOP?! BEEP!!",
 			"WEE-OO WEE-OO!!"],
 		"danger": ["Beep?!", "Boop boop!", "Bweep!"],
+		"shoot": ["Pew!", "Bweep-pew!", "Boop! Pew!"],
+		"kill": ["BEEP! Got one!", "Boop boop BOOP!",
+			"Whee! Beep!"],
 		"act": ["Beep boop!", "Bweep bweep!"]},
 	"pet": {
 		"near_death": ["YIP YIP YIP!!", "GRRRR!! YIP!!"],
@@ -74,6 +77,9 @@ const CHIRPS := {
 		"near_death": [[1560.0, 0.09], [1560.0, 0.09],
 			[2090.0, 0.14]],
 		"danger": [[1180.0, 0.08], [880.0, 0.10]],
+		"shoot": [[2090.0, 0.05], [1560.0, 0.06]],
+		"kill": [[1320.0, 0.07], [1760.0, 0.07],
+			[2349.0, 0.12]],
 		"act": [[1320.0, 0.07], [1760.0, 0.09]]},
 	"pet": {
 		"near_death": [[1900.0, 0.06], [2300.0, 0.06],
@@ -186,3 +192,28 @@ static func blink_amount(t: float) -> float:
 	if phase > 3.05 and phase < 3.19:
 		return sin((phase - 3.05) / 0.14 * PI) * 0.7
 	return 0.0
+
+## Wheatley expression (Micheal 2026-12-22):
+## expressive sounds, bubbles, look, facing,
+## shoot. Pure table: lid = eyelid close amount
+## on top of blink, pupil/iris scale, bubble pop
+## scale. Danger wide-eyed, shoot narrowed aim,
+## kill delighted, near_death panic squint.
+const EXPRESSIONS := {
+	"act": {"lid": 0.0, "pupil": 1.0,
+		"iris": 1.0, "bubble": 1.0},
+	"danger": {"lid": -0.25, "pupil": 0.65,
+		"iris": 1.25, "bubble": 1.2},
+	"near_death": {"lid": 0.45, "pupil": 0.5,
+		"iris": 1.35, "bubble": 1.35},
+	"shoot": {"lid": 0.35, "pupil": 1.3,
+		"iris": 0.9, "bubble": 1.1},
+	"kill": {"lid": -0.15, "pupil": 1.45,
+		"iris": 1.15, "bubble": 1.25},
+}
+
+static func expression(kind: String,
+		event: String) -> Dictionary:
+	if valid_kind(kind) != "orby":
+		return EXPRESSIONS["act"]
+	return EXPRESSIONS.get(event, EXPRESSIONS["act"])

@@ -31,6 +31,9 @@ var rival_name := "Rival"
 ## limb_anim reads body.class_id, rivals only stamped
 ## archetype meta, so rival flavor was always empty.
 var class_id := ""
+## Limb-anim pose flag, player parity (Vesta
+## princess float in the sky, round 122).
+var pose_flag := ""
 var bag: Node
 var health_node: Node
 var attacker: Node3D

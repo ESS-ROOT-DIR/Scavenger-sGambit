@@ -43,6 +43,14 @@ func clear_all() -> void:
 		get_parent().set_meta("bleed_stacks", 0)
 
 
+## Shed the sword-bleed slow only (CC cleanse,
+## round 123): entries keep damaging, none slow.
+func clear_slow() -> void:
+	for kind in _entries.keys():
+		for entry in _entries[kind]:
+			entry["slow"] = false
+		_publish_slow(kind)
+
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "", fan_bats: bool = false) -> void:
 	var entries: Array = _entries.get(kind, [])
 	if int(stacks.get(kind, 0)) <= 0:
@@ -233,21 +241,36 @@ func _blood_splatter(parent: Node3D) -> void:
 		_splatter.lifetime = 0.35
 		_splatter.one_shot = true
 		_splatter.explosiveness = 0.95
+		_splatter.visibility_aabb = AABB(
+			Vector3(-2, -2, -2), Vector3(4, 4, 4))
 		var mat := ParticleProcessMaterial.new()
 		mat.direction = Vector3(0, 1, 0)
 		mat.spread = 80.0
 		mat.initial_velocity_min = 1.6
 		mat.initial_velocity_max = 4.2
 		mat.gravity = Vector3(0, -9.0, 0)
-		mat.scale_min = 0.06
-		mat.scale_max = 0.20
+		mat.scale_min = 0.7
+		mat.scale_max = 1.6
 		mat.color = Color(0.78, 0.04, 0.07)
 		_splatter.process_material = mat
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.18, 0.18)
+		# Round droplets, never squares (Micheal
+		# 2026-12-22 black square overlay).
+		var quad := SphereMesh.new()
+		quad.radius = 0.045
+		quad.height = 0.09
+		quad.radial_segments = 8
+		quad.rings = 4
 		var qmat := StandardMaterial3D.new()
 		qmat.albedo_color = Color(0.78, 0.04, 0.07)
-		qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		# Unshaded: shaded billboard quads rendered
+		# black shards over the head (Micheal
+		# 2026-12-22 shadow step bleed eyes).
+		qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		# Particle billboard, not plain: plain mode
+		# left quads fixed-axis, black squares /
+		# culled edge-on (Micheal 2026-12-22).
+		qmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		qmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		quad.material = qmat
 		_splatter.draw_pass_1 = quad
 		_splatter.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))

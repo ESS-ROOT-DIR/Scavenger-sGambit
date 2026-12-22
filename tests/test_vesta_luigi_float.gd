@@ -13,6 +13,7 @@ func _init() -> void:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	main._meta.difficulty = 0
 	main._reset_run(false)
 	main._start_run("healer")
 	finish_transition(main)

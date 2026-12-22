@@ -264,6 +264,7 @@ func _process(delta: float) -> void:
 
 ## Set every joint for one instant. p runs 0 to 1 through an attack.
 func pose(speed: float, phase: float, style: String, p: float, climbing: bool, airborne: bool, dashing: bool = false, grappling: bool = false, pose_flag: String = "", class_id: String = "") -> void:
+	_capture_rig_base()
 	var flavor: Dictionary = Pantheon.detail(class_id)
 	var swing := sin(phase) * minf(speed / 5.0, 1.0) * 0.8 * float(flavor.get("swing", 1.0))
 	var angles := {"ArmL": -swing, "ArmR": swing, "LegL": swing, "LegR": -swing,
@@ -282,9 +283,21 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				angles.merge({"ArmL": 3.0, "ArmR": 3.0, "Head": 0.2, "LegL": 0.6, "LegR": -0.4}, true)
 			"climber_slam":  # crater crouch, one fist down
 				angles.merge({"ArmL": 0.4, "ArmR": 1.6, "Head": 0.55, "LegL": 1.3, "LegR": 0.8}, true)
-			"princess_float":  # Vesta ascension: arms out
-				# graceful, legs together pointed, head up
-				angles.merge({"ArmL": -0.85, "ArmR": -0.85, "Head": -0.35, "LegL": -0.18, "LegR": -0.28}, true)
+			"princess_float":
+				# Vesta ascension (Micheal 2026-12-22
+				# 15:33 EST, sexy actor animation): she
+				# floats like she means it. Arms spread
+				# wide and wave slow, legs scissor
+				# pointed, head up with a sway tilt.
+				# Z spread lands below with z_angles.
+				var sway := sin(_idle_phase * 2.2)
+				var wave := sin(_idle_phase * 2.2 + 1.2)
+				angles.merge({
+					"ArmL": -0.45 + wave * 0.22,
+					"ArmR": -0.45 - wave * 0.22,
+					"Head": -0.38 + sway * 0.07,
+					"LegL": -0.22 + sway * 0.16,
+					"LegR": -0.30 - sway * 0.16}, true)
 	elif grappling:
 		# Grapple pull: both arms up reaching toward anchor, legs
 		# trailing split, distinct from dash swept-back arms.
@@ -335,8 +348,10 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 				knee_bend_l = 0.4
 				knee_bend_r = 0.9
 			"princess_float":
-				knee_bend_l = 0.12
-				knee_bend_r = 0.22
+				knee_bend_l = 0.10
+				knee_bend_r = 0.20
+				elbow_bend_l = 0.55
+				elbow_bend_r = 0.55
 	elif grappling:
 		knee_bend_l = 0.5
 		knee_bend_r = 0.9
@@ -515,7 +530,7 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 			angles["ArmL"] = 0.0
 			angles["ArmR"] = 0.0
 		_:
-			if kind != "bat" and speed < 0.15 and p >= 1.0:
+			if kind != "bat" and pose_flag == "" and speed < 0.15 and p >= 1.0:
 				var breath := sin(_idle_phase * 1.8)
 				z_angles["ArmL"] = -0.06 - breath * 0.035
 				z_angles["ArmR"] = 0.06 + breath * 0.035
@@ -531,6 +546,18 @@ func pose(speed: float, phase: float, style: String, p: float, climbing: bool, a
 					rig.position.y = _rig_base_y \
 						+ absf(sin(phase)) \
 						* (0.015 + smoothstep(3.0, 6.5, speed) * 0.04)
+	if pose_flag == "princess_float":
+		# Arms out wide like wings, waving out of
+		# phase; whole rig bobs and rolls gentle.
+		var sway2 := sin(_idle_phase * 2.2)
+		z_angles["ArmL"] = -0.92 - sway2 * 0.28
+		z_angles["ArmR"] = 0.92 + sway2 * 0.28
+		z_angles["Head"] = sway2 * 0.13
+		if _rig_base_ready:
+			rig.position.y = _rig_base_y \
+				+ sin(_idle_phase * 2.2 + 0.6) * 0.07
+			rig.rotation.z = sway2 * 0.055
+			rig.rotation.x = -0.07
 	if body != null and body.get("gliding") == true:
 		angles["ArmL"] = 0.25
 		angles["ArmR"] = 0.25

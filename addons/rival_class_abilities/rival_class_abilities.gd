@@ -5,6 +5,8 @@ const StunGate := preload(
 	"res://addons/stun_gate/stun_gate.gd")
 const BlinkToolkit := preload(
 	"res://addons/blink_toolkit/blink_toolkit.gd")
+const Cleanse := preload(
+	"res://addons/cleanse/cleanse.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
 ## Rival class-ability parity toolkit: plans plus
@@ -619,6 +621,8 @@ static func fire(rival: Node3D, arch: String,
 				dest.z = clampf(dest.z, -map_bound, map_bound)
 				rival.global_position = \
 					_ground(hooks, dest)
+			# Blink cleanses, player parity (round 123).
+			Cleanse.clear_cc(rival, true)
 			# Blink phase: invulnerable 1.5s, player parity.
 			rival.health_node.invulnerable = true
 			rival.set_meta("phase_until",
@@ -677,6 +681,8 @@ static func fire(rival: Node3D, arch: String,
 			# Sky attack: rise, hover invulnerable 5s,
 			# tick_sky beams foes and mends allies
 			# below. Player parity numbers.
+			# Ascension removes CC, player parity.
+			Cleanse.clear_cc(rival)
 			rival.set_meta("ascent_until",
 				GameClock.now() + 5.0)
 			rival.set_meta("ascent_beam_next", 0.0)
@@ -814,6 +820,30 @@ static func fire(rival: Node3D, arch: String,
 ## beam the nearest foe below and mend the hurt ally
 ## below once a second. Slow fall after, invulnerable
 ## only while up (player parity).
+## Gold ascension bubble wraps Sable and rides her
+## body (child of the rival, so it follows for
+## free), player parity round 122. Pose likewise.
+static func _sky_bubble(rival: Node3D) -> void:
+	rival.set("pose_flag", "princess_float")
+	var bubble := rival.get_node_or_null(
+		"VestaGoldBubble") as MeshInstance3D
+	if bubble == null:
+		bubble = MeshInstance3D.new()
+		bubble.name = "VestaGoldBubble"
+		var bs := SphereMesh.new()
+		bs.radius = 1.25
+		bs.height = 2.5
+		bubble.mesh = bs
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(1.0, 0.72, 0.12, 0.22)
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.transparency = \
+			BaseMaterial3D.TRANSPARENCY_ALPHA
+		bubble.material_override = bm
+		rival.add_child(bubble)
+	bubble.position = Vector3(0, 0.95, 0)
+	bubble.visible = true
+
 static func tick_sky(rival: Node3D, hooks: Dictionary,
 		delta: float) -> void:
 	var until := float(rival.get_meta("ascent_until", 0.0))
@@ -824,6 +854,7 @@ static func tick_sky(rival: Node3D, hooks: Dictionary,
 	var target_y := ground_y + 5.0
 	if GameClock.now() < until:
 		rival.health_node.invulnerable = true
+		_sky_bubble(rival)
 		if rival.global_position.y < target_y - 0.1:
 			rival.velocity.y = 3.2
 		else:
@@ -880,5 +911,10 @@ static func tick_sky(rival: Node3D, hooks: Dictionary,
 	elif rival.is_on_floor():
 		rival.set_meta("ascent_until", 0.0)
 		rival.health_node.invulnerable = false
+		rival.set("pose_flag", "")
+		var bubble := rival.get_node_or_null(
+			"VestaGoldBubble")
+		if bubble: bubble.visible = false
 	else:
 		rival.velocity.y = maxf(rival.velocity.y, -1.1)
+		_sky_bubble(rival)
