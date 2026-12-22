@@ -2,8 +2,8 @@
 
 Draft ready to host. Host this page at a public URL and put
 that URL in Play Console before first production submission
-(docs/PLAY_STORE.md). Update the date and the contact line
-when it goes live, and rewrite it in the same landing that
+(docs/PLAY_STORE.md). Update the date when it goes live,
+and rewrite it in the same landing that
 wires any account, ads, billing, analytics, or crash
 reporting: the promises below are only true while none of
 that exists.
@@ -55,4 +55,4 @@ section will say exactly what changed.
 
 ## Contact
 
-[contact email]
+littlextra.llc@gmail.com

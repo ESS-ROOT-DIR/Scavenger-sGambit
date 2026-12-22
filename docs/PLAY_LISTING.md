@@ -102,8 +102,9 @@ progress lives on your device and nowhere else.
 - Target audience: general audience, not directed at
   children. The game collects no data from anyone.
 - Privacy policy: host `docs/PRIVACY_POLICY.md` at a
-  public URL, fill in date and contact email, enter
-  the URL in Play Console before production.
+  public URL, fill in the hosting date, enter the URL
+  in Play Console before production. Contact:
+  littlextra.llc@gmail.com.
 
 ## Closed testing, the long pole
 

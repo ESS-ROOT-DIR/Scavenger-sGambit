@@ -78,7 +78,8 @@ by construction. CI is the path until that changes.
 - Listing: icon 512 (done), feature graphic (done), phone
   screenshots (curated set in `docs/play_listing/`, recapture
   after hub/farm layout changes), short + full description
-  (drafted in `docs/PLAY_LISTING.md`), contact email.
+  (drafted in `docs/PLAY_LISTING.md`), contact email
+  littlextra.llc@gmail.com.
 - Content rating questionnaire, target audience, ads declaration
   (no ads today), data safety (no collection today).
 - Privacy policy URL: host docs/PRIVACY_POLICY.md and enter
@@ -131,8 +132,9 @@ cannot drift from the build:
   wipes progress in-app.
 - Privacy policy: docs/PRIVACY_POLICY.md is the ready-to-host
   draft (collects nothing, local only, deletion by
-  uninstall). Host it and put the URL in Play Console before
-  production; Play can require a policy URL even when
+  uninstall, contact littlextra.llc@gmail.com). Host it
+  and put the URL in Play Console before production; Play
+  can require a policy URL even when
   nothing is collected, and it becomes mandatory the day
   any service wires in. The same summary is in the game,
   in Settings.

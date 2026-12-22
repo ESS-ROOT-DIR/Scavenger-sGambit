@@ -3,8 +3,8 @@ extends SceneTree
 ## perfect. A relic said hard to spot crouched and
 ## there is no crouching: no player-facing relic,
 ## skill, or passive text may promise a crouch.
-## Credits dedication carries no names, just
-## "Dedicated to my son" and what belongs there.
+## Credits dedication first. Round 106 superseded
+## no-names: Micheal and Rook are credited by name.
 var failures := 0
 func check(name: String, ok: bool,
 		detail: Variant = "") -> void:
@@ -71,7 +71,7 @@ func _run() -> void:
 	var lilith: String = auto_levels.detail("phantom", 10)
 	check("lilith signature numbers kept",
 		"5.5x" in lilith and "crit" in lilith, lilith)
-	# Credits: dedication, no names.
+	# Credits: dedication, Micheal and Rook named.
 	root.size = Vector2i(2400, 1080)
 	var title = load("res://game/title.tscn").instantiate()
 	root.add_child(title)
@@ -90,12 +90,14 @@ func _run() -> void:
 	check("dedication to my son present",
 		"Dedicated to my son" in text, text)
 	var named := []
-	for person in ["Micheal", "Langille", "Rook",
-			"Courtenay", "Taylor", "Everett"]:
+	for person in ["Micheal Langille", "Rook"]:
 		if person in text:
 			named.append(person)
-	check("credits carry no names", named.is_empty(),
-		named)
+	for person in ["Courtenay", "Taylor", "Everett"]:
+		if person in text:
+			named.append("extra:" + person)
+	check("credits name Micheal and Rook only",
+		named.size() == 2, named)
 	check("credits still credit the engine",
 		"Godot" in text, text)
 	# Positive control: privacy overlay still opens.

@@ -22,6 +22,11 @@ const BILLING_WIRED := false
 const ADS_WIRED := false
 const PLAY_GAMES_WIRED := false
 
+## Privacy contact (Micheal 2026-12-22). One address for
+## the hosted policy draft, Play Console listing, and the
+## title Privacy overlay, so the three cannot drift.
+const PRIVACY_CONTACT := "littlextra.llc@gmail.com"
+
 ## In-app privacy summary, shown in Settings. Must stay true:
 ## saves are local user:// files, nothing leaves the device.
 const PRIVACY_SUMMARY := "Privacy: no account, no ads, " \

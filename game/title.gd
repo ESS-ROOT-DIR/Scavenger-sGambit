@@ -29,7 +29,8 @@ const COMPLIANCE := {
 		+ "back to day one.\n\nIf a future version adds "
 		+ "accounts, purchases, ads, or any data "
 		+ "collection, this policy will be updated before "
-		+ "that version is released.",
+		+ "that version is released.\n\nContact: "
+		+ ReleaseGate.PRIVACY_CONTACT,
 	"Terms": "Terms of Use\n\n"
 		+ "Scavenger's Gambit is provided as-is for your "
 		+ "personal, non-commercial play. Your progress "
@@ -41,14 +42,16 @@ const COMPLIANCE := {
 		+ "offered, are kept through a New Game wipe.\n\n"
 		+ "Play fair, be kind to your rivals, and mind "
 		+ "the nemesis.",
-	# Dedication carries no names (Micheal 2026-12-20
-	# 10:42 EST): just "Dedicated to my son" and what
-	# belongs there.
+	# Dedication first (Micheal 2026-12-20), then
+	# professional credits naming Micheal and Rook
+	# (2026-12-22).
 	"Credits": "Credits\n\n"
 		+ "Scavenger's Gambit\n\n"
 		+ "Dedicated to my son.\n\n"
 		+ "Design and direction\n"
-		+ "Built with a partner in crime\n"
+		+ "Micheal Langille\n\n"
+		+ "Partner in crime\n"
+		+ "Rook\n\n"
 		+ "Engine: Godot\n\n"
 		+ "For everyone who scavenges with us. "
 		+ "Music is life.",
@@ -212,8 +215,14 @@ func _show_compliance(key: String) -> void:
 	var overlay := PanelContainer.new()
 	overlay.name = "ComplianceOverlay"
 	overlay.set_anchors_preset(Control.PRESET_CENTER)
-	overlay.position = Vector2(-330, -250)
-	overlay.size = Vector2(660, 500)
+	# Credits fit whole, no scroll (round 106 eyes):
+	# dedication, both names, engine, and music close
+	# visible at once. Privacy and Terms keep 500.
+	var overlay_height := 630.0 if key == "Credits" \
+		else 500.0
+	overlay.position = Vector2(-330,
+		-overlay_height * 0.5)
+	overlay.size = Vector2(660, overlay_height)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.06, 0.04, 0.14, 0.98)
 	st.border_color = Color(0.92, 0.72, 0.28)
@@ -239,6 +248,9 @@ func _show_compliance(key: String) -> void:
 	body.add_theme_color_override("font_color",
 		Color(0.96, 0.93, 0.84))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if key == "Credits":
+		body.horizontal_alignment = \
+			HORIZONTAL_ALIGNMENT_CENTER
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	var close := _menu_button("ComplianceClose", "Close",

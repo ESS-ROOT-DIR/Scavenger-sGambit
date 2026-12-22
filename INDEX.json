@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1597,
+ "file_count": 1602,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 54449,
-   "bytes": 1555414
+   "lines": 54552,
+   "bytes": 1558020
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 54449,
-   "bytes": 1555414
+   "lines": 54552,
+   "bytes": 1558020
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -301,6 +301,30 @@
     "Proof"
    ],
    "doc": "Baseline 971eeb6. Micheal 2026-12-22: cauldron UI gorgeous, same love for grill and oven. Then: shop dropdown cards click off close any all farm."
+  },
+  {
+   "path": "docs/GAPS_ROUND105.md",
+   "kind": "md",
+   "lines": 29,
+   "bytes": 947,
+   "headings": [
+    "Round one hundred five: privacy contact",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline 089b726. Micheal 2026-12-22 named littlextra.llc@gmail.com as the privacy draft contact."
+  },
+  {
+   "path": "docs/GAPS_ROUND106.md",
+   "kind": "md",
+   "lines": 51,
+   "bytes": 1418,
+   "headings": [
+    "Round one hundred six: credits dedication",
+    "Landed",
+    "Proof"
+   ],
+   "doc": "Baseline round 105 headless on 089b726. Micheal 2026-12-22: credits dedication, Micheal and Rook named professionally, eyes on."
   },
   {
    "path": "docs/GAPS_ROUND14.md",
@@ -1486,8 +1510,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 54449,
-   "bytes": 1555414
+   "lines": 54552,
+   "bytes": 1558020
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -1565,8 +1589,8 @@
   {
    "path": "docs/PLAY_LISTING.md",
    "kind": "md",
-   "lines": 118,
-   "bytes": 4465,
+   "lines": 119,
+   "bytes": 4496,
    "headings": [
     "Play Store listing, v1",
     "App name",
@@ -1582,8 +1606,8 @@
   {
    "path": "docs/PLAY_STORE.md",
    "kind": "md",
-   "lines": 178,
-   "bytes": 8534,
+   "lines": 180,
+   "bytes": 8597,
    "headings": [
     "Play Store release path",
     "What exists now",
@@ -1613,7 +1637,7 @@
    "path": "docs/PRIVACY_POLICY.md",
    "kind": "md",
    "lines": 58,
-   "bytes": 1745,
+   "bytes": 1733,
    "headings": [
     "Scavenger's Gambit Privacy Policy",
     "The short version",
@@ -1625,7 +1649,7 @@
     "Changes",
     "Contact"
    ],
-   "doc": "Draft ready to host. Host this page at a public URL and put that URL in Play Console before first production submission (docs/PLAY_STORE.md). Update the date and the contact line when it goes live, and rewrite it in the same landing that wires any account, ads, billing, analytics, or crash reporting: the promises below are only true while none of that exists."
+   "doc": "Draft ready to host. Host this page at a public URL and put that URL in Play Console before first production submission (docs/PLAY_STORE.md). Update the date when it goes live, and rewrite it in the same landing that wires any account, ads, billing, analytics, or crash reporting: the promises below are only true while none of that exists."
   },
   {
    "path": "docs/RELICS.md",
@@ -16500,22 +16524,22 @@
   {
    "path": "game/title.gd",
    "kind": "gd",
-   "lines": 286,
-   "bytes": 10824,
+   "lines": 298,
+   "bytes": 11218,
    "functions": [
     {
      "name": "_ready",
-     "line": 58,
+     "line": 61,
      "args": ""
     },
     {
      "name": "_show_compliance",
-     "line": 208,
+     "line": 211,
      "args": "key: String"
     },
     {
      "name": "_confirm_new_game",
-     "line": 252,
+     "line": 264,
      "args": ""
     }
    ],
@@ -24071,29 +24095,29 @@
   {
    "path": "addons/release_gate/release_gate.gd",
    "kind": "gd",
-   "lines": 104,
-   "bytes": 3931,
+   "lines": 109,
+   "bytes": 4152,
    "functions": [
     {
      "name": "is_release_build",
-     "line": 35,
+     "line": 40,
      "args": "",
      "doc": "Release template build (the Play AAB, a release APK/web export). Editor and debug exports are not release builds."
     },
     {
      "name": "data_safety",
-     "line": 87,
+     "line": 92,
      "args": ""
     },
     {
      "name": "cash_store_visible_now",
-     "line": 93,
+     "line": 98,
      "args": "",
      "doc": "Current-build conveniences for call sites."
     },
     {
      "name": "profile_state_text_now",
-     "line": 103,
+     "line": 108,
      "args": "signed_in: bool"
     }
    ],
@@ -24102,12 +24126,13 @@
     "BILLING_WIRED",
     "ADS_WIRED",
     "PLAY_GAMES_WIRED",
+    "PRIVACY_CONTACT",
     "PRIVACY_SUMMARY"
    ],
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Release gate: what a store release build may show before the services behind it exist. Billing, rewarded ads, and Play Games sign-in are not wired yet (no SDK, internet permission off), so a release build hides their entry points instead of shipping placeholder purchase/ad/sign-in UI to Play, where it reads as misleading content. Debug and editor builds keep every surface visible: that is Micheal's phone and the pins.  Flipping a WIRED flag is the wiring landing, never a display tweak: the same landing must add the SDK, the internet permission, the privacy policy, and the data-safety / ads / IAP declarations in docs/PLAY_STORE.md. The pin (tests/test_release_gate_privacy.gd) fails if a flag flips while the preset still says internet=false.  One preload line per caller; delete the line and the call sites to uninstall. No autoload, no reach into game state: callers pass the one fact the gate needs (entitlement owned). In-app privacy summary, shown in Settings. Must stay true: saves are local user:// files, nothing leaves the device. Release template build (the Play AAB, a release APK/web export). Editor and debug exports are not release builds."
+   "doc": "Release gate: what a store release build may show before the services behind it exist. Billing, rewarded ads, and Play Games sign-in are not wired yet (no SDK, internet permission off), so a release build hides their entry points instead of shipping placeholder purchase/ad/sign-in UI to Play, where it reads as misleading content. Debug and editor builds keep every surface visible: that is Micheal's phone and the pins.  Flipping a WIRED flag is the wiring landing, never a display tweak: the same landing must add the SDK, the internet permission, the privacy policy, and the data-safety / ads / IAP declarations in docs/PLAY_STORE.md. The pin (tests/test_release_gate_privacy.gd) fails if a flag flips while the preset still says internet=false.  One preload line per caller; delete the line and the call sites to uninstall. No autoload, no reach into game state: callers pass the one fact the gate needs (entitlement owned). Privacy contact (Micheal 2026-12-22). One address for the hosted policy draft, Play Console listing, and the title Privacy overlay, so the three cannot drift. In-app privacy summary, shown in Settings. Must stay true: saves are local user:// files, nothing leaves the de"
   },
   {
    "path": "addons/team_synergy_toolkit/README.md",
@@ -30402,6 +30427,28 @@
    ],
    "extends": "SceneTree",
    "doc": "Round 104 eyes: grill and oven recipe cards. xvfb-run godot --resolution 2400x1080 -s tests/round104_recipe_cards_shot.gd"
+  },
+  {
+   "path": "tests/round106_credits_shot.gd",
+   "kind": "gd",
+   "lines": 22,
+   "bytes": 672,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 6,
+     "args": "",
+     "doc": "Round one hundred six eyes: professional credits, dedication first, Micheal and Rook named. xvfb-run godot --resolution 2400x1080 \\ -s tests/round106_credits_shot.gd"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred six eyes: professional credits, dedication first, Micheal and Rook named. xvfb-run godot --resolution 2400x1080 \\ -s tests/round106_credits_shot.gd"
   },
   {
    "path": "tests/round10_landmark_shot.gd",
@@ -44462,6 +44509,62 @@
    "doc": "Round one hundred four: grill and oven recipe cards, same love as cauldron (Micheal 2026-12-22: cauldron UI gorgeous, same for grill and oven). Needs only, no owned counts anywhere on a card."
   },
   {
+   "path": "tests/test_overnight_round105_1219.gd",
+   "kind": "gd",
+   "lines": 47,
+   "bytes": 1674,
+   "functions": [
+    {
+     "name": "_has",
+     "line": 18,
+     "args": "path: String, needle: String"
+    },
+    {
+     "name": "_init",
+     "line": 22,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "ReleaseGate",
+    "CONTACT"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/release_gate/release_gate.gd",
+    "res://game/title.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred five: privacy contact. Micheal 2026-12-22 named littlextra.llc@gmail.com for the privacy draft. One contact, same address in the hosted draft, Play docs, and the title overlay."
+  },
+  {
+   "path": "tests/test_overnight_round106_1219.gd",
+   "kind": "gd",
+   "lines": 65,
+   "bytes": 2029,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 14,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 17,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred six: credits dedication. Micheal and Rook named professionally, dedication to his son kept first."
+  },
+  {
    "path": "tests/test_overnight_round10_1219.gd",
    "kind": "gd",
    "lines": 115,
@@ -46228,8 +46331,8 @@
   {
    "path": "tests/test_overnight_round54_1219.gd",
    "kind": "gd",
-   "lines": 115,
-   "bytes": 3896,
+   "lines": 117,
+   "bytes": 3998,
    "functions": [
     {
      "name": "_descriptions",
@@ -46243,7 +46346,7 @@
     },
     {
      "name": "_init",
-     "line": 114,
+     "line": 116,
      "args": ""
     }
    ],
@@ -46256,7 +46359,7 @@
     "res://game/title.tscn"
    ],
    "extends": "SceneTree",
-   "doc": "Round fifty-four (Micheal 10:42 EST): borders all perfect. A relic said hard to spot crouched and there is no crouching: no player-facing relic, skill, or passive text may promise a crouch. Credits dedication carries no names, just \"Dedicated to my son\" and what belongs there."
+   "doc": "Round fifty-four (Micheal 10:42 EST): borders all perfect. A relic said hard to spot crouched and there is no crouching: no player-facing relic, skill, or passive text may promise a crouch. Credits dedication first. Round 106 superseded no-names: Micheal and Rook are credited by name."
   },
   {
    "path": "tests/test_overnight_round55_1219.gd",
