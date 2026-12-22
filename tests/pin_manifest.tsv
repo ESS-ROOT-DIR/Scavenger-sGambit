@@ -751,3 +751,11 @@ tests/test_overnight_round94_1219.gd	pin	180	9	headless pin
 tests/test_overnight_round95_1219.gd	pin	180	10	headless pin
 tests/test_overnight_round96_1219.gd	pin	180	13	headless pin
 tests/round96_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round97_1219.gd	pin	180	7	headless pin
+tests/round97_probe.gd	probe	0	0	jump direction matrix probe, run by hand
+tests/test_overnight_round98_1219.gd	pin	180	8	headless pin
+tests/round98_probe.gd	probe	0	0	walking forward jump matrix probe, run by hand
+tests/round98_probe2.gd	probe	0	0	jump sequence state probe, run by hand
+tests/round98_probe3.gd	probe	0	0	real spawn jump probe, run by hand
+tests/round98_gaps_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
+tests/test_overnight_round99_1219.gd	pin	180	7	headless pin

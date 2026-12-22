@@ -13,6 +13,10 @@ static var rng := RandomNumberGenerator.new()
 
 ## Bleed DPS per stack as a fraction of weapon damage.
 const BLEED_WEAPON_FRACTION := 0.10
+## Fire slow (Micheal 2026-12-22): 50%, stacking
+## slot, duration shaping.
+const FIRE_SLOW_AMOUNT := 0.5
+const FIRE_SLOW_SECONDS := 2.0
 
 @export var max_health := 30.0
 @export var team := ""   ## team label only; take_hit has no same-team block (see below)
@@ -135,14 +139,22 @@ var back_immune := false  ## Atlas: no increased back-attack damage
 ## hits cannot deflect again.
 var deflect_projectile_chance := 0.0
 ## Vulcan L9 Living Fuse (Micheal 2026-12-22):
-## back attack only, 60s internal cooldown, zero
-## damage taken, the hit reflects onto the attacker
-## as fire damage over 3s and stuns them 3s. Main
-## arms it from the passive table, both sides.
+## back attack only, attacker within melee range,
+## any hit type, rival hits only, 60s internal
+## cooldown, zero damage taken, the hit reflects
+## onto the attacker as fire damage over 3s and
+## stuns them 3s. Main arms it from the passive
+## table, both sides.
 var back_reflect := false
 var _back_reflect_left := 0.0
 const BACK_REFLECT_ICD := 60.0
 const BACK_REFLECT_SECONDS := 3.0
+## Longest melee connect envelope: greatsword reach
+## 3.0 plus Attacker.melee_can_hit tolerance 0.6.
+## A melee weapon in the hit narrows it to that
+## weapon's own reach plus the same tolerance.
+const BACK_REFLECT_MELEE_RANGE := 3.6
+const BACK_REFLECT_MELEE_HEIGHT := 3.2
 ## Fraction of blast damage taken (Atlas x0.30, armor blast
 ## resist and percent reduction folded in by main). 1 = full.
 var blast_frac := 1.0
@@ -507,6 +519,7 @@ func take_hit(hit: Dictionary) -> float:
 	# be behind the defender: the direction from the defender to the
 	# attacker points opposite the defender's facing.
 	var behind_hit := false
+	var attacker_in_melee_range := false
 	if not reflected and from != null and is_instance_valid(from):
 		var defender: Node3D = get_parent()
 		var forward: Vector3 = defender.get("facing") if defender.get("facing") != null else -defender.global_transform.basis.z
@@ -517,6 +530,13 @@ func take_hit(hit: Dictionary) -> float:
 		# regardless of angle. Atlas back immunity still wins.
 		var behind: bool = to_attacker.length() > 0.01 and forward.normalized().dot(to_attacker.normalized()) < -0.5
 		behind_hit = behind or bool(hit.get("force_back", false))
+		# Melee range is a distance gate, never a hit
+		# type gate: a rival standing close reflects
+		# projectile, kit, and melee back hits alike.
+		var melee_range := BACK_REFLECT_MELEE_RANGE
+		if weapon != null and str(weapon.get("mode")) == "melee":
+			melee_range = float(weapon.get("reach")) + 0.6
+		attacker_in_melee_range = to_attacker.length() <= melee_range and absf((from as Node3D).global_position.y - defender.global_position.y) <= BACK_REFLECT_MELEE_HEIGHT
 		if not back_immune and behind_hit:
 			hit["back"] = true
 			if weapon != null:
@@ -526,12 +546,20 @@ func take_hit(hit: Dictionary) -> float:
 					back_bonus = float(fa.get("back_attack_bonus"))
 				amount *= (float(weapon.get("back_attack_mult")) + back_bonus) * back_damage_mult
 	# Vulcan Living Fuse: back attack only, hostile
-	# only, 60s ICD. Zero damage taken, bubble and
-	# bleed untouched, the whole hit (back bonus
-	# included) burns the attacker over 3s and the
-	# stun gate stuns them 3s. Front hits never
-	# spend the ICD.
+	# only, attacker within melee range, any hit
+	# type (Micheal 2026-12-22 correction: range,
+	# not restricted to a melee hit), rival hits
+	# only, never a bat, 60s ICD. Zero damage
+	# taken, bubble and bleed untouched, the whole
+	# hit (back bonus included) burns the attacker
+	# over 3s and the stun gate stuns them 3s.
+	# Front, far, and creature hits never spend ICD.
 	if back_reflect and behind_hit \
+			and attacker_in_melee_range \
+			and from != null and is_instance_valid(from) \
+			and ("rival_name" in from \
+				or from.has_meta("rival_name") \
+				or "class_id" in from) \
 			and _back_reflect_left <= 0.0 \
 			and from != null and is_instance_valid(from) \
 			and from != get_parent() and team != "" \
@@ -549,6 +577,10 @@ func take_hit(hit: Dictionary) -> float:
 			amount / BACK_REFLECT_SECONDS,
 			BACK_REFLECT_SECONDS, get_parent(), 5,
 			false, team)
+		var reflect_slow: GDScript = load(
+			"res://addons/slow_toolkit/slow_toolkit.gd")
+		reflect_slow.apply_stacking(from,
+			"fire", FIRE_SLOW_SECONDS, FIRE_SLOW_AMOUNT)
 		var gate: GDScript = load(
 			"res://addons/stun_gate/stun_gate.gd")
 		if gate.apply(from, BACK_REFLECT_SECONDS) \
@@ -561,6 +593,17 @@ func take_hit(hit: Dictionary) -> float:
 	# never same team, never teamless resource nodes (trees/rocks
 	# were showing BLEED labels). Label parents to defender.
 	var hostile: bool = from != null and is_instance_valid(from) and from != get_parent() and team != "" and str(hit.get("team", "")) != "" and str(hit.get("team", "")) != team
+	# Fire damage slows enemies 50%, stacking
+	# (Micheal 2026-12-22): own slow slot, multiplies
+	# with trap/disengage/beam, refreshes per hit.
+	# Blast is Vulcan fire. Friendly fire never slows.
+	if hostile and amount > 0.0 \
+			and (str(hit.get("kind", "")) == "fire" \
+				or bool(hit.get("blast", false))):
+		var slow_kit: GDScript = load(
+			"res://addons/slow_toolkit/slow_toolkit.gd")
+		slow_kit.apply_stacking(get_parent(),
+			"fire", FIRE_SLOW_SECONDS, FIRE_SLOW_AMOUNT)
 	# Bleed always scales weapon damage (Micheal), every
 	# source/class/tier: 10% of weapon damage per second per
 	# stack. bleed_mult scales that (Zephyr slam 3x/5x).

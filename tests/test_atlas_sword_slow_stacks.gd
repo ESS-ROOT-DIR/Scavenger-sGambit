@@ -62,14 +62,15 @@ func _init() -> void:
 		and int(enemy.get_meta("bleed_stacks", 0)) == 5,
 		[slow_of(enemy), enemy.get_meta("slow_stacks", 0),
 			enemy.get_meta("bleed_stacks", 0)])
-	# Dagger bleed adds no slow stack.
+	# Dagger hits never bleed (Micheal 2026-12-20):
+	# no bleed stack, no slow stack.
 	var mixed := make_body("rival")
 	hit(mixed, attacker, "res://data/weapons/sword.tres")
 	hit(mixed, attacker, "res://data/weapons/iron_dagger.tres")
 	check("dagger bleed adds no slow stack",
 		is_equal_approx(slow_of(mixed), 0.85)
 		and int(mixed.get_meta("slow_stacks", 0)) == 1
-		and int(mixed.get_meta("bleed_stacks", 0)) == 2,
+		and int(mixed.get_meta("bleed_stacks", 0)) == 1,
 		[slow_of(mixed), mixed.get_meta("slow_stacks", 0),
 			mixed.get_meta("bleed_stacks", 0)])
 	# Retaliation: max bleed stacks, one slow stack.

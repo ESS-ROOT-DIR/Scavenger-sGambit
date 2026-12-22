@@ -225,13 +225,33 @@ const LEAP_GRAVITY_FALL := 52.0
 const LEAP_DISTANCE_MULT := 1.35 # round37: leap ~7.2m, inside 8m bash
 var leap_active := false
 var _leap_velocity := Vector3.ZERO
+## Travel direction for dash/leap/rocket/blink.
+## Standing, backpedal, or strafe, character
+## facing buys travel (Micheal 2026-12-21 11:22
+## EST: backpedal rocket never travels backward).
+## Stick pushed into the forward half, the wish
+## he is walking buys it (2026-12-22 07:01 EST:
+## "wasn't holding attack. literally walking
+## forward and would jump backwards and now
+## right"): facing can sit split from the wish
+## after a snap, farm swing, or camera swing, and
+## reading it sent the rocket right/backwards
+## while he walked forward.
+func travel_dir() -> Vector3:
+	if move_input.length() > 0.35 and move_input.y > 0.2:
+		var wish := _wish_dir()
+		wish.y = 0.0
+		if wish.length() > 0.01:
+			return wish.normalized()
+	return facing
+
 func press_heroic_leap() -> void:
 	leap_active = true
 	velocity.y = LEAP_SPEED
-	# Character facing, never camera or stick
-	# (Micheal 2026-12-21 11:22 EST): backpedal
-	# rocket jump travelled backward from facing.
-	var dir := facing
+	var dir := travel_dir()
+	# Body aligned with travel for the whole arc;
+	# main holds facing here while airborne.
+	facing_yaw = atan2(-dir.x, -dir.z)
 	_leap_velocity = dir.normalized() * SPEED * speed_mult * LEAP_DISTANCE_MULT
 	velocity.x = _leap_velocity.x
 	velocity.z = _leap_velocity.z
@@ -251,8 +271,9 @@ func press_jump() -> void:
 	else:
 		jump_buffer_left = JUMP_BUFFER_SEC
 
-## Dash in character facing (Archer reverse), never
-## camera or stick (Micheal 2026-12-21 11:22 EST).
+## Dash travel reads travel_dir: stick wish while
+## walking, character facing standing (Archer
+## reverse). See travel_dir.
 ## Dashing at landing negates fall damage once fall damage exists;
 ## the flag is here so that rule has one home.
 func consume_dash() -> bool:
@@ -317,8 +338,10 @@ func press_dash() -> void:
 	elif dash_up_walls:
 		_dash_dir = (facing * 0.25 + Vector3.UP).normalized()
 	else:
-		_dash_dir = (-facing if dash_reverse
-			else facing).normalized()
+		_dash_dir = (-travel_dir() if dash_reverse
+			else travel_dir()).normalized()
+		if not dash_reverse:
+			facing_yaw = atan2(-_dash_dir.x, -_dash_dir.z)
 	_dash_left = SkyhookToolkit.PULL_TIME if pulling else DASH_TIME * dash_time_mult
 
 func is_dashing() -> bool:

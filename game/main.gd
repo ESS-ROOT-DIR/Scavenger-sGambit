@@ -1884,9 +1884,9 @@ func _class_dash_tech() -> void:
 		_burst(_player.global_position + Vector3(0, 1.0, 0), Color(0.65, 0.7, 1.0), 40, 5.0)
 	elif _class_id in ["mage", "starfall"]:
 		var from := _player.global_position
-		# Character facing, never camera (Micheal
-		# 2026-12-21 11:22 EST).
-		var dir: Vector3 = _player.facing
+		# Travel dir: stick wish walking, facing
+		# standing (round ninety-eight).
+		var dir: Vector3 = _player.travel_dir()
 		var blink_distance: float = 8.0 * (1.0 + _effect("blink_distance")) if _class_id == "starfall" else 14.0 * 0.18 * 3.0
 		# Footprint truth lives in the blink toolkit:
 		# Hyperion cannot cross a structure, landing
@@ -3325,29 +3325,24 @@ func _pay_loot_chest(at: Vector3) -> void:
 		lines.append(_chest_adorn_event())
 	_show_toast(" ".join(lines))
 
-## Relic chance: under cap a new relic joins the run;
-## at five, one run relic (never the prestige kept)
-## rerolls into a new one. Auto, no menu, toast names it.
+## Relic chance: under cap a new relic joins the
+## run. The chest has no authority over the player
+## kit (Micheal 2026-12-22, urgent): no random
+## rerolls, never removes or replaces a relic, and
+## never grants one already owned in the bag.
+## At cap or duplicate, the event pays jewels.
 func _chest_relic_event() -> String:
-	var drawn := _draw_relic()
-	if drawn == null:
+	if _run_relics.size() >= _meta.relic_cap():
 		_earn_premium_class(2)
-		return "+2 jewels (relic pool complete)."
-	if _run_relics.size() < _meta.relic_cap():
-		_grant_relic(drawn)
-		return "Relic: %s." % drawn.title
-	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	var rerollable := _run_relics.filter(
-		func(id): return str(id) != str(kept.get("id", "")))
-	if rerollable.is_empty():
-		_earn_premium_class(2)
-		return "+2 jewels."
-	var old_id := str(rerollable[_rng.randi_range(
-		0, rerollable.size() - 1)])
-	var old_title := str(_relics_by_id()[old_id].title)
-	_remove_run_relic(old_id)
-	_grant_relic(drawn)
-	return "Rerolled %s into %s." % [old_title, drawn.title]
+		return "+2 jewels (relic kit full)."
+	var owned: Array = _meta.relics_for_class(_class_id)
+	for option in _draw_relic_options():
+		if option.id in owned or option.id in _run_relics:
+			continue
+		if _grant_relic(option):
+			return "Relic: %s." % option.title
+	_earn_premium_class(2)
+	return "+2 jewels (no new relic)."
 
 ## Armor adornment chance: permanent jewel-setting for
 ## this class's armor, +1 flat armor while worn (or
@@ -6050,11 +6045,15 @@ func _process(delta: float) -> void:
 		# by the camera-relative stick, never facing,
 		# so facing can never buy backward jump travel
 		# (2026-12-22 06:22 EST). Attack snap still
-		# wins below.
-		_player.facing_yaw = lerp_angle(
-			_player.facing_yaw, target_yaw,
-			minf(delta * 12.0, 1.0))
-	elif _started or _farm_mode:
+		# wins below. Leap/rocket/dash arc holds
+		# facing on travel (round ninety-eight):
+		# stick turning mid-flight rotated the body
+		# away from where it was flying.
+		if not _travel_locked():
+			_player.facing_yaw = lerp_angle(
+				_player.facing_yaw, target_yaw,
+				minf(delta * 12.0, 1.0))
+	elif (_started or _farm_mode) and not _travel_locked():
 		# Standing: face where the camera looks, so attacks and
 		# retaliation read off the same clock. While running this
 		# must not run, or it drags facing back to the lagging
@@ -8392,7 +8391,7 @@ func _tick_new_classes(delta: float) -> void:
 						foe_health = foe.get_node_or_null(
 							"Health")
 					if foe_health != null:
-						foe_health.take_hit({"damage": 6.0 * float(zone.get("burn_mult", 1.0)) * ContactGate.ZONE_INTERVAL, "kind": "blunt", "mode": "melee", "team": fire_team, "from": fire_owner, "chain": true})
+						foe_health.take_hit({"damage": 6.0 * float(zone.get("burn_mult", 1.0)) * ContactGate.ZONE_INTERVAL, "kind": "fire", "mode": "melee", "team": fire_team, "from": fire_owner, "chain": true})
 		if str(zone["kind"]) in ["rope_trap", "vines_trap"]:
 			if not zone.has("visual"):
 				zone["visual"] = _trap_visual(
@@ -9126,7 +9125,27 @@ func _player_aim(weapon: Resource, forward: Vector3) -> Vector3:
 		+ AimSnap.lead_offset(_aim.device, _player.global_position,
 			pick, weapon, float(_abilities.get("projectile_speed_scale"))), weapon)
 
+## Leap/rocket/dash travel locks facing on the
+## travel direction until landing (round
+## ninety-eight).
+func _travel_locked() -> bool:
+	return _player != null and (_player.dashing \
+		or (_player.leap_active \
+			and not _player.is_on_floor()))
+
 func _snap_facing(point: Vector3) -> void:
+	# Aim snap is for the shot, never for travel
+	# (Micheal 2026-12-22 06:50 EST): Vulcan holding
+	# Attack with the stick forward had facing snapped
+	# onto a right-front rival every frame, and his
+	# rocket boost travels facing, so he jumped
+	# diagonal right while running forward. While
+	# the stick is held, movement owns facing; the
+	# shot still aims at the target. Standing, the
+	# snap still faces the target.
+	if _player.move_input.length() > 0.35 \
+			or _travel_locked():
+		return
 	var to := point - _player.global_position
 	to.y = 0.0
 	if to.length() > 0.1:

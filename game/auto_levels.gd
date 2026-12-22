@@ -135,7 +135,7 @@ const DETAIL := {
 		"Fire trail another +50% (75% total).",
 		"Rocket dash and big bomb cooldowns both -20%.",
 		"Blast resistance another +25%. Demolition is a love language.",
-		"+40 max HP. Regenerate 4 HP every second. Back attack only, 60s internal cooldown: Vulcan takes 0 damage, the hit reflects onto the attacker as fire damage over 3s, and the attacker is stunned 3s. The death explosion is armed and waiting.",
+		"+40 max HP. Regenerate 4 HP every second. Back attack only, rival within melee range, any hit type, 60s internal cooldown: Vulcan takes 0 damage, the hit reflects onto the attacker as fire damage over 3s, and the attacker is stunned 3s. The death explosion is armed and waiting.",
 		"Auto-Cracker: every 5s a firecracker at every rival within 20m, nothing else, never neutral or friendly. Below level 10 it autos only the nearest rabbit or rat within 20m. On death drops the same big bomb, 3s death fuse, double damage, no instant explode. Player and rival Vulcan both."],
 	"mage": [
 		"+25% staff damage. Weak hands, terrifying staff: the first staff still hits soft, tiers carry him.",

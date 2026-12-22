@@ -49,7 +49,9 @@ static func clear(body: Node) -> void:
 ## Trap and disengage slows stack (Micheal 2026-12-20),
 ## exception to the single slot: each owns a slot and
 ## they multiply, total capped at 95% slow shaping.
-const STACK_KINDS := ["trap", "disengage", "beam"]
+## Fire slow stacks the same way (2026-12-22: fire
+## damage slows enemies 50%, stacking).
+const STACK_KINDS := ["trap", "disengage", "beam", "fire"]
 const STACK_MIN_MULT := 0.05
 
 

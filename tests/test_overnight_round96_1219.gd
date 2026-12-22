@@ -46,6 +46,7 @@ func place(main: Node, kind: String, item_id: String,
 
 func attacker(main: Node, offset: Vector3) -> Node3D:
 	var body := Node3D.new()
+	body.set_meta("rival_name", "Tester")
 	main.add_child(body)
 	body.global_position = main._player.global_position \
 		+ offset

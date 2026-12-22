@@ -100,7 +100,12 @@ func _run() -> void:
 
 	# Strafe turns facing to the wish again
 	# (round ninety-two revert). Forward stick
-	# still turns the character to run.
+	# still turns the character to run. Leap/dash
+	# travel lock (round ninety-eight) cleared:
+	# the rocket arc above has landed.
+	main._player.leap_active = false
+	main._player._dash_left = 0.0
+	main._player.dashing = false
 	main._cam_yaw = 0.0
 	main._player.facing_yaw = 0.0
 	main._touch.stick = Vector2(1, 0)
