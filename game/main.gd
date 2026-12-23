@@ -4222,15 +4222,38 @@ func _tick_sprite_mend(kind: String) -> void:
 	if _player_health.health <= 0.0:
 		return
 	set_meta("sprite_next", now_s + Companions.SPRITE_CD)
-	_heal_player(_max_health
+	var healed: float = _heal_player(_max_health
 		* Companions.SPRITE_HEAL_FRAC)
 	# Wisp pool is its own (round eighty-one):
 	# cap counts Wisp bubble only, never Bulwark
-	# or relic shield beside it.
-	_player_health.top_up_bubble(_max_health
+	# or relic shield beside it. Each mend adds
+	# one 10% stack toward the 20% cap (round
+	# one hundred forty-five: top_up granted the
+	# whole cap in one mend, so stacking never
+	# read and Micheal could not tell it landed).
+	var bubble_before: float = _player_health.bubble_pool(
+		"wisp")
+	_player_health.grant_bubble_capped(_max_health
+		* Companions.SPRITE_BUBBLE_FRAC,
+		_max_health
 		* Companions.SPRITE_SHIELD_CAP_FRAC, "wisp")
+	var bubble_gained: float = _player_health.bubble_pool(
+		"wisp") - bubble_before
 	_ring(_player.global_position + Vector3(0, 0.4, 0),
 		Color(0.55, 1.0, 0.65), 1.6)
+	# Number only, no words or icons: green is
+	# health back, pale cyan is bubble stacked.
+	# Nothing gained, no popup.
+	if healed >= 0.5:
+		_popup(_player.global_position
+			+ Vector3(-0.7, 2.6, 0),
+			"+%d" % int(round(healed)),
+			Color(0.45, 1.0, 0.55))
+	if bubble_gained >= 0.5:
+		_popup(_player.global_position
+			+ Vector3(0.7, 2.6, 0),
+			"+%d" % int(round(bubble_gained)),
+			Color(0.65, 0.95, 1.0))
 	_play_companion_chirp("sprite", "act")
 
 ## Wheatley expression (Micheal 2026-12-22):
@@ -4471,9 +4494,18 @@ func _tick_rival_companions(delta: float) -> void:
 		var kind := str(entry["kind"])
 		if not is_instance_valid(owner) \
 				or not owner.alive \
-				or not owner.visible \
-				or _body_stealthed(owner):
+				or not owner.visible:
 			node.visible = false
+			continue
+		if _body_stealthed(owner):
+			# Mend is not fire (round one
+			# hundred forty-five): a stealthed
+			# owner's Wisp still mends, node
+			# hidden, damage autos hold.
+			node.visible = false
+			if kind == "sprite" and not _run_over \
+					and float(entry["next"]) <= t:
+				_rival_sprite_mend(entry, owner, t)
 			continue
 		node.visible = true
 		var facing: Vector3 = owner.get("facing") \
@@ -4624,25 +4656,35 @@ func _tick_rival_companions(delta: float) -> void:
 			# no hp polling, no stale attacker.
 			pass
 		elif kind == "sprite":
-			var max_hp: float = \
-				owner.health_node.max_health
-			entry["next"] = t \
-				+ Companions.SPRITE_CD
-			owner.health_node.health = minf(
-				max_hp, owner.health_node.health
-				+ max_hp
-				* Companions.SPRITE_HEAL_FRAC)
-			owner.health_node.top_up_bubble(max_hp
-				* Companions.SPRITE_SHIELD_CAP_FRAC,
-				"wisp")
-			_ring(owner.global_position
-				+ Vector3(0, 0.4, 0),
-				Color(0.55, 1.0, 0.65), 1.6)
+			_rival_sprite_mend(entry, owner, t)
+
+## Rival Wisp mend, player numbers exact: heal
+## 5% no overheal, bubble adds one 10% stack
+## toward the 20% cap in its own pool.
+func _rival_sprite_mend(entry: Dictionary,
+		owner: Node3D, t: float) -> void:
+	var max_hp: float = owner.health_node.max_health
+	entry["next"] = t + Companions.SPRITE_CD
+	owner.health_node.health = minf(
+		max_hp, owner.health_node.health
+		+ max_hp * Companions.SPRITE_HEAL_FRAC)
+	owner.health_node.grant_bubble_capped(max_hp
+		* Companions.SPRITE_BUBBLE_FRAC,
+		max_hp * Companions.SPRITE_SHIELD_CAP_FRAC,
+		"wisp")
+	_ring(owner.global_position + Vector3(0, 0.4, 0),
+		Color(0.55, 1.0, 0.65), 1.6)
 
 func _tick_player_autos(delta: float) -> void:
 	# Stealthed Lilith: relics and companions hold
-	# fire (Micheal 07:01 EST).
+	# fire (Micheal 07:01 EST). Mend is not fire
+	# (round one hundred forty-five): the Wisp
+	# still mends stealthed, or a long veil reads
+	# as no heal and no bubble at all.
 	if _player_stealthed():
+		if _meta.has_unlock("companion"):
+			_tick_sprite_mend(Companions.valid_kind(
+				_meta.companion_choice))
 		return
 	if _player_autos_state.is_empty():
 		_player_autos_state = {
