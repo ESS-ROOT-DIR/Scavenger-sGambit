@@ -2218,7 +2218,7 @@ func _test_leveling_apply() -> void:
 	check("auto leveling readout tree skills parked",
 		"_toggle_skill_panel" in main_text
 		and "data/skills" not in main_text
-		and "AutoLevels.effect(_class_id, _level, name)" in main_text)
+		and "AutoLevels.totals(_class_id, _level)" in main_text)
 
 func _test_fsk_clamp() -> void:
 	# Wukong FSK flight clamp: map, terrain height, obstacles.

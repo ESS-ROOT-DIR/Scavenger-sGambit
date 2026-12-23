@@ -25,10 +25,24 @@ var _tick_acc := {}
 var _from := {}
 var _popup_count := 0
 var _splatter: GPUParticles3D
+var _health_node: Node
+var _published_slow := -1
 
 ## Act boundary (Micheal 2026-12-20): bleed and poison
 ## never carry into the next act. Clears every stack,
 ## slow publish, and tick accumulator.
+func _ready() -> void:
+	set_process(false)
+
+func _has_stacks() -> bool:
+	for kind in stacks:
+		if int(stacks[kind]) > 0:
+			return true
+	return false
+
+func _refresh_process() -> void:
+	set_process(_has_stacks())
+
 func clear_all() -> void:
 	for kind in stacks.keys():
 		stacks[kind] = 0
@@ -41,6 +55,8 @@ func clear_all() -> void:
 		get_parent().set_meta("slow_mult", 1.0)
 		get_parent().set_meta("slow_stacks", 0)
 		get_parent().set_meta("bleed_stacks", 0)
+	_published_slow = 0
+	_refresh_process()
 
 
 ## Shed the sword-bleed slow only (CC cleanse,
@@ -72,6 +88,7 @@ func apply_stack(kind: String, dps: float, duration: float, from: Node = null, c
 	if from != null and is_instance_valid(from):
 		_from[kind] = from
 	_publish_slow(kind)
+	_refresh_process()
 
 ## Slowing entries only (sword line), capped at 3 stacks.
 func slow_stacks(kind: String = "bleed") -> int:
@@ -88,9 +105,14 @@ func _publish_slow(kind: String) -> void:
 	if parent == null:
 		return
 	var n := slow_stacks(kind)
+	var bleed_n := int(stacks.get(kind, 0))
+	var packed := n * 100 + bleed_n
+	if packed == _published_slow:
+		return
+	_published_slow = packed
 	parent.set_meta("slow_mult", pow(SLOW_MULT_PER_STACK, n))
 	parent.set_meta("slow_stacks", n)
-	parent.set_meta("bleed_stacks", int(stacks.get(kind, 0)))
+	parent.set_meta("bleed_stacks", bleed_n)
 
 func _sync(kind: String) -> void:
 	var entries: Array = _entries.get(kind, [])
@@ -126,15 +148,22 @@ func credit_source(kind: String) -> Node:
 	return player_source if player_source != null else last_source
 
 func _process(delta: float) -> void:
-	for kind in stacks.keys():
+	if not _has_stacks():
+		set_process(false)
+		return
+	for kind in stacks:
 		if int(stacks[kind]) <= 0:
 			_entries[kind] = []
 			continue
 		var entries: Array = _entries.get(kind, [])
 		for entry in entries:
 			entry["left"] = float(entry.get("left", 0.0)) - delta
-		entries = entries.filter(func(e: Dictionary) -> bool:
-			return float(e.get("left", 0.0)) > 0.0)
+		var write := 0
+		for read in entries.size():
+			if float(entries[read].get("left", 0.0)) > 0.0:
+				entries[write] = entries[read]
+				write += 1
+		entries.resize(write)
 		_entries[kind] = entries
 		_sync(kind)
 		# Partial expiry drops slow stacks too, not only the
@@ -142,7 +171,9 @@ func _process(delta: float) -> void:
 		_publish_slow(kind)
 		if entries.is_empty():
 			continue
-		var health: Node = get_parent().get_node_or_null("Health") if get_parent() else null
+		if _health_node == null or not is_instance_valid(_health_node):
+			_health_node = get_parent().get_node_or_null("Health") if get_parent() else null
+		var health: Node = _health_node
 		if health and float(health.health) > 0.0 and not bool(health.get("invulnerable")):
 			var raw := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
 			var dmg := minf(raw, float(health.health))
@@ -151,11 +182,12 @@ func _process(delta: float) -> void:
 			# Scoreboard hears every tick with its source;
 			# feedback stays the stacked number below.
 			if dmg > 0.0 and health.has_signal("damaged"):
+				var credit := credit_source(kind)
 				health.damaged.emit(dmg, {"damage": dmg, "kind": kind,
 					"mode": "status", "status_tick": true,
 					"fan_bats": _all_fan_bats(kind),
-					"from": credit_source(kind),
-					"team": "player" if credit_source(kind) != null and _has_player_stack(kind) else ""})
+					"from": credit,
+					"team": "player" if credit != null and _has_player_stack(kind) else ""})
 			if float(_tick_acc[kind]) >= 1.0:
 				var shown := int(floor(float(_tick_acc[kind])))
 				_tick_acc[kind] = float(_tick_acc[kind]) - float(shown)
@@ -166,15 +198,19 @@ func _process(delta: float) -> void:
 					health.set("last_attacker", src)
 				# One death, one credit: clear every stack so
 				# died cannot re-emit and duplicate loot/XP.
-				for other in stacks.keys():
+				for other in stacks:
 					stacks[other] = 0
 					_entries[other] = []
 				if get_parent():
 					get_parent().set_meta("slow_mult", 1.0)
 					get_parent().set_meta("slow_stacks", 0)
 					get_parent().set_meta("bleed_stacks", 0)
+				_published_slow = 0
+				set_process(false)
 				health.died.emit()
 				return
+
+	_refresh_process()
 
 ## True only when every damaging live stack came from Fan of
 ## Bats. A mixed tick (fan stack plus a plain dagger stack)

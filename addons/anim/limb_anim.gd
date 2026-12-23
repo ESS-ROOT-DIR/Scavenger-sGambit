@@ -236,6 +236,7 @@ func _process(delta: float) -> void:
 			var hn: Node = body.get_node_or_null("Health")
 			if hn == null or float(hn.health) <= 0.0:
 				body.visible = false
+				set_process(false)
 		return
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	# Physics-off body (death) keeps stale velocity: never run

@@ -23,10 +23,14 @@ var slope_func: Callable
 var max_slope := INF
 var _walk_cache := {}
 var _walk_cache_key := 0
+var _walk_key_inputs: Array = []
+var _line_cache := {}
 
 func invalidate_cache() -> void:
 	_walk_cache.clear()
 	_walk_cache_key = 0
+	_walk_key_inputs = []
+	_line_cache.clear()
 
 func height_at(x: float, z: float) -> float:
 	return float(height_func.call(x, z)) if height_func.is_valid() else 0.0
@@ -58,13 +62,12 @@ func walkable(c: Vector2i) -> bool:
 	# same-count swap still busts the cache. Building and
 	# hashing an Array per call cost more than the lookup
 	# (Act 2 lag hunt: line_blocked samples walkable per metre).
-	var key := hash(obstacles) * 1000003 \
-		^ hash(clearance) * 1000033 ^ hash(bounds) * 1000037 \
-		^ hash(cell) * 1000039 ^ hash(max_slope) * 1000081 \
-		^ hash(slope_func)
-	if _walk_cache_key != key:
+	var inputs := [obstacles, clearance, bounds, cell, max_slope, slope_func]
+	if inputs != _walk_key_inputs:
+		_walk_key_inputs = [obstacles.duplicate(), clearance, bounds, cell, max_slope, slope_func]
 		_walk_cache.clear()
-		_walk_cache_key = key
+		_line_cache.clear()
+		_walk_cache_key += 1
 	if _walk_cache.has(c):
 		return bool(_walk_cache[c])
 	var p := to_point(c)
@@ -87,6 +90,16 @@ func walkable_point(p: Vector3) -> bool:
 ## the old form ran the full noise field per metre per Brain
 ## per frame (Act 2 lag hunt).
 func line_blocked(from: Vector3, to: Vector3) -> bool:
+	var line_key := [to_cell(from), to_cell(to), _walk_cache_key, obstacles.size()]
+	if _line_cache.has(line_key):
+		return bool(_line_cache[line_key])
+	var blocked := _line_blocked_uncached(from, to)
+	if _line_cache.size() > 512:
+		_line_cache.clear()
+	_line_cache[line_key] = blocked
+	return blocked
+
+func _line_blocked_uncached(from: Vector3, to: Vector3) -> bool:
 	var dist := Vector2(to.x - from.x, to.z - from.z).length()
 	var steps := maxi(int(dist / (cell * 0.5)), 1)
 	var last := Vector2i(-999999, -999999)

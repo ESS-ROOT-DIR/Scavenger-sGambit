@@ -8,6 +8,17 @@ extends RefCounted
 
 const Textures := preload("res://addons/skins/textures.gd")
 const TUFTS := 1200
+static var _mesh_cache := {}
+static func _cyl(key: String, top: float, bottom: float, height: float, segments: int = 64) -> CylinderMesh:
+	if not _mesh_cache.has(key):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = top; mesh.bottom_radius = bottom; mesh.height = height; mesh.radial_segments = segments
+		_mesh_cache[key] = mesh
+	return _mesh_cache[key]
+static func _prism(key: String, size: Vector3) -> PrismMesh:
+	if not _mesh_cache.has(key):
+		var mesh := PrismMesh.new(); mesh.size = size; _mesh_cache[key] = mesh
+	return _mesh_cache[key]
 
 static func ground_overlay(terrain: RefCounted, biome: String,
 		seed_v: int) -> MultiMeshInstance3D:
@@ -88,22 +99,14 @@ static func ground_overlay_step(state: Dictionary,
 ## +2 meshes: canopy mid layer + root flare, biome tinted.
 static func tree_detail(node: Node3D, tint: Dictionary) -> void:
 	var mid := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.04
-	cone.bottom_radius = 0.9
-	cone.height = 2.0
-	mid.mesh = cone
+	mid.mesh = _cyl("tree_mid", 0.04, 0.9, 2.0)
 	mid.position.y = 3.9
 	mid.material_override = Textures.material("leaf",
 		(tint["canopy"] as Color).lightened(0.12), 0.9)
 	mid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mid)
 	var flare := MeshInstance3D.new()
-	var fc := CylinderMesh.new()
-	fc.top_radius = 0.2
-	fc.bottom_radius = 0.42
-	fc.height = 0.35
-	flare.mesh = fc
+	flare.mesh = _cyl("tree_flare", 0.2, 0.42, 0.35)
 	flare.position.y = 0.16
 	flare.material_override = Textures.material("bark",
 		(tint["trunk"] as Color).darkened(0.15), 0.8)
@@ -114,9 +117,7 @@ static func tree_detail(node: Node3D, tint: Dictionary) -> void:
 static func rock_detail(node: Node3D, tint: Dictionary,
 		kind: String) -> void:
 	var shard := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(0.5, 0.9, 0.5)
-	shard.mesh = prism
+	shard.mesh = _prism("rock_shard", Vector3(0.5, 0.9, 0.5))
 	shard.position = Vector3(0.45, 0.4, 0.2)
 	shard.rotation_degrees = Vector3(12, 30, -18)
 	shard.material_override = Textures.material("stone",
@@ -124,12 +125,7 @@ static func rock_detail(node: Node3D, tint: Dictionary,
 	shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(shard)
 	var crystal := MeshInstance3D.new()
-	var cc := CylinderMesh.new()
-	cc.top_radius = 0.01
-	cc.bottom_radius = 0.09
-	cc.height = 0.5
-	cc.radial_segments = 6
-	crystal.mesh = cc
+	crystal.mesh = _cyl("rock_crystal", 0.01, 0.09, 0.5, 6)
 	crystal.position = Vector3(-0.3, 0.75, -0.15)
 	crystal.rotation_degrees.z = 20.0
 	var cmat := Textures.material("stone",

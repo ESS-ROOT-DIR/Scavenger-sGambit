@@ -901,7 +901,7 @@ static func _look(variant: int) -> Array:
 	return [
 		SKIN_TONES[posmod(variant * 5 + 2, SKIN_TONES.size())],
 		HAIR_COLOURS[posmod(variant * 3 + 1, HAIR_COLOURS.size())],
-		rng.randf_range(0.92, 1.08),
+		0.92 + 0.02 * float(rng.randi_range(0, 8)),
 	]
 
 static func _tint(slot: Variant, color: Color, look: Array) -> Color:

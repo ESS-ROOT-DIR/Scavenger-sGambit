@@ -50,6 +50,20 @@ const BlinkToolkit := preload(
 ## they never break stealth and never re-proc; the Fan
 ## of Knives hit keeps its shipped no-relic shape.
 
+static var _tracer_mesh: CylinderMesh
+static func _shared_tracer_mesh() -> CylinderMesh:
+	if _tracer_mesh == null:
+		_tracer_mesh = CylinderMesh.new()
+		_tracer_mesh.top_radius = 0.035
+		_tracer_mesh.bottom_radius = 0.035
+		_tracer_mesh.height = 1.0
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.5, 0.9, 1.0)
+		mat.emission_enabled = true
+		mat.emission = Color(0.4, 0.85, 1.0)
+		_tracer_mesh.material = mat
+	return _tracer_mesh
+
 static func _hook(hooks: Dictionary, key: String) -> Callable:
 	var cb: Variant = hooks.get(key, Callable())
 	return cb if cb is Callable else Callable()
@@ -232,16 +246,7 @@ static func tick(player: Node3D, state: Dictionary,
 				orb_recoil = 1.0
 				if parent != null:
 					var tracer := MeshInstance3D.new()
-					var ts := CylinderMesh.new()
-					ts.top_radius = 0.035
-					ts.bottom_radius = 0.035
-					ts.height = 1.0
-					tracer.mesh = ts
-					var tmat := StandardMaterial3D.new()
-					tmat.albedo_color = Color(0.5, 0.9, 1.0)
-					tmat.emission_enabled = true
-					tmat.emission = Color(0.4, 0.85, 1.0)
-					tracer.material_override = tmat
+					tracer.mesh = _shared_tracer_mesh()
 					parent.add_child(tracer)
 					tracer.global_position = \
 						orbitals[0].global_position \

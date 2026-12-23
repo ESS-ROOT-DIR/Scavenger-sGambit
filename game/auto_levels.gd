@@ -1,4 +1,5 @@
 extends RefCounted
+static var _totals_cache := {}
 ## Auto-level passives, levels 2-10, all nine classes.
 ## Micheal 2026-12-19: every passive has a sexy name, the
 ## sheet click shows the guts (numbers, caps, cooldowns),
@@ -302,11 +303,18 @@ static func effects_at(class_id: String, level: int) -> Dictionary:
 ## Summed applied effects for every boost earned up to level.
 ## Level 1 (and unknown classes) total empty: no free power.
 static func totals(class_id: String, level: int) -> Dictionary:
+	# Immutable class/level table (round 148):
+	# frame-rate folds share one cached dictionary.
+	# Callers must not mutate the returned table.
+	var cache_key := class_id + ":" + str(clampi(level, 1, 10))
+	if _totals_cache.has(cache_key):
+		return _totals_cache[cache_key]
 	var out := {}
 	for lv in range(2, clampi(level, 1, 10) + 1):
-		for key in effects_at(class_id, lv):
-			out[key] = float(out.get(key, 0.0)) \
-				+ float(effects_at(class_id, lv)[key])
+		var row := effects_at(class_id, lv)
+		for key in row:
+			out[key] = float(out.get(key, 0.0)) + float(row[key])
+	_totals_cache[cache_key] = out
 	return out
 
 static func effect(class_id: String, level: int, name: String) -> float:

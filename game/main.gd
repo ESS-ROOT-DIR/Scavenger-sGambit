@@ -580,6 +580,17 @@ var _act_cleared := false
 var _structure_anchors: Array = []
 var _orbitals: Array = []
 var _rival_companions: Array = []
+var _effect_totals_cache := {}
+var _effect_cache_key: Array = []
+var _relics_by_id_cache := {}
+var _relics_by_id_source: Array = []
+var _foe_snapshot := {}
+var _ally_snapshot := {}
+var _beep_pool: Array = []
+var _beep_next := 0
+var _summary_timeline: Node
+var _resource_meshes := {}
+var _dead_spawn_plan: Array = []
 ## Orbiting Blade Storm (Micheal, 2026-12-18): three blades,
 ## one shared orbit speed, one radius, even 120 degree spacing.
 const BLADE_ORBIT_SPEED := 3.2
@@ -1294,7 +1305,7 @@ func _hyperion_spin_flash() -> void:
 	_heal_player(_max_health * HYPERION_SPIN_HEAL_FRAC)
 	_player_health.add_bubble_no_regen(_max_health * HYPERION_SPIN_BUBBLE_FRAC, "hyperion_flash")
 	for rival in _rivals:
-		if not is_instance_valid(rival) or not rival.alive:
+		if not is_instance_valid(rival) or not rival.alive or not _rival_live(rival):
 			continue
 		if rival.global_position.distance_to(_player.global_position) \
 				> HYPERION_SPIN_RADIUS:
@@ -1915,7 +1926,7 @@ func _class_dash_tech() -> void:
 		# Team Synergy inherent: the hearth heals and bubbles
 		# the friend too, and its knockback spares them.
 		for rival in _rivals:
-			if rival.alive and _is_player_friend(rival) \
+			if rival.alive and _rival_live(rival) and _is_player_friend(rival) \
 					and rival.global_position.distance_to(
 						_player.global_position) < dash_r:
 				var before_hp: float = rival.health_node.health
@@ -2083,7 +2094,7 @@ func _tick_rival_talk_bubbles(delta: float) -> void:
 		return
 	var now := GameClock.now()
 	for rival in _rivals:
-		if not is_instance_valid(rival):
+		if not is_instance_valid(rival) or not _rival_live(rival):
 			continue
 		var bubble: Node3D = rival.get_node_or_null("TalkBubble")
 		if not rival.alive or _body_stealthed(rival):
@@ -2175,7 +2186,7 @@ func _shield_slam() -> void:
 	# shield. Landing shields a friend inside the slam and
 	# never damages them; foes still take the stomp.
 	for rival in _rivals:
-		if rival.alive and _is_player_friend(rival) \
+		if rival.alive and _rival_live(rival) and _is_player_friend(rival) \
 				and rival.global_position.distance_to(
 					_player.global_position) < 7.5:
 			_synergy_shield(rival, TeamSynergy.ATLAS_SHIELD)
@@ -2294,7 +2305,88 @@ func _free_now(node: Variant) -> void:
 			node.get_parent().remove_child(node)
 		node.free()
 
+func _rival_live(body: Variant) -> bool:
+	return body != null and is_instance_valid(body) \
+		and not bool(body.get_meta("arena_bystander", false))
+
+func _stop_callbacks(node: Node) -> void:
+	node.set_process(false)
+	node.set_physics_process(false)
+	for child in node.get_children():
+		_stop_callbacks(child)
+
+func _free_rival_orbitals(rival: Node) -> void:
+	RivalRelicProcs.free_blades(rival)
+
+func _clear_rival_companions(only_owner: Variant = null) -> void:
+	var kept: Array = []
+	for entry in _rival_companions:
+		if only_owner == null or entry.get("owner") == only_owner:
+			_free_now(entry.get("node"))
+		else:
+			kept.append(entry)
+	_rival_companions = kept
+
+func _invalidate_foe_snapshot() -> void:
+	_foe_snapshot.clear()
+	_ally_snapshot.clear()
+
+## Nemesis bystanders park out of tree (round 148):
+## index alignment in _rivals is preserved, but no
+## body, brain, relic blade, companion, shadow,
+## physics shape, or group target remains live.
+func _park_bystander(rival: Node3D) -> void:
+	rival.set_meta("arena_bystander", true)
+	_free_rival_orbitals(rival)
+	_clear_rival_companions(rival)
+	var se: Node = rival.get_node_or_null("StatusEffects")
+	if se != null and se.has_method("clear_all"):
+		se.clear_all()
+	SlowToolkit.clear(rival)
+	rival.set_meta("stun_left", 0.0)
+	rival.set_meta("slow_mult", 1.0)
+	rival.velocity = Vector3.ZERO
+	rival.move_input = Vector2.ZERO
+	if rival.brain != null:
+		rival.brain.enabled = false
+		rival.brain._cached_foe = null
+	if rival.attacker != null and rival.attacker.has_method("reset_swing"):
+		rival.attacker.reset_swing()
+	rival.visible = false
+	rival.collision_layer = 0
+	rival.collision_mask = 0
+	for child in rival.get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", true)
+	if rival.is_in_group("targets"):
+		rival.remove_from_group("targets")
+	if rival.is_in_group("collectors"):
+		rival.remove_from_group("collectors")
+	_stop_callbacks(rival)
+	rival.process_mode = Node.PROCESS_MODE_DISABLED
+	if rival.get_parent() != null:
+		rival.get_parent().remove_child(rival)
+	_invalidate_foe_snapshot()
+
+func _unpark_rival(rival: Node3D) -> void:
+	if not rival.is_inside_tree():
+		add_child(rival)
+	rival.process_mode = Node.PROCESS_MODE_PAUSABLE
+	rival.set_process(true)
+	rival.set_physics_process(true)
+	if not rival.is_in_group("targets"):
+		rival.add_to_group("targets")
+	if not rival.is_in_group("collectors"):
+		rival.add_to_group("collectors")
+	rival.collision_layer = 4
+	rival.collision_mask = 1
+
 func _cleanup_between_acts() -> void:
+	_invalidate_foe_snapshot()
+	_clear_rival_companions()
+	for rival in _rivals:
+		if is_instance_valid(rival):
+			_free_rival_orbitals(rival)
 	_nodes.clear()
 	_loot_chests.clear() # roots die with _world children
 	_chest_interrupt = false
@@ -2303,6 +2395,9 @@ func _cleanup_between_acts() -> void:
 	for creature in _creatures.duplicate():
 		_free_now(creature)
 	_creatures.clear()
+	for creature in _dead_spawn_plan.duplicate():
+		_free_now(creature)
+	_dead_spawn_plan.clear()
 	for trap in _traps.duplicate():
 		_free_now(trap)
 	_traps.clear()
@@ -2511,7 +2606,6 @@ func _reveal_act() -> void:
 	if _terrain:
 		for rival in _rivals:
 			if bool(rival.get_meta("arena_bystander", false)):
-				rival.visible = false
 				continue
 			# Same drop height every spawn (Micheal
 			# 2026-12-21): placement respawn drops
@@ -3049,7 +3143,9 @@ func _lod_tick() -> void:
 	if _player == null:
 		return
 	for body in _rivals + _creatures:
-		if not is_instance_valid(body):
+		if not is_instance_valid(body) \
+				or bool(body.get_meta("arena_bystander", false)) \
+				or not bool(body.get("alive")):
 			continue
 		var near: bool = body.global_position.distance_squared_to(
 			_player.global_position) < 38.0 * 38.0
@@ -3646,7 +3742,8 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			if stale:
 				for rival in _rivals:
 					if is_instance_valid(rival):
-						remove_child(rival)
+						if rival.get_parent() != null:
+							rival.get_parent().remove_child(rival)
 						rival.queue_free()
 				_rivals.clear()
 				_rival_relics = _fresh_rival_relics()
@@ -3725,6 +3822,7 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 						_meta.difficulty >= 3
 						or _endless)
 			var at := spawns[i + 1]
+			_unpark_rival(_rivals[i])
 			_rivals[i].respawn(_terrain.ground_position(
 				at.x, at.y, 0.1))
 			_rivals[i].scale = Vector3.ONE
@@ -3757,10 +3855,12 @@ func _rivals_step(spawns: Array[Vector2]) -> bool:
 			return true
 
 func _relics_by_id() -> Dictionary:
-	var out := {}
-	for relic in _relics:
-		out[relic.id] = relic
-	return out
+	if _relics_by_id_source != _relics:
+		_relics_by_id_source = _relics.duplicate()
+		_relics_by_id_cache.clear()
+		for relic in _relics:
+			_relics_by_id_cache[relic.id] = relic
+	return _relics_by_id_cache
 
 ## A rival's drafted relics, applied to the body: HP from base plus
 ## relic and synergy effects, damage scale from difficulty plus
@@ -3787,10 +3887,10 @@ func _apply_rival_relics(i: int, base_hp: float) -> void:
 	# effect keys as relic affixes, folded once here.
 	var armor_affix: Dictionary = rival.get_meta(
 		"armor_affix", {})
-	for stat in GearAffixes.effect_totals([armor_affix]):
+	var armor_totals := GearAffixes.effect_totals([armor_affix])
+	for stat in armor_totals:
 		totals[stat] = float(totals.get(stat, 0.0)) \
-			+ float(GearAffixes.effect_totals(
-				[armor_affix])[stat])
+			+ float(armor_totals[stat])
 	var endless := RivalGlueToolkit.endless_mult(
 		_endless_loop if _endless else 0)
 	var nemesis_hp := EndlessMode.NEMESIS_HP_MULT \
@@ -4426,9 +4526,12 @@ func _tick_orby(delta: float = 0.016) -> void:
 ## _foe_candidates: neutral owners never start on
 ## the player unprovoked, friendly never targeted.
 func _sync_rival_companions() -> void:
+	_rival_companions = _rival_companions.filter(func(entry): return is_instance_valid(entry.get("owner")) and is_instance_valid(entry.get("node")) and _rival_live(entry.get("owner")))
 	var want: Array = []
 	for i in _rivals.size():
 		var rival: Node3D = _rivals[i]
+		if not _rival_live(rival):
+			continue
 		var disp := str(_rival_entry(
 			_rival_name_of(rival)).get(
 			"disposition", "enemy"))
@@ -4502,6 +4605,8 @@ func _tick_rival_companions(delta: float) -> void:
 	_sync_rival_companions()
 	var t := GameClock.now()
 	for entry in _rival_companions:
+		if not is_instance_valid(entry.get("owner")) or not is_instance_valid(entry.get("node")) or not _rival_live(entry.get("owner")):
+			continue
 		var owner: Node3D = entry["owner"]
 		var node: Node3D = entry["node"]
 		var kind := str(entry["kind"])
@@ -5192,6 +5297,26 @@ func _apply_tier_scale(node: Node3D, tier: int) -> void:
 		# too large at 1.4x (Micheal); tier is richness, not size.
 		node.scale = Vector3.ONE * (1.05 if tier == 2 else 1.12 if tier >= 3 else node.scale.x)
 
+func _shared_cyl(key: String, top: float, bottom: float, height: float) -> CylinderMesh:
+	if not _resource_meshes.has(key):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = top; mesh.bottom_radius = bottom; mesh.height = height
+		_resource_meshes[key] = mesh
+	return _resource_meshes[key]
+
+func _shared_sphere(key: String, radius: float, height: float) -> SphereMesh:
+	if not _resource_meshes.has(key):
+		var mesh := SphereMesh.new()
+		mesh.radius = radius; mesh.height = height
+		_resource_meshes[key] = mesh
+	return _resource_meshes[key]
+
+func _shared_box(key: String, size: Vector3) -> BoxMesh:
+	if not _resource_meshes.has(key):
+		var mesh := BoxMesh.new(); mesh.size = size
+		_resource_meshes[key] = mesh
+	return _resource_meshes[key]
+
 func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) -> Node3D:
 	var node: Node3D = ResourceNode.new()
 	var item_id: String = {"tree": "wood", "rock": "stone",
@@ -5207,32 +5332,20 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 	match kind:
 		"tree":
 			var trunk := MeshInstance3D.new()
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.16
-			cyl.bottom_radius = 0.24
-			cyl.height = 1.7
-			trunk.mesh = cyl
+			trunk.mesh = _shared_cyl("tree_trunk", 0.16, 0.24, 1.7)
 			trunk.position.y = 0.85
 			trunk.material_override = Textures.material("bark", tint["trunk"], 0.8)
 			trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(trunk)
 			var canopy := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.05
-			cone.bottom_radius = 1.25
-			cone.height = 2.9
-			canopy.mesh = cone
+			canopy.mesh = _shared_cyl("tree_canopy", 0.05, 1.25, 2.9)
 			canopy.position.y = 3.0
 			canopy.material_override = Textures.material("leaf", tint["canopy"], 0.9)
 			canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(canopy)
 			if _biome in ["snow", "sanctum"]:
 				var cap := MeshInstance3D.new()
-				var cap_cone := CylinderMesh.new()
-				cap_cone.top_radius = 0.04
-				cap_cone.bottom_radius = 0.55
-				cap_cone.height = 1.1
-				cap.mesh = cap_cone
+				cap.mesh = _shared_cyl("tree_cap", 0.04, 0.55, 1.1)
 				cap.position.y = 4.15
 				cap.material_override = Textures.material("snow", Color(0.94, 0.96, 1.0), 0.9)
 				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -5241,11 +5354,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 				canopy.scale = Vector3(0.55, 0.7, 0.55)
 				for side in [-1.0, 1.0]:
 					var branch := MeshInstance3D.new()
-					var bcyl := CylinderMesh.new()
-					bcyl.top_radius = 0.04
-					bcyl.bottom_radius = 0.09
-					bcyl.height = 1.3
-					branch.mesh = bcyl
+					branch.mesh = _shared_cyl("tree_branch", 0.04, 0.09, 1.3)
 					branch.position = Vector3(side * 0.45, 2.2, 0)
 					branch.rotation_degrees.z = side * 55.0
 					branch.material_override = Textures.material("bark", tint["trunk"], 0.8)
@@ -5254,10 +5363,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 			WorldDetail.tree_detail(node, tint)
 		"rock", "iron":
 			var rock := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = 0.85
-			sphere.height = 1.25
-			rock.mesh = sphere
+			rock.mesh = _shared_sphere("rock", 0.85, 1.25)
 			rock.position.y = 0.4
 			rock.material_override = Textures.material("stone",
 				Color(0.72, 0.52, 0.38) if kind == "iron" else tint["rock"], 0.9)
@@ -5266,9 +5372,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 			if kind == "iron":
 				for i in 3:
 					var fleck := MeshInstance3D.new()
-					var box := BoxMesh.new()
-					box.size = Vector3.ONE * 0.22
-					fleck.mesh = box
+					fleck.mesh = _shared_box("iron_fleck", Vector3.ONE * 0.22)
 					fleck.position = Vector3(rng.randf_range(-0.5, 0.5),
 						rng.randf_range(0.4, 0.95), rng.randf_range(-0.5, 0.5))
 					fleck.material_override = Textures.material("metal",
@@ -5278,11 +5382,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 		"herb":
 			for i in 5:
 				var sprig := MeshInstance3D.new()
-				var cone := CylinderMesh.new()
-				cone.top_radius = 0.02
-				cone.bottom_radius = 0.16
-				cone.height = 0.7
-				sprig.mesh = cone
+				sprig.mesh = _shared_cyl("herb_sprig", 0.02, 0.16, 0.7)
 				sprig.position = Vector3(rng.randf_range(-0.45, 0.45), 0.35,
 					rng.randf_range(-0.45, 0.45))
 				sprig.material_override = Textures.material("leaf",
@@ -5295,10 +5395,7 @@ func _make_node(kind: String, x: float, z: float, rng: RandomNumberGenerator) ->
 				# pepper, Act4 frost mint.
 				var companion: String = ActSeeds.seed_for_act(act)
 				var cap := MeshInstance3D.new()
-				var cap_mesh := SphereMesh.new()
-				cap_mesh.radius = 0.28
-				cap_mesh.height = 0.42
-				cap.mesh = cap_mesh
+				cap.mesh = _shared_sphere("herb_cap", 0.28, 0.42)
 				cap.position = Vector3(0.55, 0.38, 0.2)
 				cap.material_override = Textures.material("leaf",
 					{"shadow_cap": Color(0.72, 0.45, 0.95),
@@ -5757,7 +5854,7 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		biome_note += " (scaffold: " + str(info["scaffold_biome"]) + ")"
 	var armed := 0
 	for rival in _rivals:
-		if rival.alive and float(rival.best_weapon().damage) > 3.0:
+		if rival.alive and _rival_live(rival) and float(rival.best_weapon().damage) > 3.0:
 			armed += 1
 	var objective := ""
 	if _run_over:
@@ -5782,6 +5879,8 @@ func _update_phase(force: bool = false, delta: float = 0.0) -> void:
 		objective = "Survive %ds, then reach the shrine portal" % int(
 			maxf(RunConfig.act_length(act) - elapsed, 0.0))
 	for rival in _rivals: # bubble_lifecycle
+		if not _rival_live(rival):
+			continue
 		var bv = rival.get_node_or_null("bubble_visual")
 		if bv and (not rival.alive or rival.health_node.shield <= 0.0 or TeamSynergy.atlas_friend_bubble_cap(str(_meta.rival_state.get(rival.rival_name, {}).get("disposition", ""))) <= 0.0):
 			bv.queue_free()
@@ -5898,7 +5997,7 @@ func _armory_owned() -> bool:
 func _armory_gated_weapon(weapon_id: String) -> bool:
 	if _armory_owned():
 		return false
-	var CW := load("res://game/class_weapons.gd")
+	var CW: GDScript = ClassWeapons
 	for class_id in CW.LINES:
 		var line: Array = CW.LINES[class_id]
 		if line.size() >= 3 and str(line[2]) == weapon_id:
@@ -5923,7 +6022,7 @@ func _armor_affix_total(name: String) -> float:
 ## what is coming.
 func _gear_lines() -> Array:
 	var lines: Array = []
-	var CW := load("res://game/class_weapons.gd")
+	var CW: GDScript = ClassWeapons
 	var line: Array = CW.LINES.get(_class_id, [])
 	var highest := -1
 	for i in line.size():
@@ -6003,7 +6102,7 @@ func _auto_craft_tick() -> void:
 	# Artemis exception (Micheal): hunting bow is her first
 	# craft, so rope (bow prerequisite) then bow outrank tools.
 	var priority := ["axe", "pickaxe"]
-	var CW := load("res://game/class_weapons.gd")
+	var CW: GDScript = ClassWeapons
 	var line: Array = CW.LINES.get(_class_id, [])
 	var highest := -1
 	for i in line.size():
@@ -6076,9 +6175,11 @@ func _floor_failsafe() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for body in bodies:
 		if not is_instance_valid(body) \
+				or bool(body.get_meta("arena_bystander", false)) \
+				or (body != _player and not bool(body.get("alive"))) \
 				or body.has_meta("flight_height"):
 			continue
-		var floor_y: float = _terrain.height_at(
+		var floor_y: float = _terrain.height_at_fast(
 			body.global_position.x, body.global_position.z)
 		var verdict: Dictionary = FloorClamp.decide(
 			body.global_position.y, floor_y, now,
@@ -6114,7 +6215,7 @@ func _process(delta: float) -> void:
 		# spread over time spent near, diminishing.
 		if _started and not _run_over and _player != null:
 			for rival in _rivals:
-				if is_instance_valid(rival) and rival.alive \
+				if is_instance_valid(rival) and rival.alive and _rival_live(rival) \
 						and rival.global_position.distance_to(
 							_player.global_position) < 10.0:
 					_neutral_rep_add(rival, 50.0 / 60.0)
@@ -6158,7 +6259,7 @@ func _process(delta: float) -> void:
 	# behind the panel either.
 	for body in ([_player] + _rivals + _creatures) \
 			if not menu_paused and not in_transition else []:
-		if is_instance_valid(body):
+		if is_instance_valid(body) and not bool(body.get_meta("arena_bystander", false)):
 			body.global_position.x = clampf(body.global_position.x, -MAP_BOUND, MAP_BOUND)
 			body.global_position.z = clampf(body.global_position.z, -MAP_BOUND, MAP_BOUND)
 	# Horizontal body separation only: vertical pass-through, no
@@ -6168,7 +6269,7 @@ func _process(delta: float) -> void:
 	# visually misses still misses. See game/body_collision.gd.
 	if _player and not menu_paused and not in_transition:
 		for body in _rivals + _creatures:
-			if is_instance_valid(body):
+			if is_instance_valid(body) and not bool(body.get_meta("arena_bystander", false)) and bool(body.get("alive")):
 				body.global_position += BodyCollision.push_for(
 					_player.global_position, body.global_position)
 	if not menu_paused and not in_transition and _class_id == "bomber" and _player.rocket_speed_left > 0.0:
@@ -6191,7 +6292,7 @@ func _process(delta: float) -> void:
 	if not menu_paused and not in_transition \
 			and _started:
 		for rival in _rivals:
-			if not rival.alive \
+			if not rival.alive or not _rival_live(rival) \
 					or str(rival.get_meta(
 						"archetype", "")) != "bomber" \
 					or float(rival.get_meta(
@@ -6750,7 +6851,7 @@ func _show_match_settings() -> void:
 ## the start (stone chakram) are stripped, never crafted.
 ## Other classes keep fists and never carry either starter.
 func _apply_starting_weapon() -> void:
-	var CW := load("res://game/class_weapons.gd")
+	var CW: GDScript = ClassWeapons
 	var starting_id: String = str(CW.STARTING.get(_class_id, ""))
 	var line: Array = CW.LINES.get(_class_id, [])
 	var start_idx := line.find(starting_id)
@@ -6886,7 +6987,8 @@ func _start_run(class_id: String) -> void:
 		rival.set_meta("fan_left", 30.0)
 	_trap_tier = _meta.trap_tier
 	for rival in _rivals:
-		rival.brain.enabled = true
+		if _rival_live(rival):
+			rival.brain.enabled = true
 	for creature in _creatures:
 		creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	if _meta.has_unlock("supply_cache"):
@@ -6936,7 +7038,7 @@ func _craft_recipe(recipe: Resource) -> void:
 			# Upgrade consumes previous tier: remove every lower
 			# tier of this class line and any same-id duplicate,
 			# so wooden sword never survives iron sword craft.
-			var CW2 := load("res://game/class_weapons.gd")
+			var CW2: GDScript = ClassWeapons
 			var line2: Array = CW2.LINES.get(_class_id, [])
 			var idx2 := line2.find(wid2)
 			var starting_id: String = str(CW2.STARTING.get(_class_id, ""))
@@ -8189,35 +8291,52 @@ func _tick_hp_regen(delta: float) -> void:
 		_player_health.health + rate * delta)
 	_health = _player_health.health
 
-func _effect(name: String) -> float:
-	# Auto-level boosts apply here, one modular fold: every
-	# consumer of _effect reads skill tree + relics + the
-	# class auto-boosts earned up to the current level.
-	var total: float = _skill_tree.effect_total(name) \
-		+ AutoLevels.effect(_class_id, _level, name)
-	## Synergy tier bonus on top of the relics' own effects, which
-	## the tree already counted. Same tags rivals build with.
+func _effect_totals() -> Dictionary:
+	var kept_entry: Dictionary = {}
+	if _meta != null:
+		kept_entry = _meta.kept_relics_by_class.get(_class_id, {})
+	var key: Array = [_class_id, _level,
+		hash(_skill_tree._unlocked), hash(_run_relics),
+		hash(_run_relic_affixes), hash(_armor_affix),
+		hash(kept_entry),
+		hash(_meta.legendary_gear.get(_class_id, {})) if _meta else 0]
+	if key == _effect_cache_key and not _effect_totals_cache.is_empty():
+		return _effect_totals_cache
+	_effect_cache_key = key
+	var skill_totals := {}
+	for id in _skill_tree._unlocked:
+		var skill: Resource = _skill_tree.skill(id)
+		if skill == null:
+			continue
+		for stat in skill.effects:
+			skill_totals[stat] = float(skill_totals.get(stat, 0.0)) + float(skill.effects[stat])
+	var auto_totals := AutoLevels.totals(_class_id, _level)
 	var owned: Array = []
 	for relic in _relics:
 		if _skill_tree.is_unlocked(relic.id):
 			owned.append(relic.id)
-	# Prestige kept relic level scales its stats: the tree
-	# counted level 1, add the level delta on top.
-	var level_delta := 0.0
-	var kept: Dictionary = _meta.kept_relic_for(_class_id)
+	var level_totals := {}
+	var kept: Dictionary = _meta.kept_relic_for(_class_id) if _meta else {}
 	if not kept.is_empty() and str(kept["id"]) in _run_relics:
 		var relic: Resource = _relics_by_id().get(str(kept["id"]))
 		if relic != null:
-			level_delta = float(relic.effects.get(name, 0.0)) \
-				* (RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0)
-	var affix_total := float(GearAffixes.effect_totals(
-		_run_relic_affixes.values()).get(name, 0.0)) \
-		+ _armor_affix_total(name)
-	var legendary_total := float(
-		_meta.legendary_effects(_class_id).get(name, 0.0))
-	return total + level_delta + affix_total + legendary_total \
-		+ float(RelicSynergy.synergy_bonus_with_affixes(
-			owned, _run_relic_affixes.values()).get(name, 0.0))
+			var mult := RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0
+			for stat in relic.effects:
+				level_totals[stat] = float(relic.effects[stat]) * mult
+	var affix_totals := GearAffixes.effect_totals(_run_relic_affixes.values())
+	var armor_totals := GearAffixes.effect_totals([_armor_affix]) if not _armor_affix.is_empty() else {}
+	var legendary_totals: Dictionary = _meta.legendary_effects(_class_id) if _meta else {}
+	var synergy_totals := RelicSynergy.synergy_bonus_with_affixes(owned, _run_relic_affixes.values())
+	var out := {}
+	for source in [skill_totals, auto_totals, level_totals, affix_totals, armor_totals, legendary_totals, synergy_totals]:
+		for stat in source:
+			if stat not in out:
+				out[stat] = (float(skill_totals.get(stat, 0.0)) + float(auto_totals.get(stat, 0.0))) + float(level_totals.get(stat, 0.0)) + (float(affix_totals.get(stat, 0.0)) + float(armor_totals.get(stat, 0.0))) + float(legendary_totals.get(stat, 0.0)) + float(synergy_totals.get(stat, 0.0))
+	_effect_totals_cache = out
+	return out
+
+func _effect(name: String) -> float:
+	return float(_effect_totals().get(name, 0.0))
 
 ## Leveled kept relic behavior: proc rate, extra targets,
 ## radius, blades, heal cap grow at Lv3 and Lv5. Scoped
@@ -8468,7 +8587,7 @@ func _recompute_stats(full_heal: bool) -> void:
 	_abilities.ambush = _effect("ambush") > 0.0
 	# Base armor table (Atlas 5, Hyperion 3, Wukong 4,
 	# Vulcan 2, others verified): game/class_weapons.gd.
-	_abilities.armor = load("res://game/class_weapons.gd").base_armor(_class_id) + _effect("armor")
+	_abilities.armor = ClassWeapons.base_armor(_class_id) + _effect("armor")
 	_apply_armor_stats()
 	# Dodge scaling (Micheal 2026-12-19): Zephyr 25 / Lilith 30
 	# inherent, Elusive +10 at L6 and +10 at L9, 45% total cap
@@ -8507,7 +8626,7 @@ func _recompute_stats(full_heal: bool) -> void:
 			var entry: Dictionary = _meta.rival_state.get(rival.rival_name, {})
 			var friend_bubble := TeamSynergy.atlas_friend_bubble_cap(
 				str(entry.get("disposition", "")))
-			if friend_bubble > 0.0 and rival.alive and rival.health_node:
+			if friend_bubble > 0.0 and rival.alive and _rival_live(rival) and rival.health_node:
 				# Bulwark: capped, no regen. Top up to the
 				# cap without raising shield_max, or the
 				# bubble refills forever after damage.
@@ -8600,7 +8719,7 @@ static func _weapon_id(title: String) -> String:
 	return {"hunting_bow": "bow", "iron_bomb": "bomb", "mithril_rocket": "cluster_bomb"}.get(id, id)
 
 func _best_weapon() -> Resource:
-	var CW := load("res://game/class_weapons.gd")
+	var CW: GDScript = ClassWeapons
 	var line: Array = CW.LINES.get(_class_id, [])
 	for i in range(line.size() - 1, -1, -1):
 		for weapon in _abilities.weapons:
@@ -8765,7 +8884,7 @@ func _tick_new_classes(delta: float) -> void:
 					"aggressive"]
 			var targets: Array = []
 			for rival in _rivals:
-				if not is_instance_valid(rival) or not rival.alive \
+				if not is_instance_valid(rival) or not rival.alive or not _rival_live(rival) \
 						or rival == owner_body:
 					continue
 				var disp := str(_rival_entry(
@@ -10272,15 +10391,8 @@ func _face_nemesis() -> void:
 	for i in _rivals.size():
 		if i == nemesis_idx or i == ally_idx:
 			continue
-		var bystander: Node3D = _rivals[i]
-		bystander.set_meta("arena_bystander", true)
-		bystander.visible = false
-		bystander.set_physics_process(false)
-		bystander.set_process(false)
-		if bystander.brain != null:
-			bystander.brain.enabled = false
-		bystander.collision_layer = 0
-		bystander.collision_mask = 0
+		_park_bystander(_rivals[i])
+	_sync_rival_companions()
 	_show_toast("Face Nemesis: %s" % str(
 		identity.get("name", _nemesis_toolkit.nemesis_name)))
 
@@ -10336,6 +10448,7 @@ func _bat_swarm_active() -> bool:
 func _bat_hunting(creature: Node3D) -> bool:
 	return bool(creature.get_meta("summoned", false)) or _bat_swarm_active()
 func _spawn_roost_bats(at: Vector3) -> Array:
+	_invalidate_foe_snapshot()
 	var live := 0
 	for c in _creatures:
 		if is_instance_valid(c) and bool(c.get_meta("kill_roost_bat", false)) and c.alive:
@@ -10369,6 +10482,7 @@ func _spawn_roost_bats(at: Vector3) -> Array:
 
 func _spawn_summon(at: Vector3, team: String = "player",
 		owner: Node3D = null) -> void:
+	_invalidate_foe_snapshot()
 	# Bounded summons: vampiric kills appended a creature
 	# forever, each with brain/anim/labels ticking all act.
 	# One shared cap across player and rival summons.
@@ -10697,6 +10811,7 @@ func _on_creature_died(creature: Node3D) -> void:
 	if bool(creature.get_meta("death_handled", false)):
 		return
 	creature.set_meta("death_handled", true)
+	_invalidate_foe_snapshot()
 	var credit: Variant = _kill_credit(creature)
 	if bool(creature.get_meta("endless_turret", false)):
 		_disable_body(creature)
@@ -10726,11 +10841,29 @@ func _on_creature_died(creature: Node3D) -> void:
 	get_tree().create_timer(1.0, false).timeout.connect(impact.queue_free)
 	_blood(creature.global_position + Vector3(0, 1.0, 0), 30.0)
 	_disable_body(creature)
+	_creatures.erase(creature)
+	if bool(creature.get_meta("spawn_plan", false)):
+		_dead_spawn_plan.append(creature)
+	if creature.is_in_group("targets"):
+		creature.remove_from_group("targets")
+	creature.set_process(false)
+	creature.set_physics_process(false)
+	for child in creature.get_children():
+		if child.name != "LimbAnim":
+			child.set_process(false)
+			child.set_physics_process(false)
 	var creature_anim := _body_anim(creature)
 	if creature_anim != null:
+		creature_anim.set_process(true)
 		creature_anim.start_death_fall()
+		if bool(creature.get_meta("spawn_plan", false)):
+			pass # LimbAnim hides the corpse and stops
+		else:
+			get_tree().create_timer(0.55, false).timeout.connect(_free_now.bind(creature))
 	else:
 		creature.visible = false
+		if not bool(creature.get_meta("spawn_plan", false)):
+			_free_now(creature)
 	if _sound:
 		_sound.play_at("die", creature.global_position)
 	if credit == _player:
@@ -11182,7 +11315,25 @@ func _provoke_neutral(hit: Dictionary, body: Node3D) -> void:
 	body.set_meta("neutral_provoked_until",
 		NeutralEngage.provoked_until(elapsed))
 
+func _foe_stamp() -> Array:
+	var stamp: Array = [Engine.get_process_frames(), Engine.get_physics_frames(), act, _started, _run_over, _player_stealthed(), _creatures.size()]
+	for rival in _rivals:
+		stamp.append([rival.rival_name, str(_rival_entry(rival.rival_name).get("disposition", "enemy")), rival.alive, _body_stealthed(rival), bool(rival.get_meta("arena_bystander", false)), bool(rival.get_meta("nemesis_ally", false)), float(rival.get_meta("neutral_provoked_until", -1.0))])
+	return stamp
+
 func _foe_candidates(body: Node3D) -> Array:
+	if body == null or not is_instance_valid(body):
+		return []
+	var key := body.get_instance_id()
+	var stamp := _foe_stamp()
+	var hit: Dictionary = _foe_snapshot.get(key, {})
+	if hit.get("stamp", []) == stamp:
+		return hit["foes"]
+	var foes := _foe_candidates_uncached(body)
+	_foe_snapshot[key] = {"stamp": stamp, "foes": foes}
+	return foes
+
+func _foe_candidates_uncached(body: Node3D) -> Array:
 	var out: Array = []
 	# Arena bystanders are out of the game (round
 	# one hundred one): invisible rivals everywhere
@@ -11224,7 +11375,7 @@ func _foe_candidates(body: Node3D) -> Array:
 				var rdisp := str(_rival_entry(
 					_rival_name_of(rival)).get(
 					"disposition", "enemy"))
-				if rival.alive and not _body_stealthed(rival) \
+				if rival.alive and _rival_live(rival) and not _body_stealthed(rival) \
 						and (rdisp in ["enemy", "nemesis", "aggressive"] or (rdisp == "neutral" and elapsed < float(rival.get_meta("neutral_provoked_until", -1.0)))):
 					out.append(rival)
 			for creature in _creatures:
@@ -11261,7 +11412,7 @@ func _foe_candidates(body: Node3D) -> Array:
 			# Charmed beast fights for the player: its
 			# foes are player-side hostile rivals.
 			for rival in _rivals:
-				if rival.alive and not _body_stealthed(rival) \
+				if rival.alive and _rival_live(rival) and not _body_stealthed(rival) \
 						and _player_side_foe(rival):
 					out.append(rival)
 		elif _started and not _run_over and not _player_stealthed():
@@ -11289,12 +11440,24 @@ func _foe_candidates(body: Node3D) -> Array:
 ## heals injured rivals, never the player, so a healer
 ## owner's ally list never carries the player.
 func _ally_candidates(body: Node3D) -> Array:
+	if body == null or not is_instance_valid(body):
+		return []
+	var key := body.get_instance_id()
+	var stamp := _foe_stamp()
+	var hit: Dictionary = _ally_snapshot.get(key, {})
+	if hit.get("stamp", []) == stamp:
+		return hit["allies"]
+	var allies := _ally_candidates_uncached(body)
+	_ally_snapshot[key] = {"stamp": stamp, "allies": allies}
+	return allies
+
+func _ally_candidates_uncached(body: Node3D) -> Array:
 	var out: Array = []
 	if bool(body.get_meta("arena_bystander", false)):
 		return out
 	if body == _player:
 		for rival in _rivals:
-			if rival.alive and _is_player_friend(rival):
+			if rival.alive and _rival_live(rival) and _is_player_friend(rival):
 				out.append(rival)
 		return out
 	if body in _rivals:
@@ -11784,7 +11947,7 @@ func _tick_gem_drops(delta: float) -> void:
 			continue
 		entry["t"] = float(entry["t"]) + delta
 		var t: float = entry["t"]
-		var ground: float = _terrain.height_at(
+		var ground: float = _terrain.height_at_fast(
 			root.global_position.x, root.global_position.z) + 0.9
 		root.global_position.y = ground + 0.18 * sin(t * 2.6)
 		(entry["gem"] as Node3D).rotate_y(delta * 2.8)
@@ -11929,7 +12092,7 @@ func _tick_orbitals(delta: float) -> void:
 		var dist := orb.global_position.distance_to(_player.global_position)
 		var suck: bool = _portal_open or _act_cleared
 		var magnet: bool = suck or dist < 4.5
-		var ground: float = _terrain.height_at(orb.global_position.x, orb.global_position.z) + 0.4
+		var ground: float = _terrain.height_at_fast(orb.global_position.x, orb.global_position.z) + 0.4
 		# Ground settle only while idle: clamping a magneting orb
 		# fights the pull uphill and can stall collection.
 		if orb.global_position.y > ground and not magnet:
@@ -11948,8 +12111,12 @@ func _tick_orbitals(delta: float) -> void:
 		# Number only, no words: collection is undeniable.
 		_popup(_player.global_position + Vector3(0, 2.6, 0),
 			"+%d" % collected_xp, Color(0.72, 0.38, 1.0))
-	# Blob shadows under every actor.
-	var actors: Array = [_player] + _rivals + _creatures
+	# Blob shadows under every live actor.
+	var actors: Array = [_player]
+	for rival in _rivals:
+		if _rival_live(rival):
+			actors.append(rival)
+	actors.append_array(_creatures)
 	while _blob_shadows.size() < actors.size():
 		var disc := MeshInstance3D.new()
 		if _blob_mesh == null:
@@ -11966,13 +12133,18 @@ func _tick_orbitals(delta: float) -> void:
 		disc.visibility_range_end = 44.0
 		add_child(disc)
 		_blob_shadows.append(disc)
-	for i in actors.size():
+	for i in _blob_shadows.size():
+		if i >= actors.size():
+			_blob_shadows[i].visible = false
+			continue
 		var actor: Node3D = actors[i]
-		_blob_shadows[i].visible = actor.visible and not _body_stealthed(actor) \
+		_blob_shadows[i].set_meta("owner", actor)
+		_blob_shadows[i].visible = actor.visible and (actor == _player or actor.get("alive") == true) and not _body_stealthed(actor) \
 			and actor.global_position.distance_squared_to(_player.global_position) < 52.0 * 52.0
-		_blob_shadows[i].global_position = Vector3(actor.global_position.x,
-			(_terrain.height_at(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
-			actor.global_position.z)
+		if _blob_shadows[i].visible:
+			_blob_shadows[i].global_position = Vector3(actor.global_position.x,
+				(_terrain.height_at_fast(actor.global_position.x, actor.global_position.z) if _terrain else actor.global_position.y) + 0.06,
+				actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
 			# Beam anchors at its shooter (round one
@@ -12239,11 +12411,12 @@ func _endless_morning() -> void:
 				creature.attacker.damage_scale *= \
 					float(new_mult["damage"]) \
 					/ float(old_mult["damage"])
-	for creature in _creatures:
-		if creature.alive or bool(creature.get_meta(
-				"summoned", false)) or bool(creature.get_meta(
-				"endless_turret", false)):
-			continue
+	for creature in _dead_spawn_plan.duplicate():
+		_dead_spawn_plan.erase(creature)
+		_creatures.append(creature)
+		if not creature.is_in_group("targets"):
+			creature.add_to_group("targets")
+		creature.set_process(true)
 		creature.set_meta("death_handled", false)
 		creature.health_node.health = \
 			creature.health_node.max_health
@@ -12254,6 +12427,10 @@ func _endless_morning() -> void:
 			5.0 if creature.kind == "bat" else 0.1)
 		creature.visible = true
 		_enable_body(creature)
+		var anim := _body_anim(creature)
+		if anim != null:
+			anim.set_process(true)
+			anim.reset_pose()
 		creature.refresh_label()
 	# Morning clean, same law as act start.
 	_clear_act_transients()
@@ -12674,9 +12851,10 @@ func _end_run(victory: bool) -> void:
 	_meta.save_meta() # lifetime class stats + last board ride along
 	# Earned relics are kept, period: death and
 	# incomplete Act 4 delete nothing.
-	var st := SummaryTimeline.new()
-	add_child(st)
-	st.start(victory)
+	if _summary_timeline == null or not is_instance_valid(_summary_timeline):
+		_summary_timeline = SummaryTimeline.new()
+		add_child(_summary_timeline)
+	_summary_timeline.start(victory)
 	if victory:
 		_earn_shards(25, "victory")
 		var won := GambitOutcome.settle(_gambit, "victory")
@@ -13027,18 +13205,20 @@ func _beep(freq: float, seconds: float) -> void:
 		stream.mix_rate = rate
 		stream.data = data
 		_beep_cache[key] = stream
-	# Own throwaway player on SFX: swapping the music
-	# player's stream here used to silence act music for
-	# the rest of the run.
-	var beep := AudioStreamPlayer.new()
-	beep.bus = "SFX"
+	# Pooled SFX players (round 148): four voices,
+	# round-robin steal only past four simultaneous.
+	_beep_pool = _beep_pool.filter(func(x): return is_instance_valid(x))
+	while _beep_pool.size() < 4:
+		var fresh := AudioStreamPlayer.new()
+		fresh.bus = "SFX"
+		add_child(fresh)
+		_beep_pool.append(fresh)
+	var beep: AudioStreamPlayer = _beep_pool[_beep_next % _beep_pool.size()]
+	_beep_next += 1
+	beep.stop()
 	beep.stream = stream
-	add_child(beep)
-	beep.finished.connect(beep.queue_free)
 	if is_inside_tree():
 		beep.play()
-	else:
-		beep.queue_free()
 
 ## Weapon hotbar construction/wiring lives in the HUD
 ## toolkit addon; hooks apply consumable/slot outcomes here.
@@ -13210,6 +13390,9 @@ func _creatures_step(act_seed: int) -> bool:
 		for creature in _creatures.duplicate():
 			_free_now(creature)
 		_creatures.clear()
+		for creature in _dead_spawn_plan.duplicate():
+			_free_now(creature)
+		_dead_spawn_plan.clear()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = act_seed + 777
 		# Wildlife only: no old raider actors in matches
@@ -13283,6 +13466,7 @@ func _creatures_step(act_seed: int) -> bool:
 		var safe := _safe_spawn_pos(x, z)
 		x = safe.x
 		z = safe.y
+	creature.set_meta("spawn_plan", true)
 	_wire_brain(creature)
 	creature.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(creature)
@@ -13303,7 +13487,7 @@ func _tick_creatures(_delta: float) -> void:
 	var cc_time := GameClock.now()
 	CCVisuals.update(_player, cc_time)
 	for rival in _rivals:
-		if is_instance_valid(rival):
+		if is_instance_valid(rival) and _rival_live(rival):
 			CCVisuals.update(rival, cc_time)
 	StunGate.tick(_player, _delta)
 	if _player_stunned():
@@ -13354,6 +13538,8 @@ func _tick_creatures(_delta: float) -> void:
 		_player_attacker.cooldown_mult = 1.0 / MONK_MELEE_SLOW_MULT \
 			if p_melee > 0.0 else 1.0
 	for body in _rivals + _creatures:
+		if bool(body.get_meta("arena_bystander", false)):
+			continue
 		StunGate.tick(body, _delta)
 		if float(body.get_meta("stun_left", 0.0)) > 0.0:
 			body.set_meta("stun_left", float(body.get_meta("stun_left", 0.0)) - _delta)
@@ -13363,7 +13549,7 @@ func _tick_creatures(_delta: float) -> void:
 			if body.get("_dash_timer") != null:
 				body.set("_dash_timer", 0.0)
 				body.set("dashing", false)
-			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain:
+			if float(body.get_meta("stun_left", 0.0)) <= 0.0 and body.brain and not bool(body.get_meta("arena_bystander", false)) and bool(body.get("alive")):
 				body.brain.enabled = true
 		# Slow folds into the motor target speed
 		# (round 27): multiplying live velocity per
@@ -13420,7 +13606,7 @@ func _tick_creatures(_delta: float) -> void:
 			var nearest: Node3D = null
 			var nd := 999.0
 			for rival in _rivals:
-				if is_instance_valid(rival) and rival.alive \
+				if is_instance_valid(rival) and rival.alive and _rival_live(rival) \
 						and str(_rival_entry(
 							_rival_name_of(rival)).get(
 							"disposition", "enemy")) \
@@ -13464,7 +13650,7 @@ func _tick_creatures(_delta: float) -> void:
 				artemis = _player
 				artemis_d = pd
 		for ri in _rivals.size():
-			if _rival_archetype(ri) != "archer" or not _rivals[ri].alive:
+			if _rival_archetype(ri) != "archer" or not _rivals[ri].alive or not _rival_live(_rivals[ri]):
 				continue
 			var rd: float = creature.global_position.distance_to(_rivals[ri].global_position)
 			if rd <= artemis_d:
@@ -13490,6 +13676,8 @@ func _tick_creatures(_delta: float) -> void:
 	# firecrackers are normal aimed projectiles,
 	# no auto-kill, no AoE. Companions later.
 	for rival in _rivals:
+		if not _rival_live(rival):
+			continue
 		rival.health_node.invulnerable = false
 		if rival.alive and _started and rival.velocity.length() < 0.2 \
 				and float(rival.get_meta("stun_left", 0.0)) <= 0.0:
@@ -13559,6 +13747,6 @@ func _tick_creatures(_delta: float) -> void:
 			creature.brain.enabled = _bat_hunting(creature) \
 				and float(creature.get_meta("stun_left", 0.0)) <= 0.0
 			creature.set_meta("flight_height", Creature.bat_flight_height(creature.brain.enabled))
-			var ground_y: float = _terrain.height_at(creature.global_position.x, creature.global_position.z)
+			var ground_y: float = _terrain.height_at_fast(creature.global_position.x, creature.global_position.z)
 			var want_y: float = ground_y + Creature.bat_flight_height(creature.brain.enabled)
 			creature.velocity.y = clampf((want_y - creature.global_position.y) * 2.0, -4.0, 4.0)

@@ -88,7 +88,7 @@ static func revive_grace_applies(arch: String, level: int,
 ## never mutated.
 static func tick_timers(owned: Array, timers: Dictionary,
 		delta: float, arch: String = "") -> Dictionary:
-	var out := timers.duplicate()
+	var out := timers
 	var fired: Array = []
 	var rate := proc_rate(owned, arch)
 	for relic_id in owned:
@@ -265,12 +265,13 @@ static func _foes(rival: Node3D, hooks: Dictionary) -> Array:
 ## passives with clocks, same numbers as the player.
 static func tick_all(rivals: Array, rival_relics: Array,
 		delta: float, hooks: Dictionary) -> void:
-	for rival in rivals:
+	for i in rivals.size():
+		var rival: Node3D = rivals[i]
 		if not is_instance_valid(rival) \
 				or bool(rival.get_meta(
 					"arena_bystander", false)):
 			continue
-		var owned := owned_for(rivals, rival_relics, rival)
+		var owned: Array = rival_relics[i] if i < rival_relics.size() else []
 		tick_orbitals(rival, owned, delta, hooks)
 		if not rival.alive:
 			continue
@@ -278,8 +279,14 @@ static func tick_all(rivals: Array, rival_relics: Array,
 		var level := int(rival.get_meta("level", 1))
 		_tick_fan(rival, arch, level, delta, hooks)
 		_tick_fire_trail(rival, arch, level, hooks)
-		var effective := effective_owned(
-			owned, arch, level, hooks)
+		var eff_key := [hash(owned), arch, level]
+		var effective: Array
+		if rival.get_meta("effective_owned_key", []) == eff_key:
+			effective = rival.get_meta("effective_owned", [])
+		else:
+			effective = effective_owned(owned, arch, level, hooks)
+			rival.set_meta("effective_owned_key", eff_key)
+			rival.set_meta("effective_owned", effective)
 		if effective.is_empty():
 			continue
 		var tick: Dictionary = tick_timers(
@@ -473,6 +480,14 @@ static func fire_timed(rival: Node3D, key: String,
 					+ Vector3(0, 0.5, 0),
 					Color(0.7, 0.5, 1.0), 10.0)
 
+static func free_blades(rival: Node3D) -> void:
+	for blade in rival.get_meta("relic_blades", []):
+		if is_instance_valid(blade):
+			if blade.get_parent() != null:
+				blade.get_parent().remove_child(blade)
+			blade.free()
+	rival.set_meta("relic_blades", [])
+
 ## Orbiting Blade Storm on a rival: three real blades at
 ## the player's orbit, shredding contact foes. Blades
 ## never shoot (Micheal 2026-12-21 11:34), either side.
@@ -482,6 +497,8 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 		delta: float, hooks: Dictionary) -> void:
 	var want := orbital_blades(owned) if rival.alive else 0
 	var blades: Array = rival.get_meta("relic_blades", [])
+	if want == 0 and blades.is_empty():
+		return
 	blades = blades.filter(func(b: Variant) -> bool:
 		return is_instance_valid(b))
 	var parent: Variant = hooks.get("parent", null)
@@ -490,6 +507,7 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 		if parent == null or not make_blade.is_valid():
 			break
 		var blade: Node3D = make_blade.call()
+		blade.set_meta("transition_transient", true)
 		parent.add_child(blade)
 		blades.append(blade)
 	while blades.size() > want:
@@ -501,6 +519,7 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 	var orbit_radius := float(hooks.get("orbit_radius", 2.0))
 	var orbit_height := float(hooks.get("orbit_height", 1.2))
 	var t := GameClock.now()
+	var orbital_foes := _foes(rival, hooks)
 	var contact_gate: Dictionary = rival.get_meta(
 		"relic_contact_gate", {})
 	rival.set_meta("relic_contact_gate", contact_gate)
@@ -513,7 +532,7 @@ static func tick_orbitals(rival: Node3D, owned: Array,
 				orbit_height, sin(angle) * orbit_radius)
 		blades[i].rotation = Vector3(0, -angle, t * 9.0)
 		blades[i].visible = not _quiet(rival, hooks)
-		for foe in _foes(rival, hooks):
+		for foe in orbital_foes:
 			if foe.global_position.distance_to(
 					blades[i].global_position) < 2.0 \
 					and ContactGate.try_hit(contact_gate,

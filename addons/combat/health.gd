@@ -1,4 +1,7 @@
 extends Node
+const SlowToolkit := preload("res://addons/slow_toolkit/slow_toolkit.gd")
+const StatusEffects := preload("res://addons/status_effects/status_effects.gd")
+const StunGate := preload("res://addons/stun_gate/stun_gate.gd")
 ## Add as a child named "Health" to anything that can be hit.
 
 signal damaged(amount: float, hit: Dictionary)
@@ -54,7 +57,8 @@ var _bubble_pools := {}
 var shield: float:
 	get:
 		var total := 0.0
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			total += float(pool["amount"])
 		return total
 	set(value):
@@ -63,12 +67,14 @@ var shield: float:
 		# a generic temporary pool from empty.
 		if is_nan(value) or is_inf(value) \
 				or value <= 0.0:
-			for pool in _bubble_pools.values():
+			for source in _bubble_pools:
+				var pool: Dictionary = _bubble_pools[source]
 				pool["amount"] = 0.0
 			return
 		var current := shield
 		if current > 0.0:
-			for pool in _bubble_pools.values():
+			for source in _bubble_pools:
+				var pool: Dictionary = _bubble_pools[source]
 				pool["amount"] = float(
 					pool["amount"]) * value / current
 		else:
@@ -81,7 +87,8 @@ var overheal_decay_scale := 1.0
 var shield_max: float:
 	get:
 		var total := 0.0
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			if int(pool["tier"]) == 2:
 				total += float(pool["cap"])
 		return total
@@ -105,18 +112,21 @@ const DECAYING_SHIELD_PER_SEC := 0.5
 var decaying_shield: float:
 	get:
 		var total := 0.0
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			if float(pool["decay"]) > 0.0:
 				total += float(pool["amount"])
 		return total
 	set(value):
 		var current := decaying_shield
 		if value <= 0.0:
-			for pool in _bubble_pools.values():
+			for source in _bubble_pools:
+				var pool: Dictionary = _bubble_pools[source]
 				if float(pool["decay"]) > 0.0:
 					pool["amount"] = 0.0
 		elif current > 0.0:
-			for pool in _bubble_pools.values():
+			for source in _bubble_pools:
+				var pool: Dictionary = _bubble_pools[source]
 				if float(pool["decay"]) > 0.0:
 					pool["amount"] = float(
 						pool["amount"]) \
@@ -164,6 +174,24 @@ var last_attacker: Node = null
 
 func _ready() -> void:
 	health = max_health
+	_refresh_process()
+
+## Timed state only (round 148): resource-node
+## Health children were physics-ticking forever
+## with no bubble/overheal/reflect state.
+func _needs_tick() -> bool:
+	if overheal > 0.0 or _back_reflect_left > 0.0:
+		return true
+	for source in _bubble_pools:
+		var pool: Dictionary = _bubble_pools[source]
+		if float(pool["decay"]) > 0.0 and float(pool["amount"]) > 0.0:
+			return true
+		if int(pool["tier"]) == 2 and health > 0.0 and float(pool["amount"]) < float(pool["cap"]):
+			return true
+	return false
+
+func _refresh_process() -> void:
+	set_physics_process(_needs_tick())
 
 func bubble_cap() -> float:
 	return max_health * BUBBLE_CAP_FRAC
@@ -206,6 +234,7 @@ func _grant_pool(source: String, amount: float,
 	if decay > 0.0:
 		pool["decay"] = decay
 	pool["amount"] = float(pool["amount"]) + granted
+	_refresh_process()
 	return granted
 
 ## Inherent bubble with its own cap and refill
@@ -256,7 +285,8 @@ func recap_shield() -> void:
 			or total_cap <= 0.0:
 		return
 	var scale := bubble_cap() / total_cap
-	for pool in _bubble_pools.values():
+	for source in _bubble_pools:
+		var pool: Dictionary = _bubble_pools[source]
 		if int(pool["tier"]) == 2:
 			pool["cap"] = float(pool["cap"]) * scale
 			pool["amount"] = minf(
@@ -313,6 +343,7 @@ func add_overheal(amount: float) -> void:
 		return
 	overheal = minf(overheal + amount,
 		maxf(bubble_cap() - shield, 0.0))
+	_refresh_process()
 
 ## Act start clean: temporary and decaying pools
 ## clear, overheal clears, every inherent pool
@@ -326,10 +357,12 @@ func reset_bubbles_act_clean() -> void:
 	var scale := 1.0
 	if total_cap > bubble_cap() and total_cap > 0.0:
 		scale = bubble_cap() / total_cap
-	for pool in _bubble_pools.values():
+	for source in _bubble_pools:
+		var pool: Dictionary = _bubble_pools[source]
 		pool["amount"] = float(pool["cap"]) * scale
 	_since_damage = 999.0
 	_back_reflect_left = 0.0 # act start clean
+	_refresh_process()
 
 ## Every bubble on this body as one number for
 ## HP bars: shield pools plus overheal.
@@ -346,7 +379,8 @@ func _physics_process(delta: float) -> void:
 			_back_reflect_left - delta, 0.0)
 	if overheal > 0.0:
 		overheal = maxf(overheal - max_health * 0.02 * overheal_decay_scale * delta, 0.0)
-	for pool in _bubble_pools.values():
+	for source in _bubble_pools:
+		var pool: Dictionary = _bubble_pools[source]
 		if float(pool["decay"]) > 0.0 \
 				and float(pool["amount"]) > 0.0:
 			pool["amount"] = maxf(
@@ -356,7 +390,8 @@ func _physics_process(delta: float) -> void:
 	# delay: Merlin steady in combat, Bulwark
 	# after 10s clean, static after 15s.
 	if health > 0.0:
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			if int(pool["tier"]) != 2:
 				continue
 			if _since_damage <= float(pool["delay"]):
@@ -369,6 +404,7 @@ func _physics_process(delta: float) -> void:
 				float(pool["amount"]) + minf(
 					float(pool["rate"]) * delta,
 					_bubble_room()))
+	_refresh_process()
 
 ## Soak damage pool by pool: decaying first,
 ## temporary next, inherent last, proportional
@@ -378,13 +414,15 @@ func _soak_bubbles(amount: float) -> float:
 		if amount <= 0.0:
 			break
 		var tier_total := 0.0
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			if int(pool["tier"]) == tier:
 				tier_total += float(pool["amount"])
 		if tier_total <= 0.0:
 			continue
 		var soaked := minf(tier_total, amount)
-		for pool in _bubble_pools.values():
+		for source in _bubble_pools:
+			var pool: Dictionary = _bubble_pools[source]
 			if int(pool["tier"]) == tier \
 					and float(pool["amount"]) > 0.0:
 				pool["amount"] = float(
@@ -566,24 +604,21 @@ func take_hit(hit: Dictionary) -> float:
 			and str(hit.get("team", "")) != "" \
 			and str(hit.get("team", "")) != team:
 		_back_reflect_left = BACK_REFLECT_ICD
+		_refresh_process()
 		hit["back_reflected"] = true
 		var se: Node = from.get_node_or_null(
 			"StatusEffects")
 		if se == null:
-			se = load("res://addons/status_effects/status_effects.gd").new()
+			se = StatusEffects.new()
 			se.name = "StatusEffects"
 			from.add_child(se)
 		se.apply_stack("fire",
 			amount / BACK_REFLECT_SECONDS,
 			BACK_REFLECT_SECONDS, get_parent(), 5,
 			false, team)
-		var reflect_slow: GDScript = load(
-			"res://addons/slow_toolkit/slow_toolkit.gd")
-		reflect_slow.apply_stacking(from,
+		SlowToolkit.apply_stacking(from,
 			"fire", FIRE_SLOW_SECONDS, FIRE_SLOW_AMOUNT)
-		var gate: GDScript = load(
-			"res://addons/stun_gate/stun_gate.gd")
-		if gate.apply(from, BACK_REFLECT_SECONDS) \
+		if StunGate.apply(from, BACK_REFLECT_SECONDS) \
 				and "brain" in from \
 				and from.get("brain") != null:
 			from.get("brain").enabled = false
@@ -600,9 +635,7 @@ func take_hit(hit: Dictionary) -> float:
 	if hostile and amount > 0.0 \
 			and (str(hit.get("kind", "")) == "fire" \
 				or bool(hit.get("blast", false))):
-		var slow_kit: GDScript = load(
-			"res://addons/slow_toolkit/slow_toolkit.gd")
-		slow_kit.apply_stacking(get_parent(),
+		SlowToolkit.apply_stacking(get_parent(),
 			"fire", FIRE_SLOW_SECONDS, FIRE_SLOW_AMOUNT)
 	# Vulcan fire DoT (2026-12-22): 3s burn, total
 	# equal to the hit that lit it, kill credit to
@@ -612,7 +645,7 @@ func take_hit(hit: Dictionary) -> float:
 		var fse: Node = get_parent().get_node_or_null(
 			"StatusEffects")
 		if fse == null:
-			fse = load("res://addons/status_effects/status_effects.gd").new()
+			fse = StatusEffects.new()
 			fse.name = "StatusEffects"
 			get_parent().add_child(fse)
 		fse.apply_stack("fire", amount / fire_dot,
@@ -633,7 +666,7 @@ func take_hit(hit: Dictionary) -> float:
 			and weapon != null:
 		var se: Node = get_parent().get_node_or_null("StatusEffects")
 		if se == null:
-			se = load("res://addons/status_effects/status_effects.gd").new()
+			se = StatusEffects.new()
 			se.name = "StatusEffects"
 			get_parent().add_child(se)
 		# Atlas sword-line weapon damage slow stacks: 15%
@@ -665,6 +698,7 @@ func take_hit(hit: Dictionary) -> float:
 	# damaged(0), which hit_feedback ignores: no flash, number, or
 	# shove. It still resets the shield refill timer above.
 	_since_damage = 0.0
+	_refresh_process()
 	# Thorns and Poise: while the bubble holds, a melee attacker takes
 	# a quarter of the post-armor, pre-shield amount back as a fresh
 	# melee hit (so the attacker's own armor, shield, crit, and thorns

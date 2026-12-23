@@ -57,6 +57,9 @@ var tint: Color
 var edge_fade: float
 var _pads: Array = []  # {center: Vector2, radius, feather, height}
 var _paths: Array = []  # {a: Vector2, b: Vector2, width, color: Color}
+var _fast_grid := PackedFloat32Array()
+var _fast_grid_n := 0
+var _fast_grid_key := ""
 
 func _init(p_seed: int = 1, p_size: float = 120.0, p_biome: String = "meadow", p_cell: float = 1.0) -> void:
 	seed_value = p_seed
@@ -105,6 +108,9 @@ func add_pad(center: Vector2, radius: float, feather: float = 8.0, height: float
 
 func clear_pads() -> void:
 	_pads.clear()
+	_fast_grid.clear()
+	_fast_grid_n = 0
+	_fast_grid_key = ""
 
 ## Worn path segment: vertex colours blend toward color within
 ## width of the segment at build time. Follows terrain exactly,
@@ -135,7 +141,12 @@ func height_at(x: float, z: float) -> float:
 	var h := _base_height(x, z)
 	for pad in _pads:
 		var c: Vector2 = pad["center"]
-		var d := Vector2(x, z).distance_to(c)
+		var reach: float = float(pad["radius"]) + float(pad["feather"])
+		var dx := x - c.x
+		var dz := z - c.y
+		if dx * dx + dz * dz >= reach * reach:
+			continue
+		var d := sqrt(dx * dx + dz * dz)
 		var r: float = pad["radius"]
 		var f: float = pad["feather"]
 		if d <= r:
@@ -144,6 +155,33 @@ func height_at(x: float, z: float) -> float:
 			var t := smoothstep(0.0, 1.0, (d - r) / f)
 			h = lerpf(float(pad["height"]), h, t)
 	return h
+
+## Baked bilinear height for per-frame shadow/
+## failsafe/orb reads (round 148). Analytic
+## height_at stays the gameplay truth; this grid
+## is rebuilt only when pads/shaping change.
+func height_at_fast(x: float, z: float) -> float:
+	var key := str(seed_value) + ":" + biome + ":" + str(size) + ":" + str(_pads.size()) + ":" + str(hash(_pads)) + ":" + str(amp) + ":" + str(ridge) + ":" + str(valley) + ":" + str(warp) + ":" + str(steepness)
+	if _fast_grid_n == 0 or key != _fast_grid_key:
+		_fast_grid_key = key
+		_fast_grid_n = 121
+		_fast_grid.resize(_fast_grid_n * _fast_grid_n)
+		for iz in _fast_grid_n:
+			for ix in _fast_grid_n:
+				var gx := -size * 0.5 + size * float(ix) / float(_fast_grid_n - 1)
+				var gz := -size * 0.5 + size * float(iz) / float(_fast_grid_n - 1)
+				_fast_grid[iz * _fast_grid_n + ix] = height_at(gx, gz)
+	var fx := clampf((x + size * 0.5) / size, 0.0, 1.0) * float(_fast_grid_n - 1)
+	var fz := clampf((z + size * 0.5) / size, 0.0, 1.0) * float(_fast_grid_n - 1)
+	var ix0 := mini(int(floor(fx)), _fast_grid_n - 2)
+	var iz0 := mini(int(floor(fz)), _fast_grid_n - 2)
+	var tx := fx - float(ix0)
+	var tz := fz - float(iz0)
+	var a := _fast_grid[iz0 * _fast_grid_n + ix0]
+	var b := _fast_grid[iz0 * _fast_grid_n + ix0 + 1]
+	var c := _fast_grid[(iz0 + 1) * _fast_grid_n + ix0]
+	var d := _fast_grid[(iz0 + 1) * _fast_grid_n + ix0 + 1]
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
 
 func ground_position(x: float, z: float, y_offset: float = 0.0) -> Vector3:
 	return Vector3(x, height_at(x, z) + y_offset, z)

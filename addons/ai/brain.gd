@@ -129,6 +129,8 @@ var resource_finder: Callable
 ## instead of taking the finder's single pick, so one unreachable
 ## critter does not hide every other critter.
 var resource_candidates: Callable
+var _craft_ordered_cache: Array = []
+var _craft_ordered_key: Array = []
 ## Whether this body can see a target: a line-of-sight raycast the
 ## game wires in. When it is not wired, _can_see returns true
 ## unconditionally, at any range and through any wall. When it is
@@ -878,10 +880,11 @@ func _physics_process(delta: float) -> void:
 	# early and never
 	# reached the crouch check at the end, so a Brain chasing a
 	# resource under a low overhang never crouched at all.
-	if body.has_method("set_crouch") and _clock >= _crouch_cache_at and _low_ceiling(body):
-		_crouch_cache = true
+	if body.has_method("set_crouch") and _clock >= _crouch_cache_at:
+		_crouch_cache = _low_ceiling(body)
 		_crouch_cache_at = _clock + 0.15
-		body.set_crouch(true)
+		if _crouch_cache:
+			body.set_crouch(true)
 	elif enabled and body.has_method("set_crouch") and bool(body.get("crouching")) and not _ambush_crouch(body) and not _needs_crouch(body, body.facing):
 		body.set_crouch(false)
 	# Idle watchdog: an enabled Brain that does not move for one
@@ -2147,14 +2150,21 @@ func _try_craft() -> void:
 	# everything on the list does it start over and stack
 	# consumables. A weapon is only crafted once (can_craft says
 	# no when owned), so weapons never enter the stacking pass.
-	var ordered: Array = []
-	for id in craft_priority:
+	var craft_key := [hash(craft_priority), recipes.size(), hash(recipes)]
+	var ordered: Array
+	if craft_key == _craft_ordered_key and not _craft_ordered_cache.is_empty():
+		ordered = _craft_ordered_cache
+	else:
+		ordered = []
+		for id in craft_priority:
+			for recipe in recipes:
+				if recipe != null and str(recipe.id) == id:
+					ordered.append(recipe)
 		for recipe in recipes:
-			if recipe != null and str(recipe.id) == id:
+			if recipe != null and recipe not in ordered:
 				ordered.append(recipe)
-	for recipe in recipes:
-		if recipe != null and recipe not in ordered:
-			ordered.append(recipe)
+		_craft_ordered_key = craft_key
+		_craft_ordered_cache = ordered
 	for recipe in ordered:
 		if recipe == null or not crafting.can_craft(recipe, bag, body):
 			continue
