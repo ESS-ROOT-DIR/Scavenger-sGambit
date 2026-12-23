@@ -438,8 +438,18 @@ static func tick(delta: float, state: Dictionary,
 		# Stun stops the kit too (Atlas bash, Micheal
 		# 2026-12-19): brain off alone let a stunned rival
 		# fire its class ability and bash straight back.
-		if (kit_cd <= 0.0 or slot_ready) and float(
-				rival.get_meta("stun_left", 0.0)) <= 0.0:
+		# One exception (Micheal 2026-12-23): Iris Heroic
+		# Leap is her CC break, player parity. Dispatch
+		# may run stunned only when the leap slot is ready;
+		# rival_class_abilities refuses every non-leap plan.
+		var stunned := float(
+			rival.get_meta("stun_left", 0.0)) > 0.0
+		var leap_break_ready := arch == "shield" \
+			and int(rival.get_meta("level", 1)) >= 5 \
+			and float(rival.get_meta(
+				"kit_jump_cd", 0.0)) <= 0.0
+		if (kit_cd <= 0.0 or slot_ready) \
+				and (not stunned or leap_break_ready):
 			_call(hooks, "rival_class_ability", [rival, arch])
 		# Zephyr landing slam parity (Micheal 2026-12-20
 		# 11:19): track each rival's fall peak; a climber

@@ -42,12 +42,37 @@ static func ally_for(state: Dictionary) -> Dictionary:
 			return {"name": name, "mode": "ally", "death": "downed"}
 	return {"name": "", "mode": "solo", "death": "none"}
 
+## Total nemesis scaling versus the unscaled roster
+## body: difficulty table plus farm growth. This is
+## a total, never an arena multiplier by itself.
 static func scaling(state: Dictionary) -> Dictionary:
 	var difficulty := clampi(int(state.get("difficulty", 0)), 0, 3)
 	var farm := clampf(float(state.get("nemesis_farm_growth", 0.0)), 0.0, 1.0)
 	return {"hp_mult": Meta.enemy_hp_mult(difficulty) + 0.50 * farm,
 		"damage_mult": Meta.enemy_damage_mult(difficulty) + 0.30 * farm,
 		"farm_growth_capped": farm}
+
+## Arena bonus versus the same Act Four rival
+## (round one hundred forty-seven): the arena body
+## already carries difficulty HP/damage from rival
+## placement and relic application, so applying
+## scaling() again double-stacked Nightmare at
+## HP x2.4 and damage x1.4 over Act Four. The
+## bonus is the ratio back to the total table,
+## times the named strength multiplier on HP.
+## Nightmare, farm growth zero: HP x1.5, damage
+## x1.0 over the Act Four body. Relic top-up,
+## companion, and wolves ride on top of this.
+static func arena_bonus(state: Dictionary) -> Dictionary:
+	var difficulty := clampi(int(state.get("difficulty", 0)), 0, 3)
+	var total := scaling(state)
+	return {
+		"hp_mult": strength_mult() \
+			* float(total["hp_mult"]) \
+			/ Meta.enemy_hp_mult(difficulty),
+		"damage_mult": float(total["damage_mult"]) \
+			/ Meta.enemy_damage_mult(difficulty),
+		"farm_growth_capped": total["farm_growth_capped"]}
 
 static func choose(state: Dictionary, choice: String) -> Dictionary:
 	if not offer(state)["offered"]:

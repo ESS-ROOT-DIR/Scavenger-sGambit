@@ -220,34 +220,10 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	hp_bg.set_corner_radius_all(7)
 	hp_bar.add_theme_stylebox_override("background", hp_bg)
 	unit_root.add_child(hp_bar)
-	# Bubble overlay (Micheal 2026-12-18): every shield on
-	# the player, Hyperion flash included, grows from the
-	# right edge of the HP bar toward the left, icy cyan
-	# over the red, bright leading edge. Width is bubble /
-	# max HP; the no-cap flash clamps full and brightens.
-	var shield_overlay := Panel.new()
-	shield_overlay.name = "shield_overlay"
-	shield_overlay.position = Vector2(462, 68)
-	shield_overlay.size = Vector2(0, 28)
-	shield_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shield_overlay.visible = false
-	var shield_style := StyleBoxFlat.new()
-	shield_style.bg_color = Color(0.30, 0.80, 1.0, 0.55)
-	shield_style.border_color = Color(0.75, 0.97, 1.0, 0.95)
-	shield_style.set_border_width_all(2)
-	shield_style.set_corner_radius_all(6)
-	shield_style.shadow_color = Color(0.30, 0.80, 1.0, 0.55)
-	shield_style.shadow_size = 5
-	shield_overlay.add_theme_stylebox_override("panel", shield_style)
-	unit_root.add_child(shield_overlay)
-	var shield_gloss := ColorRect.new()
-	shield_gloss.name = "shield_overlay_gloss"
-	shield_gloss.color = Color(1, 1, 1, 0.35)
-	shield_gloss.position = Vector2(462, 70)
-	shield_gloss.size = Vector2(0, 9)
-	shield_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shield_gloss.visible = false
-	unit_root.add_child(shield_gloss)
+	# HP gloss under the shield, never over it (round
+	# one hundred forty-seven): the white wash plus a
+	# translucent fill read as a pale pill at phone
+	# scale and Micheal could not see the Wisp shield.
 	var hp_gloss := ColorRect.new()
 	hp_gloss.name = "hp_gloss"
 	hp_gloss.color = Color(1, 1, 1, 0.16)
@@ -256,6 +232,35 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	hp_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	unit_root.add_child(hp_gloss)
 	unit_nodes.append(hp_gloss)
+	# Bubble overlay (Micheal 2026-12-18): every shield on
+	# the player, Hyperion flash included, grows from the
+	# right edge of the HP bar toward the left, saturated
+	# cyan over the red, bright leading edge. Width is
+	# bubble / max HP; the no-cap flash clamps full and
+	# brightens. Numbers stay last, on top.
+	var shield_overlay := Panel.new()
+	shield_overlay.name = "shield_overlay"
+	shield_overlay.position = Vector2(462, 68)
+	shield_overlay.size = Vector2(0, 28)
+	shield_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shield_overlay.visible = false
+	var shield_style := StyleBoxFlat.new()
+	shield_style.bg_color = Color(0.08, 0.66, 1.0, 0.84)
+	shield_style.border_color = Color(0.82, 0.99, 1.0, 1.0)
+	shield_style.set_border_width_all(3)
+	shield_style.set_corner_radius_all(6)
+	shield_style.shadow_color = Color(0.10, 0.75, 1.0, 0.80)
+	shield_style.shadow_size = 6
+	shield_overlay.add_theme_stylebox_override("panel", shield_style)
+	unit_root.add_child(shield_overlay)
+	var shield_gloss := ColorRect.new()
+	shield_gloss.name = "shield_overlay_gloss"
+	shield_gloss.color = Color(1, 1, 1, 0.18)
+	shield_gloss.position = Vector2(462, 70)
+	shield_gloss.size = Vector2(0, 7)
+	shield_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shield_gloss.visible = false
+	unit_root.add_child(shield_gloss)
 	var hp_label := Label.new()
 	hp_label.name = "hp_label"
 	hp_label.position = Vector2(128, 68)
@@ -434,11 +439,11 @@ static func update(nodes: Dictionary, state: Dictionary) -> String:
 		var s_style := shield_node.get_theme_stylebox("panel") \
 			as StyleBoxFlat
 		if s_style:
-			s_style.bg_color.a = 0.80 if bubble > max_health else 0.55
+			s_style.bg_color.a = 0.94 if bubble > max_health else 0.84
 		var shield_gloss_node: ColorRect = nodes.get("shield_gloss")
 		if shield_gloss_node:
 			shield_gloss_node.size = Vector2(
-				maxf(shield_w - 4.0, 0.0), 9)
+				maxf(shield_w - 4.0, 0.0), 7)
 			shield_gloss_node.position = Vector2(
 				462.0 - shield_w + 2.0, 70)
 			shield_gloss_node.visible = bubble > 0.0 \

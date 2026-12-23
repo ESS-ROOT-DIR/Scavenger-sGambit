@@ -379,8 +379,24 @@ static func fire(rival: Node3D, arch: String,
 	var hit_team := str(ht) if ht != null else "rival"
 	var level_now := int(rival.get_meta("level", 1))
 	var plan := {}
+	# Stun break, player parity (Micheal 2026-12-23):
+	# stunned Iris presses Heroic Leap, whatever the
+	# offensive plan band says, and the launch sheds
+	# CC. A below-level Iris or a leap slot on
+	# cooldown refuses here, so no bash, fallback
+	# bash, or combo step escapes stun. The live
+	# stun gate for every other kit is rival_tick;
+	# direct dispatch keeps round 124 cleanse
+	# semantics for ascension and blink.
+	if arch == "shield" \
+			and float(rival.get_meta("stun_left", 0.0)) > 0.0:
+		if level_now < jump_level \
+				or slot_cd(rival, "jump") > 0.0:
+			return
+		plan = {"action": "leap",
+			"cooldown": float(ACTION_CD["leap"])}
 	var combo_next := str(rival.get_meta("combo_next", ""))
-	if combo_next != "":
+	if plan.is_empty() and combo_next != "":
 		if GameClock.now() > float(
 				rival.get_meta("combo_until", 0.0)):
 			rival.set_meta("combo_next", "")

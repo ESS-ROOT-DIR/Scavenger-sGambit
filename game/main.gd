@@ -1346,9 +1346,21 @@ func _menu_paused() -> bool:
 		or _pause_toolkit.settings_open() \
 		or (_bindings_ui != null and _bindings_ui.visible)
 
+## Heroic Leap is Atlas's CC break (Micheal
+## 2026-12-23): pressable through stun/root/slow
+## when unlocked and off cooldown, and the launch
+## sheds CC. Regular jump and every other class
+## stay gated while stunned.
+func _atlas_leap_ready() -> bool:
+	return _class_id == "shield" \
+		and _level >= CLASS_JUMP_LEVEL \
+		and float(get_meta("leap_cd", 0.0)) \
+			<= GameClock.now()
+
 func _on_jump() -> void:
-	if _menu_paused() or _player_stunned() \
-			or _transition_stage >= 0:
+	if _menu_paused() or _transition_stage >= 0:
+		return
+	if _player_stunned() and not _atlas_leap_ready():
 		return
 	if _class_id == "healer" and _vesta_ascended():
 		# Jump again cancels ascension, instant drop
@@ -1448,8 +1460,9 @@ func _on_jump() -> void:
 				return
 			set_meta("leap_cd", GameClock.now() + _jump_cd(10.0))
 			# Heroic Leap clears CC (Micheal
-			# 2026-12-22): slows/root shed on
-			# launch, DoTs keep ticking.
+			# 2026-12-22, stun press 2026-12-23):
+			# stun/root/slow shed on launch,
+			# DoTs keep ticking.
 			Cleanse.clear_cc(_player)
 			_player.press_heroic_leap()
 		elif _class_id == "monk":
@@ -10187,7 +10200,12 @@ func _face_nemesis() -> void:
 	_panel_id = ""
 	act = NemesisToolkit.ACT5_INDEX
 	build_act(act)
-	var scaling: Dictionary = choice.get("scaling", {})
+	# Arena bonus, not total scaling (round one
+	# hundred forty-seven): build_act already put
+	# difficulty HP/damage on this body. Applying
+	# the total table again double-stacked it.
+	var bonus: Dictionary = NemesisAct5.arena_bonus({
+		"difficulty": _meta.difficulty})
 	var nemesis_idx := int(plan.get("nemesis_index", -1))
 	if nemesis_idx >= 0 and nemesis_idx < _rivals.size():
 		var nemesis: Node3D = _rivals[nemesis_idx]
@@ -10229,16 +10247,15 @@ func _face_nemesis() -> void:
 				_rival_relics[nemesis_idx].append(pick)
 			_apply_rival_relics(nemesis_idx,
 				float(_rival_roster()[nemesis_idx]["hp"]))
-		nemesis.max_health *= float(scaling.get("hp_mult", 1.0)) \
-			* NemesisAct5.strength_mult()
+		nemesis.max_health *= float(bonus.get("hp_mult", 1.0))
 		nemesis.health = nemesis.max_health
 		if nemesis.attacker:
 			nemesis.attacker.damage_scale *= float(
-				scaling.get("damage_mult", 1.0))
+				bonus.get("damage_mult", 1.0))
 			nemesis.set_meta("base_damage_scale",
 				float(nemesis.get_meta("base_damage_scale",
 					nemesis.attacker.damage_scale))
-				* float(scaling.get("damage_mult", 1.0)))
+				* float(bonus.get("damage_mult", 1.0)))
 		nemesis.scale = Vector3.ONE * 1.2
 		nemesis.visible = true
 		nemesis.refresh_label()

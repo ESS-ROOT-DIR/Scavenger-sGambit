@@ -46,9 +46,10 @@ func _init() -> void:
 		and gloss.visible and label.text == "72 / 100  +20",
 		[overlay.position, overlay.size, label.text])
 	var style := overlay.get_theme_stylebox("panel") as StyleBoxFlat
-	check("overlay is icy cyan translucent with bright edge",
-		style != null and style.bg_color == Color(0.30, 0.80, 1.0, 0.55)
-		and style.border_color.a > 0.9,
+	check("overlay is saturated cyan with bright edge",
+		style != null and style.bg_color == Color(0.08, 0.66, 1.0, 0.84)
+		and style.border_color.a > 0.9
+		and style.border_width_left >= 3,
 		style.bg_color if style != null else "no style")
 	# Bigger bubble: left edge moves left, right edge stays.
 	main._player_health.add_bubble_no_regen(30.0)
