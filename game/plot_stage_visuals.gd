@@ -1,26 +1,34 @@
 extends RefCounted
-## Plot stage visuals, Micheal's read: empty looks empty, seed
-## goes in and you can see it, watering matures it once and the
-## ground goes wet, hoe tend takes it to half grown and THAT is
-## when the clock starts. Half to full runs on a real clock;
-## every tend at half cuts 20% of the clock, so five tends
-## finish it on the spot, each tend costing real watched time.
-## Harvest clears back to empty.
+## Plot stage visuals, Micheal's read (order changed
+## 2026-12-23): bare dirt looks bare, hoe tend prepares
+## it ready-to-plant (furrows, fertilizer rides that
+## tend), seed goes in and you can see it, watering
+## wets the ground, sprouts it, and THAT is when the
+## clock starts. Watered to full runs on a real clock;
+## every growing tend cuts 20% of the clock, so five
+## tends finish it on the spot, each tend costing real
+## watched time. Same total tends as the old order:
+## the prepare tend replaced the watered-to-half tend.
+## Harvest clears back to bare.
 ##
 ## The one call in farm.gd later, per plot on state change:
 ##   var plot_vis := PlotStageVisuals.build(self, stage, at)
 ##   # per frame, full grown bob: PlotStageVisuals.animate(plot_vis, t)
 ## Stage comes from PlotStageVisuals.advance(stage, action) with
-## actions plant/water/tend/harvest, or stage_for(plot) for the
+## actions tend/plant/water/tend/harvest, or stage_for(plot)
 ## legacy meta states.
 
 const Textures := preload("res://addons/skins/textures.gd")
 
-const STAGES := ["empty", "seeded", "watered", "half", "full"]
-## Action ladder. Tend at half holds half: it cuts the clock
-## instead (see clock_progress), five cuts finish the clock.
+const STAGES := ["empty", "prepared", "seeded", "watered",
+	"half", "full"]
+## Action ladder (Micheal 2026-12-23): bare tend prepares,
+## prepared plants, seeded waters and the clock starts,
+## growing tend cuts the clock (see clock_progress),
+## five cuts finish it. Tend at half holds half.
 const ADVANCE := {
-	"empty": {"plant": "seeded"},
+	"empty": {"tend": "prepared"},
+	"prepared": {"plant": "seeded"},
 	"seeded": {"water": "watered"},
 	"watered": {"tend": "half"},
 	"half": {"tend": "half"},
@@ -94,17 +102,20 @@ static func _base_progress(plot: Dictionary, now: int) -> float:
 ## at whatever rate applies next. Farm calls this the
 ## moment a pest lands and the moment tend clears it.
 static func bank_growth(plot: Dictionary, now: int) -> void:
-	if str(plot.get("state", "")) != "half":
+	if str(plot.get("state", "")) not in ["watered", "half"]:
 		return
 	plot["growth_banked"] = _base_progress(plot, now)
 	plot["growth_anchor"] = now
 
-## Half-grown clock progress 0..1: banked elapsed real
-## time plus tend cuts. Plot carries half_at, tend_cuts,
+## Grow clock progress 0..1: banked elapsed real time
+## plus tend cuts. The clock starts at watering, so
+## watered and half both accrue; bare, prepared, and
+## dry seeded sit at zero however long they wait.
+## Plot carries half_at (the watering stamp), tend_cuts,
 ## tend_cut_total, growth_banked, growth_anchor.
 static func clock_progress(plot: Dictionary, now: int,
 		_span: int = HALF_GROW_SECONDS) -> float:
-	if str(plot.get("state", "")) != "half":
+	if str(plot.get("state", "")) not in ["watered", "half"]:
 		return 1.0 if str(plot.get("state", "")) == "full" else 0.0
 	return clampf(_base_progress(plot, now)
 		+ maxf(float(plot.get("tend_cut_total", 0.0)), float(int(plot.get("tend_cuts", 0))) * TEND_CUT)
@@ -129,6 +140,10 @@ static func stage_for(plot: Dictionary, now: int = 0,
 	match state:
 		"ready", "full":
 			return "full"
+		"prepared", "tilled":
+			# Tilled was the old name for worked soil
+			# waiting on seed: that is prepared now.
+			return "prepared"
 		"growing", "seeded", "watered", "half":
 			if state in STAGES and state != "empty":
 				return state
@@ -141,8 +156,6 @@ static func stage_for(plot: Dictionary, now: int = 0,
 					return "full"
 				if progress >= 0.5:
 					return "half"
-			return "seeded"
-		"tilled":
 			return "seeded"
 		_:
 			return "empty"
@@ -243,11 +256,15 @@ static func _bed(root: Node3D, stage: String) -> void:
 			Vector3(0, 0.15, side * half), "BedEdge")
 		_mesh(root, _box(Vector3(0.12, 0.3, PLOT_SIZE + 0.16)), plank,
 			Vector3(side * half, 0.15, 0), "BedEdge")
-	# Soil tells the story: pale and dry when empty, dark tilled
-	# when seeded, darkest with a wet sheen once watered.
+	# Soil tells the story: pale and dry when bare, rich
+	# worked brown with furrows when prepared ready to
+	# plant, dark tilled when seeded, darkest with a wet
+	# sheen once watered.
 	var soil_color := Color(0.72, 0.6, 0.44)
 	var wet := false
 	match stage:
+		"prepared":
+			soil_color = Color(0.52, 0.37, 0.2)
 		"seeded":
 			soil_color = Color(0.42, 0.3, 0.18)
 		"watered", "half", "full":
@@ -271,6 +288,24 @@ static func _bed(root: Node3D, stage: String) -> void:
 			var z := -0.42 + float(i) * 0.42
 			_mesh(root, _box(Vector3(PLOT_SIZE - 0.15, 0.1, 0.2)), soil,
 				Vector3(0, 0.36, z), "SoilRow")
+	if stage == "prepared":
+		# Ready-to-plant read (Micheal 2026-12-23):
+		# dark furrow trenches cut between pale
+		# worked ridges, no seed dots yet. Stripes
+		# carry it at farm camera distance; the
+		# fertilizer stones ride on top as usual.
+		var furrow := Textures.material("dirt",
+			Color(0.24, 0.15, 0.08), 0.9)
+		var ridge := Textures.material("dirt",
+			Color(0.66, 0.5, 0.3), 0.85)
+		for i in 4:
+			var z := -0.63 + float(i) * 0.42
+			_mesh(root, _box(Vector3(PLOT_SIZE - 0.1, 0.06, 0.16)),
+				furrow, Vector3(0, 0.345, z), "Furrow")
+		for i in 3:
+			var z := -0.42 + float(i) * 0.42
+			_mesh(root, _box(Vector3(PLOT_SIZE - 0.18, 0.05, 0.13)),
+				ridge, Vector3(0, 0.43, z), "Ridge")
 
 static func _seeded(root: Node3D, kind: String = "herb") -> void:
 	var seed_mat := _glow(kind_art(kind)["seed"], 0.35)

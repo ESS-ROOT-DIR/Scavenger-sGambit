@@ -58,9 +58,12 @@ func _init() -> void:
 	check("fertilizer stones show after tend",
 		farm.fert_nodes[0] != null
 		and farm.fert_nodes[0].get_child_count() == 9)
-	check("fertilized clock starts at twenty percent",
+	# Round 146 order: the clock started at watering,
+	# so the first growing tend cuts too: fertilizer
+	# 20% + tend cut 20% = forty percent standing.
+	check("fertilized clock forty after first growing tend",
 		absf(PlotStages.clock_progress(plot,
-			int(plot.get("half_at", 0))) - 0.2) < 0.001,
+			int(plot.get("half_at", 0))) - 0.4) < 0.001,
 		PlotStages.clock_progress(plot,
 			int(plot.get("half_at", 0))))
 	# Already fertilized: later tend spends no second bag.
@@ -69,7 +72,7 @@ func _init() -> void:
 	plot = farm.meta.farm_plots[0]
 	check("later tend never double fertilizes",
 		farm.meta.fertilizer == 1
-		and int(plot.get("tend_cuts", 0)) == 1,
+		and int(plot.get("tend_cuts", 0)) == 2,
 		[farm.meta.fertilizer, plot])
 	# Any later tend on an unfertilized half plot adds it.
 	var now := int(Time.get_unix_time_from_system())

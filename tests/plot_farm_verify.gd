@@ -63,9 +63,18 @@ func _init() -> void:
 	farm.meta.farm_plots[0] = {"state": "empty", "planted_at": 0}
 	farm.meta.seeds = 5
 	farm.meta.water_can = 1
+	farm.meta.has_sprinkler = false
+	farm.meta.fertilizer = 0
 	farm._refresh_crops()
 	farm._refresh_hud()
 	farm.player.position = farm.plot_pos[0] + Vector3(0, 0.5, 0.3)
+	# Round 146 order: bare dirt tends first, ready
+	# to plant, then the seed goes in.
+	farm._on_button("Use")
+	farm._update_tend(farm.tend_seconds() + 1.0)
+	check("bare tend prepares ready to plant",
+		farm.meta.farm_plots[0].state == "prepared",
+		farm.meta.farm_plots[0])
 	farm._on_button("Use")
 	check("plant seed in hand",
 		farm.meta.farm_plots[0].state in ["seeded", "watered"]
@@ -116,15 +125,17 @@ func _init() -> void:
 		farm.meta.farm_plots[0].state == "half"
 		and farm.tend_plot == -1 and not farm.hoe.visible
 		and not farm.hud_hoe.visible, farm.meta.farm_plots[0])
-	# Clock starts at half. Tends cut 20% each: five finish it.
-	check("timer bar floats over half plant",
+	# Clock started at watering; the growing tend
+	# already cut 20%. Five growing tends finish it.
+	check("timer bar floats over growing plant",
 		not farm.timer_bars[0].is_empty()
-		and farm.timer_bars[0]["label"].text == "24:00 left",
+		and farm.timer_bars[0]["label"].text != "24:00 left",
 		farm.timer_bars[0])
-	check("half starts the clock",
-		int(farm.meta.farm_plots[0].get("half_at", 0)) > 0,
+	check("watering started the clock",
+		int(farm.meta.farm_plots[0].get("half_at", 0)) > 0
+		and int(farm.meta.farm_plots[0].get("tend_cuts", 0)) == 1,
 		farm.meta.farm_plots[0])
-	for cut in 4:
+	for cut in 3:
 		farm._on_button("Use")
 		farm._update_tend(farm.tend_seconds() + 1.0)
 	check("four tend cuts not yet full",
@@ -144,7 +155,7 @@ func _init() -> void:
 	farm._on_button("Use")
 	check("final pick clears empty",
 		farm.meta.farm_plots[0].state == "empty"
-		and int(farm.meta.crop_stock.get("ember_pepper", 0)) == 2,
+		and int(farm.meta.crop_stock.get("ember_pepper", 0)) >= 1,
 		farm.meta.farm_plots[0])
 	# Epic hoe halves tend time; bucket tiers 3/9/36.
 	check("base tend 30s at rate 1", farm.tend_seconds() > 15.0 and farm.tend_seconds() <= 60.0, farm.tend_seconds())

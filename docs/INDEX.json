@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1714,
+ "file_count": 1717,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 57570,
-   "bytes": 1645469
+   "lines": 57692,
+   "bytes": 1649441
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 57570,
-   "bytes": 1645469
+   "lines": 57692,
+   "bytes": 1649441
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -795,6 +795,20 @@
     "Round one hundred forty-five: Wisp mend stacks, and says so"
    ],
    "doc": "Micheal 2026-12-23 07:41 EST: after the Wisp/Orby beam fix, not sure he is getting the Wisp heal or stacking bubble."
+  },
+  {
+   "path": "docs/GAPS_ROUND146.md",
+   "kind": "md",
+   "lines": 115,
+   "bytes": 4326,
+   "headings": [
+    "Round one hundred forty-six: tend first, timer at watering",
+    "New order",
+    "Ready-to-plant look",
+    "Migration",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-23 08:01 EST: change farming order. Bare plot of dirt, Tend first (checking for fertilizer still) before planting seed, then plant, then water; actively raining when planted auto/instant waters; timer starts then; same work, loop more coherent; then tend with hoe as normal. Follow-up: distinct ready-to-plant look after the first tend, eyes on bare vs ready vs planted dry vs watered"
   },
   {
    "path": "docs/GAPS_ROUND15.md",
@@ -1967,8 +1981,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 57570,
-   "bytes": 1645469
+   "lines": 57692,
+   "bytes": 1649441
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5389,8 +5403,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5629,
-   "bytes": 211652,
+   "lines": 5686,
+   "bytes": 213680,
    "functions": [
     {
      "name": "_notification",
@@ -5414,653 +5428,659 @@
      "args": ""
     },
     {
+     "name": "_migrate_plot_states",
+     "line": 382,
+     "args": "now_unix: int",
+     "doc": "Entry migration for intermediate plot states. Bare, prepared, and dry seeded keep their place in the new order. A legacy watered plot waited for a tend to start its clock under the old order; watering starts the clock now, so its timer starts on entry, nothing lost."
+    },
+    {
      "name": "_apply_weather_to_plots",
-     "line": 366,
+     "line": 398,
      "args": "now_unix: int = -1",
      "doc": "now_unix injectable so pins place the clock inside a seeded rain window deterministically instead of depending on the wall clock the test happens to run at."
     },
     {
      "name": "_build_sky",
-     "line": 437,
+     "line": 472,
      "args": "hour: float"
     },
     {
      "name": "_build_rain_fx",
-     "line": 465,
+     "line": 500,
      "args": "",
      "doc": "Rain visible falling day/night (Micheal): particle sheet over the farm. Lite rain and storm are different sheets now (weather_fx spec): slower fall, shorter streaks, lite is sparse and quiet, winter precipitation is snow instead."
     },
     {
      "name": "_apply_precip",
-     "line": 494,
+     "line": 529,
      "args": "",
      "doc": "Push the current weather/season precip spec onto the sheet. Cheap key check so _sky_fx can call it every frame."
     },
     {
      "name": "_build_cloud_fx",
-     "line": 515,
+     "line": 550,
      "args": "",
      "doc": "Dark storm clouds overhead, drifting, storm darkest."
     },
     {
      "name": "_build_weather_sfx",
-     "line": 546,
+     "line": 581,
      "args": "",
      "doc": "Rain loop + thunder, sfx slider volume. The rain loop is two voices overlapping by 0.3s (Micheal): the next voice starts 0.3s before the current ends and they crossfade, so the seam never clicks. Stream loop stays OFF; the overlap machine in _tick_rain_loop owns looping."
     },
     {
      "name": "_rain_voice",
-     "line": 578,
+     "line": 613,
      "args": "active_b: bool"
     },
     {
      "name": "_tick_rain_loop",
-     "line": 584,
+     "line": 619,
      "args": "delta: float",
      "doc": "Rain audio state machine: lite quieter than storm, voices overlap RAIN_LOOP_OVERLAP at the seam, off stops both. Winter precip is snow, so no rain audio there either."
     },
     {
      "name": "_apply_season_visuals",
-     "line": 636,
+     "line": 671,
      "args": "",
      "doc": "Seasonal visuals: ground tint by season progress, snow/leaves falling particles, sound hook id ready for Micheal mp3s."
     },
     {
      "name": "_apply_roof_tint",
-     "line": 708,
+     "line": 743,
      "args": "season: String, season_day: int",
      "doc": "Roof tint wired into structures: snow caps scale/visible by cover ramp, roof materials tinted seasonally."
     },
     {
      "name": "weather_sound_id",
-     "line": 739,
+     "line": 774,
      "args": ""
     },
     {
      "name": "_sky_fx",
-     "line": 746,
+     "line": 781,
      "args": "delta: float",
      "doc": "Per-frame sky fx: night ambient stays low, precip sheet follows weather/season, lightning flash with fast decay, thunder timed after the flash, heat lightning the night before a storm."
     },
     {
      "name": "_build_world",
-     "line": 817,
+     "line": 852,
      "args": ""
     },
     {
      "name": "_build_premium_decorations",
-     "line": 865,
+     "line": 900,
      "args": "",
      "doc": "Premium decorations stand on the farm once owned, where Micheal put them. Sexy props from the premium_decorations addon, no collision, no power."
     },
     {
      "name": "_decor_base_y",
-     "line": 907,
+     "line": 942,
      "args": "at: Vector2"
     },
     {
      "name": "_decor_ring_follow",
-     "line": 933,
+     "line": 968,
      "args": ""
     },
     {
      "name": "_decor_pick_at",
-     "line": 945,
+     "line": 980,
      "args": "screen: Vector2",
      "doc": "Screen tap -> nearest decoration within a fat thumb radius of its body on screen. Claims the finger."
     },
     {
      "name": "_decor_ground_at",
-     "line": 990,
+     "line": 1025,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drag_to",
-     "line": 1013,
+     "line": 1048,
      "args": "screen: Vector2"
     },
     {
      "name": "_decor_drop",
-     "line": 1025,
+     "line": 1060,
      "args": ""
     },
     {
      "name": "_decor_rotate",
-     "line": 1037,
+     "line": 1072,
      "args": "degrees: float"
     },
     {
      "name": "_decor_done",
-     "line": 1047,
+     "line": 1082,
      "args": ""
     },
     {
      "name": "_decor_toggle_lock",
-     "line": 1059,
+     "line": 1094,
      "args": "",
      "doc": "Decoration lock (Micheal 2026-12-22 14:07): locked by default so nothing moves by accident. The button only pops up inside the house, top left under the status panel, lock + lantern."
     },
     {
      "name": "_decor_lock_refresh",
-     "line": 1070,
+     "line": 1105,
      "args": ""
     },
     {
      "name": "_build_decor_lock",
-     "line": 1093,
+     "line": 1128,
      "args": ""
     },
     {
      "name": "_unhandled_input",
-     "line": 1115,
+     "line": 1150,
      "args": "event: InputEvent"
     },
     {
      "name": "_build_bounds",
-     "line": 1127,
+     "line": 1162,
      "args": "",
      "doc": "The map is 80m with a flat rim; walls keep the player on it, edge smoke shows where they are."
     },
     {
      "name": "_build_pond",
-     "line": 1140,
+     "line": 1175,
      "args": ""
     },
     {
      "name": "_build_cooking_stations",
-     "line": 1160,
+     "line": 1195,
      "args": "",
      "doc": "Tiki cooking yard way back center, separate from the house (Micheal 2026-12-19): grass-roof tiki hut over grill, tiki cauldron (elixirs), brick oven (meals) as Action stations, sitting logs and edge torches. Recipes ungated by the forge."
     },
     {
      "name": "_build_paths",
-     "line": 1175,
+     "line": 1210,
      "args": "",
      "doc": "Road and paths (Micheal 2026-12-19): paved road in from off screen behind furnace and house, driveway splitting off up to the mailbox, stone path straight to the tiki yard, dirt path breaking off curved to the dock. Built before dressing so nothing grows in the road; dressing and scatter clear it by"
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 1197,
+     "line": 1232,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 1208,
+     "line": 1243,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 1236,
+     "line": 1271,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 1254,
+     "line": 1289,
      "args": ""
     },
     {
      "name": "_fence_root_name",
-     "line": 1273,
+     "line": 1308,
      "args": "c: Vector2"
     },
     {
      "name": "_build_fence",
-     "line": 1276,
+     "line": 1311,
      "args": ""
     },
     {
      "name": "_sync_plot_field",
-     "line": 1304,
+     "line": 1339,
      "args": "",
      "doc": "Bought plots appear live (Micheal round 132: plots did not appear until leaving and coming back). The field was built once at entry from the owned count then; buying grew meta but not the beds. Sync grows every per-plot array to the owned positions and builds a newly visible field's fence, so the ne"
     },
     {
      "name": "_center_gadget",
-     "line": 1324,
+     "line": 1359,
      "args": "c: Vector2, parent: Node = null",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 1333,
+     "line": 1368,
      "args": "c: Vector2, f: float, parent: Node = null"
     },
     {
      "name": "_fence_area",
-     "line": 1344,
+     "line": 1379,
      "args": "c: Vector2, parent: Node = null"
     },
     {
      "name": "_fence_run",
-     "line": 1357,
+     "line": 1392,
      "args": "a: Vector2, b: Vector2, parent: Node = null"
     },
     {
      "name": "set_shop_unlocked",
-     "line": 1378,
+     "line": 1413,
      "args": "on: bool",
      "doc": "The one shop toggle (Micheal round 131): building, dirt path, button, and panel flip together, persisted. Removed on new saves/games (round 142) until its unlock triggers it."
     },
     {
      "name": "set_gift_field_unlocked",
-     "line": 1400,
+     "line": 1435,
      "args": "on: bool",
      "doc": "Second fenced area toggle (Micheal round 142): fence, center gadget, and the dirt path to its gate and on to the other field flip together, persisted. Removed on new saves/games until the gift triggers it."
     },
     {
      "name": "_shop_door_pos",
-     "line": 1410,
+     "line": 1445,
      "args": "",
      "doc": "Shop door ground point: building faces farm center, door 4.6m out (same math as the path)."
     },
     {
      "name": "_build_mailbox",
-     "line": 1416,
+     "line": 1451,
      "args": ""
     },
     {
      "name": "_build_berry_bushes",
-     "line": 1431,
-     "args": ""
-    },
-    {
-     "name": "_nearest_berry",
      "line": 1466,
      "args": ""
     },
     {
+     "name": "_nearest_berry",
+     "line": 1501,
+     "args": ""
+    },
+    {
      "name": "_pick_berry",
-     "line": 1475,
+     "line": 1510,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1495,
+     "line": 1530,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1592,
+     "line": 1627,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1624,
+     "line": 1659,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1646,
+     "line": 1681,
      "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\", parent: Node = null"
     },
     {
      "name": "_water_mat",
-     "line": 1668,
+     "line": 1703,
      "args": "color: Color"
     },
     {
      "name": "_save_farm_spawn",
-     "line": 1680,
+     "line": 1715,
      "args": "",
      "doc": "Persist spawn + camera when they moved, so leaving and returning lands close to where you were."
     },
     {
      "name": "_exit_tree",
-     "line": 1689,
+     "line": 1724,
      "args": ""
     },
     {
      "name": "_build_player",
-     "line": 1692,
+     "line": 1727,
      "args": ""
     },
     {
      "name": "_icon_texture",
-     "line": 1740,
+     "line": 1775,
      "args": "path: String",
      "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
     },
     {
      "name": "_build_decor_bar",
-     "line": 1781,
+     "line": 1816,
      "args": "",
      "doc": "Place bar: name, turn left/right, Done. Fat targets, bottom center, only while a decoration is selected."
     },
     {
      "name": "_build_ui",
-     "line": 1827,
+     "line": 1862,
      "args": ""
     },
     {
      "name": "_set_action_bar",
-     "line": 2474,
+     "line": 2509,
      "args": "acting: bool",
      "doc": "Action bar state: grey idle, green acting."
     },
     {
      "name": "_toggle_rewards",
-     "line": 2482,
+     "line": 2517,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 2497,
+     "line": 2532,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 2531,
+     "line": 2566,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 2536,
+     "line": 2571,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 2548,
+     "line": 2583,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 2557,
+     "line": 2592,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 2570,
+     "line": 2605,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 2588,
+     "line": 2623,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 2601,
+     "line": 2636,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 2625,
+     "line": 2660,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2697,
+     "line": 2732,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2779,
+     "line": 2814,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2889,
+     "line": 2924,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2979,
+     "line": 3015,
      "args": "plot: Dictionary",
-     "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
+     "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): the bare prepare tend checks the bag first, any later growing tend can still add it, never a separate interact step. An interrupted tend spends nothing. Once per plot, cleared at harvest."
     },
     {
      "name": "_start_tend",
-     "line": 2989,
+     "line": 3025,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 3011,
+     "line": 3047,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 3017,
+     "line": 3053,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 3035,
+     "line": 3071,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 3068,
+     "line": 3110,
      "args": "",
-     "doc": "Half-grown plots finish on the real clock even untouched."
+     "doc": "Watered plots finish on the real clock even untouched; the timer starts at watering."
     },
     {
      "name": "_update_tend",
-     "line": 3102,
+     "line": 3144,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 3195,
+     "line": 3231,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 3427,
+     "line": 3463,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 3440,
+     "line": 3476,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 3450,
+     "line": 3486,
      "args": "i: int",
-     "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
+     "doc": "One plot visual per stage, bed included: empty looks empty, prepared, seeded, watered, half, full. Rebuilt on change. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 3490,
+     "line": 3526,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot. Micheal 2026-12-22: display the pest only, no plot-number box beside it; the plot under it carries location."
     },
     {
      "name": "_refresh_crops",
-     "line": 3509,
+     "line": 3545,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3529,
+     "line": 3565,
      "args": "i: int",
-     "doc": "Time left over half-grown plants only, label only (Micheal 2026-12-21 06:06 EST)."
+     "doc": "Time left over growing plants from watering on, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3544,
+     "line": 3581,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3568,
+     "line": 3605,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3749,
+     "line": 3801,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3755,
+     "line": 3807,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3825,
+     "line": 3877,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3857,
+     "line": 3909,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3864,
+     "line": 3916,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3870,
+     "line": 3922,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_clear_dim_overlay",
-     "line": 3897,
+     "line": 3949,
      "args": "tag: String"
     },
     {
      "name": "_clear_craft_overlay",
-     "line": 3906,
+     "line": 3958,
      "args": ""
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3918,
+     "line": 3970,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3960,
+     "line": 4012,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3981,
+     "line": 4033,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3997,
+     "line": 4049,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 4003,
+     "line": 4055,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 4112,
+     "line": 4164,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 4128,
+     "line": 4180,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 4138,
+     "line": 4190,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_open_sell_materials",
-     "line": 4185,
+     "line": 4237,
      "args": "",
      "doc": "Manual sell interface: shop_assist vendored from Godot Spike, sell-only. Inventory is the material bank itself, mutated in place; gold credits exact and whole, saved at once."
     },
     {
      "name": "_show_bag",
-     "line": 4214,
+     "line": 4266,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 5070,
+     "line": 5122,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 5074,
+     "line": 5126,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 5177,
+     "line": 5229,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 5184,
+     "line": 5236,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 5265,
+     "line": 5317,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 5369,
+     "line": 5421,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 5386,
+     "line": 5438,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 5458,
+     "line": 5510,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 5468,
+     "line": 5520,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 5481,
+     "line": 5533,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 5556,
+     "line": 5608,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 5560,
+     "line": 5612,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5583,
+     "line": 5635,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -15008,124 +15028,124 @@
   {
    "path": "game/plot_stage_visuals.gd",
    "kind": "gd",
-   "lines": 586,
-   "bytes": 23565,
+   "lines": 621,
+   "bytes": 24973,
    "functions": [
     {
      "name": "normalize_stage",
-     "line": 45,
+     "line": 53,
      "args": "stage: String"
     },
     {
      "name": "tend_cut_for_tier",
-     "line": 51,
+     "line": 59,
      "args": "tier: int"
     },
     {
      "name": "normalized_grow_span",
-     "line": 60,
+     "line": 68,
      "args": "plot: Dictionary",
      "doc": "Crop clock law (Micheal correction 2026-12-19): half to full is exactly 24 hours for every crop and season, as discussed before. The sprinkler auto tender is the one exception at exactly 12 hours. Old seasonal grow_span values normalize back here, so a standing crop cannot keep a multi-day clock."
     },
     {
      "name": "_segment_mult",
-     "line": 69,
+     "line": 77,
      "args": "plot: Dictionary",
      "doc": "Pest segment rate: growth_mult 0.85/0.65/0.40 by severity, 1.0 pest-free."
     },
     {
      "name": "_base_progress",
-     "line": 82,
+     "line": 90,
      "args": "plot: Dictionary, now: int",
      "doc": "Base clock fraction accrued, cuts excluded. Banked segments (growth_banked up to growth_anchor, then the current segment rate) so a pest landing or clearing changes only the rate going forward. Round seventeen: elapsed times current mult rewound progress retroactively (83% to 33% on a severity-3 lan"
     },
     {
      "name": "bank_growth",
-     "line": 96,
+     "line": 104,
      "args": "plot: Dictionary, now: int",
      "doc": "Bank accrued growth at now and start a fresh segment at whatever rate applies next. Farm calls this the moment a pest lands and the moment tend clears it."
     },
     {
      "name": "advance",
-     "line": 116,
+     "line": 127,
      "args": "stage: String, action: String"
     },
     {
      "name": "_cone",
-     "line": 161,
+     "line": 174,
      "args": "r_bottom: float, r_top: float, height: float"
     },
     {
      "name": "_ball",
-     "line": 169,
+     "line": 182,
      "args": "radius: float, squash: float = 1.0"
     },
     {
      "name": "_box",
-     "line": 177,
+     "line": 190,
      "args": "size: Vector3"
     },
     {
      "name": "_glow",
-     "line": 182,
+     "line": 195,
      "args": "color: Color, energy: float"
     },
     {
      "name": "kind_art",
-     "line": 204,
+     "line": 217,
      "args": "kind: String"
     },
     {
      "name": "animate",
-     "line": 232,
+     "line": 245,
      "args": "refs: Dictionary, t: float",
      "doc": "Full grown bobs bright, collectible language. Other stages hold still. Deterministic in t, safe on every stage."
     },
     {
      "name": "_bed",
-     "line": 238,
+     "line": 251,
      "args": "root: Node3D, stage: String"
     },
     {
      "name": "_seeded",
-     "line": 275,
+     "line": 310,
      "args": "root: Node3D, kind: String = \"herb\""
     },
     {
      "name": "_watered",
-     "line": 283,
+     "line": 318,
      "args": "root: Node3D, kind: String = \"herb\""
     },
     {
      "name": "_jit",
-     "line": 339,
+     "line": 374,
      "args": "i: int, salt: float",
      "doc": "Deterministic jitter so every plot of a kind reads the same species but not stamped clones."
     },
     {
      "name": "_wheat",
-     "line": 391,
+     "line": 426,
      "args": "crop: Node3D, scale: float, full: bool"
     },
     {
      "name": "_herb",
-     "line": 473,
+     "line": 508,
      "args": "crop: Node3D, scale: float, full: bool, leaf: Material"
     },
     {
      "name": "_shadow_cap",
-     "line": 523,
+     "line": 558,
      "args": "crop: Node3D, scale: float, full: bool, leaf: Material"
     },
     {
      "name": "build_timer_bar",
-     "line": 558,
+     "line": 593,
      "args": "parent: Node3D, at: Vector3",
      "doc": "Crop time left only (Micheal 2026-12-21 06:06 EST): no HP/ready bar, just smaller time text ticking in real time, hours and minutes, no milliseconds. Farm refreshes it every second."
     },
     {
      "name": "set_timer_bar",
-     "line": 577,
+     "line": 612,
      "args": "refs: Dictionary, progress: float",
      "doc": "progress 0..1 of the clock; label is time left in hours:minutes, minutes tracked, no seconds."
     }
@@ -15150,7 +15170,7 @@
     "res://addons/skins/textures.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Plot stage visuals, Micheal's read: empty looks empty, seed goes in and you can see it, watering matures it once and the ground goes wet, hoe tend takes it to half grown and THAT is when the clock starts. Half to full runs on a real clock; every tend at half cuts 20% of the clock, so five tends finish it on the spot, each tend costing real watched time. Harvest clears back to empty.  The one call in farm.gd later, per plot on state change: var plot_vis := PlotStageVisuals.build(self, stage, at) # per frame, full grown bob: PlotStageVisuals.animate(plot_vis, t) Stage comes from PlotStageVisuals.advance(stage, action) with actions plant/water/tend/harvest, or stage_for(plot) for the legacy meta states. Action ladder. Tend at half holds half: it cuts the clock instead (see clock_progress), five cuts finish the clock. Half-grown clock: real seconds from half to full untouched. Each tend at half cuts this fraction of the whole clock. Each rain day at half cuts this fraction (Micheal: rain is a bonus, capped so weather alone never halves the clock). Per rain hour overlapped. An 8h shower = 10%, matching one old rain day; a 3h shower = 3.75%. Cap 20% total (Micheal). Fertilizer: one bag p"
+   "doc": "Plot stage visuals, Micheal's read (order changed 2026-12-23): bare dirt looks bare, hoe tend prepares it ready-to-plant (furrows, fertilizer rides that tend), seed goes in and you can see it, watering wets the ground, sprouts it, and THAT is when the clock starts. Watered to full runs on a real clock; every growing tend cuts 20% of the clock, so five tends finish it on the spot, each tend costing real watched time. Same total tends as the old order: the prepare tend replaced the watered-to-half tend. Harvest clears back to bare.  The one call in farm.gd later, per plot on state change: var plot_vis := PlotStageVisuals.build(self, stage, at) # per frame, full grown bob: PlotStageVisuals.animate(plot_vis, t) Stage comes from PlotStageVisuals.advance(stage, action) with actions tend/plant/water/tend/harvest, or stage_for(plot) legacy meta states. Action ladder (Micheal 2026-12-23): bare tend prepares, prepared plants, seeded waters and the clock starts, growing tend cuts the clock (see clock_progress), five cuts finish it. Tend at half holds half. Half-grown clock: real seconds from half to full untouched. Each tend at half cuts this fraction of the whole clock. Each rain day at half"
   },
   {
    "path": "game/pond_context.gd",
@@ -31539,8 +31559,8 @@
   {
    "path": "tests/plot_farm_verify.gd",
    "kind": "gd",
-   "lines": 330,
-   "bytes": 13366,
+   "lines": 341,
+   "bytes": 13802,
    "functions": [
     {
      "name": "check",
@@ -32366,6 +32386,31 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred forty-two eyes: shop dirt path (no stones) and the second fenced area triggered in, dirt path to its gate and on to the other field. Second field tucked close, not too close. xvfb-run godot --resolution 2400x1080 \\ -s tests/round142_field_shop_shot.gd"
+  },
+  {
+   "path": "tests/round146_plot_order_shot.gd",
+   "kind": "gd",
+   "lines": 86,
+   "bytes": 3103,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 12,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Plots",
+    "Textures"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/skins/textures.gd",
+    "res://game/plot_stage_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round 146 eyes (Micheal 2026-12-23): bare vs ready-to-plant vs planted dry vs watered, plus ready with fertilizer stones, enlarged enough to verify the state reads at farm distance. xvfb-run godot --resolution 2400x1350 -s tests/round146_plot_order_shot.gd Saves docs/shots/round146_plot_order.png"
   },
   {
    "path": "tests/round14_gaps_shot.gd",
@@ -35016,8 +35061,8 @@
   {
    "path": "tests/test_action_label_truth.gd",
    "kind": "gd",
-   "lines": 58,
-   "bytes": 2628,
+   "lines": 61,
+   "bytes": 2762,
    "functions": [
     {
      "name": "check",
@@ -47777,6 +47822,42 @@
    "doc": "Round one hundred forty-five (Micheal 2026-12-23 07:41 EST): after the Wisp/Orby beam fix he is not sure he is getting the Wisp heal or stacking bubble. Law: Wisp always mends on CD 10, heal 5% max HP no overheal, bubble adds 10% max HP stacking to a 20% cap in its own pool, never shoots. Audit: full HP, damaged, repeated mends, bubble soak and refill, act start, stealth companion state, rival parity, feedback."
   },
   {
+   "path": "tests/test_overnight_round146_1219.gd",
+   "kind": "gd",
+   "lines": 239,
+   "bytes": 8897,
+   "functions": [
+    {
+     "name": "parts_of",
+     "line": 24,
+     "args": "root: Node"
+    },
+    {
+     "name": "_init",
+     "line": 35,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 38,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "PlotStages",
+    "SaveClean"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/save_clean/save_clean.gd",
+    "res://game/farm.tscn",
+    "res://game/plot_stage_visuals.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-six (Micheal 2026-12-23 08:01 EST): change farming order. Bare dirt -> Tend first (fertilizer check) -> plant -> water; active rain at planting auto-waters; timer starts when watered; then tend with hoe as normal. Ready-to-plant plot gets its own look after the first tend."
+  },
+  {
    "path": "tests/test_overnight_round14_1219.gd",
    "kind": "gd",
    "lines": 125,
@@ -51528,8 +51609,8 @@
   {
    "path": "tests/test_plot_stage_visuals.gd",
    "kind": "gd",
-   "lines": 133,
-   "bytes": 5828,
+   "lines": 139,
+   "bytes": 6064,
    "functions": [
     {
      "name": "check",
@@ -53355,7 +53436,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3447,
-   "bytes": 146821,
+   "bytes": 146825,
    "functions": [
     {
      "name": "check",
@@ -55334,8 +55415,8 @@
   {
    "path": "tests/test_tend_fertilizer_1219.gd",
    "kind": "gd",
-   "lines": 124,
-   "bytes": 4704,
+   "lines": 127,
+   "bytes": 4859,
    "functions": [
     {
      "name": "check",

@@ -326,11 +326,10 @@ func _ready() -> void:
 					"A Gilded Heartseed, for the road you have walked."):
 			meta.gift_stock["heartseed"] = \
 				int(meta.gift_stock.get("heartseed", 0)) + 1
-	# Timers OFF: stages advance by action only. Legacy clock
-	# states normalize onto the five stage looks on entry, so a
-	# crop stuck "growing" becomes seeded/watered and can move.
-	for p in meta.farm_plots:
-		p.state = PlotStages.stage_for(p)
+	# Legacy clock states normalize onto the stage
+	# looks on entry, so a crop stuck "growing" becomes
+	# seeded/watered and can move.
+	_migrate_plot_states(now)
 	_apply_weather_to_plots()
 	for entry in Digest.digest(meta.rival_state, int(meta.world_seed), farm_day).mail:
 		Mailbox.enqueue(meta.mail, str(entry.sender), str(entry.kind),
@@ -354,6 +353,39 @@ func _ready() -> void:
 	if _weather_note != "":
 		_say(_weather_note)
 
+## The grow clock starts at watering (Micheal
+## 2026-12-23 order: tend bare, plant, water, timer).
+## One seam stamps the clock fields every watering
+## path shares: manual can, rain at planting, rain
+## after planting, sprinkler, legacy migration.
+func _start_grow_clock(plot: Dictionary, now_unix: int,
+		span: int = PlotStages.HALF_GROW_SECONDS) -> void:
+	plot["half_at"] = now_unix
+	plot["grow_span"] = span
+	plot["sprinkler_clock"] = \
+		span == PlotStages.HALF_GROW_SECONDS / 2
+	plot["tend_cuts"] = 0
+	plot["tend_cut_total"] = 0.0
+	plot["rain_cuts"] = 0
+	plot["rain_bonus"] = 0.0
+	plot["rain_credited_unix"] = 0
+	plot["rain_credited_day"] = -1
+	plot.erase("growth_banked")
+	plot.erase("growth_anchor")
+
+## Entry migration for intermediate plot states.
+## Bare, prepared, and dry seeded keep their place
+## in the new order. A legacy watered plot waited
+## for a tend to start its clock under the old
+## order; watering starts the clock now, so its
+## timer starts on entry, nothing lost.
+func _migrate_plot_states(now_unix: int) -> void:
+	for p in meta.farm_plots:
+		p.state = PlotStages.stage_for(p)
+		if str(p.state) == "watered" \
+				and int(p.get("half_at", 0)) <= 0:
+			_start_grow_clock(p, now_unix)
+
 ## Weather lands on the plots: rain waters seeded plots for free,
 ## pests roll per planted plot (seeded, once per day), storm and
 ## fog breed blight. Stored on the plot; tend clears, harvest pays.
@@ -376,7 +408,7 @@ func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 		# a seeded 3-10h shower, bonus accrues per rain hour the
 		# half-grown plot actually sat through, capped 20% total.
 		# A week of rain is many small credits, never one lump.
-		if str(plot.state) == "half":
+		if str(plot.state) in ["watered", "half"]:
 			var from_unix := maxi(int(plot.get("half_at", now_unix)),
 				int(plot.get("rain_credited_unix", 0)))
 			var hours := FarmWeather.rain_hours_between(
@@ -400,10 +432,13 @@ func _apply_weather_to_plots(now_unix: int = -1) -> bool:
 				game_now) > 0.0:
 			plot.state = "watered"
 			plot["watered"] = true
+			# Rain after planting is the watering:
+			# the timer starts when it lands here.
+			_start_grow_clock(plot, now_unix)
 			watered += 1
 		# Legacy pested plot with no banked segment: bank
 		# where it stands so it never rewinds further.
-		if str(plot.state) == "half" \
+		if str(plot.state) in ["watered", "half"] \
 				and plot.get("pest") is Dictionary \
 				and int(plot.get("growth_anchor", 0)) <= 0:
 			PlotStages.bank_growth(plot, now_unix)
@@ -2973,9 +3008,10 @@ func _update_tool(delta: float) -> void:
 		fishing_pose.clear()
 
 ## Fertilizer rides the tend itself (Micheal 2026-12-19):
-## first or any later tend adds one bag from stock when
-## the tend completes, never a separate interact step.
-## An interrupted tend spends nothing. Once per plot.
+## the bare prepare tend checks the bag first, any
+## later growing tend can still add it, never a
+## separate interact step. An interrupted tend spends
+## nothing. Once per plot, cleared at harvest.
 func _apply_bag_fertilizer(plot: Dictionary) -> bool:
 	if meta.fertilizer <= 0 \
 			or bool(plot.get("fertilized", false)):
@@ -3059,18 +3095,24 @@ func _update_water(delta: float) -> void:
 		if PlotStages.stage_for(plot) == "seeded":
 			plot.state = PlotStages.advance("seeded", "water")
 			plot["watered"] = true
+			# Watering starts the timer (2026-12-23).
+			_start_grow_clock(plot,
+				int(Time.get_unix_time_from_system()))
 			meta.farm_plots[i] = plot
 			meta.save_meta()
 			_refresh_crops()
-			_say("Watered plot %d. Tend it with the hoe." % (i + 1))
+			_refresh_timer_bar(i)
+			_say("Watered plot %d. %dh clock running, tend to cut it." % [
+				i + 1, PlotStages.HALF_GROW_SECONDS / 3600])
 
-## Half-grown plots finish on the real clock even untouched.
+## Watered plots finish on the real clock even
+## untouched; the timer starts at watering.
 func _update_growth_clock() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var changed := false
 	for i in meta.farm_plots.size():
 		var plot: Dictionary = meta.farm_plots[i]
-		if str(plot.get("state", "")) == "half":
+		if str(plot.get("state", "")) in ["watered", "half"]:
 			# Exact 24h correction: standing seasonal
 			# spans normalize back, sprinkler stays 12h.
 			var span := PlotStages.normalized_grow_span(plot)
@@ -3083,7 +3125,7 @@ func _update_growth_clock() -> void:
 					span == PlotStages.HALF_GROW_SECONDS / 2
 				meta.farm_plots[i] = plot
 				changed = true
-		if str(plot.get("state", "")) == "half" \
+		if str(plot.get("state", "")) in ["watered", "half"] \
 				and PlotStages.clock_progress(plot, now) >= 1.0:
 			plot.state = "full"
 			meta.farm_plots[i] = plot
@@ -3141,33 +3183,27 @@ func _update_tend(delta: float) -> void:
 				int(Time.get_unix_time_from_system()))
 			plot.erase("pest")
 		var fertilizer_note := ""
-		if stage in ["watered", "half"] \
+		if stage in ["empty", "watered", "half"] \
 				and _apply_bag_fertilizer(plot):
 			fertilizer_note = " Fertilizer added from bag" \
 				+ " (grow clock -20%%, bags left %d)." \
 				% meta.fertilizer
-		if stage == "watered":
-			# Tend to half grown: the clock starts now.
+		if stage == "empty":
+			# Bare tend prepares the plot ready to
+			# plant, fertilizer checked first
+			# (Micheal 2026-12-23 order).
+			plot.state = PlotStages.advance("empty", "tend")
+			_say("Plot %d tended, ready to plant.%s" % [
+				i + 1, fertilizer_note])
+		elif stage in ["watered", "half"]:
+			# Growing tend as normal: cuts the clock
+			# that started at watering. A legacy
+			# watered plot with no clock stamp starts
+			# it here rather than losing the tend.
+			if int(plot.get("half_at", 0)) <= 0:
+				_start_grow_clock(plot,
+					int(Time.get_unix_time_from_system()))
 			plot.state = "half"
-			plot["half_at"] = int(Time.get_unix_time_from_system())
-			# Crop clock exactly 24h for every crop
-			# and season (Micheal correction
-			# 2026-12-19, as discussed before).
-			plot["grow_span"] = PlotStages.HALF_GROW_SECONDS
-			plot["sprinkler_clock"] = false
-			plot["tend_cuts"] = 0
-			plot.erase("growth_banked")
-			plot.erase("growth_anchor")
-			plot["tend_cut_total"] = 0.0
-			plot["rain_cuts"] = 0
-			plot["rain_bonus"] = 0.0
-			plot["rain_credited_unix"] = 0
-			plot["rain_credited_day"] = -1
-			_say("Plot %d half grown. %s clock %dh, tend to cut it.%s" % [
-				i + 1, str(plot.get("seed_kind", "herb")).replace("_", " "),
-				int(plot.get("grow_span", 86400)) / 3600,
-				fertilizer_note])
-		elif stage == "half":
 			# Tend cut by hoe tier: base 20% x5, shop 33.34% x3,
 			# legendary 50% x2 (Micheal).
 			var tier := 2 if meta.has_epic_hoe else (1 if meta.hoe_tier >= 1 else 0)
@@ -3444,7 +3480,7 @@ func _say(t: String) -> void:
 	_refresh_hud()
 
 ## One plot visual per stage, bed included: empty looks empty,
-## seeded, watered, half, full. Rebuilt only when stage changes.
+## prepared, seeded, watered, half, full. Rebuilt on change.
 ## White stones scattered on the dirt = fertilized (Micheal).
 ## Deterministic scatter per plot, bright against dark soil.
 func _refresh_fertilizer_stones(i: int) -> void:
@@ -3524,11 +3560,12 @@ func _refresh_crops() -> void:
 		crop_refs[i] = refs
 		_refresh_timer_bar(i)
 
-## Time left over half-grown plants only, label
-## only (Micheal 2026-12-21 06:06 EST).
+## Time left over growing plants from watering on,
+## label only (Micheal 2026-12-21 06:06 EST).
 func _refresh_timer_bar(i: int) -> void:
 	var plot: Dictionary = meta.farm_plots[i]
-	var half := str(plot.get("state", "")) == "half"
+	var half := str(plot.get("state", "")) in ["watered", "half"] \
+		and int(plot.get("half_at", 0)) > 0
 	if not half:
 		if not timer_bars[i].is_empty():
 			timer_bars[i]["root"].queue_free()
@@ -3631,41 +3668,48 @@ func _on_button(kind: String) -> void:
 	elif i >= 0:
 		var plot: Dictionary = meta.farm_plots[i]
 		var stage := PlotStages.stage_for(plot)
-		# Contextual motions, no slot picking: plant the seed in
-		# hand, water, one slow hoe tend, final pick. Timers off
-		# for growth; the tend itself is watched, bar and all.
+		# Contextual motions, no slot picking, Micheal
+		# 2026-12-23 order: tend bare dirt first
+		# (fertilizer checked), plant the seed in hand,
+		# water and the timer starts, tend growing,
+		# final pick. Each motion watched, bar and all.
 		if tend_plot >= 0:
 			_say("Tending...")
-		elif stage == "empty":
+		elif stage == "empty" and not meta.has_sprinkler:
+			_start_tend(i)
+		elif stage in ["empty", "prepared"]:
+			# Empty here means sprinkler owned: the
+			# legendary auto tender prepares and
+			# waters, just plant as before.
 			if int(meta.seed_stock.get(hand_seed, 0)) <= 0:
 				_say("No %s seeds. Buy seeds in the shop." % hand_seed.replace("_", " "))
 			else:
 				_show_tool("seed_scatter")
 				meta.seed_stock[hand_seed] = int(meta.seed_stock[hand_seed]) - 1
 				meta.seeds = maxi(meta.seeds - 1, 0)
-				plot.state = PlotStages.advance(stage, "plant")
+				plot.state = PlotStages.advance(
+					"prepared", "plant")
 				plot["seed_kind"] = hand_seed
 				plot.planted_at = int(Time.get_unix_time_from_system())
 				plot["watered"] = false
-				plot["fertilized"] = false
 				plot["sprinkler_clock"] = false
+				plot.erase("half_at")
+				if stage == "empty":
+					# Sprinkler path never ran the
+					# prepare tend, so no fertilizer
+					# is riding yet; check the bag
+					# at plant as before.
+					plot["fertilized"] = false
 				if meta.has_sprinkler:
-					# Legendary sprinkler + auto tender: watering and
-					# stage-one tend done for you, timer starts at
-					# once, total grow halved to 12h. Just plant.
+					# Legendary sprinkler + auto tender:
+					# prepare and watering done for
+					# you, timer starts at once,
+					# total grow halved to 12h.
 					plot.state = "half"
 					plot["watered"] = true
-					plot["half_at"] = int(Time.get_unix_time_from_system())
-					plot["tend_cuts"] = 0
-					plot["tend_cut_total"] = 0.0
-					plot["rain_cuts"] = 0
-					plot["rain_bonus"] = 0.0
-					plot["rain_credited_unix"] = 0
-					plot["rain_credited_day"] = -1
-					plot["grow_span"] = PlotStages.HALF_GROW_SECONDS / 2
-					plot["sprinkler_clock"] = true
-					plot.erase("growth_banked")
-					plot.erase("growth_anchor")
+					_start_grow_clock(plot,
+						int(Time.get_unix_time_from_system()),
+						PlotStages.HALF_GROW_SECONDS / 2)
 					var fertilizer_note := ""
 					if _apply_bag_fertilizer(plot):
 						fertilizer_note = " Fertilizer added from bag" \
@@ -3675,11 +3719,15 @@ func _on_button(kind: String) -> void:
 						i + 1, fertilizer_note])
 				elif _raining_now():
 					# Planting inside an actual shower:
-					# rain waters it, can untouched.
+					# rain waters it instantly, can
+					# untouched, timer starts now.
 					plot.state = PlotStages.advance("seeded", "water")
 					plot["watered"] = true
-					_say("Seeded plot %d with %s. Rain watered it, tend it with the hoe." % [
-						i + 1, hand_seed.replace("_", " ")])
+					_start_grow_clock(plot,
+						int(Time.get_unix_time_from_system()))
+					_say("Seeded plot %d with %s. Rain watered it, %dh clock running." % [
+						i + 1, hand_seed.replace("_", " "),
+						PlotStages.HALF_GROW_SECONDS / 3600])
 				else:
 					_say("Seeded plot %d with %s. Water it." % [
 						i + 1, hand_seed.replace("_", " ")])
@@ -3700,6 +3748,7 @@ func _on_button(kind: String) -> void:
 			plot.state = PlotStages.advance(stage, "harvest")
 			plot["watered"] = false
 			plot["sprinkler_clock"] = false
+			plot.erase("half_at")
 			var crop_kind := str(plot.get("seed_kind", "herb"))
 			# 1-3 all crops, fertilized double
 			# (Micheal 06:03); severe pests still take
@@ -3729,7 +3778,10 @@ func _on_button(kind: String) -> void:
 			var got := seed_drop(randf(), fertilized)
 			meta.seed_stock[crop_kind] = int(meta.seed_stock.get(crop_kind, 0)) + got
 			meta.seeds += got
-			_say("Picked +%d %s%s%s Plot empty." % [
+			# Fertilizer is spent with the crop: the
+			# next bare tend checks the bag fresh.
+			plot["fertilized"] = false
+			_say("Picked +%d %s%s%s Plot bare, tend to replant." % [
 				yield_n, crop_kind.replace("_", " "),
 				" +1 worm." if int(worm_add.get(
 					"added", 0)) > 0
@@ -5619,6 +5671,11 @@ func _action_label() -> String:
 	if i >= 0:
 		match PlotStages.stage_for(meta.farm_plots[i]):
 			"empty":
+				# Bare dirt tends first; sprinkler
+				# auto tender keeps just-plant.
+				return "PLANT" if meta.has_sprinkler \
+					else "TEND"
+			"prepared":
 				return "PLANT"
 			"seeded":
 				return "WATER"

@@ -23,9 +23,12 @@ func _init() -> void:
 	if farm.farm_pc != null:
 		farm.player.position = farm.farm_pc.to_global(farm.farm_pc.DESK) + Vector3(0.5, 0, 0)
 		check(farm._action_label() == "BOOT", "PC desk BOOT")
-	# Plot stages.
-	var stages := {"empty": "PLANT", "seeded": "WATER",
-		"watered": "TEND", "half": "TEND", "full": "PICK"}
+	# Plot stages (2026-12-23 order: bare tends,
+	# prepared plants; sprinkler just-plant aside).
+	farm.meta.has_sprinkler = false
+	var stages := {"empty": "TEND", "prepared": "PLANT",
+		"seeded": "WATER", "watered": "TEND",
+		"half": "TEND", "full": "PICK"}
 	for stage in stages:
 		farm.meta.farm_plots[0] = {"state": stage, "seed_kind": "herb"}
 		farm.player.position = farm.plot_pos[0] + Vector3(0.5, 0, 0)

@@ -57,7 +57,7 @@ tests/perf_act2_bisect.gd	probe	0	0	perf/audit tool, no pass/fail contract, run 
 tests/perf_act2_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/perf_dormant_probe.gd	probe	0	0	perf/audit tool, no pass/fail contract, run by hand
 tests/play_listing_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
-tests/plot_farm_verify.gd	pin	210	45	headless pin
+tests/plot_farm_verify.gd	pin	210	46	headless pin
 tests/plot_stages_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/plot_timer_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
 tests/pond_dock_shot.gd	shot	0	0	display screenshot tool, run by hand under xvfb
@@ -116,7 +116,7 @@ tests/test_act_seeds.gd	pin	90	4	headless pin
 tests/test_act_transition.gd	pin	97	10	headless pin
 tests/test_action_buttons_qol_1219.gd	pin	90	8	headless pin
 tests/test_action_jump.gd	pin	90	3	headless pin
-tests/test_action_label_truth.gd	pin	101	18	headless pin
+tests/test_action_label_truth.gd	pin	101	19	headless pin
 tests/test_actor_proportions.gd	pin	90	6	headless pin
 tests/test_actor_skins.gd	pin	101	18	headless pin
 tests/test_ad_economy.gd	pin	90	26	headless pin
@@ -828,3 +828,5 @@ tests/round142_field_shop_shot.gd	shot	60	0	eyes
 tests/test_overnight_round143_1219.gd	pin	180	7	headless pin
 tests/test_overnight_round144_1219.gd	pin	180	7	headless pin
 tests/test_overnight_round145_1219.gd	pin	180	14	headless pin
+tests/test_overnight_round146_1219.gd	pin	180	18	headless pin
+tests/round146_plot_order_shot.gd	shot	60	0	eyes

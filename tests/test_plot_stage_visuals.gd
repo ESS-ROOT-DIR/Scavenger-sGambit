@@ -21,10 +21,15 @@ func _named(root: Node, part_name: String) -> int:
 func _init() -> void:
 	var host := Node3D.new()
 	root.add_child(host)
-	# Timers off: the instant action ladder, harvest clears empty.
+	# The action ladder (2026-12-23 order): tend bare
+	# prepares, plant seeds, water starts the clock,
+	# growing tend cuts, harvest clears bare.
 	var stage := "empty"
+	stage = Plots.advance(stage, "tend")
+	var prepared_ok := stage == "prepared"
 	stage = Plots.advance(stage, "plant")
-	check("plant seeds empty plot", stage == "seeded", stage)
+	check("tend prepares then plant seeds",
+		prepared_ok and stage == "seeded", stage)
 	stage = Plots.advance(stage, "water")
 	check("water advances seeded", stage == "watered", stage)
 	stage = Plots.advance(stage, "tend")
@@ -49,13 +54,14 @@ func _init() -> void:
 	check("harvest clears to empty", stage == "empty", stage)
 	check("wrong actions hold plainly",
 		Plots.advance("empty", "harvest") == "empty"
+		and Plots.advance("empty", "plant") == "empty"
 		and Plots.advance("seeded", "harvest") == "seeded"
 		and Plots.advance("full", "tend") == "full"
-		and Plots.advance("bogus", "plant") == "seeded")
+		and Plots.advance("bogus", "tend") == "prepared")
 	# Legacy meta mapping, timers off then on.
 	check("legacy states map timers off",
 		Plots.stage_for({"state": "empty"}) == "empty"
-		and Plots.stage_for({"state": "tilled"}) == "seeded"
+		and Plots.stage_for({"state": "tilled"}) == "prepared"
 		and Plots.stage_for({"state": "growing"}) == "seeded"
 		and Plots.stage_for({"state": "growing", "watered": true}) == "watered"
 		and Plots.stage_for({"state": "ready"}) == "full")

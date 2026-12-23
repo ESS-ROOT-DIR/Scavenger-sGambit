@@ -1853,8 +1853,8 @@ const PlotStages := preload("res://game/plot_stage_visuals.gd")
 func _test_farm_visuals() -> void:
 	check("crop stage empty is bare",
 		PlotStages.stage_for({"state": "empty"}) == "empty")
-	check("crop stage tilled is seeded",
-		PlotStages.stage_for({"state": "tilled"}) == "seeded")
+	check("crop stage tilled is prepared",
+		PlotStages.stage_for({"state": "tilled"}) == "prepared")
 	check("crop stage growing is seeded",
 		PlotStages.stage_for({"state": "growing"}) == "seeded")
 	check("crop stage growing watered",
