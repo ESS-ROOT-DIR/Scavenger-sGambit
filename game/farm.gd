@@ -3141,6 +3141,18 @@ func _update_growth_clock() -> void:
 			meta.farm_plots.size()):
 		_refresh_timer_bar(i)
 
+## Ground under a tend-stance ankle: bed top inside a
+## plot footprint, terrain elsewhere, so planted feet
+## step onto the bed edge instead of sinking through
+## it or floating over the grass (round 149).
+func _foot_ground_y(x: float, z: float) -> float:
+	var y: float = terrain.height_at(x, z)
+	var half := FarmLayout.PLOT_SIZE * 0.5
+	for pp in plot_pos:
+		if absf(x - pp.x) <= half and absf(z - pp.z) <= half:
+			y = maxf(y, pp.y + 0.42)
+	return y
+
 func _update_tend(delta: float) -> void:
 	if tend_plot < 0:
 		return
@@ -3165,7 +3177,7 @@ func _update_tend(delta: float) -> void:
 	# works, blade solved onto the soil top (plot bed
 	# surface sits ~0.42 over plot_pos).
 	hoe_anim.apply(player, hoe, tend_t, delta,
-		plot_pos[tend_plot].y + 0.42)
+		plot_pos[tend_plot].y + 0.42, _foot_ground_y)
 	if tend_t >= tend_seconds():
 		var i := tend_plot
 		tend_plot = -1

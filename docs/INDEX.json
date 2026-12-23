@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1722,
+ "file_count": 1725,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 57824,
-   "bytes": 1653532
+   "lines": 58016,
+   "bytes": 1657726
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 57824,
-   "bytes": 1653532
+   "lines": 58016,
+   "bytes": 1657726
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -838,6 +838,20 @@
     "Named limits and risks"
    ],
    "doc": "Micheal 2026-12-23: lag grows the longer a run goes, and in the Nemesis stage rival relics sat frozen doing nothing even though bystander rivals should not even be loading. Baseline bea395c. Five domain audits ran first: lifecycle, Nemesis bystanders, combat hot paths, world and physics, UI and resources. Fixes landed through one gate. Nothing here is phone-verified yet."
+  },
+  {
+   "path": "docs/GAPS_ROUND149.md",
+   "kind": "md",
+   "lines": 121,
+   "bytes": 5024,
+   "headings": [
+    "Round 149: Hoe Body Mechanics",
+    "Mechanism",
+    "Fix",
+    "Proof",
+    "Phone verdict owed"
+   ],
+   "doc": "Baseline `e932a76` (round 148). Micheal screenshot 2026-12-23 12:19 EST: \"see how the hoe is in his body during part of the stroke? I think his arms need to be stretched out a bit, maybe a knee and torso bend so he's not literally tilting off the ground during the loop as well, maybe?\""
   },
   {
    "path": "docs/GAPS_ROUND15.md",
@@ -2010,8 +2024,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 57824,
-   "bytes": 1653532
+   "lines": 58016,
+   "bytes": 1657726
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5432,8 +5446,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5686,
-   "bytes": 213680,
+   "lines": 5698,
+   "bytes": 214149,
    "functions": [
     {
      "name": "_notification",
@@ -5893,223 +5907,229 @@
      "doc": "Watered plots finish on the real clock even untouched; the timer starts at watering."
     },
     {
+     "name": "_foot_ground_y",
+     "line": 3148,
+     "args": "x: float, z: float",
+     "doc": "Ground under a tend-stance ankle: bed top inside a plot footprint, terrain elsewhere, so planted feet step onto the bed edge instead of sinking through it or floating over the grass (round 149)."
+    },
+    {
      "name": "_update_tend",
-     "line": 3144,
+     "line": 3156,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 3231,
+     "line": 3243,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 3463,
+     "line": 3475,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 3476,
+     "line": 3488,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 3486,
+     "line": 3498,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, prepared, seeded, watered, half, full. Rebuilt on change. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 3526,
+     "line": 3538,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot. Micheal 2026-12-22: display the pest only, no plot-number box beside it; the plot under it carries location."
     },
     {
      "name": "_refresh_crops",
-     "line": 3545,
+     "line": 3557,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3565,
+     "line": 3577,
      "args": "i: int",
      "doc": "Time left over growing plants from watering on, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3581,
+     "line": 3593,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3605,
+     "line": 3617,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3801,
+     "line": 3813,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3807,
+     "line": 3819,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3877,
+     "line": 3889,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3909,
+     "line": 3921,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3916,
+     "line": 3928,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3922,
+     "line": 3934,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_clear_dim_overlay",
-     "line": 3949,
+     "line": 3961,
      "args": "tag: String"
     },
     {
      "name": "_clear_craft_overlay",
-     "line": 3958,
+     "line": 3970,
      "args": ""
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3970,
+     "line": 3982,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 4012,
+     "line": 4024,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 4033,
+     "line": 4045,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 4049,
+     "line": 4061,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 4055,
+     "line": 4067,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 4164,
+     "line": 4176,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 4180,
+     "line": 4192,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 4190,
+     "line": 4202,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_open_sell_materials",
-     "line": 4237,
+     "line": 4249,
      "args": "",
      "doc": "Manual sell interface: shop_assist vendored from Godot Spike, sell-only. Inventory is the material bank itself, mutated in place; gold credits exact and whole, saved at once."
     },
     {
      "name": "_show_bag",
-     "line": 4266,
+     "line": 4278,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 5122,
+     "line": 5134,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 5126,
+     "line": 5138,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 5229,
+     "line": 5241,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 5236,
+     "line": 5248,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 5317,
+     "line": 5329,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 5421,
+     "line": 5433,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 5438,
+     "line": 5450,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 5510,
+     "line": 5522,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 5520,
+     "line": 5532,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 5533,
+     "line": 5545,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 5608,
+     "line": 5620,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 5612,
+     "line": 5624,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5635,
+     "line": 5647,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -25765,48 +25785,48 @@
   {
    "path": "addons/hoe_tend_anim/README.md",
    "kind": "md",
-   "lines": 17,
-   "bytes": 709,
+   "lines": 23,
+   "bytes": 1128,
    "headings": [
     "Hoe Tend Anim Toolkit"
    ],
-   "doc": "Sexy hoe/tend cycle (Micheal 2026-12-19): one 1.6s chop with anticipation lift, fast strike, soil bite with dirt burst, drag pull trailing clods, recover. Whole body works: torso lean/roll, hip drop, staggered stance, knees, elbows, head tracking the soil. Blade height is solved from phase so the bite lands on the plot surface at any player height, never overhead, never through the body."
+   "doc": "Sexy hoe/tend cycle (Micheal 2026-12-19): one 1.6s chop with anticipation lift, fast strike, soil bite with dirt burst, drag pull trailing clods, recover. Body mechanics reworked round 149 (Micheal 2026-12-23, hoe through his body, tilting off the ground): torso hinges about the hips, knees bend over planted staggered feet by leg IK, soles flat, no whole-body tilt. Arms stretch to grips on a shaft"
   },
   {
    "path": "addons/hoe_tend_anim/hoe_tend_anim.gd",
    "kind": "gd",
-   "lines": 378,
-   "bytes": 13540,
+   "lines": 481,
+   "bytes": 17606,
    "functions": [
     {
      "name": "_smooth",
-     "line": 59,
+     "line": 80,
      "args": "t: float"
     },
     {
      "name": "pose_at",
-     "line": 67,
+     "line": 88,
      "args": "time: float",
      "doc": "Pose at a tend clock. Strike segment (lift peak to bite) eases in hard so the blade accelerates down; lift and recover ease both ends like a person pacing a 30s tend, not a metronome."
     },
     {
      "name": "setup",
-     "line": 103,
+     "line": 126,
      "args": "parent: Node, player: Node3D"
     },
     {
      "name": "clear",
-     "line": 149,
+     "line": 207,
      "args": ""
     },
     {
      "name": "_tick_clods",
-     "line": 188,
+     "line": 245,
      "args": "delta: float, ground_y: float"
     },
     {
      "name": "live_clods",
-     "line": 373,
+     "line": 476,
      "args": ""
     }
    ],
@@ -25820,13 +25840,17 @@
     "BODY_YAW",
     "GRIP_FAR_Y",
     "GRIP_LOW_Y",
+    "HOE_SIDE",
+    "FOOT_L",
+    "FOOT_R",
+    "ANKLE_Y",
     "KEYS",
     "FIELDS"
    ],
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Hoe tend animation (Micheal 2026-12-19: \"hoe and tend animation love, sexy\"). One 1.6s chop cycle with real phases, not a sine wobble: lift with anticipation, fast strike, blade bites soil with a dirt burst, drag pulls the blade back toward the feet trailing clods, recover. The whole body works: torso lean and roll, hip drop, staggered stance, knees and elbows, head tracking the soil. Pure pose math (pose_at) so pins can prove the cycle; apply() writes joints after LimbAnim (caller runs at process_priority 100 on the farm) and owns a bounded dirt-clod pool. No autoload, no game data: caller passes player, hoe node, tend clock, ground y. Body turned 90 degrees toward the hoe (Micheal 2026-12-20): left side to the plot, left hand low down the handle toward the ground, stretched and less bent; right hand at the far end of the handle. Grip heights are hoe-local y on the handle; farm grip wraps sit at the same heights. Keyframes: [phase, hoe_pitch, hoe_forward, grip_height, torso_lean, hip_drop, head_pitch, arm_l, arm_r, elbow_l, elbow_r, knee_l, knee_r]. Hoe pitch positive sends the blade forward and up the arc; blade height comes from pitch plus origin height in apply(), so the bite l"
+   "doc": "Hoe tend animation (Micheal 2026-12-19: \"hoe and tend animation love, sexy\"). One 1.6s chop cycle with real phases, not a sine wobble: lift with anticipation, fast strike, blade bites soil with a dirt burst, drag pulls the blade back toward the feet trailing clods, recover. The whole body works: torso hinges about the hips, knees bend over planted staggered feet (leg IK, no whole-body tilt off the ground), arms stretch to grips on a shaft plane clear in front of the chest, head tracking the soil. Soil at foot level (standing on the bed) deepens the hinge so hands still reach. Pure pose math (pose_at) so pins can prove the cycle; apply() writes joints after LimbAnim (caller runs at process_priority 100 on the farm) and owns a bounded dirt-clod pool. No autoload, no game data: caller passes player, hoe node, tend clock, ground y. Body turned 90 degrees toward the hoe (Micheal 2026-12-20): left side to the plot, left hand low down the handle toward the ground, stretched and less bent; right hand at the far end of the handle. Grip heights are hoe-local y on the handle; farm grip wraps sit at the same heights. Shaft plane offset toward the chest front (body front after BODY_YAW is +side"
   },
   {
    "path": "addons/edge_smoke/README.md",
@@ -32615,6 +32639,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Round 147 eyes: Wisp shield overlay on the player HP bar at full HP 10%, full HP 20%, 90% HP 20%, 60% HP 20%, enlarged nearest. xvfb-run godot --resolution 1280x720 \\ -s tests/round147_wisp_overlay_shot.gd Optional user arg: -- --out=/tmp/before.png Default saves docs/shots/round147_wisp_overlay.png"
+  },
+  {
+   "path": "tests/round149_hoe_shot.gd",
+   "kind": "gd",
+   "lines": 82,
+   "bytes": 2854,
+   "functions": [
+    {
+     "name": "_stage",
+     "line": 8,
+     "args": "farm, phase: float",
+     "doc": "Round one hundred forty-nine eyes: hoe stroke sequence side-on beside the bed (windup, mid-down, impact, drag, recovery) and game camera standing on the bed like Micheal's screenshot (mid-down, impact, drag). Feet planted, shaft clear of body. xvfb-run godot --resolution 1600x900 -s tests/round149_h"
+    },
+    {
+     "name": "_snap",
+     "line": 16,
+     "args": "name: String"
+    },
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-nine eyes: hoe stroke sequence side-on beside the bed (windup, mid-down, impact, drag, recovery) and game camera standing on the bed like Micheal's screenshot (mid-down, impact, drag). Feet planted, shaft clear of body. xvfb-run godot --resolution 1600x900 -s tests/round149_hoe_shot.gd"
   },
   {
    "path": "tests/round14_gaps_shot.gd",
@@ -48182,6 +48238,50 @@
    "doc": "Round one hundred forty-eight: lag grows over a run, frozen rival relics in Nemesis. Lifecycle, bystander, hot-path, world, and UI resource pins."
   },
   {
+   "path": "tests/test_overnight_round149_1219.gd",
+   "kind": "gd",
+   "lines": 227,
+   "bytes": 8025,
+   "functions": [
+    {
+     "name": "check",
+     "line": 18,
+     "args": "name: String, ok: bool, detail: Variant = \"\""
+    },
+    {
+     "name": "_joint",
+     "line": 57,
+     "args": "player: Node3D, joint_name: String"
+    },
+    {
+     "name": "_hand_at",
+     "line": 60,
+     "args": "player: Node3D, arm_name: String"
+    },
+    {
+     "name": "_arm_len",
+     "line": 66,
+     "args": "player: Node3D, arm_name: String"
+    },
+    {
+     "name": "_init",
+     "line": 176,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "HoeTendAnim"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd",
+    "res://game/player.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-nine (Micheal 2026-12-23): hoe passes through his body during part of the tend stroke; arms stretched out a bit, knee and torso bend so he is not tilting off the ground. Real farm body, real hoe geometry, sampled across the whole cycle standing beside the bed and on the bed: feet planted, shaft clear of torso and thighs, hands truly on grips with arms stretched, knees bent, torso hinged, blade bites soil. Run: godot --headless --fixed-fps 60 -s tests/test_overnight_round149_1219.gd"
+  },
+  {
    "path": "tests/test_overnight_round14_1219.gd",
    "kind": "gd",
    "lines": 125,
@@ -48847,8 +48947,8 @@
   {
    "path": "tests/test_overnight_round29_1219.gd",
    "kind": "gd",
-   "lines": 329,
-   "bytes": 11126,
+   "lines": 345,
+   "bytes": 11623,
    "functions": [
     {
      "name": "_find",
@@ -48862,7 +48962,7 @@
     },
     {
      "name": "_init",
-     "line": 328,
+     "line": 344,
      "args": ""
     }
    ],

@@ -4,9 +4,13 @@ extends RefCounted
 ## phases, not a sine wobble: lift with anticipation, fast
 ## strike, blade bites soil with a dirt burst, drag pulls
 ## the blade back toward the feet trailing clods, recover.
-## The whole body works: torso lean and roll, hip drop,
-## staggered stance, knees and elbows, head tracking the
-## soil. Pure pose math (pose_at) so pins can prove the
+## The whole body works: torso hinges about the hips,
+## knees bend over planted staggered feet (leg IK, no
+## whole-body tilt off the ground), arms stretch to
+## grips on a shaft plane clear in front of the chest,
+## head tracking the soil. Soil at foot level (standing
+## on the bed) deepens the hinge so hands still reach.
+## Pure pose math (pose_at) so pins can prove the
 ## cycle; apply() writes joints after LimbAnim (caller
 ## runs at process_priority 100 on the farm) and owns a
 ## bounded dirt-clod pool. No autoload, no game data:
@@ -26,6 +30,19 @@ const CLOD_COUNT := 16
 const BODY_YAW := -PI * 0.5
 const GRIP_FAR_Y := 0.12
 const GRIP_LOW_Y := -0.82
+## Shaft plane offset toward the chest front (body
+## front after BODY_YAW is +side). At the old 0.10 the
+## shaft ran inside the torso/thigh silhouette and
+## read as passing through his body mid-stroke
+## (Micheal 2026-12-23); 0.30 clears chest depth with
+## arms stretched out to the grips.
+const HOE_SIDE := 0.30
+## Planted stance: [forward, side] ankle targets per
+## foot relative the player origin, wide stagger so
+## knees bend without hips sinking through the floor.
+const FOOT_L := Vector2(0.48, -0.12)
+const FOOT_R := Vector2(-0.48, 0.18)
+const ANKLE_Y := 0.09
 
 ## Keyframes: [phase, hoe_pitch, hoe_forward, grip_height,
 ## torso_lean,
@@ -35,12 +52,12 @@ const GRIP_LOW_Y := -0.82
 ## plus origin height in apply(), so the bite lands on
 ## the soil, never overhead, never through the body.
 const KEYS := [
-	[0.00, 1.00, 0.20, 0.95, 0.22, 0.04, 0.42, 1.00, 1.28, 0.56, 0.40, 0.38, 0.28],
-	[0.30, 1.12, 0.18, 1.05, 0.10, 0.00, 0.34, 1.20, 1.48, 0.80, 0.58, 0.26, 0.18],
-	[0.46, 0.88, 0.28, 0.82, 0.48, 0.14, 0.60, 0.78, 1.08, 0.40, 0.22, 0.64, 0.46],
-	[0.56, 0.86, 0.24, 0.80, 0.44, 0.12, 0.58, 0.72, 1.02, 0.44, 0.26, 0.58, 0.44],
-	[0.78, 0.80, 0.02, 0.78, 0.38, 0.08, 0.52, 0.60, 0.88, 0.52, 0.34, 0.50, 0.40],
-	[1.00, 1.00, 0.20, 0.95, 0.22, 0.04, 0.42, 1.00, 1.28, 0.56, 0.40, 0.38, 0.28],
+	[0.00, 1.02, 0.16, 1.02, 0.30, 0.06, 0.42, 1.00, 1.28, 0.56, 0.40, 0.90, 0.80],
+	[0.30, 1.12, 0.10, 1.14, 0.16, 0.03, 0.34, 1.20, 1.48, 0.80, 0.58, 0.85, 0.80],
+	[0.46, 0.95, 0.20, 0.96, 0.46, 0.09, 0.60, 0.78, 1.08, 0.40, 0.22, 1.05, 0.82],
+	[0.56, 0.93, 0.16, 0.94, 0.43, 0.08, 0.58, 0.72, 1.02, 0.44, 0.26, 1.00, 0.84],
+	[0.78, 0.84, -0.02, 0.92, 0.38, 0.07, 0.52, 0.60, 0.88, 0.52, 0.34, 0.95, 0.85],
+	[1.00, 1.02, 0.16, 1.02, 0.30, 0.06, 0.42, 1.00, 1.28, 0.56, 0.40, 0.90, 0.80],
 ]
 const FIELDS := ["hoe_pitch", "hoe_forward", "grip_height",
 	"torso_lean",
@@ -54,6 +71,10 @@ var _player: Node3D
 var _rest: Dictionary = {}
 var _rig: Node3D
 var _rig_base_y := 0.0
+var _rig_rest := Transform3D.IDENTITY
+var _hip_local := Vector3(0, 0.94, 0)
+var _hip_rest_y := 0.85
+var _limb_len := {}
 var _rng := RandomNumberGenerator.new()
 
 static func _smooth(t: float) -> float:
@@ -88,9 +109,11 @@ static func pose_at(time: float) -> Dictionary:
 		out[FIELDS[j]] = lerpf(float(a[j + 1]),
 			float(b[j + 1]), e)
 	# Blade height over soil from real geometry: grip
-	# origin height minus blade drop down the handle.
+	# origin height minus blade drop down the handle,
+	# including the blade offset toward the user.
 	out["blade_height"] = float(out["grip_height"]) \
-		- 1.45 * cos(float(out["hoe_pitch"]))
+		- 1.45 * cos(float(out["hoe_pitch"])) \
+		- 0.14 * sin(float(out["hoe_pitch"]))
 	out["body_yaw"] = BODY_YAW
 	out["grip_far_y"] = GRIP_FAR_Y
 	out["grip_low_y"] = GRIP_LOW_Y
@@ -122,6 +145,41 @@ func setup(parent: Node, player: Node3D) -> void:
 	_rig = player.find_child("Character", true, false) as Node3D
 	if _rig != null:
 		_rig_base_y = _rig.position.y
+		_rig_rest = _rig.transform
+	# Hip pivot for the torso hinge and true limb
+	# segment lengths for IK (foot local transform is
+	# rewritten flat each frame, so lengths cannot be
+	# re-read from it mid-cycle).
+	var leg_l := player.find_child("LegL", true,
+		false) as Node3D
+	var leg_r := player.find_child("LegR", true,
+		false) as Node3D
+	if leg_l != null and leg_r != null:
+		_hip_local = (leg_l.position + leg_r.position) * 0.5
+		if leg_l.is_inside_tree():
+			_hip_rest_y = (leg_l.global_position.y
+				+ leg_r.global_position.y) * 0.5 \
+				- player.position.y
+		else:
+			# Headless fake rigs stage before tree
+			# entry; local geometry is the truth there.
+			_hip_rest_y = _rig_base_y + _hip_local.y
+	_limb_len.clear()
+	for limb_name in ["ArmL", "ArmR", "LegL", "LegR"]:
+		var joint := player.find_child(limb_name, true,
+			false) as Node3D
+		if joint == null:
+			continue
+		var mid_name := "Elbow" if limb_name.begins_with("Arm") \
+			else "Knee"
+		var end_name := "Hand" if limb_name.begins_with("Arm") \
+			else "Foot"
+		var mid := joint.get_node_or_null(mid_name) as Node3D
+		if mid == null:
+			continue
+		var end := mid.get_node_or_null(end_name) as Node3D
+		_limb_len[limb_name] = [mid.position.length(),
+			end.position.length() if end != null else 0.34]
 	_prev_phase = 0.0
 	if _clod_root == null or not is_instance_valid(_clod_root):
 		_clod_root = Node3D.new()
@@ -148,8 +206,7 @@ func setup(parent: Node, player: Node3D) -> void:
 
 func clear() -> void:
 	if _rig != null and is_instance_valid(_rig):
-		_rig.rotation = Vector3.ZERO
-		_rig.position.y = _rig_base_y
+		_rig.transform = _rig_rest
 	# Release every joint apply() touched back to its
 	# captured rest; locomotion owns the body again.
 	for joint in _rest:
@@ -205,24 +262,31 @@ func _tick_clods(delta: float, ground_y: float) -> void:
 		node.rotation.x += float(c["spin"]) * delta
 		node.rotation.z += float(c["spin"]) * 0.6 * delta
 
-## Two-bone IK: put the hand node on the target.
-## Arm children run along local -Y (elbow, then
-## hand); the basis is built so elbow rotation.x
-## is the bend, pole picks where the elbow points.
-## Missing joints leave the arm as posed.
-func _ik_arm(player: Node3D, arm_name: String,
+## Two-bone IK: put the end node on the target.
+## Limb children run along local -Y (mid joint, then
+## end); the basis is built so mid rotation.x is
+## the bend, pole picks where the mid joint points
+## (elbow behind the body, knee toward the plot).
+## Missing joints leave the limb as posed.
+func _ik_limb(player: Node3D, limb_name: String,
 		target: Vector3, pole: Vector3) -> void:
-	var arm := player.find_child(arm_name, true,
+	var arm := player.find_child(limb_name, true,
 		false) as Node3D
 	if arm == null:
 		return
-	var elbow := arm.get_node_or_null("Elbow") as Node3D
+	var mid_name := "Elbow" if limb_name.begins_with("Arm") \
+		else "Knee"
+	var end_name := "Hand" if limb_name.begins_with("Arm") \
+		else "Foot"
+	var elbow := arm.get_node_or_null(mid_name) as Node3D
 	if elbow == null:
 		return
-	var hand := elbow.get_node_or_null("Hand") as Node3D
-	var l1 := elbow.position.length()
-	var l2 := hand.position.length() if hand != null \
-		else 0.34
+	var hand := elbow.get_node_or_null(end_name) as Node3D
+	var lens: Array = _limb_len.get(limb_name, [])
+	var l1 := float(lens[0]) if lens.size() == 2 \
+		else elbow.position.length()
+	var l2 := float(lens[1]) if lens.size() == 2 \
+		else (hand.position.length() if hand != null else 0.34)
 	if l1 < 0.01 or l2 < 0.01:
 		return
 	var shoulder := arm.global_position
@@ -269,8 +333,13 @@ func _ik_arm(player: Node3D, arm_name: String,
 	elbow.rotation = Vector3(bend, 0, 0)
 
 ## Write one tend frame. ground_y is the plot surface.
+## foot_ground, when the caller passes it, samples the
+## real ground under each ankle (bed top vs grass at
+## the bed edge); without it feet plant at player
+## height.
 func apply(player: Node3D, hoe: Node3D, time: float,
-		delta: float, ground_y: float) -> Dictionary:
+		delta: float, ground_y: float,
+		foot_ground: Callable = Callable()) -> Dictionary:
 	var pose := pose_at(time)
 	var phase := float(pose["phase"])
 	var yaw := float(player.get("facing_yaw"))
@@ -279,47 +348,93 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 	var pitch := float(pose["hoe_pitch"])
 	hoe.position = player.position \
 		+ facing * float(pose["hoe_forward"]) \
-		+ side * 0.10
+		+ side * HOE_SIDE
 	hoe.position.y = ground_y + float(pose["grip_height"])
 	# Roll follows the drag: blade twists as it pulls
 	# through soil, settles on the lift.
 	var roll := sin(phase * TAU) * 0.07
 	hoe.rotation = Vector3(pitch, yaw, roll)
-	# Whole body: lean from the feet, hip drop, slight
-	# roll into the pull. Legs counter so feet plant.
+	# Torso hinges about the hips, knees bend over
+	# planted feet (Micheal 2026-12-23: not tilting
+	# off the ground). Soil level with the feet
+	# (standing on the bed) deepens hinge and drop so
+	# the low grip stays in arm reach; soil 0.42 over
+	# the feet (standing beside the bed) is the base
+	# pose table.
+	var soil_rel := ground_y - player.position.y
+	var soil_factor := clampf((0.42 - soil_rel) / 0.42,
+		0.0, 1.0)
+	var lean := float(pose["torso_lean"])
+	var extra_lean := soil_factor \
+		* clampf(0.95 - lean, 0.35, 0.60)
+	var hinge := lean + extra_lean
+	var drop := float(pose["hip_drop"]) + soil_factor * 0.07
+	pose["hinge"] = hinge
+	pose["soil_factor"] = soil_factor
 	if _rig == null or not is_instance_valid(_rig):
 		_rig = player.find_child("Character", true, false) as Node3D
 		if _rig != null:
 			_rig_base_y = _rig.position.y
+			_rig_rest = _rig.transform
 	if _rig != null:
 		# Turned 90 degrees toward the hoe, left side
-		# to the plot. Euler YXZ: yaw first, then the
-		# lean rides local z so the torso still leans
-		# toward the soil, not sideways past it.
-		_rig.rotation.y = BODY_YAW
-		_rig.rotation.z = float(pose["torso_lean"])
-		_rig.rotation.x = sin(phase * TAU - 0.6) * 0.045
-		_rig.position.y = _rig_base_y - float(pose["hip_drop"])
-	var joints := {
-		# Staggered stance along the turned body:
-		# left foot toward the plot side, right
-		# braced back, countering the torso lean.
-		"LegL": [0.30 - float(pose["torso_lean"]) * 0.5, -0.05],
-		"LegR": [-0.22 - float(pose["torso_lean"]) * 0.5, 0.05],
-	}
-	for joint_name in joints:
-		var joint := player.find_child(joint_name, true,
+		# to the plot. The root basis carries yaw plus
+		# hinge, but its origin is solved so the hip
+		# pivot stays over the stance (hips shift back
+		# a touch as counterbalance) instead of the
+		# whole body rotating about the feet.
+		var frame := Basis(side, Vector3.UP, -facing)
+		var basis := frame \
+			* Basis.from_euler(Vector3(0, BODY_YAW, hinge)) \
+			* Basis.from_scale(_rig.scale)
+		var hip_world := player.position \
+			+ facing * (-0.09 * sin(hinge)) \
+			+ Vector3(0, _hip_rest_y - drop, 0)
+		if _rig.is_inside_tree():
+			_rig.global_transform = Transform3D(basis,
+				hip_world - basis * _hip_local)
+		else:
+			var local_basis := Basis.from_euler(
+				Vector3(0, BODY_YAW, hinge)) \
+				* Basis.from_scale(_rig.scale)
+			_rig.transform = Transform3D(local_basis,
+				_rig_rest.origin
+				+ Vector3(0, -drop, 0)
+				+ _hip_local - local_basis * _hip_local)
+	# Feet planted in a wide stagger, knees bent by
+	# leg IK to fixed ankle targets, soles flat.
+	var stance := {"LegL": FOOT_L, "LegR": FOOT_R}
+	for leg_name in stance:
+		var at: Vector2 = stance[leg_name]
+		var ankle := player.position + facing * at.x \
+			+ side * at.y + Vector3(0, ANKLE_Y, 0)
+		if foot_ground.is_valid():
+			ankle.y = float(foot_ground.call(
+				ankle.x, ankle.z)) + ANKLE_Y
+		_ik_limb(player, leg_name, ankle,
+			facing + side * (at.y * 0.5) + Vector3.DOWN * 0.1)
+		var leg := player.find_child(leg_name, true,
 			false) as Node3D
-		if joint != null:
-			joint.rotation.x = joints[joint_name][0]
-			joint.rotation.z = joints[joint_name][1]
+		if leg != null:
+			var knee := leg.get_node_or_null("Knee") as Node3D
+			var foot := knee.get_node_or_null("Foot") as Node3D \
+				if knee != null else null
+			if foot != null and _rig != null \
+					and foot.is_inside_tree():
+				foot.global_transform = Transform3D(
+					Basis(-facing, Vector3.UP, -side) \
+						* Basis.from_scale(_rig.scale),
+					ankle)
 	# Head turns back to the soil the body turned
-	# away from, tracking the blade.
+	# away from, tracking the blade. The deeper
+	# on-bed hinge is partly taken out of the neck
+	# so he watches the soil, not his boots.
 	var head := player.find_child("Head", true,
 		false) as Node3D
 	if head != null:
 		head.rotation.y = -BODY_YAW
-		head.rotation.x = float(pose["head_pitch"])
+		head.rotation.x = float(pose["head_pitch"]) \
+			- extra_lean * 0.55
 		head.rotation.z = 0.0
 	# Hands ON the handle (Micheal 2026-12-20):
 	# two-bone IK per arm to real grip points on the
@@ -338,24 +453,12 @@ func apply(player: Node3D, hoe: Node3D, time: float,
 		# outward along the shoulder line. The old
 		# right pole rode +side and threw the right
 		# elbow forward past the handle.
-		_ik_arm(player, "ArmL", grip_low,
+		_ik_limb(player, "ArmL", grip_low,
 			-side * 0.8 + Vector3.DOWN * 0.35
 			+ facing * 0.25)
-		_ik_arm(player, "ArmR", grip_far,
+		_ik_limb(player, "ArmR", grip_far,
 			-side * 0.8 + Vector3.DOWN * 0.35
 			- facing * 0.25)
-	var knees := {"LegL": float(pose["knee_l"]),
-		"LegR": float(pose["knee_r"])}
-	for leg_name in knees:
-		var leg := player.find_child(leg_name, true,
-			false) as Node3D
-		if leg != null:
-			var knee := leg.get_node_or_null("Knee") as Node3D
-			if knee != null:
-				knee.rotation.x = -knees[leg_name]
-				var foot := knee.get_node_or_null("Foot") as Node3D
-				if foot != null:
-					foot.rotation.x = knees[leg_name] * 0.5
 	# Dirt: burst on the bite crossing, trail on the drag.
 	var blade_at := hoe.to_global(BLADE_LOCAL) \
 		if hoe.is_inside_tree() else hoe.position

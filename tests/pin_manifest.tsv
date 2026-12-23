@@ -833,3 +833,5 @@ tests/round146_plot_order_shot.gd	shot	60	0	eyes
 tests/test_overnight_round147_1219.gd	pin	180	19	headless pin
 tests/round147_wisp_overlay_shot.gd	shot	60	0	eyes
 tests/test_overnight_round148_1219.gd	pin	180	16	headless pin
+tests/test_overnight_round149_1219.gd	pin	180	23	headless pin
+tests/round149_hoe_shot.gd	shot	60	0	eyes

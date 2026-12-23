@@ -166,7 +166,14 @@ func _run() -> void:
 	root.add_child(player)
 	var rig := Node3D.new()
 	rig.name = "Character"
-	player.add_child(rig)
+	# Real farm rig proportions (round 149): visual
+	# offset 0.85, root at feet, hip joints 0.939 up,
+	# shoulders 1.459.
+	rig.position.y = -0.85
+	var visual := Node3D.new()
+	visual.position.y = 0.85
+	player.add_child(visual)
+	visual.add_child(rig)
 	for side_name in ["ArmL", "ArmR"]:
 		var arm := Node3D.new()
 		arm.name = side_name
@@ -185,11 +192,20 @@ func _run() -> void:
 	for joint_name in ["Head", "LegL", "LegR"]:
 		var joint := Node3D.new()
 		joint.name = joint_name
+		if joint_name != "Head":
+			joint.position = Vector3(
+				-0.103 if joint_name == "LegL" else 0.103,
+				0.939, 0)
 		rig.add_child(joint)
 		if joint_name != "Head":
 			var knee := Node3D.new()
 			knee.name = "Knee"
+			knee.position = Vector3(0, -0.444, 0)
 			joint.add_child(knee)
+			var foot := Node3D.new()
+			foot.name = "Foot"
+			foot.position = Vector3(0, -0.470, 0)
+			knee.add_child(foot)
 	var hoe := Node3D.new()
 	root.add_child(hoe)
 	var anim = HoeTendAnim.new()
