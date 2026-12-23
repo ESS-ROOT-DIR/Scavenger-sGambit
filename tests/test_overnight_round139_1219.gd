@@ -40,13 +40,15 @@ func _init() -> void:
 	hub._refresh_hub_buttons()
 	var rivals_b := find_btn(hub, "Rivals")
 	var quests_b := find_btn(hub, "Quests")
-	check("rivals lock icon pre prestige",
+	check("rivals painted lock pre prestige",
 		rivals_b != null
-		and rivals_b.text.begins_with("🔒"),
+		and rivals_b.get_node_or_null("LockIcon") != null
+		and not ("🔒" in rivals_b.text),
 		rivals_b.text if rivals_b else "none")
-	check("quests scroll icon",
+	check("quests painted lock pre prestige",
 		quests_b != null
-		and quests_b.text.begins_with("📜"),
+		and quests_b.get_node_or_null("LockIcon") != null
+		and not ("📜" in quests_b.text),
 		quests_b.text if quests_b else "none")
 	hub._toggle_rivals()
 	await process_frame
@@ -71,11 +73,12 @@ func _init() -> void:
 	# Prestige opens it.
 	hub._meta.nightmare_nemesis_wins = 1
 	hub._refresh_hub_buttons()
-	check("rivals icon unlocks at prestige",
+	check("locks unlock at prestige",
 		rivals_b != null
-		and not rivals_b.text.begins_with("🔒"),
+		and rivals_b.get_node_or_null("LockIcon") == null
+		and quests_b.get_node_or_null("LockIcon") == null,
 		rivals_b.text if rivals_b else "none")
-	hub._toggle_rivals()
+	panel.visible = false
 	hub._toggle_rivals()
 	await process_frame
 	var open_text := ""

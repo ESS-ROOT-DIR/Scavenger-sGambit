@@ -81,8 +81,8 @@ func _run() -> void:
 	# relocks with the rest of progression.
 	var Meta = load("res://game/meta.gd")
 	var m = Meta.new()
-	check("shop toggled off by default",
-		m.get("shop_unlocked") == false,
+	check("shop open by default round141",
+		m.get("shop_unlocked") == true,
 		m.get("shop_unlocked"))
 	m.set("shop_unlocked", true)
 	var path := "user://round131_meta.json"
@@ -93,8 +93,8 @@ func _run() -> void:
 		m2.get("shop_unlocked") == true,
 		m2.get("shop_unlocked"))
 	m2.wipe(0, false)
-	check("new game relocks shop",
-		m2.get("shop_unlocked") == false,
+	check("new game keeps shop open round141",
+		m2.get("shop_unlocked") == true,
 		m2.get("shop_unlocked"))
 	# Live farm, toggle off: shop button hidden, no
 	# shop path built, mailbox at the new corner.

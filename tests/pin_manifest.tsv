@@ -819,3 +819,7 @@ tests/test_overnight_round137_1219.gd	pin	180	7	headless pin
 tests/test_overnight_round138_1219.gd	pin	180	11	headless pin
 tests/round138_sell_shot.gd	shot	60	0	eyes
 tests/test_overnight_round139_1219.gd	pin	180	6	headless pin
+tests/test_overnight_round140_1219.gd	pin	180	8	headless pin
+tests/round140_lock_shot.gd	shot	60	0	eyes
+tests/test_overnight_round141_1219.gd	pin	180	5	headless pin
+tests/round141_shop_shot.gd	shot	60	0	eyes

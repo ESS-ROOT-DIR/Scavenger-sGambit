@@ -305,9 +305,10 @@ var meals := 0
 var furnace := false ## legacy save field, shop replaced it round 131
 ## Shop unlock toggle (Micheal round 131): every shop
 ## thing (building, path, button, panel, rod gate)
-## hangs off this one flag. Off until he confirms
-## the look, then toggled on.
-var shop_unlocked := false
+## hangs off this one flag. Look confirmed round 141:
+## open by default, staging saves migrate open, new
+## game keeps it. Seam stays for a future upgrade gate.
+var shop_unlocked := true
 var loadout: Array = []
 var farm_timestamp := 0
 var farm_carry_sec := 0
@@ -917,7 +918,8 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 			crop_stock.get("grilled_fish_grey", 0)) + meals
 		meals = 0
 	furnace = bool(parsed.get("furnace", false))
-	shop_unlocked = bool(parsed.get("shop_unlocked", false))
+	# Round 141: look confirmed, staging saves migrate open.
+	shop_unlocked = true
 	loadout = SaveClean.string_list(parsed.get("loadout", []), ["potion", "meal"], 3)
 	farm_timestamp = clampi(_int(parsed.get("farm_timestamp", 0), 0), 0, 9999999999)
 	farm_carry_sec = maxi(0, _int(parsed.get("farm_carry_sec", 0), 0))
@@ -1306,7 +1308,7 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	fishing_shop = {}
 	meals = 0
 	furnace = false
-	shop_unlocked = false
+	shop_unlocked = true
 	loadout = []
 	meal_affix = ""
 	world_seed = 0

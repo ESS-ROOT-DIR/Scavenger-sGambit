@@ -597,19 +597,91 @@ func _refresh_classes() -> void:
 ## lock icon and gate panel until the Nightmare
 ## Nemesis win. Person name headline, no class
 ## names.
-## Hub button icons (Micheal 2026-12-22 18:14
-## EST): Quests carries a scroll; Rivals carries
-## a lock until prestige, then crossed swords.
+## Hub button locks (Micheal 2026-12-22 18:52
+## EST, correcting round 139): Quests AND
+## Rivals both locked until prestige, painted
+## gold padlock medallion (same lock.png as
+## the difficulty buttons), no emoji. Locks
+## come off at prestige; plain labels after.
+func _prestige_locked() -> bool:
+	# First prestige gate exact: the Nightmare
+	# Nemesis kill, not tier arithmetic.
+	return _meta.nightmare_nemesis_wins < 1
+
+func _set_button_lock(b: Button, locked: bool) -> void:
+	if b == null:
+		return
+	var old := b.get_node_or_null("LockIcon")
+	if old:
+		b.remove_child(old)
+		old.queue_free()
+	if not locked:
+		return
+	var lock := TextureRect.new()
+	lock.name = "LockIcon"
+	lock.texture = load("res://assets/icons/lock.png")
+	lock.custom_minimum_size = Vector2(36, 36)
+	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lock.stretch_mode = \
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	lock.position = Vector2(-44, -18)
+	lock.size = Vector2(36, 36)
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(lock)
+
 func _refresh_hub_buttons() -> void:
+	var locked := _prestige_locked()
 	if _quests_button:
-		_quests_button.text = "📜 Quests"
+		_quests_button.text = "Quests"
+		_set_button_lock(_quests_button, locked)
 	if _rivals_button:
-		_rivals_button.text = "⚔ Rivals" \
-			if _meta.prestige_tier() > 0 \
-			else "🔒 Rivals"
+		_rivals_button.text = "Rivals"
+		_set_button_lock(_rivals_button, locked)
+	_refresh_quests_button()
+
+## Shared prestige gate panel body: painted
+## lock, title, plain reason, Close. No rows
+## or cards leak behind it.
+func _fill_locked_panel(panel: PanelContainer,
+		title: String, body: String,
+		close_name: String) -> void:
+	for child in panel.get_children():
+		panel.remove_child(child)
+		child.queue_free()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	col.add_child(head)
+	var lock := TextureRect.new()
+	lock.name = "LockIcon"
+	lock.texture = load("res://assets/icons/lock.png")
+	lock.custom_minimum_size = Vector2(48, 48)
+	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lock.stretch_mode = \
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	head.add_child(lock)
+	head.add_child(_label(title, 36, GOLD))
+	var gate := _label(body, 20, CREAM)
+	gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gate.custom_minimum_size = Vector2(560, 0)
+	col.add_child(gate)
+	var close_b := Button.new()
+	close_b.name = close_name
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(0, 48)
+	_style_store_button(close_b)
+	close_b.pressed.connect(func() -> void:
+		panel.visible = false)
+	col.add_child(close_b)
 
 func _rivals_locked() -> bool:
-	return _meta.prestige_tier() <= 0
+	return _prestige_locked()
+
+func _quests_locked() -> bool:
+	return _prestige_locked()
 
 func _toggle_rivals() -> void:
 	if _rivals_panel and is_instance_valid(_rivals_panel):
@@ -656,28 +728,9 @@ func _refresh_rivals() -> void:
 	if _rivals_panel == null:
 		return
 	if _rivals_locked():
-		for child in _rivals_panel.get_children():
-			_rivals_panel.remove_child(child)
-			child.queue_free()
-		var lock_col := VBoxContainer.new()
-		lock_col.add_theme_constant_override(
-			"separation", 14)
-		_rivals_panel.add_child(lock_col)
-		lock_col.add_child(_label(
-			"🔒 Rivals", 36, GOLD))
-		var gate := _label(
-			"Prestige locked. Beat the Nightmare Nemesis to prestige and open the rival roster: friendships, gifts, trade, and raids.", 20, CREAM)
-		gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gate.custom_minimum_size = Vector2(560, 0)
-		lock_col.add_child(gate)
-		var lock_close := Button.new()
-		lock_close.name = "RivalsClose"
-		lock_close.text = "Close"
-		lock_close.custom_minimum_size = Vector2(0, 48)
-		_style_store_button(lock_close)
-		lock_close.pressed.connect(func() -> void:
-			_rivals_panel.visible = false)
-		lock_col.add_child(lock_close)
+		_fill_locked_panel(_rivals_panel, "Rivals",
+			"Prestige locked. Beat the Nightmare Nemesis to prestige and open the rival roster: friendships, gifts, trade, and raids.",
+			"RivalsClose")
 		return
 	_meta.apply_weekly_season()
 	if _meta.rival_state.is_empty():
@@ -977,10 +1030,11 @@ func _refresh_quests_button() -> void:
 		return
 	var st := _quests_button.get_theme_stylebox(
 		"normal") as StyleBoxFlat
+	var ready := _quests_ready() and not _quests_locked()
 	if st:
-		st.border_color = GOLD if _quests_ready() else GOLD_DIM
+		st.border_color = GOLD if ready else GOLD_DIM
 		st.bg_color = Color(0.16, 0.10, 0.02, 0.92) \
-			if _quests_ready() else Color(0.05, 0.03, 0.12, 0.82)
+			if ready else Color(0.05, 0.03, 0.12, 0.82)
 
 func _toggle_quests() -> void:
 	if _quests_panel and is_instance_valid(_quests_panel):
@@ -1013,6 +1067,16 @@ func _toggle_quests() -> void:
 func _refresh_quests() -> void:
 	if _quests_panel == null:
 		return
+	if _quests_locked():
+		_quests_panel.offset_top = -170
+		_quests_panel.offset_bottom = 170
+		_fill_locked_panel(_quests_panel, "Quests",
+			"Prestige locked. Beat the Nightmare Nemesis to prestige and open the quest board: collect quotas, claim rewards, and the final gift.",
+			"QuestsClose")
+		_refresh_quests_button()
+		return
+	_quests_panel.offset_top = -345
+	_quests_panel.offset_bottom = 345
 	for child in _quests_panel.get_children():
 		_quests_panel.remove_child(child)
 		child.queue_free()
