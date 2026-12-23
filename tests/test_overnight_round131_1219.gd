@@ -46,23 +46,24 @@ func _run() -> void:
 		and Layout.MAILBOX_AT.y < road_edge
 		and Layout.MAILBOX_AT.y > road_edge - 2.0,
 		[Layout.MAILBOX_AT, road_edge])
-	# Toggle off: no shop route at all. On: stone
-	# route from the center line to the shop door.
+	# Toggle off: no shop route at all. On: dirt
+	# route (round 142, no stones) center line
+	# to the shop door.
 	var off := Paths.routes(_anchors(false))
 	check("shop path absent toggled off",
 		not off.has("shop"), off.keys())
 	var on := Paths.routes(_anchors(true))
 	var shop_pts: Array = on.get("shop", {}).get("points", [])
 	var forge := Layout.forge_at()
-	check("shop path stone center line to shop door",
-		on.has("shop") and str(on["shop"]["kind"]) == "stone"
+	check("shop path dirt center line to shop door",
+		on.has("shop") and str(on["shop"]["kind"]) == "dirt"
 		and shop_pts.size() > 4
 		and absf(shop_pts[0].x) < 0.01
 		and shop_pts[shop_pts.size() - 1].distance_to(forge) > 3.0
 		and shop_pts[shop_pts.size() - 1].distance_to(forge) < 6.5,
 		shop_pts)
-	# Built: dirt ribbon under both stone paths,
-	# stones on the shop path too, nothing collides.
+	# Built: dirt under the tiki stones, shop
+	# path dirt alone with zero stones.
 	var host := Node3D.new()
 	root.add_child(host)
 	var refs := Paths.build(host, _anchors(true),
@@ -72,17 +73,17 @@ func _run() -> void:
 	for child in proot.get_children():
 		if str(child.name).begins_with("ShopStone"):
 			shop_stones += 1
-	check("dirt under stone texture both paths",
+	check("dirt under tiki stones shop dirt alone",
 		proot.has_node("StonePathDirt")
-		and proot.has_node("ShopPathDirt")
-		and shop_stones == shop_pts.size() * 2,
+		and proot.has_node("ShopPath")
+		and shop_stones == 0,
 		shop_stones)
 	# Meta toggle: off by default, persists, wipe
 	# relocks with the rest of progression.
 	var Meta = load("res://game/meta.gd")
 	var m = Meta.new()
-	check("shop open by default round141",
-		m.get("shop_unlocked") == true,
+	check("shop removed fresh save round142",
+		m.get("shop_unlocked") == false,
 		m.get("shop_unlocked"))
 	m.set("shop_unlocked", true)
 	var path := "user://round131_meta.json"
@@ -93,8 +94,8 @@ func _run() -> void:
 		m2.get("shop_unlocked") == true,
 		m2.get("shop_unlocked"))
 	m2.wipe(0, false)
-	check("new game keeps shop open round141",
-		m2.get("shop_unlocked") == true,
+	check("new game removes shop round142",
+		m2.get("shop_unlocked") == false,
 		m2.get("shop_unlocked"))
 	# Live farm, toggle off: shop button hidden, no
 	# shop path built, mailbox at the new corner.
@@ -112,7 +113,7 @@ func _run() -> void:
 	check("farm shop button and path hidden toggled off",
 		farm.shop_b != null and not farm.shop_b.visible
 		and paths_root != null
-		and not paths_root.has_node("ShopPathDirt"),
+		and not paths_root.has_node("ShopPath"),
 		farm.shop_b.visible if farm.shop_b else "no button")
 	check("farm mailbox stands at road corner",
 		absf(farm.mailbox_pos.x - Layout.MAILBOX_AT.x) < 0.01
@@ -125,7 +126,7 @@ func _run() -> void:
 	check("farm shop button and path appear toggled on",
 		farm.shop_b.visible
 		and paths_root != null
-		and paths_root.has_node("ShopPathDirt")
+		and paths_root.has_node("ShopPath")
 		and paths_root.has_node("StonePathDirt")
 		and farm.get_node_or_null("FarmShop") != null
 		and farm.get_node_or_null("ShopConstruction") == null,

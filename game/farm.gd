@@ -1177,6 +1177,8 @@ func _build_paths() -> void:
 	if old:
 		remove_child(old)
 		old.free()
+	var gate_z: float = FarmLayout.FIELD_AT.y \
+		+ float(layout["field_half"]) + 0.9
 	path_refs = FarmPaths.build(self, {
 		"hut": FarmLayout.hut_at(),
 		"forge": FarmLayout.forge_at(),
@@ -1184,7 +1186,11 @@ func _build_paths() -> void:
 		"spawn": FarmLayout.SPAWN_AT,
 		"tiki": cooking_spots["cauldron"],
 		"dock": layout["pier"]["landing"],
-		"shop_path": meta.shop_unlocked},
+		"shop_path": meta.shop_unlocked,
+		"gift_field_path": meta.gift_field_unlocked,
+		"field_gates": [
+			Vector2(FarmLayout.FIELD_AT.x, gate_z),
+			Vector2(FarmLayout.FIELD2_AT.x, gate_z)]},
 		func(p: Vector2) -> float:
 			return terrain.height_at(p.x, p.y))
 
@@ -1260,14 +1266,32 @@ func _build_field() -> void:
 	_build_fence()
 
 ## Fence round the beds with a gate gap facing the spawn side.
+## Each field's fence and center gadget hang off one
+## named root (round 142) so the second fenced area
+## toggles in and out live, whole.
 var _fence_centers: Array = []
+func _fence_root_name(c: Vector2) -> String:
+	return "GiftFieldFence" if c == FarmLayout.FIELD_AT \
+		else "FirstFieldFence"
 func _build_fence() -> void:
-	for c in FarmLayout.visible_field_centers(meta.gift_field_unlocked, meta.plot_count):
+	var visible: Array = FarmLayout.visible_field_centers(
+		meta.gift_field_unlocked, meta.plot_count)
+	for c in _fence_centers.duplicate():
+		if c not in visible:
+			_fence_centers.erase(c)
+			var gone := get_node_or_null(_fence_root_name(c))
+			if gone:
+				remove_child(gone)
+				gone.free()
+	for c in visible:
 		if c in _fence_centers:
 			continue
 		_fence_centers.append(c)
-		_fence_area(c)
-		_center_gadget(c)
+		var root := Node3D.new()
+		root.name = _fence_root_name(c)
+		add_child(root)
+		_fence_area(c, root)
+		_center_gadget(c, root)
 
 ## Bought plots appear live (Micheal round 132:
 ## plots did not appear until leaving and coming
@@ -1297,16 +1321,16 @@ func _sync_plot_field() -> void:
 
 ## Center of each eight: decoration auto waterer/tender gadget,
 ## never a plot. Visual post, tank, sprinkler head, gold orb.
-func _center_gadget(c: Vector2) -> void:
+func _center_gadget(c: Vector2, parent: Node = null) -> void:
 	var y: float = terrain.height_at(c.x, c.y)
 	_box(Vector3(c.x, y + 0.5, c.y), Vector3(0.9, 1.0, 0.9),
-		Color(0.35, 0.55, 0.75), true, "plank")
+		Color(0.35, 0.55, 0.75), true, "plank", parent)
 	_box(Vector3(c.x, y + 1.35, c.y), Vector3(0.18, 0.8, 0.18),
-		Color(0.6, 0.45, 0.25), false, "bark")
+		Color(0.6, 0.45, 0.25), false, "bark", parent)
 	_box(Vector3(c.x, y + 1.85, c.y), Vector3(0.55, 0.22, 0.55),
-		Color(0.95, 0.75, 0.25), false, "plank")
+		Color(0.95, 0.75, 0.25), false, "plank", parent)
 
-func _fence_banners(c: Vector2, f: float) -> void:
+func _fence_banners(c: Vector2, f: float, parent: Node = null) -> void:
 	var cols := [Color(0.95,0.5,0.6), Color(0.55,0.85,0.95),
 		Color(0.95,0.85,0.35), Color(0.65,0.9,0.6)]
 	var corners := [Vector2(c.x-f,c.y-f), Vector2(c.x+f,c.y-f),
@@ -1315,22 +1339,22 @@ func _fence_banners(c: Vector2, f: float) -> void:
 		var p: Vector2 = corners[i]
 		var y: float = terrain.height_at(p.x, p.y)
 		_box(Vector3(p.x, y + 1.35, p.y), Vector3(0.5, 0.65, 0.05),
-			cols[i % cols.size()], false, "cloth")
+			cols[i % cols.size()], false, "cloth", parent)
 
-func _fence_area(c: Vector2) -> void:
+func _fence_area(c: Vector2, parent: Node = null) -> void:
 	var f: float = float(layout["field_half"]) + 0.9
 	var x0 := c.x - f
 	var x1 := c.x + f
 	var z0 := c.y - f
 	var z1 := c.y + f
 	var gap := 1.2
-	_fence_run(Vector2(x0, z0), Vector2(x1, z0))
-	_fence_run(Vector2(x0, z0), Vector2(x0, z1))
-	_fence_run(Vector2(x1, z0), Vector2(x1, z1))
-	_fence_run(Vector2(x0, z1), Vector2(c.x - gap, z1))
-	_fence_run(Vector2(c.x + gap, z1), Vector2(x1, z1))
-	_fence_banners(c, f)
-func _fence_run(a: Vector2, b: Vector2) -> void:
+	_fence_run(Vector2(x0, z0), Vector2(x1, z0), parent)
+	_fence_run(Vector2(x0, z0), Vector2(x0, z1), parent)
+	_fence_run(Vector2(x1, z0), Vector2(x1, z1), parent)
+	_fence_run(Vector2(x0, z1), Vector2(c.x - gap, z1), parent)
+	_fence_run(Vector2(c.x + gap, z1), Vector2(x1, z1), parent)
+	_fence_banners(c, f, parent)
+func _fence_run(a: Vector2, b: Vector2, parent: Node = null) -> void:
 	var length := a.distance_to(b)
 	if length < 0.1:
 		return
@@ -1338,18 +1362,19 @@ func _fence_run(a: Vector2, b: Vector2) -> void:
 	for k in posts:
 		var p := a.lerp(b, float(k) / float(posts - 1))
 		var y: float = terrain.height_at(p.x, p.y)
-		_box(Vector3(p.x, y + 0.5, p.y), Vector3(0.14, 1.0, 0.14), Color(0.85, 0.8, 0.7), false, "plank")
+		_box(Vector3(p.x, y + 0.5, p.y), Vector3(0.14, 1.0, 0.14), Color(0.85, 0.8, 0.7), false, "plank", parent)
 	var mid := (a + b) * 0.5
 	var y_mid: float = terrain.height_at(mid.x, mid.y)
 	var yaw := atan2(-(b.y - a.y), b.x - a.x)
 	for rail_y in [0.45, 0.85]:
 		var rail := _box(Vector3(mid.x, y_mid + rail_y, mid.y), Vector3(length, 0.07, 0.06),
-			Color(0.8, 0.75, 0.65), false, "plank")
+			Color(0.8, 0.75, 0.65), false, "plank", parent)
 		rail.rotation.y = yaw
 
 ## The one shop toggle (Micheal round 131): building,
-## path, button, and panel flip together, persisted.
-## Off until he confirms the look.
+## dirt path, button, and panel flip together,
+## persisted. Removed on new saves/games (round 142)
+## until its unlock triggers it.
 func set_shop_unlocked(on: bool) -> void:
 	meta.shop_unlocked = on
 	meta.save_meta()
@@ -1365,6 +1390,19 @@ func set_shop_unlocked(on: bool) -> void:
 		self, FarmLayout.forge_at(), on,
 		int(meta.world_seed))
 	_build_paths()
+	_refresh_hud()
+
+## Second fenced area toggle (Micheal round 142):
+## fence, center gadget, and the dirt path to its
+## gate and on to the other field flip together,
+## persisted. Removed on new saves/games until the
+## gift triggers it.
+func set_gift_field_unlocked(on: bool) -> void:
+	meta.gift_field_unlocked = on
+	meta.save_meta()
+	_sync_plot_field()
+	_build_paths()
+	_refresh_crops()
 	_refresh_hud()
 
 ## Shop door ground point: building faces farm
@@ -1605,7 +1643,7 @@ func _rock(at: Vector3, s: float, yaw: float) -> void:
 	body.position = at + Vector3(0, r * 0.2, 0)
 	add_child(body)
 
-func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") -> MeshInstance3D:
+func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "", parent: Node = null) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
@@ -1614,7 +1652,8 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") 
 	if kind == "":
 		kind = "grass" if color.g > 0.5 else "dirt" if color.g < 0.3 and color.r > 0.3 else "plank" if color.r > 0.5 else "stone"
 	m.material_override = Textures.material(kind, color, 0.8)
-	add_child(m)
+	var host: Node = parent if parent else self
+	host.add_child(m)
 	if solid:
 		var body := StaticBody3D.new()
 		var col := CollisionShape3D.new()
@@ -1623,7 +1662,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := true, kind := "") 
 		col.shape = shape
 		body.add_child(col)
 		body.position = pos
-		add_child(body)
+		host.add_child(body)
 	return m
 
 func _water_mat(color: Color) -> StandardMaterial3D:

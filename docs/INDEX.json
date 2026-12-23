@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1704,
+ "file_count": 1707,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 57240,
-   "bytes": 1635360
+   "lines": 57388,
+   "bytes": 1639382
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 57240,
-   "bytes": 1635360
+   "lines": 57388,
+   "bytes": 1639382
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -755,6 +755,16 @@
     "Round 141: shop toggle confirmed on"
    ],
    "doc": "Micheal 2026-12-22: shop button missing, look confirmed, toggle it. The round 131 staging toggle was still off, so button, path, building, panel, and rod gate were all dark."
+  },
+  {
+   "path": "docs/GAPS_ROUND142.md",
+   "kind": "md",
+   "lines": 52,
+   "bytes": 2084,
+   "headings": [
+    "Round 142: shop dirt path, second fenced area toggle"
+   ],
+   "doc": "Micheal 2026-12-22 19:18 EST: \"no stone path to shop, just dirt, rest is perfect. ensure we can toggle and trigger it. next is the second fenced area. when that is triggered in, it will also have a dirt path to it and then also to the other. ensure the shop and second plot can be triggered, and then ensure they are removed from new saves / games.\" Screenshot: second field tucked close, not too clo"
   },
   {
    "path": "docs/GAPS_ROUND15.md",
@@ -1927,8 +1937,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 57240,
-   "bytes": 1635360
+   "lines": 57388,
+   "bytes": 1639382
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -5349,8 +5359,8 @@
   {
    "path": "game/farm.gd",
    "kind": "gd",
-   "lines": 5590,
-   "bytes": 210144,
+   "lines": 5629,
+   "bytes": 211652,
    "functions": [
     {
      "name": "_notification",
@@ -5540,476 +5550,487 @@
     },
     {
      "name": "_nearest_cooking_station",
-     "line": 1191,
+     "line": 1197,
      "args": ""
     },
     {
      "name": "_build_hut_interior",
-     "line": 1202,
+     "line": 1208,
      "args": "",
      "doc": "Short plank pier from the dry landing pad out over the water. Its top matches the pad height, so the walk on is flush. Hut interior inside the existing hut shell, no double room: furniture + PC desk only, terminal loads hidden until used."
     },
     {
      "name": "_build_pier",
-     "line": 1230,
+     "line": 1236,
      "args": ""
     },
     {
      "name": "_build_field",
-     "line": 1248,
+     "line": 1254,
      "args": ""
     },
     {
+     "name": "_fence_root_name",
+     "line": 1273,
+     "args": "c: Vector2"
+    },
+    {
      "name": "_build_fence",
-     "line": 1264,
+     "line": 1276,
      "args": ""
     },
     {
      "name": "_sync_plot_field",
-     "line": 1280,
+     "line": 1304,
      "args": "",
      "doc": "Bought plots appear live (Micheal round 132: plots did not appear until leaving and coming back). The field was built once at entry from the owned count then; buying grew meta but not the beds. Sync grows every per-plot array to the owned positions and builds a newly visible field's fence, so the ne"
     },
     {
      "name": "_center_gadget",
-     "line": 1300,
-     "args": "c: Vector2",
+     "line": 1324,
+     "args": "c: Vector2, parent: Node = null",
      "doc": "Center of each eight: decoration auto waterer/tender gadget, never a plot. Visual post, tank, sprinkler head, gold orb."
     },
     {
      "name": "_fence_banners",
-     "line": 1309,
-     "args": "c: Vector2, f: float"
+     "line": 1333,
+     "args": "c: Vector2, f: float, parent: Node = null"
     },
     {
      "name": "_fence_area",
-     "line": 1320,
-     "args": "c: Vector2"
+     "line": 1344,
+     "args": "c: Vector2, parent: Node = null"
     },
     {
      "name": "_fence_run",
-     "line": 1333,
-     "args": "a: Vector2, b: Vector2"
+     "line": 1357,
+     "args": "a: Vector2, b: Vector2, parent: Node = null"
     },
     {
      "name": "set_shop_unlocked",
-     "line": 1353,
+     "line": 1378,
      "args": "on: bool",
-     "doc": "The one shop toggle (Micheal round 131): building, path, button, and panel flip together, persisted. Off until he confirms the look."
+     "doc": "The one shop toggle (Micheal round 131): building, dirt path, button, and panel flip together, persisted. Removed on new saves/games (round 142) until its unlock triggers it."
+    },
+    {
+     "name": "set_gift_field_unlocked",
+     "line": 1400,
+     "args": "on: bool",
+     "doc": "Second fenced area toggle (Micheal round 142): fence, center gadget, and the dirt path to its gate and on to the other field flip together, persisted. Removed on new saves/games until the gift triggers it."
     },
     {
      "name": "_shop_door_pos",
-     "line": 1372,
+     "line": 1410,
      "args": "",
      "doc": "Shop door ground point: building faces farm center, door 4.6m out (same math as the path)."
     },
     {
      "name": "_build_mailbox",
-     "line": 1378,
+     "line": 1416,
      "args": ""
     },
     {
      "name": "_build_berry_bushes",
-     "line": 1393,
+     "line": 1431,
      "args": ""
     },
     {
      "name": "_nearest_berry",
-     "line": 1428,
+     "line": 1466,
      "args": ""
     },
     {
      "name": "_pick_berry",
-     "line": 1437,
+     "line": 1475,
      "args": "idx: int"
     },
     {
      "name": "_build_dressing",
-     "line": 1457,
+     "line": 1495,
      "args": ""
     },
     {
      "name": "_tree",
-     "line": 1554,
+     "line": 1592,
      "args": "at: Vector3, s: float"
     },
     {
      "name": "_rock",
-     "line": 1586,
+     "line": 1624,
      "args": "at: Vector3, s: float, yaw: float"
     },
     {
      "name": "_box",
-     "line": 1608,
-     "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\""
+     "line": 1646,
+     "args": "pos: Vector3, size: Vector3, color: Color, solid := true, kind := \"\", parent: Node = null"
     },
     {
      "name": "_water_mat",
-     "line": 1629,
+     "line": 1668,
      "args": "color: Color"
     },
     {
      "name": "_save_farm_spawn",
-     "line": 1641,
+     "line": 1680,
      "args": "",
      "doc": "Persist spawn + camera when they moved, so leaving and returning lands close to where you were."
     },
     {
      "name": "_exit_tree",
-     "line": 1650,
+     "line": 1689,
      "args": ""
     },
     {
      "name": "_build_player",
-     "line": 1653,
+     "line": 1692,
      "args": ""
     },
     {
      "name": "_icon_texture",
-     "line": 1701,
+     "line": 1740,
      "args": "path: String",
      "doc": "Sexy HUD bar (Micheal 09:48): painted medallion icon left of a half-size bar, center top. Icon texture with a raw-PNG fallback (Micheal 2026-12-20 12:04: seed count showed, icon did not). A stale or missing import cache on the phone makes load() of a fresh PNG return null and the chip renders count-"
     },
     {
      "name": "_build_decor_bar",
-     "line": 1742,
+     "line": 1781,
      "args": "",
      "doc": "Place bar: name, turn left/right, Done. Fat targets, bottom center, only while a decoration is selected."
     },
     {
      "name": "_build_ui",
-     "line": 1788,
+     "line": 1827,
      "args": ""
     },
     {
      "name": "_set_action_bar",
-     "line": 2435,
+     "line": 2474,
      "args": "acting: bool",
      "doc": "Action bar state: grey idle, green acting."
     },
     {
      "name": "_toggle_rewards",
-     "line": 2443,
+     "line": 2482,
      "args": ""
     },
     {
      "name": "_on_ad_hook",
-     "line": 2458,
+     "line": 2497,
      "args": "placement_id: String",
      "doc": "Ad hook tap. Release: starts the rewarded ad, callback claims. No dev/test claim path exists in shipped code."
     },
     {
      "name": "buff_cluster_text",
-     "line": 2492,
+     "line": 2531,
      "args": "",
      "doc": "Top HUD: seed in hand with count, blue water bar, hoe timer. Buffs on you live in the top-left panel, named with effects (Micheal 2026-12-19); no premium, no Soul Shards on the farm."
     },
     {
      "name": "_hud_contexts",
-     "line": 2497,
+     "line": 2536,
      "args": "",
      "doc": "HUD contexts (Micheal 06:38): seed + water only in fenced plots, bait only fishing, bait overtakes seed."
     },
     {
      "name": "_in_fenced_area",
-     "line": 2509,
+     "line": 2548,
      "args": ""
     },
     {
      "name": "_on_pier",
-     "line": 2518,
+     "line": 2557,
      "args": ""
     },
     {
      "name": "_cycle_bait",
-     "line": 2531,
+     "line": 2570,
      "args": ""
     },
     {
      "name": "_ensure_farm_sound",
-     "line": 2549,
+     "line": 2588,
      "args": "",
      "doc": "Farm SFX bank must load placeholders then real files like main does; an empty bank made every farm sound silent, coin ding included (09:49)."
     },
     {
      "name": "_koi_cash_in",
-     "line": 2562,
+     "line": 2601,
      "args": "outcome: Dictionary"
     },
     {
      "name": "_refresh_hud",
-     "line": 2586,
+     "line": 2625,
      "args": ""
     },
     {
      "name": "_build_hoe",
-     "line": 2658,
+     "line": 2697,
      "args": "",
      "doc": "The hoe you watch while tending: handle and blade, hidden until a tend starts, swung slow in _process."
     },
     {
      "name": "_show_tool",
-     "line": 2740,
+     "line": 2779,
      "args": "name: String, duration: float = 1.2",
      "doc": "Generic farm tool visual from ToolPoses data: watering can, fishing rod, seed pouch. Shown briefly on the action, arms in staggered forward grips, arc from the pose table."
     },
     {
      "name": "_update_tool",
-     "line": 2850,
+     "line": 2889,
      "args": "delta: float"
     },
     {
      "name": "_apply_bag_fertilizer",
-     "line": 2940,
+     "line": 2979,
      "args": "plot: Dictionary",
      "doc": "Fertilizer rides the tend itself (Micheal 2026-12-19): first or any later tend adds one bag from stock when the tend completes, never a separate interact step. An interrupted tend spends nothing. Once per plot."
     },
     {
      "name": "_start_tend",
-     "line": 2950,
+     "line": 2989,
      "args": "i: int",
      "doc": "One tending motion: slow hoe swings, green timer bar fills, stage advances when the bar completes. Watch it happen."
     },
     {
      "name": "_raining_now",
-     "line": 2972,
+     "line": 3011,
      "args": "now_unix: int = -1",
      "doc": "Watering takes time, same completion bar as tending: base can 10s, shop can 8s (9 slots), legendary gift can 2s (36 slots). Stage advances only when the bar completes. Watering is a real step (Micheal 2026-12-19: it had disappeared): dry planting lands seeded, Action at the plot waters with the can."
     },
     {
      "name": "_start_water",
-     "line": 2978,
+     "line": 3017,
      "args": "i: int"
     },
     {
      "name": "_update_water",
-     "line": 2996,
+     "line": 3035,
      "args": "delta: float"
     },
     {
      "name": "_update_growth_clock",
-     "line": 3029,
+     "line": 3068,
      "args": "",
      "doc": "Half-grown plots finish on the real clock even untouched."
     },
     {
      "name": "_update_tend",
-     "line": 3063,
+     "line": 3102,
      "args": "delta: float"
     },
     {
      "name": "_process",
-     "line": 3156,
+     "line": 3195,
      "args": "delta: float"
     },
     {
      "name": "_camera_clear",
-     "line": 3388,
+     "line": 3427,
      "args": "target: Vector3, desired: Vector3, delta: float"
     },
     {
      "name": "_say",
-     "line": 3401,
+     "line": 3440,
      "args": "t: String"
     },
     {
      "name": "_refresh_fertilizer_stones",
-     "line": 3411,
+     "line": 3450,
      "args": "i: int",
      "doc": "One plot visual per stage, bed included: empty looks empty, seeded, watered, half, full. Rebuilt only when stage changes. White stones scattered on the dirt = fertilized (Micheal). Deterministic scatter per plot, bright against dark soil."
     },
     {
      "name": "_refresh_pest_marker",
-     "line": 3451,
+     "line": 3490,
      "args": "i: int",
      "doc": "Pest marker floating over the exact plot. Micheal 2026-12-22: display the pest only, no plot-number box beside it; the plot under it carries location."
     },
     {
      "name": "_refresh_crops",
-     "line": 3470,
+     "line": 3509,
      "args": ""
     },
     {
      "name": "_refresh_timer_bar",
-     "line": 3490,
+     "line": 3529,
      "args": "i: int",
      "doc": "Time left over half-grown plants only, label only (Micheal 2026-12-21 06:06 EST)."
     },
     {
      "name": "_nearest_plot",
-     "line": 3505,
+     "line": 3544,
      "args": ""
     },
     {
      "name": "_on_button",
-     "line": 3529,
+     "line": 3568,
      "args": "kind: String"
     },
     {
      "name": "_boost_can_water",
-     "line": 3710,
+     "line": 3749,
      "args": "",
      "doc": "Boost can is infinite while the boost runs (the ad promise); otherwise the real count gates watering."
     },
     {
      "name": "_apply_pond",
-     "line": 3716,
+     "line": 3755,
      "args": "outcome: Dictionary",
      "doc": "Apply one pond outcome: say it, stock the fish, pay embers, persist adapter fragments. Bait mirror stays worm count."
     },
     {
      "name": "_caught_banner",
-     "line": 3786,
+     "line": 3825,
      "args": "fish_id: String"
     },
     {
      "name": "_perfect_ember_ding",
-     "line": 3818,
+     "line": 3857,
      "args": ""
     },
     {
      "name": "_refresh_pond_prompt",
-     "line": 3825,
+     "line": 3864,
      "args": ""
     },
     {
      "name": "_sync_bait",
-     "line": 3831,
+     "line": 3870,
      "args": "",
      "doc": "Keep meta bait mirrors in step with the pond adapter stock."
     },
     {
      "name": "_clear_dim_overlay",
-     "line": 3858,
+     "line": 3897,
      "args": "tag: String"
     },
     {
      "name": "_clear_craft_overlay",
-     "line": 3867,
+     "line": 3906,
      "args": ""
     },
     {
      "name": "_farm_bag_lines",
-     "line": 3879,
+     "line": 3918,
      "args": "",
      "doc": "Farm bag lines: proper names, collected only, never zero clutter (same love as the match bag, Micheal)."
     },
     {
      "name": "_best_item",
-     "line": 3921,
+     "line": 3960,
      "args": "items: Array, id_key: String, item_id: String"
     },
     {
      "name": "recipe_synergy",
-     "line": 3942,
+     "line": 3981,
      "args": "recipe_id: String"
     },
     {
      "name": "_ready_light",
-     "line": 3958,
+     "line": 3997,
      "args": "button: Button, ready: bool"
     },
     {
      "name": "_cooking_row",
-     "line": 3964,
+     "line": 4003,
      "args": "button: Button",
      "doc": "Cooking menu row shape (Micheal 2026-12-20 09:10 EST): succinct description wraps whole, fat row, no owned-ingredient counts anywhere in the menu."
     },
     {
      "name": "_shop_section",
-     "line": 4073,
+     "line": 4112,
      "args": "text: String"
     },
     {
      "name": "_style_line",
-     "line": 4089,
+     "line": 4128,
      "args": "color: Color"
     },
     {
      "name": "_layout_bag_panel",
-     "line": 4099,
+     "line": 4138,
      "args": "",
      "doc": "Panel geometry from the live viewport (Micheal 2026-12-19: proper interface, bars on screen): centered, margins all round at phone aspect, never the old fixed 700x600 slab at 290,60."
     },
     {
      "name": "_open_sell_materials",
-     "line": 4146,
+     "line": 4185,
      "args": "",
      "doc": "Manual sell interface: shop_assist vendored from Godot Spike, sell-only. Inventory is the material bank itself, mutated in place; gold credits exact and whole, saved at once."
     },
     {
      "name": "_show_bag",
-     "line": 4175,
+     "line": 4214,
      "args": "mode: String = \"bag\", force: bool = false"
     },
     {
      "name": "_clear_mail_overlay",
-     "line": 5031,
+     "line": 5070,
      "args": ""
     },
     {
      "name": "_show_mail_panel",
-     "line": 5035,
+     "line": 5074,
      "args": ""
     },
     {
      "name": "_show_mail_panel_refresh",
-     "line": 5138,
+     "line": 5177,
      "args": ""
     },
     {
      "name": "_show_mail_popup",
-     "line": 5145,
+     "line": 5184,
      "args": "entry: Dictionary",
      "doc": "Grey mail popup, recipe style (Micheal 05:18): click anywhere else closes; grant claim inside."
     },
     {
      "name": "_style_farm_shop",
-     "line": 5226,
+     "line": 5265,
      "args": "vbox: VBoxContainer",
      "doc": "Farm shop love (Micheal): same purple/gold language as the Rewards panel he called sexy. Dark panel, gold border and title, purple buttons with gold hover, cream text."
     },
     {
      "name": "_cleanup_fishing",
-     "line": 5330,
+     "line": 5369,
      "args": "",
      "doc": "Bobber: gentle bob while waiting, dunk on bite, thrash while reeling. Reel bar shows hold progress. After use: pole, line, bobber, shadow, jump, ripples, bar all gone. Nothing fishing-shaped left behind (Micheal)."
     },
     {
      "name": "_animate_bobber",
-     "line": 5347,
+     "line": 5386,
      "args": ""
     },
     {
      "name": "bobber_y",
-     "line": 5419,
+     "line": 5458,
      "args": "st: String, t: float",
      "doc": "Shadow, jump, ripples, line, rod bend, catch label decay. Ease-out cubic: angle rises quickly on first hold, then grades slow approaching vertical. Monotonic, fast early. fight 0 easy fish: pole stands to vertical. fight 1 hard: resistance drags ceiling toward horizontal, rise slower. Bite: fish hit"
     },
     {
      "name": "pole_angle",
-     "line": 5429,
+     "line": 5468,
      "args": "lift: float, fight: float = 0.0"
     },
     {
      "name": "_animate_fishing_juice",
-     "line": 5442,
+     "line": 5481,
      "args": "st: String"
     },
     {
      "name": "haptic_pulse",
-     "line": 5517,
+     "line": 5556,
      "args": "tension: float",
      "doc": "Haptics: bite double-buzz, tension pulses quicken as the line loads, snap is one long buzz, catch a short happy one. [pulse_ms, interval_s] by tension: monotonic escalation."
     },
     {
      "name": "_pond_haptics",
-     "line": 5521,
+     "line": 5560,
      "args": "st: String"
     },
     {
      "name": "_action_label",
-     "line": 5544,
+     "line": 5583,
      "args": "",
      "doc": "Action button names the task it will do right now."
     }
@@ -13179,8 +13200,8 @@
   {
    "path": "game/meta.gd",
    "kind": "gd",
-   "lines": 2567,
-   "bytes": 107684,
+   "lines": 2576,
+   "bytes": 108071,
    "functions": [
     {
      "name": "relic_cap",
@@ -13211,651 +13232,651 @@
     },
     {
      "name": "water_can_capacity",
-     "line": 389,
+     "line": 391,
      "args": ""
     },
     {
      "name": "plot_price",
-     "line": 392,
+     "line": 394,
      "args": ""
     },
     {
      "name": "plot_cost",
-     "line": 402,
+     "line": 404,
      "args": "",
      "doc": "Quad cost, proportional (see PLOT_PRICES law)."
     },
     {
      "name": "plot_ember_price",
-     "line": 409,
+     "line": 411,
      "args": ""
     },
     {
      "name": "can_afford_plot",
-     "line": 413,
+     "line": 415,
      "args": ""
     },
     {
      "name": "buy_plot",
-     "line": 420,
+     "line": 422,
      "args": ""
     },
     {
      "name": "water_seconds",
-     "line": 433,
+     "line": 435,
      "args": ""
     },
     {
      "name": "_quarantine",
-     "line": 486,
+     "line": 488,
      "args": "path: String, suffix: String",
      "doc": "A save this build cannot read (corrupt, or written by a newer version) is copied aside before anything overwrites it. The old flow fell back to .bak or fresh state and the next save_meta() destroyed the only copy of whatever was in there, recoverable or not. Quarantine keeps it for Micheal/support t"
     },
     {
      "name": "_parse_quiet",
-     "line": 493,
+     "line": 495,
      "args": "body: String"
     },
     {
      "name": "active_path",
-     "line": 499,
+     "line": 501,
      "args": ""
     },
     {
      "name": "load_meta",
-     "line": 503,
+     "line": 505,
      "args": "path: String = \"\""
     },
     {
      "name": "_int",
-     "line": 553,
+     "line": 555,
      "args": "value: Variant, fallback: int",
      "doc": "Numeric save field or fallback: JSON numbers only, never NaN/inf. int() on a dict/array errors; a wrong-typed or hand-edited field falls back instead of breaking load."
     },
     {
      "name": "week_key_now",
-     "line": 572,
+     "line": 574,
      "args": "now: int = -1",
      "doc": "Weekly season: shards gone, friendships/nemesis reroll. Everything else accumulates. Disconnect/death never wipe. Not load-only (diagnostic): a session sitting in the farm or a match across the week boundary used to keep last week's shards and nemesis until relaunch. Callers check on earn/spend and "
     },
     {
      "name": "effective_shards",
-     "line": 588,
+     "line": 590,
      "args": "now: int = -1",
      "doc": "Shards the player can actually spend right now, without firing the reset: across the boundary the stored pile is already dead, and displays must not light rows with last week's shards (round twenty-eight). Pure read; rollback keeps the pile."
     },
     {
      "name": "_reroll_rivals",
-     "line": 593,
+     "line": 595,
      "args": "cycle: int"
     },
     {
      "name": "_apply_weekly_season",
-     "line": 650,
+     "line": 652,
      "args": ""
     },
     {
      "name": "prestige_seed_base",
-     "line": 661,
+     "line": 663,
      "args": "",
      "doc": "Prestige seed base: dispositions derive from (world_seed, prestige tier) through the one RivalFarms derivation, then the weekly cycle advances it. Tier 0 is the locked world seed itself, unchanged, so pre-prestige saves roll exactly as before; each prestige tier reseeds the split the week then walks"
     },
     {
      "name": "ensure_rivals",
-     "line": 664,
+     "line": 666,
      "args": "roll: int = 0"
     },
     {
      "name": "rival",
-     "line": 670,
+     "line": 672,
      "args": "name: String"
     },
     {
      "name": "apply_parsed",
-     "line": 677,
+     "line": 679,
      "args": "parsed_in: Dictionary, roll: int = 0",
      "doc": "Restores every field from a parsed save. Split out of load_meta so the migration can be tested without touching disk."
     },
     {
      "name": "_clean_stock",
-     "line": 1072,
+     "line": 1078,
      "args": "raw: Variant, legacy_count: int",
      "doc": "Keeps only known species with a positive count. A save from before the fishing pass has an untyped \"fish\" count; those catches become chub. Pre-rename \"minnow\" stock folds into chub (Micheal 2026-12-20)."
     },
     {
      "name": "_clean_fish_log",
-     "line": 1120,
+     "line": 1126,
      "args": "raw: Variant",
      "doc": "Fish log/shop fragments clean at load, not only when the pond/shop construct: wrong-typed bloat must not re-save untouched until then. Empty stays empty; the modules' own apply_parsed remains the authority on known ids when they construct."
     },
     {
      "name": "_clean_fishing_shop",
-     "line": 1130,
+     "line": 1136,
      "args": "raw: Variant"
     },
     {
      "name": "clean_farm_name",
-     "line": 1146,
+     "line": 1152,
      "args": "raw: Variant",
      "doc": "Farm name clean: trimmed, one line, capped; empty falls back to the default, never a blank panel."
     },
     {
      "name": "clean_farm_spawn",
-     "line": 1159,
+     "line": 1165,
      "args": "raw: Variant",
      "doc": "Rename the farm and save at once; returns the name as stored so the panel shows truth. Farm spawn clean: finite numbers only, inside the farm rim, camera distance in the zoom contract."
     },
     {
      "name": "set_farm_name",
-     "line": 1180,
+     "line": 1186,
      "args": "raw: String"
     },
     {
      "name": "wipe",
-     "line": 1185,
+     "line": 1191,
      "args": "roll: int = 0, persist: bool = true"
     },
     {
      "name": "purge_removed_relics",
-     "line": 1345,
+     "line": 1354,
      "args": "",
      "doc": "Removed AND unknown ids purge together: a relic dropped in an update without a REMOVED_RELICS entry must not brick swap/retain or steal a kept slot. Known pool is RelicSynergy.TAGS, the 30-relic draft."
     },
     {
      "name": "relics_for_class",
-     "line": 1366,
+     "line": 1375,
      "args": "class_id: String"
     },
     {
      "name": "all_relic_ids",
-     "line": 1371,
+     "line": 1380,
      "args": ""
     },
     {
      "name": "migrate_legacy_relics",
-     "line": 1382,
+     "line": 1391,
      "args": "class_id: String",
      "doc": "Legacy saves had one shared collection. Assign every unowned legacy relic to the last-played class, preserving all of them."
     },
     {
      "name": "kept_relic_for",
-     "line": 1464,
+     "line": 1473,
      "args": "class_id: String"
     },
     {
      "name": "retain_relic",
-     "line": 1472,
+     "line": 1481,
      "args": "class_id: String, relic_id: String",
      "doc": "Act 4 victory prestige pick: one upgrade target for this character. Every earned relic is already kept; this choice never deletes the others."
     },
     {
      "name": "upgrade_kept_relic",
-     "line": 1483,
+     "line": 1492,
      "args": "class_id: String, week_key: String",
      "doc": "One upgrade per week, one relic, one class. Returns the new level, or 0 when refused (no kept relic, level cap, or this week's upgrade already spent on any class)."
     },
     {
      "name": "weekly_upgrade_available",
-     "line": 1495,
+     "line": 1504,
      "args": "week_key: String"
     },
     {
      "name": "to_dict",
-     "line": 1498,
+     "line": 1507,
      "args": ""
     },
     {
      "name": "save_meta",
-     "line": 1500,
+     "line": 1509,
      "args": "path: String = \"\""
     },
     {
      "name": "earn",
-     "line": 1531,
+     "line": 1540,
      "args": "amount: int, defer_reroll: bool = false"
     },
     {
      "name": "bank_materials",
-     "line": 1546,
+     "line": 1555,
      "args": "haul: Dictionary",
      "doc": "Gold earnings halved (Micheal 2026-12-20): floor, min 1 on any positive earning, integers only. Exempt: ads (direct pay in claim_ad) and gold nodes (exempt flag from the node grant). Bank run materials home (Micheal 2026-12-22): act wins and home runs deposit, never auto-sell."
     },
     {
      "name": "sell_material",
-     "line": 1561,
+     "line": 1570,
      "args": "id: String, qty: int",
      "doc": "Manual sell at the farm shop: exact total, paid whole (the interface shows it first). Oversell refuses and moves nothing."
     },
     {
      "name": "halved_gold",
-     "line": 1575,
+     "line": 1584,
      "args": "amount: int"
     },
     {
      "name": "earn_gold",
-     "line": 1580,
+     "line": 1589,
      "args": "amount: int, exempt: bool = false"
     },
     {
      "name": "earn_gems",
-     "line": 1586,
+     "line": 1595,
      "args": "amount: int"
     },
     {
      "name": "claim_mini_quest",
-     "line": 1595,
+     "line": 1604,
      "args": "id: String",
      "doc": "Mini quest claim: the earn gate is the quota, met by playing; the click pays once. Refuses unknown, unmet, and already-claimed, paying nothing. Returns the reward paid, {} on refusal. Saved at once so a relaunch cannot claim twice."
     },
     {
      "name": "claim_final_gift",
-     "line": 1606,
+     "line": 1615,
      "args": "",
      "doc": "Final gift: every quota claimed first, once, unnamed."
     },
     {
      "name": "_pay_quest_reward",
-     "line": 1619,
+     "line": 1628,
      "args": "reward: Dictionary",
      "doc": "Quest gold pays whole: the row displays this amount, so display and payout are one number (round one hundred twenty). Ordinary gold earnings still halve in earn_gold."
     },
     {
      "name": "spend_gold",
-     "line": 1629,
+     "line": 1638,
      "args": "cost: int"
     },
     {
      "name": "spend_gems",
-     "line": 1636,
+     "line": 1645,
      "args": "cost: int"
     },
     {
      "name": "_load_items",
-     "line": 1644,
+     "line": 1653,
      "args": "parsed: Dictionary, field: String, id_key: String, counts: Dictionary, allowed: Array = []"
     },
     {
      "name": "_sync_consumable_counts",
-     "line": 1673,
+     "line": 1682,
      "args": ""
     },
     {
      "name": "consumable_full",
-     "line": 1686,
+     "line": 1695,
      "args": "kind: String",
      "doc": "Full at the 999 load cap: craft callers check BEFORE eating ingredients (round twenty-three; add_consumable refusing after the deduction paid full cost for zero items)."
     },
     {
      "name": "add_consumable",
-     "line": 1691,
+     "line": 1700,
      "args": "kind: String, item_id: String, rng: RandomNumberGenerator = null"
     },
     {
      "name": "start_battle_elixir",
-     "line": 1733,
+     "line": 1742,
      "args": "now: int = -1",
      "doc": "Drink a battle elixir: starts (or refreshes, never stacks) the food-clock duration. Consumes a ready ad extension. Caller owns the potion count and saving."
     },
     {
      "name": "fishing_meal_active",
-     "line": 1746,
+     "line": 1755,
      "args": "now: int = -1",
      "doc": "Fishing meal active (Micheal 2026-12-20): recipe clock governs, persists death and closed time."
     },
     {
      "name": "battle_elixir_active",
-     "line": 1753,
+     "line": 1762,
      "args": "now: int = -1"
     },
     {
      "name": "clear_battle_elixir",
-     "line": 1762,
+     "line": 1771,
      "args": "",
      "doc": "Expiry or New Game wipe removes the elixir. Death, act changes, victory, extraction do not (2026-12-19)."
     },
     {
      "name": "record_endless_day_survived",
-     "line": 1844,
+     "line": 1853,
      "args": "endless: bool",
      "doc": "Endless reward (Micheal 2026-12-16): survive ten TOTAL days on Nightmare in endless, cumulative across runs. Unannounced easter egg: grants eating anytime silently, no toast, no achievement popup. They discover the meal buttons."
     },
     {
      "name": "apply_endless_morning",
-     "line": 1858,
+     "line": 1867,
      "args": "reward: String, day: int",
      "doc": "Morning ladder grant (round eighty-eight). Main names the reward from the endless toolkit; meta owns the permanent flags and the weekly cosmetic. Returns a player-facing line, \"\" when already owned or the weekly cosmetic already paid."
     },
     {
      "name": "grant_endless_food_bonus",
-     "line": 1894,
+     "line": 1903,
      "args": ""
     },
     {
      "name": "ad_fishing_active",
-     "line": 1902,
+     "line": 1911,
      "args": ""
     },
     {
      "name": "ad_boost_active",
-     "line": 1905,
+     "line": 1914,
      "args": ""
     },
     {
      "name": "ad_boost_tick",
-     "line": 1909,
+     "line": 1918,
      "args": "",
      "doc": "Restore the cached water count once the boost lapses."
     },
     {
      "name": "ad_claims_left",
-     "line": 1918,
+     "line": 1927,
      "args": "placement_id: String"
     },
     {
      "name": "ad_claimable",
-     "line": 1924,
+     "line": 1933,
      "args": "placement_id: String, now: int = -1"
     },
     {
      "name": "ad_button_label",
-     "line": 1933,
+     "line": 1942,
      "args": "placement_id: String"
     },
     {
      "name": "reward_extras_active",
-     "line": 1942,
+     "line": 1951,
      "args": "_now: int = -1",
      "doc": "Starter pack owned (lifetime), or Remove Ads owned."
     },
     {
      "name": "starter_pack_price_cents",
-     "line": 1946,
+     "line": 1955,
      "args": "now: int = -1",
      "doc": "$0.99 during the player's first real-life week, $1.99 after."
     },
     {
      "name": "_price_text",
-     "line": 1954,
+     "line": 1963,
      "args": "cents: int"
     },
     {
      "name": "starter_pack_label",
-     "line": 1959,
+     "line": 1968,
      "args": "now: int = -1",
      "doc": "Gem Store label: exact deal, plain price-rise warning, no urgency theatre. One-time purchase, extras for life."
     },
     {
      "name": "remove_ads_label",
-     "line": 1968,
+     "line": 1977,
      "args": ""
     },
     {
      "name": "purchase_placeholder",
-     "line": 1976,
+     "line": 1985,
      "args": "product_id: String",
      "doc": "Honest placeholder until Google Play billing is wired: a tap grants nothing and says so. Never a fake purchase."
     },
     {
      "name": "apply_starter_pack_purchase",
-     "line": 1982,
+     "line": 1991,
      "args": "_now: int = -1",
      "doc": "Verified-purchase callbacks only. Starter pack is one-time, owned for life, never expires, never renews."
     },
     {
      "name": "apply_remove_ads_purchase",
-     "line": 1986,
+     "line": 1995,
      "args": ""
     },
     {
      "name": "bundle_label",
-     "line": 1990,
+     "line": 1999,
      "args": ""
     },
     {
      "name": "apply_bundle_purchase",
-     "line": 1996,
+     "line": 2005,
      "args": "",
      "doc": "Verified callback only, idempotent: second call grants zero."
     },
     {
      "name": "soulshard_purchases_unlocked",
-     "line": 2026,
+     "line": 2035,
      "args": "",
      "doc": "Soulshard purchases buyable on Normal with the bundle: feat gates open for shard buys, difficulty never sold."
     },
     {
      "name": "endless_tier",
-     "line": 2029,
+     "line": 2038,
      "args": ""
     },
     {
      "name": "has_unlock",
-     "line": 2032,
+     "line": 2041,
      "args": "id: String"
     },
     {
      "name": "delete_mail",
-     "line": 2060,
+     "line": 2069,
      "args": "entry: Dictionary",
      "doc": "Delete one mail entry (Micheal 2026-12-21 05:37). Exact entry only, identity not equality, so two identical mails never eat each other. Caller saves."
     },
     {
      "name": "delete_read_mail",
-     "line": 2072,
+     "line": 2081,
      "args": "",
      "doc": "Delete every read mail (Micheal 2026-12-21 05:37), except an unclaimed grant: opening it marks it read, and delete-all must never quietly burn unclaimed shards. Individual delete stays his explicit call. Returns how many went. Caller saves."
     },
     {
      "name": "import_mail_grants",
-     "line": 2092,
+     "line": 2101,
      "args": "day: int, now: int = -1",
      "doc": "Import signed outside envelopes from the drop folders into the mailbox (round sixty-one). Returns how many landed; caller saves. Replay/forged/foreign skip silent."
     },
     {
      "name": "enemy_hp_mult",
-     "line": 2170,
+     "line": 2179,
      "args": "d: int"
     },
     {
      "name": "enemy_damage_mult",
-     "line": 2173,
+     "line": 2182,
      "args": "d: int"
     },
     {
      "name": "reward_mult",
-     "line": 2176,
+     "line": 2185,
      "args": "d: int"
     },
     {
      "name": "_progress_ceiling",
-     "line": 2179,
+     "line": 2188,
      "args": ""
     },
     {
      "name": "_refresh_difficulty_ceiling",
-     "line": 2192,
+     "line": 2201,
      "args": ""
     },
     {
      "name": "difficulty_unlocked",
-     "line": 2195,
+     "line": 2204,
      "args": "d: int"
     },
     {
      "name": "max_difficulty",
-     "line": 2199,
+     "line": 2208,
      "args": ""
     },
     {
      "name": "cycle_difficulty",
-     "line": 2205,
+     "line": 2214,
      "args": "",
      "doc": "Cycles only through unlocked tiers; locked tiers are never selectable, and the gate text says what opens the next one."
     },
     {
      "name": "next_difficulty_gate_text",
-     "line": 2210,
+     "line": 2219,
      "args": ""
     },
     {
      "name": "prestige_record",
-     "line": 2222,
+     "line": 2231,
      "args": "",
      "doc": "Prestige record in prestige.gd shape, whatever key type the save carried. First gate is the Nightmare nemesis kill."
     },
     {
      "name": "prestige_tier",
-     "line": 2232,
+     "line": 2241,
      "args": ""
     },
     {
      "name": "prestige_perks",
-     "line": 2237,
+     "line": 2246,
      "args": "",
      "doc": "Prestige perks, applied (SG8-09: perks_of had zero consumers, display only). Cumulative at the earned tier."
     },
     {
      "name": "mark_run_ended",
-     "line": 2242,
+     "line": 2251,
      "args": "",
      "doc": "Run-start grant: starting bait/embers land in the real stocks once per run start. Returns what was granted ({} at tier 0)."
     },
     {
      "name": "apply_prestige_start",
-     "line": 2245,
+     "line": 2254,
      "args": ""
     },
     {
      "name": "prestige_gift_roll",
-     "line": 2268,
+     "line": 2277,
      "args": "day: int",
      "doc": "Daily mailbox gift roll (tier 3+), seeded by day so farm re-entry cannot reroll. Pure roll; farm enqueue is the latch."
     },
     {
      "name": "endless_unlocked",
-     "line": 2280,
+     "line": 2289,
      "args": "",
      "doc": "Endless lock (Micheal, 2026-12-18): locked before launch, unlocks when you first prestige. First prestige is the Nightmare nemesis kill, so Endless is the post-mastery farm where heart gifts drop."
     },
     {
      "name": "endless_lock_text",
-     "line": 2285,
+     "line": 2294,
      "args": ""
     },
     {
      "name": "mail_gift",
-     "line": 2295,
+     "line": 2304,
      "args": "name: String, gift_id: String, day: int",
      "doc": "Mail one heart gift from stock. Applies the legendary payout in the same breath when this gift maxes the weekly friend. Returns the outcome dict; saves on success."
     },
     {
      "name": "choose_weekly_friend",
-     "line": 2320,
+     "line": 2329,
      "args": "name: String"
     },
     {
      "name": "favor_have",
-     "line": 2339,
+     "line": 2348,
      "args": "kind: String",
      "doc": "Daily favor stock in hand for one ask kind. Fish counts cookable fish only: koi are embers and a trophy, never favor goods (take_fish law)."
     },
     {
      "name": "favor_preview",
-     "line": 2349,
+     "line": 2358,
      "args": "name: String, day: int"
     },
     {
      "name": "complete_daily_favor",
-     "line": 2363,
+     "line": 2372,
      "args": "name: String, day: int",
      "doc": "Daily favor on the weekly friend's card (round one hundred eleven): spend the ask, +1 heart, +5 gems, seventh favor of the week +25 bonus. Refusals spend nothing. A favor that maxes hearts claims the legendary in the same breath, like a heart gift."
     },
     {
      "name": "_claim_legendary_if_due",
-     "line": 2394,
+     "line": 2403,
      "args": "day: int",
      "doc": "Legendary gift when the weekly friend is maxed: next unowned epic, once per week, applied to real meta fields. Returns gift id granted or \"\"."
     },
     {
      "name": "record_act_clear",
-     "line": 2419,
+     "line": 2428,
      "args": "act_index: int, at_difficulty: int"
     },
     {
      "name": "record_victory",
-     "line": 2425,
+     "line": 2434,
      "args": ""
     },
     {
      "name": "record_nemesis_kill",
-     "line": 2435,
+     "line": 2444,
      "args": "at_difficulty: int",
      "doc": "Nemesis kill (Micheal 2026-12-21 13:30 EST): free loot on any difficulty; only the Nightmare kill counts, and it is the sole prestige divergence."
     },
     {
      "name": "monk_gate_met",
-     "line": 2445,
+     "line": 2454,
      "args": "",
      "doc": "Monk is the late class: 300 shards is one good run, so the real gate is mastery. Clear Act 3 (reach the Apex) before the store will sell him. Wukong gate (Micheal 2026-12-19): beat Hell, price 2360. No Act 3 gate."
     },
     {
      "name": "fish_total",
-     "line": 2449,
+     "line": 2458,
      "args": ""
     },
     {
      "name": "cookable_fish_total",
-     "line": 2460,
+     "line": 2469,
      "args": "min_tier: int = 0",
      "doc": "Cookable fish at or above a tier (round sixty-one): grey 0 chub/perch, mid 1 carp/eel, rare 2 catfish. Ember Koi never cooks at any tier; it is embers and a trophy. Higher fish makes lower food, lower fish never makes higher food."
     },
     {
      "name": "add_fish",
-     "line": 2464,
+     "line": 2473,
      "args": "id: String"
     },
     {
      "name": "take_fish",
-     "line": 2472,
+     "line": 2481,
      "args": "min_tier: int = 0",
      "doc": "Takes one cookable fish at or above min_tier, lowest eligible tier first (pond order inside a tier), so a grey dinner spends perch before carp and a rare feast spends carp before catfish. Koi never spent."
     },
     {
      "name": "next_cast_rng",
-     "line": 2486,
+     "line": 2495,
      "args": "",
      "doc": "Each cast draws from a seed derived from save state, so the same save and the same cast count always reproduce the same catch."
     },
     {
      "name": "_clean_storage",
-     "line": 2495,
+     "line": 2504,
      "args": "raw: Variant",
      "doc": "Only known weapon families with a positive count survive a save. Fists and claws are natural weapons; nobody brings those home."
     },
     {
      "name": "storage_count",
-     "line": 2504,
+     "line": 2513,
      "args": "id: String"
     },
     {
      "name": "has_heirloom",
-     "line": 2507,
+     "line": 2516,
      "args": "id: String"
     },
     {
      "name": "bring_home",
-     "line": 2514,
+     "line": 2523,
      "args": "weapon_ids: Array, victory: bool",
      "doc": "End of a run: weapons carried home stack in farm storage and a family reaching its need forges its heirloom, once. Death brings nothing home, same as the loadout rule. Returns the ids of heirlooms forged by this trip so the summary can name them."
     },
     {
      "name": "legendary_effects",
-     "line": 2562,
+     "line": 2571,
      "args": "class_id: String"
     },
     {
      "name": "relic_affix_for",
-     "line": 2566,
+     "line": 2575,
      "args": "class_id: String"
     }
    ],
@@ -25384,29 +25405,29 @@
   {
    "path": "addons/farm_paths/farm_paths.gd",
    "kind": "gd",
-   "lines": 351,
-   "bytes": 12797,
+   "lines": 386,
+   "bytes": 14042,
    "functions": [
     {
      "name": "routes",
-     "line": 38,
+     "line": 42,
      "args": "anchors: Dictionary",
-     "doc": "Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock, shop_path} where dock is the pier landing and forge is the shop building. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
+     "doc": "Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock, shop_path, gift_field_path, field_gates} where dock is the pier landing and forge is the shop building. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
     },
     {
      "name": "_seg_dist",
-     "line": 140,
+     "line": 162,
      "args": "p: Vector2, a: Vector2, b: Vector2"
     },
     {
      "name": "_sample",
-     "line": 150,
+     "line": 172,
      "args": "ctrl: Array, step: float",
      "doc": "Catmull-Rom through control points, resampled every step meters so ribbons hug terrain and curves read curved, not faceted."
     },
     {
      "name": "_dir_at",
-     "line": 281,
+     "line": 316,
      "args": "pts: Array, i: int"
     }
    ],
@@ -25426,7 +25447,7 @@
     "res://addons/skins/textures.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Farm paths (Micheal 2026-12-19): a paved road coming in from off screen, running behind the shop and behind the house, with a dirt driveway splitting off it; the mailbox stands at that corner. Stone paths run straight from the spawn/driveway side to the tiki hut cooking yard, dirt pathing under the stones, and a dirt path breaks off curved to the dock. Round 131: a matching stone-over-dirt path branches east to the shop door, built only when the caller passes shop_path true (the shop unlock toggle, off until Micheal confirms the look).  Caller owns terrain and anchors. This module owns the routes, what they look like, and the clearance test dressing/scatter use so nothing grows in the road. Visual only: no collision, walk over all of it. One preload line installs it. Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock, shop_path} where dock is the pier landing and forge is the shop building. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
+   "doc": "Farm paths (Micheal 2026-12-19): a paved road coming in from off screen, running behind the shop and behind the house, with a dirt driveway splitting off it; the mailbox stands at that corner. Stone paths run straight from the spawn/driveway side to the tiki hut cooking yard, dirt pathing under the stones, and a dirt path breaks off curved to the dock. Round 142: the shop path is dirt only, no stones, branched east to the shop door and built only when shop_path true (the shop unlock toggle). The second fenced area, when triggered (gift_field_path true), brings a dirt path from the center line to its gate and on to the other fenced area's gate.  Caller owns terrain and anchors. This module owns the routes, what they look like, and the clearance test dressing/scatter use so nothing grows in the road. Visual only: no collision, walk over all of it. One preload line installs it. Routes from the caller's anchors (Vector2 xz): {hut, forge, mailbox, spawn, tiki, dock, shop_path, gift_field_path, field_gates} where dock is the pier landing and forge is the shop building. Returns id -> {points, width, kind} with points sampled smooth, ready to ribbon or measure."
   },
   {
    "path": "addons/farm_status_panel/README.md",
@@ -32294,6 +32315,27 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred forty-one eyes: farm with shop toggle confirmed on, Shop button visible, building and path live. xvfb-run godot --resolution 2400x1080 -s tests/round141_shop_shot.gd"
+  },
+  {
+   "path": "tests/round142_field_shop_shot.gd",
+   "kind": "gd",
+   "lines": 44,
+   "bytes": 1479,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 20,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/farm.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-two eyes: shop dirt path (no stones) and the second fenced area triggered in, dirt path to its gate and on to the other field. Second field tucked close, not too close. xvfb-run godot --resolution 2400x1080 \\ -s tests/round142_field_shop_shot.gd"
   },
   {
    "path": "tests/round14_gaps_shot.gd",
@@ -47196,8 +47238,8 @@
   {
    "path": "tests/test_overnight_round131_1219.gd",
    "kind": "gd",
-   "lines": 134,
-   "bytes": 4968,
+   "lines": 135,
+   "bytes": 4941,
    "functions": [
     {
      "name": "_init",
@@ -47535,17 +47577,17 @@
   {
    "path": "tests/test_overnight_round141_1219.gd",
    "kind": "gd",
-   "lines": 57,
-   "bytes": 1705,
+   "lines": 60,
+   "bytes": 1817,
    "functions": [
     {
      "name": "_init",
-     "line": 18,
+     "line": 19,
      "args": ""
     },
     {
      "name": "_run",
-     "line": 20,
+     "line": 21,
      "args": ""
     }
    ],
@@ -47557,7 +47599,51 @@
     "res://game/meta.gd"
    ],
    "extends": "SceneTree",
-   "doc": "Round one hundred forty-one (Micheal 2026-12-22): shop button missing, look confirmed, toggle on. Shop open by default, staging saves with the toggle off migrate open, new game keeps it, farm Shop button visible."
+   "doc": "Round one hundred forty-one (Micheal 2026-12-22): shop button missing, look confirmed, toggle on. Moved to round 142 law, same count: removed on fresh save and new game, pre-toggle saves migrate open once, triggered shop shows its button and dirt path."
+  },
+  {
+   "path": "tests/test_overnight_round142_1219.gd",
+   "kind": "gd",
+   "lines": 144,
+   "bytes": 5007,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 23,
+     "args": ""
+    },
+    {
+     "name": "_anchors",
+     "line": 25,
+     "args": "shop_on: bool, gift_on: bool"
+    },
+    {
+     "name": "_near",
+     "line": 42,
+     "args": "pts: Array, at: Vector2, tol: float"
+    },
+    {
+     "name": "_run",
+     "line": 47,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "Paths",
+    "Layout",
+    "Stations"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/cooking_stations/cooking_stations.gd",
+    "res://addons/farm_paths/farm_paths.gd",
+    "res://game/farm.tscn",
+    "res://game/farm_layout.gd",
+    "res://game/meta.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-two (Micheal 2026-12-22 19:18 EST): no stone path to the shop, just dirt. Shop and second fenced area both triggerable toggles; second area brings a dirt path to it and on to the other fenced area. Both are removed from new saves / new games."
   },
   {
    "path": "tests/test_overnight_round14_1219.gd",

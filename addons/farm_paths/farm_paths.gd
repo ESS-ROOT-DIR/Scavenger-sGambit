@@ -6,10 +6,13 @@ extends RefCounted
 ## paths run straight from the spawn/driveway side to
 ## the tiki hut cooking yard, dirt pathing under the
 ## stones, and a dirt path breaks off curved to the
-## dock. Round 131: a matching stone-over-dirt path
-## branches east to the shop door, built only when
-## the caller passes shop_path true (the shop unlock
-## toggle, off until Micheal confirms the look).
+## dock. Round 142: the shop path is dirt only,
+## no stones, branched east to the shop door and
+## built only when shop_path true (the shop unlock
+## toggle). The second fenced area, when triggered
+## (gift_field_path true), brings a dirt path from
+## the center line to its gate and on to the other
+## fenced area's gate.
 ##
 ## Caller owns terrain and anchors. This module owns the
 ## routes, what they look like, and the clearance test
@@ -31,7 +34,8 @@ const LIFT := 0.07 ## above terrain, under feet: no z-fight
 const EDGE := 40.0 ## farm half-size: road runs off screen
 
 ## Routes from the caller's anchors (Vector2 xz):
-## {hut, forge, mailbox, spawn, tiki, dock, shop_path}
+## {hut, forge, mailbox, spawn, tiki, dock, shop_path,
+## gift_field_path, field_gates}
 ## where dock is the pier landing and forge is the
 ## shop building. Returns id -> {points, width, kind}
 ## with points sampled smooth, ready to ribbon or measure.
@@ -106,21 +110,39 @@ static func routes(anchors: Dictionary) -> Dictionary:
 			"kind": "dirt"},
 	}
 	if bool(anchors.get("shop_path", false)):
-		# Shop path: same construction as the tiki
-		# stone path, branched east off the center
-		# line at spawn height to the shop door
-		# (door faces farm center, 4.6m out).
+		# Shop path: dirt only, no stones (Micheal
+		# round 142), branched east off the center
+		# line to the shop door (door faces farm
+		# center, 4.6m out).
 		var door_dir := (Vector2.ZERO - forge).normalized()
 		var door := forge + door_dir * 4.6
 		var from := Vector2(tiki.x, door.y)
-		var srows := maxi(2, int(ceil(
-			from.distance_to(door) / STONE_SPACING)))
-		var shop: Array = []
-		for i in srows + 1:
-			shop.append(from.lerp(door,
-				float(i) / float(srows)))
+		var shop := _sample([
+			from,
+			from.lerp(door, 0.35) + Vector2(0, 0.7),
+			from.lerp(door, 0.7) + Vector2(0, 0.4),
+			door,
+		], 1.1)
 		out["shop"] = {"points": shop,
-			"width": STONE_WIDTH, "kind": "stone"}
+			"width": DIRT_WIDTH, "kind": "dirt"}
+	if bool(anchors.get("gift_field_path", false)) \
+			and anchors.get("field_gates", []).size() == 2:
+		# Second fenced area triggered: dirt path
+		# off the center stone line to its gate,
+		# then on east to the other field's gate.
+		var gates: Array = anchors["field_gates"]
+		var gift_gate: Vector2 = gates[0]
+		var first_gate: Vector2 = gates[1]
+		var fields := _sample([
+			Vector2(tiki.x, gift_gate.y),
+			Vector2(gift_gate.x * 0.45, gift_gate.y + 1.1),
+			gift_gate,
+			gift_gate.lerp(first_gate, 0.5)
+				+ Vector2(0, 0.8),
+			first_gate,
+		], 1.1)
+		out["fields"] = {"points": fields,
+			"width": DIRT_WIDTH, "kind": "dirt"}
 	return out
 
 ## True when a ground point clears every route by its
@@ -210,17 +232,30 @@ static func build(parent: Node, anchors: Dictionary,
 	# Dirt pathing under the stone texture (Micheal
 	# round 131): a worn dirt bed wider than the
 	# stones, darker core down the middle, stones on
-	# top. Same bed under the shop path.
+	# top. Tiki path only; shop path is dirt alone.
 	_stone_bed(root, route_map["stone"], dirt_mat,
 		dirt_core, height_fn, "StonePath")
 	_stones(root, route_map["stone"], cobble, height_fn,
 		"Stone")
 	if route_map.has("shop"):
-		_stone_bed(root, route_map["shop"], dirt_mat,
+		_dirt_ribbon(root, route_map["shop"], dirt_mat,
 			dirt_core, height_fn, "ShopPath")
-		_stones(root, route_map["shop"], cobble,
-			height_fn, "ShopStone")
+	if route_map.has("fields"):
+		_dirt_ribbon(root, route_map["fields"], dirt_mat,
+			dirt_core, height_fn, "FieldPath")
 	return {"root": root, "routes": route_map}
+
+## Dirt path: worn ribbon plus darker core, no
+## stones. Shop and field paths share it.
+static func _dirt_ribbon(parent: Node, route: Dictionary,
+		dirt_mat: Material, dirt_core: Material,
+		height_fn: Callable, part_name: String) -> void:
+	_ribbon(parent, route, dirt_mat, height_fn,
+		part_name, 0.0)
+	var core := {"points": route["points"],
+		"width": float(route["width"]) * 0.55}
+	_ribbon(parent, core, dirt_core, height_fn,
+		part_name + "Core", 0.015)
 
 static func _stone_bed(parent: Node, route: Dictionary,
 		dirt_mat: Material, dirt_core: Material,
