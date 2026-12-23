@@ -117,6 +117,7 @@ func _run() -> void:
 			"friendship": 0},
 	}
 	main._meta.season_week = main._meta.week_key_now()
+	main._meta.rival_reroll_pending = false
 	main._meta.nemesis_reward_week = ""
 	main._reset_run(false)
 	main._start_run("shield")
@@ -175,8 +176,8 @@ func _run() -> void:
 	main._update_phase(true, 0.0)
 	check("wisp overlay damaged hp geometry label",
 		overlay.visible and near(overlay.size.x, 66.4)
-		and near(overlay.position.y, 68.0)
-		and near(overlay.size.y, 28.0)
+		and near(overlay.position.y, 66.0)
+		and near(overlay.size.y, 32.0)
 		and label.text == "%d / %d  +%d" % [
 			int(ceil(max_hp * 0.90)), int(max_hp),
 			int(ceil(max_hp * 0.20))],

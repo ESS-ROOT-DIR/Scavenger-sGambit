@@ -395,6 +395,25 @@ static func fire(rival: Node3D, arch: String,
 			return
 		plan = {"action": "leap",
 			"cooldown": float(ACTION_CD["leap"])}
+	# Merlin Blink CC break (Micheal 2026-12-23):
+	# stunned Koda blinks whatever the offensive
+	# band says; dash slot on cooldown refuses
+	# frost and combo steps alike.
+	if arch == "mage" \
+			and float(rival.get_meta("stun_left", 0.0)) > 0.0:
+		if level_now < DASH_LEVEL \
+				or slot_cd(rival, "dash") > 0.0:
+			return
+		plan = {"action": "blink",
+			"cooldown": float(ACTION_CD["blink"])}
+	# Vesta Ascension CC break, same law.
+	if arch == "healer" \
+			and float(rival.get_meta("stun_left", 0.0)) > 0.0:
+		if level_now < jump_level \
+				or slot_cd(rival, "jump") > 0.0:
+			return
+		plan = {"action": "ascension",
+			"cooldown": float(ACTION_CD["ascension"])}
 	var combo_next := str(rival.get_meta("combo_next", ""))
 	if plan.is_empty() and combo_next != "":
 		if GameClock.now() > float(

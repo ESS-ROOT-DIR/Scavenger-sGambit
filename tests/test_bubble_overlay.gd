@@ -41,8 +41,8 @@ func _init() -> void:
 		overlay.visible
 		and absf(overlay.size.x - 66.4) < 0.01
 		and absf(overlay.position.x + overlay.size.x - 462.0) < 0.001
-		and absf(overlay.position.y - 68.0) < 0.001
-		and overlay.size.y == 28.0
+		and absf(overlay.position.y - 66.0) < 0.001
+		and overlay.size.y == 32.0
 		and gloss.visible and label.text == "72 / 100  +20",
 		[overlay.position, overlay.size, label.text])
 	var style := overlay.get_theme_stylebox("panel") as StyleBoxFlat

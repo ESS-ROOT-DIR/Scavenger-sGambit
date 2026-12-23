@@ -17,8 +17,15 @@ const FREEDOM := 2.0
 ## Apply a stun. Returns true when it landed.
 ## Refused inside the ICD window: stun_left is left
 ## exactly as it was, never refreshed.
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
+
 static func apply(body: Node, duration: float) -> bool:
 	if body == null or duration <= 0.0:
+		return false
+	# Ascension immunity: no stun lands ascended.
+	if float(body.get_meta("ascent_until", 0.0)) \
+			> GameClock.now():
 		return false
 	if float(body.get_meta("stun_icd_left", 0.0)) > 0.0:
 		return false

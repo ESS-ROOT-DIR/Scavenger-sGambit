@@ -181,12 +181,43 @@ static func tick(player: Node3D, state: Dictionary,
 		+ int(_effect(hooks, "orbitals")) \
 		+ (int(_behavior(hooks, "orbiting_blades")["extra_blades"]) \
 			if _effect(hooks, "orbitals") > 0.0 else 0)
+	# Familiar owns slot zero (round 150 root):
+	# blades orbiting first (Endless companion
+	# revive) meant no familiar ever spawned and
+	# the Wisp mend tick never saw her. Wrong-kind
+	# familiar from a previous pick is replaced.
+	var want_name := {"orby": "Orby", "pet": "Pip",
+		"sprite": "Wisp"}.get(
+		str(state.get("companion_kind", "orby")), "Orby")
+	if companion and parent != null:
+		if orbitals.is_empty() \
+				or orbitals[0].name != want_name:
+			var make_fam := _hook(hooks, "make_familiar")
+			if make_fam.is_valid():
+				var fam: Node3D = make_fam.call()
+				if fam != null:
+					# A queued-for-deletion old familiar
+					# still owns the name this frame and
+					# Godot would uniquify the new one
+					# into @Node3D, hiding it from every
+					# name read downstream.
+					for sib in parent.get_children():
+						if sib.name == want_name \
+								and sib.is_queued_for_deletion():
+							sib.name = "OldFamiliar"
+					parent.add_child(fam)
+					fam.name = want_name
+					if not orbitals.is_empty() \
+							and orbitals[0].name in \
+							["Orby", "Pip", "Wisp"]:
+						orbitals[0].queue_free()
+						orbitals[0] = fam
+					else:
+						orbitals.insert(0, fam)
 	while orbitals.size() < want:
 		if parent == null:
 			break
-		var make := _hook(hooks,
-			"make_familiar" if orbitals.is_empty() \
-				and companion else "make_blade")
+		var make := _hook(hooks, "make_blade")
 		if not make.is_valid():
 			break
 		var orb: Node3D = make.call()

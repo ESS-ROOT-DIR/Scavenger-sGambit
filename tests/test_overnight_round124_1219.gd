@@ -75,6 +75,10 @@ func _init() -> void:
 	# stun stamped: the button itself is gated
 	# while stunned, same as ascension.
 	main._class_id = "shield"
+	# Ascension immunity would refuse the stamp:
+	# the fixture ends the ascent first.
+	main.set_meta("vesta_ascent_until", 0.0)
+	main._player.set_meta("ascent_until", 0.0)
 	main.set_meta("leap_cd", 0.0)
 	_cc(main._player, false)
 	main._on_jump()

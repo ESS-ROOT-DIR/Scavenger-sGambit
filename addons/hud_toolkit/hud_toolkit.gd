@@ -240,8 +240,8 @@ static func build(layer: CanvasLayer, gem_icon: Node,
 	# brightens. Numbers stay last, on top.
 	var shield_overlay := Panel.new()
 	shield_overlay.name = "shield_overlay"
-	shield_overlay.position = Vector2(462, 68)
-	shield_overlay.size = Vector2(0, 28)
+	shield_overlay.position = Vector2(462, 66)
+	shield_overlay.size = Vector2(0, 32)
 	shield_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shield_overlay.visible = false
 	var shield_style := StyleBoxFlat.new()
@@ -432,8 +432,8 @@ static func update(nodes: Dictionary, state: Dictionary) -> String:
 		if bubble > 0.0:
 			shield_w = maxf(332.0 * clampf(
 				bubble / maxf(max_health, 1.0), 0.0, 1.0), 6.0)
-		shield_node.size = Vector2(shield_w, 28)
-		shield_node.position = Vector2(462.0 - shield_w, 68)
+		shield_node.size = Vector2(shield_w, 32)
+		shield_node.position = Vector2(462.0 - shield_w, 66)
 		shield_node.visible = bubble > 0.0 and started \
 			and revealed and not run_over
 		var s_style := shield_node.get_theme_stylebox("panel") \

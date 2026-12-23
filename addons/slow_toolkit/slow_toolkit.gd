@@ -14,10 +14,21 @@ extends RefCounted
 ## multiplies live velocity per tick. No autoload;
 ## install is one preload line.
 
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
+
+## Ascension immunity (Micheal 2026-12-23):
+## completely invulnerable while ascended, so
+## no debuff lands. Body meta ascent_until is
+## the one stamp, player and Sable alike.
+static func ascended(body: Node) -> bool:
+	return body != null and float(
+		body.get_meta("ascent_until", 0.0)) > GameClock.now()
+
 static func apply(body: Node, seconds: float,
 		amount: float = 0.5, decay: bool = false,
 		kind: String = "") -> bool:
-	if body == null or seconds <= 0.0:
+	if body == null or seconds <= 0.0 or ascended(body):
 		return false
 	var live_left := float(body.get_meta("slow_left", 0.0))
 	var live_amount := float(
@@ -59,7 +70,7 @@ static func apply_stacking(body: Node, kind: String,
 		seconds: float, amount: float,
 		decay: bool = false) -> bool:
 	if body == null or seconds <= 0.0 \
-			or kind not in STACK_KINDS:
+			or kind not in STACK_KINDS or ascended(body):
 		return false
 	body.set_meta(kind + "_slow_left", seconds)
 	body.set_meta(kind + "_slow_amount",

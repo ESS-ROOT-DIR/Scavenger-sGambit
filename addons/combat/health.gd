@@ -369,6 +369,19 @@ func reset_bubbles_act_clean() -> void:
 func bubble_total() -> float:
 	return shield + overheal
 
+## Shield armor (Micheal 2026-12-23): while any
+## shield/bubble holds, armor is +5 flat. Every
+## source counts (Bulwark, latent, relic, Wisp,
+## Vesta hearth, Hyperion flash, Crimson Aegis)
+## and overheal counts too: it folds into the
+## same visible shield overlay, so visible
+## shield means the bonus. Pools never stack
+## it; exactly +5 while bubble_total > 0.
+const SHIELD_ARMOR_BONUS := 5.0
+func effective_armor() -> float:
+	return armor + (SHIELD_ARMOR_BONUS
+		if bubble_total() > 0.0 else 0.0)
+
 func bubble_frac() -> float:
 	return clampf(bubble_total() / maxf(max_health, 1.0), 0.0, 1.0)
 
@@ -687,12 +700,20 @@ func take_hit(hit: Dictionary) -> float:
 		for i in bleed_count:
 			se.apply_stack("bleed", bleed_dps, 5.0, from if from != null and is_instance_valid(from) else null, bleed_cap, bleed_slow and i < slow_limit, str(hit.get("team", "")), bool(hit.get("fan_bats", false)))
 	var pre_armor := amount
+	# Shield armor reads before soak, so the hit
+	# that breaks the shield still benefits.
+	var armor_pen := float(hit.get("armor_pen", 0.0))
 	if bool(hit.get("blast", false)):
-		# Percent pipeline already includes armor reduction;
-		# flat subtraction on top would double-count.
-		amount = maxf(amount * blast_frac, 1.0) if amount > 0.0 else 0.0
+		# Percent pipeline already includes worn armor
+		# reduction; only the shield bonus subtracts
+		# flat after it, penetration eating it first.
+		var shield_bonus := maxf(effective_armor()
+			- armor_pen, 0.0) - maxf(armor - armor_pen, 0.0)
+		amount = maxf(amount * blast_frac - shield_bonus,
+			1.0) if amount > 0.0 else 0.0
 	else:
-		amount = maxf(amount - maxf(armor - float(hit.get("armor_pen", 0.0)), 0.0), 1.0) if amount > 0.0 else 0.0
+		amount = maxf(amount - maxf(effective_armor()
+			- armor_pen, 0.0), 1.0) if amount > 0.0 else 0.0
 	# The shield soaks first, then overheal, then health. The amount
 	# reported is what got through to health. A fully soaked hit emits
 	# damaged(0), which hit_feedback ignores: no flash, number, or

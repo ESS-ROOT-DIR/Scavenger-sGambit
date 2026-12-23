@@ -412,6 +412,8 @@ static func tick(delta: float, state: Dictionary,
 		if rival.health_node.invulnerable and float(
 				rival.get_meta("phase_until", 0.0)) > 0.0 and float(
 				rival.get_meta("phase_until", 0.0)) \
+				<= GameClock.now() and float(
+				rival.get_meta("ascent_until", 0.0)) \
 				<= GameClock.now():
 			rival.health_node.invulnerable = false
 			rival.set_meta("phase_until", 0.0)
@@ -448,8 +450,23 @@ static func tick(delta: float, state: Dictionary,
 			and int(rival.get_meta("level", 1)) >= 5 \
 			and float(rival.get_meta(
 				"kit_jump_cd", 0.0)) <= 0.0
+		# Merlin Blink and Vesta Ascension are CC
+		# breaks too (Micheal 2026-12-23), player
+		# parity: dispatch stunned only when the
+		# break slot is ready; abilities refuse
+		# every other plan.
+		var blink_break_ready := arch == "mage" \
+			and int(rival.get_meta("level", 1)) >= 3 \
+			and float(rival.get_meta(
+				"kit_dash_cd", 0.0)) <= 0.0
+		var ascent_break_ready := arch == "healer" \
+			and int(rival.get_meta("level", 1)) >= 5 \
+			and float(rival.get_meta(
+				"kit_jump_cd", 0.0)) <= 0.0
 		if (kit_cd <= 0.0 or slot_ready) \
-				and (not stunned or leap_break_ready):
+				and (not stunned or leap_break_ready
+					or blink_break_ready
+					or ascent_break_ready):
 			_call(hooks, "rival_class_ability", [rival, arch])
 		# Zephyr landing slam parity (Micheal 2026-12-20
 		# 11:19): track each rival's fall peak; a climber

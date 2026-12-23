@@ -15,6 +15,8 @@ extends Node
 ## applied counts player kill, loot and XP). Without a player
 ## stack, the last damaging application takes the kill:
 ## last hit, DoT included (round ninety-three).
+const GameClock := preload(
+	"res://addons/game_clock/game_clock.gd")
 const SLOW_MULT_PER_STACK := 0.85
 const SLOW_STACK_CAP := 3
 var stacks := {}
@@ -68,6 +70,11 @@ func clear_slow() -> void:
 		_publish_slow(kind)
 
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "", fan_bats: bool = false) -> void:
+	# Ascension immunity: no DoT lands ascended.
+	if get_parent() != null and float(
+			get_parent().get_meta("ascent_until", 0.0)) \
+			> GameClock.now():
+		return
 	var entries: Array = _entries.get(kind, [])
 	if int(stacks.get(kind, 0)) <= 0:
 		entries.clear()

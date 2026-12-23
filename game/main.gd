@@ -1368,15 +1368,39 @@ func _atlas_leap_ready() -> bool:
 		and float(get_meta("leap_cd", 0.0)) \
 			<= GameClock.now()
 
+## Merlin Blink is his CC break (Micheal
+## 2026-12-23): pressable through stun when
+## the class dash is unlocked and off cooldown;
+## arrival cleanses CC and DoTs. Hyperion
+## blink does not broaden.
+func _merlin_blink_ready() -> bool:
+	return _class_id == "mage" \
+		and _level >= CLASS_DASH_LEVEL \
+		and _player != null \
+		and _player._dash_cooldown <= 0.0
+
+## Vesta Ascension is her CC break and complete
+## invulnerability (Micheal 2026-12-23):
+## pressable through stun when unlocked and
+## off cooldown; jump again cancels it.
+func _vesta_ascent_ready() -> bool:
+	return _class_id == "healer" \
+		and _level >= CLASS_JUMP_LEVEL \
+		and float(get_meta("vesta_ascent_cd", 0.0)) \
+			<= GameClock.now()
+
 func _on_jump() -> void:
 	if _menu_paused() or _transition_stage >= 0:
 		return
-	if _player_stunned() and not _atlas_leap_ready():
+	if _player_stunned() and not _atlas_leap_ready() \
+			and not _vesta_ascent_ready() \
+			and not _vesta_ascended():
 		return
 	if _class_id == "healer" and _vesta_ascended():
 		# Jump again cancels ascension, instant drop
 		# (Micheal 08:07 EST).
 		set_meta("vesta_ascent_until", 0.0)
+		_player.set_meta("ascent_until", 0.0)
 		_player_health.invulnerable = false
 		_player.pose_flag = ""
 		_player.velocity.y = -14.0
@@ -1442,9 +1466,11 @@ func _on_jump() -> void:
 			# MUST port behind, MUST stun, MUST attack
 			# (Micheal 07:18 EST): stun lands direct,
 			# no gate refusal, then the dagger swings.
-			nearest.set_meta("stun_left", 3.0)
-			if nearest.brain:
-				nearest.brain.enabled = false
+			if float(nearest.get_meta("ascent_until", 0.0)) \
+					<= GameClock.now():
+				nearest.set_meta("stun_left", 3.0)
+				if nearest.brain:
+					nearest.brain.enabled = false
 			set_meta("stab_boost_until", GameClock.now() + 2.0)
 			_attack_cooldown = 0.0
 			_try_attack()
@@ -1495,6 +1521,8 @@ func _vesta_ascent() -> void:
 		GameClock.now() + _jump_cd(VESTA_ASCENT_CD))
 	set_meta("vesta_ascent_until",
 		GameClock.now() + VESTA_ASCENT_TIME)
+	_player.set_meta("ascent_until",
+		GameClock.now() + VESTA_ASCENT_TIME)
 	_player.start_luigi_float()
 	# Ascension removes CC and all DoTs
 	# (Micheal 2026-12-22): full cleanse.
@@ -1544,6 +1572,7 @@ func _tick_vesta_ascent() -> void:
 	else:
 		set_meta("vesta_ascent_until", 0.0)
 		set_meta("vesta_ascent_airborne", false)
+		_player.set_meta("ascent_until", 0.0)
 		_player_health.invulnerable = false
 		_player.pose_flag = ""
 		var bubble2 := get_node_or_null("VestaGoldBubble")
@@ -1720,8 +1749,9 @@ func _bomber_big_bomb() -> void:
 		1.0, BIG_BOMB_FUSE)
 
 func _on_dash() -> void:
-	if _menu_paused() or _player_stunned() \
-			or _transition_stage >= 0:
+	if _menu_paused() or _transition_stage >= 0:
+		return
+	if _player_stunned() and not _merlin_blink_ready():
 		return
 	if _level < CLASS_DASH_LEVEL:
 		# Normal dash for every class, 3s cooldown, until the
@@ -4450,10 +4480,18 @@ func _tick_orby(delta: float = 0.016) -> void:
 	if _orbitals.is_empty() \
 			or not _meta.has_unlock("companion"):
 		return
-	var orby: Node3D = _orbitals[0]
+	var orby: Node3D = null
+	for orb in _orbitals:
+		if is_instance_valid(orb) \
+				and orb.name in ["Orby", "Pip", "Wisp"]:
+			orby = orb
+			break
 	var kind := Companions.valid_kind(
 		_meta.companion_choice)
-	if orby.name not in ["Orby", "Pip", "Wisp"]:
+	if orby == null:
+		# Mend is not the body: a missing familiar
+		# node never starves the Wisp shield.
+		_tick_sprite_mend(kind)
 		return
 	_tick_sprite_mend(kind)
 	var look := _player.global_position + Vector3(
@@ -6052,7 +6090,8 @@ func _gear_lines() -> Array:
 	if not _armor_affix.is_empty() \
 			and str(_armor_affix.get("affix_id", "")) != "":
 		worn += ", " + GearAffixes.label(_armor_affix)
-	lines.append("Armor: %s" % worn)
+	lines.append("Armor: %s (%d)" % [worn,
+		int(round(_player_health.effective_armor()))])
 	var armor_step := int(get_meta("armor_step", 0))
 	var armor_line := ArmorToolkit.line_for(_class_id)
 	var next_armor := ArmorToolkit.next_armor(
@@ -6501,6 +6540,7 @@ func _process(delta: float) -> void:
 	_player.move_yaw = _cam_yaw
 	_player_health.invulnerable = _player.dashing \
 		or _player.luigi_float_active \
+		or _vesta_ascended() \
 		or GameClock.now() < _phase_until
 	if _started and _revealed and not _run_over and Input.is_action_just_pressed("jump"):
 		_on_jump()
@@ -13678,7 +13718,14 @@ func _tick_creatures(_delta: float) -> void:
 	for rival in _rivals:
 		if not _rival_live(rival):
 			continue
-		rival.health_node.invulnerable = false
+		# Ascension and blink phase are complete
+		# invulnerability (Micheal 2026-12-23):
+		# this reset killed ascended Sable.
+		rival.health_node.invulnerable = \
+			float(rival.get_meta("ascent_until", 0.0)) \
+				> GameClock.now() \
+			or float(rival.get_meta("phase_until", 0.0)) \
+				> GameClock.now()
 		if rival.alive and _started and rival.velocity.length() < 0.2 \
 				and float(rival.get_meta("stun_left", 0.0)) <= 0.0:
 			var stuck: float = float(rival.get_meta("stuck_left", 5.0)) - _delta
