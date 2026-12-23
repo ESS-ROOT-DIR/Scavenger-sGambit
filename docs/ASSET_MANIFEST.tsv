@@ -1,12 +1,5 @@
 # Asset compliance manifest round94: every assets/ file exactly once. Waiver required for excluded, orphan, unverified.
 path	bytes	kind	disposition	provenance	waiver
-assets/icon_512.png	461895	image	shipped	project-generated-or-authored	
-assets/icon_512.png.import	1040	import-sidecar	sidecar	godot-generated	
-assets/icon_adaptive_bg.png	1713	image	shipped	project-generated-or-authored	
-assets/icon_adaptive_bg.png.import	1064	import-sidecar	sidecar	godot-generated	
-assets/media-generation-title-art-1797340229.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
-assets/title_art.png	3545976	image	shipped	project-generated-or-authored	
-assets/title_art.png.import	1043	import-sidecar	sidecar	godot-generated	
 assets/audio/SG_Acts.mp3	5400493	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
 assets/audio/SG_Acts.mp3.import	363	import-sidecar	sidecar	godot-generated	
 assets/audio/SG_Endless.mp3	5856278	audio	shipped	unverified	audio license/source proof not cataloged; compliance debt ratcheted
@@ -28,6 +21,10 @@ assets/boot/lx_loading.ogv	1228128	video	shipped	project-generated-or-authored	G
 assets/boot/lx_loading.ogv.uid	20	uid-sidecar	sidecar	godot-generated	
 assets/boot/mdl_logo.jpg	85076	image	shipped	unverified	boot logo source/license proof not cataloged; compliance debt ratcheted
 assets/boot/mdl_logo.jpg.import	1045	import-sidecar	sidecar	godot-generated	
+assets/icon_512.png	461895	image	shipped	project-generated-or-authored	
+assets/icon_512.png.import	1040	import-sidecar	sidecar	godot-generated	
+assets/icon_adaptive_bg.png	1713	image	shipped	project-generated-or-authored	
+assets/icon_adaptive_bg.png.import	1064	import-sidecar	sidecar	godot-generated	
 assets/icons/MANIFEST.json	2111	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/acolyte_staff.png	322549	image	shipped	project-generated-or-authored	
 assets/icons/acolyte_staff.png.import	1061	import-sidecar	sidecar	godot-generated	
@@ -181,7 +178,7 @@ assets/icons/jump_healer.png	418271	image	shipped	project-generated-or-authored
 assets/icons/jump_healer.png.import	1054	import-sidecar	sidecar	godot-generated	
 assets/icons/jump_monk.png	452039	image	shipped	project-generated-or-authored	
 assets/icons/jump_monk.png.import	1049	import-sidecar	sidecar	godot-generated	
-assets/icons/jump_phantom.png	411170	image	shipped	project-generated-or-authored	
+assets/icons/jump_phantom.png	425712	image	shipped	project-generated-or-authored	
 assets/icons/jump_phantom.png.import	1058	import-sidecar	sidecar	godot-generated	
 assets/icons/jump_shield.png	456386	image	shipped	project-generated-or-authored	
 assets/icons/jump_shield.png.import	1054	import-sidecar	sidecar	godot-generated	
@@ -210,6 +207,10 @@ assets/icons/media-generation-create-a-new-painted-game-action-button-1797703683
 assets/icons/media-generation-create-a-new-painted-game-action-button-1797703684.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-create-a-new-painted-game-action-icon-ma-1797778128.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-create-a-new-painted-game-action-icon-ma-1797778143.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-create-a-new-square-painted-fa-0-8b520d66-44d0-47be-b6f4-ee6a750074e7.webp	444426	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-a-new-square-painted-fa-0-8b520d66-44d0-47be-b6f4-ee6a750074e7.webp.import	1283	import-sidecar	sidecar	godot-generated	
+assets/icons/media-generation-create-a-new-square-painted-fa-0-fab5add8-037a-4d4e-b9d6-f7d9c9f942ad.webp	707960	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
+assets/icons/media-generation-create-a-new-square-painted-fa-0-fab5add8-037a-4d4e-b9d6-f7d9c9f942ad.webp.import	1283	import-sidecar	sidecar	godot-generated	
 assets/icons/media-generation-create-one-circular-fantasy-ga-0-11f1bbe2-ab77-4642-9b1e-7f8a2e0651aa.webp	116932	image-source	export-excluded-source	project-generated-or-authored	source retained in repo; export_presets excludes it
 assets/icons/media-generation-create-one-circular-fantasy-ga-0-11f1bbe2-ab77-4642-9b1e-7f8a2e0651aa.webp.import	1283	import-sidecar	sidecar	godot-generated	
 assets/icons/media-generation-create-one-circular-fantasy-game-action-1797585768.json	400	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
@@ -243,6 +244,7 @@ assets/icons/media-generation-high-definition-realistic-painted-fantas-179750158
 assets/icons/media-generation-high-definition-realistic-painted-fantas-1797501668.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-high-definition-realistic-painted-fantas-1797501670.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-high-definition-realistic-painted-fantas-1797505545.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
+assets/icons/media-generation-lilith-shadow-step-144.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-one-circular-fantasy-game-skill-button-i-1797435802.json	402	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-one-circular-fantasy-game-skill-button-i-1797601672.json	400	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/icons/media-generation-painted-fantasy-rpg-inventory-icon-singl-1797509372.json	401	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
@@ -490,7 +492,7 @@ assets/icons/skill_mage.png	423086	image	shipped	project-generated-or-authored
 assets/icons/skill_mage.png.import	1052	import-sidecar	sidecar	godot-generated	
 assets/icons/skill_monk.png	420381	image	shipped	project-generated-or-authored	
 assets/icons/skill_monk.png.import	1052	import-sidecar	sidecar	godot-generated	
-assets/icons/skill_phantom.png	421035	image	shipped	project-generated-or-authored	
+assets/icons/skill_phantom.png	414978	image	shipped	project-generated-or-authored	
 assets/icons/skill_phantom.png.import	1061	import-sidecar	sidecar	godot-generated	
 assets/icons/skill_shield.png	426376	image	shipped	project-generated-or-authored	
 assets/icons/skill_shield.png.import	1058	import-sidecar	sidecar	godot-generated	
@@ -518,5 +520,8 @@ assets/icons/wooden_staff.png	290004	image	shipped	project-generated-or-authored
 assets/icons/wooden_staff.png.import	1058	import-sidecar	sidecar	godot-generated	
 assets/icons/wooden_sword.png	303372	image	shipped	project-generated-or-authored	
 assets/icons/wooden_sword.png.import	1057	import-sidecar	sidecar	godot-generated	
+assets/media-generation-title-art-1797340229.json	631	generation-record	export-excluded-record	project-generated-or-authored	generation provenance record; export_presets excludes it
 assets/shaders/affordable_smoke.gdshader	904	shader	shipped	project-generated-or-authored	
 assets/shaders/affordable_smoke.gdshader.uid	20	uid-sidecar	sidecar	godot-generated	
+assets/title_art.png	3545976	image	shipped	project-generated-or-authored	
+assets/title_art.png.import	1043	import-sidecar	sidecar	godot-generated	

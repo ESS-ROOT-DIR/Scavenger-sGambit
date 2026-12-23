@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1709,
+ "file_count": 1712,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 57528,
-   "bytes": 1643912
+   "lines": 57570,
+   "bytes": 1645469
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 57528,
-   "bytes": 1643912
+   "lines": 57570,
+   "bytes": 1645469
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -775,6 +775,16 @@
     "Round 143: Wisp is not shooting across the map"
    ],
    "doc": "Micheal 2026-12-22 19:51 EST: \"wisp is Orby shooting, but across the map (mine).\""
+  },
+  {
+   "path": "docs/GAPS_ROUND144.md",
+   "kind": "md",
+   "lines": 55,
+   "bytes": 2102,
+   "headings": [
+    "Round one hundred forty-four: Lilith buttons black and red"
+   ],
+   "doc": "Micheal 2026-12-22 20:01 EST, screenshot in hand: \"lilith button love. let's make them black and red styled. new images, eyes on, brother. one for vanish, probably something sexy with red mist and then her shadow step, it's like a good night kiss, but with the teleport, idk, it's sexy, so images sexy. also, black square still there.\""
   },
   {
    "path": "docs/GAPS_ROUND15.md",
@@ -1947,8 +1957,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 57528,
-   "bytes": 1643912
+   "lines": 57570,
+   "bytes": 1645469
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -17429,88 +17439,88 @@
   {
    "path": "game/touch_controls.gd",
    "kind": "gd",
-   "lines": 497,
-   "bytes": 19610,
+   "lines": 504,
+   "bytes": 19915,
    "functions": [
     {
      "name": "_ready",
-     "line": 185,
+     "line": 192,
      "args": ""
     },
     {
      "name": "_notification",
-     "line": 190,
+     "line": 197,
      "args": "what: int"
     },
     {
      "name": "_refresh_safe_insets",
-     "line": 195,
+     "line": 202,
      "args": ""
     },
     {
      "name": "_scale",
-     "line": 203,
+     "line": 210,
      "args": "",
      "doc": "Layout scale: buttons are authored for a 720p landscape thumb reach and scale with the short side of the viewport."
     },
     {
      "name": "buttons",
-     "line": 207,
+     "line": 214,
      "args": ""
     },
     {
      "name": "icon_for",
-     "line": 271,
+     "line": 278,
      "args": "name: String",
      "doc": "Button medallion for a name, class-aware. Hyperion: dash previous skill medallion, jump spin cone, attack chakram donut; all three distinct (Micheal)."
     },
     {
      "name": "_draw",
-     "line": 311,
+     "line": 318,
      "args": ""
     },
     {
      "name": "_input",
-     "line": 359,
+     "line": 366,
      "args": "event: InputEvent"
     },
     {
      "name": "_hit_pad",
-     "line": 373,
+     "line": 380,
      "args": "",
      "doc": "Fat-finger hit pad: thumbs land beside medallions, not on their exact rim. Hit area grows past the art, nearest button wins where pads overlap; visuals never move."
     },
     {
      "name": "_button_at",
-     "line": 376,
+     "line": 383,
      "args": "at: Vector2"
     },
     {
      "name": "_sync_held",
-     "line": 391,
+     "line": 398,
      "args": "",
      "doc": "Held state is derived from live fingers, never toggled by one lift: two thumbs on attack keep it held until the last one leaves."
     },
     {
      "name": "press_at",
-     "line": 396,
+     "line": 403,
      "args": "index: int, at: Vector2",
      "doc": "Public so tests can drive the controls without a touchscreen."
     },
     {
      "name": "drag_at",
-     "line": 442,
+     "line": 449,
      "args": "index: int, at: Vector2, relative: Vector2"
     },
     {
      "name": "release_all",
-     "line": 480,
+     "line": 487,
      "args": "",
      "doc": "Device switch / panel close: drop every held role so no movement or action sticks. Call site packet for main: on aim device change away from touch, _touch.release_all()."
     },
     {
      "name": "lift",
-     "line": 489,
+     "line": 496,
      "args": "index: int"
     }
    ],
@@ -47700,6 +47710,32 @@
    "doc": "Round one hundred forty-three (Micheal 2026-12-22 19:51 EST): \"wisp is Orby shooting, but across the map (mine).\" Wisp never shoots. The beam render anchored every tracer to orbitals[0], the player's own companion, so a rival Orby's shot drew its beam from Micheal's Wisp across the map to the rival's target. A tracer belongs to its shooter: the pending entry carries the source node and last source position, and the render reads those, never orbitals[0]."
   },
   {
+   "path": "tests/test_overnight_round144_1219.gd",
+   "kind": "gd",
+   "lines": 90,
+   "bytes": 2733,
+   "functions": [
+    {
+     "name": "stats",
+     "line": 26,
+     "args": "path: String"
+    },
+    {
+     "name": "_init",
+     "line": 59,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/touch_controls.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred forty-four (Micheal 2026-12-22 20:01 EST): Lilith buttons black and red styled, new images, vanish red mist, shadow step a goodnight kiss with the teleport, sexy images, black square still there. The black square was jump_phantom.png itself: opaque black corners drawn as a rect while every other medallion is transparent in the corners. Both new medallions are black/red painted art with transparent corners, so no square can ride the button."
+  },
+  {
    "path": "tests/test_overnight_round14_1219.gd",
    "kind": "gd",
    "lines": 125,
@@ -57063,6 +57099,12 @@
   },
   {
    "path": "assets/icons/media-generation-high-definition-realistic-painted-fantas-1797505545.json",
+   "kind": "json",
+   "lines": 12,
+   "bytes": 402
+  },
+  {
+   "path": "assets/icons/media-generation-lilith-shadow-step-144.json",
    "kind": "json",
    "lines": 12,
    "bytes": 402

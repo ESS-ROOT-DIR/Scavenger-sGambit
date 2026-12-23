@@ -129,6 +129,13 @@ var _attack_icons := {
 	"starfall": preload("res://assets/icons/chakram.png"),
 }
 var _jump_climber_icon: Texture2D = preload("res://assets/icons/jump_climber.png")
+## Lilith buttons black and red (Micheal
+## 2026-12-22): dash vanish is red mist and
+## bats (skill_phantom), jump shadow step is
+## the goodnight kiss through the portal
+## (jump_phantom). Both medallions transparent
+## in the corners; the old jump art carried
+## opaque black corners, the black square.
 var _jump_phantom_icon: Texture2D = preload("res://assets/icons/jump_phantom.png")
 var _dash_icon: Texture2D = preload("res://assets/icons/dash_button.png")
 ## Dash button image is the class dash replacement, purple
