@@ -19,10 +19,14 @@ const SAFE_RADIUS := 10.0
 const SAFE_EXPANDED_RADIUS := 14.0
 const SAFE_DROP_SECONDS := 10.0
 const SAFE_EXPAND_SECONDS := 60.0
-## A rival respawn may secretly be the nemesis in
-## that person's slot: random creator skin like every
-## Endless rival, no announcement, no minimap tell.
+## One enemy slot each morning may secretly be the
+## nemesis (Micheal 2026-12-23): chance grades 1%
+## day one to a 20% cap from day 21, one roll, one
+## secret nemesis at a time. Random creator skin
+## like every Endless rival, no announcement, no
+## minimap tell.
 const NEMESIS_CHANCE := 0.20
+const NEMESIS_CHANCE_DAY_ONE := 0.01
 const NEMESIS_HP_MULT := 1.6
 const NEMESIS_DAMAGE_MULT := 1.3
 const NEMESIS_RELIC_CAP := 5
@@ -112,5 +116,13 @@ static func safe_protected(flat_dist: float,
 	return flat_dist <= safe_radius(expanded) \
 		and now >= drop_until
 
-static func nemesis_roll(rng: RandomNumberGenerator) -> bool:
-	return rng != null and rng.randf() < NEMESIS_CHANCE
+static func nemesis_chance(day: int) -> float:
+	var d := maxi(day, 1)
+	return minf(NEMESIS_CHANCE, NEMESIS_CHANCE_DAY_ONE
+		+ float(d - 1) * ((NEMESIS_CHANCE
+			- NEMESIS_CHANCE_DAY_ONE) / 20.0))
+
+static func nemesis_roll(rng: RandomNumberGenerator,
+		day: int = 21) -> bool:
+	return rng != null \
+		and rng.randf() < nemesis_chance(day)

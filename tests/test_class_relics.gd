@@ -23,6 +23,8 @@ func _init() -> void:
 	main._meta.drafted_relics = []
 	main._meta.kept_relic = {}
 	main._meta.kept_relics_by_class = {}
+	main._meta.relic_mastery = {}
+	main._meta.vault_relics = []
 	main._start_run("shield")
 	finish_transition(main)
 	var blood: Resource = main._relics_by_id()["blood_pact"]

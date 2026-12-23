@@ -19,6 +19,7 @@ var hud_bait_chips := {}
 var _farm_sound: Node
 var last_koi_sound := ""
 var shop_b: Button
+var _mastery_trade_uid := ""
 var rewards_b: Button
 var rewards_panel: PanelContainer
 var rewards_open := false
@@ -133,6 +134,10 @@ func _apply_farm_settings(res: Resource) -> void:
 	Textures.set_quality(_texture_quality)
 const FarmWeather := preload("res://game/farm_weather.gd")
 const ShopAssistAddon := preload("res://addons/shop_assist/shop_assist.gd")
+const RelicMastery := preload(
+	"res://game/relic_mastery.gd")
+const GearAffixes := preload(
+	"res://game/gear_affixes.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
 const FarmLayout := preload("res://game/farm_layout.gd")
 const FarmVisuals := preload("res://game/farm_visuals.gd")
@@ -4189,6 +4194,182 @@ func _shop_section(text: String) -> VBoxContainer:
 	box.add_child(rule)
 	return box
 
+## Relic Mastery workstation (Micheal 2026-12-23):
+## the Shop seals Own unlocks and manages the vault.
+## Nemesis kill grants the seal, here it completes:
+## ready relic + seal + 100 gems. Ready-light law:
+## lit exactly when the tap pays, grey tap names the
+## exact reason. Vault equip/unequip/trade ride here.
+const MASTERY_CLASS_TITLES := {"shield": "Atlas",
+	"archer": "Artemis", "climber": "Zephyr",
+	"bomber": "Vulcan", "mage": "Merlin",
+	"healer": "Vesta", "phantom": "Lilith",
+	"monk": "Wukong", "starfall": "Hyperion"}
+
+func _mastery_class_title(class_id: String) -> String:
+	return str(MASTERY_CLASS_TITLES.get(class_id,
+		class_id.capitalize()))
+
+func _mastery_shop_section(vbox: VBoxContainer) -> void:
+	var class_id := str(meta.last_class)
+	if class_id == "": class_id = "shield"
+	vbox.add_child(_shop_section(
+		"🔮 Relic Mastery — %s workstation"
+		% _mastery_class_title(class_id)))
+	var status := Label.new()
+	status.name = "MasteryStatus"
+	status.text = "Seal: %s   ◆ %d gems   XP bank: %d" % [
+		"ready" if meta.mastery_seal_ready
+			else "beat an Endless nemesis",
+		meta.gems, meta.mastery_xp_bank]
+	status.add_theme_font_size_override("font_size", 18)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(status)
+	for line in meta.last_mastery_settlement:
+		var settled := Label.new()
+		settled.text = "Relic XP: " + str(line)
+		settled.add_theme_font_size_override(
+			"font_size", 16)
+		settled.autowrap_mode = \
+			TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(settled)
+	for relic_id in meta.relics_for_class(class_id):
+		var entry := meta.mastery_entry(
+			class_id, str(relic_id))
+		var title := str(relic_id).replace(
+			"_", " ").capitalize()
+		var row := Label.new()
+		row.name = "MasteryRow_" + str(relic_id)
+		var affix_bits: Array[String] = []
+		for affix in entry["affixes"]:
+			affix_bits.append(GearAffixes.label(affix))
+		row.text = "◆ %s  %s%s" % [title,
+			RelicMastery.bar_text(entry),
+			"\n   " + "\n   ".join(affix_bits)
+				if not affix_bits.is_empty() else ""]
+		row.add_theme_font_size_override("font_size", 17)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(row)
+		if RelicMastery.ready(entry):
+			var own_b := Button.new()
+			own_b.name = "MasteryOwn_" + str(relic_id)
+			own_b.text = "Own %s — %d gems" % [title,
+				RelicMastery.SEAL_GEM_COST]
+			own_b.custom_minimum_size = Vector2(0, 52)
+			own_b.add_theme_font_size_override(
+				"font_size", 19)
+			_ready_light(own_b, meta.mastery_seal_ready
+				and meta.gems
+					>= RelicMastery.SEAL_GEM_COST)
+			var rid := str(relic_id)
+			own_b.pressed.connect(func() -> void:
+				var result := meta.seal_relic(
+					class_id, rid)
+				if bool(result["ok"]):
+					_say("%s is Owned. Vault it, equip it on anyone, trade it." % title)
+				else:
+					_say(str(result["reason"]))
+				_show_bag("shop", true))
+			vbox.add_child(own_b)
+	if meta.vault_relics.is_empty():
+		var empty := Label.new()
+		empty.text = "Vault empty. Master a relic to Own it."
+		empty.add_theme_font_size_override(
+			"font_size", 16)
+		vbox.add_child(empty)
+	for entry in meta.vault_relics:
+		var uid := str(entry["uid"])
+		var title := str(entry["id"]).replace(
+			"_", " ").capitalize()
+		var equipped := str(entry.get("equipped", ""))
+		var row := Label.new()
+		row.name = "VaultRow_" + uid
+		var affix_bits: Array[String] = []
+		for affix in entry["affixes"]:
+			affix_bits.append(GearAffixes.label(affix)
+				+ (" (dormant on %s)"
+					% _mastery_class_title(class_id)
+					if str(affix.get("kind", ""))
+						== "synergy"
+					and str(entry["origin"]) != class_id
+					else ""))
+		row.text = "★ Owned %s Lv%d, from %s%s\n   %s" % [
+			title, int(entry["level"]),
+			_mastery_class_title(str(entry["origin"])),
+			", equipped on "
+				+ _mastery_class_title(equipped)
+				if equipped != "" else "",
+			"\n   ".join(affix_bits)]
+		row.add_theme_font_size_override("font_size", 17)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(row)
+		var equip_b := Button.new()
+		equip_b.name = "VaultEquip_" + uid
+		equip_b.text = "Unequip %s" % title \
+			if equipped == class_id else \
+			"Equip %s on %s" % [title,
+				_mastery_class_title(class_id)]
+		equip_b.custom_minimum_size = Vector2(0, 52)
+		equip_b.add_theme_font_size_override(
+			"font_size", 18)
+		_ready_light(equip_b, true)
+		equip_b.pressed.connect(func() -> void:
+			if equipped == class_id:
+				meta.vault_unequip(uid)
+				_say("%s back in the vault." % title)
+			else:
+				meta.vault_equip(uid, class_id)
+				_say("%s equipped on %s." % [
+					title,
+					_mastery_class_title(class_id)])
+			_show_bag("shop", true))
+		vbox.add_child(equip_b)
+		var trade_b := Button.new()
+		trade_b.name = "VaultTrade_" + uid
+		trade_b.text = "Trade %s…" % title
+		trade_b.custom_minimum_size = Vector2(0, 52)
+		trade_b.add_theme_font_size_override(
+			"font_size", 18)
+		_ready_light(trade_b, true)
+		trade_b.pressed.connect(func() -> void:
+			_mastery_trade_uid = "" \
+				if _mastery_trade_uid == uid else uid
+			_show_bag("shop", true))
+		vbox.add_child(trade_b)
+		if _mastery_trade_uid == uid:
+			for rival_name in meta.rival_state:
+				var rival: Dictionary = \
+					meta.rival_state[rival_name]
+				if str(rival.get("disposition", "")) \
+						== "nemesis":
+					continue
+				var give_b := Button.new()
+				give_b.name = "VaultTradeTo_" \
+					+ str(rival_name)
+				give_b.text = "Trade to %s (%s) — gone for good" % [
+					str(rival_name),
+					str(rival.get("disposition", ""))]
+				give_b.custom_minimum_size = \
+					Vector2(0, 52)
+				give_b.add_theme_font_size_override(
+					"font_size", 18)
+				_ready_light(give_b, true)
+				var to_name := str(rival_name)
+				give_b.pressed.connect(func() -> void:
+					var result := \
+						meta.trade_vault_relic(
+							uid, to_name)
+					_mastery_trade_uid = ""
+					if bool(result["ok"]):
+						_say("%s traded to %s. +%d friendship." % [
+							title, to_name,
+							int(result[
+								"friendship_gain"])])
+					else:
+						_say(str(result["reason"]))
+					_show_bag("shop", true))
+				vbox.add_child(give_b)
+
 func _style_line(color: Color) -> StyleBoxLine:
 	var line := StyleBoxLine.new()
 	line.color = color
@@ -4425,6 +4606,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 					"normal").duplicate())
 		sell_b.pressed.connect(_open_sell_materials)
 		vbox.add_child(sell_b)
+		_mastery_shop_section(vbox)
 		# Farm store layout (Micheal 2026-12-19): gold
 		# first, sections in order Seeds, Bait, Tools,
 		# Plots, Supplies. Farm goods for farm currency

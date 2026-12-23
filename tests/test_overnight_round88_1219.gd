@@ -53,15 +53,20 @@ func _init() -> void:
 		and not EndlessMode.safe_protected(5.0, 100.0, 110.0)
 		and EndlessMode.safe_protected(13.0, 100.0, 0.0, true)
 		and EndlessMode.SAFE_DROP_SECONDS == 10.0)
-	# Nemesis roll is the ruled 20%.
+	# Nemesis chance grades 1% day one to 20% cap day 21
+	# (Micheal 2026-12-23); default roll reads day 21.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 881988
 	var hits := 0
 	for i in 2000:
 		if EndlessMode.nemesis_roll(rng):
 			hits += 1
-	check("nemesis chance 20",
+	check("nemesis chance grades to 20",
 		EndlessMode.NEMESIS_CHANCE == 0.20
+		and is_equal_approx(
+			EndlessMode.nemesis_chance(1), 0.01)
+		and is_equal_approx(
+			EndlessMode.nemesis_chance(21), 0.20)
 		and hits > 320 and hits < 480, hits)
 	# Gem sinks exist and rebuild rises.
 	check("gem sinks",

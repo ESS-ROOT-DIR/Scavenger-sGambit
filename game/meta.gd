@@ -34,6 +34,8 @@ const SaveClean := preload("res://addons/save_clean/save_clean.gd")
 const RunEconomy := preload("res://game/run_economy.gd")
 const Vessel := preload("res://game/vessel.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
+const RelicMastery := preload(
+	"res://game/relic_mastery.gd")
 const CropProgression := preload(
 	"res://game/crop_progression.gd")
 const PcTerminal := preload("res://game/pc_terminal.gd")
@@ -85,6 +87,18 @@ var drafted_relics: Array = []
 var class_relics: Dictionary = {}
 ## Earned relic affixes: class_id -> {relic_id: affix}.
 var earned_relic_affixes: Dictionary = {}
+## Relic Mastery (Micheal 2026-12-23): class_id ->
+## {relic_id: {level, xp, affixes[<=3]}}. Endless
+## overflow XP settles here. Owned relics leave the
+## class five for vault_relics: any class equips,
+## tradable, origin stamped. Seal comes from an
+## Endless nemesis kill, Shop completes the Own.
+var relic_mastery: Dictionary = {}
+var vault_relics: Array = []
+var mastery_seal_ready := false
+var mastery_xp_bank := 0
+var last_mastery_settlement: Array = []
+var traded_relics: Array = []
 var unbanked_shards := 0
 var season_week := ""
 ## Weekly rival reroll deferred out of a live match
@@ -794,6 +808,57 @@ func apply_parsed(parsed_in: Dictionary, roll: int = 0) -> void:
 	elixir_double_ready = bool(parsed.get("elixir_double_ready", false))
 	recipe_double_ready = bool(parsed.get("recipe_double_ready", false))
 	endless_meal_capacity = bool(parsed.get("endless_meal_capacity", false))
+	relic_mastery = {}
+	var raw_mastery: Variant = parsed.get(
+		"relic_mastery", {})
+	if raw_mastery is Dictionary:
+		for cid in raw_mastery:
+			if str(cid) not in ClassStats.CLASS_IDS \
+					or not raw_mastery[cid] is Dictionary:
+				continue
+			var by_id := {}
+			for rid in raw_mastery[cid]:
+				if str(rid) in RelicSynergy.TAGS:
+					by_id[str(rid)] = \
+						RelicMastery.clean_entry(
+							raw_mastery[cid][rid])
+			relic_mastery[str(cid)] = by_id
+	vault_relics = []
+	var raw_vault: Variant = parsed.get("vault_relics", [])
+	if raw_vault is Array:
+		for raw_entry in raw_vault:
+			var clean_entry := \
+				RelicMastery.clean_vault_entry(
+					raw_entry, RelicSynergy.TAGS.keys(),
+					ClassStats.CLASS_IDS)
+			if not clean_entry.is_empty() \
+					and str(clean_entry["uid"]) != "":
+				vault_relics.append(clean_entry)
+	mastery_seal_ready = bool(parsed.get(
+		"mastery_seal_ready", false))
+	mastery_xp_bank = clampi(_int(parsed.get(
+		"mastery_xp_bank", 0), 0), 0, 999999999)
+	last_mastery_settlement = []
+	var raw_settlement: Variant = parsed.get(
+		"last_mastery_settlement", [])
+	if raw_settlement is Array:
+		for line in raw_settlement.slice(0, 12):
+			if line is String:
+				last_mastery_settlement.append(
+					str(line).substr(0, 160))
+	traded_relics = []
+	var raw_traded: Variant = parsed.get(
+		"traded_relics", [])
+	if raw_traded is Array:
+		for raw_entry in raw_traded:
+			var clean_entry := \
+				RelicMastery.clean_vault_entry(
+					raw_entry, RelicSynergy.TAGS.keys(),
+					ClassStats.CLASS_IDS)
+			if not clean_entry.is_empty():
+				clean_entry["to"] = SaveClean.text(
+					raw_entry.get("to", ""), 32)
+				traded_relics.append(clean_entry)
 	endless_relic_slot = bool(parsed.get("endless_relic_slot", false))
 	endless_turrets_unlocked = bool(parsed.get("endless_turrets_unlocked", false))
 	endless_fireworks_unlocked = bool(parsed.get("endless_fireworks_unlocked", false))
@@ -1197,6 +1262,12 @@ func wipe(roll: int = 0, persist: bool = true) -> void:
 	drafted_relics = []
 	class_relics = {}
 	earned_relic_affixes = {}
+	relic_mastery = {}
+	vault_relics = []
+	mastery_seal_ready = false
+	mastery_xp_bank = 0
+	last_mastery_settlement = []
+	traded_relics = []
 	shards = 0
 	unbanked_shards = 0
 	season_week = ""
@@ -1434,6 +1505,9 @@ func record_class_relic(class_id: String, relic_id: String,
 			class_id, {}).duplicate()
 		by_id[relic_id] = GearAffixes.clean(affix)
 		earned_relic_affixes[class_id] = by_id
+		merge_mastery_affix(class_id, relic_id, affix)
+	else:
+		mastery_entry(class_id, relic_id)
 	return true
 
 ## Swap/delete choice over five owned: old leaves the
@@ -1454,9 +1528,15 @@ func replace_class_relic(class_id: String, old_id: String,
 	var by_id: Dictionary = earned_relic_affixes.get(
 		class_id, {}).duplicate()
 	by_id.erase(old_id)
+	var mastery_by_id: Dictionary = relic_mastery.get(
+		class_id, {}).duplicate()
+	mastery_by_id.erase(old_id)
+	relic_mastery[class_id] = mastery_by_id
 	if not affix.is_empty():
 		by_id[new_id] = GearAffixes.clean(affix)
 	earned_relic_affixes[class_id] = by_id
+	if not affix.is_empty():
+		merge_mastery_affix(class_id, new_id, affix)
 	return true
 
 func earned_affix_for(class_id: String,
@@ -1498,14 +1578,258 @@ func upgrade_kept_relic(class_id: String, week_key: String) -> int:
 		return 0
 	level += 1
 	kept_relics_by_class[class_id] = {"id": str(entry["id"]), "level": level}
+	var mastery := mastery_entry(class_id,
+		str(entry["id"]))
+	mastery["level"] = maxi(int(mastery["level"]), level)
+	_store_mastery_entry(class_id, str(entry["id"]),
+		mastery)
 	relic_upgrade_week = week_key
 	return level
 
 func weekly_upgrade_available(week_key: String) -> bool:
 	return week_key != "" and relic_upgrade_week != week_key
 
+## Relic Mastery entry for one class relic, created
+## from migration truth on first read: kept level and
+## the single earned affix seed the climb, nothing
+## earned is lost.
+func mastery_entry(class_id: String,
+		relic_id: String) -> Dictionary:
+	if class_id == "": class_id = "shield"
+	var by_id: Dictionary = relic_mastery.get(
+		class_id, {})
+	if by_id.has(relic_id):
+		return RelicMastery.clean_entry(by_id[relic_id])
+	var kept := kept_relic_for(class_id)
+	var fallback_level := int(kept.get("level", 1)) \
+		if str(kept.get("id", "")) == relic_id else 1
+	var entry := RelicMastery.clean_entry({},
+		earned_affix_for(class_id, relic_id),
+		fallback_level)
+	_store_mastery_entry(class_id, relic_id, entry)
+	return entry
+
+func _store_mastery_entry(class_id: String,
+		relic_id: String, entry: Dictionary) -> void:
+	var by_id: Dictionary = relic_mastery.get(
+		class_id, {}).duplicate()
+	by_id[relic_id] = RelicMastery.clean_entry(entry)
+	relic_mastery[class_id] = by_id
+
+func merge_mastery_affix(class_id: String,
+		relic_id: String, affix: Dictionary) -> Dictionary:
+	var entry := mastery_entry(class_id, relic_id)
+	entry["affixes"] = RelicMastery.merge_affix(
+		entry["affixes"], affix)
+	# Banked XP may already cover the newly opened gate.
+	entry = RelicMastery.apply_xp(entry, 0)
+	_store_mastery_entry(class_id, relic_id, entry)
+	return entry
+
+func mastery_affixes(class_id: String,
+		relic_id: String) -> Array:
+	return mastery_entry(class_id, relic_id)["affixes"]
+
+## Settle Endless overflow XP: bank plus remainder
+## from last settle splits equally among the class
+## relics eligible to level. Remainder banks again.
+## Lines are the plain readout for morning/leave/death
+## and the Shop workstation.
+func settle_relic_xp(class_id: String,
+		bank: int) -> Dictionary:
+	if class_id == "": class_id = "shield"
+	var total := maxi(0, bank) + mastery_xp_bank
+	var ids := relics_for_class(class_id)
+	var entries: Array = []
+	for id in ids:
+		entries.append(mastery_entry(class_id, str(id)))
+	var split := RelicMastery.split(total, entries)
+	var allocations: Array = split["allocations"]
+	var lines: Array = []
+	var leveled: Array = []
+	for i in ids.size():
+		var amount := int(allocations[i])
+		if amount <= 0:
+			continue
+		var before := int(entries[i]["level"])
+		var after := RelicMastery.apply_xp(
+			entries[i], amount)
+		_store_mastery_entry(class_id, str(ids[i]),
+			after)
+		var title := str(ids[i]).replace(
+			"_", " ").capitalize()
+		lines.append("%s +%d XP  %s" % [title, amount,
+			RelicMastery.bar_text(after)])
+		if int(after["level"]) > before:
+			leveled.append(str(ids[i]))
+	mastery_xp_bank = int(split["remainder"])
+	if not lines.is_empty():
+		last_mastery_settlement = lines
+	save_meta()
+	return {"lines": lines, "leveled": leveled,
+		"remainder": mastery_xp_bank,
+		"allocated": total - mastery_xp_bank}
+
+## Endless nemesis kill grants the seal opportunity.
+## The farm Shop completes the Own.
+func grant_mastery_seal() -> bool:
+	if mastery_seal_ready:
+		return false
+	mastery_seal_ready = true
+	save_meta()
+	return true
+
+func _vault_index(uid: String) -> int:
+	for i in vault_relics.size():
+		if str(vault_relics[i].get("uid", "")) == uid:
+			return i
+	return -1
+
+func _new_vault_uid(relic_id: String) -> String:
+	var base := "%s_%d" % [relic_id,
+		int(Time.get_unix_time_from_system())]
+	var uid := base
+	var n := 1
+	while _vault_index(uid) >= 0:
+		n += 1
+		uid = "%s_%d" % [base, n]
+	return uid
+
+## Own a ready relic at the Shop: seal plus 100 gems,
+## leaves the class five into the vault, origin
+## stamped. Refusals name the exact reason and move
+## nothing (ready-light law).
+func seal_relic(class_id: String,
+		relic_id: String) -> Dictionary:
+	if class_id == "": class_id = "shield"
+	if relic_id not in relics_for_class(class_id):
+		return {"ok": false,
+			"reason": "Not in this class collection."}
+	var entry := mastery_entry(class_id, relic_id)
+	if not RelicMastery.ready(entry):
+		return {"ok": false, "reason":
+			"Needs level 5 and all 3 affixes. %s"
+			% RelicMastery.bar_text(entry)}
+	if not mastery_seal_ready:
+		return {"ok": false, "reason":
+			"Needs an Endless nemesis seal."}
+	if gems < RelicMastery.SEAL_GEM_COST:
+		return {"ok": false, "reason":
+			"Needs %d gems, you have %d." % [
+				RelicMastery.SEAL_GEM_COST, gems]}
+	gems -= RelicMastery.SEAL_GEM_COST
+	mastery_seal_ready = false
+	var mine: Array = class_relics.get(
+		class_id, []).duplicate()
+	mine.erase(relic_id)
+	class_relics[class_id] = mine
+	var by_id: Dictionary = relic_mastery.get(
+		class_id, {}).duplicate()
+	by_id.erase(relic_id)
+	relic_mastery[class_id] = by_id
+	var affix_by_id: Dictionary = \
+		earned_relic_affixes.get(class_id, {}).duplicate()
+	affix_by_id.erase(relic_id)
+	earned_relic_affixes[class_id] = affix_by_id
+	var kept := kept_relic_for(class_id)
+	if str(kept.get("id", "")) == relic_id:
+		kept_relics_by_class.erase(class_id)
+	var vault_entry := {"uid": _new_vault_uid(relic_id),
+		"id": relic_id, "level": int(entry["level"]),
+		"affixes": entry["affixes"],
+		"origin": class_id, "equipped": ""}
+	vault_relics.append(vault_entry)
+	save_meta()
+	return {"ok": true, "entry": vault_entry}
+
+func vault_equipped_for(class_id: String) -> Array:
+	var out: Array = []
+	for entry in vault_relics:
+		if str(entry.get("equipped", "")) == class_id:
+			out.append(entry)
+	return out
+
+## Equip an Owned relic on any class. Only one copy
+## of a relic id equips at a time; equipping a copy
+## unequips its twin.
+func vault_equip(uid: String,
+		class_id: String) -> Dictionary:
+	var at := _vault_index(uid)
+	if at < 0:
+		return {"ok": false, "reason": "Not in vault."}
+	if class_id not in ClassStats.CLASS_IDS:
+		return {"ok": false, "reason": "Unknown class."}
+	var id := str(vault_relics[at]["id"])
+	for i in vault_relics.size():
+		if str(vault_relics[i]["id"]) == id:
+			vault_relics[i]["equipped"] = \
+				class_id if i == at else ""
+	save_meta()
+	return {"ok": true}
+
+func vault_unequip(uid: String) -> Dictionary:
+	var at := _vault_index(uid)
+	if at < 0:
+		return {"ok": false, "reason": "Not in vault."}
+	vault_relics[at]["equipped"] = ""
+	save_meta()
+	return {"ok": true}
+
+## Transfer out of the vault intact. The returned
+## entry is the whole relic: level, affixes, origin.
+## Import is the receiving half; uid travels with it
+## so a transfer never duplicates.
+func export_vault_relic(uid: String) -> Dictionary:
+	var at := _vault_index(uid)
+	if at < 0:
+		return {}
+	var entry: Dictionary = vault_relics[at].duplicate(
+		true)
+	entry["equipped"] = ""
+	vault_relics.remove_at(at)
+	save_meta()
+	return entry
+
+func import_owned_relic(raw: Dictionary) -> Dictionary:
+	var entry := RelicMastery.clean_vault_entry(raw,
+		RelicSynergy.TAGS.keys(), ClassStats.CLASS_IDS)
+	if entry.is_empty() or str(entry["uid"]) == "":
+		return {"ok": false, "reason": "Bad relic."}
+	if _vault_index(str(entry["uid"])) >= 0:
+		return {"ok": false,
+			"reason": "Already in vault."}
+	entry["equipped"] = ""
+	vault_relics.append(entry)
+	save_meta()
+	return {"ok": true, "entry": entry}
+
+## Trade an Owned relic to a rival at the Shop. It
+## leaves the vault for good, friendship pays, the
+## transfer is logged intact. Nemesis refuses.
+func trade_vault_relic(uid: String,
+		rival_name: String) -> Dictionary:
+	var at := _vault_index(uid)
+	if at < 0:
+		return {"ok": false, "reason": "Not in vault."}
+	var rival: Variant = rival_state.get(rival_name)
+	if not rival is Dictionary:
+		return {"ok": false, "reason": "Unknown rival."}
+	if str(rival.get("disposition", "")) == "nemesis":
+		return {"ok": false,
+			"reason": "The nemesis refuses gifts."}
+	var entry := export_vault_relic(uid)
+	var gain := RivalState.add_friendship(rival, 300)
+	rival["gifts_received"] = int(
+		rival.get("gifts_received", 0)) + 1
+	rival_state[rival_name] = rival
+	entry["to"] = rival_name
+	traded_relics.append(entry)
+	save_meta()
+	return {"ok": true, "friendship_gain": gain,
+		"entry": entry}
+
 func to_dict() -> Dictionary:
-	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "rival_reroll_pending": rival_reroll_pending, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "premium_decorations": premium_decorations, "premium_decor_placements": premium_decor_placements, "premium_decor_locked": premium_decor_locked, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "material_bank": material_bank, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "brought_meals": brought_meals, "endless_meal_capacity": endless_meal_capacity, "endless_relic_slot": endless_relic_slot, "endless_turrets_unlocked": endless_turrets_unlocked, "endless_fireworks_unlocked": endless_fireworks_unlocked, "endless_best_day": endless_best_day, "endless_cosmetic_week": endless_cosmetic_week, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "nightmare_nemesis_wins": nightmare_nemesis_wins, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "shop_unlocked": shop_unlocked, "shop_v": shop_v, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "selected_bait": selected_bait, "companion_choice": companion_choice, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "has_radio": has_radio, "has_victrola": has_victrola, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "grant_account_id": grant_account_id, "grant_seen_claim_ids": grant_seen_claim_ids, "grant_difficulty_max": grant_difficulty_max, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes, "earned_relic_affixes": earned_relic_affixes}
+	return {"kept_relic": kept_relic, "kept_relics_by_class": kept_relics_by_class, "relic_upgrade_week": relic_upgrade_week, "drafted_relics": drafted_relics, "class_relics": class_relics, "shards": shards, "unbanked_shards": unbanked_shards, "season_week": season_week, "rival_reroll_pending": rival_reroll_pending, "nemesis_reward_week": nemesis_reward_week, "main_ability_mult": main_ability_mult, "gold": gold, "gems": gems, "premium_decorations": premium_decorations, "premium_decor_placements": premium_decor_placements, "premium_decor_locked": premium_decor_locked, "ad_state": ad_state, "starter_first_seen_unix": starter_first_seen_unix, "starter_pack_until": starter_pack_until, "starter_pack_owned": starter_pack_owned, "remove_ads": remove_ads, "bundle_owned": bundle_owned, "ad_boost_until": ad_boost_until, "ad_boost_cached_water": ad_boost_cached_water, "ad_fishing_until": ad_fishing_until, "food_stock": food_stock, "material_bank": material_bank, "food_items": food_items, "active_food_rarity": active_food_rarity, "active_food_affixes": active_food_affixes, "potion_items": potion_items, "loadout_potion_items": loadout_potion_items, "active_elixir_rarity": active_elixir_rarity, "active_elixir_affixes": active_elixir_affixes, "active_food": active_food, "active_food_doubled": active_food_doubled, "meal_double_ready": meal_double_ready, "active_food_until": active_food_until, "active_food_death_only": active_food_death_only, "active_elixir_until": active_elixir_until, "active_elixir_death_only": active_elixir_death_only, "elixir_double_ready": elixir_double_ready, "recipe_double_ready": recipe_double_ready, "brought_meals": brought_meals, "endless_meal_capacity": endless_meal_capacity, "endless_relic_slot": endless_relic_slot, "endless_turrets_unlocked": endless_turrets_unlocked, "endless_fireworks_unlocked": endless_fireworks_unlocked, "endless_best_day": endless_best_day, "endless_cosmetic_week": endless_cosmetic_week, "recipe_stock": recipe_stock, "recipe_items": recipe_items, "active_recipe_rarity": active_recipe_rarity, "active_recipe_affixes": active_recipe_affixes, "active_recipe": active_recipe, "active_recipe_until": active_recipe_until, "active_recipe_synergy": active_recipe_synergy, "endless_food_bonus": endless_food_bonus, "run_endless": run_endless, "death_return": death_return, "nightmare_endless_days_total": nightmare_endless_days_total, "endless_prize_pending": endless_prize_pending, "runs": runs, "prestige_start_armed": prestige_start_armed, "best_act": best_act, "unlocks": unlocks, "last_class": last_class, "vessel_data": vessel_data, "farm_name": farm_name, "farm_spawn": farm_spawn, "difficulty": difficulty, "victories": victories, "victories_by_difficulty": victories_by_difficulty, "nightmare_nemesis_wins": nightmare_nemesis_wins, "classes_won": classes_won, "mage_victory": mage_victory, "nightmare_act3_clear": nightmare_act3_clear, "difficulty_unlocked_max": difficulty_unlocked_max, "difficulty_order_v2": true, "farm_herbs": farm_herbs, "crop_stock": crop_stock, "farm_wipe_v": farm_wipe_v, "potions": potions, "fish": fish_total(), "fish_stock": fish_stock, "fish_casts": fish_casts, "version": SAVE_VERSION, "meals": meals, "furnace": furnace, "shop_unlocked": shop_unlocked, "shop_v": shop_v, "loadout": loadout, "farm_timestamp": farm_timestamp, "farm_carry_sec": farm_carry_sec, "meal_affix": meal_affix, "world_seed": world_seed, "run_seed": run_seed, "trap_tier": trap_tier, "rival_state": rival_state, "farm_storage": farm_storage, "heirlooms": heirlooms, "adorned_armor": adorned_armor, "farm_plots": farm_plots, "plot_count": plot_count, "gift_field_unlocked": gift_field_unlocked, "gift_field_v": gift_field_v, "bait": bait, "bait_stock": bait_stock, "selected_bait": selected_bait, "companion_choice": companion_choice, "casts_since_koi": casts_since_koi, "fish_log": fish_log, "fishing_shop": fishing_shop, "seeds": seeds, "seed_stock": seed_stock, "seed_affix_tier": seed_affix_tier, "water_can": water_can, "can_tier": can_tier, "has_home_pc": has_home_pc, "has_epic_hoe": has_epic_hoe, "hoe_tier": hoe_tier, "has_sprinkler": has_sprinkler, "berry_picked": berry_picked, "has_epic_rod": has_epic_rod, "has_heartwood_rod": has_heartwood_rod, "has_cook_set": has_cook_set, "has_radio": has_radio, "has_victrola": has_victrola, "fish_affixes": fish_affixes, "owned_cartridges": owned_cartridges, "cartridge_scores": CartScores.serialize(cartridge_scores), "class_stats": class_stats, "collected": collected, "mini_quests_claimed": mini_quests_claimed, "final_gift_claimed": final_gift_claimed, "last_scoreboard": last_scoreboard, "embers": embers, "fertilizer": fertilizer, "season_accum": season_accum, "mail": mail, "grant_account_id": grant_account_id, "grant_seen_claim_ids": grant_seen_claim_ids, "grant_difficulty_max": grant_difficulty_max, "gift_stock": gift_stock, "weekly_friend": weekly_friend, "season_progress": season_progress, "season_start_unix": season_start_unix, "wolf_fur": wolf_fur, "legendary_gear": legendary_gear, "relic_affixes": relic_affixes, "earned_relic_affixes": earned_relic_affixes, "relic_mastery": relic_mastery, "vault_relics": vault_relics, "mastery_seal_ready": mastery_seal_ready, "mastery_xp_bank": mastery_xp_bank, "last_mastery_settlement": last_mastery_settlement, "traded_relics": traded_relics}
 func save_meta(path: String = "") -> bool:
 	if path == "": path = active_path()
 	# Atomic via temp+rename (diagnostic: save was a torn

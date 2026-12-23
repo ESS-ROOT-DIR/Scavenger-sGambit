@@ -127,6 +127,8 @@ const BeamStackPips := preload(
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
+const RelicMastery := preload(
+	"res://game/relic_mastery.gd")
 const ActGating := preload("res://game/act_gating.gd")
 const MirrorNemesis := preload("res://game/mirror_nemesis.gd")
 const PermanentLegendary := preload(
@@ -506,6 +508,11 @@ var _endless_loop := 0
 ## gem sinks, secret nemesis respawns. Rules live in
 ## addons/endless_mode; this state is the live run.
 var _endless_day := 1
+## Relic Mastery overflow bank for this Endless day:
+## settles at morning, leave, and death.
+var _relic_xp_bank := 0
+var _nemesis_roll_day := 0
+var _mastery_settlement_lines: Array = []
 var _endless_turrets: Array = []
 var _endless_rebuilds := 0
 var _endless_safe_drop_until := 0.0
@@ -2682,6 +2689,8 @@ func _reveal_act() -> void:
 			creature.visible = creature.alive
 			if creature.brain: creature.brain.enabled = creature.kind != "bat" or _bat_hunting(creature)
 	_revealed = true
+	if _endless:
+		_roll_endless_nemesis()
 	if _loading_overlay: _loading_overlay.visible = false
 	if _panel and _panel_id == "loading":
 		_panel.visible = false
@@ -6995,6 +7004,9 @@ func _start_run(class_id: String) -> void:
 	if _endless:
 		act = 3
 	_endless_day = 1
+	_relic_xp_bank = 0
+	_nemesis_roll_day = 0
+	_mastery_settlement_lines = []
 	_endless_turrets.clear()
 	_endless_rebuilds = 0
 	_endless_safe_drop_until = 0.0
@@ -7927,19 +7939,57 @@ func _owned_relic_ids(class_id: String = "") -> Array:
 func _relic_row(relic: Resource, aligned: bool = false) -> Dictionary:
 	var row := RelicDraftToolkit.row(relic.id, relic.title, RelicSynergy.tag_of(relic.id), relic.description, _relic_level(relic.id), aligned)
 	# Swap/retain choices see the affix riding the relic.
-	var affix: Dictionary = _run_relic_affixes.get(relic.id, {})
-	if str(affix.get("affix_id", "")) != "":
+	var affix_labels: Array[String] = []
+	for affix in _run_affixes_for(relic.id):
+		affix_labels.append(GearAffixes.label(affix)
+			+ (" (dormant: wrong class)"
+				if bool(affix.get("dormant", false))
+				else ""))
+	if not affix_labels.is_empty():
 		row["description"] = "%s\n%s" % [
-			GearAffixes.label(affix), str(row["description"])]
+			"\n".join(affix_labels),
+			str(row["description"])]
+	row["description"] = "%s\n%s" % [
+		str(row["description"]),
+		RelicMastery.bar_text(
+			_mastery_entry_for(relic.id))]
 	return row
+
+## Affix list riding one run relic (mastery: up to
+## three, defense/offense/synergy).
+func _run_affixes_for(relic_id: String) -> Array:
+	var raw: Variant = _run_relic_affixes.get(
+		relic_id, [])
+	if raw is Array:
+		return raw
+	if raw is Dictionary \
+			and str(raw.get("affix_id", "")) != "":
+		return [raw]
+	return []
+
+func _all_run_affixes() -> Array:
+	var out: Array = []
+	for id in _run_relic_affixes:
+		for affix in _run_affixes_for(str(id)):
+			if not bool(affix.get("dormant", false)):
+				out.append(affix)
+	return out
+
+## Mastery entry behind a run relic: vault copy when
+## equipped, class mastery otherwise.
+func _mastery_entry_for(relic_id: String) -> Dictionary:
+	for entry in _meta.vault_equipped_for(_class_id):
+		if str(entry["id"]) == relic_id:
+			return {"level": int(entry["level"]),
+				"xp": 0, "affixes": entry["affixes"]}
+	return _meta.mastery_entry(_class_id, relic_id)
 
 func _owned_relic_titles() -> Array:
 	var titles := RelicDraftToolkit.owned_titles(_relics.map(func(r): return _relic_row(r)), _owned_relic_ids())
 	return titles
 
 func _relic_level(relic_id: String) -> int:
-	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	return int(kept.get("level", 1)) if str(kept.get("id", "")) == relic_id else 1
+	return int(_mastery_entry_for(relic_id)["level"])
 
 func _owned_relic_lines() -> Array:
 	var rows: Array = []
@@ -7978,6 +8028,25 @@ func _grant_kept_relic() -> void:
 	if not _kept_relic_pending:
 		return
 	_kept_relic_pending = false
+	# Owned vault relics equip first (player chose
+	# them at the Shop), class collection fills the
+	# active cap after. Synergy affix sleeps when the
+	# origin class is not the wearing class.
+	for entry in _meta.vault_equipped_for(_class_id):
+		if _run_relics.size() >= _meta.relic_cap():
+			break
+		var vid := str(entry["id"])
+		if vid in _run_relics:
+			continue
+		_run_relics.append(vid)
+		var vault_affixes: Array = []
+		for affix in entry["affixes"]:
+			var copy: Dictionary = affix.duplicate()
+			if str(copy.get("kind", "")) == "synergy" \
+					and str(entry["origin"]) != _class_id:
+				copy["dormant"] = true
+			vault_affixes.append(copy)
+		_run_relic_affixes[vid] = vault_affixes
 	var earned: Array = _meta.relics_for_class(_class_id)
 	var kept: Dictionary = _meta.kept_relic_for(_class_id)
 	if not kept.is_empty() \
@@ -7989,10 +8058,9 @@ func _grant_kept_relic() -> void:
 		if str(id) in _run_relics:
 			continue
 		_run_relics.append(str(id))
-		var affix: Dictionary = _meta.earned_affix_for(_class_id, str(id))
-		if not affix.is_empty():
-			_run_relic_affixes[str(id)] = affix
-		_meta.record_class_relic(_class_id, str(id), affix)
+		_run_relic_affixes[str(id)] = \
+			_meta.mastery_affixes(_class_id, str(id))
+		_meta.record_class_relic(_class_id, str(id))
 	_sync_relic_tree()
 
 ## Grant into the run, cap five active, unique. Earned
@@ -8009,11 +8077,21 @@ func _grant_relic(relic: Resource,
 			or _run_relics.size() >= _meta.relic_cap():
 		return false
 	_run_relics.append(relic.id)
-	_run_relic_affixes[relic.id] = GearAffixes.clean(affix) \
-		if not affix.is_empty() else GearAffixes.roll(
-			_rng, _relic_luck())
-	_meta.record_class_relic(_class_id, relic.id,
-		_run_relic_affixes[relic.id])
+	if relic.id in _meta.relics_for_class(_class_id):
+		# Re-draft of an owned relic reactivates it;
+		# mastery affixes are never overwritten by a
+		# fresh roll.
+		_run_relic_affixes[relic.id] = \
+			_meta.mastery_affixes(_class_id, relic.id)
+	else:
+		var rolled: Dictionary = \
+			GearAffixes.clean(affix) \
+			if not affix.is_empty() \
+			else GearAffixes.roll(_rng, _relic_luck())
+		_run_relic_affixes[relic.id] = \
+			RelicMastery.merge_affix([], rolled)
+		_meta.record_class_relic(_class_id,
+			relic.id, rolled)
 	_meta.save_meta()
 	_sync_relic_tree()
 	return true
@@ -8213,8 +8291,10 @@ func _show_retain_screen() -> void:
 
 func _retain_choice(relic_id: String) -> void:
 	var kept: Dictionary = _meta.retain_relic(_class_id, relic_id)
-	_meta.relic_affixes[_class_id] = GearAffixes.clean(
-		_run_relic_affixes.get(relic_id, {}))
+	var retain_affixes := _run_affixes_for(relic_id)
+	_meta.relic_affixes[_class_id] = \
+		GearAffixes.clean(retain_affixes[0]) \
+		if not retain_affixes.is_empty() else {}
 	_meta.save_meta() # victory saved: death cannot take it now
 	_show_toast("Retained %s Lv%d for %s." % [
 		str(_relics_by_id()[relic_id].title),
@@ -8339,7 +8419,9 @@ func _effect_totals() -> Dictionary:
 		hash(_skill_tree._unlocked), hash(_run_relics),
 		hash(_run_relic_affixes), hash(_armor_affix),
 		hash(kept_entry),
-		hash(_meta.legendary_gear.get(_class_id, {})) if _meta else 0]
+		hash(_meta.legendary_gear.get(_class_id, {})) if _meta else 0,
+		hash(_meta.relic_mastery.get(_class_id, {})) if _meta else 0,
+		hash(_meta.vault_relics) if _meta else 0]
 	if key == _effect_cache_key and not _effect_totals_cache.is_empty():
 		return _effect_totals_cache
 	_effect_cache_key = key
@@ -8356,17 +8438,25 @@ func _effect_totals() -> Dictionary:
 		if _skill_tree.is_unlocked(relic.id):
 			owned.append(relic.id)
 	var level_totals := {}
-	var kept: Dictionary = _meta.kept_relic_for(_class_id) if _meta else {}
-	if not kept.is_empty() and str(kept["id"]) in _run_relics:
-		var relic: Resource = _relics_by_id().get(str(kept["id"]))
-		if relic != null:
-			var mult := RelicSynergy.level_mult(int(kept.get("level", 1))) - 1.0
+	if _meta:
+		for id in _run_relics:
+			var relic: Resource = _relics_by_id().get(
+				str(id))
+			if relic == null:
+				continue
+			var mult := RelicSynergy.level_mult(
+				_relic_level(str(id))) - 1.0
+			if mult <= 0.0:
+				continue
 			for stat in relic.effects:
-				level_totals[stat] = float(relic.effects[stat]) * mult
-	var affix_totals := GearAffixes.effect_totals(_run_relic_affixes.values())
+				level_totals[stat] = float(
+					level_totals.get(stat, 0.0)) \
+					+ float(relic.effects[stat]) * mult
+	var affix_totals := GearAffixes.effect_totals(
+		_all_run_affixes())
 	var armor_totals := GearAffixes.effect_totals([_armor_affix]) if not _armor_affix.is_empty() else {}
 	var legendary_totals: Dictionary = _meta.legendary_effects(_class_id) if _meta else {}
-	var synergy_totals := RelicSynergy.synergy_bonus_with_affixes(owned, _run_relic_affixes.values())
+	var synergy_totals := RelicSynergy.synergy_bonus_with_affixes(owned, _all_run_affixes())
 	var out := {}
 	for source in [skill_totals, auto_totals, level_totals, affix_totals, armor_totals, legendary_totals, synergy_totals]:
 		for stat in source:
@@ -8387,13 +8477,10 @@ func _effect(name: String) -> float:
 ## closed: a missed call site loses the bonus, it never
 ## leaks it onto the whole build.
 func _relic_behavior(relic_id: String = "") -> Dictionary:
-	var kept: Dictionary = _meta.kept_relic_for(_class_id)
-	if relic_id == "" or kept.is_empty() \
-			or str(kept["id"]) != relic_id \
-			or relic_id not in _run_relics:
+	if relic_id == "" or relic_id not in _run_relics:
 		return RelicSynergy.behavior("", 1)
 	return RelicSynergy.behavior(relic_id,
-		int(kept.get("level", 1)))
+		_relic_level(relic_id))
 
 ## Mobility gates (Micheal): levels 1-2 normal dash (3s CD)
 ## and normal jump (no CD) for every class, player and NPC.
@@ -10248,40 +10335,55 @@ func _big_bomb_fuse(pos: Vector3, source: Node3D,
 ## relic, then picks its green defense affix; luck/grind
 ## repeatable every Act 4 clear. Skip keeps grey.
 func _show_gambit_relic_upgrade() -> void:
-	var grey: Array = []
+	# Gambit builds affixes up the mastery ladder:
+	# defense, then offense, then synergy. A relic
+	# with all three is done here.
+	var open_relics: Array = []
 	for id in _run_relics:
-		if str(_run_relic_affixes.get(id, {}).get(
-				"rarity", "grey")) == "grey":
-			grey.append(str(id))
-	if grey.is_empty():
+		if RelicMastery.next_affix_kind(
+				_run_affixes_for(str(id))) != "":
+			open_relics.append(str(id))
+	if open_relics.is_empty():
 		_show_nemesis_offer()
 		return
-	_open_panel("Gambit: make one grey relic uncommon",
+	_open_panel("Gambit: add an affix to one relic",
 		"gambit_relic")
 	var by_id := _relics_by_id()
-	for id in grey:
-		_panel_button(str(by_id[id].title), true,
+	for id in open_relics:
+		var kind := RelicMastery.next_affix_kind(
+			_run_affixes_for(id))
+		_panel_button("%s: add %s affix" % [
+			str(by_id[id].title), kind], true,
 			_gambit_pick_relic.bind(id))
 	_panel_button("Skip", true, _show_nemesis_offer)
 
 func _gambit_pick_relic(relic_id: String) -> void:
-	_open_panel("Uncommon: pick a defense affix",
-		"gambit_affix")
+	var kind := RelicMastery.next_affix_kind(
+		_run_affixes_for(relic_id))
+	var rarity := str(RelicMastery.RARITY_FOR_KIND.get(
+		kind, "green"))
+	_open_panel("Pick a %s affix" % kind, "gambit_affix")
 	for affix_id in GearAffixes.roll_affix_options(
-			_rng, "green", 3):
-		var option := GearAffixes.affix_of("green",
+			_rng, rarity, 3):
+		var option := GearAffixes.affix_of(rarity,
 			str(affix_id))
 		_panel_button("%s (%s)" % [str(option["title"]),
 			GearAffixes.effect_text(option)], true,
-			_gambit_apply_affix.bind(relic_id, str(affix_id)))
+			_gambit_apply_affix.bind(relic_id,
+				rarity, str(affix_id)))
 
 func _gambit_apply_affix(relic_id: String,
-		affix_id: String) -> void:
-	var picked := GearAffixes.pick_affix("green", affix_id)
+		rarity: String, affix_id: String) -> void:
+	var picked := GearAffixes.pick_affix(rarity, affix_id)
 	if bool(picked.get("ok", false)):
-		_run_relic_affixes[relic_id] = picked
+		_run_relic_affixes[relic_id] = \
+			RelicMastery.merge_affix(
+				_run_affixes_for(relic_id), picked)
+		_meta.merge_mastery_affix(_class_id,
+			relic_id, picked)
+		_meta.save_meta()
 		_sync_relic_tree()
-		_show_toast("%s is uncommon now: %s" % [
+		_show_toast("%s gains %s" % [
 			str(_relics_by_id()[relic_id].title),
 			str(picked["title"])])
 	_show_nemesis_offer()
@@ -10749,7 +10851,8 @@ func _on_rival_died(rival: Node3D) -> void:
 		# No tell while it lived; death pays like one.
 		_earn_shards(25, "nemesis")
 		_earn_premium_class(5)
-		_show_toast("That was no ordinary rival. +25 shards, +5 gems.")
+		_meta.grant_mastery_seal()
+		_show_toast("That was no ordinary rival. +25 shards, +5 gems. Mastery seal earned: finish it at the farm Shop.")
 		if _meta.endless_fireworks_unlocked:
 			_endless_fireworks()
 	_rival_relic_kill(credit,
@@ -11875,33 +11978,70 @@ func _tick_rival_armor(delta: float) -> void:
 ## as the nemesis. No announcement, disposition and
 ## minimap unchanged, companion guaranteed, relics
 ## topped to five for that life only.
+## Secret nemesis roll (Micheal 2026-12-23): one
+## roll each morning for one enemy slot, chance
+## graded 1% day one to 20% cap day 21, one secret
+## nemesis at a time. No announcement, disposition
+## and minimap unchanged, companion guaranteed,
+## relics topped to five for that day only.
+func _roll_endless_nemesis() -> void:
+	if not _endless or _nemesis_roll_day == _endless_day:
+		return
+	_nemesis_roll_day = _endless_day
+	for i in _rivals.size():
+		var rival: Node3D = _rivals[i]
+		if rival.has_meta("endless_base_relics"):
+			_rival_relics[i] = rival.get_meta(
+				"endless_base_relics")
+			rival.remove_meta("endless_base_relics")
+		rival.set_meta("endless_nemesis", false)
+	var enemy_slots: Array[int] = []
+	for i in _rivals.size():
+		var disp := str(_rival_entry(
+			_rival_name_of(_rivals[i])).get(
+			"disposition", "enemy"))
+		if disp in ["enemy", "nemesis", "aggressive"]:
+			enemy_slots.append(i)
+	if enemy_slots.is_empty() \
+			or not EndlessMode.nemesis_roll(
+				_rng, _endless_day):
+		_sync_rival_companions()
+		return
+	var i: int = enemy_slots[
+		_rng.randi_range(0, enemy_slots.size() - 1)]
+	var rival: Node3D = _rivals[i]
+	rival.set_meta("endless_nemesis", true)
+	rival.set_meta("endless_base_relics",
+		_rival_relics[i].duplicate())
+	var pool: Array = []
+	for relic in _relics:
+		if relic.id not in _rival_relics[i]:
+			pool.append(relic.id)
+	pool.shuffle()
+	while _rival_relics[i].size() \
+			< EndlessMode.NEMESIS_RELIC_CAP \
+			and not pool.is_empty():
+		_rival_relics[i].append(pool.pop_back())
+	_apply_rival_relics(i,
+		float(_rival_roster()[i]["hp"]))
+	_sync_rival_companions()
+
+## Rival respawn in Endless: random creator skin
+## every time. The morning's secret nemesis stays
+## the nemesis through respawns that day; no new
+## roll until tomorrow morning.
 func _on_rival_respawned(rival: Node3D) -> void:
 	if not _endless or rival not in _rivals:
 		return
 	var i := _rivals.find(rival)
-	if rival.has_meta("endless_base_relics"):
+	var is_nemesis := bool(rival.get_meta(
+		"endless_nemesis", false))
+	if not is_nemesis \
+			and rival.has_meta("endless_base_relics"):
 		_rival_relics[i] = rival.get_meta(
 			"endless_base_relics")
 		rival.remove_meta("endless_base_relics")
-	rival.set_meta("endless_nemesis", false)
 	rival.reskin(1000 + _rng.randi_range(0, 999999))
-	var disp := str(_rival_entry(
-		_rival_name_of(rival)).get(
-		"disposition", "enemy"))
-	if disp in ["enemy", "nemesis", "aggressive"] \
-			and EndlessMode.nemesis_roll(_rng):
-		rival.set_meta("endless_nemesis", true)
-		rival.set_meta("endless_base_relics",
-			_rival_relics[i].duplicate())
-		var pool: Array = []
-		for relic in _relics:
-			if relic.id not in _rival_relics[i]:
-				pool.append(relic.id)
-		pool.shuffle()
-		while _rival_relics[i].size() \
-				< EndlessMode.NEMESIS_RELIC_CAP \
-				and not pool.is_empty():
-			_rival_relics[i].append(pool.pop_back())
 	_apply_rival_relics(i,
 		float(_rival_roster()[i]["hp"]))
 	rival.health_node.health = rival.health_node.max_health
@@ -12043,8 +12183,24 @@ func _collect_xp(amount: int) -> void:
 		add_child(lb2)
 		lb2.trigger(_level)
 		lb2.finished.connect(lb2.queue_free)
+	if _endless and _level >= 10 and _xp > 0:
+		# Overflow XP feeds Relic Mastery, settled at
+		# morning, leave, and death. No fight noise.
+		_relic_xp_bank += _xp
+		_xp = 0
 	if _sound:
 		_sound.play("pickup")
+
+## Settle the day's overflow XP into class relics.
+func _settle_relic_xp() -> Array:
+	if not _endless or _relic_xp_bank <= 0:
+		return []
+	var settled: Dictionary = _meta.settle_relic_xp(
+		_class_id, _relic_xp_bank)
+	_relic_xp_bank = 0
+	_mastery_settlement_lines = settled["lines"]
+	_sync_relic_tree()
+	return _mastery_settlement_lines
 
 ## Spectral blade skin: tapered violet steel, white-hot edge,
 ## gold guard, dark grip, glowing core gem. Shared meshes and
@@ -12421,6 +12577,7 @@ func _endless_draft_rivals() -> void:
 			+ ", ".join(drafted))
 
 func _endless_morning() -> void:
+	var settled_lines := _settle_relic_xp()
 	_endless_day += 1
 	var old_loop := _endless_loop
 	_endless_loop = EndlessMode.scale_loop(_endless_day)
@@ -12487,9 +12644,12 @@ func _endless_morning() -> void:
 	# Morning clean, same law as act start.
 	_clear_act_transients()
 	_health = _player_health.health
+	_roll_endless_nemesis()
 	_show_toast("Endless Day %d. Next morning gift: Day %d." % [
 		_endless_day,
 		EndlessMode.next_morning(_endless_day + 1)])
+	for line in settled_lines:
+		_show_toast("Relic XP: " + str(line))
 
 
 func _tick_run_loop(_delta: float) -> void:
@@ -12898,6 +13058,9 @@ func _end_run(victory: bool) -> void:
 	if _run_over and not _player_dying:
 		return
 	_run_over = true
+	if _endless:
+		_collect_all_xp_orbs()
+		_settle_relic_xp()
 	_meta.mark_run_ended()
 	_meta.last_scoreboard = ScoreboardToolkit.clean(_scoreboard)
 	_meta.save_meta() # lifetime class stats + last board ride along
@@ -12995,6 +13158,9 @@ func _end_run(victory: bool) -> void:
 		_stats["shards"], _meta.shards,
 		_stats["gold"], _meta.gold, _stats["gems"], _meta.gems,
 		", ".join(home_bits) if not home_bits.is_empty() else "nothing"]
+	if _endless and not _mastery_settlement_lines.is_empty():
+		summary.text += "\nRelic XP settled:\n" \
+			+ "\n".join(_mastery_settlement_lines)
 	summary.add_theme_font_size_override("font_size", 17)
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(summary)
