@@ -248,9 +248,18 @@ static func tick(player: Node3D, state: Dictionary,
 						if not orbitals.is_empty() \
 						else player.global_position + Vector3(0, 2, 0)
 					tracer.visible = not _stealthed(hooks)
+					# The entry names its shooter
+					# (round one hundred forty-three):
+					# the beam render anchors there,
+					# never at orbitals[0] by default.
 					pending_hits.append({"left": 0.45,
 						"damage": 0.0, "tracer": tracer,
-						"target": foe})
+						"target": foe,
+						"from_node": orbitals[0] \
+							if not orbitals.is_empty() \
+							else player,
+						"from_pos":
+							tracer.global_position})
 				_play(hooks, "shoot")
 				break
 	state["orbital_shot"] = orbital_shot

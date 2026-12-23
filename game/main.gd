@@ -4610,9 +4610,15 @@ func _tick_rival_companions(delta: float) -> void:
 					tracer.mesh = _orby_tracer_mesh()
 					add_child(tracer)
 					tracer.global_position = node.global_position
+					# Name the shooter (round one
+					# hundred forty-three): a rival
+					# Orby beam must never anchor at
+					# the player's own companion.
 					_pending_hits.append({"left": 0.45,
 						"damage": 0.0, "tracer": tracer,
-						"target": best})
+						"target": best,
+						"from_node": node,
+						"from_pos": node.global_position})
 		elif kind == "pet":
 			# Guard is event-true in _pip_guard;
 			# no hp polling, no stale attacker.
@@ -11910,9 +11916,20 @@ func _tick_orbitals(delta: float) -> void:
 			actor.global_position.z)
 	for entry in _pending_hits.duplicate():
 		if entry.has("tracer") and is_instance_valid(entry["tracer"]) and is_instance_valid(entry["target"]):
-			var from_pos: Vector3 = _orbitals[0].global_position if not _orbitals.is_empty() else _player.global_position + Vector3(0, 2, 0)
-			var to_pos: Vector3 = entry["target"].global_position + Vector3(0, 1, 0)
+			# Beam anchors at its shooter (round one
+			# hundred forty-three): anchoring every
+			# tracer at orbitals[0] drew rival Orby
+			# shots from Micheal's Wisp across the
+			# map. Last source position holds if the
+			# shooter is freed mid-beam.
 			var beam: MeshInstance3D = entry["tracer"]
+			var from_pos: Vector3 = entry.get("from_pos",
+				beam.global_position)
+			var src: Variant = entry.get("from_node", null)
+			if src != null and is_instance_valid(src):
+				from_pos = src.global_position
+				entry["from_pos"] = from_pos
+			var to_pos: Vector3 = entry["target"].global_position + Vector3(0, 1, 0)
 			beam.global_position = (from_pos + to_pos) * 0.5
 			beam.look_at(to_pos, Vector3.UP)
 			beam.rotate_object_local(Vector3.RIGHT, PI / 2.0)
