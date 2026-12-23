@@ -31,6 +31,11 @@ var _return_damage_mult := 1.0
 ## fifth repeater bolt bursts on impact.
 var _pierce_left := 0
 var _explosive := false
+## Artemis arrows pass through bonded rabbits
+## (Micheal 2026-12-23): they gather at her
+## feet, and a flat arrow downrange still
+## clipped the one standing in the line.
+var _spare_rabbits := false
 ## Damage tolerance around the swept segment, metres. This is
 ## the damage hitbox, deliberately NOT the body-separation
 ## radius: capsule 0.35 + projectile visual ~0.15. Ammo that
@@ -75,7 +80,8 @@ static func tick_chakram_slow(body: Node, delta: float) -> float:
 func _tolerance() -> float:
 	return CHAKRAM_TOLERANCE if _returning else DAMAGE_TOLERANCE
 
-func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0, armor_pen := 0.0) -> void:
+func setup(weapon: Resource, direction: Vector3, shooter: Node, team := "", damage_scale := 1.0, armor_pen := 0.0, spare_rabbits := false) -> void:
+	_spare_rabbits = spare_rabbits
 	# Pausable own mode: shots parent to the ALWAYS main
 	# scene and must freeze in pause, never hit behind
 	# a panel (round fifteen).
@@ -345,6 +351,8 @@ func _splash(at: Vector3, primary: Node3D, damage: float,
 			"heirloom": heirloom})
 
 func _damage_body(body: Node3D, at: Vector3) -> bool:
+	if _spare_rabbits and str(body.get("kind")) == "rabbit":
+		return false
 	var health: Node = body.get_node_or_null("Health")
 	if health == null or (_team != "" and health.team == _team):
 		return false
@@ -419,7 +427,9 @@ func _physics_process(delta: float) -> void:
 		found = get_world_3d().direct_space_state.intersect_ray(query)
 		if found.is_empty():
 			break
-		if found.collider.has_meta("resource_kind"):
+		if found.collider.has_meta("resource_kind") \
+				or (_spare_rabbits
+				and str(found.collider.get("kind")) == "rabbit"):
 			ray_exclude.append(found.collider.get_rid())
 			found = {}
 			continue
@@ -478,7 +488,9 @@ func _physics_process(delta: float) -> void:
 	shape_query.exclude = _exclude
 	for hit in get_world_3d().direct_space_state.intersect_shape(shape_query, 16):
 		var body: Node3D = hit.collider
-		if body.has_meta("resource_kind"):
+		if body.has_meta("resource_kind") \
+				or (_spare_rabbits
+				and str(body.get("kind")) == "rabbit"):
 			continue
 		if segment_distance(body.global_position + Vector3(0, 1.0, 0),
 				global_position, next) <= _tolerance():

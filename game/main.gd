@@ -11466,7 +11466,19 @@ func _foe_candidates_uncached(body: Node3D) -> Array:
 					and _player_side_foe(rival):
 				out.append(rival)
 		for creature in _creatures:
+			# Bonded rabbits are not Artemis foes
+			# (Micheal 2026-12-23): they gather at
+			# her feet for the bond, and as aim
+			# candidates snap locked the rabbit
+			# 1.8m ahead so every arrow dived
+			# straight into the ground, sticky
+			# even turning away. Aim, autos, and
+			# traps spare them; a manual shot or
+			# swing can still hit one. Mara rival
+			# list never carried rabbits.
 			if creature.alive and creature.kind != "turret" \
+					and not (_class_id == "archer"
+					and creature.kind == "rabbit") \
 					and not bool(creature.get_meta("charmed", false)) \
 					and not (bool(creature.get_meta("summoned", false))
 						and creature.health_node.team == "player"):

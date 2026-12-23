@@ -29,8 +29,9 @@ var armor_pen_bonus := 0.0
 var bleed_damage_mult := 1.0
 var bleed_cap := 5
 ## Artemis farm swings never hurt rabbits (Micheal
-## 2026-12-20): her bonded prey. Combat swings are
-## untouched; only the resource-farming cleave spares.
+## 2026-12-20): her bonded prey. Arrows pass
+## through them too (2026-12-23). Combat melee
+## swings are untouched.
 var spare_rabbits_on_farm := false
 ## Attacking slows movement 20% for everyone, Atlas
 ## included (Micheal 2026-12-20 03:53, supersedes the
@@ -262,7 +263,8 @@ func _fire(w: Resource, direction: Vector3, scale: float,
 	else:
 		var shot := Projectile.new()
 		shot.setup(w, direction, get_parent(), team(), scale,
-			float(w.get("armor_pen")) + armor_pen_bonus)
+			float(w.get("armor_pen")) + armor_pen_bonus,
+			spare_rabbits_on_farm)
 		get_tree().current_scene.add_child(shot) if get_tree().current_scene else get_tree().root.add_child(shot)
 		shot.global_position = global_position
 		if resolve.is_valid():
