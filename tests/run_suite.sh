@@ -18,6 +18,13 @@
 #   GODOT=/path/to/godot bash tests/run_suite.sh --self-test
 #   GODOT=/path/to/godot bash tests/run_suite.sh --pin tests/test_x.gd
 #   GODOT=/path/to/godot bash tests/run_suite.sh --all-pins [jobs]
+#   bash tests/run_suite.sh --compliance [catalog_addons_dir]
+#
+# Compliance gate round154: default run self-checks
+# docs/COMPLIANCE_MANIFEST.json against addons/ and the
+# debt ratchet in tests/compliance_debt.txt (may only
+# fall). --compliance with a catalog dir also runs the
+# vendored checker at --debt-threshold=<ratchet>.
 #
 # --all-pins gates every pin in tests/pin_manifest.tsv
 # (kind=pin) at its exact expected PASS count and timeout.
@@ -191,6 +198,12 @@ all_pins() {
 }
 
 case "${1:-}" in
+	--compliance)
+		if [ -n "${2:-}" ]; then
+			python3 tests/compliance_gate.py --catalog "$2"
+		else
+			python3 tests/compliance_gate.py
+		fi ;;
 	--self-test)
 		self_test ;;
 	--all-pins)
@@ -219,6 +232,7 @@ case "${1:-}" in
 		echo "pin $pin:"
 		verdict "$log" "$code" "$expected" pin ;;
 	"")
+		python3 tests/compliance_gate.py || exit 1
 		self_test || exit 1
 		log="$(mktemp)"
 		code=$(run_script tests/test_scaffold.gd 180 "$log")

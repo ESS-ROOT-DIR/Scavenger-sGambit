@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1737,
+ "file_count": 1743,
  "files": [
   {
    "path": "INDEX.json",
@@ -131,6 +131,12 @@
     "Still open candidates"
    ],
    "doc": "Micheal 2026-12-19: track shards and premium earned by class, and what else do we need to track?"
+  },
+  {
+   "path": "docs/COMPLIANCE_MANIFEST.json",
+   "kind": "json",
+   "lines": 372,
+   "bytes": 14991
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -921,6 +927,20 @@
     "Phone verdict owed"
    ],
    "doc": "Baseline 535b5cc. Micheal 2026-12-24, Atlas Act 1: \"pip instead of swords\" and \"pip shield stopped showing, probably due to that bug\"."
+  },
+  {
+   "path": "docs/GAPS_ROUND154.md",
+   "kind": "md",
+   "lines": 123,
+   "bytes": 5007,
+   "headings": [
+    "Round 154: adoption slice one, compliance re-audit",
+    "Honest counts, measured firsthand",
+    "Landed",
+    "Proof",
+    "Next adoption slices, in order"
+   ],
+   "doc": "Baseline 466244b. Micheal 2026-12-24 approved the Godot Spike clean refinements refiltering back as adoption input and picked \"Start adoption slice one\". Paper slice only: no code refinements adopted here."
   },
   {
    "path": "docs/GAPS_ROUND16.md",
@@ -30986,6 +31006,35 @@
    "doc": "Screenshot verify: boot main scene, start run, capture frame. Run under xvfb: xvfb-run godot --resolution 1280x720 -s tests/art_shot.gd -- --texture-quality=ultra"
   },
   {
+   "path": "tests/assets_compliance.py",
+   "kind": "py",
+   "lines": 172,
+   "bytes": 7551,
+   "functions": [
+    {
+     "name": "walk",
+     "line": 22,
+     "args": "root"
+    },
+    {
+     "name": "normalize_manifest",
+     "line": 44,
+     "args": "raw"
+    },
+    {
+     "name": "format_report",
+     "line": 139,
+     "args": "report"
+    },
+    {
+     "name": "main",
+     "line": 153,
+     "args": "argv"
+    }
+   ],
+   "classes": []
+  },
+  {
    "path": "tests/atlas_leap_icon_shot.gd",
    "kind": "gd",
    "lines": 23,
@@ -31112,6 +31161,46 @@
    ],
    "extends": "SceneTree",
    "doc": "Classes page + home buttons eyes-on, seeded lifetime stats. xvfb-run godot --resolution 1280x720 -s tests/classes_shot.gd"
+  },
+  {
+   "path": "tests/compliance_debt.txt",
+   "kind": "txt",
+   "lines": 2,
+   "bytes": 68
+  },
+  {
+   "path": "tests/compliance_gate.py",
+   "kind": "py",
+   "lines": 182,
+   "bytes": 7275,
+   "functions": [
+    {
+     "name": "threshold",
+     "line": 36,
+     "args": ""
+    },
+    {
+     "name": "self_check",
+     "line": 44,
+     "args": "root=ROOT, manifest_path=MANIFEST, limit=None"
+    },
+    {
+     "name": "run_checker",
+     "line": 87,
+     "args": "catalog, consumer, manifest, limit"
+    },
+    {
+     "name": "self_test",
+     "line": 100,
+     "args": ""
+    },
+    {
+     "name": "main",
+     "line": 157,
+     "args": "argv"
+    }
+   ],
+   "classes": []
   },
   {
    "path": "tests/cooking_stations_shot.gd",
@@ -35021,8 +35110,8 @@
   {
    "path": "tests/run_suite.sh",
    "kind": "sh",
-   "lines": 251,
-   "bytes": 8978
+   "lines": 265,
+   "bytes": 9498
   },
   {
    "path": "tests/scoreboard_shot.gd",
@@ -48897,6 +48986,30 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred fifty-three (Micheal 2026-12-24): \"pip instead of swords\" and \"pip shield stopped showing, probably due to that bug\". Atlas Act 1 with Pip and Orbiting Blade Storm: companion and swords coexist in every spawn order, shield HUD reads every bubble pool beside them."
+  },
+  {
+   "path": "tests/test_overnight_round154_1219.gd",
+   "kind": "gd",
+   "lines": 85,
+   "bytes": 2973,
+   "functions": [
+    {
+     "name": "sh",
+     "line": 22,
+     "args": "args: Array"
+    },
+    {
+     "name": "_init",
+     "line": 27,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "SceneTree",
+   "doc": "Round one hundred fifty-four (Micheal 2026-12-24): adoption slice one, paper only. Compliance re-audit against the current 109-addon Godot Spike catalog: manifest refreshed in docs, waiver reasons for the actual game-only addons, diverged debt ratcheted at the measured count, gate wired with positive controls. No code refinements adopted in this slice."
   },
   {
    "path": "tests/test_overnight_round15_1219.gd",
