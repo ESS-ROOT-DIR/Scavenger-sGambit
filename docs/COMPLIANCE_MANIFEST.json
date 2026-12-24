@@ -99,8 +99,8 @@
    "vendored_from": ""
   },
   "draft": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+   "status": "identical",
+   "reason": "byte-identical to catalog after round156 junk-guard sync",
    "vendored_from": ""
   },
   "economy": {

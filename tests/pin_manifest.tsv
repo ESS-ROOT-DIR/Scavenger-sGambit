@@ -844,3 +844,4 @@ tests/test_overnight_round153_1219.gd	pin	180	16	headless pin
 tests/round153_pip_swords_shield_shot.gd	shot	60	0	eyes
 tests/test_overnight_round154_1219.gd	pin	180	9	headless pin
 tests/test_overnight_round155_1219.gd	pin	180	30	headless pin
+tests/test_overnight_round156_1219.gd	pin	180	29	headless pin

@@ -25,11 +25,16 @@ var _safe_bottom := 0.0
 
 ## Safe-area insets from the caller (notch / gesture
 ## bar). Zero insets reproduce authored geometry.
+## Negative, NaN and inf insets clamp to 0.
 func set_safe_insets(left: float, right: float, bottom: float) -> void:
-	_safe_left = left
-	_safe_right = right
-	_safe_bottom = bottom
+	_safe_left = maxf(0.0, left) if is_finite(left) else 0.0
+	_safe_right = maxf(0.0, right) if is_finite(right) else 0.0
+	_safe_bottom = maxf(0.0, bottom) if is_finite(bottom) else 0.0
 	_apply_layout()
+
+## Current insets as (left, right, bottom).
+func safe_insets() -> Vector3:
+	return Vector3(_safe_left, _safe_right, _safe_bottom)
 var _buttons: Array = []
 ## Touch bar: three quick slots above 8, 9, 0. Healing
 ## consumables only auto-fill here, the oh-shit buttons, so the

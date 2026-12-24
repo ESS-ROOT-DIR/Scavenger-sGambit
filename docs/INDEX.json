@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1745,
+ "file_count": 1747,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 58878,
-   "bytes": 1682780
+   "lines": 58955,
+   "bytes": 1685676
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 58878,
-   "bytes": 1682780
+   "lines": 58955,
+   "bytes": 1685676
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 372,
-   "bytes": 14991
+   "bytes": 14930
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -954,6 +954,19 @@
     "Remaining adoption queue"
    ],
    "doc": "Baseline cfe3054. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Guards only, never whole Spike files: settled Scavenger behavior stays Scavenger's."
+  },
+  {
+   "path": "docs/GAPS_ROUND156.md",
+   "kind": "md",
+   "lines": 97,
+   "bytes": 3909,
+   "headings": [
+    "Round 156: adoption slice three, free safe syncs",
+    "Holes closed, measured red first",
+    "Proof",
+    "Remaining adoption queue"
+   ],
+   "doc": "Baseline bcbf67b. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Guards and deltas only, never whole Spike files where settled behavior differs: defaults, visuals, countdown law, hotbar consumable sweep read, beam stack law, and procgen scatter/no_ground stay Scavenger's."
   },
   {
    "path": "docs/GAPS_ROUND16.md",
@@ -2114,8 +2127,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 58878,
-   "bytes": 1682780
+   "lines": 58955,
+   "bytes": 1685676
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -18844,23 +18857,29 @@
   {
    "path": "addons/draft/draft.gd",
    "kind": "gd",
-   "lines": 73,
-   "bytes": 2709,
+   "lines": 125,
+   "bytes": 4273,
    "functions": [
     {
+     "name": "_num",
+     "line": 20,
+     "args": "v: Variant, fallback: float"
+    },
+    {
      "name": "_weight",
-     "line": 68,
+     "line": 115,
      "args": "e: Dictionary, rarity_mult: Dictionary"
     }
    ],
    "signals": [],
    "consts": [
-    "DEFAULT_RARITY"
+    "DEFAULT_RARITY",
+    "MAX_WEIGHT"
    ],
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Weighted picks without repeats: roguelite upgrade cards, shop rolls, loot-pool offers, and affix rolling. Static, pure, seeded: hand it a RandomNumberGenerator and the same seed gives the same offers.  An entry is a Dictionary: {\"item\": anything, \"weight\": 1.0, \"rarity\": \"common\", \"tags\": []}. Only \"item\" is required. Pick up to `count` distinct entries. `rarity_mult` scales weight by rarity name (pass luck-adjusted values to favour rare). `filter` is an optional Callable(entry) -> bool, e.g. skip skills the hero owns. Roll stat modifiers for a drop. Pool rows: {\"id\", \"slot\": \"prefix\"|\"suffix\", \"stat\", \"min\", \"max\", \"weight\"}. At most `prefixes` + `suffixes` rows, one per stat, value rolled in [min, max]. Returns [{id, slot, stat, value}]; the game stamps them onto a base Weapon or Item copy."
+   "doc": "Weighted picks without repeats: roguelite upgrade cards, shop rolls, loot-pool offers, and affix rolling. Static, pure, seeded: hand it a RandomNumberGenerator and the same seed gives the same offers.  An entry is a Dictionary: {\"item\": anything, \"weight\": 1.0, \"rarity\": \"common\", \"tags\": []}. Only \"item\" is required.  Junk cannot rig a draft: junk pool entries and affix rows are skipped instead of voiding the roll, a junk weight or rarity multiplier reads 1.0 (zero or negative still bans the entry), the effective weight is capped finite so INF cannot make the pick deterministic, a null rng rolls nothing, and an affix range must be finite numbers (a reversed range swaps)."
   },
   {
    "path": "addons/draft/plugin.cfg",
@@ -21723,8 +21742,8 @@
   {
    "path": "addons/procgen/platform.gd",
    "kind": "gd",
-   "lines": 2301,
-   "bytes": 114889,
+   "lines": 2307,
+   "bytes": 115065,
    "functions": [
     {
      "name": "set_quality",
@@ -22023,245 +22042,245 @@
     },
     {
      "name": "build_step",
-     "line": 1144,
+     "line": 1146,
      "args": "state: Dictionary",
-     "doc": "One build piece per call; true when the build is complete and state[\"built\"] holds the same Dictionary build() returns."
+     "doc": "One build piece per call; true when the build is complete and state[\"built\"] holds the same Dictionary build() returns. A late call after finishing is done, not a second build."
     },
     {
      "name": "build",
-     "line": 1274,
+     "line": 1280,
      "args": "parent: Node, data: Dictionary, terrain: RefCounted = null"
     },
     {
      "name": "_ramp_node",
-     "line": 1282,
+     "line": 1288,
      "args": "parent: Node, ramp: Dictionary",
      "doc": "A ramp as a sloped box, rotated around the Y axis by its angle and tilted up by its height over its length."
     },
     {
      "name": "_wall_node",
-     "line": 1314,
+     "line": 1320,
      "args": "parent: Node, at: Vector3, angle: float, length: float, height: float, climbable: bool, color: Color, surface: String",
      "doc": "An upright wall (or cover) as a box, rotated around Y by its angle."
     },
     {
      "name": "_box",
-     "line": 1335,
+     "line": 1341,
      "args": "parent: Node, at: Vector3, size: Vector3, color: Color, surface: String = \"ground\", tex_scale: float = 0.5",
      "doc": "A plain box (floor or platform) with a collision shape."
     },
     {
      "name": "_tone",
-     "line": 1352,
+     "line": 1358,
      "args": "piece: Dictionary, fallback: Color, shade: float"
     },
     {
      "name": "_surface",
-     "line": 1360,
+     "line": 1366,
      "args": "piece: Dictionary",
      "doc": "Structure surface per biome. The mix is picked by a hash of the piece itself, so the same piece always builds the same surface and the piece data never changes to carry the choice."
     },
     {
      "name": "_ground_kind",
-     "line": 1373,
+     "line": 1379,
      "args": "biome: String",
      "doc": "Ground texture per biome, for the zone tint quads."
     },
     {
      "name": "_piece_hash",
-     "line": 1383,
+     "line": 1389,
      "args": "piece: Dictionary",
      "doc": "A stable hash of a piece's placement. Dressing and surface choices key off this, never off rng or instance ids, so the same data builds the same world every time."
     },
     {
      "name": "_cached_box",
-     "line": 1395,
+     "line": 1401,
      "args": "size: Vector3"
     },
     {
      "name": "_cached_ball",
-     "line": 1403,
+     "line": 1409,
      "args": "radius: float"
     },
     {
      "name": "_cached_cone",
-     "line": 1414,
+     "line": 1420,
      "args": "radius: float, height: float"
     },
     {
      "name": "_cached_barrel",
-     "line": 1425,
+     "line": 1431,
      "args": ""
     },
     {
      "name": "_trim",
-     "line": 1436,
+     "line": 1442,
      "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color, surface: String",
      "doc": "One piece of trim as a child of `parent`, in parent-local space."
     },
     {
      "name": "_dress_wall",
-     "line": 1450,
+     "line": 1456,
      "args": "node: Node3D, piece: Dictionary",
      "doc": "Capstone strip along the top of a wall or cover, and end posts (plus a post every few metres on long walls). The capstone tone is lighter or darker by piece hash, so a run of cover does not read as one stamped part. Ring segments get this for free, they are cover pieces."
     },
     {
      "name": "_dress_platform",
-     "line": 1473,
+     "line": 1479,
      "args": "node: Node3D, plat: Dictionary",
      "doc": "Edge trim band near the top of a platform, corner posts on larger solid decks. The band sits below the deck surface, so feet on the deck never clip it; on a deck slab it is the fascia."
     },
     {
      "name": "_dress_ramp",
-     "line": 1498,
+     "line": 1504,
      "args": "node: Node3D, ramp: Dictionary",
      "doc": "Edge beams along both sides of a ramp, following the slope, and support posts under the high end reaching the ground."
     },
     {
      "name": "_glow_material",
-     "line": 1533,
+     "line": 1539,
      "args": "color: Color"
     },
     {
      "name": "_glow_trim",
-     "line": 1543,
+     "line": 1549,
      "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color"
     },
     {
      "name": "_banner",
-     "line": 1554,
+     "line": 1560,
      "args": "parent: Node, at: Vector3, ground_y: float, top_y: float, h: int",
      "doc": "A banner on a post: the cloth hangs beside the post top. `ground_y` is parent-local ground, `top_y` the post top."
     },
     {
      "name": "_sparkle",
-     "line": 1568,
+     "line": 1574,
      "args": "parent: Node, at: Vector3"
     },
     {
      "name": "_night_light",
-     "line": 1602,
+     "line": 1608,
      "args": "parent: Node, at: Vector3"
     },
     {
      "name": "_torch",
-     "line": 1621,
+     "line": 1627,
      "args": "parent: Node, at: Vector3, ground_y: float",
      "doc": "A torch post with a teardrop flame: orange outer, yellow heart, red core in the center (Micheal 2026-12-20, fire not a lava lamp)."
     },
     {
      "name": "_best_wall",
-     "line": 1637,
+     "line": 1643,
      "args": "node: Node3D, piece: Dictionary, base: Color, surface: String",
      "doc": "Best layer on a wall or cover: battlement teeth on long tall walls (fort, keep), a banner on some tall walls, a torch at the end of some pieces. Hash picks which, so a street of cover does not sprout a torch on every segment."
     },
     {
      "name": "_best_platform",
-     "line": 1657,
+     "line": 1663,
      "args": "node: Node3D, plat: Dictionary, base: Color, surface: String",
      "doc": "Best layer on a platform: awning for market stalls, lamp room on a lighthouse tower, ridge beam on big roof decks, banner on tall decks, crates and a barrel beside solid platforms big enough to have a beside."
     },
     {
      "name": "_ghost_material",
-     "line": 1765,
+     "line": 1771,
      "args": "color: Color, alpha: float, additive: bool"
     },
     {
      "name": "_ghost_trim",
-     "line": 1776,
+     "line": 1782,
      "args": "parent: Node, mesh: Mesh, at: Vector3, color: Color, alpha: float, additive: bool = false"
     },
     {
      "name": "_lantern",
-     "line": 1785,
+     "line": 1791,
      "args": "parent: Node, at: Vector3"
     },
     {
      "name": "_smoke",
-     "line": 1794,
+     "line": 1800,
      "args": "parent: Node, at: Vector3, h: int"
     },
     {
      "name": "_ultra_wall",
-     "line": 1831,
+     "line": 1837,
      "args": "node: Node3D, piece: Dictionary",
      "doc": "Ultra layer on a wall or cover: glowing windows and ivy on tall walls, hanging lanterns, arena banner cloth on the ring."
     },
     {
      "name": "_ultra_platform",
-     "line": 1856,
+     "line": 1862,
      "args": "node: Node3D, plat: Dictionary",
      "doc": "Ultra layer on a platform, keyed by dress hint where a kind has a signature, else by geometry (lighthouse beam, bunting)."
     },
     {
      "name": "_maximum_wall",
-     "line": 1943,
+     "line": 1949,
      "args": "node: Node3D, piece: Dictionary",
      "doc": "Maximum layer: one more modest pass over ultra. Extra lanterns and ivy on walls, banner and lantern on platforms, hash-gated so it accents rather than carpets. Visual only."
     },
     {
      "name": "_maximum_platform",
-     "line": 1956,
+     "line": 1962,
      "args": "node: Node3D, plat: Dictionary"
     },
     {
      "name": "_scatter",
-     "line": 2059,
+     "line": 2065,
      "args": "parent: Node, data: Dictionary, terrain: RefCounted = null"
     },
     {
      "name": "_mix",
-     "line": 2066,
+     "line": 2072,
      "args": "n: int",
      "doc": "Splitmix64 finalizer: decorrelates nearby inputs so scatter x and z land independently. Deterministic, no RNG stream."
     },
     {
      "name": "node_name",
-     "line": 2092,
+     "line": 2098,
      "args": "at: Vector3",
      "doc": "Which ore a stone point carries, or \"\" for a plain stone rock. Plain rocks stay plain: they are their own asset, stone only. About 40% of stone points are ore nodes; of those, iron 55, gold 30, mithril 15. Deterministic from seed and position, so build() dressing and the game's loot choice agree wit"
     },
     {
      "name": "ore_kind",
-     "line": 2095,
+     "line": 2101,
      "args": "seed_v: int, at: Vector3"
     },
     {
      "name": "tree_kind",
-     "line": 2106,
+     "line": 2112,
      "args": "seed_v: int, at: Vector3",
      "doc": "Which tree a wood point carries: \"\" plain pine, \"elder\" the rare heartwood tree. Plain trees stay plain and common; elders run about 15%. Deterministic from seed and position, so the dressing and the game's loot choice agree, same as ore_kind."
     },
     {
      "name": "_trees",
-     "line": 2119,
+     "line": 2125,
      "args": "parent: Node, data: Dictionary, terrain: RefCounted = null",
      "doc": "Trees on wood cluster points. Plain pine: trunk and stacked canopy cones. Elder: half again as tall, thick trunk with root flares, amber canopy balls, glowing sap motes at best and up. Visual only; the target body and loot are the game's."
     },
     {
      "name": "_ore_veins",
-     "line": 2188,
+     "line": 2194,
      "args": "parent: Node, data: Dictionary, terrain: RefCounted = null"
     },
     {
      "name": "_scatter_cone",
-     "line": 2250,
+     "line": 2256,
      "args": "parent: Node, p: Vector3, radius: float, height: float, grow: float, color: Color, surface: String"
     },
     {
      "name": "_scatter_ball",
-     "line": 2255,
+     "line": 2261,
      "args": "parent: Node, p: Vector3, radius: float, flat: float, grow: float, color: Color, surface: String"
     },
     {
      "name": "_scatter_flower",
-     "line": 2264,
+     "line": 2270,
      "args": "parent: Node, p: Vector3, grow: float, h: int",
      "doc": "A flower must read as scenery, never as a drop: drops are bright bobbing cubes, so the head is a flat muted petal disc on a taller stem with a grass tuft at its base (Micheal, 2026-12-13: the bright ball heads looked like little drops)."
     },
     {
      "name": "_foe_type",
-     "line": 2291,
+     "line": 2297,
      "args": "rng: RandomNumberGenerator, biome: String"
     }
    ],
@@ -22739,146 +22758,152 @@
   {
    "path": "addons/ui/hotbar.gd",
    "kind": "gd",
-   "lines": 538,
-   "bytes": 20238,
+   "lines": 543,
+   "bytes": 20533,
    "functions": [
     {
      "name": "set_safe_insets",
-     "line": 28,
+     "line": 29,
      "args": "left: float, right: float, bottom: float",
-     "doc": "Safe-area insets from the caller (notch / gesture bar). Zero insets reproduce authored geometry."
+     "doc": "Safe-area insets from the caller (notch / gesture bar). Zero insets reproduce authored geometry. Negative, NaN and inf insets clamp to 0."
+    },
+    {
+     "name": "safe_insets",
+     "line": 36,
+     "args": "",
+     "doc": "Current insets as (left, right, bottom)."
     },
     {
      "name": "_ready",
-     "line": 48,
+     "line": 53,
      "args": ""
     },
     {
      "name": "bind",
-     "line": 84,
+     "line": 89,
      "args": "bag: Node, hero: Node3D"
     },
     {
      "name": "_on_bag_changed",
-     "line": 92,
+     "line": 97,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 101,
+     "line": 106,
      "args": "delta: float"
     },
     {
      "name": "_update_gcd_sweep",
-     "line": 114,
+     "line": 119,
      "args": "",
      "doc": "Noticeable green sweep: fills bottom-up over the 1s global consumable cooldown on all three touch slots."
     },
     {
      "name": "start_gcd",
-     "line": 125,
+     "line": 130,
      "args": ""
     },
     {
      "name": "_auto_assign",
-     "line": 137,
+     "line": 142,
      "args": ""
     },
     {
      "name": "set_slot",
-     "line": 173,
+     "line": 178,
      "args": "index: int, item_id: String",
      "doc": "Place an item into a slot (0-8). Used by drag and drop, and by the tap-to-select fallback."
     },
     {
      "name": "slot_item",
-     "line": 183,
+     "line": 188,
      "args": "index: int"
     },
     {
      "name": "select_item",
-     "line": 190,
+     "line": 195,
      "args": "item_id: String",
      "doc": "The item id tapped in the bag, waiting for a hotbar slot. The bag calls this when an item icon is tapped."
     },
     {
      "name": "_on_touch_pressed",
-     "line": 193,
+     "line": 198,
      "args": "index: int"
     },
     {
      "name": "_on_touch_gui",
-     "line": 225,
+     "line": 230,
      "args": "index: int, event: InputEvent"
     },
     {
      "name": "_on_slot_pressed",
-     "line": 248,
+     "line": 253,
      "args": "index: int"
     },
     {
      "name": "_use",
-     "line": 259,
+     "line": 264,
      "args": "index: int",
      "doc": "Use what is in the slot. A weapon equips; a consumable is used. Returns true when something happened. A weapon equips even when it is not in the bag, because weapons are equipped, not consumed; only a consumable needs to be in the bag to be used."
     },
     {
      "name": "_use_id",
-     "line": 266,
+     "line": 271,
      "args": "item_id: String, index: int"
     },
     {
      "name": "_can_drop_data",
-     "line": 339,
+     "line": 344,
      "args": "_at_position: Vector2, data: Variant",
      "doc": "Drag and drop: a hotbar slot accepts an item id dragged from the bag."
     },
     {
      "name": "_drop_data",
-     "line": 342,
+     "line": 347,
      "args": "_at_position: Vector2, data: Variant"
     },
     {
      "name": "_refresh",
-     "line": 361,
+     "line": 366,
      "args": ""
     },
     {
      "name": "_refresh_touch",
-     "line": 401,
+     "line": 406,
      "args": ""
     },
     {
      "name": "_paint",
-     "line": 432,
+     "line": 437,
      "args": "button: Button, item_id: String, color: Color, count: int",
      "doc": "Paint a slot like an item icon: a rounded tile with the drawn art for the item or weapon, and the bag count when there is one. A filled slot shows no slot number; only an empty slot shows its number."
     },
     {
      "name": "_is_weapon",
-     "line": 484,
+     "line": 489,
      "args": "item_id: String",
      "doc": "Whether an item id is a weapon the hero carries, by title."
     },
     {
      "name": "_apply_layout",
-     "line": 495,
+     "line": 500,
      "args": ""
     },
     {
      "name": "_notification",
-     "line": 519,
+     "line": 524,
      "args": "what: int"
     },
     {
      "name": "key_input_allowed",
-     "line": 527,
+     "line": 532,
      "args": "",
      "doc": "Handle the 1-9 keys. The game calls this from its input, or the hotbar reads them itself when it has focus. Hidden hotbar (pause/settings/forced panel) takes no number keys."
     },
     {
      "name": "_unhandled_key_input",
-     "line": 530,
+     "line": 535,
      "args": "event: InputEvent"
     }
    ],
@@ -22899,7 +22924,7 @@
     "res://addons/ui/icon_art.gd"
    ],
    "extends": "Control",
-   "doc": "A 1-0 hotbar (ten slots) at the bottom of the screen, like Minecraft. Each slot holds one item, dragged from the bag. Press 1-9 on the keyboard, or tap a slot, to use what is in it: a weapon equips, a consumable (a bandage) is used. The slot shows the item icon and how many are left in the bag. When the bag runs out, the slot empties.  Drag and drop: the bag's item icon provides the drag data (the item id), and a hotbar slot accepts it. A tap on a bag item selects it instead, and a tap on a hotbar slot then places the selected item there, so touch works even when a drag does not start. Safe-area insets from the caller (notch / gesture bar). Zero insets reproduce authored geometry."
+   "doc": "A 1-0 hotbar (ten slots) at the bottom of the screen, like Minecraft. Each slot holds one item, dragged from the bag. Press 1-9 on the keyboard, or tap a slot, to use what is in it: a weapon equips, a consumable (a bandage) is used. The slot shows the item icon and how many are left in the bag. When the bag runs out, the slot empties.  Drag and drop: the bag's item icon provides the drag data (the item id), and a hotbar slot accepts it. A tap on a bag item selects it instead, and a tap on a hotbar slot then places the selected item there, so touch works even when a drag does not start. Safe-area insets from the caller (notch / gesture bar). Zero insets reproduce authored geometry. Negative, NaN and inf insets clamp to 0."
   },
   {
    "path": "addons/ui/icon_art.gd",
@@ -26262,8 +26287,8 @@
   {
    "path": "addons/game_clock/game_clock.gd",
    "kind": "gd",
-   "lines": 53,
-   "bytes": 1764,
+   "lines": 66,
+   "bytes": 2221,
    "functions": [
     {
      "name": "now",
@@ -26273,27 +26298,27 @@
     },
     {
      "name": "tick",
-     "line": 36,
+     "line": 38,
      "args": "delta: float",
-     "doc": "Advance game time. The match calls this only while live and unpaused; pause simply never calls it. Bad deltas (zero, negative, NaN, inf) move nothing."
+     "doc": "Advance game time. The match calls this only while live and unpaused; pause simply never calls it. Bad deltas (zero, negative, NaN, inf, or one that would overflow now() to inf) move nothing, so now() stays finite all session."
     },
     {
      "name": "deadline",
-     "line": 42,
+     "line": 48,
      "args": "seconds: float",
-     "doc": "Deadline `seconds` of game time from now."
+     "doc": "Deadline `seconds` of game time from now. A NaN duration fails closed as an infinite deadline: junk never reads instantly ready. An inf duration is likewise never ready; negative clamps to now."
     },
     {
      "name": "remaining",
-     "line": 47,
+     "line": 57,
      "args": "until: float",
-     "doc": "Game seconds left until a deadline, never negative."
+     "doc": "Game seconds left until a deadline, never negative. A NaN deadline has inf left, agreeing with ready(NAN) being false."
     },
     {
      "name": "ready",
-     "line": 52,
+     "line": 65,
      "args": "until: float",
-     "doc": "True when a deadline has arrived in game time."
+     "doc": "True when a deadline has arrived in game time. NaN and inf deadlines are never ready."
     }
    ],
    "signals": [],
@@ -26459,8 +26484,8 @@
   {
    "path": "addons/beam_stack_pips/beam_stack_pips.gd",
    "kind": "gd",
-   "lines": 64,
-   "bytes": 1794,
+   "lines": 67,
+   "bytes": 1872,
    "functions": [
     {
      "name": "_ready",
@@ -26474,12 +26499,12 @@
     },
     {
      "name": "lit_count",
-     "line": 51,
+     "line": 53,
      "args": ""
     },
     {
      "name": "_process",
-     "line": 58,
+     "line": 60,
      "args": "delta: float"
     }
    ],
@@ -26953,28 +26978,28 @@
   {
    "path": "addons/countdown_ring/countdown_ring.gd",
    "kind": "gd",
-   "lines": 65,
-   "bytes": 2182,
+   "lines": 81,
+   "bytes": 2722,
    "functions": [
     {
      "name": "_ready",
-     "line": 20,
+     "line": 21,
      "args": ""
     },
     {
      "name": "set_left",
-     "line": 26,
+     "line": 31,
      "args": "left: float, total: float",
-     "doc": "Feed the real timer: left seconds remaining of total. Fraction clamps, redraw only on change."
+     "doc": "Feed the real timer: left seconds remaining of total. Fraction clamps, redraw only on change, but endpoints always land exact: the threshold must not eat the final drain to empty or the refill to full. Junk feeds (NaN left, NaN/inf total) are ignored so the last honest arc holds."
     },
     {
      "name": "fraction",
-     "line": 33,
+     "line": 47,
      "args": ""
     },
     {
      "name": "_draw",
-     "line": 36,
+     "line": 50,
      "args": ""
     }
    ],
@@ -26984,7 +27009,8 @@
     "GOLD_LIGHT",
     "GEM",
     "GEM_LIGHT",
-    "DISC"
+    "DISC",
+    "MAX_TICK_SECONDS"
    ],
    "exports": [],
    "refs": [],
@@ -31195,8 +31221,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 2,
-   "bytes": 68
+   "lines": 3,
+   "bytes": 128
   },
   {
    "path": "tests/compliance_gate.py",
@@ -49091,6 +49117,44 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred fifty-five (Micheal 2026-12-24): adoption slice two, junk-input guards ported from Godot Spike into status_effects, stun_gate, and slow_toolkit. Guards only, never whole files: settled Scavenger behavior (kill credit, Ascension immunity, stun freedom ICD, beam decay, vines grade, trap/disengage/fire stacking) is pinned beside every junk refusal."
+  },
+  {
+   "path": "tests/test_overnight_round156_1219.gd",
+   "kind": "gd",
+   "lines": 219,
+   "bytes": 7407,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 31,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 34,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GameClock",
+    "Draft",
+    "CountdownRing",
+    "Hotbar",
+    "BeamPips",
+    "Platform"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/beam_stack_pips/beam_stack_pips.gd",
+    "res://addons/countdown_ring/countdown_ring.gd",
+    "res://addons/draft/draft.gd",
+    "res://addons/game_clock/game_clock.gd",
+    "res://addons/procgen/platform.gd",
+    "res://addons/ui/hotbar.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred fifty-six (Micheal 2026-12-24): adoption slice three, free safe syncs from Godot Spike. Guards and deltas only, never whole files: settled defaults, visuals, countdown law, hotbar consumable sweep read, beam stack law, and procgen scatter/no_ground are pinned beside junk refusals."
   },
   {
    "path": "tests/test_overnight_round15_1219.gd",

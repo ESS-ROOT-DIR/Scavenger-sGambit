@@ -1136,12 +1136,16 @@ static func build_begin(parent: Node, data: Dictionary,
 		"built": {"walls": [], "ramps": [], "platforms": [],
 			"cover": [], "clusters": [], "ground": [],
 			"scatter": []},
-		"phase": 0, "index": 0, "scatter_state": {}}
+		"phase": 0, "index": 0, "scatter_state": {},
+		"done": false}
 
 ## One build piece per call; true when the build is complete
 ## and state["built"] holds the same Dictionary build()
-## returns.
+## returns. A late call after finishing is done,
+## not a second build.
 static func build_step(state: Dictionary) -> bool:
+	if bool(state.get("done", false)):
+		return true
 	var parent: Node = state["parent"]
 	var data: Dictionary = state["data"]
 	var terrain: RefCounted = state["terrain"]
@@ -1249,6 +1253,7 @@ static func build_step(state: Dictionary) -> bool:
 			return false
 		5: # scatter (never when no_ground: caller runs its own)
 			if bool(data.get("no_ground", false)):
+				state["done"] = true
 				return true
 			if (state["scatter_state"] as Dictionary).is_empty():
 				var scatter_root := Node3D.new()
@@ -1269,6 +1274,7 @@ static func build_step(state: Dictionary) -> bool:
 		_:
 			_trees(state["scatter_root"], data, terrain)
 			built["scatter"].append(state["scatter_root"])
+			state["done"] = true
 			return true
 
 static func build(parent: Node, data: Dictionary, terrain: RefCounted = null) -> Dictionary:

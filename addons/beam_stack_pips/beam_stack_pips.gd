@@ -40,6 +40,8 @@ func _ready() -> void:
 		_pips.append(pip)
 
 func show_stacks(at: Vector3, stacks: int) -> void:
+	if not at.is_finite():
+		return
 	if _pips.is_empty():
 		_ready()
 	global_position = at
@@ -56,7 +58,8 @@ func lit_count() -> int:
 	return n
 
 func _process(delta: float) -> void:
-	if _hold_left <= 0.0:
+	if _hold_left <= 0.0 or delta <= 0.0 \
+			or not is_finite(delta):
 		return
 	_hold_left -= delta
 	if _hold_left <= 0.0:

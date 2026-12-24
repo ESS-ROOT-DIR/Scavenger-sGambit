@@ -1,2 +1,3 @@
 # Compliance debt ratchet round154: diverged-debt may only fall.
-61
+# Round156: draft synced identical, measured debt 61 to 60.
+60

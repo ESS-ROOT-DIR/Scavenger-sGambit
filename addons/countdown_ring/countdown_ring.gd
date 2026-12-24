@@ -13,6 +13,7 @@ const GOLD_LIGHT := Color(1.0, 0.88, 0.5)
 const GEM := Color(0.62, 0.3, 0.95)
 const GEM_LIGHT := Color(0.85, 0.62, 1.0)
 const DISC := Color(0.05, 0.02, 0.12, 0.72)
+const MAX_TICK_SECONDS := 120
 
 var _fraction := 1.0
 var _total := 5.0
@@ -22,12 +23,25 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 ## Feed the real timer: left seconds remaining of
-## total. Fraction clamps, redraw only on change.
+## total. Fraction clamps, redraw only on change,
+## but endpoints always land exact: the threshold
+## must not eat the final drain to empty or the
+## refill to full. Junk feeds (NaN left, NaN/inf
+## total) are ignored so the last honest arc holds.
 func set_left(left: float, total: float) -> void:
-	_total = maxf(total, 0.001)
+	if is_nan(left) or is_nan(total) or is_inf(total):
+		return
+	var new_total := maxf(total, 0.001)
+	var total_changed := not is_equal_approx(
+		new_total, _total)
+	_total = new_total
 	var f := clampf(left / _total, 0.0, 1.0)
-	if absf(f - _fraction) > 0.0005:
+	var endpoint := f == 0.0 or f == 1.0
+	if f != _fraction and (endpoint
+			or absf(f - _fraction) > 0.0005):
 		_fraction = f
+		queue_redraw()
+	elif total_changed:
 		queue_redraw()
 
 func fraction() -> float:
@@ -43,6 +57,8 @@ func _draw() -> void:
 		Color(GOLD.r, GOLD.g, GOLD.b, 0.25), 10.0, true)
 	# Whole-second gem ticks around the ring.
 	var seconds := int(round(_total))
+	if seconds > MAX_TICK_SECONDS:
+		seconds = 0
 	for i in seconds:
 		var a := -PI * 0.5 + TAU * float(i) / float(seconds)
 		var p := center + Vector2(cos(a), sin(a)) * radius
