@@ -232,6 +232,15 @@ func has_walkable_path(step: float = 2.0) -> bool:
 ## corner-to-corner proof. Same grid, same BFS order, same
 ## result as the synchronous call.
 func walkable_begin(step: float = 2.0) -> Dictionary:
+	# Junk step (adoption slice five): a NaN step
+	# sized the grid to int-min and wedged the BFS;
+	# non-finite/non-positive reads done-true, the
+	# synchronous caller never loops on it.
+	if not is_finite(step) or step <= 0.0:
+		return {"step": step, "half": 0.0, "n": 0,
+			"grid": PackedFloat32Array(), "row": 0,
+			"seen": {}, "queue": [], "head": 0,
+			"result": true, "done": true}
 	var half := size * 0.5 - step
 	var n := int((half * 2.0) / step) + 1
 	var grid := PackedFloat32Array()
@@ -325,12 +334,32 @@ func build_begin(parent: Node, material: Material = null) -> void:
 	var n := int(round(size / cell)) + 1
 	var heights := PackedFloat32Array()
 	heights.resize(n * n)
+	# Pre-sized, index-assigned (adoption slice
+	# five): append per vertex/quad was most of
+	# the build cost. Values and order identical.
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	verts.resize(n * n)
+	normals.resize(n * n)
+	colors.resize(n * n)
+	uvs.resize(n * n)
+	var indices := PackedInt32Array()
+	indices.resize((n - 1) * (n - 1) * 6)
 	_build = {"parent": parent, "material": material, "n": n,
 		"step": size / float(n - 1), "half": size * 0.5,
-		"heights": heights, "verts": PackedVector3Array(),
-		"normals": PackedVector3Array(), "colors": PackedColorArray(),
-		"uvs": PackedVector2Array(), "indices": PackedInt32Array(),
+		"heights": heights, "verts": verts,
+		"normals": normals, "colors": colors,
+		"uvs": uvs, "indices": indices,
 		"phase": 0, "row": 0, "body": null}
+
+## The finished ground body, or null while a
+## chunked build is still stepping (or none was
+## begun). Pad-final timing unchanged: pads and
+## paths still land before build_begin.
+func build_body() -> StaticBody3D:
+	return _build.get("body") as StaticBody3D
 
 ## Process up to max_rows rows of the current phase.
 ## Returns true when the ground body is in the tree.
@@ -369,11 +398,11 @@ func build_step(max_rows: int) -> bool:
 				var x := -half + float(ix) * step
 				var z := -half + float(iz) * step
 				var h: float = heights[iz * n + ix]
-				verts.append(Vector3(x, h, z))
+				verts[iz * n + ix] = Vector3(x, h, z)
 				var gx := (heights[iz * n + mini(ix + 1, n - 1)] - heights[iz * n + maxi(ix - 1, 0)]) / (2.0 * step)
 				var gz := (heights[mini(iz + 1, n - 1) * n + ix] - heights[maxi(iz - 1, 0) * n + ix]) / (2.0 * step)
 				var g := Vector2(gx, gz)
-				normals.append(Vector3(-g.x, 1.0, -g.y).normalized())
+				normals[iz * n + ix] = Vector3(-g.x, 1.0, -g.y).normalized()
 				var shade := clampf(0.82 + h * 0.10 - g.length() * 0.35, 0.45, 1.15)
 				var vcolor := Color(tint.r * shade, tint.g * shade, tint.b * shade)
 				for path in _paths:
@@ -382,8 +411,8 @@ func build_step(max_rows: int) -> bool:
 					if d < w:
 						var blend := 1.0 - smoothstep(w * 0.45, w, d)
 						vcolor = vcolor.lerp(path["color"], blend * 0.85)
-				colors.append(vcolor)
-				uvs.append(Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1)))
+				colors[iz * n + ix] = vcolor
+				uvs[iz * n + ix] = Vector2(float(ix) / float(n - 1), float(iz) / float(n - 1))
 			_build["verts"] = verts
 			_build["normals"] = normals
 			_build["colors"] = colors
@@ -398,7 +427,13 @@ func build_step(max_rows: int) -> bool:
 				var b := a + 1
 				var c := a + n
 				var d := c + 1
-				indices.append_array([a, b, c, b, d, c])
+				var w := (iz * (n - 1) + ix) * 6
+				indices[w] = a
+				indices[w + 1] = b
+				indices[w + 2] = c
+				indices[w + 3] = b
+				indices[w + 4] = d
+				indices[w + 5] = c
 			_build["indices"] = indices
 		_build["row"] = iz + 1
 		rows += 1

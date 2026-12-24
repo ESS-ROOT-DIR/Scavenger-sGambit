@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1755,
+ "file_count": 1757,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 58955,
-   "bytes": 1685676
+   "lines": 59178,
+   "bytes": 1692727
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 58955,
-   "bytes": 1685676
+   "lines": 59178,
+   "bytes": 1692727
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -981,6 +981,19 @@
     "Remaining adoption queue"
    ],
    "doc": "Baseline 52300df. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Fat leaves first, then ui_kit honesty, then pause and panel fat bars."
+  },
+  {
+   "path": "docs/GAPS_ROUND158.md",
+   "kind": "md",
+   "lines": 77,
+   "bytes": 2841,
+   "headings": [
+    "Round 158: adoption slice five",
+    "Landed",
+    "Proof",
+    "Remaining adoption queue"
+   ],
+   "doc": "Baseline f030eb5. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Heightmap, projectile predicate, cleanse and contact guards. Guard and extraction ports only, never whole files."
   },
   {
    "path": "docs/GAPS_ROUND16.md",
@@ -2141,8 +2154,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 58955,
-   "bytes": 1685676
+   "lines": 59178,
+   "bytes": 1692727
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -18539,8 +18552,8 @@
   {
    "path": "addons/heightmap/heightmap.gd",
    "kind": "gd",
-   "lines": 520,
-   "bytes": 19506,
+   "lines": 555,
+   "bytes": 20672,
    "functions": [
     {
      "name": "_init",
@@ -18644,45 +18657,51 @@
     },
     {
      "name": "walkable_step",
-     "line": 245,
+     "line": 254,
      "args": "state: Dictionary, max_work: int",
      "doc": "Advance up to max_work units (grid rows while sampling, BFS pops after); true when the verdict is in state.result."
     },
     {
      "name": "build_begin",
-     "line": 324,
+     "line": 333,
      "args": "parent: Node, material: Material = null"
     },
     {
+     "name": "build_body",
+     "line": 361,
+     "args": "",
+     "doc": "The finished ground body, or null while a chunked build is still stepping (or none was begun). Pad-final timing unchanged: pads and paths still land before build_begin."
+    },
+    {
      "name": "build_step",
-     "line": 337,
+     "line": 366,
      "args": "max_rows: int",
      "doc": "Process up to max_rows rows of the current phase. Returns true when the ground body is in the tree."
     },
     {
      "name": "_finish_build",
-     "line": 407,
+     "line": 442,
      "args": ""
     },
     {
      "name": "build",
-     "line": 443,
+     "line": 478,
      "args": "parent: Node, material: Material = null"
     },
     {
      "name": "_base_height",
-     "line": 449,
+     "line": 484,
      "args": "x: float, z: float"
     },
     {
      "name": "_noise",
-     "line": 503,
+     "line": 538,
      "args": "x: float, z: float, octave: int",
      "doc": "Tileable-free value noise: smoothstep-interpolated lattice hashes in [-1, 1]. Integer hash only, seed folded in per octave."
     },
     {
      "name": "_lattice",
-     "line": 516,
+     "line": 551,
      "args": "ix: int, iz: int, octave: int"
     }
    ],
@@ -19793,8 +19812,8 @@
   {
    "path": "addons/combat/projectile.gd",
    "kind": "gd",
-   "lines": 520,
-   "bytes": 19478,
+   "lines": 536,
+   "bytes": 20043,
    "functions": [
     {
      "name": "apply_chakram_slow",
@@ -19886,17 +19905,17 @@
     },
     {
      "name": "_damage_body",
-     "line": 353,
+     "line": 369,
      "args": "body: Node3D, at: Vector3"
     },
     {
      "name": "_start_return",
-     "line": 392,
+     "line": 408,
      "args": ""
     },
     {
      "name": "_physics_process",
-     "line": 397,
+     "line": 413,
      "args": "delta: float"
     }
    ],
@@ -26667,13 +26686,14 @@
   {
    "path": "addons/contact_gate/contact_gate.gd",
    "kind": "gd",
-   "lines": 40,
-   "bytes": 1383,
+   "lines": 58,
+   "bytes": 2049,
    "functions": [
     {
      "name": "advance",
-     "line": 25,
-     "args": "gate: Dictionary, delta: float"
+     "line": 30,
+     "args": "gate: Dictionary, delta: float",
+     "doc": "Bad deltas move nothing (adoption slice five): a NaN delta used to poison every gate to NaN, and NaN > 0 is false, so contact hit every frame. Junk values erase; an inf gate never expires."
     }
    ],
    "signals": [],
@@ -26684,7 +26704,7 @@
    "exports": [],
    "refs": [],
    "extends": "RefCounted",
-   "doc": "Contact gate: per-foe hit interval for continuous contact damage (orbital blades, fire/sanctuary zones). Frame rate is not a stat: without this, per-frame contact hits scaled DPS with the frame-cap setting (30/60/Max), and delta damage floored to 1 per frame in Health. Caller owns the gate dictionary (state dict, body meta, or a main var), advances it by the same delta that ticks the contact, and asks try_hit before each hit. Keys are caller-chosen (foe instance id, or foe+kind so overlapping zones share one tick). No autoload; install is one preload line. Seconds between orbital blade contact hits on one foe, player and rival blades alike (shaping: 6 damage per hit reads 24 DPS at full contact, whatever the frame cap). Zone damage applies in half-second ticks at the written DPS, so the Health min-1 floor never inflates a delta-sized hit."
+   "doc": "Contact gate: per-foe hit interval for continuous contact damage (orbital blades, fire/sanctuary zones). Frame rate is not a stat: without this, per-frame contact hits scaled DPS with the frame-cap setting (30/60/Max), and delta damage floored to 1 per frame in Health. Caller owns the gate dictionary (state dict, body meta, or a main var), advances it by the same delta that ticks the contact, and asks try_hit before each hit. Keys are caller-chosen (foe instance id, or foe+kind so overlapping zones share one tick). No autoload; install is one preload line. Seconds between orbital blade contact hits on one foe, player and rival blades alike (shaping: 6 damage per hit reads 24 DPS at full contact, whatever the frame cap). Zone damage applies in half-second ticks at the written DPS, so the Health min-1 floor never inflates a delta-sized hit. Bad deltas move nothing (adoption slice five): a NaN delta used to poison every gate to NaN, and NaN > 0 is false, so contact hit every frame. Junk values erase; an inf gate never expires."
   },
   {
    "path": "addons/slow_toolkit/README.md",
@@ -27443,12 +27463,18 @@
   {
    "path": "addons/cleanse/cleanse.gd",
    "kind": "gd",
-   "lines": 53,
-   "bytes": 1759,
+   "lines": 70,
+   "bytes": 2440,
    "functions": [
     {
+     "name": "_status_node",
+     "line": 22,
+     "args": "body: Node",
+     "doc": "Status node is a bare child name only (adoption slice five): a path must never reach another body's status node."
+    },
+    {
      "name": "clear_dots",
-     "line": 19,
+     "line": 28,
      "args": "body: Node"
     }
    ],
@@ -27461,7 +27487,7 @@
     "res://addons/slow_toolkit/slow_toolkit.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Cleanse toolkit (Micheal 2026-12-22): Atlas heroic leap clears CC, Vesta ascension and Merlin blink cleanse CC and all DoTs. CC is every movement lock the game stamps: stun, root/slow slot, stacking slows (trap, disengage, beam, fire), monk slows, chakram slow stacks, sword-bleed slow publish. clear_cc(body) sheds CC only; bleed/poison damage keeps ticking. clear_cc(body, true) is the full cleanse: DoTs go too. clear_dots(body) sheds DoTs only, CC stays: Lilith dash vanish (round 125), so a tick cannot instantly break her stealth. No autoload; one preload line installs it."
+   "doc": "Cleanse toolkit (Micheal 2026-12-22): Atlas heroic leap clears CC, Vesta ascension and Merlin blink cleanse CC and all DoTs. CC is every movement lock the game stamps: stun, root/slow slot, stacking slows (trap, disengage, beam, fire), monk slows, chakram slow stacks, sword-bleed slow publish. clear_cc(body) sheds CC only; bleed/poison damage keeps ticking. clear_cc(body, true) is the full cleanse: DoTs go too. clear_dots(body) sheds DoTs only, CC stays: Lilith dash vanish (round 125), so a tick cannot instantly break her stealth. No autoload; one preload line installs it. Status node is a bare child name only (adoption slice five): a path must never reach another body's status node."
   },
   {
    "path": "addons/dev_news/README.md",
@@ -49318,6 +49344,40 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred fifty-seven (Micheal 2026-12-24): adoption slice four. Fat leaves first, ui_kit honesty, pause/panel fat bars. Settled neighbors pinned beside: pause entries exact, creator kit factories, panel geometry unchanged."
+  },
+  {
+   "path": "tests/test_overnight_round158_1219.gd",
+   "kind": "gd",
+   "lines": 199,
+   "bytes": 6811,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 33,
+     "args": ""
+    },
+    {
+     "name": "_mesh_arrays",
+     "line": 36,
+     "args": "body: Node"
+    },
+    {
+     "name": "_run",
+     "line": 40,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/cleanse/cleanse.gd",
+    "res://addons/combat/projectile.gd",
+    "res://addons/contact_gate/contact_gate.gd",
+    "res://addons/heightmap/heightmap.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred fifty-eight (Micheal 2026-12-24): adoption slice five. Heightmap pre-size + build_body + walkable junk guard, projectile swept_within predicate, cleanse identifier/brain guards, contact NaN guard. Settled law beside: pad-final timing, height_at_fast, 0.5/1.5 tolerance, monk and chakram cleanse keys, ORBITAL_INTERVAL."
   },
   {
    "path": "tests/test_overnight_round15_1219.gd",

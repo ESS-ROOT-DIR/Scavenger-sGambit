@@ -318,6 +318,22 @@ static func segment_distance(point: Vector3, a: Vector3, b: Vector3) -> float:
 		t = clampf((point - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	return point.distance_to(a + ab * t)
 
+## Swept-tolerance gate (adoption slice five):
+## does a body at body_pos count as hit by the
+## segment from->to? Aim point sits aim_height
+## above the body origin. Tolerance zero or less
+## never counts. Predicate only: first-hit order,
+## resource/rabbit pass-through, and the settled
+## 0.5/1.5 tolerances stay in the caller.
+static func swept_within(body_pos: Vector3,
+		from: Vector3, to: Vector3, tolerance: float,
+		aim_height: float = 1.0) -> bool:
+	if tolerance <= 0.0:
+		return false
+	return segment_distance(
+		body_pos + Vector3(0.0, aim_height, 0.0),
+		from, to) <= tolerance
+
 ## Blast splash around an impact: every hostile body in
 ## radius except the primary target and same team takes
 ## blast damage, falloff to half at the rim. Resource
@@ -492,8 +508,8 @@ func _physics_process(delta: float) -> void:
 				or (_spare_rabbits
 				and str(body.get("kind")) == "rabbit"):
 			continue
-		if segment_distance(body.global_position + Vector3(0, 1.0, 0),
-				global_position, next) <= _tolerance():
+		if swept_within(body.global_position,
+				global_position, next, _tolerance()):
 			if _damage_body(body, next) and not _returning:
 				if _pierce_left > 0:
 					_pierce_left -= 1
