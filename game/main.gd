@@ -4172,9 +4172,12 @@ func _make_companion_familiar(
 		kind_override if kind_override != "" \
 		else _meta.companion_choice)
 	if kind != "orby":
-		return _make_pet_sprite_familiar(kind)
+		var pet_sprite := _make_pet_sprite_familiar(kind)
+		pet_sprite.set_meta("companion_kind", kind)
+		return pet_sprite
 	var root := Node3D.new()
 	root.name = "Orby"
+	root.set_meta("companion_kind", "orby")
 	var orb := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.22
@@ -4492,7 +4495,8 @@ func _tick_orby(delta: float = 0.016) -> void:
 	var orby: Node3D = null
 	for orb in _orbitals:
 		if is_instance_valid(orb) \
-				and orb.name in ["Orby", "Pip", "Wisp"]:
+				and bool(orb.get_meta(
+					"player_familiar", false)):
 			orby = orb
 			break
 	var kind := Companions.valid_kind(
@@ -4607,6 +4611,8 @@ func _sync_rival_companions() -> void:
 	for pair in want:
 		var node := _make_companion_familiar(pair[1])
 		node.set_meta("transition_transient", true)
+		node.set_meta("companion_kind", pair[1])
+		node.set_meta("companion_owner", pair[0])
 		add_child(node)
 		node.global_position = \
 			pair[0].global_position + Vector3(0, 2, 0)
@@ -12251,6 +12257,7 @@ func _make_spectral_blade() -> Node3D:
 			"grip_mat": grip}
 	var root := Node3D.new()
 	root.name = "SpectralBlade"
+	root.set_meta("orbital_blade", true)
 	var parts := [
 		["body", "steel", Vector3(0, 0.12, 0), Vector3.ZERO],
 		["tip", "steel", Vector3(0, 0.66, 0), Vector3(0, PI / 4.0, 0)],

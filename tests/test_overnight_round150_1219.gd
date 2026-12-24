@@ -148,7 +148,7 @@ func _run() -> void:
 	# Merlin latent 20% rides beside Wisp 10%:
 	# overlay reads the 30% total, pools apart.
 	check("wisp actual spawn follow mend hud 10pct",
-		fam != null and fam.name == "Wisp"
+		fam != null and str(fam.get_meta("companion_kind", "")) == "sprite"
 		and fam.global_position.distance_to(fam_pos) > 0.01
 		and near(hp.bubble_pool("wisp"), max_hp * 0.10)
 		and overlay.visible
@@ -204,7 +204,7 @@ func _run() -> void:
 	main._tick_player_autos(0.016)
 	check("wisp act transition respawn mend",
 		not main._orbitals.is_empty()
-		and main._orbitals[0].name == "Wisp"
+		and str(main._orbitals[0].get_meta("companion_kind", "")) == "sprite"
 		and near(hp.bubble_pool("wisp"), max_hp * 0.10),
 		[main._orbitals.size(),
 			main._orbitals[0].name if not main._orbitals.is_empty() else "none",
@@ -228,7 +228,7 @@ func _run() -> void:
 	# the familiar alone and the stray blade pops.
 	check("wisp blades first familiar slot zero mend hud",
 		main._orbitals.size() >= 1
-		and main._orbitals[0].name == "Wisp"
+		and str(main._orbitals[0].get_meta("companion_kind", "")) == "sprite"
 		and near(hp.bubble_pool("wisp"), max_hp * 0.10)
 		and overlay.visible,
 		[main._orbitals.size(),

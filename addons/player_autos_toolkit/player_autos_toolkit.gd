@@ -154,6 +154,38 @@ static func proc_hit(player: Node3D, foe: Node3D,
 	hit.merge(extra)
 	foe.health_node.take_hit(hit)
 
+## Orbital identity rides metadata, never node
+## names (round one hundred fifty-three): a rival
+## Pip owns the sibling name Pip, so the player
+## Pip uniquified to Pip2 and the old name check
+## inserted a new Pip every tick, popping one
+## sword per tick until four Pips orbited Atlas.
+## Body markers adopt pre-fix nodes in place.
+static func _familiar_kind(node: Variant) -> String:
+	if not is_instance_valid(node):
+		return ""
+	var kind := str(node.get_meta(
+		"companion_kind", ""))
+	if kind in ["orby", "pet", "sprite"]:
+		return kind
+	if node.get_node_or_null("PipLeg") != null:
+		return "pet"
+	if node.get_node_or_null("OrbyIris") != null:
+		return "orby"
+	if node.get_node_or_null("WispSmoke") != null:
+		return "sprite"
+	if str(node.name) in ["Orby", "Pip", "Wisp"]:
+		return {"Orby": "orby", "Pip": "pet",
+			"Wisp": "sprite"}[str(node.name)]
+	return ""
+
+static func _is_blade(node: Variant) -> bool:
+	if not is_instance_valid(node):
+		return false
+	if bool(node.get_meta("orbital_blade", false)):
+		return true
+	return _familiar_kind(node) == ""
+
 ## Advance orbitals, the Fan of Knives auto, every
 ## timed auto, and the Stormcaller Crown one tick.
 static func tick(player: Node3D, state: Dictionary,
@@ -177,44 +209,49 @@ static func tick(player: Node3D, state: Dictionary,
 	if cdr_mult <= 0.0:
 		cdr_mult = 1.0
 	var parent: Variant = hooks.get("parent", null)
-	var want := (1 if companion else 0) \
-		+ int(_effect(hooks, "orbitals")) \
+	var want_blades := int(_effect(hooks, "orbitals")) \
 		+ (int(_behavior(hooks, "orbiting_blades")["extra_blades"]) \
 			if _effect(hooks, "orbitals") > 0.0 else 0)
-	# Familiar owns slot zero (round 150 root):
-	# blades orbiting first (Endless companion
-	# revive) meant no familiar ever spawned and
-	# the Wisp mend tick never saw her. Wrong-kind
-	# familiar from a previous pick is replaced.
-	var want_name := {"orby": "Orby", "pet": "Pip",
-		"sprite": "Wisp"}.get(
-		str(state.get("companion_kind", "orby")), "Orby")
-	if companion and parent != null:
-		if orbitals.is_empty() \
-				or orbitals[0].name != want_name:
-			var make_fam := _hook(hooks, "make_familiar")
-			if make_fam.is_valid():
-				var fam: Node3D = make_fam.call()
-				if fam != null:
-					# A queued-for-deletion old familiar
-					# still owns the name this frame and
-					# Godot would uniquify the new one
-					# into @Node3D, hiding it from every
-					# name read downstream.
-					for sib in parent.get_children():
-						if sib.name == want_name \
-								and sib.is_queued_for_deletion():
-							sib.name = "OldFamiliar"
-					parent.add_child(fam)
-					fam.name = want_name
-					if not orbitals.is_empty() \
-							and orbitals[0].name in \
-							["Orby", "Pip", "Wisp"]:
-						orbitals[0].queue_free()
-						orbitals[0] = fam
-					else:
-						orbitals.insert(0, fam)
-	while orbitals.size() < want:
+	var companion_kind := Companions.valid_kind(
+		str(state.get("companion_kind", "orby")))
+	# Reconcile by identity: exactly one familiar
+	# of the picked kind plus exactly want_blades
+	# swords. Wrong-kind, duplicate, and downed
+	# familiars free; swords never pop to make
+	# room for a familiar, and a familiar never
+	# stays behind orbiting as a blade.
+	var familiar: Node3D = null
+	var blades: Array = []
+	for orb in orbitals.duplicate():
+		if not is_instance_valid(orb):
+			continue
+		var kind := _familiar_kind(orb)
+		if kind != "":
+			if companion and kind == companion_kind \
+					and familiar == null:
+				familiar = orb
+				familiar.set_meta(
+					"player_familiar", true)
+				familiar.set_meta(
+					"companion_kind", kind)
+			else:
+				orb.queue_free()
+		elif _is_blade(orb):
+			orb.set_meta("orbital_blade", true)
+			blades.append(orb)
+		else:
+			orb.queue_free()
+	if companion and familiar == null and parent != null:
+		var make_fam := _hook(hooks, "make_familiar")
+		if make_fam.is_valid():
+			var fam: Node3D = make_fam.call()
+			if fam != null:
+				fam.set_meta("player_familiar", true)
+				fam.set_meta("companion_kind",
+					companion_kind)
+				parent.add_child(fam)
+				familiar = fam
+	while blades.size() < want_blades:
 		if parent == null:
 			break
 		var make := _hook(hooks, "make_blade")
@@ -223,10 +260,15 @@ static func tick(player: Node3D, state: Dictionary,
 		var orb: Node3D = make.call()
 		if orb == null:
 			break
+		orb.set_meta("orbital_blade", true)
 		parent.add_child(orb)
-		orbitals.append(orb)
-	while orbitals.size() > want:
-		orbitals.pop_back().queue_free()
+		blades.append(orb)
+	while blades.size() > want_blades:
+		blades.pop_back().queue_free()
+	orbitals.clear()
+	if familiar != null:
+		orbitals.append(familiar)
+	orbitals.append_array(blades)
 	# Fan of Knives auto (Zephyr skill/effect): 14 pierce
 	# to non-vermin foes in 8m every 30s, no relic flag.
 	if str(state.get("class_id", "")) == "climber" \

@@ -840,3 +840,5 @@ tests/round150_wisp_overlay_shot.gd	shot	60	0	eyes
 tests/test_overnight_round151_1219.gd	pin	180	13	headless pin
 tests/test_overnight_round152_1219.gd	pin	180	21	headless pin
 tests/round152_mastery_shop_shot.gd	shot	60	0	eyes
+tests/test_overnight_round153_1219.gd	pin	180	16	headless pin
+tests/round153_pip_swords_shield_shot.gd	shot	60	0	eyes
