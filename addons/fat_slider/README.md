@@ -1,9 +1,19 @@
-# Fat Slider Toolkit
+# fat_slider
 
-Thumb-sized grabber (44px disc, 52px highlighted),
-thick track, 56px minimum height on every slider:
-settings, gamepad deadzone, pause aggression, and
-ui_kit rows (character creator). Same fat-finger law
-as the fat scrollbar. No autoload.
+Fat-finger slider: thumb-sized grabber (44px disc, 52px
+highlighted), thick track, 56px minimum height on every slider
+it touches. Engine default grabber is a fingernail target.
 
-Install: one preload line, `FatSlider.apply(slider)`.
+- `FatSliderToolkit.apply(slider)` styles in place and returns
+  the slider; height is a parameter, never shrinks a taller row.
+- Colors, grabber size, corner and track margin via `opts`;
+  defaults reuse cached grabber textures.
+- Grabber discs generated in code, no textures to ship.
+  Zero dependencies.
+
+Install: copy the folder, one preload line per caller.
+Wired in Scavenger: pause aggression, settings rows,
+the ui_kit slider factory (character creator), and
+the gamepad deadzone slider all apply it, so no
+player slider ships with the engine fingernail grabber.
+Tested by `tests/test_fat_slider_1219.gd`.

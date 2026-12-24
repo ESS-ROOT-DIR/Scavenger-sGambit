@@ -22,6 +22,8 @@ const ControlsPanel := preload("res://game/controls_panel.gd")
 const TouchConfig := preload("res://game/touch_controls_config.gd")
 const SettingsRes := preload("res://addons/save/settings.gd")
 const PauseToolkit := preload("res://addons/pause_toolkit/pause_toolkit.gd")
+const FatScrollbar := preload(
+	"res://addons/fat_scrollbar/fat_scrollbar.gd")
 const ScoreboardToolkit := preload("res://addons/scoreboard_toolkit/scoreboard_toolkit.gd")
 const HudToolkit := preload("res://addons/hud_toolkit/hud_toolkit.gd")
 const CraftingHotbarToolkit := preload(
@@ -6645,7 +6647,10 @@ func _build_panel(layer: CanvasLayer) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	scroll.get_v_scroll_bar().custom_minimum_size.x = 48
+	# One fat styled bar for bag/craft/skills/shop/
+	# pause: same panel, same geometry, no squeeze
+	# on the pinned pause screen (round157).
+	FatScrollbar.apply(scroll)
 	scroll.scroll_deadzone = 4
 	_panel_scroll = scroll
 	_panel.add_child(scroll)

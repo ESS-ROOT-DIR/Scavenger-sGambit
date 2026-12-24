@@ -34,7 +34,7 @@ func _init() -> void:
 	# Anchors the packet inserts against still exist.
 	check("anchor settings_ui FatScrollbar line",
 		file_has("res://addons/save/settings_ui.gd",
-			'const FatScrollbar := preload("res://game/fat_scrollbar.gd")'))
+			'const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")'))
 	check("anchor reduce-motion row",
 		file_has("res://addons/save/settings_ui.gd", "box.add_child(_motion)"))
 	check("anchor touch creation in main",

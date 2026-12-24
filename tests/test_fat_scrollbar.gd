@@ -3,7 +3,7 @@ extends SceneTree
 ## really 48px on all three settings surfaces, and scrolling
 ## really moves content (scroll_vertical follows the bar).
 ## Run: godot --headless -s tests/test_fat_scrollbar.gd
-const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const SettingsUI := preload("res://addons/save/settings_ui.gd")
 const BindingsUI := preload("res://addons/input/bindings_ui.gd")
 const GamepadBindingsUI := preload("res://game/gamepad_bindings_ui.gd")

@@ -7,7 +7,7 @@ extends Control
 ## tiers stacked top right, gold padlocks on locked.
 const Meta := preload("res://game/meta.gd")
 const ArchetypeUnlocks := preload("res://game/archetype_unlocks.gd")
-const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const RunConfig := preload("res://game/run_config.gd")
 const Companions := preload(

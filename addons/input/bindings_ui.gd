@@ -10,7 +10,7 @@ extends Control
 signal closed
 
 const Bindings := preload("bindings.gd")
-const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 
 var _bindings: Resource
 var _list: VBoxContainer

@@ -9,7 +9,7 @@ signal applied
 signal locale_requested(code: String)
 signal controls_requested
 
-const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const FatSlider := preload(
 	"res://addons/fat_slider/fat_slider.gd")
 

@@ -15,7 +15,7 @@ signal changed
 
 const GamepadLayout := preload("res://game/gamepad_layout.gd")
 const InputCompliance := preload("res://game/input_compliance.gd")
-const FatScrollbar := preload("res://game/fat_scrollbar.gd")
+const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const FatSlider := preload(
 	"res://addons/fat_slider/fat_slider.gd")
 

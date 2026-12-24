@@ -1,372 +1,377 @@
 {
- "catalog_commit": "91ef425",
- "catalog_mirror_commit": "8368daf",
- "audited": "2026-12-24 round154",
- "addons": {
-  "ai": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "anim": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "armor_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "audio": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "beam_stack_pips": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "blink_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "cc_visuals": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "character_creator": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "cleanse": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "combat": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "companions": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "contact_gate": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "cooking_stations": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "countdown_ring": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "crafting": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "crafting_hotbar_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "damage_reaction_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: post-damage dispatch wired to Scavenger scoreboard, stealth and Fan-of-Bats rules; no generic catalog form",
-   "vendored_from": ""
-  },
-  "dev_news": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger title-screen Dev News copy and Updates list; game content, not a reusable system",
-   "vendored_from": ""
-  },
-  "dev_tools": {
-   "status": "game-only",
-   "reason": "game-only: documentation-only folder proving shipped game contains no dev tools; export-excluded, no code",
-   "vendored_from": ""
-  },
-  "draft": {
-   "status": "identical",
-   "reason": "byte-identical to catalog after round156 junk-guard sync",
-   "vendored_from": ""
-  },
-  "economy": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "edge_smoke": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "endless_mode": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "farm_paths": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "farm_status_panel": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "fat_slider": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "fishing_pose": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "floor_clamp": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "game_clock": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "heightmap": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "held_weapon": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "hero_controller": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "hero_controller_2d": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "hoe_tend_anim": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "hud_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "input": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "inventory": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "loot_chest_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "music_loop": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "nav": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "nemesis_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "neutral_engage": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "pause_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "player_autos_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: player relic autos, Blade Storm and companion familiar dispatch at Scavenger parity numbers",
-   "vendored_from": ""
-  },
-  "premium_catalog": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "premium_decorations": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger farm premium decoration props, prices and footprints tied to premium catalog",
-   "vendored_from": ""
-  },
-  "procgen": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "quest": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "release_gate": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "relic_draft_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger relic draft panels, synergy policy and meta retain/upgrade writes",
-   "vendored_from": ""
-  },
-  "rival_class_abilities": {
-   "status": "game-only",
-   "reason": "game-only: rival class-ability parity plans for the nine Scavenger classes at player gates",
-   "vendored_from": ""
-  },
-  "rival_glue_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: rival spawn/configure glue for Scavenger roster, difficulty, seeds and Brain wiring",
-   "vendored_from": ""
-  },
-  "rival_relic_procs": {
-   "status": "game-only",
-   "reason": "game-only: rival drafted-relic procs at player-parity numbers for the Scavenger relic pool",
-   "vendored_from": ""
-  },
-  "rival_tick_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: per-frame rival update, auto-level table, respawn and nemesis rules for Scavenger matches",
-   "vendored_from": ""
-  },
-  "save": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "save_clean": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "scoreboard_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "services": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "shop_assist": {
-   "status": "identical",
-   "reason": "byte-identical to catalog at round154 audit",
-   "vendored_from": "91ef425"
-  },
-  "skills": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "skins": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "skyhook_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "slope_plant": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "slow_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "status_effects": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "stun_gate": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "talk_bubble": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "team_synergy_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: inherent synergies of the nine Scavenger classes, named per class",
-   "vendored_from": ""
-  },
-  "title_border": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "transition_toolkit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "ui": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "ui_kit": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
-  },
-  "watering_pose": {
-   "status": "diverged-debt",
-   "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-   "vendored_from": ""
+  "catalog_commit": "91ef425",
+  "catalog_mirror_commit": "8368daf",
+  "audited": "2026-12-24 round154",
+  "addons": {
+    "ai": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "anim": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "armor_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "audio": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "beam_stack_pips": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "blink_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "cc_visuals": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "character_creator": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "cleanse": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "combat": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "companions": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "contact_gate": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "cooking_stations": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "countdown_ring": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "crafting": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "crafting_hotbar_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "damage_reaction_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: post-damage dispatch wired to Scavenger scoreboard, stealth and Fan-of-Bats rules; no generic catalog form",
+      "vendored_from": ""
+    },
+    "dev_news": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger title-screen Dev News copy and Updates list; game content, not a reusable system",
+      "vendored_from": ""
+    },
+    "dev_tools": {
+      "status": "game-only",
+      "reason": "game-only: documentation-only folder proving shipped game contains no dev tools; export-excluded, no code",
+      "vendored_from": ""
+    },
+    "draft": {
+      "status": "identical",
+      "reason": "byte-identical to catalog after round156 junk-guard sync",
+      "vendored_from": ""
+    },
+    "economy": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "edge_smoke": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "endless_mode": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "farm_paths": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "farm_status_panel": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "fat_scrollbar": {
+      "status": "identical",
+      "reason": "synced byte-identical round157 fat leaf adoption",
+      "vendored_from": "8368daf"
+    },
+    "fat_slider": {
+      "status": "identical",
+      "reason": "synced byte-identical round157 fat leaf opts adoption",
+      "vendored_from": "8368daf"
+    },
+    "fishing_pose": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "floor_clamp": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "game_clock": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "heightmap": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "held_weapon": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "hero_controller": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "hero_controller_2d": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "hoe_tend_anim": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "hud_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "input": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "inventory": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "loot_chest_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "music_loop": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "nav": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "nemesis_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "neutral_engage": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "pause_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "player_autos_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: player relic autos, Blade Storm and companion familiar dispatch at Scavenger parity numbers",
+      "vendored_from": ""
+    },
+    "premium_catalog": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "premium_decorations": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger farm premium decoration props, prices and footprints tied to premium catalog",
+      "vendored_from": ""
+    },
+    "procgen": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "quest": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "release_gate": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "relic_draft_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger relic draft panels, synergy policy and meta retain/upgrade writes",
+      "vendored_from": ""
+    },
+    "rival_class_abilities": {
+      "status": "game-only",
+      "reason": "game-only: rival class-ability parity plans for the nine Scavenger classes at player gates",
+      "vendored_from": ""
+    },
+    "rival_glue_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: rival spawn/configure glue for Scavenger roster, difficulty, seeds and Brain wiring",
+      "vendored_from": ""
+    },
+    "rival_relic_procs": {
+      "status": "game-only",
+      "reason": "game-only: rival drafted-relic procs at player-parity numbers for the Scavenger relic pool",
+      "vendored_from": ""
+    },
+    "rival_tick_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: per-frame rival update, auto-level table, respawn and nemesis rules for Scavenger matches",
+      "vendored_from": ""
+    },
+    "save": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "save_clean": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "scoreboard_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "services": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "shop_assist": {
+      "status": "identical",
+      "reason": "byte-identical to catalog at round154 audit",
+      "vendored_from": "91ef425"
+    },
+    "skills": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "skins": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "skyhook_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "slope_plant": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "slow_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "status_effects": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "stun_gate": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "talk_bubble": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "team_synergy_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: inherent synergies of the nine Scavenger classes, named per class",
+      "vendored_from": ""
+    },
+    "title_border": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "transition_toolkit": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "ui": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    },
+    "ui_kit": {
+      "status": "diverged-approved",
+      "reason": "catalog ui_kit adopted round157 minus attach_to_dev_portal tail: dev portal is not a Scavenger surface, gallery/validate actions stay out of the shipped game",
+      "vendored_from": "8368daf"
+    },
+    "watering_pose": {
+      "status": "diverged-debt",
+      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "vendored_from": ""
+    }
   }
- }
 }
