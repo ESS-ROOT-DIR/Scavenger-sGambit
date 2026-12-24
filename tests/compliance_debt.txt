@@ -2,4 +2,6 @@
 # Round156: draft synced identical, measured debt 61 to 60.
 # Round157: fat leaves identical, ui_kit diverged-approved
 # (dev portal tail excluded), measured debt 60 to 58.
+# Round159: ui_scale leaf identical, UiScale duplicate
+# resolved, measured debt holds 58.
 58

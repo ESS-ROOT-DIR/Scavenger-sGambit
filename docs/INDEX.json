@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1757,
+ "file_count": 1761,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 59178,
-   "bytes": 1692727
+   "lines": 59239,
+   "bytes": 1695022
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 59178,
-   "bytes": 1692727
+   "lines": 59239,
+   "bytes": 1695022
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -135,8 +135,8 @@
   {
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
-   "lines": 377,
-   "bytes": 16043
+   "lines": 382,
+   "bytes": 16318
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -994,6 +994,19 @@
     "Remaining adoption queue"
    ],
    "doc": "Baseline f030eb5. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Heightmap, projectile predicate, cleanse and contact guards. Guard and extraction ports only, never whole files."
+  },
+  {
+   "path": "docs/GAPS_ROUND159.md",
+   "kind": "md",
+   "lines": 83,
+   "bytes": 3111,
+   "headings": [
+    "Round 159: adoption slice six, queue closed",
+    "Landed",
+    "Proof",
+    "Adoption queue closed, honest remainder"
+   ],
+   "doc": "Baseline 1410b4d. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. UiScale atomic leaf plus shim pair, the final queued slice. No leaf-alone copy."
   },
   {
    "path": "docs/GAPS_ROUND16.md",
@@ -2154,8 +2167,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 59178,
-   "bytes": 1692727
+   "lines": 59239,
+   "bytes": 1695022
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -23174,27 +23187,14 @@
   {
    "path": "addons/ui/ui_scale.gd",
    "kind": "gd",
-   "lines": 12,
-   "bytes": 534,
-   "functions": [
-    {
-     "name": "factor",
-     "line": 6,
-     "args": "size: Vector2"
-    },
-    {
-     "name": "layout_factor",
-     "line": 11,
-     "args": "size: Vector2",
-     "doc": "Touch layout scale, one home (round94): authored for 720p short side, clamped so tiny and huge viewports stay usable."
-    }
-   ],
+   "lines": 5,
+   "bytes": 296,
+   "functions": [],
    "signals": [],
    "consts": [],
    "exports": [],
    "refs": [],
-   "class_name": "UiScale",
-   "doc": "One rule for every screen: portrait is 1x, landscape is 2x. Buttons and menus read this so a phone held sideways gets controls big enough to hit. A phone in portrait is already fine at 1x."
+   "doc": "Compatibility shim: the rule moved to the ui_scale leaf addon (gap closure row 5) so addons outside ui stop coupling to the whole ui folder for one function. New code preloads res://addons/ui_scale/ui_scale.gd; UiScale.factor is unchanged."
   },
   {
    "path": "addons/economy/catalog.gd",
@@ -27838,6 +27838,35 @@
    "extends": "EditorPlugin"
   },
   {
+   "path": "addons/ui_scale/README.md",
+   "kind": "md",
+   "lines": 12,
+   "bytes": 482,
+   "headings": [
+    "ui_scale"
+   ],
+   "doc": "Leaf addon, zero dependencies. One rule: portrait UI is 1x, landscape is 2x (`UiScale.factor(viewport_size)`). Touch layout scale lives here too: `UiScale.layout_factor(viewport_size)` is authored for a 720p short side and clamped 0.55 to 1.6, so tiny and huge viewports stay usable."
+  },
+  {
+   "path": "addons/ui_scale/ui_scale.gd",
+   "kind": "gd",
+   "lines": 22,
+   "bytes": 876,
+   "functions": [
+    {
+     "name": "factor",
+     "line": 10,
+     "args": "size: Vector2"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "class_name": "UiScale",
+   "doc": "One rule for every screen: portrait is 1x, landscape is 2x. Buttons and menus read this so a phone held sideways gets controls big enough to hit. A phone in portrait is already fine at 1x.  Leaf module (gap closure row 5): no dependencies, copy this folder alone. Addons outside ui preload this file directly instead of coupling to the whole ui addon for one rule."
+  },
+  {
    "path": "data/feel_2d.tres",
    "kind": "tres",
    "lines": 17,
@@ -31358,14 +31387,14 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 5,
-   "bytes": 241
+   "lines": 7,
+   "bytes": 332
   },
   {
    "path": "tests/compliance_gate.py",
    "kind": "py",
    "lines": 182,
-   "bytes": 7275,
+   "bytes": 7278,
    "functions": [
     {
      "name": "threshold",
@@ -49378,6 +49407,38 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred fifty-eight (Micheal 2026-12-24): adoption slice five. Heightmap pre-size + build_body + walkable junk guard, projectile swept_within predicate, cleanse identifier/brain guards, contact NaN guard. Settled law beside: pad-final timing, height_at_fast, 0.5/1.5 tolerance, monk and chakram cleanse keys, ORBITAL_INTERVAL."
+  },
+  {
+   "path": "tests/test_overnight_round159_1219.gd",
+   "kind": "gd",
+   "lines": 144,
+   "bytes": 4534,
+   "functions": [
+    {
+     "name": "_init",
+     "line": 27,
+     "args": ""
+    },
+    {
+     "name": "_class_owners",
+     "line": 30,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 50,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/safe_area_cluster.gd",
+    "res://game/touch_layout.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred fifty-nine (Micheal 2026-12-24): adoption slice six, final queued slice. UiScale atomic leaf plus shim pair: rule moves to addons/ui_scale leaf, addons/ui/ui_scale.gd becomes compatibility shim extending it. Exactly one class_name UiScale in the consumer, owned by the leaf, so the consumer-vs-catalog duplicate dies. Settled law beside: factor portrait 1x / landscape 2x, layout_factor 720 short side clamped 0.55 to 1.6, every call site and touch geometry unchanged."
   },
   {
    "path": "tests/test_overnight_round15_1219.gd",

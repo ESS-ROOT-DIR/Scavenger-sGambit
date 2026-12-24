@@ -848,3 +848,4 @@ tests/test_overnight_round156_1219.gd	pin	180	29	headless pin
 tests/test_overnight_round157_1219.gd	pin	180	26	headless pin
 tests/round157_fat_bars_shot.gd	shot	60	0	eyes
 tests/test_overnight_round158_1219.gd	pin	180	26	headless pin
+tests/test_overnight_round159_1219.gd	pin	180	18	headless pin

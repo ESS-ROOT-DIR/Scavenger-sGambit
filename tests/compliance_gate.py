@@ -9,9 +9,9 @@ tests/compliance_debt.txt (may only fall), and no duplicate
 class_name may exist inside the consumer tree.
 
 --catalog DIR: also run the vendored checker against the real
-catalog with --debt-threshold=<ratchet>. Known red at round154:
-duplicate UiScale consumer-vs-catalog, resolved by the atomic
-leaf+shim adoption slice, not by weakening this gate.
+catalog with --debt-threshold=<ratchet>. The round154 known
+red, duplicate UiScale consumer-vs-catalog, resolved round159
+by the atomic leaf+shim adoption slice, gate never weakened.
 
 --self-test: synthetic positive controls. Debt above threshold
 fails, debt at threshold passes, unwaivered game-only fails,
