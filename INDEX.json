@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1743,
+ "file_count": 1745,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 58697,
-   "bytes": 1677826
+   "lines": 58878,
+   "bytes": 1682780
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 58697,
-   "bytes": 1677826
+   "lines": 58878,
+   "bytes": 1682780
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -941,6 +941,19 @@
     "Next adoption slices, in order"
    ],
    "doc": "Baseline 466244b. Micheal 2026-12-24 approved the Godot Spike clean refinements refiltering back as adoption input and picked \"Start adoption slice one\". Paper slice only: no code refinements adopted here."
+  },
+  {
+   "path": "docs/GAPS_ROUND155.md",
+   "kind": "md",
+   "lines": 90,
+   "bytes": 3542,
+   "headings": [
+    "Round 155: adoption slice two, junk-input guards",
+    "Holes closed, measured red first",
+    "Proof",
+    "Remaining adoption queue"
+   ],
+   "doc": "Baseline cfe3054. Micheal 2026-12-24 authorized continuing Godot Spike adoption at Rook discretion until complete. Guards only, never whole Spike files: settled Scavenger behavior stays Scavenger's."
   },
   {
    "path": "docs/GAPS_ROUND16.md",
@@ -2101,8 +2114,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 58697,
-   "bytes": 1677826
+   "lines": 58878,
+   "bytes": 1682780
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -24115,88 +24128,93 @@
   {
    "path": "addons/status_effects/status_effects.gd",
    "kind": "gd",
-   "lines": 322,
-   "bytes": 11265,
+   "lines": 361,
+   "bytes": 12664,
    "functions": [
     {
      "name": "_ready",
-     "line": 36,
+     "line": 44,
      "args": "",
      "doc": "Act boundary (Micheal 2026-12-20): bleed and poison never carry into the next act. Clears every stack, slow publish, and tick accumulator."
     },
     {
      "name": "_has_stacks",
-     "line": 39,
+     "line": 47,
      "args": ""
     },
     {
      "name": "_refresh_process",
-     "line": 45,
+     "line": 53,
      "args": ""
     },
     {
      "name": "clear_all",
-     "line": 48,
+     "line": 56,
      "args": ""
     },
     {
      "name": "clear_slow",
-     "line": 66,
+     "line": 74,
      "args": "",
      "doc": "Shed the sword-bleed slow only (CC cleanse, round 123): entries keep damaging, none slow."
     },
     {
+     "name": "_num",
+     "line": 86,
+     "args": "v: Variant"
+    },
+    {
      "name": "apply_stack",
-     "line": 72,
+     "line": 92,
      "args": "kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = \"\", fan_bats: bool = false"
     },
     {
      "name": "slow_stacks",
-     "line": 101,
+     "line": 123,
      "args": "kind: String = \"bleed\"",
      "doc": "Slowing entries only (sword line), capped at 3 stacks."
     },
     {
      "name": "_publish_slow",
-     "line": 108,
+     "line": 130,
      "args": "kind: String"
     },
     {
      "name": "_sync",
-     "line": 124,
+     "line": 146,
      "args": "kind: String"
     },
     {
      "name": "credit_source",
-     "line": 143,
+     "line": 165,
      "args": "kind: String",
      "doc": "Kill credit for a status death: player-applied stack wins (Micheal law), else the last damaging application. Entries ride in application order; cap replacement appends, so the newest applier is always last represented."
     },
     {
      "name": "_process",
-     "line": 157,
+     "line": 180,
      "args": "delta: float"
     },
     {
      "name": "_all_fan_bats",
-     "line": 227,
+     "line": 265,
      "args": "kind: String",
      "doc": "True only when every damaging live stack came from Fan of Bats. A mixed tick (fan stack plus a plain dagger stack) is plain damage dealt and breaks stealth like any other tick. Zero-dps slow-only entries deal no tick damage, so they neither grant nor poison the exemption."
     },
     {
      "name": "_has_player_stack",
-     "line": 237,
+     "line": 276,
      "args": "kind: String"
     },
     {
      "name": "_tick_feedback",
-     "line": 245,
+     "line": 284,
      "args": "kind: String, amount: int",
      "doc": "Damage number like a real hit, offset so successive ticks stack visually instead of overwriting, plus blood splatter."
     },
     {
      "name": "_blood_splatter",
-     "line": 276,
+     "line": 315,
      "args": "parent: Node3D"
     }
    ],
@@ -24211,7 +24229,7 @@
     "res://addons/game_clock/game_clock.gd"
    ],
    "extends": "Node",
-   "doc": "Bleed/poison stacks: tick unmitigated (direct health, no armor/shield), cap 5. Atlas sword-line weapon damage slow stacks: each slowing bleed entry is 15% movement slow, multiplicative, capped at 3 stacks (0.85^3), via slow_mult meta consumed in main _tick_creatures. Dagger bleed never slows. No word labels (Micheal ruling): each tick shows a red damage number popping over the bleeding body, stacking offsets, plus blood splatter particles. Abilities speak for themselves.  Every stack remembers who applied it. A bleed death credits the player when any active stack is player-applied, even if a rival stack landed later (Micheal: bleed death player applied counts player kill, loot and XP). Without a player stack, the last damaging application takes the kill: last hit, DoT included (round ninety-three). Act boundary (Micheal 2026-12-20): bleed and poison never carry into the next act. Clears every stack, slow publish, and tick accumulator."
+   "doc": "Bleed/poison stacks: tick unmitigated (direct health, no armor/shield), cap 5. Atlas sword-line weapon damage slow stacks: each slowing bleed entry is 15% movement slow, multiplicative, capped at 3 stacks (0.85^3), via slow_mult meta consumed in main _tick_creatures. Dagger bleed never slows. No word labels (Micheal ruling): each tick shows a red damage number popping over the bleeding body, stacking offsets, plus blood splatter particles. Abilities speak for themselves.  Every stack remembers who applied it. A bleed death credits the player when any active stack is player-applied, even if a rival stack landed later (Micheal: bleed death player applied counts player kill, loot and XP). Without a player stack, the last damaging application takes the kill: last hit, DoT included (round ninety-three). Junk cannot fake an effect (adoption slice two, Godot Spike guard port): blank kind, negative, NaN, or infinite dps, or non-positive, NaN, or infinite duration is refused, so negative poison cannot heal and NaN cannot zero health or steal kill credit. Zero dps stays legal (slow-only entries) and credits nobody. A junk reapply changes nothing, credit included. Act boundary (Micheal 2026-1"
   },
   {
    "path": "addons/character_creator/README.md",
@@ -26197,19 +26215,26 @@
   {
    "path": "addons/stun_gate/stun_gate.gd",
    "kind": "gd",
-   "lines": 41,
-   "bytes": 1494,
+   "lines": 67,
+   "bytes": 2398,
    "functions": [
     {
+     "name": "_seconds",
+     "line": 28,
+     "args": "body: Node, key: String",
+     "doc": "Seconds left on a meta clock. Junk or NaN meta reads as zero."
+    },
+    {
      "name": "apply",
-     "line": 23,
-     "args": "body: Node, duration: float"
+     "line": 38,
+     "args": "body: Node, duration: float",
+     "doc": "Apply a stun. Returns true when it landed. Refused inside the ICD window: stun_left is left exactly as it was, never refreshed."
     },
     {
      "name": "tick",
-     "line": 38,
+     "line": 61,
      "args": "body: Node, delta: float",
-     "doc": "Run the ICD clock. Caller ticks beside stun_left."
+     "doc": "Run the ICD clock. Caller ticks beside stun_left. Bad deltas (zero, negative, NaN, inf) move nothing: a NaN tick must not poison the clock, a negative one must not extend the window."
     }
    ],
    "signals": [],
@@ -26222,7 +26247,7 @@
     "res://addons/game_clock/game_clock.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Stun gate toolkit (Micheal 2026-12-19, Atlas stun locking): every stun in the game applies through here. One stun lands, then the body gets an ICD window of real freedom after it expires; chained bash/leap/grapple/flash sources cannot refresh or re-stun inside the window, so no body locks. Damage still lands; only the stun is gated. Clock is meta countdown ticked by the game beside stun_left, never wall time. No autoload. Install: one preload line. Freedom after a stun expires before the next stun can land, seconds. Apply a stun. Returns true when it landed. Refused inside the ICD window: stun_left is left exactly as it was, never refreshed."
+   "doc": "Stun gate toolkit (Micheal 2026-12-19, Atlas stun locking): every stun in the game applies through here. One stun lands, then the body gets an ICD window of real freedom after it expires; chained bash/leap/grapple/flash sources cannot refresh or re-stun inside the window, so no body locks. Damage still lands; only the stun is gated. Clock is meta countdown ticked by the game beside stun_left, never wall time. No autoload. Install: one preload line.  Junk cannot lock a body (adoption slice two, Godot Spike guard port): NaN or infinite duration is refused like a bad one, junk meta clocks read as zero so a poisoned clock self-heals, and bad tick deltas move nothing. Freedom after a stun expires before the next stun can land, seconds. Seconds left on a meta clock. Junk or NaN meta reads as zero."
   },
   {
    "path": "addons/game_clock/README.md",
@@ -26583,18 +26608,23 @@
   {
    "path": "addons/slow_toolkit/slow_toolkit.gd",
    "kind": "gd",
-   "lines": 111,
-   "bytes": 3850,
+   "lines": 145,
+   "bytes": 5047,
    "functions": [
     {
+     "name": "_meta_float",
+     "line": 26,
+     "args": "body: Node, key: String"
+    },
+    {
      "name": "ascended",
-     "line": 24,
+     "line": 39,
      "args": "body: Node",
      "doc": "Ascension immunity (Micheal 2026-12-23): completely invulnerable while ascended, so no debuff lands. Body meta ascent_until is the one stamp, player and Sable alike."
     },
     {
      "name": "clear",
-     "line": 47,
+     "line": 68,
      "args": "body: Node",
      "doc": "Expiry clears the whole slot so no later writer can inherit a stale amount, decay, or kind."
     }
@@ -26610,7 +26640,7 @@
     "res://addons/game_clock/game_clock.gd"
    ],
    "extends": "RefCounted",
-   "doc": "Slow toolkit: one writer for the shared slow slot (slow_left / slow_amount / slow_decay / slow_kind). Round twenty-seven: writers stamped only slow_left and inherited stale amount/decay from the previous slow, slow_kind \"cold\" was never written so the wolf-cloak cold resist read nothing, and a weaker slow overwrote a live freeze. apply() stamps the whole slot every time; a weaker-or-equal slow that does not outlast a stronger live one is refused, a longer one replaces (duration wins over depth). Movement reads the slot once per physics tick into the motor's slow_mult target-speed fold; nobody multiplies live velocity per tick. No autoload; install is one preload line. Ascension immunity (Micheal 2026-12-23): completely invulnerable while ascended, so no debuff lands. Body meta ascent_until is the one stamp, player and Sable alike."
+   "doc": "Slow toolkit: one writer for the shared slow slot (slow_left / slow_amount / slow_decay / slow_kind). Round twenty-seven: writers stamped only slow_left and inherited stale amount/decay from the previous slow, slow_kind \"cold\" was never written so the wolf-cloak cold resist read nothing, and a weaker slow overwrote a live freeze. apply() stamps the whole slot every time; a weaker-or-equal slow that does not outlast a stronger live one is refused, a longer one replaces (duration wins over depth). Movement reads the slot once per physics tick into the motor's slow_mult target-speed fold; nobody multiplies live velocity per tick. No autoload; install is one preload line. Junk cannot slow forever (adoption slice two, Godot Spike guard port): NaN or infinite seconds or amount, and zero or negative amount, are refused so a junk slow cannot stamp an empty slot or erase a stronger live slow by outlasting it. Junk metadata reads as zero."
   },
   {
    "path": "addons/fishing_pose/README.md",
@@ -49010,6 +49040,57 @@
    "refs": [],
    "extends": "SceneTree",
    "doc": "Round one hundred fifty-four (Micheal 2026-12-24): adoption slice one, paper only. Compliance re-audit against the current 109-addon Godot Spike catalog: manifest refreshed in docs, waiver reasons for the actual game-only addons, diverged debt ratcheted at the measured count, gate wired with positive controls. No code refinements adopted in this slice."
+  },
+  {
+   "path": "tests/test_overnight_round155_1219.gd",
+   "kind": "gd",
+   "lines": 261,
+   "bytes": 9377,
+   "functions": [
+    {
+     "name": "near",
+     "line": 33,
+     "args": "a: float, b: float, eps: float = 0.01"
+    },
+    {
+     "name": "make_body",
+     "line": 36,
+     "args": "hp: float = 50.0"
+    },
+    {
+     "name": "se_of",
+     "line": 49,
+     "args": "body: Node"
+    },
+    {
+     "name": "hp_of",
+     "line": 52,
+     "args": "body: Node"
+    },
+    {
+     "name": "_init",
+     "line": 55,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GameClock",
+    "Health",
+    "StatusEffects",
+    "StunGate",
+    "SlowToolkit"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/combat/health.gd",
+    "res://addons/game_clock/game_clock.gd",
+    "res://addons/slow_toolkit/slow_toolkit.gd",
+    "res://addons/status_effects/status_effects.gd",
+    "res://addons/stun_gate/stun_gate.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred fifty-five (Micheal 2026-12-24): adoption slice two, junk-input guards ported from Godot Spike into status_effects, stun_gate, and slow_toolkit. Guards only, never whole files: settled Scavenger behavior (kill credit, Ascension immunity, stun freedom ICD, beam decay, vines grade, trap/disengage/fire stacking) is pinned beside every junk refusal."
   },
   {
    "path": "tests/test_overnight_round15_1219.gd",

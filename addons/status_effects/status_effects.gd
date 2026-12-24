@@ -15,6 +15,14 @@ extends Node
 ## applied counts player kill, loot and XP). Without a player
 ## stack, the last damaging application takes the kill:
 ## last hit, DoT included (round ninety-three).
+## Junk cannot fake an effect (adoption slice two,
+## Godot Spike guard port): blank kind, negative,
+## NaN, or infinite dps, or non-positive, NaN, or
+## infinite duration is refused, so negative poison
+## cannot heal and NaN cannot zero health or steal
+## kill credit. Zero dps stays legal (slow-only
+## entries) and credits nobody. A junk reapply
+## changes nothing, credit included.
 const GameClock := preload(
 	"res://addons/game_clock/game_clock.gd")
 const SLOW_MULT_PER_STACK := 0.85
@@ -69,7 +77,21 @@ func clear_slow() -> void:
 			entry["slow"] = false
 		_publish_slow(kind)
 
+static func _valid(kind: String, dps: float,
+		duration: float, cap: int) -> bool:
+	return kind.strip_edges() != "" and is_finite(dps) \
+		and dps >= 0.0 and is_finite(duration) \
+		and duration > 0.0 and cap >= 1
+
+static func _num(v: Variant) -> float:
+	if typeof(v) in [TYPE_INT, TYPE_FLOAT] \
+			and is_finite(float(v)):
+		return float(v)
+	return NAN
+
 func apply_stack(kind: String, dps: float, duration: float, from: Node = null, cap: int = 5, apply_slow: bool = true, team: String = "", fan_bats: bool = false) -> void:
+	if not _valid(kind, dps, duration, cap):
+		return
 	# Ascension immunity: no DoT lands ascended.
 	if get_parent() != null and float(
 			get_parent().get_meta("ascent_until", 0.0)) \
@@ -147,7 +169,8 @@ func credit_source(kind: String) -> Node:
 		var src: Variant = entry.get("from", null)
 		if src == null or not is_instance_valid(src):
 			continue
-		if float(entry.get("dps", 0.0)) <= 0.0:
+		var entry_dps := _num(entry.get("dps", null))
+		if is_nan(entry_dps) or entry_dps <= 0.0:
 			continue
 		if str(entry.get("team", "")) == "player":
 			player_source = src
@@ -155,6 +178,10 @@ func credit_source(kind: String) -> Node:
 	return player_source if player_source != null else last_source
 
 func _process(delta: float) -> void:
+	# A bad delta moves nothing; it must not poison
+	# health or the entry clocks.
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	if not _has_stacks():
 		set_process(false)
 		return
@@ -167,7 +194,16 @@ func _process(delta: float) -> void:
 			entry["left"] = float(entry.get("left", 0.0)) - delta
 		var write := 0
 		for read in entries.size():
-			if float(entries[read].get("left", 0.0)) > 0.0:
+			# Pre-poisoned entries (junk dps or clock
+			# stamped before the guard) drop here
+			# instead of healing or ticking forever.
+			var entry_dps := _num(
+				entries[read].get("dps", null))
+			var entry_left := _num(
+				entries[read].get("left", null))
+			if not is_nan(entry_dps) and entry_dps >= 0.0 \
+					and not is_nan(entry_left) \
+					and entry_left > 0.0:
 				entries[write] = entries[read]
 				write += 1
 		entries.resize(write)
@@ -183,7 +219,9 @@ func _process(delta: float) -> void:
 		var health: Node = _health_node
 		if health and float(health.health) > 0.0 and not bool(health.get("invulnerable")):
 			var raw := float(_dps.get(kind, 1.0)) * float(stacks[kind]) * delta
-			var dmg := minf(raw, float(health.health))
+			if not is_finite(raw) or raw < 0.0:
+				continue
+			var dmg := clampf(raw, 0.0, float(health.health))
 			health.health = maxf(0.0, float(health.health) - dmg)
 			_tick_acc[kind] = float(_tick_acc.get(kind, 0.0)) + dmg
 			# Scoreboard hears every tick with its source;
@@ -227,7 +265,8 @@ func _process(delta: float) -> void:
 func _all_fan_bats(kind: String) -> bool:
 	var damaging := false
 	for entry in _entries.get(kind, []):
-		if float(entry.get("dps", 0.0)) <= 0.0:
+		var entry_dps := _num(entry.get("dps", null))
+		if is_nan(entry_dps) or entry_dps <= 0.0:
 			continue
 		damaging = true
 		if not bool(entry.get("fan_bats", false)):
