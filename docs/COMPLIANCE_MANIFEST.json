@@ -1,86 +1,86 @@
 {
   "catalog_commit": "91ef425",
   "catalog_mirror_commit": "8368daf",
-  "audited": "2026-12-24 round154",
+  "audited": "round160 tree walk 2026-12-25",
   "addons": {
     "ai": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "anim": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "armor_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "audio": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "beam_stack_pips": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "blink_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "cc_visuals": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "character_creator": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "cleanse": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "combat": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: class-law simulation Wukong/Atlas/Lilith/Artemis, attack slow 0.80, shield armor +5, reflect/dodge/deflect, chakram slow; catalog has none",
       "vendored_from": ""
     },
     "companions": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "contact_gate": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "cooking_stations": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "countdown_ring": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "vendored_from": "8368daf"
     },
     "crafting": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "crafting_hotbar_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "damage_reaction_toolkit": {
@@ -105,27 +105,27 @@
     },
     "economy": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "edge_smoke": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "endless_mode": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: wolf count 10 and graded secret nemesis 1% day1 to 20% day21; catalog flat 0.20 and 7 wolves",
       "vendored_from": ""
     },
     "farm_paths": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "farm_status_panel": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "fat_scrollbar": {
@@ -134,93 +134,93 @@
       "vendored_from": "8368daf"
     },
     "fat_slider": {
-      "status": "identical",
-      "reason": "synced byte-identical round157 fat leaf opts adoption",
-      "vendored_from": "8368daf"
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: catalog moved after round157/159 sync; generic sync candidate queued, not identical against current catalog",
+      "vendored_from": ""
     },
     "fishing_pose": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "floor_clamp": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "game_clock": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "vendored_from": "8368daf"
     },
     "heightmap": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "held_weapon": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "hero_controller": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "hero_controller_2d": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "hoe_tend_anim": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "hud_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "input": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "inventory": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "loot_chest_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "music_loop": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "nav": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: line_blocked memo cache prevents Act2 nav lag; catalog has no line cache",
       "vendored_from": ""
     },
     "nemesis_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "neutral_engage": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "pause_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "player_autos_toolkit": {
@@ -230,7 +230,7 @@
     },
     "premium_catalog": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "premium_decorations": {
@@ -239,18 +239,18 @@
       "vendored_from": ""
     },
     "procgen": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: no_ground skips ground and scatter, sparkle tuning and cache retention; catalog defer_ground not equivalent",
       "vendored_from": ""
     },
     "quest": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "release_gate": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "relic_draft_toolkit": {
@@ -279,23 +279,23 @@
       "vendored_from": ""
     },
     "save": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: pinned quality/camera/frame cap 30/sensitivity/locale defaults and add_extra_row; catalog defaults differ",
       "vendored_from": ""
     },
     "save_clean": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: baked farm plot and mail grant save schemas; catalog generic primitives only",
       "vendored_from": ""
     },
     "scoreboard_toolkit": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "services": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "shop_assist": {
@@ -305,43 +305,43 @@
     },
     "skills": {
       "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
       "vendored_from": ""
     },
     "skins": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: cache dir, mithril_double_daggers id, healer red hat/cross, quantized scale; sync breaks ids/visuals",
       "vendored_from": ""
     },
     "skyhook_toolkit": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "vendored_from": "8368daf"
     },
     "slope_plant": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: farm tilt fraction/cap and lift ramp from rounds61-62; catalog cannot express lift ramp",
       "vendored_from": ""
     },
     "slow_toolkit": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: Ascension immunity plus beam/vines curves and fixed stack kinds; catalog registry cannot express",
       "vendored_from": ""
     },
     "status_effects": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: team kill-credit stacks, fan bats, splatter/popups, slow publish, act clear; catalog plain poison/regen",
       "vendored_from": ""
     },
     "stun_gate": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: Ascension stun immunity single gate; catalog has no ascension gate",
       "vendored_from": ""
     },
     "talk_bubble": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "vendored_from": "8368daf"
     },
     "team_synergy_toolkit": {
       "status": "game-only",
@@ -349,18 +349,18 @@
       "vendored_from": ""
     },
     "title_border": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round160 tree walk; catalog defaults equal shipped behavior",
+      "vendored_from": "8368daf"
     },
     "transition_toolkit": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: wall-clock 5s countdown law and terrain_budgeted/thaw_body; catalog caps dt opposite law",
       "vendored_from": ""
     },
     "ui": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: hotbar 4 slots, consumable spots, armor slot, GCD sweep, safe insets, pinned geometry and menu texts",
       "vendored_from": ""
     },
     "ui_kit": {
@@ -369,14 +369,19 @@
       "vendored_from": "8368daf"
     },
     "ui_scale": {
-      "status": "identical",
-      "reason": "synced byte-identical round159 atomic leaf plus shim adoption; addons/ui/ui_scale.gd is the catalog compatibility shim, exactly one class_name UiScale owned by the leaf",
-      "vendored_from": "8368daf"
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: catalog moved after round157/159 sync; generic sync candidate queued, not identical against current catalog",
+      "vendored_from": ""
     },
     "watering_pose": {
-      "status": "diverged-debt",
-      "reason": "diverged from catalog at round154 audit; sync or approve with exact reason in adoption slices, none auto-approved",
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: phone-tuned tilt/stream/grips and pond-fill pouring=false mode; catalog pose differs",
       "vendored_from": ""
+    },
+    "atomic_json": {
+      "status": "identical",
+      "reason": "vendored leaf round160; save/atomic_json.gd is catalog compatibility shim, duplicate tool resolved",
+      "vendored_from": "8368daf"
     }
   }
 }

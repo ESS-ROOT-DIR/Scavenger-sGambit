@@ -1,10 +1,20 @@
-# Countdown Ring
+# countdown_ring
 
-Sexy animated match countdown ring (Micheal 2026-12-20).
-Pure draw Control, no input, no clock of its own.
+Animated countdown ring. Pure draw Control, no input,
+no clock of its own: it cannot lie about the timer
+because the caller feeds the real one.
 
-Install: one preload, add full-rect or sized square,
-feed `set_left(seconds_left, total_seconds)` every tick.
-The arc drains exactly with the real timer, a purple
-gem rides the arc head, small gems mark whole seconds.
-Delete the preload and node to uninstall.
+- Add `CountdownRingToolkit` sized square (or full-rect).
+- Feed `set_left(seconds_left, total_seconds)` every
+  tick; the arc drains exactly with left/total.
+- A gem rides the arc head; small gems mark each whole
+  second for totals up to `MAX_TICK_SECONDS` (120).
+- Recolor via the palette vars (`gold`, `gem`, `disc`
+  and light partners); defaults are the shipped look.
+- Fraction clamps to 0..1; junk totals floor safely.
+- Endpoints land exact (empty is empty, full is
+  full); NaN/inf-total feeds are ignored, so the
+  last honest arc holds instead of snapping.
+
+Install: copy the folder, one preload line.
+Tested by `tests/test_countdown_ring.gd`.

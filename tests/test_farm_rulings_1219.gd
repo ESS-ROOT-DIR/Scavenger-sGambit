@@ -136,7 +136,7 @@ func _init() -> void:
 			stack2.append(child2)
 	var joined := "\n".join(texts)
 	check("farm store layout gold sections",
-		"Farm Store" in joined and "777" in joined
+		"Farm Shop" in joined and "777" in joined
 		and "Seeds" in joined and "Bait" in joined
 		and "Tools and plots" in joined
 		and "Supplies" in joined)

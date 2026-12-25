@@ -1,12 +1,28 @@
-# Skyhook Toolkit
+# skyhook_toolkit
 
-Zephyr L7 skyhook geometry, extracted from main
-2026-12-19: `pick_target` chooses the nearest foe in
-the facing cone (2.5m to 18m, friends spared), and
-`anchor_for` computes the arrival point standing off
-toward the puller. The wall grapple in player.gd
-shares `anchor_for`. Callers own dash state, pull
-timers, and arrival; the toolkit is pure geometry
-with no scene tree and no autoload.
+Grapple geometry: `pick_target` chooses the nearest foe in the
+facing cone (friends spared), `anchor_for` computes the arrival
+point standing off toward the puller. The puller travels to the
+anchor; the anchor never moves. Wall grapple anchors share the
+same standoff math.
 
-Install: one preload line per caller.
+- `SkyhookToolkit.pick_target(origin, facing_yaw, candidates,
+  is_friend)` with caller `min_range` / `max_range` / `cone_dot`
+  (defaults 2.5m, 18m, 0.5). Empty friend Callable spares nobody.
+- `SkyhookToolkit.anchor_for(origin, at, standoff, height)`;
+  a zero-length pull anchors in place.
+- `PULL_TIME` 0.6s is the suggested grapple dash duration; a
+  plain dash never inherits it.
+- Pure geometry, no scene tree. Callers own dash state, pull
+  timers, and arrival.
+
+Install: copy the folder, one preload line per caller.
+Tested by `tests/test_skyhook_toolkit.gd`.
+
+Junk is inert, never poison: impostor/junk/freed
+candidates and NAN-position bodies are skipped,
+wrong-arity `is_friend` spares nobody and junk
+returns never spare, NAN origin/yaw picks nothing,
+junk ranges/cone read shipped or clamp, junk
+anchor inputs read zero/in-place and standoff/
+height clamp 0..100, so anchors stay finite.

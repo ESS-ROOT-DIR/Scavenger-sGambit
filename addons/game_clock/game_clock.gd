@@ -1,40 +1,37 @@
+class_name GameClockToolkit
 extends RefCounted
-## Game clock toolkit (overnight round seven,
-## 2026-12-19): the one clock gameplay cooldowns and
-## deadlines read. It advances only when the match
+## Game clock toolkit: the one clock gameplay cooldowns
+## and deadlines read. It advances only when the game
 ## ticks it, live and unpaused, so pausing the game
 ## pauses every cooldown with it. Wall time
-## (Time.get_ticks_msec) kept expiring class jump
-## cooldowns, phase, charm, retaliation ICD, synergy
-## ally windows, talk bubbles, and the consumable GCD
-## straight through the pause panel.
+## (Time.get_ticks_msec) keeps expiring cooldowns
+## straight through a pause panel; this clock does not.
 ##
-## Law: a gameplay deadline is GameClock.now() +
-## seconds, never wall time. Real-world clocks stay
-## real: crops, meals, elixirs, ads, weekly reset,
-## transition build budget, haptics throttle, and
-## cartridge blink read unix/wall on purpose.
+## Law: a gameplay deadline is now() + seconds, never
+## wall time. Real-world clocks stay real on purpose:
+## anything that must keep running while paused reads
+## unix/wall time instead, by caller choice.
 ##
-## Monotonic for the whole session, never reset by a
-## run: deadlines set in one act stay honest in the
-## next, and a fresh run clears its cooldown metas
-## instead of rewinding time under old deadlines.
-## No autoload. Install: one preload line per caller;
-## the match ticks it beside elapsed.
+## Monotonic for the whole session, never rewound:
+## deadlines set in one scene stay honest in the next,
+## and a fresh run clears its cooldown state instead
+## of rewinding time under old deadlines.
+## No singleton. Install: one preload line per caller;
+## the game ticks it beside its elapsed timer.
 
 static var _now := 0.0
 
 
-## Current game time, seconds. Frozen while paused.
+## Current game time, seconds. Frozen while paused
+## because the caller simply never ticks it then.
 static func now() -> float:
 	return _now
 
 
-## Advance game time. The match calls this only while
-## live and unpaused; pause simply never calls it.
-## Bad deltas (zero, negative, NaN, inf, or one
-## that would overflow now() to inf) move nothing,
-## so now() stays finite all session.
+## Advance game time. The caller calls this only while
+## live and unpaused. Bad deltas (zero, negative, NaN,
+## inf, or one that would overflow now() to inf) move
+## nothing, so now() stays finite all session.
 static func tick(delta: float) -> void:
 	if delta > 0.0 and is_finite(delta) \
 			and is_finite(_now + delta):

@@ -95,7 +95,7 @@ func _init() -> void:
 	var title := ""
 	for node in farm.bag_panel.find_children(
 			"*", "Label", true, false):
-		if str(node.text).begins_with("🛒 Farm Store"):
+		if str(node.text).begins_with("🛒 Farm Shop"):
 			title = str(node.text)
 	check("farm store title gold embers only",
 		"777" in title and "33" in title

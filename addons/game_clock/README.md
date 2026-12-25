@@ -1,18 +1,22 @@
-# Game Clock Toolkit
+# game_clock
 
-The one clock gameplay cooldowns read:
-`GameClock.now() + seconds` for every deadline,
-`GameClock.tick(delta)` from the match while live
-and unpaused. Pause freezes the clock, so class
-jump cooldowns, phase, charm, retaliation ICD,
-synergy ally windows, talk bubbles, orbit phase,
-and the consumable GCD all wait out the pause
-instead of expiring on wall time.
+Pause-frozen game clock: the one clock gameplay cooldowns and
+deadlines read. It advances only when the game ticks it, live
+and unpaused, so pausing pauses every cooldown with it instead
+of letting wall time expire them through the pause panel.
 
-Monotonic per session, never rewound; a fresh run
-clears its cooldown metas. Real-world clocks stay
-real on purpose: crops, meals, elixirs, ads,
-weekly reset, transition build budget, haptics
-throttle, cartridge blink.
+- `GameClockToolkit.now()` current game time, seconds.
+- `GameClockToolkit.tick(delta)` advance; call only while live
+  and unpaused. Bad deltas move nothing.
+- `deadline(seconds)`, `remaining(until)`, `ready(until)` for
+  cooldown deadlines in game time. A NaN duration fails
+  closed as an infinite deadline, never instantly ready;
+  `remaining(NAN)` is inf, agreeing with `ready(NAN)` false.
+  A tick that would overflow `now()` to inf moves nothing.
+- Monotonic per session, never rewound; a fresh run clears its
+  cooldown state instead of rewinding time.
+- Real-world clocks stay real by caller choice: anything that
+  must run while paused reads wall time instead.
 
-Install: one preload line per caller, no autoload.
+Install: copy the folder, one preload line per caller, no
+autoload. Tested by `tests/test_game_clock.gd`.

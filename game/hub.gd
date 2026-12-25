@@ -32,8 +32,6 @@ const FarmStatusPanel := preload(
 	"res://addons/farm_status_panel/farm_status_panel.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
-const RelicMastery := preload(
-	"res://game/relic_mastery.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")
 
 const GOLD := Color(0.92, 0.72, 0.28)
@@ -1320,7 +1318,8 @@ func _show_class_relic_detail(class_id: String,
 		class_id, relic_id)
 	for affix in mastery["affixes"]:
 		lines.append("Affix: " + GearAffixes.label(affix))
-	lines.append(RelicMastery.bar_text(mastery))
+	# Mastery upgrade info lives at the farm Shop
+	# workstation only (Micheal 2026-12-25).
 	var label := _label("\n".join(lines), 20, CREAM)
 	label.name = "ClassRelicDetail"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

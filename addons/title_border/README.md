@@ -1,11 +1,22 @@
-# Title Border
+# title_border
 
-Overlay border for the title first screen in the logo's
-style: gold vine work, green leaves, purple gems
-(Micheal 2026-12-20). Pure draw, no input, scales to
-any aspect.
+Overlay frame for a title/first screen: gold vine
+work, green leaves, purple gems by default. Pure
+draw, no input, scales to any aspect.
 
-Install: one preload line in the caller, add the
-control full-rect over the art, keep layout inside
-`INSET`. Delete the line and the node to uninstall.
-No autoload, no game state.
+- Add `TitleBorderToolkit` full-rect over the art;
+  keep layout inside `inset` (default 28).
+- Recolor via the palette vars (`gold`, `leaf`,
+  `gem` and their dark/light partners) to match
+  your own logo; defaults are the shipped look.
+- Corner flourishes, alternating leaves, tendril
+  curls and gem studs are all procedural; tiny
+  rects draw nothing instead of smearing.
+
+Install: copy the folder, one preload line.
+Tested by `tests/test_title_border.gd`.
+
+Junk is inert, never a draw warning: NAN inset reads
+shipped 28, inset clamps inside the rect, NAN
+palette channels read shipped, and palette
+channels clamp 0..1 in draw.

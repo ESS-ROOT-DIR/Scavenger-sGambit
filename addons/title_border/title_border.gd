@@ -1,24 +1,29 @@
+class_name TitleBorderToolkit
 extends Control
-## Title border toolkit (Micheal 2026-12-20 09:39 EST):
-## overlay border for the first screen in the logo's own
-## style, gold vine work, green leaves, purple gems, so
-## the frame and the Scavenger's Gambit lettering read
-## as one piece. Pure draw, no input, scales to any
-## phone aspect. Caller adds it full-rect over the art
-## and keeps layout inside INSET.
-## One preload line to install; delete the line and the
-## node to uninstall. No autoload, no game state.
+## Title border: overlay frame for a first screen,
+## gold vine work, green leaves, purple gems by
+## default. Pure draw, no input, scales to any
+## aspect. Caller adds it full-rect over the art,
+## keeps layout inside inset, and may recolor the
+## palette vars to match its own logo.
+## Install: one preload line; delete the line and
+## the node to uninstall. No game state.
+##
+## Junk is inert, never a draw warning: NAN inset
+## reads shipped 28, inset clamps inside the
+## rect, NAN palette channels read shipped and
+## palette channels clamp 0..1, in _draw.
 
-const INSET := 28.0
-const GOLD := Color(0.92, 0.72, 0.28)
-const GOLD_DARK := Color(0.55, 0.38, 0.12)
-const GOLD_LIGHT := Color(1.0, 0.88, 0.5)
-const LEAF := Color(0.3, 0.62, 0.28)
-const LEAF_DARK := Color(0.16, 0.4, 0.18)
-const LEAF_LIGHT := Color(0.55, 0.82, 0.4)
-const GEM := Color(0.62, 0.3, 0.95)
-const GEM_DARK := Color(0.36, 0.14, 0.66)
-const GEM_LIGHT := Color(0.85, 0.62, 1.0)
+var inset := 28.0
+var gold := Color(0.92, 0.72, 0.28)
+var gold_dark := Color(0.55, 0.38, 0.12)
+var gold_light := Color(1.0, 0.88, 0.5)
+var leaf := Color(0.3, 0.62, 0.28)
+var leaf_dark := Color(0.16, 0.4, 0.18)
+var leaf_light := Color(0.55, 0.82, 0.4)
+var gem := Color(0.62, 0.3, 0.95)
+var gem_dark := Color(0.36, 0.14, 0.66)
+var gem_light := Color(0.85, 0.62, 1.0)
 
 
 func _ready() -> void:
@@ -26,18 +31,54 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
+static func _clean_color(c: Color,
+		fallback: Color) -> Color:
+	return Color(
+		clampf(c.r, 0.0, 1.0) if is_finite(c.r)
+			else fallback.r,
+		clampf(c.g, 0.0, 1.0) if is_finite(c.g)
+			else fallback.g,
+		clampf(c.b, 0.0, 1.0) if is_finite(c.b)
+			else fallback.b,
+		clampf(c.a, 0.0, 1.0) if is_finite(c.a)
+			else fallback.a)
+
+
+func _sanitize() -> void:
+	var fit := maxf(0.0,
+		(minf(size.x, size.y) - 121.0) * 0.5)
+	inset = clampf(inset, 0.0, fit) \
+		if is_finite(inset) else minf(28.0, fit)
+	gold = _clean_color(gold, Color(0.92, 0.72, 0.28))
+	gold_dark = _clean_color(gold_dark,
+		Color(0.55, 0.38, 0.12))
+	gold_light = _clean_color(gold_light,
+		Color(1.0, 0.88, 0.5))
+	leaf = _clean_color(leaf, Color(0.3, 0.62, 0.28))
+	leaf_dark = _clean_color(leaf_dark,
+		Color(0.16, 0.4, 0.18))
+	leaf_light = _clean_color(leaf_light,
+		Color(0.55, 0.82, 0.4))
+	gem = _clean_color(gem, Color(0.62, 0.3, 0.95))
+	gem_dark = _clean_color(gem_dark,
+		Color(0.36, 0.14, 0.66))
+	gem_light = _clean_color(gem_light,
+		Color(0.85, 0.62, 1.0))
+
+
 func _draw() -> void:
-	var r := Rect2(Vector2(INSET, INSET),
-		size - Vector2(INSET, INSET) * 2.0)
+	_sanitize()
+	var r := Rect2(Vector2(inset, inset),
+		size - Vector2(inset, inset) * 2.0)
 	if r.size.x < 120.0 or r.size.y < 120.0:
 		return
 	# Soft shadow just outside the gold, so the frame
 	# lifts off the painting instead of printing on it.
 	draw_rect(r.grow(5.0), Color(0, 0, 0, 0.35), false, 7.0)
-	draw_rect(r.grow(1.5), GOLD_DARK, false, 5.0)
-	draw_rect(r, GOLD, false, 2.5)
+	draw_rect(r.grow(1.5), gold_dark, false, 5.0)
+	draw_rect(r, gold, false, 2.5)
 	draw_rect(r.grow(-9.0),
-		Color(GOLD.r, GOLD.g, GOLD.b, 0.55), false, 1.2)
+		Color(gold.r, gold.g, gold.b, 0.55), false, 1.2)
 	_vine_edge(r.position, Vector2(r.end.x, r.position.y), 1.0)
 	_vine_edge(Vector2(r.end.x, r.end.y),
 		Vector2(r.position.x, r.end.y), -1.0)
@@ -63,6 +104,8 @@ func _draw() -> void:
 ## alternating sides, gold tendril curls at intervals.
 func _vine_edge(a: Vector2, b: Vector2, side: float) -> void:
 	var length := a.distance_to(b)
+	if not is_finite(length) or length < 1.0:
+		return
 	var dir := (b - a) / length
 	var normal := Vector2(-dir.y, dir.x) * side
 	var points := PackedVector2Array()
@@ -71,8 +114,8 @@ func _vine_edge(a: Vector2, b: Vector2, side: float) -> void:
 		var t := float(i) / float(steps)
 		var wave := sin(t * length * 0.045) * 5.0
 		points.append(a + dir * length * t + normal * wave)
-	draw_polyline(points, LEAF_DARK, 4.5, true)
-	draw_polyline(points, LEAF, 2.2, true)
+	draw_polyline(points, leaf_dark, 4.5, true)
+	draw_polyline(points, leaf, 2.2, true)
 	var leaves := int(length / 64.0)
 	for i in leaves:
 		var t := (float(i) + 0.5) / float(maxi(leaves, 1))
@@ -86,20 +129,26 @@ func _vine_edge(a: Vector2, b: Vector2, side: float) -> void:
 
 
 func _leaf(base: Vector2, dir: Vector2, length: float) -> void:
+	if not base.is_finite() or not dir.is_finite() \
+			or dir.length() < 0.001 \
+			or not is_finite(length) or length <= 0.0:
+		return
+	dir = dir.normalized()
+	length = clampf(length, 0.0, 1000.0)
 	var side := Vector2(-dir.y, dir.x)
 	var tip := base + dir * length
 	var mid := base + dir * length * 0.5
 	var shape := PackedVector2Array([
 		base, mid + side * length * 0.3, tip,
 		mid - side * length * 0.3])
-	draw_colored_polygon(shape, LEAF_DARK)
+	draw_colored_polygon(shape, leaf_dark)
 	var inner := PackedVector2Array([
 		base + dir * 2.0,
 		mid + side * length * 0.18,
 		tip - dir * 2.0,
 		mid - side * length * 0.18])
-	draw_colored_polygon(inner, LEAF)
-	draw_line(base, tip, LEAF_LIGHT, 1.2, true)
+	draw_colored_polygon(inner, leaf)
+	draw_line(base, tip, leaf_light, 1.2, true)
 
 
 func _tendril(base: Vector2, dir: Vector2,
@@ -112,7 +161,7 @@ func _tendril(base: Vector2, dir: Vector2,
 		points.append(base + dir * (4.0 + t * 8.0)
 			+ normal * (4.0 + sin(angle) * radius)
 			+ dir * cos(angle) * radius * 0.6)
-	draw_polyline(points, GOLD, 1.6, true)
+	draw_polyline(points, gold, 1.6, true)
 
 
 ## Corner flourish: gold curls, leaf cluster, big gem.
@@ -130,7 +179,7 @@ func _corner(corner: Vector2, r: Rect2) -> void:
 			points.append(center
 				+ Vector2(cos(angle), sin(angle)) * radius
 				* Vector2(inward.x, inward.y))
-		draw_polyline(points, GOLD_LIGHT, 2.0, true)
+		draw_polyline(points, gold_light, 2.0, true)
 	_leaf(corner + inward * Vector2(16, 6),
 		Vector2(inward.x, inward.y * 0.4).normalized(), 24.0)
 	_leaf(corner + inward * Vector2(6, 16),
@@ -138,24 +187,28 @@ func _corner(corner: Vector2, r: Rect2) -> void:
 	_gem(corner, 13.0)
 
 
-## Faceted purple gem, logo style: dark body, lit
+## Faceted gem in the palette colors: dark body, lit
 ## upper facet, white sparkle.
 func _gem(center: Vector2, radius: float) -> void:
+	if not center.is_finite() or not is_finite(radius) \
+			or radius <= 0.0:
+		return
+	radius = clampf(radius, 0.0, 1000.0)
 	draw_circle(center, radius * 1.45,
-		Color(GEM.r, GEM.g, GEM.b, 0.22))
+		Color(gem.r, gem.g, gem.b, 0.22))
 	var top := center + Vector2(0, -radius)
 	var right := center + Vector2(radius * 0.72, 0)
 	var bottom := center + Vector2(0, radius)
 	var left := center + Vector2(-radius * 0.72, 0)
 	draw_colored_polygon(
-		PackedVector2Array([top, right, bottom, left]), GEM_DARK)
+		PackedVector2Array([top, right, bottom, left]), gem_dark)
 	draw_colored_polygon(
-		PackedVector2Array([top, right, center, left]), GEM)
+		PackedVector2Array([top, right, center, left]), gem)
 	draw_colored_polygon(PackedVector2Array([
 		top, center + Vector2(radius * 0.3, -radius * 0.2),
 		center, left + Vector2(radius * 0.2, -radius * 0.15)]),
-		GEM_LIGHT)
+		gem_light)
 	draw_polyline(PackedVector2Array(
-		[top, right, bottom, left, top]), GOLD_LIGHT, 1.4, true)
+		[top, right, bottom, left, top]), gold_light, 1.4, true)
 	draw_circle(center + Vector2(-radius * 0.22,
 		-radius * 0.38), radius * 0.16, Color.WHITE)

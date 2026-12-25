@@ -3255,7 +3255,7 @@ func _test_farm_rulings_1219() -> void:
 		and "HALF_GROW_SECONDS" in farm_src)
 	check("farm status panel store layout",
 		"FarmStatusPanel.build_farm" in farm_src
-		and "Farm Store" in farm_src
+		and "Farm Shop" in farm_src
 		and "buff_cluster_text" in farm_src)
 
 func _test_tend_fertilizer_1219() -> void:

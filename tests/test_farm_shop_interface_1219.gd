@@ -27,7 +27,7 @@ func _init() -> void:
 	var title: Label = panel.find_child("PanelTitle", true, false)
 	var close_b: Button = panel.find_child("PanelClose", true, false)
 	check("shop header bar title wallet close",
-		title != null and "Farm Store" in title.text
+		title != null and "Farm Shop" in title.text
 		and close_b != null)
 	check("no stock dump in shop",
 		panel.find_child("PanelStock", true, false) == null)

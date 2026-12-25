@@ -4508,7 +4508,7 @@ func _show_bag(mode: String = "bag", force: bool = false) -> void:
 	var station_title := "%s %s" % [
 		str(CookingStations.ICONS.get(mode, "")),
 		str(CookingStations.TITLES.get(mode, ""))]
-	_panel_header(vbox, "🛒 Farm Store    🪙 %d    🔥 %d    ◆ %d premium    💎 %d shards" % [meta.gold, meta.embers, meta.gems, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag    🔥 %d embers    🪙 %d" % [meta.embers, meta.gold])
+	_panel_header(vbox, "🛒 Farm Shop    🪙 %d    🔥 %d    ◆ %d premium    💎 %d shards" % [meta.gold, meta.embers, meta.gems, meta.shards] if mode == "shop" else station_title if mode in CookingStations.ORDER else "🎒 Bag    🔥 %d embers    🪙 %d" % [meta.embers, meta.gold])
 	if mode in CookingStations.ORDER:
 		var odds := Label.new()
 		odds.name = "AffixOdds"

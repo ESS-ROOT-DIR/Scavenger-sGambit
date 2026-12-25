@@ -1,4 +1,5 @@
 extends Control
+const UiScaleRule := preload("res://addons/ui_scale/ui_scale.gd")
 ## The game-over screen. set_consequences(lines, can_respawn),
 ## open(), close(). Call set_consequences after _ready; before that
 ## the labels do not exist and it crashes. It shows what the death
@@ -60,7 +61,7 @@ func close() -> void:
 
 func _apply_scale() -> void:
 	var vp := get_viewport_rect().size
-	var f: float = UiScale.factor(vp)
+	var f: float = UiScaleRule.factor(vp)
 	for label in find_children("*", "Label", true, false):
 		var size := 40 if label.name == "Title" else 22
 		label.add_theme_font_size_override("font_size", int(size * f))

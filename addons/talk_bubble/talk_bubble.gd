@@ -1,13 +1,14 @@
+class_name TalkBubbleToolkit
 extends RefCounted
-## Talk bubble toolkit (Micheal 2026-12-20 06:51 EST):
-## nearby non-fighting rivals pop proper speech
-## bubbles, runic and unintelligible, with noticeable
-## ? and !, and a few emojis for surprise, confusion,
-## laughing. No floating words: bubbles only, and
-## nothing in them is a word anyone can read.
+## Talk bubble: nearby non-fighting characters pop
+## proper speech bubbles, runic and unintelligible,
+## with noticeable ? and ! and a few emojis for
+## surprise, confusion, laughing. No floating words:
+## bubbles only, nothing readable inside.
 ## Caller: build(host) once, show_content(bubble,
 ## roll_content(rng), now), tick(bubble, now) per
 ## frame. Times are caller clock seconds.
+## Install: one preload line.
 const LIFE_SEC := 2.2
 const POP_SEC := 0.18
 const FADE_SEC := 0.45
@@ -18,8 +19,8 @@ const EMOJI := {
 	"laugh": "🤣",
 }
 ## Emoji pools per mood: a few each, combos procedural
-## so repeats stay rare (Micheal 06:52: lots of types,
-## no billion sayings, fully random, no context).
+## so repeats stay rare. Lots of types, no canned
+## sayings, fully random, no context.
 const EMOJI_POOLS := {
 	"surprise": ["😲", "😮", "🫢", "😳", "🤯"],
 	"confusion": ["🤔", "😕", "🫤", "😵‍💫", "🙃"],
@@ -160,13 +161,14 @@ static func _in_triangle(p: Vector2, a: Vector2,
 		+ (a.x - c.x) * (p.y - c.y)) / d
 	return u >= 0.0 and v >= 0.0 and u + v <= 1.0
 
-## Build one bubble under host (the rival body).
+## Build one bubble under host (the character body).
 ## Hidden until show_content. Billboard shape and
 ## text ride together above the head.
-static func build(host: Node3D) -> Node3D:
+static func build(host: Node3D,
+		height: float = 2.55) -> Node3D:
 	var bubble := Node3D.new()
 	bubble.name = "TalkBubble"
-	bubble.position = Vector3(0, 2.55, 0)
+	bubble.position = Vector3(0, height, 0)
 	bubble.visible = false
 	host.add_child(bubble)
 	var shape := Sprite3D.new()

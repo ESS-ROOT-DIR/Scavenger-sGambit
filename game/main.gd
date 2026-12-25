@@ -7960,10 +7960,8 @@ func _relic_row(relic: Resource, aligned: bool = false) -> Dictionary:
 		row["description"] = "%s\n%s" % [
 			"\n".join(affix_labels),
 			str(row["description"])]
-	row["description"] = "%s\n%s" % [
-		str(row["description"]),
-		RelicMastery.bar_text(
-			_mastery_entry_for(relic.id))]
+	# Mastery upgrade info lives at the farm Shop
+	# workstation only (Micheal 2026-12-25).
 	return row
 
 ## Affix list riding one run relic (mastery: up to
