@@ -3,36 +3,61 @@ extends Node
 ## up to the pool size (8 SFX, 4 spatial by default): when every player
 ## is busy, player 0 is stolen and its sound is cut off. Unknown ids are
 ## ignored, so a missing sound is silence, not a crash.
+## Bus routing is caller vars: sfx_bus/music_bus name
+## AudioServer buses ("SFX"/"Music" in a game that has
+## them); empty or unknown names fall back to Master,
+## so a game with no bus layout still just works.
+## spatial_max_distance/spatial_unit_size tune the 3D
+## pool; junk values read safe defaults.
 
 @export var bank: Resource
 @export var sfx_count := 16
 @export var spatial_count := 8
+@export var sfx_bus := ""
+@export var music_bus := ""
+@export var spatial_max_distance := 30.0
+@export var spatial_unit_size := 1.0
 var _players: Array[AudioStreamPlayer] = []
 var _spatial: Array[AudioStreamPlayer3D] = []
 var _music: AudioStreamPlayer
 var _playlist: Array = []
 var _playlist_index := 0
 
+## A bus name the project does not have is Master,
+## never an error spam or a silent dead route.
+static func clean_bus(bus: String) -> String:
+	if bus != "" and AudioServer.get_bus_index(bus) >= 0:
+		return bus
+	return "Master"
+
+static func clean_spatial(value: float,
+		fallback: float) -> float:
+	if is_finite(value) and value > 0.0:
+		return value
+	return fallback
+
 func _ready() -> void:
 	for i in range(sfx_count):
 		var p := AudioStreamPlayer.new()
-		p.bus = "SFX"
+		p.bus = clean_bus(sfx_bus)
 		add_child(p)
 		_players.append(p)
 	for i in range(spatial_count):
 		var p := AudioStreamPlayer3D.new()
-		p.bus = "SFX"
-		p.max_distance = 35.0
-		p.unit_size = 4.0
+		p.bus = clean_bus(sfx_bus)
+		p.max_distance = clean_spatial(
+			spatial_max_distance, 30.0)
+		p.unit_size = clean_spatial(
+			spatial_unit_size, 1.0)
 		add_child(p)
 		_spatial.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
+	_music.bus = clean_bus(music_bus)
 	add_child(_music)
 
 func play(id: String) -> void:
 	var stream: AudioStream = bank.sounds.get(id) if bank else null
-	if stream == null:
+	if stream == null or _players.is_empty():
 		return
 	for p in _players:
 		if not p.playing:
@@ -44,7 +69,7 @@ func play(id: String) -> void:
 
 func play_at(id: String, position: Vector3) -> void:
 	var stream: AudioStream = bank.sounds.get(id) if bank else null
-	if stream == null:
+	if stream == null or _spatial.is_empty():
 		return
 	for p in _spatial:
 		if not p.playing:
@@ -57,6 +82,8 @@ func play_at(id: String, position: Vector3) -> void:
 	_spatial[0].play()
 
 func play_music(stream: AudioStream) -> void:
+	if _music == null:
+		return
 	# The music plays while the game is on, period. Death and respawn
 	# re-emit game start, but the track must not restart: if this same
 	# stream is already playing, this is a no-op and it keeps going.
@@ -77,6 +104,8 @@ func play_music(stream: AudioStream) -> void:
 ## Play a fixed-order playlist on loop: track one, track two,
 ## back to track one. Death and respawn never restart it.
 func play_playlist(streams: Array) -> void:
+	if _music == null:
+		return
 	if streams.is_empty():
 		return
 	if _music.playing and _playlist == streams:
@@ -100,7 +129,8 @@ func _on_music_finished() -> void:
 		_music.play()
 
 func stop_music() -> void:
-	_music.stop()
+	if _music != null:
+		_music.stop()
 
 func set_sfx_volume(v: float) -> void:
 	for p in _players:
@@ -109,7 +139,8 @@ func set_sfx_volume(v: float) -> void:
 		p.volume_db = linear_to_db(clampf(v, 0.0, 1.0))
 
 func set_music_volume(v: float) -> void:
-	_music.volume_db = linear_to_db(clampf(v, 0.0, 1.0))
+	if _music != null:
+		_music.volume_db = linear_to_db(clampf(v, 0.0, 1.0))
 
 func set_volume(v: float) -> void:
 	set_sfx_volume(v)

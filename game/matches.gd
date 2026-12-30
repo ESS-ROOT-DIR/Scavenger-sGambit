@@ -11,7 +11,7 @@ const FatScrollbar := preload("res://addons/fat_scrollbar/fat_scrollbar.gd")
 const MusicLoop := preload("res://game/music_adapter.gd")
 const RunConfig := preload("res://game/run_config.gd")
 const Companions := preload(
-	"res://addons/companions/companions.gd")
+	"res://game/companions_adapter.gd")
 const TitleBorder := preload(
 	"res://addons/title_border/title_border.gd")
 var _meta

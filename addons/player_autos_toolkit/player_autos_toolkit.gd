@@ -5,8 +5,19 @@ const ContactGate := preload(
 	"res://addons/contact_gate/contact_gate.gd")
 const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
-const Companions := preload(
+const CompanionsKit := preload(
 	"res://addons/companions/companions.gd")
+## Orby period pinned equal to the game
+## companions adapter ORBY_SHOT_PERIOD;
+## no reach into game data from here.
+const ORBY_SHOT_PERIOD := 0.8
+
+static var _companions_kit: RefCounted
+
+static func _companions() -> RefCounted:
+	if _companions_kit == null:
+		_companions_kit = CompanionsKit.new()
+	return _companions_kit
 const BlinkToolkit := preload(
 	"res://addons/blink_toolkit/blink_toolkit.gd")
 ## Player autos/orbitals toolkit: dispatch for the
@@ -212,7 +223,7 @@ static func tick(player: Node3D, state: Dictionary,
 	var want_blades := int(_effect(hooks, "orbitals")) \
 		+ (int(_behavior(hooks, "orbiting_blades")["extra_blades"]) \
 			if _effect(hooks, "orbitals") > 0.0 else 0)
-	var companion_kind := Companions.valid_kind(
+	var companion_kind: String = _companions().valid_kind(
 		str(state.get("companion_kind", "orby")))
 	# Reconcile by identity: exactly one familiar
 	# of the picked kind plus exactly want_blades
@@ -311,7 +322,7 @@ static func tick(player: Node3D, state: Dictionary,
 	if companion_damage and orbital_shot <= 0.0:
 		# Orby shoots 20% faster (Micheal 07:58):
 		# 0.8s period.
-		orbital_shot = 0.8
+		orbital_shot = ORBY_SHOT_PERIOD
 		for foe in _foes(player, hooks):
 			if foe.global_position.distance_to(
 					player.global_position) < 8.0:
@@ -365,7 +376,7 @@ static func tick(player: Node3D, state: Dictionary,
 			if kind == "pet":
 				var target: Vector3 = \
 					player.global_position \
-					+ Companions.follow_offset(
+					+ _companions().follow_offset(
 						kind, t, right, back,
 						orb_recoil)
 				var ground_hook := _hook(hooks,
@@ -376,7 +387,7 @@ static func tick(player: Node3D, state: Dictionary,
 				var phase := float(state.get(
 					"pet_phase", 0.0))
 				var probe: Dictionary = \
-					Companions.pet_step(
+					_companions().pet_step(
 						orbitals[i].global_position,
 						target, 0.0, delta,
 						phase / 9.0)
@@ -387,7 +398,7 @@ static func tick(player: Node3D, state: Dictionary,
 					if ground_hook.is_valid() \
 					else player.global_position.y
 				var stepped: Dictionary = \
-					Companions.pet_step(
+					_companions().pet_step(
 						orbitals[i].global_position,
 						target, gy, delta,
 						phase / 9.0)
@@ -426,12 +437,12 @@ static func tick(player: Node3D, state: Dictionary,
 			else:
 				orbitals[i].global_position = \
 					player.global_position \
-					+ Companions.follow_offset(
+					+ _companions().follow_offset(
 						kind, t, right, back,
 						orb_recoil)
 			orbitals[i].scale = Vector3.ONE \
 				* (1.0 + orb_recoil * 0.5)
-			var blink := Companions.blink_amount(t)
+			var blink: float = _companions().blink_amount(t)
 			for lid_name in ["OrbyLidTop",
 					"OrbyLidBottom"]:
 				var lid: Node3D = orbitals[i].get_node_or_null(lid_name)

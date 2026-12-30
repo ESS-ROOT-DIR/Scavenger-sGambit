@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round176 alignment slice sixteen 2026-12-30",
+  "audited": "round177 alignment slice seventeen 2026-12-30",
   "addons": {
     "ai": {
       "status": "diverged-approved",
@@ -19,9 +19,9 @@
       "vendored_from": "b1d69a3"
     },
     "audio": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round177 synced byte-identical from clean b1d69a3; adapter outside synced files: game/audio_adapter.gd owns shipped routing SFX pools Music player spatial 35/4 placeholders then data/sfx overrides, buses ensured before add_child; no ducking shipped, bus volumes in settings untouched",
+      "vendored_from": "b1d69a3"
     },
     "beam_stack_pips": {
       "status": "identical",
@@ -54,9 +54,9 @@
       "vendored_from": ""
     },
     "companions": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round177 synced byte-identical from clean b1d69a3; adapter outside synced files: game/companions_adapter.gd holds live kit, shipped static API and numbers exact, owns ORBY_SHOT_PERIOD 0.8 catalog lacks; player_autos holds own kit instance and pinned period; combat targeting law caller-side untouched",
+      "vendored_from": "b1d69a3"
     },
     "contact_gate": {
       "status": "identical",
@@ -124,9 +124,9 @@
       "vendored_from": "b1d69a3"
     },
     "farm_status_panel": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "round177 synced byte-identical from clean b1d69a3; adapter outside synced files: game/farm_status_panel_adapter.gd holds live kit, shipped static API geometry colors exact, restores shipped node names, message ownership stays with farm _say across update",
+      "vendored_from": "b1d69a3"
     },
     "fat_scrollbar": {
       "status": "identical",

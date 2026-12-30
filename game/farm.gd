@@ -187,7 +187,7 @@ const FarmPaths := preload(
 	"res://game/farm_path_routes.gd")
 const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
-	"res://addons/farm_status_panel/farm_status_panel.gd")
+	"res://game/farm_status_panel_adapter.gd")
 const HoeTendAnim := preload(
 	"res://addons/hoe_tend_anim/hoe_tend_anim.gd")
 const FishingPose := preload(
@@ -2633,15 +2633,9 @@ func _cycle_bait() -> void:
 func _ensure_farm_sound() -> void:
 	if _farm_sound != null:
 		return
-	var AudioManager := preload(
-		"res://addons/audio/audio_manager.gd")
-	var SoundBank := preload("res://addons/audio/sound_bank.gd")
-	_farm_sound = AudioManager.new()
-	var bank = SoundBank.new()
-	bank.make_placeholders()
-	bank.load_from_folder("res://data/sfx")
-	_farm_sound.bank = bank
-	add_child(_farm_sound)
+	var AudioAdapter := preload(
+		"res://game/audio_adapter.gd")
+	_farm_sound = AudioAdapter.make(self)
 
 func _koi_cash_in(outcome: Dictionary) -> void:
 	var tier := str(outcome.get("koi_tier", "cinder"))

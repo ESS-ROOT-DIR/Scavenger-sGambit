@@ -6,7 +6,7 @@ extends SceneTree
 ## trot bob and leg swing only while moving,
 ## catch-up chase, far snap instead of dragging.
 const Comp := preload(
-	"res://addons/companions/companions.gd")
+	"res://game/companions_adapter.gd")
 const Autos := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 

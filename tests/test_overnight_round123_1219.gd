@@ -108,7 +108,7 @@ func _init() -> void:
 			_cc_gone(koda) and kse != null
 			and int(kse.stacks.get("bleed", 0)) == 0)
 	# Wheatley expressive: pure expression table.
-	var Comp = load("res://addons/companions/companions.gd")
+	var Comp = load("res://game/companions_adapter.gd")
 	var danger: Dictionary = Comp.expression("orby", "danger")
 	var shoot: Dictionary = Comp.expression("orby", "shoot")
 	var calm: Dictionary = Comp.expression("orby", "act")

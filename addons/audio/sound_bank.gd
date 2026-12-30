@@ -86,6 +86,6 @@ func make_placeholders() -> void:
 		"jump": Synth.preset("jump"),
 		"die": Synth.preset("die"),
 		"gem_drop": Synth.preset("gem_drop"),
-		"gem_pickup": Synth.preset("gem_pickup"),
 		"coin_caught": Synth.preset("coin_caught"),
+		"gem_pickup": Synth.preset("gem_pickup"),
 	}

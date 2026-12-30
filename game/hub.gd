@@ -29,7 +29,7 @@ const Creator := preload(
 	"res://addons/character_creator/character_creator.gd")
 const FarmStatus := preload("res://game/farm_status.gd")
 const FarmStatusPanel := preload(
-	"res://addons/farm_status_panel/farm_status_panel.gd")
+	"res://game/farm_status_panel_adapter.gd")
 const RelicSynergy := preload("res://game/relic_synergy.gd")
 const GearAffixes := preload("res://game/gear_affixes.gd")
 const EndlessGifts := preload("res://game/endless_gifts.gd")

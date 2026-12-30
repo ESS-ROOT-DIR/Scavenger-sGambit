@@ -142,7 +142,7 @@ func _init() -> void:
 		and matches.find_child("MatchesBorder",
 			true, false) != null)
 	var Comp = load(
-		"res://addons/companions/companions.gd")
+		"res://game/companions_adapter.gd")
 	var pet_off: Vector3 = Comp.follow_offset(
 		"pet", 1.0, Vector3.RIGHT, Vector3.BACK)
 	var orby_off: Vector3 = Comp.follow_offset(

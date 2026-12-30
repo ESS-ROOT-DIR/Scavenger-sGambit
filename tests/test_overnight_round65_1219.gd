@@ -210,7 +210,7 @@ func _init() -> void:
 	check("orby talk cooldown 30s big only",
 		Main.ORBY_TALK_COOLDOWN == 30.0)
 	# Companions trio (Micheal 07:47-07:49).
-	var Comp = load("res://addons/companions/companions.gd")
+	var Comp = load("res://game/companions_adapter.gd")
 	check("trio final orby pet sprite",
 		Comp.KINDS == ["orby", "pet", "sprite"])
 	check("pet stun 2 icd 10 no damage",

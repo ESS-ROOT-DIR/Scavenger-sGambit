@@ -101,4 +101,10 @@
 # synced files, checker measured debt 11 to 8.
 # Ratchet lowered to measured 8, may only fall
 # from here.
-8
+# Round177 alignment slice seventeen: duplicate
+# audio, companions, farm_status_panel synced
+# byte-identical, named adapters outside synced
+# files, checker measured debt 8 to 5.
+# Ratchet lowered to measured 5, may only fall
+# from here.
+5

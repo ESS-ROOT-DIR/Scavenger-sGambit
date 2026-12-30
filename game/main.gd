@@ -48,7 +48,7 @@ const CLEANSE_CC_TIMERS := ["monk_kick_slow_left",
 	"monk_melee_slow_left"]
 const CLEANSE_CC_ARRAYS := ["chakram_slow_stacks"]
 const Companions := preload(
-	"res://addons/companions/companions.gd")
+	"res://game/companions_adapter.gd")
 const PlayerAutosToolkit := preload(
 	"res://addons/player_autos_toolkit/player_autos_toolkit.gd")
 const TeamSynergyToolkit := preload(
@@ -105,8 +105,7 @@ const Health := preload("res://addons/combat/health.gd")
 const Attacker := preload("res://addons/combat/attacker.gd")
 const LimbAnim := preload("res://addons/anim/limb_anim.gd")
 const Platform := preload("res://addons/procgen/platform.gd")
-const SoundBank := preload("res://addons/audio/sound_bank.gd")
-const AudioManager := preload("res://addons/audio/audio_manager.gd")
+const AudioAdapter := preload("res://game/audio_adapter.gd")
 const Creature := preload("res://game/creature.gd")
 const WorldLandmarks := preload("res://game/world_landmarks.gd")
 const LandmarkLoreDisplay := preload(
@@ -1269,12 +1268,7 @@ func _ready() -> void:
 			get_tree().create_timer(5.0, false).timeout.connect(func():
 				if _revealed and not get_tree().paused:
 					_audio.play()))
-	_sound = AudioManager.new()
-	var bank: Resource = SoundBank.new()
-	bank.make_placeholders()
-	bank.load_from_folder("res://data/sfx")
-	_sound.bank = bank
-	add_child(_sound)
+	_sound = AudioAdapter.make(self)
 	_build_panel(layer)
 	# Toast above the panel (round twenty-eight): it
 	# was added before the panel, so craft/forge/

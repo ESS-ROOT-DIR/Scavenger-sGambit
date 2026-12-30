@@ -150,7 +150,7 @@ func _run() -> void:
 	floor_body.queue_free()
 	await process_frame
 	# Wisp shield stacks to 20% max HP.
-	const Comp := preload("res://addons/companions/companions.gd")
+	const Comp := preload("res://game/companions_adapter.gd")
 	check("wisp shield cap twenty percent",
 		Comp.SPRITE_SHIELD_CAP_FRAC == 0.20, Comp.SPRITE_SHIELD_CAP_FRAC)
 	m = await _setup("bomber", 1)
