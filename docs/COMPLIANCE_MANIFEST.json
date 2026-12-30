@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round163 alignment slice three 2026-12-29",
+  "audited": "round164 alignment slice four 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -134,9 +134,9 @@
       "vendored_from": "b1d69a3"
     },
     "fat_slider": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: catalog moved after round157/159 sync; generic sync candidate queued, not identical against current catalog",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four; junk guards only, shipped defaults/geometry pinned (56 height, 44 grabber, palette), ui_kit opts exact, settings sliders zero pixel drift",
+      "vendored_from": "b1d69a3"
     },
     "fishing_pose": {
       "status": "diverged-debt",
@@ -249,9 +249,9 @@
       "vendored_from": ""
     },
     "release_gate": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four incl plugin shell; junk flag/text guards only, release hiding law unchanged, privacy/terms/contact/summary/profile text byte-preserved at shipped surfaces via caller texts and title-owned contact",
+      "vendored_from": "b1d69a3"
     },
     "relic_draft_toolkit": {
       "status": "game-only",
@@ -369,9 +369,9 @@
       "vendored_from": "8368daf"
     },
     "ui_scale": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: catalog moved after round157/159 sync; generic sync candidate queued, not identical against current catalog",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four; junk size/tuning guards only, factor/layout geometry pinned, exactly one class_name UiScale, shim geometry identical",
+      "vendored_from": "b1d69a3"
     },
     "watering_pose": {
       "status": "diverged-approved",

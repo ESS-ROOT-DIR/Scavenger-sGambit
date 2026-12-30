@@ -121,10 +121,21 @@ func set_google_play_profile(display_name: String, signed_in: bool,
 	if _profile_name:
 		_profile_name.text = display_name if signed_in else "Guest Scavenger"
 	if _profile_state:
-		_profile_state.text = ReleaseGate.profile_state_text_now(
-			signed_in)
+		_profile_state.text = _profile_state_text(signed_in)
 	if avatar and _avatar_tex:
 		_avatar_tex.texture = avatar
+
+## Shipped profile line, byte-exact: the catalog
+## gate takes caller texts so no game name bakes
+## into the addon (round164 sync).
+func _profile_state_text(signed_in: bool) -> String:
+	return ReleaseGate.profile_state_text(
+		signed_in, ReleaseGate.is_release_build(),
+		ReleaseGate.SIGN_IN_WIRED,
+		"Local scavenger · progress stays on this device",
+		"Google Play · Signed in",
+		"Google Play · Not signed in")
+
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
@@ -275,7 +286,7 @@ func _build_profile_panel(meta, tier: int, season: Dictionary) -> void:
 	_profile_name.name = "ProfileName"
 	names.add_child(_profile_name)
 	_profile_state = _label(
-		ReleaseGate.profile_state_text_now(false), 19, MUTED)
+		_profile_state_text(false), 19, MUTED)
 	_profile_state.name = "ProfileSignIn"
 	names.add_child(_profile_state)
 

@@ -18,6 +18,13 @@ const PremiumCatalog := preload(
 const DevNews := preload(
 	"res://addons/dev_news/dev_news.gd")
 
+## Privacy contact (Micheal 2026-12-22). One address
+## for the hosted policy draft, Play Console listing,
+## and this overlay, so the three cannot drift. The
+## catalog release_gate carries no game contact, so
+## the shipped surface owns it (round164).
+const PRIVACY_CONTACT := "littlextra.llc@gmail.com"
+
 const COMPLIANCE := {
 	"Privacy": "Privacy Policy\n\n"
 		+ "Scavenger's Gambit collects nothing. There is "
@@ -32,7 +39,7 @@ const COMPLIANCE := {
 		+ "accounts, purchases, ads, or any data "
 		+ "collection, this policy will be updated before "
 		+ "that version is released.\n\nContact: "
-		+ ReleaseGate.PRIVACY_CONTACT,
+		+ PRIVACY_CONTACT,
 	"Terms": "Terms of Use\n\n"
 		+ "Scavenger's Gambit is provided as-is for your "
 		+ "personal, non-commercial play. Your progress "
@@ -277,7 +284,7 @@ func _show_compliance(key: String) -> void:
 	body.text = DevNews.text(_version()) \
 		if key == "DevNews" else COMPLIANCE[key]
 	if key == "Privacy":
-		body.text += "\n\n" + ReleaseGate.PRIVACY_SUMMARY
+		body.text += "\n\n" + ReleaseGate.privacy_summary()
 	body.add_theme_font_size_override("font_size", 21)
 	body.add_theme_color_override("font_color",
 		Color(0.96, 0.93, 0.84))

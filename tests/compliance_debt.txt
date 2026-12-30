@@ -23,4 +23,9 @@
 # (mirrors verified identical), checker measured
 # debt 43 to 41. Ratchet lowered to the measured 41,
 # may only fall from here.
-41
+# Round164 alignment slice four: synced fat_slider,
+# ui_scale, release_gate byte-identical from clean
+# b1d69a3 (mirrors verified identical), checker
+# measured debt 41 to 38. Ratchet lowered to the
+# measured 38, may only fall from here.
+38

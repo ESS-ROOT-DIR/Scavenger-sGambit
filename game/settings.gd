@@ -56,7 +56,7 @@ func _ready() -> void:
 	# any service wires in (docs/PLAY_STORE.md).
 	var privacy := Label.new()
 	privacy.name = "PrivacySummary"
-	privacy.text = ReleaseGate.PRIVACY_SUMMARY
+	privacy.text = ReleaseGate.privacy_summary()
 	privacy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	privacy.custom_minimum_size.y = 56.0
 	privacy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -20,9 +20,11 @@ func _has(path: String, needle: String) -> bool:
 		.find(needle) >= 0
 
 func _init() -> void:
-	var constants: Dictionary = ReleaseGate.new() \
-		.get_script().get_script_constant_map()
-	check("release gate owns privacy contact",
+	# Round164: catalog gate carries no game contact;
+	# the title surface owns the shipped address.
+	var constants: Dictionary = load(
+		"res://game/title.gd").get_script_constant_map()
+	check("title surface owns privacy contact",
 		str(constants.get("PRIVACY_CONTACT", "")) \
 			== CONTACT,
 		constants.get("PRIVACY_CONTACT", "missing"))

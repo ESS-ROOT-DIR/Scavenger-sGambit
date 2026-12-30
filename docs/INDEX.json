@@ -1,6 +1,6 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1786,
+ "file_count": 1791,
  "files": [
   {
    "path": "INDEX.json",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 18280
+   "bytes": 18511
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1073,6 +1073,20 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 5eb3703. Slices one and two landed at debt 43."
+  },
+  {
+   "path": "docs/GAPS_ROUND164.md",
+   "kind": "md",
+   "lines": 114,
+   "bytes": 4724,
+   "headings": [
+    "Gaps round 164: alignment slice four",
+    "Synced byte-identical",
+    "Settings and title eyes",
+    "Manifest and ratchet truth",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 3baa853. Slices one to three landed at debt 41."
   },
   {
    "path": "docs/GAPS_ROUND17.md",
@@ -9945,8 +9959,8 @@
   {
    "path": "game/hub.gd",
    "kind": "gd",
-   "lines": 1821,
-   "bytes": 66132,
+   "lines": 1832,
+   "bytes": 66518,
    "functions": [
     {
      "name": "_notification",
@@ -9959,243 +9973,249 @@
      "args": ""
     },
     {
+     "name": "_profile_state_text",
+     "line": 131,
+     "args": "signed_in: bool",
+     "doc": "Shipped profile line, byte-exact: the catalog gate takes caller texts so no game name bakes into the addon (round164 sync)."
+    },
+    {
      "name": "_label",
-     "line": 129,
+     "line": 140,
      "args": "text: String, size: int, color: Color"
     },
     {
      "name": "_build_profile_panel",
-     "line": 139,
+     "line": 150,
      "args": "meta, tier: int, season: Dictionary"
     },
     {
      "name": "_process",
-     "line": 334,
+     "line": 345,
      "args": "delta: float",
      "doc": "Farm panel stays live on the main page: game clock, weather, mail, and buff clocks tick every second."
     },
     {
      "name": "_refresh_farm_panel",
-     "line": 344,
+     "line": 355,
      "args": ""
     },
     {
      "name": "_build_buttons",
-     "line": 354,
+     "line": 365,
      "args": ""
     },
     {
      "name": "_relic_title",
-     "line": 492,
+     "line": 503,
      "args": "relic_id: String",
      "doc": "Classes (Micheal 2026-12-18): stats per class, damage / healing / kills / deaths, relic equipped (the prestige kept relic for that character). Sexy cards, portrait, gold on purple, no zero-clutter rows: a class never played reads plainly as untouched. Cards are not visible until the class is owned."
     },
     {
      "name": "_toggle_classes",
-     "line": 500,
+     "line": 511,
      "args": ""
     },
     {
      "name": "_fit_panel",
-     "line": 529,
+     "line": 540,
      "args": "panel: PanelContainer",
      "doc": "Classes panel fully on screen (Micheal 2026-12-20): clamp to the viewport with a safe margin whatever the phone aspect; content scrolls inside."
     },
     {
      "name": "_fit_classes_panel",
-     "line": 546,
+     "line": 557,
      "args": ""
     },
     {
      "name": "_refresh_classes",
-     "line": 549,
+     "line": 560,
      "args": ""
     },
     {
      "name": "_prestige_locked",
-     "line": 606,
+     "line": 617,
      "args": "",
      "doc": "Rivals (Micheal 2026-12-20 04:27): button under Classes, active rivals and their stats in meta.rival_state. Table cards, farm stock useful: share, trade, or raid once per rival per real day. Prestige lock landed 2026-12-22 on his word: lock icon and gate panel until the Nightmare Nemesis win. Person"
     },
     {
      "name": "_set_button_lock",
-     "line": 611,
+     "line": 622,
      "args": "b: Button, locked: bool"
     },
     {
      "name": "_refresh_hub_buttons",
-     "line": 633,
+     "line": 644,
      "args": ""
     },
     {
      "name": "_rivals_locked",
-     "line": 680,
+     "line": 691,
      "args": ""
     },
     {
      "name": "_quests_locked",
-     "line": 683,
+     "line": 694,
      "args": ""
     },
     {
      "name": "_toggle_rivals",
-     "line": 686,
+     "line": 697,
      "args": ""
     },
     {
      "name": "_fit_rivals_panel",
-     "line": 712,
+     "line": 723,
      "args": ""
     },
     {
      "name": "_visit_day_now",
-     "line": 715,
+     "line": 726,
      "args": ""
     },
     {
      "name": "_farm_day_now",
-     "line": 719,
+     "line": 730,
      "args": ""
     },
     {
      "name": "_refresh_rivals",
-     "line": 727,
+     "line": 738,
      "args": ""
     },
     {
      "name": "_rival_card",
-     "line": 800,
+     "line": 811,
      "args": "entry: Dictionary"
     },
     {
      "name": "_rival_gift",
-     "line": 929,
+     "line": 940,
      "args": "person: String, gift_id: String"
     },
     {
      "name": "_choose_weekly_friend",
-     "line": 946,
+     "line": 957,
      "args": "person: String"
     },
     {
      "name": "_rival_favor",
-     "line": 960,
+     "line": 971,
      "args": "person: String"
     },
     {
      "name": "_rival_interact",
-     "line": 982,
+     "line": 993,
      "args": "person: String",
      "doc": "Share/trade/raid lands goods in the player's real stocks: herbs, crops, seeds, gold, shards, meals, elixirs, fish. Refusals say why on the button."
     },
     {
      "name": "_quests_ready",
-     "line": 1020,
+     "line": 1031,
      "args": "",
      "doc": "Mini quests (Micheal 2026-12-19): one-time collect quotas over lifetime collected stats. Doing the thing anyway earns it; the button click collects the reward. Every quota claimed unlocks the large final gift, unnamed yet. Ready-light: Quests button and each Claim button lit exactly when a claim is "
     },
     {
      "name": "_refresh_quests_button",
-     "line": 1028,
-     "args": ""
-    },
-    {
-     "name": "_toggle_quests",
      "line": 1039,
      "args": ""
     },
     {
+     "name": "_toggle_quests",
+     "line": 1050,
+     "args": ""
+    },
+    {
      "name": "_refresh_quests",
-     "line": 1067,
+     "line": 1078,
      "args": ""
     },
     {
      "name": "_quest_row",
-     "line": 1113,
+     "line": 1124,
      "args": "q: Dictionary"
     },
     {
      "name": "_final_gift_row",
-     "line": 1152,
+     "line": 1163,
      "args": ""
     },
     {
      "name": "_owned_class_ids",
-     "line": 1190,
+     "line": 1201,
      "args": ""
     },
     {
      "name": "_class_card",
-     "line": 1205,
+     "line": 1216,
      "args": "entry: Dictionary"
     },
     {
      "name": "_store_panel",
-     "line": 1344,
+     "line": 1355,
      "args": "panel_name: String",
      "doc": "Gem Store (Micheal 2026-12-18): premium cash purchases live here only, never the farm shop. Starter pack one-time $0.99 first week / $1.99 after, extras for life. Remove Ads $4.99 one-time for life. Rewards is its own button opening its own page: the full ad list scrolls there, same deals and shared"
     },
     {
      "name": "_toggle_gem_store",
-     "line": 1364,
+     "line": 1375,
      "args": ""
     },
     {
      "name": "_build_gem_rewards_page",
-     "line": 1437,
+     "line": 1448,
      "args": "",
      "doc": "Rewards page: its own panel replacing the store view, every ad option in a vertical ScrollContainer. Back returns to the Gem Store, Close leaves both."
     },
     {
      "name": "_show_gem_rewards",
-     "line": 1497,
+     "line": 1508,
      "args": ""
     },
     {
      "name": "_set_gem_status",
-     "line": 1503,
+     "line": 1514,
      "args": "text: String"
     },
     {
      "name": "_style_store_button",
-     "line": 1509,
+     "line": 1520,
      "args": "b: Button"
     },
     {
      "name": "_refresh_gem_store",
-     "line": 1526,
+     "line": 1537,
      "args": ""
     },
     {
      "name": "_on_gem_ad_hook",
-     "line": 1544,
+     "line": 1555,
      "args": "placement_id: String"
     },
     {
      "name": "_close_other_hub_panels",
-     "line": 1590,
+     "line": 1601,
      "args": "except: Control",
      "doc": "One hub panel at a time: opening one closes the rest, so a panel never opens hidden behind another."
     },
     {
      "name": "_open_vessel_creator",
-     "line": 1597,
+     "line": 1608,
      "args": ""
     },
     {
      "name": "_apply_vessel_look",
-     "line": 1755,
+     "line": 1766,
      "args": "look_id: String",
      "doc": "A look replaces the person, never the name. Save and reopen so every slider and dropdown tells the truth about the new body instead of the old one."
     },
     {
      "name": "_save_vessel",
-     "line": 1792,
+     "line": 1803,
      "args": "data: Dictionary"
     },
     {
      "name": "_close_vessel_creator",
-     "line": 1800,
+     "line": 1811,
      "args": ""
     }
    ],
@@ -17315,7 +17335,7 @@
    "path": "game/settings.gd",
    "kind": "gd",
    "lines": 75,
-   "bytes": 2929,
+   "bytes": 2931,
    "functions": [
     {
      "name": "_notification",
@@ -17774,27 +17794,27 @@
   {
    "path": "game/title.gd",
    "kind": "gd",
-   "lines": 332,
-   "bytes": 12368,
+   "lines": 339,
+   "bytes": 12665,
    "functions": [
     {
      "name": "_ready",
-     "line": 63,
+     "line": 70,
      "args": ""
     },
     {
      "name": "_version",
-     "line": 190,
+     "line": 197,
      "args": ""
     },
     {
      "name": "_show_compliance",
-     "line": 244,
+     "line": 251,
      "args": "key: String"
     },
     {
      "name": "_confirm_new_game",
-     "line": 298,
+     "line": 305,
      "args": ""
     }
    ],
@@ -17808,6 +17828,7 @@
     "ReleaseGate",
     "PremiumCatalog",
     "DevNews",
+    "PRIVACY_CONTACT",
     "COMPLIANCE"
    ],
    "exports": [],
@@ -17823,7 +17844,7 @@
     "res://game/settings.gd"
    ],
    "extends": "Control",
-   "doc": "Title, the first screen (Micheal 2026-12-20 09:39 EST): vine+gem overlay border in the logo's style, menu centered inside it, Continue prominent, and a professional compliance footer (Privacy, Terms, Credits) inside the frame. First thing they see: sexy and professional."
+   "doc": "Title, the first screen (Micheal 2026-12-20 09:39 EST): vine+gem overlay border in the logo's style, menu centered inside it, Continue prominent, and a professional compliance footer (Privacy, Terms, Credits) inside the frame. First thing they see: sexy and professional. Privacy contact (Micheal 2026-12-22). One address for the hosted policy draft, Play Console listing, and this overlay, so the three cannot drift. The catalog release_gate carries no game contact, so the shipped surface owns it (round164)."
   },
   {
    "path": "game/title.tscn",
@@ -25688,54 +25709,94 @@
   {
    "path": "addons/release_gate/README.md",
    "kind": "md",
-   "lines": 45,
-   "bytes": 1693,
+   "lines": 52,
+   "bytes": 2060,
    "headings": [
-    "Release Gate Toolkit"
+    "release_gate"
    ],
-   "doc": "What a store release build may show before the services behind it exist. Billing, rewarded ads, and Play Games sign-in are not wired yet (no SDK, internet permission off), so release builds hide their entry points instead of shipping placeholder purchase/ad/sign-in UI to Play. Debug and editor builds keep every surface visible: that is Micheal's phone and the test pins."
+   "doc": "What a store release build may show before the services behind it exist. Billing, rewarded ads, and account sign-in start unwired, so release builds hide their entry points instead of shipping placeholder purchase/ad/sign-in UI to a store. Debug and editor builds keep every surface visible."
+  },
+  {
+   "path": "addons/release_gate/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 213
+  },
+  {
+   "path": "addons/release_gate/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/release_gate/release_gate.gd",
    "kind": "gd",
-   "lines": 109,
-   "bytes": 4152,
+   "lines": 214,
+   "bytes": 6855,
    "functions": [
     {
-     "name": "is_release_build",
+     "name": "_flag",
+     "line": 36,
+     "args": "v: Variant",
+     "doc": "Caller profile text: strip, empty reads the shipped line, length capped. Junk never blanks or floods the profile line."
+    },
+    {
+     "name": "_key_name",
      "line": 40,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 46,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_textv",
+     "line": 68,
+     "args": "v: Variant, depth: int = 0",
+     "doc": "Text lands bare, single-wrapped, packed, or keyed; junk, numbers, and bool read empty."
+    },
+    {
+     "name": "is_release_build",
+     "line": 95,
      "args": "",
-     "doc": "Release template build (the Play AAB, a release APK/web export). Editor and debug exports are not release builds."
+     "doc": "Release template build (store bundle, release APK/web export). Editor/debug are not release."
     },
     {
      "name": "data_safety",
-     "line": 92,
+     "line": 163,
+     "args": ""
+    },
+    {
+     "name": "privacy_summary",
+     "line": 195,
      "args": ""
     },
     {
      "name": "cash_store_visible_now",
-     "line": 98,
+     "line": 201,
      "args": "",
      "doc": "Current-build conveniences for call sites."
-    },
-    {
-     "name": "profile_state_text_now",
-     "line": 108,
-     "args": "signed_in: bool"
     }
    ],
    "signals": [],
    "consts": [
     "BILLING_WIRED",
     "ADS_WIRED",
-    "PLAY_GAMES_WIRED",
-    "PRIVACY_CONTACT",
-    "PRIVACY_SUMMARY"
+    "SIGN_IN_WIRED",
+    "MAX_TEXT"
    ],
    "exports": [],
    "refs": [],
+   "class_name": "ReleaseGateToolkit",
    "extends": "RefCounted",
-   "doc": "Release gate: what a store release build may show before the services behind it exist. Billing, rewarded ads, and Play Games sign-in are not wired yet (no SDK, internet permission off), so a release build hides their entry points instead of shipping placeholder purchase/ad/sign-in UI to Play, where it reads as misleading content. Debug and editor builds keep every surface visible: that is Micheal's phone and the pins.  Flipping a WIRED flag is the wiring landing, never a display tweak: the same landing must add the SDK, the internet permission, the privacy policy, and the data-safety / ads / IAP declarations in docs/PLAY_STORE.md. The pin (tests/test_release_gate_privacy.gd) fails if a flag flips while the preset still says internet=false.  One preload line per caller; delete the line and the call sites to uninstall. No autoload, no reach into game state: callers pass the one fact the gate needs (entitlement owned). Privacy contact (Micheal 2026-12-22). One address for the hosted policy draft, Play Console listing, and the title Privacy overlay, so the three cannot drift. In-app privacy summary, shown in Settings. Must stay true: saves are local user:// files, nothing leaves the de"
+   "doc": "Release gate: what a store release build may show before the services behind it exist. Billing, rewarded ads, and account sign-in start unwired (no SDK, internet permission off), so a release build hides their entry points instead of shipping placeholder purchase/ad/sign-in UI to a store, where it reads as misleading content. Debug and editor builds keep every surface visible. Flipping a WIRED flag is the wiring landing, never a display tweak: the same landing must add the SDK, the internet permission, the privacy policy, and the store data-safety / ads / IAP declarations. Round 149: entry points take Variant (typed bool/String args script-errored and aborted the caller); flags count only as explicit bool, junk profile text reads the shipped line, numbers never stringify into profile text. Round 188: wrapped/keyed/packed profile text lands; flags stay explicit bool only, numeric and junk text still reads the shipped line. One preload line per caller; delete the line and the call sites to uninstall. No autoload, no reach into game state: callers pass the one fact the gate needs (entitlement owned, profile texts). Caller profile text: strip, empty reads the shipped line, length cappe"
   },
   {
    "path": "addons/team_synergy_toolkit/README.md",
@@ -26349,8 +26410,8 @@
   {
    "path": "addons/fat_slider/README.md",
    "kind": "md",
-   "lines": 19,
-   "bytes": 807,
+   "lines": 33,
+   "bytes": 1271,
    "headings": [
     "fat_slider"
    ],
@@ -26359,9 +26420,37 @@
   {
    "path": "addons/fat_slider/fat_slider.gd",
    "kind": "gd",
-   "lines": 95,
-   "bytes": 3112,
-   "functions": [],
+   "lines": 301,
+   "bytes": 9166,
+   "functions": [
+    {
+     "name": "_key_name",
+     "line": 32,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 38,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 61,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_chan",
+     "line": 90,
+     "args": "v: float, fb: float"
+    },
+    {
+     "name": "_opts",
+     "line": 156,
+     "args": "raw: Variant",
+     "doc": "Opts land as a dict, a wrapped dict, an array of entry dicts, or under an opts/options/config key; keys normalize strip/lower/StringName with exact keys first, padded twins only fill gaps."
+    }
+   ],
    "signals": [],
    "consts": [
     "HEIGHT",
@@ -26371,7 +26460,7 @@
    "refs": [],
    "class_name": "FatSliderToolkit",
    "extends": "RefCounted",
-   "doc": "Fat-finger slider toolkit: every slider in the UI gets a thumb-sized grabber and a thick track. Engine default grabber is a fingernail target. One helper so every screen matches. Colors and sizes are caller config (opts) with tuned defaults. No singleton. Install: one preload line, FatSliderToolkit.apply(slider). Style a slider fat. opts keys (all optional): grabber (px), fill, rim, hot_fill, hot_rim, track, area, area_hot (Colors), corner (px), track_margin (px). Default colors reuse cached grabber textures; custom colors build fresh ones."
+   "doc": "Fat-finger slider toolkit: every slider in the UI gets a thumb-sized grabber and a thick track. Engine default grabber is a fingernail target. One helper so every screen matches. Colors and sizes are caller config (opts) with tuned defaults. No singleton. Install: one preload line, FatSliderToolkit.apply(slider).  Junk is inert, never a script error: junk opts values read shipped, grabber size clamps 8..256 (never a zero/huge image), height, corner and margin clamp, null sliders are refused untouched. Round 142: entry point takes Variant (typed args script-errored on junk and aborted the caller), bool is not a height, opts keys normalize strip/lower/StringName. Round 181: string/container height and opts numerics land, named/array/dict colors land, exact opts keys beat padded twins, wrapped slider/opts land; bool is not a number and junk still reads shipped."
   },
   {
    "path": "addons/fat_slider/plugin.cfg",
@@ -27818,8 +27907,8 @@
   {
    "path": "addons/ui_scale/README.md",
    "kind": "md",
-   "lines": 12,
-   "bytes": 482,
+   "lines": 14,
+   "bytes": 730,
    "headings": [
     "ui_scale"
    ],
@@ -27828,13 +27917,18 @@
   {
    "path": "addons/ui_scale/ui_scale.gd",
    "kind": "gd",
-   "lines": 22,
-   "bytes": 876,
+   "lines": 47,
+   "bytes": 1881,
    "functions": [
     {
      "name": "factor",
-     "line": 10,
+     "line": 15,
      "args": "size: Vector2"
+    },
+    {
+     "name": "_sane",
+     "line": 20,
+     "args": "value: float"
     }
    ],
    "signals": [],
@@ -27842,7 +27936,7 @@
    "exports": [],
    "refs": [],
    "class_name": "UiScale",
-   "doc": "One rule for every screen: portrait is 1x, landscape is 2x. Buttons and menus read this so a phone held sideways gets controls big enough to hit. A phone in portrait is already fine at 1x.  Leaf module (gap closure row 5): no dependencies, copy this folder alone. Addons outside ui preload this file directly instead of coupling to the whole ui addon for one rule."
+   "doc": "One rule for every screen: portrait is 1x, landscape is 2x. Buttons and menus read this so a phone held sideways gets controls big enough to hit. A phone in portrait is already fine at 1x.  Leaf module (gap closure row 5): no dependencies, copy this folder alone. Addons outside ui preload this file directly instead of coupling to the whole ui addon for one rule.  Junk sizes read as portrait, never as landscape or NAN: a NAN, INF, zero, or negative dimension is not a screen. Junk tuning likewise falls back to the shipped defaults instead of handing the UI a NAN or negative scale."
   },
   {
    "path": "addons/talk_bubble/README.md",
@@ -31962,8 +32056,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 26,
-   "bytes": 1415
+   "lines": 31,
+   "bytes": 1655
   },
   {
    "path": "tests/compliance_gate.py",
@@ -32873,8 +32967,8 @@
   {
    "path": "tests/play_listing_shot.gd",
    "kind": "gd",
-   "lines": 69,
-   "bytes": 2229,
+   "lines": 71,
+   "bytes": 2323,
    "functions": [
     {
      "name": "_hide_release_surfaces",
@@ -32883,12 +32977,12 @@
     },
     {
      "name": "_save",
-     "line": 30,
+     "line": 32,
      "args": "path: String"
     },
     {
      "name": "_init",
-     "line": 39,
+     "line": 41,
      "args": ""
     }
    ],
@@ -34051,6 +34145,39 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty-three eyes: farm Shop panel (Sell materials, Relic Mastery workstation) and the shop_assist sell interface, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round163_farm_shop_shot.gd"
+  },
+  {
+   "path": "tests/round164_settings_title_shot.gd",
+   "kind": "gd",
+   "lines": 46,
+   "bytes": 1389,
+   "functions": [
+    {
+     "name": "_shot",
+     "line": 8,
+     "args": "path: String",
+     "doc": "Round one hundred sixty-four eyes: settings sliders + privacy row, title footer + Privacy panel, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round164_settings_title_shot.gd"
+    },
+    {
+     "name": "_init",
+     "line": 15,
+     "args": ""
+    },
+    {
+     "name": "_find_scrolls",
+     "line": 42,
+     "args": "node: Node, out: Array"
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://game/settings.tscn",
+    "res://game/title.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-four eyes: settings sliders + privacy row, title footer + Privacy panel, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round164_settings_title_shot.gd"
   },
   {
    "path": "tests/round16_gaps_shot.gd",
@@ -47960,8 +48087,8 @@
   {
    "path": "tests/test_overnight_round105_1219.gd",
    "kind": "gd",
-   "lines": 47,
-   "bytes": 1674,
+   "lines": 49,
+   "bytes": 1768,
    "functions": [
     {
      "name": "_has",
@@ -50053,8 +50180,8 @@
   {
    "path": "tests/test_overnight_round159_1219.gd",
    "kind": "gd",
-   "lines": 144,
-   "bytes": 4534,
+   "lines": 146,
+   "bytes": 4620,
    "functions": [
     {
      "name": "_init",
@@ -50276,6 +50403,52 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty-three (Micheal 2026-12-29): Scavenger alignment slice three. shop_assist and atomic_json re-sync byte-identical from the clean catalog. Junk guards land; the farm Sell materials shape (sell-only, bank mutated in place, credit_fn exact gold, refunds) and save/settings persistence through the addons/save shim stay pinned. Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
+  },
+  {
+   "path": "tests/test_overnight_round164_1219.gd",
+   "kind": "gd",
+   "lines": 281,
+   "bytes": 10587,
+   "functions": [
+    {
+     "name": "_count_class_name",
+     "line": 57,
+     "args": "dir_path: String"
+    },
+    {
+     "name": "_init",
+     "line": 78,
+     "args": ""
+    },
+    {
+     "name": "_run",
+     "line": 81,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "FatSlider",
+    "UiScaleLeaf",
+    "UiScaleShim",
+    "ReleaseGate",
+    "SUMMARY",
+    "CONTACT",
+    "LOCAL_LINE",
+    "SIGNED_LINE",
+    "UNSIGNED_LINE"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/fat_slider/fat_slider.gd",
+    "res://addons/release_gate/release_gate.gd",
+    "res://addons/ui/ui_scale.gd",
+    "res://addons/ui_scale/ui_scale.gd",
+    "res://game/settings.tscn",
+    "res://game/title.gd"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-four (Micheal 2026-12-29): Scavenger alignment slice four. fat_slider, ui_scale, release_gate re-sync byte-identical from the clean catalog. Junk guards land; shipped defaults, pinned geometry, release hiding law, and privacy/terms/contact/summary/profile text stay byte-exact in the shipped surfaces (catalog genericized the profile line and dropped the contact const, so call sites pass the shipped texts and title owns the contact). Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
   },
   {
    "path": "tests/test_overnight_round16_1219.gd",
@@ -54590,8 +54763,8 @@
   {
    "path": "tests/test_release_gate_privacy.gd",
    "kind": "gd",
-   "lines": 151,
-   "bytes": 6115,
+   "lines": 162,
+   "bytes": 6503,
    "functions": [
     {
      "name": "check",
@@ -54605,7 +54778,7 @@
     },
     {
      "name": "_scan",
-     "line": 134,
+     "line": 145,
      "args": "dir_path: String, tokens: Array, found: Array"
     }
    ],
@@ -55782,7 +55955,7 @@
    "path": "tests/test_scaffold.gd",
    "kind": "gd",
    "lines": 3447,
-   "bytes": 146818,
+   "bytes": 146820,
    "functions": [
     {
      "name": "check",

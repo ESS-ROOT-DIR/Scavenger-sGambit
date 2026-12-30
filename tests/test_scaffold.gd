@@ -2745,7 +2745,7 @@ func _test_release_gate_privacy() -> void:
 	check("data safety nothing collected local only",
 		not bool(safety["collects_data"])
 		and bool(safety["local_save_only"])
-		and "only on this device" in gate.PRIVACY_SUMMARY)
+		and "only on this device" in gate.privacy_summary())
 
 func _test_team_synergy_toolkit() -> void:
 	# Team synergy dispatch extraction: applying mass in

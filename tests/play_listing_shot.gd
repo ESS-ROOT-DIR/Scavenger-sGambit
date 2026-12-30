@@ -23,7 +23,9 @@ func _hide_release_surfaces(node: Node) -> void:
 			var label := child as Label
 			if "Google Play" in label.text:
 				label.text = ReleaseGate.profile_state_text(
-					false, true)
+					false, true, ReleaseGate.SIGN_IN_WIRED,
+					"Local scavenger"
+					+ " · progress stays on this device")
 		_hide_release_surfaces(child)
 
 

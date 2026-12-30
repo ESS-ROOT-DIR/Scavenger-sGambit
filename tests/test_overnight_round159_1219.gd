@@ -101,9 +101,11 @@ func _run() -> void:
 		params_ok = is_equal_approx(
 			leaf.layout_factor(Vector2(1000, 500),
 				500.0, 0.25, 3.0), 1.0)
+		# Round164 catalog junk law: junk base
+		# reads shipped 720, so 500/720.
 		guard_ok = is_equal_approx(
 			leaf.layout_factor(Vector2(1000, 500),
-				0.0), 1.0)
+				0.0), 500.0 / 720.0)
 	check("layout caller params honored", params_ok)
 	check("layout junk base guarded", guard_ok)
 	# --- shim reads identical to leaf ---

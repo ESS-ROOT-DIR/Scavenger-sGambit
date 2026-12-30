@@ -1,45 +1,52 @@
-# Release Gate Toolkit
+# release_gate
 
 What a store release build may show before the services
-behind it exist. Billing, rewarded ads, and Play Games
-sign-in are not wired yet (no SDK, internet permission
-off), so release builds hide their entry points instead
-of shipping placeholder purchase/ad/sign-in UI to Play.
-Debug and editor builds keep every surface visible:
-that is Micheal's phone and the test pins.
-
-Install: one preload line per caller.
+behind it exist. Billing, rewarded ads, and account
+sign-in start unwired, so release builds hide their
+entry points instead of shipping placeholder
+purchase/ad/sign-in UI to a store. Debug and editor
+builds keep every surface visible.
 
 ```gdscript
 const ReleaseGate := preload("res://addons/release_gate/release_gate.gd")
+
+ReleaseGate.cash_store_visible_now()          # gate the cash store button
+ReleaseGate.ad_rewards_visible_now(owned)     # gate rewarded-ad entry points
+ReleaseGate.profile_state_text_now(signed_in) # profile line, caller texts optional
+ReleaseGate.data_safety()                     # store data-safety answers
+ReleaseGate.privacy_summary()                 # in-settings privacy line
 ```
 
-Use:
+Remove-ads owned keeps ad rewards visible in release:
+the no-ad claim is real functionality, same caps.
 
-- `ReleaseGate.cash_store_visible_now()` gates the hub
-  Gem Store button.
-- `ReleaseGate.ad_rewards_visible_now(meta.remove_ads)`
-  gates farm/results/Gem Store Rewards. Remove Ads owned
-  keeps Rewards visible in release: the no-ad claim is
-  real functionality, same daily caps.
-- `ReleaseGate.profile_state_text_now(signed_in)` is the
-  hub profile line; release says progress stays on this
-  device instead of implying a sign-in that does not exist.
-- `ReleaseGate.data_safety()` is the Play Console
-  data-safety answer set, derived from the wired flags.
-- `ReleaseGate.PRIVACY_SUMMARY` is the in-Settings
-  privacy line.
+Flipping `BILLING_WIRED` / `ADS_WIRED` / `SIGN_IN_WIRED`
+is the wiring landing, never a display tweak: the same
+landing adds the SDK, the internet permission, the
+hosted privacy policy, and the store declarations.
+`data_safety()` and `privacy_summary()` derive from
+the flags, so neither can drift from the build; the
+no-ads/no-tracking summary only ships while nothing
+is wired. Privacy contact address is caller data,
+kept out of the pack on purpose.
 
-Flipping `BILLING_WIRED` / `ADS_WIRED` /
-`PLAY_GAMES_WIRED` is the wiring landing, never a
-display tweak: the same landing adds the SDK, the
-internet permission, the hosted privacy policy, and the
-data-safety / ads / IAP declarations
-(docs/PLAY_STORE.md). The pin fails if a flag flips
-while the release preset still says internet=false.
+API: `is_release_build`, `cash_store_visible`,
+`ad_rewards_visible`, `profile_state_text`,
+`data_safety_for`, `data_safety`,
+`privacy_summary_for`, `privacy_summary`, plus
+`*_now` conveniences. Library-only, tested in
+test_release_gate. Install: one preload line.
 
-Remove the preload lines and call sites to uninstall;
-every placeholder surface shows in every build again.
-No autoload, no reach into game state.
+Round 114: profile texts normalize (strip, empty
+reads the shipped line, length capped); gate and
+data-safety/privacy derivation unchanged.
 
-Pin: `tests/test_release_gate_privacy.gd`.
+Round 149: release junk values are inert
+(Variant entry points, explicit-bool
+flags, junk profile text reads shipped,
+numbers never stringify).
+
+Round 188: release junk second pass is inert
+(wrapped/keyed/packed profile text lands;
+flags stay explicit bool only, numeric and
+junk text reads the shipped line).

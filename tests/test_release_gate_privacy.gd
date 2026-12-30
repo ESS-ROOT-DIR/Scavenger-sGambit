@@ -22,14 +22,18 @@ func _init() -> void:
 	check("no service wired yet",
 		not ReleaseGate.BILLING_WIRED
 		and not ReleaseGate.ADS_WIRED
-		and not ReleaseGate.PLAY_GAMES_WIRED)
+		and not ReleaseGate.SIGN_IN_WIRED)
 	# Debug/editor (Micheal's phone, the pins): all visible.
 	check("debug build shows cash store",
 		ReleaseGate.cash_store_visible(false))
 	check("debug build shows ad rewards",
 		ReleaseGate.ad_rewards_visible(false))
 	check("debug profile keeps google play line",
-		ReleaseGate.profile_state_text(false, false) \
+		ReleaseGate.profile_state_text(false, false,
+			false,
+			"Local scavenger · progress stays on this device",
+			"Google Play · Signed in",
+			"Google Play · Not signed in") \
 			== "Google Play · Not signed in")
 	# Release build: unwired surfaces hidden, honestly.
 	check("release build hides cash store",
@@ -37,7 +41,11 @@ func _init() -> void:
 	check("release build hides ad rewards",
 		not ReleaseGate.ad_rewards_visible(true))
 	check("release profile says local progress",
-		ReleaseGate.profile_state_text(false, true) \
+		ReleaseGate.profile_state_text(false, true,
+			false,
+			"Local scavenger · progress stays on this device",
+			"Google Play · Signed in",
+			"Google Play · Not signed in") \
 			== "Local scavenger · progress stays on this device")
 	# Positive controls: wiring a service shows its surface
 	# again, and Remove Ads entitlement keeps the real
@@ -49,7 +57,10 @@ func _init() -> void:
 	check("remove ads keeps rewards visible in release",
 		ReleaseGate.ad_rewards_visible(true, true))
 	check("wired play games restores sign-in line",
-		ReleaseGate.profile_state_text(true, true, true) \
+		ReleaseGate.profile_state_text(true, true, true,
+			"Local scavenger · progress stays on this device",
+			"Google Play · Signed in",
+			"Google Play · Not signed in") \
 			== "Google Play · Signed in")
 	# Data safety: today nothing collected/shared, local only.
 	var safety: Dictionary = ReleaseGate.data_safety()
@@ -71,9 +82,9 @@ func _init() -> void:
 		and not bool(wired["local_save_only"]), wired)
 	# Privacy summary is plain and true.
 	check("privacy summary says local only",
-		"no account" in ReleaseGate.PRIVACY_SUMMARY
-		and "only on this device" in ReleaseGate.PRIVACY_SUMMARY
-		and "never sent anywhere" in ReleaseGate.PRIVACY_SUMMARY)
+		"no account" in ReleaseGate.privacy_summary()
+		and "only on this device" in ReleaseGate.privacy_summary()
+		and "never sent anywhere" in ReleaseGate.privacy_summary())
 	# Settings scene carries the summary where players look.
 	var settings = load("res://game/settings.tscn").instantiate()
 	root.add_child(settings)
@@ -82,7 +93,7 @@ func _init() -> void:
 	var privacy = settings.find_child("PrivacySummary", true, false)
 	check("settings shows privacy summary",
 		privacy != null
-		and privacy.text == ReleaseGate.PRIVACY_SUMMARY)
+		and privacy.text == ReleaseGate.privacy_summary())
 	settings.queue_free()
 	# Text contracts: preset, docs, call sites. A wired flag
 	# may never flip while the preset says internet=false.
