@@ -858,3 +858,5 @@ tests/test_overnight_round163_1219.gd	pin	180	26	headless pin
 tests/round163_farm_shop_shot.gd	shot	60	0	eyes
 tests/test_overnight_round164_1219.gd	pin	180	26	headless pin
 tests/round164_settings_title_shot.gd	shot	60	0	eyes
+tests/test_overnight_round165_1219.gd	pin	180	31	headless pin
+tests/round165_cc_hoe_shot.gd	shot	60	0	eyes

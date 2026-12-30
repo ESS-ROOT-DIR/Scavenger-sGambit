@@ -16,8 +16,8 @@ func _init() -> void:
 		quit(1)
 		return
 	var NE = load(path)
-	check("engage chance half", NE.ENGAGE_CHANCE == 0.5,
-		NE.ENGAGE_CHANCE)
+	check("engage chance half", NE.DEFAULT_ENGAGE_CHANCE == 0.5,
+		NE.DEFAULT_ENGAGE_CHANCE)
 	# Unprovoked neutral: roll decides, half the range.
 	check("neutral roll low engages",
 		NE.hunts_player("neutral", 0.25, -1.0, 100.0))
@@ -32,12 +32,15 @@ func _init() -> void:
 	check("provoke linger expires",
 		not NE.hunts_player("neutral", 0.99, 110.0, 111.0))
 	check("provoke stamps linger window",
-		NE.provoked_until(100.0) == 100.0 + NE.DEFENSE_LINGER)
+		NE.provoked_until(100.0) == 100.0 + NE.DEFAULT_DEFENSE_LINGER)
 	# Other dispositions unchanged.
 	check("enemy always engages",
 		NE.hunts_player("enemy", 0.99, -1.0, 100.0))
-	check("nemesis always engages",
-		NE.hunts_player("nemesis", 0.99, -1.0, 100.0))
+	# Round165: catalog genericized nemesis out of
+	# always-hunt; shipped law kept by caller adapter
+	# in main, pinned in round165 pin.
+	check("catalog nemesis reads unknown",
+		not NE.hunts_player("nemesis", 0.99, -1.0, 100.0))
 	check("friendly never engages",
 		not NE.hunts_player("friendly", 0.0, 999.0, 100.0))
 	check("friend never engages",

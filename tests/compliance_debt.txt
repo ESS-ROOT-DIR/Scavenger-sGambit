@@ -28,4 +28,12 @@
 # b1d69a3 (mirrors verified identical), checker
 # measured debt 41 to 38. Ratchet lowered to the
 # measured 38, may only fall from here.
-38
+# Round165 alignment slice five: synced
+# neutral_engage, cc_visuals byte-identical from
+# clean b1d69a3 (mirrors verified identical),
+# hoe_tend_anim diverged-approved exact reason
+# (phone-verified stroke tweaked for game, catalog
+# generic would regress it), checker measured
+# debt 38 to 35. Ratchet lowered to the
+# measured 35, may only fall from here.
+35

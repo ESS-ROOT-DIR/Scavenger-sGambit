@@ -1,12 +1,12 @@
 {
  "root": "/home/hatch/workspace/scavengers-gambit",
- "file_count": 1791,
+ "file_count": 1800,
  "files": [
   {
    "path": "INDEX.json",
    "kind": "json",
-   "lines": 60038,
-   "bytes": 1719482
+   "lines": 60383,
+   "bytes": 1731264
   },
   {
    "path": "INDEX.md",
@@ -55,8 +55,8 @@
   {
    "path": "index.json",
    "kind": "json",
-   "lines": 60038,
-   "bytes": 1719482
+   "lines": 60383,
+   "bytes": 1731264
   },
   {
    "path": "docs/AD_REWARDS.md",
@@ -136,7 +136,7 @@
    "path": "docs/COMPLIANCE_MANIFEST.json",
    "kind": "json",
    "lines": 387,
-   "bytes": 18511
+   "bytes": 19035
   },
   {
    "path": "docs/DEAD_CODE_ROUND10.md",
@@ -1078,7 +1078,7 @@
    "path": "docs/GAPS_ROUND164.md",
    "kind": "md",
    "lines": 114,
-   "bytes": 4724,
+   "bytes": 4718,
    "headings": [
     "Gaps round 164: alignment slice four",
     "Synced byte-identical",
@@ -1087,6 +1087,21 @@
     "Proof"
    ],
    "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline 3baa853. Slices one to three landed at debt 41."
+  },
+  {
+   "path": "docs/GAPS_ROUND165.md",
+   "kind": "md",
+   "lines": 123,
+   "bytes": 4843,
+   "headings": [
+    "Gaps round 165: alignment slice five",
+    "Synced byte-identical",
+    "Hoe stroke: not synced, flagged loud",
+    "CC and hoe eyes",
+    "Manifest and ratchet truth",
+    "Proof"
+   ],
+   "doc": "Micheal 2026-12-29: ensure Scavenger stays up to date and aligned while staying its own game. Baseline afedb9f. Slices one to four landed at debt 38."
   },
   {
    "path": "docs/GAPS_ROUND17.md",
@@ -2235,8 +2250,8 @@
   {
    "path": "docs/INDEX.json",
    "kind": "json",
-   "lines": 60038,
-   "bytes": 1719482
+   "lines": 60383,
+   "bytes": 1731264
   },
   {
    "path": "docs/INDEX_HUMAN.md",
@@ -10678,8 +10693,8 @@
   {
    "path": "game/main.gd",
    "kind": "gd",
-   "lines": 13987,
-   "bytes": 550994,
+   "lines": 14036,
+   "bytes": 552556,
    "functions": [
     {
      "name": "_player_xp_per_level",
@@ -12527,357 +12542,363 @@
     },
     {
      "name": "_ally_candidates",
-     "line": 11606,
+     "line": 11611,
      "args": "body: Node3D",
      "doc": "Allies for heal parity: player side is the friendly teammate; a friendly rival's allies are the player plus friendly rivals; other rivals ally with rivals they do not hunt. Vesta exception (beta rule): she heals injured rivals, never the player, so a healer owner's ally list never carries the player"
     },
     {
      "name": "_ally_candidates_uncached",
-     "line": 11618,
+     "line": 11623,
      "args": "body: Node3D"
     },
     {
      "name": "_nearest_foe_for",
-     "line": 11647,
+     "line": 11652,
      "args": "body: Node3D"
     },
     {
      "name": "_portal_drive",
-     "line": 11665,
+     "line": 11670,
      "args": "rival_index: int",
      "doc": "Lively center preference (Micheal): each act the roster rivals draw seeded portal drives, eager/normal/reluctant in the old 3/2/2 proportion scaled to roster size (3 rivals: 1/1/1, 9 rivals: 4/2/3). Every rival begins to favor the center at the 1-minute-left mark and pulls hard inside 15 s; reluctan"
     },
     {
      "name": "_synergy_hooks",
-     "line": 11685,
+     "line": 11690,
      "args": "",
      "doc": "Team Synergy beta (Micheal 2026-12-18): AI Brain class synergies, then team synergy. Every class inherently helps a friend and a friend helps back. Policy (who is an ally, death-and-distance pick, cooldowns) lives in game/team_synergy.gd; bodies and effects live here. Disposition decides the team: a"
     },
     {
      "name": "_synergy_protected",
-     "line": 11727,
+     "line": 11732,
      "args": "actor: Node3D, body: Node3D"
     },
     {
      "name": "_is_player_friend",
-     "line": 11730,
+     "line": 11735,
      "args": "body: Node3D"
     },
     {
      "name": "_synergy_shield",
-     "line": 11733,
+     "line": 11738,
      "args": "body: Node3D, amount: float"
     },
     {
      "name": "_tick_team_synergy",
-     "line": 11736,
+     "line": 11741,
      "args": "delta: float"
     },
     {
      "name": "_rival_kit_hooks",
-     "line": 11750,
+     "line": 11755,
      "args": "",
      "doc": "Rival class-ability dispatch: plan plus applying live in the rival_class_abilities toolkit; main passes its world in as cached hooks and keeps thin dispatch only. Foes are the disposition-gated candidates, so a friendly rival's kit works for the player side and friendly Lilith never vanishes. An eng"
     },
     {
      "name": "_rival_class_ability",
-     "line": 11852,
+     "line": 11857,
      "args": "rival: Node3D, arch: String"
     },
     {
      "name": "_rival_tick_hooks",
-     "line": 11861,
+     "line": 11866,
      "args": "",
      "doc": "Rival tick dispatch: the per-frame rival update lives in the rival_tick_toolkit addon; main passes its world in as cached state/hooks and keeps thin dispatch only, same wrapper name at every call site. Rival relics are reassigned between acts, so they ride state, never the cached hooks; rival/spawn "
     },
     {
      "name": "_fresh_player_armor",
-     "line": 11921,
+     "line": 11926,
      "args": "",
      "doc": "Fresh-run armor, player and rivals (round twelve root: reset never cleared armor, last run's mithril walked in free and the step sat maxed). Wukong born leather is the one inherent exception."
     },
     {
      "name": "_fresh_rival_armor",
-     "line": 11929,
+     "line": 11934,
      "args": "rival: Node3D, arch: String"
     },
     {
      "name": "_tick_rival_armor",
-     "line": 11949,
+     "line": 11954,
      "args": "delta: float"
     },
     {
      "name": "_roll_endless_nemesis",
-     "line": 11996,
+     "line": 12001,
      "args": "",
      "doc": "Rival respawn in Endless: random creator skin every time, and 20% the slot secretly comes back as the nemesis. No announcement, disposition and minimap unchanged, companion guaranteed, relics topped to five for that life only. Secret nemesis roll (Micheal 2026-12-23): one roll each morning for one e"
     },
     {
      "name": "_on_rival_respawned",
-     "line": 12042,
+     "line": 12047,
      "args": "rival: Node3D",
      "doc": "Rival respawn in Endless: random creator skin every time. The morning's secret nemesis stays the nemesis through respawns that day; no new roll until tomorrow morning."
     },
     {
      "name": "_tick_rivals",
-     "line": 12060,
+     "line": 12065,
      "args": "delta: float"
     },
     {
      "name": "_spawn_gem_drop",
-     "line": 12079,
+     "line": 12084,
      "args": "at: Vector3",
      "doc": "Purple diamond premium drop (docs/RUN_ECONOMY.md): faceted violet octahedron, white-hot core, halo ring, orbiting sparkles, spinning and bobbing. Ground drop, never instant-banked; walk over it to bank one gem."
     },
     {
      "name": "_tick_gem_drops",
-     "line": 12143,
+     "line": 12148,
      "args": "delta: float"
     },
     {
      "name": "_collect_xp",
-     "line": 12175,
+     "line": 12180,
      "args": "amount: int"
     },
     {
      "name": "_settle_relic_xp",
-     "line": 12204,
+     "line": 12209,
      "args": "",
      "doc": "Settle the day's overflow XP into class relics."
     },
     {
      "name": "_make_spectral_blade",
-     "line": 12217,
+     "line": 12222,
      "args": "",
      "doc": "Spectral blade skin: tapered violet steel, white-hot edge, gold guard, dark grip, glowing core gem. Shared meshes and materials across all three blades, shadows off, cull 44m."
     },
     {
      "name": "_collect_all_xp_orbs",
-     "line": 12290,
+     "line": 12295,
      "args": "",
      "doc": "Every live XP orb lands now, popup numbered. The relic screen pauses the world tick, so portal suck alone never got a frame when the relic triggered at 4:30 with the player already at the center: orbs sat on the ground behind the panel (Micheal 2026-12-19). Magnet distance untouched; this is act-end"
     },
     {
      "name": "_tick_orbitals",
-     "line": 12304,
+     "line": 12309,
      "args": "delta: float"
     },
     {
      "name": "_endless_at_center",
-     "line": 12433,
+     "line": 12438,
      "args": "radius: float = 12.0",
      "doc": "Endless core (round eighty-eight). One act, day clock, center shrine. The relic claim at day end is the morning gate: draft, then the next day rolls with no map rebuild and no transition."
     },
     {
      "name": "_endless_safe_expanded",
-     "line": 12438,
+     "line": 12443,
      "args": ""
     },
     {
      "name": "_endless_safe_protected",
-     "line": 12441,
+     "line": 12446,
      "args": ""
     },
     {
      "name": "_ensure_endless_safe_ring",
-     "line": 12451,
+     "line": 12456,
      "args": ""
     },
     {
      "name": "_tick_endless",
-     "line": 12476,
+     "line": 12481,
      "args": "_delta: float"
     },
     {
      "name": "_endless_turret_pos",
-     "line": 12504,
+     "line": 12509,
      "args": "slot: int"
     },
     {
      "name": "_ensure_endless_turrets",
-     "line": 12511,
+     "line": 12516,
      "args": ""
     },
     {
      "name": "_endless_fireworks",
-     "line": 12541,
+     "line": 12546,
      "args": ""
     },
     {
      "name": "_endless_draft_rivals",
-     "line": 12554,
+     "line": 12559,
      "args": ""
     },
     {
      "name": "_endless_morning",
-     "line": 12589,
+     "line": 12594,
      "args": ""
     },
     {
      "name": "_tick_run_loop",
-     "line": 12665,
+     "line": 12670,
      "args": "_delta: float"
     },
     {
      "name": "_ensure_relic_clear_circle",
-     "line": 12722,
+     "line": 12727,
      "args": ""
     },
     {
      "name": "_center_blockers",
-     "line": 12747,
+     "line": 12752,
      "args": ""
     },
     {
      "name": "_portal_blocked",
-     "line": 12767,
+     "line": 12772,
      "args": ""
     },
     {
      "name": "_record_act4_victory",
-     "line": 12774,
+     "line": 12779,
      "args": "",
      "doc": "Bank the Act Four victory once per run: victory count, difficulty unlock ceiling, class won. Settlement (shards, gambit, bring-home) still follows the Extract / arena outcome in _end_run."
     },
     {
      "name": "_complete_act",
-     "line": 12785,
+     "line": 12790,
      "args": ""
     },
     {
      "name": "_advance_act",
-     "line": 12838,
+     "line": 12843,
      "args": ""
     },
     {
      "name": "_sell_all_barehanded",
-     "line": 12885,
+     "line": 12890,
      "args": "",
      "doc": "Act win: materials bank home, next act barehanded (Micheal 2026-12-22). No auto-sell; the farm shop sells by hand. Level/skills and run relics stay for the run only."
     },
     {
      "name": "_on_player_died",
-     "line": 12903,
+     "line": 12908,
      "args": "",
      "doc": "Player death fall: body falls for 0.6s before the summary panel. Input/physics stop now; the panel waits for the fall."
     },
     {
      "name": "_scoreboard_totals",
-     "line": 12949,
+     "line": 12954,
      "args": "",
      "doc": "Scoreboard panel lives in the scoreboard toolkit addon (modular chunk 1); main only dispatches data + hooks."
     },
     {
      "name": "_add_scoreboard",
-     "line": 12952,
+     "line": 12957,
      "args": ""
     },
     {
      "name": "_show_rival_card",
-     "line": 12963,
+     "line": 12968,
      "args": "archetype: String",
      "doc": "Rival farm stat card over the scoreboard (Micheal): tap a rival row, card opens; Back closes it and the board is exactly as it was underneath."
     },
     {
      "name": "_close_rival_card",
-     "line": 13062,
+     "line": 13067,
      "args": ""
     },
     {
      "name": "_end_run",
-     "line": 13067,
+     "line": 13072,
      "args": "victory: bool"
     },
     {
      "name": "_make_results_ad",
-     "line": 13196,
+     "line": 13201,
      "args": "pid: String",
      "doc": "Results rewarded-ad button: Remove Ads claims with no ad, extras included, shared daily cap."
     },
     {
      "name": "_refresh_results_ad",
-     "line": 13219,
+     "line": 13224,
      "args": "ad_btn: Button, pid: String",
      "doc": "Results ad button refresh after a claim: label, ready-light, and disabled follow the claimable predicate (cap + cooldown + rollback)."
     },
     {
      "name": "_reset_run",
-     "line": 13228,
+     "line": 13233,
      "args": "new_seed: bool"
     },
     {
      "name": "_popup",
-     "line": 13349,
+     "line": 13354,
      "args": "at: Vector3, text: String, color: Color"
     },
     {
      "name": "_tick_popups",
-     "line": 13377,
+     "line": 13382,
      "args": "delta: float"
     },
     {
      "name": "_orby_tracer_mesh",
-     "line": 13397,
+     "line": 13402,
      "args": ""
     },
     {
      "name": "_beep",
-     "line": 13412,
+     "line": 13417,
      "args": "freq: float, seconds: float"
     },
     {
      "name": "_build_hotbar",
-     "line": 13453,
+     "line": 13458,
      "args": "layer: CanvasLayer",
      "doc": "Weapon hotbar construction/wiring lives in the HUD toolkit addon; hooks apply consumable/slot outcomes here."
     },
     {
      "name": "_refresh_hotbar",
-     "line": 13470,
+     "line": 13475,
      "args": ""
     },
     {
      "name": "_eat_brought_meal_now",
-     "line": 13477,
+     "line": 13482,
      "args": "",
      "doc": "Brought meal auto-eats when no food buff (07:13); uneaten survives death because it lives in meta."
     },
     {
      "name": "_auto_eat_brought_meal",
-     "line": 13485,
+     "line": 13490,
      "args": ""
     },
     {
      "name": "_apply_armor_stats",
-     "line": 13500,
+     "line": 13505,
      "args": "",
      "doc": "Worn armor stats in one place: flat value replaces base (never wiped by recompute), blast fraction for health."
     },
     {
      "name": "_refresh_player_weapon",
-     "line": 13525,
+     "line": 13530,
      "args": ""
     },
     {
      "name": "_safe_spawn_pos",
-     "line": 13540,
+     "line": 13545,
      "args": "x: float, z: float",
      "doc": "Spawn safe window: nothing hostile inside the 25m aggro range of the player spawn, any seed. Pushing straight away then clamping to the map edge could pull a spawn back inside 25m near the border, so walk directions around the spawn until a full 26m candidate fits inside the map."
     },
     {
      "name": "_spawn_creatures",
-     "line": 13611,
+     "line": 13616,
      "args": "act_seed: int",
      "doc": "Creatures: bats swarm at 1 minute left, rats graze and bite when cornered, beasts charge, shrine turrets shoot rivals and beasts. Seasonal plan (2026-12-18): live season scales common counts and adds its signature animal (fawn/boar/stag/wolf). Creature spawn as a resumable state machine: prepare (fr"
     },
     {
      "name": "_creatures_step",
-     "line": 13616,
+     "line": 13621,
      "args": "act_seed: int"
     },
     {
+     "name": "_cc_update",
+     "line": 13723,
+     "args": "body: Node3D, cc_time: float",
+     "doc": "CC tick with shipped stacking-slot visuals (round165): catalog cc_visuals reads only the single slow slot; shipped law also reads rope trap as root coils and disengage as slow ring. Mirror those slots into slow_left for the visual read only, restore exact after, movement code never sees the mirror."
+    },
+    {
      "name": "_tick_creatures",
-     "line": 13711,
+     "line": 13760,
      "args": "_delta: float"
     }
    ],
@@ -26261,49 +26282,77 @@
   {
    "path": "addons/cc_visuals/README.md",
    "kind": "md",
-   "lines": 16,
-   "bytes": 573,
+   "lines": 55,
+   "bytes": 1848,
    "headings": [
-    "CC Visuals Toolkit"
+    "CC visuals toolkit",
+    "Install (one line)",
+    "Use",
+    "Tests"
    ],
-   "doc": "Stunned, slowed, and rooted read on the body, player and rivals alike, no word labels (Micheal 2026-12-19)."
+   "doc": "Stunned, slowed, and rooted read on the body, player and rivals alike, no word labels."
   },
   {
    "path": "addons/cc_visuals/cc_visuals.gd",
    "kind": "gd",
-   "lines": 136,
-   "bytes": 4860,
+   "lines": 264,
+   "bytes": 9122,
    "functions": [
     {
-     "name": "_mat",
-     "line": 13,
-     "args": "color: Color, glow: float = 0.0"
+     "name": "_clean_key",
+     "line": 62,
+     "args": "raw: Variant, fallback: String"
+    },
+    {
+     "name": "_seconds",
+     "line": 68,
+     "args": "body: Node3D, key: String"
     },
     {
      "name": "_ensure",
-     "line": 23,
-     "args": "body: Node3D"
+     "line": 87,
+     "args": "body: Node3D, config: Dictionary"
     },
     {
-     "name": "state_of",
-     "line": 96,
+     "name": "clear",
+     "line": 258,
      "args": "body: Node3D",
-     "doc": "Which CC reads on this body right now, from the same meta the movement code consumes. Root is the ensnare family: vines (slow_decay) or rope-strength slow."
-    },
-    {
-     "name": "update",
-     "line": 111,
-     "args": "body: Node3D, time: float"
+     "doc": "Remove the visual node from a body, if one was built."
     }
    ],
    "signals": [],
    "consts": [
-    "NODE_NAME"
+    "NODE_NAME",
+    "DEFAULT_STUN_META",
+    "DEFAULT_SLOW_META",
+    "DEFAULT_SLOW_AMOUNT_META",
+    "DEFAULT_SLOW_DECAY_META",
+    "DEFAULT_ROOT_THRESHOLD",
+    "DEFAULT_HEAD_HEIGHT"
    ],
    "exports": [],
    "refs": [],
+   "class_name": "CCVisualsToolkit",
    "extends": "RefCounted",
-   "doc": "CC visuals (Micheal 2026-12-19): stunned, slowed, and rooted must read on the body, player and rivals alike, no word labels. Stun: gold stars orbit the head. Root (rope/vines ensnare): green vine coils climb the legs. Slow: a cold blue ring drags at the ankles. One bounded node per body, parts built once, visibility follows the same meta clocks the movement code reads, so the visual can never outlive the effect. Caller ticks update()."
+   "doc": "CC visuals toolkit: stunned, slowed, and rooted read on the body, player and rivals alike, no word labels. Stun: gold stars orbit the head. Root (rope/vines ensnare): green vine coils climb the legs. Slow: a cold blue ring drags at the ankles. One bounded node per body, parts built once, visibility follows the same meta clocks the caller's movement code reads, so the visual can never outlive the effect. Caller ticks update() per body. Zero dependencies, no tree position, no singleton: every function is static and the only state is the visual node hung on the caller's body.  Junk is inert, never a script error: null body reads clean, junk meta/config/threshold/head/ colors read shipped or clamp, junk time wraps finite, missing visual children never break it.  # movement code owns the clocks, e.g. body.set_meta( #     \"stun_left\", 1.2) while stunned; each frame: CCVisualsToolkit.update(body, time)  Meta key names and the root threshold are caller config (defaults below); colors and head height apply when the visual node is first built. Remove this folder and the caller's tick to uninstall; bodies stop showing CC and nothing else notices. A slow at or above this amount reads as a root"
+  },
+  {
+   "path": "addons/cc_visuals/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 278
+  },
+  {
+   "path": "addons/cc_visuals/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/hoe_tend_anim/README.md",
@@ -26374,6 +26423,24 @@
    "refs": [],
    "extends": "RefCounted",
    "doc": "Hoe tend animation (Micheal 2026-12-19: \"hoe and tend animation love, sexy\"). One 1.6s chop cycle with real phases, not a sine wobble: lift with anticipation, fast strike, blade bites soil with a dirt burst, drag pulls the blade back toward the feet trailing clods, recover. The whole body works: torso hinges about the hips, knees bend over planted staggered feet (leg IK, no whole-body tilt off the ground), arms stretch to grips on a shaft plane clear in front of the chest, head tracking the soil. Soil at foot level (standing on the bed) deepens the hinge so hands still reach. Pure pose math (pose_at) so pins can prove the cycle; apply() writes joints after LimbAnim (caller runs at process_priority 100 on the farm) and owns a bounded dirt-clod pool. No autoload, no game data: caller passes player, hoe node, tend clock, ground y. Body turned 90 degrees toward the hoe (Micheal 2026-12-20): left side to the plot, left hand low down the handle toward the ground, stretched and less bent; right hand at the far end of the handle. Grip heights are hoe-local y on the handle; farm grip wraps sit at the same heights. Shaft plane offset toward the chest front (body front after BODY_YAW is +side"
+  },
+  {
+   "path": "addons/hoe_tend_anim/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 248
+  },
+  {
+   "path": "addons/hoe_tend_anim/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/edge_smoke/README.md",
@@ -26981,34 +27048,75 @@
   {
    "path": "addons/neutral_engage/README.md",
    "kind": "md",
-   "lines": 13,
-   "bytes": 508,
+   "lines": 34,
+   "bytes": 1293,
    "headings": [
-    "Neutral engage"
+    "neutral_engage"
    ],
-   "doc": "One-line install: preload `neutral_engage.gd`, call `hunts_player(disposition, roll, provoked_until, now)` where foe policy decides if a rival hunts the player. Roll once per neutral per act; stamp `provoked_until(now)` on any player hit attempt."
+   "doc": "Disposition policy for who hunts the player. Pure decision; the caller owns bodies, rolls, and clocks."
   },
   {
    "path": "addons/neutral_engage/neutral_engage.gd",
    "kind": "gd",
-   "lines": 34,
-   "bytes": 1144,
+   "lines": 147,
+   "bytes": 4801,
    "functions": [
     {
-     "name": "provoked_until",
-     "line": 17,
-     "args": "now: float"
+     "name": "_key_name",
+     "line": 32,
+     "args": "k: Variant"
+    },
+    {
+     "name": "_has_key",
+     "line": 38,
+     "args": "d: Dictionary, key: String"
+    },
+    {
+     "name": "_numv",
+     "line": 59,
+     "args": "v: Variant",
+     "doc": "String/container numerics land; bool is not a number, junk reads NAN."
+    },
+    {
+     "name": "_num",
+     "line": 86,
+     "args": "v: Variant, fallback: float"
+    },
+    {
+     "name": "_kind",
+     "line": 92,
+     "args": "v: Variant",
+     "doc": "Disposition word, or a single/wrapped/keyed shape holding it; anything else reads empty and never engages."
     }
    ],
    "signals": [],
    "consts": [
-    "ENGAGE_CHANCE",
-    "DEFENSE_LINGER"
+    "DEFAULT_ENGAGE_CHANCE",
+    "DEFAULT_DEFENSE_LINGER"
    ],
    "exports": [],
    "refs": [],
+   "class_name": "NeutralEngageToolkit",
    "extends": "RefCounted",
-   "doc": "Neutral engage (Micheal 2026-12-20 08:44 EST): \"Neutral Rival, half as likely to engage Player, full on defense if player is attacking Neutral.\" Before: neutrals never hunted the player at all. Now: an unprovoked neutral engages on a per-act roll at half the enemy rate (enemy always), and a player attack provokes full defense for a linger window regardless of the roll. Pure decision; caller owns bodies, rolls, and clocks. Seconds of full defense after the player's last hit attempt on the neutral. Shaping."
+   "doc": "Neutral engage: disposition policy for who hunts the player. Enemies always engage. A neutral engages on a caller-rolled chance (default half the enemy rate, rolled once per encounter), and full defense while provoked: a player attack stamps a linger window that overrides the roll. Friendly and unknown dispositions never engage. Pure decision; caller owns bodies, rolls, clocks. Install: one preload line.  Junk is inert, never a hunt: dispositions normalize (case/whitespace), rolls outside 0..1 never engage unprovoked, linger caps at a day and never overflows the stamp to INF, junk chance reads shipped. Friendly and unknown never engage. Round 140: entry points take Variant (typed args script-errored on junk and aborted the caller), bool is not a roll, chance, or clock, a junk clock stamps NAN, never a provoked window. Round 179: string/container roll, chance, clocks, and stamp land (bool is not a number, padded/ cased keys exact-first), wrapped disposition shapes land; friendly and unknown still never engage and a junk clock still stamps NAN."
+  },
+  {
+   "path": "addons/neutral_engage/plugin.cfg",
+   "kind": "cfg",
+   "lines": 7,
+   "bytes": 254
+  },
+  {
+   "path": "addons/neutral_engage/plugin.gd",
+   "kind": "gd",
+   "lines": 2,
+   "bytes": 27,
+   "functions": [],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [],
+   "extends": "EditorPlugin"
   },
   {
    "path": "addons/slope_plant/README.md",
@@ -32056,8 +32164,8 @@
   {
    "path": "tests/compliance_debt.txt",
    "kind": "txt",
-   "lines": 31,
-   "bytes": 1655
+   "lines": 39,
+   "bytes": 2014
   },
   {
    "path": "tests/compliance_gate.py",
@@ -34178,6 +34286,41 @@
    ],
    "extends": "SceneTree",
    "doc": "Round one hundred sixty-four eyes: settings sliders + privacy row, title footer + Privacy panel, before and after the catalog sync. Zero drift is the pass. xvfb-run godot --resolution 2400x1080 -s tests/round164_settings_title_shot.gd"
+  },
+  {
+   "path": "tests/round165_cc_hoe_shot.gd",
+   "kind": "gd",
+   "lines": 131,
+   "bytes": 4296,
+   "functions": [
+    {
+     "name": "_snap",
+     "line": 12,
+     "args": "name: String"
+    },
+    {
+     "name": "_cc",
+     "line": 20,
+     "args": "body: Node, part: String"
+    },
+    {
+     "name": "_init",
+     "line": 27,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [
+    "GameClock"
+   ],
+   "exports": [],
+   "refs": [
+    "res://addons/game_clock/game_clock.gd",
+    "res://game/farm.tscn",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-five eyes: CC visuals before/after the catalog sync (stun stars, vine root coils, slow ring, rope-trap root coils, disengage slow ring) and the phone-verified hoe stroke frames (side impact/drag, game impact). xvfb-run godot --resolution 1600x900 -s \\ tests/round165_cc_hoe_shot.gd"
   },
   {
    "path": "tests/round16_gaps_shot.gd",
@@ -50451,6 +50594,35 @@
    "doc": "Round one hundred sixty-four (Micheal 2026-12-29): Scavenger alignment slice four. fat_slider, ui_scale, release_gate re-sync byte-identical from the clean catalog. Junk guards land; shipped defaults, pinned geometry, release hiding law, and privacy/terms/contact/summary/profile text stay byte-exact in the shipped surfaces (catalog genericized the profile line and dropped the contact const, so call sites pass the shipped texts and title owns the contact). Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
   },
   {
+   "path": "tests/test_overnight_round165_1219.gd",
+   "kind": "gd",
+   "lines": 231,
+   "bytes": 8096,
+   "functions": [
+    {
+     "name": "_cc",
+     "line": 50,
+     "args": "body: Node, part: String"
+    },
+    {
+     "name": "_init",
+     "line": 57,
+     "args": ""
+    }
+   ],
+   "signals": [],
+   "consts": [],
+   "exports": [],
+   "refs": [
+    "res://addons/cc_visuals/cc_visuals.gd",
+    "res://addons/hoe_tend_anim/hoe_tend_anim.gd",
+    "res://addons/neutral_engage/neutral_engage.gd",
+    "res://game/main.tscn"
+   ],
+   "extends": "SceneTree",
+   "doc": "Round one hundred sixty-five (Micheal 2026-12-29): Scavenger alignment slice five. neutral_engage and cc_visuals re-sync byte-identical from the clean catalog; junk guards land, shipped chances, linger, CC colors/geometry stay. Catalog genericized away two shipped laws, kept by caller adapter in main: nemesis always hunts the player, and trap-slot root coils / disengage-slot slow ring read on the body. hoe_tend_anim does NOT sync: the catalog stroke is the pre-round149 generic (shaft 0.10 through the body, whole-body tilt, no leg IK, no foot_ground), and the consumer stroke is phone-verified \"Hoe sexy\" 2026-12-23. Tweaked for the game, diverged-approved, stroke pinned exact here so no future sync can quiet-regress it. Typed entry points script-error on junk and abort the caller, so junk blocks only run once the sync lands Variant params; before that the gate check itself is the counted red."
+  },
+  {
    "path": "tests/test_overnight_round16_1219.gd",
    "kind": "gd",
    "lines": 243,
@@ -51700,8 +51872,8 @@
   {
    "path": "tests/test_overnight_round46_1219.gd",
    "kind": "gd",
-   "lines": 62,
-   "bytes": 2328,
+   "lines": 65,
+   "bytes": 2498,
    "functions": [
     {
      "name": "check",

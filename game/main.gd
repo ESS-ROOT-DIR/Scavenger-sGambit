@@ -11501,7 +11501,12 @@ func _foe_candidates_uncached(body: Node3D) -> Array:
 		# never.
 		var disp := str(_rival_entry(body.rival_name).get(
 			"disposition", "enemy"))
-		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and NeutralEngage.hunts_player(disp, _neutral_engage_roll(body), float(body.get_meta("neutral_provoked_until", -1.0)), elapsed):
+		# Catalog neutral_engage genericized nemesis
+		# out of always-hunt (round165 sync); shipped
+		# law keeps nemesis hunting, mapped here.
+		var hunt_disp := "enemy" if disp == "nemesis" \
+			else disp
+		if _started and not _run_over and not body.get_meta("nemesis_ally", false) and not _player_stealthed() and NeutralEngage.hunts_player(hunt_disp, _neutral_engage_roll(body), float(body.get_meta("neutral_provoked_until", -1.0)), elapsed):
 			out.append(_player)
 		for rival in _rivals:
 			if rival != body and rival.alive and not _body_stealthed(rival) \
@@ -13708,15 +13713,59 @@ func _creatures_step(act_seed: int) -> bool:
 	_creatures_state["index"] = index + 1
 	return false
 
+## CC tick with shipped stacking-slot visuals
+## (round165): catalog cc_visuals reads only the
+## single slow slot; shipped law also reads rope
+## trap as root coils and disengage as slow ring.
+## Mirror those slots into slow_left for the visual
+## read only, restore exact after, movement code
+## never sees the mirror.
+func _cc_update(body: Node3D, cc_time: float) -> void:
+	var trap_left := float(body.get_meta(
+		"trap_slow_left", 0.0))
+	var dis_left := float(body.get_meta(
+		"disengage_slow_left", 0.0))
+	if not is_finite(trap_left):
+		trap_left = 0.0
+	if not is_finite(dis_left):
+		dis_left = 0.0
+	if trap_left <= 0.0 and dis_left <= 0.0:
+		CCVisuals.update(body, cc_time)
+		return
+	var had := {}
+	var saved := {}
+	for key in ["slow_left", "slow_amount",
+			"slow_decay"]:
+		had[key] = body.has_meta(key)
+		saved[key] = body.get_meta(key, null)
+	var slow_left := float(body.get_meta(
+		"slow_left", 0.0))
+	if not is_finite(slow_left):
+		slow_left = 0.0
+	if trap_left > 0.0:
+		body.set_meta("slow_left",
+			maxf(slow_left, trap_left))
+		body.set_meta("slow_decay", true)
+	elif slow_left <= 0.0:
+		body.set_meta("slow_left", dis_left)
+		body.set_meta("slow_amount", 0.0)
+		body.set_meta("slow_decay", false)
+	CCVisuals.update(body, cc_time)
+	for key in saved:
+		if had[key]:
+			body.set_meta(key, saved[key])
+		elif body.has_meta(key):
+			body.remove_meta(key)
+
 func _tick_creatures(_delta: float) -> void:
 	_player.visible = _started
 	# CC reads on the body (Micheal 2026-12-19): stun
 	# stars, root coils, slow ring, player and rivals.
 	var cc_time := GameClock.now()
-	CCVisuals.update(_player, cc_time)
+	_cc_update(_player, cc_time)
 	for rival in _rivals:
 		if is_instance_valid(rival) and _rival_live(rival):
-			CCVisuals.update(rival, cc_time)
+			_cc_update(rival, cc_time)
 	StunGate.tick(_player, _delta)
 	if _player_stunned():
 		_player.set_meta("stun_left",

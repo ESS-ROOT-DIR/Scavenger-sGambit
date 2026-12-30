@@ -1,7 +1,7 @@
 {
   "catalog_commit": "769568c",
   "catalog_mirror_commit": "b1d69a3",
-  "audited": "round164 alignment slice four 2026-12-29",
+  "audited": "round165 alignment slice five 2026-12-29",
   "addons": {
     "ai": {
       "status": "diverged-debt",
@@ -34,9 +34,9 @@
       "vendored_from": ""
     },
     "cc_visuals": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped colors/head height/root threshold pinned, catalog dropped trap/disengage stacking slots so caller mirror in main keeps rope-trap coils and disengage ring, metas restored exact",
+      "vendored_from": "b1d69a3"
     },
     "character_creator": {
       "status": "diverged-debt",
@@ -174,8 +174,8 @@
       "vendored_from": ""
     },
     "hoe_tend_anim": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, phone-verified Hoe sexy 2026-12-23 round149: torso hinge hip pivot, knee bend planted staggered feet leg IK, shaft plane 0.30 clear of chest, soil-depth hinge, foot_ground sampler; catalog stroke is pre-round149 generic (shaft 0.10 through body, whole-body tilt, no leg IK) with no config to restore shipped pose, sync would regress verified stroke; plugin shell adopted round165, stroke pinned exact in round165 pin",
       "vendored_from": ""
     },
     "hud_toolkit": {
@@ -214,9 +214,9 @@
       "vendored_from": ""
     },
     "neutral_engage": {
-      "status": "diverged-debt",
-      "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-      "vendored_from": ""
+      "status": "identical",
+      "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped 0.5 chance and 10s linger pinned, catalog dropped nemesis always-hunt so caller in main maps nemesis to enemy, autos law untouched",
+      "vendored_from": "b1d69a3"
     },
     "pause_toolkit": {
       "status": "diverged-debt",
