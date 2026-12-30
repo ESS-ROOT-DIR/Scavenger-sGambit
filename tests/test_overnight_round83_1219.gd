@@ -40,7 +40,7 @@ func _init() -> void:
 		loaf.find("1 herb") >= 0
 		and loaf.find("grass") < 0, loaf)
 	var bag_herb := ""
-	for row in BagNames.BAG_ITEM_NAMES:
+	for row in BagNames.new().bag_item_names:
 		if str(row[0]) == "herb":
 			bag_herb = str(row[1])
 	check("bag names herbs", bag_herb == "Herbs",

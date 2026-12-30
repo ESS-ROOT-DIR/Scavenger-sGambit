@@ -1,38 +1,43 @@
-# Crafting/hotbar panels toolkit
+# crafting_hotbar_toolkit
 
-Modular crafting/hotbar panels for Scavenger's Gambit
-(chunk 3). Caller-applies: the game owns panel open/close
-state, inventory mutation, relic ownership, and healing;
-this addon owns the bag display lines and the Backpack
-(craft) and Bag panel bodies that feed the hotbar
-consumable slots. Hotbar construction itself lives in
-the HUD toolkit (chunk 2). Data in, render out,
-consumable use out as hook calls.
+Caller-applies panels that feed hotbar consumable slots.
+The caller owns panel open/close state, inventory
+mutation, collection ownership, and healing; this owns
+the bag display lines and the craft (backpack) and bag
+panel bodies. Data in, render out.
 
-Install in one line:
-
-```gdscript
-const CraftingHotbarToolkit := preload("res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
-```
-
-Use:
-
-- `CraftingHotbarToolkit.bag_lines(bag, seed_stock,
-  bait_stock, fertilizer)` returns display lines in order:
-  proper item names, seed stock, bait, fertilizer. Zero
-  counts never list; a null bag reads as empty; unknown
-  seed kinds fall back to a capitalized name.
-- `CraftingHotbarToolkit.build_craft_panel(box, lines,
-  class_title, relic_titles)` appends the Backpack tally
-  label (or `Empty`) and the class relic titles label
-  only when any are owned.
-- `CraftingHotbarToolkit.build_bag_panel(lines,
-  class_title, relic_lines, bandage_count,
-  cooked_meat_count, panel_button, on_bandage,
-  on_cooked_meat)` appends relic rows, `Empty` only when
-  bag and relics are both empty, bag lines, and the
-  bandage/cooked meat use rows when stocked.
+- `bag_lines(bag)` returns display lines in table order:
+  proper item names, collected only; zero counts never
+  list, a null bag reads as empty.
+- `build_craft_panel(box, lines, class_title,
+  relic_titles)` appends the tally label (or the empty
+  text) and the collection titles label only when any
+  are owned.
+- `build_bag_panel(lines, panel_button)` appends the
+  lines as disabled rows, empty text when nothing found.
   `panel_button(text, enabled, action)` is the caller's
-  button factory; missing hooks render inert rows.
+  button factory.
+- Item table (`bag_item_names`), `empty_text`,
+  `collection_label`, and `font_size` are caller vars.
 
-Pin: `tests/test_crafting_hotbar_toolkit.gd`.
+Install: copy the folder, one preload line.
+Tested by `tests/test_crafting_hotbar_toolkit.gd`.
+
+Junk is inert, never a dump: junk bag counts
+(dict/NAN/string) list nothing, huge counts cap,
+junk table ids/names and junk lines/titles are
+skipped (numbers still stringify), blank empty text
+reads shipped, blank collection label adds no
+prefix, font size clamps, and wrong-arity
+bag/factory seams are inert.
+
+Round 146: crafting/hotbar junk values are inert
+(Variant entry points and caller vars,
+bool/string is not font/text, padded/StringName
+rows, lines and titles land, wrong-arity bag
+count seam inert).
+
+Round 185: crafting/hotbar junk second pass
+is inert (string/container counts and font
+land, wrapped rows/table/bag/box/factory
+land, bool is not a number, junk shipped).

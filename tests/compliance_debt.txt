@@ -89,4 +89,10 @@
 # files, checker measured debt 17 to 14.
 # Ratchet lowered to the measured 14, may
 # only fall from here.
-14
+# Round175 alignment slice fifteen: duplicate
+# beam_stack_pips, loot_chest_toolkit,
+# crafting_hotbar_toolkit synced byte-identical,
+# named adapters outside synced files, checker
+# measured debt 14 to 11. Ratchet lowered to
+# measured 11, may only fall from here.
+11

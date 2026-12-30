@@ -2291,12 +2291,12 @@ func _test_crafting_hotbar_toolkit() -> void:
 	# tests/test_crafting_hotbar_toolkit.gd.
 	var toolkit = load(
 		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
-	var lines: Array = toolkit.bag_lines(null)
+	var lines: Array = toolkit.new().bag_lines(null)
 	check("crafting hotbar bag null materials empty",
 		lines.is_empty(), lines)
 	var box := VBoxContainer.new()
 	root.add_child(box)
-	toolkit.build_craft_panel(box, ["Pine Wood x2"], "Atlas", [])
+	toolkit.new().build_craft_panel(box, ["Pine Wood x2"], "Atlas", [])
 	check("crafting hotbar craft panel tally",
 		box.get_child_count() == 1
 		and box.get_child(0).text == "Pine Wood x2",
@@ -2305,9 +2305,9 @@ func _test_crafting_hotbar_toolkit() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("crafting hotbar panels live in addon",
-		"CraftingHotbarToolkit.build_craft_panel(_panel_box"
+		"_crafting_hotbar.build_craft_panel(_panel_box"
 			in main_text
-		and "CraftingHotbarToolkit.build_bag_panel("
+		and "_crafting_hotbar.build_bag_panel("
 			in main_text
 		and "BAG_ITEM_NAMES" not in main_text)
 
@@ -3241,7 +3241,7 @@ func _test_rulings_1219() -> void:
 		"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
 	check("loot chest toolkit isolated live channel",
 		"res://game" not in chest_src
-		and "CHANNEL_SECONDS := 5.0" in chest_src
+		and "DEFAULT_CHANNEL_SECONDS := 5.0" in chest_src
 		and "LootChestToolkit" in main_src)
 
 func _test_farm_rulings_1219() -> void:
@@ -3418,7 +3418,7 @@ func _test_vex_bag_pause_armor_1219() -> void:
 	var bag_tk = load(
 		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
 	var bag_ids: Array = []
-	for row in bag_tk.BAG_ITEM_NAMES:
+	for row in bag_tk.new().bag_item_names:
 		bag_ids.append(str(row[0]))
 	check("bag materials only scaffold",
 		"wood" in bag_ids

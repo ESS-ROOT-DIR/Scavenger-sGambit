@@ -12,6 +12,8 @@ extends SceneTree
 ## traversable.
 const Kit := preload(
 	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+const LootAdapter := preload(
+	"res://game/loot_chest_adapter.gd")
 const Transition := preload(
 	"res://addons/transition_toolkit/transition_toolkit.gd")
 
@@ -47,18 +49,18 @@ func _init() -> void:
 
 	# Chest frequency mirrors gold expectation.
 	check("chest expected mirrors gold",
-		absf(Kit.expected_count(0.002) - 0.47) < 0.001
-		and absf(Kit.expected_count(0.02) - 2.45) < 0.001)
+		absf(LootAdapter.expected_count(0.002) - 0.47) < 0.001
+		and absf(LootAdapter.expected_count(0.02) - 2.45) < 0.001)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	var total := 0
 	for i in 2000:
-		total += Kit.roll_count(0.005, 9, rng)
+		total += LootAdapter.roll_count(0.005, 9, rng)
 	check("chest count roll averages gold rate",
 		absf(float(total) / 2000.0 - 0.8) < 0.12, total)
 	check("chest count capped by spots",
-		Kit.roll_count(0.10, 3, rng) <= 3
-		and Kit.roll_count(0.02, 0, rng) == 0)
+		LootAdapter.roll_count(0.10, 3, rng) <= 3
+		and LootAdapter.roll_count(0.02, 0, rng) == 0)
 
 	# Loot: larger gold, jewels, tiny mithril, chances.
 	rng.seed = 777
@@ -67,7 +69,7 @@ func _init() -> void:
 	var relic_events := 0
 	var adorn_events := 0
 	for i in 1000:
-		var loot := Kit.roll_loot(0, rng)
+		var loot := LootAdapter.roll_loot(0, rng)
 		gold_min = mini(gold_min, int(loot["gold"]))
 		mithril_max = maxi(mithril_max, int(loot["mithril"]))
 		relic_events += 1 if bool(loot["relic_event"]) else 0
@@ -116,11 +118,11 @@ func _init() -> void:
 		and "ChestLock" in names, names)
 	check("channel bar hidden until channeling",
 		not (parts["bar"] as Node3D).visible)
-	Kit.paint_channel(parts, 0.5, false)
+	LootAdapter.paint_channel(parts, 0.5, false)
 	check("channel bar paints progress",
 		(parts["bar"] as Node3D).visible
 		and absf((parts["bar"] as Node3D).scale.x - 0.5) < 0.001)
-	Kit.paint_channel(parts, 1.0, true)
+	LootAdapter.paint_channel(parts, 1.0, true)
 	check("opened lid swings bar hides",
 		not (parts["bar"] as Node3D).visible
 		and (parts["lid"] as Node3D).rotation.x < -1.5)

@@ -16,7 +16,7 @@ extends SceneTree
 ## only. General grounded clamp both motors.
 const Loops := preload("res://game/match_loops.gd")
 const Kit := preload(
-	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+	"res://game/loot_chest_adapter.gd")
 const Farm := preload("res://game/farm.gd")
 const Berry := preload("res://game/berry_bushes.gd")
 const Crops := preload("res://game/crop_progression.gd")

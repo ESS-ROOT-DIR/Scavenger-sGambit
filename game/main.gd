@@ -71,6 +71,10 @@ const SlowToolkit := preload(
 	"res://addons/slow_toolkit/slow_toolkit.gd")
 const LootChestToolkit := preload(
 	"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+## Loot adapter (round175): shipped spawn, contents,
+## and depleting timer over the generic catalog kit.
+const LootChestAdapter := preload(
+	"res://game/loot_chest_adapter.gd")
 const FarmRecipes := preload("res://game/farm_recipes.gd")
 const MusicLoop := preload("res://addons/music_loop/music_loop.gd")
 const ReleaseGate := preload(
@@ -566,6 +570,9 @@ var _settings_res: Resource
 ## Pause/settings contract (origin return, settings parity,
 ## pause entries) lives in the toolkit addon, not here.
 var _pause_toolkit := PauseToolkit.new()
+## Crafting/hotbar kit instance (round175): catalog
+## defaults are shipped table, Empty, Relics, font 20.
+var _crafting_hotbar := CraftingHotbarToolkit.new()
 ## Forced-choice panels (round166 caller adapter): the
 ## catalog pause kit takes the list as caller data. A
 ## choice the run is waiting on must never be replaced
@@ -3548,7 +3555,7 @@ func _spawn_loot_chests(act_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = act_seed ^ 0x1007C4E57
 	var spots := _loot_chest_spots()
-	var count := LootChestToolkit.roll_count(
+	var count := LootChestAdapter.roll_count(
 		MatchLoops.chest_chance(act, _meta.difficulty),
 		spots.size(), rng)
 	for spot in LootChestToolkit.pick_spots(spots, count, rng):
@@ -3558,7 +3565,7 @@ func _spawn_loot_chests(act_seed: int) -> void:
 		root.rotation.y = rng.randf_range(0.0, TAU)
 		_world.add_child(root)
 		_loot_chests.append({"parts": parts,
-			"state": {"progress": 0.0, "opened": false},
+			"state": LootChestToolkit.new_state(),
 			"kind": str(spot["kind"]), "paid": false})
 
 func _tick_loot_chests(delta: float) -> void:
@@ -3576,11 +3583,11 @@ func _tick_loot_chests(delta: float) -> void:
 			_player.global_position)
 		var result := LootChestToolkit.channel_tick(
 			state, delta, dist, _chest_interrupt)
-		LootChestToolkit.paint_channel(parts,
+		LootChestAdapter.paint_channel(parts,
 			float(state["progress"]), bool(state["opened"]))
 		if result == "channeling" \
 				and float(state["progress"]) <= delta \
-					/ LootChestToolkit.CHANNEL_SECONDS + 0.001:
+					/ LootChestToolkit.DEFAULT_CHANNEL_SECONDS + 0.001:
 			_show_toast("Unlocking... hold the ground.")
 		if result == "opened" and not bool(chest["paid"]):
 			chest["paid"] = true
@@ -3591,7 +3598,7 @@ func _tick_loot_chests(delta: float) -> void:
 ## mithril and supplies to the bag; chance events for a
 ## new/rerolled relic and an armor adornment. No menu.
 func _pay_loot_chest(at: Vector3) -> void:
-	var loot := LootChestToolkit.roll_loot(act, _rng)
+	var loot := LootChestAdapter.roll_loot(act, _rng)
 	var chest_gold := _earn_gold_class(int(loot["gold"]))
 	var chest_shards := _earn_shards(
 		int(loot["shards"]), "chest")
@@ -7183,7 +7190,7 @@ func _craft_recipe(recipe: Resource) -> void:
 func _bag_lines() -> Array[String]:
 	# Materials found this run only, never recipes, seeds,
 	# bait, or fertilizer (Micheal 2026-12-19).
-	return CraftingHotbarToolkit.bag_lines(_bag)
+	return _crafting_hotbar.bag_lines(_bag)
 
 func _toggle_craft_panel() -> void:
 	# Forced-choice panels are never user-replaced.
@@ -7198,7 +7205,7 @@ func _toggle_craft_panel() -> void:
 	if _panel_id in ["class", "summary"] and _panel.visible:
 		return
 	_open_panel("Backpack", "craft")
-	CraftingHotbarToolkit.build_craft_panel(_panel_box,
+	_crafting_hotbar.build_craft_panel(_panel_box,
 		_bag_lines(), CLASSES[_class_id]["title"],
 		_owned_relic_titles())
 	_add_relic_rows()
@@ -7690,7 +7697,7 @@ func _toggle_bag_panel() -> void:
 	_open_panel("Bag", "bag")
 	# Materials found this run only, never recipes
 	# (Micheal 2026-12-19). Recipe uses live in Backpack.
-	CraftingHotbarToolkit.build_bag_panel(
+	_crafting_hotbar.build_bag_panel(
 		_bag_lines(), _panel_button)
 	_add_relic_rows()
 	_panel_close()
@@ -9539,6 +9546,23 @@ func _is_friendly_body(body: Variant) -> bool:
 
 ## Auto-attack: hold Attack, Attacker auto-aims nearest enemy in
 ## reach, bow shoots real projectiles with drop and lead.
+## Beam pips adapter (round175): catalog emission
+## equals its color; shipped Merlin pips emit deeper
+## ice under the same albedo, pinned round156.
+## Restore on the shared material after _ready builds
+## the row. Game never configure()s the pips; a
+## rebuild would drop this.
+func _make_beam_pips() -> Node3D:
+	var pips: Node3D = BeamStackPips.new()
+	add_child(pips)
+	for pip in pips.get_children():
+		if pip is MeshInstance3D \
+				and pip.material_override \
+					is StandardMaterial3D:
+			pip.material_override.emission = \
+				Color(0.4, 0.8, 1.0)
+	return pips
+
 func _try_attack() -> void:
 	if _menu_paused():
 		return
@@ -9605,8 +9629,7 @@ func _try_attack() -> void:
 				beam_tick = tick * (1.0 + MERLIN_STACK_BONUS * float(stacks - 1))
 				# Stacks read on the foe: ice pips, no words.
 				if _beam_pips == null or not is_instance_valid(_beam_pips):
-					_beam_pips = BeamStackPips.new()
-					add_child(_beam_pips)
+					_beam_pips = _make_beam_pips()
 				_beam_pips.show_stacks(
 					best_foe.global_position + Vector3(0, 2.2, 0),
 					stacks)

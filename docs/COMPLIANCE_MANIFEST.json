@@ -1,387 +1,387 @@
 {
- "catalog_commit": "769568c",
- "catalog_mirror_commit": "b1d69a3",
- "audited": "round174 alignment slice fourteen 2026-12-29",
- "addons": {
-  "ai": {
-   "status": "diverged-approved",
-   "reason": "tweaked for the game, catalog junk guards and perf caches merged round172: heal multiplier junk/non-finite/negative reads neutral with zero real, aggression threshold caller data, deadline_weight generic ramp beside shipped portal_weight, pickup and heal scan caches on think interval, craft signature gate including named skill gates, guard distance precheck exact at max weapon reach 20; shipped law kept catalog would regress each: portal utility u_portal/portal_pos/radius and ramp start_seconds form, tag-team w_focus candidate score, projectile farm ban for every resource plus attack_farm effective-cooldown cadence, crouch ray throttle, climbable-skip unstick timeouts and motor gate alignment, dead corpse gate, far decision cadence, melee horizontal reach with vertical tolerance, barefist tool penalty 25 not a wall, slope hop gate 0.25; catalog boot delay not taken (spawn timing shipped, far cadence and staggered scans already spread work), dead _rel_hp helper not taken; brain_trace and plugin shells byte-identical",
-   "vendored_from": "b1d69a3"
-  },
-  "anim": {
-   "status": "diverged-approved",
-   "reason": "tweaked for the game, catalog junk guards and caller vars merged round171: frost_crystals, vfx_pool and tool_poses byte-identical (shipped vfx ring cap 16, burst life 0.6, particle lifetime 0.45 at main caller; tool_poses brought in, farm ships it, game copy deleted); class_signatures catalog form except haptics preload stays consumer addons/anim/haptics.gd; shield_bubble class tints, silhouette fit and 0.18 alpha slope shipped law, catalog tint/fit vars would regress Merlin cyan, Atlas gold, Vesta green and hat fit; limb_anim pantheon flavor, held_weapon single owner, kind gaits, pose flags, follow-through, play_farm and eased attack curves shipped law catalog generic regresses each; consumer-only haptics and pantheon_identity stay, generic upstream value pattern vocabulary and roster table shape only",
-   "vendored_from": "b1d69a3"
-  },
-  "armor_toolkit": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "audio": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "beam_stack_pips": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "blink_toolkit": {
-   "status": "identical",
-   "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: callers pass explicit can_phase bool to dest (mage/Koda true, starfall/Sol false), resolve signature unchanged, footprint 4.0 shipped exact",
-   "vendored_from": "b1d69a3"
-  },
-  "cc_visuals": {
-   "status": "identical",
-   "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped colors/head height/root threshold pinned, catalog dropped trap/disengage stacking slots so caller mirror in main keeps rope-trap coils and disengage ring, metas restored exact",
-   "vendored_from": "b1d69a3"
-  },
-  "character_creator": {
-   "status": "diverged-approved",
-   "reason": "tweaked for the game, perfect OSRS creator pinned: Vesta white/green/gold and Lilith red/black Dracula cape plus curved horns (Micheal 2026-12-21), leg slider separate from limb, accessory colour row, 44px swatches, skirt secondary band and hem trim, phantom preview fix, readable duplicate part names, SaveClean normalize and AtomicJson save; catalog generic regresses each with no config to restore shipped look, sync would break ruled skins and panel; catalog hex junk guard for outfit/accessory colour ported round169, README synced",
-   "vendored_from": ""
-  },
-  "cleanse": {
-   "status": "identical",
-   "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: main and rival_class_abilities pass CLEANSE_CC_TIMERS (monk kick/melee slow) and CLEANSE_CC_ARRAYS (chakram stacks) to clear_cc, shipped cleanse law exact (leap CC only, ascension/blink CC+DoTs, vanish DoTs only)",
-   "vendored_from": "b1d69a3"
-  },
-  "combat": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: class-law simulation Wukong/Atlas/Lilith/Artemis, attack slow 0.80, shield armor +5, reflect/dodge/deflect, chakram slow; catalog has none",
-   "vendored_from": ""
-  },
-  "companions": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "contact_gate": {
-   "status": "identical",
-   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); CONTACT_INTERVAL 0.25 and ZONE_INTERVAL 0.5 shipped exact, junk gate fails closed, huge finite interval caps 3600; named adapters outside synced files: player_autos and rival_relic_procs read CONTACT_INTERVAL",
-   "vendored_from": "b1d69a3"
-  },
-  "cooking_stations": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "countdown_ring": {
-   "status": "identical",
-   "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
-   "vendored_from": "b1d69a3"
-  },
-  "crafting": {
-   "status": "diverged-approved",
-   "reason": "shared crafting.gd recipe.gd README plugin shell synced byte-identical round168 alignment slice eight; catalog slug law kept exact by data adapter cluster_bomb requires iron_bomb, tier consume and auto-craft unchanged; catalog-only crafting_ui.gd and station.gd omitted: game has no crafting station surface, cooking_stations and backpack panel own shipped crafting, no dead UI for count",
-   "vendored_from": "b1d69a3"
-  },
-  "crafting_hotbar_toolkit": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "damage_reaction_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: post-damage dispatch wired to Scavenger scoreboard, stealth and Fan-of-Bats rules; no generic catalog form",
-   "vendored_from": ""
-  },
-  "dev_news": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger title-screen Dev News copy and Updates list; game content, not a reusable system",
-   "vendored_from": ""
-  },
-  "dev_tools": {
-   "status": "game-only",
-   "reason": "game-only: documentation-only folder proving shipped game contains no dev tools; export-excluded, no code",
-   "vendored_from": ""
-  },
-  "draft": {
-   "status": "identical",
-   "reason": "byte-identical to catalog, re-verified round161 alignment slice one",
-   "vendored_from": ""
-  },
-  "economy": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "edge_smoke": {
-   "status": "identical",
-   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults shipped exact (amount 340 match, rim +0.5, lifetime 3.2, alpha 0.34, velocity 0.9-1.5, scale 1.4-2.6, spread 12), junk extent/null parent builds nothing; named adapter outside synced files: farm passes alpha 0.55 as opts color",
-   "vendored_from": "b1d69a3"
-  },
-  "endless_mode": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: wolf count 10 and graded secret nemesis 1% day1 to 20% day21; catalog flat 0.20 and 7 wolves",
-   "vendored_from": ""
-  },
-  "farm_paths": {
-   "status": "identical",
-   "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized anchors/materials to caller config so game/farm_path_routes.gd adapter supplies hut/forge/tiki anchors, spawn junction, dirt shop/field routes, stone bed and textured materials exact, routes cached in path_refs",
-   "vendored_from": "b1d69a3"
-  },
-  "farm_status_panel": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "fat_scrollbar": {
-   "status": "identical",
-   "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
-   "vendored_from": "b1d69a3"
-  },
-  "fat_slider": {
-   "status": "identical",
-   "reason": "synced byte-identical round164 alignment slice four; junk guards only, shipped defaults/geometry pinned (56 height, 44 grabber, palette), ui_kit opts exact, settings sliders zero pixel drift",
-   "vendored_from": "b1d69a3"
-  },
-  "fishing_pose": {
-   "status": "identical",
-   "reason": "round174 synced byte-identical from clean b1d69a3; catalog defaults are shipped numbers exact (grips 0.38/-0.05, reel -0.05, spin 9, crank 0.055), farm call site unchanged, no adapter tuning",
-   "vendored_from": "b1d69a3"
-  },
-  "floor_clamp": {
-   "status": "identical",
-   "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults are shipped exact (sink 0.5, settle 0.05, vy -0.5, cooldown 1, deep 3), grounded never lifts, junk heights/clocks never lift; named adapter outside synced files: rival_tick_toolkit reads DEFAULT_DEEP_SINK",
-   "vendored_from": "b1d69a3"
-  },
-  "game_clock": {
-   "status": "identical",
-   "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
-   "vendored_from": "b1d69a3"
-  },
-  "heightmap": {
-   "status": "identical",
-   "reason": "synced byte-identical round169 from clean b1d69a3 (mirrors verified identical except .uid); pad buckets, async sample, lattice cache, junk path width land, same-seed heights exact; game height_at_fast relocated to game/height_fast.gd with grid and invalidation preserved",
-   "vendored_from": "b1d69a3"
-  },
-  "held_weapon": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "hero_controller": {
-   "status": "diverged-approved",
-   "reason": "tweaked for the game, motor carries shipped law catalog generic regresses with no config to restore it: slow_mult fold and instant cap, slope traversal speed and grounded stick (bounce law), floor snap 1.2 constant speed safe margin, bat flight_height above ground with cached ground ray, 0.4 wall-like step-up on staggered rays, climb progress watchdog roof-lip mantle and fan probe, lag gates on wall and no-stack rays, dash cooldown kept across reset_motor_state; catalog-only camera_framing hero_input orbit_camera omitted, shipped camera and ESDF/WASD touch input are game-side, no dead camera/input; hero_feel and jump_logic synced byte-identical round170, shipped 1.5x jump tuning at rival/creature callers, catalog junk guards ported into motor",
-   "vendored_from": "b1d69a3"
-  },
-  "hero_controller_2d": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "hoe_tend_anim": {
-   "status": "diverged-approved",
-   "reason": "tweaked for the game, phone-verified Hoe sexy 2026-12-23 round149: torso hinge hip pivot, knee bend planted staggered feet leg IK, shaft plane 0.30 clear of chest, soil-depth hinge, foot_ground sampler; catalog stroke is pre-round149 generic (shaft 0.10 through body, whole-body tilt, no leg IK) with no config to restore shipped pose, sync would regress verified stroke; plugin shell adopted round165, stroke pinned exact in round165 pin",
-   "vendored_from": ""
-  },
-  "hud_toolkit": {
-   "status": "identical",
-   "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized portrait/title/shield color and wallet names to caller config so main supplies shipped template/Atlas/hard-blue, aliases gem/shard nodes and restores full-height shield overlay after every update, geometry pinned",
-   "vendored_from": "b1d69a3"
-  },
-  "input": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "inventory": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "loot_chest_toolkit": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "music_loop": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
-  },
-  "nav": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: line_blocked memo cache prevents Act2 nav lag; catalog has no line cache",
-   "vendored_from": ""
-  },
-  "nemesis_toolkit": {
-   "status": "identical",
-   "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized terrain table and ally/reward rules to caller data so NemesisAct5 supplies profiles exact and main injects ally/reward resolvers, arena bonus HP1.5 damage1.0 and prestige law untouched",
-   "vendored_from": "b1d69a3"
-  },
-  "neutral_engage": {
-   "status": "identical",
-   "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped 0.5 chance and 10s linger pinned, catalog dropped nemesis always-hunt so caller in main maps nemesis to enemy, autos law untouched",
-   "vendored_from": "b1d69a3"
-  },
-  "pause_toolkit": {
-   "status": "identical",
-   "reason": "synced byte-identical round166 alignment slice six; junk guards only, catalog genericized forced list/settings control/entry rows to caller data so main supplies shipped FORCED_PANELS exact, real SettingsUI, Settings subpanel and Main Menu exit rows, pause only Resume/Settings/Main Menu",
-   "vendored_from": "b1d69a3"
-  },
-  "player_autos_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: player relic autos, Blade Storm and companion familiar dispatch at Scavenger parity numbers",
-   "vendored_from": ""
-  },
-  "premium_catalog": {
-   "status": "identical",
-   "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped decoration prices 50/90/140/200/275/350, slot prices 150/250/400 capacity 4, placements/rim/registry defaults exact, bundle and mailbox grants untouched in meta/mailbox",
-   "vendored_from": "b1d69a3"
-  },
-  "premium_decorations": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger farm premium decoration props, prices and footprints tied to premium catalog",
-   "vendored_from": ""
-  },
-  "procgen": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: no_ground skips ground and scatter, sparkle tuning and cache retention; catalog defer_ground not equivalent",
-   "vendored_from": ""
-  },
-  "quest": {
-   "status": "diverged-approved",
-   "reason": "shared interactable/interaction and README synced byte-identical round169; catalog-only dialogue.gd, dialogue_box.gd, quest.gd, quest_log.gd omitted: the game has no dialogue or quest-log surface, Quests panel stays prestige locked and mini_quests owns shipped quest rows, farm interactables are the shipped surface",
-   "vendored_from": "b1d69a3"
-  },
-  "release_gate": {
-   "status": "identical",
-   "reason": "synced byte-identical round164 alignment slice four incl plugin shell; junk flag/text guards only, release hiding law unchanged, privacy/terms/contact/summary/profile text byte-preserved at shipped surfaces via caller texts and title-owned contact",
-   "vendored_from": "b1d69a3"
-  },
-  "relic_draft_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: Scavenger relic draft panels, synergy policy and meta retain/upgrade writes",
-   "vendored_from": ""
-  },
-  "rival_class_abilities": {
-   "status": "game-only",
-   "reason": "game-only: rival class-ability parity plans for the nine Scavenger classes at player gates",
-   "vendored_from": ""
-  },
-  "rival_glue_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: rival spawn/configure glue for Scavenger roster, difficulty, seeds and Brain wiring",
-   "vendored_from": ""
-  },
-  "rival_relic_procs": {
-   "status": "game-only",
-   "reason": "game-only: rival drafted-relic procs at player-parity numbers for the Scavenger relic pool",
-   "vendored_from": ""
-  },
-  "rival_tick_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: per-frame rival update, auto-level table, respawn and nemesis rules for Scavenger matches",
-   "vendored_from": ""
-  },
-  "save": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: pinned quality/camera/frame cap 30/sensitivity/locale defaults and add_extra_row; catalog defaults differ",
-   "vendored_from": ""
-  },
-  "save_clean": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: baked farm plot and mail grant save schemas; catalog generic primitives only",
-   "vendored_from": ""
-  },
-  "scoreboard_toolkit": {
-   "status": "identical",
-   "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped headings/colors/words defaults exact, portrait icon template caller config supplied by main at shipped path, numbers/kill credit/rival rows pinned exact",
-   "vendored_from": "b1d69a3"
-  },
-  "services": {
-   "status": "diverged-approved",
-   "reason": "shared leaderboard.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, arcade filing seam unchanged; catalog-only achievement.gd and achievements.gd omitted: game has no achievements surface, quests and rivals stay prestige locked and meta unlocks own shipped progression, no dead code for count",
-   "vendored_from": "b1d69a3"
-  },
-  "shop_assist": {
-   "status": "identical",
-   "reason": "synced byte-identical round163 alignment slice three; catalog junk guards only, farm Sell materials shape pinned (sell-only, bank in place, credit exact, refunds, ready-light), Farm Shop and sell panels zero interior pixel drift",
-   "vendored_from": "b1d69a3"
-  },
-  "skills": {
-   "status": "diverged-approved",
-   "reason": "shared skill.gd skill_tree.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, auto-leveling and relic grant revoke unchanged; catalog-only skill_tree_ui.gd omitted: game has no skill tree surface, skills panel and passive table are the shipped surface, no dead UI for count",
-   "vendored_from": "b1d69a3"
-  },
-  "skins": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: cache dir, mithril_double_daggers id, healer red hat/cross, quantized scale; sync breaks ids/visuals",
-   "vendored_from": ""
-  },
-  "skyhook_toolkit": {
-   "status": "identical",
-   "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
-   "vendored_from": "b1d69a3"
-  },
-  "slope_plant": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: farm tilt fraction/cap and lift ramp from rounds61-62; catalog cannot express lift ramp",
-   "vendored_from": ""
-  },
-  "slow_toolkit": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: Ascension immunity plus beam/vines curves and fixed stack kinds; catalog registry cannot express",
-   "vendored_from": ""
-  },
-  "status_effects": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: team kill-credit stacks, fan bats, splatter/popups, slow publish, act clear; catalog plain poison/regen",
-   "vendored_from": ""
-  },
-  "stun_gate": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: Ascension stun immunity single gate; catalog has no ascension gate",
-   "vendored_from": ""
-  },
-  "talk_bubble": {
-   "status": "identical",
-   "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
-   "vendored_from": "b1d69a3"
-  },
-  "team_synergy_toolkit": {
-   "status": "game-only",
-   "reason": "game-only: inherent synergies of the nine Scavenger classes, named per class",
-   "vendored_from": ""
-  },
-  "title_border": {
-   "status": "identical",
-   "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
-   "vendored_from": "b1d69a3"
-  },
-  "transition_toolkit": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: wall-clock 5s countdown law and terrain_budgeted/thaw_body; catalog caps dt opposite law",
-   "vendored_from": ""
-  },
-  "ui": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: hotbar 4 slots, consumable spots, armor slot, GCD sweep, safe insets, pinned geometry and menu texts",
-   "vendored_from": ""
-  },
-  "ui_kit": {
-   "status": "diverged-approved",
-   "reason": "catalog ui_kit adopted round157 minus attach_to_dev_portal tail: dev portal is not a Scavenger surface, gallery/validate actions stay out of the shipped game",
-   "vendored_from": "8368daf"
-  },
-  "ui_scale": {
-   "status": "identical",
-   "reason": "synced byte-identical round164 alignment slice four; junk size/tuning guards only, factor/layout geometry pinned, exactly one class_name UiScale, shim geometry identical",
-   "vendored_from": "b1d69a3"
-  },
-  "watering_pose": {
-   "status": "diverged-approved",
-   "reason": "tweaked-for-game: phone-tuned tilt/stream/grips and pond-fill pouring=false mode; catalog pose differs",
-   "vendored_from": ""
-  },
-  "atomic_json": {
-   "status": "identical",
-   "reason": "synced byte-identical round163 alignment slice three; leaf junk guards only, addons/save shim and settings preload unchanged, pre-sync save loads, corrupt fallback pinned",
-   "vendored_from": "b1d69a3"
+  "catalog_commit": "769568c",
+  "catalog_mirror_commit": "b1d69a3",
+  "audited": "round175 alignment slice fifteen 2026-12-29",
+  "addons": {
+    "ai": {
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, catalog junk guards and perf caches merged round172: heal multiplier junk/non-finite/negative reads neutral with zero real, aggression threshold caller data, deadline_weight generic ramp beside shipped portal_weight, pickup and heal scan caches on think interval, craft signature gate including named skill gates, guard distance precheck exact at max weapon reach 20; shipped law kept catalog would regress each: portal utility u_portal/portal_pos/radius and ramp start_seconds form, tag-team w_focus candidate score, projectile farm ban for every resource plus attack_farm effective-cooldown cadence, crouch ray throttle, climbable-skip unstick timeouts and motor gate alignment, dead corpse gate, far decision cadence, melee horizontal reach with vertical tolerance, barefist tool penalty 25 not a wall, slope hop gate 0.25; catalog boot delay not taken (spawn timing shipped, far cadence and staggered scans already spread work), dead _rel_hp helper not taken; brain_trace and plugin shells byte-identical",
+      "vendored_from": "b1d69a3"
+    },
+    "anim": {
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, catalog junk guards and caller vars merged round171: frost_crystals, vfx_pool and tool_poses byte-identical (shipped vfx ring cap 16, burst life 0.6, particle lifetime 0.45 at main caller; tool_poses brought in, farm ships it, game copy deleted); class_signatures catalog form except haptics preload stays consumer addons/anim/haptics.gd; shield_bubble class tints, silhouette fit and 0.18 alpha slope shipped law, catalog tint/fit vars would regress Merlin cyan, Atlas gold, Vesta green and hat fit; limb_anim pantheon flavor, held_weapon single owner, kind gaits, pose flags, follow-through, play_farm and eased attack curves shipped law catalog generic regresses each; consumer-only haptics and pantheon_identity stay, generic upstream value pattern vocabulary and roster table shape only",
+      "vendored_from": "b1d69a3"
+    },
+    "armor_toolkit": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "audio": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "beam_stack_pips": {
+      "status": "identical",
+      "reason": "round175 synced byte-identical from clean b1d69a3; adapter outside synced files: main _make_beam_pips restores shipped deeper ice emission Color(0.4,0.8,1.0) on shared material, stack counts geometry hold exact, game never configure()s pips",
+      "vendored_from": "b1d69a3"
+    },
+    "blink_toolkit": {
+      "status": "identical",
+      "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: callers pass explicit can_phase bool to dest (mage/Koda true, starfall/Sol false), resolve signature unchanged, footprint 4.0 shipped exact",
+      "vendored_from": "b1d69a3"
+    },
+    "cc_visuals": {
+      "status": "identical",
+      "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped colors/head height/root threshold pinned, catalog dropped trap/disengage stacking slots so caller mirror in main keeps rope-trap coils and disengage ring, metas restored exact",
+      "vendored_from": "b1d69a3"
+    },
+    "character_creator": {
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, perfect OSRS creator pinned: Vesta white/green/gold and Lilith red/black Dracula cape plus curved horns (Micheal 2026-12-21), leg slider separate from limb, accessory colour row, 44px swatches, skirt secondary band and hem trim, phantom preview fix, readable duplicate part names, SaveClean normalize and AtomicJson save; catalog generic regresses each with no config to restore shipped look, sync would break ruled skins and panel; catalog hex junk guard for outfit/accessory colour ported round169, README synced",
+      "vendored_from": ""
+    },
+    "cleanse": {
+      "status": "identical",
+      "reason": "round174 synced byte-identical from clean b1d69a3; adapter outside synced files: main and rival_class_abilities pass CLEANSE_CC_TIMERS (monk kick/melee slow) and CLEANSE_CC_ARRAYS (chakram stacks) to clear_cc, shipped cleanse law exact (leap CC only, ascension/blink CC+DoTs, vanish DoTs only)",
+      "vendored_from": "b1d69a3"
+    },
+    "combat": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: class-law simulation Wukong/Atlas/Lilith/Artemis, attack slow 0.80, shield armor +5, reflect/dodge/deflect, chakram slow; catalog has none",
+      "vendored_from": ""
+    },
+    "companions": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "contact_gate": {
+      "status": "identical",
+      "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); CONTACT_INTERVAL 0.25 and ZONE_INTERVAL 0.5 shipped exact, junk gate fails closed, huge finite interval caps 3600; named adapters outside synced files: player_autos and rival_relic_procs read CONTACT_INTERVAL",
+      "vendored_from": "b1d69a3"
+    },
+    "cooking_stations": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "countdown_ring": {
+      "status": "identical",
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
+    },
+    "crafting": {
+      "status": "diverged-approved",
+      "reason": "shared crafting.gd recipe.gd README plugin shell synced byte-identical round168 alignment slice eight; catalog slug law kept exact by data adapter cluster_bomb requires iron_bomb, tier consume and auto-craft unchanged; catalog-only crafting_ui.gd and station.gd omitted: game has no crafting station surface, cooking_stations and backpack panel own shipped crafting, no dead UI for count",
+      "vendored_from": "b1d69a3"
+    },
+    "crafting_hotbar_toolkit": {
+      "status": "identical",
+      "reason": "round175 synced byte-identical from clean b1d69a3; adapter outside synced files: main _crafting_hotbar instance at catalog defaults shipped 23-row table Empty Relics font20, bag lines and panel geometry exact, square hotbar and round action untouched",
+      "vendored_from": "b1d69a3"
+    },
+    "damage_reaction_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: post-damage dispatch wired to Scavenger scoreboard, stealth and Fan-of-Bats rules; no generic catalog form",
+      "vendored_from": ""
+    },
+    "dev_news": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger title-screen Dev News copy and Updates list; game content, not a reusable system",
+      "vendored_from": ""
+    },
+    "dev_tools": {
+      "status": "game-only",
+      "reason": "game-only: documentation-only folder proving shipped game contains no dev tools; export-excluded, no code",
+      "vendored_from": ""
+    },
+    "draft": {
+      "status": "identical",
+      "reason": "byte-identical to catalog, re-verified round161 alignment slice one",
+      "vendored_from": ""
+    },
+    "economy": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "edge_smoke": {
+      "status": "identical",
+      "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults shipped exact (amount 340 match, rim +0.5, lifetime 3.2, alpha 0.34, velocity 0.9-1.5, scale 1.4-2.6, spread 12), junk extent/null parent builds nothing; named adapter outside synced files: farm passes alpha 0.55 as opts color",
+      "vendored_from": "b1d69a3"
+    },
+    "endless_mode": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: wolf count 10 and graded secret nemesis 1% day1 to 20% day21; catalog flat 0.20 and 7 wolves",
+      "vendored_from": ""
+    },
+    "farm_paths": {
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized anchors/materials to caller config so game/farm_path_routes.gd adapter supplies hut/forge/tiki anchors, spawn junction, dirt shop/field routes, stone bed and textured materials exact, routes cached in path_refs",
+      "vendored_from": "b1d69a3"
+    },
+    "farm_status_panel": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "fat_scrollbar": {
+      "status": "identical",
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
+    },
+    "fat_slider": {
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four; junk guards only, shipped defaults/geometry pinned (56 height, 44 grabber, palette), ui_kit opts exact, settings sliders zero pixel drift",
+      "vendored_from": "b1d69a3"
+    },
+    "fishing_pose": {
+      "status": "identical",
+      "reason": "round174 synced byte-identical from clean b1d69a3; catalog defaults are shipped numbers exact (grips 0.38/-0.05, reel -0.05, spin 9, crank 0.055), farm call site unchanged, no adapter tuning",
+      "vendored_from": "b1d69a3"
+    },
+    "floor_clamp": {
+      "status": "identical",
+      "reason": "synced byte-identical round173 alignment slice thirteen (duplicate invented tool); catalog defaults are shipped exact (sink 0.5, settle 0.05, vy -0.5, cooldown 1, deep 3), grounded never lifts, junk heights/clocks never lift; named adapter outside synced files: rival_tick_toolkit reads DEFAULT_DEEP_SINK",
+      "vendored_from": "b1d69a3"
+    },
+    "game_clock": {
+      "status": "identical",
+      "reason": "synced byte-identical round161 alignment slice one; catalog junk guards only, shipped defaults and call-site behavior pinned",
+      "vendored_from": "b1d69a3"
+    },
+    "heightmap": {
+      "status": "identical",
+      "reason": "synced byte-identical round169 from clean b1d69a3 (mirrors verified identical except .uid); pad buckets, async sample, lattice cache, junk path width land, same-seed heights exact; game height_at_fast relocated to game/height_fast.gd with grid and invalidation preserved",
+      "vendored_from": "b1d69a3"
+    },
+    "held_weapon": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "hero_controller": {
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, motor carries shipped law catalog generic regresses with no config to restore it: slow_mult fold and instant cap, slope traversal speed and grounded stick (bounce law), floor snap 1.2 constant speed safe margin, bat flight_height above ground with cached ground ray, 0.4 wall-like step-up on staggered rays, climb progress watchdog roof-lip mantle and fan probe, lag gates on wall and no-stack rays, dash cooldown kept across reset_motor_state; catalog-only camera_framing hero_input orbit_camera omitted, shipped camera and ESDF/WASD touch input are game-side, no dead camera/input; hero_feel and jump_logic synced byte-identical round170, shipped 1.5x jump tuning at rival/creature callers, catalog junk guards ported into motor",
+      "vendored_from": "b1d69a3"
+    },
+    "hero_controller_2d": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "hoe_tend_anim": {
+      "status": "diverged-approved",
+      "reason": "tweaked for the game, phone-verified Hoe sexy 2026-12-23 round149: torso hinge hip pivot, knee bend planted staggered feet leg IK, shaft plane 0.30 clear of chest, soil-depth hinge, foot_ground sampler; catalog stroke is pre-round149 generic (shaft 0.10 through body, whole-body tilt, no leg IK) with no config to restore shipped pose, sync would regress verified stroke; plugin shell adopted round165, stroke pinned exact in round165 pin",
+      "vendored_from": ""
+    },
+    "hud_toolkit": {
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized portrait/title/shield color and wallet names to caller config so main supplies shipped template/Atlas/hard-blue, aliases gem/shard nodes and restores full-height shield overlay after every update, geometry pinned",
+      "vendored_from": "b1d69a3"
+    },
+    "input": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "inventory": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "loot_chest_toolkit": {
+      "status": "identical",
+      "reason": "round175 synced byte-identical from clean b1d69a3; adapter game/loot_chest_adapter.gd outside synced files: 110 scatter plus 0.25 floor spawn, Callable loot contents and seeded stream exact, depleting paint rattle lid restored, chest kit law in main untouched no rerolls ever",
+      "vendored_from": "b1d69a3"
+    },
+    "music_loop": {
+      "status": "diverged-debt",
+      "reason": "round160 tree walk: duplicate invented tool, catalog generic form plus named adapter queued by value; not auto-approved, sync or justify when system touched",
+      "vendored_from": ""
+    },
+    "nav": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: line_blocked memo cache prevents Act2 nav lag; catalog has no line cache",
+      "vendored_from": ""
+    },
+    "nemesis_toolkit": {
+      "status": "identical",
+      "reason": "synced byte-identical round167 alignment slice seven; junk guards only, catalog genericized terrain table and ally/reward rules to caller data so NemesisAct5 supplies profiles exact and main injects ally/reward resolvers, arena bonus HP1.5 damage1.0 and prestige law untouched",
+      "vendored_from": "b1d69a3"
+    },
+    "neutral_engage": {
+      "status": "identical",
+      "reason": "synced byte-identical round165 alignment slice five; junk guards only, shipped 0.5 chance and 10s linger pinned, catalog dropped nemesis always-hunt so caller in main maps nemesis to enemy, autos law untouched",
+      "vendored_from": "b1d69a3"
+    },
+    "pause_toolkit": {
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, catalog genericized forced list/settings control/entry rows to caller data so main supplies shipped FORCED_PANELS exact, real SettingsUI, Settings subpanel and Main Menu exit rows, pause only Resume/Settings/Main Menu",
+      "vendored_from": "b1d69a3"
+    },
+    "player_autos_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: player relic autos, Blade Storm and companion familiar dispatch at Scavenger parity numbers",
+      "vendored_from": ""
+    },
+    "premium_catalog": {
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped decoration prices 50/90/140/200/275/350, slot prices 150/250/400 capacity 4, placements/rim/registry defaults exact, bundle and mailbox grants untouched in meta/mailbox",
+      "vendored_from": "b1d69a3"
+    },
+    "premium_decorations": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger farm premium decoration props, prices and footprints tied to premium catalog",
+      "vendored_from": ""
+    },
+    "procgen": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: no_ground skips ground and scatter, sparkle tuning and cache retention; catalog defer_ground not equivalent",
+      "vendored_from": ""
+    },
+    "quest": {
+      "status": "diverged-approved",
+      "reason": "shared interactable/interaction and README synced byte-identical round169; catalog-only dialogue.gd, dialogue_box.gd, quest.gd, quest_log.gd omitted: the game has no dialogue or quest-log surface, Quests panel stays prestige locked and mini_quests owns shipped quest rows, farm interactables are the shipped surface",
+      "vendored_from": "b1d69a3"
+    },
+    "release_gate": {
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four incl plugin shell; junk flag/text guards only, release hiding law unchanged, privacy/terms/contact/summary/profile text byte-preserved at shipped surfaces via caller texts and title-owned contact",
+      "vendored_from": "b1d69a3"
+    },
+    "relic_draft_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: Scavenger relic draft panels, synergy policy and meta retain/upgrade writes",
+      "vendored_from": ""
+    },
+    "rival_class_abilities": {
+      "status": "game-only",
+      "reason": "game-only: rival class-ability parity plans for the nine Scavenger classes at player gates",
+      "vendored_from": ""
+    },
+    "rival_glue_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: rival spawn/configure glue for Scavenger roster, difficulty, seeds and Brain wiring",
+      "vendored_from": ""
+    },
+    "rival_relic_procs": {
+      "status": "game-only",
+      "reason": "game-only: rival drafted-relic procs at player-parity numbers for the Scavenger relic pool",
+      "vendored_from": ""
+    },
+    "rival_tick_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: per-frame rival update, auto-level table, respawn and nemesis rules for Scavenger matches",
+      "vendored_from": ""
+    },
+    "save": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: pinned quality/camera/frame cap 30/sensitivity/locale defaults and add_extra_row; catalog defaults differ",
+      "vendored_from": ""
+    },
+    "save_clean": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: baked farm plot and mail grant save schemas; catalog generic primitives only",
+      "vendored_from": ""
+    },
+    "scoreboard_toolkit": {
+      "status": "identical",
+      "reason": "synced byte-identical round166 alignment slice six; junk guards only, shipped headings/colors/words defaults exact, portrait icon template caller config supplied by main at shipped path, numbers/kill credit/rival rows pinned exact",
+      "vendored_from": "b1d69a3"
+    },
+    "services": {
+      "status": "diverged-approved",
+      "reason": "shared leaderboard.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, arcade filing seam unchanged; catalog-only achievement.gd and achievements.gd omitted: game has no achievements surface, quests and rivals stay prestige locked and meta unlocks own shipped progression, no dead code for count",
+      "vendored_from": "b1d69a3"
+    },
+    "shop_assist": {
+      "status": "identical",
+      "reason": "synced byte-identical round163 alignment slice three; catalog junk guards only, farm Sell materials shape pinned (sell-only, bank in place, credit exact, refunds, ready-light), Farm Shop and sell panels zero interior pixel drift",
+      "vendored_from": "b1d69a3"
+    },
+    "skills": {
+      "status": "diverged-approved",
+      "reason": "shared skill.gd skill_tree.gd README plugin shell synced byte-identical round168 alignment slice eight, junk guards only, auto-leveling and relic grant revoke unchanged; catalog-only skill_tree_ui.gd omitted: game has no skill tree surface, skills panel and passive table are the shipped surface, no dead UI for count",
+      "vendored_from": "b1d69a3"
+    },
+    "skins": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: cache dir, mithril_double_daggers id, healer red hat/cross, quantized scale; sync breaks ids/visuals",
+      "vendored_from": ""
+    },
+    "skyhook_toolkit": {
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
+    },
+    "slope_plant": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: farm tilt fraction/cap and lift ramp from rounds61-62; catalog cannot express lift ramp",
+      "vendored_from": ""
+    },
+    "slow_toolkit": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: Ascension immunity plus beam/vines curves and fixed stack kinds; catalog registry cannot express",
+      "vendored_from": ""
+    },
+    "status_effects": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: team kill-credit stacks, fan bats, splatter/popups, slow publish, act clear; catalog plain poison/regen",
+      "vendored_from": ""
+    },
+    "stun_gate": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: Ascension stun immunity single gate; catalog has no ascension gate",
+      "vendored_from": ""
+    },
+    "talk_bubble": {
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
+    },
+    "team_synergy_toolkit": {
+      "status": "game-only",
+      "reason": "game-only: inherent synergies of the nine Scavenger classes, named per class",
+      "vendored_from": ""
+    },
+    "title_border": {
+      "status": "identical",
+      "reason": "synced byte-identical round162 alignment slice two; catalog junk guards only, shipped defaults and call-site behavior pinned, title shot zero pixel drift",
+      "vendored_from": "b1d69a3"
+    },
+    "transition_toolkit": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: wall-clock 5s countdown law and terrain_budgeted/thaw_body; catalog caps dt opposite law",
+      "vendored_from": ""
+    },
+    "ui": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: hotbar 4 slots, consumable spots, armor slot, GCD sweep, safe insets, pinned geometry and menu texts",
+      "vendored_from": ""
+    },
+    "ui_kit": {
+      "status": "diverged-approved",
+      "reason": "catalog ui_kit adopted round157 minus attach_to_dev_portal tail: dev portal is not a Scavenger surface, gallery/validate actions stay out of the shipped game",
+      "vendored_from": "8368daf"
+    },
+    "ui_scale": {
+      "status": "identical",
+      "reason": "synced byte-identical round164 alignment slice four; junk size/tuning guards only, factor/layout geometry pinned, exactly one class_name UiScale, shim geometry identical",
+      "vendored_from": "b1d69a3"
+    },
+    "watering_pose": {
+      "status": "diverged-approved",
+      "reason": "tweaked-for-game: phone-tuned tilt/stream/grips and pond-fill pouring=false mode; catalog pose differs",
+      "vendored_from": ""
+    },
+    "atomic_json": {
+      "status": "identical",
+      "reason": "synced byte-identical round163 alignment slice three; leaf junk guards only, addons/save shim and settings preload unchanged, pre-sync save loads, corrupt fallback pinned",
+      "vendored_from": "b1d69a3"
+    }
   }
- }
 }

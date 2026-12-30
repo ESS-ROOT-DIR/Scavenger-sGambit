@@ -6,8 +6,9 @@ extends SceneTree
 ## stock never list, Backpack tally and relic label, Bag
 ## material rows only, empty and missing-hook safety,
 ## main dispatch only.
-const Toolkit := preload(
+const ToolkitScript := preload(
 	"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
+var Toolkit: Variant = ToolkitScript.new()
 
 var failures := 0
 var used: Array = []
@@ -49,7 +50,7 @@ func _init() -> void:
 	bag.items = {"wood": 3, "stone": 0, "herb": 5,
 		"bandage": 2, "cooked_meat": 1, "mithril": 1,
 		"cooked_venison": 2, "fang_amulet": 1}
-	var lines := Toolkit.bag_lines(bag)
+	var lines: Array = Toolkit.bag_lines(bag)
 	check("bag lines materials only names zeros omitted",
 		lines == ["Pine Wood x3", "Mithril x1",
 			"Herbs x5"], lines)
@@ -105,10 +106,10 @@ func _init() -> void:
 	var main_text := FileAccess.get_file_as_string(
 		"res://game/main.gd")
 	check("main dispatches, addon owns panels",
-		"CraftingHotbarToolkit.bag_lines(_bag" in main_text
-		and "CraftingHotbarToolkit.build_craft_panel(_panel_box"
+		"_crafting_hotbar.bag_lines(_bag" in main_text
+		and "_crafting_hotbar.build_craft_panel(_panel_box"
 			in main_text
-		and "CraftingHotbarToolkit.build_bag_panel("
+		and "_crafting_hotbar.build_bag_panel("
 			in main_text
 		and "BAG_ITEM_NAMES" not in main_text)
 	print("failures: ", failures)

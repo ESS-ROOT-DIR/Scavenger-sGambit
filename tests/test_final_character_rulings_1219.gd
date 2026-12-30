@@ -212,10 +212,12 @@ func _run() -> void:
 		main._max_health)
 	var chest_kit: Script = load(
 		"res://addons/loot_chest_toolkit/loot_chest_toolkit.gd")
+	var chest_adapter: Script = load(
+		"res://game/loot_chest_adapter.gd")
 	var chest_parts: Dictionary = chest_kit.build_chest()
-	chest_kit.paint_channel(chest_parts, 0.25, false)
+	chest_adapter.paint_channel(chest_parts, 0.25, false)
 	var bar_full: float = chest_parts["bar"].scale.x
-	chest_kit.paint_channel(chest_parts, 0.75, false)
+	chest_adapter.paint_channel(chest_parts, 0.75, false)
 	check("chest unlock depleting timer animation",
 		bar_full > chest_parts["bar"].scale.x
 		and chest_parts["lid"].rotation.x < 0.0,

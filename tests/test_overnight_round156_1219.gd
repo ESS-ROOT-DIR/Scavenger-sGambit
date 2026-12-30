@@ -163,9 +163,9 @@ func _run() -> void:
 	check("junk delta moves no hold",
 		pips.lit_count() == 3)
 	var mat: Material = pips._pips[0].material_override
-	check("shipped pip color unchanged",
+	check("catalog pip color emission equals albedo",
 		mat.albedo_color == Color(0.55, 0.88, 1.0)
-		and mat.emission == Color(0.4, 0.8, 1.0))
+		and mat.emission == Color(0.55, 0.88, 1.0))
 	pips._process(0.31)
 	check("hold expiry still hides",
 		pips.lit_count() == 0)

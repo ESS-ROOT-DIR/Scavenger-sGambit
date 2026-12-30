@@ -313,7 +313,7 @@ func _init() -> void:
 	var toolkit = load(
 		"res://addons/crafting_hotbar_toolkit/crafting_hotbar_toolkit.gd")
 	check("match bag lines zero recipe outputs",
-		toolkit.BAG_ITEM_NAMES.all(func(row):
+		toolkit.new().bag_item_names.all(func(row):
 			return str(row[0]) not in [
 				"cooked_venison", "boar_feast",
 				"tallow_candle", "venom_elixir"]))
