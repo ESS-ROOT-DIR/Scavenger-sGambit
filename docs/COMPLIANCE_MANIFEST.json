@@ -1,12 +1,12 @@
 {
  "catalog_commit": "769568c",
  "catalog_mirror_commit": "b1d69a3",
- "audited": "round171 alignment slice eleven 2026-12-29",
+ "audited": "round172 alignment slice twelve 2026-12-29",
  "addons": {
   "ai": {
-   "status": "diverged-debt",
-   "reason": "round160 tree walk: generic sync candidate, two-way merge queued by value; not auto-approved, sync or justify when system touched",
-   "vendored_from": ""
+   "status": "diverged-approved",
+   "reason": "tweaked for the game, catalog junk guards and perf caches merged round172: heal multiplier junk/non-finite/negative reads neutral with zero real, aggression threshold caller data, deadline_weight generic ramp beside shipped portal_weight, pickup and heal scan caches on think interval, craft signature gate including named skill gates, guard distance precheck exact at max weapon reach 20; shipped law kept catalog would regress each: portal utility u_portal/portal_pos/radius and ramp start_seconds form, tag-team w_focus candidate score, projectile farm ban for every resource plus attack_farm effective-cooldown cadence, crouch ray throttle, climbable-skip unstick timeouts and motor gate alignment, dead corpse gate, far decision cadence, melee horizontal reach with vertical tolerance, barefist tool penalty 25 not a wall, slope hop gate 0.25; catalog boot delay not taken (spawn timing shipped, far cadence and staggered scans already spread work), dead _rel_hp helper not taken; brain_trace and plugin shells byte-identical",
+   "vendored_from": "b1d69a3"
   },
   "anim": {
    "status": "diverged-approved",

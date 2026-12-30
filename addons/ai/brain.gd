@@ -114,8 +114,11 @@ var dash_bonus := 0.0
 ## instead. Kept declared so nothing referencing it breaks; do not
 ## connect new work to it without emitting it first.
 signal collected(id: String)
-## Actual HP restored by a carried heal item, overheal excluded.
-## The game connects rival Brains to this for stat cards.
+## A heal item landed: amount is the health actually
+## gained after the max-health cap, never the item's
+## face value. The game connects rival Brains to this
+## for stat cards; listeners read it instead of
+## diffing health themselves.
 signal healed(amount: float)
 ## Finds the nearest resource of a type. The game sets it; it takes a
 ## type id (String) and returns the nearest Node3D of that type, or
@@ -139,7 +142,9 @@ var _craft_ordered_key: Array = []
 ## swings are not checked against it.
 var sees_finder: Callable
 ## Heal multiplier the game wires in (class passive parity);
-## unwired means flat item heal.
+## unwired means flat item heal. Returning junk,
+## non-finite, or negative reads as neutral 1.0; zero
+## is a real caller answer.
 var heal_mult_finder: Callable
 ## Finds the nearest foe. The game sets it; it takes no arguments
 ## and returns the nearest Node3D to fight, or null. It is polled on
@@ -171,12 +176,16 @@ var w_avoid := -50.0
 ## "focus" for the friendly teammate) outranks distance.
 var w_focus := 30.0
 
-## Cached aggression roll vs current aggression: predator
-## hunt (aggression 1.0, player wounded) overrides a
-## cached false roll from earlier in the life.
+## Cached aggression roll vs current aggression: at or
+## past the threshold (max aggression by default, the
+## predator hunt when the player is wounded) the cached
+## false roll is overridden, so raising aggression
+## mid-life engages instead of waiting on a coin
+## flipped earlier. Below it, the cache rules.
 static func aggression_allows(cached_roll: bool,
-		aggression_value: float) -> bool:
-	return cached_roll or aggression_value >= 1.0
+		aggression_value: float,
+		threshold: float = 1.0) -> bool:
+	return cached_roll or aggression_value >= threshold
 var w_current := 40.0
 var w_current_animal := 60.0
 var w_prior := 8.0
@@ -226,6 +235,40 @@ static func portal_weight(time_left: float, drive: float = 1.0,
 		if time_left < 30.0 \
 		else lerpf(90.0, 45.0, (time_left - 30.0) / 30.0)
 	return base * drive
+
+
+## Utility weight ramp as a deadline closes: piecewise
+## linear through caller knots ([seconds_left, weight]
+## pairs, latest first). Zero before the first knot,
+## the last knot's weight at and past the deadline,
+## scaled by drive (per-body eagerness). Junk or empty
+## knots read as no pull. Default knots are the portal
+## ramp; games pass their own ramp as data. The portal
+## utility above keeps its shipped start_seconds form.
+static func deadline_weight(time_left: float,
+		drive: float = 1.0,
+		knots: Array = [[60.0, 45.0], [30.0, 90.0],
+			[15.0, 220.0], [0.0, 360.0]]) -> float:
+	var pts: Array = []
+	for k in knots:
+		if k is Array and k.size() >= 2 \
+				and (k[0] is float or k[0] is int) \
+				and (k[1] is float or k[1] is int):
+			pts.append([float(k[0]), float(k[1])])
+	if pts.is_empty():
+		return 0.0
+	pts.sort_custom(func(a, b): return a[0] > b[0])
+	if time_left > pts[0][0]:
+		return 0.0
+	for i in range(pts.size() - 1):
+		var hi: Array = pts[i]
+		var lo: Array = pts[i + 1]
+		if time_left >= lo[0]:
+			if hi[0] <= lo[0]:
+				return lo[1] * drive
+			var t: float = (time_left - lo[0]) / (hi[0] - lo[0])
+			return lerpf(lo[1], hi[1], t) * drive
+	return pts[pts.size() - 1][1] * drive
 var _last_should_fight := false
 ## Commitment dwell: a chosen goal holds for this long. Weights
 ## alone never stopped the flip-flopping (2026-12-13 videos:
@@ -455,6 +498,19 @@ var _cached_foe: Node3D = null
 var _farm_scan_at := -100.0
 var _farm_scan_result: Node3D = null
 var _farm_scan_done := false
+## Pickup and heal-pickup scans run on the think interval,
+## staggered by home hash; craft runs on an exact signature
+## gate (see _try_craft). Each walked a full list (every
+## recipe with ingredient checks, every pickup) on every
+## physics frame for every Brain. A drop appearing waits
+## out at most the interval, the same trade acquisition
+## and farm scans make.
+var _craft_sig := 0
+var _craft_sig_done := false
+var _pickup_scan_at := -100.0
+var _pickup_cached: Node3D = null
+var _heal_scan_at := -100.0
+var _heal_cached: Node3D = null
 var _progress := {}
 var _chase_target: Node3D
 var _chase_pos := Vector3.ZERO
@@ -853,6 +909,11 @@ func reseed(world_seed: int, salt: int) -> void:
 	_farm_scan_done = false
 	_farm_scan_result = null
 	_farm_scan_at = -100.0
+	_craft_sig_done = false
+	_pickup_scan_at = -100.0
+	_pickup_cached = null
+	_heal_scan_at = -100.0
+	_heal_cached = null
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
@@ -1028,7 +1089,7 @@ func _physics_process(delta: float) -> void:
 		bag_full = int(inv.space_left()) <= 0
 	var early_pickup: Node3D = null
 	if behaviour == "hunt" and auto_gather and pickup_finder.is_valid():
-		early_pickup = pickup_finder.call()
+		early_pickup = _nearest_pickup_cached()
 		if early_pickup != null and _blacklisted(early_pickup):
 			early_pickup = null
 	var pickup_collectable := early_pickup != null and inv != null and int(inv.space_left()) == 0 and _pickup_collectable(body, early_pickup)
@@ -1478,7 +1539,7 @@ func _physics_process(delta: float) -> void:
 	# collector. Pickup is not parity for the first 5 s: the
 	# hero-grace window lets only the hero collect.
 	if (not sees or loot_nearby) and not should_fight and behaviour == "hunt" and auto_gather and pickup_finder.is_valid():
-		var pickup: Node3D = farm_target if farm_target != null and farm_target.is_in_group("pickups") else pickup_finder.call()
+		var pickup: Node3D = farm_target if farm_target != null and farm_target.is_in_group("pickups") else _nearest_pickup_cached()
 		# Low on health: a heal pickup beats any other drop. A heart
 		# 10 m off wins over a wood drop 3 m off, because the heart is
 		# what keeps the body alive.
@@ -2131,6 +2192,26 @@ func _resource_pick(type_id: String, skip_gated := false) -> Node3D:
 			return node
 	return null
 
+## Everything _try_craft's outcome depends on, hashed: bag
+## counts, owned weapons, secondary weapon, recipe and
+## priority lists, and the skill gates the recipes name
+## (a level-up flipping a gate with no loot change still
+## retries craft next frame).
+func _craft_signature(bag: Node, body: CharacterBody3D) -> int:
+	var abilities: Resource = body.get("abilities")
+	var weapons: Array = abilities.weapons if abilities != null else []
+	var attacker: Node = body.get_node_or_null("Attacker")
+	var secondary: Resource = attacker.secondary_weapon if attacker != null else null
+	var gates: Array = []
+	for recipe in recipes:
+		if recipe != null:
+			var gate: String = str(recipe.get("requires_skill"))
+			if gate != "":
+				gates.append([gate, abilities != null \
+					and bool(abilities.get(gate))])
+	return hash([bag.counts, weapons, secondary,
+		recipes.size(), craft_priority, gates])
+
 ## Craft one recipe: the first affordable one, in craft_priority
 ## order then recipes order, whose output the body lacks. Stacking
 ## a consumable waits until the body has every listed output and
@@ -2143,6 +2224,17 @@ func _try_craft() -> void:
 	var bag: Node = body.get_node_or_null("Inventory")
 	if crafting == null or bag == null or recipes.is_empty():
 		return
+	# Exact gate, not a timer: the craft outcome only changes
+	# when the bag, owned weapons, secondary slot, recipe
+	# list, or a named skill gate changes. Walking every
+	# recipe with ingredient checks every physics frame for
+	# every Brain was pure repeat work; loot landing changes
+	# the signature and crafting still fires next frame.
+	var sig := _craft_signature(bag, body)
+	if _craft_sig_done and sig == _craft_sig:
+		return
+	_craft_sig = sig
+	_craft_sig_done = true
 	# Walk the priority list for what the body LACKS first: has a
 	# bandage, check the next thing, and the next. Ingredients are
 	# saved for things it does not have yet, instead of stacking
@@ -2227,7 +2319,11 @@ func _use_heal_if_hurt() -> void:
 		if heal_pct > 0.0:
 			heal_amount = health.max_health * heal_pct
 		if heal_mult_finder.is_valid():
-			heal_amount *= float(heal_mult_finder.call())
+			var mult_v: Variant = heal_mult_finder.call()
+			if (mult_v is float or mult_v is int) \
+					and is_finite(float(mult_v)) \
+					and float(mult_v) >= 0.0:
+				heal_amount *= float(mult_v)
 		var before_heal := float(health.health)
 		health.health = minf(health.health + heal_amount, health.max_health)
 		if float(health.health) > before_heal:
@@ -2357,7 +2453,22 @@ func _pickup_collectable(body: CharacterBody3D, pickup: Node3D) -> bool:
 		return bool(inv.can_fit(item, 1))
 	return true
 
+## Nearest pickup through the game finder, cached on the think
+## interval. The finder walks every pickup; calling it twice a
+## frame per Brain (early loot check plus the pickup branch)
+## was pure repeat work between scans. A cached drop that was
+## collected or freed reads as no drop until the next scan.
+func _nearest_pickup_cached() -> Node3D:
+	if _clock < _pickup_scan_at:
+		return _pickup_cached if is_instance_valid(_pickup_cached) and _pickup_cached.visible else null
+	_pickup_scan_at = _clock + think_interval + float(abs(hash(_home)) % 100) * 0.001
+	_pickup_cached = pickup_finder.call() if pickup_finder.is_valid() else null
+	return _pickup_cached
+
 func _nearest_heal_pickup(body: CharacterBody3D) -> Node3D:
+	if _clock < _heal_scan_at:
+		return _heal_cached if is_instance_valid(_heal_cached) and _heal_cached.visible and not _blacklisted(_heal_cached) else null
+	_heal_scan_at = _clock + think_interval + float(abs(hash(_home)) % 100) * 0.001
 	var best: Node3D = null
 	var best_d := 30.0
 	for n in get_tree().get_nodes_in_group("pickups"):
@@ -2372,6 +2483,7 @@ func _nearest_heal_pickup(body: CharacterBody3D) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = n
+	_heal_cached = best
 	return best
 
 ## True when this body's team is in `chase_dash_teams` (the game
@@ -2399,21 +2511,27 @@ func _guarded_by_immobile(node: Node3D, body: CharacterBody3D) -> bool:
 		return false
 	var my_health: Node = body.get_node_or_null("Health")
 	var my_team := str(my_health.team) if my_health else ""
+	# Distance is checked before any child lookup: no weapon
+	# in the data reaches past 20 m, so a guard farther than
+	# 24 m cannot guard, and most targets are farther.
 	for other in get_tree().get_nodes_in_group("targets"):
 		if other == body or not is_instance_valid(other) or not (other is Node3D):
 			continue
 		if not other.visible:
 			continue
-		if not _is_immobile(other) and _readiness >= 0.6:
+		if node.global_position.distance_squared_to(other.global_position) > 576.0:
+			continue
+		var immobile := _is_immobile(other)
+		if not immobile and _readiness >= 0.6:
 			continue
 		var oh: Node = other.get_node_or_null("Health")
 		if oh == null or float(oh.health) <= 0.0 or str(oh.team) == my_team:
 			continue
-		var reach := 14.0 if _is_immobile(other) else 6.0
+		var reach := 14.0 if immobile else 6.0
 		var attacker: Node = other.get_node_or_null("Attacker")
 		if attacker != null and attacker.weapon != null:
 			reach = float(attacker.weapon.reach) + 1.0
-		if node.global_position.distance_to(other.global_position) <= reach:
+		if node.global_position.distance_squared_to(other.global_position) <= reach * reach:
 			return true
 	return false
 

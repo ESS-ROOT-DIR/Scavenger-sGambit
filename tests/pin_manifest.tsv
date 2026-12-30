@@ -871,3 +871,4 @@ tests/round169_quest_heightmap_creator_shot.gd	shot	60	0	eyes
 tests/test_overnight_round170_1219.gd	pin	180	27	headless pin
 tests/test_overnight_round171_1219.gd	pin	180	33	headless pin
 tests/round171_anim_shot.gd	shot	60	0	eyes
+tests/test_overnight_round172_1219.gd	pin	180	32	headless pin

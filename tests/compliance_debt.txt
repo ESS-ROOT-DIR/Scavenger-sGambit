@@ -71,4 +71,10 @@
 # identical, signatures/shield/limb shipped law),
 # checker measured debt 22 to 21. Ratchet lowered
 # to the measured 21, may only fall from here.
-21
+# Round172 alignment slice twelve: ai
+# diverged-approved exact (catalog junk guards and
+# perf caches merged, shipped portal/focus/projectile
+# farm/cadence law kept), checker measured debt 21
+# to 20. Ratchet lowered to the measured 20, may
+# only fall from here.
+20
